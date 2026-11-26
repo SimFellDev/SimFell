@@ -8,8 +8,8 @@ namespace FellowshipSim.Tests;
 
 /// <summary>
 /// The replay of damage taken and healing on a hand-made fight: a Rime player (1, Armor 539, health 20,000) and a Helena
-/// player (2), hit by enemy 27. Ability 900 is of FellowshipLogs type 1 (Physical) and has a dodge, so it is the auto
-/// attack preset; ability 901 is of type 1024 (Magic).
+/// player (2), hit by enemy 27. Abilities 999900 and 999901 are of no creature, so the log's rule gives their terms: 999900 is of FellowshipLogs type 1 (Physical) and has a dodge, so it is the auto
+/// attack preset; ability 999901 is of type 1024 (Magic).
 /// </summary>
 public class HealthReplayTests
 {
@@ -18,37 +18,37 @@ public class HealthReplayTests
           "fight": { "id": 6, "name": "Wraithtide Vault", "startTime": 100000, "endTime": 200000, "friendlyPlayers": [1, 2] },
           "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Rime" },
             { "id": 2, "name": "Shield", "type": "Player", "subType": "Helena" }, { "id": 27, "name": "Brute", "type": "NPC" } ],
-            "abilities": [ { "gameID": 900, "name": "Attack", "type": "1" }, { "gameID": 901, "name": "Bolt", "type": "1024" },
+            "abilities": [ { "gameID": 999900, "name": "Attack", "type": "1" }, { "gameID": 999901, "name": "Bolt", "type": "1024" },
               { "gameID": 1001321, "name": "Luminous Barrier", "type": "1" }, { "gameID": 995, "name": "Rune of Renewal", "type": "8" },
               { "gameID": 1001932, "name": "Unyielding Vitality", "type": "1" }, { "gameID": 1001969, "name": "Sentinel's Bastion - II", "type": "1" } ] },
           "events": [
             { "timestamp": 100000, "type": "combatantinfo", "sourceID": 1, "armor": 539, "health": 20000, "stamina": 0, "gear": [] },
             { "timestamp": 100000, "type": "combatantinfo", "sourceID": 2, "armor": 1000, "health": 30000, "stamina": 500, "gear": [] },
-            { "timestamp": 101000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 900, "hitType": 1,
+            { "timestamp": 101000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 999900, "hitType": 1,
               "unmitigatedAmount": 1000, "amount": 708, "mitigated": 292, "targetResources": { "hitPoints": 19292, "maxHitPoints": 20000 } },
-            { "timestamp": 102000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 900, "hitType": 7, "amount": 0 },
+            { "timestamp": 102000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 999900, "hitType": 7, "amount": 0 },
             { "timestamp": 103000, "type": "applybuff", "sourceID": 2, "targetID": 1, "abilityGameID": 1001321, "absorb": 500, "duration": 30000 },
-            { "timestamp": 104000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 901, "hitType": 1,
+            { "timestamp": 104000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 999901, "hitType": 1,
               "unmitigatedAmount": 800, "amount": 500, "absorbed": 300, "targetResources": { "hitPoints": 18792, "maxHitPoints": 20000 } },
             { "timestamp": 104000, "type": "absorbed", "sourceID": 2, "targetID": 1, "abilityGameID": 1001321, "attackerID": 27, "attackerInstance": 1,
-              "amount": 300, "extraAbilityGameID": 901 },
+              "amount": 300, "extraAbilityGameID": 999901 },
             { "timestamp": 105000, "type": "heal", "sourceID": 2, "targetID": 1, "abilityGameID": 995, "hitType": 1, "amount": 1000, "overheal": 0,
               "targetResources": { "hitPoints": 19792, "maxHitPoints": 20000 } },
-            { "timestamp": 106000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 900, "hitType": 2,
+            { "timestamp": 106000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 999900, "hitType": 2,
               "unmitigatedAmount": 1200, "amount": 849, "mitigated": 351, "targetResources": { "hitPoints": 10000, "maxHitPoints": 20000 } },
             { "timestamp": 107000, "type": "cast", "sourceID": 2, "targetID": 27, "abilityGameID": 7,
               "sourceResources": { "hitPoints": 15000, "maxHitPoints": 30000 } },
-            { "timestamp": 108000, "type": "death", "sourceID": 27, "targetID": 2, "abilityGameID": 900 },
+            { "timestamp": 108000, "type": "death", "sourceID": 27, "targetID": 2, "abilityGameID": 999900 },
             { "timestamp": 109000, "type": "cast", "sourceID": 2, "targetID": 27, "abilityGameID": 7,
               "sourceResources": { "hitPoints": 30000, "maxHitPoints": 30000 } },
-            { "timestamp": 109500, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 901, "hitType": 1,
+            { "timestamp": 109500, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 999901, "hitType": 1,
               "unmitigatedAmount": 100000, "amount": 18000, "overkill": 82000 },
             { "timestamp": 110000, "type": "heal", "sourceID": 1, "targetID": 1, "abilityGameID": 1001932, "hitType": 1, "amount": 400, "overheal": 200 },
             { "timestamp": 111000, "type": "applybuff", "sourceID": 1, "targetID": 1, "abilityGameID": 1001969, "absorb": 1000, "duration": 60000 },
-            { "timestamp": 112000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 901, "hitType": 1,
+            { "timestamp": 112000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 999901, "hitType": 1,
               "unmitigatedAmount": 400, "amount": 0, "absorbed": 400 },
             { "timestamp": 112000, "type": "absorbed", "sourceID": 1, "targetID": 1, "abilityGameID": 1001969, "attackerID": 27, "attackerInstance": 1,
-              "amount": 400, "extraAbilityGameID": 901 }
+              "amount": 400, "extraAbilityGameID": 999901 }
           ] }
         """;
 
@@ -90,7 +90,7 @@ public class HealthReplayTests
         var absorbs = observations.GetProperty("absorbs").EnumerateArray().ToList();
         Assert.Equal([(2, 1001321, 500.0), (1, 1001969, 1000.0)], absorbs.Select(a => (a.GetProperty("source").GetInt32(), a.GetProperty("ability_id").GetInt32(), a.GetProperty("absorb").GetDouble())));
         var absorbed = observations.GetProperty("absorbed").EnumerateArray().ToList();
-        Assert.Equal([(1001321, 300.0, 901), (1001969, 400.0, 901)], absorbed.Select(a => (a.GetProperty("ability_id").GetInt32(), a.GetProperty("amount").GetDouble(), a.GetProperty("hit_ability_id").GetInt32())));
+        Assert.Equal([(1001321, 300.0, 999901), (1001969, 400.0, 999901)], absorbed.Select(a => (a.GetProperty("ability_id").GetInt32(), a.GetProperty("amount").GetDouble(), a.GetProperty("hit_ability_id").GetInt32())));
 
         var members = doc.RootElement.GetProperty("commands").EnumerateArray()
             .Where(c => c.GetProperty("kind").GetString()!.StartsWith("member_"))
@@ -153,7 +153,7 @@ public class HealthReplayTests
             "abilities": [ { "gameID": 1001933, "name": "Unyielding Vitality", "type": "1" } ] },
           "events": [
             { "timestamp": 100000, "type": "combatantinfo", "sourceID": 1, "armor": 539, "health": 20000, "stamina": 0, "gear": [] },
-            { "timestamp": 102000, "type": "death", "sourceID": 27, "targetID": 1, "abilityGameID": 900 },
+            { "timestamp": 102000, "type": "death", "sourceID": 27, "targetID": 1, "abilityGameID": 999900 },
             { "timestamp": 104000, "type": "resurrect", "sourceID": 1, "targetID": 1, "abilityGameID": 1 },
             { "timestamp": 106000, "type": "heal", "sourceID": 1, "targetID": 1, "abilityGameID": 1001933, "hitType": 1, "amount": 300, "overheal": 0 }
           ] }
@@ -210,13 +210,13 @@ public class HealthReplayTests
         var (result, _) = Replay();
         var t = HealthMeasure.From(result);
 
-        var attack = t.Taken.Single(r => r.Id == 900);
+        var attack = t.Taken.Single(r => r.Id == 999900);
         Assert.Equal((3, 3, 0, 3), (attack.Hits, attack.Compared, attack.SumBroken, attack.WithinTwoPercent));
         Assert.Equal(643, attack.LogMitigated);
         Assert.Equal(643.166, attack.EngineMitigated, 3);
         Assert.Equal(1557, attack.LogAmount);
         Assert.Equal(1556.834, attack.EngineAmount, 3);
-        var bolt = t.Taken.Single(r => r.Id == 901);
+        var bolt = t.Taken.Single(r => r.Id == 999901);
         // The killing hit's log amount has its overkill: 18,000 + 82,000.
         Assert.Equal((3, 3, 0), (bolt.Hits, bolt.Compared, bolt.SumBroken));
         Assert.Equal(700, bolt.LogAbsorbed);
