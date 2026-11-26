@@ -23,12 +23,17 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
     /// <summary>The defensive abilities of the casts a minute check.</summary>
     private static readonly string[] Defensives = ["Solar Shield", "Decree of the Sun", "Shining Halo", "Brilliant Flash", "Brilliant Flare"];
 
-    /// <summary>The log's numbers of one fight, each a second of the fight, and the casts a minute.</summary>
-    internal sealed record LogNumbers(double Seconds, double Dtps, double NetDamage, double SelfHealing, double OwnAbsorbed, double Dps,
+    /// <summary>
+    /// The log's numbers of one fight, each a second of the fight (the coordinator's ruling on WP20's correction): L = Σ
+    /// max(amount − absorbed, 0) of the enemy hits on Xavian, O and X = the parts his own and other players' absorbs took, H
+    /// = his own heals' amount on himself. <see cref="Dtps"/> is L + X, <see cref="Required"/> L + X − H,
+    /// <see cref="SelfHealingRaw"/> his heals' amount + overheal on himself, <see cref="OwnAbsorbed"/> O.
+    /// </summary>
+    internal sealed record LogNumbers(double Seconds, double Dtps, double Required, double SelfHealingRaw, double OwnAbsorbed, double Dps,
         Dictionary<string, double> CastsPerMinute, double UnmitigatedDtps, Dictionary<string, double> DpsByAbility);
 
     /// <summary>A sim's numbers of one fight file.</summary>
-    internal sealed record SimNumbers(MonteCarloResult Result, double SelfHealing, double OwnAbsorbed, Dictionary<string, double> CastsPerMinute);
+    internal sealed record SimNumbers(MonteCarloResult Result, double SelfHealingRaw, double OwnAbsorbed, Dictionary<string, double> CastsPerMinute);
 
     private static string FightPath(string file) => Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
 
@@ -50,7 +55,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         var friendly = root["fight"]!["friendlyPlayers"]!.AsArray().Select(p => (int)p!).ToHashSet();
         var names = root["master_data"]!["abilities"]!.AsArray().ToDictionary(a => (int)a!["gameID"]!, a => (string?)a!["name"] ?? "");
         double seconds = ((long)root["fight"]!["endTime"]! - (long)root["fight"]!["startTime"]!) / 1000.0;
-        double amount = 0, restore = 0, other = 0, own = 0, heal = 0, dealt = 0, unmitigated = 0;
+        double loss = 0, other = 0, own = 0, heal = 0, healRaw = 0, dealt = 0, unmitigated = 0;
         var byAbility = new Dictionary<string, double>();
         var casts = new Dictionary<string, double>();
         int x = player.ActorId;
@@ -62,8 +67,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
             if (type == "cast" && source == x) casts[names.GetValueOrDefault(ability, "")] = casts.GetValueOrDefault(names.GetValueOrDefault(ability, "")) + 1;
             else if (type == "damage" && target == x && !friendly.Contains(source))
             {
-                amount += value;
-                restore += Math.Min((double?)e["absorbed"] ?? 0, value);
+                loss += Math.Max(value - ((double?)e["absorbed"] ?? 0), 0);
                 unmitigated += (double?)e["unmitigatedAmount"] ?? 0;
             }
             else if (type == "damage" && source == x && !friendly.Contains(target))
@@ -77,9 +81,13 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
                 if (source == x) own += value;
                 else other += value;
             }
-            else if (type == "heal" && source == x && target == x) heal += value;
+            else if (type == "heal" && source == x && target == x)
+            {
+                heal += value;
+                healRaw += value + ((double?)e["overheal"] ?? 0);
+            }
         }
-        return new LogNumbers(seconds, (amount + other) / seconds, (amount - restore + other - heal) / seconds, heal / seconds, own / seconds,
+        return new LogNumbers(seconds, (loss + other) / seconds, (loss + other - heal) / seconds, healRaw / seconds, own / seconds,
             dealt / seconds, casts.ToDictionary(p => p.Key, p => p.Value * 60.0 / seconds), unmitigated / seconds,
             byAbility.ToDictionary(p => p.Key, p => p.Value / seconds));
     }
@@ -107,7 +115,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         {
             var hero = HeroImporter.Import(build);
             hero.OnCastCompleted += (ability, _, _) => { lock (casts) casts[ability.Name] = casts.GetValueOrDefault(ability.Name) + 1; };
-            hero.OnHealingDone += (done, _, member, _) => { if (member.IsHero) lock (casts) selfHealing += done.Amount; };
+            hero.OnHealingDone += (done, _, member, _) => { if (member.IsHero) lock (casts) selfHealing += done.Amount + done.Overheal; };
             hero.OnAbsorbed += (_, member, amount, _) => { if (member.IsHero) lock (casts) ownAbsorbed += amount; };
             return hero;
         }, lists);
@@ -176,13 +184,14 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         var sim = Sim(raw);
         var r = sim.Result;
         output.WriteLine($"{file}: {r.Iterations} fights of {r.DurationSeconds:F1} s (log {log.Seconds:F1} s)");
-        output.WriteLine($"  external healing required {r.MeanExternalHealingRequired:F1} against the log's net damage {log.NetDamage:F1}: {r.MeanExternalHealingRequired / log.NetDamage:F3}");
-        output.WriteLine($"  DTPS {r.MeanDtps:F1} against {log.Dtps:F1}: {r.MeanDtps / log.Dtps:F3}");
-        output.WriteLine($"  self-healing + own absorbs {sim.SelfHealing + sim.OwnAbsorbed:F1} against {log.SelfHealing + log.OwnAbsorbed:F1}: {(sim.SelfHealing + sim.OwnAbsorbed) / (log.SelfHealing + log.OwnAbsorbed):F3} (healing {sim.SelfHealing:F1} / {log.SelfHealing:F1}, absorbs {sim.OwnAbsorbed:F1} / {log.OwnAbsorbed:F1})");
-        output.WriteLine($"  DPS {r.MeanDps:F1} against {log.Dps:F1}: {r.MeanDps / log.Dps:F3}");
+        output.WriteLine($"  RATIO external healing required {r.MeanExternalHealingRequired:F1} against L + X - H {log.Required:F1}: {r.MeanExternalHealingRequired / log.Required:F3}");
+        output.WriteLine($"  RATIO DTPS {r.MeanDtps:F1} against L + X {log.Dtps:F1}: {r.MeanDtps / log.Dtps:F3}");
+        output.WriteLine($"  RATIO raw self-healing {sim.SelfHealingRaw:F1} against {log.SelfHealingRaw:F1}: {sim.SelfHealingRaw / log.SelfHealingRaw:F3}");
+        output.WriteLine($"  RATIO own absorbs {sim.OwnAbsorbed:F1} against O {log.OwnAbsorbed:F1}: {sim.OwnAbsorbed / log.OwnAbsorbed:F3}");
+        output.WriteLine($"  RATIO DPS {r.MeanDps:F1} against {log.Dps:F1}: {r.MeanDps / log.Dps:F3}");
         output.WriteLine($"  deaths a fight {r.Deaths?.Deaths:F2}");
-        foreach (var h in r.Healing ?? []) output.WriteLine($"  healing {h.Name} ({h.Id}): {h}");
-        foreach (var t in (r.DamageTaken ?? []).Take(8)) output.WriteLine($"  taken {t}");
+        foreach (var (name, perMinute) in log.CastsPerMinute.OrderByDescending(p => p.Value).Where(p => p.Value >= 0.3))
+            output.WriteLine($"  CASTS {name} {sim.CastsPerMinute.GetValueOrDefault(name):F2} against {perMinute:F2}: {sim.CastsPerMinute.GetValueOrDefault(name) / perMinute:F2}");
         output.WriteLine($"  unmitigated DTPS {r.MeanUnmitigatedDtps:F1} against {log.UnmitigatedDtps:F1}: {r.MeanUnmitigatedDtps / log.UnmitigatedDtps:F3}");
         foreach (var a in r.Abilities.Take(16)) output.WriteLine($"  damage {a.Name} {a.Dps:F1} against {log.DpsByAbility.GetValueOrDefault(a.Name):F1}");
         foreach (var name in Defensives.Concat(["Interrupt", "Taunt", "Aura of Solace"]))
