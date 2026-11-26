@@ -1,0 +1,69 @@
+/* Each hit is a row of its name and fields that wraps to the card's width, on a tinted line as an enemy group's values. */
+.hit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 24px;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.hit .name {
+  flex: 0 0 120px;
+  align-self: center;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 24px 40px;
+  margin-top: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.field input {
+  width: 120px;
+  height: 36px;
+  font-size: 14px;
+  text-align: right;
+  /* Typed in, no spin arrows. */
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.field input::-webkit-outer-spin-button,
+.field input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+/* The unmitigated amount, in the height of the inputs beside it. */
+.unmitigated {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 36px;
+  color: var(--text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .hit .name {
+    flex-basis: 100%;
+  }
+}

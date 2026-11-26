@@ -1,0 +1,103 @@
+@using System.Globalization
+@using FellowshipSim.Core.Domain
+@using FellowshipSim.Core.Dungeons
+@using FellowshipSim.Core.Engine
+@using FellowshipSim.Engine
+@*
+    The damage pattern of a training fight: a healer's three hits on its party (a share of the member's max health and an
+    interval each), or a tank's three hits on the hero (a base amount and an interval each, with the amount at the enemy's
+    difficulty beside them). The scale multiplies the amounts. Each hit is a row of fields that wraps to the width, as the
+    values of an enemy group in the dungeon editor.
+*@
+<Card Title="Damage pattern">
+    <p class="hint">@(Tank ? TankHint : HealerHint)</p>
+    @foreach (var hit in Hits)
+    {
+        <div @key="hit.Key" class="hit" role="group" aria-label="@hit.Name">
+            <span class="name" data-tooltip="@hit.Tip">@hit.Name</span>
+            <label class="field">
+                @(Tank ? "Base amount" : "Share of max health")
+                <input type="number" min="0" step="any" data-setting="@hit.Key"
+                       @bind:get="hit.Amount" @bind:set="v => hit.SetAmount(Math.Max(0, v))" />
+            </label>
+            <label class="field">
+                Interval (s)
+                <input type="number" min="0" step="any" data-setting="@(hit.Key)_interval"
+                       @bind:get="hit.Interval" @bind:set="v => SetInterval(hit, v)" />
+            </label>
+            @if (Tank)
+            {
+                <div class="field" data-tooltip="@UnmitigatedTip">
+                    @UnmitigatedHeading
+                    <span class="unmitigated">@Unmitigated(hit.Amount)</span>
+                </div>
+            }
+        </div>
+    }
+    <div class="fields">
+        <label class="field" data-tooltip="@ScaleTip">
+            Scale
+            <input type="number" min="0" step="any" @bind:get="State.Pattern.Scale" @bind:set="v => State.Pattern = State.Pattern with { Scale = Math.Max(0, v) }" />
+        </label>
+    </div>
+</Card>
+
+@code {
+    /// <summary>The fight's settings: the Sim page's.</summary>
+    [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
+
+    private const string TankHint = "Each hit repeats at its interval, the first one interval after the fight starts. A hit's base amount times the "
+        + "scale and the difficulty's damage scale is its unmitigated amount, which goes through the hero's armor, avoidance and absorbs.";
+
+    private const string HealerHint = "Each hit repeats at its interval, the first one interval after the fight starts. A hit's amount is its share "
+        + "of the hit member's max health times the scale.";
+
+    private const string ScaleTip = "Multiplies the amount of every hit. 0 leaves the pattern with no hit.";
+
+    private const string UnmitigatedTip = "The base amount times the scale and the difficulty's damage scale, before each hit's spread and the hero's mitigation.";
+
+    private sealed record HitRow(string Name, string Key, string Tip, double Amount, Action<double> SetAmount, double Interval, Action<double> SetInterval);
+
+    private bool Tank => State.HeroRole == Role.Tank;
+
+    private DifficultyLevel? Level => DifficultyScaling.WithDifficulty(State.EnemyDifficulty);
+
+    private string UnmitigatedHeading => Level is { } level
+        ? $"Unmitigated at {level.Label} (× {level.Damage.ToString("0.##", CultureInfo.CurrentCulture)})"
+        : "Unmitigated";
+
+    private string Unmitigated(double amount) =>
+        Level is { } level ? (amount * State.Pattern.Scale * level.Damage).ToString("N0", CultureInfo.CurrentCulture) : "";
+
+    private IReadOnlyList<HitRow> Hits => Tank
+        ?
+        [
+            new("Auto attack", SimProfile.AutoAttack, "A physical auto attack on the hero: it can be dodged, parried and blocked.",
+                State.Pattern.AutoAttack, v => State.Pattern = State.Pattern with { AutoAttack = v },
+                State.Pattern.AutoAttackInterval, v => State.Pattern = State.Pattern with { AutoAttackInterval = v }),
+            new("Physical hit", SimProfile.PhysicalHit, "Another physical hit on the hero.",
+                State.Pattern.PhysicalHit, v => State.Pattern = State.Pattern with { PhysicalHit = v },
+                State.Pattern.PhysicalHitInterval, v => State.Pattern = State.Pattern with { PhysicalHitInterval = v }),
+            new("Magic hit", SimProfile.MagicHit, "A magic hit on the hero.",
+                State.Pattern.MagicHit, v => State.Pattern = State.Pattern with { MagicHit = v },
+                State.Pattern.MagicHitInterval, v => State.Pattern = State.Pattern with { MagicHitInterval = v }),
+        ]
+        :
+        [
+            new("Tank hit", SimProfile.TankHit, "A hit on the first living member with role Tank.",
+                State.Pattern.TankHit, v => State.Pattern = State.Pattern with { TankHit = v },
+                State.Pattern.TankHitInterval, v => State.Pattern = State.Pattern with { TankHitInterval = v }),
+            new("Party pulse", SimProfile.PartyPulse, "A hit on every living member at once.",
+                State.Pattern.PartyPulse, v => State.Pattern = State.Pattern with { PartyPulse = v },
+                State.Pattern.PartyPulseInterval, v => State.Pattern = State.Pattern with { PartyPulseInterval = v }),
+            new("Member hit", SimProfile.MemberHit, "A hit on one random living member with a role other than Tank.",
+                State.Pattern.MemberHit, v => State.Pattern = State.Pattern with { MemberHit = v },
+                State.Pattern.MemberHitInterval, v => State.Pattern = State.Pattern with { MemberHitInterval = v }),
+        ];
+
+    // An interval is above 0: the setting has no other value.
+    private static void SetInterval(HitRow hit, double seconds)
+    {
+        if (seconds > 0) hit.SetInterval(seconds);
+    }
+}
