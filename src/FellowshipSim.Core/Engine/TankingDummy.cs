@@ -11,8 +11,10 @@ namespace FellowshipSim.Core.Engine;
 /// <see cref="DamageFraction"/> of the hit's health change (offsets 1538 to 1737). The slap's preset is
 /// <c>FlatTrue</c>: physical, no spread, no difficulty multiplier, no miss, dodge, parry, block or crit. So its size is
 /// the hero's hit's, at every difficulty.
-/// <para>UNVERIFIED: whether the damage event's <c>TotalHealthChange</c> is the hit before the dummy's
-/// <c>GE_Shared_TargetDummy_MinHealthIsMaxHealth</c> (effect 2367) keeps its health full. No log has a Dummy Slap.</para>
+/// <para>The hit's health change is the hit before the dummy's <c>GE_Shared_TargetDummy_MinHealthIsMaxHealth</c> (effect
+/// 2367) keeps its health full: the damage driver writes <c>TotalHealthChange</c> = −(health damage + absorbed) at binary
+/// 0x1450DD6F9, before the MinHealth clamp at 0x1450C4E47. The dummy has no Expertise (it has no
+/// <c>CRHeroAttributeSet</c>), so <c>FlatTrue</c>'s (Expertise + 1) is 1. UNVERIFIED: no log has a Dummy Slap.</para>
 /// </summary>
 public static class TankingDummy
 {
