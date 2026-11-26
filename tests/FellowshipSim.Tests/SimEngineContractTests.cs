@@ -220,6 +220,23 @@ public class SimEngineContractTests
     }
 
     [Fact]
+    public void A_Tank_Members_Damage_Taken_Key_Round_Trips_Through_Json()
+    {
+        const string party = "party_member=Gwen,role=tank,hero=Helena,damage_taken=0.05/0.125/0.3\n";
+        var profile = SimProfile.Parse(new SimProfile(SimcProfile.Parse(Profile), new SimSettings(5, 60, DegreeOfParallelism: 1)).Format() + party);
+        var request = new SimRequest(profile.Profile, profile.Settings);
+
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+
+        Assert.Equal(new Core.Domain.DamageTakenShares(0.05, 0.125, 0.3), sent.Settings.Party!.Single().DamageTaken);
+        Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());
+        var options = sent.Settings.FightFor(sent.Profile);
+        var read = JsonSerializer.Deserialize<FightOptions>(JsonSerializer.Serialize(options, Web), Web)!;
+        Assert.Equal(options.Party, read.Party);
+        Assert.Equal(new Core.Domain.DamageTakenShares(0.05, 0.125, 0.3), read.Party.Single().DamageTaken);
+    }
+
+    [Fact]
     public async Task A_Tank_Profile_With_Incoming_Damage_Round_Trips_Through_Json()
     {
         var character = new SimcProfile(new CharacterBuild { Hero = "Xavian", Name = "x", PrimaryStat = 200, Stamina = 500 },

@@ -35,6 +35,13 @@ public sealed class PartyMember
     public bool TakesDamage { get; }
 
     /// <summary>
+    /// The shares of the enemies' hits a member other than the hero takes (<see cref="PartyMemberSpec.DamageTaken"/>): a
+    /// member with role <see cref="Role.Tank"/> and shares. Null for the hero and every other member, which take each hit
+    /// through the damage-taken formula.
+    /// </summary>
+    public DamageTakenShares? TankShares => !IsHero && Spec.Role == Role.Tank ? Spec.DamageTaken : null;
+
+    /// <summary>
     /// Raised as a loss would take the member to 0 health, before it dies. A handler returning true keeps the member at 1
     /// health for that loss; the next loss to 0 asks the handlers again.
     /// </summary>

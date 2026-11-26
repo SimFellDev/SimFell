@@ -11,7 +11,8 @@ namespace FellowshipSim.Core.Engine;
 /// the pull starts (both times the fight's variance scale), whatever the hero does. The enemy dies as it reaches none. A
 /// <c>pull_with</c> offset in milliseconds scales with the duration. A pull ends as its enemies, joined ones included, are
 /// all dead. While a pull has no enemy in combat and one still to enter, the fight is as in downtime. The hero's boss auras
-/// are on while a boss is in combat.
+/// are on while a boss is in combat. In a healer's sim with <c>incoming_damage</c>, a pull after downtime starts with every
+/// party member alive at full health, and with every member dead no enemy casts until <see cref="PartyRevival"/>.
 /// </summary>
 internal sealed class DungeonFight
 {
@@ -39,6 +40,12 @@ internal sealed class DungeonFight
     private readonly int _affixEnemyId;
     // The setting incoming_damage: each enemy with a creature casts its slots at the party, in place of its group's cast.
     private readonly bool _incomingDamage;
+    // A healer's sim with incoming damage: a pull after downtime starts with the party alive at full health, and a party
+    // with every member dead is revived (PartyRevival).
+    private readonly bool _partyRules;
+    private readonly Action<PartyMember, SimulationContext> _memberDied;
+    // True from the last member's death to the party's revival: no enemy casts.
+    private bool _wiped;
     private int _affixSlot = 1;
 
     /// <summary>
@@ -64,6 +71,8 @@ internal sealed class DungeonFight
         _affixEnemyId = 1001 + dungeon.Pulls.Count;
         _affixes = new AffixRun(ctx, hero, dungeon, _enemyInCombat, () => _ctx.Boss, SpawnByAffix);
         ctx.EnemyDemising += Demising;
+        _partyRules = incomingDamage && hero.Record.Role == Role.Healer;
+        _memberDied = MemberDied;
     }
 
     /// <summary>
@@ -73,6 +82,7 @@ internal sealed class DungeonFight
     public (SimTime End, double TargetSeconds, double BossSeconds, IReadOnlyList<PartyEnemy> Enemies) Run()
     {
         foreach (string key in _dungeon.Affixes) DungeonAffix.ByKey(key)?.Begin(_affixes);
+        if (_partyRules) foreach (var member in _ctx.Party) member.Died += _memberDied;
         for (_run = 0; _run < _plans.Count; _run++)
         {
             var plan = _plans[_run];
@@ -83,6 +93,9 @@ internal sealed class DungeonFight
                 Refresh();
                 _ctx.RunUntil(_downtimeEnd < _limit ? _downtimeEnd : _limit);
                 if (_ctx.CurrentTime >= _limit) break;
+                // A pull after downtime starts with every member alive at full health; a chained pull keeps the health
+                // and deaths of the pull before it.
+                if (_partyRules) RestoreParty();
             }
             _current = new RunState();
             Spawn(plan.Root);
@@ -102,6 +115,7 @@ internal sealed class DungeonFight
         }
         if (_bossSince != SimTime.Infinite) _bossSeconds += (end - _bossSince).TotalSeconds;
         _ctx.EnemyDemising -= Demising;
+        if (_partyRules) foreach (var member in _ctx.Party) member.Died -= _memberDied;
         _affixes.RaiseEnded();
         return (end, _targetSeconds, _bossSeconds, enemies);
     }
@@ -182,7 +196,12 @@ internal sealed class DungeonFight
             {
                 if (group.Cast is { } cast) enemy.CastOnCooldown(_ctx, cast);
             }
-            else if (group.Creature is { } creature) _ctx.StartEnemyActions(enemy, creature, _dungeon.Level!);
+            else if (group.Creature is { } creature)
+            {
+                // An enemy entering while the party is dead casts from the party's revival on.
+                if (_wiped) (enemy.Creature, enemy.Difficulty) = (creature, _dungeon.Level!);
+                else _ctx.StartEnemyActions(enemy, creature, _dungeon.Level!);
+            }
             state.Enemies.Add(enemy);
             _arrivals[enemy] = new Arrival(entry.At, run, state, enemy.IsBoss && state.Pull.Final, entry.BossFight);
             run.Alive++;
@@ -269,6 +288,52 @@ internal sealed class DungeonFight
             if (due) JoinNow(host);
         }
         Refresh();
+    }
+
+    // With every member dead, no enemy casts until the party's revival PartyRevival.Seconds later; the pull's times go on.
+    private void MemberDied(PartyMember member, SimulationContext ctx)
+    {
+        if (_wiped) return;
+        foreach (var m in ctx.Party)
+        {
+            if (!m.Health.IsDead) return;
+        }
+        _wiped = true;
+        foreach (var (enemy, arrival) in _arrivals)
+        {
+            if (!arrival.Gone) ctx.StopEnemyActions(enemy);
+        }
+        ctx.Schedule(SimTime.FromSeconds(PartyRevival.Seconds), Revival, "Party revives");
+    }
+
+    // The party's revival: every member alive at full health, and each enemy in combat casts again from its slots' start.
+    private void Revival(SimulationContext ctx)
+    {
+        _wiped = false;
+        RestoreParty();
+        foreach (var (enemy, arrival) in _arrivals)
+        {
+            if (!arrival.Gone && enemy.Creature is { } creature && enemy.Difficulty is { } difficulty) ctx.StartEnemyActions(enemy, creature, difficulty);
+        }
+    }
+
+    // Every member alive at full health: a dead member is revived (a revived hero keeps PartyRevival.SpiritShare of its
+    // Spirit Points), a living one restored to its max.
+    private void RestoreParty()
+    {
+        foreach (var member in _ctx.Party)
+        {
+            if (member.Health.IsDead)
+            {
+                _ctx.Revive(member, 1.0);
+                if (member.Actor is Hero hero)
+                {
+                    double spirit = hero.ResourceAmount(Hero.SpiritPoints);
+                    if (spirit > 0) hero.SpendResource(Hero.SpiritPoints, spirit * (1 - PartyRevival.SpiritShare), _ctx);
+                }
+            }
+            else member.Health.Restore(member.Health.Max - member.Health.Current, _ctx);
+        }
     }
 
     // The fight's boss, trash and final boss state, the boss auras, and the estimates the action list reads.

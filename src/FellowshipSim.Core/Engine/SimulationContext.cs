@@ -909,6 +909,9 @@ public class SimulationContext
     /// before the absorbs.</item>
     /// <item><see cref="Health.Lose"/> of the result.</item>
     /// </list>
+    /// A member with <see cref="PartyMember.TankShares"/> takes the hit with no flag, its amount after the outcome times the
+    /// share of the hit's class (<see cref="DamageTakenShares.ClassOf"/>), and the share's part counts as mitigated; the
+    /// hero's auras and absorbs on the member still act on the rest.
     /// Each attribute is the member's base (<see cref="MemberStat"/>) with the modifiers of its actor's auras. The member
     /// raises <see cref="PartyMember.DamageTaken"/> with the result. A dead member takes no hit: the result is 0 and nothing
     /// rolls.
@@ -918,7 +921,14 @@ public class SimulationContext
         if (member.Health.IsDead) return default;
         if (member.Actor is Hero target) target.RaiseIncomingHit(hit, this);
         var flags = hit.Flags;
-        var outcome = Outcomes.ResolveIncomingHit(hit, member, IncomingChances(member, hit.Enemy, flags), this);
+        // A tank member's share of the hit's class stands for its own mitigation and self-healing: the hit has no flag.
+        double share = 1.0;
+        if (member.TankShares is { } shares)
+        {
+            share = shares.Of(DamageTakenShares.ClassOf(hit.School, flags));
+            flags = EffectCalculationFlags.None;
+        }
+        var outcome = Outcomes.ResolveIncomingHit(hit with { Flags = flags }, member, IncomingChances(member, hit.Enemy, flags), this);
         if (outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry)
         {
             var avoided = new DamageTaken(0, 0, 0, 0, 0, outcome);
@@ -928,6 +938,7 @@ public class SimulationContext
         double amount = hit.Amount;
         if (outcome == IncomingHitOutcome.Crit) amount *= hit.Enemy.CritMultiplier;
         double unmitigated = amount;
+        amount *= share;
         double armor = MemberStat(member, StatType.Armor);
         if ((flags & EffectCalculationFlags.Armor) != 0) amount *= DamageTakenFormula.ArmorMultiplier(armor);
         if ((flags & EffectCalculationFlags.Avoidance) != 0) amount *= DamageTakenFormula.Reduction(MemberStat(member, StatType.Avoidance));
