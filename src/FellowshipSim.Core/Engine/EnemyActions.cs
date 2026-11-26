@@ -80,6 +80,7 @@ public sealed class EnemyActions
     private SimTime? _pausedAt;
     private readonly List<PartyMember> _targets = [];
     private readonly List<PartyMember> _pool = [];
+    private readonly List<PartyMember> _picked = [];
     private readonly Action<SimulationContext> _decide, _castDone, _channelDone, _endDelayDone, _tick, _partyStop;
     private readonly Action<SimulationContext, EnemyTarget> _interrupted;
     private Dictionary<(PartyMember, int), PeriodicHit>? _periodic;
@@ -458,7 +459,13 @@ public sealed class EnemyActions
 
     // ------------------------------------------------------------------ targets
 
-    /// <summary>The members of a cast of <paramref name="slot"/> by its target rule, into <see cref="_targets"/>.</summary>
+    /// <summary>
+    /// The members of a cast of <paramref name="slot"/> by its target rule, into <see cref="_targets"/>. An area ability
+    /// (<see cref="CreatureAbilitySlot.Area"/> with a rule, or <see cref="CreatureTargetAcquisition.SphereAoe"/>, or an
+    /// <see cref="CreatureAbilitySlot.Area"/> ability with no rule) keeps each picked member at
+    /// <see cref="EnemyAbilityTuning.PickedHitShare"/> and adds each other living member at
+    /// <see cref="EnemyAbilityTuning.HitShare"/> (<see cref="InArea"/>).
+    /// </summary>
     private void PickTargets(SimulationContext ctx, CreatureAbilitySlot slot)
     {
         _targets.Clear();
@@ -466,7 +473,7 @@ public sealed class EnemyActions
         if (rule == null)
         {
             if (_script != null && _script.Members(_run, slot, _targets)) return;
-            if (slot.Area) InArea(ctx, slot.AbilityId);
+            if (slot.Area) InArea(ctx, slot.AbilityId, ctx.ThreatTargetOf(_enemy));
             return;
         }
         switch (rule.Acquisition)
@@ -474,13 +481,20 @@ public sealed class EnemyActions
             case CreatureTargetAcquisition.Self:
                 return;
             case CreatureTargetAcquisition.SphereAoe:
-                InArea(ctx, slot.AbilityId);
+                InArea(ctx, slot.AbilityId, ctx.ThreatTargetOf(_enemy));
                 return;
             case CreatureTargetAcquisition.AllCharactersWithOfFaction:
             case CreatureTargetAcquisition.BossArea:
                 Living(ctx, _targets);
                 return;
         }
+        ByRule(ctx, rule);
+        if (slot.Area) AroundPicked(ctx, slot.AbilityId);
+    }
+
+    // The members of a selection rule, into _targets.
+    private void ByRule(SimulationContext ctx, CreatureTargetRule rule)
+    {
         var threat = ctx.ThreatTargetOf(_enemy);
         switch (rule.Selection)
         {
@@ -538,13 +552,44 @@ public sealed class EnemyActions
         }
     }
 
-    // Each living member, at the ability's hit share.
-    private void InArea(SimulationContext ctx, int abilityId)
+    // An area ability with no rule: the threat target at the ability's picked hit share, and each other living member at its
+    // hit share. With no picked hit share set, the threat target is one of the others.
+    private void InArea(SimulationContext ctx, int abilityId, PartyMember? threat)
     {
-        double share = ctx.EnemyTuning.HitShare(abilityId);
+        var tuning = ctx.EnemyTuning;
+        double share = tuning.HitShare(abilityId);
+        double? pickedShare = tuning.PickedHitShare(abilityId);
+        if (pickedShare == null) threat = null;
+        double picked = pickedShare ?? share;
         foreach (var member in ctx.Party)
         {
             if (member.Health.IsDead) continue;
+            double chance = member == threat ? picked : share;
+            if (chance >= 1 || ctx.PartyRng.NextDouble() < chance) _targets.Add(member);
+        }
+    }
+
+    // An area ability with a rule, its rule's members picked: each at the ability's picked hit share, then each other living
+    // member at its hit share where one is set.
+    private void AroundPicked(SimulationContext ctx, int abilityId)
+    {
+        var tuning = ctx.EnemyTuning;
+        _picked.Clear();
+        _picked.AddRange(_targets);
+        if (tuning.PickedHitShare(abilityId) is { } picked && picked < 1)
+        {
+            _targets.Clear();
+            foreach (var member in _picked)
+            {
+                if (ctx.PartyRng.NextDouble() < picked) _targets.Add(member);
+            }
+        }
+        if (!tuning.HasHitShare(abilityId)) return;
+        double share = tuning.HitShare(abilityId);
+        Living(ctx, _pool);
+        foreach (var member in _pool)
+        {
+            if (_picked.Contains(member)) continue;
             if (share >= 1 || ctx.PartyRng.NextDouble() < share) _targets.Add(member);
         }
     }

@@ -288,6 +288,39 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void An_Area_With_No_Rule_Hits_The_Threat_Target_At_Its_Picked_Hit_Share_And_The_Others_At_Their_Hit_Share()
+    {
+        var slot = Slot(10, SlotTimer.Of(1), target: null) with { Area = true, Target = null };
+        var tuning = new EnemyAbilityTuning(hitShares: new Dictionary<int, double> { [10] = 0.1 },
+            pickedHitShares: new Dictionary<int, double> { [10] = 0.75 });
+        var (ctx, _, casts) = Fight(Creature(slot), party: Standard, tuning: tuning);
+        Run(ctx, 999.5);
+        // 1,000 casts: Helena, the threat target, in about 750; each other member in about 100.
+        var members = Members(casts);
+        Assert.InRange(members["Helena"], 700, 800);
+        foreach (var name in new[] { "Healy", "Elly", "Mara" }) Assert.InRange(members[name], 70, 130);
+    }
+
+    [Fact]
+    public void An_Area_With_A_Rule_Hits_Its_Picked_Members_At_Its_Picked_Hit_Share_And_The_Others_Where_A_Hit_Share_Is_Set()
+    {
+        var rule = new CreatureTargetRule { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat };
+        var slot = Slot(10, SlotTimer.Of(1), target: rule) with { Area = true };
+        // No value set: the rule's member alone, as for a slot with no area.
+        var (ctx, _, casts) = Fight(Creature(slot), party: Standard);
+        Run(ctx, 999.5);
+        Assert.Equal(new Dictionary<string, int> { ["Helena"] = 1000 }, Members(casts));
+        // A picked hit share of 0.5 and a hit share of 0.25.
+        var tuning = new EnemyAbilityTuning(hitShares: new Dictionary<int, double> { [10] = 0.25 },
+            pickedHitShares: new Dictionary<int, double> { [10] = 0.5 });
+        (ctx, _, casts) = Fight(Creature(slot), party: Standard, tuning: tuning);
+        Run(ctx, 999.5);
+        var members = Members(casts);
+        Assert.InRange(members["Helena"], 450, 550);
+        foreach (var name in new[] { "Healy", "Elly", "Mara" }) Assert.InRange(members[name], 200, 300);
+    }
+
+    [Fact]
     public void A_Self_Rule_Hits_No_Member()
     {
         var slot = Slot(10, SlotTimer.Of(1), target: new CreatureTargetRule { Acquisition = CreatureTargetAcquisition.Self });
