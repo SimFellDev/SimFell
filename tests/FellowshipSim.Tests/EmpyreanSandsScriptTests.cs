@@ -119,6 +119,27 @@ public class EmpyreanSandsScriptTests
     }
 
     [Fact]
+    public void A_Stalking_Grim_Gains_A_Blood_Scent_Stack_As_Each_Enemy_In_Combat_With_It_Dies()
+    {
+        var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Helena", Stamina = 500 })) { Deaths = false };
+        ctx.SeedRolls(1);
+        ctx.MakeParty([]);
+        var grim = ctx.AddEnemy(1, 1, StalkingGrimGameCreature.NAME);
+        var first = ctx.AddEnemy(2, 1, "First");
+        var second = ctx.AddEnemy(3, 1, "Second");
+        ctx.StartEnemyActions(grim, GameCreatures.ById(StalkingGrimGameCreature.ID)!, FellowshipSim.Core.Dungeons.DifficultyScaling.WithDifficulty(46)!);
+        ctx.RunUntil(SimTime.FromSeconds(1));
+        Assert.Equal(1.0, grim.DamageScale(ctx.CurrentTime), 9);
+        ctx.RemoveEnemy(first, died: true);
+        ctx.RunUntil(SimTime.FromSeconds(2));
+        // One death: 1 + 0.1.
+        Assert.Equal(1.1, grim.DamageScale(ctx.CurrentTime), 9);
+        ctx.RemoveEnemy(second, died: true);
+        ctx.RunUntil(SimTime.FromSeconds(3));
+        Assert.Equal(1.2, grim.DamageScale(ctx.CurrentTime), 9);
+    }
+
+    [Fact]
     public void A_Tombguard_Reaver_Casts_Nothing_For_A_Second_After_Its_Whirlwind_Channel()
     {
         if (!File.Exists(FightPath("b649dhNptyW132Tm_fight5.raw.json"))) return;
