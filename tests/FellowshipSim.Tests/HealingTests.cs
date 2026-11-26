@@ -383,7 +383,7 @@ public class HealingTests
     }
 
     [Fact]
-    public void Xaviens_Damage_Rolls_Are_The_Same_With_And_Without_The_Heals_Rolls()
+    public void Xavians_Damage_Rolls_Are_The_Same_With_And_Without_The_Heals_Rolls()
     {
         // The default list, Brilliant Flare first after the swing.
         string list = DefaultActionLists.Read("Xavian", DefaultActionLists.DefaultName)!.Replace("actions=attack", "actions=attack\nactions+=/brilliant_flare");

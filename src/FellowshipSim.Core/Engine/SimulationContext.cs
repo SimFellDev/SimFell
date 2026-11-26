@@ -897,7 +897,9 @@ public class SimulationContext
 
     /// <summary>
     /// <paramref name="caster"/>'s absorb of effect <paramref name="effectId"/> on <paramref name="member"/>:
-    /// <paramref name="amount"/> times the member's <see cref="StatType.IncomingAbsorptionMultiplier"/>, for
+    /// <paramref name="amount"/>, the caster's terms (coefficient × attribute × (1 + Expertise) × OutgoingAbsorptionMultiplier,
+    /// native 0x14521C000 and 0x14521C037 of <c>CrAddOnAbsorbValue</c> 0x14521BE40), times the member's
+    /// <see cref="StatType.IncomingAbsorptionMultiplier"/> (0x14521BFF6), for
     /// <paramref name="durationSeconds"/>, its hits' shares taken at <paramref name="consumptionScaler"/>
     /// (<see cref="Absorb.ConsumptionScaler"/>). It replaces the member's absorb of that effect from that caster
     /// (<see cref="PartyMember.AddAbsorb"/>), and the caster raises <see cref="Hero.OnAbsorbApplied"/>. It ends at its duration
