@@ -18,7 +18,23 @@
         <button type="button" class="secondary-button" data-tooltip="Save this sim's report as an HTML file" @onclick="SaveAsync">Save as HTML</button>
     </div>
     <div class="tiles">
-        <div class="tile main">
+        @if (Result.MeanExternalHealingRequired is { } external)
+        {
+            <div class="tile main tipped" data-tooltip="@ExternalHealingTip(Result)">
+                <Icon Shape="IconShape.Info" Class="tip-mark" />
+                <span>External healing required</span>
+                <strong>@N(external)</strong>
+                @if (Result.MeanExternalHealingRequiredShare is { } externalShare)
+                {
+                    <em>@Percent2(externalShare) of max health a second</em>
+                }
+                @if (Result.ExternalHealingInterval is { } interval)
+                {
+                    <em>restored every @interval.ToString("0.###", CultureInfo.CurrentCulture) s</em>
+                }
+            </div>
+        }
+        <div class="@(Result.MeanExternalHealingRequired == null ? "tile main" : "tile")">
             <span>Mean DPS</span>
             <strong>@N(Result.MeanDps)</strong>
             <em>DPS</em>
@@ -57,6 +73,39 @@
                 }
             </div>
         }
+        @if (Result.MeanDtps is { } dtps)
+        {
+            <div class="tile tipped" data-tooltip="@DtpsTip(Result)">
+                <Icon Shape="IconShape.Info" Class="tip-mark" />
+                <span>DTPS</span>
+                <strong>@N(dtps)</strong>
+                <em>damage taken a second</em>
+                @if (Result.MeanPartyDtps is { } partyDtps)
+                {
+                    <em>@N(partyDtps) party DTPS</em>
+                }
+            </div>
+        }
+        @if (Result.MeanHps is { } hps)
+        {
+            <div class="tile tipped" data-tooltip="@HpsTip(Result)">
+                <Icon Shape="IconShape.Info" Class="tip-mark" />
+                <span>HPS</span>
+                <strong>@N(hps)</strong>
+                @if (Result.OverhealShare is { } overheal)
+                {
+                    <em>@Percent(overheal) overhealing</em>
+                }
+            </div>
+        }
+        @if (Result.Deaths is { } deaths)
+        {
+            <div class="tile">
+                <span>Deaths</span>
+                <strong>@deaths.Deaths.ToString("0.##", CultureInfo.CurrentCulture)</strong>
+                <em>@Percent(deaths.FightsWithDeath) of fights with a death</em>
+            </div>
+        }
         <div class="tile">
             <span>Range</span>
             <strong>@N(Result.MinDps) – @N(Result.MaxDps)</strong>
@@ -83,7 +132,14 @@
         <div class="tile">
             <span>Margin of error</span>
             <strong>±@MarginText</strong>
-            <em>±@Dps(Result.Margin) DPS</em>
+            @if (Result.MeanExternalHealingRequired != null)
+            {
+                <em>±@Dps(ExternalMargin) external healing required</em>
+            }
+            else
+            {
+                <em>±@Dps(Result.Margin) DPS</em>
+            }
             @if (Result.TargetError is { } target)
             {
                 <em>@TargetText(target)</em>
@@ -188,8 +244,67 @@
         </section>
     }
 
+    @if (Result.ExternalHealingTimeline is { Count: > 1 } externalTimeline)
+    {
+        double externalMax = Math.Max(externalTimeline.Max(), Result.MeanExternalHealingRequired ?? 0);
+        <section class="card">
+            <div class="card-head">
+                <h3>External healing required</h3>
+                <span class="legend"><i class="mean"></i>Mean of every fight <i class="average"></i>Mean external healing required
+                    <span data-tooltip="Each hit's amount at its second, less the hero's own heals. A second with more healing than damage shows as 0.">· lower is better</span>
+                </span>
+            </div>
+            <div class="chart">
+                <div class="y">@foreach (var tick in Ticks(externalMax).Reverse())
+                {
+                    <span>@tick</span>
+                }</div>
+                <svg viewBox="0 0 1000 240" preserveAspectRatio="none" role="img" aria-label="External healing required: the mean of every fight">
+                    @for (int g = 1; g < 4; g++)
+                    {
+                        <line x1="0" x2="1000" y1="@(g * 60)" y2="@(g * 60)" class="grid" />
+                    }
+                    @if (Result.MeanExternalHealingRequired is { } externalMean)
+                    {
+                        <line x1="0" x2="1000" y1="@Y(externalMean, Nice(externalMax))" y2="@Y(externalMean, Nice(externalMax))" class="average" />
+                    }
+                    <path d="@Line(externalTimeline.Select(v => Math.Max(0, v)).ToList(), externalMax)" class="mean" />
+                </svg>
+                @TimeAxis(externalTimeline.Count)
+            </div>
+        </section>
+    }
+
+    @if (Result.HealthTimeline is { Mean.Count: > 1 } healthTimeline)
+    {
+        <section class="card">
+            <div class="card-head">
+                <h3>Health</h3>
+                <span class="legend"><i class="mean"></i>Mean of the sampled fights <i class="low"></i>10th percentile</span>
+            </div>
+            <div class="chart">
+                <div class="y">@for (int i = 4; i >= 0; i--)
+                {
+                    <span>@(i * 25)%</span>
+                }</div>
+                <svg viewBox="0 0 1000 240" preserveAspectRatio="none" role="img" aria-label="The hero's health share: the mean of the sampled fights and its 10th percentile">
+                    @for (int g = 1; g < 4; g++)
+                    {
+                        <line x1="0" x2="1000" y1="@(g * 60)" y2="@(g * 60)" class="grid" />
+                    }
+                    @if (healthTimeline.Percentile10 is { Count: > 1 } lowest)
+                    {
+                        <path d="@Line(lowest, 1, nice: false)" class="low" />
+                    }
+                    <path d="@Line(healthTimeline.Mean, 1, nice: false)" class="mean" />
+                </svg>
+                @TimeAxis(healthTimeline.Mean.Count)
+            </div>
+        </section>
+    }
+
     @{
-        var abilityGroups = Result.Abilities is { Count: > 0 } reported ? AbilityGroups(reported) : [];
+        var abilityGroups =Result.Abilities is { Count: > 0 } reported ? AbilityGroups(reported) : [];
         var groupNames = abilityGroups.Where(g => g.Parts.Count > 0).Select(g => g.Row.Name).ToList();
     }
     <section class="card">
@@ -291,28 +406,246 @@
         </div>
     </section>
 
-    @if (Result.Casts is { Count: > 0 } casts)
+    @if (Result.DamageTaken is { Count: > 0 } taken)
+    {
+        var takenRows = taken.OrderByDescending(t => t.Amount).ToList();
+        double takenMost = takenRows[0].Amount;
+        <section class="card">
+            <div class="card-head">
+                <h3>Damage taken by ability</h3>
+                <span class="legend" data-tooltip="Each value is a mean over the fights">A fight</span>
+            </div>
+            <div class="table-wrap">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Ability</th>
+                            <th class="creature">Creature</th>
+                            <th class="amount-cell" data-tooltip="Damage that reached the hero's health: unmitigated less mitigated and absorbed">Amount</th>
+                            <th>Hits</th>
+                            <th data-tooltip="Damage before armor, avoidance, blocks and absorbs">Unmitigated</th>
+                            <th data-tooltip="Damage armor, avoidance, resistances and blocks took">Mitigated</th>
+                            <th data-tooltip="Damage absorbs took">Absorbed</th>
+                            <th data-tooltip="Hits missed, dodged, parried or blocked: hover a row for each">Avoided</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in takenRows)
+                        {
+                            <tr @key="(row.Creature + '/' + row.Id + '/' + row.Name)">
+                                <td class="name"><GameIcon Url="@BuildCatalog.IconUrl(row.Id, row.Name)" Size="22" /><span>@row.Name</span></td>
+                                <td class="name creature">@row.Creature</td>
+                                <td class="amount-cell">
+                                    <span class="amount"><span class="pct">@Percent(row.Share)</span><span class="bar"><b style="width: @Width(takenMost > 0 ? row.Amount / takenMost : 0)"></b></span><span class="value">@N(row.Amount)</span></span>
+                                </td>
+                                <td>@row.Hits.ToString("N1", CultureInfo.CurrentCulture)</td>
+                                <td>@N(row.Unmitigated)</td>
+                                <td>@N(row.Mitigated)</td>
+                                <td>@N(row.Absorbed)</td>
+                                <td data-tooltip="@AvoidedTip(row.Misses, row.Dodges, row.Parries, row.Blocks)">@Count(row.Misses + row.Dodges + row.Parries + row.Blocks)</td>
+                            </tr>
+                        }
+                        <tr class="total">
+                            <td class="name">Total</td>
+                            <td></td>
+                            <td class="amount-cell"><span class="amount"><span class="value">@N(takenRows.Sum(t => t.Amount))</span></span></td>
+                            <td>@takenRows.Sum(t => t.Hits).ToString("N1", CultureInfo.CurrentCulture)</td>
+                            <td>@N(takenRows.Sum(t => t.Unmitigated))</td>
+                            <td>@N(takenRows.Sum(t => t.Mitigated))</td>
+                            <td>@N(takenRows.Sum(t => t.Absorbed))</td>
+                            <td data-tooltip="@AvoidedTip(takenRows.Sum(t => t.Misses), takenRows.Sum(t => t.Dodges), takenRows.Sum(t => t.Parries), takenRows.Sum(t => t.Blocks))">@Count(takenRows.Sum(t => t.Misses + t.Dodges + t.Parries + t.Blocks))</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    @if (Result.PartyDamageTaken is { } partyTaken)
+    {
+        @if (partyTaken.ByAbility.Count > 0)
+        {
+            <section class="card">
+                <div class="card-head">
+                    <h3>Party damage taken by ability</h3>
+                    <span class="legend" data-tooltip="Every member's damage taken, the hero's among it">A fight</span>
+                </div>
+                <div class="table-wrap">@PartyTable(partyTaken.ByAbility, "Ability", true)</div>
+            </section>
+        }
+        @if (partyTaken.ByMember.Count > 0)
+        {
+            <section class="card">
+                <div class="card-head">
+                    <h3>Party damage taken by member</h3>
+                    <span class="legend">A fight</span>
+                </div>
+                <div class="table-wrap">@PartyTable(partyTaken.ByMember, "Member", false)</div>
+            </section>
+        }
+    }
+
+    @if (Result.Healing is { Count: > 0 } healing)
+    {
+        var healingRows = healing.OrderByDescending(h => h.Amount + h.Absorbed).ToList();
+        double healingTotal = healingRows.Sum(h => h.Amount), healingMost = healingRows.Max(h => h.Amount);
+        <section class="card">
+            <div class="card-head">
+                <h3>Healing by source</h3>
+                <span class="legend" data-tooltip="Each value is a mean over the fights">A fight</span>
+            </div>
+            <div class="table-wrap">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Source</th>
+                            <th class="amount-cell" data-tooltip="Health the heals restored, overhealing out">Amount</th>
+                            <th>Casts</th>
+                            <th>Heals</th>
+                            <th data-tooltip="The share of the heals that were critical hits">Crit %</th>
+                            <th data-tooltip="Healing past full health">Overheal</th>
+                            <th data-tooltip="Overhealing as a share of the heals' raw amount">Overheal %</th>
+                            <th data-tooltip="Heals and absorbed damage a second">HPS</th>
+                            <th data-tooltip="Absorb amount applied">Applied</th>
+                            <th data-tooltip="Damage the source's absorbs took">Absorbed</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in healingRows)
+                        {
+                            <tr @key="(row.Name + '/' + row.Id)">
+                                <td class="name"><GameIcon Url="@BuildCatalog.IconUrl(row.Id, row.Name)" Size="22" /><span>@row.Name</span></td>
+                                <td class="amount-cell">
+                                    <span class="amount"><span class="pct">@Percent(healingTotal > 0 ? row.Amount / healingTotal : 0)</span><span class="bar"><b style="width: @Width(healingMost > 0 ? row.Amount / healingMost : 0)"></b></span><span class="value">@N(row.Amount)</span></span>
+                                </td>
+                                <td>@(row.Casts > 0 ? row.Casts.ToString("N1", CultureInfo.CurrentCulture) : "–")</td>
+                                <td>@(row.Heals > 0 ? row.Heals.ToString("N1", CultureInfo.CurrentCulture) : "–")</td>
+                                <td>@(row.Heals > 0 ? Percent(row.Crits / row.Heals) : "–")</td>
+                                <td>@(row.Heals > 0 ? N(row.Overheal) : "–")</td>
+                                <td>@(row.Amount + row.Overheal > 0 ? Percent(row.Overheal / (row.Amount + row.Overheal)) : "–")</td>
+                                <td>@N(Result.DurationSeconds > 0 ? (row.Amount + row.Absorbed) / Result.DurationSeconds : 0)</td>
+                                <td>@(row.AbsorbApplications > 0 ? N(row.AbsorbApplied) : "–")</td>
+                                <td>@(row.AbsorbApplications > 0 ? N(row.Absorbed) : "–")</td>
+                            </tr>
+                        }
+                        <tr class="total">
+                            <td class="name">Total</td>
+                            <td class="amount-cell"><span class="amount"><span class="value">@N(healingTotal)</span></span></td>
+                            <td>@healingRows.Sum(h => h.Casts).ToString("N1", CultureInfo.CurrentCulture)</td>
+                            <td>@healingRows.Sum(h => h.Heals).ToString("N1", CultureInfo.CurrentCulture)</td>
+                            <td></td>
+                            <td>@N(healingRows.Sum(h => h.Overheal))</td>
+                            <td>@(Result.OverhealShare is { } overhealShare ? Percent(overhealShare) : "")</td>
+                            <td>@N(Result.MeanHps ?? 0)</td>
+                            <td>@N(healingRows.Sum(h => h.AbsorbApplied))</td>
+                            <td>@N(healingRows.Sum(h => h.Absorbed))</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    @if (Result.Deaths is { } heroDeaths)
+    {
+        var otherMembers = (Result.PartyDeaths?.Members ?? []).Where(m => !string.Equals(m.Name, Hero, StringComparison.OrdinalIgnoreCase)).ToList();
+        <section class="card">
+            <div class="card-head">
+                <h3>Deaths</h3>
+                <span class="legend">
+                    @if (heroDeaths.FirstDeathTime is { } firstDeath)
+                    {
+                        <span data-tooltip="Mean seconds into a fight of the hero's first death, over the fights with one">First death at @Clock(firstDeath)</span>
+                        <span>·</span>
+                    }
+                    <span data-tooltip="Seconds from each death to the revive or the fight's end, a fight">@Dps(heroDeaths.SecondsDead) s dead a fight</span>
+                </span>
+            </div>
+            <div class="table-wrap">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Killing ability</th>
+                            <th class="amount-cell">Deaths a fight</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cause in heroDeaths.ByAbility.OrderByDescending(c => c.Deaths))
+                        {
+                            <tr @key="(cause.Name + '/' + cause.Id)">
+                                <td class="name"><GameIcon Url="@BuildCatalog.IconUrl(cause.Id, cause.Name)" Size="22" /><span>@cause.Name</span></td>
+                                <td class="amount-cell">@cause.Deaths.ToString("0.###", CultureInfo.CurrentCulture)</td>
+                            </tr>
+                        }
+                        <tr class="total">
+                            <td class="name">Total</td>
+                            <td class="amount-cell">@heroDeaths.Deaths.ToString("0.###", CultureInfo.CurrentCulture)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            @if (otherMembers.Count > 0)
+            {
+                <div class="table-wrap">
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th>Other member</th>
+                                <th class="amount-cell">Deaths a fight</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var member in otherMembers)
+                            {
+                                <tr @key="member.Name">
+                                    <td class="name">@member.Name</td>
+                                    <td class="amount-cell">@member.Deaths.ToString("0.###", CultureInfo.CurrentCulture)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+
+    @{
+        var casts = Result.Casts ?? [];
+        bool fightEvents = HasFightEvents;
+    }
+    @if (casts.Count > 0 || fightEvents)
     {
         var windows = casts.GroupBy(c => (int)(c.Time / CastWindowSeconds)).ToList();
+        bool listShown = _castList || casts.Count == 0;
         <section class="card">
             <div class="card-head">
                 <h3>Cast sequence</h3>
                 <span class="legend" data-tooltip="The sampled fight nearest the mean damage, fought again with its seed and with crits and damage spread rolled">One typical fight · @N(casts.Count) casts</span>
                 <span class="sequence-switches">
-                    <label class="switch" data-tooltip="Every cast and hit as a line with its time, and each hit's damage">
-                        <input type="checkbox" @bind="_castList" />
-                        <span>List mode</span>
-                    </label>
-                    @if (_castList)
+                    @if (casts.Count > 0)
+                    {
+                        <label class="switch" data-tooltip="Every cast and hit as a line with its time, and each hit's damage">
+                            <input type="checkbox" @bind="_castList" />
+                            <span>List mode</span>
+                        </label>
+                    }
+                    @if (listShown)
                     {
                         <label class="switch" data-tooltip="When each buff on the hero and each debuff on a target starts and ends, in the same fight">
                             <input type="checkbox" @bind="_castListAuras" />
                             <span>Buffs and debuffs</span>
                         </label>
+                        @if (fightEvents)
+                        {
+                            <label class="switch" data-tooltip="Each enemy hit on the hero, each heal and absorb of the hero's, and each death, in the same fight">
+                                <input type="checkbox" @bind="_castListEvents" />
+                                <span>Damage taken, healing and deaths</span>
+                            </label>
+                        }
                     }
                 </span>
             </div>
-            @if (_castList)
+            @if (listShown)
             {
                 var sequence = SequenceRows(casts);
                 <div class="table-wrap cast-table">
@@ -326,12 +659,12 @@
                             <tr>
                                 <th>Time</th>
                                 <th>@SequenceNameHeading</th>
-                                <th>Damage</th>
+                                <th>@(fightEvents && _castListEvents ? "Amount" : "Damage")</th>
                             </tr>
                         </thead>
                         <tbody>
                             <Virtualize Items="sequence.Rows" Context="row" ItemSize="SequenceRowHeight" OverscanCount="20" SpacerElement="tr">
-                                <tr class="@(row.Kind is null or HitKind ? null : "aura-row")">
+                                <tr class="@(row.Class ?? (row.Kind is null or HitKind ? null : "aura-row"))">
                                     <td class="time">@Clock(row.Time, decimals: 2)</td>
                                     <td class="name">
                                         <GameIcon Url="@BuildCatalog.IconUrl(row.IconId, row.Name)" Size="22" />
@@ -342,7 +675,7 @@
                                         }
                                         else if (row.Kind != null)
                                         {
-                                            <span class="meta">@row.Kind</span>
+                                            <span class="meta" data-tooltip="@row.Detail">@row.Kind</span>
                                         }
                                     </td>
                                     <td class="hits">
@@ -436,6 +769,9 @@
 
     /// <summary>The sim's settings, for Replay in debugger; null for a sim saved before they were kept.</summary>
     [Parameter] public SimSettings? Settings { get; set; }
+
+    /// <summary>The sim's hero, so the deaths table lists the other members apart from it; null lists every member.</summary>
+    [Parameter] public string? Hero { get; set; }
 
     private bool CanReplay => Profile != null && Settings != null && Result.TypicalFight != null;
 
@@ -547,12 +883,19 @@
     /// <summary>The cast sequence as a list of lines (time, icon, name) a page search can find; with the buffs and debuffs.</summary>
     private bool _castList, _castListAuras;
 
+    /// <summary>The list's lines of damage taken, heals and deaths, on while the result has them.</summary>
+    private bool _castListEvents = true;
+
+    /// <summary>True when the typical fight has hits taken, heals or deaths.</summary>
+    private bool HasFightEvents => Result.HitsTaken is { Count: > 0 } || Result.Heals is { Count: > 0 } || Result.DeathEvents is { Count: > 0 };
+
     /// <summary>
     /// A line of the list: a cast (<see cref="Kind"/> null), hits of one damage ID with no cast at their moment
     /// (<see cref="HitKind"/>, the ID in <see cref="IconId"/>), or a buff or debuff starting or ending. <see cref="Hits"/>
-    /// are the line's hits.
+    /// are the line's hits (the amount of a hit taken or heal). <see cref="Detail"/> is the kind's tooltip and
+    /// <see cref="Class"/> the line's own style, both null for a cast, hit, buff or debuff.
     /// </summary>
-    private sealed record SequenceRow(double Time, string Name, int IconId, string? Kind, IReadOnlyList<HitReport> Hits);
+    private sealed record SequenceRow(double Time, string Name, int IconId, string? Kind, IReadOnlyList<HitReport> Hits, string? Detail = null, string? Class = null);
 
     /// <summary>
     /// The list's lines and its column widths. The widths come from every line, so a column keeps its width while the
@@ -570,7 +913,7 @@
 
     // The list's lines, kept while the result and the buff switch are the same.
     private Sequence? _sequence;
-    private (SimResult Result, bool Auras)? _sequenceOf;
+    private (SimResult Result, bool Auras, bool Events)? _sequenceOf;
 
     /// <summary>
     /// The list's lines in time order: the casts, each with the hits of its ability at its moment, then the other hits by
@@ -581,7 +924,7 @@
     /// </summary>
     private Sequence SequenceRows(IReadOnlyList<CastReport> casts)
     {
-        if (_sequence != null && _sequenceOf == (Result, _castListAuras)) return _sequence;
+        if (_sequence != null && _sequenceOf == (Result, _castListAuras, _castListEvents)) return _sequence;
         var hitsAt = (Result.Hits ?? []).GroupBy(h => (h.Time, h.Name)).ToDictionary(g => g.Key, g => (IReadOnlyList<HitReport>)g.ToList());
         var rows = new List<SequenceRow>();
         foreach (var c in casts)
@@ -607,14 +950,50 @@
                 }
             }
         }
+        if (_castListEvents)
+        {
+            foreach (var taken in Result.HitsTaken ?? [])
+            {
+                rows.Add(new SequenceRow(taken.Time, taken.Name, taken.Id, TakenKind(taken.Outcome),
+                    [new HitReport(taken.Time, taken.Name, taken.Id, taken.Amount, taken.Outcome == FellowshipSim.Core.Domain.IncomingHitOutcome.Crit)],
+                    $"{taken.Creature}: {N(taken.Unmitigated)} unmitigated, {N(taken.Mitigated)} mitigated, {N(taken.Absorbed)} absorbed", TakenClass));
+            }
+            foreach (var heal in Result.Heals ?? [])
+            {
+                rows.Add(new SequenceRow(heal.Time, heal.Name, heal.Id, heal.IsAbsorb ? "absorb" : "heal", [new HitReport(heal.Time, heal.Name, heal.Id, heal.Amount, heal.Crit)],
+                    heal.IsAbsorb ? $"On {heal.Target}" : $"On {heal.Target}, {N(heal.Overheal)} overhealing", HealClass));
+            }
+            foreach (var death in Result.DeathEvents ?? [])
+            {
+                rows.Add(new SequenceRow(death.Time, $"{death.Member} died", death.Id, "death", [], $"Killed by {death.Name}", DeathClass));
+            }
+        }
         // A cast before the hits and auras of the same moment, and hits before auras.
         var ordered = rows.OrderBy(r => r.Time).ThenBy(r => r.Kind switch { null => 0, HitKind => 1, _ => 2 }).ToList();
         _sequence = new Sequence(ordered, SequenceColumnWidths(ordered, SequenceNameHeading));
-        _sequenceOf = (Result, _castListAuras);
+        _sequenceOf = (Result, _castListAuras, _castListEvents);
         return _sequence;
     }
 
-    private string SequenceNameHeading => _castListAuras ? "Cast, hit, buff or debuff" : "Cast or hit";
+    private const string TakenClass = "taken-row", HealClass = "heal-row", DeathClass = "death-row";
+
+    /// <summary>The line's kind of an enemy hit on the hero by its outcome.</summary>
+    private static string TakenKind(FellowshipSim.Core.Domain.IncomingHitOutcome outcome) => outcome switch
+    {
+        FellowshipSim.Core.Domain.IncomingHitOutcome.Miss => "missed",
+        FellowshipSim.Core.Domain.IncomingHitOutcome.Dodge => "dodged",
+        FellowshipSim.Core.Domain.IncomingHitOutcome.Parry => "parried",
+        FellowshipSim.Core.Domain.IncomingHitOutcome.Block => "blocked",
+        _ => "damage taken",
+    };
+
+    private string SequenceNameHeading => (_castListAuras, _castListEvents && HasFightEvents) switch
+    {
+        (true, true) => "Cast, hit, buff, debuff or event",
+        (true, false) => "Cast, hit, buff or debuff",
+        (false, true) => "Cast, hit or event",
+        _ => "Cast or hit",
+    };
 
     /// <summary>A heading character's width in the cell's character widths: 11 pixels, capitals, 0.06em apart.</summary>
     private const double HeadingCharWidth = 1.1;
@@ -695,6 +1074,85 @@
     private static string N(double value) => Math.Round(value, MidpointRounding.AwayFromZero).ToString("N0", CultureInfo.CurrentCulture);
 
     private static string Percent(double fraction) => (fraction * 100).ToString("0.0", CultureInfo.CurrentCulture) + "%";
+
+    private static string Percent2(double fraction) => (fraction * 100).ToString("0.00", CultureInfo.CurrentCulture) + "%";
+
+    /// <summary>A mean count of hits a fight, or a dash for none.</summary>
+    private static string Count(double count) => count > 0 ? count.ToString("N1", CultureInfo.CurrentCulture) : "–";
+
+    /// <summary>The 95% margin of the mean external healing required, in healing a second.</summary>
+    private double ExternalMargin => DpsMoments.MarginOf(Result.ExternalHealingRequiredStandardDeviation ?? 0, Result.Iterations);
+
+    private static string AvoidedTip(double misses, double dodges, double parries, double blocks) =>
+        $"{misses:0.##} misses, {dodges:0.##} dodges, {parries:0.##} parries, {blocks:0.##} blocks a fight";
+
+    private static string ExternalHealingTip(SimResult result) =>
+        "Lower is better. The healing a second the hero needs from outside itself: its damage taken less its own heals, with the hero restored to full health "
+        + $"{(result.ExternalHealingInterval is { } interval ? interval.ToString("0.###", CultureInfo.CurrentCulture) + " s" : "a moment")} after a hit.";
+
+    private static string DtpsTip(SimResult result) =>
+        result.MeanUnmitigatedDtps is { } unmitigated
+            ? $"Damage taken a second after mitigation and absorbs. Unmitigated: {N(unmitigated)} a second."
+            : "Damage taken a second after mitigation and absorbs.";
+
+    private static string HpsTip(SimResult result)
+    {
+        var parts = new List<string> { "The hero's healing and absorbs a second, overhealing out." };
+        if (result.MeanRawHps is { } raw) parts.Add($"Raw HPS, overhealing in: {N(raw)}.");
+        if (result.OverhealShare is { } share) parts.Add($"Overhealing: {Percent(share)} of the heals' raw amount.");
+        return string.Join(" ", parts);
+    }
+
+    /// <summary>
+    /// The party's damage taken by enemy ability (<paramref name="creature"/>) or by member: the amount's share and bar as the
+    /// damage table has them, then the hits, unmitigated and absorbed amounts and the amount a second.
+    /// </summary>
+    private RenderFragment PartyTable(IReadOnlyList<PartyDamageTakenRow> rows, string heading, bool creature)
+    {
+        var ordered = rows.OrderByDescending(r => r.Amount).ToList();
+        double total = ordered.Sum(r => r.Amount), most = ordered.Count > 0 ? ordered[0].Amount : 0;
+        return @<table class="report-table">
+            <thead>
+                <tr>
+                    <th>@heading</th>
+                    @if (creature)
+                    {
+                        <th class="creature">Creature</th>
+                    }
+                    <th class="amount-cell">Amount</th>
+                    <th>Hits</th>
+                    <th data-tooltip="Damage before armor, avoidance, blocks and absorbs">Unmitigated</th>
+                    <th data-tooltip="Damage absorbs took">Absorbed</th>
+                    <th data-tooltip="Amount a second of the fights">DTPS</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in ordered)
+                {
+                    <tr @key="(r.Name + '/' + r.Id + '/' + r.Creature)">
+                        <td class="name">
+                            @if (creature)
+                            {
+                                <GameIcon Url="@BuildCatalog.IconUrl(r.Id, r.Name)" Size="22" />
+                            }
+                            <span>@r.Name</span>
+                        </td>
+                        @if (creature)
+                        {
+                            <td class="name creature">@r.Creature</td>
+                        }
+                        <td class="amount-cell">
+                            <span class="amount"><span class="pct">@Percent(total > 0 ? r.Amount / total : 0)</span><span class="bar"><b style="width: @Width(most > 0 ? r.Amount / most : 0)"></b></span><span class="value">@N(r.Amount)</span></span>
+                        </td>
+                        <td>@r.Hits.ToString("N1", CultureInfo.CurrentCulture)</td>
+                        <td>@N(r.Unmitigated)</td>
+                        <td>@N(r.Absorbed)</td>
+                        <td>@N(r.Dtps)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>;
+    }
 
     private static string Seconds(double seconds) => seconds.ToString("0.0", CultureInfo.CurrentCulture) + " s";
 

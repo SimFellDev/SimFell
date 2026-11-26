@@ -65,7 +65,8 @@ public sealed class SimResultLibrary(IBlobStore store)
             }
             else if (await store.ReadAsync(key, ct) is { } json && Parse<SummarySource>(json) is { Result: { } result } source)
             {
-                summary = new SavedSimSummary(source.Id, source.Title, source.Hero, result.MeanDps, source.CreatedAt, source.Favorite);
+                summary = new SavedSimSummary(source.Id, source.Title, source.Hero, result.MeanDps, source.CreatedAt, source.Favorite,
+                    result.MeanExternalHealingRequired, result.MeanDtps, result.MeanHps, result.Deaths?.Deaths);
                 await WriteSummaryAsync(visitor, summary, ct);
                 sims.Add(summary);
             }
@@ -107,5 +108,7 @@ public sealed class SimResultLibrary(IBlobStore store)
     /// <summary>The fields of a saved sim's file its summary takes; the reader skips the rest.</summary>
     private sealed record SummarySource(string Id, string Title, string Hero, DateTime CreatedAt, SourceResult Result, bool Favorite = false);
 
-    private sealed record SourceResult(double MeanDps);
+    private sealed record SourceResult(double MeanDps, double? MeanExternalHealingRequired = null, double? MeanDtps = null, double? MeanHps = null, SourceDeaths? Deaths = null);
+
+    private sealed record SourceDeaths(double Deaths);
 }

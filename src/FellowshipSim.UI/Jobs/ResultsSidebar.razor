@@ -105,6 +105,10 @@
                                 <span>@result.Value</span>
                                 <span>@result.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</span>
                             </span>
+                            @if (result.Values is { } values)
+                            {
+                                <span class="item-meta"><span>@values</span></span>
+                            }
                         </button>
                     }
                     <span class="actions">
