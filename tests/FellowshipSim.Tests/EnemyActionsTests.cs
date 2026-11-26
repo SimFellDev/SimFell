@@ -134,6 +134,18 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void A_Creature_With_The_Crowd_Control_Immune_Passive_Is_Immune_To_Crowd_Control()
+    {
+        // Passive 142 (GE_CCImmune): Raging Ice Elemental 160, Ancient Koros 169, Cithrel 170; Blade of Cithrel 166 has none.
+        bool Immune(int creature) => new EnemyTarget(1, 1, "Test") { Creature = GameCreatures.ById(creature) }.CrowdControlImmune;
+        Assert.True(Immune(160));
+        Assert.True(Immune(169));
+        Assert.True(Immune(170));
+        Assert.False(Immune(166));
+        Assert.False(new EnemyTarget(1, 1, "Test").CrowdControlImmune);
+    }
+
+    [Fact]
     public void A_Slot_Unlocked_Above_The_Difficulty_Does_Not_Cast()
     {
         var creature = Creature(Slot(10, SlotTimer.Of(5)) with { DifficultyUnlocked = 19 });
