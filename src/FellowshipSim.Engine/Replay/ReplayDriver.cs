@@ -95,6 +95,7 @@ public sealed class ReplayDriver
         CarryOverAuras();
         _health.Begin();
         FollowMemberAuras();
+        FollowMemberAbsorbed();
 
         // An enemy's arrival is only known from its first event in the log, so it was there a little earlier.
         // A channel's stop is logged up to a few milliseconds into its server frame, so it comes before the frame's tick.
@@ -727,6 +728,21 @@ public sealed class ReplayDriver
                     }, $"{aura.Name} (log)");
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// The parts of the logged hits on the other party members that the hero's absorbs took: the replay gives each to the hero
+    /// at its time (<see cref="Hero.TakeLoggedMemberAbsorbed"/>), since it deals the members no hit.
+    /// </summary>
+    private void FollowMemberAbsorbed()
+    {
+        int player = _script.Player.Id;
+        foreach (var part in _script.Observations.Absorbed)
+        {
+            if (part.Source != player || part.Target == player || part.Amount <= 0 || _health.Member(part.Target) is not { } member) continue;
+            _ctx.Schedule(SimTime.FromSeconds(Math.Max(0.0, part.Time)),
+                c => _hero.TakeLoggedMemberAbsorbed(c, member, part.AbilityId, part.Amount), "Absorbed (log)");
         }
     }
 
