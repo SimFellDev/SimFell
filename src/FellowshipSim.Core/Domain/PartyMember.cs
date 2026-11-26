@@ -100,8 +100,10 @@ public sealed class PartyMember
     /// 0x1450E4BE0 of driver 0x1450DCF40 splits the hit by the active count (0x1450E4D99), lowers an absorb by share ×
     /// scaler (0x1450E4E73), and takes remaining ÷ scaler from an absorb that runs out (0x1450E4F06). Its passes take the
     /// absorbs by remaining ÷ scaler, smallest first, and the next pass splits the rest over the absorbs left: the same
-    /// amounts as this split. Each absorb of a hero's that took a part raises the hero's <see cref="Hero.OnAbsorbed"/> once
-    /// with the part it took.
+    /// amounts as this split. The scaler of an absorb of a hero's is times <see cref="DamageTakenFormula.AbsorbDeductionCritScaler"/>
+    /// in a hit whose crit roll of the absorb succeeds (<see cref="IOutcomeSource.RollAbsorbCrit"/>, at
+    /// <see cref="DamageTakenFormula.AbsorbCritChance"/> of the caster's crit chance; 0x1450D90F0, multiplied at 0x1450E4E5E).
+    /// Each absorb of a hero's that took a part raises the hero's <see cref="Hero.OnAbsorbed"/> once with the part it took.
     /// </summary>
     internal double TakeByAbsorbs(double amount, SimulationContext ctx)
     {
@@ -109,7 +111,14 @@ public sealed class PartyMember
         _absorbs.RemoveAll(a => !a.IsActive(now));
         if (_absorbs.Count == 0) return 0.0;
         var taking = _absorbs.ToArray();
-        foreach (var absorb in taking) absorb.TakenInHit = 0.0;
+        foreach (var absorb in taking)
+        {
+            absorb.TakenInHit = 0.0;
+            // One crit roll of each absorb a hit, of its hero caster's crit chance (0x1450D90F0, cached per absorb).
+            double chance = absorb.Caster is Hero caster ? DamageTakenFormula.AbsorbCritChance(caster.CritChance(now)) : 0.0;
+            absorb.ScalerInHit = absorb.ConsumptionScaler
+                * (chance > 0 && ctx.Outcomes.RollAbsorbCrit(absorb, chance, ctx) ? DamageTakenFormula.AbsorbDeductionCritScaler : 1.0);
+        }
         double remaining = amount, absorbed = 0.0;
         while (remaining > 0 && _absorbs.Count > 0)
         {
@@ -117,7 +126,7 @@ public sealed class PartyMember
             remaining = 0.0;
             foreach (var absorb in _absorbs)
             {
-                double cost = share * absorb.ConsumptionScaler;
+                double cost = share * absorb.ScalerInHit;
                 if (cost <= absorb.Amount)
                 {
                     absorb.Amount -= cost;
@@ -126,7 +135,7 @@ public sealed class PartyMember
                     continue;
                 }
                 // The absorb's amount covers amount / scaler of the share.
-                double covered = absorb.Amount / absorb.ConsumptionScaler;
+                double covered = absorb.Amount / absorb.ScalerInHit;
                 absorb.Amount = 0.0;
                 absorbed += covered;
                 absorb.TakenInHit += covered;

@@ -245,6 +245,23 @@ public class HealingTests
     }
 
     [Fact]
+    public void An_Absorbs_Crit_Roll_Halves_Its_Consumption()
+    {
+        var (ctx, _, _, tank) = Fight();
+        var script = new ScriptedIncomingHits(ctx.Outcomes) { AbsorbCrit = true };
+        ctx.Outcomes = script;
+        var enemy = ctx.AllEnemies[0];
+
+        // Scaler 0.5 x DefaultAbsorbDeductionCritScaler 0.5 (DefaultGame.ini): 600 costs 150.
+        var absorb = ctx.ApplyAbsorb(tank, ctx.Player, 996, 1000, 12, 0.5)!;
+        var taken = ctx.DealDamageTo(tank, new IncomingHit(enemy, 1, "Attack", 600, DamageSchool.Magic, EffectCalculationFlags.None));
+        Assert.Equal(600, taken.Absorbed, 6);
+        Assert.Equal(850, absorb.Amount, 6);
+        // The caster's crit chance 0.05: 2 x 0.05 / 1.05, one roll for the absorb in the hit.
+        Assert.Equal(0.1 / 1.05, script.AbsorbCritChances.Single(), 12);
+    }
+
+    [Fact]
     public void An_Absorb_Ends_At_Its_Duration_With_Its_Unused_Amount()
     {
         var (ctx, _, _, tank) = Fight();

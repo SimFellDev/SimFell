@@ -869,10 +869,12 @@ public class SimulationContext
     /// <paramref name="source"/>'s heal of <paramref name="member"/>: <paramref name="amount"/> (the caster's terms: coefficient,
     /// attribute, Expertise, HealScale and BalancingHealAura) times the crit multiplier on a crit, times the spread, times the
     /// member's <see cref="StatType.IncomingHealMultiplier"/>. The crit and the spread come from
-    /// <see cref="IOutcomeSource.ResolveHeal"/>. A crit chance above 1 is a grievous crit, as a hit's
-    /// (<see cref="GrievousCritScalar"/>; the preset <c>HeroMagicalDirect</c> has <c>CanGrievousCrit</c>, UNVERIFIED for
-    /// heals). The member's health regains the heal up to its max (<see cref="Health.Restore"/>), and the rest is the
-    /// overhealing. The caster raises <see cref="Hero.OnHealingDone"/> and the member <see cref="PartyMember.HealingTaken"/>.
+    /// <see cref="IOutcomeSource.ResolveHeal"/>. A crit chance above 1 is a grievous crit: × (crit multiplier + (crit
+    /// chance − 1) × <see cref="GrievousCritScalar"/>). Binary: the heal formula 0x145107770 multiplies the spread
+    /// (0x1451077A0), IncomingHealSign and IncomingHealMultiplier (0x145107803, 0x145107811), HealScale, the crit (0x145107822,
+    /// grievous 0x14510782D), (1 + Expertise) (0x145107844), the partial tick factor (0x145107878) and BalancingHealAura
+    /// (0x145107883), with no rounding, and reads no damage reduction of the member. The member's health regains the heal
+    /// up to its max (<see cref="Health.Restore"/>), and the rest is the overhealing (0x1450DED34). The caster raises <see cref="Hero.OnHealingDone"/> and the member <see cref="PartyMember.HealingTaken"/>.
     /// A heal on a dead member restores nothing, rolls nothing and raises nothing.
     /// </summary>
     /// <param name="ability">The heal's ability; null for a heal of no ability.</param>

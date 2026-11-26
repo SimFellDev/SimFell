@@ -367,7 +367,9 @@ public abstract class Ability
     /// <summary>
     /// The heal of <paramref name="coefficient"/> before crit, spread and the member's terms:
     /// coefficient × the hero's main attribute × (1 + Expertise) (for an ability that <see cref="ScalesWithExpertise"/>) ×
-    /// HealScale × the hero's BalancingHealAura (<see cref="Hero.ClassHealTuning"/>).
+    /// HealScale × the hero's BalancingHealAura (<see cref="Hero.ClassHealTuning"/>). Binary: the heal gather 0x1450DB8C0
+    /// captures Expertise under the preset's <c>ApplySourceExpertiseMultiplier</c> (0x1450DB9DC), HealScale (0x1450DB969) and
+    /// BalancingHealAura (0x1450DBA00), and the formula 0x145107770 multiplies them in.
     /// </summary>
     public double BaseHeal(SimulationContext ctx, double coefficient)
     {
@@ -407,7 +409,8 @@ public abstract class Ability
     /// ticks come every <paramref name="periodSeconds"/> divided by the hero's Haste (<see cref="PeriodicEffect.BeginHasted"/>),
     /// each a <see cref="Heal"/> of <paramref name="coefficientPerTick"/>, and whose last tick is partial, the fraction of a
     /// period left, as a periodic damage effect's (game data: Dot and Hot effects alike, <c>docs/effect-periods.md</c> of the
-    /// extractor). A tick on a dead member restores nothing.
+    /// extractor). Binary: each tick runs the heal driver 0x1450DE250 again, rolling crit and spread, with the partial tick
+    /// factor of an <c>EffectType.Hot</c> effect (0x1450DE527). A tick on a dead member restores nothing.
     /// </summary>
     public PeriodicEffect BeginPeriodicHeal(SimulationContext ctx, PartyMember member, double coefficientPerTick, double durationSeconds,
         double periodSeconds, string? name = null) =>

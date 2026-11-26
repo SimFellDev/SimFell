@@ -208,6 +208,8 @@ public sealed class LogOutcomeSource : IOutcomeSource
 
     public HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx) => HealRolls.Resolve(ctx.PartyRng, heal);
 
+    public bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) => chance > 0 && ctx.PartyRng.Roll(chance);
+
     // ------------------------------------------------------------------ periodic ticks
 
     /// <summary>A periodic effect's log ticks: each tick's reserved log time (null without one) and each predicted time, paired in order.</summary>

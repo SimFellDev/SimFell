@@ -21,4 +21,16 @@ public sealed class ScriptedIncomingHits(IOutcomeSource inner) : OutcomeSourceDe
     }
 
     public override double RollIncomingSpread(double spread, SimulationContext ctx) => 1.0;
+
+    /// <summary>The result of the next absorbs' crit rolls.</summary>
+    public bool AbsorbCrit { get; set; }
+
+    /// <summary>The chances the absorbs' crit rolls asked with.</summary>
+    public List<double> AbsorbCritChances { get; } = new();
+
+    public override bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx)
+    {
+        AbsorbCritChances.Add(chance);
+        return AbsorbCrit;
+    }
 }

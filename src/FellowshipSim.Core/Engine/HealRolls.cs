@@ -8,8 +8,10 @@ namespace FellowshipSim.Core.Engine;
 public static class HealRolls
 {
     /// <summary>
-    /// The crit (a roll under the crit chance, at most 1, for a heal that can crit) and then the spread
-    /// (<see cref="IncomingRolls.Spread"/>). A heal with no crit chance and no spread rolls nothing.
+    /// The crit (a roll under the crit chance, at most 1, for a heal that can crit; a chance of 1 or more always crits) and
+    /// then the spread (<see cref="IncomingRolls.Spread"/>, 1 + spread × (u − 0.5)). A heal with no crit chance and no spread
+    /// rolls nothing. Binary: the heal driver 0x1450DE250 rolls the crit over its outcome table (0x1450DE43C, 0x145108350,
+    /// the crit slot alone), and the heal formula 0x145107770 rolls the spread on every heal and tick (0x1451077A0).
     /// </summary>
     public static HealOutcome Resolve(SimulationRng rng, in HealRequest heal)
     {
