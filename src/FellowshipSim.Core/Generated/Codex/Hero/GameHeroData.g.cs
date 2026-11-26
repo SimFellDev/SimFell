@@ -13,7 +13,6 @@ public static partial class GameHeroData
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, global::FellowshipSim.Core.Domain.MainStat> MainStats { get; } = new global::System.Collections.Generic.Dictionary<string, global::FellowshipSim.Core.Domain.MainStat>(global::System.StringComparer.OrdinalIgnoreCase)
     {
         ["Aeona"] = global::FellowshipSim.Core.Domain.MainStat.Intellect,
-        ["Sylvie"] = global::FellowshipSim.Core.Domain.MainStat.Intellect,
         ["Vigour"] = global::FellowshipSim.Core.Domain.MainStat.Intellect,
     };
 
@@ -40,27 +39,6 @@ public static partial class GameHeroData
             new(6, 1, 1, 669),
             new(6, 2, 1, 623),
             new(6, 3, 1, 670),
-        ],
-        ["Sylvie"] =
-        [
-            new(1, 1, 2, 176),
-            new(1, 2, 2, 20),
-            new(1, 3, 2, 170),
-            new(2, 1, 1, 32),
-            new(2, 2, 1, 198),
-            new(2, 3, 1, 662),
-            new(3, 1, 2, 661),
-            new(3, 2, 2, 664),
-            new(3, 3, 2, 660),
-            new(4, 1, 1, 659),
-            new(4, 2, 1, 197),
-            new(4, 3, 1, 26),
-            new(5, 1, 3, 173),
-            new(5, 2, 3, 23),
-            new(5, 3, 3, 31),
-            new(6, 1, 1, 196),
-            new(6, 2, 1, 172),
-            new(6, 3, 1, 663),
         ],
         ["Vigour"] =
         [
@@ -94,13 +72,6 @@ public static partial class GameHeroData
             [161] = "The Sand of Seasons",
             [162] = "The Devourer’s Hour",
             [164] = "Fragments of Frozen Time",
-        },
-        ["Sylvie"] = new global::System.Collections.Generic.Dictionary<int, string>
-        {
-            [156] = "Elheryn's Cache",
-            [161] = "Sickle of Faelight Gardens",
-            [162] = "Zeraleth's Scythe",
-            [164] = "Iceshaper's Brand",
         },
         ["Vigour"] = new global::System.Collections.Generic.Dictionary<int, string>
         {
