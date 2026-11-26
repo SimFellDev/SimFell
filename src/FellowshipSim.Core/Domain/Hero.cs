@@ -161,10 +161,10 @@ public abstract class Hero : Actor
     /// <summary>
     /// True in a replay, where the hero's gem and relic reactions to its hits and health that the log shows come from the log's
     /// events: an aura (Might of the Minotaur, Tranquil Resolve), a heal (Reaper's Reprieve, Unyielding Vitality, Rogue's
-    /// Resurgence) and an absorb (Sentinel's Bastion). Their handlers act on a revive alone (a change of health from 0), as a
-    /// replay did before it replayed the hits, and Gilded Broach's heal, which no log has, does not come. Resonating Soul,
-    /// which no log has, is a factor of each replayed hit at the replayed health (<see cref="PartyMember.IncomingDamageFactors"/>)
-    /// in place of its aura.
+    /// Resurgence, Gilded Broach) and an absorb (Sentinel's Bastion). The handlers of Might of the Minotaur, Reaper's Reprieve and
+    /// Unyielding Vitality act on a revive alone (a change of health from 0), as a replay did before it replayed the hits, and
+    /// the others do nothing. Resonating Soul, which no log has, is a factor of each replayed hit at the replayed health
+    /// (<see cref="PartyMember.IncomingDamageFactors"/>) in place of its aura.
     /// </summary>
     public bool FollowsLog { get; set; }
 
