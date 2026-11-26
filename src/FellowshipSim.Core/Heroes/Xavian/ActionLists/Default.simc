@@ -5,10 +5,13 @@ actions.precombat+=/aura_of_solace
 # Swing the weapon whenever the swing timer allows.
 actions=attack
 actions+=/aura_of_solace,if=!buff.aura_of_solace.up
+# The logged tanks interrupt a cast of the enemy they fight, and taunt an enemy that attacks another member.
+actions+=/interrupt,if=target.casting
+actions+=/taunt,if=!target.targets_hero
 actions+=/decree_of_the_sun
 actions+=/omega_reprieval
 actions+=/solar_shield
-actions+=/shining_halo
+actions+=/shining_halo,if=active_enemies>=8|target.is_boss
 # Weapon powers on cooldown. Every logged Xavian has Al'zerac's Shackle and casts it on cooldown, after Shining Halo
 # when both are ready; a list leaves out the powers of other weapons.
 actions+=/alzeracs_shackle
@@ -22,4 +25,5 @@ actions+=/sky_crash
 actions+=/ruptured_dawn
 actions+=/blinding_slash
 actions+=/brilliant_flash
+actions+=/brilliant_flare,target_if=min:member.health.pct,if=member.health.pct<80
 actions+=/sun_strike

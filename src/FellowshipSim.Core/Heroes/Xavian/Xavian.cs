@@ -49,6 +49,19 @@ public sealed partial class Xavian : Hero
 
     public override IReadOnlyList<TalentSlot> TalentTreeSlots => TalentTree;
 
+    /// <summary>
+    /// The Dragon's absorb on Xavian: row <c>Perk.MaxHealthBasedAbsorb.DPS.MaxHealthPercentage</c>, which Xavian's row
+    /// (<c>CharacterID.Hero.Sune</c>) of <c>GA_Perk_Passive_MaxHealthBasedAbsorb</c>'s "Hero To Data Map" names.
+    /// </summary>
+    public const double DragonMaxHealthShare = 0.10;
+
+    /// <summary>
+    /// Xavian's row of the protective enchants' "Hero To Data Map" (<c>GA_Perk_Passive_DamageToHeal</c>,
+    /// <c>GA_Perk_Passive_MaxHealthBasedAbsorb</c>): the tag <c>CustomAssetTags.Sune.DroppedPulseAoe.Ability</c>, which Shining Halo
+    /// alone has (<c>GA_Sune_DroppedPulseAoe</c> AbilityTags), so both trigger on its commit.
+    /// </summary>
+    public override PerkHeroRow PerkRow { get; } = new(ShiningHalo.AbilityId, DragonMaxHealthShare);
+
     public override MainStat MainStat => HeroMainStat;
 
     public double ManaHeld => ResourceAmount(Mana);
@@ -63,6 +76,13 @@ public sealed partial class Xavian : Hero
     public event Action<SimulationContext, Ability>? OffensiveAbilityUsed;
 
     internal void RaiseOffensiveAbilityUsed(SimulationContext ctx, Ability ability) => OffensiveAbilityUsed?.Invoke(ctx, ability);
+
+    /// <summary>
+    /// Xavian parried an enemy's hit in a sim (<see cref="Hero.OnDamageTaken"/> with the outcome
+    /// <see cref="IncomingHitOutcome.Parry"/>): the sim-side trigger of his Parry procs, with the enemy. A replay fires those
+    /// procs at the log's proofs (<see cref="Hero.AddDefensiveProc"/>), so this is not raised there (<see cref="Hero.FollowsLog"/>).
+    /// </summary>
+    public event Action<SimulationContext, EnemyTarget>? Parried;
 
     public override void Initialize()
     {
@@ -89,7 +109,93 @@ public sealed partial class Xavian : Hero
         Abilities.Add(new Interrupt(this));
         AddDefensiveProc(SolarisProcKey, DealSolaris);
         AddLoggedPulse(AuraOfSolace.PulseProcKey, (ctx, _) => AuraOfSolace.Pulse(ctx));
+        OnIncomingHit += (hit, ctx) => FollowEnemyAuras(hit.Enemy, ctx);
+        OnDamageTaken += (taken, hit, ctx) =>
+        {
+            if (taken.Outcome != IncomingHitOutcome.Parry) return;
+            // GA_Sune_Passive_Mechanics offsets 4999 to 5274: each Parry takes one Blinded stack off the attacker.
+            if (hit.Enemy.Auras.GetStacks(BlindingSlash.Blinded, ctx.CurrentTime) > 0) hit.Enemy.Auras.ConsumeStack(BlindingSlash.Blinded, ctx.CurrentTime);
+            if (!FollowsLog) Parried?.Invoke(ctx, hit.Enemy);
+        };
+        OnHealingDone += (done, _, member, ctx) =>
+        {
+            if (!FollowsLog && member.IsHero && done.Overheal > 0) Solaris.Strike(ctx, done.Overheal);
+        };
+        Solaris = new SolarisDamage(this);
+        EnemyAuraDependencies.Add((BlindingSlash.Blinded, BlindedParry));
     }
+
+    /// <summary>
+    /// <c>GE_Sune_AutoAttackParryDebuff_SelfBuff</c>: each Blinded stack on the attacker (<c>CRActorDependencyComponent</c> of
+    /// effect 2555) gives Xavian Parry chance + this against its hits, at most 2 stacks (row
+    /// <c>Sune.AutoAttackParryDebuff.ParryChanceIncrease</c>, Additive). Tooltip of ability 1858: "causing their Auto Attacks to
+    /// have an additional +20% chance to be Parried by you". Combat logs (1cAfr4DvZKzMqV76 fight 10, qrdKLXWa4yR81gHk fight 2,
+    /// d1LvbCpBWXRM8Hcm fight 14, b649dhNptyW132Tm fight 5, YC861NTRgLbmw4Qa fight 31; <c>wp14-xavian/scripts/parry.cs</c>): an
+    /// attacker with 2 stacks before its hit is parried 60% of the time (2,450 of 4,050), and a parry logs the stack's removal
+    /// before the hit, so the attackers with 1 and 0 stacks are parried 1,821 times against 1,733 at 0.40 and 0.20.
+    /// </summary>
+    public const double BlindedParryChance = 0.20;
+
+    /// <summary>Blinded's Parry chance on Xavian; the log has no event of it.</summary>
+    public static readonly AuraDef BlindedParry = AuraDef.Internal("Blinded: Parry", 0, BlindingSlash.BlindedMaxStacks,
+        StatModifier.Add(StatType.ParryChance, BlindedParryChance));
+
+    /// <summary>
+    /// Debuffs on enemies, each with the aura on Xavian that its <c>CRActorDependencyComponent</c> gives him against that
+    /// enemy: as each enemy hit on him begins (<see cref="Hero.OnIncomingHit"/>), the aura has the attacker's stacks of the
+    /// debuff, at most the aura's most.
+    /// </summary>
+    public List<(AuraDef Debuff, AuraDef Self)> EnemyAuraDependencies { get; } = new();
+
+    private void FollowEnemyAuras(EnemyTarget attacker, SimulationContext ctx)
+    {
+        var now = ctx.CurrentTime;
+        foreach (var (debuff, self) in EnemyAuraDependencies)
+        {
+            int stacks = Math.Min(attacker.Auras.GetStacks(debuff, now), self.MaxStacks);
+            if (stacks == Auras.GetStacks(self, now)) continue;
+            if (stacks == 0) Auras.Remove(self, now);
+            else Auras.Apply(self, now, setStacks: stacks);
+        }
+    }
+
+    /// <summary>Solaris in a sim: the overhealing of Xavian's heals on himself turned into damage.</summary>
+    public SolarisDamage Solaris { get; private set; } = null!;
+
+    /// <summary>
+    /// Solaris (<c>GA_Sune_Passive_Mechanics</c>, offsets 89 to 250 and 1353): a heal of Xavian's on himself with overhealing
+    /// deals <see cref="SolarisOverhealShare"/> of the overhealing to each enemy within a cylinder of radius 1000 around him,
+    /// 0.5 s later, losing damage as sqrt(5/N) beyond <see cref="SolarisTargetThreshold"/> enemies. A replay deals it at the log's
+    /// hits (<see cref="SolarisProcKey"/>). Combat logs (16 Xavian players, 74,327 hits): never a crit.
+    /// </summary>
+    public sealed class SolarisDamage(Xavian owner) : Ability(owner, SolarisLogId, "Solaris")
+    {
+        public override void Execute(SimulationContext ctx, EnemyTarget target) { }
+
+        public void Strike(SimulationContext ctx, double overheal)
+        {
+            double amount = overheal * SolarisOverhealShare;
+            ctx.Schedule(SimTime.FromSeconds(SolarisDelaySeconds), c =>
+            {
+                if (c.ActiveEnemies.Count == 0) return;
+                var struck = c.Outcomes.SelectTargets(SolarisLogId, c.ActiveEnemies, c);
+                double falloff = struck.Count > SolarisTargetThreshold ? Math.Sqrt(SolarisTargetThreshold / (double)struck.Count) : 1.0;
+                // Preset EnemyMagicalArea: the target's incoming multipliers (IncomingMultipliers), no crit.
+                for (int i = 0; i < struck.Count; i++)
+                    c.ApplyDamage(Owner, struck[i], amount * falloff * Owner.DamageMultiplierAgainst(struck[i], c.CurrentTime), SolarisLogId, Name,
+                        canCrit: false, 0.0, 1.0, forcedCrit: false);
+            }, Name);
+        }
+    }
+
+    /// <summary>Solaris's share of the overhealing: <c>SetByCaller.Damage</c> = overheal × 0.05 (<c>GA_Sune_Passive_Mechanics</c>).</summary>
+    public const double SolarisOverhealShare = 0.05;
+
+    /// <summary>Solaris's delay: applied 0.5 s after the heal (<c>GA_Sune_Passive_Mechanics</c> offset 1353; NOTES.md).</summary>
+    public const double SolarisDelaySeconds = 0.5;
+
+    /// <summary>Solaris's target falloff threshold (<c>GA_Sune_Passive_Mechanics</c>).</summary>
+    public const int SolarisTargetThreshold = 5;
 
     /// <summary>
     /// Solaris (ability 1850, effect 2553; GE_Sune_OverhealToAoeDamage): Xavian's overhealing turned into damage on nearby
@@ -170,5 +276,6 @@ public sealed partial class Xavian : Hero
         ResetCombatState();
         AuraOfSolace.ResetState();
         ShiningHalo.ResetState();
+        SolarShield.ResetState();
     }
 }
