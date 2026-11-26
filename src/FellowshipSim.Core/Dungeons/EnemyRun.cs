@@ -68,7 +68,8 @@ public sealed class EnemyRun
 
     /// <summary>
     /// The enemy's haste (an effect's <c>Haste</c> modifier): its casts and channels take 1 / (1 + haste) of their seconds. 0
-    /// as it enters combat; the slots' timers do not change with it.
+    /// as it enters combat. An auto attack's cooldown is divided by 1 + haste as it starts; the other slots' timers do not
+    /// change with it.
     /// </summary>
     public double Haste
     {

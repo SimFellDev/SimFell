@@ -182,6 +182,107 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
     /// </summary>
     public const double OrbCorruptionEffectShare = 0;
 
+    // ------------------------------------------------------------------ Cithrel's Fall
+    // The 10 whole-fight files of Cithrel's Fall at difficulties 29 to 47 (1p7AXmHfwV9CYMxR fight 30, D1fBhVPkwYKXWbpr
+    // fight 1, Fc8v6yWxD14GQMnV fight 19, Hzc78X3TFPvMVnhb fight 3, p8VJDcBdxa7ghqG3 fight 124, PFtrX9RZJxmv1QfT fight 2,
+    // Prvc4XmbdHBaVRKy fight 12, qrdKLXWa4yR81gHk fight 2, xkGbdm8aNDwTcgjF fight 17, YC861NTRgLbmw4Qa fight 31).
+
+    /// <summary>
+    /// Blade of Cithrel's Ice Breaker names Enraged (effect 894, Haste +0.35), Enrage's buff on the Blade itself
+    /// (<see cref="Dungeons.CithrelsFall.BladeOfCithrelScript"/>): never on a member. Logs: every 1000894 application in the
+    /// 10 files is on a Blade of Cithrel (1p7AXmHfwV9CYMxR fight 30 16, Prvc4XmbdHBaVRKy fight 12 17), none on a player.
+    /// </summary>
+    public const double IceBreakerEnragedEffectShare = 0;
+
+    /// <summary>
+    /// Eldrin Chronomancer's Temporal Manipulation names its buff, effect 833 (Haste +0.2), on the enemies around it: never on
+    /// a member. Logs: the 1000833 applications of the 10 files are on NPCs alone (YC861NTRgLbmw4Qa fight 31 15, each on an enemy;
+    /// none in the other 9, Prvc4XmbdHBaVRKy fight 12 among them).
+    /// </summary>
+    public const double TemporalManipulationEffectShare = 0;
+
+    // A cast's picked member is its cast event's target (the tank for an ability with no rule), and a share is the member's
+    // hits over the casts, or over the casts x ticks of a channel (data/research/tank-healer/wp16-cithrels-fall/hitshare.cs,
+    // tickshare.cs, hitshare_cf.txt).
+
+    /// <summary>
+    /// Ancient Koros's Calamitous Fracture (754), the tank, its hits up to 6 s after the cast. Logs: 50 of 84 casts over the 10
+    /// files; Fc8v6yWxD14GQMnV fight 19 12 of 13, Prvc4XmbdHBaVRKy fight 12 5 of 10.
+    /// </summary>
+    public const double CalamitousFracturePickedHitShare = 0.595;
+
+    /// <summary>
+    /// Calamitous Fracture (754), each other member. Logs: 16 of 252 over the 10 files; Prvc4XmbdHBaVRKy fight 12 4 of 30,
+    /// Hzc78X3TFPvMVnhb fight 3 3 of 24.
+    /// </summary>
+    public const double CalamitousFractureHitShare = 0.063;
+
+    /// <summary>
+    /// Raging Ice Elemental's Ice Spike (720), each member its rule picks, its hits up to 6 s after the cast. Logs: the cast's
+    /// target 14 of 216 casts over the 10 files; Prvc4XmbdHBaVRKy fight 12 2 of 26, Hzc78X3TFPvMVnhb fight 3 2 of 13.
+    /// </summary>
+    public const double IceSpikePickedHitShare = 0.065;
+
+    /// <summary>
+    /// Ice Spike (720), each other member. Logs: 11 of 648 over the 10 files; Prvc4XmbdHBaVRKy fight 12 3 of 78,
+    /// Hzc78X3TFPvMVnhb fight 3 2 of 39.
+    /// </summary>
+    public const double IceSpikeHitShare = 0.017;
+
+    /// <summary>
+    /// Blade of Cithrel's Ice Breaker (738), its cast's target. Logs: 145 of 472 casts over the 10 files; D1fBhVPkwYKXWbpr
+    /// fight 1 16 of 40, Prvc4XmbdHBaVRKy fight 12 13 of 38.
+    /// </summary>
+    public const double IceBreakerPickedHitShare = 0.307;
+
+    /// <summary>
+    /// Ice Breaker (738), each other member. Logs: 23 of 1,416 over the 10 files; D1fBhVPkwYKXWbpr fight 1 2 of 120,
+    /// Prvc4XmbdHBaVRKy fight 12 5 of 114.
+    /// </summary>
+    public const double IceBreakerHitShare = 0.016;
+
+    /// <summary>
+    /// Noor, The Betrayer's Cold-blooded Twist (747), the tank. Logs: 31 of 239 casts over the 10 files; D1fBhVPkwYKXWbpr fight
+    /// 1 4 of 24, qrdKLXWa4yR81gHk fight 2 7 of 33.
+    /// </summary>
+    public const double ColdBloodedTwistPickedHitShare = 0.130;
+
+    /// <summary>
+    /// Cold-blooded Twist (747), each other member. Logs: 12 of 717 over the 10 files; D1fBhVPkwYKXWbpr fight 1 4 of 72,
+    /// Fc8v6yWxD14GQMnV fight 19 2 of 108.
+    /// </summary>
+    public const double ColdBloodedTwistHitShare = 0.017;
+
+    /// <summary>
+    /// Ancient Koros's Volatile Orb (757), its cast's target, its hits up to 3 s after the cast. Logs: 3 of 108 casts over the
+    /// 10 files; D1fBhVPkwYKXWbpr fight 1 0 of 9, Prvc4XmbdHBaVRKy fight 12 0 of 13.
+    /// </summary>
+    public const double VolatileOrbPickedHitShare = 0.028;
+
+    /// <summary>
+    /// Volatile Orb (757), each other member. Logs: 2 of 324 over the 10 files; Fc8v6yWxD14GQMnV fight 19 1 of 51,
+    /// Prvc4XmbdHBaVRKy fight 12 0 of 39.
+    /// </summary>
+    public const double VolatileOrbHitShare = 0.006;
+
+    /// <summary>
+    /// Tundra Stalker's Rapid Fire (724), the tank on each of its 10 channel ticks. Logs: 350 of 1,380 ticks over the 10 files;
+    /// Fc8v6yWxD14GQMnV fight 19 67 of 220, Prvc4XmbdHBaVRKy fight 12 68 of 180.
+    /// </summary>
+    public const double RapidFirePickedHitShare = 0.254;
+
+    /// <summary>
+    /// Rapid Fire (724), each other member on each tick. Logs: 77 of 4,140 over the 10 files; Fc8v6yWxD14GQMnV fight 19 22 of
+    /// 660, Prvc4XmbdHBaVRKy fight 12 11 of 540.
+    /// </summary>
+    public const double RapidFireHitShare = 0.019;
+
+    /// <summary>
+    /// Deceitful Scholar's Rune of Detonation (730), each member on each of its 6 channel ticks. Logs: 28 of 576 over the 10
+    /// files; Fc8v6yWxD14GQMnV fight 19 4 of 72, Hzc78X3TFPvMVnhb fight 3 4 of 72.
+    /// </summary>
+    public const double RuneOfDetonationHitShare = 0.049;
+
     // The values from the logs, by ability ID. Each dungeon's rows are a block under a comment naming it.
     private static readonly Dictionary<int, double> LoggedHitShares = new()
     {
@@ -192,6 +293,14 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         [2192] = TwistingSliceHitShare,
         [1834] = WinterCataclysmHitShare,
         [1833] = FreezingSleetHitShare,
+        // Cithrel's Fall
+        [754] = CalamitousFractureHitShare,
+        [720] = IceSpikeHitShare,
+        [738] = IceBreakerHitShare,
+        [747] = ColdBloodedTwistHitShare,
+        [757] = VolatileOrbHitShare,
+        [724] = RapidFireHitShare,
+        [730] = RuneOfDetonationHitShare,
     };
 
     private static readonly Dictionary<int, double> LoggedPickedHitShares = new()
@@ -204,6 +313,14 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         [785] = CrescentCleavePickedHitShare,
         [2192] = TwistingSlicePickedHitShare,
         [1834] = WinterCataclysmPickedHitShare,
+        // Cithrel's Fall
+        [754] = CalamitousFracturePickedHitShare,
+        [720] = IceSpikePickedHitShare,
+        [738] = IceBreakerPickedHitShare,
+        [747] = ColdBloodedTwistPickedHitShare,
+        [757] = VolatileOrbPickedHitShare,
+        [724] = RapidFirePickedHitShare,
+        [730] = RuneOfDetonationHitShare,
     };
 
     private static readonly Dictionary<int, (double Share, double Seconds)> LoggedStops = new()
@@ -230,6 +347,9 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         [946] = CollapsingStarEffectShare,
         [2442] = LunarSoulsearOrbEffectShare,
         [526] = OrbCorruptionEffectShare,
+        // Cithrel's Fall
+        [894] = IceBreakerEnragedEffectShare,
+        [833] = TemporalManipulationEffectShare,
     };
 
     /// <summary>The values from the logs.</summary>
