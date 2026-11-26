@@ -23,9 +23,8 @@ public static class HealthMeasure
     /// <summary>
     /// One enemy ability's hits on the hero: every hit, the hits compared (those whose log has
     /// <c>unmitigated = amount + mitigated + absorbed</c>, <see cref="LogHitTaken.SumHolds"/>) and those breaking the sum, then over
-    /// the compared hits the log's and the engine's mitigated, absorbed and amount to health (the log's
-    /// <see cref="LogHitTaken.HealthLoss"/>, after the absorbs as the engine's is), and the hits with the engine's amount within
-    /// 2% of the log's.
+    /// the compared hits the log's and the engine's mitigated, absorbed and amount (the log's with its overkill), and the hits
+    /// with the engine's amount within 2% of the log's.
     /// </summary>
     public sealed record TakenRow(int Id, string Name, int Hits, int Compared, int SumBroken, double LogMitigated, double EngineMitigated,
         double LogAbsorbed, double EngineAbsorbed, double LogAmount, double EngineAmount, int WithinTwoPercent)
@@ -137,8 +136,8 @@ public static class HealthMeasure
             return new TakenRow(g.Key, g.First().Log.AbilityName, g.Count(), compared.Count, g.Count() - compared.Count,
                 compared.Sum(p => p.Log.Mitigated), compared.Sum(p => p.Engine.Mitigated),
                 compared.Sum(p => p.Log.Absorbed), compared.Sum(p => p.Engine.Absorbed),
-                compared.Sum(p => p.Log.HealthLoss), compared.Sum(p => p.Engine.Amount),
-                compared.Count(p => Math.Abs(p.Engine.Amount - p.Log.HealthLoss) <= Math.Max(HitTolerance * p.Log.HealthLoss, 1.0)));
+                compared.Sum(p => p.Log.HealthAmount), compared.Sum(p => p.Engine.Amount),
+                compared.Count(p => Math.Abs(p.Engine.Amount - p.Log.HealthAmount) <= Math.Max(HitTolerance * p.Log.HealthAmount, 1.0)));
         })
         .OrderByDescending(r => r.LogAmount).ThenBy(r => r.Id).ToList();
 
