@@ -11,7 +11,7 @@
         <strong>@shown.Label</strong>
         <span class="meta">@shown.Detail</span>
     </div>
-    <SimJobResult Result="shown.Result" Title="@shown.Label" Profile="@shown.Profile" Settings="Settings" />
+    <SimJobResult Result="shown.Result" Title="@shown.Label" Profile="@shown.Profile" Settings="Settings" Hero="@shown.Hero" />
 }
 else
 {
@@ -50,6 +50,22 @@ else
                         <th>#</th>
                         <th class="l">Run</th>
                         <th>DPS</th>
+                        @if (Runs.Any(r => r.Result.MeanExternalHealingRequired != null))
+                        {
+                            <th data-tooltip="The healing a second the hero needs from outside itself. Lower is better.">External healing</th>
+                        }
+                        @if (Runs.Any(r => r.Result.MeanDtps != null))
+                        {
+                            <th data-tooltip="Damage taken a second, after mitigation and absorbs">DTPS</th>
+                        }
+                        @if (Runs.Any(r => r.Result.MeanHps != null))
+                        {
+                            <th data-tooltip="The hero's healing and absorbs a second">HPS</th>
+                        }
+                        @if (Runs.Any(r => r.Result.Deaths != null))
+                        {
+                            <th data-tooltip="The hero's deaths a fight">Deaths</th>
+                        }
                         <th data-tooltip="@($"Against the {BaseName.ToLowerInvariant()}")">Change</th>
                         <th class="change-head"></th>
                         <th class="l" data-tooltip="Better or Worse when the change is bigger than chance alone could make it">Verdict</th>
@@ -87,6 +103,22 @@ else
                                     <span data-tooltip="The DPS to bosses over the time of boss fighting">@N(boss) bosses</span>
                                 }
                             </td>
+                            @if (Runs.Any(r => r.Result.MeanExternalHealingRequired != null))
+                            {
+                                <td>@(run.Result.MeanExternalHealingRequired is { } external ? N(external) : "–")</td>
+                            }
+                            @if (Runs.Any(r => r.Result.MeanDtps != null))
+                            {
+                                <td>@(run.Result.MeanDtps is { } dtps ? N(dtps) : "–")</td>
+                            }
+                            @if (Runs.Any(r => r.Result.MeanHps != null))
+                            {
+                                <td>@(run.Result.MeanHps is { } hps ? N(hps) : "–")</td>
+                            }
+                            @if (Runs.Any(r => r.Result.Deaths != null))
+                            {
+                                <td>@(run.Result.Deaths is { } deaths ? deaths.Deaths.ToString("0.##", CultureInfo.CurrentCulture) : "–")</td>
+                            }
                             <td class="two @(isBase ? "same" : Class(run))">
                                 @if (isBase)
                                 {

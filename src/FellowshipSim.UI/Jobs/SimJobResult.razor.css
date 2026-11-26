@@ -153,6 +153,49 @@
   border-top: 1px dashed #8ea2ff;
 }
 
+/* The health chart's 10th percentile. */
+.legend i.low {
+  height: 2px;
+  border-radius: 1px;
+  background: #8ea2ff;
+}
+
+.chart .low {
+  fill: none;
+  stroke: #8ea2ff;
+  stroke-width: 1.5;
+  opacity: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A wide table scrolls inside its card. */
+.table-wrap {
+  overflow-x: auto;
+}
+
+/* A damage taken row's creature, quieter than its ability. */
+.report-table td.creature {
+  color: var(--muted);
+}
+
+.report-table th.creature {
+  text-align: left;
+}
+
+/* The typical fight's list: an enemy hit in the damage colour, a heal in the healing colour, a death in bold. */
+.cast-table .taken-row td.hits .hit:not(.crit) {
+  color: var(--bad);
+}
+
+.cast-table .heal-row td.hits .hit {
+  color: var(--good);
+}
+
+.cast-table .death-row td.name {
+  color: var(--bad);
+  font-weight: 700;
+}
+
 /* A chart: the value axis left, the drawing, the time axis under it. */
 .chart {
   display: grid;
