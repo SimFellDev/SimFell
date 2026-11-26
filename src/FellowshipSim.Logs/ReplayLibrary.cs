@@ -128,6 +128,55 @@ public sealed partial class ReplayLibrary
 
     private readonly SemaphoreSlim _oneDownloadAtATime = new(1, 1);
 
+    /// <summary>File stem of a fight's whole-party file: <c>&lt;report code&gt;_fight&lt;fight ID&gt;</c>.</summary>
+    public static string PartyFightId(string reportCode, int fightId) => $"{reportCode}_fight{fightId}";
+
+    private string PartyFightPath(string reportCode, int fightId) =>
+        Path.Combine(FightsDirectory, $"{PartyFightId(reportCode, fightId)}.raw.json");
+
+    /// <summary>True when the fight's whole-party file is already downloaded.</summary>
+    public bool HasPartyFight(string reportCode, int fightId) => File.Exists(PartyFightPath(reportCode, fightId));
+
+    /// <summary>
+    /// The path of the fight's whole-party file (every party member's events, see
+    /// <see cref="FellowshipLogsReports.DownloadFightAsync(FellowshipLogsClient, string, int, Stream, IProgress{string}?, CancellationToken)"/>),
+    /// downloaded from FellowshipLogs the first time. It shares the download lock of <see cref="GetRawFightFileAsync"/>.
+    /// </summary>
+    public async Task<string> GetPartyFightFileAsync(FellowshipLogsClient? client, string reportCode, int fightId,
+        IProgress<string>? progress = null, CancellationToken ct = default)
+    {
+        string path = PartyFightPath(reportCode, fightId);
+        await _oneDownloadAtATime.WaitAsync(ct);
+        try
+        {
+            if (File.Exists(path))
+            {
+                progress?.Report("Using the downloaded fight");
+                return path;
+            }
+            if (client == null) throw new FellowshipLogsException("Sign in with FellowshipLogs to download fights.");
+            progress?.Report("Downloading the fight's party from FellowshipLogs");
+            string part = path + ".part";
+            try
+            {
+                await using (var file = File.Create(part))
+                {
+                    await client.DownloadFightAsync(reportCode, fightId, file, progress, ct);
+                }
+                File.Move(part, path, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(part);
+            }
+            return path;
+        }
+        finally
+        {
+            _oneDownloadAtATime.Release();
+        }
+    }
+
     /// <summary>Writes a review's replay script, page, summary, text, hits and findings.</summary>
     public void Save(ReviewArtifacts review)
     {

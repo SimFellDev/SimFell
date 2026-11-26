@@ -9,6 +9,8 @@ internal enum RawEventType : byte
     Death,
     Resurrect,
     Damage,
+    Heal,
+    Absorbed,
     BeginCast,
     Cast,
     BeginChannel,

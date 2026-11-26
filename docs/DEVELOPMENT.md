@@ -81,6 +81,12 @@ dotnet user-secrets set FELLOWSHIPLOGS_CLIENT_SECRET ... --id simfell
 
 Without either, the app reads the repository's `settings.json` (see above).
 
+`tools/fetch-fights.cs` downloads a hero's current-patch fights into `data/fights`. `--party` makes each download a party
+download: every event of the fight with no source filter, saved as `<report>_fight<N>.raw.json` with the fight's
+`difficultyLevel`, `gameZone`, `dungeonPulls` and `playerDetails`. `--dungeon <name>` with `--count <n>` takes the fights of
+the dungeon of that name. `FightParty` reads such a file's players, and `WholeFight.ToDungeonFight` gives the document
+`DungeonReader.FromFight` reads.
+
 To download and replay a fight:
 
 1. On **Import**, paste a FellowshipLogs report link and load it.

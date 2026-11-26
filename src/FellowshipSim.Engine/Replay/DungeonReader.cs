@@ -11,7 +11,8 @@ namespace FellowshipSim.Engine.Replay;
 
 /// <summary>
 /// Reads the dungeon a logged run was from its fight with one player's damage events
-/// (<c>FellowshipLogsReports.GetDungeonFightAsync</c>):
+/// (<c>FellowshipLogsReports.GetDungeonFightAsync</c>), or from a whole-fight file's every party member's damage events
+/// (<see cref="WholeFight.ToDungeonFight"/>, with <c>contact_player</c> JSON null):
 /// <list type="bullet">
 /// <item>The enemies are the fight's enemy NPCs that player hit or was hit by (<c>enemy_contacts</c>), each actor instance
 /// once, and the enemy NPCs dying without contact (<c>enemy_deaths</c>). An enemy is in combat from its first contact to its
@@ -181,8 +182,9 @@ public static class DungeonReader
         // Room for the length variance: a fight of longer pulls still ends before its time limit.
         double timeLimit = Math.Max(DungeonProfile.DefaultTimeLimitSeconds, Math.Ceiling(seconds * TimeLimitShare / 60) * 60);
         string zone = Str(fight["gameZone"]["name"]);
+        string damageOf = raw["contact_player"].IsNull ? "the party's" : $"{Str(raw["contact_player"]["name"])}'s";
         string comment = $"From FellowshipLogs report {Str(raw["report_code"])}, fight {Num(fight["id"])} ({Clock(seconds)}), " +
-                         $"with {Str(raw["contact_player"]["name"])}'s damage events.";
+                         $"with {damageOf} damage events.";
         if (leftOut.Count > 0) comment += $"\nEnemies without game data: {string.Join(", ", leftOut)}.";
         // The run's affixes the engine models, in the order of the log.
         var affixes = raw["affixes"].Items.Select(a => DungeonAffix.ById(Int(a) ?? 0)?.Key).OfType<string>().Distinct().ToList();

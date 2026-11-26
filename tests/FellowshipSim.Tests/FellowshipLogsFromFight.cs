@@ -13,7 +13,8 @@ namespace FellowshipSim.Tests;
 /// <c>sourceID</c>, the events with that actor as source or as target; <c>Debuffs</c> or <c>Buffs</c> of
 /// <c>Enemies</c>, those auras on enemies; <c>Deaths</c> of <c>Enemies</c>, enemies' deaths; <c>Casts</c> of
 /// <c>Enemies</c>, enemies' casts and begincasts except their melee swings (the ability <c>Attack</c>); a <c>filterExpression</c> of
-/// types (<c>type = "a" or type = "b"</c>), the events of those types; and otherwise every event.
+/// types (<c>type = "a" or type = "b"</c>), the events of those types; and otherwise every event, which is the party
+/// download's query (no <c>sourceID</c>). A file's <c>playerDetails</c> is the answer's.
 /// </summary>
 internal sealed class FellowshipLogsFromFight(byte[] fight, int pageSize = 10000) : HttpMessageHandler
 {
@@ -41,7 +42,8 @@ internal sealed class FellowshipLogsFromFight(byte[] fight, int pageSize = 10000
             else
             {
                 body = """{"data":{"reportData":{"report":{"startTime":""" + root.GetProperty("report_start_time").GetRawText() + ""","fights":[""" +
-                       root.GetProperty("fight").GetRawText() + """],"masterData":""" + root.GetProperty("master_data").GetRawText() + "}}}}";
+                       root.GetProperty("fight").GetRawText() + """],"masterData":""" + root.GetProperty("master_data").GetRawText() +
+                       (root.TryGetProperty("playerDetails", out var details) ? ""","playerDetails":""" + details.GetRawText() : "") + "}}}}";
             }
         }
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
