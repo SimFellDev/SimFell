@@ -26,7 +26,8 @@ namespace FellowshipSim.Engine.Replay;
 /// <item>Each pack and spawn group is a pull, numbered by its start: the first contact of its enemies. Its duration runs
 /// from there to its enemies' last death. A pull starting while the pulls before it are in combat is taken in by the pull
 /// before it with <c>pull_with</c> at the offset of its start; any other pull starts its downtime after those pulls end.</item>
-/// <item>A group is enemies of one creature in a pull, with the creature's name, base health, Spirit Points and rank
+/// <item>A group is enemies of one creature in a pull, with the creature's name, ID (<c>creature</c>, the enemy's gameID),
+/// base health, Spirit Points and rank
 /// (<see cref="GameCreatures.ById"/>). A boss is a creature of rank Boss, and the last pull with a boss is final. An enemy
 /// whose gameID has no creature is left out and named in the dungeon's comment.</item>
 /// <item>Each enemy has its own time in combat, in seconds after its pull's start: <c>first_seen</c> at its first contact
@@ -218,7 +219,8 @@ public static class DungeonReader
                 firstSeen = Math.Min(firstSeen, Math.Round(dies - 0.1, 1));
             }
             yield return new EnemyGroup(line.Count, creature.Name, creature.SpiritPoints, creature.Id == AnomalousOrbGameCreature.ID,
-                HitPoints: Math.Round(creature.BaseHealth, 2), Boss: boss, FirstSeenSeconds: firstSeen, DiesSeconds: dies == duration ? null : dies);
+                HitPoints: Math.Round(creature.BaseHealth, 2), Boss: boss, FirstSeenSeconds: firstSeen, DiesSeconds: dies == duration ? null : dies,
+                CreatureId: creature.Id);
         }
     }
 

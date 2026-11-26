@@ -17,12 +17,15 @@ namespace FellowshipSim.Engine;
 /// confidence, in percent of the mean, at which the sim ends; <see cref="Iterations"/> is then the most fights.
 /// <see cref="Deaths"/> is the fight's <see cref="FightOptions.Deaths"/>: false stops a party member's health at 1.
 /// <see cref="IncomingDamage"/> is the fight's <see cref="FightOptions.IncomingDamage"/>, for a hero with role
-/// <see cref="Role.Tank"/> or <see cref="Role.Healer"/>.
+/// <see cref="Role.Tank"/> or <see cref="Role.Healer"/>. <see cref="Enemy"/> and <see cref="EnemyDifficulty"/> are the fight's
+/// <see cref="FightOptions.Enemy"/> and <see cref="FightOptions.EnemyDifficulty"/>: the creature and the difficulty of each
+/// training dummy.
 /// </summary>
 public sealed record SimSettings(int Iterations, double DurationSeconds, int TargetCount = 1, int FirstSeed = 1, int? DegreeOfParallelism = null,
     double LengthVariance = 0, bool HealthFollowsTime = true, double StartingSpirit = 0, bool Boss = true, DungeonProfile? Dungeon = null,
     bool ReactionDelays = true, double ProcReactionSeconds = SimSettings.DefaultProcReactionSeconds, double TargetError = 0, bool Deaths = true,
-    IReadOnlyList<PartyMemberLine>? Party = null, bool IncomingDamage = false)
+    IReadOnlyList<PartyMemberLine>? Party = null, bool IncomingDamage = false, int? Enemy = null,
+    int EnemyDifficulty = FightOptions.DefaultEnemyDifficulty)
 {
     /// <summary>SimulationCraft's player reaction_mean.</summary>
     public const double DefaultProcReactionSeconds = 0.3;
@@ -32,6 +35,8 @@ public sealed record SimSettings(int Iterations, double DurationSeconds, int Tar
     {
         Deaths = Deaths,
         IncomingDamage = IncomingDamage,
+        Enemy = Enemy,
+        EnemyDifficulty = EnemyDifficulty,
     };
 
     /// <summary>

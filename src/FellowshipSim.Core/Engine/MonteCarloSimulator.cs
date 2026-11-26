@@ -434,7 +434,7 @@ public class MonteCarloSimulator
             // A dungeon has no main target: its enemies come and go.
             worker.Recorder.WatchTargets(ctx);
             (end, targetSeconds, bossSeconds, party) = new DungeonFight(hero, ctx, dungeon, options.VarianceScale(seed),
-                (until, stop) => RunUntil(worker, ctx, until, stop)).Run();
+                (until, stop) => RunUntil(worker, ctx, until, stop), options.IncomingDamage).Run();
         }
         else
         {
@@ -449,7 +449,25 @@ public class MonteCarloSimulator
             }
             ctx.Player.CurrentTarget = ctx.AllEnemies.First();
             worker.Recorder.WatchTargets(ctx);
+            DamageDealtHandler? slap = null;
+            if (options.IncomingDamage)
+            {
+                // Each training dummy is the enemy's creature at its difficulty, or the Tanking Dummy.
+                var creature = options.Enemy is { } id ? GameCreatures.ById(id) : null;
+                var difficulty = DifficultyScaling.WithDifficulty(options.EnemyDifficulty);
+                if (creature != null && difficulty != null)
+                {
+                    foreach (var enemy in ctx.AllEnemies) ctx.StartEnemyActions(enemy, creature, difficulty);
+                }
+                else if (options.Enemy == null)
+                {
+                    var dummy = GameCreatures.ById(TankingDummyGameCreature.ID);
+                    foreach (var enemy in ctx.AllEnemies) enemy.Creature = dummy;
+                    slap = TankingDummy.Begin(ctx);
+                }
+            }
             RunUntil(worker, ctx, duration);
+            if (slap != null) hero.OnDamageDealt -= slap;
             targetSeconds = targetCount * duration.TotalSeconds;
             bossSeconds = options.Boss ? duration.TotalSeconds : 0;
         }

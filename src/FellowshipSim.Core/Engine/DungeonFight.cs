@@ -37,6 +37,8 @@ internal sealed class DungeonFight
     private bool _inCombat, _bossFight;
     // The enemies the affixes spawn: their enemy id after the pulls', and the next slot.
     private readonly int _affixEnemyId;
+    // The setting incoming_damage: each enemy with a creature casts its slots at the party, in place of its group's cast.
+    private readonly bool _incomingDamage;
     private int _affixSlot = 1;
 
     /// <summary>
@@ -44,9 +46,11 @@ internal sealed class DungeonFight
     /// holds, and returns true when the condition stopped it. <paramref name="varianceScale"/> scales each pull duration
     /// and each group's times.
     /// </summary>
-    public DungeonFight(Hero hero, SimulationContext ctx, DungeonProfile dungeon, double varianceScale, Func<SimTime, Func<bool>, bool> act)
+    public DungeonFight(Hero hero, SimulationContext ctx, DungeonProfile dungeon, double varianceScale, Func<SimTime, Func<bool>, bool> act,
+        bool incomingDamage = false)
     {
         _hero = hero;
+        _incomingDamage = incomingDamage;
         _ctx = ctx;
         _dungeon = dungeon;
         _varianceScale = varianceScale;
@@ -174,7 +178,11 @@ internal sealed class DungeonFight
             enemy.SpiritPointValue = group.Spirit;
             enemy.FollowTime(_ctx, entry.At, entry.Dies);
             _ctx.ScheduleAt(entry.Dies, c => c.RemoveEnemy(enemy, defeated: true, died: true), "Enemy dies");
-            if (group.Cast is { } cast) enemy.CastOnCooldown(_ctx, cast);
+            if (!_incomingDamage)
+            {
+                if (group.Cast is { } cast) enemy.CastOnCooldown(_ctx, cast);
+            }
+            else if (group.Creature is { } creature) _ctx.StartEnemyActions(enemy, creature, _dungeon.Level!);
             state.Enemies.Add(enemy);
             _arrivals[enemy] = new Arrival(entry.At, run, state, enemy.IsBoss && state.Pull.Final, entry.BossFight);
             run.Alive++;
