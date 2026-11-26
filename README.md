@@ -22,7 +22,9 @@ SimFell runs in the following ways:
   with its margin of error, the fights by DPS, and the DPS of each ability. A `party_member=<name>,role=...,hero=...,stamina=...,armor=...`
   line of the profile adds a member to the hero's party, in any composition of up to four members; `party_member=none` is
   the hero alone. With incoming damage and no such line the party is the game's standard one: a tank, a healer and two
-  DPS heroes, the hero in the place of its role.
+  DPS heroes, the hero in the place of its role. With `incoming_damage=true` each enemy casts its creature's abilities at
+  the party: a dungeon group's creature is its `creature=<id>` key or the creature of its name, and each training dummy
+  is the `enemy=<creature>` creature at `enemy_difficulty=<n>` (47 unless given), or the Tanking Dummy.
 - **Log Replay**: replays a FellowshipLogs fight with the log's own crits, procs and targets, and lists each logged
   value outside the range the engine computes for it.
 - **APL Editor**: edits an action list as rows or as text, with colours, checks and completion.
