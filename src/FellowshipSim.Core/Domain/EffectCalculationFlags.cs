@@ -2,8 +2,8 @@ namespace FellowshipSim.Core.Domain;
 
 /// <summary>
 /// The flags of an effect's calculation preset (game data <c>DT_EffectCalculationPresets</c>) that
-/// <see cref="SimulationContext.DealDamageTo"/> reads. A clear flag leaves its term out.
-/// <see cref="EffectCalculationPresets"/> has the enemies' presets.
+/// <see cref="SimulationContext.DealDamageTo"/> and the enemy actions read. A clear flag leaves its term out.
+/// <see cref="EffectCalculationPresets"/> has the rows.
 /// </summary>
 [Flags]
 public enum EffectCalculationFlags
@@ -25,4 +25,8 @@ public enum EffectCalculationFlags
     Avoidance = 1 << 6,
     /// <summary>The member's <see cref="StatType.AoeIncomingDamageMultiplier"/> multiplies the hit (<c>ApplyTargetAoeIncomingDamageMultiplier</c>).</summary>
     AoeMultiplier = 1 << 7,
+    /// <summary>The source's difficulty multipliers apply to the hit (<c>ApplySourceDifficultyMultipliers</c>): the enemy's hit scales with <c>DifficultyLevel.Damage</c>. <see cref="SimulationContext.DealDamageTo"/> does not read it.</summary>
+    DifficultyMultipliers = 1 << 8,
+    /// <summary>The member's incoming damage multipliers apply to the hit (<c>ApplyTargetIncomingDamageHealingMultipliers</c>). <see cref="SimulationContext.DealDamageTo"/> applies them under every flag set.</summary>
+    IncomingMultipliers = 1 << 9,
 }

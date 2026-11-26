@@ -16,33 +16,39 @@ namespace FellowshipSim.Engine;
 /// A <see cref="TargetError"/> above 0 is SimulationCraft's <c>target_error</c>: the margin of error of the mean DPS at 95%
 /// confidence, in percent of the mean, at which the sim ends; <see cref="Iterations"/> is then the most fights.
 /// <see cref="Deaths"/> is the fight's <see cref="FightOptions.Deaths"/>: false stops a party member's health at 1.
+/// <see cref="IncomingDamage"/> is the fight's <see cref="FightOptions.IncomingDamage"/>, for a hero with role
+/// <see cref="Role.Tank"/> or <see cref="Role.Healer"/>.
 /// </summary>
 public sealed record SimSettings(int Iterations, double DurationSeconds, int TargetCount = 1, int FirstSeed = 1, int? DegreeOfParallelism = null,
     double LengthVariance = 0, bool HealthFollowsTime = true, double StartingSpirit = 0, bool Boss = true, DungeonProfile? Dungeon = null,
     bool ReactionDelays = true, double ProcReactionSeconds = SimSettings.DefaultProcReactionSeconds, double TargetError = 0, bool Deaths = true,
-    IReadOnlyList<PartyMemberLine>? Party = null)
+    IReadOnlyList<PartyMemberLine>? Party = null, bool IncomingDamage = false)
 {
     /// <summary>SimulationCraft's player reaction_mean.</summary>
     public const double DefaultProcReactionSeconds = 0.3;
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public FightOptions Fight => new(LengthVariance, HealthFollowsTime, StartingSpirit, Boss, Dungeon, ReactionDelays, ProcReactionSeconds) { Deaths = Deaths };
+    public FightOptions Fight => new(LengthVariance, HealthFollowsTime, StartingSpirit, Boss, Dungeon, ReactionDelays, ProcReactionSeconds)
+    {
+        Deaths = Deaths,
+        IncomingDamage = IncomingDamage,
+    };
 
     /// <summary>
     /// The party's members besides the hero: the profile's <c>party_member</c> lines (<see cref="Party"/>; none for the
-    /// line <c>party_member=none</c>), or with no such line and <paramref name="incomingDamage"/> the
+    /// line <c>party_member=none</c>), or with no such line and <see cref="IncomingDamage"/> the
     /// <see cref="StandardParty"/> of a hero with role <paramref name="heroRole"/>, or else none.
     /// </summary>
-    public IReadOnlyList<PartyMemberLine> PartyFor(Role heroRole, string hero, bool incomingDamage) =>
-        Party ?? (incomingDamage ? StandardParty.For(heroRole, hero) : []);
+    public IReadOnlyList<PartyMemberLine> PartyFor(Role heroRole, string hero) =>
+        Party ?? (IncomingDamage ? StandardParty.For(heroRole, hero) : []);
 
     /// <summary>
     /// <see cref="Fight"/> with the party of <see cref="PartyFor"/> for the hero of <paramref name="profile"/>, each member's
     /// Stamina and Armor the key's or else the hero's, as the build gives them.
     /// </summary>
-    public FightOptions FightFor(SimcProfile profile, bool incomingDamage = false)
+    public FightOptions FightFor(SimcProfile profile)
     {
-        var lines = PartyFor(GameHeroData.ByName(profile.Build.Hero)?.Role ?? Role.Dps, profile.Build.Hero, incomingDamage);
+        var lines = PartyFor(GameHeroData.ByName(profile.Build.Hero)?.Role ?? Role.Dps, profile.Build.Hero);
         if (lines.Count == 0) return Fight;
         var hero = HeroImporter.Import(profile.Build);
         return Fight with { Party = [.. lines.Select(l => l.Resolve(hero.Stats.TotalStamina, hero.Stats.Armor))] };

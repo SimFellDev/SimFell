@@ -29,8 +29,8 @@ public sealed class PartyMember
     public bool IsHero => Actor is Hero;
 
     /// <summary>
-    /// True when hits on the member reach its health: the hero, and every member in a sim of a hero with role
-    /// <see cref="Role.Healer"/>. A member with it false is a place in an enemy's target rule alone.
+    /// True for the hero, and for every member in a sim of a hero with role <see cref="Role.Healer"/>. An enemy's target
+    /// rule picks among every member, and a hit goes to a member with it true.
     /// </summary>
     public bool TakesDamage { get; }
 

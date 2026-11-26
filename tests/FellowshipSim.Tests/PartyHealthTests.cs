@@ -223,6 +223,61 @@ public class PartyHealthTests
         Assert.DoesNotContain("deaths=", SimProfile.Parse("rime=\"r\"\n").Format());
     }
 
+    [Theory]
+    [InlineData("helena")]
+    [InlineData("xavian")]
+    [InlineData("vigour")]
+    public void The_Incoming_Damage_Setting_Round_Trips_Through_Its_Text(string hero)
+    {
+        var profile = SimProfile.Parse($"{hero}=\"h\"\nincoming_damage=true\n");
+
+        Assert.True(profile.Settings.IncomingDamage);
+        Assert.True(profile.Settings.Fight.IncomingDamage);
+        Assert.Contains(SimProfile.IncomingDamage, profile.SettingKeys);
+        Assert.Contains("incoming_damage=true", profile.Format());
+        Assert.True(SimProfile.Parse(profile.Format()).Settings.IncomingDamage);
+        Assert.Equal(profile.Format(), SimProfile.Parse(profile.Format()).Format());
+        Assert.Empty(SimProfile.Problems(profile.Format()));
+
+        var off = SimProfile.Parse($"{hero}=\"h\"\nincoming_damage=false\n");
+        Assert.False(off.Settings.IncomingDamage);
+        Assert.False(off.Settings.Fight.IncomingDamage);
+        Assert.DoesNotContain("incoming_damage=", off.Format());
+        Assert.False(SimProfile.Parse($"{hero}=\"h\"\n").Settings.IncomingDamage);
+        Assert.DoesNotContain("incoming_damage=", SimProfile.Parse($"{hero}=\"h\"\n").Format());
+    }
+
+    [Fact]
+    public void The_Incoming_Damage_Setting_Is_One_Of_The_True_Or_False_Settings()
+    {
+        Assert.Contains(SimProfile.IncomingDamage, SimProfile.SettingNames);
+        Assert.Contains(SimProfile.IncomingDamage, SimProfile.BoolSettingNames);
+        var problem = Assert.Single(SimProfile.Problems("helena=\"h\"\nincoming_damage=yes"));
+        Assert.Equal(2, problem.Line);
+        Assert.Equal("'yes' is not true or false", problem.Problem);
+    }
+
+    [Theory]
+    [InlineData("rime")]
+    [InlineData("mara")]
+    [InlineData("elarion")]
+    public void Incoming_Damage_With_A_Dps_Hero_Is_A_Problem(string hero)
+    {
+        string text = $"{hero}=\"d\"\niterations=5\nincoming_damage=true\n";
+
+        var problem = Assert.Single(SimProfile.Problems(text));
+        Assert.Equal(3, problem.Line);
+        Assert.Equal(SimProfile.IncomingDamageDpsProblem, problem.Problem);
+        Assert.Throws<SimcLineException>(() => SimProfile.Parse(text));
+        Assert.Empty(SimProfile.Problems($"{hero}=\"d\"\nincoming_damage=false\n"));
+    }
+
+    [Fact]
+    public void Incoming_Damage_In_A_Text_Of_Settings_Alone_Is_No_Problem()
+    {
+        Assert.Empty(SimProfile.Problems("iterations=5\nincoming_damage=true\n"));
+    }
+
     [Fact]
     public void The_Party_Of_Fight_Options_Round_Trips_Through_Json()
     {
