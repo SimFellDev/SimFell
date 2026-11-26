@@ -83,7 +83,9 @@ public class AeonaSimTests(ITestOutputHelper output)
             double ratio = logValue == 0 ? 0 : simValue / logValue;
             lines.Add($"  {check,-48} sim {simValue,12:N1} log {logValue,12:N1} ratio {ratio,6:F3} {(Math.Abs(ratio - 1) <= limit ? "pass" : "FAIL")}");
         }
-        lines.Add($"  party deaths a fight                           sim {simDeaths,12:F2} log {log.Deaths,12:F0} {(Math.Abs(simDeaths - log.Deaths) <= 1 ? "pass" : "FAIL")}");
+        lines.Add("  sim casts a minute: " + string.Join(", ", casts.OrderByDescending(c => c.Value)
+            .Select(c => FormattableString.Invariant($"{c.Key} {c.Value / seconds * 60.0:F1}"))));
+        lines.Add($"  party deaths a fight                          sim {simDeaths,12:F2} log {log.Deaths,12:F0} {(Math.Abs(simDeaths - log.Deaths) <= 1 ? "pass" : "FAIL")}");
         foreach (var line in lines) output.WriteLine(line);
         File.AppendAllLines(Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp15-aeona", "sims.txt"), lines);
     }

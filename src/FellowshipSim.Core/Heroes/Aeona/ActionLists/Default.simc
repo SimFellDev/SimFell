@@ -8,7 +8,7 @@ actions=epoch_break,if=party.below.40>=2
 actions+=/fleeting_hour
 actions+=/twilight_skybolt
 actions+=/restore_continuity,if=party.below.70>=2
-actions+=/amend_fate,target_if=min:member.health.pct,if=member.health.pct<60
+actions+=/amend_fate,target_if=min:member.health.pct,if=member.health.pct<40
 actions+=/flash_revision,target_if=min:member.health.pct,if=member.health.pct<35
 actions+=/unfolding_doom
 actions+=/entropys_claim
