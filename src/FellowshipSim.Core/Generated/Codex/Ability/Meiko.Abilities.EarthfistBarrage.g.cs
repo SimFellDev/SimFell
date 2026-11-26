@@ -16,9 +16,6 @@ partial class EarthfistBarrage
     /// <summary>Game data: <c>category</c> of ability 1112.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Power;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 1112.</summary>
-    public const int AbilityCooldown = 45;
-
     /// <summary>Game data: <c>channelTime</c> of ability 1112; tuning <c>Duration</c>.</summary>
     public const int AbilityChannelTime = 1;
 

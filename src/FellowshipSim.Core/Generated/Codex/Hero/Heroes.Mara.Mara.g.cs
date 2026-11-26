@@ -216,5 +216,10 @@ partial class Mara
         [1559] = "Wildstone Shards",
     };
 
+    /// <summary>Game data: hero 11's role, main stat and base attributes of health, avoidance and threat.</summary>
+    public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 11, Name: "Mara", Role: global::FellowshipSim.Core.Domain.Role.Dps, MainStat: global::FellowshipSim.Core.Domain.MainStat.Agility, BaseHealth: 1724, StaminaToMaxHealthMultiplier: 53.499, DodgeChance: 0.05, ParryChance: 0.05, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1);
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
+
+    public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;
 }

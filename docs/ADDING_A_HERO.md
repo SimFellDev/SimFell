@@ -112,6 +112,11 @@ record is the hero of that name in the game data. `HeroGenerator` writes the cla
   `HeroMaxResources`, `HeroResources`, `HeroMaxResourcesSecond`, `HeroMaxMana`, `HeroManaRegenRate`, `HeroBaseHealth`...;
 - `HeroTalentTree`, the hero's talent slot records, and `HeroWeapons`, each weapon item's name by the ability its weapon
   power grants, with the `WeaponNames` override of `Hero`;
+- `HeroRecord`, the record's `GameHeroRecord`: ID, name, role, main stat, `BaseHealth`, `StaminaToMaxHealthMultiplier`,
+  `DodgeChance`, `ParryChance`, `BlockChance`, `DamageThreatMultiplier`, `HealThreatMultiplier`,
+  `IncomingDamageMultiplier` and `Melee` (a parry chance above 0), with the `Record` override of `Hero`.
+  `GameHeroData.Heroes` has the `GameHeroRecord` of every hero record, a hero class or not, and `GameHeroData.ByName`
+  finds one;
 - `Constants`, with each tuning value of the record with no owner or the hero as its owner.
 
 A number is an `int` when it is whole and a `double` otherwise. The class's own part has
@@ -143,6 +148,16 @@ public sealed partial class Elarion : Hero
     public override void ResetForIteration() => ResetCombatState();
 }
 ```
+
+A fight's party is `SimulationContext.Party`: the hero's `PartyMember` (`HeroMember`) first, then one for each
+`PartyMemberSpec` of `FightOptions.Party`, each with a `PartyActor` that casts nothing. Each member has a `Health`:
+`Max` is `StatBlock.MaxHealth`, (`BaseHealth` + Stamina x `StaminaToMaxHealthMultiplier`) of the record x the max
+health modifiers (`StatBlock.MaxHealthMultiplier`: Blood of the Undying on a legendary item), or the log's in a replay.
+Health changes through `Health.Lose` and `Health.Restore` alone. A member at 0 dies: its cast and channel end,
+`Hero.OnDied` and `PartyMember.Died` are raised, and its auras end but those with `KeepsOnDeath`, the passive and
+situational ones and the engine's own. A dead hero casts nothing. `PartyMember.BeforeDeath` keeps a member at 1 health
+for one loss, `SimulationContext.Revive` brings it back at a share of its health (`PartyMember.Revived`), and with the
+setting `deaths=false` health stops at 1.
 
 Shared mechanics are already in `Hero` and need no code: Spirit Refund (chance Spirit / (1 + Spirit), Rising Spirit,
 the refund arriving 0.2s later), Spirit of Heroism, the global cooldown, cooldown recovery and haste, primary stat,

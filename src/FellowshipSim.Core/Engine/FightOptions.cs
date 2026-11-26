@@ -21,6 +21,12 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 {
     public static readonly FightOptions Default = new();
 
+    /// <summary>The specs of the party's members other than the hero (<see cref="SimulationContext.MakeParty"/>); none for the hero alone.</summary>
+    public IReadOnlyList<PartyMemberSpec> Party { get; init; } = [];
+
+    /// <summary>The setting <c>deaths</c>: a member at 0 health dies; false stops its health at 1 (<see cref="SimulationContext.Deaths"/>).</summary>
+    public bool Deaths { get; init; } = true;
+
     /// <summary>
     /// The length of the fight with seed <paramref name="seed"/> in a sim of <paramref name="duration"/>; a dungeon fight's
     /// time limit.

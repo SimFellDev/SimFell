@@ -5,7 +5,8 @@ action list. Keep profiles in `data/profiles/<Hero>/`.
 
 A sim's profile also has the sim settings: `iterations`, `target_error`, `threads`, `seed`, `duration` and `targets` (training
 dummies), `length_variance` (a fraction), `health_follows_time`, `boss`, `starting_spirit`,
-`reaction_delays` and `proc_reaction` (seconds). `target_error` is SimulationCraft's: the sim ends once the margin of
+`reaction_delays`, `proc_reaction` (seconds) and `deaths` (`true` by default; `false` stops a party member's health at
+1). `target_error` is SimulationCraft's: the sim ends once the margin of
 error of the mean DPS at 95% confidence is below that percent of the mean, checked from 100 fights on, and `iterations`
 is the most fights (1,000,000 without an `iterations` line). A dungeon fight has a dungeon's lines in place of `duration` and `targets`. The lines are in any
 order. The last line of a setting is the setting, and a `dungeon=` line starts a dungeon that replaces the one before.

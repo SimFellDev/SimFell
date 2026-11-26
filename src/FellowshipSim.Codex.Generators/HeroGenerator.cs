@@ -23,10 +23,12 @@ namespace FellowshipSim.Codex.Generators;
 /// <c>Constants</c> under their <see cref="TuningNames"/> names, with the record itself as the record's hero. A tuning value
 /// of the record is the hero's when it has no owner or the hero is its owner. <c>HeroTalentTree</c> has the hero's talent
 /// slot records row by row and column by column, and <c>HeroWeapons</c> each weapon item's name by the ability its weapon
-/// power grants, also the <c>WeaponNames</c> override of <c>Hero</c>. The class's own part has the hero's behaviour.
-/// <c>GameHeroData</c>'s <c>MainStats</c>, <c>TalentTrees</c> and <c>Weapons</c> have the same for each hero record with
-/// no class, by hero name. A member of the class or a base class with a constant's name, or the name <c>Constants</c>, is
-/// CODEX033.
+/// power grants, also the <c>WeaponNames</c> override of <c>Hero</c>. <c>HeroRecord</c> is the record's
+/// <c>GameHeroRecord</c>, also the <c>Record</c> override of <c>Hero</c>. The class's own part has the hero's behaviour.
+/// <c>GameHeroData.Heroes</c> has the <c>GameHeroRecord</c> of every hero record, and <c>GameHeroData</c>'s
+/// <c>MainStats</c>, <c>TalentTrees</c> and <c>Weapons</c> have the main stat, talent tree and weapons of each hero record
+/// with no class, by hero name. A member of the class or a base class with a constant's name, or the name
+/// <c>Constants</c>, is CODEX033.
 /// The game data is the AdditionalFiles <c>entities.jsonl</c> and <c>settings.json</c>, read through
 /// FellowshipAnalyzer.Codex.SDK; <see cref="CreatureGenerator"/> reports missing game data.
 /// </summary>
@@ -38,6 +40,8 @@ public sealed class HeroGenerator : IIncrementalGenerator
     private const string HeroesNamespace = "FellowshipSim.Core.Heroes.";
     private const string HeroType = "FellowshipSim.Core.Domain.Hero";
     private const string MainStatType = "global::FellowshipSim.Core.Domain.MainStat";
+    private const string RoleType = "global::FellowshipSim.Core.Domain.Role";
+    private const string HeroRecordType = "global::FellowshipSim.Core.Domain.GameHeroRecord";
 
     private static readonly DiagnosticDescriptor NoHero = new(
         "CODEX030", "A partial hero class names no hero record",
@@ -60,7 +64,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
     /// item's name by the ability its weapon power grants, in ability order).
     /// </summary>
     private sealed record Record(int Id, string Name, string ClassName, EquatableArray<Constant> Fields, EquatableArray<TuningEntry> Tunings,
-        string MainStat, EquatableArray<string> TalentTree, EquatableArray<TableEntry> Weapons);
+        string MainStat, EquatableArray<string> TalentTree, EquatableArray<TableEntry> Weapons, string HeroRecord);
 
     /// <summary>The game data's hero records, the tuning keys' first segments naming a hero, and its build date.</summary>
     private sealed record Export(EquatableArray<Record> Records, EquatableArray<HeroSegment> Segments, string? BuildDate);
@@ -179,8 +183,9 @@ public sealed class HeroGenerator : IIncrementalGenerator
                 .Select(i => (Ability: powerAbilities[i.Grants!.Id], Name: i.Name ?? ""))
                 .GroupBy(w => w.Ability).Select(g => g.First()).OrderBy(w => w.Ability)
                 .Select(w => new TableEntry(w.Ability.ToString(CultureInfo.InvariantCulture), Literal(w.Name)));
+            string mainStatLiteral = fields.FirstOrDefault(f => f.Name == "HeroMainStat")?.Literal ?? "";
             records.Add(new Record(h.Id, name, PascalCase(name), new([.. fields]), new([.. TuningsOf(h)]),
-                fields.FirstOrDefault(f => f.Name == "HeroMainStat")?.Literal ?? "", new([.. tree]), new([.. weapons])));
+                mainStatLiteral, new([.. tree]), new([.. weapons]), HeroRecordLiteral(h, name, mainStatLiteral)));
         }
         return new Export(new([.. records]), HeroSegments.Of(entities, ct), buildDate);
     }
@@ -213,6 +218,21 @@ public sealed class HeroGenerator : IIncrementalGenerator
             AddNumber(fields, name, "baseAttributes." + attribute.Key, attribute.Value, h.Id);
         }
         return fields;
+    }
+
+    /// <summary>
+    /// The record's <c>GameHeroRecord</c> expression: its ID, name, role, main stat and the base attributes of health,
+    /// avoidance and threat. A base attribute the record lacks is 0.
+    /// </summary>
+    private static string HeroRecordLiteral(HeroDocument h, string name, string mainStat)
+    {
+        var attributes = h.BaseAttributes ?? new Dictionary<string, double>();
+        string Attribute(string key) => Number(attributes.TryGetValue(key, out double v) ? v : 0.0);
+        return $"new(Id: {h.Id}, Name: {Literal(name)}, Role: {RoleType}.{h.Role}, MainStat: {(mainStat.Length > 0 ? mainStat : "default")}, "
+            + $"BaseHealth: {Attribute("BaseHealth")}, StaminaToMaxHealthMultiplier: {Attribute("StaminaToMaxHealthMultiplier")}, "
+            + $"DodgeChance: {Attribute("DodgeChance")}, ParryChance: {Attribute("ParryChance")}, BlockChance: {Attribute("BlockChance")}, "
+            + $"DamageThreatMultiplier: {Attribute("DamageThreatMultiplier")}, HealThreatMultiplier: {Attribute("HealThreatMultiplier")}, "
+            + $"IncomingDamageMultiplier: {Attribute("IncomingDamageMultiplier")})";
     }
 
     private static string Field(string field, int id) => $"Game data: <c>{Escape(field)}</c> of hero {id}.";
@@ -350,6 +370,18 @@ public sealed class HeroGenerator : IIncrementalGenerator
                     .Append("    public static readonly global::System.Collections.Generic.IReadOnlyDictionary<int, string> HeroWeapons = ")
                     .Append(WeaponsLiteral(record, "    ")).Append(";\n");
             }
+            bool heroRecord = !members.Contains("HeroRecord");
+            if (!heroRecord)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(DeclaredName, d.Location, d.Name, "HeroRecord", record.Id));
+            }
+            else
+            {
+                if (!first) source.Append('\n');
+                first = false;
+                source.Append("    /// <summary>Game data: hero ").Append(record.Id).Append("'s role, main stat and base attributes of health, avoidance and threat.</summary>\n")
+                    .Append("    public static readonly ").Append(HeroRecordType).Append(" HeroRecord = ").Append(record.HeroRecord).Append(";\n");
+            }
             if (tunings.Count > 0)
             {
                 if (members.Contains("Constants"))
@@ -364,6 +396,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
                 }
             }
             if (weapons) source.Append("\n    public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;\n");
+            if (heroRecord) source.Append("\n    public override ").Append(HeroRecordType).Append(" Record => HeroRecord;\n");
             source.Append("}\n");
             context.AddSource($"Heroes.{d.Namespace.Substring(HeroesNamespace.Length)}.{d.Name}.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
         }
@@ -371,8 +404,9 @@ public sealed class HeroGenerator : IIncrementalGenerator
         // The heroes with no class: their main stats, talent trees and weapons.
         var unmatched = export.Records.Where(r => !matched.Contains(r.Id)).OrderBy(r => r.Name, StringComparer.Ordinal).ToList();
         context.AddSource("GameHeroData.g.cs", SourceText.From(GameTables.Write("GameHeroData",
-            "The heroes of the game data with no hero class: each one's main stat, talent tree and weapons. <see cref=\"BuildHeroes\"/>\n" +
-            "takes them for a hero the engine does not have yet; a hero class has its own in its generated half.",
+            "The heroes of the game data: <see cref=\"Heroes\"/> has every hero record, and <see cref=\"MainStats\"/>, <see cref=\"TalentTrees\"/>\n" +
+            "and <see cref=\"Weapons\"/> each hero with no hero class. <see cref=\"BuildHeroes\"/> takes those for a hero the engine does\n" +
+            "not have yet; a hero class has its own in its generated half.",
         [
             new GameTable("MainStats", "Each hero's main stat, by hero name.", "string", MainStatType, true,
                 new([.. unmatched.Where(r => r.MainStat.Length > 0).Select(r => new TableEntry(Literal(r.Name), r.MainStat))])),
@@ -384,6 +418,19 @@ public sealed class HeroGenerator : IIncrementalGenerator
                 "global::System.Collections.Generic.IReadOnlyDictionary<int, string>", true,
                 new([.. unmatched.Select(r => new TableEntry(Literal(r.Name), WeaponsLiteral(r, "        ")))])),
         ], export.BuildDate), Encoding.UTF8));
+
+        // Every hero record, with a class or not.
+        var heroes = new StringBuilder()
+            .Append("// <auto-generated> by FellowshipSim.Codex.Generators from the game data")
+            .Append(export.BuildDate != null ? $" of {export.BuildDate}" : "").Append(". </auto-generated>\n")
+            .Append("#nullable enable\n")
+            .Append("namespace ").Append(GameTables.Namespace).Append(";\n\n")
+            .Append("public static partial class GameHeroData\n{\n")
+            .Append("    /// <summary>Every hero record of the game data, by ID.</summary>\n")
+            .Append("    public static global::System.Collections.Generic.IReadOnlyList<").Append(HeroRecordType).Append("> Heroes { get; } =\n    [\n")
+            .Append(string.Concat(export.Records.Select(r => "        " + r.HeroRecord + ",\n")))
+            .Append("    ];\n}\n");
+        context.AddSource("GameHeroData.Heroes.g.cs", SourceText.From(heroes.ToString(), Encoding.UTF8));
     }
 
     /// <summary>A <c>Dictionary&lt;int, string&gt;</c> expression of the hero's weapons, its braces at <paramref name="indent"/>.</summary>

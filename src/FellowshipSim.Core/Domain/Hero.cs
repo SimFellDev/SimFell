@@ -11,6 +11,7 @@ public abstract class Hero : Actor
 {
     protected Hero()
     {
+        Stats.Record = Record;
         AddResource(SpiritPoints);
         OnDamageDealt += (in dmg) =>
         {
@@ -75,6 +76,13 @@ public abstract class Hero : Actor
         }
         return _rateInputsVersion;
     }
+
+    /// <summary>
+    /// The hero's record of the game data: role, main stat, and the base attributes of health, avoidance and threat. A
+    /// hero class has it from its generated half (<c>HeroRecord</c>). It is read once, as the hero is made, into
+    /// <see cref="StatBlock.Record"/>, so an override returns a value set before the constructor runs.
+    /// </summary>
+    public abstract GameHeroRecord Record { get; }
 
     /// <summary>The simulation the hero is in (for effects triggered by events that carry no context, e.g. casts).</summary>
     public SimulationContext? SimContext { get; internal set; }

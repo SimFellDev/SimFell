@@ -23,7 +23,7 @@ public partial class WildSwing : TariqAbility
         BaseCoefficient = Constants.StrengthCoefficient;
         // Game data: no cooldown effect, so the cooldown is its global cooldown, 1 / Haste snapshotted at commit, outside
         // Cooldown Recovery.
-        SetCooldown(AbilityCooldown, scalesWithHaste: true);
+        SetCooldown(AbilityGlobalCooldown, scalesWithHaste: true);
         IgnoresCooldownRecovery = true;
         AoeTargetThreshold = Constants.TargetThresholdForDamageScale;
     }

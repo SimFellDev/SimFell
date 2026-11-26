@@ -204,5 +204,10 @@ partial class Tariq
         [1559] = "Wildstone Crusher",
     };
 
+    /// <summary>Game data: hero 10's role, main stat and base attributes of health, avoidance and threat.</summary>
+    public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 10, Name: "Tariq", Role: global::FellowshipSim.Core.Domain.Role.Dps, MainStat: global::FellowshipSim.Core.Domain.MainStat.Strength, BaseHealth: 1811, StaminaToMaxHealthMultiplier: 54.459, DodgeChance: 0.05, ParryChance: 0.05, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1);
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
+
+    public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;
 }

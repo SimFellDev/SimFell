@@ -222,5 +222,10 @@ partial class Rime
         [1561] = "Void-touched Conduit",
     };
 
+    /// <summary>Game data: hero 17's role, main stat and base attributes of health, avoidance and threat.</summary>
+    public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 17, Name: "Rime", Role: global::FellowshipSim.Core.Domain.Role.Dps, MainStat: global::FellowshipSim.Core.Domain.MainStat.Intellect, BaseHealth: 1711, StaminaToMaxHealthMultiplier: 53.101, DodgeChance: 0.05, ParryChance: 0, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1);
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
+
+    public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;
 }

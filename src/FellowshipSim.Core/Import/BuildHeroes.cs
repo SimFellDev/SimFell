@@ -19,7 +19,7 @@ public static class BuildHeroes
 
     /// <summary>The hero's class, or its <see cref="BuildOnlyHero"/>; throws as <see cref="Catalog.CreateHero"/> for no hero of the game.</summary>
     public static Hero Create(string hero) => IsBuildOnly(hero)
-        ? new BuildOnlyHero(GameHeroData.TalentTrees[hero], GameHeroData.MainStats[hero], GameHeroData.Weapons[hero])
+        ? new BuildOnlyHero(GameHeroData.ByName(hero)!, GameHeroData.TalentTrees[hero], GameHeroData.MainStats[hero], GameHeroData.Weapons[hero])
         : Catalog.CreateHero(hero);
 
     /// <summary>

@@ -16,6 +16,17 @@ public static class LegendaryStats
     /// </summary>
     public const double MoteOfCreationPrimaryStat = 0.1;
 
+    /// <summary>Legendary stat 790, Blood of the Undying: "+10% Maximum Health", on every legendary item of the game data.</summary>
+    public const int BloodOfTheUndyingStatId = 790;
+    public const int BloodOfTheUndyingEffectId = 3366;
+    /// <summary>
+    /// Max health multiplier: effect 3366 tuning <c>MaxHealthMultiplier</c>, MaxHealth Multiplicitive. Combat logs: with it,
+    /// <see cref="StatBlock.MaxHealth"/> of the combatantinfo Stamina is within 1% of the log's maxHitPoints for 171 of the 199
+    /// players wearing a legendary item in data/fights (1cAfr4DvZKzMqV76 fight 10, Rime: Stamina 426, 1.1 x 24332 = 26765,
+    /// the log's 26765).
+    /// </summary>
+    public const double BloodOfTheUndyingMaxHealthMultiplier = 1.1;
+
     public static readonly AuraDef StrandOfEternity = AuraDef.Effect("Strand of Eternity", StrandOfEternityEffectId,
         modifiers: StatModifier.Increased(StatType.CooldownRecovery, StrandOfEternityRecovery));
 

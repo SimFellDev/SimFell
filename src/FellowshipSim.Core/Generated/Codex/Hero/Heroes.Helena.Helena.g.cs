@@ -213,5 +213,10 @@ partial class Helena
         [162] = "Zeraleth's Arms",
     };
 
+    /// <summary>Game data: hero 22's role, main stat and base attributes of health, avoidance and threat.</summary>
+    public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 22, Name: "Helena", Role: global::FellowshipSim.Core.Domain.Role.Tank, MainStat: global::FellowshipSim.Core.Domain.MainStat.Strength, BaseHealth: 2556, StaminaToMaxHealthMultiplier: 76.9365, DodgeChance: 0.05, ParryChance: 0.05, BlockChance: 0.15, DamageThreatMultiplier: 9, HealThreatMultiplier: 0.75, IncomingDamageMultiplier: 1);
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
+
+    public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;
 }

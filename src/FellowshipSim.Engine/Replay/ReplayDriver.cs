@@ -561,29 +561,20 @@ public sealed class ReplayDriver
     }
 
     /// <summary>
-    /// The player dies: the cast or channel ends and the hero loses every aura but its passive and situational ones and
-    /// those that keep on death (<see cref="AuraDef.KeepsOnDeath"/>). Damage over time on enemies goes on, but for an effect
-    /// that ends on its source's death (<see cref="Hero.OnDied"/>).
+    /// The player dies (<see cref="SimulationContext.Kill"/>): the cast or channel ends and the hero loses every aura but its
+    /// passive and situational ones and those that keep on death (<see cref="AuraDef.KeepsOnDeath"/>). Damage over time on
+    /// enemies goes on, but for an effect that ends on its source's death (<see cref="Hero.OnDied"/>).
     /// </summary>
-    private void Die()
-    {
-        if (_hero.CurrentCast != null) _ctx.CancelCast(_hero);
-        if (_hero.CurrentChannel != null) _ctx.StopChannel(_hero);
-        _hero.TriggerDied(_ctx);
-        var now = _ctx.CurrentTime;
-        foreach (var aura in _hero.Auras.Active(now).ToList())
-        {
-            if (aura.LogId <= 0 || aura.Def.KeepsOnDeath || _hero.PassiveAuras.Contains(aura.Def) || _hero.SituationalAuras.Contains(aura.Def)) continue;
-            _hero.Auras.Remove(aura.Def, now);
-        }
-    }
+    private void Die() => _ctx.Kill(_ctx.HeroMember);
 
     /// <summary>
-    /// The player is back: every resource the log reports takes the log's first reading after it (the log shows a share of
-    /// the Spirit Points at death, and other resources refilled or emptied).
+    /// The player is back (<see cref="SimulationContext.Revive"/>, at <see cref="Core.Customization.CommonAbilities.Revive.HealthShare"/>): every resource the
+    /// log reports takes the log's first reading after it (the log shows a share of the Spirit Points at death, and other
+    /// resources refilled or emptied).
     /// </summary>
     private void Revive(double time)
     {
+        _ctx.Revive(_ctx.HeroMember, Core.Customization.CommonAbilities.Revive.HealthShare);
         foreach (var logged in LogResources.All.Where(l => _hero.ResourceDefs.Contains(l.Resource)))
         {
             SetFromFirstReading(logged, time);

@@ -11,6 +11,14 @@ public class Revive : Ability
     public const double CastTimeSeconds = 2.0;
     public const double CooldownSeconds = 300.0;
 
+    /// <summary>
+    /// The share of max health the revived ally is back at (<see cref="SimulationContext.Revive"/>): effect 162, Health
+    /// Override of the target's MaxHealth, row <c>RelicPower.CastedSingleTargetRevive.ReviveHealthFrac</c>. Combat logs:
+    /// 0.4000 at the target's next event after each of the 73 resurrect events in data/fights (1cAfr4DvZKzMqV76 fight 10,
+    /// 10706 of 26765; 1p7AXmHfwV9CYMxR fight 30, 9726 of 24317).
+    /// </summary>
+    public const double HealthShare = 0.4;
+
     public Revive(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory.Relic)
     {
         CastTime = SimTime.FromSeconds(CastTimeSeconds);

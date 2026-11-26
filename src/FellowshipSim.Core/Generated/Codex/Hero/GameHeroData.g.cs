@@ -3,8 +3,9 @@
 namespace FellowshipSim.Core.Import;
 
 /// <summary>
-/// The heroes of the game data with no hero class: each one's main stat, talent tree and weapons. <see cref="BuildHeroes"/>
-/// takes them for a hero the engine does not have yet; a hero class has its own in its generated half.
+/// The heroes of the game data: <see cref="Heroes"/> has every hero record, and <see cref="MainStats"/>, <see cref="TalentTrees"/>
+/// and <see cref="Weapons"/> each hero with no hero class. <see cref="BuildHeroes"/> takes those for a hero the engine does
+/// not have yet; a hero class has its own in its generated half.
 /// </summary>
 public static partial class GameHeroData
 {
