@@ -195,7 +195,7 @@ public class HeroAccuracyTests(ITestOutputHelper output)
     {
         double takenTotal = t.Taken.Sum(r => r.LogAmount);
         sb.AppendLine();
-        sb.AppendLine("damage taken: each enemy ability's hits on the hero in exact replay; the log's amount with its overkill; compared: the hits whose log has unmitigated = amount + mitigated + absorbed");
+        sb.AppendLine("damage taken: each enemy ability's hits on the hero in exact replay; the log's amount to health, max(amount + overkill - absorbed, 0); compared: the hits whose log has unmitigated = amount + mitigated + absorbed");
         sb.AppendLine($"  hits with the log's rule of school and preset (an ID of no creature hit): {t.Taken.Sum(r => r.ByLogRule):N0} of {t.Taken.Sum(r => r.Hits):N0}, in {t.Taken.Count(r => r.ByLogRule > 0)} rows");
         sb.AppendLine("id        ability               hits  compared  sum broken  log mitigated  engine mitigated   log absorbed  engine absorbed     log amount  engine amount  share   calibration  within 2%");
         foreach (var r in t.Taken)
