@@ -357,8 +357,28 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         [(64, 833)] = TemporalManipulationEffectShare,
     };
 
+    /// <summary>
+    /// The party's crowd control stops of Stalking Grim's Piercing Howl (2039): its casts ended with no cast and no interrupt
+    /// before the instance's next begincast, over its begun casts the DPS heroes' interrupt (<see cref="PiercingHowlStopShare"/>,
+    /// at 1.60 s, before these) left, and the median seconds into the cast of the first stun, root (Web Crack), pull (Grappling
+    /// Arrow) or freeze of a player's on the instance. Logs: 19 of 81 begun, 1.80 s, over the 7 Empyrean Sands files, so
+    /// 0.235 / (1 − 0.370) of the casts left (the next begincast 25.8 s or more later, its CcCooldown 25); 7Zmfx9gq6HjvThzc
+    /// fight 2 3 of 8, b649dhNptyW132Tm fight 5 3 of 16.
+    /// </summary>
+    public const double PiercingHowlCrowdControlStopShare = 0.373, PiercingHowlCrowdControlStopSeconds = 1.80;
+
+    /// <summary>
+    /// The party's crowd control stops of Crimson Zealot's Frenzy (2042), as for Piercing Howl. Logs: 58 of 242 begun, 1.94 s,
+    /// over the 7 files, so 0.240 / (1 − <see cref="FrenzyStopShare"/> 0.240) of the casts left (the next begincast 9.1 s or more
+    /// later, its CcCooldown 9); d1LvbCpBWXRM8Hcm fight 14 12 of 58, GXFz3pZ94aQr2chV fight 3 19 of 51.
+    /// </summary>
+    public const double FrenzyCrowdControlStopShare = 0.316, FrenzyCrowdControlStopSeconds = 1.94;
+
     private static readonly Dictionary<int, (double Share, double Seconds)> LoggedCrowdControlStops = new()
     {
+        // Empyrean Sands
+        [2039] = (PiercingHowlCrowdControlStopShare, PiercingHowlCrowdControlStopSeconds),
+        [2042] = (FrenzyCrowdControlStopShare, FrenzyCrowdControlStopSeconds),
     };
 
     /// <summary>The values from the logs.</summary>

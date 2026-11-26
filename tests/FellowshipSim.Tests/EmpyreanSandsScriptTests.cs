@@ -158,11 +158,14 @@ public class EmpyreanSandsScriptTests
         {
             var raws = grim.Where(c => c.Raw > 0 && c.Ability == 2184).Select(c => c.Raw).ToList();
             if (raws.Count == 0) continue;
-            // Each Attack is the first one's × (1 + 0.1 a stack); the first is at no stack.
+            // Each Attack is the first one's × (1 + 0.1 a Blood Scent stack) × (1 + 0.2 a Crimson Zealot's Frenzy stack); the first
+            // is at neither.
             foreach (double raw in raws)
             {
-                double stacks = (raw / raws[0] - 1) / StalkingGrimScript.BloodScentDamageScalePerStack;
-                Assert.Equal(Math.Round(stacks), stacks, 6);
+                double ratio = raw / raws[0];
+                bool fits = Enumerable.Range(0, 30).Any(scent => Enumerable.Range(0, 10).Any(frenzy =>
+                    Math.Abs((1 + StalkingGrimScript.BloodScentDamageScalePerStack * scent) * (1 + 0.2 * frenzy) - ratio) < 1e-6));
+                Assert.True(fits, $"{ratio}");
             }
             if (raws[^1] > raws[0]) stacked++;
         }
