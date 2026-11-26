@@ -110,7 +110,7 @@ public class HealthReplayTests
         Assert.Equal(6, result.HitsTaken.Count);
         // Armor 539: 1 - 0.00052 x 539 / (0.7 + 0.00048 x 539) = 0.707652 of the hit.
         var first = result.HitsTaken[0];
-        Assert.Equal(EffectCalculationPresets.EnemyPhysicalAutoAttack, first.Flags);
+        Assert.Equal(EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags, first.Flags);
         Assert.Equal(1000, first.Engine.Unmitigated, 6);
         Assert.Equal(292.348, first.Engine.Mitigated, 3);
         Assert.Equal(707.652, first.Engine.Amount, 3);

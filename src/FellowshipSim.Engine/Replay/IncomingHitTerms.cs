@@ -38,10 +38,10 @@ public static class IncomingHitTerms
         return hit =>
         {
             if (hit.AbilityType == MagicAbilityType) return (DamageSchool.Magic, EffectCalculationFlags.None);
-            if (hit.Tick) return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalOT);
-            if (avoided.Contains(hit.AbilityId)) return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalAutoAttack);
-            if (blocked.Contains(hit.AbilityId)) return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalDirect);
-            return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalArea);
+            if (hit.Tick) return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalOT.Flags);
+            if (avoided.Contains(hit.AbilityId)) return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags);
+            if (blocked.Contains(hit.AbilityId)) return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalDirect.Flags);
+            return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalArea.Flags);
         };
     }
 }
