@@ -531,6 +531,7 @@ public static class ReplayScriptBuilder
             e.HitTypeText.WriteTo(w, Raw);
             w.WriteBoolean("tick"u8, e.Tick);
             WriteHealth(w, in e.TargetResources);
+            if (e.TargetResources.HasAbsorb) w.WriteNumber("absorb_left"u8, e.TargetResources.Absorb);
             w.WriteEndObject();
         }
 

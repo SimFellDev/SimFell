@@ -79,11 +79,13 @@ public class Emerald : Gem
     {
         if (_bastionBound) return;
         _bastionBound = true;
+        // Each rank's absorb has its gem ability as its source (346 and 347), so a result's row has the node's name.
+        var abilities = AllNodes.Where(n => n.Slot == 3).ToDictionary(n => n, n => new GemAbility(hero, n.Id, n.Name));
         var chain = new GridChain(hero, 60.0, (ctx, elapsed) =>
         {
             if (NodeInSlot(3) is not { } node) return;
             MaxHealthHeal.Absorb(ctx, hero, node.IsRankTwo ? SentinelsBastionIIEffectId : SentinelsBastionEffectId,
-                node.Value("ShieldPercent"), node.Value("ShieldDuration") - elapsed, SentinelsBastionConsumptionScaler);
+                node.Value("ShieldPercent"), node.Value("ShieldDuration") - elapsed, SentinelsBastionConsumptionScaler, abilities[node]);
         }, "Sentinel's Bastion", runsAtWindowStart: true);
         // A replay takes the absorbs from the log (Hero.FollowsLog).
         hero.OnIncomingHit += (_, ctx) =>

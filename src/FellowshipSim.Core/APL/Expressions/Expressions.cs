@@ -262,6 +262,18 @@ public class PropertyExpression : IAplExpression
             $"The health the hero lost to enemy hits in the last {AplNumberedValue.Number} seconds, in percent of its maximum health. {AplNumberedValue.Number} is a whole number of seconds."),
         (_, ctx, n) => IncomingDamageShare(ctx, ctx.HeroMember.DamageHistory.Taken(ctx.CurrentTime, SimTime.FromSeconds(n))));
 
+    /// <summary><c>incoming_hits_&lt;n&gt;s</c>: the damage of the enemy hits on the hero in the last n seconds before its absorbs.</summary>
+    public static AplNumberedValue IncomingHits { get; } = new("incoming_hits_", "s", 5,
+        new($"Hits taken in the last {AplNumberedValue.Number} s",
+            $"The damage of the enemy hits on the hero in the last {AplNumberedValue.Number} seconds, after mitigation and before absorbs: the health lost and the absorbed part. {AplNumberedValue.Number} is a whole number of seconds. A hit leaves the value {AplNumberedValue.Number} seconds after it lands."),
+        (_, ctx, n) => ctx.HeroMember.HitHistory.Taken(ctx.CurrentTime, SimTime.FromSeconds(n)));
+
+    /// <summary><c>incoming_hits_&lt;n&gt;s.pct</c>: <see cref="IncomingHits"/> as a share of the hero's max health, times 100.</summary>
+    public static AplNumberedValue IncomingHitsPercent { get; } = new("incoming_hits_", "s.pct", 5,
+        new($"Hits taken in the last {AplNumberedValue.Number} s %",
+            $"The damage of the enemy hits on the hero in the last {AplNumberedValue.Number} seconds before absorbs, in percent of its maximum health. {AplNumberedValue.Number} is a whole number of seconds."),
+        (_, ctx, n) => IncomingDamageShare(ctx, ctx.HeroMember.HitHistory.Taken(ctx.CurrentTime, SimTime.FromSeconds(n))));
+
     /// <summary><paramref name="taken"/> in percent of the hero's max health; 0 for a max health of 0.</summary>
     internal static double IncomingDamageShare(SimulationContext ctx, double taken)
     {
@@ -276,7 +288,7 @@ public class PropertyExpression : IAplExpression
         (_, ctx, n) => CountBelow(ctx, n));
 
     /// <summary>Values whose path holds a whole number (<c>incoming_damage_5s</c>).</summary>
-    public static IReadOnlyList<AplNumberedValue> Numbered { get; } = [IncomingDamage, IncomingDamagePercent, PartyBelow];
+    public static IReadOnlyList<AplNumberedValue> Numbered { get; } = [IncomingDamage, IncomingDamagePercent, IncomingHits, IncomingHitsPercent, PartyBelow];
 
     /// <summary>The value of <see cref="Numbered"/> <paramref name="path"/> names, and its n; null for a path of no such value.</summary>
     public static (AplNumberedValue Value, int N)? NumberedOf(string path)

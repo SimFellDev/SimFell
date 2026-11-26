@@ -35,6 +35,14 @@ public static class TankFights
         new(() =>
         {
             var hero = HeroImporter.Import(Build(maxHealth));
+            // The hits are the test's alone, whole: the tank's own passive, Toughness's reduction and Shield Slam's Lingering
+            // Concussion are off.
+            hero.FightBegun += _ => hero.Auras.Remove(TankReducedIncomingDamage.Aura, SimTime.Zero);
+            hero.OnCastCompleted += (_, _, now) =>
+            {
+                hero.Resources.Get(Core.Heroes.Helena.Helena.Toughness).Current = 0;
+                foreach (var enemy in hero.SimContext!.AllEnemies) enemy.Auras.Remove(Core.Heroes.Helena.Abilities.ShieldSlam.LingeringConcussion, now);
+            };
             var heal = new IncomingFights.TestHeal(hero);
             SimulationContext? started = null;
             hero.OnCastStarted += (_, _, _) =>

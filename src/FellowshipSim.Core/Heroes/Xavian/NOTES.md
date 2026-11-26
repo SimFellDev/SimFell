@@ -79,7 +79,35 @@ XyGpcHjNaAzgk7mW fight 22) unless noted. Game values are from game data build 26
   11738422 and 11461193), 8187 with 1 and with none (qrdKLXWa4yR81gHk fight 2 timestamps 740123 and 186269), while
   `SolarShield.MaxAbsorb` multiplies them in.
 
+## Damage taken (WP14)
+
+Scripts and outputs in `data/research/tank-healer/wp14-xavian/scripts/`. The five slices are 1cAfr4DvZKzMqV76 fight 10
+(player 107), qrdKLXWa4yR81gHk fight 2 (3), d1LvbCpBWXRM8Hcm fight 14 (2), b649dhNptyW132Tm fight 5 (79) and
+YC861NTRgLbmw4Qa fight 31 (109).
+
+- **Parry:** the hero record's 0.05, Aura of Solace's 0.08, Vanguard of Vengeance's 0.10 and 0.20 for each Blinded stack
+  on the attacker (`parry.cs`). A Parry takes one Blinded stack off the attacker, and the log has that removal before
+  the hit. An attacker with 2 stacks before its hit is parried 2,450 times in 4,050 (60%). The attackers with 1 and 0
+  stacks are parried 1,821 times, against 1,733 at 0.40 and 0.20. Over the 16 fights the exact replay expects 14,569
+  Parries against the log's 14,407.
+- **Blinded:** all 1,809 applications in the five slices last 800,000 ms.
+- **Solar Shield:** a shield used up before its end absorbed 2.16 to 4.00 times its applied amount (median 2.90 of 130,
+  `shield.cs`): the consumption scaler 0.5, halved again by the absorb's crit roll. Of 1,718 shields, 1,529 end at a
+  recast. Their median absorbed amount is 0.
+- **Brilliant Flash:** a cast at an enemy heals Xavian. Nearly every cast has a self-heal of 1855: 319 heals of 331 casts in d1LvbCpBWXRM8Hcm fight 14 and 760 of 765 in qrdKLXWa4yR81gHk fight 2 (`heals.cs`). Most of
+  each heal is overhealing: 5.43M of 5.60M in qrdKLXWa4yR81gHk fight 2.
+- **Decree of the Sun:** each cast heals every party member about 7.4 times. It has 104 self-heals and 309 heals of
+  others for 14 casts in d1LvbCpBWXRM8Hcm fight 14, and 185 and 537 for 24 casts in qrdKLXWa4yR81gHk fight 2.
+- **Shining Halo:** casts are 18 s or more apart (median 32.8 s over 102 casts in four slices, `intervals.cs`). 43 of the
+  102 casts follow hits on 10 or more enemies in the 3 s before, and 14 follow hits on one enemy.
+- **Solaris:** with one enemy hit, a Solaris hit is a median 1.35 times 0.05 of the overheal of the self-heal 0.4 to 0.6 s
+  before it (p10 0.91, p90 1.61, 742 groups; `solaris.cs`).
+
 ### Not yet explained
+
+- Solaris's 1.35 above, against the 0.05 of `GA_Sune_Passive_Mechanics` with the target's damage taken multipliers.
+- Each sim of the three imported fights has a log DPS 0.82 to 0.86 of the sim's (`XavianDefensiveSimTests`), across every
+  damage ID, Blinding Slash and Omnistrike most.
 
 - Solar Shield's absorb is 1.045 of 22.998 x Strength x (1 + Expertise) in b649dhNptyW132Tm fight 5 timestamp 26148939, with
   the build of qrdKLXWa4yR81gHk fight 2, whose 3 shields are within 1%, and 1.023 in Fc8v6yWxD14GQMnV fight 19

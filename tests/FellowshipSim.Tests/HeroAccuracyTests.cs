@@ -57,8 +57,13 @@ public class HeroAccuracyTests(ITestOutputHelper output)
         var results = new List<ReplayResult>();
         var freeDice = new List<FreeDiceReplay.Result>();
         var health = new List<HealthMeasure.Tables>();
+        // ACCURACY_FIGHTS: a comma-separated list of <report>#<fight> to measure those fights alone.
+        var only = Environment.GetEnvironmentVariable("ACCURACY_FIGHTS") is { Length: > 0 } list
+            ? list.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal)
+            : null;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
+            if (only != null && !only.Contains($"{reportCode}#{fightId}")) continue;
             byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals(hero, StringComparison.OrdinalIgnoreCase)))
             {
@@ -190,14 +195,16 @@ public class HeroAccuracyTests(ITestOutputHelper output)
     {
         double takenTotal = t.Taken.Sum(r => r.LogAmount);
         sb.AppendLine();
-        sb.AppendLine("damage taken: each enemy ability's hits on the hero in exact replay; the log's amount with its overkill; compared: the hits whose log has unmitigated = amount + mitigated + absorbed");
-        sb.AppendLine("id        ability               hits  compared  sum broken  log mitigated  engine mitigated   log absorbed  engine absorbed     log amount  engine amount  share   calibration  within 2%");
+        sb.AppendLine("damage taken: each enemy ability's hits on the hero in exact replay; after mitigation, the log's T = absorbed + H; health lost, the log's H = 0 with an absorb pool left, else max(amount + overkill - the absorbs' parts, 0); calibration is after mitigation; compared: the hits whose log has unmitigated = amount + mitigated + absorbed");
+        sb.AppendLine($"  hits with the log's rule of school and preset (an ID of no creature hit): {t.Taken.Sum(r => r.ByLogRule):N0} of {t.Taken.Sum(r => r.Hits):N0}, in {t.Taken.Count(r => r.ByLogRule > 0)} rows");
+        sb.AppendLine("id        ability               hits  compared  sum broken  log mitigated  engine mitigated   log absorbed  engine absorbed   log after mit  engine after mit  share   calibration  within 2%   log health  engine health  health cal");
         foreach (var r in t.Taken)
         {
             sb.AppendLine($"{r.Id,-9} {r.Name.PadRight(20)[..20]}  {r.Hits,5}  {r.Compared,8}  {r.SumBroken,10}  {r.LogMitigated,13:N0}  {r.EngineMitigated,16:N0}  " +
-                          $"{r.LogAbsorbed,13:N0}  {r.EngineAbsorbed,15:N0}  {r.LogAmount,13:N0}  {r.EngineAmount,13:N0}  {Ratio(r.LogAmount, takenTotal),5:P1}  " +
-                          $"{Calibration(r.Calibration, r.LogAmount, takenTotal),11}  {r.WithinTwoPercent,9}");
+                          $"{r.LogAbsorbed,13:N0}  {r.EngineAbsorbed,15:N0}  {r.LogAmount,14:N0}  {r.EngineAmount,16:N0}  {Ratio(r.LogAmount, takenTotal),5:P1}  " +
+                          $"{Calibration(r.Calibration, r.LogAmount, takenTotal),11}  {r.WithinTwoPercent,9}  {r.LogHealthLoss,11:N0}  {r.EngineHealthLoss,13:N0}  {r.HealthCalibration,10:F3}");
         }
+        sb.AppendLine($"  total after mitigation: engine {t.Taken.Sum(r => r.EngineAmount):N0} against {takenTotal:N0}; health lost: engine {t.Taken.Sum(r => r.EngineHealthLoss):N0} against {t.Taken.Sum(r => r.LogHealthLoss):N0}");
 
         sb.AppendLine();
         sb.AppendLine("outcomes: the hits on the hero by outcome; exact expected: the sum of each hit's chance in exact replay; free dice expected: the same, the mean over the runs");

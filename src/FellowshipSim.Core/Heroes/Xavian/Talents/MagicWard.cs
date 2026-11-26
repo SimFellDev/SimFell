@@ -8,7 +8,13 @@ public partial class MagicWard : Talent
 {
     public const int BuffEffectId = 2650;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.MagicDamageReductionBuffDuration);
+    /// <summary>
+    /// Effect 2650 (<c>GE_Sune_Talent_ReducedIncomingMagicDamage_Buff</c>): MagicalIncomingDamageMultiplier ×
+    /// <see cref="Constants.MagicDamageReductionBuffIncomingMagicDamageMultiplier"/>, MultiplyCompound, 4 s. Its monitor applies it
+    /// when the shield's target is its caster, and the engine casts the shield on Xavian.
+    /// </summary>
+    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.MagicDamageReductionBuffDuration,
+        modifiers: StatModifier.More(StatType.MagicalIncomingDamageMultiplier, Constants.MagicDamageReductionBuffIncomingMagicDamageMultiplier));
 
     public override string Name => TalentName;
     public override int Id => TalentId;

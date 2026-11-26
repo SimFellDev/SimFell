@@ -15,6 +15,12 @@ public partial class Invictus : Talent
 {
     public const int DamageEffectId = 2721;
 
+    /// <summary>
+    /// Effect 2720: Armor while the shield's absorb holds; its modifier, × (1 + Expertise), is set as each shield goes up. The
+    /// engine-internal aura has the shield's 8 s: the log has no event of it.
+    /// </summary>
+    public static readonly AuraDef Armor = AuraDef.Internal("Invictus: Armor", SolarShield.Constants.BuffDuration);
+
     public override string Name => TalentName;
     public override int Id => TalentId;
 
@@ -23,6 +29,15 @@ public partial class Invictus : Talent
         var xavian = (Xavian)hero;
         var burst = new SolarBurst(xavian);
         xavian.SolarShield.Shielded += burst.Strike;
+        // Effect 2720: the shield's target's Armor × (Expertise + 1), MultiplyCompound, Xavian's Expertise as the shield goes
+        // up, linked to the absorb (CAA_Talent_Sune_Trait3).
+        xavian.SolarShield.Shielded += (ctx, _) =>
+        {
+            var now = ctx.CurrentTime;
+            double scaler = Constants.SecondaryStatBoostsExpertiseExpertiseToArmorMultiplierScaler * (1.0 + hero.Expertise(now));
+            hero.Auras.Apply(Armor.WithModifiers(StatModifier.More(StatType.Armor, scaler)), now);
+        };
+        xavian.SolarShield.UsedUp += ctx => hero.Auras.Remove(Armor, ctx.CurrentTime);
         hero.CooldownRecoveryBonuses.Add(now =>
             hero.Auras.HasAura(SolarShield.Buff, now) ? Constants.SecondaryStatBoostsHasteHasteToCooldownRecoveryScaler * hero.GetHaste(now) : 0.0);
         hero.CooldownAccelerationAuraKeys.Add(SolarShield.Buff.Key);

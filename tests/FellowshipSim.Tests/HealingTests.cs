@@ -224,6 +224,56 @@ public class HealingTests
         Assert.Equal(2, tank.Absorbs.Count);
     }
 
+    /// <summary>
+    /// N absorbs of scaler 0.5 split a hit of 600 equally, each draining half its share (the logs: 1,917 of 1,977, 780 of
+    /// 905 and 481 of 558 hits with 2 or more absorbed parts have parts equal within 1 in 1cAfr4DvZKzMqV76 fight 10,
+    /// qrdKLXWa4yR81gHk fight 2 and d1LvbCpBWXRM8Hcm fight 14).
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void N_Absorbs_Split_A_Hit_Equally(int n)
+    {
+        var (ctx, _, _, tank) = Fight();
+        ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
+        var parts = new List<double>();
+        ctx.Player.OnAbsorbed += (_, _, amount, _) => parts.Add(amount);
+        var absorbs = Enumerable.Range(0, n).Select(i => ctx.ApplyAbsorb(tank, ctx.Player, 990 + i, 1000, 12, 0.5)!).ToList();
+        var taken = ctx.DealDamageTo(tank, new IncomingHit(ctx.AllEnemies[0], 1, "Attack", 600, DamageSchool.Magic, EffectCalculationFlags.None));
+        Assert.Equal(600, taken.Absorbed, 6);
+        Assert.Equal(0, taken.Amount, 6);
+        Assert.All(absorbs, a => Assert.Equal(1000 - 300.0 / n, a.Amount, 6));
+        Assert.All(parts, d => Assert.Equal(600.0 / n, d, 6));
+        Assert.Equal(n, parts.Count);
+    }
+
+    /// <summary>
+    /// The absorb of least capacity ends first and the rest of the hit goes to the absorbs left (the decoded pass: sort
+    /// 0x1450D4FE0, the driver's next pass on the rest). Absorbs of 100, 1000 and 400 at scaler 0.5 cover 200, 2000 and 800:
+    /// a hit of 1500 has shares of 500, so the first ends at 200 and the others take 650 each.
+    /// </summary>
+    [Fact]
+    public void An_Absorb_That_Runs_Out_Passes_The_Rest_To_The_Absorbs_Left()
+    {
+        var (ctx, _, _, tank) = Fight();
+        ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
+        var small = ctx.ApplyAbsorb(tank, ctx.Player, 990, 100, 12, 0.5)!;
+        var large = ctx.ApplyAbsorb(tank, ctx.Player, 991, 1000, 12, 0.5)!;
+        var middle = ctx.ApplyAbsorb(tank, ctx.Player, 992, 400, 12, 0.5)!;
+        var taken = ctx.DealDamageTo(tank, new IncomingHit(ctx.AllEnemies[0], 1, "Attack", 1500, DamageSchool.Magic, EffectCalculationFlags.None));
+        Assert.Equal(1500, taken.Absorbed, 6);
+        Assert.Equal(0, taken.Amount, 6);
+        Assert.Equal(0, small.Amount, 6);
+        Assert.Equal(1000 - 325, large.Amount, 6);
+        Assert.Equal(400 - 325, middle.Amount, 6);
+        // A hit past the capacity left (1350 + 150 = 1500): the rest goes to health.
+        taken = ctx.DealDamageTo(tank, new IncomingHit(ctx.AllEnemies[0], 1, "Attack", 2000, DamageSchool.Magic, EffectCalculationFlags.None));
+        Assert.Equal(1500, taken.Absorbed, 6);
+        Assert.Equal(500, taken.Amount, 6);
+        Assert.Empty(tank.Absorbs);
+    }
+
     [Fact]
     public void An_Absorb_With_Scaler_0_5_Loses_Half_Of_What_It_Takes()
     {
@@ -412,7 +462,9 @@ public class HealingTests
 
         Assert.True(rolledHeals > 0);
         Assert.NotEmpty(rolled.Hits);
-        Assert.Equal(rolled.Hits.Select(h => (h.Name, h.Time, h.Amount, h.Crit)), scripted.Hits.Select(h => (h.Name, h.Time, h.Amount, h.Crit)));
+        // Solaris deals a share of Xavian's overhealing on himself, so its amounts follow the heals' rolls; its times do not.
+        Assert.Equal(rolled.Hits.Select(h => (h.Name, h.Time, h.Name == "Solaris" ? 0 : h.Amount, h.Crit)),
+            scripted.Hits.Select(h => (h.Name, h.Time, h.Name == "Solaris" ? 0 : h.Amount, h.Crit)));
         Assert.Equal(rolled.Casts.Select(c => (c.Name, c.Time)), scripted.Casts.Select(c => (c.Name, c.Time)));
     }
 }
