@@ -55,13 +55,22 @@ public partial class PricklyVine : SylvieAbility
         // Game data (game-data-authority): the Haste attribute is the throws' damage factor, taken at the spawn as
         // SetByCaller.DamageScale (spawner ubergraph 103 to 330); the 3 s FiringPeriod has no haste (turret 6619, 6927).
         double haste = 1.0 + Owner.GetHaste(ctx.CurrentTime);
-        PeriodicEffect.Begin(ctx, Name, VineSeconds, ThrowPeriod, tickOnStart: false, partialFinalTick: false,
-            onTick: (c, _) => Throw(c, ref first, haste),
-            onEnd: (c, _) => Wither(c), damageLogId: DamageLogId);
+        ctx.Schedule(SimTime.FromSeconds(FirstThrowSeconds), c =>
+            PeriodicEffect.Begin(c, Name, VineSeconds - FirstThrowSeconds, ThrowPeriod, tickOnStart: true, partialFinalTick: false,
+                onTick: (t, _) => Throw(t, ref first, haste),
+                onEnd: (t, _) => Wither(t), damageLogId: DamageLogId), Name);
     }
+
+    /// <summary>
+    /// The first throw's seconds after the vine's spawn. Combat logs: 1.605 s (xkGbdm8aNDwTcgjF fight 17, the cast at 15.704 and
+    /// its first hit at 17.309), the throws then 3 s apart. UNVERIFIED: a second fight.
+    /// </summary>
+    public const double FirstThrowSeconds = 1.6;
 
     private void Throw(SimulationContext ctx, ref EnemyTarget? target, double haste)
     {
+        // In a replay the throw strikes the log's target of this hit (each vine picks its own enemy).
+        if (Owner.FollowsLog && ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemies, ctx) is [var logged, ..]) target = logged;
         if (target is not { IsSleeping: false } || !ctx.ActiveEnemies.Contains(target))
             target = Owner.CurrentTarget is { IsSleeping: false } current && ctx.ActiveEnemies.Contains(current) ? current
                 : ctx.ActiveEnemies.Count > 0 ? ctx.ActiveEnemies[0] : null;
