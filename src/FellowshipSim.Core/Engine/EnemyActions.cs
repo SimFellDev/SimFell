@@ -171,6 +171,7 @@ public sealed class EnemyActions
         _stop = null;
         var now = ctx.CurrentTime;
         var s = slot.Slot;
+        _enemy.RaiseSlotCastDone(ctx, s);
         if (s.Cooldown.IsDisabled) slot.Done = true;
         else
         {
@@ -424,14 +425,17 @@ public sealed class EnemyActions
     private void Hit(SimulationContext ctx, CreatureAbilitySlot slot)
     {
         string name = slot.AbilityName ?? $"Ability {slot.AbilityId}";
+        bool listened = _enemy.HasSlotHit;
         foreach (var member in _targets)
         {
-            if (!member.TakesDamage || member.Health.IsDead) continue;
+            if (member.Health.IsDead || !member.TakesDamage && !listened) continue;
             foreach (var hit in slot.Hits)
             {
                 if (hit.Healing) continue;
                 double raw = RawAmount(hit, _creature, _difficulty, _enemy.DamageScale(ctx.CurrentTime));
                 if (raw <= 0) continue;
+                if (listened) _enemy.RaiseSlotHit(ctx, slot, member, hit, raw);
+                if (!member.TakesDamage) continue;
                 var flags = hit.Preset?.Flags ?? EffectCalculationFlags.None;
                 double spread = hit.Spread ?? hit.Preset?.DefaultSpread ?? 0.0;
                 var school = hit.School ?? DamageSchool.Physical;
@@ -446,7 +450,7 @@ public sealed class EnemyActions
                 }
                 ctx.DealDamageTo(member, new IncomingHit(_enemy, slot.AbilityId, name, raw * ctx.Outcomes.RollIncomingSpread(spread, ctx), school, flags));
             }
-            if (member.Health.IsDead) continue;
+            if (!member.TakesDamage || member.Health.IsDead) continue;
             foreach (var effect in slot.Applies) Apply(ctx, member, effect);
         }
     }
