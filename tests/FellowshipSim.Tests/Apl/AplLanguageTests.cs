@@ -59,6 +59,8 @@ public class AplLanguageTests
     [InlineData("absorb", 0.0)]
     [InlineData("incoming_damage_5s", 0.0)]
     [InlineData("incoming_damage_5s.pct", 0.0)]
+    [InlineData("incoming_hits_5s", 0.0)]
+    [InlineData("incoming_hits_5s.pct", 0.0)]
     [InlineData("party.size", 1.0)]
     [InlineData("party.alive", 1.0)]
     [InlineData("party.dead", 0.0)]
