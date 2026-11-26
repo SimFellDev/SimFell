@@ -59,7 +59,13 @@ public sealed partial class Aeona : Hero
         ManaRegen = new ManaRegeneration(this, Mana, HeroManaRegenRate, HeroManaRegenTickTime, HeroOutOfCombatManaRegenRate,
             HeroOutOfCombatManaRegenTickTime);
         DeferredFate = new DeferredFate();
+        DeferredFate.Staggered += (ctx, member, amount) => RaiseMemberEffect(LogIds.Effect(DeferredFate.AuraEffectId), member, amount, ctx);
+        DeferredFate.Ticked += (ctx, member, amount) => RaiseMemberEffect(DeferredFate.StaggerLogId, member, amount, ctx);
     }
+
+    /// <summary>Aura of Deferred Fate's staggered parts (1002739) and the Stagger ticks (1002696).</summary>
+    public override IReadOnlyList<int> MemberEffectLogIds { get; } =
+        [LogIds.Effect(DeferredFate.AuraEffectId), DeferredFate.StaggerLogId];
 
     public double ManaHeld => ResourceAmount(Mana);
     public double ChronaHeld => ResourceAmount(Chrona);

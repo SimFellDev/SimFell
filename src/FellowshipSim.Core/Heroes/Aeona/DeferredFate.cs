@@ -76,9 +76,12 @@ public sealed class DeferredFate
         {
             _pools[member] = new Pool();
             member.Actor.Auras.Apply(Aura, ctx.CurrentTime);
-            member.HitReductions += (m, amount, c) => c == _fight ? Stagger(c, m, amount) : 0.0;
+            if (_bound.Add(member)) member.HitReductions += (m, amount, c) => c == _fight ? Stagger(c, m, amount) : 0.0;
         }
     }
+
+    // The members whose hits the aura already reads: a fight that begins again binds none twice.
+    private readonly HashSet<PartyMember> _bound = new(ReferenceEqualityComparer.Instance);
 
     public void Reset() => _pools.Clear();
 

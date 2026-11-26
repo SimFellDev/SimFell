@@ -15,6 +15,13 @@ public partial class OblivionsEmbrace : Talent
 {
     public const int AbsorbEffectId = 2736;
 
+    /// <summary>
+    /// The share of a hit's absorbed part the absorb loses. Combat logs (PFtrX9RZJxmv1QfT fight 2, player 5): an absorb of 240
+    /// at 100.324 s takes 963 of a Stagger tick and ends, one of 440 at 101.226 s takes 1761 of a hit and ends: 0.25 each, half
+    /// the record's <c>Constants.AbsorbConsumptionScaler</c> (0.5). UNVERIFIED: the second half's source, and a second fight.
+    /// </summary>
+    public const double LoggedConsumptionScaler = 0.25;
+
     public override string Name => TalentName;
     public override int Id => TalentId;
 
@@ -33,7 +40,7 @@ public partial class OblivionsEmbrace : Talent
                 if (absorb.EffectId == AbsorbEffectId && ReferenceEquals(absorb.Caster, aeona) && absorb.IsActive(now)) left += absorb.Amount;
             }
             double amount = Math.Min(left + done.Overheal * Constants.OverhealToAbsorbMultiplier, Constants.MaxHealthBasedAbsorbLimit * member.Health.Max);
-            ctx.ApplyAbsorb(member, aeona, AbsorbEffectId, amount, TalentDuration, Constants.AbsorbConsumptionScaler, oblivion);
+            ctx.ApplyAbsorb(member, aeona, AbsorbEffectId, amount, TalentDuration, LoggedConsumptionScaler, oblivion);
         };
     }
 }
