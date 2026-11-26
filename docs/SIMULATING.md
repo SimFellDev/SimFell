@@ -38,6 +38,7 @@ party_member=Ada,hero=Ardeos
 | `hero` | the name of a hero record | the role's default hero: Helena (tank), Vigour (healer), Elarion (DPS) |
 | `stamina` | the member's Stamina, 0 or more | the simulated hero's Stamina |
 | `armor` | the member's Armor, 0 or more | the simulated hero's Armor |
+| `damage_taken` | a tank member's shares of the enemies' hits, `<physical auto attack>/<physical>/<magic>`, each 0 or more | the shares of the member's hero (`TankMemberShares`) |
 
 The lines name every member other than the hero, of any roles and any count from 0 to 4: two tanks and no healer, or four
 DPS heroes. A name with a comma is quoted. The lines are a third family beside the settings and the dungeon's lines, in
@@ -45,6 +46,30 @@ any order among them, and every hero's profile reads and writes them. `party_mem
 
 With `incoming_damage=true` and no `party_member` line, the party is the game's standard one: a tank (Helena), a healer
 (Vigour) and two DPS heroes (Elarion and Mara), with the simulated hero in the place of its role.
+
+`damage_taken` is a key of a member with role `tank` alone; on another member it is a problem of its line.
+
+### The party in a healer's sim
+
+In a sim of a hero with role healer, every member has health and takes the hits of the enemies' casts naming it, and
+the hero alone casts. A member's auras are the hero's on it: a damage reduction, a periodic heal, an absorb.
+
+- **A tank member** takes each hit as its raw amount times its `damage_taken` share of the hit's class, with no armor,
+  dodge, parry, block or crit; the hero's auras and absorbs on it act on the rest. A hit's class is its preset's: a
+  magic hit, a physical auto attack (a preset with a dodge roll), or another physical hit. The first living tank member
+  is the threat target of every enemy.
+- **Every other member**, the hero among them, takes each hit through the damage-taken formula with its own Armor and its
+  hero's record.
+- **Shares.** `TankMemberShares` has each tank hero's three shares, measured over the hero's whole-fight files by
+  `tools/measure-tank-shares.cs`: (`amount` + the amount other players' absorbs took − its own heals' `amount` − its
+  absorb restores) / `unmitigatedAmount`, by the class of each hit's ability. A hit's absorb restore is
+  min(`absorbed`, `amount`): the log's health falls by the hit's `amount` at its damage event and rises by that much at
+  the next event with no heal event. The own heals and restores divide over the classes by each class's part of
+  `amount` + the other players' absorbs.
+- **Deaths.** A member at 0 health dies. A pull after downtime starts with every member alive at full health; a pull
+  chained to the one before it starts with each member's health and deaths at that pull's end. The hero's Revive
+  revives a dead member in combat. With every member dead the enemies cast nothing, the pull's times go on, and every
+  member is alive at full health `PartyRevival.Seconds` (8) later; a revived hero keeps 0.75 of its Spirit Points.
 
 A dungeon import from a whole-fight file writes the dungeon's text and one `party_member` line for each other player of
 the fight, with the player's name, role, hero, and the Stamina and Armor of its `combatantinfo` event

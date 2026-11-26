@@ -3,9 +3,9 @@
 //
 //     dotnet run tools/measure-tank-shares.cs [-- <fights folder>]
 //
-// A tank's share of a damage class is (amount + other players' absorbs + own share of restores) / unmitigatedAmount over the
-// enemies' hits on the tank player in the hero's fights, where the numerator less the tank's own heals and its absorb
-// restores is the healing its health needs from outside itself:
+// A tank's share of a damage class is (amount + other players' absorbs - own heals - absorb restores) / unmitigatedAmount
+// over the enemies' hits on the tank player in the hero's fights; the numerator is the healing its health needs from
+// outside itself:
 //   - amount: the hit's amount (after every absorb).
 //   - other players' absorbs: the absorbed events on the tank from another player's absorb, by the hit's ability
 //     (extraAbilityGameID).
@@ -21,7 +21,8 @@
 // file is an auto attack, and any other ability is Physical.
 //
 // PartyRevival: in a file where every member is dead at one time, the seconds from the last death to the first resurrect
-// event after it.
+// event after it. A dead member is alive again at a resurrect event on it, or at its first event as source with health
+// above 0 (a release and respawn has no resurrect event).
 #:project ../src/FellowshipSim.Engine/FellowshipSim.Engine.csproj
 #:property PublishAot=false
 using System.Text.Json;

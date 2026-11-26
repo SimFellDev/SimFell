@@ -10,8 +10,9 @@ public static class PartyRevival
     /// <summary>
     /// Seconds from the last member's death to the party's revival. UNVERIFIED: no fight of the 56 whole-fight files of
     /// data/fights has every member dead at one time (<c>tools/measure-tank-shares.cs</c>; a dead member is alive again at a
-    /// <c>resurrect</c> event or at its first event as source with health). The value is the out-of-combat revive's cast,
-    /// <c>PlayerAction.Revive.CastingDuration</c> 8.
+    /// <c>resurrect</c> event or at its first event as source with health). The game's team respawn after a wipe
+    /// (<c>CRGameModeDungeon.OnTeamRespawnedAfterWipe</c>) is native code with no setting of its delay. The value is the
+    /// out-of-combat revive's cast, <c>PlayerAction.Revive.CastingDuration</c> 8.
     /// </summary>
     public const double Seconds = 8;
 

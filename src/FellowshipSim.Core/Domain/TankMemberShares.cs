@@ -11,7 +11,10 @@ namespace FellowshipSim.Core.Domain;
 /// so a hit takes max(<c>amount</c> − <c>absorbed</c>, 0) of health. These rises are the tank's health coming back with no
 /// heal event: 1,244,915 against restores of 1,254,326 for Xavian (1cAfr4DvZKzMqV76 fight 10, player 107), 1,434,067
 /// against 1,434,340 for Helena (D1fBhVPkwYKXWbpr fight 1, player 2), 1,321,377 against 1,335,026 for Meiko
-/// (7Zmfx9gq6HjvThzc fight 1, player 3). The restores count with the own heals.</item>
+/// (7Zmfx9gq6HjvThzc fight 1, player 3). Binary: the record's <c>amount</c> is the health loss plus the part the shields
+/// absorbed less the shield pool left after the hit (record builder 0x145297702 to 0x14529773B), its <c>hitPoints</c> is
+/// the health before the hit less that <c>amount</c> (0x14529773E), and health falls once, by the loss (0x1450C4E2C). The
+/// restores count with the own heals.</item>
 /// <item>The own heals and the restores divide over the three classes by each class's part of <c>amount</c> + the amount
 /// other players' absorbs took.</item>
 /// <item>A hit's class is its creature ability's (the log's ability ID is a slot's <see cref="CreatureAbilitySlot.AbilityId"/>
