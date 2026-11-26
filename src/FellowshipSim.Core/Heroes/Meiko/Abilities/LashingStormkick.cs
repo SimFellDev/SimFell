@@ -21,6 +21,12 @@ public partial class LashingStormkick : MeikoFinisher
     public const double HealDamageShare = 0.5;
 
     /// <summary>
+    /// The seconds a heal of a kick whose hits land after the kick (a replay's, at their log times) waits for the kick's other
+    /// hits: under the replay's heal pairing of 0.1 s, and under the 0.4 s to Perfect Storm's kick, which heals on its own.
+    /// </summary>
+    public const double ReplayHealGatherSeconds = 0.05;
+
+    /// <summary>
     /// A kick struck: its damage multiplier, the enemies it struck and whether it consumed Stormfall (Perfect Storm,
     /// Whipping Apex).
     /// </summary>
@@ -51,7 +57,8 @@ public partial class LashingStormkick : MeikoFinisher
         _toHeal += hit.Amount;
         if (_kicking || _healDue || hit.SimContext is not { } ctx) return;
         _healDue = true;
-        ctx.Schedule(SimTime.Zero, c =>
+        // ReplayHealGatherSeconds after the hit: the kick's other hits land first, so one heal has them all.
+        ctx.Schedule(SimTime.FromSeconds(ReplayHealGatherSeconds), c =>
         {
             _healDue = false;
             HealDealt(c);

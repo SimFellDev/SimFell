@@ -4,12 +4,13 @@ namespace FellowshipSim.Core.Heroes.Meiko.Talents;
 
 /// <summary>
 /// Talent 174: "Your Serenity applies Peacefield on you, healing you for 80% of the initial heal's value over 9 seconds."
-/// Effect 2256, a heal over time: each Serenity heal that restores health starts one of
+/// Effect 2256, a heal over time: each Serenity heal starts one of
 /// <see cref="Constants.PercentageOfTotalHeal"/> × the heal's amount over <see cref="TalentDuration"/> s, a tick each
 /// <see cref="Constants.TickInterval"/> s divided by Haste, each tick that amount × period / duration (game data:
 /// <c>GA_Meiko_Passive_Talent_InstantSelfDefensive_ApplyHot</c> 64 to 804; 2256 is <c>EffectType.Hot</c>). A tick has no
-/// crit and no spread. UNVERIFIED: the heal's amount with or without its overheal (taken without), and the crit and the
-/// hasted period of a tick (native). Combat logs: 166 heals of 1002256, all in fXyzwGcQkTrLD34R fight 4.
+/// crit and no spread. The heal's amount is its whole, overheal in: combat logs (fXyzwGcQkTrLD34R fight 4, 166 heals of
+/// 1002256) have 1,817 a tick, against 560 a tick of the amount restored in the exact replay. UNVERIFIED: the crit and the
+/// hasted period of a tick (native).
 /// </summary>
 public partial class Peacefield : Talent
 {
@@ -24,8 +25,8 @@ public partial class Peacefield : Talent
         var hot = new Hot(hero);
         serenity.Healed += (ctx, done) =>
         {
-            if (done.Amount <= 0) return;
-            double perTick = Constants.PercentageOfTotalHeal * done.Amount * Constants.TickInterval / TalentDuration;
+            if (done.Raw <= 0) return;
+            double perTick = Constants.PercentageOfTotalHeal * done.Raw * Constants.TickInterval / TalentDuration;
             PeriodicEffect.BeginHasted(ctx, hero, TalentName, TalentDuration, Constants.TickInterval, tickOnStart: false, partialFinalTick: true,
                 onTick: (c, fraction) => hot.HealAmount(c, c.HeroMember, perTick * fraction, periodic: true));
         };
