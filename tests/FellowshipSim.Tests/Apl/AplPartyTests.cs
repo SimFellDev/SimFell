@@ -209,7 +209,8 @@ public class AplPartyTests
         var hero = ctx.HeroMember;
         var window = BoundExpression.Bind(AplParser.ParseExpression("incoming_hits_3s"), ctx.Player);
         ctx.RunUntil(SimTime.FromSeconds(1));
-        ctx.ApplyAbsorb(hero, ctx.Player, 999901, 600, 30, 1.0, null);
+        // A share of 300 spares 600 of the hit.
+        ctx.ApplyAbsorb(hero, ctx.Player, 999901, 300, 30, 1.0, null);
         Assert.Equal(400, Hit(ctx, hero, 1000).Amount, 6);
 
         Assert.Equal(400, Read(ctx, "incoming_damage_3s"), 6);

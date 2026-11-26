@@ -255,11 +255,11 @@ public class GemPowerTests
         Assert.Equal(power >= 1000 ? 347 : 346, absorb.Ability?.Id);
         Assert.Equal(0.5, absorb.ConsumptionScaler);
         Assert.Equal(power >= 1000 ? Emerald.SentinelsBastionIIEffectId : Emerald.SentinelsBastionEffectId, absorb.EffectId);
-        // A hit of 100 uses 50 of it.
+        // A hit of 100 is spared by a share of 50, which uses 25 of it.
         var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 100));
-        Assert.Equal(100, taken.Absorbed, 6);
+        Assert.Equal(50, taken.Absorbed, 6);
         Assert.Equal(0, taken.Amount, 6);
-        Assert.Equal(share * max * expertise - 50, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
+        Assert.Equal(share * max * expertise - 25, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
         // At 60 s a new absorb replaces it.
         ctx.RunUntil(SimTime.FromSeconds(60.5));
         Assert.Equal(share * max * expertise, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);

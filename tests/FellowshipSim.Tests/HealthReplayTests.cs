@@ -115,19 +115,19 @@ public class HealthReplayTests
         Assert.Equal(292.348, first.Engine.Mitigated, 3);
         Assert.Equal(707.652, first.Engine.Amount, 3);
         Assert.Equal(IncomingHitOutcome.Dodge, result.HitsTaken[1].Engine.Outcome);
-        // The Magic hit: no armor, and the other caster's absorb (scaler 0.5) prevents the log's part of 300 ÷ 0.5.
+        // The Magic hit: no armor, and the other caster's absorb takes the log's share of 300, which spares 600.
         var bolt = result.HitsTaken[2];
         Assert.Equal(DamageSchool.Magic, bolt.School);
         Assert.Equal(0, bolt.Engine.Mitigated, 6);
-        Assert.Equal(600, bolt.Engine.Absorbed, 6);
+        Assert.Equal(300, bolt.Engine.Absorbed, 6);
         Assert.Equal(200, bolt.Engine.Amount, 6);
         // The crit's unmitigated amount is the log's: 1,200 / 1.2 x 1.2.
         var crit = result.HitsTaken[3];
         Assert.Equal(IncomingHitOutcome.Crit, crit.Engine.Outcome);
         Assert.Equal(1200, crit.Engine.Unmitigated, 6);
         Assert.Equal(849.182, crit.Engine.Amount, 3);
-        // The hero's gem absorb's logged part of 200 prevents the hit of 400.
-        Assert.Equal(400, result.HitsTaken[5].Engine.Absorbed, 6);
+        // The hero's gem absorb's logged share of 200 spares the hit of 400.
+        Assert.Equal(200, result.HitsTaken[5].Engine.Absorbed, 6);
         Assert.Equal(0, result.HitsTaken[5].Engine.Amount, 6);
     }
 
@@ -220,9 +220,9 @@ public class HealthReplayTests
         var bolt = t.Taken.Single(r => r.Id == 999901);
         // The killing hit's log amount has its overkill: 18,000 + 82,000.
         Assert.Equal((3, 3, 0), (bolt.Hits, bolt.Compared, bolt.SumBroken));
-        // The damage the absorbs prevented: the logged parts of 300 and 200 ÷ 0.5.
-        Assert.Equal(1000, bolt.LogAbsorbed);
-        Assert.Equal(1000, bolt.EngineAbsorbed, 6);
+        // The absorbs' shares: the logged parts of 300 and 200.
+        Assert.Equal(500, bolt.LogAbsorbed);
+        Assert.Equal(500, bolt.EngineAbsorbed, 6);
         // The log's side is the health the hits took, max(amount + overkill − absorbed, 0): 500 − 300, 100,000 and 200 − 200.
         Assert.Equal(100200, bolt.LogAmount);
         Assert.Equal(100200, bolt.EngineAmount, 6);

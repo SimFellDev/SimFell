@@ -914,10 +914,10 @@ public class SimulationContext
     /// <see cref="DamageSchool.Magic"/>.</item>
     /// <item><see cref="EffectCalculationFlags.AoeMultiplier"/>: × <see cref="StatType.AoeIncomingDamageMultiplier"/>.</item>
     /// <item>A blocked hit: <see cref="DamageTakenFormula.Blocked"/>.</item>
-    /// <item>The absorbs outside the member's list take their part (<see cref="PartyMember.ExternalAbsorbs"/>), then the
-    /// member's absorbs take theirs of the rest (<see cref="PartyMember.Absorbs"/>).</item>
-    /// <item><see cref="StatType.DamageMitigationScale"/>: max(amount × the scale − the absorbed amount, 0), the amount
-    /// before the absorbs.</item>
+    /// <item>× <see cref="StatType.DamageMitigationScale"/>: the hit after mitigation.</item>
+    /// <item>The absorbs take shares ΣS of half that hit: those outside the member's list first
+    /// (<see cref="PartyMember.ExternalAbsorbs"/>), then the member's (<see cref="PartyMember.Absorbs"/>). The amount to health
+    /// is max(hit − 2 × ΣS, 0), and the result's absorbed amount is ΣS.</item>
     /// <item><see cref="Health.Lose"/> of the result.</item>
     /// </list>
     /// A member with <see cref="PartyMember.TankShares"/> takes the hit with no flag, its amount after the outcome times the
@@ -965,15 +965,22 @@ public class SimulationContext
             amount = DamageTakenFormula.Blocked(amount, MemberStat(member, StatType.BlockDamageReductionMultiplier), armor);
             blocked = Math.Max(0.0, before - amount);
         }
-        // The scale multiplies the amount before the absorbs, and the absorbs come off the scaled amount (driver 0x1450DCF40:
-        // 0x1451078C0 at 0x1450DD3DE scales Σabsorbed + rest, then max(total − Σabsorbed, 0) at 0x1450DD3E9).
-        double external = member.TakeByExternalAbsorbs(amount, this);
-        double absorbed = external + member.TakeByAbsorbs(amount - external, this);
-        amount = Math.Max(amount * MemberStat(member, StatType.DamageMitigationScale) - absorbed, 0.0);
+        // The absorbs take shares ΣS of the hit, and the hit's health damage loses ΣS twice: max(hit − 2 × ΣS, 0). The absorb
+        // loop takes ΣS off the hit, and the driver takes Σabsorbed off the scaled rest once more (0x1451078C0 at 0x1450DD3DE
+        // scales the rest, then max(total − Σabsorbed, 0) at 0x1450DD3E9). So the absorbs take shares of half the hit, and a
+        // hit is spared whole at ΣS = half the hit. Combat logs: a logged absorbed part is the share (the pool falls by part ×
+        // scaler, Σ parts reach 4 × a Solar Shield's applied amount), and after a hit with absorbed parts health rises by
+        // min(absorbed, amount) from the hit's reading of health before − amount, with no heal event (1,899 of 2,097 absorbed
+        // hits in nine tank slices, 0 of 1,762 with no absorb; data/research/tank-healer/amount-fix/rise.txt).
+        double total = amount * MemberStat(member, StatType.DamageMitigationScale);
+        double external = member.TakeByExternalAbsorbs(total / 2, this);
+        double absorbed = external + member.TakeByAbsorbs(total / 2 - external, this);
+        double mitigated = unmitigated - total;
+        amount = Math.Max(total - 2 * absorbed, 0.0);
         double reduced = member.ReduceHit(amount, this);
         amount -= reduced;
         absorbed += reduced;
-        var taken = new DamageTaken(unmitigated, unmitigated - amount - absorbed, blocked, absorbed, amount, outcome);
+        var taken = new DamageTaken(unmitigated, mitigated, blocked, absorbed, amount, outcome);
         member.Health.Lose(amount, this);
         member.RaiseDamageTaken(taken, hit, this);
         return taken;

@@ -225,9 +225,10 @@ public class HealingTests
     }
 
     /// <summary>
-    /// N absorbs of scaler 0.5 split a hit of 600 equally, each deducting half its part (the logs: 1,917 of 1,977, 780 of 905
-    /// and 481 of 558 hits with 2 or more absorbed parts have parts equal within 1 in 1cAfr4DvZKzMqV76 fight 10,
-    /// qrdKLXWa4yR81gHk fight 2 and d1LvbCpBWXRM8Hcm fight 14).
+    /// N absorbs of scaler 0.5 split the shares of a hit of 600 equally: shares of 300 in all, the half that spares the
+    /// whole hit, each draining half its share (the logs: 1,917 of 1,977, 780 of 905 and 481 of 558 hits with 2 or more
+    /// absorbed parts have parts equal within 1 in 1cAfr4DvZKzMqV76 fight 10, qrdKLXWa4yR81gHk fight 2 and
+    /// d1LvbCpBWXRM8Hcm fight 14).
     /// </summary>
     [Theory]
     [InlineData(1)]
@@ -237,15 +238,15 @@ public class HealingTests
     {
         var (ctx, _, _, tank) = Fight();
         ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
-        var deductions = new List<double>();
-        ctx.Player.OnAbsorbed += (_, _, amount, _) => deductions.Add(amount);
+        var shares = new List<double>();
+        ctx.Player.OnAbsorbed += (_, _, amount, _) => shares.Add(amount);
         var absorbs = Enumerable.Range(0, n).Select(i => ctx.ApplyAbsorb(tank, ctx.Player, 990 + i, 1000, 12, 0.5)!).ToList();
         var taken = ctx.DealDamageTo(tank, new IncomingHit(ctx.AllEnemies[0], 1, "Attack", 600, DamageSchool.Magic, EffectCalculationFlags.None));
-        Assert.Equal(600, taken.Absorbed, 6);
+        Assert.Equal(300, taken.Absorbed, 6);
         Assert.Equal(0, taken.Amount, 6);
-        Assert.All(absorbs, a => Assert.Equal(1000 - 300.0 / n, a.Amount, 6));
-        Assert.All(deductions, d => Assert.Equal(300.0 / n, d, 6));
-        Assert.Equal(n, deductions.Count);
+        Assert.All(absorbs, a => Assert.Equal(1000 - 150.0 / n, a.Amount, 6));
+        Assert.All(shares, d => Assert.Equal(300.0 / n, d, 6));
+        Assert.Equal(n, shares.Count);
     }
 
     /// <summary>
@@ -260,37 +261,41 @@ public class HealingTests
         ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
         var small = ctx.ApplyAbsorb(tank, ctx.Player, 990, 100, 12, 0.5)!;
         var large = ctx.ApplyAbsorb(tank, ctx.Player, 991, 1000, 12, 0.5)!;
-        // A share of 500 each: the small absorb covers 100 ÷ 0.5 = 200 and ends, and the large takes 500 + 300.
+        // Shares of 1000 ÷ 2 = 500 over two, 250 each: the small absorb covers 100 ÷ 0.5 = 200 and ends, and the large takes
+        // 250 + 50, draining 150.
         var taken = ctx.DealDamageTo(tank, new IncomingHit(ctx.AllEnemies[0], 1, "Attack", 1000, DamageSchool.Magic, EffectCalculationFlags.None));
-        Assert.Equal(1000, taken.Absorbed, 6);
+        Assert.Equal(500, taken.Absorbed, 6);
         Assert.Equal(0, taken.Amount, 6);
         Assert.Equal(0, small.Amount, 6);
-        Assert.Equal(600, large.Amount, 6);
+        Assert.Equal(850, large.Amount, 6);
         Assert.Equal([large], tank.Absorbs);
     }
 
+    /// <summary>An absorb spares twice its share of health, and its amount drains by its share × its scaler.</summary>
     [Fact]
-    public void An_Absorb_With_Scaler_0_5_Loses_Half_Of_What_It_Takes()
+    public void An_Absorb_Spares_Twice_Its_Share_And_Drains_Its_Share_Times_Its_Scaler()
     {
         var (ctx, _, _, tank) = Fight();
         var script = new ScriptedIncomingHits(ctx.Outcomes);
         ctx.Outcomes = script;
         var enemy = ctx.AllEnemies[0];
 
-        var deductions = new List<double>();
-        ctx.Player.OnAbsorbed += (_, _, amount, _) => deductions.Add(amount);
-        var absorb = ctx.ApplyAbsorb(tank, ctx.Player, 996, 1000, 12, 0.5)!;
-        var taken = ctx.DealDamageTo(tank, new IncomingHit(enemy, 1, "Attack", 600, DamageSchool.Magic, EffectCalculationFlags.None));
-        Assert.Equal(600, taken.Absorbed, 6);
-        Assert.Equal(0, taken.Amount, 6);
-        Assert.Equal(700, absorb.Amount, 6);
-        // 1400 more: 700 left takes 1400, the absorb ends, and 100 reaches health.
-        taken = ctx.DealDamageTo(tank, new IncomingHit(enemy, 1, "Attack", 1500, DamageSchool.Magic, EffectCalculationFlags.None));
-        Assert.Equal(1400, taken.Absorbed, 6);
-        Assert.Equal(100, taken.Amount, 6);
+        var shares = new List<double>();
+        ctx.Player.OnAbsorbed += (_, _, amount, _) => shares.Add(amount);
+        // A share of 100 ÷ 0.5 = 200 empties the absorb: the hit of 1000 loses 2 × 200 and 600 reaches health.
+        ctx.ApplyAbsorb(tank, ctx.Player, 995, 100, 12, 0.5);
+        var taken = ctx.DealDamageTo(tank, new IncomingHit(enemy, 1, "Attack", 1000, DamageSchool.Magic, EffectCalculationFlags.None));
+        Assert.Equal(200, taken.Absorbed, 6);
+        Assert.Equal(600, taken.Amount, 6);
         Assert.Empty(tank.Absorbs);
-        // The hero's absorbed events are the deductions, the log's absorbed parts: 300 and 700.
-        Assert.Equal([300.0, 700.0], deductions.Select(d => Math.Round(d, 6)));
+        // A share of half the hit spares it whole: 300 of 600, draining 150.
+        var absorb = ctx.ApplyAbsorb(tank, ctx.Player, 996, 1000, 12, 0.5)!;
+        taken = ctx.DealDamageTo(tank, new IncomingHit(enemy, 1, "Attack", 600, DamageSchool.Magic, EffectCalculationFlags.None));
+        Assert.Equal(300, taken.Absorbed, 6);
+        Assert.Equal(0, taken.Amount, 6);
+        Assert.Equal(850, absorb.Amount, 6);
+        // The hero's absorbed events are the shares, the log's absorbed parts.
+        Assert.Equal([200.0, 300.0], shares.Select(d => Math.Round(d, 6)));
     }
 
     [Fact]
@@ -301,11 +306,11 @@ public class HealingTests
         ctx.Outcomes = script;
         var enemy = ctx.AllEnemies[0];
 
-        // Scaler 0.5 x DefaultAbsorbDeductionCritScaler 0.5 (DefaultGame.ini): 600 costs 150.
+        // Scaler 0.5 x DefaultAbsorbDeductionCritScaler 0.5 (DefaultGame.ini): the share of 300 drains 75, 0.25 a point.
         var absorb = ctx.ApplyAbsorb(tank, ctx.Player, 996, 1000, 12, 0.5)!;
         var taken = ctx.DealDamageTo(tank, new IncomingHit(enemy, 1, "Attack", 600, DamageSchool.Magic, EffectCalculationFlags.None));
-        Assert.Equal(600, taken.Absorbed, 6);
-        Assert.Equal(850, absorb.Amount, 6);
+        Assert.Equal(300, taken.Absorbed, 6);
+        Assert.Equal(925, absorb.Amount, 6);
         // The caster's crit chance 0.05: 2 x 0.05 / 1.05, one roll for the absorb in the hit.
         Assert.Equal(0.1 / 1.05, script.AbsorbCritChances.Single(), 12);
     }
@@ -366,7 +371,8 @@ public class HealingTests
         Assert.Equal(1000, applied.Single().Item1.Amount);
 
         ctx.DealDamageTo(tank, new IncomingHit(enemy, 1, "Attack", 300, DamageSchool.Magic, EffectCalculationFlags.None));
-        Assert.Equal((shield, tank, 300.0), absorbed.Single());
+        // A share of half the hit of 300.
+        Assert.Equal((shield, tank, 150.0), absorbed.Single());
     }
 
     [Fact]
