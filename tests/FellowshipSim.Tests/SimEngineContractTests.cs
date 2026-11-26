@@ -139,6 +139,7 @@ public class SimEngineContractTests
         Assert.NotEmpty(result.DeathEvents!);
         AssertRoundTrip(result);
         AssertRoundTrip(result, SimChunks.Json);
+        AssertRoundTrip(new SimStreamLine(Result: result), SimStreamLine.Json);
     }
 
     [Fact]
