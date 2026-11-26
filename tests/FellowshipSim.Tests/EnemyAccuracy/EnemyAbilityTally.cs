@@ -30,6 +30,9 @@ public sealed class EnemyAbilityTally
 
     public List<double> DpsStopSeconds { get; } = [];
 
+    /// <summary>The stopped casts the party's crowd control stopped, with no interrupt (the sim's side alone).</summary>
+    public long CrowdControlStopped { get; set; }
+
     /// <summary>The seconds from each instance's first event to its first cast of the ability.</summary>
     public List<double> FirstCasts { get; } = [];
 
@@ -89,6 +92,7 @@ public sealed class EnemyAbilityTally
         Begun += other.Begun;
         Stopped += other.Stopped;
         DpsStopped += other.DpsStopped;
+        CrowdControlStopped += other.CrowdControlStopped;
         DpsStopSeconds.AddRange(other.DpsStopSeconds);
         FirstCasts.AddRange(other.FirstCasts);
         Intervals.AddRange(other.Intervals);

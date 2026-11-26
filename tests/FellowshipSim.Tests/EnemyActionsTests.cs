@@ -184,6 +184,30 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void A_Cast_The_Partys_Crowd_Control_Stops_Is_Cast_Again_After_Its_Cc_Cooldown()
+    {
+        // A 2 s cast, not interruptible, its cooldown 30 s, its interrupt cooldown 6 s and its CC cooldown 3 s; every cast stopped
+        // by crowd control 0.5 s in.
+        var slot = Slot(10, SlotTimer.Of(30), castTime: 2) with { CastInterruptible = false, InterruptCooldown = SlotTimer.Of(6), CcCooldown = SlotTimer.Of(3) };
+        var tuning = new EnemyAbilityTuning(crowdControlStops: new Dictionary<int, (double, double)> { [10] = (1.0, 0.5) });
+        var stops = new List<(double At, bool CrowdControl)>();
+        var (ctx, _, casts) = Fight(Creature(slot), tuning: tuning, before: (_, e) => e.CastChanged += (c, t) =>
+        {
+            if (!t.IsCasting && c.CurrentTime < t.CastEnd) stops.Add((c.CurrentTime.TotalSeconds, t.CastStoppedByCrowdControl));
+        });
+        Run(ctx, 8);
+        // Begun at 0, stopped at 0.5, cast again 3 s later at 3.5, stopped at 4.0, and at 7.0.
+        Assert.Equal([0.0, 3.5, 7.0], casts.Select(c => c.At));
+        Assert.Equal([(0.5, true), (4.0, true), (7.5, true)], stops);
+        Assert.Equal(0, ctx.HeroMember.DamageHistory.Count);
+        // A slot with no CC cooldown waits the default 9 s.
+        var bare = Slot(10, SlotTimer.Of(30), castTime: 2) with { CastInterruptible = false };
+        (ctx, _, casts) = Fight(Creature(bare), tuning: tuning);
+        Run(ctx, 12);
+        Assert.Equal([0.0, 9.5], casts.Select(c => c.At));
+    }
+
+    [Fact]
     public void An_Interrupt_Of_A_Slot_With_No_Interrupt_Cooldown_Holds_It_4_Seconds()
     {
         var slot = Slot(10, SlotTimer.Of(0), castTime: 2) with { CastInterruptible = true };

@@ -38,7 +38,10 @@ namespace FellowshipSim.Core.Engine;
 /// interrupt, 0x14514C676). <see cref="InterruptPaddingSeconds"/> runs beside it on the enemy's other slots (0x14514EC34). A
 /// channel stopped after its cast keeps the cooldown it started when that ends later (0x14514C7C8).</item>
 /// <item>A cast the roll of <see cref="EnemyAbilityTuning.StopShare"/> stops ends as an interrupted cast, at
-/// <see cref="EnemyAbilityTuning.StopSeconds"/> into it.</item>
+/// <see cref="EnemyAbilityTuning.StopSeconds"/> into it. A cast the roll of
+/// <see cref="EnemyAbilityTuning.CrowdControlStopShare"/> stops (the party's crowd control) ends so at
+/// <see cref="EnemyAbilityTuning.CrowdControlStopSeconds"/>, and its slot casts again after its
+/// <see cref="CreatureAbilitySlot.CcCooldown"/>.</item>
 /// <item>Each hit goes to each member picked with <see cref="PartyMember.TakesDamage"/> true, at the cast's end, or at each
 /// <see cref="CreatureAbilitySlot.ChannelTick"/> of its channel. A hit and an applied effect land at their effect's
 /// <see cref="EnemyAbilityTuning.EffectShare"/>.</item>
@@ -86,12 +89,12 @@ public sealed class EnemyActions
     private readonly List<PartyMember> _held = [];
     // True while the enemy leaves combat (Stop): the script's last calls.
     private bool _leaving;
-    private readonly Action<SimulationContext> _decide, _castDone, _channelDone, _endDelayDone, _tick, _partyStop;
+    private readonly Action<SimulationContext> _decide, _castDone, _channelDone, _endDelayDone, _tick, _partyStop, _crowdControlStop;
     private readonly Action<SimulationContext, EnemyTarget> _interrupted;
     private Dictionary<(PartyMember, int), PeriodicHit>? _periodic;
     private SimTime _paddingUntil;
     private SlotRun? _casting;
-    private ScheduledEvent? _wake, _stop, _nextTick, _end;
+    private ScheduledEvent? _wake, _stop, _ccStop, _nextTick, _end;
     private SimTime _nextTickAt;
     private int _ticksLeft;
     private bool _stopped, _channeling, _committed;
@@ -114,6 +117,7 @@ public sealed class EnemyActions
         _endDelayDone = EndDelayDone;
         _tick = Tick;
         _partyStop = PartyStop;
+        _crowdControlStop = CrowdControlStop;
         _interrupted = (c, _) => Stopped(c);
     }
 
@@ -260,6 +264,7 @@ public sealed class EnemyActions
         _enemy.Interrupted -= _interrupted;
         _wake?.Cancel();
         _stop?.Cancel();
+        _ccStop?.Cancel();
         _nextTick?.Cancel();
         _end?.Cancel();
         var casting = _casting;
@@ -335,6 +340,7 @@ public sealed class EnemyActions
             bool interruptible = slot.Slot.CastInterruptible == true;
             _enemy.BeginCast(ctx, slot.Name, Hasted(slot.Slot.CastTime), interruptible, _castDone);
             if (interruptible) RollStop(ctx, slot);
+            RollCrowdControlStop(ctx, slot);
         }
         else CastDone(ctx);
     }
@@ -361,6 +367,8 @@ public sealed class EnemyActions
         if (_casting is not { } slot) return;
         _stop?.Cancel();
         _stop = null;
+        _ccStop?.Cancel();
+        _ccStop = null;
         var s = slot.Slot;
         _enemy.RaiseSlotCastDone(ctx, s);
         if (!_committed) Commit(ctx, slot);
@@ -451,6 +459,8 @@ public sealed class EnemyActions
         _nextTick = null;
         _stop?.Cancel();
         _stop = null;
+        _ccStop?.Cancel();
+        _ccStop = null;
         Finish(ctx, slot);
     }
 
@@ -468,18 +478,45 @@ public sealed class EnemyActions
         if (_casting != null && _enemy.StopCastByParty(ctx)) Stopped(ctx);
     }
 
-    // The cast in progress is interrupted: the slot is ready again after its interrupt cooldown, and the other slots wait
-    // out the interrupt padding.
-    private void Stopped(SimulationContext ctx)
+    // The party's crowd control stops the cast at the ability's crowd control stop seconds, at its share; an enemy immune to
+    // crowd control is never stopped so.
+    private void RollCrowdControlStop(SimulationContext ctx, SlotRun slot)
+    {
+        double share = ctx.EnemyTuning.CrowdControlStopShare(slot.Slot.AbilityId);
+        if (share <= 0 || _enemy.CrowdControlImmune || ctx.PartyRng.NextDouble() >= share) return;
+        _ccStop = ctx.Schedule(SimTime.FromSeconds(ctx.EnemyTuning.CrowdControlStopSeconds(slot.Slot.AbilityId)), _crowdControlStop,
+            "Party's crowd control stops the cast");
+    }
+
+    private void CrowdControlStop(SimulationContext ctx)
+    {
+        _ccStop = null;
+        if (_casting != null && _enemy.StopCastByParty(ctx, crowdControl: true)) Stopped(ctx, crowdControl: true);
+    }
+
+    /// <summary>
+    /// The seconds to a slot's next cast after the party's crowd control stops it when the slot has no
+    /// <see cref="CreatureAbilitySlot.CcCooldown"/>: <see cref="AiGlobals.DefaultCCCooldown"/>, the export's
+    /// <c>Global.DefaultCCCooldown</c>, which the Ruinous Star's Erupt slot names as its CC cooldown. UNVERIFIED: no binary
+    /// address read for a slot with none.
+    /// </summary>
+    public const double NoCcCooldownSeconds = AiGlobals.DefaultCCCooldown;
+
+    // The cast in progress is interrupted, or stopped by crowd control: the slot is ready again after its interrupt cooldown
+    // (its CC cooldown for crowd control), and the other slots wait out the interrupt padding.
+    private void Stopped(SimulationContext ctx, bool crowdControl = false)
     {
         if (_casting is not { } slot) return;
         _stop?.Cancel();
         _stop = null;
+        _ccStop?.Cancel();
+        _ccStop = null;
         _nextTick?.Cancel();
         _nextTick = null;
         var now = ctx.CurrentTime;
-        var cooldown = slot.Slot.InterruptCooldown;
-        var ready = now + SimTime.FromSeconds(cooldown.IsDisabled ? NoInterruptCooldownSeconds : Seconds(cooldown));
+        var cooldown = crowdControl ? slot.Slot.CcCooldown : slot.Slot.InterruptCooldown;
+        double none = crowdControl ? NoCcCooldownSeconds : NoInterruptCooldownSeconds;
+        var ready = now + SimTime.FromSeconds(cooldown.IsDisabled ? none : Seconds(cooldown));
         // A cast or channel stopped after its commit keeps the cooldown it started, if that ends later.
         if (_committed && !slot.Done && slot.ReadyAt > ready) ready = slot.ReadyAt;
         slot.ReadyAt = ready;

@@ -243,13 +243,22 @@ public class EnemyTarget : Actor
     /// <summary>Raised as the hero interrupts the enemy's cast (<see cref="SimulationContext.Interrupt"/>).</summary>
     public event Action<SimulationContext, EnemyTarget>? Interrupted;
 
-    /// <summary>Another party member stops the enemy's cast now. Returns false when it was not casting.</summary>
-    public bool StopCastByParty(SimulationContext ctx)
+    /// <summary>
+    /// Another party member stops the enemy's cast now: by an interrupt, or by crowd control with
+    /// <paramref name="crowdControl"/> (<see cref="CastStoppedByCrowdControl"/> while <see cref="CastChanged"/> runs). Returns
+    /// false when it was not casting.
+    /// </summary>
+    public bool StopCastByParty(SimulationContext ctx, bool crowdControl = false)
     {
         if (!StopCast()) return false;
+        CastStoppedByCrowdControl = crowdControl;
         CastChanged?.Invoke(ctx, this);
+        CastStoppedByCrowdControl = false;
         return true;
     }
+
+    /// <summary>True while <see cref="CastChanged"/> runs for a cast the party's crowd control stopped (<see cref="StopCastByParty"/>).</summary>
+    public bool CastStoppedByCrowdControl { get; private set; }
 
     internal void RaiseInterrupted(SimulationContext ctx)
     {

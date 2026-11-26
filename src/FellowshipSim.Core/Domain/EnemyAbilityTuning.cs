@@ -11,13 +11,17 @@ namespace FellowshipSim.Core.Domain;
 /// with no rule the threat target is one of the other members.</item>
 /// <item><see cref="StopShare"/>: the share of the ability's interruptible casts the party's DPS heroes stop; 0 where no
 /// value is set. <see cref="StopSeconds"/> is the time into the cast of such a stop.</item>
+/// <item><see cref="CrowdControlStopShare"/>: the share of the ability's casts the party's crowd control (a stun, a root, a
+/// pull) stops, with no interrupt; 0 where no value is set. <see cref="CrowdControlStopSeconds"/> is the time into the cast of
+/// such a stop.</item>
 /// </list>
 /// <see cref="Logged"/> has the values from the logs, each with its fights named; a fight's
 /// <see cref="SimulationContext.EnemyTuning"/> reads them.
 /// </summary>
 public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShares = null,
     IReadOnlyDictionary<int, (double Share, double Seconds)>? stops = null, IReadOnlyDictionary<int, double>? pickedHitShares = null,
-    IReadOnlyDictionary<(int AbilityId, int EffectId), double>? effectShares = null)
+    IReadOnlyDictionary<(int AbilityId, int EffectId), double>? effectShares = null,
+    IReadOnlyDictionary<int, (double Share, double Seconds)>? crowdControlStops = null)
 {
     // ------------------------------------------------------------------ Empyrean Sands
     // The 7 whole-fight files of Empyrean Sands at difficulties 33, 46 and 48 (7Zmfx9gq6HjvThzc fight 2, b649dhNptyW132Tm
@@ -353,8 +357,13 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         [(64, 833)] = TemporalManipulationEffectShare,
     };
 
+    private static readonly Dictionary<int, (double Share, double Seconds)> LoggedCrowdControlStops = new()
+    {
+    };
+
     /// <summary>The values from the logs.</summary>
-    public static EnemyAbilityTuning Logged { get; } = new(LoggedHitShares, LoggedStops, LoggedPickedHitShares, LoggedEffectShares);
+    public static EnemyAbilityTuning Logged { get; } =
+        new(LoggedHitShares, LoggedStops, LoggedPickedHitShares, LoggedEffectShares, LoggedCrowdControlStops);
 
     private readonly IReadOnlyDictionary<int, double> _hitShares = hitShares ?? new Dictionary<int, double>();
     private readonly IReadOnlyDictionary<int, (double Share, double Seconds)> _stops = stops ?? new Dictionary<int, (double, double)>();
@@ -382,4 +391,13 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
 
     /// <summary>The seconds into a cast of ability <paramref name="abilityId"/> at which the party's DPS heroes stop it; 0 where no value is set.</summary>
     public double StopSeconds(int abilityId) => _stops.TryGetValue(abilityId, out var stop) ? stop.Seconds : 0.0;
+
+    private readonly IReadOnlyDictionary<int, (double Share, double Seconds)> _crowdControlStops =
+        crowdControlStops ?? new Dictionary<int, (double, double)>();
+
+    /// <summary>The share of ability <paramref name="abilityId"/>'s casts the party's crowd control stops; 0 where no value is set.</summary>
+    public double CrowdControlStopShare(int abilityId) => _crowdControlStops.TryGetValue(abilityId, out var stop) ? stop.Share : 0.0;
+
+    /// <summary>The seconds into a cast of ability <paramref name="abilityId"/> at which the party's crowd control stops it; 0 where no value is set.</summary>
+    public double CrowdControlStopSeconds(int abilityId) => _crowdControlStops.TryGetValue(abilityId, out var stop) ? stop.Seconds : 0.0;
 }

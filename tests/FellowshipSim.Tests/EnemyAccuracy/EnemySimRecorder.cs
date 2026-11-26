@@ -170,10 +170,17 @@ public sealed class EnemySimRecorder
             {
                 if (target.IsCasting || _pending is not { } row || !_pendingHasCastTime) return;
                 if (ctx.CurrentTime >= target.CastEnd) return;
-                // Stopped before its end: by the party's DPS heroes, unless the hero's interrupt follows at once.
+                // Stopped before its end: by the party's crowd control, or by the party's DPS heroes unless the hero's interrupt
+                // follows at once.
                 double now = ctx.CurrentTime.TotalSeconds;
                 row.Begun++;
                 row.Stopped++;
+                if (target.CastStoppedByCrowdControl)
+                {
+                    row.CrowdControlStopped++;
+                    _pending = null;
+                    return;
+                }
                 row.DpsStopped++;
                 row.DpsStopSeconds.Add(now - target.CastStart.TotalSeconds);
                 (_lastStop, _lastStopAt) = (row, now);
