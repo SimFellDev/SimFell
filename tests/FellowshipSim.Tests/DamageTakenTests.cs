@@ -132,7 +132,7 @@ public class DamageTakenTests
 
         double crit = 1000;
         double formula = crit * DamageTakenFormula.ArmorMultiplier(539) * 0.9 * 0.8 * 0.95 * 0.9 * 0.75;
-        double blocked = formula * DamageTakenFormula.BlockDamageReductionMultiplier - 539 * 0.15;
+        double blocked = formula * 0.8 - 539 * 0.15;
         Assert.Equal(crit, taken.Unmitigated, 6);
         Assert.Equal(20, taken.Absorbed, 6);
         // Binary 0x1450DCF40: the scale multiplies the amount before the absorbs, and the absorbs come off the scaled amount.
@@ -399,7 +399,8 @@ public class DamageTakenTests
         Assert.Equal(0.05, ctx.MemberStat(ctx.HeroMember, StatType.DodgeChance));
         Assert.Equal(0, ctx.MemberStat(ctx.HeroMember, StatType.ParryChance));
         Assert.Equal(1, ctx.MemberStat(tank, StatType.IncomingDamageMultiplier));
-        Assert.Equal(DamageTakenFormula.BlockDamageReductionMultiplier, ctx.MemberStat(tank, StatType.BlockDamageReductionMultiplier));
+        // Game data: GE_HeroAttributesBase, base 1.0 x Global.Block.IncomingDamageMultiplier 0.8.
+        Assert.Equal(0.8, ctx.MemberStat(tank, StatType.BlockDamageReductionMultiplier));
         Assert.Equal(tank.Health.Max, ctx.MemberStat(tank, StatType.MaxHealth));
     }
 
