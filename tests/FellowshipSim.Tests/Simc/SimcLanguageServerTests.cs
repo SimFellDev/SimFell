@@ -141,6 +141,38 @@ public class SimcLanguageServerTests
     }
 
     [Fact]
+    public void A_Party_Member_Line_Has_Tokens_And_A_Bad_Role_Has_Its_Diagnostic()
+    {
+        const string text = "rime=\"x\"\nparty_member=Gwen,role=tank,stamina=900\nparty_member=Sam,role=wizard";
+        var check = Language.Check(null, text)!;
+        string[] words(AplTokenKind kind) => check.Tokens.Where(t => t.Kind == kind).Select(t => text.Substring(t.Start, t.Length)).ToArray();
+
+        Assert.Equal(["party_member", "role", "stamina", "party_member", "role"], words(AplTokenKind.Keyword).Skip(0).Where(w => w != "true").ToArray());
+        Assert.Equal(["Gwen", "tank", "Sam", "wizard"], words(AplTokenKind.Named).Where(w => w != "\"x\"").ToArray());
+        Assert.Equal(["900"], words(AplTokenKind.Number));
+        Assert.Contains(new SimProfileProblem(3, "'wizard' is not a role (tank, healer, dps)"), check.Problems);
+        var diagnostic = SimcLanguageServer.Diagnostics(text, check).Single()!;
+        Assert.Equal(2, (int)diagnostic["range"]!["start"]!["line"]!);
+        Assert.Contains("'wizard' is not a role", (string)diagnostic["message"]!);
+    }
+
+    [Fact]
+    public void A_Party_Member_Line_Has_Its_Keys_And_Their_Values()
+    {
+        Assert.Contains("party_member", Items(Hero + "party_member=A\npart|"));
+        Assert.Equal(["none"], Items(Hero + "party_member=|"));
+        Assert.Equal(SimProfile.PartyKeys, Items(Hero + "party_member=A,|"));
+        Assert.Equal(["hero", "stamina", "armor"], Items(Hero + "party_member=A,role=tank,|"));
+        Assert.Equal("role", Items(Hero + "party_member=A,ro|").First());
+        Assert.Equal(["stamina"], Items(Hero + "party_member=A,stam|"));
+        Assert.Equal(["tank", "healer", "dps"], Items(Hero + "party_member=A,role=|"));
+        Assert.Equal(GameHeroData.Heroes.Select(h => h.Name).Order(), Items(Hero + "party_member=A,hero=|").Order());
+        Assert.Equal(["Helena"], Items(Hero + "party_member=A,hero=Hel|"));
+        Assert.Empty(Items(Hero + "party_member=A,stamina=|"));
+        Assert.Equal("party_member=", Pick("rime=\"x\"\nparty_m|", "party_member").Written);
+    }
+
+    [Fact]
     public void A_Source_Link_Is_One_Token()
     {
         const string text = "rime=\"x\"\nsource=https://example.com/a?b=1";

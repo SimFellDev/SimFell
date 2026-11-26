@@ -127,6 +127,22 @@ public class SimEngineContractTests
     }
 
     [Fact]
+    public async Task A_Profile_With_Three_Party_Member_Lines_Round_Trips_Through_Json()
+    {
+        const string party = "party_member=Gwen,role=tank,hero=Helena,stamina=1200,armor=900\nparty_member=Sam,role=healer\nparty_member=Ada,hero=Rime,armor=0\n";
+        var profile = SimProfile.Parse(new SimProfile(SimcProfile.Parse(Profile), new SimSettings(5, 60, DegreeOfParallelism: 1)).Format() + party);
+        var request = new SimRequest(profile.Profile, profile.Settings);
+
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+
+        Assert.Equal(3, sent.Settings.Party!.Count);
+        Assert.Equal(profile.Settings.Party, sent.Settings.Party);
+        Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());
+        var result = await _engine.SimulateAsync(request.Profile, request.Settings);
+        Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(await _engine.SimulateAsync(sent.Profile, sent.Settings), Web));
+    }
+
+    [Fact]
     public async Task A_Dungeon_With_A_Pull_Of_No_Hit_Points_Is_Refused()
     {
         var dungeon = new DungeonProfile("Broken", 600, [new DungeonPull("1", [new EnemyGroup(1, "Boss", HitPoints: 0, Boss: true)], 30)]);

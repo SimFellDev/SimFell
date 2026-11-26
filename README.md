@@ -19,7 +19,10 @@ SimFell runs in the following ways:
 ## Features
 
 - **Sim**: fights a `.simc` profile many times against training dummies or the pulls of a dungeon, and gives the DPS
-  with its margin of error, the fights by DPS, and the DPS of each ability.
+  with its margin of error, the fights by DPS, and the DPS of each ability. A `party_member=<name>,role=...,hero=...,stamina=...,armor=...`
+  line of the profile adds a member to the hero's party, in any composition of up to four members; `party_member=none` is
+  the hero alone. With incoming damage and no such line the party is the game's standard one: a tank, a healer and two
+  DPS heroes, the hero in the place of its role.
 - **Log Replay**: replays a FellowshipLogs fight with the log's own crits, procs and targets, and lists each logged
   value outside the range the engine computes for it.
 - **APL Editor**: edits an action list as rows or as text, with colours, checks and completion.
@@ -56,7 +59,7 @@ For the web app, the desktop app, the FellowshipLogs sign-in and the game data g
 
 The `docs/` folder has the following pages:
 
-- [Sim a profile](docs/SIMULATING.md): profiles, sim settings, fights, the dungeon text and the command line.
+- [Sim a profile](docs/SIMULATING.md): profiles, sim settings, fights, the dungeon text, the party's lines and the command line.
 - [Action lists](docs/ACTION_LISTS.md): the editor, the action list text and the debugger.
 - [Edit .simc files in VS Code](docs/VSCODE_EXTENSION.md): the extension and its packaging.
 - [Development](docs/DEVELOPMENT.md): requirements, build, each app's run commands, tests and folders.

@@ -1,0 +1,331 @@
+using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Import;
+using FellowshipSim.Engine;
+using FellowshipSim.Engine.Replay;
+using FellowshipSim.UI.Build;
+using Xunit.Abstractions;
+
+namespace FellowshipSim.Tests;
+
+/// <summary>The <c>party_member</c> lines of a profile, the standard party and the party of a logged fight.</summary>
+public class PartyTextTests(ITestOutputHelper output)
+{
+    private const string Lines = """
+        party_member=Gwen,role=tank,hero=Helena,stamina=1200,armor=900.5
+        party_member="Sam, the Bold",role=healer
+        party_member=Ada,hero=Rime,armor=0
+        """;
+
+    private static SimcProfile Character(string hero = "Rime") => new(BuildEditor.NewBuild(hero), "actions=frost_bolt\n");
+
+    private static SimProfile Profile(string party, string hero = "Rime") =>
+        SimProfile.Parse(new SimProfile(Character(hero), new SimSettings(10, 60)).Format() + "\n" + party + "\n");
+
+    [Fact]
+    public void The_Lines_Text_Round_Trips()
+    {
+        var read = Profile(Lines);
+
+        Assert.Equal(
+        [
+            new PartyMemberLine("Gwen", Role.Tank, "Helena", 1200, 900.5),
+            new PartyMemberLine("Sam, the Bold", Role.Healer),
+            new PartyMemberLine("Ada", Hero: "Rime", Armor: 0),
+        ], read.Settings.Party);
+        Assert.Contains(SimProfile.Party, read.SettingKeys);
+        string text = read.Format();
+        Assert.Contains(Lines.ReplaceLineEndings("\n"), text.ReplaceLineEndings("\n"));
+        Assert.Equal(text, SimProfile.Parse(text).Format());
+        Assert.Equal(read.Settings.Party, SimProfile.Parse(text).Settings.Party);
+    }
+
+    [Fact]
+    public void The_Lines_Are_In_Any_Order_Among_The_Settings_And_The_Dungeon()
+    {
+        string text = "rime=\"x\"\nparty_member=A,role=tank\ndungeon=Default\nparty_member=B\niterations=5\npull.1=/duration=10\npull.1+=/count=1,name=Imp,hit_points=10,spirit_points=1\nparty_member=C,role=healer\n";
+        var read = SimProfile.Parse(text);
+
+        Assert.Equal(["A", "B", "C"], read.Settings.Party!.Select(m => m.Name));
+        Assert.Equal(5, read.Settings.Iterations);
+        Assert.NotNull(read.Settings.Dungeon);
+        Assert.Empty(SimProfile.Problems(text));
+        Assert.False(SimProfile.IsCharacterLine("party_member=A"));
+        Assert.True(SimProfile.IsPartyLine("party_member+=A"));
+    }
+
+    [Fact]
+    public void A_Profile_With_No_Line_Has_No_Party()
+    {
+        var read = Profile("");
+
+        Assert.Null(read.Settings.Party);
+        Assert.DoesNotContain(SimProfile.Party, read.SettingKeys);
+        Assert.DoesNotContain("party_member", read.Format());
+    }
+
+    [Theory]
+    [InlineData("party_member=A,role=wizard", "'wizard' is not a role (tank, healer, dps)")]
+    [InlineData("party_member=A,role=", "'' is not a role (tank, healer, dps)")]
+    [InlineData("party_member=A,speed=3", "'speed' is not a party member key (role, hero, stamina, armor)")]
+    [InlineData("party_member=A,stamina=-1", "'-1' is below 0")]
+    [InlineData("party_member=A,armor=-0.5", "'-0.5' is below 0")]
+    [InlineData("party_member=A,stamina=many", "'many' is not a number")]
+    [InlineData("party_member=A,role=tank,role=healer", "'role' is given twice")]
+    [InlineData("party_member=A,tank", "expected option=value, not 'tank'")]
+    [InlineData("party_member=,role=tank", "a party member needs a name")]
+    [InlineData("party_member=A\nparty_member=none", "'none' is a party of the hero alone and has no other members")]
+    [InlineData("party_member=A\nparty_member=B\nparty_member=C\nparty_member=D\nparty_member=E", "a party has at most 4 members besides the hero")]
+    public void A_Bad_Line_Has_Its_Problem(string party, string problem)
+    {
+        var problems = SimProfile.Problems("rime=\"x\"\n" + party);
+
+        Assert.Single(problems);
+        Assert.Equal(problem, problems[0].Problem);
+        Assert.Equal(party.Split('\n').Length + 1, problems[0].Line);
+    }
+
+    [Fact]
+    public void A_Hero_With_No_Record_Has_Its_Problem()
+    {
+        var problem = Assert.Single(SimProfile.Problems("rime=\"x\"\nparty_member=A,hero=Nobody"));
+
+        Assert.Equal(2, problem.Line);
+        Assert.StartsWith("'Nobody' is not a hero (", problem.Problem);
+        foreach (var hero in GameHeroData.Heroes) Assert.Contains(hero.Name, problem.Problem);
+    }
+
+    [Fact]
+    public void The_Party_Keys_Are_The_Keys_The_Line_Reads()
+    {
+        Assert.Equal(["role", "hero", "stamina", "armor"], SimProfile.PartyKeys);
+        foreach (string key in SimProfile.PartyKeys)
+        {
+            Assert.DoesNotContain(SimProfile.Problems($"rime=\"x\"\nparty_member=A,{key}=1"), p => p.Problem.Contains("is not a party member key", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public void A_Member_Has_Each_Default()
+    {
+        PartyMemberSpec Resolve(string line) => SimProfile.Parse($"rime=\"x\"\n{line}").Settings.Party!.Single().Resolve(heroStamina: 1000, heroArmor: 800);
+
+        Assert.Equal(new PartyMemberSpec("T", Role.Tank, "Helena", 1000, 800), Resolve("party_member=T,role=tank"));
+        Assert.Equal(new PartyMemberSpec("H", Role.Healer, "Vigour", 1000, 800), Resolve("party_member=H,role=healer"));
+        Assert.Equal(new PartyMemberSpec("D", Role.Dps, "Elarion", 1000, 800), Resolve("party_member=D,role=dps"));
+        Assert.Equal(new PartyMemberSpec("X", Role.Tank, "Xavian", 1000, 800), Resolve("party_member=X,hero=xavian"));
+        Assert.Equal(new PartyMemberSpec("A", Role.Healer, "Aeona", 1000, 800), Resolve("party_member=A,hero=Aeona"));
+        Assert.Equal(new PartyMemberSpec("N", Role.Dps, "Elarion", 1000, 800), Resolve("party_member=N"));
+        Assert.Equal(new PartyMemberSpec("S", Role.Dps, "Rime", 500, 0), Resolve("party_member=S,hero=Rime,stamina=500,armor=0"));
+        Assert.Equal(new PartyMemberSpec("O", Role.Tank, "Rime", 1000, 800), Resolve("party_member=O,role=tank,hero=Rime"));
+    }
+
+    [Fact]
+    public void The_Standard_Party_Heroes_Have_Their_Roles()
+    {
+        Assert.Equal(Role.Tank, GameHeroData.ByName(StandardParty.Tank)!.Role);
+        Assert.Equal(Role.Healer, GameHeroData.ByName(StandardParty.Healer)!.Role);
+        Assert.Equal(Role.Dps, GameHeroData.ByName(StandardParty.FirstDps)!.Role);
+        Assert.Equal(Role.Dps, GameHeroData.ByName(StandardParty.SecondDps)!.Role);
+        foreach (var role in Enum.GetValues<Role>()) Assert.Equal(role, GameHeroData.ByName(StandardParty.HeroOf(role))!.Role);
+    }
+
+    [Fact]
+    public void The_Standard_Party_Of_A_Tank_Hero_Is_A_Healer_And_Two_Dps_Heroes()
+    {
+        var settings = new SimSettings(10, 60);
+
+        var members = settings.PartyFor(Role.Tank, "Xavian", incomingDamage: true);
+
+        Assert.Equal(
+        [
+            new PartyMemberLine("Vigour", Role.Healer, "Vigour"),
+            new PartyMemberLine("Elarion", Role.Dps, "Elarion"),
+            new PartyMemberLine("Mara", Role.Dps, "Mara"),
+        ], members);
+    }
+
+    [Fact]
+    public void The_Standard_Party_Of_A_Healer_Hero_Is_A_Tank_And_Two_Dps_Heroes()
+    {
+        var members = new SimSettings(10, 60).PartyFor(Role.Healer, "Aeona", incomingDamage: true);
+
+        Assert.Equal(
+        [
+            new PartyMemberLine("Helena", Role.Tank, "Helena"),
+            new PartyMemberLine("Elarion", Role.Dps, "Elarion"),
+            new PartyMemberLine("Mara", Role.Dps, "Mara"),
+        ], members);
+    }
+
+    [Fact]
+    public void The_Standard_Party_Of_A_Dps_Hero_Is_A_Tank_A_Healer_And_A_Dps_Hero()
+    {
+        var settings = new SimSettings(10, 60);
+
+        Assert.Equal(["Helena", "Vigour", "Elarion"], settings.PartyFor(Role.Dps, "Rime", incomingDamage: true).Select(m => m.Name));
+        Assert.Equal(["Helena", "Vigour", "Mara"], settings.PartyFor(Role.Dps, "Elarion", incomingDamage: true).Select(m => m.Name));
+    }
+
+    [Fact]
+    public void The_Standard_Party_Applies_To_A_Sim_With_Incoming_Damage_And_No_Line()
+    {
+        var settings = new SimSettings(10, 60);
+        var line = new PartyMemberLine("Gwen", Role.Tank);
+
+        Assert.Empty(settings.PartyFor(Role.Tank, "Helena", incomingDamage: false));
+        Assert.Equal(3, settings.PartyFor(Role.Tank, "Helena", incomingDamage: true).Count);
+        Assert.Equal([line], (settings with { Party = [line] }).PartyFor(Role.Tank, "Helena", incomingDamage: true));
+        Assert.Empty((settings with { Party = [] }).PartyFor(Role.Tank, "Helena", incomingDamage: true));
+    }
+
+    [Fact]
+    public void The_Standard_Party_Of_A_Tank_Hero_Takes_The_Heros_Stamina_And_Armor()
+    {
+        var profile = Character("Helena");
+        var hero = HeroImporter.Import(profile.Build);
+
+        var party = new SimSettings(10, 60).FightFor(profile, incomingDamage: true).Party;
+
+        Assert.Equal([Role.Healer, Role.Dps, Role.Dps], party.Select(m => m.Role));
+        Assert.Equal(["Vigour", "Elarion", "Mara"], party.Select(m => m.Hero));
+        Assert.All(party, m => Assert.Equal(hero.Stats.TotalStamina, m.Stamina));
+        Assert.All(party, m => Assert.Equal(hero.Stats.Armor, m.Armor));
+        Assert.True(hero.Stats.TotalStamina > 0);
+    }
+
+    [Fact]
+    public void A_Party_Of_Two_Tanks_And_Two_Dps_Heroes_Has_Its_Members()
+    {
+        // The hero is a tank: with Tom, two tanks, and with Ada and Bob, two DPS heroes.
+        var read = Profile("party_member=Tom,hero=Meiko\nparty_member=Ada,hero=Ardeos\nparty_member=Bob,role=dps", "Helena");
+
+        var party = read.Settings.FightFor(read.Profile).Party;
+
+        Assert.Equal([Role.Tank, Role.Dps, Role.Dps], party.Select(m => m.Role));
+        Assert.Equal(["Meiko", "Ardeos", "Elarion"], party.Select(m => m.Hero));
+    }
+
+    [Fact]
+    public void A_Party_Can_Be_Four_Dps_Heroes_And_Has_No_Healer()
+    {
+        var read = Profile("party_member=A,hero=Mara\nparty_member=B,hero=Gunde\nparty_member=C,hero=Tariq\nparty_member=D,hero=Ardeos");
+
+        Assert.Empty(SimProfile.Problems(read.Format()));
+        Assert.All(read.Settings.FightFor(read.Profile).Party, m => Assert.Equal(Role.Dps, m.Role));
+        Assert.Equal(4, read.Settings.Party!.Count);
+    }
+
+    [Fact]
+    public void No_Member_Is_A_Party_Of_The_Hero_Alone()
+    {
+        var read = Profile("party_member=none");
+
+        Assert.NotNull(read.Settings.Party);
+        Assert.Empty(read.Settings.Party);
+        Assert.Contains(SimProfile.Party, read.SettingKeys);
+        Assert.Contains("party_member=none", read.Format());
+        Assert.Empty(SimProfile.Parse(read.Format()).Settings.Party!);
+        Assert.Empty(read.Settings.PartyFor(Role.Dps, "Rime", incomingDamage: true));
+        Assert.Empty(read.Settings.FightFor(read.Profile, incomingDamage: true).Party);
+    }
+
+    [Fact]
+    public void A_Quoted_None_Is_A_Member_Named_None()
+    {
+        var read = Profile("party_member=\"none\",role=tank");
+
+        Assert.Equal("none", read.Settings.Party!.Single().Name);
+        Assert.Equal("party_member=\"none\",role=tank", read.Settings.Party!.Single().Format());
+    }
+
+    [Fact]
+    public void The_Lines_Are_Part_Of_The_Sim_Settings_In_Json()
+    {
+        var settings = Profile(Lines).Settings;
+        var json = System.Text.Json.JsonSerializer.Serialize(settings, System.Text.Json.JsonSerializerOptions.Web);
+
+        var back = System.Text.Json.JsonSerializer.Deserialize<SimSettings>(json, System.Text.Json.JsonSerializerOptions.Web)!;
+
+        Assert.Equal(settings.Party, back.Party);
+    }
+
+    [Fact]
+    public void A_Sim_Of_A_Hero_Runs_With_Each_Party()
+    {
+        var engine = new LocalSimEngine();
+        foreach (string party in new[] { "party_member=none", "party_member=T,role=tank,stamina=900\nparty_member=H,role=healer,armor=0", "" })
+        {
+            var read = Profile(party);
+            var settings = read.Settings with { Iterations = 3, DegreeOfParallelism = 1 };
+            var result = engine.SimulateAsync(read.Profile, settings).GetAwaiter().GetResult();
+            Assert.Equal(3, result.Iterations);
+        }
+    }
+
+    [Fact]
+    public void The_Party_Of_1cAfr4DvZKzMqV76_Fight_10_For_Rime_Is_The_Other_Three_Players()
+    {
+        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
+        if (!File.Exists(path))
+        {
+            output.WriteLine($"No {path}.");
+            return;
+        }
+        byte[] raw = File.ReadAllBytes(path);
+        int rime = FightParty.Read(raw).Members.Single(m => m.Hero == "Rime").ActorId;
+
+        var byId = PartyReader.FromFight(raw, rime);
+        var byName = PartyReader.FromFight(raw, "SWW");
+
+        Assert.Equal(66, rime);
+        Assert.Equal(byId, byName);
+        Assert.Equal(
+        [
+            new PartyMemberLine("uugg", Role.Healer, "Vigour", 445, 754),
+            new PartyMemberLine("CoachLuan", Role.Tank, "Xavian", 480, 1184),
+            new PartyMemberLine("-玄-", Role.Dps, "Ardeos", 453, 549),
+        ], byId);
+        Assert.Equal(["party_member=uugg,role=healer,hero=Vigour,stamina=445,armor=754"], byId.Take(1).Select(l => l.Format()));
+        Assert.Throws<ArgumentException>(() => PartyReader.FromFight(raw, 1));
+        Assert.Throws<ArgumentException>(() => PartyReader.FromFight(raw, "nobody"));
+    }
+
+    [Fact]
+    public void The_Profile_Of_An_Imported_Fight_Has_The_Dungeon_And_The_Party()
+    {
+        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
+        if (!File.Exists(path))
+        {
+            output.WriteLine($"No {path}.");
+            return;
+        }
+        byte[] raw = File.ReadAllBytes(path);
+
+        var imported = SimProfile.FromFight(Character(), new SimSettings(100, 300), raw, playerId: 66);
+        var read = SimProfile.Parse(imported.Format());
+
+        Assert.Equal(3, read.Settings.Party!.Count);
+        Assert.Equal(imported.Settings.Party, read.Settings.Party);
+        using var document = WholeFight.ToDungeonFight(raw);
+        Assert.Equal(DungeonReader.FromFight(document.RootElement).Format(), read.Settings.Dungeon!.Format());
+        Assert.Empty(SimProfile.Problems(imported.Format()));
+    }
+
+    [Fact]
+    public void Every_Whole_Fight_File_Has_A_Party_Line_For_Each_Other_Player()
+    {
+        var files = WholeFightFiles.All();
+        if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
+        foreach (string path in files)
+        {
+            byte[] raw = File.ReadAllBytes(path);
+            var members = FightParty.Read(raw).Members;
+            foreach (var player in members)
+            {
+                var lines = PartyReader.FromFight(raw, player.ActorId);
+                Assert.Equal(members.Where(m => m != player).Select(m => m.Name), lines.Select(l => l.Name));
+                Assert.All(lines, l => Assert.Equal(l, PartyMemberLine.Parse(l.Format()["party_member=".Length..])));
+            }
+        }
+    }
+}

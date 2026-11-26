@@ -9,7 +9,8 @@ dummies), `length_variance` (a fraction), `health_follows_time`, `boss`, `starti
 1). `target_error` is SimulationCraft's: the sim ends once the margin of
 error of the mean DPS at 95% confidence is below that percent of the mean, checked from 100 fights on, and `iterations`
 is the most fights (1,000,000 without an `iterations` line). A dungeon fight has a dungeon's lines in place of `duration` and `targets`. The lines are in any
-order. The last line of a setting is the setting, and a `dungeon=` line starts a dungeon that replaces the one before.
+order. The last line of a setting is the setting, and a `dungeon=` line starts a dungeon that replaces the one before. Each
+`party_member=` line adds a member to the party ([The party](#the-party)).
 Every option of the **Sim** page is a line of this text, and a sim's job is the text alone.
 
 The **Sim** page loads a profile file or pasted text, sets iterations and the fight, and starts the sim.
@@ -17,6 +18,36 @@ The sim's page (a tab in the desktop app) shows its progress, then its result: m
 standard deviation, the margin of error, the fights by DPS, and DPS for each ability. **Save as HTML** saves the result as an HTML file. **Advanced**, at the
 end, has the sim's profile. **Load** puts its build, action list and settings in the Sim page, as a compare run's
 **Load** does.
+
+## The party
+
+A `party_member=<name>` line adds a member of the hero's party, with the keys of a dungeon's enemy group line after the
+name:
+
+```
+party_member=Gwen,role=tank,hero=Helena,stamina=1200,armor=900
+party_member=Tom,role=healer
+party_member=Ada,hero=Ardeos
+```
+
+| Key | Value | Default |
+| --- | --- | --- |
+| `role` | `tank`, `healer` or `dps` | the role of the member's hero; `dps` for a member with no `hero` either |
+| `hero` | the name of a hero record | the role's default hero: Helena (tank), Vigour (healer), Elarion (DPS) |
+| `stamina` | the member's Stamina, 0 or more | the simulated hero's Stamina |
+| `armor` | the member's Armor, 0 or more | the simulated hero's Armor |
+
+The lines name every member other than the hero, of any roles and any count from 0 to 4: two tanks and no healer, or four
+DPS heroes. A name with a comma is quoted. The lines are a third family beside the settings and the dungeon's lines, in
+any order among them, and every hero's profile reads and writes them. `party_member=none` is a party of the hero alone.
+
+With `incoming_damage=true` and no `party_member` line, the party is the game's standard one: a tank (Helena), a healer
+(Vigour) and two DPS heroes (Elarion and Mara), with the simulated hero in the place of its role. A DPS hero takes the
+place of one DPS hero: Mara's place, or Elarion's when the hero is Elarion.
+
+A dungeon import from a whole-fight file writes the dungeon's text and one `party_member` line for each other player of
+the fight, with the player's name, role, hero, and the Stamina and Armor of its `combatantinfo` event
+(`Engine/Replay/PartyReader`).
 
 ## Fights
 
