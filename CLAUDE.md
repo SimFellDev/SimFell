@@ -46,6 +46,9 @@ dotnet run tools/fetch-fights.cs -- --hero Helena --count 5 --party --dungeon "C
 # one hero's accuracy over those fights, saved as data/accuracy/<Hero>/<label>.txt (docs/REPLAY_ACCURACY.md)
 ACCURACY_HERO=Rime ACCURACY_LABEL=baseline dotnet test tests/FellowshipSim.Tests -c Release --filter HeroAccuracyTests
 
+# one dungeon's enemies against its whole-fight files, saved as data/accuracy/enemies/<Dungeon>/<label>.txt (docs/ENEMY_ACCURACY.md)
+ACCURACY_DUNGEON="Cithrel's Fall" ACCURACY_LABEL=baseline dotnet test tests/FellowshipSim.Tests -c Release --filter EnemyAccuracyTests
+
 # one browser worker's memory and time in Node, from an AOT publish (benchmarks/README.md)
 node benchmarks/wasm/worker-memory.mjs publish sim:1000 review:data/fights/<fight>_p<player>.raw.json:<player>
 

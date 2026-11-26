@@ -268,6 +268,30 @@ public class CreatureScriptTests
     }
 
     [Fact]
+    public void A_Queued_Cast_In_Another_Phase_Raises_The_Cast_Done_And_Hit_Events()
+    {
+        var hit = new CreatureAbilityHit { EffectId = 1, Name = "Hit", Coefficient = 1, Attribute = CreatureAttribute.Strength, CalculationPreset = "FlatTrue" };
+        var manual = Slot(20, 0, castTime: 1, phase: Second) with { Activation = CreatureActivation.Manual, Cooldown = SlotTimer.Disabled, Hits = [hit] };
+        var script = new TestCreatureScript(run => run.After(5, r =>
+        {
+            r.ChangePhase(Second);
+            r.QueueAbility(20);
+        }));
+        var done = new List<(double At, int Ability)>();
+        var hits = new List<(double At, int Ability, double Raw)>();
+        var (ctx, _, casts) = Fight(Creature(manual), script, (_, e) =>
+        {
+            e.SlotCastDone += (c, _, s) => done.Add((c.CurrentTime.TotalSeconds, s.AbilityId));
+            e.SlotHit += (c, _, s, _, _, raw) => hits.Add((c.CurrentTime.TotalSeconds, s.AbilityId, raw));
+        });
+        Run(ctx, 10);
+        Assert.Equal([(5.0, 20)], Times(casts));
+        Assert.Equal([(6.0, 20)], done);
+        // A FlatTrue hit of coefficient 1 × Strength 120 on the threat target.
+        Assert.Equal([(6.0, 20, 120.0)], hits);
+    }
+
+    [Fact]
     public void Catalog_Finds_A_Creature_Script_By_Its_Creature_Id()
     {
         Assert.IsType<CithrelScript>(CreatureScript.For(170));
