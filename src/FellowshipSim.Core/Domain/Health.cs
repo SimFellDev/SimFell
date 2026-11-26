@@ -61,6 +61,18 @@ public sealed class Health
         return Current - before;
     }
 
+    /// <summary>
+    /// The living member's health is <paramref name="value"/>, from 1 to <see cref="Max"/>: a replay that follows a log's
+    /// health. A change raises the hero's <see cref="Hero.OnHealthChanged"/> for the hero's member. A dead member keeps 0.
+    /// </summary>
+    public void Set(double value, SimulationContext ctx)
+    {
+        if (IsDead) return;
+        double before = Current;
+        Current = Math.Clamp(value, 1.0, Math.Max(1.0, Max));
+        if (Current != before) _member.RaiseHealthChanged(before, ctx);
+    }
+
     /// <summary>The member at full health and alive: a fight's start.</summary>
     internal void Fill()
     {

@@ -60,6 +60,42 @@ public sealed class PartyMember
     /// </summary>
     public event Func<PartyMember, double, SimulationContext, double>? HitReductions;
 
+    /// <summary>
+    /// Raised in <see cref="SimulationContext.DealDamageTo"/> before the member's own absorbs (<see cref="Absorbs"/>), with the
+    /// amount they would take. A handler returns the part of that amount absorbs outside <see cref="Absorbs"/> took (0 for
+    /// none), and the member's absorbs take their part of the rest. A replay's absorbs of other casters are such absorbs: the
+    /// log has each one's part of each hit.
+    /// </summary>
+    public event Func<PartyMember, double, SimulationContext, double>? ExternalAbsorbs;
+
+    /// <summary>
+    /// Raised in <see cref="SimulationContext.DealDamageTo"/> with <see cref="StatType.IncomingDamageMultiplier"/>: each handler
+    /// returns a factor the hit's amount is multiplied by beside the auras' multiplier. A replay's Resonating Soul is such a
+    /// factor, so the replayed health changes no aura of the hero's (<see cref="Hero.FollowsLog"/>).
+    /// </summary>
+    public event Func<PartyMember, SimulationContext, double>? IncomingDamageFactors;
+
+    /// <summary>The product of the <see cref="IncomingDamageFactors"/>; 1 for none.</summary>
+    internal double IncomingDamageFactor(SimulationContext ctx)
+    {
+        if (IncomingDamageFactors == null) return 1.0;
+        double factor = 1.0;
+        foreach (Func<PartyMember, SimulationContext, double> handler in IncomingDamageFactors.GetInvocationList()) factor *= handler(this, ctx);
+        return factor;
+    }
+
+    /// <summary>The sum of the parts <see cref="ExternalAbsorbs"/> take of <paramref name="amount"/>.</summary>
+    internal double TakeByExternalAbsorbs(double amount, SimulationContext ctx)
+    {
+        if (ExternalAbsorbs == null) return 0.0;
+        double taken = 0.0;
+        foreach (Func<PartyMember, double, SimulationContext, double> handler in ExternalAbsorbs.GetInvocationList())
+        {
+            taken += Math.Clamp(handler(this, amount - taken, ctx), 0.0, amount - taken);
+        }
+        return taken;
+    }
+
     /// <summary>The sum of the parts <see cref="HitReductions"/> remove from a health <paramref name="amount"/>.</summary>
     internal double ReduceHit(double amount, SimulationContext ctx)
     {

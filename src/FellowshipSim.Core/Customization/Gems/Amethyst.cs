@@ -10,6 +10,15 @@ public class Amethyst : Gem
     /// </summary>
     public const double ReapersReprieveSeconds = 1.5;
 
+    /// <summary>
+    /// Reaper's Reprieve's heal over time: game data effect 1930 (rank I), <c>EffectType.Hot</c>. A replay restores the log's heals
+    /// of it (log ID 1001930).
+    /// </summary>
+    public const int ReapersReprieveEffectId = 1930;
+
+    /// <summary>Reaper's Reprieve - II's heal over time: game data effect 1931, <c>EffectType.Hot</c>.</summary>
+    public const int ReapersReprieveIIEffectId = 1931;
+
     public static readonly GemNode[] AllNodes =
     [
         new(531, 1, "Sealed Fate", 80, V(("HealthThreshold", 0.5), ("CritChanceBonus", 0.05))),
@@ -85,7 +94,8 @@ public class Amethyst : Gem
         };
         hero.OnHealthChanged += (_, ctx) =>
         {
-            if (_healthInPlay) return;
+            // A replay takes the heals from the log (Hero.FollowsLog).
+            if (_healthInPlay || hero.FollowsLog) return;
             _healthInPlay = true;
             if (_reprieveStart != null) ScheduleReprieveTicks(hero, ctx);
         };

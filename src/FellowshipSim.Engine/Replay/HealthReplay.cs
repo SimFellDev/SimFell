@@ -1,0 +1,312 @@
+using FellowshipSim.Core.Import;
+
+namespace FellowshipSim.Engine.Replay;
+
+/// <summary>
+/// The damage the hero takes, the heals and absorbs on it, and the other players' health in a replay
+/// (<see cref="ReplayDriver"/>):
+/// <list type="bullet">
+/// <item>Each other player of the fight with a hero record is a <see cref="PartyMember"/>, with its health set to the log's
+/// at each reading (<see cref="CommandKind.MemberHealth"/>), and its deaths and returns the log's.</item>
+/// <item>Each logged hit on the hero goes through <see cref="SimulationContext.DealDamageTo"/> at its time, with the log's
+/// <c>unmitigatedAmount</c> and the school and preset of <see cref="IncomingHitTerms"/>. An exact replay's outcome is the
+/// log's (<see cref="LogOutcomeSource"/>); free dice rolls it.</item>
+/// <item>A heal on the hero from another caster restores the log's heal before overhealing (<see cref="LogHeal.Raw"/>), and
+/// the engine's health caps it. An absorb of another caster's on the hero takes the log's part of each hit
+/// (<see cref="PartyMember.ExternalAbsorbs"/>), before the hero's own absorbs take theirs of the rest. The hero's gem heals
+/// and absorbs whose handlers stay off in a replay (<see cref="FollowedGemEffects"/>) are the log's in the same way.</item>
+/// <item>At each hit and each heal of another's with the log's health, the engine's health nearer the log's (before or
+/// after the event) is compared with it; more than <see cref="ReplayOptions.HealthCorrectionShare"/> of the log's max
+/// health apart, the replay sets the engine's health to the log's and counts a correction.</item>
+/// </list>
+/// </summary>
+internal sealed class HealthReplay
+{
+    private readonly ReplayScript _script;
+    private readonly SimulationContext _ctx;
+    private readonly Hero _hero;
+    private readonly ReplayOptions _options;
+    private readonly LogOutcomeSource? _oracle;
+    private readonly bool _records;
+    private readonly int _playerId;
+    private readonly Dictionary<int, PartyMember> _members = new();
+    private readonly Dictionary<PartyMember, int> _actorIds = new(ReferenceEqualityComparer.Instance);
+    private readonly Prepared _prepared;
+    private readonly Dictionary<UnitRef, EnemyTarget> _unknownEnemies = new();
+    private LogHitTaken? _hit;
+    private double _hitExternal, _externalTaken;
+
+    /// <param name="oracle">The exact replay's outcome source, which reads the hit and the heals; null in free dice.</param>
+    public HealthReplay(ReplayScript script, SimulationContext ctx, Hero hero, ReplayOptions options, LogOutcomeSource? oracle)
+    {
+        _script = script;
+        _ctx = ctx;
+        _hero = hero;
+        _options = options;
+        _oracle = oracle;
+        _records = oracle != null;
+        _playerId = script.Player.Id;
+        _prepared = PreparedScripts.TryGetValue(script, out var prepared) && prepared.AbsorbedPairSeconds == options.AbsorbedPairSeconds
+            ? prepared
+            : Prepare(script, options.AbsorbedPairSeconds);
+        PreparedScripts.AddOrUpdate(script, _prepared);
+        MakeParty();
+        if (oracle != null)
+        {
+            oracle.HealTargetIds = _actorIds;
+            oracle.LogHeals = script.Observations.Heals.Where(h => h.Source == _playerId).ToList();
+        }
+    }
+
+    /// <summary>The <see cref="PartyMember"/> of the player with actor ID <paramref name="actorId"/>: the hero's member for the hero.</summary>
+    public PartyMember? Member(int actorId) => actorId == _playerId ? _ctx.HeroMember : _members.GetValueOrDefault(actorId);
+
+    public List<HitTakenPair> HitsTaken { get; } = new();
+    public List<HealPair> Heals { get; } = new();
+    public List<AbsorbApplication> AbsorbApplications { get; } = new();
+    public Dictionary<int, double> EngineAbsorbed { get; } = new();
+    public Dictionary<int, double> ExternalAbsorbed { get; } = new();
+    public List<HealthReading> Readings { get; } = new();
+    public IncomingOutcomes ExpectedOutcomes { get; private set; } = IncomingOutcomes.None;
+
+    // ------------------------------------------------------------------ the party
+
+    /// <summary>
+    /// The other players with a hero record are the fight's party members, in the order of their actor IDs, each with the
+    /// Stamina and Armor of its combatantinfo.
+    /// </summary>
+    private void MakeParty()
+    {
+        var others = new List<(int Id, PartyMemberSpec Spec)>();
+        foreach (var (key, player) in _script.Players.OrderBy(p => int.TryParse(p.Key, out int id) ? id : int.MaxValue))
+        {
+            if (!int.TryParse(key, out int id) || id == _playerId || player.Hero is not { } heroName) continue;
+            if (GameHeroData.ByName(heroName) is not { } record) continue;
+            others.Add((id, new PartyMemberSpec(player.Name ?? heroName, record.Role, record.Name, player.Stamina, player.Armor)));
+        }
+        _ctx.MakeParty(others.Select(o => o.Spec));
+        for (int i = 0; i < others.Count; i++)
+        {
+            var member = _ctx.Party[i + 1];
+            _members[others[i].Id] = member;
+            _actorIds[member] = others[i].Id;
+        }
+        _actorIds[_ctx.HeroMember] = _playerId;
+    }
+
+    // ------------------------------------------------------------------ the fight
+
+    private int _next;
+
+    /// <summary>The time of the next logged hit or heal of another's on the hero; infinity when none is left.</summary>
+    public double NextTime => _next < _prepared.Logged.Count ? _prepared.Logged[_next].Time : double.PositiveInfinity;
+
+    /// <summary>
+    /// Deals the next logged hit or heal of another's. The driver calls it once the engine's own events up to its time have run
+    /// (<see cref="SimulationContext.RunUntil(SimTime)"/>), so the replay's reads of the hero's auras come after them and change
+    /// the order of none of the engine's events at that time.
+    /// </summary>
+    public void DealNext()
+    {
+        var (_, hit, heal) = _prepared.Logged[_next++];
+        if (hit != null) Take(hit);
+        else HealFromOther(heal!);
+    }
+
+    /// <summary>Puts the logged hits, the heals of other casters on the hero and the hero's own heals and absorbs in play.</summary>
+    public void Begin()
+    {
+        _ctx.HeroMember.ExternalAbsorbs += (_, amount, _) => _externalTaken = _hit == null ? 0.0 : Math.Min(_hitExternal, amount);
+        _next = 0;
+        foreach (var applied in _script.Observations.Absorbs.Where(a => a.IsApplication && a.Target == _playerId && IsLoggedAbsorb(a.Source, a.AbilityId)))
+        {
+            AbsorbApplications.Add(new AbsorbApplication(applied.AbilityId, applied.AbilityName, applied.Source == _playerId, applied.Target, applied.Time,
+                applied.Absorb ?? 0.0));
+        }
+        if (!_records) return;
+        _hero.OnHealingDone += (done, ability, member, ctx) =>
+        {
+            var (request, log) = _oracle!.TakeHeal();
+            int id = ability?.Id ?? 0;
+            string name = ability?.Name ?? log?.AbilityName ?? HealingReport.NoAbilityName;
+            double half = request.Spread * Core.Engine.IncomingRolls.SpreadRollHalfWidth;
+            Heals.Add(new HealPair(id, name, _actorIds.GetValueOrDefault(member, -1), ctx.CurrentTime.TotalSeconds, done,
+                done.Raw * (1 - half), done.Raw * (1 + half), log));
+        };
+        _hero.OnAbsorbApplied += (absorb, member, ctx) =>
+            AbsorbApplications.Add(new AbsorbApplication(LogIds.Effect(absorb.EffectId), absorb.Ability?.Name ?? $"Effect {absorb.EffectId}", true,
+                _actorIds.GetValueOrDefault(member, -1), ctx.CurrentTime.TotalSeconds, absorb.Amount));
+        _hero.OnAbsorbed += (absorb, _, amount, _) =>
+        {
+            int id = LogIds.Effect(absorb.EffectId);
+            EngineAbsorbed[id] = EngineAbsorbed.GetValueOrDefault(id) + amount;
+        };
+    }
+
+    /// <summary>A member_health, member_death or member_revive command.</summary>
+    public void Execute(ReplayCommand cmd)
+    {
+        if (cmd.Member is not { } id || !_members.TryGetValue(id, out var member)) return;
+        switch (cmd.Kind)
+        {
+            case CommandKind.MemberHealth:
+                member.Health.Set(cmd.Hp, _ctx);
+                break;
+            case CommandKind.MemberDeath:
+                _ctx.Kill(member);
+                break;
+            case CommandKind.MemberRevive:
+                _ctx.Revive(member, Core.Customization.CommonAbilities.Revive.HealthShare);
+                break;
+        }
+    }
+
+    /// <summary>The hero takes a logged hit.</summary>
+    private void Take(LogHitTaken hit)
+    {
+        var member = _ctx.HeroMember;
+        if (member.Health.IsDead) return;
+        var enemy = _ctx.FindEnemy(hit.Source.Id, hit.Source.Instance) ?? UnknownEnemy(hit.Source);
+        var (school, flags) = _prepared.Terms(hit);
+        var chances = _ctx.IncomingChances(member, enemy, flags);
+        // The log's amount has the enemy's crit in it, and the engine multiplies a crit by the enemy's crit multiplier.
+        bool crit = IncomingOutcomes.FromHitType(hit.HitType) == IncomingHitOutcome.Crit;
+        double amount = crit ? hit.Unmitigated / enemy.CritMultiplier : hit.Unmitigated;
+        double before = member.Health.Current;
+        _hit = hit;
+        _hitExternal = _prepared.ExternalParts.GetValueOrDefault(hit);
+        _externalTaken = 0.0;
+        if (_oracle != null) _oracle.HitTaken = hit;
+        var taken = _ctx.DealDamageTo(member, new IncomingHit(enemy, hit.AbilityId, hit.AbilityName, amount, school, flags, hit.Tick));
+        if (_oracle != null) _oracle.HitTaken = null;
+        _hit = null;
+        ExpectedOutcomes = ExpectedOutcomes.Add(IncomingOutcomes.Expected(chances));
+        if (!_records) return;
+        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances));
+        if (taken.Outcome is not (IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry))
+        {
+            foreach (var (absorbId, byHero, part) in ExternalShares(hit, _externalTaken))
+            {
+                var tally = byHero ? EngineAbsorbed : ExternalAbsorbed;
+                tally[absorbId] = tally.GetValueOrDefault(absorbId) + part;
+            }
+        }
+        if (hit.Hp is { } hp && hit.MaxHp is { } max) Check(hit.Time, hp, max, before, member.Health.Current, hp - hit.HealthAmount);
+    }
+
+    /// <summary>
+    /// A heal of another caster's on the hero, or of a gem of the hero's the replay takes from the log, restores the log's heal
+    /// before overhealing.
+    /// </summary>
+    private void HealFromOther(LogHeal heal)
+    {
+        var health = _ctx.HeroMember.Health;
+        if (health.IsDead) return;
+        double before = health.Current;
+        double restored = health.Restore(heal.Raw, _ctx);
+        if (_records && heal.Source == _playerId)
+        {
+            Heals.Add(new HealPair(heal.AbilityId, heal.AbilityName, _playerId, heal.Time, new HealingDone(restored, heal.Raw - restored, heal.Crit, heal.Tick),
+                heal.Raw, heal.Raw, heal));
+        }
+        if (_records && heal.Hp is { } hp && heal.MaxHp is { } max) Check(heal.Time, hp, max, before, health.Current, hp + heal.Amount);
+    }
+
+    /// <summary>
+    /// The engine's health nearer the log's of <paramref name="before"/> and <paramref name="after"/> against the log's
+    /// <paramref name="hp"/>. Further than the correction share of <paramref name="max"/>, the engine takes the log's health:
+    /// <paramref name="hp"/> when the log's reading is the health after the event, and <paramref name="hp"/> less the event's
+    /// part when the reading is the health before it (<paramref name="hpIfBefore"/> is the log's health after the event then).
+    /// </summary>
+    private void Check(double time, double hp, double max, double before, double after, double hpIfBefore)
+    {
+        var health = _ctx.HeroMember.Health;
+        if (health.IsDead || max <= 0) return;
+        bool afterNearer = Math.Abs(after - hp) <= Math.Abs(before - hp);
+        double engine = afterNearer ? after : before;
+        bool corrected = Math.Abs(engine - hp) > _options.HealthCorrectionShare * max;
+        if (corrected)
+        {
+            // hpIfBefore is the log's health after the event when the log's reading is the health before it.
+            health.Set(afterNearer ? hp : hpIfBefore, _ctx);
+        }
+        Readings.Add(new HealthReading(time, hp, max, engine, health.Max, corrected));
+    }
+
+    /// <summary>The enemy of a hit whose source the engine has no enemy for (an environment's hit): one of its own, in no fight.</summary>
+    private EnemyTarget UnknownEnemy(UnitRef source)
+    {
+        if (!_unknownEnemies.TryGetValue(source, out var enemy)) _unknownEnemies[source] = enemy = new EnemyTarget(source.Id, source.Instance, "Environment");
+        return enemy;
+    }
+
+    // ------------------------------------------------------------------ absorbs of other casters
+
+    /// <summary>
+    /// What a script's replays of health share, built once a script (free dice replays one script many times, on several
+    /// threads, and reads it alone): each hit's school and preset, each hit's absorbed events of other casters' absorbs on the
+    /// hero and their sum, and the logged hits and heals of other casters on the hero in time order.
+    /// </summary>
+    private sealed record Prepared(double AbsorbedPairSeconds, Func<LogHitTaken, (DamageSchool School, EffectCalculationFlags Flags)> Terms,
+        Dictionary<LogHitTaken, double> ExternalParts, Dictionary<LogHitTaken, List<LogAbsorbed>> SharesOf,
+        List<(double Time, LogHitTaken? Hit, LogHeal? Heal)> Logged);
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ReplayScript, Prepared> PreparedScripts = new();
+
+    /// <summary>
+    /// A hit's absorbed events of other casters' absorbs on the hero are those with the hit's attacker and ability at its
+    /// timestamp, or, with none there, those within <paramref name="pairSeconds"/> of it no earlier hit took. The logged
+    /// hits come before the heals at one time, each kind in the log's order.
+    /// </summary>
+    /// <summary>An absorb on the hero the replay takes from the log: another caster's, or a gem's of the hero's (<see cref="FollowedGemEffects"/>).</summary>
+    private static bool IsLoggedAbsorb(int player, int source, int absorbId) => source != player || FollowedGemEffects.Absorbs.Contains(absorbId);
+
+    private bool IsLoggedAbsorb(int source, int absorbId) => IsLoggedAbsorb(_playerId, source, absorbId);
+
+    private static Prepared Prepare(ReplayScript script, double pairSeconds)
+    {
+        int player = script.Player.Id;
+        var byHit = script.Observations.Absorbed
+            .Where(a => a.Target == player && IsLoggedAbsorb(player, a.Source, a.AbilityId))
+            .GroupBy(a => (a.Attacker, a.HitAbilityId ?? 0))
+            .ToDictionary(g => g.Key, g => g.OrderBy(a => a.Time).ToList());
+        var claimed = new HashSet<LogAbsorbed>(ReferenceEqualityComparer.Instance);
+        var parts = new Dictionary<LogHitTaken, double>(ReferenceEqualityComparer.Instance);
+        var shares = new Dictionary<LogHitTaken, List<LogAbsorbed>>(ReferenceEqualityComparer.Instance);
+        var first = new Dictionary<(UnitRef, int), int>();
+        foreach (var hit in script.Observations.HitsTaken)
+        {
+            if (!byHit.TryGetValue((hit.Source, hit.AbilityId), out var events)) continue;
+            // The events before the window are behind every later hit too.
+            int from = first.GetValueOrDefault((hit.Source, hit.AbilityId));
+            while (from < events.Count && events[from].Time < hit.Time - pairSeconds) from++;
+            first[(hit.Source, hit.AbilityId)] = from;
+            var exact = new List<LogAbsorbed>();
+            var near = new List<LogAbsorbed>();
+            for (int i = from; i < events.Count && events[i].Time <= hit.Time + pairSeconds; i++)
+            {
+                if (claimed.Contains(events[i])) continue;
+                (events[i].Time == hit.Time ? exact : near).Add(events[i]);
+            }
+            var taken = exact.Count > 0 ? exact : near;
+            if (taken.Count == 0) continue;
+            foreach (var p in taken) claimed.Add(p);
+            parts[hit] = taken.Sum(p => p.Amount);
+            shares[hit] = taken;
+        }
+        var logged = script.Observations.HitsTaken.Select((h, i) => (h.Time, Kind: 0, i, Hit: (LogHitTaken?)h, Heal: (LogHeal?)null))
+            .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => (h.Time, Kind: 1, i, Hit: (LogHitTaken?)null, Heal: (LogHeal?)h)))
+            .OrderBy(e => e.Time).ThenBy(e => e.Kind).ThenBy(e => e.i)
+            .Select(e => (e.Time, e.Hit, e.Heal)).ToList();
+        return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken), parts, shares, logged);
+    }
+
+    /// <summary>The engine's part <paramref name="taken"/> of a hit's external absorbs, split over their absorbs as the log's parts.</summary>
+    private IEnumerable<(int Id, bool ByHero, double Part)> ExternalShares(LogHitTaken hit, double taken)
+    {
+        if (taken <= 0 || !_prepared.SharesOf.TryGetValue(hit, out var parts)) yield break;
+        double logged = parts.Sum(p => p.Amount);
+        if (logged <= 0) yield break;
+        foreach (var p in parts) yield return (p.AbilityId, p.Source == _playerId, taken * p.Amount / logged);
+    }
+}

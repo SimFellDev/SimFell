@@ -20,7 +20,7 @@ public static class FreeDiceReplay
 {
     public sealed record Result(
         string PlayerName, string FightName, double LogDamage, IReadOnlyList<double> EngineTotals,
-        double MeanForcedCasts, TimeSpan Elapsed, IReadOnlyList<FreeDiceAbility> Abilities)
+        double MeanForcedCasts, TimeSpan Elapsed, IReadOnlyList<FreeDiceAbility> Abilities, IncomingOutcomes? ExpectedOutcomes = null)
     {
         public double Mean => EngineTotals.Average();
         public double StdDev => Math.Sqrt(EngineTotals.Sum(t => (t - Mean) * (t - Mean)) / Math.Max(1, EngineTotals.Count - 1));
@@ -61,6 +61,7 @@ public static class FreeDiceReplay
         var totals = new double[iterations];
         var forced = new int[iterations];
         var perRun = new Dictionary<int, Tally>[iterations];
+        var outcomes = new IncomingOutcomes[iterations];
         var clock = Stopwatch.StartNew();
         // Building one hero first sets up the shared class catalog before the threads start.
         _ = ReplayDriver.CreateHero(script);
@@ -79,12 +80,13 @@ public static class FreeDiceReplay
             var result = new ReplayDriver(hero, script, options).Run();
             totals[i] = result.EngineTotalDamage;
             forced[i] = result.ForcedCasts.Count;
+            outcomes[i] = result.ExpectedOutcomes;
             perRun[i] = tallies;
         });
         clock.Stop();
         double logDamage = script.Observations.Damage.Sum(d => d.TotalAmount);
         return new Result(script.Player.Name, script.FightName, logDamage, totals, forced.Average(), clock.Elapsed,
-            Abilities(script, perRun));
+            Abilities(script, perRun), outcomes.Aggregate(IncomingOutcomes.None, (sum, o) => sum.Add(o)).Scale(1.0 / Math.Max(1, iterations)));
     }
 
     /// <summary>Every damage source in the log or the engine, the biggest (by log damage, then engine) first.</summary>

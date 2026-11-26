@@ -5,6 +5,12 @@ public class Topaz : Gem
 {
     public const double AdrenalineRushSeconds = 10.0;
 
+    /// <summary>Rogue's Resurgence's heal: game data effect 1966 (rank I).</summary>
+    public const int RoguesResurgenceEffectId = 1966;
+
+    /// <summary>Rogue's Resurgence - II's heal: game data effect 1967.</summary>
+    public const int RoguesResurgenceIIEffectId = 1967;
+
     public static readonly GemNode[] AllNodes =
     [
         new(318, 1, "Adrenaline Rush", 80, V(("HasteBonus", 0.03), ("Duration", AdrenalineRushSeconds), ("HealthThreshold", 0.3)),
@@ -72,7 +78,8 @@ public class Topaz : Gem
         _roguesBound = true;
         hero.OnHealthChanged += (before, ctx) =>
         {
-            if (NodeInSlot(3) is not { } node) return;
+            // A replay takes the heal from the log (Hero.FollowsLog).
+            if (hero.FollowsLog || NodeInSlot(3) is not { } node) return;
             var health = ctx.HeroMember.Health;
             if (health.IsDead || health.Current >= before || health.Current / health.Max >= node.Value("HealthThreshold")) return;
             var now = ctx.CurrentTime;

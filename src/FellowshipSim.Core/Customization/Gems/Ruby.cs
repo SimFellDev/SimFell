@@ -11,6 +11,12 @@ public class Ruby : Gem
     /// </summary>
     public const double UnyieldingVitalitySeconds = 2.0;
 
+    /// <summary>Unyielding Vitality's heal: game data effect 1932 (rank I).</summary>
+    public const int UnyieldingVitalityEffectId = 1932;
+
+    /// <summary>Unyielding Vitality - II's heal: game data effect 1933.</summary>
+    public const int UnyieldingVitalityIIEffectId = 1933;
+
     public static readonly GemNode[] AllNodes =
     [
         new(296, 1, "Might of the Minotaur", 80, V(("PrimaryStatIncrease", 0.02), ("HealthThreshold", 0.8)),
@@ -73,8 +79,8 @@ public class Ruby : Gem
     /// <summary>
     /// Might of the Minotaur is up while the hero's health is above its threshold ("while you are above 80% health"). The hero's
     /// health crossing the threshold, up or down, applies or removes the aura of the active rank. A fight starts at full health with
-    /// the aura on (<see cref="Hero.SituationalAuras"/>). A replay follows the log's events for it, and a crossing there is
-    /// the replay's own.
+    /// the aura on (<see cref="Hero.SituationalAuras"/>). A replay follows the log's events for it
+    /// (<see cref="Hero.FollowsLog"/>), so a crossing of the replay's health changes nothing there.
     /// </summary>
     private void BindMight(Hero hero)
     {
@@ -82,6 +88,8 @@ public class Ruby : Gem
         _mightBound = true;
         hero.OnHealthChanged += (before, ctx) =>
         {
+            // A replay takes the aura from the log's events (Hero.FollowsLog).
+            if (hero.FollowsLog) return;
             if (NodeInSlot(1) is not { Grants: { } aura } node || !hero.SituationalAuras.Contains(aura)) return;
             var health = ctx.HeroMember.Health;
             if (health.Max <= 0) return;
@@ -105,7 +113,12 @@ public class Ruby : Gem
         {
             if (NodeInSlot(3) is { } node) MaxHealthHeal.Instant(ctx, hero, node.Value("HealPercent"));
         }, "Unyielding Vitality", runsAtWindowStart: false);
-        hero.OnHealthChanged += (_, ctx) => chain.Start(ctx);
+        hero.OnHealthChanged += (_, ctx) =>
+        {
+            // A replay takes the heals from the log (Hero.FollowsLog).
+            if (hero.FollowsLog) return;
+            chain.Start(ctx);
+        };
     }
 
     protected override void BindLater(Hero hero, GemNode node, SimTime now)
@@ -143,7 +156,8 @@ public class Ruby : Gem
             // (a crossing of the threshold after it is BindMight's).
             // TODO: Blessing of the Conqueror (slot 5) is up while an enemy in combat is a boss. It stays off here until the engine can tell a boss
             // (the boss flag of an enemy): then turn it on at rank 0 to rank 1 when one is in combat.
-            if (slot == 1 && (hero.SimContext?.HeroMember.Health is not { } health || health.Max <= 0
+            // A replay that follows the log's auras gives it as a fight at full health did.
+            if (slot == 1 && (hero.FollowsLog || hero.SimContext?.HeroMember.Health is not { } health || health.Max <= 0
                     || health.Current / health.Max > NodeInSlot(1)!.Value("HealthThreshold")))
                 hero.Auras.Apply(hero.Register(next), time);
         }

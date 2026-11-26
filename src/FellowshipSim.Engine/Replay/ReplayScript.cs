@@ -58,6 +58,12 @@ public class ReplayPartyMember
     [JsonPropertyName("gear_traits")] public Dictionary<string, int> GearTraits { get; set; } = new();
     /// <summary>Weapon-tree points by log augmentation ID (3,000,000 + game augmentation ID).</summary>
     [JsonPropertyName("weapon_traits")] public Dictionary<string, int> WeaponTraits { get; set; } = new();
+    /// <summary>The player's hero (<c>master_data.actors[].subType</c>).</summary>
+    [JsonPropertyName("hero")] public string? Hero { get; set; }
+    /// <summary>The combatantinfo's Stamina, Armor and maximum health (<c>health</c>).</summary>
+    [JsonPropertyName("stamina")] public double Stamina { get; set; }
+    [JsonPropertyName("armor")] public double Armor { get; set; }
+    [JsonPropertyName("max_health")] public double MaxHealth { get; set; }
 }
 
 public record UnitRef(
@@ -80,6 +86,9 @@ public static class CommandKind
     public const string StopChannel = "stop_channel";
     public const string PlayerDeath = "player_death";
     public const string PlayerRevive = "player_revive";
+    public const string MemberHealth = "member_health";
+    public const string MemberDeath = "member_death";
+    public const string MemberRevive = "member_revive";
 }
 
 public class ReplayCommand
@@ -106,6 +115,10 @@ public class ReplayCommand
     [JsonPropertyName("stack")] public int? Stack { get; set; }
     [JsonPropertyName("duration_ms")] public double? DurationMs { get; set; }
 
+    // the other players
+    /// <summary>The player of a member_health, member_death or member_revive command.</summary>
+    [JsonPropertyName("member")] public int? Member { get; set; }
+
     public bool IsPlayerAction => Kind is CommandKind.Cast or CommandKind.BeginCast;
 
     public override string ToString() => Kind switch
@@ -122,6 +135,14 @@ public class ReplayObservations
     [JsonPropertyName("auras")] public List<LogAura> Auras { get; set; } = new();
     [JsonPropertyName("resources")] public List<LogResourceSnapshot> Resources { get; set; } = new();
     [JsonPropertyName("channels")] public List<ReplayCommand> Channels { get; set; } = new();
+    /// <summary>Each hit on the player from an actor that is no player.</summary>
+    [JsonPropertyName("hits_taken")] public List<LogHitTaken> HitsTaken { get; set; } = new();
+    /// <summary>Each heal of the player's, and each heal on the player.</summary>
+    [JsonPropertyName("heals")] public List<LogHeal> Heals { get; set; } = new();
+    /// <summary>Each absorb's application, refresh and removal with the player as caster or target.</summary>
+    [JsonPropertyName("absorbs")] public List<LogAbsorbAura> Absorbs { get; set; } = new();
+    /// <summary>Each part of a hit an absorb with the player as caster or target took.</summary>
+    [JsonPropertyName("absorbed")] public List<LogAbsorbed> Absorbed { get; set; } = new();
 }
 
 public class LogDamage

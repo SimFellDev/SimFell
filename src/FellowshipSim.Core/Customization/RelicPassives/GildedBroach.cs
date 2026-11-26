@@ -11,6 +11,12 @@ public partial class GildedBroach : RelicPassive
 {
     public const int BuffEffectId = 3274;
 
+    /// <summary>
+    /// The heal: effect 3272 "Torment of Bael'Aurum", <c>EffectType.Healing</c>, applied by relic passive 782 (game data, build
+    /// 26320967). Combat logs: 46 heal events of log ID 1003272 in 27 of the 285 per-player raw fight files.
+    /// </summary>
+    public const int HealEffectId = 3272;
+
     public static readonly AuraDef Buff = AuraDef.Effect(RelicPassiveName, BuffEffectId,
         modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, Constants.PowerScaler));
 
@@ -25,13 +31,16 @@ public partial class GildedBroach : RelicPassive
     /// "When dipping below 20% Health, you are instantly healed for 40% of your maximum health. This can occur once every 180
     /// seconds." A loss that takes the hero's health from <see cref="Constants.HealthThreshold"/> of its max or more to under it
     /// heals <see cref="Constants.HealMaxHealthFraction"/> of its max health (<see cref="MaxHealthHeal.Instant"/>), with the lockout
-    /// off. UNVERIFIED: no log has the heal; a hit that would kill the hero is not saved by it.
+    /// off. A replay takes the heal from the log (<see cref="Hero.FollowsLog"/>, effect <see cref="HealEffectId"/>). UNVERIFIED: a hit
+    /// that would kill the hero is not saved by it.
     /// </summary>
     public override void Bind(Hero hero)
     {
         hero.PassiveAuras.Add(Buff);
         hero.OnHealthChanged += (before, ctx) =>
         {
+            // A replay takes the heal from the log (Hero.FollowsLog); the lockout of its own would move the hero's aura expiries.
+            if (hero.FollowsLog) return;
             var health = ctx.HeroMember.Health;
             if (health.IsDead || health.Current >= before || health.Max <= 0) return;
             if (before / health.Max < Constants.HealthThreshold || health.Current / health.Max >= Constants.HealthThreshold) return;

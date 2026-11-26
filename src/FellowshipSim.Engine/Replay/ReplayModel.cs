@@ -138,6 +138,26 @@ public class ReplayOptions
     public double ResourceSnapshotWindowSeconds { get; set; } = 0.002;
     /// <summary>A periodic tick may fire this far from the engine's predicted tick time.</summary>
     public double TickTimeToleranceSeconds { get; set; } = PeriodicEffect.ServerFrameSeconds;
+
+    /// <summary>
+    /// The engine's health further from the log's than this share of the log's max health is set to the log's (a
+    /// correction): the package's rule for the replay of damage taken (WP10).
+    /// </summary>
+    public double HealthCorrectionShare { get; set; } = 0.05;
+
+    /// <summary>
+    /// An absorbed event with no hit at its timestamp pairs with the hit of its attacker and ability this far from it. Combat
+    /// logs, 1cAfr4DvZKzMqV76 fight 10: of the absorbed events on the Xavian player (107), 5,761 have a hit of their attacker
+    /// and ability at their timestamp and 428 within 50 ms; on the Vigour player (106), 2,238 and 207.
+    /// </summary>
+    public double AbsorbedPairSeconds { get; set; } = 0.05;
+
+    /// <summary>
+    /// An engine heal of the hero's pairs with the log's heal of its ID on its target this far before or after it: the window
+    /// of a proc's aura (<see cref="ProcAuraWindowSeconds"/>), since a heal is logged in its server frame or the next.
+    /// UNVERIFIED by a heal of an engine ability in two fights.
+    /// </summary>
+    public double HealMatchSeconds { get; set; } = 0.1;
 }
 
 public enum IssueCategory
@@ -275,6 +295,8 @@ public sealed class ReplayResult
     public string FightName { get; init; } = string.Empty;
     public string PlayerName { get; init; } = string.Empty;
     public string Hero { get; init; } = string.Empty;
+    /// <summary>The player's actor ID.</summary>
+    public int PlayerId { get; init; }
     public int TotalSteps { get; init; }
 
     public List<ReplayStep> Steps { get; } = new();
@@ -300,6 +322,27 @@ public sealed class ReplayResult
     public Dictionary<string, int> LogCasts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> EngineCasts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public int MatchedLogHits { get; set; }
+
+    /// <summary>Each logged hit on the hero and the engine's result of it (an exact replay's).</summary>
+    public List<HitTakenPair> HitsTaken { get; } = new();
+    /// <summary>The expected outcomes of the hits on the hero: the sum of each hit's chances, in an exact replay and in free dice.</summary>
+    public IncomingOutcomes ExpectedOutcomes { get; set; } = IncomingOutcomes.None;
+    /// <summary>Each heal of the hero's in the engine, with the log's heal it pairs with (an exact replay's).</summary>
+    public List<HealPair> Heals { get; } = new();
+    /// <summary>The log's heals of the hero's.</summary>
+    public List<LogHeal> LogHeals { get; } = new();
+    /// <summary>The absorbs' applications in the replay: the hero's in the engine, and the log's of other casters on the hero.</summary>
+    public List<AbsorbApplication> AbsorbApplications { get; } = new();
+    /// <summary>The absorbs' applications, refreshes and removals in the log, with the hero as caster or target.</summary>
+    public List<LogAbsorbAura> LogAbsorbs { get; } = new();
+    /// <summary>The log's absorbed events with the hero as caster or target.</summary>
+    public List<LogAbsorbed> LogAbsorbed { get; } = new();
+    /// <summary>The amount each of the other casters' absorbs on the hero took in the engine, by its log ID: the log's parts.</summary>
+    public Dictionary<int, double> ExternalAbsorbed { get; } = new();
+    /// <summary>The amount each absorb of the hero's took in the engine, by its log ID.</summary>
+    public Dictionary<int, double> EngineAbsorbed { get; } = new();
+    /// <summary>The hero's health in the log against the engine's, at each hit and heal of another's with a reading.</summary>
+    public List<HealthReading> HealthReadings { get; } = new();
 
     public int PassedSteps => Steps.Count(s => s.Passed);
     /// <summary>The whole fight replayed and every step passed.</summary>

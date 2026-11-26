@@ -85,7 +85,11 @@ public class Emerald : Gem
             MaxHealthHeal.Absorb(ctx, hero, node.IsRankTwo ? SentinelsBastionIIEffectId : SentinelsBastionEffectId,
                 node.Value("ShieldPercent"), node.Value("ShieldDuration") - elapsed, SentinelsBastionConsumptionScaler);
         }, "Sentinel's Bastion", runsAtWindowStart: true);
-        hero.OnIncomingHit += (_, ctx) => chain.Start(ctx);
+        // A replay takes the absorbs from the log (Hero.FollowsLog).
+        hero.OnIncomingHit += (_, ctx) =>
+        {
+            if (!hero.FollowsLog) chain.Start(ctx);
+        };
     }
 
     private void BindFirstStrike(Hero hero, GemNode node)
