@@ -63,6 +63,7 @@ public sealed class Health
     {
         Current = Max;
         IsDead = false;
+        _member.ClearAbsorbs();
     }
 
     /// <summary>The member dies whatever its health: a death the log has.</summary>

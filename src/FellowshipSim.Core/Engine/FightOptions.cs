@@ -42,16 +42,9 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
     public double VarianceScale(int seed) => LengthVariance <= 0 ? 1.0 : 1 + LengthVariance * (2 * Uniform(seed) - 1);
 
     /// <summary>
-    /// SplitMix64 of the seed: a uniform share in [0, 1) that leaves the fight's own dice alone.
+    /// The seed's <see cref="SimulationRng.SeedHash"/> as a uniform share in [0, 1) that leaves the fight's own dice alone.
     /// </summary>
-    private static double Uniform(int seed)
-    {
-        ulong z = unchecked((ulong)seed * 0x9E3779B97F4A7C15UL + 0x9E3779B97F4A7C15UL);
-        z = unchecked((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL);
-        z = unchecked((z ^ (z >> 27)) * 0x94D049BB133111EBUL);
-        z ^= z >> 31;
-        return (z >> 11) * (1.0 / (1UL << 53));
-    }
+    private static double Uniform(int seed) => (SimulationRng.SeedHash(seed) >> 11) * (1.0 / (1UL << 53));
 
     /// <summary>The longest fight of a sim of <paramref name="duration"/>: a dungeon's time limit.</summary>
     public SimTime LongestLength(SimTime duration) => Dungeon != null

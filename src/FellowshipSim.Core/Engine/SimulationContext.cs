@@ -98,7 +98,26 @@ public class SimulationContext
 
     /// <summary>Raised as an enemy first enters the fight.</summary>
     public event Action<EnemyTarget>? EnemySpawned;
+    /// <summary>The fight's dice of the hero's own rolls: crits, procs, spread and reactions.</summary>
     public SimulationRng Rng { get; } = new();
+
+    /// <summary>
+    /// The fight's second dice: every roll of an incoming hit (<see cref="IOutcomeSource.ResolveIncomingHit"/>) and of the
+    /// party's side, so the hero's rolls on <see cref="Rng"/> are the same with and without them. Its seed is
+    /// <see cref="SimulationRng.SeedHash"/> of the fight's seed (<see cref="SeedRolls"/>).
+    /// </summary>
+    public SimulationRng PartyRng { get; } = new(SimulationRng.SeedHash(DefaultSeed));
+
+    /// <summary>The seed of a context's dice before <see cref="SeedRolls"/>.</summary>
+    private const int DefaultSeed = 42;
+
+    /// <summary>Seeds <see cref="Rng"/> with <paramref name="seed"/> and <see cref="PartyRng"/> with its <see cref="SimulationRng.SeedHash"/>.</summary>
+    public void SeedRolls(int seed)
+    {
+        Rng.Seed(seed);
+        PartyRng.Seed(SimulationRng.SeedHash(seed));
+    }
+
     public IOutcomeSource Outcomes { get; set; }
 
     /// <summary>
@@ -728,6 +747,117 @@ public class SimulationContext
         ApplyDamage(source, target, abilityId, abilityName, canCrit,
             c => new HitNumbers(baseDamage, source.CritChanceAgainst(target, c.CurrentTime) + bonusCritChance, source.CritMultiplier(c.CurrentTime)),
             forcedCrit);
+
+    // ------------------------------------------------------------------ damage taken
+
+    /// <summary>
+    /// An enemy's hit on <paramref name="member"/> goes through the member's damage-taken formula, in this order; the terms
+    /// of a flag of <see cref="EffectCalculationFlags"/> apply under that flag of the hit's preset alone:
+    /// <list type="number">
+    /// <item>The outcome (<see cref="IOutcomeSource.ResolveIncomingHit"/>, with the chances of <see cref="IncomingChances"/>):
+    /// a miss, a dodge or a parry is a hit of 0. A crit is the raw amount times the enemy's
+    /// <see cref="EnemyTarget.CritMultiplier"/>.</item>
+    /// <item><see cref="EffectCalculationFlags.Armor"/>: × <see cref="DamageTakenFormula.ArmorMultiplier"/> of the member's
+    /// <see cref="StatType.Armor"/>.</item>
+    /// <item><see cref="EffectCalculationFlags.Avoidance"/>: × clamp(1 − <see cref="StatType.Avoidance"/>, 0, 1).</item>
+    /// <item>× <see cref="StatType.IncomingDamageMultiplier"/>.</item>
+    /// <item>The school: × clamp(1 − <see cref="StatType.PhysicalDamageReduction"/>, 0, 1) ×
+    /// <see cref="StatType.PhysicalIncomingDamageMultiplier"/> for <see cref="DamageSchool.Physical"/>, × clamp(1 −
+    /// <see cref="StatType.MagicDamageReduction"/>, 0, 1) × <see cref="StatType.MagicalIncomingDamageMultiplier"/> for
+    /// <see cref="DamageSchool.Magic"/>.</item>
+    /// <item><see cref="EffectCalculationFlags.AoeMultiplier"/>: × <see cref="StatType.AoeIncomingDamageMultiplier"/>.</item>
+    /// <item>A blocked hit: <see cref="DamageTakenFormula.Blocked"/>.</item>
+    /// <item>The member's absorbs take their part (<see cref="PartyMember.Absorbs"/>).</item>
+    /// <item><see cref="StatType.DamageMitigationScale"/>: max(amount × the scale − the absorbed amount, 0), the amount
+    /// before the absorbs.</item>
+    /// <item><see cref="Health.Lose"/> of the result.</item>
+    /// </list>
+    /// Each attribute is the member's base (<see cref="MemberStat"/>) with the modifiers of its actor's auras. The member
+    /// raises <see cref="PartyMember.DamageTaken"/> with the result. A dead member takes no hit: the result is 0 and nothing
+    /// rolls.
+    /// </summary>
+    public DamageTaken DealDamageTo(PartyMember member, in IncomingHit hit)
+    {
+        if (member.Health.IsDead) return default;
+        var flags = hit.Flags;
+        var outcome = Outcomes.ResolveIncomingHit(hit, member, IncomingChances(member, hit.Enemy, flags), this);
+        if (outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry)
+        {
+            var avoided = new DamageTaken(0, 0, 0, 0, 0, outcome);
+            member.RaiseDamageTaken(avoided, hit, this);
+            return avoided;
+        }
+        double amount = hit.Amount;
+        if (outcome == IncomingHitOutcome.Crit) amount *= hit.Enemy.CritMultiplier;
+        double unmitigated = amount;
+        double armor = MemberStat(member, StatType.Armor);
+        if ((flags & EffectCalculationFlags.Armor) != 0) amount *= DamageTakenFormula.ArmorMultiplier(armor);
+        if ((flags & EffectCalculationFlags.Avoidance) != 0) amount *= DamageTakenFormula.Reduction(MemberStat(member, StatType.Avoidance));
+        amount *= MemberStat(member, StatType.IncomingDamageMultiplier);
+        amount *= hit.School == DamageSchool.Physical
+            ? DamageTakenFormula.Reduction(MemberStat(member, StatType.PhysicalDamageReduction)) * MemberStat(member, StatType.PhysicalIncomingDamageMultiplier)
+            : DamageTakenFormula.Reduction(MemberStat(member, StatType.MagicDamageReduction)) * MemberStat(member, StatType.MagicalIncomingDamageMultiplier);
+        if ((flags & EffectCalculationFlags.AoeMultiplier) != 0) amount *= MemberStat(member, StatType.AoeIncomingDamageMultiplier);
+        double blocked = 0.0;
+        if (outcome == IncomingHitOutcome.Block)
+        {
+            double before = amount;
+            amount = DamageTakenFormula.Blocked(amount, MemberStat(member, StatType.BlockDamageReductionMultiplier), armor);
+            blocked = Math.Max(0.0, before - amount);
+        }
+        // The scale multiplies the amount before the absorbs, and the absorbs come off the scaled amount (driver 0x1450DCF40:
+        // 0x1451078C0 at 0x1450DD3DE scales Σabsorbed + rest, then max(total − Σabsorbed, 0) at 0x1450DD3E9).
+        double absorbed = member.TakeByAbsorbs(amount, CurrentTime);
+        amount = Math.Max(amount * MemberStat(member, StatType.DamageMitigationScale) - absorbed, 0.0);
+        var taken = new DamageTaken(unmitigated, unmitigated - amount - absorbed, blocked, absorbed, amount, outcome);
+        member.Health.Lose(amount, this);
+        member.RaiseDamageTaken(taken, hit, this);
+        return taken;
+    }
+
+    /// <summary>
+    /// The chances of <paramref name="enemy"/>'s hit with <paramref name="flags"/> on <paramref name="member"/>, each under its
+    /// flag (native 0x1450DB760, then 0x1450E3100): <see cref="DamageTakenFormula.MissChance"/>; the member's
+    /// <see cref="StatType.DodgeChance"/>, <see cref="StatType.ParryChance"/> and <see cref="StatType.BlockChance"/>, each 0
+    /// while the member casts or channels (binary 0x1450E324F); the enemy's <see cref="EnemyTarget.CritChance"/>, at most 1
+    /// (0x1450DB7C1).
+    /// </summary>
+    public IncomingHitChances IncomingChances(PartyMember member, EnemyTarget enemy, EffectCalculationFlags flags)
+    {
+        bool casting = member.Actor is Hero { CurrentCast: not null } or Hero { CurrentChannel: not null };
+        return new(
+            (flags & EffectCalculationFlags.Miss) != 0 ? DamageTakenFormula.MissChance : 0.0,
+            (flags & EffectCalculationFlags.Dodge) != 0 && !casting ? MemberStat(member, StatType.DodgeChance) : 0.0,
+            (flags & EffectCalculationFlags.Parry) != 0 && !casting ? MemberStat(member, StatType.ParryChance) : 0.0,
+            (flags & EffectCalculationFlags.Block) != 0 && !casting ? MemberStat(member, StatType.BlockChance) : 0.0,
+            (flags & EffectCalculationFlags.Crit) != 0 ? Math.Min(enemy.CritChance, 1.0) : 0.0);
+    }
+
+    /// <summary>
+    /// An attribute of <paramref name="member"/> now: its base with the modifiers of the member's actor's auras. The bases are
+    /// the actor's <see cref="StatBlock.Armor"/>; the dodge, parry and block chances and the
+    /// <see cref="StatType.IncomingDamageMultiplier"/> of the member's <see cref="PartyMember.Record"/>;
+    /// <see cref="DamageTakenFormula.BlockDamageReductionMultiplier"/>; the actor's <see cref="StatBlock.MaxHealth"/>; 0 for
+    /// the reductions and Avoidance; 1 for the other multipliers.
+    /// </summary>
+    public double MemberStat(PartyMember member, StatType type)
+    {
+        var record = member.Record;
+        double baseValue = type switch
+        {
+            StatType.Armor => member.Actor.Stats.Armor,
+            StatType.DodgeChance => record.DodgeChance,
+            StatType.ParryChance => record.ParryChance,
+            StatType.BlockChance => record.BlockChance,
+            StatType.IncomingDamageMultiplier => record.IncomingDamageMultiplier,
+            StatType.BlockDamageReductionMultiplier => DamageTakenFormula.BlockDamageReductionMultiplier,
+            StatType.MaxHealth => member.Actor.Stats.MaxHealth,
+            StatType.DamageMitigationScale => DamageTakenFormula.DamageMitigationScale,
+            StatType.Avoidance or StatType.PhysicalDamageReduction or StatType.MagicDamageReduction => 0.0,
+            _ => 1.0,
+        };
+        return member.Actor.Auras.Fold(type, baseValue, CurrentTime);
+    }
 
     public void Reset()
     {

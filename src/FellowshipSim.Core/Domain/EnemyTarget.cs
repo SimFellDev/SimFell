@@ -33,6 +33,18 @@ public class EnemyTarget : Actor
     /// <summary>True for a boss.</summary>
     public bool IsBoss { get; set; }
 
+    /// <summary>
+    /// The enemy's crit chance on a party member (<see cref="SimulationContext.DealDamageTo"/>): its creature's own
+    /// <c>CritChance</c> row, else <see cref="DamageTakenFormula.EnemyCritChance"/>.
+    /// </summary>
+    public double CritChance { get; set; } = DamageTakenFormula.EnemyCritChance;
+
+    /// <summary>
+    /// The enemy's crit multiplier on a party member: its creature's own <c>CritMultiplier</c> row, else
+    /// <see cref="DamageTakenFormula.EnemyCritMultiplier"/>.
+    /// </summary>
+    public double CritMultiplier { get; set; } = DamageTakenFormula.EnemyCritMultiplier;
+
     /// <summary>True for a priority target of a trash pull.</summary>
     public bool IsPriority { get; set; }
 

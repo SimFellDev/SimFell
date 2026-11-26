@@ -54,17 +54,17 @@ public sealed partial record AuraDef(string Name, int LogId, SimTime Duration, i
     // Speed: StatMask is built once. Setting Modifiers rebuilds it.
     public IReadOnlyList<StatModifier> Modifiers { get; init { field = value; StatMask = MaskOf(value); } } = Modifiers;
 
-    /// <summary>The stats the aura's modifiers change: bit <c>1 &lt;&lt; (int)type</c> for each <see cref="StatType"/>.</summary>
-    public int StatMask { get; private init; } = MaskOf(Modifiers);
+    /// <summary>The stats the aura's modifiers change: bit <c>1UL &lt;&lt; (int)type</c> for each <see cref="StatType"/>.</summary>
+    public ulong StatMask { get; private init; } = MaskOf(Modifiers);
 
     /// <summary>True when one of the aura's modifiers changes one of the stats in <paramref name="mask"/>.</summary>
-    public bool Changes(int mask) => (StatMask & mask) != 0;
+    public bool Changes(ulong mask) => (StatMask & mask) != 0;
 
-    public static int MaskOf(StatType type) => 1 << (int)type;
+    public static ulong MaskOf(StatType type) => 1UL << (int)type;
 
-    private static int MaskOf(IReadOnlyList<StatModifier> modifiers)
+    private static ulong MaskOf(IReadOnlyList<StatModifier> modifiers)
     {
-        int mask = 0;
+        ulong mask = 0;
         for (int i = 0; i < modifiers.Count; i++) mask |= MaskOf(modifiers[i].Type);
         return mask;
     }
@@ -279,7 +279,7 @@ public class AuraContainer
         {
             int before = existing.Stacks;
             var previousExpiry = existing.ExpiresAt;
-            int changedStats = 0;
+            ulong changedStats = 0;
             if (!ReferenceEquals(existing.Def, def) && existing.Def != def)
             {
                 // Re-applied with different values (e.g. a bonus recomputed from current stats): the new values win.
@@ -339,7 +339,7 @@ public class AuraContainer
     }
 
     /// <summary>The cached folds of the stats in <paramref name="mask"/> (an <see cref="AuraDef.StatMask"/>) are stale.</summary>
-    private void StatsChanged(int mask)
+    private void StatsChanged(ulong mask)
     {
         for (; mask != 0; mask &= mask - 1) _statVersions[BitOperations.TrailingZeroCount(mask)]++;
     }
@@ -557,7 +557,7 @@ public class AuraContainer
     private void Refold(StatType type)
     {
         int t = (int)type;
-        int stat = AuraDef.MaskOf(type);
+        ulong stat = AuraDef.MaskOf(type);
         var fold = new ModifierFold();
         foreach (var aura in _auras.Values)
         {
@@ -589,7 +589,7 @@ public class AuraContainer
     private void Resum(StatType type)
     {
         int t = (int)type;
-        int stat = AuraDef.MaskOf(type);
+        ulong stat = AuraDef.MaskOf(type);
         double sum = 0.0;
         foreach (var aura in _auras.Values)
         {

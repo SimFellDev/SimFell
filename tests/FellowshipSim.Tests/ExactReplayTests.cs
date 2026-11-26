@@ -68,6 +68,7 @@ public class ExactReplayTests
         public void HitFinished(SimulationContext ctx) => inner.HitFinished(ctx);
         public SimTime ReactionDelay(ReactionHold hold, ReactionDelays reactions, SimulationContext ctx) => inner.ReactionDelay(hold, reactions, ctx);
         public double LoggedHitAmount(int damageLogId, EnemyTarget target, SimulationContext ctx) => inner.LoggedHitAmount(damageLogId, target, ctx);
+        public IncomingHitOutcome ResolveIncomingHit(in IncomingHit hit, PartyMember member, in IncomingHitChances chances, SimulationContext ctx) => inner.ResolveIncomingHit(hit, member, chances, ctx);        public double RollIncomingSpread(double spread, SimulationContext ctx) => inner.RollIncomingSpread(spread, ctx);
     }
 
     [Fact]

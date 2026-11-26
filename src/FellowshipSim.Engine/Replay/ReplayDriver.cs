@@ -44,6 +44,7 @@ public sealed class ReplayDriver
         _ctx.Outcomes = _options.FreeDiceSeed is { } seed
             ? new FreeDiceOutcomeSource(script, new SimulationRng(seed))
             : _oracle;
+        if (_options.FreeDiceSeed is { } partySeed) _ctx.PartyRng.Seed(SimulationRng.SeedHash(partySeed));
         _hero.OnCastCompleted += (ability, _, now) => _lastCompletedCast = (ability, now.TotalSeconds);
         // Logged pulses fire at their log hits (FireDefensiveProcs), so the hero's own chains for them stay off.
         _hero.PulsesFollowLog = true;

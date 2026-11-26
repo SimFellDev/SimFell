@@ -43,4 +43,9 @@ public abstract class OutcomeSourceDecorator(IOutcomeSource inner) : IOutcomeSou
     public virtual double RollDuration(in EffectDurationRequest application, SimulationContext ctx) => Inner.RollDuration(application, ctx);
 
     public virtual double RollDelay(double maxSeconds, SimulationContext ctx) => Inner.RollDelay(maxSeconds, ctx);
+
+    public virtual IncomingHitOutcome ResolveIncomingHit(in IncomingHit hit, PartyMember member, in IncomingHitChances chances, SimulationContext ctx) =>
+        Inner.ResolveIncomingHit(hit, member, chances, ctx);
+
+    public virtual double RollIncomingSpread(double spread, SimulationContext ctx) => Inner.RollIncomingSpread(spread, ctx);
 }

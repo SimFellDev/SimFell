@@ -102,6 +102,18 @@ public interface IOutcomeSource
     /// (<see cref="Hero.DealDefensiveProcHit"/>): the log hit's in a replay, 0 in a sim.
     /// </summary>
     double LoggedHitAmount(int damageLogId, EnemyTarget target, SimulationContext ctx);
+
+    /// <summary>
+    /// The outcome of an enemy's hit on <paramref name="member"/>, its crit among them: one roll over the hit's table
+    /// (<see cref="IncomingRolls.Outcome"/> on <see cref="SimulationContext.PartyRng"/>), so a hit has one outcome.
+    /// </summary>
+    IncomingHitOutcome ResolveIncomingHit(in IncomingHit hit, PartyMember member, in IncomingHitChances chances, SimulationContext ctx);
+
+    /// <summary>
+    /// The multiplier of an enemy hit's raw amount with its preset's <paramref name="spread"/> (<see cref="IncomingRolls.Spread"/>
+    /// on <see cref="SimulationContext.PartyRng"/>).
+    /// </summary>
+    double RollIncomingSpread(double spread, SimulationContext ctx);
 }
 
 /// <summary>
@@ -164,6 +176,11 @@ public class RandomOutcomeSource : IOutcomeSource
 
     /// <summary>0: defensive procs fire in a replay only.</summary>
     public virtual double LoggedHitAmount(int damageLogId, EnemyTarget target, SimulationContext ctx) => 0.0;
+
+    public IncomingHitOutcome ResolveIncomingHit(in IncomingHit hit, PartyMember member, in IncomingHitChances chances, SimulationContext ctx) =>
+        IncomingRolls.Outcome(ctx.PartyRng, chances);
+
+    public double RollIncomingSpread(double spread, SimulationContext ctx) => IncomingRolls.Spread(ctx.PartyRng, spread);
 }
 
 /// <summary>The simulation's random numbers: xoshiro256** (Blackman and Vigna, 2018), seeded through SplitMix64.</summary>
@@ -176,10 +193,17 @@ public sealed class SimulationRng
         Seed(seed);
     }
 
-    public void Seed(int seed)
+    public SimulationRng(ulong seed)
+    {
+        Seed(seed);
+    }
+
+    public void Seed(int seed) => Seed((ulong)seed);
+
+    public void Seed(ulong seed)
     {
         // SplitMix64 spreads the seed over the four state words, so the state is never all zero.
-        ulong x = (ulong)seed;
+        ulong x = seed;
         _s0 = SplitMix64(ref x);
         _s1 = SplitMix64(ref x);
         _s2 = SplitMix64(ref x);
@@ -202,6 +226,18 @@ public sealed class SimulationRng
         _s2 ^= t;
         _s3 = BitOperations.RotateLeft(_s3, 45);
         return result;
+    }
+
+    /// <summary>
+    /// A hash of a fight's seed, apart from the fight's own dice: <see cref="FightOptions.VarianceScale"/> and
+    /// <see cref="SimulationContext.PartyRng"/>'s seed.
+    /// </summary>
+    public static ulong SeedHash(int seed)
+    {
+        ulong z = unchecked((ulong)seed * 0x9E3779B97F4A7C15UL + 0x9E3779B97F4A7C15UL);
+        z = unchecked((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL);
+        z = unchecked((z ^ (z >> 27)) * 0x94D049BB133111EBUL);
+        return z ^ (z >> 31);
     }
 
     private static ulong SplitMix64(ref ulong x)

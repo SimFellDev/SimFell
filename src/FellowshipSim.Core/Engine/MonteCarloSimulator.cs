@@ -367,7 +367,7 @@ public class MonteCarloSimulator
             ProcReactionTime = SimTime.FromSeconds(options.ProcReactionSeconds),
             Deaths = options.Deaths,
         };
-        ctx.Rng.Seed(seed);
+        ctx.SeedRolls(seed);
         hero.ResetForIteration();
         worker.Recorder.Begin(fight, seconds, totals.Report);
         hero.BeginFight(ctx);
