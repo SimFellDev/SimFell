@@ -46,7 +46,7 @@ public static class HelenaTankFights
 
     /// <summary>
     /// A tank's rates a second and its casts a minute by ability ID. <see cref="Dtps"/> is L + X (the log's health loss Σ
-    /// amount, a logged hit's amount being after every absorb, and the part other players' absorbs took), <see cref="NetDamage"/> L + X − H (H the hero's
+    /// max(amount − absorbed, 0), or Σ amount with <c>amountIsHealth</c>, and the part other players' absorbs took), <see cref="NetDamage"/> L + X − H (H the hero's
     /// own heals' amount), <see cref="RawSelfHealing"/> the own heals' amount + overheal, and <see cref="OwnAbsorbed"/> O, the
     /// part the hero's own absorbs took. In a sim X is 0, <see cref="Dtps"/> is <c>MeanDtps</c> and
     /// <see cref="NetDamage"/> external healing required.
@@ -61,7 +61,7 @@ public static class HelenaTankFights
     }
 
     /// <summary>The log's rates (<see cref="Rates"/>) of player <paramref name="player"/> in a slice file.</summary>
-    public static Rates Log(string slicePath, int player)
+    public static Rates Log(string slicePath, int player, bool amountIsHealth = false)
     {
         using var stream = File.OpenRead(slicePath);
         using var document = JsonDocument.Parse(stream, new JsonDocumentOptions { MaxDepth = 256 });
@@ -83,8 +83,11 @@ public static class HelenaTankFights
                     damage += e.GetProperty("amount").GetDouble();
                     break;
                 case "damage" when target == player && !players.Contains(source):
-                    // A logged hit's amount is after every absorb: the health it took.
-                    loss += e.GetProperty("amount").GetDouble();
+                    // L: health settles at before − max(amount − absorbed, 0), the absorb restoring min(absorbed, amount);
+                    // with amountIsHealth, Σ amount.
+                    double hit = e.GetProperty("amount").GetDouble();
+                    double absorbedPart = e.TryGetProperty("absorbed", out var ab) ? ab.GetDouble() : 0.0;
+                    loss += amountIsHealth ? hit : Math.Max(hit - absorbedPart, 0.0);
                     break;
                 case "absorbed" when target == player:
                     if (source == player) own += e.GetProperty("amount").GetDouble();

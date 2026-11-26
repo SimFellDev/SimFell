@@ -30,8 +30,15 @@ public partial class HoldTheLine : HelenaAbility
     /// <summary>The barrier an Empowered Shield Slam applies on Helena, beside its absorb.</summary>
     public static readonly AuraDef Barrier = AuraDef.Effect("Empowered Shield Slam: Barrier", BarrierEffectId, BarrierSeconds);
 
-    /// <summary>The share of a hit's part the barrier loses (Unscarred Soul: 0.8); 1 by default.</summary>
-    public double BarrierConsumptionScaler { get; set; } = 1.0;
+    /// <summary>
+    /// The share of a hit's part the barrier loses: 0.5. Effect 2229's record has no AbsorbConsumptionScaler; combat logs
+    /// (78 hits on Helena, `data/research/tank-healer/amount-fix/rise-by-effect.txt`) have her health rise by the barrier's
+    /// logged part after each hit it takes, as for the scaler 0.5 absorbs. UNVERIFIED in game data.
+    /// </summary>
+    public const double BarrierLoggedConsumptionScaler = 0.5;
+
+    /// <summary>The barrier's consumption scaler as it is applied (Unscarred Soul multiplies it by 0.8).</summary>
+    public double BarrierConsumptionScaler { get; set; } = BarrierLoggedConsumptionScaler;
 
     private Ability? _barrierSource;
 

@@ -37,7 +37,9 @@ public class HelenaTankFightTests(ITestOutputHelper output)
             var log = HelenaTankFights.Log(slice, player);
             var (sim, result) = HelenaTankFights.Sim(whole, player, DefaultActionLists.Read("Helena", DefaultActionLists.DefaultName)!, iterations, Threads);
             lines.Add($"{fight} ({dungeon})");
-            lines.Add($"  log: {log}");
+            var logAmount = HelenaTankFights.Log(slice, player, amountIsHealth: true);
+            lines.Add($"  log, L = sum of max(amount - absorbed, 0): {log}");
+            lines.Add($"  log, L = sum of amount: {logAmount}");
             lines.Add($"  sim: {sim}");
             lock (HelenaTankFights.HitsByTier)
             {
@@ -47,7 +49,8 @@ public class HelenaTankFightTests(ITestOutputHelper output)
             }
             double logUnmitigated = HelenaTankFights.LogUnmitigatedDtps(slice, player);
             lines.Add($"  unmitigated damage taken a second: log {logUnmitigated:F0}, sim {result.MeanUnmitigatedDtps ?? 0:F0}, sim/log {(result.MeanUnmitigatedDtps ?? 0) / logUnmitigated:F3}");
-            lines.Add($"  sim/log: external healing required / net damage {sim.NetDamage / log.NetDamage:F3}, DTPS {sim.Dtps / log.Dtps:F3}, " +
+            lines.Add($"  sim/log with L = sum of amount: external healing required / net damage {sim.NetDamage / logAmount.NetDamage:F3}, DTPS {sim.Dtps / logAmount.Dtps:F3}");
+            lines.Add($"  sim/log with L = sum of max(amount - absorbed, 0): external healing required / net damage {sim.NetDamage / log.NetDamage:F3}, DTPS {sim.Dtps / log.Dtps:F3}, " +
                 $"raw self-healing {sim.RawSelfHealing / log.RawSelfHealing:F3}, own absorbed {sim.OwnAbsorbed / log.OwnAbsorbed:F3}, DPS {sim.Dps / log.Dps:F3}");
         }
         foreach (var line in lines) output.WriteLine(line);

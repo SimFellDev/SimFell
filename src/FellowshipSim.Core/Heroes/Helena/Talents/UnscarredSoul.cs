@@ -23,7 +23,7 @@ public partial class UnscarredSoul : Talent
         if (hero is not Helena helena) return;
         var reflect = new Reflect(helena);
         if (hero.GetAbility<HoldTheLine>() is { } holdTheLine)
-            holdTheLine.BarrierConsumptionScaler = Constants.TalentMeleeCleaveAbsorbBuffReducedDamageReflectDamageAbsorbDamageMultiplier;
+            holdTheLine.BarrierConsumptionScaler = HoldTheLine.BarrierLoggedConsumptionScaler * Constants.TalentMeleeCleaveAbsorbBuffReducedDamageReflectDamageAbsorbDamageMultiplier;
         hero.AddDefensiveProc(ProcKey, (ctx, enemy) =>
         {
             if (enemy is { IsSleeping: false }) reflect.DealDamage(ctx, enemy);
