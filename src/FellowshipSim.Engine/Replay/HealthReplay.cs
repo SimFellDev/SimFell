@@ -127,7 +127,8 @@ internal sealed class HealthReplay
         _hero.OnHealingDone += (done, ability, member, ctx) =>
         {
             var (request, log) = _oracle!.TakeHeal();
-            int id = ability?.Id ?? 0;
+            // The heal's log ID (Ability.HealLogId, or the call's own), as the heal asked the log for its crit.
+            int id = ability == null ? 0 : request.AbilityId;
             string name = ability?.Name ?? log?.AbilityName ?? HealingReport.NoAbilityName;
             double half = request.Spread * Core.Engine.IncomingRolls.SpreadRollHalfWidth;
             Heals.Add(new HealPair(id, name, _actorIds.GetValueOrDefault(member, -1), ctx.CurrentTime.TotalSeconds, done,
