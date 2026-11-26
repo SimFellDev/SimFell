@@ -699,7 +699,7 @@ public sealed class EnemyActions
             foreach (var hit in slot.Hits)
             {
                 if (hit.Healing) continue;
-                if (!Lands(ctx, hit.EffectId)) continue;
+                if (!Lands(ctx, slot.AbilityId, hit.EffectId)) continue;
                 double raw = RawAmount(hit, _creature, _difficulty, _enemy.DamageScale(ctx.CurrentTime));
                 if (raw <= 0) continue;
                 if (listened) _enemy.RaiseSlotHit(ctx, slot, member, hit, raw);
@@ -719,21 +719,21 @@ public sealed class EnemyActions
                 ctx.DealDamageTo(member, new IncomingHit(_enemy, slot.AbilityId, name, raw * ctx.Outcomes.RollIncomingSpread(spread, ctx), school, flags));
             }
             if (!member.TakesDamage || member.Health.IsDead) continue;
-            foreach (var effect in slot.Applies) Apply(ctx, member, effect);
+            foreach (var effect in slot.Applies) Apply(ctx, slot.AbilityId, member, effect);
         }
     }
 
     // True when an effect of the slot lands on a member: always at an effect share of 1, never at 0, else a roll on PartyRng.
-    private static bool Lands(SimulationContext ctx, int effectId)
+    private static bool Lands(SimulationContext ctx, int abilityId, int effectId)
     {
-        double share = ctx.EnemyTuning.EffectShare(effectId);
+        double share = ctx.EnemyTuning.EffectShare(abilityId, effectId);
         return share >= 1 || share > 0 && ctx.PartyRng.NextDouble() < share;
     }
 
     // An effect the ability applies on a member it hit: a stun of the hero, and an aura of its modifiers.
-    private static void Apply(SimulationContext ctx, PartyMember member, CreatureAbilityEffect effect)
+    private static void Apply(SimulationContext ctx, int abilityId, PartyMember member, CreatureAbilityEffect effect)
     {
-        if (!Lands(ctx, effect.Id)) return;
+        if (!Lands(ctx, abilityId, effect.Id)) return;
         if ((effect.Tags & CreatureEffectTags.Stun) != 0 && member.IsHero && effect.Duration is > 0) ctx.StunHero(effect.Duration.Value);
         if (AuraOf(effect) is { } aura) member.Actor.Auras.Apply(aura, ctx.CurrentTime);
     }
