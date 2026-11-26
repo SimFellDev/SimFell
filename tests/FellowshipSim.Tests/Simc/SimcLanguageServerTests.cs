@@ -204,8 +204,8 @@ public class SimcLanguageServerTests
         Assert.DoesNotContain("iterations", keys);
         Assert.DoesNotContain("frost_bolt", keys);
         Assert.Contains("actions", keys);
-        Assert.Contains("dungeon", keys);
-        // The list has at most CodeEdits.MaxItems items, and "pull" is past them.
+        // The list has at most CodeEdits.MaxItems items, and "dungeon" and "pull" are past them.
+        Assert.Contains("dungeon", Items(Hero + "dun|"));
         Assert.Contains("pull", Items(Hero + "pu|"));
         Assert.Contains(SimProfile.Seed, Items(Hero + "se|"));
         Assert.Contains(SimProfile.IncomingDamage, Items(Hero + "inc|"));

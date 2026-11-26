@@ -258,7 +258,7 @@ public class ExternalHealingTests
         Assert.Equal(1.5, sim.Settings.Fight.ExternalHealingInterval);
         Assert.Contains("external_healing_interval=1.5", sim.Format());
         Assert.Equal(sim.Settings, SimProfile.Parse(sim.Format()).Settings);
-        Assert.Equal(SimProfile.ExternalHealingInterval, SimProfile.SettingNames[^1]);
+        Assert.Contains(SimProfile.ExternalHealingInterval, SimProfile.SettingNames);
 
         var none = SimProfile.Parse("helena=\"x\"\nincoming_damage=true\n");
         Assert.Equal(ExternalHealing.DefaultInterval, none.Settings.ExternalHealingInterval);

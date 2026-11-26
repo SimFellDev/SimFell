@@ -480,10 +480,17 @@ public class MonteCarloSimulator
             DamageDealtHandler? slap = null;
             if (options.IncomingDamage)
             {
-                // Each training dummy is the enemy's creature at its difficulty, or the Tanking Dummy.
+                // A healer's fight with no enemy and a tank's with enemy=pattern have the damage pattern; else each training
+                // dummy is the enemy's creature at its difficulty, or the Tanking Dummy.
                 var creature = options.Enemy is { } id ? GameCreatures.ById(id) : null;
                 var difficulty = DifficultyScaling.WithDifficulty(options.EnemyDifficulty);
-                if (creature != null && difficulty != null)
+                var role = hero.Record.Role;
+                if (role == Role.Healer && options.Enemy == null) DamagePatternHits.BeginHealer(ctx, options.Pattern, ctx.AllEnemies[0]);
+                else if (role == Role.Tank && options.EnemyPattern)
+                {
+                    if (difficulty != null) DamagePatternHits.BeginTank(ctx, options.Pattern, ctx.AllEnemies[0], difficulty);
+                }
+                else if (creature != null && difficulty != null)
                 {
                     foreach (var enemy in ctx.AllEnemies) ctx.StartEnemyActions(enemy, creature, difficulty);
                 }

@@ -32,7 +32,8 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 
     /// <summary>
     /// The setting <c>enemy</c>: the creature ID of each training dummy with <see cref="IncomingDamage"/>; null for the Tanking
-    /// Dummy (<see cref="TankingDummy"/>). A dungeon's enemies have their groups' creatures.
+    /// Dummy (<see cref="TankingDummy"/>) in a tank's fight and the damage pattern in a healer's (<see cref="Pattern"/>). A
+    /// dungeon's enemies have their groups' creatures.
     /// </summary>
     public int? Enemy { get; init; }
 
@@ -47,6 +48,15 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
     /// <see cref="Domain.Role.Tank"/> and <see cref="IncomingDamage"/> (<see cref="ExternalHealing"/>).
     /// </summary>
     public double ExternalHealingInterval { get; init; } = ExternalHealing.DefaultInterval;
+
+    /// <summary>
+    /// The setting <c>enemy=pattern</c>: a tank's training fight with <see cref="IncomingDamage"/> has <see cref="Pattern"/>'s
+    /// hits in place of a training dummy's casts. A healer's training fight with no <see cref="Enemy"/> has them always.
+    /// </summary>
+    public bool EnemyPattern { get; init; }
+
+    /// <summary>The settings of the training fight's damage pattern (<see cref="DamagePattern"/>).</summary>
+    public DamagePattern Pattern { get; init; } = DamagePattern.Default;
 
     /// <summary>
     /// The length of the fight with seed <paramref name="seed"/> in a sim of <paramref name="duration"/>; a dungeon fight's
