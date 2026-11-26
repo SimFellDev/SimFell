@@ -40,8 +40,6 @@ public enum StatType
     HealScale,
     IncomingHealMultiplier,
     IncomingAbsorptionMultiplier,
-    // The caster's absorbs: the amount of each absorb it applies (SimulationContext.ApplyAbsorb).
-    OutgoingAbsorptionMultiplier,
     // An enemy's attack speed: its auto attack's cooldown is divided by it (Engine.EnemyActions).
     AttackSpeed,
 }
