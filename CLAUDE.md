@@ -39,6 +39,10 @@ dotnet test tests/FellowshipSim.Tests -c Release --filter "FullyQualifiedName~Ap
 # one hero's current-patch fights from FellowshipLogs into data/fights (credentials from the environment or the simfell user secrets)
 dotnet run tools/fetch-fights.cs -- --hero Rime --count 15
 
+# the same fights as party downloads (every party member's events, data/fights/<report>_fight<N>.raw.json), or one dungeon's
+dotnet run tools/fetch-fights.cs -- --hero Helena --count 5 --party
+dotnet run tools/fetch-fights.cs -- --hero Helena --count 5 --party --dungeon "Cithrel's Fall"
+
 # one hero's accuracy over those fights, saved as data/accuracy/<Hero>/<label>.txt (docs/REPLAY_ACCURACY.md)
 ACCURACY_HERO=Rime ACCURACY_LABEL=baseline dotnet test tests/FellowshipSim.Tests -c Release --filter HeroAccuracyTests
 

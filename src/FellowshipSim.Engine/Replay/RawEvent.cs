@@ -16,13 +16,17 @@ internal struct RawEvent
     public RawSlice TypeText;
     public double Timestamp;
     public int? SourceId, TargetId;
-    public int SourceInstance, TargetInstance;
+    /// <summary>An <see cref="RawEventType.Absorbed"/> event's attacker (<c>attackerID</c>, with <c>attackerInstance</c>, 1 when missing).</summary>
+    public int? AttackerId;
+    public int SourceInstance, TargetInstance, AttackerInstance;
     public double AbilityGameId;
     public RawSlice AbilityGameIdText;
     public int? HitType;
     public RawSlice HitTypeText;
     public RawSlice Amount, UnmitigatedAmount, Mitigated, Absorbed, Blocked, Overkill, Stack, Duration, ExtraAbilityGameId, Affixes;
-    public bool Tick, Fake, Activation;
+    /// <summary>A <see cref="RawEventType.Heal"/> event's <c>overheal</c>, and a shield buff's <c>absorb</c> (the damage it takes up).</summary>
+    public RawSlice Overheal, Absorb;
+    public bool Tick, Fake, Activation, Melee;
     public RawUnitResources SourceResources, TargetResources;
 
     public readonly bool IsAura => Type >= RawEventType.ApplyBuff;
@@ -33,7 +37,7 @@ internal struct RawEvent
     /// </summary>
     public static RawEvent Read(ref Utf8JsonReader reader, int offset)
     {
-        var e = new RawEvent { Start = offset + (int)reader.TokenStartIndex, SourceInstance = 1, TargetInstance = 1 };
+        var e = new RawEvent { Start = offset + (int)reader.TokenStartIndex, SourceInstance = 1, TargetInstance = 1, AttackerInstance = 1 };
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
             if (reader.ValueTextEquals("timestamp"u8)) { reader.Read(); e.Timestamp = Num(ref reader); }
@@ -42,6 +46,8 @@ internal struct RawEvent
             else if (reader.ValueTextEquals("targetID"u8)) { reader.Read(); e.TargetId = Int(ref reader); }
             else if (reader.ValueTextEquals("sourceInstance"u8)) { reader.Read(); e.SourceInstance = Int(ref reader) ?? 1; }
             else if (reader.ValueTextEquals("targetInstance"u8)) { reader.Read(); e.TargetInstance = Int(ref reader) ?? 1; }
+            else if (reader.ValueTextEquals("attackerID"u8)) { reader.Read(); e.AttackerId = Int(ref reader); }
+            else if (reader.ValueTextEquals("attackerInstance"u8)) { reader.Read(); e.AttackerInstance = Int(ref reader) ?? 1; }
             else if (reader.ValueTextEquals("abilityGameID"u8))
             {
                 reader.Read();
@@ -65,6 +71,9 @@ internal struct RawEvent
             else if (reader.ValueTextEquals("tick"u8)) { reader.Read(); e.Tick = reader.TokenType == JsonTokenType.True; }
             else if (reader.ValueTextEquals("fake"u8)) { reader.Read(); e.Fake = reader.TokenType == JsonTokenType.True; }
             else if (reader.ValueTextEquals("activation"u8)) { reader.Read(); e.Activation = reader.TokenType == JsonTokenType.True; }
+            else if (reader.ValueTextEquals("melee"u8)) { reader.Read(); e.Melee = reader.TokenType == JsonTokenType.True; }
+            else if (reader.ValueTextEquals("overheal"u8)) { reader.Read(); e.Overheal = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("absorb"u8)) { reader.Read(); e.Absorb = RawSlice.Read(ref reader, offset); }
             else if (reader.ValueTextEquals("stack"u8)) { reader.Read(); e.Stack = RawSlice.Read(ref reader, offset); }
             else if (reader.ValueTextEquals("duration"u8)) { reader.Read(); e.Duration = RawSlice.Read(ref reader, offset); }
             else if (reader.ValueTextEquals("extraAbilityGameID"u8)) { reader.Read(); e.ExtraAbilityGameId = RawSlice.Read(ref reader, offset); }
@@ -86,6 +95,8 @@ internal struct RawEvent
         }
         e.TypeText = RawSlice.Read(ref reader, offset);
         e.Type = reader.ValueTextEquals("damage"u8) ? RawEventType.Damage
+            : reader.ValueTextEquals("heal"u8) ? RawEventType.Heal
+            : reader.ValueTextEquals("absorbed"u8) ? RawEventType.Absorbed
             : reader.ValueTextEquals("cast"u8) ? RawEventType.Cast
             : reader.ValueTextEquals("begincast"u8) ? RawEventType.BeginCast
             : reader.ValueTextEquals("applybuff"u8) ? RawEventType.ApplyBuff

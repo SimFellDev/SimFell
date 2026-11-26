@@ -44,6 +44,27 @@ public static class FellowshipLogsReports
         }
         """;
 
+    // The party download's fight: the dungeon's difficulty and zone beside the pulls, and the report's player details (the
+    // party's roles).
+    private const string PartyFightMetaQuery = """
+        query($code: String!, $fightIDs: [Int]!) {
+          reportData {
+            report(code: $code) {
+              startTime
+              fights(fightIDs: $fightIDs) {
+                id startTime endTime name difficultyLevel gameZone { id name } friendlyPlayers enemyNPCs { id gameID instanceCount }
+                dungeonPulls { id name startTime endTime enemyNPCs { id gameID minimumInstanceID maximumInstanceID } }
+              }
+              masterData {
+                actors { id gameID name type subType petOwner }
+                abilities { gameID name type icon }
+              }
+              playerDetails(fightIDs: $fightIDs)
+            }
+          }
+        }
+        """;
+
     // sourceID 0 is every source, and an empty filterExpression is every event. With a player's sourceID, the events are
     // those with the player as source or as target.
     private const string EventsQuery = """
@@ -376,11 +397,54 @@ public static class FellowshipLogsReports
         await writer.FlushAsync(ct);
     }
 
-    // Each page of a stream's events from the fight's start to its end, in turn.
+    /// <summary>
+    /// Downloads the fight's whole party: every event of the fight (<c>dataType: All</c> with resources, no
+    /// <c>sourceID</c>), each page written as it arrives, with the report's actors and abilities, and writes it to
+    /// <paramref name="output"/> as UTF-8 JSON, the whole-fight file <c>&lt;report&gt;_fight&lt;N&gt;.raw.json</c>. The
+    /// <c>fight</c> has its <c>difficultyLevel</c>, <c>gameZone</c> and <c>dungeonPulls</c>, and <c>playerDetails</c> is
+    /// the report's (<c>tanks</c>, <c>healers</c> and <c>dps</c>). An event a page repeats from the page before is
+    /// written once. UNVERIFIED: that FellowshipLogs' <c>Friendlies</c> hostility with no <c>sourceID</c> returns the enemies'
+    /// events (a player's slice has them), which the first real party download confirms.
+    /// </summary>
+    public static async Task DownloadFightAsync(this FellowshipLogsClient client, string reportCode, int fightId, Stream output,
+        IProgress<string>? progress = null, CancellationToken ct = default)
+    {
+        var report = await ReportPartAsync(client, PartyFightMetaQuery, new { code = reportCode, fightIDs = new[] { fightId } },
+            r => r["fights"]?.AsArray().FirstOrDefault() is { } f && f["startTime"] is JsonValue && f["endTime"] is JsonValue ? r : null,
+            $"fight {fightId} of report '{reportCode}'", ct);
+        var fight = report["fights"]!.AsArray()[0]!;
+        double start = fight["startTime"]!.GetValue<double>(), end = fight["endTime"]!.GetValue<double>();
+
+        await using var writer = new Utf8JsonWriter(output);
+        writer.WriteStartObject();
+        writer.WriteString("report_code", reportCode);
+        Write(writer, "report_start_time", report["startTime"]);
+        Write(writer, "fight", fight);
+        Write(writer, "master_data", report["masterData"]);
+        Write(writer, "playerDetails", report["playerDetails"]);
+        writer.WriteNull("character");
+        writer.WriteStartArray("events");
+        int written = 0;
+        await ReadEventsAsync(client, reportCode, fightId, new EventStream(0, "All", "Friendlies", ""), start, end,
+            async (answer, events) =>
+            {
+                foreach (var e in events) EventsPage.WriteEvent(answer.AsSpan(e.Start, e.Length), writer);
+                written += events.Count;
+                await writer.FlushAsync(ct);
+                progress?.Report($"Downloaded {written:N0} events");
+            }, ct, dropRepeatedTail: true);
+        writer.WriteEndArray();
+        writer.WriteEndObject();
+        await writer.FlushAsync(ct);
+    }
+
+    // Each page of a stream's events from the fight's start to its end, in turn. A page starts at the previous page's
+    // nextPageTimestamp, so it repeats the previous page's last events at that time; with dropRepeatedTail they are left out.
     private static async Task ReadEventsAsync(FellowshipLogsClient client, string reportCode, int fightId, EventStream stream,
-        double start, double end, Func<byte[], List<PageEvent>, Task> page, CancellationToken ct)
+        double start, double end, Func<byte[], List<PageEvent>, Task> page, CancellationToken ct, bool dropRepeatedTail = false)
     {
         double? cursor = start;
+        int repeated = 0;
         while (cursor is { } from && from < end)
         {
             byte[] answer = await client.QueryUtf8Async(EventsQuery, new
@@ -396,8 +460,14 @@ public static class FellowshipLogsReports
             }, ct);
             var read = EventsPage.Read(answer)
                 ?? throw new FellowshipLogsException($"FellowshipLogs returned no events for fight {fightId} of report '{reportCode}' from {(from - start) / 1000:F0}s.");
-            await page(answer, read.Events(answer));
+            var events = read.Events(answer);
+            await page(answer, repeated > 0 ? events.Skip(repeated).ToList() : events);
             if (read.NextPageTimestamp is not { } next || next <= from) break;
+            repeated = 0;
+            if (dropRepeatedTail)
+            {
+                for (int i = events.Count - 1; i >= 0 && events[i].Timestamp == next; i--) repeated++;
+            }
             cursor = next;
         }
     }

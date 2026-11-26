@@ -7,6 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- RawEventTests: the decoded event's members. -->
+    <InternalsVisibleTo Include="FellowshipSim.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\FellowshipSim.Core\FellowshipSim.Core.csproj" />
     <ProjectReference Include="..\FellowshipSim.Logs\FellowshipSim.Logs.csproj" />
   </ItemGroup>

@@ -5,7 +5,10 @@
 // patch's log format, and its fight has a player of the hero. The download is the ranked player's events of the fight (one
 // raw fight per player); a player's fight already in data/fights counts and is not downloaded again.
 //
-//     dotnet run tools/fetch-fights.cs -- --hero Rime [--count 12] [--max-per-player 2] [--pages 10]
+//     dotnet run tools/fetch-fights.cs -- --hero Rime [--count 12] [--max-per-player 2] [--pages 10] [--party] [--dungeon <name>]
+//
+// --party makes each download the fight's whole party (every member's events, <report>_fight<N>.raw.json) in place of the
+// ranked player's. --dungeon takes the runs of the encounter of that name alone.
 //
 // Credentials are FELLOWSHIPLOGS_CLIENT_ID and FELLOWSHIPLOGS_CLIENT_SECRET, from the environment or the simfell user
 // secrets (dotnet user-secrets set FELLOWSHIPLOGS_CLIENT_ID <id> --id simfell).
@@ -20,7 +23,8 @@ using FellowshipSim.Logs;
 using Microsoft.Extensions.Configuration;
 
 string root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
-string? hero = null;
+string? hero = null, dungeon = null;
+bool party = false;
 int count = 12, maxPerPlayer = 2, maxPages = 10;
 for (int i = 0; i < args.Length; i++)
 {
@@ -31,12 +35,14 @@ for (int i = 0; i < args.Length; i++)
         case "--count": count = int.Parse(Next()); break;
         case "--max-per-player": maxPerPlayer = int.Parse(Next()); break;
         case "--pages": maxPages = int.Parse(Next()); break;
+        case "--party": party = true; break;
+        case "--dungeon": dungeon = Next(); break;
         default: Console.Error.WriteLine($"Unknown option {args[i]}."); return 1;
     }
 }
 if (hero == null)
 {
-    Console.Error.WriteLine("Usage: dotnet run tools/fetch-fights.cs -- --hero <Hero> [--count 12] [--max-per-player 2] [--pages 10]");
+    Console.Error.WriteLine("Usage: dotnet run tools/fetch-fights.cs -- --hero <Hero> [--count 12] [--max-per-player 2] [--pages 10] [--party] [--dungeon <name>]");
     return 1;
 }
 
@@ -60,7 +66,13 @@ var world = await client.QueryAsync("""
       gameData { classes { slug specs { name slug } } } }
     """);
 var zone = world["worldData"]!["zones"]!.AsArray().MaxBy(z => (int)z!["id"]!)!;
-var encounters = zone["encounters"]!.AsArray().Select(e => ((int)e!["id"]!, (string)e["name"]!)).ToList();
+var encounters = zone["encounters"]!.AsArray().Select(e => ((int)e!["id"]!, (string)e["name"]!))
+    .Where(e => dungeon == null || e.Item2.Equals(dungeon, StringComparison.OrdinalIgnoreCase)).ToList();
+if (encounters.Count == 0)
+{
+    Console.Error.WriteLine($"The zone has no encounter named {dungeon}.");
+    return 1;
+}
 var spec = world["gameData"]!["classes"]!.AsArray()
     .SelectMany(c => c!["specs"]!.AsArray().Select(s => (Class: (string)c["slug"]!, Name: (string)s!["name"]!, Slug: (string)s["slug"]!)))
     .FirstOrDefault(s => s.Name.Equals(hero, StringComparison.OrdinalIgnoreCase));
@@ -123,7 +135,11 @@ async Task<string?> Reject(JsonNode run)
     var logged = heroes.FirstOrDefault(p => p.Name.Trim().Equals(player, StringComparison.OrdinalIgnoreCase)) ?? heroes[0];
 
     await WaitForPointsAsync();
-    try { await library.GetRawFightFileAsync(client, code, fightId.Value, logged.Id); }
+    try
+    {
+        if (party) await library.GetPartyFightFileAsync(client, code, fightId.Value);
+        else await library.GetRawFightFileAsync(client, code, fightId.Value, logged.Id);
+    }
     catch (FellowshipLogsException e) when (!Throttled(e)) { return "download failed"; }
     string encounter = queues.First(q => q.Holds(run)).Name;
     taken.Add((encounter, player, code, fightId.Value));
