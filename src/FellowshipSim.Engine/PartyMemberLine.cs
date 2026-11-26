@@ -1,0 +1,121 @@
+using System.Globalization;
+using System.Text;
+using PartyRole = FellowshipSim.Core.Domain.Role;
+using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Import;
+
+namespace FellowshipSim.Engine;
+
+/// <summary>
+/// A <c>party_member=</c> line of a sim's profile: a member of the party other than the hero, with the name and the keys of
+/// <see cref="SimProfile.PartyKeys"/> in the pattern of a dungeon's enemy group line.
+/// <code>
+/// party_member=Gwen,role=tank,hero=Helena,stamina=1200,armor=900
+/// party_member=Tom,role=healer
+/// party_member=Ada,hero=Rime
+/// </code>
+/// A key the line leaves out is its default: <c>role</c> is the role of the member's hero, <c>hero</c> is the role's
+/// <see cref="StandardParty.HeroOf"/>, a member with neither is <see cref="Role.Dps"/>, and <c>stamina</c> and <c>armor</c> are
+/// the simulated hero's (<see cref="Resolve"/>). A name with a comma is quoted. <c>party_member=none</c> is a party of the hero
+/// alone, and <see cref="SimProfile.Parse"/> reads it as a profile with an empty <see cref="SimSettings.Party"/>.
+/// </summary>
+public sealed record PartyMemberLine(string Name, Role? Role = null, string? Hero = null, double? Stamina = null, double? Armor = null)
+{
+    /// <summary>The most members besides the hero in a party.</summary>
+    public const int MaxMembers = 4;
+
+    /// <summary>The value of the one line of a party of the hero alone.</summary>
+    public const string None = "none";
+
+    public const string RoleKey = "role", HeroKey = "hero", StaminaKey = "stamina", ArmorKey = "armor";
+
+    /// <summary>The words of the <c>role</c> key: each <see cref="Domain.Role"/> in lower case.</summary>
+    public static IReadOnlyList<string> RoleNames { get; } = [.. Enum.GetNames<PartyRole>().Select(n => n.ToLowerInvariant())];
+
+    /// <summary>The line's member with every default filled in, the hero's Stamina and Armor being <paramref name="heroStamina"/> and <paramref name="heroArmor"/>.</summary>
+    public PartyMemberSpec Resolve(double heroStamina, double heroArmor)
+    {
+        string hero = Hero ?? StandardParty.HeroOf(Role ?? PartyRole.Dps);
+        var record = GameHeroData.ByName(hero) ?? throw new ArgumentException($"'{hero}' has no hero record");
+        return new PartyMemberSpec(Name, Role ?? record.Role, record.Name, Stamina ?? heroStamina, Armor ?? heroArmor);
+    }
+
+    /// <summary>The line of <paramref name="spec"/>, with every key written.</summary>
+    public static PartyMemberLine Of(PartyMemberSpec spec) => new(spec.Name, spec.Role, spec.Hero, spec.Stamina, spec.Armor);
+
+    /// <summary>The line's text: <c>party_member=</c> and the value.</summary>
+    public string Format()
+    {
+        var s = new StringBuilder(SimProfile.Party).Append('=').Append(Quote(Name));
+        if (Role is { } role) s.Append(',').Append(RoleKey).Append('=').Append(role.ToString().ToLowerInvariant());
+        if (Hero != null) s.Append(',').Append(HeroKey).Append('=').Append(Hero);
+        if (Stamina is { } stamina) s.Append(',').Append(StaminaKey).Append('=').Append(stamina.ToString(CultureInfo.InvariantCulture));
+        if (Armor is { } armor) s.Append(',').Append(ArmorKey).Append('=').Append(armor.ToString(CultureInfo.InvariantCulture));
+        return s.ToString();
+    }
+
+    /// <summary>The line of the value after <c>party_member=</c>; a <see cref="FormatException"/> names the problem. Not for <see cref="None"/>.</summary>
+    public static PartyMemberLine Parse(string value)
+    {
+        var parts = SplitOptions(value);
+        string name = Unquote(parts[0]);
+        if (name.Length == 0) throw new FormatException("a party member needs a name");
+        Role? role = null;
+        string? hero = null;
+        double? stamina = null, armor = null;
+        var seen = new HashSet<string>();
+        foreach (string option in parts.Skip(1))
+        {
+            int eq = option.IndexOf('=');
+            if (eq <= 0) throw new FormatException($"expected option=value, not '{option}'");
+            string key = option[..eq].Trim();
+            string v = option[(eq + 1)..].Trim();
+            if (!SimProfile.PartyKeys.Contains(key)) throw new FormatException($"'{key}' is not a party member key ({string.Join(", ", SimProfile.PartyKeys)})");
+            if (!seen.Add(key)) throw new FormatException($"'{key}' is given twice");
+            switch (key)
+            {
+                case RoleKey:
+                    int at = RoleNames.ToList().FindIndex(r => r.Equals(v, StringComparison.OrdinalIgnoreCase));
+                    if (at < 0) throw new FormatException($"'{v}' is not a role ({string.Join(", ", RoleNames)})");
+                    role = Enum.GetValues<PartyRole>()[at];
+                    break;
+                case HeroKey:
+                    hero = GameHeroData.ByName(v)?.Name
+                        ?? throw new FormatException($"'{v}' is not a hero ({string.Join(", ", GameHeroData.Heroes.Select(h => h.Name))})");
+                    break;
+                case StaminaKey: stamina = NonNegative(v); break;
+                default: armor = NonNegative(v); break;
+            }
+        }
+        return new PartyMemberLine(name, role, hero, stamina, armor);
+    }
+
+    private static double NonNegative(string value)
+    {
+        if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) || !double.IsFinite(n)) throw new FormatException($"'{value}' is not a number");
+        return n >= 0 ? n : throw new FormatException($"'{value}' is below 0");
+    }
+
+    private static List<string> SplitOptions(string value)
+    {
+        var parts = new List<string>();
+        var part = new StringBuilder();
+        bool quoted = false;
+        foreach (char c in value)
+        {
+            if (c == '"') quoted = !quoted;
+            if (c == ',' && !quoted)
+            {
+                parts.Add(part.ToString().Trim());
+                part.Clear();
+            }
+            else part.Append(c);
+        }
+        parts.Add(part.ToString().Trim());
+        return parts;
+    }
+
+    private static string Unquote(string value) => value.Length >= 2 && value[0] == '"' && value[^1] == '"' ? value[1..^1] : value;
+
+    private static string Quote(string value) => value.Contains(',') || value.Contains('"') || value != value.Trim() || value == None ? $"\"{value}\"" : value;
+}

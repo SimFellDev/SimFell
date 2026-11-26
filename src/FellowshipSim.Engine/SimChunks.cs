@@ -22,6 +22,7 @@ public sealed class SimChunks
 
     private readonly MonteCarloSimulator _simulator;
     private readonly SimSettings _settings;
+    private readonly FightOptions _fight;
 
     /// <summary>
     /// The sim of <paramref name="profile"/> with <paramref name="settings"/>. An action list outside the grammar, or naming
@@ -32,6 +33,7 @@ public sealed class SimChunks
         CheckDungeon(settings);
         _simulator = NewSimulator(profile);
         _settings = settings;
+        _fight = settings.FightFor(profile);
     }
 
     /// <summary>The chunks of a sim with <paramref name="settings"/>: every chunk, or the most for a sim to a target error.</summary>
@@ -49,7 +51,7 @@ public sealed class SimChunks
     /// <summary>The fights of chunk <paramref name="chunk"/>, and their totals.</summary>
     public MonteCarloChunk Run(int chunk, CancellationToken ct = default) =>
         _simulator.RunChunk(chunk, SimTime.FromSeconds(_settings.DurationSeconds), _settings.Iterations, _settings.TargetCount,
-            _settings.FirstSeed, cancellationToken: ct, fight: _settings.Fight, targetError: _settings.TargetError);
+            _settings.FirstSeed, cancellationToken: ct, fight: _fight, targetError: _settings.TargetError);
 
     /// <summary>
     /// The sim's result from its chunks in chunk order (every one, or for a sim to a target error those up to the first
@@ -61,7 +63,7 @@ public sealed class SimChunks
         var combined = MonteCarloSimulator.Combine(chunks, duration, _settings.Iterations, targetError: _settings.TargetError);
         var result = SimResult.From(combined);
         if (combined.TypicalFight is not { } typical) return result;
-        var rolled = _simulator.RollFight(typical, duration, _settings.TargetCount, _settings.FirstSeed, _settings.Fight);
+        var rolled = _simulator.RollFight(typical, duration, _settings.TargetCount, _settings.FirstSeed, _fight);
         return result with { Casts = rolled.Casts, Hits = rolled.Hits };
     }
 

@@ -87,7 +87,7 @@ public sealed class LocalSimEngine : ISimEngine
             var result = simulator.Run(SimTime.FromSeconds(settings.DurationSeconds), settings.Iterations, settings.TargetCount,
                 settings.FirstSeed, settings.DegreeOfParallelism, rollTypicalFight: true,
                 progress: progress == null ? null : completed => progress.Report(SimChunks.Progress(settings, completed, (double?)error)),
-                cancellationToken: ct, fight: settings.Fight, targetError: settings.TargetError,
+                cancellationToken: ct, fight: settings.FightFor(profile), targetError: settings.TargetError,
                 merged: progress == null || settings.TargetError <= 0 ? null : moments => error = moments.MarginPercent);
             progress?.Report(SimChunks.Progress(settings, result.Iterations, (double?)error, done: true));
             return SimResult.From(result);
@@ -98,6 +98,6 @@ public sealed class LocalSimEngine : ISimEngine
         {
             SimChunks.CheckDungeon(settings);
             return SimChunks.NewSimulator(profile).TraceFight(0, SimTime.FromSeconds(settings.DurationSeconds), settings.TargetCount,
-                settings.FirstSeed, settings.Fight);
+                settings.FirstSeed, settings.FightFor(profile));
         }, ct);
 }

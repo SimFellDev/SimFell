@@ -56,6 +56,7 @@ public static partial class SimcProfileEdits
         string value = trimmed[(eq + 1)..];
         int valueStart = at - value.Length;
         if (key.StartsWith(DungeonProfile.PullPrefix, StringComparison.Ordinal)) return PullList(file, text, at, valueStart, key, value, always);
+        if (key == SimProfile.Party) return PartyList(text, at, value, always);
 
         var items = ValueItems(file, key, value, out string partial);
         return items == null ? null : List(items, partial, text, at, always);
@@ -89,6 +90,8 @@ public static partial class SimcProfileEdits
         items.AddRange(SimProfile.SettingNames.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
         items.AddRange(DungeonProfile.Keys.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
         items.Add(Item(DungeonProfile.PullPrefix[..^1], AplTokenKind.List, DungeonProfile.PullPrefix));
+        // A profile has a party_member line for each member.
+        items.Add(Key(SimProfile.Party, AplTokenKind.Keyword));
 
         var list = List(items, part, text, at, always);
         var actionItems = actions?.Items.Where(i => file.ProfileHero == null || i.Text == AplActionLine.ListPrefix).ToList() ?? [];
@@ -213,6 +216,36 @@ public static partial class SimcProfileEdits
             return List(PullNames(file).Where(p => p != self).Select(p => Item(p, AplTokenKind.List)).ToList(), partial, text, at, always);
         }
         return name == CreatureKey ? Creatures(partial, at, valueStart + start + eq + 1, always) : null;
+    }
+
+    // A party_member line: after its name, the keys the line does not have and each key's values; its name has none, and
+    // the first part also takes none, the party of the hero alone.
+    private static CompletionList? PartyList(string text, int at, string value, bool always)
+    {
+        bool quoted = false;
+        int start = 0;
+        for (int i = 0; i < value.Length; i++)
+        {
+            if (value[i] == '"') quoted = !quoted;
+            else if (value[i] == ',' && !quoted) start = i + 1;
+        }
+        string option = value[start..];
+        if (start == 0) return List([Item(PartyMemberLine.None, AplTokenKind.Named)], option.Trim(), text, at, always);
+
+        int eq = option.IndexOf('=');
+        if (eq < 0)
+        {
+            var used = value.Split(',').Skip(1).Select(o => o.Split('=')[0].Trim()).ToHashSet();
+            return List(SimProfile.PartyKeys.Where(k => k == option.Trim() || !used.Contains(k)).Select(Option).ToList(), option.Trim(), text, at, always);
+        }
+
+        string partial = option[(eq + 1)..].Trim();
+        return option[..eq].Trim() switch
+        {
+            PartyMemberLine.RoleKey => List(PartyMemberLine.RoleNames.Select(r => Item(r, AplTokenKind.Named)).ToList(), partial, text, at, always),
+            PartyMemberLine.HeroKey => List(GameHeroData.Heroes.Select(h => Item(h.Name, AplTokenKind.Named, null, h.Role.ToString())).ToList(), partial, text, at, always),
+            _ => null,
+        };
     }
 
     // The creatures with the part in their names: quoted, as a name with a space is in the file's dungeons.

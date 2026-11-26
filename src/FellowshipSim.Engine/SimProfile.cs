@@ -3,6 +3,7 @@ using System.Text;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Engine;
 
@@ -36,7 +37,8 @@ namespace FellowshipSim.Engine;
 /// and <c>pull.X=</c>) in place of <c>duration</c> and <c>targets</c>: its time limit is each fight's length, and its pulls
 /// set the enemies. <see cref="SettingKeys"/> are the setting keys the text has, <c>dungeon</c> for the dungeon's lines; a
 /// setting the text does not have is <see cref="SimSettings"/>'s default, and the iterations and duration are
-/// <see cref="DefaultIterations"/> and <see cref="DefaultDurationSeconds"/>. A <c>target_error</c> (percent of the mean
+/// <see cref="DefaultIterations"/> and <see cref="DefaultDurationSeconds"/>. <c>party_member=</c> lines (<see cref="Party"/>)
+/// name the party's members besides the hero, and <see cref="Format"/> writes them after the settings. A <c>target_error</c> (percent of the mean
 /// DPS) above 0 ends the sim at that margin of error; <c>iterations</c> is then the most fights, and
 /// <see cref="DefaultTargetErrorIterations"/> without the line.
 /// </summary>
@@ -58,6 +60,17 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     /// <summary>The key in <see cref="SettingKeys"/> of the dungeon's lines.</summary>
     public const string Dungeon = "dungeon";
+
+    /// <summary>
+    /// The key of a party member's line (<see cref="PartyMemberLine"/>): a third family of lines beside the settings and the
+    /// dungeon's, in any order among them. Each line adds a member besides the hero, and <c>party_member=none</c> is a party of
+    /// the hero alone. A profile with none has <see cref="SimSettings.Party"/> null.
+    /// </summary>
+    public const string Party = "party_member";
+
+    /// <summary>The keys of a <see cref="Party"/> line after the member's name.</summary>
+    public static IReadOnlyList<string> PartyKeys { get; } =
+        [PartyMemberLine.RoleKey, PartyMemberLine.HeroKey, PartyMemberLine.StaminaKey, PartyMemberLine.ArmorKey];
 
     /// <summary>Fights of a profile with no <c>iterations</c> line.</summary>
     public const int DefaultIterations = 1000;
@@ -82,6 +95,19 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public static SimProfile Load(string path) => Parse(File.ReadAllText(path));
 
+    /// <summary>
+    /// The profile of the character <paramref name="profile"/> in the fight of a whole-fight file's UTF-8 JSON, played by the
+    /// player with actor ID <paramref name="playerId"/>: <paramref name="settings"/> with the dungeon of
+    /// <see cref="DungeonReader.FromFight"/> and the <see cref="PartyReader"/> lines of the other players.
+    /// </summary>
+    public static SimProfile FromFight(SimcProfile profile, SimSettings settings, ReadOnlyMemory<byte> wholeFight, int playerId)
+    {
+        using var document = WholeFight.ToDungeonFight(wholeFight);
+        var dungeon = DungeonReader.FromFight(document.RootElement);
+        var party = PartyReader.FromFight(wholeFight, playerId);
+        return new SimProfile(profile, settings with { Dungeon = dungeon, DurationSeconds = dungeon.TimeLimitSeconds, TargetCount = 1, Party = party });
+    }
+
     /// <summary>The profile <paramref name="text"/> writes; a <see cref="FormatException"/> names the line at fault.</summary>
     public static SimProfile Parse(string text)
     {
@@ -93,6 +119,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         Array.Fill(dungeon, "");
         var keys = new HashSet<string>();
         var values = new Dictionary<string, (int Line, string Text, string Value)>();
+        var party = new List<(int Line, string Text, string Value)>();
         // A comment goes with the line right under it. Comments with a blank line under them, or after the last line, go
         // with the line above them.
         var comments = new List<int>();
@@ -117,6 +144,14 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             int eq = line.IndexOf('=');
             string key = eq > 0 ? line[..eq].Trim().TrimEnd('+') : "";
             string[] part;
+            if (key == Party)
+            {
+                // Each line adds a member.
+                keys.Add(Party);
+                party.Add((i + 1, line, line[(eq + 1)..].Trim()));
+                comments.Clear();
+                continue;
+            }
             if (IsDungeonKey(key))
             {
                 // A dungeon= line starts a dungeon, which replaces the one before.
@@ -172,8 +207,32 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             Read(ReactionDelays, true, Bool),
             Read(ProcReaction, SimSettings.DefaultProcReactionSeconds, NonNegative),
             targetError,
-            Read(Deaths, true, Bool));
+            Read(Deaths, true, Bool),
+            ReadParty(party));
         return new SimProfile(profile, settings, keys);
+    }
+
+    // The members of the profile's party_member lines; null with no line, and none for the line party_member=none.
+    private static IReadOnlyList<PartyMemberLine>? ReadParty(List<(int Line, string Text, string Value)> lines)
+    {
+        if (lines.Count == 0) return null;
+        var members = new List<PartyMemberLine>();
+        bool none = false;
+        foreach (var (line, text, value) in lines)
+        {
+            try
+            {
+                if (value == PartyMemberLine.None) none = true;
+                else members.Add(PartyMemberLine.Parse(value));
+                if (none && members.Count > 0) throw new FormatException($"'{PartyMemberLine.None}' is a party of the hero alone and has no other members");
+                if (members.Count > PartyMemberLine.MaxMembers) throw new FormatException($"a party has at most {PartyMemberLine.MaxMembers} members besides the hero");
+            }
+            catch (FormatException e)
+            {
+                throw Error(line, text, e.Message);
+            }
+        }
+        return members;
     }
 
     /// <summary>
@@ -200,6 +259,12 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         s.AppendLine($"{ReactionDelays}={Text(Settings.ReactionDelays)}");
         s.AppendLine($"{ProcReaction}={Text(Settings.ProcReactionSeconds)}");
         if (!Settings.Deaths) s.AppendLine($"{Deaths}={Text(Settings.Deaths)}");
+        if (Settings.Party is { } members)
+        {
+            s.AppendLine();
+            if (members.Count == 0) s.AppendLine($"{Party}={PartyMemberLine.None}");
+            foreach (var member in members) s.AppendLine(member.Format());
+        }
         if (Settings.Dungeon is { } fight)
         {
             s.AppendLine();
@@ -256,8 +321,11 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     {
         string trimmed = line.Trim();
         string key = KeyOf(trimmed);
-        return trimmed.Length > 0 && !trimmed.StartsWith('#') && !SimcProfile.IsActionLine(trimmed) && !IsSettingKey(key) && !IsDungeonKey(key);
+        return trimmed.Length > 0 && !trimmed.StartsWith('#') && !SimcProfile.IsActionLine(trimmed) && !IsSettingKey(key) && !IsDungeonKey(key) && key != Party;
     }
+
+    /// <summary>True for a party member's line.</summary>
+    public static bool IsPartyLine(string line) => KeyOf(line.Trim()) == Party;
 
     /// <summary>True for a line of the dungeon.</summary>
     public static bool IsDungeonLine(string line) => IsDungeonKey(KeyOf(line.Trim()));
@@ -272,6 +340,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (settings.DegreeOfParallelism != null) keys.Add(Threads);
         if (settings.TargetError > 0) keys.Add(TargetError);
         if (!settings.Deaths) keys.Add(Deaths);
+        if (settings.Party != null) keys.Add(Party);
         if (settings.Dungeon != null) keys.Add(Dungeon);
         else keys.UnionWith([Duration, Targets]);
         return keys;

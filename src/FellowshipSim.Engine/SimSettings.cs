@@ -1,4 +1,6 @@
+using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
+using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Engine;
 
@@ -17,11 +19,32 @@ namespace FellowshipSim.Engine;
 /// </summary>
 public sealed record SimSettings(int Iterations, double DurationSeconds, int TargetCount = 1, int FirstSeed = 1, int? DegreeOfParallelism = null,
     double LengthVariance = 0, bool HealthFollowsTime = true, double StartingSpirit = 0, bool Boss = true, DungeonProfile? Dungeon = null,
-    bool ReactionDelays = true, double ProcReactionSeconds = SimSettings.DefaultProcReactionSeconds, double TargetError = 0, bool Deaths = true)
+    bool ReactionDelays = true, double ProcReactionSeconds = SimSettings.DefaultProcReactionSeconds, double TargetError = 0, bool Deaths = true,
+    IReadOnlyList<PartyMemberLine>? Party = null)
 {
     /// <summary>SimulationCraft's player reaction_mean.</summary>
     public const double DefaultProcReactionSeconds = 0.3;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public FightOptions Fight => new(LengthVariance, HealthFollowsTime, StartingSpirit, Boss, Dungeon, ReactionDelays, ProcReactionSeconds) { Deaths = Deaths };
+
+    /// <summary>
+    /// The party's members besides the hero: the profile's <c>party_member</c> lines (<see cref="Party"/>; none for the
+    /// line <c>party_member=none</c>), or with no such line and <paramref name="incomingDamage"/> the
+    /// <see cref="StandardParty"/> of a hero with role <paramref name="heroRole"/>, or else none.
+    /// </summary>
+    public IReadOnlyList<PartyMemberLine> PartyFor(Role heroRole, string hero, bool incomingDamage) =>
+        Party ?? (incomingDamage ? StandardParty.For(heroRole, hero) : []);
+
+    /// <summary>
+    /// <see cref="Fight"/> with the party of <see cref="PartyFor"/> for the hero of <paramref name="profile"/>, each member's
+    /// Stamina and Armor the key's or else the hero's, as the build gives them.
+    /// </summary>
+    public FightOptions FightFor(SimcProfile profile, bool incomingDamage = false)
+    {
+        var lines = PartyFor(GameHeroData.ByName(profile.Build.Hero)?.Role ?? Role.Dps, profile.Build.Hero, incomingDamage);
+        if (lines.Count == 0) return Fight;
+        var hero = HeroImporter.Import(profile.Build);
+        return Fight with { Party = [.. lines.Select(l => l.Resolve(hero.Stats.TotalStamina, hero.Stats.Armor))] };
+    }
 }
