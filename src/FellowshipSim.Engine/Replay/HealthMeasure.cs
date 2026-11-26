@@ -23,20 +23,26 @@ public static class HealthMeasure
     /// <summary>
     /// One enemy ability's hits on the hero: every hit, the hits compared (those whose log has
     /// <c>unmitigated = amount + mitigated + absorbed</c>, <see cref="LogHitTaken.SumHolds"/>) and those breaking the sum, then over
-    /// the compared hits the log's and the engine's mitigated, absorbed and amount to health (the log's
-    /// <see cref="LogHitTaken.HealthLoss"/>, after the absorbs as the engine's is), and the hits
-    /// with the engine's amount within 2% of the log's, and the hits whose terms are the log's rule (no creature hit,
-    /// <see cref="IncomingHitTerms.LogRule"/>).
+    /// the compared hits the log's and the engine's mitigated, absorbed, damage after mitigation (the log's
+    /// <see cref="HitTakenPair.LogAfterMitigation"/>, the engine's unmitigated − mitigated) and health lost (the log's
+    /// <see cref="HitTakenPair.LogHealthLoss"/>), the hits with the engine's damage after mitigation within 2% of the log's,
+    /// and the hits whose terms are the log's rule (no creature hit, <see cref="IncomingHitTerms.LogRule"/>). The log's
+    /// mitigated is unmitigated − its damage after mitigation.
     /// </summary>
     public sealed record TakenRow(int Id, string Name, int Hits, int Compared, int SumBroken, double LogMitigated, double EngineMitigated,
-        double LogAbsorbed, double EngineAbsorbed, double LogAmount, double EngineAmount, int WithinTwoPercent, int ByLogRule = 0)
+        double LogAbsorbed, double EngineAbsorbed, double LogAmount, double EngineAmount, int WithinTwoPercent, int ByLogRule = 0,
+        double LogHealthLoss = 0, double EngineHealthLoss = 0)
     {
-        /// <summary>The engine's amount over the log's, over the compared hits.</summary>
+        /// <summary>The engine's damage after mitigation over the log's, over the compared hits.</summary>
         public double Calibration => LogAmount > 0 ? EngineAmount / LogAmount : 0;
+
+        /// <summary>The engine's health lost over the log's, over the compared hits.</summary>
+        public double HealthCalibration => LogHealthLoss > 0 ? EngineHealthLoss / LogHealthLoss : 0;
 
         public TakenRow Add(TakenRow o) => new(Id, Name, Hits + o.Hits, Compared + o.Compared, SumBroken + o.SumBroken,
             LogMitigated + o.LogMitigated, EngineMitigated + o.EngineMitigated, LogAbsorbed + o.LogAbsorbed, EngineAbsorbed + o.EngineAbsorbed,
-            LogAmount + o.LogAmount, EngineAmount + o.EngineAmount, WithinTwoPercent + o.WithinTwoPercent, ByLogRule + o.ByLogRule);
+            LogAmount + o.LogAmount, EngineAmount + o.EngineAmount, WithinTwoPercent + o.WithinTwoPercent, ByLogRule + o.ByLogRule,
+            LogHealthLoss + o.LogHealthLoss, EngineHealthLoss + o.EngineHealthLoss);
     }
 
     /// <summary>
@@ -136,11 +142,12 @@ public static class HealthMeasure
         {
             var compared = g.Where(p => p.Log.SumHolds).ToList();
             return new TakenRow(g.Key, g.First().Log.AbilityName, g.Count(), compared.Count, g.Count() - compared.Count,
-                compared.Sum(p => p.Log.Mitigated), compared.Sum(p => p.Engine.Mitigated),
+                compared.Sum(p => p.Log.Unmitigated - p.LogAfterMitigation), compared.Sum(p => p.Engine.Mitigated),
                 compared.Sum(p => p.Log.Absorbed), compared.Sum(p => p.Engine.Absorbed),
-                compared.Sum(p => p.Log.HealthLoss), compared.Sum(p => p.Engine.Amount),
-                compared.Count(p => Math.Abs(p.Engine.Amount - p.Log.HealthLoss) <= Math.Max(HitTolerance * p.Log.HealthLoss, 1.0)),
-                g.Count(p => p.ByLogRule));
+                compared.Sum(p => p.LogAfterMitigation), compared.Sum(p => p.EngineAfterMitigation),
+                compared.Count(p => Math.Abs(p.EngineAfterMitigation - p.LogAfterMitigation) <= Math.Max(HitTolerance * p.LogAfterMitigation, 1.0)),
+                g.Count(p => p.ByLogRule),
+                compared.Sum(p => p.LogHealthLoss), compared.Sum(p => p.Engine.Amount));
         })
         .OrderByDescending(r => r.LogAmount).ThenBy(r => r.Id).ToList();
 

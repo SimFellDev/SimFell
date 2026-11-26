@@ -34,12 +34,8 @@ public class LogHitTaken
     /// </summary>
     public double HealthAmount => Amount + Overkill;
 
-    /// <summary>
-    /// The health the hit took: max(<see cref="HealthAmount"/> − <c>absorbed</c>, 0). The logged amount is before the absorbs
-    /// (WP20: the health rise with no heal event equals Σ min(absorbed, amount) in three tank slices; health falls once by
-    /// max(round(T × DamageMitigationScale) − A, 0), driver 0x1450DD3E9 to 0x1450DD3FA), and the engine's amount is after them.
-    /// </summary>
-    public double HealthLoss => Math.Max(HealthAmount - Absorbed, 0.0);
+    /// <summary>The player's absorb pool after the hit (<c>targetResources.absorb</c>); null when the event has none.</summary>
+    [JsonPropertyName("absorb_left")] public double? AbsorbLeft { get; set; }
 
     /// <summary>
     /// True when <c>unmitigated</c> = <see cref="HealthAmount"/> + <c>mitigated</c> + <c>absorbed</c>, to within 1. The logged

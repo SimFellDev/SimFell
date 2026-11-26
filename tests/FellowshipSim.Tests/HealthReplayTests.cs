@@ -204,6 +204,25 @@ public class HealthReplayTests
         Assert.Equal(Math.Min(30000, member.Health.Max), member.Health.Current, 6);
     }
 
+    /// <summary>
+    /// With an absorb pool left after the hit the absorbs took the whole hit: H is 0 and the log's amount, absorbed − pool
+    /// left, is no health. With none left, H is amount − the absorbs' parts, and a hook's part (Stagger) is outside it.
+    /// </summary>
+    [Fact]
+    public void A_Logged_Hits_Health_Lost_Reads_The_Absorb_Pool_Left()
+    {
+        var withPool = new HitTakenPair(new LogHitTaken { Unmitigated = 1000, Amount = 100, Absorbed = 600, AbsorbLeft = 500 }, default,
+            DamageSchool.Magic, EffectCalculationFlags.None, default);
+        Assert.Equal((0.0, 600.0), (withPool.LogHealthLoss, withPool.LogAfterMitigation));
+        var emptied = new HitTakenPair(new LogHitTaken { Unmitigated = 1000, Amount = 700, Absorbed = 400, AbsorbLeft = 0 }, default,
+            DamageSchool.Magic, EffectCalculationFlags.None, default);
+        Assert.Equal((300.0, 700.0), (emptied.LogHealthLoss, emptied.LogAfterMitigation));
+        // Absorbs' 300 and Stagger's 90 (a hook's part, outside the amount): H = 510 − 300 = 210, and T = 300 + 90 + 210.
+        var staggered = new HitTakenPair(new LogHitTaken { Unmitigated = 1000, Amount = 510, Absorbed = 390, AbsorbLeft = 0 }, default,
+            DamageSchool.Magic, EffectCalculationFlags.None, default, HookParts: 90);
+        Assert.Equal((210.0, 600.0), (staggered.LogHealthLoss, staggered.LogAfterMitigation));
+    }
+
     [Fact]
     public void The_Sections_Have_The_Replays_Numbers()
     {
@@ -221,10 +240,13 @@ public class HealthReplayTests
         Assert.Equal((3, 3, 0), (bolt.Hits, bolt.Compared, bolt.SumBroken));
         Assert.Equal(700, bolt.LogAbsorbed);
         Assert.Equal(700, bolt.EngineAbsorbed, 6);
-        // The log's side is the health the hits took, max(amount + overkill − absorbed, 0): 100,500 − 300 (the hit of 0 and
-        // 400 absorbed counts 0).
-        Assert.Equal(100200, bolt.LogAmount);
-        Assert.Equal(100500, bolt.EngineAmount, 6);
+        // After mitigation, the log's T = absorbed + H with no pool left: 300 + 200, 100,000 and 400 + 0; the engine's is the
+        // magic hits' unmitigated 800, 100,000 and 400.
+        Assert.Equal(100900, bolt.LogAmount);
+        Assert.Equal(101200, bolt.EngineAmount, 6);
+        // Health lost, H = max(amount + overkill − absorbed, 0): 200, 100,000 and 0; the engine's 500, 100,000 and 0.
+        Assert.Equal(100200, bolt.LogHealthLoss);
+        Assert.Equal(100500, bolt.EngineHealthLoss, 6);
 
         var outcomes = t.Outcomes.ToDictionary(o => o.Outcome);
         Assert.Equal(6, outcomes["Hits"].LogCount);
