@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Domain;
 
 /// <summary>
 /// The flags of the enemies' physical calculation presets: game data <c>DT_EffectCalculationPresets</c>, the rows of the
-/// same names.
+/// same names. WP04's generated table of this name, from the export's <c>effectCalculationPresets</c>, replaces this class.
 /// </summary>
 public static class EffectCalculationPresets
 {
