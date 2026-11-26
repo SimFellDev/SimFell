@@ -12,5 +12,10 @@ public partial class Bash : HelenaAbility
         IgnoresGcd = true;
     }
 
-    public override void Execute(SimulationContext ctx, EnemyTarget target) => TriggerCooldown(ctx);
+    /// <summary>Interrupts the target's cast (<see cref="SimulationContext.Interrupt"/>), then starts the cooldown.</summary>
+    public override void Execute(SimulationContext ctx, EnemyTarget target)
+    {
+        if (target is { IsCasting: true }) ctx.Interrupt(target);
+        TriggerCooldown(ctx);
+    }
 }

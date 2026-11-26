@@ -13,7 +13,13 @@ public partial class GleamingShield : Talent
 {
     public const int BuffEffectId = 3096;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, TalentDuration, Constants.MaxStacks) with { ExpiryRemovesOneStack = true };
+    /// <summary>
+    /// The buff: each stack adds 0.03 of the base Armor (effect 3096, Armor Additive by SetByCaller of base Armor × 0.03, set
+    /// at the first application, <c>GA_Warmaster_Talent_IncreasedArmorFromAbilities</c> ubergraph 429 to 693), the same as an
+    /// increase of 0.03 a stack of the Armor the build has.
+    /// </summary>
+    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, TalentDuration, Constants.MaxStacks,
+        StatModifier.Increased(StatType.Armor, 1.0 + Constants.AdditionalArmorPerStack)) with { ExpiryRemovesOneStack = true };
 
     public override string Name => TalentName;
     public override int Id => TalentId;
