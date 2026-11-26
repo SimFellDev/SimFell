@@ -86,7 +86,7 @@ public class DamageTakenLogTests(ITestOutputHelper output)
                 if (resonatingSoul != null) ctx.Player.Auras.Apply(resonatingSoul, SimTime.Zero);
                 // The logged unmitigated amount has the crit in it: the hit goes through as a hit.
                 var taken = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, ability, "Attack", unmitigated, DamageSchool.Physical,
-                    EffectCalculationPresets.EnemyPhysicalAutoAttack));
+                    EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags));
                 compared++;
                 if (Math.Abs(taken.Mitigated - mitigated) <= 0.01 * Math.Max(mitigated, 1)) within++;
                 else output.WriteLine($"  {Num(e, "timestamp")}: mitigated {taken.Mitigated:F0}, log {mitigated}, health before {before:F3}");
