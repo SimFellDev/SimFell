@@ -102,6 +102,20 @@ Both take an `if` like any other action. A list the decision is already in is sk
 `run_action_list` has a warning until it has an action that is always ready: an ability with no cooldown and no cast
 requirement (Frost Bolt for Rime), with no condition or target.
 
+## Relic powers
+
+Every hero has the relic powers as abilities, cast from an action list by their names: `rejuvenate`, `obsidian_skin`,
+`sanctuary` and `revive`. The Diamond gem's Blessing of the Artisan shortens a relic cooldown.
+
+| Power | Effect | Cooldown |
+| --- | --- | --- |
+| `rejuvenate` | Heals the hero for 40% of its max health. | 120 s |
+| `obsidian_skin` | The hero takes 30% reduced damage for 9 s. | 60 s |
+| `sanctuary` | Each living party member takes 15% reduced damage for 15 s. | 180 s |
+| `revive` | Brings a dead party member back at 40% of its max health after a 2 s cast. | 300 s |
+
+`rejuvenate`, `obsidian_skin` and `sanctuary` are castable during the global cooldown.
+
 ## Debug an action list
 
 The **APL Debugger** fights one fight of a build with an action list and keeps every decision. Two buttons open it:

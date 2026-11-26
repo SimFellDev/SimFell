@@ -52,6 +52,26 @@ public sealed class PartyMember
     /// </summary>
     public event Action<PartyMember, DamageTaken, IncomingHit, SimulationContext>? DamageTaken;
 
+    /// <summary>
+    /// Raised in <see cref="SimulationContext.DealDamageTo"/> after the absorbs, with the amount that would reach the
+    /// member's health. A handler returns the part of that amount it removes (0 for none); the next handler sees the amount
+    /// less that part. Game data: the hooks after the absorbs (driver 0x1450D4920) each change the health amount alone, and
+    /// the log counts a hook's reduction as absorbed.
+    /// </summary>
+    public event Func<PartyMember, double, SimulationContext, double>? HitReductions;
+
+    /// <summary>The sum of the parts <see cref="HitReductions"/> remove from a health <paramref name="amount"/>.</summary>
+    internal double ReduceHit(double amount, SimulationContext ctx)
+    {
+        if (HitReductions == null) return 0.0;
+        double removed = 0.0;
+        foreach (Func<PartyMember, double, SimulationContext, double> handler in HitReductions.GetInvocationList())
+        {
+            removed += Math.Clamp(handler(this, amount - removed, ctx), 0.0, amount - removed);
+        }
+        return removed;
+    }
+
     internal void RaiseDamageTaken(in DamageTaken taken, in IncomingHit hit, SimulationContext ctx) => DamageTaken?.Invoke(this, taken, hit, ctx);
 
     private readonly List<Absorb> _absorbs = new();
