@@ -90,6 +90,13 @@ public static class PartyBuffs
         // engine's more with more stacks (dBgbn8wD1RxL7Kma fight 9).
         new(AuraDef.Effect("Blood Scent", BloodScentEffectId, maxStacks: 100,
             modifiers: StatModifier.Increased(StatType.IncomingDamageMultiplier, 1.1))),
+
+        // Sylvie's auras on another player that change its damage taken: Ironleaf Ward (effect 1484, IncomingDamageMultiplier
+        // MultiplyCompound 0.8), Dryad's Haven's reduction (effect 2468, PhysicalDamageReduction and MagicDamageReduction
+        // Additive 0.1) and Bluey's Gambit on the protected ally (effect 1422, IncomingDamageMultiplier MultiplyCompound 0.95).
+        new(Core.Heroes.Sylvie.Abilities.IronleafWard.Buff),
+        new(Core.Customization.Legendaries.DryadsHaven.Reduction),
+        new(Core.Heroes.Sylvie.Talents.BlueysGambit.OnAlly),
     ];
 
     public static PartyBuff? Find(int logId) => All.FirstOrDefault(b => b.Aura.LogId == logId);
