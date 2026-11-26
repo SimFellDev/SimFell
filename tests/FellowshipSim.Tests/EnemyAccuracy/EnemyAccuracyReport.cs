@@ -48,7 +48,7 @@ public static class EnemyAccuracyReport
         var log = new EnemySideTally();
         var sim = new EnemySideTally();
         var inSim = new HashSet<int>();
-        var terms = new Dictionary<(int, int), List<(int, string, double)>>();
+        var terms = new Dictionary<(int, int), List<(int, string, double, int)>>();
         foreach (var fight in fights)
         {
             log.Add(fight.Log.Side);
@@ -61,7 +61,7 @@ public static class EnemyAccuracyReport
                 {
                     if (ability.DirectHits.Count == 0 || !simCreature.Abilities.TryGetValue(abilityId, out var simAbility) || simAbility.DirectHits.Count == 0) continue;
                     if (!terms.TryGetValue((creatureId, abilityId), out var list)) terms[(creatureId, abilityId)] = list = [];
-                    list.Add((fight.Level, fight.TankHero, EnemyLog.Median(ability.DirectHits) / EnemyLog.Median(simAbility.DirectHits)));
+                    list.Add((fight.Level, fight.TankHero, EnemyLog.Median(ability.DirectHits) / EnemyLog.Median(simAbility.DirectHits), ability.DirectHits.Count));
                 }
             }
         }
@@ -93,8 +93,16 @@ public static class EnemyAccuracyReport
         if (row.LogShare < TargetShare) return misses;
         double logCasts = CastsPerMinute(row.Log, row.LogSeconds), simCasts = CastsPerMinute(row.Sim, row.SimSeconds);
         if (row.Log.Casts > 0 && !Within(simCasts, logCasts, CastsTolerance)) misses.Add("casts a minute");
-        double logHit = Hit(row.Log), simHit = Hit(row.Sim);
-        if (logHit > 0 && !Within(simHit, logHit, HitTolerance)) misses.Add("hit");
+        // The hit is each fight's term against 1, where a fight has the row's direct hits on both sides; else the pooled medians.
+        if (HitTerm(row) is { } term)
+        {
+            if (Math.Abs(term - 1) > HitTolerance) misses.Add("hit");
+        }
+        else
+        {
+            double logHit = Hit(row.Log), simHit = Hit(row.Sim);
+            if (logHit > 0 && !Within(simHit, logHit, HitTolerance)) misses.Add("hit");
+        }
         if (row.Log.Hits > 0)
         {
             foreach (var role in Enum.GetValues<Role>())
@@ -106,6 +114,24 @@ public static class EnemyAccuracyReport
         double logMembers = MembersACast(row.Log), simMembers = MembersACast(row.Sim);
         if (!double.IsNaN(logMembers) && (double.IsNaN(simMembers) || Math.Abs(simMembers - logMembers) > MembersTolerance)) misses.Add("members a cast");
         return misses;
+    }
+
+    /// <summary>
+    /// The row's hit term: the median of its fights' terms (the log's median hit over the sim's in the fight), each fight
+    /// weighed by its log hits of the row, by nearest rank; null for a row with no fight of direct hits on both sides.
+    /// </summary>
+    public static double? HitTerm(EnemyAccuracyRow row)
+    {
+        var terms = row.DifficultyTerms.Where(t => t.Hits > 0 && double.IsFinite(t.Term)).OrderBy(t => t.Term).ToList();
+        long total = terms.Sum(t => (long)t.Hits);
+        if (total == 0) return null;
+        long rank = total / 2, seen = 0;
+        foreach (var t in terms)
+        {
+            seen += t.Hits;
+            if (seen > rank) return t.Term;
+        }
+        return terms[^1].Term;
     }
 
     private static bool Within(double value, double target, double share) => target > 0 && Math.Abs(value / target - 1) <= share;
@@ -141,6 +167,8 @@ public static class EnemyAccuracyReport
                 sb.AppendLine($"{new string(' ', head.Length)} sim   {Side(row.Sim, row.SimSeconds, row.SimShare)}");
                 if (row.DifficultyTerms.Count > 0)
                 {
+                    sb.AppendLine($"{new string(' ', head.Length)} hit term (the fights' terms by their log hits): {HitTerm(row):F3} " +
+                                  $"[{row.DifficultyTerms.Min(t => t.Term):F3} {row.DifficultyTerms.Max(t => t.Term):F3}]");
                     sb.AppendLine($"{new string(' ', head.Length)} difficulty term (log median hit / sim raw hit): " +
                                   string.Join(", ", row.DifficultyTerms.OrderBy(t => t.Level).Select(t => $"{t.Level} {t.TankHero} {t.Term:F3}")));
                 }

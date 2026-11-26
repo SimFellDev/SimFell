@@ -38,7 +38,7 @@ For each creature, a row for each ability, the log beside the sim:
 | Members a cast | mean members of the casts that hit a member: a cast that hits none counts on neither side |
 | Role shares | the shares of hits on the tank, the healer and the DPS heroes |
 | Hit | median unmitigated amount of the hits that are not periodic, and of the periodic hits |
-| Difficulty term | the log's median hit over the sim's raw hit in each fight, with its difficulty and the tank's hero |
+| Difficulty term | the log's median hit over the sim's raw hit in each fight, with its difficulty and the tank's hero, and the hit term with its least and most over the fights |
 | Damage share | the ability's share of the party's unmitigated damage taken |
 
 A median and a percentile are by nearest rank: the value at index ⌊n × p⌋ of the sorted values.
@@ -93,7 +93,7 @@ the same with and without it, and only the measure attaches it.
 | Measure | Target |
 | --- | --- |
 | Casts a minute, each ability with 1% of the dungeon's unmitigated damage or more | within 10% of the log's |
-| Hit, each such ability | within 5% of the log's median |
+| Hit, each such ability | its hit term within 5% of 1: the median of the fights' difficulty terms, each fight weighed by its log hits of the row (the pooled medians with no fight of direct hits on both sides) |
 | Each role share, each such ability | within 10 points of the log's |
 | Members a cast, each such ability | within 0.3 of the log's |
 | The party's unmitigated damage taken a second, each role | within 10% of the log's |
