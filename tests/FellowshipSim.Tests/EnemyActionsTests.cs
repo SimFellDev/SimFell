@@ -391,6 +391,20 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void A_Channel_Hit_Of_The_Channels_Rows_Lands_Once_A_Tick_And_A_Debuff_Of_Its_Own_Rows_Ticks()
+    {
+        // Sanguine Ritual (2180): effect 3037's period and duration are the channel's rows, an instant hit at each tick.
+        var ritual = SanguineOracleGameCreature.Abilities.First(s => s.AbilityId == 2180).Hits.Single(h => h.EffectId == 3037);
+        Assert.Null(ritual.Period);
+        Assert.Null(ritual.Duration);
+        // Arcane Volley (749): effect 908 has its own Debuff rows, a periodic hit of 1.5 s for 6 s, 10 stacks.
+        var volley = NoorTheBetrayerGameCreature.Abilities.First(s => s.AbilityId == 749).Hits.Single(h => h.EffectId == 908);
+        Assert.Equal(1.5, volley.Period);
+        Assert.Equal(6.0, volley.Duration);
+        Assert.Equal(10, volley.MaxStacks);
+    }
+
+    [Fact]
     public void The_Threat_Target_Of_A_Dps_Hero_Is_The_Tank_Member_And_The_Hero_Under_Taunt()
     {
         PartyMemberSpec[] party = [new("Tanky", Role.Tank, "Helena", 500, 500), .. Standard[..2]];

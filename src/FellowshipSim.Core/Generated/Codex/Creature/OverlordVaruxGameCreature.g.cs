@@ -191,7 +191,7 @@ public partial class OverlordVaruxGameCreature : GameCreature
             Projectile = true,
             Hits =
             [
-                new() { EffectId = 2893, Name = "Fatalistic Ritual", Coefficient = 1, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Period = 2 },
+                new() { EffectId = 2893, Name = "Fatalistic Ritual", Coefficient = 1, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
             ],
             Applies =
             [

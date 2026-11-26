@@ -142,7 +142,7 @@ public partial class ScrofaWildIncarnateGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 3334, Name = "Eagle's Tempest", Coefficient = 4.383, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalDirect", Period = 0.45 },
-                new() { EffectId = 3335, Name = "Eagle's Tempest", Coefficient = 3.2, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea", Period = 0.5 },
+                new() { EffectId = 3335, Name = "Eagle's Tempest", Coefficient = 3.2, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea" },
                 new() { EffectId = 691, Coefficient = 3.2, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea", Duration = 2 },
             ],
             Applies =

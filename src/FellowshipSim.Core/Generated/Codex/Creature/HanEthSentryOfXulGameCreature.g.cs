@@ -196,8 +196,8 @@ public partial class HanEthSentryOfXulGameCreature : GameCreature
             [
                 new() { EffectId = 2942, Name = "Annihilation Protocol: Overcharge", Coefficient = 0.25, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, Element = "Holy", CalculationPreset = "EnemyMagicalDirect", Period = 2, MaxStacks = 9999 },
                 new() { EffectId = 2944, Name = "Annihilation Protocol", Coefficient = 9.21, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Holy", CalculationPreset = "EnemyMagicalDirect", Period = 1 },
-                new() { EffectId = 2945, Name = "Judgement", Coefficient = 2, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, Element = "Holy", CalculationPreset = "FlatTrue", Period = 3 },
-                new() { EffectId = 2946, Name = "Judgement", Coefficient = 2, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, Element = "Holy", CalculationPreset = "EnemyMagicalOT", Period = 3 },
+                new() { EffectId = 2945, Name = "Judgement", Coefficient = 2, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, Element = "Holy", CalculationPreset = "FlatTrue" },
+                new() { EffectId = 2946, Name = "Judgement", Coefficient = 2, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, Element = "Holy", CalculationPreset = "EnemyMagicalOT" },
             ],
             SubAbilities = [2035],
         },

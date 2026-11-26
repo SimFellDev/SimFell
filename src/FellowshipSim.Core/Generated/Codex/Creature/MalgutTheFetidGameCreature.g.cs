@@ -120,7 +120,7 @@ public partial class MalgutTheFetidGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 791, Name = "Umbral Eruption", Coefficient = 6.52, Attribute = CreatureAttribute.Intellect, Spread = 0.01, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea", Period = 2 },
+                new() { EffectId = 791, Name = "Umbral Eruption", Coefficient = 6.52, Attribute = CreatureAttribute.Intellect, Spread = 0.01, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea" },
             ],
         },
         new()

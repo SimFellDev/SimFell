@@ -107,7 +107,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 693, Name = "Soulpowder Cyclone", Coefficient = 2.43, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalDirect", Period = 0.6 },
-                new() { EffectId = 694, Name = "Soulpowder Cyclone", Coefficient = 2.95, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea", Period = 0.5 },
+                new() { EffectId = 694, Name = "Soulpowder Cyclone", Coefficient = 2.95, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea" },
                 new() { EffectId = 691, Coefficient = 2.95, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea", Duration = 2 },
             ],
             Applies =
@@ -164,7 +164,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
             Area = true,
             Hits =
             [
-                new() { EffectId = 705, Name = "Thwart the Mutiny", Coefficient = 0.1, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Period = 2 },
+                new() { EffectId = 705, Name = "Thwart the Mutiny", Coefficient = 0.1, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
                 new() { EffectId = 703, Name = "Sever Souls", Coefficient = 0.38, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Period = 1.5 },
             ],
             Applies =
@@ -197,7 +197,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 698, Name = "Quick Draw", Coefficient = 2.72, Attribute = CreatureAttribute.Strength, Spread = 0.01, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect", Period = 0.45 },
+                new() { EffectId = 698, Name = "Quick Draw", Coefficient = 2.72, Attribute = CreatureAttribute.Strength, Spread = 0.01, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
                 new() { EffectId = 703, Name = "Sever Souls", Coefficient = 0.38, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea", Period = 1.5 },
             ],
             Applies =
@@ -264,7 +264,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 693, Name = "Soulpowder Cyclone", Coefficient = 2.43, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalDirect", Period = 0.6 },
-                new() { EffectId = 694, Name = "Soulpowder Cyclone", Coefficient = 2.95, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea", Period = 0.5 },
+                new() { EffectId = 694, Name = "Soulpowder Cyclone", Coefficient = 2.95, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea" },
                 new() { EffectId = 691, Coefficient = 2.95, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea", Duration = 2 },
             ],
             Applies =
@@ -329,7 +329,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
             Area = true,
             Hits =
             [
-                new() { EffectId = 705, Name = "Thwart the Mutiny", Coefficient = 0.1, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Period = 2 },
+                new() { EffectId = 705, Name = "Thwart the Mutiny", Coefficient = 0.1, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
                 new() { EffectId = 703, Name = "Sever Souls", Coefficient = 0.38, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Period = 1.5 },
             ],
             Applies =
@@ -373,7 +373,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 698, Name = "Quick Draw", Coefficient = 2.72, Attribute = CreatureAttribute.Strength, Spread = 0.01, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect", Period = 0.45 },
+                new() { EffectId = 698, Name = "Quick Draw", Coefficient = 2.72, Attribute = CreatureAttribute.Strength, Spread = 0.01, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
                 new() { EffectId = 703, Name = "Sever Souls", Coefficient = 0.38, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea", Period = 1.5 },
             ],
             Applies =

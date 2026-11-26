@@ -124,7 +124,7 @@ public partial class FacestabberGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Blueprint, SelectionBlueprint = "BP_NP_Facestabber_AttachedAttack_SelectionPolicy" },
             Hits =
             [
-                new() { EffectId = 749, Name = "Stab Yer Face!", Coefficient = 0.32, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT", Period = 0.5, Duration = 4 },
+                new() { EffectId = 749, Name = "Stab Yer Face!", Coefficient = 0.32, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT" },
             ],
         },
         new()

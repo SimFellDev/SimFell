@@ -96,7 +96,7 @@ public partial class SanguineOracleGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.FurthestActorSet },
             Hits =
             [
-                new() { EffectId = 3037, Name = "Sanguine Ritual", Coefficient = 2.27, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalDirect", Period = 1, Duration = 10 },
+                new() { EffectId = 3037, Name = "Sanguine Ritual", Coefficient = 2.27, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalDirect" },
             ],
             Applies =
             [

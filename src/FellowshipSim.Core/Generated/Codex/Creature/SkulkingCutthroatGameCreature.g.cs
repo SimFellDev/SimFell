@@ -104,7 +104,7 @@ public partial class SkulkingCutthroatGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.ClosestActorSet },
             Hits =
             [
-                new() { EffectId = 2868, Name = "Backstab", Coefficient = 2, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea", Period = 0.65 },
+                new() { EffectId = 2868, Name = "Backstab", Coefficient = 2, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
             ],
             Applies =
             [

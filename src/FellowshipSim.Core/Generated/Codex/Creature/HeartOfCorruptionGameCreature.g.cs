@@ -87,7 +87,7 @@ public partial class HeartOfCorruptionGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Hits =
             [
-                new() { EffectId = 3004, Name = "Consume", Coefficient = 2.15, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalDirect", Period = 1.25, Duration = 5 },
+                new() { EffectId = 3004, Name = "Consume", Coefficient = 2.15, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalDirect" },
             ],
             Applies =
             [

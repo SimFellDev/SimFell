@@ -107,7 +107,7 @@ public partial class SanguineEchoGameCreature : GameCreature
             ChannelInterruptible = true,
             Hits =
             [
-                new() { EffectId = 2897, Name = "Shake It Off", Coefficient = 2.35, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalArea", Period = 0.6, Duration = 4.4 },
+                new() { EffectId = 2897, Name = "Shake It Off", Coefficient = 2.35, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalArea" },
             ],
         },
         new()

@@ -117,7 +117,7 @@ public partial class BloodriteChanterGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 304, Name = "Orb of Blood", Coefficient = 4.75, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalDirect", Duration = 10 },
-                new() { EffectId = 2145, Name = "Sanguine Ritual", Coefficient = 0, Attribute = CreatureAttribute.UserDefined, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "FlatTrue", Period = 1 },
+                new() { EffectId = 2145, Name = "Sanguine Ritual", Coefficient = 0, Attribute = CreatureAttribute.UserDefined, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "FlatTrue" },
             ],
             Applies =
             [

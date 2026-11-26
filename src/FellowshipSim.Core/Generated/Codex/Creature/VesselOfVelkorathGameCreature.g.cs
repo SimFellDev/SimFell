@@ -85,7 +85,7 @@ public partial class VesselOfVelkorathGameCreature : GameCreature
             Area = true,
             Hits =
             [
-                new() { EffectId = 2951, Name = "Gorging Pool", Coefficient = 2, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalDirect", Period = 2 },
+                new() { EffectId = 2951, Name = "Gorging Pool", Coefficient = 2, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalDirect" },
                 new() { EffectId = 2952, Name = "Gorging Pool", Coefficient = 2.5, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalArea", Period = 2 },
                 new() { EffectId = 2953, Name = "Gorging Pool", Coefficient = 2.5, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalDirect" },
             ],

@@ -238,11 +238,24 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         if (school != null) fields.Add($"School = DamageSchool.{school}");
         if (element != null) fields.Add($"Element = {Literal(element)}");
         if (effect.CalculationPreset is { Length: > 0 } preset) fields.Add($"CalculationPreset = {Literal(preset)}");
-        if (effect.Period is { } period) fields.Add($"Period = {Number(period)}");
-        if (effect.Duration is { } duration && effect.Infinite != true) fields.Add($"Duration = {Number(duration)}");
+        // A period and a duration of the ability's channel rows are the channel's: the hit lands once at each channel tick.
+        bool channelRows = ChannelRow(ability, "channelTick", effect, "period") || ChannelRow(ability, "channelTime", effect, "duration");
+        if (!channelRows && effect.Period is { } period) fields.Add($"Period = {Number(period)}");
+        if (!channelRows && effect.Duration is { } duration && effect.Infinite != true) fields.Add($"Duration = {Number(duration)}");
         if (effect.MaxStacks is { } stacks) fields.Add($"MaxStacks = {Int(stacks)}");
         return $"new() {{ {string.Join(", ", fields)} }}";
     }
+
+    /// <summary>
+    /// True when the effect's <paramref name="effectField"/> has the row of the ability's <paramref name="abilityField"/> in their
+    /// <c>fieldSources</c>: the export gives the effect the channel's rows (Sanguine Ritual's effect 3037 has the rows of ability
+    /// 2180's channel duration and tick, and its GE <c>GE_MC_BloodSummoner_ChannelSpawnBloodAnimation_TickDamage</c> has no
+    /// duration or period; the ability applies it at each channel tick, ubergraph 3306 and 3359).
+    /// </summary>
+    private static bool ChannelRow(AbilityDocument ability, string abilityField, EffectDocument effect, string effectField) =>
+        ability.FieldSources?.GetValueOrDefault(abilityField) is { Rows.Count: > 0 } channel
+        && effect.FieldSources?.GetValueOrDefault(effectField) is { Rows.Count: > 0 } own
+        && own.Rows.SequenceEqual(channel.Rows, StringComparer.Ordinal);
 
     private static bool IsHealing(EffectDocument effect) =>
         (effect.EffectTags ?? []).Any(t => t is "EffectType.Healing" or "EffectType.Hot")

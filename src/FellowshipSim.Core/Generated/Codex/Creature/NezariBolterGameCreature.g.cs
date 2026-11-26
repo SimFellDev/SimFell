@@ -91,7 +91,7 @@ public partial class NezariBolterGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Hits =
             [
-                new() { EffectId = 1138, Name = "Bolt Barrage", Coefficient = 1.45, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect", Period = 0.428 },
+                new() { EffectId = 1138, Name = "Bolt Barrage", Coefficient = 1.45, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
             ],
         },
         new()

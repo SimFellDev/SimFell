@@ -167,7 +167,7 @@ public partial class DrazhulTheFleshbrokerGameCreature : GameCreature
             Area = true,
             Hits =
             [
-                new() { EffectId = 2203, Name = "Furious Tantrum", Coefficient = 2.25, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea", Period = 2 },
+                new() { EffectId = 2203, Name = "Furious Tantrum", Coefficient = 2.25, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
             ],
         },
     ]);

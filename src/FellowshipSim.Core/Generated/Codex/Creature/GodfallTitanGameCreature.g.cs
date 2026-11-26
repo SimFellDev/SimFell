@@ -105,7 +105,7 @@ public partial class GodfallTitanGameCreature : GameCreature
             Area = true,
             Hits =
             [
-                new() { EffectId = 2100, Name = "Earthquake", Coefficient = 3, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea", Period = 1.5 },
+                new() { EffectId = 2100, Name = "Earthquake", Coefficient = 3, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
             ],
         },
         new()

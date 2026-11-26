@@ -69,7 +69,7 @@ public partial class GodfallWardstoneGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Hits =
             [
-                new() { EffectId = 2407, Name = "Searing Beam", Coefficient = 0.38, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Holy", CalculationPreset = "EnemyMagicalOT", Period = 1, Duration = 4 },
+                new() { EffectId = 2407, Name = "Searing Beam", Coefficient = 0.38, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Holy", CalculationPreset = "EnemyMagicalOT" },
             ],
         },
     ]);
