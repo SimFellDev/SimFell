@@ -171,6 +171,35 @@ public class HealingTests
         Assert.Equal(1200, heal.HealAmount(ctx, tank, 1500).Amount, 6);
     }
 
+    /// <summary>A heal whose heals the logs give under effect 1445.</summary>
+    private sealed class EffectHeal : Ability
+    {
+        public EffectHeal(Hero owner) : base(owner, 1060, "Effect Heal") => HealLogId = LogIds.Effect(1445);
+        public override void Execute(SimulationContext ctx, EnemyTarget target) { }
+    }
+
+    [Fact]
+    public void A_Heal_Asks_The_Log_By_Its_Heal_Log_Id()
+    {
+        var (ctx, script, heal, tank) = Fight();
+        tank.Health.Lose(30000, ctx);
+        var effect = new EffectHeal(ctx.Player);
+        Assert.Equal(1, heal.HealLogId);
+        Assert.Equal(1001445, effect.HealLogId);
+
+        heal.Heal(ctx, tank, 1.0);
+        effect.Heal(ctx, tank, 1.0);
+        effect.HealAmount(ctx, tank, 100);
+        effect.HealHealthShare(ctx, tank, 0.01);
+        effect.Heal(ctx, tank, 1.0, logId: 1001448);
+        effect.HealAmount(ctx, tank, 100, logId: 1061);
+        effect.BeginPeriodicHeal(ctx, tank, 1.0, 2.0, 1.0, logId: 1001448);
+        ctx.Schedule(SimTime.FromSeconds(3), _ => { }, "Test");
+        ctx.RunUntil(SimTime.FromSeconds(3));
+
+        Assert.Equal([1, 1001445, 1001445, 1001445, 1001448, 1061, 1001448, 1001448], script.Requests.Select(r => r.AbilityId));
+    }
+
     [Fact]
     public void A_Members_Aura_Of_Healing_Taken_Multiplies_Each_Heal_While_It_Is_Up()
     {

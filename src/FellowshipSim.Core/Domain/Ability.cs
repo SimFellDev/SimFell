@@ -141,6 +141,7 @@ public abstract class Ability
         Owner = owner;
         Id = id;
         DamageLogId = id;
+        HealLogId = id;
         Name = name;
         Category = category;
         IgnoresCooldownRecovery = category == AbilityCategory.Weapon;
@@ -381,28 +382,35 @@ public abstract class Ability
     /// <summary>
     /// Heals <paramref name="member"/> for <paramref name="coefficient"/> of the hero's main attribute (<see cref="BaseHeal"/>),
     /// with the hero's crit chance and this ability's crit power and the spread <see cref="HealSpread"/>
-    /// (<see cref="SimulationContext.ApplyHeal"/>). <paramref name="periodic"/> marks a periodic heal's tick.
+    /// (<see cref="SimulationContext.ApplyHeal"/>). <paramref name="periodic"/> marks a periodic heal's tick, and
+    /// <paramref name="logId"/> is the heal's ID in the logs (<see cref="HealLogId"/> when null).
     /// </summary>
-    public HealingDone Heal(SimulationContext ctx, PartyMember member, double coefficient, bool periodic = false)
+    public HealingDone Heal(SimulationContext ctx, PartyMember member, double coefficient, bool periodic = false, int? logId = null)
     {
         var now = ctx.CurrentTime;
         return ctx.ApplyHeal(Owner, this, member, BaseHeal(ctx, coefficient), canCrit: true, Owner.CritChance(now) + CritChanceBonus,
-            CritMultiplierAt(now), HealSpread, periodic);
+            CritMultiplierAt(now), HealSpread, periodic, logId ?? HealLogId);
     }
+
+    /// <summary>
+    /// The ID the logs give this ability's heals: its own ID unless the ability sets another, such as an effect's
+    /// (<see cref="LogIds.Effect"/>). A call with a log ID of its own (a periodic heal beside the cast's direct heal) passes it.
+    /// </summary>
+    public int HealLogId { get; protected set; }
 
     /// <summary>
     /// Heals <paramref name="member"/> for <paramref name="share"/> of its max health, times its incoming heal multiplier, with
     /// no crit and no spread (Rejuvenate: "with no spread", relic power record).
     /// </summary>
-    public HealingDone HealHealthShare(SimulationContext ctx, PartyMember member, double share) =>
-        ctx.ApplyHeal(Owner, this, member, share * member.Health.Max, canCrit: false, 0.0, 1.0, 0.0);
+    public HealingDone HealHealthShare(SimulationContext ctx, PartyMember member, double share, int? logId = null) =>
+        ctx.ApplyHeal(Owner, this, member, share * member.Health.Max, canCrit: false, 0.0, 1.0, 0.0, logId: logId ?? HealLogId);
 
     /// <summary>
     /// Heals <paramref name="member"/> for <paramref name="amount"/> (a heal of a share of damage dealt), times its incoming heal
     /// multiplier, with no crit and no spread. UNVERIFIED: no game data or log in hand gives such a heal's crit or spread.
     /// </summary>
-    public HealingDone HealAmount(SimulationContext ctx, PartyMember member, double amount, bool periodic = false) =>
-        ctx.ApplyHeal(Owner, this, member, amount, canCrit: false, 0.0, 1.0, 0.0, periodic);
+    public HealingDone HealAmount(SimulationContext ctx, PartyMember member, double amount, bool periodic = false, int? logId = null) =>
+        ctx.ApplyHeal(Owner, this, member, amount, canCrit: false, 0.0, 1.0, 0.0, periodic, logId ?? HealLogId);
 
     /// <summary>
     /// A periodic heal of <paramref name="member"/>: a <see cref="PeriodicEffect"/> of <paramref name="durationSeconds"/> whose
@@ -413,25 +421,26 @@ public abstract class Ability
     /// factor of an <c>EffectType.Hot</c> effect (0x1450DE527). A tick on a dead member restores nothing.
     /// </summary>
     public PeriodicEffect BeginPeriodicHeal(SimulationContext ctx, PartyMember member, double coefficientPerTick, double durationSeconds,
-        double periodSeconds, string? name = null) =>
+        double periodSeconds, string? name = null, int? logId = null) =>
         PeriodicEffect.BeginHasted(ctx, Owner, name ?? Name, durationSeconds, periodSeconds, tickOnStart: false, partialFinalTick: true,
-            onTick: (c, fraction) => Heal(c, member, coefficientPerTick * fraction, periodic: true));
+            onTick: (c, fraction) => Heal(c, member, coefficientPerTick * fraction, periodic: true, logId));
 
     /// <summary>
     /// The members an area heal of this ability heals now: <see cref="IOutcomeSource.SelectMembers"/> over the fight's party,
-    /// with the ability's ID as the heal ID and <paramref name="members"/>, the mean count of members a cast heals in the logs.
+    /// with <paramref name="logId"/> (<see cref="HealLogId"/> when null) as the heal ID and <paramref name="members"/>, the mean
+    /// count of members a cast heals in the logs.
     /// </summary>
-    public IReadOnlyList<PartyMember> AreaMembers(SimulationContext ctx, double members) =>
-        ctx.Outcomes.SelectMembers(Id, ctx.Party, members, ctx);
+    public IReadOnlyList<PartyMember> AreaMembers(SimulationContext ctx, double members, int? logId = null) =>
+        ctx.Outcomes.SelectMembers(logId ?? HealLogId, ctx.Party, members, ctx);
 
     /// <summary>
     /// An area heal: a <see cref="Heal"/> of <paramref name="coefficient"/> on each member of <see cref="AreaMembers"/>. Returns
     /// the members healed.
     /// </summary>
-    public IReadOnlyList<PartyMember> HealArea(SimulationContext ctx, double coefficient, double members)
+    public IReadOnlyList<PartyMember> HealArea(SimulationContext ctx, double coefficient, double members, int? logId = null)
     {
-        var healed = AreaMembers(ctx, members);
-        for (int i = 0; i < healed.Count; i++) Heal(ctx, healed[i], coefficient);
+        var healed = AreaMembers(ctx, members, logId);
+        for (int i = 0; i < healed.Count; i++) Heal(ctx, healed[i], coefficient, logId: logId);
         return healed;
     }
 
