@@ -13,6 +13,14 @@ public partial class LashingStormkick : MeikoFinisher
     public const double StormfallMultiplier = 2.0;
 
     /// <summary>
+    /// "Lashing Stormkick heals you for 50% of the damage it deals": one heal of 0.5 × the damage of each kick over every
+    /// enemy it struck, Perfect Storm's extra kick too, logged under 1106 with no crit. Combat logs: 97 heals in
+    /// 7Zmfx9gq6HjvThzc fight 2 and 106 in GXFz3pZ94aQr2chV fight 3 at a median of 0.5000 of the kick's damage at their
+    /// timestamp, and 50 more in GXFz3pZ94aQr2chV fight 3 at 0.5000 of Perfect Storm's kick (2310).
+    /// </summary>
+    public const double HealDamageShare = 0.5;
+
+    /// <summary>
     /// A kick struck: its damage multiplier, the enemies it struck and whether it consumed Stormfall (Perfect Storm,
     /// Whipping Apex).
     /// </summary>
@@ -23,10 +31,39 @@ public partial class LashingStormkick : MeikoFinisher
         BaseCoefficient = Constants.AgilityCoefficient;
         AoeTargetThreshold = Constants.TargetThresholdForDamageScale;
         Hit += (in _) => _hits++;
+        // The heal sums the hits of a kick, its own and Perfect Storm's, as they land (in a replay at the log's hit times).
+        owner.OnDamageDealtBy(DamageLogId, Landed);
+        owner.OnDamageDealtBy(Talents.PerfectStorm.DamageId, Landed);
     }
 
-    // The kick's hits landed so far (Whipping Apex counts the enemies a kick struck).
+    // The kick's hits landed so far (Whipping Apex counts the enemies a kick struck), and the damage of the hits landed
+    // since the last heal.
     private int _hits;
+    private double _toHeal;
+    private bool _healDue;
+
+    private bool _kicking;
+
+    // A hit of a kick: in a sim it lands inside Kick, which heals after it; a hit landing later (a replay's, at its log time)
+    // heals once at its time with the kick's other hits of that time.
+    private void Landed(in DamageContext hit)
+    {
+        _toHeal += hit.Amount;
+        if (_kicking || _healDue || hit.SimContext is not { } ctx) return;
+        _healDue = true;
+        ctx.Schedule(SimTime.Zero, c =>
+        {
+            _healDue = false;
+            HealDealt(c);
+        }, AbilityName);
+    }
+
+    private void HealDealt(SimulationContext ctx)
+    {
+        double amount = HealDamageShare * _toHeal;
+        _toHeal = 0;
+        if (amount > 0) HealAmount(ctx, ctx.HeroMember, amount);
+    }
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target)
     {
@@ -41,6 +78,18 @@ public partial class LashingStormkick : MeikoFinisher
     /// One kick on <paramref name="target"/> and the enemies near it, under <paramref name="damageId"/> (the ability's own
     /// ID by default).
     /// </summary>
-    public void Kick(SimulationContext ctx, EnemyTarget target, double damageMultiplier, int? damageId = null, string? name = null) =>
+    public void Kick(SimulationContext ctx, EnemyTarget target, double damageMultiplier, int? damageId = null, string? name = null)
+    {
+        _kicking = true;
         DealAoeDamage(ctx, ctx.ActiveEnemies.Count == 0 ? [target] : ctx.ActiveEnemies, damageMultiplier, overrideId: damageId, overrideName: name);
+        _kicking = false;
+        if (!_healDue) HealDealt(ctx);
+    }
+
+    /// <summary>A new fight starts with no heal due.</summary>
+    public void Reset()
+    {
+        _toHeal = 0;
+        _healDue = false;
+    }
 }

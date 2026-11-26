@@ -11,7 +11,13 @@ public partial class SpiritedVortex : MeikoFinisher
     /// <summary>Effect 1570: the vortex on Meiko.</summary>
     public const int BuffEffectId = 1570;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Spirited Vortex", BuffEffectId, AbilityDuration);
+    /// <summary>
+    /// Effect 1570: DodgeChance + <see cref="Constants.DodgeChanceIncrease"/> (Additive) for the vortex's 30 s (game data:
+    /// <c>GE_Meiko_DurationalAoeDamageBuff_BuffIcon</c>, SetByCaller.DodgeChance, row
+    /// <c>Meiko.DurationalAoeDamageBuff.DodgeChanceIncrease</c> 0.15).
+    /// </summary>
+    public static readonly AuraDef Buff = AuraDef.Effect("Spirited Vortex", BuffEffectId, AbilityDuration,
+        modifiers: StatModifier.Add(StatType.DodgeChance, Constants.DodgeChanceIncrease));
 
     /// <summary>Effect 2487: Enfeebled on each enemy a vortex hit struck.</summary>
     public const int EnfeebledEffectId = 2487;

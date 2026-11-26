@@ -36,6 +36,17 @@ public sealed partial class Meiko : Hero
         Aliases = ["cp"],
     };
 
+    /// <summary>Effect 2420: Spirit Armor.</summary>
+    public const int SpiritArmorEffectId = 2420;
+
+    /// <summary>
+    /// Spirit Armor: Armor × 1.2 (MultiplyCompound) for 12 s at each Spirit Refund (game data: effect 2420). Combat logs
+    /// (7Zmfx9gq6HjvThzc fight 2): 22 applications and 16 refreshes of 1002420, against 30 applications and 8 added stacks of
+    /// Rising Spirit (1003115).
+    /// </summary>
+    public static readonly AuraDef SpiritArmor = AuraDef.Effect("Spirit Armor", SpiritArmorEffectId, 12,
+        modifiers: StatModifier.More(StatType.Armor, 1.2));
+
     /// <summary>The Kick Technique opened the combo held (Wind Kick was its first builder).</summary>
     public static readonly AuraDef KickTechnique = AuraDef.Internal("Kick Technique", 0);
 
@@ -98,6 +109,7 @@ public sealed partial class Meiko : Hero
         Abilities.Add(new Cyclone(this));
         Abilities.Add(new Stagger(this));
         Abilities.Add(new Taunt(this));
+        OnSpiritRefund += (_, _, ctx) => Auras.Apply(SpiritArmor, ctx.CurrentTime);
     }
 
     /// <summary>
@@ -170,5 +182,8 @@ public sealed partial class Meiko : Hero
         ResetCombatState();
         FirstBuilder = null;
         SecondBuilder = null;
+        GetAbility<TwinSoulsBulwark>()?.Reset();
+        GetAbility<StoneShield>()?.Reset();
+        GetAbility<LashingStormkick>()?.Reset();
     }
 }
