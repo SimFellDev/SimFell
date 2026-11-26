@@ -221,7 +221,9 @@ public class HealthReplayTests
         Assert.Equal((3, 3, 0), (bolt.Hits, bolt.Compared, bolt.SumBroken));
         Assert.Equal(700, bolt.LogAbsorbed);
         Assert.Equal(700, bolt.EngineAbsorbed, 6);
-        Assert.Equal(100500, bolt.LogAmount);
+        // The log's side is the health the hits took, max(amount + overkill − absorbed, 0): 100,500 − 300 (the hit of 0 and
+        // 400 absorbed counts 0).
+        Assert.Equal(100200, bolt.LogAmount);
         Assert.Equal(100500, bolt.EngineAmount, 6);
 
         var outcomes = t.Outcomes.ToDictionary(o => o.Outcome);
