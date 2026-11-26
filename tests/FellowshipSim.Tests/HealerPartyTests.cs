@@ -54,9 +54,9 @@ public class HealerPartyTests
         // Every tank record of the game data has its shares.
         Assert.All(GameHeroData.Heroes.Where(h => h.Role == Role.Tank), h => Assert.NotNull(TankMemberShares.For(h.Name)));
         // The measured values (tools/measure-tank-shares.cs).
-        Assert.Equal(new DamageTakenShares(0.0612, 0.1037, 0.2063), TankMemberShares.Helena);
-        Assert.Equal(new DamageTakenShares(0.0901, 0.1185, 0.1839), TankMemberShares.Meiko);
-        Assert.Equal(new DamageTakenShares(0.0490, 0.0773, 0.1178), TankMemberShares.Xavian);
+        Assert.Equal(new DamageTakenShares(0.0523, 0.1033, 0.2063), TankMemberShares.Helena);
+        Assert.Equal(new DamageTakenShares(0.0531, 0.1185, 0.1839), TankMemberShares.Meiko);
+        Assert.Equal(new DamageTakenShares(0.0219, 0.0773, 0.1178), TankMemberShares.Xavian);
     }
 
     [Theory]

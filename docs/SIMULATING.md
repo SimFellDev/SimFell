@@ -64,7 +64,8 @@ the hero alone casts. A member's auras are the hero's on it: a damage reduction,
   `tools/measure-tank-shares.cs`: (`amount` + the amount other players' absorbs took − its own heals' `amount` − its
   absorb restores) / `unmitigatedAmount`, by the class of each hit's ability. A hit's absorb restore is
   min(`absorbed`, `amount`): the log's health falls by the hit's `amount` at its damage event and rises by that much at
-  the next event with no heal event. The own heals and restores divide over the classes by each class's part of
+  the next event with no heal event. A miss, dodge or parry has no `unmitigatedAmount`, and counts the mean of its
+  ability's landed hits on the tank in its file. The own heals and restores divide over the classes by each class's part of
   `amount` + the other players' absorbs.
 - **Deaths.** A member at 0 health dies. A pull after downtime starts with every member alive at full health; a pull
   chained to the one before it starts with each member's health and deaths at that pull's end. The hero's Revive

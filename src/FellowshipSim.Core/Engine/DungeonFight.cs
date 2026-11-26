@@ -46,6 +46,7 @@ internal sealed class DungeonFight
     private readonly Action<PartyMember, SimulationContext> _memberDied;
     // True from the last member's death to the party's revival: no enemy casts.
     private bool _wiped;
+    private ScheduledEvent? _revival;
     private int _affixSlot = 1;
 
     /// <summary>
@@ -95,7 +96,16 @@ internal sealed class DungeonFight
                 if (_ctx.CurrentTime >= _limit) break;
                 // A pull after downtime starts with every member alive at full health; a chained pull keeps the health
                 // and deaths of the pull before it.
-                if (_partyRules) RestoreParty();
+                // A wipe's revival still to come happens now.
+                if (_partyRules)
+                {
+                    if (_wiped)
+                    {
+                        _revival?.Cancel();
+                        Revival(_ctx);
+                    }
+                    else RestoreParty();
+                }
             }
             _current = new RunState();
             Spawn(plan.Root);
@@ -303,13 +313,14 @@ internal sealed class DungeonFight
         {
             if (!arrival.Gone) ctx.StopEnemyActions(enemy);
         }
-        ctx.Schedule(SimTime.FromSeconds(PartyRevival.Seconds), Revival, "Party revives");
+        _revival = ctx.Schedule(SimTime.FromSeconds(PartyRevival.Seconds), Revival, "Party revives");
     }
 
     // The party's revival: every member alive at full health, and each enemy in combat casts again from its slots' start.
     private void Revival(SimulationContext ctx)
     {
         _wiped = false;
+        _revival = null;
         RestoreParty();
         foreach (var (enemy, arrival) in _arrivals)
         {

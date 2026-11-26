@@ -15,6 +15,10 @@ namespace FellowshipSim.Core.Domain;
 /// absorbed less the shield pool left after the hit (record builder 0x145297702 to 0x14529773B), its <c>hitPoints</c> is
 /// the health before the hit less that <c>amount</c> (0x14529773E), and health falls once, by the loss (0x1450C4E2C). The
 /// restores count with the own heals.</item>
+/// <item>A miss, dodge or parry has no <c>unmitigatedAmount</c> in the log, and the sim's tank member avoids no hit: each
+/// one counts the mean <c>unmitigatedAmount</c> of its ability's landed hits on the tank in its file (37,635 of them; one
+/// with no landed hit of its ability is left out). In 1cAfr4DvZKzMqV76 fight 10, Attack 2196 lands 161 hits on Xavian and
+/// has 149 parries (hitType 8), 27 dodges (7) and 27 misses (0), none with an <c>unmitigatedAmount</c>.</item>
 /// <item>The own heals and the restores divide over the three classes by each class's part of <c>amount</c> + the amount
 /// other players' absorbs took.</item>
 /// <item>A hit's class is its creature ability's (the log's ability ID is a slot's <see cref="CreatureAbilitySlot.AbilityId"/>
@@ -29,28 +33,28 @@ public static class TankMemberShares
     /// dBgbn8wD1RxL7Kma fight 9, gpfHLmTBrqcd3Zn4 fight 37, HgamNcX24tJ3qVQA fight 21, HrNZ6wQfFKGxybDR fight 1,
     /// mThk4v1f8WGbBd7Q fight 1, Prvc4XmbdHBaVRKy fight 12, pWmcV42K39GHTLQX fight 23, v8rhNxVc3PwDqzBA fight 4,
     /// w7khnMKAa4TxXrmC fight 23, WcTBrQNX46m9axqP fights 7 and 12, X82J6bGRNBracxLg fight 7, xkGbdm8aNDwTcgjF fights 2 and
-    /// 17, XQHxvNmwRp8TcMJG fight 3, YFXWfABdbaMRPV6Q fight 6, yMAZVJL9hTpFjqbC fight 7. Unmitigated 829.9 M, 129.5 M and
+    /// 17, XQHxvNmwRp8TcMJG fight 3, YFXWfABdbaMRPV6Q fight 6, yMAZVJL9hTpFjqbC fight 7. Unmitigated 971.3 M, 130.1 M and
     /// 77.5 M by class.
     /// </summary>
-    public static readonly DamageTakenShares Helena = new(0.0612, 0.1037, 0.2063);
+    public static readonly DamageTakenShares Helena = new(0.0523, 0.1033, 0.2063);
 
     /// <summary>
     /// Meiko's shares: 16 whole-fight files, 2NwV9b6jdhFnzXJk fight 2, 3M2vWr8taxVfTQFY fight 53, 7Zmfx9gq6HjvThzc fights 1
     /// and 2, BWFTRPJkz24QLjxM fight 2, DYL3Ph6Fkgp8jVbw fight 1, fXyzwGcQkTrLD34R fight 4, GXFz3pZ94aQr2chV fight 3,
     /// gZdryvDb9th8XxqM fight 5, Hzc78X3TFPvMVnhb fight 3, kYCNMwGW6cRKngr2 fight 2, P1yMmDGAWhnHNXTQ fight 16,
     /// PFtrX9RZJxmv1QfT fight 2, PrW4639VM7hYFD2g fight 13, VTghN4MvYn73PW9k fight 1, xPntaRwjmCWcqVfg fight 3. Unmitigated
-    /// 457.2 M, 131.5 M and 70.9 M by class.
+    /// 776.6 M, 131.5 M and 70.9 M by class.
     /// </summary>
-    public static readonly DamageTakenShares Meiko = new(0.0901, 0.1185, 0.1839);
+    public static readonly DamageTakenShares Meiko = new(0.0531, 0.1185, 0.1839);
 
     /// <summary>
     /// Xavian's shares: 20 whole-fight files, 1cAfr4DvZKzMqV76 fight 10, 3ZFzwxmn4JaYqR12 fights 1 and 3, b649dhNptyW132Tm
     /// fight 5, CwmX2Tb8GA6hyc1v fight 8, d1LvbCpBWXRM8Hcm fight 14, Fc8v6yWxD14GQMnV fight 19, g6zBdpvJCmh2HfrD fight 31,
     /// gd6ByNrf81jc9aWw fight 3, MaFcV76YpJfBK4DW fight 7, n7zxK8harZT2wjDB fight 9, p8VJDcBdxa7ghqG3 fight 124,
     /// qrdKLXWa4yR81gHk fight 2, XyGpcHjNaAzgk7mW fights 20 and 22, Y4wpb2f3gc8LqJDX fights 14 and 25, YC861NTRgLbmw4Qa
-    /// fight 31, zgxBpVKw2m71cDdk fight 5, zVQhq7LYC69mxATr fight 2. Unmitigated 591.3 M, 141.6 M and 114.6 M by class.
+    /// fight 31, zgxBpVKw2m71cDdk fight 5, zVQhq7LYC69mxATr fight 2. Unmitigated 1,324.5 M, 141.6 M and 114.6 M by class.
     /// </summary>
-    public static readonly DamageTakenShares Xavian = new(0.0490, 0.0773, 0.1178);
+    public static readonly DamageTakenShares Xavian = new(0.0219, 0.0773, 0.1178);
 
     /// <summary>The shares of tank hero <paramref name="hero"/> (a hero record's name, any case); null for a hero with none.</summary>
     public static DamageTakenShares? For(string hero) => hero.ToLowerInvariant() switch

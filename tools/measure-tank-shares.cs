@@ -13,6 +13,8 @@
 //   - absorb restores: min(absorbed, amount) of each hit. The log's health falls by the amount at the damage event and
 //     rises by min(absorbed, amount) at the next event with no heal event, so a hit takes max(amount - absorbed, 0) of
 //     health. The restores count with the own heals.
+//   - unmitigatedAmount: a miss, dodge or parry has none, and counts the mean unmitigatedAmount of its ability's landed
+//     hits on the tank in the file, since the sim's tank member avoids no hit.
 //   The own heals and restores divide over the classes by each class's part of amount + other players' absorbs. A share
 //   under 0 is 0.
 // A hit's class (DamageTakenShares.ClassOf) is its ability's: the log's ability ID is a creature slot's AbilityId, or a
@@ -54,6 +56,7 @@ var byHero = new Dictionary<string, Tally>();
 var unmapped = new Dictionary<string, (int Hits, double Unmitigated)>();
 var revivals = new List<(string Fight, double Seconds)>();
 var wipesWithoutResurrect = new List<string>();
+int avoidedImputed = 0, avoidedNoLanded = 0;
 foreach (string file in files)
 {
     var bytes = File.ReadAllBytes(file);
@@ -77,7 +80,7 @@ foreach (string file in files)
     var avoided = new HashSet<int>();
     foreach (var e in events.EnumerateArray())
     {
-        if (Str(e, "type") == "damage" && Int(e, "hitType") is 3 or 4 or 5 && players.Contains(Int(e, "targetID"))) avoided.Add(Int(e, "abilityGameID"));
+        if (Str(e, "type") == "damage" && IsAvoided(Int(e, "hitType")) && players.Contains(Int(e, "targetID"))) avoided.Add(Int(e, "abilityGameID"));
     }
     DamageTakenClass ClassOf(int ability)
     {
@@ -139,8 +142,18 @@ foreach (string file in files)
         {
             var c = ClassOf(ability);
             double amount = Num(e, "amount"), absorbed = Num(e, "absorbed");
+            if (IsAvoided(Int(e, "hitType")))
+            {
+                // A miss, dodge or parry has no unmitigatedAmount: its raw amount is the mean of the ability's landed
+                // hits on the tank in the file, added at the file's end.
+                var a = tally.Avoided.GetValueOrDefault(ability);
+                tally.Avoided[ability] = (a.Count + 1, c);
+                continue;
+            }
             double unmitigated = e.TryGetProperty("unmitigatedAmount", out var u) ? u.GetDouble() : amount + Num(e, "mitigated") + absorbed;
             tally.Add(c, amount, unmitigated, 0, Math.Min(absorbed, amount));
+            var l = tally.Landed.GetValueOrDefault(ability);
+            tally.Landed[ability] = (l.Count + 1, l.Unmitigated + unmitigated);
             if (!classes.ContainsKey(ability))
             {
                 string key = $"{ability} {names.GetValueOrDefault(ability)} ({c})";
@@ -156,6 +169,15 @@ foreach (string file in files)
     if (wipedAt is { } never) wipesWithoutResurrect.Add($"{label} at {(never - start) / 1000:F1} s");
     foreach (var (id, t) in fightTallies)
     {
+        foreach (var (ability, (count, c)) in t.Avoided)
+        {
+            if (t.Landed.TryGetValue(ability, out var landed) && landed.Count > 0)
+            {
+                t.Add(c, 0, count * landed.Unmitigated / landed.Count, 0, 0);
+                avoidedImputed += count;
+            }
+            else avoidedNoLanded += count;
+        }
         string hero = tanks[id].Hero;
         if (!byHero.TryGetValue(hero, out var all)) byHero[hero] = all = new Tally();
         all.Merge(t);
@@ -176,6 +198,7 @@ foreach (var (hero, t) in byHero.OrderBy(h => h.Key))
     Console.WriteLine($"   own heals {t.OwnHeals:F0}; restores by class {t.Restores[0]:F0} / {t.Restores[1]:F0} / {t.Restores[2]:F0}; with each class's own restores {perHit[0]:F4} / {perHit[1]:F4} / {perHit[2]:F4}");
     Console.WriteLine($"   fights: {string.Join(", ", t.Fights)}");
 }
+Console.WriteLine($"   avoided hits (miss, dodge, parry) with the mean landed raw amount of their ability: {avoidedImputed}; with no landed hit of their ability, left out: {avoidedNoLanded}");
 Console.WriteLine();
 Console.WriteLine("== Hits of abilities of no creature (the log's rule), by unmitigated");
 foreach (var (k, v) in unmapped.OrderByDescending(x => x.Value.Unmitigated).Take(30)) Console.WriteLine($"{v.Unmitigated,14:F0} {v.Hits,6} {k}");
@@ -189,6 +212,8 @@ return 0;
 
 static string Str(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
 static double Num(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
+// A miss, dodge or parry (RawHitType: Miss 0, Dodge 7, Parry 8).
+static bool IsAvoided(int hitType) => hitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry;
 static int Int(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.Number ? (int)v.GetDouble() : -1;
 
 /// <summary>One tank's sums by class (physical auto attack, physical, magic) and its own heals.</summary>
@@ -197,6 +222,9 @@ sealed class Tally
     public readonly double[] Amount = new double[3], Unmitigated = new double[3], OtherAbsorbs = new double[3], Restores = new double[3];
     public double OwnHeals;
     public readonly List<string> Fights = [];
+    // In one file: each ability's landed hits (count, unmitigated) and its avoided hits (count, class).
+    public readonly Dictionary<int, (int Count, double Unmitigated)> Landed = new();
+    public readonly Dictionary<int, (int Count, DamageTakenClass Class)> Avoided = new();
 
     public void Add(DamageTakenClass c, double amount, double unmitigated, double otherAbsorbs, double restore)
     {
