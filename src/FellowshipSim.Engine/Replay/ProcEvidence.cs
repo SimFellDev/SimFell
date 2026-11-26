@@ -2,6 +2,7 @@ using FellowshipSim.Core.Customization.Aspects;
 using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Customization.RelicPassives;
 using FellowshipSim.Core.Customization.Sigils;
+using FellowshipSim.Core.Heroes.Aeona.Talents;
 using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 using FellowshipSim.Core.Heroes.Ardeos.Talents;
 using FellowshipSim.Core.Heroes.Elarion;
@@ -240,6 +241,10 @@ public static class ProcEvidence
         new(UnscarredSoul.ProcKey, LogIds.Effect(UnscarredSoul.ReflectEffectId), ReservesHit: true),
         // Hold the Line's own Empowered Shield Slam (the log names 975 as its cause) is no proof of Sword & Board's.
         new(SwordAndBoard.ProcKey, HoldTheLine.Empowered.LogId, NotCausedByAbilityId: HoldTheLine.AbilityId),
+
+        // Aeona
+        // A Quickening stack comes with the Time Shard hit that rolled it.
+        new(Quickening.ProcKey, Quickening.Buff.LogId),
     ];
 
     private static readonly Dictionary<string, Evidence> ByKey = All.ToDictionary(e => e.ProcKey);

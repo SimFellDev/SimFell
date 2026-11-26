@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Heroes.Aeona;
 using FellowshipSim.Core.Heroes.Ardeos;
 using FellowshipSim.Core.Heroes.Elarion;
 using FellowshipSim.Core.Heroes.Helena;
@@ -62,5 +63,9 @@ public static class LogResources
         // runes come in parts of a rune, compared within 0.1.
         new(Core.Heroes.Vigour.Vigour.Mana, 1, Scale: 0.01, Tolerance: 3.0, StartsFromLog: true),
         new(Core.Heroes.Vigour.Vigour.RadiantRunes, 2, Scale: 0.01, Tolerance: 0.1, StartsFromLog: true),
+        // Aeona: Mana as resource type 1 and Chrona as type 2, both in hundredths (PFtrX9RZJxmv1QfT fight 2: 144000 and 10000 at
+        // most). Mana regenerates between the engine's ticks, so it is compared within 3.
+        new(Aeona.Mana, 1, Scale: 0.01, Tolerance: 3.0, StartsFromLog: true),
+        new(Aeona.Chrona, 2, Scale: 0.01, Tolerance: 1.0, StartsFromLog: true),
     ];
 }

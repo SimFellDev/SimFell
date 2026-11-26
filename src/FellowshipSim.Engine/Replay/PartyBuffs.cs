@@ -98,6 +98,12 @@ public static class PartyBuffs
         new(Core.Heroes.Vigour.Abilities.LightshapersWard.Buff),
         new(Core.Heroes.Vigour.Talents.CeremonyOfLight.Buff),
         new(Core.Heroes.Vigour.Abilities.LuminousBarrier.Residual),
+
+        // Aeona's auras on another member that change its damage taken. Resonant Fate's reduction (effect 3259):
+        // IncomingDamageMultiplier MultiplyCompound 0.88 for 15 s (talent 536's tuning value OverhealToDamageReduction.IncomingDamageMultiplier). Aura of
+        // Deferred Fate's staggered share (1002739) needs no entry: the log has its part of each hit as an absorbed event, and
+        // the replay takes it with the other casters' absorbs.
+        new(Core.Heroes.Aeona.Talents.ResonantFate.Reduction),
     ];
 
     public static PartyBuff? Find(int logId) => All.FirstOrDefault(b => b.Aura.LogId == logId);

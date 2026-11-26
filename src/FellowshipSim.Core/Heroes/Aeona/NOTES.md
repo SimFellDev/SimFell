@@ -1,0 +1,61 @@
+# Aeona: what the combat logs show
+
+The slices are the nine Aeona players' fights in `data/fights` (patch 0.5.0.0): 3ZFzwxmn4JaYqR12 fights 1 and 3,
+HgamNcX24tJ3qVQA fight 21, Hzc78X3TFPvMVnhb fight 3, n7zxK8harZT2wjDB fight 9, PFtrX9RZJxmv1QfT fight 2, WcTBrQNX46m9axqP
+fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweaver Dress (Chrono Trigger).
+
+## Resources
+
+- Mana is resource type 1 and Chrona type 2, both in hundredths (144000 and 10000 at most).
+- Mana regenerates 7.2 a second in combat (1440 × 0.0005 every 0.1 s). Time Shard costs 1 Mana.
+- Each cast has a `fake: true` copy in the log. Cast counts are of the other copy.
+
+## Aura of Deferred Fate and Stagger
+
+- The staggered part of a hit is an `absorbed` event of 1002739: 0.300 of the hit's `amount` and that part (median of
+  1,521 hits in PFtrX9RZJxmv1QfT fight 2 and 967 in WcTBrQNX46m9axqP fight 12). A hit the other absorbs take whole has a part of 0.
+- The part stays 0.300 with the Stagger past 60% of max health. The ticks then deal a fifth of the capped Stagger
+  (PFtrX9RZJxmv1QfT fight 2, player 22, from 112.483 s on).
+- The Stagger ticks (1002696, the member's damage on itself) come every 3.005 s (median), on a clock of the member's own.
+  A part of x with a share f of a period to the next tick deals f × x / (4 + f) there and x / (4 + f) at each of the four
+  ticks after it: 3771 at 181.985 s ticks 10 at 182.018 s and 940 four times; 6689 at 195.440 s ticks 777 at 197.041 s
+  and 1478 four times (WcTBrQNX46m9axqP fight 12, player 66).
+- A death empties the Stagger: after the death at 139.176 s the ticks of a Stagger of 16,794 are 0 until the next hit
+  (WcTBrQNX46m9axqP fight 12, player 68).
+- The ticks are much less than the parts: Amend Fate and Restore Continuity cleanse most of the Stagger. PFtrX9RZJxmv1QfT
+  fight 2, player 22: 432,981 staggered and 134,211 ticked.
+
+## Relay
+
+- A Relay heal is the hit's damage × 1.000, and × 1.100 with Vestige of Eternity (HgamNcX24tJ3qVQA fight 21,
+  PFtrX9RZJxmv1QfT fight 2). No relay heal crits.
+- Oblivion's Mass Relay heals 4 members for 0.5 of its damage (0.55 with Vestige of Eternity).
+- With Karmic Dispersion, Entropy's Claim's ticks heal 4 members for 0.500 of their damage, with no 1.1 (3ZFzwxmn4JaYqR12
+  fight 1: 3,084 heals of 1876).
+- Erasure's ticks (1002735) relay under Oblivion's ID 1970, Entropic Burst's (1002819) under Entropy's Claim's 1876, and
+  Echoes of Ruin's damage over time under 1887, each tick its own heal.
+- An enhanced Time Shard (Continuum Shift) heals each of the 4 members 1.1 × its damage with Vestige of Eternity
+  (47,798 healing 52,577 each, PFtrX9RZJxmv1QfT fight 2 @ 23.983).
+
+## Abilities
+
+- Unfolding Doom's debuff (1002624, × 1.2) comes with its own hit: a first cast's hit has none of it (1959 of unmitigated
+  1959) and a refreshing cast's has (4591 of 3826). With Chrono Trigger it lasts 15000 ms.
+- Temporal Barrage fires 5 bolts a cast: the first 0.43 to 0.70 s after the cast, the rest a hasted 0.5 s apart
+  (3ZFzwxmn4JaYqR12 fight 1 @ 31.034, 48.267, 58.617, 67.538).
+- Amend Fate's cast names no target; its heal of 1964 on the member comes in the same millisecond.
+- Restore Continuity heals the members with Stagger (two at PFtrX9RZJxmv1QfT fight 2 @ 42.585).
+- Epoch Break (1002613 on each member, 6 s): each member then takes one heal of 1881 6.01 s on, equal for all of them and
+  0.98 to 1.0 of Aeona's healing in the 6 s (PFtrX9RZJxmv1QfT fight 2: 160,024 to two members at 231.1 s, of 162,607).
+- Continuum Shift's buff (1002676) comes with each Unfolding Doom and goes at the next Time Shard or Entropy's Claim
+  (87 of 87 in PFtrX9RZJxmv1QfT fight 2).
+- Time Shard crits 1,450 of its 1,593 hits over the eight slices (Chrono Trigger's +100% under Unfolding Doom).
+- Erasure ticks on one hasted clock from its first application, which a new Oblivion hit does not restart; a 14,005 hit
+  ticks 700 four times (3ZFzwxmn4JaYqR12 fight 1 @ 29.166).
+- Oblivion's Embrace (1002736) is 0.25 of an Oblivion heal's overhealing, and takes 4 times its amount of a hit: 240 takes
+  963, 440 takes 1761 (PFtrX9RZJxmv1QfT fight 2, player 5 @ 100.324 and 101.226).
+- Uchronia (1002593) and Chrona Tap (1002588) follow every Chrona spend: 133 applications, 266 stack gains and 132 removals
+  of 1002593, and 107 applications, 424 stack gains and 107 removals of 1002588 (PFtrX9RZJxmv1QfT fight 2).
+- Converging Timelines (1003266): 531 applications and 427 refreshes at 532 spenders (PFtrX9RZJxmv1QfT fight 2).
+- Resonant Fate: 18 applications of 1003259 on members and 19 of 1002586 (PFtrX9RZJxmv1QfT fight 2).
+- Twilight Skybolt heals 5 to 18 times a fight, under 1% of her healing.
