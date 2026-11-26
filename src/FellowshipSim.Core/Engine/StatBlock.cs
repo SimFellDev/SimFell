@@ -36,6 +36,10 @@ public enum StatType
     AoeIncomingDamageMultiplier,
     DamageMitigationScale,
     MaxHealth,
+    // The attributes of a heal and an absorb (Ability.Heal, SimulationContext.ApplyAbsorb).
+    HealScale,
+    IncomingHealMultiplier,
+    IncomingAbsorptionMultiplier,
 }
 
 /// <summary>Modifier operations, as the game data names them (effect "modifiers[].op").</summary>

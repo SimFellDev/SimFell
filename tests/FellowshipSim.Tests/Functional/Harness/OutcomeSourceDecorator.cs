@@ -48,4 +48,6 @@ public abstract class OutcomeSourceDecorator(IOutcomeSource inner) : IOutcomeSou
         Inner.ResolveIncomingHit(hit, member, chances, ctx);
 
     public virtual double RollIncomingSpread(double spread, SimulationContext ctx) => Inner.RollIncomingSpread(spread, ctx);
+
+    public virtual HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx) => Inner.ResolveHeal(heal, ctx);
 }

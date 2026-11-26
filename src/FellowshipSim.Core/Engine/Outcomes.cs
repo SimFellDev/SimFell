@@ -114,6 +114,12 @@ public interface IOutcomeSource
     /// on <see cref="SimulationContext.PartyRng"/>).
     /// </summary>
     double RollIncomingSpread(double spread, SimulationContext ctx);
+
+    /// <summary>
+    /// The crit and spread of a hero's heal (<see cref="HealRolls.Resolve"/> on <see cref="SimulationContext.PartyRng"/>), so the
+    /// hero's damage rolls on <see cref="SimulationContext.Rng"/> are the same with and without its heals.
+    /// </summary>
+    HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx);
 }
 
 /// <summary>
@@ -181,6 +187,8 @@ public class RandomOutcomeSource : IOutcomeSource
         IncomingRolls.Outcome(ctx.PartyRng, chances);
 
     public double RollIncomingSpread(double spread, SimulationContext ctx) => IncomingRolls.Spread(ctx.PartyRng, spread);
+
+    public HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx) => HealRolls.Resolve(ctx.PartyRng, heal);
 }
 
 /// <summary>The simulation's random numbers: xoshiro256** (Blackman and Vigna, 2018), seeded through SplitMix64.</summary>

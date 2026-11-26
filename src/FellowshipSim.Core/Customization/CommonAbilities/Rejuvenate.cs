@@ -1,10 +1,9 @@
 namespace FellowshipSim.Core.Customization.CommonAbilities;
 
 /// <summary>
-/// Ability 189 (a relic ability): heals the caster for <see cref="MaxHealthFraction"/> of their maximum health, with no spread.
-/// Instant, with no global cooldown, and a 120s cooldown (row `RelicPower.HealthPotion.Cooldown`) times the relic cooldown gem
-/// factor. Game data (build 26320967). The engine has no health of the hero's,
-/// so the heal changes nothing. No damage.
+/// Ability 189 (a relic ability): heals the caster for <see cref="MaxHealthFraction"/> of their maximum health, with no spread
+/// (<see cref="Ability.HealHealthShare"/>). Instant, with no global cooldown, and a 120s cooldown (row
+/// `RelicPower.HealthPotion.Cooldown`) times the relic cooldown gem factor. Game data (build 26320967). No damage.
 /// </summary>
 public class Rejuvenate : RelicPower
 {
@@ -18,7 +17,12 @@ public class Rejuvenate : RelicPower
     public Rejuvenate(Hero owner) : base(owner, AbilityId, AbilityName, CooldownSeconds)
     {
         IgnoresGcd = true;
+        TargetKind = AbilityTargetKind.Hero;
     }
 
-    public override void Execute(SimulationContext ctx, EnemyTarget target) => TriggerCooldown(ctx);
+    public override void Execute(SimulationContext ctx, EnemyTarget target)
+    {
+        TriggerCooldown(ctx);
+        HealHealthShare(ctx, ctx.MemberOf(Owner), MaxHealthFraction);
+    }
 }

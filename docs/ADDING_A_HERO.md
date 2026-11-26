@@ -238,6 +238,11 @@ What the base class gives you:
 | Can it be cast now (costs, requirements) | override `CanCast` |
 | One hit | `DealDamage(ctx, target, damageMultiplier, canCrit, ..., onLanded, extraCritChance)` |
 | Hits on every enemy, with sqrt(T/N) falloff beyond T targets | `AoeTargetThreshold = T`, then `DealAoeDamage(ctx, ctx.ActiveEnemies)` |
+| A party member as the target | `TargetKind = AbilityTargetKind.LivingMember` (or `Hero`, `DeadMember`, `Party`) in the constructor; `CastTargetMember(ctx)` in `Execute` is the cast's member (`SimulationContext.BeginCast(..., member: m)`), the hero's member when the cast names none, and `hero.CastMember` is that member inside the cast hooks |
+| One heal | `Heal(ctx, member, coefficient)`: coefficient × main attribute × (1 + Expertise) × HealScale × BalancingHealAura (`hero.ClassHealTuning`), crit and spread 0.2 rolled on `ctx.PartyRng` (`IOutcomeSource.ResolveHeal`), × the member's `IncomingHealMultiplier`. The result is a `HealingDone` (amount restored, overheal, crit, periodic); a dead member restores nothing |
+| A heal of a share of max health, or of an amount | `HealHealthShare(ctx, member, share)`, `HealAmount(ctx, member, amount)`: no crit and no spread |
+| A heal over time | `BeginPeriodicHeal(ctx, member, coefficientPerTick, seconds, period)`: the period divides by Haste and the last tick is partial |
+| An absorb | `ctx.ApplyAbsorb(member, Owner, effectId, amount, seconds, consumptionScaler)`: × the member's `IncomingAbsorptionMultiplier`, in place of the member's absorb of that effect from that caster |
 | Damage logged under an effect ID | `DamageLogId = LogIds.Effect(effectId)` |
 | A hasted damage-over-time or pulsing effect | `PeriodicEffect.BeginHasted(...)` (handles haste changes and the partial final tick), with `damageLogId` and, for an effect on one enemy, `target`: an exact replay fires each tick at its log tick |
 | A buff | `public static readonly AuraDef Buff = AuraDef.Effect(name, effectId, seconds, maxStacks, modifiers)`, then `Owner.Auras.Apply(Buff, ctx.CurrentTime)` (an aura built at runtime, e.g. from a rank, is passed to `hero.Register(aura)` so it is listed too) |
@@ -294,6 +299,8 @@ Hooks every hero has:
 | `hero.OnChannelTick`, `hero.OnChannelEnded` | a channel ticks / ends or is stopped |
 | `ability.Hit` | one of that ability's hits lands (target, damage, whether it crit) |
 | `hero.OnDamageDealt` | any hit lands (with its damage and whether it crit) |
+| `hero.OnHealingDone`, `member.HealingTaken` | a heal of the hero's restores a member's health (its `HealingDone`, ability and member) |
+| `hero.OnAbsorbApplied`, `hero.OnAbsorbed` | an absorb of the hero's goes on a member / takes an amount of a hit |
 | `hero.OnCastResolving` | a cast is about to resolve: add to it ("your next X critically strikes"), see below |
 | `hero.OnResourceGained`, `hero.OnResourceSpent`, `hero.OnResourceOverflow` | resource is gained (and from which enemy) / spent / gained past its maximum |
 | `hero.AbilityDamageMultipliers`, `hero.TargetDamageMultipliers`, `hero.TargetCritChanceBonuses` | read on every hit |

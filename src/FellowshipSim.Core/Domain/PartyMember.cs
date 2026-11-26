@@ -70,26 +70,46 @@ public sealed class PartyMember
         return sum;
     }
 
-    /// <summary>Adds <paramref name="absorb"/> to <see cref="Absorbs"/>. A dead member takes none.</summary>
+    /// <summary>
+    /// Raised as a heal restores the member's health (<see cref="SimulationContext.ApplyHeal"/>): the heal's result, its
+    /// caster and its ability (null for a heal of no ability).
+    /// </summary>
+    public event Action<PartyMember, HealingDone, Hero, Ability?, SimulationContext>? HealingTaken;
+
+    internal void RaiseHealingTaken(in HealingDone heal, Hero source, Ability? ability, SimulationContext ctx) =>
+        HealingTaken?.Invoke(this, heal, source, ability, ctx);
+
+    /// <summary>
+    /// Adds <paramref name="absorb"/> to <see cref="Absorbs"/>, in place of the member's absorb of the same effect from the
+    /// same caster: a member has one absorb of an effect from a caster (game data: absorb effects stack
+    /// <c>AggregateByTarget</c> with a <c>StackCountMax</c> of 1, <c>GE_Sune_SingleTargetAbsorb_Absorb</c>). A dead member takes
+    /// none.
+    /// </summary>
     public void AddAbsorb(Absorb absorb)
     {
         if (Health.IsDead) return;
+        _absorbs.RemoveAll(a => ReferenceEquals(a.Caster, absorb.Caster) && a.EffectId == absorb.EffectId);
         _absorbs.Add(absorb);
     }
 
     /// <summary>
-    /// The member's absorbs take <paramref name="amount"/> of a hit at <paramref name="now"/>; returns the amount they took.
+    /// The member's absorbs take <paramref name="amount"/> of a hit at the context's time; returns the amount they took.
     /// The amount divides evenly over the active absorbs. Each absorb's amount drops by its share times its consumption
     /// scaler; an absorb with less than that left takes the share its amount covers and ends, and the rest of its share
     /// divides evenly over the absorbs left. Absorbs run out or past their end leave the list. Binary: the absorb loop
     /// 0x1450E4BE0 of driver 0x1450DCF40 splits the hit by the active count (0x1450E4D99), lowers an absorb by share ×
     /// scaler (0x1450E4E73), and takes remaining ÷ scaler from an absorb that runs out (0x1450E4F06). Its passes take the
     /// absorbs by remaining ÷ scaler, smallest first, and the next pass splits the rest over the absorbs left: the same
-    /// amounts as this split.
+    /// amounts as this split. Each absorb of a hero's that took a part raises the hero's <see cref="Hero.OnAbsorbed"/> once
+    /// with the part it took.
     /// </summary>
-    internal double TakeByAbsorbs(double amount, SimTime now)
+    internal double TakeByAbsorbs(double amount, SimulationContext ctx)
     {
+        var now = ctx.CurrentTime;
         _absorbs.RemoveAll(a => !a.IsActive(now));
+        if (_absorbs.Count == 0) return 0.0;
+        var taking = _absorbs.ToArray();
+        foreach (var absorb in taking) absorb.TakenInHit = 0.0;
         double remaining = amount, absorbed = 0.0;
         while (remaining > 0 && _absorbs.Count > 0)
         {
@@ -102,15 +122,21 @@ public sealed class PartyMember
                 {
                     absorb.Amount -= cost;
                     absorbed += share;
+                    absorb.TakenInHit += share;
                     continue;
                 }
                 // The absorb's amount covers amount / scaler of the share.
                 double covered = absorb.Amount / absorb.ConsumptionScaler;
                 absorb.Amount = 0.0;
                 absorbed += covered;
+                absorb.TakenInHit += covered;
                 remaining += share - covered;
             }
             _absorbs.RemoveAll(a => a.Amount <= 0);
+        }
+        foreach (var absorb in taking)
+        {
+            if (absorb.TakenInHit > 0 && absorb.Caster is Hero hero) hero.RaiseAbsorbed(absorb, this, absorb.TakenInHit, ctx);
         }
         return absorbed;
     }
