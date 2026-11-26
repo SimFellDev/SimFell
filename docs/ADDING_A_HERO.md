@@ -84,6 +84,12 @@ school, spread, calculation preset) and its `Applies` (`CreatureAbilityEffect`).
 generated member's name is CODEX052. A hit with no coefficient is CODEX054, a slot's phase with no tag CODEX055 and an
 effect with several coefficients CODEX056, each a warning in the script's build.
 
+With the setting `incoming_damage`, `SimulationContext.StartEnemyActions` has an enemy cast its creature's slots
+(`Engine/EnemyActions`), and `EnemyTarget.SlotCast` is raised at each cast with the members its rule picked. A hero's
+interrupt calls `SimulationContext.Interrupt`, which stops a cast with `EnemyTarget.CastInterruptible` alone, and a
+tank's taunt calls `SimulationContext.Taunt`. An affix that casts for its own enemies calls
+`SimulationContext.StopEnemyActions`.
+
 `GameSettingsGenerator` writes the tables of `settings.json`: `EffectCalculationPresets` (`All`, `ByName` and a member for each
 row, with `EffectCalculationFlags` and the default spread), `ThreatSettings`, `AiGlobals`, `PartyScaling`,
 `DungeonModifierScales` and `DifficultyScaling.Levels`. A hand-written member of a `partial` of one of them with a generated

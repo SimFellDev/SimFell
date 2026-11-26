@@ -30,7 +30,8 @@ namespace FellowshipSim.Core.Dungeons;
 /// with its options line when it has options, or with an empty <c>pull.X=/</c> line when its first group has a comment.
 /// <c>pull.X=/</c> starts pull X and <c>pull.X+=/</c> adds a line to it. A line is
 /// an enemy group (<c>count=</c>), a boss (<c>boss.N</c>) or the pull's options; a group line can also have pull options.
-/// Group values: <c>count</c>, <c>name</c>, <c>spirit_points</c>, <c>priority</c>, <c>hit_points</c>,
+/// Group values: <c>count</c>, <c>name</c>, <c>creature</c> (<see cref="EnemyGroup.CreatureId"/>), <c>spirit_points</c>,
+/// <c>priority</c>, <c>hit_points</c>,
 /// <c>interrupt_ability</c>, <c>cooldown</c>, <c>cast_time</c>, and <c>first_seen</c> and <c>dies</c>, the seconds after the
 /// pull's start at which the group's enemies enter combat (0 unless given) and die (the pull's <c>duration</c> unless
 /// given). Pull options: <c>duration</c> (every pull has one), <c>downtime</c>,
@@ -65,7 +66,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
 
     /// <summary>The values of an enemy group line.</summary>
     public static IReadOnlyList<string> GroupKeys { get; } =
-        ["count", "name", "spirit_points", "priority", "hit_points", "interrupt_ability", "cooldown", "cast_time", "first_seen", "dies"];
+        ["count", "name", "creature", "spirit_points", "priority", "hit_points", "interrupt_ability", "cooldown", "cast_time", "first_seen", "dies"];
 
     /// <summary>The options of a pull, on its options line or a group line.</summary>
     public static IReadOnlyList<string> PullKeys { get; } =
@@ -301,6 +302,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
         string? name = null;
         double cooldown = 0, castTime = EnemyCast.DefaultCastSeconds;
         double? hitPoints = null, spirit = null, dies = null;
+        int? creature = null;
         double firstSeen = 0;
         bool priority = false, groupValues = false;
         string? ability = null;
@@ -315,6 +317,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
                 case "count" when boss: throw new FormatException("a boss line is one boss, with no count");
                 case "count": count = Integer(key, v); break;
                 case "name": name = Unquote(v); groupValues = true; break;
+                case "creature": creature = Integer(key, v); groupValues = true; break;
                 case "spirit_points": spirit = Number(key, v); groupValues = true; break;
                 case "priority": priority = Integer(key, v) != 0; groupValues = true; break;
                 case "hit_points": hitPoints = Number(key, v); groupValues = true; break;
@@ -344,7 +347,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
         if ((cooldown > 0 || castTime != EnemyCast.DefaultCastSeconds) && ability == null)
             throw new FormatException("cooldown and cast_time need interrupt_ability");
         pull.Groups.Add(new EnemyGroup(n, name ?? "", spirit, priority, hitPoints, boss,
-            ability != null ? new EnemyCast(ability, cooldown, castTime) : null, FirstSeenSeconds: firstSeen, DiesSeconds: dies));
+            ability != null ? new EnemyCast(ability, cooldown, castTime) : null, FirstSeenSeconds: firstSeen, DiesSeconds: dies, CreatureId: creature));
     }
 
     /// <summary>The profile's text, which <see cref="Parse"/> reads back to the same profile.</summary>
@@ -375,6 +378,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
                 if (g.Boss) text.Append("boss.").Append(N(++boss));
                 else text.Append("count=").Append(N(g.Count));
                 text.Append(",name=").Append(Quote(g.Name));
+                if (g.CreatureId is { } creature) text.Append(",creature=").Append(N(creature));
                 if (g.SpiritPoints is { } spirit) text.Append(",spirit_points=").Append(N(spirit));
                 if (g.Priority) text.Append(",priority=1");
                 if (g.HitPoints is { } hp) text.Append(",hit_points=").Append(N(hp));

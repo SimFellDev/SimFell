@@ -31,6 +31,18 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
     public bool IncomingDamage { get; init; }
 
     /// <summary>
+    /// The setting <c>enemy</c>: the creature ID of each training dummy with <see cref="IncomingDamage"/>; null for the Tanking
+    /// Dummy (<see cref="TankingDummy"/>). A dungeon's enemies have their groups' creatures.
+    /// </summary>
+    public int? Enemy { get; init; }
+
+    /// <summary>The setting <c>enemy_difficulty</c>: the game's difficulty number of <see cref="Enemy"/>'s hits.</summary>
+    public int EnemyDifficulty { get; init; } = DefaultEnemyDifficulty;
+
+    /// <summary>The difficulty of a training dummy's creature with no <c>enemy_difficulty</c> line: 47, Eternal 27.</summary>
+    public const int DefaultEnemyDifficulty = 47;
+
+    /// <summary>
     /// The length of the fight with seed <paramref name="seed"/> in a sim of <paramref name="duration"/>; a dungeon fight's
     /// time limit.
     /// </summary>

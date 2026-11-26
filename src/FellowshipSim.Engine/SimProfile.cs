@@ -66,6 +66,15 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     /// </summary>
     public const string IncomingDamage = "incoming_damage";
 
+    /// <summary>
+    /// The setting of <see cref="SimSettings.Enemy"/>: each training dummy of a fight with <see cref="IncomingDamage"/> is this
+    /// creature, by its ID or the name one creature has. <see cref="Format"/> writes the ID.
+    /// </summary>
+    public const string Enemy = "enemy";
+
+    /// <summary>The setting of <see cref="SimSettings.EnemyDifficulty"/>: the game's difficulty number of the <see cref="Enemy"/> creature's hits.</summary>
+    public const string EnemyDifficulty = "enemy_difficulty";
+
     /// <summary>The key in <see cref="SettingKeys"/> of the dungeon's lines.</summary>
     public const string Dungeon = "dungeon";
 
@@ -91,7 +100,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     /// <summary>Every setting's key.</summary>
     public static IReadOnlyList<string> SettingNames { get; } =
-        [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage];
+        [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage, Enemy, EnemyDifficulty];
 
     /// <summary>The settings that are <c>true</c> or <c>false</c>.</summary>
     public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays, Deaths, IncomingDamage];
@@ -223,7 +232,9 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             targetError,
             Read(Deaths, true, Bool),
             ReadParty(party),
-            Read(IncomingDamage, false, Bool));
+            Read(IncomingDamage, false, Bool),
+            Read<int?>(Enemy, null, v => CreatureId(v)),
+            Read(EnemyDifficulty, FightOptions.DefaultEnemyDifficulty, Difficulty));
         if (checkHeroRole && settings.IncomingDamage && GameHeroData.ByName(profile.Build.Hero)?.Role == Role.Dps)
         {
             var line = values[IncomingDamage];
@@ -280,6 +291,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         s.AppendLine($"{ProcReaction}={Text(Settings.ProcReactionSeconds)}");
         if (!Settings.Deaths) s.AppendLine($"{Deaths}={Text(Settings.Deaths)}");
         if (Settings.IncomingDamage) s.AppendLine($"{IncomingDamage}={Text(Settings.IncomingDamage)}");
+        if (Settings.Enemy is { } enemy) s.AppendLine($"{Enemy}={Text(enemy)}");
+        if (Settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) s.AppendLine($"{EnemyDifficulty}={Text(Settings.EnemyDifficulty)}");
         if (Settings.Party is { } members)
         {
             s.AppendLine();
@@ -362,6 +375,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (settings.TargetError > 0) keys.Add(TargetError);
         if (!settings.Deaths) keys.Add(Deaths);
         if (settings.IncomingDamage) keys.Add(IncomingDamage);
+        if (settings.Enemy != null) keys.Add(Enemy);
+        if (settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) keys.Add(EnemyDifficulty);
         if (settings.Party != null) keys.Add(Party);
         if (settings.Dungeon != null) keys.Add(Dungeon);
         else keys.UnionWith([Duration, Targets]);
@@ -385,6 +400,24 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     private static double NonNegative(string value) => Number(value) is >= 0 and var n ? n : throw new FormatException($"'{value}' is below 0");
 
+    // A creature's ID, from its ID or the name one creature has.
+    private static int CreatureId(string value)
+    {
+        string text = value.Trim().Trim('"');
+        if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int id) && GameCreatures.ById(id) != null) return id;
+        if (GameCreatures.ByName(text) is { } creature) return creature.Id;
+        int named = GameCreatures.Named(text).Count;
+        throw new FormatException(named > 1
+            ? $"'{text}' is the name of {named} creatures: name one by its ID"
+            : $"'{text}' is no creature ID or creature name of the game data");
+    }
+
+    // The game's difficulty number of a difficulty the game data has.
+    private static int Difficulty(string value) =>
+        Integer(value, min: 1) is var n && DifficultyScaling.WithDifficulty(n) != null
+            ? n
+            : throw new FormatException($"'{value}' is no difficulty of the game data ({string.Join(", ", DifficultyScaling.Levels.Select(l => l.Difficulty))})");
+
     private static bool Bool(string value) => value switch
     {
         "true" => true,
@@ -393,6 +426,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     };
 
     private static string Text(double value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static string Text(bool value) => value ? "true" : "false";
 }

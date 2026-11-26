@@ -93,6 +93,61 @@ public class EnemyTarget : Actor
     /// <summary>True while the enemy is casting.</summary>
     public bool IsCasting => CastAbility != null;
 
+    /// <summary>
+    /// True while the enemy's cast is one a player's interrupt stops (<see cref="SimulationContext.Interrupt"/>): every cast
+    /// of <see cref="CastOnCooldown"/>, and a creature slot's cast by its ability's own flag
+    /// (<see cref="CreatureAbilitySlot.CastInterruptible"/> while it casts, <see cref="CreatureAbilitySlot.ChannelInterruptible"/>
+    /// while it channels).
+    /// </summary>
+    public bool CastInterruptible { get; private set; }
+
+    /// <summary>
+    /// The enemy's creature, whose ability slots it casts with the setting <c>incoming_damage</c>; null for an enemy with
+    /// none, which casts nothing at the party.
+    /// </summary>
+    public CodexCreature? Creature { get; set; }
+
+    /// <summary>The difficulty of the enemy's hits (<see cref="DifficultyLevel.Damage"/>); null for an enemy with no creature.</summary>
+    public DifficultyLevel? Difficulty { get; set; }
+
+    /// <summary>
+    /// The scales each affix adds to the enemy's damage (WP19). <see cref="DamageScale"/> multiplies them with the enemy's
+    /// auras of <see cref="StatType.DamageScale"/>.
+    /// </summary>
+    public List<double> DamageScales { get; } = [];
+
+    /// <summary>The product of <see cref="DamageScales"/> and the enemy's auras of the outgoing damage attribute at <paramref name="now"/>.</summary>
+    public double DamageScale(SimTime now)
+    {
+        double scale = Auras.Fold(StatType.DamageScale, 1.0, now);
+        foreach (double s in DamageScales) scale *= s;
+        return scale;
+    }
+
+    /// <summary>
+    /// The party member the enemy's threat rules hit (<see cref="SimulationContext.ThreatTargetOf"/>) while the enemy casts its
+    /// creature's slots; null for an enemy that does not.
+    /// </summary>
+    public PartyMember? ThreatTarget => Actions?.Context.ThreatTargetOf(this);
+
+    /// <summary>The end of the hero's last taunt on the enemy (<see cref="SimulationContext.Taunt"/>).</summary>
+    public SimTime TauntedUntil { get; internal set; } = SimTime.Zero;
+
+    /// <summary>The living member the enemy holds as its threat target while the party has no living tank.</summary>
+    internal PartyMember? RandomThreat { get; set; }
+
+    /// <summary>
+    /// Raised as the enemy begins a cast of one of its creature's slots (<see cref="Engine.EnemyActions"/>), with the members
+    /// its target rule picked. The list is the enemy's own and changes at its next cast.
+    /// </summary>
+    public event Action<SimulationContext, EnemyTarget, CreatureAbilitySlot, IReadOnlyList<PartyMember>>? SlotCast;
+
+    internal void RaiseSlotCast(SimulationContext ctx, CreatureAbilitySlot slot, IReadOnlyList<PartyMember> members) =>
+        SlotCast?.Invoke(ctx, this, slot, members);
+
+    /// <summary>The enemy's slot casts, from <see cref="SimulationContext.StartEnemyActions"/> until it leaves combat.</summary>
+    internal Engine.EnemyActions? Actions { get; set; }
+
     private ScheduledEvent? _nextCast, _castEnd;
 
     /// <summary>
@@ -105,6 +160,7 @@ public class EnemyTarget : Actor
         void Begin(SimulationContext c)
         {
             CastAbility = cast.Ability;
+            CastInterruptible = true;
             CastStart = c.CurrentTime;
             CastEnd = c.CurrentTime + SimTime.FromSeconds(cast.CastSeconds);
             _castEnd = c.ScheduleAt(CastEnd, _ => StopCast(), cast.Ability);
@@ -117,10 +173,18 @@ public class EnemyTarget : Actor
     /// The enemy begins casting <paramref name="ability"/> now, <paramref name="seconds"/> long. At its end
     /// <paramref name="completed"/> runs, unless the cast stopped first.
     /// </summary>
-    public void BeginCast(SimulationContext ctx, string ability, double seconds, Action<SimulationContext>? completed = null)
+    public void BeginCast(SimulationContext ctx, string ability, double seconds, Action<SimulationContext>? completed = null) =>
+        BeginCast(ctx, ability, seconds, interruptible: true, completed);
+
+    /// <summary>
+    /// <see cref="BeginCast(SimulationContext, string, double, Action{SimulationContext})"/> of a cast a player's interrupt
+    /// stops when <paramref name="interruptible"/> is true (<see cref="CastInterruptible"/>).
+    /// </summary>
+    public void BeginCast(SimulationContext ctx, string ability, double seconds, bool interruptible, Action<SimulationContext>? completed)
     {
         StopCast();
         CastAbility = ability;
+        CastInterruptible = interruptible;
         CastStart = ctx.CurrentTime;
         CastEnd = ctx.CurrentTime + SimTime.FromSeconds(seconds);
         CastChanged?.Invoke(ctx, this);
@@ -173,6 +237,8 @@ public class EnemyTarget : Actor
 
     public override void Demise(SimulationContext ctx)
     {
+        Actions?.Stop();
+        Actions = null;
         StopCast();
         _nextCast?.Cancel();
         _nextCast = null;

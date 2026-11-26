@@ -94,7 +94,7 @@ public class DungeonReaderTests
     // A line of a creature's enemies, with the seconds after their pull's start at which they enter combat and die.
     private static EnemyGroup Line(int count, CodexCreature creature, double firstSeen = 0, double? dies = null) =>
         new(count, creature.Name, creature.SpiritPoints, creature.Id == AnomalousOrbGameCreature.ID, Math.Round(creature.BaseHealth, 2),
-            FirstSeenSeconds: firstSeen, DiesSeconds: dies);
+            FirstSeenSeconds: firstSeen, DiesSeconds: dies, CreatureId: creature.Id);
 
     [Fact]
     public void A_Pack_Met_At_Its_Placements_Is_One_Pull_Until_Its_Last_Death()
@@ -129,7 +129,7 @@ public class DungeonReaderTests
         Assert.Contains("\naffixes=anomalous_orbs,storm_shield,ultimatum\n", dungeon.Format());
         var orbs = Assert.Single(dungeon.Pull("3")!.Groups);
         Assert.True(orbs.Priority);
-        Assert.Contains("name=Anomalous Orb,spirit_points=0,priority=1,", dungeon.Format());
+        Assert.Contains($"name=Anomalous Orb,creature={AnomalousOrbGameCreature.ID},spirit_points=0,priority=1,", dungeon.Format());
         Assert.All(dungeon.Pulls.Where(p => p.Name != "3").SelectMany(p => p.Groups), g => Assert.False(g.Priority));
         // A fight without them has none.
         Assert.Empty(Read(Contacts, Deaths).Affixes);

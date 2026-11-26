@@ -6,7 +6,8 @@ action list. Keep profiles in `data/profiles/<Hero>/`.
 A sim's profile also has the sim settings: `iterations`, `target_error`, `threads`, `seed`, `duration` and `targets` (training
 dummies), `length_variance` (a fraction), `health_follows_time`, `boss`, `starting_spirit`,
 `reaction_delays`, `proc_reaction` (seconds), `deaths` (`true` by default; `false` stops a party member's health at
-1) and `incoming_damage` (`false` by default; for a hero with role tank or healer, and a problem with a DPS hero).
+1), `incoming_damage` (`false` by default; for a hero with role tank or healer, and a problem with a DPS hero), and
+`enemy` and `enemy_difficulty` ([Enemy actions](#enemy-actions)).
 `target_error` is SimulationCraft's: the sim ends once the margin of
 error of the mean DPS at 95% confidence is below that percent of the mean, checked from 100 fights on, and `iterations`
 is the most fights (1,000,000 without an `iterations` line). A dungeon fight has a dungeon's lines in place of `duration` and `targets`. The lines are in any
@@ -49,6 +50,35 @@ A dungeon import from a whole-fight file writes the dungeon's text and one `part
 the fight, with the player's name, role, hero, and the Stamina and Armor of its `combatantinfo` event
 (`Engine/Replay/PartyReader`).
 
+## Enemy actions
+
+With `incoming_damage=true`, each enemy with a creature casts the abilities of its creature's ability slots at the
+party's members, and each hit goes through the member's damage-taken formula. With `false`, no enemy acts on a member.
+
+- **Training dummies.** `enemy=<creature>` makes each training dummy that creature: a creature ID, or a name one creature
+  has (`enemy=128`, `enemy=Barbarous Lasher`). `enemy_difficulty=<n>` is the game's difficulty number of its hits, 47
+  (Eternal 27) unless given. With no `enemy` line, each dummy is the Tanking Dummy (creature 4): each of the hero's hits
+  on it that is no damage over time has a Dummy Slap back on the hero, a physical hit of half the hit's amount, at every
+  difficulty.
+- **Dungeon enemies.** A group's creature is its `creature=<id>` key, or with no key the one creature of its `name`. A
+  name two creatures have (Ice Shardling, Spiderling, Chicken and others) gives no creature without the key. A dungeon
+  enemy's hits have the dungeon's `difficulty`. A group's `interrupt_ability` cast is the group's cast with
+  `incoming_damage=false` alone.
+- **Slots.** An enemy entering combat starts the initial cooldown of each timer slot of its default combat phase that
+  its difficulty unlocks. With no cast in progress, it casts its ready slot of the highest priority. A slot's cooldown
+  starts at its cast's end; after it the enemy's other slots, its auto attack aside, wait out the slot's padding. An
+  auto attack waits for a cast and its channel to end.
+- **Interrupts.** The hero's interrupt stops a cast of an ability with an interruptible cast or channel (`target.casting`
+  is 1). The slot casts again its interrupt cooldown later, or 4 seconds later with none.
+- **Targets.** Each ability's target rule picks among the party's members: the threat target, a random member other than
+  it, random members, members in melee or at range, members by health, a member of a role, or every living member. The
+  threat target is the first living tank (the hero in a tank's sim), or a random living member held until it dies;
+  a taunt holds the enemy on the hero for 6 seconds. A cast at a member that takes no damage has its cast time and no
+  hit: in a tank's sim the hero alone takes hits.
+- **Hits.** A hit's raw amount is its coefficient × the creature's attribute × the difficulty's damage scale × the
+  enemy's damage scales, with its spread. A periodic hit ticks for its duration with its stacks, a channel hits at each
+  tick, an effect with an attribute modifier is an aura on the member, and a stun stops the hero's casts.
+
 ## Fights
 
 The **Modes** tab has two kinds of fight:
@@ -82,8 +112,8 @@ fight's enemy deaths and one player's damage events, dealt and taken: the fight'
 dealer's (`Engine/Replay/DungeonReader`):
 
 - The difficulty is the Eternal level of the fight's `difficultyLevel` (50 is Eternal 30).
-- The enemies are the enemies that player hit or was hit by, and the enemies dying without either. Each enemy's name, hit
-  points, Spirit Points and boss rank are its creature's in the game data; an enemy of no creature is left out and named
+- The enemies are the enemies that player hit or was hit by, and the enemies dying without either. Each enemy's
+  `creature` is its game ID, and its name, hit points, Spirit Points and boss rank are its creature's in the game data; an enemy of no creature is left out and named
   in the dungeon's comment.
 - The pulls are the dungeon's packs: its creature placements in the Codex's data export, a patrol's placements together
   and every other placement with those within 1,200 units of it. Each enemy is in the pack of the nearest placement of its
@@ -143,7 +173,7 @@ A wave of orbs or a charge due in a boss fight comes 12.4 seconds later, and a b
 
 `pull.X=/` starts pull X and `pull.X+=/` adds a line to it. A pull name has letters, digits and `_`. A line is an enemy
 group (`count=`), a boss (`boss.N`; several make a council) or the pull's options. Group values: `count`, `name` (in
-quotes when it has a comma), `spirit_points` (each enemy's), `priority=1`, `hit_points` (the creature's health, before
+quotes when it has a comma), `creature` (the creature's ID; an import writes each enemy's), `spirit_points` (each enemy's), `priority=1`, `hit_points` (the creature's health, before
 the difficulty scale), `interrupt_ability`, `cooldown` and `cast_time` (2.5 s unless given; the first cast is one
 cooldown after the enemy arrives), `first_seen` and `dies`. A group without `spirit_points` or `hit_points` takes the
 value of the game data's creature of its name, so `name="Ancient Koros"` alone is the boss with its game data health and
@@ -185,6 +215,7 @@ Action lists read the fight with these values:
 | `target.time_to_die` | seconds until the target dies, from its health loss so far, its group's `dies` or pull duration, or the training dummy fight's end |
 | `target.casting` | 1 when the target is casting an interruptible ability |
 | `target.cast.remains` | seconds until the target's cast ends; 0 when it is not casting |
+| `target.targets_hero` | 1 when the target's threat target is the hero |
 
 Rime's Brain Freeze and Gunde's Jawbreaker interrupt a casting target. An uninterrupted cast has no effect.
 

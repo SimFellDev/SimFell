@@ -133,6 +133,8 @@ public sealed partial class AnomalousOrbs : DungeonAffix
         run.EnemyEntered += (c, enemy) =>
         {
             if (enemy.Name != OrbName || orbs.ContainsKey(enemy)) return;
+            // The affix casts the orb's Detonate, in place of creature 286's slot.
+            c.StopEnemyActions(enemy);
             enemy.IsPriority = true;
             orbs[enemy] = new Orb(enemy, Colours[Math.Min(Colours.Length - 1, (int)c.Outcomes.RollDelay(Colours.Length, c))], c);
         };

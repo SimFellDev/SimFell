@@ -12,5 +12,9 @@ public partial class Taunt : HelenaAbility
         IgnoresGcd = true;
     }
 
-    public override void Execute(SimulationContext ctx, EnemyTarget target) => TriggerCooldown(ctx);
+    public override void Execute(SimulationContext ctx, EnemyTarget target)
+    {
+        if (target != null) ctx.Taunt(target);
+        TriggerCooldown(ctx);
+    }
 }
