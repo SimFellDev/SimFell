@@ -118,6 +118,8 @@ public class Diamond : Gem
         {
             if (NodeInSlot(3)?.Grants is not { } aura || hit.School != DamageSchool.Magic
                 || taken.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry) return;
+            // A replay takes the aura from the log's events (Hero.FollowsLog).
+            if (hero.FollowsLog) return;
             var now = ctx.CurrentTime;
             if (hero.Auras.HasAura(TranquilResolveCooldown, now)) return;
             hero.Auras.Apply(TranquilResolveCooldown, now);

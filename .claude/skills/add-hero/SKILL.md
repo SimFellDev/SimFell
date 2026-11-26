@@ -56,8 +56,8 @@ the role has a folder yet. Each teammate's prompt names it.
 | Role | Replay compares |
 | --- | --- |
 | DPS | the hero's damage done, hit by hit |
-| Tank | the hero's damage done, and the damage the hero takes after its mitigation |
-| Healer | the hero's damage done, and the hero's healing and absorbs, hit by hit |
+| Tank | the hero's damage done, and the measure's `damage taken`, `outcomes`, `absorbs` and `health` sections: each enemy ability's mitigated, absorbed and amount after the hero's mitigation, the misses, dodges, parries and blocks, the hero's absorbs, and the health corrections |
+| Healer | the hero's damage done, and the measure's `healing`, `absorbs` and `health` sections: each heal ID's `amount + overheal`, crits and overhealing, each absorb ID's applied and absorbed amounts, hit by hit |
 
 A comparison the replay has no code for yet is the implementer's first change, in `src/FellowshipSim.Engine/Replay`,
 committed alone and before the hero's own commits. Every existing hero's replay test still passes after it.

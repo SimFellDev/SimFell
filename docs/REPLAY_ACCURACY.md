@@ -28,6 +28,33 @@ Each player of the hero gets an exact replay (the log's dice) and a free-dice ru
 default). The result is in `data/accuracy/<Hero>/<label>.txt` and `.json`. A label other than `baseline` prints each
 headline number next to the baseline's.
 
+### Damage taken and healing
+
+After the damage sections, the measure has five sections of the damage the hero takes and the healing, from the exact
+replay (`HealthMeasure`). The review page has the same tables, and its findings JSON has the rows outside a target in
+`health`.
+
+The replay gives the hero each logged enemy hit through the engine's damage-taken formula, with the log's
+`unmitigatedAmount` and outcome (`hitType`). The school is the ability's FellowshipLogs type (1024 is Magic), and the
+preset is the auto attack's for an ability with a miss, a dodge or a parry in the fight (`IncomingHitTerms`). A heal of
+another player's on the hero restores the log's `amount + overheal`. An absorb of another player's on the hero takes the
+log's part of each hit, before the hero's own absorbs take theirs. The hero's heals and absorbs are the engine's, with a
+heal's crit from the log. The hero's gem reactions to its hits and health come from the log (`Hero.FollowsLog`): the
+auras of Might of the Minotaur and Tranquil Resolve, the heals of Reaper's Reprieve, Unyielding Vitality and Rogue's
+Resurgence, and the absorbs of Sentinel's Bastion (`FollowedGemEffects`). Resonating Soul has no log events, and is a
+factor of each hit at the replayed health. The other players are party members with the log's health.
+
+| Section | A row | Columns |
+| --- | --- | --- |
+| `damage taken` | an enemy ability (damage ID) | hits; compared (the hits whose log has `unmitigated = amount + mitigated + absorbed`) and sum broken; the log's and the engine's `mitigated`, `absorbed` and amount over the compared hits, the log's amount with its `overkill`; share; calibration (engine over log); hits within 2% |
+| `outcomes` | Hits, Misses, Dodges, Parries, Blocks, Crits | the log's count; the exact replay's expected count (the sum of each hit's chance); the free dice's expected count (the mean over the runs) |
+| `healing` | a heal ID of the hero's | the log's and the engine's heals; pairs; the log's and the engine's `amount + overheal` over the pairs; share; calibration (engine over log); the log's and the engine's crits; pairs with the log's heal inside the engine's spread; the log's and the engine's `amount` and `overheal` over every heal |
+| `absorbs` | an absorb ID, the hero's (`hero`) or another caster's on the hero (`other`) | the log's and the engine's applications and applied amount; calibration (engine over log, the hero's rows); the log's and the engine's absorbed amount |
+| `health` | one line | the readings (the log's health at each hit and heal of another's), the corrections and their share of the hits taken, the mean of the engine's health share less the log's and of its absolute value, the mean of the engine's max health over the log's |
+
+A health reading is the log's `hitPoints` against the engine's health before or after the event, whichever is nearer.
+More than 5% of the log's max health apart, the replay sets the engine's health to the log's: a correction.
+
 `tools/fetch-fights.cs` downloads the fights:
 
 ```
@@ -80,6 +107,10 @@ A finding in `WithinTargets` has its numbers alone.
 | Calibration (mean log/engine), normal and crit, each damage ID over 1% of the log's damage | 0.98 to 1.02 |
 | Log hits matched | 98% or more |
 | Engine-only hits, each damage ID over 1% of the log's damage | 2% of its log hits or fewer |
+| Damage taken calibration, each enemy ability with 1% of the log's amount or more | 0.98 to 1.02 |
+| Healing calibration, each heal ID with 1% of the log's `amount + overheal` or more | 0.98 to 1.02 |
+| Absorb calibration, each absorb ID of the hero's with 1% of the log's applied amount or more | 0.98 to 1.02 |
+| Health corrections | under 2% of the hero's hits taken |
 
 The free-dice percentile is the share of the engine's runs below the log's damage. A model with the game's mechanics
 puts the log near the middle of its runs. A percentile near 0% or 100% means the engine is low or high on average, or
@@ -98,6 +129,11 @@ its spread is too narrow.
    occurrence in a fight is the place to read.
 
 Each step ranks damage IDs by `log damage x |1 - ratio|`, largest first.
+
+A tank's or a healer's sections follow the same order, after the damage's: the abilities and customizations with an effect
+on damage taken or healing, then the calibration of the `damage taken`, `healing` and `absorbs` rows, then the `outcomes`
+counts, then the `health` corrections. A row's calibration agrees with its hits when its mitigated and absorbed parts are
+the log's; a gap in mitigated is a reduction (an aura, Armor, a school's term), and a gap in absorbed is an absorb.
 
 ## Evidence
 

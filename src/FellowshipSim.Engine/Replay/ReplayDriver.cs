@@ -48,7 +48,16 @@ public sealed class ReplayDriver
         _hero.OnCastCompleted += (ability, _, now) => _lastCompletedCast = (ability, now.TotalSeconds);
         // Logged pulses fire at their log hits (FireDefensiveProcs), so the hero's own chains for them stay off.
         _hero.PulsesFollowLog = true;
+        // The auras the log shows come and go at its events (FollowSituationalAuras, SyncToLog), whatever the replayed hits
+        // and health do.
+        _hero.FollowsLog = true;
+        // The hero dies and returns at the log's events alone: the replayed hits stop its health at 1.
+        _ctx.Deaths = false;
+        _health = new HealthReplay(script, _ctx, hero, _options, FreeDice ? null : _oracle);
     }
+
+    private readonly HealthReplay _health;
+
 
     public SimulationContext Context => _ctx;
 
@@ -84,6 +93,7 @@ public sealed class ReplayDriver
         FollowSituationalAuras();
         FireDefensiveProcs();
         CarryOverAuras();
+        _health.Begin();
 
         // An enemy's arrival is only known from its first event in the log, so it was there a little earlier.
         // A channel's stop is logged up to a few milliseconds into its server frame, so it comes before the frame's tick.
@@ -102,6 +112,7 @@ public sealed class ReplayDriver
             FightName = _script.FightName,
             PlayerName = _script.Player.Name,
             Hero = _script.Player.Hero,
+            PlayerId = _script.Player.Id,
             TotalSteps = order.PlayerActions,
             DurationSeconds = _script.DurationSeconds,
             Options = _options,
@@ -118,6 +129,7 @@ public sealed class ReplayDriver
         foreach (var cmd in commands)
         {
             if (_handledCommands.Contains(cmd)) continue;
+            DealLoggedHealth(When(cmd));
             var time = SimTime.FromSeconds(When(cmd));
             _ctx.RunUntil(time);
 
@@ -146,6 +158,7 @@ public sealed class ReplayDriver
 
         if (result.HaltedAt == null)
         {
+            DealLoggedHealth(_script.DurationSeconds + _options.SettleSeconds);
             _ctx.RunUntil(SimTime.FromSeconds(_script.DurationSeconds + _options.SettleSeconds));
             Halt(result);
         }
@@ -159,6 +172,20 @@ public sealed class ReplayDriver
         result.AllHits.AddRange(_verifier.AllHits);
         result.Issues.AddRange(_verifier.Issues);
         result.UnmodeledCustomizations.AddRange(_hero.UnmodeledFeatures);
+        result.HitsTaken.AddRange(_health.HitsTaken);
+        result.ExpectedOutcomes = _health.ExpectedOutcomes;
+        result.Heals.AddRange(_health.Heals);
+        result.AbsorbApplications.AddRange(_health.AbsorbApplications);
+        foreach (var (id, amount) in _health.EngineAbsorbed) result.EngineAbsorbed[id] = amount;
+        foreach (var (id, amount) in _health.ExternalAbsorbed) result.ExternalAbsorbed[id] = amount;
+        result.HealthReadings.AddRange(_health.Readings);
+        if (!FreeDice)
+        {
+            int player = _script.Player.Id;
+            result.LogHeals.AddRange(_script.Observations.Heals.Where(h => h.Source == player));
+            result.LogAbsorbs.AddRange(_script.Observations.Absorbs);
+            result.LogAbsorbed.AddRange(_script.Observations.Absorbed);
+        }
         foreach (var s in result.Steps)
         {
             foreach (var a in s.UntrackedLogAuras) result.UntrackedLogAuras[a] = result.UntrackedLogAuras.GetValueOrDefault(a) + 1;
@@ -188,6 +215,19 @@ public sealed class ReplayDriver
         var order = new CommandOrder(leads, commands, MatchCastEnds(commands), commands.Count(c => c.IsPlayerAction), logCasts);
         _orders.AddOrUpdate(script, order);
         return order;
+    }
+
+    /// <summary>
+    /// Each logged hit on the hero and heal of another's on it up to <paramref name="seconds"/>, each after the engine's own
+    /// events up to its time (<see cref="HealthReplay.DealNext"/>).
+    /// </summary>
+    private void DealLoggedHealth(double seconds)
+    {
+        while (_health.NextTime <= seconds)
+        {
+            _ctx.RunUntil(SimTime.FromSeconds(_health.NextTime));
+            _health.DealNext();
+        }
     }
 
     // ------------------------------------------------------------------ commands
@@ -228,6 +268,12 @@ public sealed class ReplayDriver
 
             case CommandKind.PlayerRevive:
                 Revive(cmd.Time);
+                break;
+
+            case CommandKind.MemberHealth:
+            case CommandKind.MemberDeath:
+            case CommandKind.MemberRevive:
+                _health.Execute(cmd);
                 break;
 
             case CommandKind.Cast:
@@ -303,6 +349,8 @@ public sealed class ReplayDriver
         if (target == null && cmd.Target is null or { Id: <= 0 }) target = _hero.CurrentTarget;
 
         cancelFor.TryGetValue(cmd, out var end);
+        // A cast on a party member targets the logged player.
+        var member = ability.TargetKind != AbilityTargetKind.Enemy && cmd.Target is { Id: > 0 } logged ? _health.Member(logged.Id) : null;
 
         // A cast still in progress in the engine when the player acts again finished in the game.
         if (_hero.CurrentCast != null && !ability.IgnoresGcd)
@@ -314,7 +362,7 @@ public sealed class ReplayDriver
             _ctx.CompleteCast(_hero);
         }
 
-        if ((KeepsIssues ? CheckedCast(cmd, ability, target, end, step, result) : UncheckedCast(cmd, ability, target, end, step, result))
+        if ((KeepsIssues ? CheckedCast(cmd, ability, target, member, end, step, result) : UncheckedCast(cmd, ability, target, member, end, step, result))
             is not { } attempt) return;
         if (!attempt.Succeeded)
         {
@@ -366,7 +414,7 @@ public sealed class ReplayDriver
     /// Casts <paramref name="ability"/> after the verifier reports each reason the engine refuses it, forced when there is
     /// one. Null when the cast is not made.
     /// </summary>
-    private CastAttempt? CheckedCast(ReplayCommand cmd, Ability ability, EnemyTarget? target, ReplayCommand? end, ReplayStep step, ReplayResult result)
+    private CastAttempt? CheckedCast(ReplayCommand cmd, Ability ability, EnemyTarget? target, PartyMember? member, ReplayCommand? end, ReplayStep step, ReplayResult result)
     {
         var refusals = _verifier.CastRefusals(_ctx, ability);
         // A begin_cast the log never completes, refused because the ability is not ready, is a press that did nothing
@@ -378,17 +426,17 @@ public sealed class ReplayDriver
             step.Note = $"Press while not ready ({string.Join("; ", refusals.Select(r => r.Message))}); the log never completed it";
             return null;
         }
-        if (refusals.Count == 0) return _ctx.BeginCast(_hero, ability, target);
+        if (refusals.Count == 0) return _ctx.BeginCast(_hero, ability, target, member: member);
         foreach (var refusal in refusals) _verifier.Report(refusal);
         if (!_options.ForceCasts) return null;
         Force(step, result, cmd, $"Engine would refuse {cmd.AbilityName}: {string.Join("; ", refusals.Select(r => r.Message))}");
-        return _ctx.BeginCast(_hero, ability, target, force: true);
+        return _ctx.BeginCast(_hero, ability, target, force: true, member: member);
     }
 
     /// <summary>Casts <paramref name="ability"/> with no checks (free dice), forced when the engine refuses it. Null when the cast is not made.</summary>
-    private CastAttempt? UncheckedCast(ReplayCommand cmd, Ability ability, EnemyTarget? target, ReplayCommand? end, ReplayStep step, ReplayResult result)
+    private CastAttempt? UncheckedCast(ReplayCommand cmd, Ability ability, EnemyTarget? target, PartyMember? member, ReplayCommand? end, ReplayStep step, ReplayResult result)
     {
-        var attempt = _ctx.BeginCast(_hero, ability, target);
+        var attempt = _ctx.BeginCast(_hero, ability, target, member: member);
         if (attempt.Succeeded) return attempt;
         if (cmd.Kind == CommandKind.BeginCast && end?.Kind == CommandKind.CancelCast && attempt.Reason?.Contains("cooldown") == true)
         {
@@ -398,7 +446,7 @@ public sealed class ReplayDriver
         }
         if (!_options.ForceCasts) return null;
         Force(step, result, cmd, $"Engine would refuse {cmd.AbilityName}: {attempt.Reason}");
-        return _ctx.BeginCast(_hero, ability, target, force: true);
+        return _ctx.BeginCast(_hero, ability, target, force: true, member: member);
     }
 
     /// <summary>
@@ -592,6 +640,8 @@ public sealed class ReplayDriver
     {
         foreach (var proc in _hero.DefensiveProcs)
         {
+            // A proc the hero's code fires from an engine event fires from the replay's event (a replayed hit taken).
+            if (proc.SimTriggered) continue;
             if (ProcEvidence.For(proc.ProcKey) is not { } evidence)
             {
                 _verifier.Report(_ctx, IssueCategory.Procs, IssueEntity.Proc(proc.ProcKey), $"Defensive proc '{proc.ProcKey}' has no evidence listed in ProcEvidence; it never fires",

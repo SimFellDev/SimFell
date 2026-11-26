@@ -32,6 +32,8 @@ public partial class GildedBroach : RelicPassive
         hero.PassiveAuras.Add(Buff);
         hero.OnHealthChanged += (before, ctx) =>
         {
+            // A replay gives no heal of its own (Hero.FollowsLog): no log has the heal, and its lockout would move the hero's aura expiries.
+            if (hero.FollowsLog) return;
             var health = ctx.HeroMember.Health;
             if (health.IsDead || health.Current >= before || health.Max <= 0) return;
             if (before / health.Max < Constants.HealthThreshold || health.Current / health.Max >= Constants.HealthThreshold) return;

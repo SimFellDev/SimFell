@@ -815,14 +815,15 @@ public class SimulationContext
     /// <item><see cref="EffectCalculationFlags.Armor"/>: × <see cref="DamageTakenFormula.ArmorMultiplier"/> of the member's
     /// <see cref="StatType.Armor"/>.</item>
     /// <item><see cref="EffectCalculationFlags.Avoidance"/>: × clamp(1 − <see cref="StatType.Avoidance"/>, 0, 1).</item>
-    /// <item>× <see cref="StatType.IncomingDamageMultiplier"/>.</item>
+    /// <item>× <see cref="StatType.IncomingDamageMultiplier"/> × the member's <see cref="PartyMember.IncomingDamageFactors"/>.</item>
     /// <item>The school: × clamp(1 − <see cref="StatType.PhysicalDamageReduction"/>, 0, 1) ×
     /// <see cref="StatType.PhysicalIncomingDamageMultiplier"/> for <see cref="DamageSchool.Physical"/>, × clamp(1 −
     /// <see cref="StatType.MagicDamageReduction"/>, 0, 1) × <see cref="StatType.MagicalIncomingDamageMultiplier"/> for
     /// <see cref="DamageSchool.Magic"/>.</item>
     /// <item><see cref="EffectCalculationFlags.AoeMultiplier"/>: × <see cref="StatType.AoeIncomingDamageMultiplier"/>.</item>
     /// <item>A blocked hit: <see cref="DamageTakenFormula.Blocked"/>.</item>
-    /// <item>The member's absorbs take their part (<see cref="PartyMember.Absorbs"/>).</item>
+    /// <item>The absorbs outside the member's list take their part (<see cref="PartyMember.ExternalAbsorbs"/>), then the
+    /// member's absorbs take theirs of the rest (<see cref="PartyMember.Absorbs"/>).</item>
     /// <item><see cref="StatType.DamageMitigationScale"/>: max(amount × the scale − the absorbed amount, 0), the amount
     /// before the absorbs.</item>
     /// <item><see cref="Health.Lose"/> of the result.</item>
@@ -849,7 +850,7 @@ public class SimulationContext
         double armor = MemberStat(member, StatType.Armor);
         if ((flags & EffectCalculationFlags.Armor) != 0) amount *= DamageTakenFormula.ArmorMultiplier(armor);
         if ((flags & EffectCalculationFlags.Avoidance) != 0) amount *= DamageTakenFormula.Reduction(MemberStat(member, StatType.Avoidance));
-        amount *= MemberStat(member, StatType.IncomingDamageMultiplier);
+        amount *= MemberStat(member, StatType.IncomingDamageMultiplier) * member.IncomingDamageFactor(this);
         amount *= hit.School == DamageSchool.Physical
             ? DamageTakenFormula.Reduction(MemberStat(member, StatType.PhysicalDamageReduction)) * MemberStat(member, StatType.PhysicalIncomingDamageMultiplier)
             : DamageTakenFormula.Reduction(MemberStat(member, StatType.MagicDamageReduction)) * MemberStat(member, StatType.MagicalIncomingDamageMultiplier);
@@ -863,7 +864,8 @@ public class SimulationContext
         }
         // The scale multiplies the amount before the absorbs, and the absorbs come off the scaled amount (driver 0x1450DCF40:
         // 0x1451078C0 at 0x1450DD3DE scales Σabsorbed + rest, then max(total − Σabsorbed, 0) at 0x1450DD3E9).
-        double absorbed = member.TakeByAbsorbs(amount, this);
+        double external = member.TakeByExternalAbsorbs(amount, this);
+        double absorbed = external + member.TakeByAbsorbs(amount - external, this);
         amount = Math.Max(amount * MemberStat(member, StatType.DamageMitigationScale) - absorbed, 0.0);
         double reduced = member.ReduceHit(amount, this);
         amount -= reduced;

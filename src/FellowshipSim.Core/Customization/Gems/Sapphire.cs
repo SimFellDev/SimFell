@@ -37,13 +37,19 @@ public class Sapphire : Gem
     /// (1 − step percent × steps × the row's per-percent value); null with no missing step. The record's own values are the
     /// node's DamageReduction (0.01 and 0.03 a step), which equal the step percent times the rows.
     /// </summary>
-    public static AuraDef? ResonatingSoulAura(GemNode node, double healthShare)
+    public static AuraDef? ResonatingSoulAura(GemNode node, double healthShare) =>
+        ResonatingSoulSteps(healthShare) <= 0
+            ? null
+            : AuraDef.Effect(node.Name, ResonatingSoulEffectId, 0, 1,
+                StatModifier.More(StatType.IncomingDamageMultiplier, ResonatingSoulMultiplier(node, healthShare)));
+
+    /// <summary>Resonating Soul's IncomingDamageMultiplier of a node (3 or 8) at <paramref name="healthShare"/>; 1 with no missing step.</summary>
+    public static double ResonatingSoulMultiplier(GemNode node, double healthShare)
     {
         int steps = ResonatingSoulSteps(healthShare);
-        if (steps <= 0) return null;
+        if (steps <= 0) return 1.0;
         double perPercent = node.IsRankTwo ? ResonatingSoulMediumPerPercent : ResonatingSoulSmallPerPercent;
-        return AuraDef.Effect(node.Name, ResonatingSoulEffectId, 0, 1,
-            StatModifier.More(StatType.IncomingDamageMultiplier, 1.0 - steps * ResonatingSoulStepPercent * perPercent));
+        return 1.0 - steps * ResonatingSoulStepPercent * perPercent;
     }
 
     public static readonly GemNode[] AllNodes =
@@ -100,14 +106,28 @@ public class Sapphire : Gem
 
     /// <summary>
     /// The hero's aura of the active rank follows its health at every change (Blueprint: recomputed on every Health change). The
-    /// aura of the old step is replaced by the new one's, and removed with no step.
+    /// aura of the old step is replaced by the new one's, and removed with no step. No log has the aura's events, so a replay
+    /// (<see cref="Hero.FollowsLog"/>) gives no aura: each hit on the hero has the multiplier of its health then as a factor of
+    /// the hero's member (<see cref="PartyMember.IncomingDamageFactors"/>), and the hero's auras change at no replayed hit or
+    /// heal (an aura's change moves the order of the hero's events at one time).
     /// </summary>
     private void BindResonatingSoul(Hero hero)
     {
         if (_resonatingBound) return;
         _resonatingBound = true;
-        hero.OnHealthChanged += (_, ctx) => UpdateResonatingSoul(hero, ctx);
+        hero.OnHealthChanged += (_, ctx) =>
+        {
+            if (!hero.FollowsLog) UpdateResonatingSoul(hero, ctx);
+        };
+        hero.FightBegun += ctx =>
+        {
+            if (hero.FollowsLog) ctx.HeroMember.IncomingDamageFactors += (member, _) => ReplayFactor(member);
+        };
     }
+
+    /// <summary>A replay's Resonating Soul multiplier at the member's health.</summary>
+    private double ReplayFactor(PartyMember member) =>
+        NodeInSlot(3) is { } node ? ResonatingSoulMultiplier(node, member.Health.Share) : 1.0;
 
     private AuraDef? _resonatingAura;
 
@@ -144,7 +164,7 @@ public class Sapphire : Gem
                 hero.SpiritOfHeroismAuras.Add(hero.Register(surge.Grants!));
             }
         }
-        if (now != null && _resonatingBound && hero.SimContext is { } ctx) UpdateResonatingSoul(hero, ctx);
+        if (now != null && _resonatingBound && !hero.FollowsLog && hero.SimContext is { } ctx) UpdateResonatingSoul(hero, ctx);
         var oldProphet = before.FirstOrDefault(n => n.Slot == 5);
         var prophet = NodeInSlot(5);
         if (oldProphet != prophet)

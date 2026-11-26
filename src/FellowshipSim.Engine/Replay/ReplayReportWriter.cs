@@ -212,8 +212,89 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
             sb.Append("</tbody></table><div class=\"muted\">Expected procs is the sum of the engine's chances; a large gap to the log count means the proc chance or its trigger is wrong.</div></div>");
         }
 
+        RenderHealth(sb, HealthMeasure.From(r));
+
         sb.Append("</main></body></html>");
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// The tables of <see cref="HealthMeasure"/>, in the layout of "Damage by ability": damage taken, outcomes, healing, absorbs
+    /// and health. A calibration off target on a row with 1% of its section's total or more is marked bad.
+    /// </summary>
+    private static void RenderHealth(StringBuilder sb, HealthMeasure.Tables t)
+    {
+        if (t.Taken.Count == 0 && t.Healing.Count == 0 && t.Absorbs.Count == 0) return;
+        string Cal(double calibration, double value, double total)
+        {
+            if (value <= 0) return "<td class=\"num\">-</td>";
+            bool targeted = total > 0 && value >= HealthMeasure.TargetShare * total;
+            string cls = !targeted ? "" : HealthMeasure.OnTarget(calibration) ? " diff-ok" : " diff-bad";
+            return $"<td class=\"num{cls}\">{calibration:F3}</td>";
+        }
+
+        if (t.Taken.Count > 0)
+        {
+            double total = t.Taken.Sum(r => r.LogAmount);
+            sb.Append("<h2>Damage taken</h2><div class=\"panel scroll\"><table><thead><tr><th>Ability</th><th class=\"num\">ID</th><th class=\"num\">Hits</th>");
+            sb.Append("<th class=\"num\">Compared</th><th class=\"num\">Sum broken</th><th class=\"num\">Log mitigated</th><th class=\"num\">Engine mitigated</th>");
+            sb.Append("<th class=\"num\">Log absorbed</th><th class=\"num\">Engine absorbed</th><th class=\"num\">Log amount</th><th class=\"num\">Engine amount</th>");
+            sb.Append("<th class=\"num\">Share</th><th class=\"num\">Calibration</th><th class=\"num\">Within 2%</th></tr></thead><tbody>");
+            foreach (var r in t.Taken)
+            {
+                sb.Append($"<tr><td>{E(r.Name)}</td><td class=\"num\">{r.Id}</td><td class=\"num\">{r.Hits:N0}</td><td class=\"num\">{r.Compared:N0}</td><td class=\"num\">{r.SumBroken:N0}</td>");
+                sb.Append($"<td class=\"num\">{r.LogMitigated:N0}</td><td class=\"num\">{r.EngineMitigated:N0}</td><td class=\"num\">{r.LogAbsorbed:N0}</td><td class=\"num\">{r.EngineAbsorbed:N0}</td>");
+                sb.Append($"<td class=\"num\">{r.LogAmount:N0}</td><td class=\"num\">{r.EngineAmount:N0}</td><td class=\"num\">{(total > 0 ? r.LogAmount / total : 0):P1}</td>");
+                sb.Append($"{Cal(r.Calibration, r.LogAmount, total)}<td class=\"num\">{r.WithinTwoPercent:N0}</td></tr>");
+            }
+            sb.Append("</tbody></table></div>");
+            sb.Append("<div class=\"muted\">Each logged hit on the hero goes through the engine's damage taken formula with the log's unmitigated amount and outcome. The log's amount has its overkill; compared hits are those whose log has unmitigated = amount + mitigated + absorbed. Calibration is the engine's amount over the log's.</div>");
+
+            sb.Append("<h2>Outcomes</h2><div class=\"panel scroll\"><table><thead><tr><th>Outcome</th><th class=\"num\">Log count</th><th class=\"num\">Engine expected</th></tr></thead><tbody>");
+            foreach (var r in t.Outcomes) sb.Append($"<tr><td>{E(r.Outcome)}</td><td class=\"num\">{r.LogCount:N0}</td><td class=\"num\">{r.ExactExpected:N1}</td></tr>");
+            sb.Append("</tbody></table><div class=\"muted\">Engine expected is the sum of each hit's chance of the outcome.</div></div>");
+        }
+
+        if (t.Healing.Count > 0)
+        {
+            double total = t.Healing.Sum(r => r.LogRaw);
+            sb.Append("<h2>Healing</h2><div class=\"panel scroll\"><table><thead><tr><th>Heal</th><th class=\"num\">ID</th><th class=\"num\">Log heals</th><th class=\"num\">Engine heals</th>");
+            sb.Append("<th class=\"num\">Pairs</th><th class=\"num\">Log raw</th><th class=\"num\">Engine raw</th><th class=\"num\">Calibration</th><th class=\"num\">Log crits</th>");
+            sb.Append("<th class=\"num\">Engine crits</th><th class=\"num\">Within spread</th><th class=\"num\">Log amount</th><th class=\"num\">Engine amount</th>");
+            sb.Append("<th class=\"num\">Log overheal</th><th class=\"num\">Engine overheal</th></tr></thead><tbody>");
+            foreach (var r in t.Healing)
+            {
+                sb.Append($"<tr><td>{E(r.Name)}</td><td class=\"num\">{r.Id}</td><td class=\"num\">{r.LogHeals:N0}</td><td class=\"num\">{r.EngineHeals:N0}</td><td class=\"num\">{r.Paired:N0}</td>");
+                sb.Append($"<td class=\"num\">{r.LogRaw:N0}</td><td class=\"num\">{r.EngineRaw:N0}</td>{Cal(r.Calibration, r.LogRaw, total)}<td class=\"num\">{r.LogCrits:N0}</td>");
+                sb.Append($"<td class=\"num\">{r.EngineCrits:N0}</td><td class=\"num\">{r.WithinSpread:N0}</td><td class=\"num\">{r.LogAmount:N0}</td><td class=\"num\">{r.EngineAmount:N0}</td>");
+                sb.Append($"<td class=\"num\">{r.LogOverheal:N0}</td><td class=\"num\">{r.EngineOverheal:N0}</td></tr>");
+            }
+            sb.Append("</tbody></table></div>");
+            sb.Append("<div class=\"muted\">Raw is amount + overheal over the pairs of an engine heal and its log heal; amount and overheal are over every heal.</div>");
+        }
+
+        if (t.Absorbs.Count > 0)
+        {
+            double total = t.Absorbs.Where(r => r.ByHero).Sum(r => r.LogApplied);
+            sb.Append("<h2>Absorbs</h2><div class=\"panel scroll\"><table><thead><tr><th>Absorb</th><th class=\"num\">ID</th><th>Caster</th><th class=\"num\">Log applications</th>");
+            sb.Append("<th class=\"num\">Engine applications</th><th class=\"num\">Log applied</th><th class=\"num\">Engine applied</th><th class=\"num\">Calibration</th>");
+            sb.Append("<th class=\"num\">Log absorbed</th><th class=\"num\">Engine absorbed</th></tr></thead><tbody>");
+            foreach (var r in t.Absorbs)
+            {
+                sb.Append($"<tr><td>{E(r.Name)}</td><td class=\"num\">{r.Id}</td><td>{(r.ByHero ? "hero" : "other")}</td><td class=\"num\">{r.LogApplications:N0}</td>");
+                sb.Append($"<td class=\"num\">{r.EngineApplications:N0}</td><td class=\"num\">{r.LogApplied:N0}</td><td class=\"num\">{r.EngineApplied:N0}</td>");
+                sb.Append($"{(r.ByHero ? Cal(r.Calibration, r.LogApplied, total) : "<td class=\"num\">-</td>")}<td class=\"num\">{r.LogAbsorbed:N0}</td><td class=\"num\">{r.EngineAbsorbed:N0}</td></tr>");
+            }
+            sb.Append("</tbody></table></div>");
+            sb.Append("<div class=\"muted\">An absorb of another caster's on the hero has the log's amount and takes the log's part of each hit.</div>");
+        }
+
+        var h = t.Health;
+        sb.Append("<h2>Health</h2><div class=\"grid\">");
+        sb.Append($"<div class=\"panel\"><div class=\"muted\">Readings</div><strong>{h.Readings:N0}</strong></div>");
+        sb.Append($"<div class=\"panel\"><div class=\"muted\">Corrections (share of {h.HitsTaken:N0} hits taken)</div><strong class=\"{(t.HealthOnTarget() ? "ok" : "bad")}\">{h.Corrections:N0}</strong> · {h.CorrectionShare:P1}</div>");
+        sb.Append($"<div class=\"panel\"><div class=\"muted\">Mean health share, engine less log</div><strong>{h.MeanShareDifference:+0.000;-0.000;0.000}</strong> · absolute {h.MeanAbsoluteShareDifference:F3}</div>");
+        sb.Append($"<div class=\"panel\"><div class=\"muted\">Max health, engine over log</div><strong>{h.MeanMaxHealthRatio:F3}</strong></div></div>");
     }
 
     private const double DpsWindowSeconds = 10.0;

@@ -138,8 +138,12 @@ public abstract class Hero : Actor
     /// enemy, or the current target for a proof without one. <paramref name="fire"/> deals the proc's damage (Xavian's
     /// Solaris, through <see cref="DealDefensiveProcHit"/>) or does what else the proc does (Helena's Second Wind buff).
     /// </summary>
-    public void AddDefensiveProc(string procKey, Action<SimulationContext, EnemyTarget?> fire) =>
-        _defensiveProcs.Add(new DefensiveProc(procKey, fire));
+    /// <param name="simTriggered">
+    /// True for a proc the hero's code fires from an engine event (a hit taken, a block): a replay fires it from that event too,
+    /// and never at the log's proofs.
+    /// </param>
+    public void AddDefensiveProc(string procKey, Action<SimulationContext, EnemyTarget?> fire, bool simTriggered = false) =>
+        _defensiveProcs.Add(new DefensiveProc(procKey, fire, simTriggered));
 
     /// <summary>
     /// Deals one hit of a defensive proc whose amount the log gives: the log's hit
@@ -153,6 +157,16 @@ public abstract class Hero : Actor
     /// hero code runs the pulse's own periodic chain while it is false, in a sim.
     /// </summary>
     public bool PulsesFollowLog { get; set; }
+
+    /// <summary>
+    /// True in a replay, where the hero's gem and relic reactions to its hits and health that the log shows come from the log's
+    /// events: an aura (Might of the Minotaur, Tranquil Resolve), a heal (Reaper's Reprieve, Unyielding Vitality, Rogue's
+    /// Resurgence) and an absorb (Sentinel's Bastion). Their handlers act on a revive alone (a change of health from 0), as a
+    /// replay did before it replayed the hits, and Gilded Broach's heal, which no log has, does not come. Resonating Soul,
+    /// which no log has, is a factor of each replayed hit at the replayed health (<see cref="PartyMember.IncomingDamageFactors"/>)
+    /// in place of its aura.
+    /// </summary>
+    public bool FollowsLog { get; set; }
 
     /// <summary>
     /// Declares a pulse whose timing the log gives (Xavian's Aura of Solace). A replay calls <paramref name="pulse"/> at

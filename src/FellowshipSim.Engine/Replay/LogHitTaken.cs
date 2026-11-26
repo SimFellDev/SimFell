@@ -1,0 +1,43 @@
+using System.Text.Json.Serialization;
+
+namespace FellowshipSim.Engine.Replay;
+
+/// <summary>
+/// A hit on the player from an actor that is no player (a <c>damage</c> event): its enemy, its ability and the ability's
+/// FellowshipLogs type, the log's <c>unmitigatedAmount</c>, <c>amount</c>, <c>mitigated</c>, <c>absorbed</c>,
+/// <c>blocked</c> and <c>overkill</c>, its <c>hitType</c> (<see cref="RawHitType"/>), whether it is a periodic tick, and the
+/// player's health in the event (<c>targetResources</c>, before or after the hit).
+/// </summary>
+public class LogHitTaken
+{
+    [JsonPropertyName("t")] public double Time { get; set; }
+    [JsonPropertyName("ability_id")] public int AbilityId { get; set; }
+    [JsonPropertyName("ability_name")] public string AbilityName { get; set; } = string.Empty;
+    [JsonPropertyName("source")] public UnitRef Source { get; set; } = new(0, 1);
+    /// <summary>The ability's <c>type</c> in the report's <c>master_data.abilities</c>; null when the report has none.</summary>
+    [JsonPropertyName("ability_type")] public int? AbilityType { get; set; }
+    [JsonPropertyName("unmitigated")] public double Unmitigated { get; set; }
+    [JsonPropertyName("amount")] public double Amount { get; set; }
+    [JsonPropertyName("mitigated")] public double Mitigated { get; set; }
+    [JsonPropertyName("absorbed")] public double Absorbed { get; set; }
+    [JsonPropertyName("blocked")] public double Blocked { get; set; }
+    [JsonPropertyName("overkill")] public double Overkill { get; set; }
+    [JsonPropertyName("hit_type")] public int? HitType { get; set; }
+    [JsonPropertyName("tick")] public bool Tick { get; set; }
+    /// <summary>The player's health in the event: before the hit or after it, as the log has it. Null when the event has none.</summary>
+    [JsonPropertyName("hp")] public double? Hp { get; set; }
+    [JsonPropertyName("max_hp")] public double? MaxHp { get; set; }
+
+    /// <summary>
+    /// The hit's amount to health with no cap at the health left: <c>amount</c> + <c>overkill</c>. The log caps its amount
+    /// at the player's health and has the rest as overkill, and the engine's amount has no cap (<see cref="Core.Domain.DamageTaken"/>).
+    /// </summary>
+    public double HealthAmount => Amount + Overkill;
+
+    /// <summary>
+    /// True when <c>unmitigated</c> = <see cref="HealthAmount"/> + <c>mitigated</c> + <c>absorbed</c>, to within 1. The logged
+    /// amount subtracts the absorb left after the hit (game serializer 0x145275470, builder 0x145296FB0), and FellowshipLogs'
+    /// <c>mitigated</c> is its own number, which breaks the sum on 6.1% of the enemies' hits on players.
+    /// </summary>
+    public bool SumHolds => Math.Abs(Unmitigated - (HealthAmount + Mitigated + Absorbed)) <= 1.0;
+}

@@ -199,15 +199,70 @@ public sealed class LogOutcomeSource : IOutcomeSource
     public double LoggedHitAmount(int damageLogId, EnemyTarget target, SimulationContext ctx) =>
         _hits.Next(damageLogId, new UnitRef(target.Id, target.InstanceId), ctx.CurrentTime.TotalSeconds, _options)?.UnblockedAmount ?? 0.0;
 
-    // An incoming hit and a heal roll as a sim's do, on the fight's PartyRng.
+    // ------------------------------------------------------------------ hits taken and heals
 
+    /// <summary>The logged hit on the hero the replay is dealing now (<see cref="HealthReplay"/>); null between hits.</summary>
+    internal LogHitTaken? HitTaken { get; set; }
+
+    /// <summary>The logged hit's outcome from its <c>hitType</c>; a hit the log does not give rolls as a sim's does, on <see cref="SimulationContext.PartyRng"/>.</summary>
     public IncomingHitOutcome ResolveIncomingHit(in IncomingHit hit, PartyMember member, in IncomingHitChances chances, SimulationContext ctx) =>
-        IncomingRolls.Outcome(ctx.PartyRng, chances);
+        HitTaken is { } logged ? IncomingOutcomes.FromHitType(logged.HitType) : IncomingRolls.Outcome(ctx.PartyRng, chances);
 
-    public double RollIncomingSpread(double spread, SimulationContext ctx) => IncomingRolls.Spread(ctx.PartyRng, spread);
+    /// <summary>1 for the logged hit, whose amount has its spread; a roll on <see cref="SimulationContext.PartyRng"/> otherwise.</summary>
+    public double RollIncomingSpread(double spread, SimulationContext ctx) => HitTaken != null ? 1.0 : IncomingRolls.Spread(ctx.PartyRng, spread);
 
-    public HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx) => HealRolls.Resolve(ctx.PartyRng, heal);
+    /// <summary>The actor ID of each party member (<see cref="HealthReplay"/>).</summary>
+    internal IReadOnlyDictionary<PartyMember, int> HealTargetIds { get; set; } = new Dictionary<PartyMember, int>();
 
+    /// <summary>The log's heals of the hero's, in time order.</summary>
+    internal IReadOnlyList<LogHeal> LogHeals
+    {
+        get => _logHeals;
+        set
+        {
+            _logHeals = value;
+            _healsByKey = value.GroupBy(h => (h.AbilityId, h.Target)).ToDictionary(g => g.Key, g => g.OrderBy(h => h.Time).ToList());
+        }
+    }
+
+    private IReadOnlyList<LogHeal> _logHeals = [];
+    private Dictionary<(int AbilityId, int Target), List<LogHeal>> _healsByKey = new();
+    private readonly HashSet<LogHeal> _claimedHeals = new(ReferenceEqualityComparer.Instance);
+    private (HealRequest Request, LogHeal? Log) _lastHeal;
+
+    /// <summary>
+    /// A heal of the hero's ability takes the log's unclaimed heal of the ability's ID on its target nearest now, within
+    /// <see cref="ReplayOptions.HealMatchSeconds"/>: its crit is the log's, and its spread is 1, the middle of the range the
+    /// measure compares the log's heal with. A heal with no log heal does not crit.
+    /// </summary>
+    public HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx)
+    {
+        LogHeal? match = null;
+        if (heal.AbilityId > 0 && HealTargetIds.TryGetValue(heal.Member, out int target)
+            && _healsByKey.TryGetValue((heal.AbilityId, target), out var list))
+        {
+            double now = ctx.CurrentTime.TotalSeconds;
+            foreach (var h in list)
+            {
+                if (h.Time < now - _options.HealMatchSeconds || _claimedHeals.Contains(h)) continue;
+                if (h.Time > now + _options.HealMatchSeconds) break;
+                if (match == null || Math.Abs(h.Time - now) < Math.Abs(match.Time - now)) match = h;
+            }
+        }
+        if (match != null) _claimedHeals.Add(match);
+        _lastHeal = (heal, match);
+        return new HealOutcome(heal.CanCrit && match?.Crit == true, 1.0);
+    }
+
+    /// <summary>The request of the heal resolved last and its log heal (null for none), for the heal's pair.</summary>
+    internal (HealRequest Request, LogHeal? Log) TakeHeal()
+    {
+        var last = _lastHeal;
+        _lastHeal = default;
+        return last;
+    }
+
+    /// <summary>An absorb's consumption crit has no log event: it rolls as a sim's does, on <see cref="SimulationContext.PartyRng"/>.</summary>
     public bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) => chance > 0 && ctx.PartyRng.Roll(chance);
 
     // ------------------------------------------------------------------ periodic ticks

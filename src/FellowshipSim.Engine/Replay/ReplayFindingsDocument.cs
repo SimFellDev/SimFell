@@ -38,9 +38,72 @@ public static class ReplayFindingsDocument
             w.WriteStartArray("findings");
             for (int i = 0; i < findings.Count; i++) WriteFinding(w, findings[i], i + 1, fight.Result);
             w.WriteEndArray();
+            Health(w, HealthMeasure.From(fight.Result));
             w.WriteEndObject();
         }
         return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    /// <summary>
+    /// The rows of <see cref="HealthMeasure"/> outside a target: damage taken, healing and the hero's absorbs with 1% of their
+    /// section's total or more and a calibration off 0.98 to 1.02, and the health corrections against their target.
+    /// </summary>
+    private static void Health(Utf8JsonWriter w, HealthMeasure.Tables t)
+    {
+        w.WriteStartObject("health");
+        w.WriteStartArray("damageTaken");
+        foreach (var r in t.TakenOffTarget())
+        {
+            w.WriteStartObject();
+            w.WriteNumber("id", r.Id);
+            w.WriteString("name", r.Name);
+            w.WriteNumber("hits", r.Hits);
+            w.WriteNumber("compared", r.Compared);
+            w.WriteNumber("logMitigated", Math.Round(r.LogMitigated, AmountDigits));
+            w.WriteNumber("engineMitigated", Math.Round(r.EngineMitigated, AmountDigits));
+            w.WriteNumber("logAbsorbed", Math.Round(r.LogAbsorbed, AmountDigits));
+            w.WriteNumber("engineAbsorbed", Math.Round(r.EngineAbsorbed, AmountDigits));
+            w.WriteNumber("logAmount", Math.Round(r.LogAmount, AmountDigits));
+            w.WriteNumber("engineAmount", Math.Round(r.EngineAmount, AmountDigits));
+            w.WriteNumber("calibration", Math.Round(r.Calibration, RatioDigits));
+            w.WriteNumber("withinTwoPercent", r.WithinTwoPercent);
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
+        w.WriteStartArray("healing");
+        foreach (var r in t.HealingOffTarget())
+        {
+            w.WriteStartObject();
+            w.WriteNumber("id", r.Id);
+            w.WriteString("name", r.Name);
+            w.WriteNumber("logHeals", r.LogHeals);
+            w.WriteNumber("engineHeals", r.EngineHeals);
+            w.WriteNumber("pairs", r.Paired);
+            w.WriteNumber("logRaw", Math.Round(r.LogRaw, AmountDigits));
+            w.WriteNumber("engineRaw", Math.Round(r.EngineRaw, AmountDigits));
+            w.WriteNumber("calibration", Math.Round(r.Calibration, RatioDigits));
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
+        w.WriteStartArray("absorbs");
+        foreach (var r in t.AbsorbsOffTarget())
+        {
+            w.WriteStartObject();
+            w.WriteNumber("id", r.Id);
+            w.WriteString("name", r.Name);
+            w.WriteNumber("logApplications", r.LogApplications);
+            w.WriteNumber("engineApplications", r.EngineApplications);
+            w.WriteNumber("logApplied", Math.Round(r.LogApplied, AmountDigits));
+            w.WriteNumber("engineApplied", Math.Round(r.EngineApplied, AmountDigits));
+            w.WriteNumber("calibration", Math.Round(r.Calibration, RatioDigits));
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
+        w.WriteNumber("corrections", t.Health.Corrections);
+        w.WriteNumber("hitsTaken", t.Health.HitsTaken);
+        w.WriteNumber("correctionShare", Math.Round(t.Health.CorrectionShare, RatioDigits));
+        w.WriteBoolean("healthOnTarget", t.HealthOnTarget());
+        w.WriteEndObject();
     }
 
     private static void Thresholds(Utf8JsonWriter w, ReplayOptions options)
