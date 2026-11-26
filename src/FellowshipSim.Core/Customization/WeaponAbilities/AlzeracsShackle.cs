@@ -66,6 +66,12 @@ public partial class AlzeracsShackle : Ability
     public static readonly AuraDef Slow = AuraDef.Effect(SlowName, SlowEffectId, SlowSeconds, 1,
         new StatModifier(StatType.AttackSpeed, SlowAttackSpeedMultiplier, ModifierOp.MultiplyCompound));
 
+    /// <summary>
+    /// Slow on an enemy immune to crowd control (<see cref="EnemyTarget.CrowdControlImmune"/>): effect 65 alone, since effect
+    /// 66 has <c>EffectType.CrowdControl</c> and <c>EffectType.MovementImpairing</c>.
+    /// </summary>
+    private static readonly AuraDef ImmuneSlow = Slow.WithModifiers();
+
     private readonly Tick _freezeTick;
     private readonly Tick _slowTick;
 
@@ -136,7 +142,8 @@ public partial class AlzeracsShackle : Ability
     private void Chill(SimulationContext ctx, EnemyTarget enemy)
     {
         if (_slows.Remove(enemy, out var old)) old.Stop(ctx);
-        enemy.Auras.Apply(Slow, ctx.CurrentTime);
+        // Effect 66 (the attack speed) is crowd control, which a crowd control immune enemy refuses; the Slow (65) lands.
+        enemy.Auras.Apply(enemy.CrowdControlImmune ? ImmuneSlow : Slow, ctx.CurrentTime);
         var numbers = _slowTick.Take(ctx, CritChanceBonus);
         PeriodicEffect? slow = null;
         slow = PeriodicEffect.BeginHasted(ctx, Owner, SlowName, SlowSeconds, SlowTickSeconds, tickOnStart: false, partialFinalTick: true,
