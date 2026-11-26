@@ -103,5 +103,75 @@ public partial class AmethystSplinters : Aspect
             splinters[dmg.Target] = s = new Splinter { TickValue = dmg.Amount * share / BaseTicks, EndsAt = now + SimTime.FromSeconds(DurationSeconds) };
             s.Begin(ctx, hero, dmg.Target, logId);
         };
+        BindHeal(hero);
+    }
+
+    public const int HotEffectId = 100;
+
+    /// <summary>The heal half's ticks, logged under effect 100 (1000100).</summary>
+    private sealed class SplinterHeal : Ability
+    {
+        public SplinterHeal(Hero owner) : base(owner, HotEffectId, DotName) => HealLogId = LogIds.Effect(HotEffectId);
+
+        public override void Execute(SimulationContext ctx, EnemyTarget target) { }
+    }
+
+    /// <summary>One heal over time on one member, as a <see cref="Splinter"/> is on one enemy.</summary>
+    private sealed class HealSplinter
+    {
+        public double TickValue;
+        public SimTime EndsAt;
+        public PeriodicEffect? Effect;
+    }
+
+    /// <summary>
+    /// The heal half: "When you Critically Heal an ally, they are healed for an additional 4% / 6% / 8% / 11% of that amount
+    /// over 8 seconds" (effect 100, <c>EffectType.Hot</c>, rank run <c>Buff.HealPercentage</c>). It follows the damage half's
+    /// rule with heals: a tick is share × the crit's <c>amount + overheal</c> / <see cref="BaseTicks"/>, every 2 s divided by the
+    /// hero's Haste, with no tick on application and a partial last tick; a crit with it running adds the unhasted ticks of
+    /// the time left, restarts the duration and keeps the rhythm. Every crit heal of the hero's starts or refreshes it, a crit
+    /// tick of a heal over time among them; its own ticks never crit. Combat logs: 1cAfr4DvZKzMqV76 fight 10 (rank 4, 2,363
+    /// ticks), Prvc4XmbdHBaVRKy fight 12 and 7Zmfx9gq6HjvThzc fight 2 (rank 1, 3,634 and 1,471 ticks); 2,144, 3,477 and 1,379
+    /// ticks within 1.5 + 0.2% of the rule, none more than 2% off; the first ticks of a fresh application 0.995 of share × raw
+    /// / 4 (the log rounds each tick down); the removal 8.015 s after the last crit
+    /// (<c>data/research/tank-healer/wp15-vigour/amethyst/</c>).
+    /// </summary>
+    private void BindHeal(Hero hero)
+    {
+        double share = ForRank(Constants.BuffHealPercentageByRank);
+        var heal = new SplinterHeal(hero);
+        var splinters = new Dictionary<PartyMember, HealSplinter>();
+        SimulationContext? fight = null;
+        hero.OnHealingDone += (done, ability, member, ctx) =>
+        {
+            if (!done.IsCrit || ability == heal || member.Health.IsDead) return;
+            if (fight != ctx)
+            {
+                fight = ctx;
+                splinters.Clear();
+            }
+            var now = ctx.CurrentTime;
+            double raw = done.Amount + done.Overheal;
+            if (splinters.TryGetValue(member, out var s) && s.EndsAt > now && s.Effect is { IsActive: true } running)
+            {
+                double left = s.TickValue * (s.EndsAt - now).TotalSeconds / TickPeriodSeconds;
+                s.TickValue = (left + raw * share) / BaseTicks;
+                s.EndsAt = now + SimTime.FromSeconds(DurationSeconds);
+                running.Refresh(ctx, DurationSeconds);
+                return;
+            }
+            var splinter = new HealSplinter { TickValue = raw * share / BaseTicks, EndsAt = now + SimTime.FromSeconds(DurationSeconds) };
+            splinters[member] = splinter;
+            splinter.Effect = PeriodicEffect.BeginHasted(ctx, hero, DotName, DurationSeconds, TickPeriodSeconds, tickOnStart: false, partialFinalTick: true,
+                (c, fraction) =>
+                {
+                    if (member.Health.IsDead)
+                    {
+                        splinter.Effect?.Stop(c);
+                        return;
+                    }
+                    heal.HealAmount(c, member, splinter.TickValue * fraction, periodic: true);
+                });
+        };
     }
 }
