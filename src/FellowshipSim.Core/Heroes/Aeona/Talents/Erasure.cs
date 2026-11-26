@@ -7,8 +7,11 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 /// Effect 2735 (preset Empty: no crit, no spread) on the enemy hit: <c>Constants.DamageMultiplier</c> of the hit's damage over
 /// <see cref="TalentDuration"/> s, a tick every <c>Constants.TickInterval</c> s; a new hit's share joins the damage left and the
 /// duration restarts. Its ticks relay as Oblivion's (combat logs, 3ZFzwxmn4JaYqR12 fight 1 and zgxBpVKw2m71cDdk fight 5, the
-/// slices with the talent: 5,841 and 5,174 heals of 1970 at 1,683 and 1,673 paired Oblivion hits). The ticks are hasted: a
-/// 14,005 hit at 29.166 s ticks 700 four times, 1.14 to 1.20 s apart (3ZFzwxmn4JaYqR12 fight 1). UNVERIFIED: how a new hit's
+/// slices with the talent: 5,841 and 5,174 heals of 1970 at 1,683 and 1,673 paired Oblivion hits). The effect lasts
+/// <see cref="TalentDuration"/> s from the last hit, its ticks hasted on one clock a new hit does not restart: a 14,005 hit at
+/// 29.166 s ticks 700 four times, and the ticks after the hits at 34.077 and 34.976 s come at 34.978, 36.113 and 37.251 s,
+/// 1.14 to 1.20 s apart from 30.337 s on (3ZFzwxmn4JaYqR12 fight 1). Each tick deals a quarter of the damage left at the last
+/// hit, until none is left. UNVERIFIED: how a new hit's
 /// share joins the damage left (the log's ticks after a second hit are 1.9 to 3.1 of the new share's quarter).
 /// </summary>
 public partial class Erasure : Talent
@@ -25,8 +28,8 @@ public partial class Erasure : Talent
     private sealed class Pool
     {
         public double Left;
-        public int TicksLeft;
-        public int Chain;
+        public double PerTick;
+        public PeriodicEffect? Effect;
     }
 
     public override void Bind(Hero hero)
@@ -36,6 +39,7 @@ public partial class Erasure : Talent
         var pools = new Dictionary<EnemyTarget, Pool>();
         SimulationContext? fight = null;
         int ticks = (int)Math.Round(TalentDuration / (double)Constants.TickInterval);
+        aeona.DotDamageIds.Add(DamageLogId);
         oblivion.Landed += (ctx, target, dealt) =>
         {
             if (fight != ctx)
@@ -45,24 +49,19 @@ public partial class Erasure : Talent
             }
             if (!pools.TryGetValue(target, out var pool)) pools[target] = pool = new Pool();
             pool.Left += dealt * Constants.DamageMultiplier;
-            pool.TicksLeft = ticks;
-            int chain = ++pool.Chain;
+            pool.PerTick = pool.Left / ticks;
             target.Auras.Apply(Debuff, ctx.CurrentTime);
-            void Tick(SimulationContext c)
-            {
-                if (chain != pool.Chain || pool.TicksLeft <= 0) return;
-                double amount = pool.Left / pool.TicksLeft;
-                pool.Left -= amount;
-                pool.TicksLeft--;
-                if (!target.IsSleeping)
+            if (pool.Effect != null && pool.Effect.Refresh(ctx, TalentDuration)) return;
+            pool.Effect = PeriodicEffect.BeginHasted(ctx, aeona, TalentName, TalentDuration, Constants.TickInterval,
+                tickOnStart: false, partialFinalTick: false, onTick: (c, _) =>
                 {
+                    double amount = Math.Min(pool.Left, pool.PerTick);
+                    if (amount <= 0.5) return;
+                    pool.Left -= amount;
+                    if (target.IsSleeping) return;
                     double done = c.ApplyDamage(aeona, target, amount, DamageLogId, TalentName, canCrit: false, 0.0, 1.0, forcedCrit: false);
                     aeona.MassRelay(c, oblivion, done, Oblivion.Constants.DamageToHealModifier);
-                }
-                if (pool.TicksLeft > 0) c.Schedule(Period(c.CurrentTime), Tick, TalentName);
-            }
-            ctx.Schedule(Period(ctx.CurrentTime), Tick, TalentName);
+                }, damageLogId: DamageLogId, target: target);
         };
-        SimTime Period(SimTime now) => SimTime.FromSeconds(Constants.TickInterval / (1.0 + aeona.GetHaste(now)));
     }
 }

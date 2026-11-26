@@ -6,8 +6,8 @@ namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 /// DEFERRED FATE: RELAY ... Generates 4 Chrona per bolt. Critical Strike chance to generate 6 Chrona." A 2 s channel ticking
 /// every 0.5 s (hasted), a bolt at each tick; 15 s cooldown shortened by Haste as it starts (game data
 /// <c>cooldownDurationScalesOff</c> has Haste); 49 Mana. An action list casts it on an enemy; a cast with no enemy heals
-/// (the log's member in a replay, the member with the least health share in a sim). Combat logs (PFtrX9RZJxmv1QfT fight 2): 375
-/// bolt hits at 92 casts.
+/// (the log's member in a replay, the member with the least health share in a sim). A bolt leaves at the channel's start and
+/// at each of its 4 ticks.
 /// </summary>
 public partial class TemporalBarrage : AeonaAbility
 {
@@ -46,6 +46,9 @@ public partial class TemporalBarrage : AeonaAbility
     {
         TriggerCooldown(ctx);
         PayCosts(ctx);
+        // The channel's first bolt leaves at its start: 5 bolts a cast, the first 0.43 to 0.70 s after the cast and the rest
+        // a hasted 0.5 s apart (3ZFzwxmn4JaYqR12 fight 1 @ 31.034, 48.267, 58.617, 67.538).
+        OnChannelTick(ctx, target, 1.0);
     }
 
     public override void OnChannelTick(SimulationContext ctx, EnemyTarget target, double fraction)

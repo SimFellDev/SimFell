@@ -23,7 +23,8 @@ public partial class AmendFate : AeonaAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         PayCosts(ctx);
-        var member = CastTargetMember(ctx);
+        // The log's cast names no target, so a replay takes the member of the cast's heal.
+        var member = Owner.FollowsLog && ctx.Outcomes.SelectMembers(Id, ctx.Party, 1, ctx) is [var logged, ..] ? logged : CastTargetMember(ctx);
         double cleansed = StaggerCleanse.Cleanse(ctx, Aeona, this, member, Constants.StaggerRemovalIntCoefficient, Constants.StaggerToHealMultiplier);
         Amended?.Invoke(ctx, member, cleansed);
     }

@@ -10,8 +10,10 @@ namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 /// as effect 2614 under the ability's ID (preset Empty: no crit, no spread). A hit on a member staggers row
 /// <c>NewDamageStaggerAdditionFactor</c> of its health amount. Combat logs: at each of the 6 casts of PFtrX9RZJxmv1QfT fight 2
 /// and the 10 of 3ZFzwxmn4JaYqR12 fight 1, each member healed 6.01 s after 1002613 takes one equal heal of 1881, 0.98 to 1.0 of
-/// Aeona's heals in the 6 s (160,024 each to two members at 231.1 s, of 162,607). UNVERIFIED: the health pause (the members'
-/// health is not paused here).
+/// Aeona's heals in the 6 s (160,024 each to two members at 231.1 s, of 162,607). Each member's health holds for the 6 s
+/// (effect 2613, a Health Override snapshot of row <c>Lisa.PauseResourcesAndPartyHealth.Duration</c>): the health amount of each
+/// hit on it waits, and at the end the member loses it before the release heal. UNVERIFIED: the order of the held damage and
+/// the release heal (the log's 1881 heals are 98.6% overhealing, 20,870,433 of 21,175,825), and the heals of others in the 6 s.
 /// </summary>
 public partial class EpochBreak : AeonaAbility
 {
@@ -24,6 +26,7 @@ public partial class EpochBreak : AeonaAbility
     private double _gathered;
     private bool _gathering;
     private readonly List<PartyMember> _paused = new();
+    private readonly Dictionary<PartyMember, double> _held = new();
     private SimulationContext? _bound;
     private int _cast;
 
@@ -53,6 +56,7 @@ public partial class EpochBreak : AeonaAbility
         Bind(ctx);
         _gathered = 0.0;
         _paused.Clear();
+        _held.Clear();
         var now = ctx.CurrentTime;
         var applied = hero.Auras.Apply(Buff, now);
         foreach (var member in ctx.Party)
@@ -82,12 +86,24 @@ public partial class EpochBreak : AeonaAbility
             {
                 if (c == _bound && _gathering && source == Owner && ability != this) _gathered += done.Raw;
             };
+            // The member's health holds: the health amount of a hit (after its Stagger) waits for the release.
+            member.HitReductions += (m, amount, c) =>
+            {
+                if (c != _bound || !_gathering || !_paused.Contains(m)) return 0.0;
+                _held[m] = _held.GetValueOrDefault(m) + amount;
+                return amount;
+            };
         }
     }
 
     private void Release(SimulationContext ctx)
     {
         _gathering = false;
+        foreach (var (member, held) in _held)
+        {
+            if (!member.Health.IsDead) member.Health.Lose(held, ctx);
+        }
+        _held.Clear();
         double amount = _gathered * Constants.GatheredHealingToOutgoingHealingMultiplier;
         if (amount <= 0) return;
         IReadOnlyList<PartyMember> healed = Owner.FollowsLog
