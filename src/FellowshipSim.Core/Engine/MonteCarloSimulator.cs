@@ -62,6 +62,39 @@ public class MonteCarloResult
     /// </summary>
     public double? GroupDamageShareBossFights { get; init; }
     public double? GroupDamageShareTrash { get; init; }
+
+    // The hero's damage taken, healing and deaths, and the party's. Each is null for fights with none of what it counts.
+
+    /// <summary>The hero's damage taken amount a second of the fights.</summary>
+    public double? MeanDtps { get; init; }
+    /// <summary>The hero's unmitigated damage taken a second of the fights.</summary>
+    public double? MeanUnmitigatedDtps { get; init; }
+    /// <summary>The hero's healing amount and the amount its absorbs took, a second of the fights.</summary>
+    public double? MeanHps { get; init; }
+    /// <summary>The hero's healing with overhealing, and the amount of its absorbs applied, a second of the fights.</summary>
+    public double? MeanRawHps { get; init; }
+    /// <summary>The hero's overhealing over its healing with overhealing, from 0 to 1.</summary>
+    public double? OverhealShare { get; init; }
+    /// <summary>The hero's damage taken by enemy ability, most amount first, as means per fight.</summary>
+    public IReadOnlyList<DamageTakenReport>? DamageTaken { get; init; }
+    /// <summary>The hero's healing and absorbs by source, most first, as means per fight.</summary>
+    public IReadOnlyList<HealingReport>? Healing { get; init; }
+    /// <summary>The hero's deaths.</summary>
+    public DeathsReport? Deaths { get; init; }
+    /// <summary>The deaths of the party's other members.</summary>
+    public PartyDeathsReport? PartyDeaths { get; init; }
+    /// <summary>Every member's damage taken by enemy ability and by member; null for fights with no hit on a member other than the hero.</summary>
+    public PartyDamageTakenReport? PartyDamageTaken { get; init; }
+    /// <summary>The amount every member takes, the hero among them, a second of the fights.</summary>
+    public double? MeanPartyDtps { get; init; }
+    /// <summary>The hero's health share at each second over the sampled fights.</summary>
+    public HealthTimeline? HealthTimeline { get; init; }
+    /// <summary>The rolled typical fight's hits on the hero, in order (<see cref="MonteCarloSimulator.RollFight"/>).</summary>
+    public IReadOnlyList<HitTakenReport>? HitsTaken { get; init; }
+    /// <summary>The rolled typical fight's heals and absorbs of the hero's, in order.</summary>
+    public IReadOnlyList<HealReport>? Heals { get; init; }
+    /// <summary>The rolled typical fight's deaths of the party's members, in order.</summary>
+    public IReadOnlyList<DeathReport>? DeathEvents { get; init; }
 }
 
 /// <summary>
@@ -307,6 +340,9 @@ public class MonteCarloSimulator
             abilityDps[ability] = (totalDmg / fights) / totalSeconds;
         }
         double trashPartyDamage = total.Report.PartyDamage - total.Report.PartyBossFightDamage;
+        var health = total.Report.Health;
+        // The fights' seconds, added up: the denominator of each value a second, as of PartyDps.
+        double seconds = Math.Max(1.0, total.LengthSum);
 
         return new MonteCarloResult
         {
@@ -339,6 +375,21 @@ public class MonteCarloSimulator
             // Above the sums' rounding: a dungeon of boss fights alone has no trash share.
             GroupDamageShareTrash = trashPartyDamage > total.Report.PartyDamage * 1e-9
                 ? (total.Report.HeroPartyDamage - total.Report.HeroPartyBossFightDamage) / trashPartyDamage : null,
+            MeanDtps = health.MeanDtps(seconds),
+            MeanUnmitigatedDtps = health.MeanUnmitigatedDtps(seconds),
+            MeanHps = health.MeanHps(seconds),
+            MeanRawHps = health.MeanRawHps(seconds),
+            OverhealShare = health.OverhealShare(),
+            DamageTaken = health.DamageTaken(fights),
+            Healing = health.HealingRows(fights, name => total.Report.Sources.TryGetValue(name, out var source) ? source.Casts : 0),
+            Deaths = health.Deaths(fights),
+            PartyDeaths = health.PartyDeaths(fights),
+            PartyDamageTaken = health.PartyDamageTaken(fights, seconds),
+            MeanPartyDtps = health.MeanPartyDtps(seconds),
+            HealthTimeline = total.Report.HealthTimeline(),
+            HitsTaken = rolled?.HitsTaken,
+            Heals = rolled?.Heals,
+            DeathEvents = rolled?.Deaths,
         };
     }
 

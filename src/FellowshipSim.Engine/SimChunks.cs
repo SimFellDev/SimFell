@@ -62,7 +62,7 @@ public sealed class SimChunks
         var result = SimResult.From(combined);
         if (combined.TypicalFight is not { } typical) return result;
         var rolled = _simulator.RollFight(typical, duration, _settings.TargetCount, _settings.FirstSeed, _settings.Fight);
-        return result with { Casts = rolled.Casts, Hits = rolled.Hits };
+        return result with { Casts = rolled.Casts, Hits = rolled.Hits, HitsTaken = rolled.HitsTaken, Heals = rolled.Heals, DeathEvents = rolled.Deaths };
     }
 
     /// <summary>Throws <see cref="SimEngineException"/> when <paramref name="settings"/> has a dungeon that is not valid.</summary>

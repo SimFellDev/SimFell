@@ -2,9 +2,12 @@ using System.Text.Json;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Debugging;
 using FellowshipSim.Core.APL.Expressions;
+using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
@@ -103,6 +106,70 @@ public class SimEngineContractTests
         AssertRoundTrip(result);
         AssertRoundTrip(new SimStreamLine(Progress: progress.Reports[0]), SimStreamLine.Json);
         AssertRoundTrip(new SimStreamLine(Result: result), SimStreamLine.Json);
+    }
+
+    [Fact]
+    public async Task A_Sim_With_No_Incoming_Hit_Has_No_Damage_Taken_Healing_Or_Deaths()
+    {
+        var result = await _engine.SimulateAsync(SimcProfile.Parse(Profile), new SimSettings(Iterations: 5, DurationSeconds: 30, DegreeOfParallelism: 1));
+        AssertNewMembersNull(result);
+    }
+
+    [Fact]
+    public void A_Result_With_Damage_Taken_Healing_And_Deaths_Reads_Back_From_Its_Json()
+    {
+        var options = new FightOptions { Party = [new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700)] };
+        var result = SimResult.From(IncomingFights.Simulator(IncomingFights.Rolled, scripted: false)
+            .Run(SimTime.FromSeconds(60), 4, degreeOfParallelism: 1, fight: options, rollTypicalFight: true));
+
+        Assert.NotNull(result.MeanDtps);
+        Assert.NotNull(result.MeanUnmitigatedDtps);
+        Assert.NotNull(result.MeanHps);
+        Assert.NotNull(result.MeanRawHps);
+        Assert.NotNull(result.OverhealShare);
+        Assert.NotEmpty(result.DamageTaken!);
+        Assert.NotEmpty(result.Healing!);
+        Assert.NotEmpty(result.Deaths!.ByAbility);
+        Assert.NotEmpty(result.PartyDeaths!.Members);
+        Assert.NotEmpty(result.PartyDamageTaken!.ByMember);
+        Assert.NotNull(result.MeanPartyDtps);
+        Assert.NotEmpty(result.HealthTimeline!.Mean);
+        Assert.NotEmpty(result.HitsTaken!);
+        Assert.NotEmpty(result.Heals!);
+        Assert.NotEmpty(result.DeathEvents!);
+        AssertRoundTrip(result);
+        AssertRoundTrip(result, SimChunks.Json);
+    }
+
+    [Fact]
+    public void A_Saved_Result_Of_Main_Opens_With_Each_New_Member_Null()
+    {
+        // A result of the CLI at main's commit bb7f56de.
+        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "main_sim_result.json"));
+        var result = JsonSerializer.Deserialize<SimResult>(json, Web)!;
+
+        Assert.Equal(2, result.Iterations);
+        Assert.True(result.MeanDps > 0);
+        AssertNewMembersNull(result);
+    }
+
+    private static void AssertNewMembersNull(SimResult result)
+    {
+        Assert.Null(result.MeanDtps);
+        Assert.Null(result.MeanUnmitigatedDtps);
+        Assert.Null(result.MeanHps);
+        Assert.Null(result.MeanRawHps);
+        Assert.Null(result.OverhealShare);
+        Assert.Null(result.DamageTaken);
+        Assert.Null(result.Healing);
+        Assert.Null(result.Deaths);
+        Assert.Null(result.PartyDeaths);
+        Assert.Null(result.PartyDamageTaken);
+        Assert.Null(result.MeanPartyDtps);
+        Assert.Null(result.HealthTimeline);
+        Assert.Null(result.HitsTaken);
+        Assert.Null(result.Heals);
+        Assert.Null(result.DeathEvents);
     }
 
     [Fact]

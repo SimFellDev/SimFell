@@ -4,7 +4,10 @@ using FellowshipSim.Engine;
 
 namespace FellowshipSim.Cli;
 
-/// <summary>A sim result as text: mean, lowest and highest fight DPS, standard deviation, fights, then each ability's DPS.</summary>
+/// <summary>
+/// A sim result as text: mean, lowest and highest fight DPS, standard deviation, fights, then the damage taken, healing
+/// and deaths lines of a result with them, then each ability's DPS and each enemy ability's damage taken.
+/// </summary>
 public static class TextSummary
 {
     public static string Format(SimResult result)
@@ -19,10 +22,26 @@ public static class TextSummary
             ("Iterations", result.Iterations.ToString("N0", culture)),
             ("Duration", result.DurationSeconds.ToString("0.###", culture) + " s"),
         };
+        if (result.MeanDtps is { } dtps) rows.Add(("DTPS", dtps.ToString("N1", culture)));
+        if (result.MeanUnmitigatedDtps is { } unmitigated) rows.Add(("Unmitigated DTPS", unmitigated.ToString("N1", culture)));
+        if (result.MeanHps is { } hps) rows.Add(("HPS", hps.ToString("N1", culture)));
+        if (result.MeanRawHps is { } rawHps) rows.Add(("Raw HPS", rawHps.ToString("N1", culture)));
+        if (result.OverhealShare is { } overheal) rows.Add(("Overheal", (overheal * 100).ToString("N1", culture) + "%"));
+        if (result.Deaths is { } deaths)
+        {
+            rows.Add(("Deaths a fight", deaths.Deaths.ToString("N2", culture)));
+            rows.Add(("Fights with a death", (deaths.FightsWithDeath * 100).ToString("N1", culture) + "%"));
+            if (deaths.FirstDeathTime is { } first) rows.Add(("First death", first.ToString("N1", culture) + " s"));
+        }
+        if (result.MeanPartyDtps is { } partyDtps) rows.Add(("Party DTPS", partyDtps.ToString("N1", culture)));
         var abilities = result.AbilityDps.OrderByDescending(a => a.Value)
             .Select(a => (Label: a.Key, Value: a.Value.ToString("N1", culture)))
             .ToList();
-        var all = rows.Concat(abilities).ToList();
+        double seconds = Math.Max(1.0, result.DurationSeconds);
+        var taken = (result.DamageTaken ?? [])
+            .Select(t => (Label: t.Name, Value: (t.Amount / seconds).ToString("N1", culture)))
+            .ToList();
+        var all = rows.Concat(abilities).Concat(taken).ToList();
         int labelWidth = all.Max(r => r.Label.Length);
         int valueWidth = all.Max(r => r.Value.Length);
 
@@ -33,6 +52,12 @@ public static class TextSummary
             s.AppendLine();
             s.AppendLine("DPS by ability");
             foreach (var (label, value) in abilities) s.AppendLine($"{label.PadRight(labelWidth)}  {value.PadLeft(valueWidth)}");
+        }
+        if (taken.Count > 0)
+        {
+            s.AppendLine();
+            s.AppendLine("DTPS by enemy ability");
+            foreach (var (label, value) in taken) s.AppendLine($"{label.PadRight(labelWidth)}  {value.PadLeft(valueWidth)}");
         }
         return s.ToString();
     }

@@ -161,6 +161,33 @@ A boss that is not the final boss is `dungeon_event.boss.exists&!dungeon_event.b
 `raid_event.<x>` reads it as `dungeon_event.<x>`, and `fight_remains` as `dungeon_event.fight.remains`; the editor
 shows and saves the new names.
 
+## Damage taken, healing and deaths
+
+A sim in which enemies hit the hero, or the hero heals or gives an absorb, has these in its result beside DPS. A sim
+with none of them has each of them null.
+
+- **Damage taken.** DTPS (`MeanDtps`) is the hero's damage taken amount a second, after mitigation and absorbs, and
+  `MeanUnmitigatedDtps` the amount before them. A killing hit counts whole. `DamageTaken` has a row for each enemy
+  ability and its creature: hits a fight, unmitigated, mitigated, blocked, absorbed and amount, the misses, dodges,
+  parries, blocks and crits, and the ability's share of the amount. Hits count every hit, the avoided ones among them,
+  and unmitigated is amount + mitigated + absorbed.
+- **Healing.** HPS (`MeanHps`) is the hero's healing amount and the amount its absorbs took, a second. `MeanRawHps` adds
+  the overhealing and counts each absorb's whole amount. `OverhealShare` is overhealing over healing with overhealing.
+  `Healing` has a row for each ability: casts, heals, crits, amount and overhealing, on the hero and on the other
+  members, and the ability's absorbs, their amount applied and the amount they took.
+- **Deaths.** `Deaths` has the hero's deaths a fight, the share of fights with one, the mean time of the first, the
+  seconds dead a fight (to a revive or the fight's end), and the deaths by the enemy ability whose hit killed the hero.
+  `PartyDeaths` has each other member's deaths a fight, and the share of fights with every member dead at one time.
+- **Health.** `HealthTimeline` has the hero's health share at the start of each second: the mean and the 10th percentile
+  over the run's first 100 fights.
+- **The party.** A sim in which other members take hits has `PartyDamageTaken`, a row for each enemy ability over every
+  member and a row for each member, and `MeanPartyDtps`, the amount every member takes a second, the hero's among it.
+- **The typical fight** has its hits on the hero (`HitsTaken`), its heals and absorbs (`Heals`) and its deaths
+  (`DeathEvents`) in order, beside its casts and hits.
+
+Each value a second is the total over the fights' seconds. `target_error` reads DPS. The command line's text summary
+has the DTPS, HPS, overheal and deaths lines, and the DTPS of each enemy ability, for a result with them.
+
 Each finished sim is saved in `data/results/` (the desktop app) or `data/visitors/<visitor id>/results/` (the web app),
 so it stays after a restart.
 
