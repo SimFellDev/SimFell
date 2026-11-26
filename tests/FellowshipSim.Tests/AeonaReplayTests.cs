@@ -38,6 +38,12 @@ public class AeonaReplayTests(ITestOutputHelper output)
                     build.Glyphs = build.Glyphs.Where(b => FellowshipSim.Core.Catalog.CreateGlyph(b.Id, b.Rank) != null).ToList();
                     File.WriteAllText(profileFile, new FellowshipSim.Core.Import.SimcProfile(build, "").Format());
                 }
+                // AEONA_CHARACTER writes the imported character as JSON (Fixtures/aeona_character.json is PFtrX9RZJxmv1QfT fight 2's).
+                if (Environment.GetEnvironmentVariable("AEONA_CHARACTER") is { } characterFile && only != null)
+                {
+                    File.WriteAllText(characterFile, System.Text.Json.JsonSerializer.Serialize(script.Character,
+                        new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+                }
                 var options = new ReplayOptions { StopOnFirstFailure = false };
                 var hero = ReplayDriver.CreateHero(script);
                 // AEONA_EFFECTS writes each staggered part and Stagger tick on Aeona's own member (time, log ID, amount).

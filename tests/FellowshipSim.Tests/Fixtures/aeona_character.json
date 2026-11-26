@@ -1,0 +1,210 @@
+{
+  "Name": "Levinhuk",
+  "LogSource": "",
+  "Hero": "Aeona",
+  "PrimaryStat": 161,
+  "Stamina": 306,
+  "MaxHealth": 30615,
+  "Armor": 550,
+  "CritRating": 189,
+  "HasteRating": 158,
+  "ExpertiseRating": 103,
+  "SpiritRating": 37,
+  "StatsFromOldProfile": false,
+  "Talents": [
+    623,
+    536,
+    611,
+    621,
+    670,
+    539,
+    554,
+    624
+  ],
+  "Augmentations": [
+    {
+      "Id": 34,
+      "Rank": 1,
+      "Name": "Emerald Judgement"
+    },
+    {
+      "Id": 48,
+      "Rank": 2,
+      "Name": "Brave Machinations"
+    },
+    {
+      "Id": 5,
+      "Rank": 1,
+      "Name": "Vengeful Soul"
+    },
+    {
+      "Id": 51,
+      "Rank": 2,
+      "Name": "Martial Initiative"
+    },
+    {
+      "Id": 42,
+      "Rank": 4,
+      "Name": "Hunter\u0027s Focus"
+    },
+    {
+      "Id": 1,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 47,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 56,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 58,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 59,
+      "Rank": 1,
+      "Name": null
+    }
+  ],
+  "Glyphs": [
+    {
+      "Id": 700,
+      "Rank": 4,
+      "Name": "The Trickster"
+    },
+    {
+      "Id": 712,
+      "Rank": 4,
+      "Name": "The Vehement"
+    },
+    {
+      "Id": 705,
+      "Rank": 1,
+      "Name": "The Monarch"
+    }
+  ],
+  "GemPower": {
+    "Emerald": 1200,
+    "Ruby": 1200,
+    "Topaz": 500,
+    "Amethyst": 500
+  },
+  "SocketedGemIds": [
+    35,
+    35,
+    41,
+    51
+  ],
+  "GearGemBonuses": {
+    "Amethyst": 5,
+    "Ruby": 7,
+    "Emerald": 2
+  },
+  "StatEnchants": [
+    {
+      "Id": 68,
+      "Rank": 18,
+      "Name": "Gryphon\u0027s Might / Phoenix\u0027s Guille / Sphinx\u0027s Cunning"
+    },
+    {
+      "Id": 66,
+      "Rank": 30,
+      "Name": "Sun\u0027s Might / Star\u0027s Guille / Moon\u0027s Cunning "
+    },
+    {
+      "Id": 65,
+      "Rank": 6,
+      "Name": null
+    }
+  ],
+  "StatEnchantCounts": {
+    "68": 3,
+    "66": 5,
+    "65": 1
+  },
+  "Relic1ItemId": 5925,
+  "Relic2ItemId": 5921,
+  "LegendaryItemIds": [
+    5898
+  ],
+  "WeaponAbilityId": 156,
+  "Gear": [
+    {
+      "Slot": 0,
+      "ItemId": 5892,
+      "Tempers": 8
+    },
+    {
+      "Slot": 7,
+      "ItemId": 5906,
+      "Tempers": 8
+    },
+    {
+      "Slot": 1,
+      "ItemId": 5954,
+      "Tempers": 8
+    },
+    {
+      "Slot": 2,
+      "ItemId": 5803,
+      "Tempers": 8
+    },
+    {
+      "Slot": 3,
+      "ItemId": 5898,
+      "Tempers": 0
+    },
+    {
+      "Slot": 8,
+      "ItemId": 5999,
+      "Tempers": 8
+    },
+    {
+      "Slot": 4,
+      "ItemId": 5864,
+      "Tempers": 8
+    },
+    {
+      "Slot": 5,
+      "ItemId": 5970,
+      "Tempers": 8
+    },
+    {
+      "Slot": 6,
+      "ItemId": 5847,
+      "Tempers": 8
+    },
+    {
+      "Slot": 9,
+      "ItemId": 5939,
+      "Tempers": 8
+    },
+    {
+      "Slot": 10,
+      "ItemId": 5930,
+      "Tempers": 8
+    },
+    {
+      "Slot": 11,
+      "ItemId": 5925,
+      "Tempers": 8
+    },
+    {
+      "Slot": 12,
+      "ItemId": 5921,
+      "Tempers": 8
+    },
+    {
+      "Slot": 13,
+      "ItemId": 5980,
+      "Tempers": 8
+    }
+  ]
+}

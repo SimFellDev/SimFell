@@ -23,7 +23,6 @@ public partial class EntropicBurst : Talent
         var claim = aeona.EntropysClaim;
         var burst = new AeonaDot(aeona, EffectId, TalentName, Constants.DotAoeDotIntellectCoefficient, Constants.DotAoeDotTickInterval,
             Constants.DotAoeDotDuration);
-        aeona.Register(burst.Debuff);
         burst.Dealt += (ctx, _, dealt, _) =>
         {
             if (claim.MassRelayShare > 0) aeona.MassRelay(ctx, claim, dealt, claim.MassRelayShare);
