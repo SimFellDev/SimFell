@@ -194,6 +194,29 @@ public class DungeonAffixTests
         Assert.Equal(without, hero.DamageMultiplierAgainst(orb, now), 9);
     }
 
+    /// <summary>
+    /// A stack of Residue on a gem at the overcap's 1,500 raises Stamina × (1 + 0.00005 × 480) = 1.024, and the Stamina part
+    /// of max health with it. Combat logs: Xavian's max health steps × 1.0224 at Residue: Sapphire or Emerald with both at
+    /// 1,500 in 1cAfr4DvZKzMqV76 fight 10 (41,446 at the start).
+    /// </summary>
+    [Fact]
+    public void Residue_Over_The_Gem_Power_Cap_Raises_Max_Health_Through_Stamina()
+    {
+        var hero = HeroImporter.Import(Build("Gunde"));
+        var ctx = new SimulationContext(hero);
+        hero.BeginFight(ctx);
+        var gem = hero.Gems.FirstOrDefault(g => g.Color == GemColor.Sapphire);
+        double scale = hero.RelicPassives.Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
+        double basePower = gem?.BasePower ?? 0;
+        double before = ctx.HeroMember.Health.Max;
+        AnomalousOrbs.SetResidue(hero, GemColor.Sapphire, 1, ctx.CurrentTime);
+        double overcap = Math.Max(0, basePower + 480 * scale - 1500) - Math.Max(0, basePower - 1500);
+        double baseHealth = hero.Stats.Record!.BaseHealth;
+        Assert.Equal(baseHealth + (before - baseHealth) * (1 + 0.00005 * overcap), ctx.HeroMember.Health.Max, 6);
+        AnomalousOrbs.SetResidue(hero, GemColor.Sapphire, 0, ctx.CurrentTime);
+        Assert.Equal(before, ctx.HeroMember.Health.Max, 6);
+    }
+
     [Fact]
     public void An_Orbs_Death_Gives_A_Stack_Of_Residue_Of_Its_Colour_Up_To_Three_For_Sixty_Seconds()
     {
