@@ -14,9 +14,11 @@ public sealed class RuinousStarScript : CreatureScript
     public const int DarkstarRuinId = 455;
 
     /// <summary>
-    /// A star whose dungeon text ends it within this many seconds of its spawn was never fought, and does not erupt. Logs: of
-    /// the 190 stars of the 7 files, 15 have no event after their begincast and deal no damage (3 of 20 in dBgbn8wD1RxL7Kma
-    /// fight 9, 9 of 30 in WcTBrQNX46m9axqP fight 12), and the first kill is 5.9 s after its star's spawn.
+    /// A star in combat under this many seconds was never fought, and does not erupt: the dungeon text gives an enemy with no
+    /// contact and no death its 0.1 s (<c>DungeonReader</c>). Logs: of the 190 stars of the 7 files, 15 have no event after
+    /// their begincast and deal no damage (3 of 20 in dBgbn8wD1RxL7Kma fight 9, 9 of 30 in WcTBrQNX46m9axqP fight 12), and the
+    /// first kill is 5.9 s after its star's spawn. A text's line of stars has its stars' mean times, so an unfought star in a
+    /// line with fought ones erupts.
     /// </summary>
     public const double UnfoughtSeconds = 1;
 
