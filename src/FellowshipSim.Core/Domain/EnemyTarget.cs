@@ -145,6 +145,27 @@ public class EnemyTarget : Actor
     internal void RaiseSlotCast(SimulationContext ctx, CreatureAbilitySlot slot, IReadOnlyList<PartyMember> members) =>
         SlotCast?.Invoke(ctx, this, slot, members);
 
+    /// <summary>
+    /// Raised at the end of a slot's cast, before its hits or its channel (<see cref="Engine.EnemyActions"/>). A cast stopped
+    /// before its end raises none.
+    /// </summary>
+    public event Action<SimulationContext, EnemyTarget, CreatureAbilitySlot>? SlotCastDone;
+
+    internal void RaiseSlotCastDone(SimulationContext ctx, CreatureAbilitySlot slot) => SlotCastDone?.Invoke(ctx, this, slot);
+
+    /// <summary>
+    /// Raised for each hit of a slot's cast on each living member its rule picked, whether the member takes damage or not:
+    /// at the cast's end, at each tick of its channel, and at each application of a periodic hit. The amount is
+    /// <see cref="Engine.EnemyActions.RawAmount"/>, before the spread roll.
+    /// </summary>
+    public event Action<SimulationContext, EnemyTarget, CreatureAbilitySlot, PartyMember, CreatureAbilityHit, double>? SlotHit;
+
+    /// <summary>True while a handler listens to <see cref="SlotHit"/>.</summary>
+    internal bool HasSlotHit => SlotHit != null;
+
+    internal void RaiseSlotHit(SimulationContext ctx, CreatureAbilitySlot slot, PartyMember member, CreatureAbilityHit hit, double raw) =>
+        SlotHit?.Invoke(ctx, this, slot, member, hit, raw);
+
     /// <summary>The enemy's slot casts, from <see cref="SimulationContext.StartEnemyActions"/> until it leaves combat.</summary>
     internal Engine.EnemyActions? Actions { get; set; }
 
