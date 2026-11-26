@@ -21,6 +21,13 @@ public class ReplayScript
     [JsonPropertyName("duration_s")] public double DurationSeconds { get; set; }
     /// <summary>The run's dungeon modifiers (the dungeonstart event's affixes), see <see cref="FellowshipSim.Core.Dungeons.Affixes.DungeonAffix.ApplyToHero"/>.</summary>
     [JsonPropertyName("dungeon_modifiers")] public List<int> DungeonModifierIds { get; set; } = new();
+    /// <summary>
+    /// The run's difficulty (the dungeonstart event's <c>level</c>), for a hero whose damage or heals read an enemy's
+    /// difficulty (<see cref="Hero.ReplayReadsDifficulty"/>); null for any other hero, and left out of the JSON then.
+    /// </summary>
+    [JsonPropertyName("difficulty")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Difficulty { get; set; }
     [JsonPropertyName("player")] public ReplayPlayer Player { get; set; } = new();
     [JsonPropertyName("character")] public CharacterBuild? Character { get; set; }
     /// <summary>Every player's augmentation ranks, by player ID (buffs they give scale with their rank).</summary>

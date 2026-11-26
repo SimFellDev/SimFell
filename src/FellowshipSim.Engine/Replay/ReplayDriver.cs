@@ -238,7 +238,9 @@ public sealed class ReplayDriver
         switch (cmd.Kind)
         {
             case CommandKind.EnemyArise:
-                _ctx.AddEnemy(cmd.Enemy!.Id, cmd.Enemy.Instance, cmd.Name ?? "Enemy", cmd.MaxHp);
+                var arisen = _ctx.AddEnemy(cmd.Enemy!.Id, cmd.Enemy.Instance, cmd.Name ?? "Enemy", cmd.MaxHp);
+                // The run's difficulty, for a hero that reads it (Hero.ReplayReadsDifficulty).
+                if (_script.Difficulty is { } difficulty) arisen.Difficulty = Core.Dungeons.DifficultyScaling.WithDifficulty(difficulty);
                 break;
 
             case CommandKind.EnemyHealth:

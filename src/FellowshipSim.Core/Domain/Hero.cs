@@ -168,6 +168,13 @@ public abstract class Hero : Actor
     public bool FollowsLog { get; set; }
 
     /// <summary>
+    /// True for a hero whose damage or heals read an enemy's difficulty (<see cref="EnemyTarget.Difficulty"/>: Vigour's
+    /// Dawnbreaker Orb). A replay of such a hero gives each enemy the run's difficulty; any other hero's replay script is as
+    /// it was.
+    /// </summary>
+    public virtual bool ReplayReadsDifficulty => false;
+
+    /// <summary>
     /// The hero's auras on party members whose members come from what the engine does not simulate (where each member stands:
     /// Sylvie's Safe Haven). A sim applies each by its ability's own rule (<see cref="ApplyMemberAura"/>); a replay applies and
     /// removes each on each member when the log does, the hero's member included.

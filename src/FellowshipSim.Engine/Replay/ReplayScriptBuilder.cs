@@ -156,6 +156,9 @@ public static class ReplayScriptBuilder
         private readonly List<JsonDocument> _combatantInfos = new();
         private bool _dungeonStarted;
         private RawSlice _affixes;
+        // The first dungeonstart's level, written for a hero that reads an enemy's difficulty (Hero.ReplayReadsDifficulty).
+        private RawSlice _level;
+        private bool _writesDifficulty;
 
         // A resource snapshot's resources by type: the first position of a type, its last values.
         private readonly List<(int Type, RawSlice Amount, RawSlice Max)> _snapshot = new();
@@ -209,7 +212,9 @@ public static class ReplayScriptBuilder
             if (_actors.TryGetValue(_playerId, out var playerActor) && !playerActor["subType"].IsNull
                 && Core.Catalog.HasHero(Str(playerActor["subType"])))
             {
-                foreach (var aura in Core.Catalog.CreateHero(Str(playerActor["subType"])).MemberAuras) _memberAuraIds.Add(aura.LogId);
+                var hero = Core.Catalog.CreateHero(Str(playerActor["subType"]));
+                foreach (var aura in hero.MemberAuras) _memberAuraIds.Add(aura.LogId);
+                _writesDifficulty = hero.ReplayReadsDifficulty;
             }
             if (_head.EventsStart < 0) throw new ArgumentException("The raw fight has no events.");
 
@@ -294,6 +299,7 @@ public static class ReplayScriptBuilder
                 case RawEventType.DungeonStart when !_dungeonStarted:
                     _dungeonStarted = true;
                     _affixes = e.Affixes;
+                    _level = e.Level;
                     break;
             }
             SeeEnemies(in e);
@@ -911,6 +917,11 @@ public static class ReplayScriptBuilder
                 w.WriteEndArray();
             }
             else _affixes.WriteTo(w, Raw);
+            if (_writesDifficulty && !_level.IsNone)
+            {
+                w.WritePropertyName("difficulty"u8);
+                _level.WriteTo(w, Raw);
+            }
             w.WriteStartObject("player"u8);
             w.WriteNumber("id"u8, _playerId);
             w.WriteString("name"u8, playerName);
