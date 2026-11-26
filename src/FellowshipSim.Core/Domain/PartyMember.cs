@@ -46,6 +46,78 @@ public sealed class PartyMember
     /// <summary>Raised as the member is revived (<see cref="SimulationContext.Revive"/>).</summary>
     public event Action<PartyMember, SimulationContext>? Revived;
 
+    /// <summary>
+    /// Raised as an enemy's hit on the member has its result (<see cref="SimulationContext.DealDamageTo"/>), after the
+    /// member's health has lost its amount.
+    /// </summary>
+    public event Action<PartyMember, DamageTaken, IncomingHit, SimulationContext>? DamageTaken;
+
+    internal void RaiseDamageTaken(in DamageTaken taken, in IncomingHit hit, SimulationContext ctx) => DamageTaken?.Invoke(this, taken, hit, ctx);
+
+    private readonly List<Absorb> _absorbs = new();
+
+    /// <summary>The member's absorbs, in the order they came. A hit splits over those active at its time (<see cref="Absorb.IsActive"/>).</summary>
+    public IReadOnlyList<Absorb> Absorbs => _absorbs;
+
+    /// <summary>The sum of the amounts of the member's absorbs active at <paramref name="now"/>.</summary>
+    public double AbsorbAmount(SimTime now)
+    {
+        double sum = 0.0;
+        foreach (var absorb in _absorbs)
+        {
+            if (absorb.IsActive(now)) sum += absorb.Amount;
+        }
+        return sum;
+    }
+
+    /// <summary>Adds <paramref name="absorb"/> to <see cref="Absorbs"/>. A dead member takes none.</summary>
+    public void AddAbsorb(Absorb absorb)
+    {
+        if (Health.IsDead) return;
+        _absorbs.Add(absorb);
+    }
+
+    /// <summary>
+    /// The member's absorbs take <paramref name="amount"/> of a hit at <paramref name="now"/>; returns the amount they took.
+    /// The amount divides evenly over the active absorbs. Each absorb's amount drops by its share times its consumption
+    /// scaler; an absorb with less than that left takes the share its amount covers and ends, and the rest of its share
+    /// divides evenly over the absorbs left. Absorbs run out or past their end leave the list. Binary: the absorb loop
+    /// 0x1450E4BE0 of driver 0x1450DCF40 splits the hit by the active count (0x1450E4D99), lowers an absorb by share ×
+    /// scaler (0x1450E4E73), and takes remaining ÷ scaler from an absorb that runs out (0x1450E4F06). Its passes take the
+    /// absorbs by remaining ÷ scaler, smallest first, and the next pass splits the rest over the absorbs left: the same
+    /// amounts as this split.
+    /// </summary>
+    internal double TakeByAbsorbs(double amount, SimTime now)
+    {
+        _absorbs.RemoveAll(a => !a.IsActive(now));
+        double remaining = amount, absorbed = 0.0;
+        while (remaining > 0 && _absorbs.Count > 0)
+        {
+            double share = remaining / _absorbs.Count;
+            remaining = 0.0;
+            foreach (var absorb in _absorbs)
+            {
+                double cost = share * absorb.ConsumptionScaler;
+                if (cost <= absorb.Amount)
+                {
+                    absorb.Amount -= cost;
+                    absorbed += share;
+                    continue;
+                }
+                // The absorb's amount covers amount / scaler of the share.
+                double covered = absorb.Amount / absorb.ConsumptionScaler;
+                absorb.Amount = 0.0;
+                absorbed += covered;
+                remaining += share - covered;
+            }
+            _absorbs.RemoveAll(a => a.Amount <= 0);
+        }
+        return absorbed;
+    }
+
+    /// <summary>The member has no absorb: a fight's start and its death.</summary>
+    internal void ClearAbsorbs() => _absorbs.Clear();
+
     /// <summary>True when a <see cref="BeforeDeath"/> handler keeps the member at 1 health; the first one that does ends the asking.</summary>
     internal bool KeptFromDeath(SimulationContext ctx)
     {
@@ -65,6 +137,7 @@ public sealed class PartyMember
     internal void Die(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
+        ClearAbsorbs();
         if (Actor is Hero hero)
         {
             if (hero.CurrentCast != null) ctx.CancelCast(hero);

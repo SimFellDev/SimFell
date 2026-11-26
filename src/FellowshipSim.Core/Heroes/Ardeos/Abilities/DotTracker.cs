@@ -7,7 +7,7 @@ namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 /// </summary>
 public sealed class DotTracker
 {
-    private static readonly int HasteStats = AuraDef.MaskOf(StatType.Haste) | AuraDef.MaskOf(StatType.HasteRating);
+    private static readonly ulong HasteStats = AuraDef.MaskOf(StatType.Haste) | AuraDef.MaskOf(StatType.HasteRating);
 
     private readonly Ardeos _hero;
     private readonly List<DotInstance> _active = new();

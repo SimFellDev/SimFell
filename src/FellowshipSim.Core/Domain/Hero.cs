@@ -29,7 +29,7 @@ public abstract class Hero : Actor
     }
 
     /// <summary>The stats <see cref="CooldownRate"/> reads.</summary>
-    private static readonly int CooldownRateStats =
+    private static readonly ulong CooldownRateStats =
         AuraDef.MaskOf(StatType.CooldownRecovery) | AuraDef.MaskOf(StatType.Haste) | AuraDef.MaskOf(StatType.HasteRating);
 
     /// <summary>

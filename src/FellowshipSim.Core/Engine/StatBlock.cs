@@ -1,7 +1,8 @@
 namespace FellowshipSim.Core.Engine;
 
 /// <summary>
-/// Game attributes, named as in the game data (effect "modifiers[].attribute").
+/// Game attributes, named as in the game data (effect "modifiers[].attribute"). <see cref="Domain.AuraDef.StatMask"/> has a
+/// bit for each, so the enum has at most 64 members.
 /// </summary>
 public enum StatType
 {
@@ -21,6 +22,20 @@ public enum StatType
     CooldownReduction,
     CooldownRecovery,
     IncomingDamageMultiplier,
+    // The attributes of a party member's damage-taken formula (SimulationContext.DealDamageTo).
+    Armor,
+    Avoidance,
+    DodgeChance,
+    ParryChance,
+    BlockChance,
+    BlockDamageReductionMultiplier,
+    PhysicalDamageReduction,
+    MagicDamageReduction,
+    PhysicalIncomingDamageMultiplier,
+    MagicalIncomingDamageMultiplier,
+    AoeIncomingDamageMultiplier,
+    DamageMitigationScale,
+    MaxHealth,
 }
 
 /// <summary>Modifier operations, as the game data names them (effect "modifiers[].op").</summary>

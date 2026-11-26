@@ -199,6 +199,13 @@ public sealed class LogOutcomeSource : IOutcomeSource
     public double LoggedHitAmount(int damageLogId, EnemyTarget target, SimulationContext ctx) =>
         _hits.Next(damageLogId, new UnitRef(target.Id, target.InstanceId), ctx.CurrentTime.TotalSeconds, _options)?.UnblockedAmount ?? 0.0;
 
+    // An incoming hit rolls as a sim's does, on the fight's PartyRng.
+
+    public IncomingHitOutcome ResolveIncomingHit(in IncomingHit hit, PartyMember member, in IncomingHitChances chances, SimulationContext ctx) =>
+        IncomingRolls.Outcome(ctx.PartyRng, chances);
+
+    public double RollIncomingSpread(double spread, SimulationContext ctx) => IncomingRolls.Spread(ctx.PartyRng, spread);
+
     // ------------------------------------------------------------------ periodic ticks
 
     /// <summary>A periodic effect's log ticks: each tick's reserved log time (null without one) and each predicted time, paired in order.</summary>
