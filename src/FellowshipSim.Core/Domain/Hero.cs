@@ -168,6 +168,31 @@ public abstract class Hero : Actor
     public bool FollowsLog { get; set; }
 
     /// <summary>
+    /// True for a hero whose damage or heals read an enemy's difficulty (<see cref="EnemyTarget.Difficulty"/>: Vigour's
+    /// Dawnbreaker Orb). A replay of such a hero gives each enemy the run's difficulty; any other hero's replay script is as
+    /// it was.
+    /// </summary>
+    public virtual bool ReplayReadsDifficulty => false;
+
+    /// <summary>
+    /// The hero's auras on party members whose members come from what the engine does not simulate (where each member stands:
+    /// Sylvie's Safe Haven). A sim applies each by its ability's own rule (<see cref="ApplyMemberAura"/>); a replay applies and
+    /// removes each on each member when the log does, the hero's member included.
+    /// </summary>
+    public virtual IReadOnlyList<AuraDef> MemberAuras => [];
+
+    /// <summary>
+    /// Puts <paramref name="aura"/> on <paramref name="member"/>, unless it is one of <see cref="MemberAuras"/> and the hero
+    /// follows the log, whose events then give it. True when it applied the aura.
+    /// </summary>
+    public bool ApplyMemberAura(PartyMember member, AuraDef aura, SimTime now)
+    {
+        if (FollowsLog && MemberAuras.Contains(aura)) return false;
+        member.Actor.Auras.Apply(aura, now);
+        return true;
+    }
+
+    /// <summary>
     /// Declares a pulse whose timing the log gives (Xavian's Aura of Solace). A replay calls <paramref name="pulse"/> at
     /// each group of its log hits (the hit evidence of <paramref name="procKey"/>, as for <see cref="AddDefensiveProc"/>),
     /// with <see cref="PulsesFollowLog"/> true. In a sim the hero code's own periodic chain deals the pulses.
@@ -430,6 +455,9 @@ public abstract class Hero : Actor
 
     /// <summary>The hero's HealScale attribute at <paramref name="now"/>: 1 with the modifiers of its auras.</summary>
     public double HealScale(SimTime now) => Auras.Fold(StatType.HealScale, 1.0, now);
+
+    /// <summary>The hero's OutgoingAbsorptionMultiplier attribute at <paramref name="now"/>: 1 with the modifiers of its auras.</summary>
+    public double OutgoingAbsorptionMultiplier(SimTime now) => Auras.Fold(StatType.OutgoingAbsorptionMultiplier, 1.0, now);
 
     /// <summary>The cast in progress, if any (abilities with a cast time between begin and completion).</summary>
     public ActiveCast? CurrentCast { get; internal set; }

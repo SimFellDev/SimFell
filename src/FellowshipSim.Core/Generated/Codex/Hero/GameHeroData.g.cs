@@ -14,7 +14,6 @@ public static partial class GameHeroData
     {
         ["Aeona"] = global::FellowshipSim.Core.Domain.MainStat.Intellect,
         ["Sylvie"] = global::FellowshipSim.Core.Domain.MainStat.Intellect,
-        ["Vigour"] = global::FellowshipSim.Core.Domain.MainStat.Intellect,
     };
 
     /// <summary>Each hero's talent tree, row by row and column by column, by hero name.</summary>
@@ -62,27 +61,6 @@ public static partial class GameHeroData
             new(6, 2, 1, 172),
             new(6, 3, 1, 663),
         ],
-        ["Vigour"] =
-        [
-            new(1, 1, 2, 66),
-            new(1, 2, 2, 448),
-            new(1, 3, 2, 654),
-            new(2, 1, 1, 59),
-            new(2, 2, 1, 62),
-            new(2, 3, 1, 61),
-            new(3, 1, 2, 566),
-            new(3, 2, 2, 393),
-            new(3, 3, 2, 655),
-            new(4, 1, 1, 56),
-            new(4, 2, 1, 651),
-            new(4, 3, 1, 656),
-            new(5, 1, 3, 653),
-            new(5, 2, 3, 181),
-            new(5, 3, 3, 179),
-            new(6, 1, 1, 650),
-            new(6, 2, 1, 71),
-            new(6, 3, 1, 65),
-        ],
     };
 
     /// <summary>Each hero's weapons: each weapon item's name by the ability its weapon power grants, by hero name.</summary>
@@ -101,13 +79,6 @@ public static partial class GameHeroData
             [161] = "Sickle of Faelight Gardens",
             [162] = "Zeraleth's Scythe",
             [164] = "Iceshaper's Brand",
-        },
-        ["Vigour"] = new global::System.Collections.Generic.Dictionary<int, string>
-        {
-            [156] = "Forbidden Tome of Arcanistry",
-            [161] = "History of the Faelight Gardens",
-            [162] = "Zeraleth's Compendium",
-            [164] = "Ancient Iceshaper's Tome",
         },
     };
 }

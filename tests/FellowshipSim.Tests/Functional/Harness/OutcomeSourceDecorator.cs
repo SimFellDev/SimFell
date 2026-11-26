@@ -52,4 +52,7 @@ public abstract class OutcomeSourceDecorator(IOutcomeSource inner) : IOutcomeSou
     public virtual HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx) => Inner.ResolveHeal(heal, ctx);
 
     public virtual bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) => Inner.RollAbsorbCrit(absorb, chance, ctx);
+
+    public virtual IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx) =>
+        Inner.SelectMembers(healLogId, candidates, members, ctx);
 }

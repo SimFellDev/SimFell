@@ -127,6 +127,15 @@ public interface IOutcomeSource
     /// <see cref="DamageTakenFormula.AbsorbDeductionCritScaler"/>. Rolled on <see cref="SimulationContext.PartyRng"/>.
     /// </summary>
     bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx);
+
+    /// <summary>
+    /// The members an area heal with heal ID <paramref name="healLogId"/> heals, out of <paramref name="candidates"/>: in a sim,
+    /// a draw of <paramref name="members"/> living members on <see cref="SimulationContext.PartyRng"/>
+    /// (<see cref="MemberRolls.Select"/>); in an exact replay, the members the log's heals of that ID name now.
+    /// </summary>
+    /// <param name="members">The ability's mean count of members a cast heals, from the logs.</param>
+    IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx) =>
+        MemberRolls.Select(ctx.PartyRng, candidates, members);
 }
 
 /// <summary>
@@ -198,6 +207,9 @@ public class RandomOutcomeSource : IOutcomeSource
     public HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx) => HealRolls.Resolve(ctx.PartyRng, heal);
 
     public bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) => chance > 0 && ctx.PartyRng.Roll(chance);
+
+    public virtual IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx) =>
+        MemberRolls.Select(ctx.PartyRng, candidates, members);
 }
 
 /// <summary>The simulation's random numbers: xoshiro256** (Blackman and Vigna, 2018), seeded through SplitMix64.</summary>

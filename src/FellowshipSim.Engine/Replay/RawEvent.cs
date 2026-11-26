@@ -24,6 +24,8 @@ internal struct RawEvent
     public int? HitType;
     public RawSlice HitTypeText;
     public RawSlice Amount, UnmitigatedAmount, Mitigated, Absorbed, Blocked, Overkill, Stack, Duration, ExtraAbilityGameId, Affixes;
+    /// <summary>A <see cref="RawEventType.DungeonStart"/> event's <c>level</c>: the run's difficulty.</summary>
+    public RawSlice Level;
     /// <summary>A <see cref="RawEventType.Heal"/> event's <c>overheal</c>, and a shield buff's <c>absorb</c> (the damage it takes up).</summary>
     public RawSlice Overheal, Absorb;
     public bool Tick, Fake, Activation, Melee;
@@ -78,6 +80,7 @@ internal struct RawEvent
             else if (reader.ValueTextEquals("duration"u8)) { reader.Read(); e.Duration = RawSlice.Read(ref reader, offset); }
             else if (reader.ValueTextEquals("extraAbilityGameID"u8)) { reader.Read(); e.ExtraAbilityGameId = RawSlice.Read(ref reader, offset); }
             else if (reader.ValueTextEquals("affixes"u8)) { reader.Read(); e.Affixes = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("level"u8)) { reader.Read(); e.Level = RawSlice.Read(ref reader, offset); }
             else reader.Read();
             if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
         }

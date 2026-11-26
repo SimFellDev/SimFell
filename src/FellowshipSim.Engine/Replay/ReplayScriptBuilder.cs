@@ -126,6 +126,7 @@ public static class ReplayScriptBuilder
 
         // The fight's players, and each ability's FellowshipLogs type (master_data.abilities[].type).
         private readonly HashSet<int> _players = new();
+        private readonly HashSet<long> _memberAuraIds = new();
         private readonly Dictionary<long, int> _abilityTypes = new();
 
         // The other players' health: each one's last sampled fraction, and whether they are dead.
@@ -155,6 +156,9 @@ public static class ReplayScriptBuilder
         private readonly List<JsonDocument> _combatantInfos = new();
         private bool _dungeonStarted;
         private RawSlice _affixes;
+        // The first dungeonstart's level, written for a hero that reads an enemy's difficulty (Hero.ReplayReadsDifficulty).
+        private RawSlice _level;
+        private bool _writesDifficulty;
 
         // A resource snapshot's resources by type: the first position of a type, its last values.
         private readonly List<(int Type, RawSlice Amount, RawSlice Max)> _snapshot = new();
@@ -204,6 +208,14 @@ public static class ReplayScriptBuilder
                 if (int.TryParse(Str(a["type"]), NumberStyles.Integer, CultureInfo.InvariantCulture, out int type)) _abilityTypes[(long)Num(a["gameID"])] = type;
             }
             foreach (var p in fight["friendlyPlayers"].Items) _players.Add((int)Num(p));
+            // The player's hero's auras on other party members whose presence follows the log (Hero.MemberAuras).
+            if (_actors.TryGetValue(_playerId, out var playerActor) && !playerActor["subType"].IsNull
+                && Core.Catalog.HasHero(Str(playerActor["subType"])))
+            {
+                var hero = Core.Catalog.CreateHero(Str(playerActor["subType"]));
+                foreach (var aura in hero.MemberAuras) _memberAuraIds.Add(aura.LogId);
+                _writesDifficulty = hero.ReplayReadsDifficulty;
+            }
             if (_head.EventsStart < 0) throw new ArgumentException("The raw fight has no events.");
 
             _damage.WriteStartArray();
@@ -287,6 +299,7 @@ public static class ReplayScriptBuilder
                 case RawEventType.DungeonStart when !_dungeonStarted:
                     _dungeonStarted = true;
                     _affixes = e.Affixes;
+                    _level = e.Level;
                     break;
             }
             SeeEnemies(in e);
@@ -733,6 +746,7 @@ public static class ReplayScriptBuilder
                     }
                 }
                 else if (IsEnemy(tgt) && src == _playerId) WriteAura(_auras, in e);
+                else if (src == _playerId && IsMember(tgt) && _memberAuraIds.Contains((long)e.AbilityGameId)) WriteAura(_auras, in e);
             }
             else if (e.Type == RawEventType.Damage && src == _playerId && IsEnemy(tgt))
             {
@@ -904,6 +918,11 @@ public static class ReplayScriptBuilder
                 w.WriteEndArray();
             }
             else _affixes.WriteTo(w, Raw);
+            if (_writesDifficulty && !_level.IsNone)
+            {
+                w.WritePropertyName("difficulty"u8);
+                _level.WriteTo(w, Raw);
+            }
             w.WriteStartObject("player"u8);
             w.WriteNumber("id"u8, _playerId);
             w.WriteString("name"u8, playerName);

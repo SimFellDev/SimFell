@@ -996,11 +996,12 @@ public class SimulationContext
     /// <param name="ability">The heal's ability; null for a heal of no ability.</param>
     /// <param name="spread">The heal's spread (<see cref="IncomingRolls.Spread"/>); 0 for none.</param>
     /// <param name="periodic">True for a periodic heal's tick.</param>
+    /// <param name="logId">The heal's ID in the logs (<see cref="HealRequest.AbilityId"/>); the ability's ID when null.</param>
     public HealingDone ApplyHeal(Hero source, Ability? ability, PartyMember member, double amount, bool canCrit, double critChance,
-        double critMultiplier, double spread, bool periodic = false)
+        double critMultiplier, double spread, bool periodic = false, int? logId = null)
     {
         if (member.Health.IsDead) return default;
-        var outcome = Outcomes.ResolveHeal(new HealRequest(source, member, ability?.Id ?? 0, canCrit, critChance, spread), this);
+        var outcome = Outcomes.ResolveHeal(new HealRequest(source, member, logId ?? ability?.Id ?? 0, canCrit, critChance, spread), this);
         double multiplier = 1.0;
         if (outcome.IsCrit) multiplier = critChance > 1.0 ? critMultiplier + (critChance - 1.0) * GrievousCritScalar : critMultiplier;
         double heal = amount * multiplier * outcome.Spread * MemberStat(member, StatType.IncomingHealMultiplier);
@@ -1026,7 +1027,8 @@ public class SimulationContext
         Ability? ability = null)
     {
         if (member.Health.IsDead) return null;
-        var absorb = new Absorb(caster, effectId, amount * MemberStat(member, StatType.IncomingAbsorptionMultiplier), consumptionScaler,
+        var absorb = new Absorb(caster, effectId,
+            amount * caster.OutgoingAbsorptionMultiplier(CurrentTime) * MemberStat(member, StatType.IncomingAbsorptionMultiplier), consumptionScaler,
             CurrentTime + SimTime.FromSeconds(durationSeconds), ability);
         member.AddAbsorb(absorb);
         caster.RaiseAbsorbApplied(absorb, member, this);
