@@ -142,6 +142,39 @@ public class HealthReplayTests
         Assert.Equal(1101, health.Current, 6);
     }
 
+    /// <summary>
+    /// A Rime player with Ruby at 1,000 (Unyielding Vitality - II) dies at 2 s and is resurrected at 4 s. The log has one heal
+    /// of Unyielding Vitality - II (1001933) after it, at 6 s: 300 and 0 overheal.
+    /// </summary>
+    private const string ReviveFight = """
+        { "report_code": "rf7qpV3tATCx86hN", "report_start_time": 1000,
+          "fight": { "id": 7, "name": "Wraithtide Vault", "startTime": 100000, "endTime": 120000, "friendlyPlayers": [1] },
+          "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Rime" }, { "id": 27, "name": "Brute", "type": "NPC" } ],
+            "abilities": [ { "gameID": 1001933, "name": "Unyielding Vitality", "type": "1" } ] },
+          "events": [
+            { "timestamp": 100000, "type": "combatantinfo", "sourceID": 1, "armor": 539, "health": 20000, "stamina": 0, "gear": [] },
+            { "timestamp": 102000, "type": "death", "sourceID": 27, "targetID": 1, "abilityGameID": 900 },
+            { "timestamp": 104000, "type": "resurrect", "sourceID": 1, "targetID": 1, "abilityGameID": 1 },
+            { "timestamp": 106000, "type": "heal", "sourceID": 1, "targetID": 1, "abilityGameID": 1001933, "hitType": 1, "amount": 300, "overheal": 0 }
+          ] }
+        """;
+
+    [Fact]
+    public void After_A_Revive_The_Gem_Heals_Are_The_Logs_Alone()
+    {
+        var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(ReviveFight), 1));
+        script.Character!.GemPower[FellowshipSim.Core.Customization.Gems.GemColor.Ruby] = 1000;
+        var driver = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false });
+        var result = driver.Run();
+
+        // The revive's health and the log's 300; Unyielding Vitality's own heals every 2 s stay off.
+        var health = driver.Context.HeroMember.Health;
+        Assert.False(health.IsDead);
+        Assert.Equal(Math.Max(1.0, Core.Customization.CommonAbilities.Revive.HealthShare * health.Max) + 300, health.Current, 6);
+        var heal = Assert.Single(result.Heals);
+        Assert.Equal((1001933, 300.0), (heal.Id, heal.Engine.Raw));
+    }
+
     [Fact]
     public void Another_Casters_Heal_And_Absorb_Are_The_Logs()
     {

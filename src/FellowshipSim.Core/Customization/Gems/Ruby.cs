@@ -80,7 +80,7 @@ public class Ruby : Gem
     /// Might of the Minotaur is up while the hero's health is above its threshold ("while you are above 80% health"). The hero's
     /// health crossing the threshold, up or down, applies or removes the aura of the active rank. A fight starts at full health with
     /// the aura on (<see cref="Hero.SituationalAuras"/>). A replay follows the log's events for it
-    /// (<see cref="Hero.FollowsLog"/>), so a crossing of the replay's health changes nothing there but a revive's.
+    /// (<see cref="Hero.FollowsLog"/>), so a crossing of the replay's health changes nothing there.
     /// </summary>
     private void BindMight(Hero hero)
     {
@@ -88,8 +88,8 @@ public class Ruby : Gem
         _mightBound = true;
         hero.OnHealthChanged += (before, ctx) =>
         {
-            // A replay's revive (a change from 0) still gives it, as a replay did before it replayed the hits.
-            if (hero.FollowsLog && before > 0) return;
+            // A replay takes the aura from the log's events (Hero.FollowsLog).
+            if (hero.FollowsLog) return;
             if (NodeInSlot(1) is not { Grants: { } aura } node || !hero.SituationalAuras.Contains(aura)) return;
             var health = ctx.HeroMember.Health;
             if (health.Max <= 0) return;
@@ -113,11 +113,10 @@ public class Ruby : Gem
         {
             if (NodeInSlot(3) is { } node) MaxHealthHeal.Instant(ctx, hero, node.Value("HealPercent"));
         }, "Unyielding Vitality", runsAtWindowStart: false);
-        hero.OnHealthChanged += (before, ctx) =>
+        hero.OnHealthChanged += (_, ctx) =>
         {
-            // A replay takes the heals from the log (Hero.FollowsLog): its revive (a change from 0) starts the chain, as a replay
-            // did before it replayed the hits.
-            if (hero.FollowsLog && before > 0) return;
+            // A replay takes the heals from the log (Hero.FollowsLog).
+            if (hero.FollowsLog) return;
             chain.Start(ctx);
         };
     }

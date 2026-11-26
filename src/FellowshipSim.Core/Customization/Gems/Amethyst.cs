@@ -92,11 +92,10 @@ public class Amethyst : Gem
             _reprieveTick = node.Value("HealPercent") * ReapersReprieveSeconds / _reprieveSeconds;
             if (_healthInPlay) ScheduleReprieveTicks(hero, ctx);
         };
-        hero.OnHealthChanged += (before, ctx) =>
+        hero.OnHealthChanged += (_, ctx) =>
         {
-            // A replay takes the heals from the log (Hero.FollowsLog): its health puts them in play at a revive alone (a change
-            // from 0), as a replay did before it replayed the hits.
-            if (_healthInPlay || (hero.FollowsLog && before > 0)) return;
+            // A replay takes the heals from the log (Hero.FollowsLog).
+            if (_healthInPlay || hero.FollowsLog) return;
             _healthInPlay = true;
             if (_reprieveStart != null) ScheduleReprieveTicks(hero, ctx);
         };
