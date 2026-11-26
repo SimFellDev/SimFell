@@ -24,17 +24,18 @@ public static class HealthMeasure
     /// One enemy ability's hits on the hero: every hit, the hits compared (those whose log has
     /// <c>unmitigated = amount + mitigated + absorbed</c>, <see cref="LogHitTaken.SumHolds"/>) and those breaking the sum, then over
     /// the compared hits the log's and the engine's mitigated, absorbed and amount (the log's with its overkill), and the hits
-    /// with the engine's amount within 2% of the log's.
+    /// with the engine's amount within 2% of the log's, and the hits whose terms are the log's rule (no creature hit,
+    /// <see cref="IncomingHitTerms.LogRule"/>).
     /// </summary>
     public sealed record TakenRow(int Id, string Name, int Hits, int Compared, int SumBroken, double LogMitigated, double EngineMitigated,
-        double LogAbsorbed, double EngineAbsorbed, double LogAmount, double EngineAmount, int WithinTwoPercent)
+        double LogAbsorbed, double EngineAbsorbed, double LogAmount, double EngineAmount, int WithinTwoPercent, int ByLogRule = 0)
     {
         /// <summary>The engine's amount over the log's, over the compared hits.</summary>
         public double Calibration => LogAmount > 0 ? EngineAmount / LogAmount : 0;
 
         public TakenRow Add(TakenRow o) => new(Id, Name, Hits + o.Hits, Compared + o.Compared, SumBroken + o.SumBroken,
             LogMitigated + o.LogMitigated, EngineMitigated + o.EngineMitigated, LogAbsorbed + o.LogAbsorbed, EngineAbsorbed + o.EngineAbsorbed,
-            LogAmount + o.LogAmount, EngineAmount + o.EngineAmount, WithinTwoPercent + o.WithinTwoPercent);
+            LogAmount + o.LogAmount, EngineAmount + o.EngineAmount, WithinTwoPercent + o.WithinTwoPercent, ByLogRule + o.ByLogRule);
     }
 
     /// <summary>
@@ -137,7 +138,8 @@ public static class HealthMeasure
                 compared.Sum(p => p.Log.Mitigated), compared.Sum(p => p.Engine.Mitigated),
                 compared.Sum(p => p.Log.Absorbed), compared.Sum(p => p.Engine.Absorbed),
                 compared.Sum(p => p.Log.HealthAmount), compared.Sum(p => p.Engine.Amount),
-                compared.Count(p => Math.Abs(p.Engine.Amount - p.Log.HealthAmount) <= Math.Max(HitTolerance * p.Log.HealthAmount, 1.0)));
+                compared.Count(p => Math.Abs(p.Engine.Amount - p.Log.HealthAmount) <= Math.Max(HitTolerance * p.Log.HealthAmount, 1.0)),
+                g.Count(p => p.ByLogRule));
         })
         .OrderByDescending(r => r.LogAmount).ThenBy(r => r.Id).ToList();
 
