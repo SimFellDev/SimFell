@@ -35,13 +35,6 @@ public class LogHitTaken
     public double HealthAmount => Amount + Overkill;
 
     /// <summary>
-    /// The health the hit took: max(<see cref="HealthAmount"/> − <c>absorbed</c>, 0). The logged amount is before the absorbs
-    /// (WP20: the health rise with no heal event equals Σ min(absorbed, amount) in three tank slices; health falls once by
-    /// max(round(T × DamageMitigationScale) − A, 0), driver 0x1450DD3E9 to 0x1450DD3FA), and the engine's amount is after them.
-    /// </summary>
-    public double HealthLoss => Math.Max(HealthAmount - Absorbed, 0.0);
-
-    /// <summary>
     /// True when <c>unmitigated</c> = <see cref="HealthAmount"/> + <c>mitigated</c> + <c>absorbed</c>, to within 1. The logged
     /// amount subtracts the absorb left after the hit (game serializer 0x145275470, builder 0x145296FB0), and FellowshipLogs'
     /// <c>mitigated</c> is its own number, which breaks the sum on 6.1% of the enemies' hits on players.
