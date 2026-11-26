@@ -62,6 +62,24 @@ public sealed class EnemyAbilityTally
 
     public static int RoleCount { get; } = Enum.GetValues<Role>().Length;
 
+    /// <summary>
+    /// Keeps each list of samples as its sorted values at every <paramref name="every"/>th place, from the middle of the
+    /// first <paramref name="every"/>: the lists of a sim of many fights shrink in proportion to their size, so a merge of
+    /// several weighs each by its count.
+    /// </summary>
+    public void Thin(int every)
+    {
+        if (every <= 1) return;
+        foreach (var list in new[] { DpsStopSeconds, FirstCasts, Intervals, DirectHits, PeriodicHits })
+        {
+            list.Sort();
+            var kept = new List<double>(list.Count / every + 1);
+            for (int i = every / 2; i < list.Count; i += every) kept.Add(list[i]);
+            list.Clear();
+            list.AddRange(kept);
+        }
+    }
+
     public void Add(EnemyAbilityTally other)
     {
         if (Name.Length == 0) Name = other.Name;

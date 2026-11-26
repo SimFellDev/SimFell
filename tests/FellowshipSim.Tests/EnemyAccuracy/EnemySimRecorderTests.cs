@@ -75,6 +75,15 @@ public class EnemySimRecorderTests
     }
 
     [Fact]
+    public void A_Thinned_List_Keeps_Its_Sorted_Values_At_Every_Nth_Place()
+    {
+        var tally = new EnemyAbilityTally();
+        tally.DirectHits.AddRange([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+        tally.Thin(3);
+        Assert.Equal([2.0, 5.0, 8.0], tally.DirectHits);
+    }
+
+    [Fact]
     public void A_Cast_The_Party_Stops_Is_Stopped_By_The_DPS_Heroes_At_Its_Stop_Seconds()
     {
         var tuning = new EnemyAbilityTuning(stops: new Dictionary<int, (double, double)> { [20] = (1.0, 0.5) });

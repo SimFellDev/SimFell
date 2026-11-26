@@ -30,6 +30,12 @@ public static class EnemyAccuracyMeasure
     /// <summary>The most threads of a fight's sim: a run of the measure takes one dungeon's fights at 8 threads at most.</summary>
     public const int MaxThreads = 8;
 
+    /// <summary>
+    /// The sim fights a file's samples are kept for: each sim's lists of samples keep one value of every
+    /// iterations / <see cref="SampleFights"/> (<see cref="EnemyAbilityTally.Thin"/>), so 200 sim fights keep a tenth.
+    /// </summary>
+    public const int SampleFights = 20;
+
     /// <summary>The threads a fight's sim runs on for <paramref name="threads"/> asked: 1 to <see cref="MaxThreads"/>.</summary>
     public static int Threads(int threads) => Math.Clamp(threads, 1, MaxThreads);
 
@@ -99,6 +105,7 @@ public static class EnemyAccuracyMeasure
             fight: profile.Settings.FightFor(profile.Profile));
         var sim = recorder.Finish();
         sim.Seconds = result.DurationSeconds * result.Iterations;
+        foreach (var ability in sim.Creatures.Values.SelectMany(c => c.Abilities.Values)) ability.Thin(iterations / SampleFights);
         var creatures = dungeon.Pulls.SelectMany(p => p.Groups).Select(g => g.CreatureId).OfType<int>().ToHashSet();
         return new EnemyAccuracyFight(name, log.Level, tank.Hero, log, sim, creatures);
     }

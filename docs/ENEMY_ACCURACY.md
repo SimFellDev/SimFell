@@ -85,6 +85,8 @@ the same with and without it, and only the measure attaches it.
   end or at each tick of its channel, whether the member takes damage or not. Its unmitigated amount is the raw amount
   (`EnemyActions.RawAmount`), before the spread roll. A periodic hit's application is one sample of the hit size, and
   its duration over its period is the count of its ticks in the hits and the damage.
+- A file's samples (first casts, intervals, stop seconds and hits) are their sorted values at every
+  (iterations / 20)th place, so each file's samples weigh by their count.
 
 ## Targets
 
