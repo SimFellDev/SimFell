@@ -14,13 +14,13 @@ public sealed class ExternalHealing
 {
     /// <summary>
     /// The seconds from a hit to its restore with no <c>external_healing_interval</c> line. Combat logs
-    /// (<c>tools/measure-external-healing-interval.cs</c>): the median seconds from a hit on the tank with <c>amount</c> above
-    /// 0 to the next heal on it from another player with <c>amount</c> above 0 is 0.302 s over the 5,084 such hits of six
-    /// tank slices: Helena's 1p7AXmHfwV9CYMxR fight 30 (0.626 s) and 8vb2pTAhFQRcktaD fight 2 (0.136 s), Meiko's
-    /// 2NwV9b6jdhFnzXJk fight 2 (0.602 s) and 3M2vWr8taxVfTQFY fight 53 (0.169 s), Xavian's 1cAfr4DvZKzMqV76 fight 10
-    /// (1.319 s) and 3ZFzwxmn4JaYqR12 fight 1 (0.500 s).
+    /// (<c>tools/measure-external-healing-interval.cs</c>): the median seconds from a hit on the tank with a health loss
+    /// (max(<c>amount</c> − <c>absorbed</c>, 0)) above 0 to the next heal on it from another player with <c>amount</c> above
+    /// 0 is 0.171 s over the 3,636 such hits of six tank slices: Helena's 1p7AXmHfwV9CYMxR fight 30 (0.371 s) and
+    /// 8vb2pTAhFQRcktaD fight 2 (0.100 s), Meiko's 2NwV9b6jdhFnzXJk fight 2 (0.401 s) and 3M2vWr8taxVfTQFY fight 53
+    /// (0.137 s), Xavian's 1cAfr4DvZKzMqV76 fight 10 (0.417 s) and 3ZFzwxmn4JaYqR12 fight 1 (0.232 s).
     /// </summary>
-    public const double DefaultInterval = 0.302;
+    public const double DefaultInterval = 0.171;
 
     /// <summary>
     /// The share of the hero's unmitigated damage taken a second below which <c>target_error</c>'s margin does not divide:

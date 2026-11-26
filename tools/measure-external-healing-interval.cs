@@ -1,7 +1,10 @@
 // Measures ExternalHealing.DefaultInterval from the tank slices in data/fights: the median seconds from a hit on the tank
-// with `amount` above 0 to the next heal on it from another player with `amount` above 0, over every such hit of the
-// slices. A hit is a `damage` event on the tank from a source that is no player of the fight; a heal is a `heal` event on
-// the tank whose source is another player of the fight. A hit with no heal after it is left out.
+// with a health loss above 0 to the next heal on it from another player with `amount` above 0, over every such hit of the
+// slices. A hit is a `damage` event on the tank from a source that is no player of the fight; its health loss is
+// max(`amount` - `absorbed`, 0), since the logged `amount` has the shield-absorbed part in it (WP20: damage driver
+// 0x1450DCF40, health falls by max(round(T x DamageMitigationScale) - A, 0) at 0x1450DD3E9). A heal is a `heal` event on
+// the tank whose source is another player of the fight. A hit with no heal after it is left out. --by-amount takes a hit
+// with `amount` above 0 in place of a health loss above 0.
 //
 //     dotnet run tools/measure-external-healing-interval.cs -- [--per-hero 2] [<slice.raw.json> ...]
 //
@@ -25,6 +28,7 @@ var named = new List<string>();
 for (int i = 0; i < args.Length; i++)
 {
     if (args[i] == "--per-hero") perHero = int.Parse(args[++i], CultureInfo.InvariantCulture);
+    else if (args[i] == "--by-amount") ByAmount = true;
     else named.Add(args[i]);
 }
 
@@ -94,7 +98,8 @@ static List<double> Gaps(string path)
         int? source = Id(e, "sourceID");
         double time = Number(e, "timestamp");
         bool fromPlayer = source is { } s && head.Players.Contains(s);
-        if (type == "damage" && !fromPlayer) waiting.Add(time);
+        bool healthLoss = ByAmount || Number(e, "amount") - Number(e, "absorbed") > 0;
+        if (type == "damage" && !fromPlayer && healthLoss) waiting.Add(time);
         else if (type == "heal" && fromPlayer && source != tank)
         {
             foreach (double hit in waiting) gaps.Add((time - hit) / 1000.0);
@@ -186,4 +191,10 @@ static (long ReportStart, HashSet<int> Players, Dictionary<int, string> Heroes, 
         }
     }
     return (start, players, heroes, level);
+}
+
+/// <summary>True with --by-amount: a hit counts by its logged `amount` in place of its health loss.</summary>
+partial class Program
+{
+    static bool ByAmount;
 }

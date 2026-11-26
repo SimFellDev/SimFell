@@ -264,7 +264,7 @@ public class ExternalHealingTests
         Assert.Equal(ExternalHealing.DefaultInterval, none.Settings.ExternalHealingInterval);
         Assert.DoesNotContain(SimProfile.ExternalHealingInterval, none.Format());
         // Combat logs: the median of six tank slices (tools/measure-external-healing-interval.cs).
-        Assert.Equal(0.302, ExternalHealing.DefaultInterval);
+        Assert.Equal(0.171, ExternalHealing.DefaultInterval);
 
         Assert.Single(SimProfile.Problems("helena=\"x\"\nexternal_healing_interval=0\n"));
     }

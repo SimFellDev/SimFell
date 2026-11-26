@@ -269,7 +269,7 @@ itself: external healing required a second. Lower is better.
   standard deviation. `ExternalHealingTimeline` has the mean external healing at each second, each hit at its time and
   each own heal at its time, over the fights going then. `ExternalHealingInterval` is the interval. `Deaths` counts the
   killing hits by enemy ability, with no seconds dead.
-- **The interval.** `external_healing_interval` defaults to 0.302 s: the median seconds from a hit on a tank to the
+- **The interval.** `external_healing_interval` defaults to 0.171 s: the median seconds from a hit with a health loss on a tank to the
   next heal on it from another player, over six tank slices of the logs (`tools/measure-external-healing-interval.cs`).
   The interval decides the missing health a self-heal has to restore, and the hits a death takes; mitigation and absorbs
   lower the number at every interval. Two results compare at one interval.
