@@ -349,7 +349,7 @@ public class EnemyActionsTests
         void Count(SimulationContext _, EnemyTarget enemy) => enemy.SlotHit += (_, _, _, _, hit, _) => hits.Add(hit.EffectId);
         var slot = Slot(10, SlotTimer.Of(1), hits: [FlatHit(), FlatHit() with { EffectId = 2 }]);
         // Effect 2 never lands; effect 1 at a share of 0.5.
-        var tuning = new EnemyAbilityTuning(effectShares: new Dictionary<int, double> { [1] = 0.5, [2] = 0 });
+        var tuning = new EnemyAbilityTuning(effectShares: new Dictionary<(int, int), double> { [(10, 1)] = 0.5, [(10, 2)] = 0 });
         var (ctx, _, casts) = Fight(Creature(slot), tuning: tuning, before: Count);
         Run(ctx, 999.5);
         Assert.Equal(1000, casts.Count);

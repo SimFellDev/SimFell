@@ -17,7 +17,7 @@ namespace FellowshipSim.Core.Domain;
 /// </summary>
 public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShares = null,
     IReadOnlyDictionary<int, (double Share, double Seconds)>? stops = null, IReadOnlyDictionary<int, double>? pickedHitShares = null,
-    IReadOnlyDictionary<int, double>? effectShares = null)
+    IReadOnlyDictionary<(int AbilityId, int EffectId), double>? effectShares = null)
 {
     // ------------------------------------------------------------------ Empyrean Sands
     // The 7 whole-fight files of Empyrean Sands at difficulties 33, 46 and 48 (7Zmfx9gq6HjvThzc fight 2, b649dhNptyW132Tm
@@ -216,20 +216,21 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         [2106] = (BloodBoltStopShare, BloodBoltStopSeconds),
     };
 
-    // The effect shares of the effects a slot names that the game applies under a condition or never, by effect ID, each
+    // The effect shares of the effects a slot names that the game applies under a condition or never, by ability and effect ID, each
     // until the export leaves them out.
-    private static readonly Dictionary<int, double> LoggedEffectShares = new()
+    private static readonly Dictionary<(int, int), double> LoggedEffectShares = new()
     {
         // Empyrean Sands
-        [3063] = RabidLeapMovingBleedEffectShare,
-        [3064] = RabidLeapMovingBleedEffectShare,
-        [3355] = RabidLeapDotEffectShare,
-        [956] = ChargeStunEffectShare,
-        [958] = ChargeStunEffectShare,
-        [1015] = WitherEffectShare,
-        [946] = CollapsingStarEffectShare,
-        [2442] = LunarSoulsearOrbEffectShare,
-        [526] = OrbCorruptionEffectShare,
+        [(2197, 3063)] = RabidLeapMovingBleedEffectShare,
+        [(2197, 3064)] = RabidLeapMovingBleedEffectShare,
+        [(2197, 3355)] = RabidLeapDotEffectShare,
+        [(780, 956)] = ChargeStunEffectShare,
+        [(780, 958)] = ChargeStunEffectShare,
+        [(772, 1015)] = WitherEffectShare,
+        [(772, 946)] = CollapsingStarEffectShare,
+        [(458, 2442)] = LunarSoulsearOrbEffectShare,
+        [(455, 526)] = OrbCorruptionEffectShare,
+        [(456, 526)] = OrbCorruptionEffectShare,
     };
 
     /// <summary>The values from the logs.</summary>
@@ -238,7 +239,7 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
     private readonly IReadOnlyDictionary<int, double> _hitShares = hitShares ?? new Dictionary<int, double>();
     private readonly IReadOnlyDictionary<int, (double Share, double Seconds)> _stops = stops ?? new Dictionary<int, (double, double)>();
     private readonly IReadOnlyDictionary<int, double> _pickedHitShares = pickedHitShares ?? new Dictionary<int, double>();
-    private readonly IReadOnlyDictionary<int, double> _effectShares = effectShares ?? new Dictionary<int, double>();
+    private readonly IReadOnlyDictionary<(int AbilityId, int EffectId), double> _effectShares = effectShares ?? new Dictionary<(int, int), double>();
 
     /// <summary>The chance of a cast of ability <paramref name="abilityId"/> hitting each other member in its area; 1 where no value is set.</summary>
     public double HitShare(int abilityId) => _hitShares.GetValueOrDefault(abilityId, 1.0);
@@ -250,10 +251,11 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
     public double? PickedHitShare(int abilityId) => _pickedHitShares.TryGetValue(abilityId, out double share) ? share : null;
 
     /// <summary>
-    /// The chance of a hit or an applied effect of effect <paramref name="effectId"/> landing on a member a cast hit; 1 where
-    /// no value is set. 0 for an effect a slot names that the game never applies.
+    /// The chance of a hit or an applied effect of effect <paramref name="effectId"/> of ability <paramref name="abilityId"/>
+    /// landing on a member a cast hit; 1 where no value is set. 0 for an effect a slot names that the game never applies. Another
+    /// ability with the same effect keeps its own share.
     /// </summary>
-    public double EffectShare(int effectId) => _effectShares.GetValueOrDefault(effectId, 1.0);
+    public double EffectShare(int abilityId, int effectId) => _effectShares.GetValueOrDefault((abilityId, effectId), 1.0);
 
     /// <summary>The share of ability <paramref name="abilityId"/>'s interruptible casts the party's DPS heroes stop; 0 where no value is set.</summary>
     public double StopShare(int abilityId) => _stops.TryGetValue(abilityId, out var stop) ? stop.Share : 0.0;

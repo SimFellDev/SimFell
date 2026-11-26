@@ -16,8 +16,15 @@ namespace FellowshipSim.Tests;
 /// </summary>
 public class EmpyreanSandsScriptTests
 {
-    /// <summary>One slot cast of an enemy at its start, or at its end with Done: its seconds from the enemy's entry, the ability, its members.</summary>
-    private sealed record Cast(double At, int Ability, int Members, bool Done = false);
+    /// <summary>
+    /// One slot cast of an enemy at its start, at its end with Done, or a hit on a member with its Raw amount: its seconds from
+    /// the enemy's entry, the ability, its members.
+    /// </summary>
+    private sealed record Cast(double At, int Ability, int Members, bool Done = false, double Raw = 0)
+    {
+        /// <summary>True for a cast's start.</summary>
+        public bool Started => !Done && Raw == 0;
+    }
 
     private static string FightPath(string name) => Path.Combine(TestPaths.RepositoryRoot, "data", "fights", name);
 
@@ -61,6 +68,7 @@ public class EmpyreanSandsScriptTests
                         casts.Add(new Cast(c.CurrentTime.TotalSeconds - entered, slot.AbilityId, picked));
                     };
                     enemy.SlotCastDone += (c, _, slot) => casts.Add(new Cast(c.CurrentTime.TotalSeconds - entered, slot.AbilityId, picked, Done: true));
+                    enemy.SlotHit += (c, _, slot, _, _, amount) => casts.Add(new Cast(c.CurrentTime.TotalSeconds - entered, slot.AbilityId, 1, Raw: amount));
                 };
             };
             return hero;
@@ -88,7 +96,7 @@ public class EmpyreanSandsScriptTests
         Assert.Equal(3, fights.Count);
         foreach (var casts in fights)
         {
-            var skills = casts.Where(c => !c.Done && c.Ability != 48).Select(c => (c.At, c.Ability)).ToList();
+            var skills = casts.Where(c => c.Started && c.Ability != 48).Select(c => (c.At, c.Ability)).ToList();
             // Lunar Soulsear at its 10 s initial cooldown and each 30 s (2 s cast, 28 s cooldown from its end); Penumbra at 25 s and
             // 60 s later (committed at its start); Ruinous Starfall 8 s after each Penumbra (2.5 s cast, two more casts and 0.5 s).
             Assert.Equal(
@@ -99,8 +107,8 @@ public class EmpyreanSandsScriptTests
             ], skills.Take(8).Select(c => (Math.Round(c.At, 3), c.Ability)));
             for (int i = 0; i < LoggedSinMagir.Length; i++) Assert.InRange(skills[i].At - LoggedSinMagir[i].At, -1.0, 1.0);
             // Lunar Soulsear on the tank alone; Penumbra and Ruinous Starfall at no member but by the hit shares.
-            Assert.All(casts.Where(c => !c.Done && c.Ability == SinMagirScript.LunarSoulsearId), c => Assert.Equal(1, c.Members));
-            Assert.All(casts.Where(c => !c.Done && c.Ability == SinMagirScript.RuinousStarfallId), c => Assert.Equal(0, c.Members));
+            Assert.All(casts.Where(c => c.Started && c.Ability == SinMagirScript.LunarSoulsearId), c => Assert.Equal(1, c.Members));
+            Assert.All(casts.Where(c => c.Started && c.Ability == SinMagirScript.RuinousStarfallId), c => Assert.Equal(0, c.Members));
         }
     }
 
@@ -140,10 +148,33 @@ public class EmpyreanSandsScriptTests
     }
 
     [Fact]
+    public void In_A_Fight_A_Stalking_Grims_Attack_Grows_A_Tenth_With_Each_Blood_Scent_Stack()
+    {
+        if (!File.Exists(FightPath("d1LvbCpBWXRM8Hcm_fight14.raw.json"))) return;
+        var grims = Sim("d1LvbCpBWXRM8Hcm_fight14.raw.json", StalkingGrimGameCreature.NAME, 1);
+        Assert.NotEmpty(grims);
+        int stacked = 0;
+        foreach (var grim in grims)
+        {
+            var raws = grim.Where(c => c.Raw > 0 && c.Ability == 2184).Select(c => c.Raw).ToList();
+            if (raws.Count == 0) continue;
+            // Each Attack is the first one's × (1 + 0.1 a stack); the first is at no stack.
+            foreach (double raw in raws)
+            {
+                double stacks = (raw / raws[0] - 1) / StalkingGrimScript.BloodScentDamageScalePerStack;
+                Assert.Equal(Math.Round(stacks), stacks, 6);
+            }
+            if (raws[^1] > raws[0]) stacked++;
+        }
+        // The log's Grims gain stacks in this fight (Stalking Grim 1: 6 stacks from 114.4 s to 155.2 s).
+        Assert.True(stacked > 0);
+    }
+
+    [Fact]
     public void A_Tombguard_Reaver_Casts_Nothing_For_A_Second_After_Its_Whirlwind_Channel()
     {
         if (!File.Exists(FightPath("b649dhNptyW132Tm_fight5.raw.json"))) return;
-        var reavers = Sim("b649dhNptyW132Tm_fight5.raw.json", TombguardReaverGameCreature.NAME, 2).Select(r => r.Where(c => !c.Done).ToList()).ToList();
+        var reavers = Sim("b649dhNptyW132Tm_fight5.raw.json", TombguardReaverGameCreature.NAME, 2).Select(r => r.Where(c => c.Started).ToList()).ToList();
         int whirlwinds = 0;
         foreach (var casts in reavers)
         {
