@@ -134,11 +134,13 @@ public class HealthResultTests
         // The typical fight's events.
         var death = Assert.Single(result.DeathEvents!);
         Assert.Equal((6.5, "Strike", 11), (death.Time, death.Name, death.Id));
-        Assert.Equal([0.5, 1.5, 2.5, 3.5, 5.8, 6.5], result.HitsTaken!.Select(h => h.Time));
-        Assert.Equal((IncomingHitOutcome.Block, 560.0), (result.HitsTaken[4].Outcome, result.HitsTaken[4].Amount));
-        Assert.Equal([3.2, 4.5, 5.5], result.Heals!.Select(h => h.Time));
-        Assert.Equal([true, false, false], result.Heals.Select(h => h.IsAbsorb));
-        Assert.Equal([300.0, 1500.0, 2400.0], result.Heals.Select(h => h.Amount));
+        var hitsTaken = result.HitsTaken!;
+        Assert.Equal([0.5, 1.5, 2.5, 3.5, 5.8, 6.5], hitsTaken.Select(h => h.Time));
+        Assert.Equal((IncomingHitOutcome.Block, 560.0), (hitsTaken[4].Outcome, hitsTaken[4].Amount));
+        var heals = result.Heals!;
+        Assert.Equal([3.2, 4.5, 5.5], heals.Select(h => h.Time));
+        Assert.Equal([true, false, false], heals.Select(h => h.IsAbsorb));
+        Assert.Equal([300.0, 1500.0, 2400.0], heals.Select(h => h.Amount));
     }
 
     [Fact]
