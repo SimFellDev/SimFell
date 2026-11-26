@@ -1026,7 +1026,8 @@ public class SimulationContext
         Ability? ability = null)
     {
         if (member.Health.IsDead) return null;
-        var absorb = new Absorb(caster, effectId, amount * MemberStat(member, StatType.IncomingAbsorptionMultiplier), consumptionScaler,
+        var absorb = new Absorb(caster, effectId,
+            amount * caster.OutgoingAbsorptionMultiplier(CurrentTime) * MemberStat(member, StatType.IncomingAbsorptionMultiplier), consumptionScaler,
             CurrentTime + SimTime.FromSeconds(durationSeconds), ability);
         member.AddAbsorb(absorb);
         caster.RaiseAbsorbApplied(absorb, member, this);
