@@ -40,6 +40,7 @@ public sealed record EnemyGroup(
     /// The enemies' creature: the creature with ID <see cref="CreatureId"/>, or with no <c>creature</c> key the one creature
     /// named <see cref="Name"/>; null when there is none.
     /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public CodexCreature? Creature => CreatureId is { } id ? GameCreatures.ById(id) : GameCreatures.ByName(Name);
 
     /// <summary>The problem with the group's values, or null when they are valid.</summary>
