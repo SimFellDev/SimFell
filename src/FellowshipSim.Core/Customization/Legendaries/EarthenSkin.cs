@@ -24,7 +24,7 @@ public partial class EarthenSkin : Legendary
 
     public override void Bind(Hero hero)
     {
-        if (hero.GetAbility<TwinSoulsBulwark>() is { } bulwark) bulwark.SiblingEnded += (_, time) => hero.Auras.Apply(Buff, time);
+        if (hero.GetAbility<TwinSoulsBulwark>() is { } bulwark) bulwark.SiblingEnded += (_, time, _) => hero.Auras.Apply(Buff, time);
         hero.GetAbility<WindKick>()?.AddDamageMultiplier(Constants.BuffAfterDestroyedWindDamageIncrease);
         hero.GetAbility<RisingStorm>()?.AddDamageMultiplier(Constants.BuffAfterDestroyedWindDamageIncrease);
         hero.GetAbility<LashingStormkick>()?.AddDamageMultiplier(Constants.BuffAfterDestroyedWindDamageIncrease);

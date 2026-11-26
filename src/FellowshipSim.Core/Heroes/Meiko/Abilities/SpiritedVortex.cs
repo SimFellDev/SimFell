@@ -31,6 +31,17 @@ public partial class SpiritedVortex : MeikoFinisher
     public static readonly AuraDef Enfeebled = AuraDef.Effect("Enfeebled", EnfeebledEffectId, Constants.EnfeebleDuration,
         modifiers: StatModifier.More(StatType.DamageScale, Constants.EnfeebleTargetDamageScaleMultiplier));
 
+    /// <summary>
+    /// The dodge past <see cref="Buff"/>'s of an enhanced vortex: DodgeChance + 0.15 × (scale − 1) for the vortex's 30 s, the
+    /// scale <see cref="NextDodgeScale"/> (the vortex actor's SetByCaller.DodgeChance is 0.15 × DodgeChanceScale, game data
+    /// <c>Prepare Spawning of Actor</c> 1177 to 1318). The engine's own aura: the log shows the vortex's one effect, 1570.
+    /// </summary>
+    public static readonly AuraDef EnhancedDodge = AuraDef.Internal("Spirited Vortex: Enhanced Dodge", AbilityDuration, 1,
+        StatModifier.Add(StatType.DodgeChance, Constants.DodgeChanceIncrease));
+
+    /// <summary>The next vortex's dodge scale: 1, or 2 for a vortex Warden of the Temple enhances.</summary>
+    public double NextDodgeScale { get; set; } = 1.0;
+
     private PeriodicEffect? _vortex;
     private SimTime _vortexStart;
     private double _vortexMultiplier = 1.0;
@@ -62,6 +73,9 @@ public partial class SpiritedVortex : MeikoFinisher
         _vortexMultiplier = damageMultiplier;
         _vortexStart = ctx.CurrentTime;
         Owner.Auras.Apply(Buff, ctx.CurrentTime);
+        if (NextDodgeScale > 1.0) Owner.Auras.Apply(EnhancedDodge, ctx.CurrentTime);
+        else Owner.Auras.Remove(EnhancedDodge, ctx.CurrentTime);
+        NextDodgeScale = 1.0;
         _vortex = PeriodicEffect.BeginHasted(ctx, Owner, Name, AbilityDuration, AbilityPeriod, tickOnStart: true, partialFinalTick: false,
             onTick: (c, _) => DealAoeDamage(c, c.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : c.ActiveEnemies, _vortexMultiplier),
             damageLogId: DamageLogId);

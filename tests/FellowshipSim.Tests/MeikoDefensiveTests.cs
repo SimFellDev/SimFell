@@ -14,9 +14,16 @@ namespace FellowshipSim.Tests;
 /// </summary>
 public class MeikoDefensiveTests
 {
-    private static (SimulationContext Ctx, Meiko Meiko, EnemyTarget Enemy, ScriptedIncomingHits Hits) Fight(params int[] talents)
+    private static (SimulationContext Ctx, Meiko Meiko, EnemyTarget Enemy, ScriptedIncomingHits Hits) Fight(params int[] talents) =>
+        Fight(null, talents);
+
+    private static (SimulationContext Ctx, Meiko Meiko, EnemyTarget Enemy, ScriptedIncomingHits Hits) Fight(int? legendaryItemId, params int[] talents)
     {
-        var hero = (Meiko)HeroImporter.Import(new CharacterBuild { Hero = "Meiko", PrimaryStat = 200, Stamina = 500, Talents = [.. talents] });
+        var hero = (Meiko)HeroImporter.Import(new CharacterBuild
+        {
+            Hero = "Meiko", PrimaryStat = 200, Stamina = 500, Talents = [.. talents],
+            LegendaryItemIds = legendaryItemId is { } id ? [id] : [],
+        });
         var ctx = new SimulationContext(hero) { Deaths = false };
         ctx.MakeParty([]);
         var hits = new ScriptedIncomingHits(ctx.Outcomes);
@@ -192,9 +199,129 @@ public class MeikoDefensiveTests
     [Fact]
     public void Harsh_Winds_Stacks_Dodge_At_Each_Finisher_In_The_Vortex()
     {
-        Assert.Equal(0.2, HarshWinds.Buff.Modifiers.Single().Value);
-        Assert.Equal(3, HarshWinds.MaxStacks);
         Assert.Equal(2454, HarshWinds.BuffEffectId);
+        Assert.Equal(12.0, HarshWinds.Buff.Duration.TotalSeconds, 9);
+        var (ctx, meiko, enemy, hits) = Fight(HarshWinds.TalentId);
+        double dodge = ctx.MemberStat(ctx.HeroMember, StatType.DodgeChance);
+        // No vortex: a finisher gives no stack.
+        meiko.GetAbility<DoublePalmStrike>()!.Execute(ctx, enemy);
+        Assert.Equal(0, meiko.Auras.GetStacks(HarshWinds.Buff, ctx.CurrentTime));
+        // In the vortex: +0.2 a finisher, at most 3 (0.15 of the vortex beside).
+        meiko.GetAbility<SpiritedVortex>()!.Activate(ctx, enemy);
+        for (int i = 0; i < 4; i++) meiko.GetAbility<DoublePalmStrike>()!.Execute(ctx, enemy);
+        Assert.Equal(3, meiko.Auras.GetStacks(HarshWinds.Buff, ctx.CurrentTime));
+        Assert.Equal(dodge + 0.15 + 0.6, ctx.MemberStat(ctx.HeroMember, StatType.DodgeChance), 9);
+        // A dodge takes every stack.
+        hits.Outcome = IncomingHitOutcome.Dodge;
+        ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 11, "Strike", 1000, DamageSchool.Physical,
+            EffectCalculationFlags.Dodge | EffectCalculationFlags.Armor));
+        Assert.Equal(0, meiko.Auras.GetStacks(HarshWinds.Buff, ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void A_Vortex_Warden_Of_The_Temple_Enhances_Has_Twice_The_Dodge()
+    {
+        var (ctx, meiko, enemy, _) = Fight(WardenOfTheTemple.TalentId);
+        double dodge = ctx.MemberStat(ctx.HeroMember, StatType.DodgeChance);
+        var vortex = meiko.GetAbility<SpiritedVortex>()!;
+        vortex.NextDodgeScale = 2;
+        vortex.Activate(ctx, enemy);
+        Assert.Equal(dodge + 0.30, ctx.MemberStat(ctx.HeroMember, StatType.DodgeChance), 9);
+        // The next vortex, not enhanced: +0.15 again.
+        vortex.Activate(ctx, enemy);
+        Assert.Equal(dodge + 0.15, ctx.MemberStat(ctx.HeroMember, StatType.DodgeChance), 9);
+        Assert.Equal(2, WardenOfTheTemple.Constants.TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier);
+    }
+
+    [Fact]
+    public void Spirit_Armor_Comes_With_Each_Spirit_Refund()
+    {
+        var (ctx, meiko, _, _) = Fight();
+        double armor = ctx.MemberStat(ctx.HeroMember, StatType.Armor);
+        meiko.GuaranteedSpiritRefunds.Add(_ => true);
+        meiko.Auras.Apply(RisingStorm.Stormfall, ctx.CurrentTime);
+        Assert.True(meiko.ConsumeCharge(RisingStorm.Stormfall, ctx));
+        Assert.True(meiko.Auras.HasAura(Meiko.SpiritArmor, ctx.CurrentTime));
+        Assert.Equal(12.0, Meiko.SpiritArmor.Duration.TotalSeconds, 9);
+        Assert.Equal(armor * 1.2, ctx.MemberStat(ctx.HeroMember, StatType.Armor), 6);
+    }
+
+    [Fact]
+    public void Earthen_Skin_Adds_Four_Fifths_Armor_When_The_Sibling_Ends()
+    {
+        var (ctx, meiko, enemy, _) = Fight(legendaryItemId: Core.Customization.Legendaries.EarthenSkin.HeadItemId);
+        double armor = ctx.MemberStat(ctx.HeroMember, StatType.Armor);
+        meiko.GetAbility<TwinSoulsBulwark>()!.Execute(ctx, enemy);
+        Hit(ctx, enemy, 1e12);
+        Assert.True(meiko.Auras.HasAura(Core.Customization.Legendaries.EarthenSkin.Buff, ctx.CurrentTime));
+        Assert.Equal(60.0, Core.Customization.Legendaries.EarthenSkin.Buff.Duration.TotalSeconds, 9);
+        Assert.Equal(armor * 1.8, ctx.MemberStat(ctx.HeroMember, StatType.Armor), 6);
+    }
+
+    [Fact]
+    public void Meikos_Perk_Row_Is_Stone_Shield_And_A_Dragon_Of_6_Percent()
+    {
+        var meiko = (Meiko)HeroImporter.Import(new CharacterBuild { Hero = "Meiko", PrimaryStat = 200, Stamina = 500 });
+        Assert.Equal(new PerkHeroRow(1122, 0.06), meiko.PerkRow);
+    }
+
+    [Fact]
+    public void A_Tank_Takes_Nine_Tenths_Of_Each_School_And_A_Dps_Hero_The_Whole()
+    {
+        // A sim's fight starts with ResetForIteration, which puts the passive up.
+        var meiko = HeroImporter.Import(new CharacterBuild { Hero = "Meiko", PrimaryStat = 200, Stamina = 500 });
+        var ctx = new SimulationContext(meiko) { Deaths = false };
+        ctx.MakeParty([]);
+        ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
+        var enemy = ctx.AddEnemy(1_000_000_000, 1, "Enemy");
+        meiko.ResetForIteration();
+        meiko.BeginFight(ctx);
+        Assert.Equal(0.9, ctx.MemberStat(ctx.HeroMember, StatType.PhysicalIncomingDamageMultiplier), 9);
+        Assert.Equal(0.9, ctx.MemberStat(ctx.HeroMember, StatType.MagicalIncomingDamageMultiplier), 9);
+        Assert.Equal(900, Hit(ctx, enemy, 1000).Amount, 6);
+        var rime = HeroImporter.Import(new CharacterBuild { Hero = "Rime", PrimaryStat = 200, Stamina = 500 });
+        var dps = new SimulationContext(rime);
+        dps.MakeParty([]);
+        rime.ResetForIteration();
+        rime.BeginFight(dps);
+        Assert.Equal(1.0, dps.MemberStat(dps.HeroMember, StatType.MagicalIncomingDamageMultiplier), 9);
+    }
+
+    [Fact]
+    public void Stagger_Interrupts_A_Cast()
+    {
+        var (ctx, meiko, enemy, _) = Fight();
+        enemy.BeginCast(ctx, "Bolt", 2.0, true, _ => { });
+        Assert.True(enemy.IsCasting);
+        meiko.GetAbility<Stagger>()!.Execute(ctx, enemy);
+        Assert.False(enemy.IsCasting);
+    }
+
+    [Fact]
+    public void Shattering_Obelisk_Pulses_What_The_Sibling_Gathered()
+    {
+        var (ctx, meiko, enemy, _) = Fight(ShatteringObelisk.TalentId);
+        var bulwark = meiko.GetAbility<TwinSoulsBulwark>()!;
+        bulwark.Execute(ctx, enemy);
+        double max = bulwark.SiblingMaxHealth;
+        double plain = ctx.HeroMember.Health.Max * (1 + 2 * (meiko.CritChance(ctx.CurrentTime) + meiko.GetHaste(ctx.CurrentTime)
+            + meiko.Expertise(ctx.CurrentTime) + meiko.SpiritPercent(ctx.CurrentTime)));
+        Assert.Equal(plain * 1.5, max, 6);
+        var pulses = new List<double>();
+        meiko.Talents.OfType<ShatteringObelisk>().Single().Pulsed += (_, amount) => pulses.Add(amount);
+        double dealt = 0;
+        meiko.OnDamageDealtBy(ShatteringObelisk.PulseLogId, (in DamageContext h) => dealt += h.Amount);
+        // A hit taking the Sibling to 60%: a pulse of 0.15 of what it took, dealt on the enemy.
+        Hit(ctx, enemy, 0.4 * max / 0.3);
+        Assert.Equal(0.15 * 0.4 * max, Assert.Single(pulses), 3);
+        Assert.True(dealt > 0);
+        // A hit to 25%: the second pulse, of what it gathered since. Its destruction: the third, of the rest.
+        Hit(ctx, enemy, 0.35 * max / 0.3);
+        Assert.Equal(2, pulses.Count);
+        Assert.Equal(0.15 * 0.35 * max, pulses[1], 3);
+        Hit(ctx, enemy, 1e12);
+        Assert.Equal(3, pulses.Count);
+        Assert.Equal(0.15 * 0.25 * max, pulses[2], 3);
     }
 
     [Fact]
