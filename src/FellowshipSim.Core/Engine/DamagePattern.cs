@@ -29,25 +29,25 @@ public sealed record DamagePattern
     // ------------------------------------------------------------------ a healer's pattern
 
     /// <summary>
-    /// The tank's net damage a second over its max health, 0.088435 over 18,252 boss seconds of 52 fights (the README's net
+    /// The tank's net damage a second over its max health, 0.088435 over 18,252 boss seconds of 52 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall), (the README's net
     /// damage of a tank: its hits' amount plus the part other players' absorbs took, less its own heals), ×
     /// <see cref="DefaultTankHitInterval"/>.
     /// </summary>
     public const double DefaultTankHit = 0.11815;
 
-    /// <summary>The median seconds between the tank's hits of a share of 0.05 or more: 6,707 intervals of 52 fights.</summary>
+    /// <summary>The median seconds between the tank's hits of a share of 0.05 or more: 6,707 intervals of 52 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall).</summary>
     public const double DefaultTankHitInterval = 1.336;
 
-    /// <summary>The median share of the hits of the casts hitting three members or more: 9,462 hits of 50 fights.</summary>
+    /// <summary>The median share of the hits of the casts hitting three members or more: 9,462 hits of 50 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall).</summary>
     public const double DefaultPartyPulse = 0.20299;
 
     /// <summary>
-    /// <see cref="DefaultPartyPulse"/> over the logs' 0.03969 share a second a member of those casts (0.1600 casts a second;
+    /// <see cref="DefaultPartyPulse"/> over the logs' rate in the 18,252 boss seconds of the 52 fights, 0.03969 share a second a member of those casts (0.1600 casts a second;
     /// median gap 1.038 s, mean gap 6.248 s).
     /// </summary>
     public const double DefaultPartyPulseInterval = 5.114;
 
-    /// <summary>The median share of the hits of the casts hitting one or two members other than the tank: 2,480 hits of 51 fights.</summary>
+    /// <summary>The median share of the hits of the casts hitting one or two members other than the tank: 2,480 hits of 51 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall).</summary>
     public const double DefaultMemberHit = 0.31535;
 
     /// <summary>
@@ -58,7 +58,7 @@ public sealed record DamagePattern
 
     // ------------------------------------------------------------------ a tank's pattern
 
-    /// <summary>The median base amount of the tank's hits of an auto attack slot of the source's creature: 7,242 hits of 50 fights.</summary>
+    /// <summary>The median base amount of the tank's hits of an auto attack slot of the source's creature: 7,242 hits of 50 fights of 11 dungeons, among them 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall) and 2NwV9b6jdhFnzXJk fight 2 (Silken Hollow).</summary>
     public const double DefaultAutoAttack = 174.360;
 
     /// <summary>
@@ -67,7 +67,7 @@ public sealed record DamagePattern
     /// </summary>
     public const double DefaultAutoAttackInterval = 1.354;
 
-    /// <summary>The median base amount of the tank's other physical hits: 1,437 hits of 47 fights.</summary>
+    /// <summary>The median base amount of the tank's other physical hits: 1,437 hits of 47 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall).</summary>
     public const double DefaultPhysicalHit = 341.026;
 
     /// <summary>
@@ -76,7 +76,7 @@ public sealed record DamagePattern
     /// </summary>
     public const double DefaultPhysicalHitInterval = 9.755;
 
-    /// <summary>The median base amount of the tank's magic hits: 4,108 hits of 50 fights.</summary>
+    /// <summary>The median base amount of the tank's magic hits: 4,108 hits of 50 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall).</summary>
     public const double DefaultMagicHit = 116.892;
 
     /// <summary>

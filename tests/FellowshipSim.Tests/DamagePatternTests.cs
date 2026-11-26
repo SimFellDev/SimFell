@@ -387,12 +387,22 @@ public class DamagePatternTests(ITestOutputHelper output)
     [Fact]
     public void A_Tanks_Pattern_Has_The_Same_Hits_With_1_And_With_5_Training_Dummies()
     {
-        var one = new List<(double, string, double)>();
-        var five = new List<(double, string, double)>();
-        Sim(Unavoiding, Training(enemyPattern: true), 20, 120, targets: 1, hits: one);
-        Sim(Unavoiding, Training(enemyPattern: true), 20, 120, targets: 5, hits: five);
+        // Helena with her default list: her damage, procs and heals differ with 5 dummies, and the pattern's hits do not.
+        List<(double, string, double)> Hits(int targets)
+        {
+            var hits = new List<(double, string, double)>();
+            var lists = AplParser.ParseScript(DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0])!);
+            new MonteCarloSimulator(() =>
+            {
+                var hero = HeroImporter.Import(new CharacterBuild { Hero = "Helena", PrimaryStat = 200, Stamina = 500, Armor = 700 });
+                hero.OnDamageTaken += (_, hit, ctx) => hits.Add((ctx.CurrentTime.TotalSeconds, hit.AbilityName, hit.Amount));
+                return hero;
+            }, lists).Run(SimTime.FromSeconds(120), 20, targets, degreeOfParallelism: 1, fight: Training(enemyPattern: true));
+            return hits;
+        }
+        var one = Hits(1);
         Assert.NotEmpty(one);
-        Assert.Equal(one, five);
+        Assert.Equal(one, Hits(5));
     }
 
     [Fact]
