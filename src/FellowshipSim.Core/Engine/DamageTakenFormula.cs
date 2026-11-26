@@ -72,6 +72,22 @@ public static class DamageTakenFormula
     public const double BlockMinimumDamage = 1.0;
 
     /// <summary>
+    /// The factor on an absorb's consumption when its caster's absorb crit roll succeeds (<see cref="AbsorbCritChance"/>):
+    /// <c>DefaultGame.ini [/Script/fellowship.CRCharacterBase] DefaultAbsorbDeductionCritScaler=0.5</c> (a Config field,
+    /// CRCharacterBase +0xCF8, reflection record 0x148B4B2F0; the C++ default 1.0 at 0x1452E1FC9 is replaced by the ini). The
+    /// factor multiplies the absorb's consumption scaler in the absorb loop (0x1450D90F0 returns it at 0x1450D937E,
+    /// multiplied at 0x1450E4E5E).
+    /// </summary>
+    public const double AbsorbDeductionCritScaler = 0.5;
+
+    /// <summary>
+    /// The chance of an absorb's crit roll for a caster's crit chance <paramref name="critChance"/>: 2c / (1 + c), the caster's
+    /// live CritChance (0x1450D9308), rolled once per absorb and hit (binary 0x1450D9351 to 0x1450D9369, cached per absorb by
+    /// 0x1450D4AF0). An absorb of no hero's caster has no roll.
+    /// </summary>
+    public static double AbsorbCritChance(double critChance) => critChance <= 0 ? 0.0 : 2 * critChance / (1 + critChance);
+
+    /// <summary>
     /// The multiplier of the hit times its Armor term: 1 − 0.00052·A / (0.7 + 0.00048·|A|), with A the Armor truncated (the
     /// Blueprint function's <c>ArmorValue</c> is an <c>IntProperty</c>).
     /// </summary>

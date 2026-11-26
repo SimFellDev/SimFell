@@ -9,6 +9,9 @@ public sealed class CastBonus(Ability ability, EnemyTarget? target, SimTime time
 {
     public Ability Ability { get; } = ability;
     public EnemyTarget? Target { get; } = target;
+
+    /// <summary>The party member the cast targets (<see cref="SimulationContext.BeginCast"/>); null for a cast with none.</summary>
+    public PartyMember? Member { get; init; }
     public SimTime Time { get; } = time;
 
     /// <summary>The fight the cast is in (for effects that keep state between casts and forget it in a new fight).</summary>

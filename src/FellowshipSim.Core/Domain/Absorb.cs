@@ -18,6 +18,12 @@ public sealed class Absorb(Actor caster, int effectId, double amount, double con
 
     public SimTime EndTime { get; } = endTime;
 
+    /// <summary>The part of the hit being taken now that the absorb took (<see cref="PartyMember.TakeByAbsorbs"/>).</summary>
+    internal double TakenInHit { get; set; }
+
+    /// <summary>The consumption scaler in the hit being taken now, with its crit roll's factor.</summary>
+    internal double ScalerInHit { get; set; }
+
     /// <summary>True while the absorb has an amount left and its end has not come.</summary>
     public bool IsActive(SimTime now) => Amount > 0 && now < EndTime;
 }

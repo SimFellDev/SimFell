@@ -358,6 +358,41 @@ public abstract class Hero : Actor
 
     public void TriggerDied(SimulationContext ctx) => OnDied?.Invoke(ctx);
 
+    /// <summary>
+    /// A heal of the hero's restored health (<see cref="SimulationContext.ApplyHeal"/>): its result, its ability (null for a heal
+    /// of no ability) and the member it healed. A heal on a dead member raises nothing.
+    /// </summary>
+    public event Action<HealingDone, Ability?, PartyMember, SimulationContext>? OnHealingDone;
+
+    internal void RaiseHealingDone(in HealingDone heal, Ability? ability, PartyMember member, SimulationContext ctx) =>
+        OnHealingDone?.Invoke(heal, ability, member, ctx);
+
+    /// <summary>An absorb of the hero's went on a member (<see cref="SimulationContext.ApplyAbsorb"/>), with its amount then.</summary>
+    public event Action<Absorb, PartyMember, SimulationContext>? OnAbsorbApplied;
+
+    internal void RaiseAbsorbApplied(Absorb absorb, PartyMember member, SimulationContext ctx) => OnAbsorbApplied?.Invoke(absorb, member, ctx);
+
+    /// <summary>An absorb of the hero's took an amount of a hit on a member: the absorb, the member and the amount it took.</summary>
+    public event Action<Absorb, PartyMember, double, SimulationContext>? OnAbsorbed;
+
+    internal void RaiseAbsorbed(Absorb absorb, PartyMember member, double amount, SimulationContext ctx) => OnAbsorbed?.Invoke(absorb, member, amount, ctx);
+
+    /// <summary>
+    /// The party member of the cast whose hook runs now: inside <see cref="OnCastStarted"/>, <see cref="OnCastCompleted"/>,
+    /// <see cref="OnCastCancelled"/>, <see cref="OnChannelTick"/>, <see cref="OnChannelEnded"/> and the cast's own resolve
+    /// (<see cref="CastBonus.Member"/>). Null outside them and for a cast of an ability with no party member target.
+    /// </summary>
+    public PartyMember? CastMember { get; internal set; }
+
+    /// <summary>
+    /// The class tuning aura of the hero's heals: a multiplier the game sets per hero (hero attribute BalancingHealAura). 1.0
+    /// unless the hero sets its own value in <see cref="Initialize"/>.
+    /// </summary>
+    public double ClassHealTuning { get; set; } = 1.0;
+
+    /// <summary>The hero's HealScale attribute at <paramref name="now"/>: 1 with the modifiers of its auras.</summary>
+    public double HealScale(SimTime now) => Auras.Fold(StatType.HealScale, 1.0, now);
+
     /// <summary>The cast in progress, if any (abilities with a cast time between begin and completion).</summary>
     public ActiveCast? CurrentCast { get; internal set; }
 
@@ -500,7 +535,8 @@ public abstract class Hero : Actor
     /// <summary>Lets talents add to a cast about to resolve (<see cref="OnCastResolving"/>); see <see cref="Ability.ResolveCast(SimulationContext, EnemyTarget, object?)"/>.</summary>
     public CastBonus PrepareCast(Ability ability, EnemyTarget? target, SimTime now, object? source = null, SimulationContext? ctx = null)
     {
-        var cast = new CastBonus(ability, target, now, source, ctx);
+        // A free cast of a proc has no member of its own: the ability's target rule picks one.
+        var cast = new CastBonus(ability, target, now, source, ctx) { Member = source == null ? CastMember : null };
         OnCastResolving?.Invoke(cast);
         return cast;
     }

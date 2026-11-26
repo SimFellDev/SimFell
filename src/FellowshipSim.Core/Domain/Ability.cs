@@ -346,6 +346,77 @@ public abstract class Ability
         return ctx.ApplyDamage(hit);
     }
 
+    // ------------------------------------------------------------------ party targets and heals
+
+    /// <summary>What the ability targets: an enemy unless the ability sets another kind.</summary>
+    public AbilityTargetKind TargetKind { get; protected set; } = AbilityTargetKind.Enemy;
+
+    /// <summary>
+    /// The party member of the cast resolving now (<see cref="CastBonus.Member"/>); the hero's member for a cast with none, as
+    /// a cast of an ability with a party member target and no member given targets the hero.
+    /// </summary>
+    protected PartyMember CastTargetMember(SimulationContext ctx) => CurrentCast?.Member ?? ctx.MemberOf(Owner);
+
+    /// <summary>
+    /// The spread of a hero's heal: <c>DefaultSpread</c> of the effect calculation preset <c>HeroMagicalDirect</c>
+    /// (<c>DT_EffectCalculationPresets</c>), the preset of <c>GE_Sune_CastedSingleTargetHeal_Heal</c>; SpreadRoll in [−0.5, 0.5],
+    /// so ±10% (native 0x14510C5D0, <see cref="IncomingRolls.Spread"/>).
+    /// </summary>
+    public const double HealSpread = 0.2;
+
+    /// <summary>
+    /// The heal of <paramref name="coefficient"/> before crit, spread and the member's terms:
+    /// coefficient × the hero's main attribute × (1 + Expertise) (for an ability that <see cref="ScalesWithExpertise"/>) ×
+    /// HealScale × the hero's BalancingHealAura (<see cref="Hero.ClassHealTuning"/>). Binary: the heal gather 0x1450DB8C0
+    /// captures Expertise under the preset's <c>ApplySourceExpertiseMultiplier</c> (0x1450DB9DC), HealScale (0x1450DB969) and
+    /// BalancingHealAura (0x1450DBA00), and the formula 0x145107770 multiplies them in.
+    /// </summary>
+    public double BaseHeal(SimulationContext ctx, double coefficient)
+    {
+        var now = ctx.CurrentTime;
+        double expertise = ScalesWithExpertise ? 1.0 + Owner.Expertise(now) : 1.0;
+        return coefficient * Owner.PrimaryAttribute(now) * expertise * Owner.HealScale(now) * Owner.ClassHealTuning;
+    }
+
+    /// <summary>
+    /// Heals <paramref name="member"/> for <paramref name="coefficient"/> of the hero's main attribute (<see cref="BaseHeal"/>),
+    /// with the hero's crit chance and this ability's crit power and the spread <see cref="HealSpread"/>
+    /// (<see cref="SimulationContext.ApplyHeal"/>). <paramref name="periodic"/> marks a periodic heal's tick.
+    /// </summary>
+    public HealingDone Heal(SimulationContext ctx, PartyMember member, double coefficient, bool periodic = false)
+    {
+        var now = ctx.CurrentTime;
+        return ctx.ApplyHeal(Owner, this, member, BaseHeal(ctx, coefficient), canCrit: true, Owner.CritChance(now) + CritChanceBonus,
+            CritMultiplierAt(now), HealSpread, periodic);
+    }
+
+    /// <summary>
+    /// Heals <paramref name="member"/> for <paramref name="share"/> of its max health, times its incoming heal multiplier, with
+    /// no crit and no spread (Rejuvenate: "with no spread", relic power record).
+    /// </summary>
+    public HealingDone HealHealthShare(SimulationContext ctx, PartyMember member, double share) =>
+        ctx.ApplyHeal(Owner, this, member, share * member.Health.Max, canCrit: false, 0.0, 1.0, 0.0);
+
+    /// <summary>
+    /// Heals <paramref name="member"/> for <paramref name="amount"/> (a heal of a share of damage dealt), times its incoming heal
+    /// multiplier, with no crit and no spread. UNVERIFIED: no game data or log in hand gives such a heal's crit or spread.
+    /// </summary>
+    public HealingDone HealAmount(SimulationContext ctx, PartyMember member, double amount, bool periodic = false) =>
+        ctx.ApplyHeal(Owner, this, member, amount, canCrit: false, 0.0, 1.0, 0.0, periodic);
+
+    /// <summary>
+    /// A periodic heal of <paramref name="member"/>: a <see cref="PeriodicEffect"/> of <paramref name="durationSeconds"/> whose
+    /// ticks come every <paramref name="periodSeconds"/> divided by the hero's Haste (<see cref="PeriodicEffect.BeginHasted"/>),
+    /// each a <see cref="Heal"/> of <paramref name="coefficientPerTick"/>, and whose last tick is partial, the fraction of a
+    /// period left, as a periodic damage effect's (game data: Dot and Hot effects alike, <c>docs/effect-periods.md</c> of the
+    /// extractor). Binary: each tick runs the heal driver 0x1450DE250 again, rolling crit and spread, with the partial tick
+    /// factor of an <c>EffectType.Hot</c> effect (0x1450DE527). A tick on a dead member restores nothing.
+    /// </summary>
+    public PeriodicEffect BeginPeriodicHeal(SimulationContext ctx, PartyMember member, double coefficientPerTick, double durationSeconds,
+        double periodSeconds, string? name = null) =>
+        PeriodicEffect.BeginHasted(ctx, Owner, name ?? Name, durationSeconds, periodSeconds, tickOnStart: false, partialFinalTick: true,
+            onTick: (c, fraction) => Heal(c, member, coefficientPerTick * fraction, periodic: true));
+
     public virtual double DealAoeDamage(SimulationContext ctx, IEnumerable<EnemyTarget> targets, double damageMultiplier = 1.0, bool canCrit = true, string? overrideName = null, int? overrideId = null, bool? forcedCrit = null,
         double extraCritChance = 0.0)
     {

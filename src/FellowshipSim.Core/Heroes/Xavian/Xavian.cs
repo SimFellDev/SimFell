@@ -69,6 +69,7 @@ public sealed partial class Xavian : Hero
         AddResource(Mana);
         SpiritRefundResource = Mana;
         ClassDamageTuning = HeroBalancingDamageAura;
+        ClassHealTuning = HeroBalancingHealAura;
 
         Abilities.Add(new Attack(this));
         Abilities.Add(new SunStrike(this));

@@ -67,3 +67,21 @@ XyGpcHjNaAzgk7mW fight 22) unless noted. Game values are from game data build 26
 - **Solar Glare:** every enemy Solar Blades hits gets Blinding Horizon (effect 2727).
 - **Mana:** the log reports Mana as resource type 1, in hundredths of a maximum of 1440.
 - **Hallowed Shield and Vanguard of Vengeance:** their stacks come from Parries, and a replay follows the log's stacks.
+
+## Healing and absorbs
+
+- **Brilliant Flare:** a non-crit heal's `amount` + `overheal` is 7.52 x Strength x (1 + Expertise) within the spread,
+  with no aura of a Strength, Expertise or HealScale modifier on Xavian: 0.999 in b649dhNptyW132Tm fight 5 timestamp 26148872
+  and 1.072 in qrdKLXWa4yR81gHk fight 2 timestamp 185039 (`BrilliantFlareLogTests`). The Expertise is the `combatantinfo`
+  rating's and the Emerald node Tactician's Accumen of the `emerald` power, which the rating leaves out.
+- **Solar Shield:** the `applybuff`'s `absorb` is 22.998 x Strength x (1 + Expertise), within 1% for 25 of 27 shields
+  with no such aura over 12 fights. Hallowed Shield's stacks do not change it: 8750 with 13 stacks and with none (Y4wpb2f3gc8LqJDX fight 25 timestamps
+  11738422 and 11461193), 8187 with 1 and with none (qrdKLXWa4yR81gHk fight 2 timestamps 740123 and 186269), while
+  `SolarShield.MaxAbsorb` multiplies them in.
+
+### Not yet explained
+
+- Solar Shield's absorb is 1.045 of 22.998 x Strength x (1 + Expertise) in b649dhNptyW132Tm fight 5 timestamp 26148939, with
+  the build of qrdKLXWa4yR81gHk fight 2, whose 3 shields are within 1%, and 1.023 in Fc8v6yWxD14GQMnV fight 19
+  timestamp 51072459. Checked: the export's effect modifiers of the auras on Xavian and on the target, the Expertise of the
+  Emerald nodes, and the build.
