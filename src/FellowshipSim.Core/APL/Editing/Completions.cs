@@ -66,6 +66,19 @@ public static class Completions
             Add([.. prefix, resource.Slug, deficit], AplTokenKind.Resource);
         }
         foreach (string named in v.Named) Add(named.Split('.'), AplTokenKind.Named);
+        foreach (string numbered in v.NumberedExamples) Add(numbered.Split('.'), AplTokenKind.Named);
+        foreach (string value in v.MemberValues) Add([PropertyExpression.MemberScope, .. value.Split('.')], AplTokenKind.Named);
+        foreach (var aura in v.Auras)
+        {
+            foreach (string property in v.MemberAuraProperties)
+            {
+                Add([.. PropertyExpression.MemberBuffScope.Split('.'), aura.Slug, property], AplTokenKind.Buff);
+            }
+            if (root.Children[PropertyExpression.MemberScope].Children[PropertyExpression.BuffScope].Children.TryGetValue(aura.Slug, out var auraNode))
+            {
+                auraNode.Detail = Detail(aura);
+            }
+        }
         foreach (string value in v.ActionValues) Add([value], AplTokenKind.Named);
         foreach (var (scope, names) in v.BuildNames)
         {

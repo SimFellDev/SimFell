@@ -57,6 +57,8 @@
   --kind-channel: oklch(0.78 0.12 200);
   --kind-resource: var(--tok-resource);
   --kind-named: var(--tok-named);
+  --kind-member: oklch(0.80 0.12 15);
+  --kind-member_buff: oklch(0.82 0.13 140);
   --kind-action_value: oklch(0.82 0.11 175);
   --kind-talent: oklch(0.75 0.15 30);
   --kind-blessing: oklch(0.78 0.11 268);

@@ -605,6 +605,156 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
             ctx.Player.CurrentTarget = current;
         }
     }
+
+    /// <summary>
+    /// The pick among the party members <paramref name="candidates"/>, as <see cref="AplTargetIf.SelectMember"/> picks it,
+    /// each candidate the member <c>member.*</c> reads in turn: null when <c>first</c> finds no member.
+    /// </summary>
+    public PartyMember? SelectMember(SimulationContext ctx, List<PartyMember> candidates)
+    {
+        var (selection, expression) = this;
+        PartyMember? best = null;
+        double bestValue = 0;
+        var current = ctx.AplMember;
+        try
+        {
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                var member = candidates[i];
+                ctx.AplMember = member;
+                if (selection == AplTargetSelection.First)
+                {
+                    if (expression.Evaluate(ctx)) return member;
+                    continue;
+                }
+                double value = expression.EvaluateNumeric(ctx);
+                if (best == null || (selection == AplTargetSelection.Min ? value < bestValue : value > bestValue))
+                {
+                    best = member;
+                    bestValue = value;
+                }
+            }
+        }
+        finally
+        {
+            ctx.AplMember = current;
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// The earliest time the pick among the party members <paramref name="candidates"/> can change, as
+    /// <see cref="NextChange(SimulationContext, IReadOnlyList{EnemyTarget})"/> has it for enemies.
+    /// </summary>
+    public SimTime MemberNextChange(SimulationContext ctx, List<PartyMember> candidates)
+    {
+        var (selection, expression) = this;
+        var now = ctx.CurrentTime;
+        var next = SimTime.Infinite;
+        var current = ctx.AplMember;
+        bool level = true;
+        try
+        {
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                ctx.AplMember = candidates[i];
+                if (selection == AplTargetSelection.First)
+                {
+                    next = Crossing.Earlier(next, expression.NextChange(ctx));
+                    continue;
+                }
+                level &= expression.IsLevel(ctx);
+                next = Crossing.Earlier(next, Crossing.Later(now, expression.Until(ctx)));
+            }
+        }
+        finally
+        {
+            ctx.AplMember = current;
+        }
+        if (selection == AplTargetSelection.First || level) return next;
+        return MemberCrossing(ctx, candidates, next);
+    }
+
+    // A method of its own, so MemberNextChange allocates the closure only for values that cross: a closure's captures are
+    // allocated where their scope begins.
+    private SimTime MemberCrossing(SimulationContext ctx, List<PartyMember> candidates, SimTime next)
+    {
+        var expression = Expression;
+        var now = ctx.CurrentTime;
+        var current = ctx.AplMember;
+        var curves = new TimeCurve[candidates.Count];
+        try
+        {
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                ctx.AplMember = candidates[i];
+                curves[i] = expression.Curve(ctx);
+            }
+        }
+        finally
+        {
+            ctx.AplMember = current;
+        }
+        var roots = new List<double>();
+        for (int i = 0; i < curves.Length; i++)
+        {
+            for (int j = i + 1; j < curves.Length; j++)
+            {
+                var difference = curves[i] - curves[j];
+                Polynomial.Roots(difference.Numerator, -3.0, next.Milliseconds - (double)now.Milliseconds, roots);
+                Polynomial.Roots(difference.Denominator, -3.0, next.Milliseconds - (double)now.Milliseconds, roots);
+            }
+        }
+        roots.Sort();
+        var picked = MemberPickAt(ctx, candidates, now);
+        foreach (double root in roots)
+        {
+            if (Crossing.FirstAround(now, next, root, time => MemberPickAt(ctx, candidates, time) != picked) is { } changed) return changed;
+        }
+        return next;
+    }
+
+    /// <summary>The <c>min</c> or <c>max</c> pick among the members <paramref name="candidates"/> at <paramref name="time"/>.</summary>
+    private PartyMember? MemberPickAt(SimulationContext ctx, List<PartyMember> candidates, SimTime time)
+    {
+        var (selection, expression) = this;
+        PartyMember? best = null;
+        double bestValue = 0;
+        var current = ctx.AplMember;
+        try
+        {
+            foreach (var member in candidates)
+            {
+                ctx.AplMember = member;
+                double value = expression.NumericAt(ctx, time);
+                if (best == null || (selection == AplTargetSelection.Min ? value < bestValue : value > bestValue))
+                {
+                    best = member;
+                    bestValue = value;
+                }
+            }
+        }
+        finally
+        {
+            ctx.AplMember = current;
+        }
+        return best;
+    }
+
+    /// <summary><paramref name="read"/> with <paramref name="member"/> as the member <c>member.*</c> reads, then restored.</summary>
+    public static T AtMember<T>(SimulationContext ctx, PartyMember? member, BoundExpression expression, Func<BoundExpression, SimulationContext, T> read)
+    {
+        var current = ctx.AplMember;
+        ctx.AplMember = member;
+        try
+        {
+            return read(expression, ctx);
+        }
+        finally
+        {
+            ctx.AplMember = current;
+        }
+    }
 }
 
 /// <summary>An ability action bound to its ability, with the same target selection, condition and cast as <see cref="AplAction"/>.</summary>
@@ -621,7 +771,22 @@ public sealed class BoundAplAction : BoundAplStep
         _targetIf = targetIf;
         UseOffGcd = useOffGcd;
         UseWhileCasting = useWhileCasting;
+        if (ability.TargetKind is AbilityTargetKind.LivingMember or AbilityTargetKind.DeadMember)
+        {
+            _candidates = [];
+            _deadMembers = ability.TargetKind == AbilityTargetKind.DeadMember;
+        }
     }
+
+    // The party members target_if ranges over, filled again at each read; null for an ability with no party member target.
+    private readonly List<PartyMember>? _candidates;
+    private readonly bool _deadMembers;
+
+    /// <summary>
+    /// True for an ability with a party member target (<see cref="AbilityTargetKind.LivingMember"/>,
+    /// <see cref="AbilityTargetKind.DeadMember"/>): <c>target_if</c> picks a member, and <c>member.*</c> reads it.
+    /// </summary>
+    internal bool TargetsMember => _candidates != null;
 
     public Ability Ability { get; }
 
@@ -661,9 +826,48 @@ public sealed class BoundAplAction : BoundAplStep
 
     public bool CanExecute(SimulationContext ctx)
     {
+        if (_candidates != null) return CanExecuteOnMember(ctx);
         if (!TrySelectTarget(ctx, out var target)) return false;
         if (Condition != null && !BoundTargetIf.EvaluateAt(ctx, target, Condition)) return false;
         return Ability.CanCast(ctx);
+    }
+
+    // An action with a party member target: its member, then its condition with member.* reading that member.
+    private bool CanExecuteOnMember(SimulationContext ctx)
+    {
+        if (!TrySelectMember(ctx, out var member)) return false;
+        if (Condition != null && !BoundTargetIf.AtMember(ctx, member, Condition, static (e, c) => e.Evaluate(c))) return false;
+        return Ability.CanCast(ctx);
+    }
+
+    /// <summary>
+    /// The party member of an action with a party member target (<see cref="TargetsMember"/>): the <c>target_if</c> pick
+    /// among the living members, or among the dead members for <see cref="AbilityTargetKind.DeadMember"/>. With no
+    /// <c>target_if</c>, the hero's member, or the first dead member. False when there is no such member.
+    /// </summary>
+    internal bool TrySelectMember(SimulationContext ctx, out PartyMember? member)
+    {
+        if (_targetIf == null && !_deadMembers)
+        {
+            member = ctx.HeroMember.Health.IsDead ? null : ctx.HeroMember;
+            return member != null;
+        }
+        var candidates = MemberCandidates(ctx);
+        member = _targetIf == null ? (candidates.Count > 0 ? candidates[0] : null) : _targetIf.SelectMember(ctx, candidates);
+        return member != null;
+    }
+
+    /// <summary>The members <c>target_if</c> ranges over now: the living members, or the dead members for <see cref="AbilityTargetKind.DeadMember"/>, in party order.</summary>
+    internal List<PartyMember> MemberCandidates(SimulationContext ctx)
+    {
+        var candidates = _candidates!;
+        candidates.Clear();
+        var party = ctx.Party;
+        for (int i = 0; i < party.Count; i++)
+        {
+            if (party[i].Health.IsDead == _deadMembers) candidates.Add(party[i]);
+        }
+        return candidates;
     }
 
     /// <summary>
@@ -672,6 +876,12 @@ public sealed class BoundAplAction : BoundAplStep
     /// </summary>
     public CastAttempt Execute(SimulationContext ctx)
     {
+        if (_candidates != null)
+        {
+            if (!TrySelectMember(ctx, out var member)) return CastAttempt.Rejected("no party member");
+            var enemies = ctx.ActiveEnemies;
+            return ctx.BeginCast(_hero, Ability, ctx.Player.CurrentTarget ?? (enemies.Count > 0 ? enemies[0] : null), member: member);
+        }
         if (!TrySelectTarget(ctx, out var target)) return CastAttempt.Rejected("no target");
         if (target == null)
         {
@@ -689,12 +899,30 @@ public sealed class BoundAplAction : BoundAplStep
     internal SimTime NextChange(SimulationContext ctx)
     {
         var next = Ability.NextCastChange(ctx);
+        if (_candidates != null) return Crossing.Earlier(next, MemberNextChange(ctx));
         var active = ctx.ActiveEnemies;
         if (_targetIf != null && active.Count > 0) next = Crossing.Earlier(next, _targetIf.NextChange(ctx, active));
         if (Condition != null)
         {
             TrySelectTarget(ctx, out var target);
             next = Crossing.Earlier(next, BoundTargetIf.ChangeAt(ctx, target, Condition));
+        }
+        return next;
+    }
+
+    // The earliest change of the member pick, and of the condition at the member picked.
+    private SimTime MemberNextChange(SimulationContext ctx)
+    {
+        var next = SimTime.Infinite;
+        if (_targetIf != null)
+        {
+            var candidates = MemberCandidates(ctx);
+            if (candidates.Count > 0) next = _targetIf.MemberNextChange(ctx, candidates);
+        }
+        if (Condition != null)
+        {
+            TrySelectMember(ctx, out var member);
+            next = Crossing.Earlier(next, BoundTargetIf.AtMember(ctx, member, Condition, static (e, c) => e.NextChange(c)));
         }
         return next;
     }

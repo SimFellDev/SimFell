@@ -20,7 +20,8 @@ public class ConstantExpression : IAplExpression
 /// or "resource.winter_orbs") or the room left in one ("spirit.deficit"), "&lt;scope&gt;.&lt;name&gt;.&lt;property&gt;" with
 /// a scope and property in <see cref="Scopes"/> ("dot" is "debuff"), "&lt;scope&gt;.&lt;name&gt;" with a scope in
 /// <see cref="BuildScopes"/> (1 when the build has it), "active_dot.&lt;name&gt;" (the enemies in combat with that debuff),
-/// or "variable.&lt;name&gt;".
+/// "variable.&lt;name&gt;", a path of <see cref="Numbered"/> ("incoming_damage_5s"), or a party member's value
+/// "member.&lt;value&gt;" (<see cref="MemberValues"/>) or aura "member.buff.&lt;aura&gt;.&lt;property&gt;".
 /// </summary>
 public class PropertyExpression : IAplExpression
 {
@@ -42,6 +43,10 @@ public class PropertyExpression : IAplExpression
     public const string VariableScope = "variable";
     public const string PrevScope = "prev";
     public const string PrevGcdScope = "prev_gcd";
+    /// <summary>A party member's values, <c>member.&lt;value&gt;</c> (<see cref="MemberValues"/>): the member of <see cref="SimulationContext.AplMember"/>.</summary>
+    public const string MemberScope = "member";
+    /// <summary>An aura on a party member, <c>member.buff.&lt;aura&gt;.&lt;property&gt;</c> (<see cref="MemberAuraProperties"/>).</summary>
+    public const string MemberBuffScope = MemberScope + "." + BuffScope;
 
     /// <summary>The application of a debuff applied first: <c>debuff.&lt;name&gt;.oldest.&lt;property&gt;</c>.</summary>
     public const string OldestPick = "oldest";
@@ -136,7 +141,191 @@ public class PropertyExpression : IAplExpression
                 (_, ctx) => SecondsUntil(ctx, ctx.NextBossAt)),
             ["dungeon_event.fight.remains"] = new(new("Fight time remaining", "Seconds until the fight ends. In a dungeon, an estimate from the pulls so far, at most the time to the time limit."),
                 (_, ctx) => SecondsUntil(ctx, ctx.FightEnd)),
+            ["health"] = new(new("Health", "The current health of the hero."),
+                (_, ctx) => ctx.HeroMember.Health.Current),
+            ["health.max"] = new(new("Max health", "The maximum health of the hero."),
+                (_, ctx) => ctx.HeroMember.Health.Max),
+            ["health.pct"] = new(new("Health %", "The health of the hero, in percent of its maximum health."),
+                (_, ctx) => HealthPercent(ctx.HeroMember)),
+            ["health.deficit"] = new(new("Missing health", "The maximum health of the hero minus its current health."),
+                (_, ctx) => Deficit(ctx.HeroMember)),
+            [AbsorbValue] = new(new("Absorb", "The sum of the amounts left on the absorbs of the hero."),
+                (_, ctx) => ctx.HeroMember.AbsorbAmount(ctx.CurrentTime)),
+            ["party.size"] = new(new("Party members", "The number of members of the party, the hero included."),
+                (_, ctx) => ctx.Party.Count),
+            ["party.alive"] = new(new("Living party members", "The number of living members of the party, the hero included."),
+                (_, ctx) => CountMembers(ctx, dead: false)),
+            ["party.dead"] = new(new("Dead party members", "The number of dead members of the party."),
+                (_, ctx) => CountMembers(ctx, dead: true)),
+            ["party.health.pct.min"] = new(new("Lowest party health %", "The lowest health of a living party member, in percent of its maximum health. 0 if no member is alive."),
+                (_, ctx) => LowestHealthPercent(ctx)),
+            ["party.health.pct.avg"] = new(new("Mean party health %", "The mean health of the living party members, each in percent of its maximum health. 0 if no member is alive."),
+                (_, ctx) => MeanHealthPercent(ctx)),
+            ["party.deficit"] = new(new("Party missing health", "The sum of the missing health of the living party members: each maximum health minus current health."),
+                (_, ctx) => PartyDeficit(ctx)),
+            ["tank.health.pct"] = new(new("Tank health %", "The health of the first living party member with the tank role, in percent of its maximum health. 100 if no tank is alive."),
+                (_, ctx) => RoleHealthPercent(ctx, Role.Tank)),
+            ["healer.health.pct"] = new(new("Healer health %", "The health of the first living party member with the healer role, in percent of its maximum health. 100 if no healer is alive."),
+                (_, ctx) => RoleHealthPercent(ctx, Role.Healer)),
         };
+
+    /// <summary>The hero's absorbs (<see cref="Named"/>): an absorb ends at its end time with no event, so its bound value breaks there.</summary>
+    public const string AbsorbValue = "absorb";
+
+    /// <summary><paramref name="member"/>'s health share, times 100.</summary>
+    public static double HealthPercent(PartyMember member) => member.Health.Share * 100.0;
+
+    /// <summary><paramref name="member"/>'s max health less its health.</summary>
+    public static double Deficit(PartyMember member) => member.Health.Max - member.Health.Current;
+
+    // The party by index: a foreach over the list interface allocates its enumerator.
+    private static int CountMembers(SimulationContext ctx, bool dead)
+    {
+        var party = ctx.Party;
+        int count = 0;
+        for (int i = 0; i < party.Count; i++)
+        {
+            if (party[i].Health.IsDead == dead) count++;
+        }
+        return count;
+    }
+
+    private static double LowestHealthPercent(SimulationContext ctx)
+    {
+        var party = ctx.Party;
+        double lowest = double.MaxValue;
+        for (int i = 0; i < party.Count; i++)
+        {
+            if (!party[i].Health.IsDead) lowest = Math.Min(lowest, HealthPercent(party[i]));
+        }
+        return lowest == double.MaxValue ? 0.0 : lowest;
+    }
+
+    private static double MeanHealthPercent(SimulationContext ctx)
+    {
+        var party = ctx.Party;
+        double sum = 0.0;
+        int living = 0;
+        for (int i = 0; i < party.Count; i++)
+        {
+            if (party[i].Health.IsDead) continue;
+            sum += HealthPercent(party[i]);
+            living++;
+        }
+        return living == 0 ? 0.0 : sum / living;
+    }
+
+    private static double PartyDeficit(SimulationContext ctx)
+    {
+        var party = ctx.Party;
+        double sum = 0.0;
+        for (int i = 0; i < party.Count; i++)
+        {
+            if (!party[i].Health.IsDead) sum += Deficit(party[i]);
+        }
+        return sum;
+    }
+
+    private static double RoleHealthPercent(SimulationContext ctx, Role role)
+    {
+        var party = ctx.Party;
+        for (int i = 0; i < party.Count; i++)
+        {
+            if (!party[i].Health.IsDead && party[i].Spec.Role == role) return HealthPercent(party[i]);
+        }
+        return 100.0;
+    }
+
+    /// <summary>The living party members under <paramref name="percent"/>% health.</summary>
+    private static int CountBelow(SimulationContext ctx, int percent)
+    {
+        var party = ctx.Party;
+        int count = 0;
+        for (int i = 0; i < party.Count; i++)
+        {
+            if (!party[i].Health.IsDead && HealthPercent(party[i]) < percent) count++;
+        }
+        return count;
+    }
+
+    /// <summary><c>incoming_damage_&lt;n&gt;s</c>: the health the hero lost to hits in the last n seconds.</summary>
+    public static AplNumberedValue IncomingDamage { get; } = new("incoming_damage_", "s", 5,
+        new($"Damage taken in the last {AplNumberedValue.Number} s",
+            $"The health the hero lost to enemy hits in the last {AplNumberedValue.Number} seconds, after mitigation and absorbs. {AplNumberedValue.Number} is a whole number of seconds. A hit leaves the value {AplNumberedValue.Number} seconds after it lands."),
+        (_, ctx, n) => ctx.HeroMember.DamageHistory.Taken(ctx.CurrentTime, SimTime.FromSeconds(n)));
+
+    /// <summary><c>incoming_damage_&lt;n&gt;s.pct</c>: <see cref="IncomingDamage"/> as a share of the hero's max health, times 100.</summary>
+    public static AplNumberedValue IncomingDamagePercent { get; } = new("incoming_damage_", "s.pct", 5,
+        new($"Damage taken in the last {AplNumberedValue.Number} s %",
+            $"The health the hero lost to enemy hits in the last {AplNumberedValue.Number} seconds, in percent of its maximum health. {AplNumberedValue.Number} is a whole number of seconds."),
+        (_, ctx, n) => IncomingDamageShare(ctx, ctx.HeroMember.DamageHistory.Taken(ctx.CurrentTime, SimTime.FromSeconds(n))));
+
+    /// <summary><paramref name="taken"/> in percent of the hero's max health; 0 for a max health of 0.</summary>
+    internal static double IncomingDamageShare(SimulationContext ctx, double taken)
+    {
+        double max = ctx.HeroMember.Health.Max;
+        return max > 0 ? 100.0 * taken / max : 0.0;
+    }
+
+    /// <summary><c>party.below.&lt;n&gt;</c>: the living members under n% health.</summary>
+    public static AplNumberedValue PartyBelow { get; } = new("party.below.", "", 50,
+        new($"Party members under {AplNumberedValue.Number}% health",
+            $"The number of living party members, the hero included, with health under {AplNumberedValue.Number}% of their maximum health. {AplNumberedValue.Number} is a whole number."),
+        (_, ctx, n) => CountBelow(ctx, n));
+
+    /// <summary>Values whose path holds a whole number (<c>incoming_damage_5s</c>).</summary>
+    public static IReadOnlyList<AplNumberedValue> Numbered { get; } = [IncomingDamage, IncomingDamagePercent, PartyBelow];
+
+    /// <summary>The value of <see cref="Numbered"/> <paramref name="path"/> names, and its n; null for a path of no such value.</summary>
+    public static (AplNumberedValue Value, int N)? NumberedOf(string path)
+    {
+        foreach (var value in Numbered)
+        {
+            if (value.NumberOf(path) is { } n) return (value, n);
+        }
+        return null;
+    }
+
+    /// <summary>The doc of a <see cref="Named"/> path or a <see cref="Numbered"/> path; null for any other path.</summary>
+    public static AplDoc? NamedDoc(string path) =>
+        Named.TryGetValue(path, out var named) ? named.Doc : NumberedOf(path) is { } numbered ? numbered.Value.DocOf(numbered.N) : null;
+
+    /// <summary>The member <c>member.*</c> reads: <see cref="SimulationContext.AplMember"/>, or the hero's member outside a <c>target_if</c> over the party.</summary>
+    public static PartyMember MemberOf(SimulationContext ctx) => ctx.AplMember ?? ctx.HeroMember;
+
+    /// <summary>A party member's values, <c>member.&lt;value&gt;</c>, by the path after <see cref="MemberScope"/>.</summary>
+    public static IReadOnlyDictionary<string, AplDescribed<Func<PartyMember, SimulationContext, double>>> MemberValues { get; } =
+        new Dictionary<string, AplDescribed<Func<PartyMember, SimulationContext, double>>>
+        {
+            ["health.pct"] = new(new("Member health %", "The health of the party member, in percent of its maximum health."),
+                (member, _) => HealthPercent(member)),
+            ["health.deficit"] = new(new("Member missing health", "The maximum health of the party member minus its current health."),
+                (member, _) => Deficit(member)),
+            [AbsorbValue] = new(new("Member absorb", "The sum of the amounts left on the absorbs of the party member."),
+                (member, ctx) => member.AbsorbAmount(ctx.CurrentTime)),
+            ["role.tank"] = new(new("Member is a tank", "1 if the party member has the tank role. Otherwise 0."),
+                (member, _) => member.Spec.Role == Role.Tank ? 1.0 : 0.0),
+            ["role.healer"] = new(new("Member is a healer", "1 if the party member has the healer role. Otherwise 0."),
+                (member, _) => member.Spec.Role == Role.Healer ? 1.0 : 0.0),
+            ["role.dps"] = new(new("Member is a DPS hero", "1 if the party member has the DPS role. Otherwise 0."),
+                (member, _) => member.Spec.Role == Role.Dps ? 1.0 : 0.0),
+            ["is_hero"] = new(new("Member is the hero", "1 if the party member is the hero. Otherwise 0."),
+                (member, _) => member.IsHero ? 1.0 : 0.0),
+        };
+
+    /// <summary>The properties of an aura on a party member (<see cref="MemberBuffScope"/>); a property not in it reads as "up".</summary>
+    public static IReadOnlyList<string> MemberAuraProperties { get; } = ["up", "remains"];
+
+    /// <summary>
+    /// The aura <paramref name="slug"/> on <paramref name="member"/>'s actor, null when it is not up: for the hero, as
+    /// <see cref="BuffScope"/> sees it (a proc's gain after the proc reaction time).
+    /// </summary>
+    internal static TargetEffect? MemberAura(PartyMember member, string slug, SimulationContext ctx)
+    {
+        var now = ctx.CurrentTime;
+        if (member.Actor is Hero hero) return AuraLookup.Find(hero.Auras, slug, now)?.Seen(now, ctx.ProcReactionTime);
+        return member.Actor.Auras.FindActive(slug, now) is { } aura ? TargetEffect.Of(aura) : null;
+    }
 
     /// <summary>The hasted global cooldown, as <see cref="SimulationContext.BeginCast"/> sets it.</summary>
     public static double Gcd(Hero hero, SimTime now) => hero.GlobalCooldownSeconds / (1.0 + hero.GetHaste(now));
@@ -284,6 +473,8 @@ public class PropertyExpression : IAplExpression
         [VariableScope] = new("Variable", "The value that a variable action set in this fight. Before a variable action sets it, the value is the default of the variable."),
         [PrevScope] = new("Previous action", "1 if the last ability the hero started to cast is this ability. Otherwise 0. 0 before the first cast of the fight."),
         [PrevGcdScope] = new("Previous GCD action", "1 if the last ability the hero started to cast on the global cooldown is this ability. Otherwise 0. A cast off the global cooldown leaves it as it is. 0 before the first cast on the global cooldown."),
+        [MemberScope] = new("Party member", "A value of a party member. In the target_if of an ability that targets a party member, each member in turn; in the if of that action, the member it picked. Anywhere else, the hero."),
+        [MemberBuffScope] = new("Buff on party member", "An aura on a party member: the member that member.* reads."),
     };
 
     /// <summary>A resource's current amount, written as its name alone ("winter_orbs") or after <see cref="ResourcePrefix"/>.</summary>
@@ -300,6 +491,8 @@ public class PropertyExpression : IAplExpression
         CooldownScope => CooldownProperties.GetValueOrDefault(property)?.Doc,
         ActionScope => ActionProperties.GetValueOrDefault(property)?.Doc,
         ChannelScope => ChannelProperties.GetValueOrDefault(property)?.Doc,
+        MemberScope => MemberValues.GetValueOrDefault(property)?.Doc,
+        MemberBuffScope => MemberAuraProperties.Contains(property) ? AuraProperties[property].Doc : null,
         _ => null,
     };
 
@@ -372,7 +565,15 @@ public class PropertyExpression : IAplExpression
         path = AplPaths.Migrate(path);
         PropertyPath = Aggregate is { } prefix ? $"{prefix.Prefix()}:{path}" : path;
         var parts = path.Split('.');
-        if (parts.Length == 4 && parts[0] is DotScope or DebuffScope && PickOf(parts[2]) is { } pick)
+        if (parts.Length == 4 && parts[0] == MemberScope && parts[1] == BuffScope)
+        {
+            (Scope, Name, Property) = (MemberBuffScope, parts[2], parts[3]);
+        }
+        else if (parts.Length >= 2 && parts[0] == MemberScope)
+        {
+            (Scope, Property) = (MemberScope, string.Join('.', parts[1..]));
+        }
+        else if (parts.Length == 4 && parts[0] is DotScope or DebuffScope && PickOf(parts[2]) is { } pick)
         {
             (Scope, Name, Pick, Property) = (DebuffScope, parts[1], pick, parts[3]);
         }
@@ -417,6 +618,8 @@ public class PropertyExpression : IAplExpression
 
         if (Named.TryGetValue(PropertyPath, out var named)) return named.Value(hero, ctx);
 
+        if (NumberedOf(PropertyPath) is { } numbered) return numbered.Value.Value(hero, ctx, numbered.N);
+
         if (hero.FindResource(ResourceName) is { } resource)
         {
             var state = hero.Resources.Get(resource);
@@ -452,6 +655,12 @@ public class PropertyExpression : IAplExpression
 
             case ChannelScope:
                 return ChannelProperty(hero, AplNames.FindAbility(hero, Name!), Property!, now);
+
+            case MemberScope:
+                return MemberValues.TryGetValue(Property!, out var memberValue) ? memberValue.Value(MemberOf(ctx), ctx) : 0.0;
+
+            case MemberBuffScope:
+                return AuraProperty(MemberAuraProperties.Contains(Property!) ? Property! : "up")(MemberAura(MemberOf(ctx), Name!, ctx), now);
 
             case { } scope when BuildScopes.TryGetValue(scope, out var has):
                 return has.Value(hero, Name!) ? 1.0 : 0.0;

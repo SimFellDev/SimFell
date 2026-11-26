@@ -7,6 +7,14 @@
             {
                 <tr><th scope="row">@resource.Name</th><td>@AplValues.Number(resource.Current) / @AplValues.Number(resource.Max)</td></tr>
             }
+            @if (Value is { Health: { } heroHealth, MaxHealth: { } maxHealth })
+            {
+                <tr><th scope="row">Health</th><td>@AplValues.Number(heroHealth) / @AplValues.Number(maxHealth)</td></tr>
+            }
+            @if (Value.Absorb is > 0 and var absorb)
+            {
+                <tr><th scope="row">Absorb</th><td>@AplValues.Number(absorb)</td></tr>
+            }
         </tbody>
     </table>
 
@@ -62,6 +70,27 @@
             </p>
             <AuraTable Auras="enemy.Debuffs" />
         </div>
+    }
+
+    @if (Value.Members is { Count: > 1 } members)
+    {
+        <h3 class="heading">Party</h3>
+        @foreach (var member in members)
+        {
+            <div class="enemy">
+                <p class="name">
+                    @member.Name
+                    @{ var meta = string.Join(", ", new[] { member.Dead ? "dead" : $"{AplValues.Number(member.HealthPercent)}% health",
+                           member.Absorb > 0 ? $"absorb {AplValues.Number(member.Absorb)}" : null, member.Role.ToString().ToLowerInvariant(),
+                           member.IsHero ? "the hero" : null }.OfType<string>()); }
+                    <span class="meta">@meta</span>
+                </p>
+                @if (!member.IsHero)
+                {
+                    <AuraTable Auras="member.Buffs" />
+                }
+            </div>
+        }
     }
 </section>
 

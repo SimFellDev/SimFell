@@ -19,7 +19,7 @@ or `!` typed in the editor becomes its word when you leave the field. Parenthese
 condition as rows: each row has its `and` or `or`, its `not`, and a value compared in turn to further values. A
 **Group** is a box of rows in parentheses; its chevron closes it to one line of its text, and **Close all groups** closes
 every group. Each value is terms joined by `+`, `-`, `*`, `%` or `%%`. Each term's picker lists the names by kind (buff,
-debuff, dot, cooldown, action, resource, fight value, value of the action itself, talent, blessing, legendary, weapon
+debuff, dot, cooldown, action, resource, fight value, party member value, buff on party member, value of the action itself, talent, blessing, legendary, weapon
 trait, weapon, enemies with a debuff, variable, previous action; a debuff's and a dot's properties include the shortest and
 longest time remaining on any enemy, `min:` and `max:`), then **Number** and **Group** for a condition in
 parentheses, then each **Function**, then `not` or `-` before the term; typing filters the list. A function takes the term
@@ -37,6 +37,39 @@ A target picks the enemy for the cast, written `target_if=` in the text:
 - `target_if=debuff.<name>.down`: the first enemy where it is true; the action is skipped when there is none
 
 `target.*` and `debuff.*` in the action's `if` read the enemy picked.
+
+An ability with a party member target (Xavian's Brilliant Flare) picks a member of the party with `target_if`. The
+expression and the action's `if` read the member through `member.*`:
+
+- `target_if=min:member.health.pct`: the living member with the lowest health, the hero included (`max:` for the highest)
+- `target_if=member.role.tank`: the first living member in party order where it is true; the action is skipped when there
+  is none
+- no `target_if`: the hero
+
+An ability that targets a dead member has the dead members as its candidates, and with no `target_if` it targets the first
+dead member. Its action is ready only while a member is dead. Outside such an action, `member.*` reads the hero. The
+**Target** of such an action in the editor lists the party member picks. The values of `member.*` are:
+
+- `member.health.pct` and `member.health.deficit`: the member's health in percent of its max health, and its missing health
+- `member.absorb`: the sum of the amounts left on the member's absorbs
+- `member.role.tank`, `member.role.healer`, `member.role.dps` and `member.is_hero`: 1 or 0
+- `member.buff.<aura>.up` and `member.buff.<aura>.remains`: an aura on the member
+
+These values read the hero's health and the party:
+
+- `health`, `health.max`, `health.pct` and `health.deficit`: the hero's health, max health, health in percent, and missing
+  health
+- `absorb`: the sum of the amounts left on the hero's absorbs
+- `incoming_damage_<n>s`: the health the hero lost to enemy hits in the last n seconds, after mitigation and absorbs. A hit
+  leaves the value n seconds after it lands. `incoming_damage_<n>s.pct` is that amount in percent of the hero's max health
+  (`incoming_damage_5s.pct>30`)
+- `party.size`, `party.alive` and `party.dead`: the party's members, its living members and its dead members, the hero
+  included
+- `party.health.pct.min` and `party.health.pct.avg`: the lowest and the mean health in percent of the living members, 0
+  with none alive
+- `party.below.<n>`: the living members under n% health (`party.below.50>=2`)
+- `party.deficit`: the sum of the living members' missing health
+- `tank.health.pct` and `healer.health.pct`: the health in percent of the first living member of that role, 100 with none
 
 The hero's target is one enemy until that enemy dies, and then the first enemy in combat. `switch_target` (**Switch
 target** as the action's **Type**) sets the target to its `target_if` pick among the enemies in combat, and casts nothing:
@@ -119,8 +152,9 @@ Each decision shows its time, the ability it cast and its target, and the action
 each list entered. Each line has its outcome: **Cast**, **Condition false**, **Not ready** (a cooldown, a resource or a
 cast already running), **No target**, **Cast refused**, a variable's value, a list **Entered**, or for a `switch_target`
 **Target switched to** the enemy or **Target kept**. A line opens to show
-its condition as a tree of expressions with each one's value, and its `target_if` value at each enemy. A side of
+its condition as a tree of expressions with each one's value, and its `target_if` value at each enemy, or at each party
+member for an ability with a party member target. A side of
 `&` or `|` the decision never read shows as not read. A **Cast refused** line opens to the engine's reason, such as the
-global cooldown, or to each proc gained inside the proc reaction time. Beside the lines are the hero's resources, buffs, the global cooldown left, cooldowns and variables, and
-each enemy's health and debuffs, before the cast. **Previous** and **Next** (or the arrow keys) step one decision;
+global cooldown, or to each proc gained inside the proc reaction time. Beside the lines are the hero's resources, health, absorbs, buffs, the global cooldown left, cooldowns and variables,
+each enemy's health and debuffs, and in a fight with a party each member's health, absorbs, role and auras, before the cast. **Previous** and **Next** (or the arrow keys) step one decision;
 **Previous cast** and **Next cast** step to the next decision that cast, and **Go to** (seconds or `m:ss`, then Enter) shows the last decision at or before that time.

@@ -67,5 +67,43 @@ public sealed record AplTargetIf(AplTargetSelection Selection, IAplExpression Ex
         return best;
     }
 
+    /// <summary>
+    /// Party member among <paramref name="candidates"/>, or null when <see cref="AplTargetSelection.First"/> finds none. Each
+    /// candidate is the member <c>member.*</c> reads (<see cref="SimulationContext.AplMember"/>) while the expression reads it.
+    /// </summary>
+    public PartyMember? SelectMember(Hero hero, SimulationContext ctx, IReadOnlyList<PartyMember> candidates)
+    {
+        PartyMember? best = null;
+        double bestValue = 0;
+        foreach (var member in candidates)
+        {
+            if (Selection == AplTargetSelection.First)
+            {
+                if (AplAction.AtMember(ctx, member, () => Expression.Evaluate(hero, ctx))) return member;
+                continue;
+            }
+            double value = AplAction.AtMember(ctx, member, () => Expression.EvaluateNumeric(hero, ctx));
+            if (best == null || (Selection == AplTargetSelection.Min ? value < bestValue : value > bestValue))
+            {
+                best = member;
+                bestValue = value;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>The selection as the visual editor names it on an ability that targets a party member.</summary>
+    public static string MemberLabel(AplTargetSelection selection) => selection switch
+    {
+        AplTargetSelection.First => "First party member where",
+        AplTargetSelection.Min => "Party member with the lowest",
+        AplTargetSelection.Max => "Party member with the highest",
+        _ => throw new ArgumentOutOfRangeException(nameof(selection), selection, null)
+    };
+
+    /// <summary>The meaning of a <c>target_if</c> on an ability that targets a party member, in the condition reference.</summary>
+    public const string MemberDescription =
+        "On an ability that targets a party member, target_if picks among the living members of the party, the hero included, in party order: the dead members for an ability that targets a dead member. In the expression, member.* refers to each member in turn. In the if of the action, it refers to the selected member. With no target_if, the action targets the hero, or the first dead member for an ability that targets a dead member. If no member matches, the action does not run.";
+
     public override string ToString() => $"{Prefix(Selection)}:{Expression}";
 }
