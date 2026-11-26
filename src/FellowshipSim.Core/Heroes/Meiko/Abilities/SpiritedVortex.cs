@@ -13,6 +13,18 @@ public partial class SpiritedVortex : MeikoFinisher
 
     public static readonly AuraDef Buff = AuraDef.Effect("Spirited Vortex", BuffEffectId, AbilityDuration);
 
+    /// <summary>Effect 2487: Enfeebled on each enemy a vortex hit struck.</summary>
+    public const int EnfeebledEffectId = 2487;
+
+    /// <summary>
+    /// Enfeebled: the enemy's DamageScale × <see cref="Constants.EnfeebleTargetDamageScaleMultiplier"/> (MultiplyCompound) for
+    /// <see cref="Constants.EnfeebleDuration"/> s, applied again by each vortex hit (game data: tuning
+    /// <c>Enfeeble.TargetDamageScaleMultiplier</c> and <c>Enfeeble.Duration</c> of ability 1120, effect 2487). Combat logs
+    /// (7Zmfx9gq6HjvThzc fight 2): 107 applications and 3,079 refreshes of 1002487, each 5 s, all from ability 1120.
+    /// </summary>
+    public static readonly AuraDef Enfeebled = AuraDef.Effect("Enfeebled", EnfeebledEffectId, Constants.EnfeebleDuration,
+        modifiers: StatModifier.More(StatType.DamageScale, Constants.EnfeebleTargetDamageScaleMultiplier));
+
     private PeriodicEffect? _vortex;
     private SimTime _vortexStart;
     private double _vortexMultiplier = 1.0;
@@ -21,7 +33,14 @@ public partial class SpiritedVortex : MeikoFinisher
     {
         BaseCoefficient = Constants.AgilityCoefficient;
         AoeTargetThreshold = Constants.TargetCountDamageScalingThreshold;
+        Hit += Enfeeble;
     }
+
+    /// <summary>
+    /// A vortex hit puts <see cref="Enfeebled"/> on its enemy. In a replay the enemies' hits are the log's, so the aura
+    /// changes no hit there.
+    /// </summary>
+    private static void Enfeeble(in DamageContext hit) => hit.Target?.Auras.Apply(Enfeebled, hit.Timestamp);
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target) => Activate(ctx, target, CastDamageMultiplier);
 
