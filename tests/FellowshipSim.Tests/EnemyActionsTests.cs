@@ -124,6 +124,16 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void An_Auto_Attacks_Cooldown_Is_Divided_By_The_Enemys_Attack_Speed_As_It_Starts()
+    {
+        var auto = Slot(1, SlotTimer.Of(2.5), priority: 0) with { AutoAttack = true };
+        var (ctx, _, casts) = Fight(Creature(auto), before: (c, enemy) => enemy.Auras.Apply(FellowshipSim.Core.Customization.WeaponAbilities.AlzeracsShackle.Slow, c.CurrentTime));
+        Run(ctx, 22);
+        // Slow's attack speed 0.6 for 15 s: each 2.5 / 0.6 s; the cooldown started at 16.67 s, after Slow, is 2.5 s.
+        Assert.Equal([0.0, 4.17, 8.33, 12.5, 16.67, 19.17, 21.67], casts.Select(c => Math.Round(c.At, 2)));
+    }
+
+    [Fact]
     public void A_Slot_Unlocked_Above_The_Difficulty_Does_Not_Cast()
     {
         var creature = Creature(Slot(10, SlotTimer.Of(5)) with { DifficultyUnlocked = 19 });
