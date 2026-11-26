@@ -32,15 +32,22 @@ public class MeikoTankSimTests(ITestOutputHelper output)
         (DoublePalmStrike.AbilityId, DoublePalmStrike.AbilityName),
     ];
 
-    /// <summary>A tank's numbers a second of a fight, the log's or the sim's.</summary>
+    /// <summary>
+    /// A tank's numbers a second of a fight, the log's or the sim's. <see cref="CastsPerMinute"/> has every ability the hero
+    /// cast, by ability ID.
+    /// </summary>
+    /// <summary>Name of each ability a sim's Meiko cast, by ability ID.</summary>
+    private static readonly ConcurrentDictionary<int, string> AbilityNames = new();
+
     public sealed record TankNumbers(double Seconds, double Dtps, double NetDamage, double SelfHealing, double SelfAbsorbed, double Dps,
         IReadOnlyDictionary<int, double> CastsPerMinute);
 
     /// <summary>
-    /// The log's numbers of <paramref name="player"/>: DTPS is the enemies' hits' <c>amount</c> plus the amount other players'
-    /// absorbs took from them; the net damage is Σ amount − Σ min(absorbed, amount) + the other players' absorbs − the hero's
-    /// own heals (WP20); self-healing is the hero's heals on itself, self-absorbed the amount its own absorbs took from enemy
-    /// hits; DPS is the damage of the hero and its pets on enemies, absorbed parts included.
+    /// The log's numbers of <paramref name="player"/> (WP20: a hit's <c>amount</c> is before every absorb, and health loses
+    /// max(amount − absorbed, 0)). L is Σ max(amount − absorbed, 0) over the enemies' hits, X the amount other players'
+    /// absorbs took from them, O the amount the hero's own absorbs took and H the hero's heals on itself. DTPS is L + X, the
+    /// net damage L + X − H, self-healing the hero's heals on itself with their overheal, self-absorbed O. DPS is the damage of
+    /// the hero and its pets on enemies, absorbed parts included.
     /// </summary>
     public static TankNumbers LogNumbers(byte[] raw, int player)
     {
@@ -52,7 +59,7 @@ public class MeikoTankSimTests(ITestOutputHelper output)
         var pets = root.GetProperty("master_data").GetProperty("actors").EnumerateArray()
             .Where(a => a.TryGetProperty("petOwner", out var o) && o.ValueKind == JsonValueKind.Number && o.GetInt32() == player)
             .Select(a => a.GetProperty("id").GetInt32()).ToHashSet();
-        double amount = 0, minAbsorbed = 0, other = 0, own = 0, heal = 0, damage = 0;
+        double amount = 0, minAbsorbed = 0, other = 0, own = 0, heal = 0, overheal = 0, damage = 0;
         var casts = new Dictionary<int, int>();
         foreach (var e in root.GetProperty("events").EnumerateArray())
         {
@@ -78,15 +85,20 @@ public class MeikoTankSimTests(ITestOutputHelper output)
                     }
                     break;
                 case "heal":
-                    if (tgt == player && src == player) heal += value;
+                    if (tgt == player && src == player)
+                    {
+                        heal += value;
+                        overheal += e.TryGetProperty("overheal", out var o) ? o.GetDouble() : 0;
+                    }
                     break;
                 case "cast":
                     if (src == player) casts[e.GetProperty("abilityGameID").GetInt32()] = casts.GetValueOrDefault(e.GetProperty("abilityGameID").GetInt32()) + 1;
                     break;
             }
         }
-        return new TankNumbers(seconds, (amount + other) / seconds, (amount - minAbsorbed + other - heal) / seconds, heal / seconds, own / seconds,
-            damage / seconds, Defensives.ToDictionary(d => d.Id, d => casts.GetValueOrDefault(d.Id) / (seconds / 60)));
+        double lost = amount - minAbsorbed;
+        return new TankNumbers(seconds, (lost + other) / seconds, (lost + other - heal) / seconds, (heal + overheal) / seconds, own / seconds,
+            damage / seconds, casts.ToDictionary(c => c.Key, c => c.Value / (seconds / 60)));
     }
 
     /// <summary>
@@ -107,15 +119,19 @@ public class MeikoTankSimTests(ITestOutputHelper output)
         var simulator = new MonteCarloSimulator(() =>
         {
             var hero = HeroImporter.Import(build);
-            hero.OnCastCompleted += (ability, _, _) => casts.AddOrUpdate(ability.Id, 1, (_, n) => n + 1);
+            hero.OnCastCompleted += (ability, _, _) =>
+            {
+                casts.AddOrUpdate(ability.Id, 1, (_, n) => n + 1);
+                AbilityNames.TryAdd(ability.Id, ability.Name);
+            };
             return hero;
         }, AplParser.ParseScript(actions));
         var result = simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), fights, 1, 1, Threads, fight: profile.Settings.FightFor(profile.Profile));
         double seconds = result.DurationSeconds;
-        double heal = result.Healing?.Sum(h => h.HeroAmount) ?? 0;
+        double heal = result.Healing?.Sum(h => h.HeroAmount + h.HeroOverheal) ?? 0;
         double absorbed = result.Healing?.Sum(h => h.Absorbed) ?? 0;
         var numbers = new TankNumbers(seconds, result.MeanDtps ?? 0, result.MeanExternalHealingRequired ?? 0, heal / seconds, absorbed / seconds,
-            result.MeanDps, Defensives.ToDictionary(d => d.Id, d => casts.GetValueOrDefault(d.Id) / (double)result.Iterations / (seconds / 60)));
+            result.MeanDps, casts.ToDictionary(c => c.Key, c => c.Value / (double)result.Iterations / (seconds / 60)));
         return (result, numbers);
     }
 
@@ -163,16 +179,17 @@ public class MeikoTankSimTests(ITestOutputHelper output)
         var log = LogNumbers(File.ReadAllBytes(slice), player);
         var (_, sim) = Sim(File.ReadAllBytes(whole), player);
         output.WriteLine($"{fight}: seconds log {log.Seconds:F1} sim {sim.Seconds:F1}");
-        output.WriteLine($"  DTPS            log {log.Dtps,9:F1}  sim {sim.Dtps,9:F1}  ratio {sim.Dtps / log.Dtps:F3}");
-        output.WriteLine($"  external / net  log {log.NetDamage,9:F1}  sim {sim.NetDamage,9:F1}  ratio {sim.NetDamage / log.NetDamage:F3}");
-        output.WriteLine($"  self-healing    log {log.SelfHealing,9:F1}  sim {sim.SelfHealing,9:F1}  ratio {sim.SelfHealing / log.SelfHealing:F3}");
-        output.WriteLine($"  self-absorbed   log {log.SelfAbsorbed,9:F1}  sim {sim.SelfAbsorbed,9:F1}  ratio {sim.SelfAbsorbed / log.SelfAbsorbed:F3}");
-        output.WriteLine($"  DPS             log {log.Dps,9:F1}  sim {sim.Dps,9:F1}  ratio {sim.Dps / log.Dps:F3}");
-        foreach (var (id, name) in Defensives)
-            output.WriteLine($"  {name,-22} casts a minute log {log.CastsPerMinute[id],6:F2}  sim {sim.CastsPerMinute[id],6:F2}");
+        output.WriteLine($"  DTPS / (L+X)        log {log.Dtps,9:F1}  sim {sim.Dtps,9:F1}  ratio {sim.Dtps / log.Dtps:F3}");
+        output.WriteLine($"  external / (L+X-H)  log {log.NetDamage,9:F1}  sim {sim.NetDamage,9:F1}  ratio {sim.NetDamage / log.NetDamage:F3}");
+        output.WriteLine($"  raw self-healing    log {log.SelfHealing,9:F1}  sim {sim.SelfHealing,9:F1}  ratio {sim.SelfHealing / log.SelfHealing:F3}");
+        output.WriteLine($"  own absorbs / O     log {log.SelfAbsorbed,9:F1}  sim {sim.SelfAbsorbed,9:F1}  ratio {sim.SelfAbsorbed / log.SelfAbsorbed:F3}");
+        output.WriteLine($"  DPS                 log {log.Dps,9:F1}  sim {sim.Dps,9:F1}  ratio {sim.Dps / log.Dps:F3}");
+        foreach (int id in log.CastsPerMinute.Keys.Union(sim.CastsPerMinute.Keys).Order())
+            output.WriteLine($"  {AbilityNames.GetValueOrDefault(id, id.ToString()),-28} casts a minute log {log.CastsPerMinute.GetValueOrDefault(id),6:F2}  sim {sim.CastsPerMinute.GetValueOrDefault(id),6:F2}");
 
-        // The package's Checks: external healing required within 15% of the log's net damage a second, DTPS within 10%,
-        // self-healing and the absorbed amount within 15%, DPS within 5%, each defensive ability's casts a minute within 20%.
+        // The package's Checks with WP20's correction: DTPS within 10% of L + X a second, external healing required within 15%
+        // of L + X − H, raw self-healing and the own absorbs' amount within 15%, DPS within 5%, each defensive ability's casts a
+        // minute within 20%.
         var failed = new List<string>();
         void Within(string what, double simValue, double logValue, double share)
         {
@@ -183,7 +200,8 @@ public class MeikoTankSimTests(ITestOutputHelper output)
         Within("self-healing", sim.SelfHealing, log.SelfHealing, 0.15);
         Within("self-absorbed", sim.SelfAbsorbed, log.SelfAbsorbed, 0.15);
         Within("DPS", sim.Dps, log.Dps, 0.05);
-        foreach (var (id, name) in Defensives) Within($"{name} casts", sim.CastsPerMinute[id], log.CastsPerMinute[id], 0.20);
+        foreach (var (id, name) in Defensives)
+            Within($"{name} casts", sim.CastsPerMinute.GetValueOrDefault(id), log.CastsPerMinute.GetValueOrDefault(id), 0.20);
         Assert.True(failed.Count == 0, $"{fight}: {string.Join("; ", failed)}");
     }
 
