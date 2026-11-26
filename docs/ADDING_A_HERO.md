@@ -181,7 +181,9 @@ Health changes through `Health.Lose` and `Health.Restore` alone. A member at 0 d
 `Hero.OnDied` and `PartyMember.Died` are raised, and its auras end but those with `KeepsOnDeath`, the passive and
 situational ones and the engine's own. A dead hero casts nothing. `PartyMember.BeforeDeath` keeps a member at 1 health
 for one loss, `SimulationContext.Revive` brings it back at a share of its health (`PartyMember.Revived`), and with the
-setting `deaths=false` health stops at 1.
+setting `deaths=false` health stops at 1. In a tank's sim with incoming damage (`SimulationContext.ExternalHealing`) a
+loss to 0 that no `BeforeDeath` handler stops is a death of the fight's count with no `Died`: the hero's health is full
+again, its auras stay, and `Hero.OnHealthChanged` is raised. The restore after a hit goes through `Health.Restore`.
 
 Shared mechanics are already in `Hero` and need no code: Spirit Refund (chance Spirit / (1 + Spirit), Rising Spirit,
 the refund arriving 0.2s later), Spirit of Heroism, the global cooldown, cooldown recovery and haste, primary stat,

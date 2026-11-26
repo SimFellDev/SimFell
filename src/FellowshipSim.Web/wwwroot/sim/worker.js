@@ -37,9 +37,10 @@ onmessage = async ({ data }) => {
       case 'start': worker.Start(data.runId, data.profileJson, data.settingsJson); break;
       case 'chunk': {
         reply.json = worker.Chunk(data.runId, data.chunk);
-        // The chunk's fights' DPS moments, for the page's merge in chunk order: read here, so the page reads no chunk.
-        const { count, mean, m2 } = JSON.parse(reply.json);
-        reply.moments = [count, mean, m2];
+        // The moments of the chunk's values target_error reads (DPS, or external healing required in a tank's sim), for the
+        // page's merge in chunk order: read here, so the page reads no chunk.
+        const { fights: { count, mean, m2 }, unmitigatedDamage, seconds } = JSON.parse(reply.json).errorMoments;
+        reply.moments = [count, mean, m2, unmitigatedDamage, seconds];
         break;
       }
       case 'finish': worker.Finish(data.runId); return;

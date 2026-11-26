@@ -45,6 +45,7 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
           --iterations <n>      Fights (default {DefaultSettings.Iterations}). With --target-error, the most fights (default {SimProfile.DefaultTargetErrorIterations:N0}).
           --target-error <pct>  Ends the sim once the margin of error of the mean DPS at 95% confidence is below this
                                 percent of the mean, checked from {DpsMoments.TargetErrorMinimumFights} fights on (default 0: every iteration).
+                                A tank's sim with incoming_damage=true reads external healing required in place of DPS.
           --duration <seconds>  Length of each fight of training dummies (default {DefaultSettings.DurationSeconds.ToString(CultureInfo.InvariantCulture)}).
           --dungeon <name|file> Fights of a dungeon: a built-in one ({string.Join(", ", DefaultDungeons.Names)}) or a dungeon .simc file.
                                 Its pulls set the enemies, and its time limit the longest fight. Without it, the fights are training dummies.

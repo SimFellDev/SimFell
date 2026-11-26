@@ -180,6 +180,36 @@ public class SimEngineContractTests
         Assert.Null(result.HitsTaken);
         Assert.Null(result.Heals);
         Assert.Null(result.DeathEvents);
+        Assert.Null(result.MeanExternalHealingRequired);
+        Assert.Null(result.MeanExternalHealingRequiredShare);
+        Assert.Null(result.ExternalHealingRequiredStandardDeviation);
+        Assert.Null(result.ExternalHealingRequiredShareStandardDeviation);
+        Assert.Null(result.ExternalHealingTimeline);
+        Assert.Null(result.ExternalHealingInterval);
+    }
+
+    [Fact]
+    public async Task A_Tanks_Result_With_External_Healing_Round_Trips_Through_Json()
+    {
+        var character = new SimcProfile(new CharacterBuild { Hero = "Helena", Name = "h", PrimaryStat = 200, Stamina = 500 },
+            DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0])!);
+        var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format()
+            + "incoming_damage=true\nexternal_healing_interval=2\n");
+        var request = new SimRequest(profile.Profile, profile.Settings);
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+
+        Assert.Equal(2, sent.Settings.ExternalHealingInterval);
+        var result = await _engine.SimulateAsync(sent.Profile, sent.Settings);
+        Assert.NotNull(result.MeanExternalHealingRequired);
+        Assert.NotNull(result.MeanExternalHealingRequiredShare);
+        Assert.NotNull(result.ExternalHealingRequiredStandardDeviation);
+        Assert.NotNull(result.ExternalHealingRequiredShareStandardDeviation);
+        Assert.NotEmpty(result.ExternalHealingTimeline!);
+        Assert.Equal(2, result.ExternalHealingInterval);
+        Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(await _engine.SimulateAsync(request.Profile, request.Settings), Web));
+        AssertRoundTrip(result);
+        AssertRoundTrip(result, SimChunks.Json);
+        AssertRoundTrip(new SimStreamLine(Result: result), SimStreamLine.Json);
     }
 
     [Fact]

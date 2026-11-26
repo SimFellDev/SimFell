@@ -4,8 +4,9 @@ namespace FellowshipSim.Core.Domain;
 /// A party member's health. <see cref="Max"/> is its actor's <see cref="StatBlock.MaxHealth"/>. Health changes at events
 /// alone, through <see cref="Lose"/> and <see cref="Restore"/>. A loss to 0 kills the member
 /// (<see cref="PartyMember.BeforeDeath"/> can keep it at 1), unless the fight has no deaths
-/// (<see cref="SimulationContext.Deaths"/>): then health stops at 1. A dead member loses and restores nothing until
-/// <see cref="SimulationContext.Revive"/>.
+/// (<see cref="SimulationContext.Deaths"/>): then health stops at 1. In a tank's sim (<see cref="SimulationContext.ExternalHealing"/>)
+/// such a loss of the hero is a death of the fight's count with no death of the member: its health is full again. A dead
+/// member loses and restores nothing until <see cref="SimulationContext.Revive"/>.
 /// </summary>
 public sealed class Health
 {
@@ -44,6 +45,14 @@ public sealed class Health
             Current = Math.Min(Current, 1.0);
             if (Current < before) _member.RaiseHealthChanged(before, ctx);
             return before - Current;
+        }
+        if (ctx.ExternalHealing is { } external && ReferenceEquals(external.Member, _member))
+        {
+            // A death of a tank's sim: full health again, and the fight goes on.
+            Current = Max;
+            external.Death(ctx);
+            if (Current != before) _member.RaiseHealthChanged(before, ctx);
+            return before;
         }
         Current = 0;
         IsDead = true;

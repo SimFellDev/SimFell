@@ -43,6 +43,12 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
     public const int DefaultEnemyDifficulty = 47;
 
     /// <summary>
+    /// The setting <c>external_healing_interval</c>: the seconds from a hit to its restore in a sim of a hero with role
+    /// <see cref="Domain.Role.Tank"/> and <see cref="IncomingDamage"/> (<see cref="ExternalHealing"/>).
+    /// </summary>
+    public double ExternalHealingInterval { get; init; } = ExternalHealing.DefaultInterval;
+
+    /// <summary>
     /// The length of the fight with seed <paramref name="seed"/> in a sim of <paramref name="duration"/>; a dungeon fight's
     /// time limit.
     /// </summary>

@@ -41,7 +41,7 @@ namespace FellowshipSim.Engine;
 /// setting the text does not have is <see cref="SimSettings"/>'s default, and the iterations and duration are
 /// <see cref="DefaultIterations"/> and <see cref="DefaultDurationSeconds"/>. <c>party_member=</c> lines (<see cref="Party"/>)
 /// name the party's members besides the hero, and <see cref="Format"/> writes them after the settings. A <c>target_error</c> (percent of the mean
-/// DPS) above 0 ends the sim at that margin of error; <c>iterations</c> is then the most fights, and
+/// DPS, or of external healing required in a tank's sim with incoming damage) above 0 ends the sim at that margin of error; <c>iterations</c> is then the most fights, and
 /// <see cref="DefaultTargetErrorIterations"/> without the line.
 /// </summary>
 public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IReadOnlySet<string> SettingKeys)
@@ -75,6 +75,12 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     /// <summary>The setting of <see cref="SimSettings.EnemyDifficulty"/>: the game's difficulty number of the <see cref="Enemy"/> creature's hits.</summary>
     public const string EnemyDifficulty = "enemy_difficulty";
 
+    /// <summary>
+    /// The setting of <see cref="SimSettings.ExternalHealingInterval"/>: the seconds from a hit to its restore in a tank's sim
+    /// with <see cref="IncomingDamage"/>, <see cref="ExternalHealing.DefaultInterval"/> without the line.
+    /// </summary>
+    public const string ExternalHealingInterval = "external_healing_interval";
+
     /// <summary>The key in <see cref="SettingKeys"/> of the dungeon's lines.</summary>
     public const string Dungeon = "dungeon";
 
@@ -100,7 +106,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     /// <summary>Every setting's key.</summary>
     public static IReadOnlyList<string> SettingNames { get; } =
-        [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage, Enemy, EnemyDifficulty];
+        [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage, Enemy, EnemyDifficulty, ExternalHealingInterval];
 
     /// <summary>The settings that are <c>true</c> or <c>false</c>.</summary>
     public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays, Deaths, IncomingDamage];
@@ -234,7 +240,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             ReadParty(party),
             Read(IncomingDamage, false, Bool),
             Read<int?>(Enemy, null, v => CreatureId(v)),
-            Read(EnemyDifficulty, FightOptions.DefaultEnemyDifficulty, Difficulty));
+            Read(EnemyDifficulty, FightOptions.DefaultEnemyDifficulty, Difficulty),
+            Read(ExternalHealingInterval, ExternalHealing.DefaultInterval, Seconds));
         if (checkHeroRole && settings.IncomingDamage && GameHeroData.ByName(profile.Build.Hero)?.Role == Role.Dps)
         {
             var line = values[IncomingDamage];
@@ -293,6 +300,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (Settings.IncomingDamage) s.AppendLine($"{IncomingDamage}={Text(Settings.IncomingDamage)}");
         if (Settings.Enemy is { } enemy) s.AppendLine($"{Enemy}={Text(enemy)}");
         if (Settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) s.AppendLine($"{EnemyDifficulty}={Text(Settings.EnemyDifficulty)}");
+        if (Settings.ExternalHealingInterval != ExternalHealing.DefaultInterval) s.AppendLine($"{ExternalHealingInterval}={Text(Settings.ExternalHealingInterval)}");
         if (Settings.Party is { } members)
         {
             s.AppendLine();
@@ -377,6 +385,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (settings.IncomingDamage) keys.Add(IncomingDamage);
         if (settings.Enemy != null) keys.Add(Enemy);
         if (settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) keys.Add(EnemyDifficulty);
+        if (settings.ExternalHealingInterval != ExternalHealing.DefaultInterval) keys.Add(ExternalHealingInterval);
         if (settings.Party != null) keys.Add(Party);
         if (settings.Dungeon != null) keys.Add(Dungeon);
         else keys.UnionWith([Duration, Targets]);

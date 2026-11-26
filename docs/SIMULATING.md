@@ -7,10 +7,12 @@ A sim's profile also has the sim settings: `iterations`, `target_error`, `thread
 dummies), `length_variance` (a fraction), `health_follows_time`, `boss`, `starting_spirit`,
 `reaction_delays`, `proc_reaction` (seconds), `deaths` (`true` by default; `false` stops a party member's health at
 1), `incoming_damage` (`false` by default; for a hero with role tank or healer, and a problem with a DPS hero), and
-`enemy` and `enemy_difficulty` ([Enemy actions](#enemy-actions)).
+`enemy` and `enemy_difficulty` ([Enemy actions](#enemy-actions)), and `external_healing_interval` (seconds,
+[External healing required](#external-healing-required)).
 `target_error` is SimulationCraft's: the sim ends once the margin of
 error of the mean DPS at 95% confidence is below that percent of the mean, checked from 100 fights on, and `iterations`
-is the most fights (1,000,000 without an `iterations` line). A dungeon fight has a dungeon's lines in place of `duration` and `targets`. The lines are in any
+is the most fights (1,000,000 without an `iterations` line). In a tank's sim with `incoming_damage=true` it reads
+external healing required in place of DPS. A dungeon fight has a dungeon's lines in place of `duration` and `targets`. The lines are in any
 order. The last line of a setting is the setting, and a `dungeon=` line starts a dungeon that replaces the one before. Each
 `party_member=` line adds a member to the party ([The party](#the-party)).
 Every option of the **Sim** page is a line of this text, and a sim's job is the text alone.
@@ -247,8 +249,35 @@ with none of them has each of them null.
 - **The typical fight** has its hits on the hero (`HitsTaken`), its heals and absorbs (`Heals`) and its deaths
   (`DeathEvents`) in order, beside its casts and hits.
 
-Each value a second is the total over the fights' seconds. `target_error` reads DPS. The command line's text summary
-has the DTPS, HPS, overheal and deaths lines, and the DTPS of each enemy ability, for a result with them.
+Each value a second is the total over the fights' seconds. The command line's text summary has the DTPS, HPS, overheal
+and deaths lines, and the DTPS of each enemy ability, for a result with them.
+
+### External healing required
+
+A sim of a hero with role tank and `incoming_damage=true` has one number for the healing the hero needs from outside
+itself: external healing required a second. Lower is better.
+
+- **The rule.** The hero's health drops by each hit's amount, after its mitigation and absorbs, and rises by its own
+  heals; a heal on a full hero is overhealing. A hit leaving the hero under full health with no restore due makes one
+  due `external_healing_interval` seconds later, and the restore gives the hero full health. The restore is no heal: it
+  has no caster, no roll and no aura, and it is in no healing row. A hit of more than the hero's health is a death of
+  the fight's count: the hero's health is full again at once, the restore due is gone, and the fight goes on with the
+  hero's auras, cooldowns and resources. `deaths=false` stops the hero's health at 1 with no death.
+- **The number.** A fight's external healing is the hero's damage taken (a killing hit whole) less the health its own
+  heals restore. `MeanExternalHealingRequired` is the mean over the fights of each fight's external healing over its
+  seconds, and `MeanExternalHealingRequiredShare` the same as a share of the hero's max health a second; each has its
+  standard deviation. `ExternalHealingTimeline` has the mean external healing at each second, each hit at its time and
+  each own heal at its time, over the fights going then. `ExternalHealingInterval` is the interval. `Deaths` counts the
+  killing hits by enemy ability, with no seconds dead.
+- **The interval.** `external_healing_interval` defaults to 0.302 s: the median seconds from a hit on a tank to the
+  next heal on it from another player, over six tank slices of the logs (`tools/measure-external-healing-interval.cs`).
+  The interval decides the missing health a self-heal has to restore, and the hits a death takes; mitigation and absorbs
+  lower the number at every interval. Two results compare at one interval.
+- **`target_error`** reads external healing required: its margin is 1.96 standard errors over the larger of its mean
+  and 1% of `MeanUnmitigatedDtps`, so a sim with every hit absorbed ends at its margin too.
+
+Every other sim has each of these members null. The command line's text summary has the external healing required,
+its share of max health and the interval.
 
 Each finished sim is saved in `data/results/` (the desktop app) or `data/visitors/<visitor id>/results/` (the web app),
 so it stays after a restart.

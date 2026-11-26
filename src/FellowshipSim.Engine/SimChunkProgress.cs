@@ -10,8 +10,8 @@ namespace FellowshipSim.Engine;
 public sealed class SimChunkProgress(SimSettings settings)
 {
     private readonly Lock _lock = new();
-    private readonly Dictionary<int, DpsMoments> _waiting = [];
-    private DpsMoments _merged;
+    private readonly Dictionary<int, TargetErrorMoments> _waiting = [];
+    private TargetErrorMoments _merged;
     private int _mergedChunks;
     private int _completed;
 
@@ -21,12 +21,15 @@ public sealed class SimChunkProgress(SimSettings settings)
     /// </summary>
     public int ResultChunks { get; private set; } = SimChunks.Count(settings);
 
-    /// <summary>Adds chunk <paramref name="chunk"/>'s fights; returns <see cref="ResultChunks"/>.</summary>
-    public int Add(int chunk, DpsMoments fights)
+    /// <summary>
+    /// Adds chunk <paramref name="chunk"/>'s fights, with the values <c>target_error</c> reads
+    /// (<see cref="MonteCarloChunk.ErrorMoments"/>); returns <see cref="ResultChunks"/>.
+    /// </summary>
+    public int Add(int chunk, TargetErrorMoments fights)
     {
         lock (_lock)
         {
-            _completed += (int)fights.Count;
+            _completed += (int)fights.Fights.Count;
             _waiting[chunk] = fights;
             while (_mergedChunks < ResultChunks && _waiting.Remove(_mergedChunks, out var next))
             {

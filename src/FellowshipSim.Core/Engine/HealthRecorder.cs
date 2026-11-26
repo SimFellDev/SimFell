@@ -35,6 +35,15 @@ internal sealed class HealthRecorder
     /// <summary>The member whose death waits for its killing hit's event (raised after the death), and its place in <see cref="_deaths"/>.</summary>
     private PartyMember? _pendingDeath;
     private int _pendingIndex = -1;
+    /// <summary>True when <see cref="_pendingDeath"/> is a death of a tank's sim, the hero alive with full health.</summary>
+    private bool _pendingAlive;
+
+    /// <summary>The fight's external healing rule; null for a fight of no tank's sim.</summary>
+    private ExternalHealing? _external;
+    private readonly Action<PartyMember, SimulationContext> _onExternalDied, _onRestored;
+    /// <summary>This fight's external healing at each second: its hits on the hero, less the health the hero's own heals restore.</summary>
+    private double[] _externalSeconds = [];
+    private double _maxHealth;
 
     private List<HitTakenReport>? _hitsTaken;
     private List<HealReport>? _heals;
@@ -45,7 +54,13 @@ internal sealed class HealthRecorder
         _onDamageTaken = OnDamageTaken;
         _onDied = OnDied;
         _onRevived = OnRevived;
-        _onHeroHealed = (member, _, _, _, ctx) => HealthChanged(member, ctx.CurrentTime);
+        _onHeroHealed = (member, heal, source, _, ctx) =>
+        {
+            if (_external != null && ReferenceEquals(source, ctx.Player)) AddExternal(ctx.CurrentTime, -heal.Amount);
+            HealthChanged(member, ctx.CurrentTime);
+        };
+        _onExternalDied = OnExternalDied;
+        _onRestored = (member, ctx) => HealthChanged(member, ctx.CurrentTime);
         hero.OnHealingDone += OnHealingDone;
         hero.OnAbsorbApplied += OnAbsorbApplied;
         hero.OnAbsorbed += (absorb, _, amount, _) =>
@@ -82,6 +97,8 @@ internal sealed class HealthRecorder
         _heroDeadSince = null;
         _pendingDeath = null;
         _pendingIndex = -1;
+        _pendingAlive = false;
+        _external = null;
         _hitsTaken = keep ? new() : null;
         _heals = keep ? new() : null;
         _deaths = keep ? new() : null;
@@ -98,6 +115,20 @@ internal sealed class HealthRecorder
             member.Revived += _onRevived;
             if (member.IsHero) member.HealingTaken += _onHeroHealed;
         }
+        _external = ctx.ExternalHealing;
+        if (_external == null) return;
+        _external.Died += _onExternalDied;
+        _external.Restored += _onRestored;
+        _maxHealth = ctx.HeroMember.Health.Max;
+        if (_externalSeconds.Length == _seconds) Array.Clear(_externalSeconds);
+        else _externalSeconds = new double[_seconds];
+    }
+
+    /// <summary>External healing of <paramref name="amount"/> at <paramref name="now"/>: a hit on the hero, or less a heal of its own.</summary>
+    private void AddExternal(SimTime now, double amount)
+    {
+        if (_tally == null || _externalSeconds.Length == 0) return;
+        _externalSeconds[Math.Clamp((int)now.TotalSeconds, 0, _externalSeconds.Length - 1)] += amount;
     }
 
     /// <summary>
@@ -110,6 +141,11 @@ internal sealed class HealthRecorder
         ResolvePendingDeath();
         if (_heroDeadSince is { } since) tally.DeadSeconds += duration.TotalSeconds - since;
         if (_healthChanged) tally.HealthChangedFights++;
+        if (_external != null)
+        {
+            int fightSeconds = Math.Min(_externalSeconds.Length, (int)Math.Ceiling(duration.TotalSeconds));
+            tally.AddExternal(_externalSeconds, fightSeconds, Math.Max(1.0, duration.TotalSeconds), _maxHealth, _external.IntervalSeconds);
+        }
         _tally = null;
         if (_health == null) return null;
         int seconds = Math.Min(_health.Length, (int)Math.Ceiling(duration.TotalSeconds));
@@ -137,6 +173,7 @@ internal sealed class HealthRecorder
             (_lastHeroRow ??= tally.TakenRow(tally.Taken, _lastKey!, hit.AbilityName, hit.AbilityId, creature)).Add(taken);
             _hitsTaken?.Add(new HitTakenReport(ctx.CurrentTime.TotalSeconds, hit.AbilityName, hit.AbilityId, creature, taken.Unmitigated,
                 taken.Mitigated, taken.Absorbed, taken.Amount, taken.Outcome));
+            if (_external != null) AddExternal(ctx.CurrentTime, taken.Amount);
             HealthChanged(member, ctx.CurrentTime);
         }
         else
@@ -145,12 +182,13 @@ internal sealed class HealthRecorder
             tally.MemberDeaths.TryAdd(name, 0);
         }
         // The hit that killed the member: its death came first, inside the hit (SimulationContext.DealDamageTo).
-        if (ReferenceEquals(member, _pendingDeath) && member.Health.IsDead)
+        if (ReferenceEquals(member, _pendingDeath) && (member.Health.IsDead || _pendingAlive))
         {
             if (member.IsHero) tally.AddCause(hit.AbilityName, hit.AbilityId);
             if (_deaths != null && _pendingIndex >= 0) _deaths[_pendingIndex] = _deaths[_pendingIndex] with { Name = hit.AbilityName, Id = hit.AbilityId };
             _pendingDeath = null;
             _pendingIndex = -1;
+            _pendingAlive = false;
         }
         else ResolvePendingDeath();
     }
@@ -208,6 +246,34 @@ internal sealed class HealthRecorder
         if (_pendingDeath.IsHero) _tally!.AddCause(DeathCauseReport.NoHitName, 0);
         _pendingDeath = null;
         _pendingIndex = -1;
+        _pendingAlive = false;
+    }
+
+    /// <summary>
+    /// A death of a tank's sim (<see cref="ExternalHealing"/>): a death of the fight's count, with no time dead, the hero at
+    /// full health; its ability is the killing hit's, whose event follows.
+    /// </summary>
+    private void OnExternalDied(PartyMember member, SimulationContext ctx)
+    {
+        var tally = _tally;
+        if (tally == null) return;
+        ResolvePendingDeath();
+        double now = ctx.CurrentTime.TotalSeconds;
+        tally.HeroDeaths++;
+        if (!_heroDeathThisFight)
+        {
+            _heroDeathThisFight = true;
+            tally.DeathFights++;
+            tally.FirstDeathSeconds += now;
+        }
+        HealthChanged(member, ctx.CurrentTime);
+        _pendingDeath = member;
+        _pendingAlive = true;
+        if (_deaths != null)
+        {
+            _pendingIndex = _deaths.Count;
+            _deaths.Add(new DeathReport(now, Name(member), DeathCauseReport.NoHitName, 0));
+        }
     }
 
     private void OnHealingDone(HealingDone heal, Ability? ability, PartyMember member, SimulationContext ctx)

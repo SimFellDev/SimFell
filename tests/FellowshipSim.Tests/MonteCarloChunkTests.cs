@@ -108,6 +108,72 @@ public class MonteCarloChunkTests
         Assert.Equal(wholeJson.ToJsonString(), combinedJson.ToJsonString());
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(4)]
+    [InlineData(8)]
+    public void Chunks_Of_A_Tanks_Run_Combine_To_The_Runs_External_Healing(int chunkCount)
+    {
+        int iterations = chunkCount;
+        // Restores 3 s after their hits: the hits of 3 s are more than the tank's health, so the fights have deaths.
+        var options = TankFights.Options(3.0);
+        var duration = SimTime.FromSeconds(60);
+        const double max = 50_000;
+        var whole = TankFights.Simulator(max, TankFights.Rolled(max), scripted: false)
+            .Run(duration, iterations, firstSeed: 3, degreeOfParallelism: 4, fight: options, rollTypicalFight: true);
+
+        var workers = new[] { TankFights.Simulator(max, TankFights.Rolled(max), scripted: false), TankFights.Simulator(max, TankFights.Rolled(max), scripted: false) };
+        var chunks = Enumerable.Range(0, chunkCount)
+            .Select(i => workers[i % 2].RunChunk(i, duration, iterations, firstSeed: 3, fight: options))
+            .Select(c => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(c, Json), Json)!)
+            .ToList();
+        var combined = MonteCarloSimulator.Combine(chunks, duration, iterations);
+
+        Assert.NotNull(whole.MeanExternalHealingRequired);
+        Assert.NotNull(whole.ExternalHealingTimeline);
+        Assert.True(whole.Deaths!.Deaths > 0);
+        Assert.Equal(whole.MeanExternalHealingRequired, combined.MeanExternalHealingRequired);
+        Assert.Equal(whole.ExternalHealingRequiredStandardDeviation, combined.ExternalHealingRequiredStandardDeviation);
+        var wholeJson = JsonSerializer.SerializeToNode(whole, Json)!.AsObject();
+        var combinedJson = JsonSerializer.SerializeToNode(combined, Json)!.AsObject();
+        foreach (string rolledPart in new[] { "hits", "casts", "hitsTaken", "heals", "deathEvents" })
+        {
+            wholeJson.Remove(rolledPart);
+            combinedJson.Remove(rolledPart);
+        }
+        Assert.Equal(wholeJson.ToJsonString(), combinedJson.ToJsonString());
+    }
+
+    [Fact]
+    public void A_Tanks_Run_To_A_Target_Error_Ends_At_The_Same_Chunk_On_Threads_And_On_The_Page()
+    {
+        const int most = 2000;
+        const double target = 1;
+        const double max = 50_000;
+        var options = TankFights.Options(3.0);
+        var duration = SimTime.FromSeconds(20);
+        var whole = TankFights.Simulator(max, TankFights.Rolled(max), scripted: false)
+            .Run(duration, most, firstSeed: 3, degreeOfParallelism: 4, fight: options, targetError: target);
+        var chunks = Enumerable.Range(0, MonteCarloSimulator.ChunkCount(most, target))
+            .Select(i => TankFights.Simulator(max, TankFights.Rolled(max), scripted: false).RunChunk(i, duration, most, firstSeed: 3, fight: options, targetError: target))
+            .Select(c => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(c, Json), Json)!)
+            .ToList();
+
+        // The page merges the chunks' moments as they finish, the last first.
+        var progress = new Engine.SimChunkProgress(new Engine.SimSettings(most, duration.TotalSeconds, FirstSeed: 3, TargetError: target));
+        foreach (var chunk in chunks.AsEnumerable().Reverse()) progress.Add(chunk.Index, chunk.ErrorMoments);
+        Assert.True(progress.ResultChunks < chunks.Count);
+        Assert.Equal(whole.Iterations, chunks.Take(progress.ResultChunks).Sum(c => (int)c.Count));
+        // The run ended at external healing required's margin, not DPS's.
+        var result = Engine.SimResult.From(whole);
+        Assert.True(result.MarginPercent < target);
+        Assert.NotEqual(Core.Engine.DpsMoments.MarginPercentOf(result.StandardDeviation, result.Iterations, result.MeanDps), result.MarginPercent);
+
+        var combined = MonteCarloSimulator.Combine(chunks.Take(progress.ResultChunks).ToList(), duration, most, targetError: target);
+        Assert.Equal(JsonSerializer.Serialize(whole, Json), JsonSerializer.Serialize(combined, Json));
+    }
+
     [Fact]
     public void Combine_Wants_Every_Chunk_In_Order()
     {
