@@ -13,8 +13,10 @@ namespace FellowshipSim.Core.Engine;
 /// <c>DungeonReader.FromFight</c> reads (<c>tools/measure-damage-pattern.cs</c>; each value's fights are listed in its
 /// output, <c>data/research/tank-healer/wp24/defaults.txt</c>), among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath),
 /// qrdKLXWa4yR81gHk fight 2 (Cithrel's Fall), xPntaRwjmCWcqVfg fight 3 (Stormwatch) and VTghN4MvYn73PW9k fight 1
-/// (Wraithtide Vault). A hit's share is its <c>amount</c> plus the part other players' absorbs took, over the member's max
-/// health; a hit's base amount is its <c>unmitigatedAmount</c> over the fight's <c>DifficultyDamageScale</c>. Hits of one
+/// (Wraithtide Vault). A hit's share is its health loss plus the part other players' absorbs took, over the member's max
+/// health. A hit's health loss is its <c>amount</c> less min(<c>absorbed</c>, <c>amount</c>) (WP20: the damage driver
+/// 0x1450DCF40 takes max(T − A, 0) of health). A hit's base amount is its <c>unmitigatedAmount</c> over the fight's
+/// <c>DifficultyDamageScale</c>, and an avoided hit has none. Hits of one
 /// source instance and ability within 100 ms are one cast.</para>
 /// <para>Each amount but <see cref="TankHit"/> is the median of its hits. Each interval but <see cref="TankHitInterval"/> is
 /// that median over the logs' amount a second of the kind in the same seconds, so a default pattern has the logs' damage a
@@ -29,32 +31,33 @@ public sealed record DamagePattern
     // ------------------------------------------------------------------ a healer's pattern
 
     /// <summary>
-    /// The tank's net damage a second over its max health, 0.088435 over 18,252 boss seconds of 52 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall), (the README's net
-    /// damage of a tank: its hits' amount plus the part other players' absorbs took, less its own heals), ×
+    /// The tank's net damage a second over its max health, 0.050481 over 18,252 boss seconds of 52 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall), (the README's net
+    /// damage of a tank with WP20's health loss: its hits' amount less min(absorbed, amount), plus the part other players'
+    /// absorbs took, less its own heals), ×
     /// <see cref="DefaultTankHitInterval"/>.
     /// </summary>
-    public const double DefaultTankHit = 0.11815;
+    public const double DefaultTankHit = 0.08430;
 
-    /// <summary>The median seconds between the tank's hits of a share of 0.05 or more: 6,707 intervals of 52 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall).</summary>
-    public const double DefaultTankHitInterval = 1.336;
+    /// <summary>The median seconds between the tank's hits of a share of 0.05 or more: 5,444 intervals of 52 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall).</summary>
+    public const double DefaultTankHitInterval = 1.670;
 
-    /// <summary>The median share of the hits of the casts hitting three members or more: 9,462 hits of 50 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall).</summary>
-    public const double DefaultPartyPulse = 0.20299;
+    /// <summary>The median share of the hits of the casts hitting three members or more: 7,409 hits of 50 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall).</summary>
+    public const double DefaultPartyPulse = 0.16616;
 
     /// <summary>
-    /// <see cref="DefaultPartyPulse"/> over the logs' rate in the 18,252 boss seconds of the 52 fights, 0.03969 share a second a member of those casts (0.1600 casts a second;
+    /// <see cref="DefaultPartyPulse"/> over the logs' rate in the 18,252 boss seconds of the 52 fights, 0.02150 share a second a member of those casts (0.1600 casts a second;
     /// median gap 1.038 s, mean gap 6.248 s).
     /// </summary>
-    public const double DefaultPartyPulseInterval = 5.114;
+    public const double DefaultPartyPulseInterval = 7.729;
 
-    /// <summary>The median share of the hits of the casts hitting one or two members other than the tank: 2,480 hits of 51 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall).</summary>
-    public const double DefaultMemberHit = 0.31535;
+    /// <summary>The median share of the hits of the casts hitting one or two members other than the tank: 1,787 hits of 51 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall).</summary>
+    public const double DefaultMemberHit = 0.25253;
 
     /// <summary>
-    /// <see cref="DefaultMemberHit"/> over the logs' 0.07153 share a second of those casts (0.1489 casts a second; median gap
+    /// <see cref="DefaultMemberHit"/> over the logs' 0.03339 share a second of those casts (0.1489 casts a second; median gap
     /// 1.137 s, mean gap 6.718 s).
     /// </summary>
-    public const double DefaultMemberHitInterval = 4.409;
+    public const double DefaultMemberHitInterval = 7.563;
 
     // ------------------------------------------------------------------ a tank's pattern
 
@@ -62,19 +65,19 @@ public sealed record DamagePattern
     public const double DefaultAutoAttack = 174.360;
 
     /// <summary>
-    /// <see cref="DefaultAutoAttack"/> over the logs' 128.774 base amount a second of auto attacks on the tank (0.5631 casts a
+    /// <see cref="DefaultAutoAttack"/> over the logs' 196.254 base amount a second of auto attacks on the tank, an avoided one at the mean of its ability's landed hits (0.5631 casts a
     /// second; median gap 0.668 s, mean gap 1.776 s).
     /// </summary>
-    public const double DefaultAutoAttackInterval = 1.354;
+    public const double DefaultAutoAttackInterval = 0.888;
 
     /// <summary>The median base amount of the tank's other physical hits: 1,437 hits of 47 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall).</summary>
     public const double DefaultPhysicalHit = 341.026;
 
     /// <summary>
-    /// <see cref="DefaultPhysicalHit"/> over the logs' 34.959 base amount a second of those hits (0.0764 casts a second; median
+    /// <see cref="DefaultPhysicalHit"/> over the logs' 35.434 base amount a second of those hits (0.0764 casts a second; median
     /// gap 2.237 s, mean gap 13.084 s).
     /// </summary>
-    public const double DefaultPhysicalHitInterval = 9.755;
+    public const double DefaultPhysicalHitInterval = 9.624;
 
     /// <summary>The median base amount of the tank's magic hits: 4,108 hits of 50 fights of 11 dungeons, among them 1cAfr4DvZKzMqV76 fight 10 (Ruins of Regath) and 1p7AXmHfwV9CYMxR fight 30 (Cithrel's Fall).</summary>
     public const double DefaultMagicHit = 116.892;

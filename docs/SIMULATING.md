@@ -93,9 +93,9 @@ reduction auras and absorbs on the member act on it, and the member's Armor and 
 
 | Setting | Hit | Default |
 | --- | --- | --- |
-| `tank_hit`, `tank_hit_interval` | the first living member of role tank | 0.11815 each 1.336 s |
-| `party_pulse`, `party_pulse_interval` | every living member at once | 0.20299 each 5.114 s |
-| `member_hit`, `member_hit_interval` | one random living member of another role | 0.31535 each 4.409 s |
+| `tank_hit`, `tank_hit_interval` | the first living member of role tank | 0.08430 each 1.670 s |
+| `party_pulse`, `party_pulse_interval` | every living member at once | 0.16616 each 7.729 s |
+| `member_hit`, `member_hit_interval` | one random living member of another role | 0.25253 each 7.563 s |
 
 A tank's kinds are base amounts on the hero, each times the damage scale of `enemy_difficulty` (175.45 at 47). Each goes
 through the hero's damage-taken formula: armor, dodge, parry, block, damage taken modifiers and absorbs. An aura of the
@@ -104,8 +104,8 @@ every count of training dummies.
 
 | Setting | Hit | Default |
 | --- | --- | --- |
-| `auto_attack`, `auto_attack_interval` | physical, preset `EnemyPhysicalAutoAttack` | 174.360 each 1.354 s |
-| `physical_hit`, `physical_hit_interval` | physical, preset `EnemyPhysicalArea` | 341.026 each 9.755 s |
+| `auto_attack`, `auto_attack_interval` | physical, preset `EnemyPhysicalAutoAttack` | 174.360 each 0.888 s |
+| `physical_hit`, `physical_hit_interval` | physical, preset `EnemyPhysicalArea` | 341.026 each 9.624 s |
 | `magic_hit`, `magic_hit_interval` | magic, preset `EnemyMagicalArea` | 116.892 each 2.569 s |
 
 `damage_spread` (0.2) is each hit's spread and `damage_interval_spread` (0.2) each interval's: a uniform roll from 0.9
@@ -114,7 +114,7 @@ problem, and so is a healer's setting in a sim of another role, and a tank's set
 `enemy=pattern` line.
 
 The defaults are from the boss seconds of the 52 whole-fight files of 11 dungeons (`tools/measure-damage-pattern.cs`).
-An amount is the median of its hits. `tank_hit_interval` is the median seconds between the tank's hits of 0.05 of its
+An amount is the median of its hits. A hit's share is its health loss, its `amount` less the part shields took of it, plus the part other players' absorbs took, over the member's max health. `tank_hit_interval` is the median seconds between the tank's hits of 0.05 of its
 max health or more, and `tank_hit` the tank's net damage a second times it. Each other interval is its amount over the
 logs' amount a second of its kind, so a default pattern has the logs' damage a second.
 

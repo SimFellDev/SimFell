@@ -143,15 +143,15 @@ public class DamagePatternTests(ITestOutputHelper output)
         output.WriteLine($"member_hit {single.Count / (fights * seconds / 60):F3} a minute, mean share {single.Average(t => t.Raw / t.Max):F5}");
 
         // Hits a minute: 60 / interval, less the half hit a fight the first interval leaves out.
-        Assert.InRange(tank.Count / (double)fights, HitsAFight(seconds, 1.336) * 0.995, HitsAFight(seconds, 1.336) * 1.005);
-        Assert.InRange(pulse.Count / 4.0 / fights, HitsAFight(seconds, 5.114) * 0.995, HitsAFight(seconds, 5.114) * 1.005);
-        Assert.InRange(single.Count / (double)fights, HitsAFight(seconds, 4.409) * 0.995, HitsAFight(seconds, 4.409) * 1.005);
+        Assert.InRange(tank.Count / (double)fights, HitsAFight(seconds, 1.670) * 0.995, HitsAFight(seconds, 1.670) * 1.005);
+        Assert.InRange(pulse.Count / 4.0 / fights, HitsAFight(seconds, 7.729) * 0.995, HitsAFight(seconds, 7.729) * 1.005);
+        Assert.InRange(single.Count / (double)fights, HitsAFight(seconds, 7.563) * 0.995, HitsAFight(seconds, 7.563) * 1.005);
         // Mean shares: the spread's mean is 1.
-        Assert.Equal(0.11815, tank.Average(t => t.Raw / t.Max), 3);
-        Assert.Equal(0.20299, pulse.Average(t => t.Raw / t.Max), 3);
-        Assert.Equal(0.31535, single.Average(t => t.Raw / t.Max), 3);
+        Assert.Equal(0.08430, tank.Average(t => t.Raw / t.Max), 3);
+        Assert.Equal(0.16616, pulse.Average(t => t.Raw / t.Max), 3);
+        Assert.Equal(0.25253, single.Average(t => t.Raw / t.Max), 3);
         Assert.Equal((p.TankHit, p.TankHitInterval, p.PartyPulse, p.PartyPulseInterval, p.MemberHit, p.MemberHitInterval),
-            (0.11815, 1.336, 0.20299, 5.114, 0.31535, 4.409));
+            (0.08430, 1.670, 0.16616, 7.729, 0.25253, 7.563));
 
         // tank_hit on the tank alone; a pulse on all four members at once; member_hit on each of the three others in a third.
         Assert.All(tank, t => Assert.Equal("Tanky", t.Member.Spec.Name));
@@ -168,17 +168,17 @@ public class DamagePatternTests(ITestOutputHelper output)
     public void A_Kinds_First_Hit_Is_One_Interval_After_The_Fights_Start()
     {
         var exact = Fights(NoSpread, 1, 30, Vigour, StandardParty);
-        Assert.Equal(1.336, exact.First(t => t.Name == DamagePattern.TankHitName).At, 6);
-        Assert.Equal(5.114, exact.First(t => t.Name == DamagePattern.PartyPulseName).At, 6);
-        Assert.Equal(4.409, exact.First(t => t.Name == DamagePattern.MemberHitName).At, 6);
-        Assert.Equal([1.336, 2.672, 4.008], exact.Where(t => t.Name == DamagePattern.TankHitName).Take(3).Select(t => Math.Round(t.At, 6)));
+        Assert.Equal(1.670, exact.First(t => t.Name == DamagePattern.TankHitName).At, 6);
+        Assert.Equal(7.729, exact.First(t => t.Name == DamagePattern.PartyPulseName).At, 6);
+        Assert.Equal(7.563, exact.First(t => t.Name == DamagePattern.MemberHitName).At, 6);
+        Assert.Equal([1.67, 3.34, 5.01], exact.Where(t => t.Name == DamagePattern.TankHitName).Take(3).Select(t => Math.Round(t.At, 6)));
 
         var spread = Fights(DamagePattern.Default, 1000, 10, Vigour, StandardParty);
         var first = spread.Where(t => t.Name == DamagePattern.TankHitName).GroupBy(t => t.Fight).Select(g => g.Min(t => t.At)).ToList();
         Assert.Equal(1000, first.Count);
         // SimTime has whole milliseconds.
-        Assert.InRange(first.Min(), 1.336 * 0.9 - 0.001, 1.336 * 0.905);
-        Assert.InRange(first.Max(), 1.336 * 1.095, 1.336 * 1.1 + 0.001);
+        Assert.InRange(first.Min(), 1.670 * 0.9 - 0.001, 1.670 * 0.905);
+        Assert.InRange(first.Max(), 1.670 * 1.095, 1.670 * 1.1 + 0.001);
     }
 
     [Fact]
@@ -186,17 +186,17 @@ public class DamagePatternTests(ITestOutputHelper output)
     {
         var taken = Fights(DamagePattern.Default, 300, 60, Vigour, StandardParty);
         var tank = taken.Where(t => t.Name == DamagePattern.TankHitName).ToList();
-        var shares = tank.Select(t => t.Raw / t.Max / 0.11815).ToList();
-        var gaps = tank.GroupBy(t => t.Fight).SelectMany(g => g.Zip(g.Skip(1), (a, b) => (b.At - a.At) / 1.336)).ToList();
+        var shares = tank.Select(t => t.Raw / t.Max / 0.08430).ToList();
+        var gaps = tank.GroupBy(t => t.Fight).SelectMany(g => g.Zip(g.Skip(1), (a, b) => (b.At - a.At) / 1.670)).ToList();
         output.WriteLine($"hit spread {shares.Min():F4} to {shares.Max():F4}; interval spread {gaps.Min():F4} to {gaps.Max():F4}");
         Assert.InRange(shares.Min(), 0.9, 0.905);
         Assert.InRange(shares.Max(), 1.095, 1.1);
         // SimTime has whole milliseconds.
-        Assert.InRange(gaps.Min(), 0.9 - 0.002 / 1.336, 0.905);
-        Assert.InRange(gaps.Max(), 1.095, 1.1 + 0.002 / 1.336);
+        Assert.InRange(gaps.Min(), 0.9 - 0.002 / 1.670, 0.905);
+        Assert.InRange(gaps.Max(), 1.095, 1.1 + 0.002 / 1.670);
 
         var exact = Fights(NoSpread, 20, 60, Vigour, StandardParty).Where(t => t.Name == DamagePattern.TankHitName).ToList();
-        Assert.All(exact, t => Assert.Equal(0.11815, t.Raw / t.Max, 9));
+        Assert.All(exact, t => Assert.Equal(0.08430, t.Raw / t.Max, 9));
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public class DamagePatternTests(ITestOutputHelper output)
     public void The_Heros_Absorb_And_Damage_Reduction_Aura_On_A_Member_Act_On_A_Hit()
     {
         var reduction = AuraDef.Effect("Test Guard", 9901, 60, 1, StatModifier.More(StatType.IncomingDamageMultiplier, 0.5));
-        var taken = Fights(NoSpread with { PartyPulse = 0, MemberHit = 0 }, 1, 3, Vigour, StandardParty, setup: ctx =>
+        var taken = Fights(NoSpread with { PartyPulse = 0, MemberHit = 0 }, 1, 4, Vigour, StandardParty, setup: ctx =>
         {
             var tank = ctx.Party.Single(m => m.Spec.Name == "Tanky");
             ctx.ApplyAbsorb(tank, ctx.Player, 77, 1000, 60, 1.0);
@@ -235,7 +235,7 @@ public class DamagePatternTests(ITestOutputHelper output)
             ctx.Schedule(SimTime.FromSeconds(2), c => tank.Actor.Auras.Apply(reduction, c.CurrentTime));
         });
         Assert.Equal(2, taken.Count);
-        double raw = 0.11815 * taken[0].Max;
+        double raw = 0.08430 * taken[0].Max;
         Assert.Equal(raw, taken[0].Raw, 6);
         Assert.Equal(1000, taken[0].Result.Absorbed, 6);
         Assert.Equal(raw - 1000, taken[0].Result.Amount, 6);
@@ -250,7 +250,7 @@ public class DamagePatternTests(ITestOutputHelper output)
         Assert.Equal(2, taken.Count);
         Assert.All(taken, t => Assert.Equal("Tanky", t.Member.Spec.Name));
         Assert.True(taken[1].Member.Health.IsDead);
-        Assert.Equal(2 * 1.336, taken[1].At, 6);
+        Assert.Equal(2 * 1.670, taken[1].At, 6);
     }
 
     [Fact]
@@ -276,9 +276,9 @@ public class DamagePatternTests(ITestOutputHelper output)
         var taken = Fights(DamagePattern.Default, fights, seconds, Unavoiding, []);
         var p = DamagePattern.Default;
         Assert.Equal((p.AutoAttack, p.AutoAttackInterval, p.PhysicalHit, p.PhysicalHitInterval, p.MagicHit, p.MagicHitInterval),
-            (174.360, 1.354, 341.026, 9.755, 116.892, 2.569));
+            (174.360, 0.888, 341.026, 9.624, 116.892, 2.569));
         Assert.Equal(175.45, DifficultyScaling.WithDifficulty(47)!.Damage);
-        foreach (var (name, amount, interval) in new[] { ("auto_attack", 174.360, 1.354), ("physical_hit", 341.026, 9.755), ("magic_hit", 116.892, 2.569) })
+        foreach (var (name, amount, interval) in new[] { ("auto_attack", 174.360, 0.888), ("physical_hit", 341.026, 9.624), ("magic_hit", 116.892, 2.569) })
         {
             var hits = taken.Where(t => t.Name == name).ToList();
             output.WriteLine($"{name}: {hits.Count / (fights * seconds / 60):F3} a minute, mean raw {hits.Average(t => t.Raw):F1}, mean unmitigated {hits.Average(t => t.Result.Unmitigated):F1}");
@@ -427,8 +427,8 @@ public class DamagePatternTests(ITestOutputHelper output)
         var row = result.PartyDamageTaken!.ByAbility.Single(r => r.Name == DamagePattern.TankHitName);
         double tankMax = GameHeroData.ByName("Helena")!.BaseMaxHealth(600);
         double perSecond = row.Amount / seconds / tankMax;
-        output.WriteLine($"tank_hit: {perSecond:F5} of the tank's max health a second against {0.11815 / 1.336:F5}");
-        Assert.InRange(perSecond, 0.11815 / 1.336 * 0.95, 0.11815 / 1.336 * 1.05);
+        output.WriteLine($"tank_hit: {perSecond:F5} of the tank's max health a second against {0.08430 / 1.670:F5}");
+        Assert.InRange(perSecond, 0.08430 / 1.670 * 0.95, 0.08430 / 1.670 * 1.05);
         // deaths=false: the tank sits at 1 health and every hit counts whole.
         Assert.Equal(row.Unmitigated, row.Amount, 3);
     }
@@ -438,7 +438,7 @@ public class DamagePatternTests(ITestOutputHelper output)
     {
         const double seconds = 600;
         var result = Sim(Unavoiding, Training(enemyPattern: true), 100, seconds);
-        double expected = 175.45 * (174.360 / 1.354 + 341.026 / 9.755 + 116.892 / 2.569);
+        double expected = 175.45 * (174.360 / 0.888 + 341.026 / 9.624 + 116.892 / 2.569);
         output.WriteLine($"MeanUnmitigatedDtps {result.MeanUnmitigatedDtps:F1} against {expected:F1}");
         Assert.InRange(result.MeanUnmitigatedDtps!.Value, expected * 0.95, expected * 1.05);
     }

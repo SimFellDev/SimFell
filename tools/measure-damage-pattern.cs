@@ -7,22 +7,23 @@
 // dungeon, each pull's start rebuilt from the pulls before it (downtime after the in-combat end, or a join's offset) from
 // the fight's first enemy contact. Overlapping bosses are one window, and an interval is between two times of one window.
 //
-// A hit is a damage event of an enemy NPC of the fight on a party member (FightParty). A hit's share is its amount plus
-// the part other players' absorbs took (absorbed events with a caster other than the member, on the same time, member,
+// A hit is a damage event of an enemy NPC of the fight on a party member (FightParty). A hit's share is its health loss
+// (amount less min(absorbed, amount), WP20) plus the part other players' absorbs took (absorbed events with a caster other than the member, on the same time, member,
 // attacker and ability), over the member's max health. Hits of one source instance and ability within 100 ms are one cast.
 //
 // The output has three definitions of each interval but tank_hit's: the median gap between casts, the mean gap (boss
 // seconds over casts), and the rate-matched interval the defaults have (the median amount over the logs' amount a second).
 //
 // A healer's defaults: tank_hit_interval, the median seconds between the tank's hits of a share of 0.05 or more; tank_hit,
-// the tank's net damage a second (its hits' amount plus other players' absorbs, less its own heals) over its max health ×
+// the tank's net damage a second (its hits' health loss plus other players' absorbs, less its own heals) over its max health ×
 // tank_hit_interval; party_pulse and its interval, the median share and seconds between the casts hitting three members or
 // more; member_hit and its interval, the same for the casts hitting one or two members other than the tank.
 //
 // A tank's defaults, over the tank's hits: a hit's kind is its ability's slot of the source's creature (auto_attack for an
 // auto attack slot, physical_hit for another physical hit, magic_hit for a magic one); each kind's base amount is the
 // median unmitigatedAmount over the DifficultyDamageScale of the fight's difficulty, its interval the median seconds
-// between its casts on the tank, and its preset that of most of its hits.
+// between its casts on the tank, and its preset that of most of its hits. An avoided hit (hitType 0, 7 or 8) is no base
+// amount, and counts in the kind's rate at the mean of its ability's landed hits in the file.
 #:project ../src/FellowshipSim.Engine/FellowshipSim.Engine.csproj
 #:property PublishAot=false
 using System.Globalization;
@@ -139,7 +140,8 @@ foreach (var path in Directory.GetFiles(folder).Where(p => wholeFight.IsMatch(Pa
                     double max = resources.ValueKind == JsonValueKind.Object && resources.TryGetProperty("maxHitPoints", out var m) && m.ValueKind == JsonValueKind.Number
                         ? m.GetDouble() : members[target].MaxHealth;
                     hits.Add(new Hit(t, window, source, e.TryGetProperty("sourceInstance", out var si) ? si.GetInt32() : 1, target,
-                        e.GetProperty("abilityGameID").GetInt64(), Number(e, "amount"), Number(e, "unmitigatedAmount"), max));
+                        e.GetProperty("abilityGameID").GetInt64(), Number(e, "amount"), Number(e, "absorbed"), Number(e, "unmitigatedAmount"), max,
+                        e.TryGetProperty("hitType", out var ht) && ht.ValueKind == JsonValueKind.Number ? ht.GetInt32() : 1));
                     break;
                 case "absorbed" when members.ContainsKey(target) && source != target && e.TryGetProperty("attackerID", out var a):
                     var key = (t, target, a.GetInt32(), e.TryGetProperty("extraAbilityGameID", out var x) ? x.GetInt64() : 0);
@@ -151,7 +153,14 @@ foreach (var path in Directory.GetFiles(folder).Where(p => wholeFight.IsMatch(Pa
             }
         }
     }
-    double Share(Hit h) => (h.Amount + othersAbsorbed.GetValueOrDefault((h.Time, h.Target, h.Source, h.Ability))) / h.MaxHealth;
+    // A hit's health loss is its amount less the part of it shields took (WP20: the logged amount has the shield-absorbed
+    // part less the pool left; damage driver 0x1450DCF40 takes max(T - A, 0) of health), plus the part other players'
+    // absorbs took.
+    double Loss(Hit h) => h.Amount - Math.Min(h.Absorbed, h.Amount) + othersAbsorbed.GetValueOrDefault((h.Time, h.Target, h.Source, h.Ability));
+    double Share(Hit h) => Loss(h) / h.MaxHealth;
+    // An avoided hit (hitType 0, 7 or 8, no unmitigatedAmount) counts in a kind's rate at the mean of its ability's landed hits.
+    var landed = hits.Where(h => !h.Avoided).GroupBy(h => h.Ability).ToDictionary(g => g.Key, g => g.Average(h => h.Unmitigated));
+    double Raw(Hit h) => h.Avoided ? landed.GetValueOrDefault(h.Ability) : h.Unmitigated;
 
     // Casts: one source instance's hits of one ability within 100 ms of the hit before.
     var casts = new List<List<Hit>>();
@@ -168,7 +177,7 @@ foreach (var path in Directory.GetFiles(folder).Where(p => wholeFight.IsMatch(Pa
     {
         var tankHits = hits.Where(h => h.Target == tankId).OrderBy(h => h.Time).ToList();
         Gaps(tankHits.Where(h => Share(h) >= 0.05).Select(h => (h.Window, h.Time)), tankHitGaps, fightName);
-        double net = tankHits.Sum(h => h.Amount + othersAbsorbed.GetValueOrDefault((h.Time, h.Target, h.Source, h.Ability))) - tankOwnHeals;
+        double net = tankHits.Sum(Loss) - tankOwnHeals;
         tankNetShare += net / members[tankId].MaxHealth;
         tankSeconds += bossSeconds;
         tankFights.Add($"{fightName} ({dungeon.Name}) {net / members[tankId].MaxHealth / bossSeconds:F5}/s over {bossSeconds:F0}s");
@@ -196,7 +205,7 @@ foreach (var path in Directory.GetFiles(folder).Where(p => wholeFight.IsMatch(Pa
             var (kind, _) = KindOf(creatureOfActor[first.Source], first.Ability);
             if (kind == null) continue;
             rates.KindCasts[kind] = rates.KindCasts.GetValueOrDefault(kind) + 1;
-            rates.KindUnmitigated[kind] = rates.KindUnmitigated.GetValueOrDefault(kind) + cast.Where(h => h.Target == t2).Sum(h => h.Unmitigated / damageScale);
+            rates.KindUnmitigated[kind] = rates.KindUnmitigated.GetValueOrDefault(kind) + cast.Where(h => h.Target == t2).Sum(h => Raw(h) / damageScale);
         }
     }
 
@@ -216,7 +225,7 @@ foreach (var path in Directory.GetFiles(folder).Where(p => wholeFight.IsMatch(Pa
                 continue;
             }
             byKind[kind].Add((first.Window, first.Time));
-            foreach (var h in cast.Where(h => h.Target == onTank && h.Unmitigated > 0))
+            foreach (var h in cast.Where(h => h.Target == onTank && !h.Avoided))
             {
                 kindAmounts[kind].Add(h.Unmitigated / damageScale, fightName);
                 kindPresets[kind][preset ?? "none"] = kindPresets[kind].GetValueOrDefault(preset ?? "none") + 1;
@@ -311,7 +320,11 @@ static void Gaps(IEnumerable<(int Window, double Time)> times, Samples into, str
     }
 }
 
-readonly record struct Hit(double Time, int Window, int Source, int Instance, int Target, long Ability, double Amount, double Unmitigated, double MaxHealth);
+readonly record struct Hit(double Time, int Window, int Source, int Instance, int Target, long Ability, double Amount, double Absorbed, double Unmitigated,
+    double MaxHealth, int HitType)
+{
+    public bool Avoided => HitType is 0 or 7 or 8 || Unmitigated <= 0;
+}
 
 sealed class Samples
 {
