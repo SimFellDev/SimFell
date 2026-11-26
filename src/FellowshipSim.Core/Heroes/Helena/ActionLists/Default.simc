@@ -6,20 +6,20 @@ actions=attack
 # Interrupt an enemy's cast: the logged tanks interrupt with Bash 1.12 times a minute (19 Helena slices, 19,612 s).
 actions+=/bash,if=target.casting
 # Taunt an enemy that attacks another member (0.94 a minute in the logs).
-actions+=/taunt,if=incoming_damage_30s>0&!target.targets_hero
+actions+=/taunt,if=incoming_hits_30s>0&!target.targets_hero
 actions+=/siegebreaker
 # Hold the Line resets Shield Slam's cooldown, so it waits until Shield Slam has no charge and the Empowered Shield Slam of
 # the last one is spent while hits come (5.9 casts a minute in the logs).
-actions+=/hold_the_line,if=cooldown.shield_slam.charges=0&(incoming_damage_30s=0|!buff.empowered_shield_slam.up)
+actions+=/hold_the_line,if=cooldown.shield_slam.charges=0&(incoming_hits_30s=0|!buff.empowered_shield_slam.up)
 # Shields Up increases Toughness, which increases Greater Shockwave's damage; with High Command it reduces Hold the Line's
-# cooldown. With hits in the last 30 s it is recast with under 5 s of it left: the logged tanks cast it 10.9 times a minute,
+# cooldown. With hits in the last 30 s it is recast with under 6.5 s of it left: the logged tanks cast it 10.9 times a minute,
 # up 92.8% of the time.
-actions+=/shields_up,if=incoming_damage_30s=0|buff.shields_up.remains<5
+actions+=/shields_up,if=incoming_hits_30s=0|buff.shields_up.remains<6.5
 # Iron Wall holds Toughness when the hits of the last 5 s are twice her max health, or those of the last 60 s five times it
 # (0.46 a minute in the logs, its cooldown 90 s).
-actions+=/iron_wall,if=incoming_damage_5s.pct>200|incoming_damage_60s.pct>500
+actions+=/iron_wall,if=incoming_hits_5s.pct>200|incoming_hits_60s.pct>500
 # Grand Melee's 20% magic damage reduction, at the same hits (0.41 a minute in the logs, its cooldown 150 s).
-actions+=/grand_melee,if=incoming_damage_5s.pct>200|incoming_damage_60s.pct>500
+actions+=/grand_melee,if=incoming_hits_5s.pct>200|incoming_hits_60s.pct>500
 # Each weapon power Helena uses, on cooldown: combat logs (19 fights, 19,897s) have 804 Al'zerac's Shackle casts,
 # one every 25s against its 30s cooldown.
 actions+=/alzeracs_shackle

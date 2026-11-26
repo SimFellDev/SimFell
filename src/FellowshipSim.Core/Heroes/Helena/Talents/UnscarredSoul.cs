@@ -28,11 +28,15 @@ public partial class UnscarredSoul : Talent
         {
             if (enemy is { IsSleeping: false }) reflect.DealDamage(ctx, enemy);
         });
-        // A sim's trigger: an enemy's hit on Helena while her barrier holds. A replay fires the proc at the log's hits.
-        hero.OnIncomingHit += (hit, ctx) =>
+        // A sim's trigger: each enemy damage event on Helena with damage (amount + absorbed above 0: Event.Incoming.Damage
+        // with TotalHealthChange below 0) while her barrier holds, the hit that uses it up included. A replay fires the proc
+        // at the log's hits.
+        var barrier = hero.GetAbility<HoldTheLine>();
+        hero.OnDamageTaken += (taken, hit, ctx) =>
         {
-            if (hero.FollowsLog || hit.Enemy is not { IsSleeping: false } enemy) return;
-            if (!ctx.HeroMember.Absorbs.Any(a => a.EffectId == HoldTheLine.BarrierEffectId && a.IsActive(ctx.CurrentTime))) return;
+            if (hero.FollowsLog || hit.Enemy is not { IsSleeping: false } enemy || taken.Amount + taken.Absorbed <= 0) return;
+            if (barrier?.BarrierAbsorb is not { } absorb || absorb.EndTime <= ctx.CurrentTime) return;
+            if (absorb.Amount <= 0 && taken.Absorbed <= 0) return;
             reflect.DealDamage(ctx, enemy);
         };
     }

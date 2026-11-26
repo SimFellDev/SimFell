@@ -35,6 +35,14 @@ public partial class HoldTheLine : HelenaAbility
 
     private Ability? _barrierSource;
 
+    /// <summary>The last barrier's absorb; the barrier ends with its absorb (<see cref="Absorb.IsActive"/>).</summary>
+    public Absorb? BarrierAbsorb { get; private set; }
+
+    /// <summary>
+    /// Whether the barrier is up: in a sim while its absorb has an amount left, in a replay while the log's aura is up.
+    /// </summary>
+    public bool BarrierUp(SimTime now) => Helena.Auras.HasAura(Barrier, now) && (Helena.FollowsLog || BarrierAbsorb?.IsActive(now) == true);
+
     /// <summary>
     /// The barrier's absorb on Helena: 17.43 × Strength × (1 + Expertise) (<see cref="Ability.BaseHeal"/>'s caster terms
     /// with no HealScale; WP05's absorb amount, native <c>CrAddOnAbsorbValue</c> 0x14521BE40), for <see cref="BarrierSeconds"/>.
@@ -45,7 +53,7 @@ public partial class HoldTheLine : HelenaAbility
         var now = ctx.CurrentTime;
         double amount = BarrierStrengthCoefficient * Helena.PrimaryAttribute(now) * (1.0 + Helena.Expertise(now));
         Helena.Auras.Apply(Barrier, now);
-        return ctx.ApplyAbsorb(ctx.HeroMember, Helena, BarrierEffectId, amount, BarrierSeconds, BarrierConsumptionScaler, source);
+        return BarrierAbsorb = ctx.ApplyAbsorb(ctx.HeroMember, Helena, BarrierEffectId, amount, BarrierSeconds, BarrierConsumptionScaler, source);
     }
 
     /// <summary>The barrier's source: effect 2229's log ID and name.</summary>

@@ -35,12 +35,20 @@ public class HelenaTankFightTests(ITestOutputHelper output)
             string whole = FightPath(fight), slice = FightPath($"{fight}_p{player}");
             if (!File.Exists(whole) || !File.Exists(slice)) continue;
             var log = HelenaTankFights.Log(slice, player);
-            var (sim, _) = HelenaTankFights.Sim(whole, player, DefaultActionLists.Read("Helena", DefaultActionLists.DefaultName)!, iterations, Threads);
+            var (sim, result) = HelenaTankFights.Sim(whole, player, DefaultActionLists.Read("Helena", DefaultActionLists.DefaultName)!, iterations, Threads);
             lines.Add($"{fight} ({dungeon})");
             lines.Add($"  log: {log}");
             lines.Add($"  sim: {sim}");
+            lock (HelenaTankFights.HitsByTier)
+            {
+                long all = HelenaTankFights.HitsByTier.Values.Sum();
+                lines.Add("  sim hits by Toughness tier: " + string.Join(", ", HelenaTankFights.HitsByTier.OrderBy(t => t.Key).Select(t => $"{t.Key} {100.0 * t.Value / all:F1}%")));
+                HelenaTankFights.HitsByTier.Clear();
+            }
+            double logUnmitigated = HelenaTankFights.LogUnmitigatedDtps(slice, player);
+            lines.Add($"  unmitigated damage taken a second: log {logUnmitigated:F0}, sim {result.MeanUnmitigatedDtps ?? 0:F0}, sim/log {(result.MeanUnmitigatedDtps ?? 0) / logUnmitigated:F3}");
             lines.Add($"  sim/log: external healing required / net damage {sim.NetDamage / log.NetDamage:F3}, DTPS {sim.Dtps / log.Dtps:F3}, " +
-                $"self-healing {sim.SelfHealing / log.SelfHealing:F3}, own absorbed {sim.OwnAbsorbed / log.OwnAbsorbed:F3}, DPS {sim.Dps / log.Dps:F3}");
+                $"raw self-healing {sim.RawSelfHealing / log.RawSelfHealing:F3}, own absorbed {sim.OwnAbsorbed / log.OwnAbsorbed:F3}, DPS {sim.Dps / log.Dps:F3}");
         }
         foreach (var line in lines) output.WriteLine(line);
         string folder = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp14-helena");
@@ -54,7 +62,7 @@ public class HelenaTankFightTests(ITestOutputHelper output)
     /// <summary>
     /// Training fights of 300 s of the Helena of Prvc4XmbdHBaVRKy fight 12 (its <c>combatantinfo</c> build), 500 fights at 4
     /// threads, against the Tanking Dummy and against <c>enemy=pattern</c>: the default list casts Shields Up and Hold the Line
-    /// in every one, and Iron Wall and Grand Melee against the pattern, and its external healing required is lower than the
+    /// Iron Wall and Grand Melee against the pattern, and its external healing required is lower than the
     /// same fights' with the defensive abilities' lines taken out.
     /// </summary>
     [Theory]

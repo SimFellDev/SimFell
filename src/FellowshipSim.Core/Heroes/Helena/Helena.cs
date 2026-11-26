@@ -224,7 +224,7 @@ public sealed partial class Helena : Hero
     /// <c>TemporaryTougnessLossProtection.DurationInSeconds</c> 1.1 of ability 984) grants
     /// <c>CustomGrantedTags.Warmaster.NoResourceLossSelfBuffActive</c>.
     /// </summary>
-    public static readonly AuraDef ToughnessLossProtection = AuraDef.Effect(ShieldsUp.AbilityName, ShieldsUp.LossProtectionEffectId,
+    public static readonly AuraDef ToughnessLossProtection = AuraDef.Internal($"{ShieldsUp.AbilityName}: Toughness loss protection",
         ShieldsUp.Constants.TemporaryTougnessLossProtectionDurationInSeconds);
 
     private EnemyTarget? _hitEnemy;
@@ -247,7 +247,7 @@ public sealed partial class Helena : Hero
     /// barrier, or the 1.1 s after Shields Up (<see cref="ToughnessLossProtection"/>).
     /// </summary>
     public bool ToughnessLossProtected(SimTime now) =>
-        Auras.HasAura(IronWall.Buff, now) || Auras.HasAura(HoldTheLine.Barrier, now) || Auras.HasAura(ToughnessLossProtection, now);
+        Auras.HasAura(IronWall.Buff, now) || GetAbility<HoldTheLine>()?.BarrierUp(now) == true || Auras.HasAura(ToughnessLossProtection, now);
 
     /// <summary>The tier reduction without Front Line Defender's bonus, which the cost and Second Wind read.</summary>
     private static double BaseReduction(int tier) => tier == 0 ? 0.0 : ToughnessTierReductions[tier - 1];
