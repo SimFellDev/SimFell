@@ -138,6 +138,11 @@ public static class HeroImporter
             hero.PassiveAuras.Add(LegendaryStats.StrandOfEternity);
             hero.PassiveAuras.Add(LegendaryStats.MoteOfCreation);
         }
+        // Every legendary item of the game data has Blood of the Undying.
+        if (GameHeroData.Legendaries.GetValueOrDefault(build.Hero) is { } legendaryItems && build.LegendaryItemIds.Any(legendaryItems.ContainsKey))
+        {
+            hero.Stats.MaxHealthMultiplier *= LegendaryStats.BloodOfTheUndyingMaxHealthMultiplier;
+        }
 
         hero.FinalizeBuild();
         return hero;

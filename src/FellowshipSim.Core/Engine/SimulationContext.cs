@@ -161,7 +161,63 @@ public class SimulationContext
         player.SimContext = this;
         player.Auras.RunOutIn(this);
         Outcomes = new RandomOutcomeSource(Rng);
+        HeroMember = new PartyMember(new PartyMemberSpec(player.Name, player.Record.Role, player.Record.Name, player.Stats.TotalStamina, player.Stats.Armor),
+            player, player.Record, takesDamage: true);
+        _party.Add(HeroMember);
+        HeroMember.Health.Fill();
     }
+
+    // ------------------------------------------------------------------ party
+
+    private readonly List<PartyMember> _party = new();
+
+    /// <summary>The fight's party: the hero's member first, then a member for each spec of <see cref="MakeParty"/>.</summary>
+    public IReadOnlyList<PartyMember> Party => _party;
+
+    /// <summary>The hero's member of the party, <see cref="Party"/>'s first.</summary>
+    public PartyMember HeroMember { get; }
+
+    /// <summary>
+    /// True when a member at 0 health dies (the setting <c>deaths</c>); false stops a member's health at 1
+    /// (<see cref="Health.Lose"/>).
+    /// </summary>
+    public bool Deaths { get; set; } = true;
+
+    /// <summary>
+    /// The fight's party: the hero's member, then a <see cref="PartyActor"/> member for each of <paramref name="specs"/>,
+    /// every member at full health. A member takes damage in a sim of a hero with role <see cref="Role.Healer"/>
+    /// (<see cref="PartyMember.TakesDamage"/>). A spec whose hero has no record throws an <see cref="ArgumentException"/>.
+    /// </summary>
+    public void MakeParty(IEnumerable<PartyMemberSpec> specs)
+    {
+        _party.RemoveRange(1, _party.Count - 1);
+        bool healer = Player.Record.Role == Role.Healer;
+        foreach (var spec in specs)
+        {
+            var record = Import.GameHeroData.ByName(spec.Hero)
+                ?? throw new ArgumentException($"Party member {spec.Name} has hero {spec.Hero}, which has no hero record", nameof(specs));
+            _party.Add(new PartyMember(spec, new PartyActor(spec, record), record, healer));
+        }
+        foreach (var member in _party) member.Health.Fill();
+    }
+
+    /// <summary>
+    /// The dead <paramref name="member"/> is back, at <paramref name="share"/> of its max health (at least 1), and raises
+    /// <see cref="PartyMember.Revived"/>. Returns false for a member alive.
+    /// </summary>
+    public bool Revive(PartyMember member, double share)
+    {
+        if (!member.Health.IsDead) return false;
+        member.Health.Revive(share);
+        member.RaiseRevived(this);
+        return true;
+    }
+
+    /// <summary>
+    /// <paramref name="member"/> dies now whatever its health, with no <see cref="PartyMember.BeforeDeath"/> asked: a
+    /// death the log has.
+    /// </summary>
+    public void Kill(PartyMember member) => member.Health.Kill(this);
 
     // ------------------------------------------------------------------ time
 
@@ -315,6 +371,8 @@ public class SimulationContext
 
     private CastAttempt Activate(Hero hero, Ability ability, EnemyTarget? target, bool force)
     {
+        // A dead hero casts nothing; a replay follows the log's casts.
+        if (!force && hero == Player && HeroMember.Health.IsDead) return CastAttempt.Rejected("dead");
         if (!ability.CanCast(this, out var reason))
         {
             if (!force) return CastAttempt.Rejected(reason ?? "cannot cast");
@@ -691,6 +749,7 @@ public class SimulationContext
             enemy.IsSleeping = false;
             enemy.HasDied = false;
         }
+        foreach (var member in _party) member.Health.Fill();
     }
 }
 

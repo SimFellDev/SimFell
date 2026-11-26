@@ -163,6 +163,8 @@ public class DecisionTimingTests
 
         public override MainStat MainStat => MainStat.Intellect;
 
+        public override GameHeroRecord Record => FellowshipSim.Core.Heroes.Rime.Rime.HeroRecord;
+
         public static Tester Create()
         {
             var hero = new Tester();

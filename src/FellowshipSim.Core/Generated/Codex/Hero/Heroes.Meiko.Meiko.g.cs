@@ -216,5 +216,10 @@ partial class Meiko
         [162] = "Zeraleth's Claws",
     };
 
+    /// <summary>Game data: hero 13's role, main stat and base attributes of health, avoidance and threat.</summary>
+    public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 13, Name: "Meiko", Role: global::FellowshipSim.Core.Domain.Role.Tank, MainStat: global::FellowshipSim.Core.Domain.MainStat.Agility, BaseHealth: 2216, StaminaToMaxHealthMultiplier: 81.1926, DodgeChance: 0.05, ParryChance: 0.05, BlockChance: 0, DamageThreatMultiplier: 9, HealThreatMultiplier: 0.75, IncomingDamageMultiplier: 1);
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
+
+    public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;
 }

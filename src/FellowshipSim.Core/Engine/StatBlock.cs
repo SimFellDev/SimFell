@@ -154,11 +154,6 @@ public class StatBlock
     /// </summary>
     public const double BaseSpirit = 0.0;
     public const double BaseCritMultiplier = 2.0;
-    /// <summary>
-    /// Maximum health per point of Stamina, for sims without a logged health value. UNVERIFIED: measured on one log
-    /// (PcaMVTFbZzNLrfx3).
-    /// </summary>
-    public const double HealthPerStamina = 56.0;
 
     /// <summary>The primary stat (Intellect, Strength or Agility): the gear's and the base, with the flat bonuses.</summary>
     public double PrimaryStat { get; set { field = value; Version++; } }
@@ -170,9 +165,45 @@ public class StatBlock
     /// <summary>Stamina with its multipliers.</summary>
     public double TotalStamina => Stamina * StaminaMultiplier;
 
-    /// <summary>Maximum health: the logged value when known, else estimated from Stamina.</summary>
+    /// <summary>
+    /// The multiplier of every hero's max health: (BaseHealth + Stamina x StaminaToMaxHealthMultiplier) x it (Blueprint
+    /// <c>ui/inventory/character_stats_entry/Get Real Base Health Value</c>, offset 513). <c>InstanceMaxHealthMultiplier</c>
+    /// is a float of <c>CRBasicAttributeSet</c> no asset sets; its native writers are unread. Combat logs: 1 for every player
+    /// with no other max health term in data/fights (yMAZVJL9hTpFjqbC fight 7 Helena 50064 against 50103, Y4wpb2f3gc8LqJDX
+    /// fight 14 Gunde 30610 and Xavian 38850, g6zBdpvJCmh2HfrD fight 31 Xavian 47192), and with
+    /// <see cref="Customization.Legendaries.LegendaryStats.BloodOfTheUndyingMaxHealthMultiplier"/> the record's formula of the
+    /// combatantinfo Stamina is within 1% of the log's maxHitPoints for each hero in three fights:
+    /// Aeona HgamNcX24tJ3qVQA #21, Hzc78X3TFPvMVnhb #3, PFtrX9RZJxmv1QfT #2;
+    /// Ardeos 1cAfr4DvZKzMqV76 #10, 1p7AXmHfwV9CYMxR #30, 3ZFzwxmn4JaYqR12 #3;
+    /// Elarion 3ZFzwxmn4JaYqR12 #1, 7Zmfx9gq6HjvThzc #1, 8vb2pTAhFQRcktaD #2;
+    /// Gunde 2NwV9b6jdhFnzXJk #2, 8vb2pTAhFQRcktaD #2, CwmX2Tb8GA6hyc1v #8;
+    /// Helena 1p7AXmHfwV9CYMxR #30, 8vb2pTAhFQRcktaD #2, HgamNcX24tJ3qVQA #21;
+    /// Mara 3M2vWr8taxVfTQFY #53, CwmX2Tb8GA6hyc1v #8, dBgbn8wD1RxL7Kma #9;
+    /// Meiko 2NwV9b6jdhFnzXJk #2, 3M2vWr8taxVfTQFY #53, 7Zmfx9gq6HjvThzc #1;
+    /// Rime 1cAfr4DvZKzMqV76 #10, 3M2vWr8taxVfTQFY #53, BWFTRPJkz24QLjxM #2;
+    /// Sylvie 8vb2pTAhFQRcktaD #2, CwmX2Tb8GA6hyc1v #8, gZdryvDb9th8XxqM #5;
+    /// Tariq 1p7AXmHfwV9CYMxR #30, 2NwV9b6jdhFnzXJk #2, 3ZFzwxmn4JaYqR12 #1;
+    /// Vigour 1cAfr4DvZKzMqV76 #10, 1p7AXmHfwV9CYMxR #30, 2NwV9b6jdhFnzXJk #2;
+    /// Xavian 1cAfr4DvZKzMqV76 #10, 3ZFzwxmn4JaYqR12 #3, b649dhNptyW132Tm #5.
+    /// </summary>
+    public const double InstanceMaxHealthMultiplier = 1.0;
+
+    /// <summary>The hero record of the actor: its base health and Stamina multiplier (<see cref="MaxHealth"/>).</summary>
+    public GameHeroRecord? Record { get; set; }
+
+    /// <summary>The product of the max health modifiers (<see cref="Customization.Legendaries.LegendaryStats.BloodOfTheUndyingMaxHealthMultiplier"/>).</summary>
+    public double MaxHealthMultiplier { get; set; } = 1.0;
+
+    /// <summary>The log's max health, in a replay.</summary>
     public double? LoggedMaxHealth { get; set; }
-    public double MaxHealth => LoggedMaxHealth ?? TotalStamina * HealthPerStamina;
+
+    /// <summary>
+    /// Max health: <see cref="LoggedMaxHealth"/> in a replay, else (BaseHealth + <see cref="TotalStamina"/> x
+    /// StaminaToMaxHealthMultiplier) of the <see cref="Record"/> x <see cref="InstanceMaxHealthMultiplier"/> x
+    /// <see cref="MaxHealthMultiplier"/>; 0 with no record.
+    /// </summary>
+    public double MaxHealth => LoggedMaxHealth
+        ?? (Record is { } record ? record.BaseMaxHealth(TotalStamina) * InstanceMaxHealthMultiplier * MaxHealthMultiplier : 0.0);
 
     public double CritRating { get; set { field = value; Version++; } }
     public double HasteRating { get; set { field = value; Version++; } }

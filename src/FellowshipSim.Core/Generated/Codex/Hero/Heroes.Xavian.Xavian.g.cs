@@ -213,5 +213,10 @@ partial class Xavian
         [162] = "Zaraleth's Mournfang",
     };
 
+    /// <summary>Game data: hero 25's role, main stat and base attributes of health, avoidance and threat.</summary>
+    public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 25, Name: "Xavian", Role: global::FellowshipSim.Core.Domain.Role.Tank, MainStat: global::FellowshipSim.Core.Domain.MainStat.Strength, BaseHealth: 2556, StaminaToMaxHealthMultiplier: 73.173, DodgeChance: 0.05, ParryChance: 0.05, BlockChance: 0, DamageThreatMultiplier: 9, HealThreatMultiplier: 0.75, IncomingDamageMultiplier: 1);
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
+
+    public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;
 }

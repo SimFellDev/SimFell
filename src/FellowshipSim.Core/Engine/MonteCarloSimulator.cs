@@ -365,12 +365,14 @@ public class MonteCarloSimulator
         {
             Reactions = options.ReactionDelays ? ReactionDelays.Measured : null,
             ProcReactionTime = SimTime.FromSeconds(options.ProcReactionSeconds),
+            Deaths = options.Deaths,
         };
         ctx.Rng.Seed(seed);
         hero.ResetForIteration();
         worker.Recorder.Begin(fight, seconds, totals.Report);
         hero.BeginFight(ctx);
         if (options.StartingSpirit > 0) hero.GainResource(Hero.SpiritPoints, options.StartingSpirit, ctx);
+        ctx.MakeParty(options.Party);
         ctx.FightEnd = duration;
 
         double targetSeconds, bossSeconds;

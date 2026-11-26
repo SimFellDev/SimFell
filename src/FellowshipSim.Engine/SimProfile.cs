@@ -28,6 +28,7 @@ namespace FellowshipSim.Engine;
 /// starting_spirit=0
 /// reaction_delays=true
 /// proc_reaction=0.3
+/// deaths=false
 ///
 /// actions+=/frost_bolt
 /// </code>
@@ -53,6 +54,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     public const string ReactionDelays = "reaction_delays";
     public const string ProcReaction = "proc_reaction";
     public const string TargetError = "target_error";
+    public const string Deaths = "deaths";
 
     /// <summary>The key in <see cref="SettingKeys"/> of the dungeon's lines.</summary>
     public const string Dungeon = "dungeon";
@@ -68,10 +70,10 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     /// <summary>Every setting's key.</summary>
     public static IReadOnlyList<string> SettingNames { get; } =
-        [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction];
+        [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths];
 
     /// <summary>The settings that are <c>true</c> or <c>false</c>.</summary>
-    public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays];
+    public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays, Deaths];
 
     /// <summary>A profile with every setting of <paramref name="settings"/>.</summary>
     public SimProfile(SimcProfile profile, SimSettings settings) : this(profile, settings, AllKeys(settings))
@@ -169,7 +171,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             fight,
             Read(ReactionDelays, true, Bool),
             Read(ProcReaction, SimSettings.DefaultProcReactionSeconds, NonNegative),
-            targetError);
+            targetError,
+            Read(Deaths, true, Bool));
         return new SimProfile(profile, settings, keys);
     }
 
@@ -196,6 +199,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         s.AppendLine($"{StartingSpirit}={Text(Settings.StartingSpirit)}");
         s.AppendLine($"{ReactionDelays}={Text(Settings.ReactionDelays)}");
         s.AppendLine($"{ProcReaction}={Text(Settings.ProcReactionSeconds)}");
+        if (!Settings.Deaths) s.AppendLine($"{Deaths}={Text(Settings.Deaths)}");
         if (Settings.Dungeon is { } fight)
         {
             s.AppendLine();
@@ -267,6 +271,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         HashSet<string> keys = [Iterations, Seed, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction];
         if (settings.DegreeOfParallelism != null) keys.Add(Threads);
         if (settings.TargetError > 0) keys.Add(TargetError);
+        if (!settings.Deaths) keys.Add(Deaths);
         if (settings.Dungeon != null) keys.Add(Dungeon);
         else keys.UnionWith([Duration, Targets]);
         return keys;

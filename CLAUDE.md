@@ -190,7 +190,10 @@ or the desktop app).
   affixes a dungeon fight runs (`AffixRun`). Its `HeroGenerator` writes the game data's half of each `partial` hero class in `Heroes/<Hero>`
   named after a hero record: `HeroId`, `HeroName`, the record's fields as `Hero<Field>` (`HeroTitle`, `HeroMainStat`,
   `HeroRole`...), its base attributes as `Hero<Attribute>` (`HeroBalancingDamageAura`, `HeroMaxResources`,
-  `HeroMaxMana`...), the tuning values the hero owns, `HeroTalentTree` and `HeroWeapons`. Every icon and texture field
+  `HeroMaxMana`...), the tuning values the hero owns, `HeroTalentTree`, `HeroWeapons` and `HeroRecord` (`Hero.Record`, a `GameHeroRecord`:
+role, main stat, base health, Stamina multiplier, dodge, parry and block chances, threat and incoming damage
+multipliers). `GameHeroData.Heroes` has the `GameHeroRecord` of every hero record, and `GameHeroData.ByName` finds one.
+Every icon and texture field
   is its texture's full size image URL (`https://cdn.codex.fellowshipanalyzer.com/ui/<name>_full.webp`): `AbilityIcon`,
   `TalentIcon`, `<Type>Icon`, `GlyphIcon`, a legendary's `PowerIcon` and `<Slot>ItemIcon`, a weapon's `WeaponPowerIcon`
   and `WeaponPowerAbilityIcon`, `RelicPassiveIcon` and each `RelicItem`'s `Icon`, `HeroPortrait`, `HeroRoleIcon`,
