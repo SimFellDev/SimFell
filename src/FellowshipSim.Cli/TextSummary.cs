@@ -6,7 +6,8 @@ namespace FellowshipSim.Cli;
 
 /// <summary>
 /// A sim result as text: mean, lowest and highest fight DPS, standard deviation, fights, then the damage taken, healing
-/// and deaths lines of a result with them, then each ability's DPS and each enemy ability's damage taken.
+/// and deaths lines of a result with them, a tank's external healing required, its share of max health and its interval,
+/// then each ability's DPS and each enemy ability's damage taken.
 /// </summary>
 public static class TextSummary
 {
@@ -34,6 +35,12 @@ public static class TextSummary
             if (deaths.FirstDeathTime is { } first) rows.Add(("First death", first.ToString("N1", culture) + " s"));
         }
         if (result.MeanPartyDtps is { } partyDtps) rows.Add(("Party DTPS", partyDtps.ToString("N1", culture)));
+        if (result.MeanExternalHealingRequired is { } external)
+        {
+            rows.Add(("External healing required", external.ToString("N1", culture)));
+            if (result.MeanExternalHealingRequiredShare is { } share) rows.Add(("External healing of max health", (share * 100).ToString("N2", culture) + "% a second"));
+            if (result.ExternalHealingInterval is { } interval) rows.Add(("External healing interval", interval.ToString("0.###", culture) + " s"));
+        }
         var abilities = result.AbilityDps.OrderByDescending(a => a.Value)
             .Select(a => (Label: a.Key, Value: a.Value.ToString("N1", culture)))
             .ToList();

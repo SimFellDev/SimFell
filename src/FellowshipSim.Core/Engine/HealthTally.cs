@@ -24,6 +24,44 @@ internal sealed class HealthTally
     public readonly Dictionary<string, long> MemberDeaths = new(StringComparer.Ordinal);
     public long EveryMemberDeadFights, OtherMemberHits, HealthChangedFights;
 
+    /// <summary>
+    /// The fights of a tank's sim (<see cref="ExternalHealing"/>): each fight's external healing required a second, and as a
+    /// share of the hero's max health a second.
+    /// </summary>
+    public DpsMoments External, ExternalShare;
+    /// <summary>Those fights' interval (<see cref="ExternalHealing.IntervalSeconds"/>).</summary>
+    public double ExternalInterval;
+    /// <summary>Those fights' external healing at each second, added up, and the fights going at each second.</summary>
+    public double[] ExternalSum = [];
+    public int[] ExternalFights = [];
+
+    /// <summary>
+    /// Adds a fight of a tank's sim: its external healing at each second up to <paramref name="seconds"/>, and over the
+    /// fight's <paramref name="lengthSeconds"/>, of the hero's <paramref name="maxHealth"/>.
+    /// </summary>
+    public void AddExternal(double[] perSecond, int seconds, double lengthSeconds, double maxHealth, double interval)
+    {
+        double amount = 0;
+        for (int i = 0; i < seconds; i++) amount += perSecond[i];
+        double required = amount / lengthSeconds;
+        External = External.Merge(new DpsMoments(1, required, 0));
+        ExternalShare = ExternalShare.Merge(new DpsMoments(1, maxHealth > 0 ? required / maxHealth : 0, 0));
+        ExternalInterval = interval;
+        Grow(ref ExternalSum, ref ExternalFights, seconds);
+        for (int i = 0; i < seconds; i++)
+        {
+            ExternalSum[i] += perSecond[i];
+            ExternalFights[i]++;
+        }
+    }
+
+    private static void Grow(ref double[] sum, ref int[] fights, int seconds)
+    {
+        if (sum.Length >= seconds) return;
+        Array.Resize(ref sum, seconds);
+        Array.Resize(ref fights, seconds);
+    }
+
     /// <summary>The key of an enemy ability's row: its ID, name and creature.</summary>
     public static string TakenKey(int id, string name, string? creature) => $"{id}\u001f{name}\u001f{creature}";
 
@@ -46,7 +84,7 @@ internal sealed class HealthTally
     }
 
     private bool IsEmpty => Taken.Count == 0 && Healing.Count == 0 && HeroDeaths == 0 && PartyByAbility.Count == 0 && MemberDeaths.Count == 0
-        && HealthChangedFights == 0;
+        && HealthChangedFights == 0 && External.Count == 0;
 
     public void Merge(HealthTally other)
     {
@@ -71,6 +109,18 @@ internal sealed class HealthTally
         EveryMemberDeadFights += other.EveryMemberDeadFights;
         OtherMemberHits += other.OtherMemberHits;
         HealthChangedFights += other.HealthChangedFights;
+        if (other.External.Count > 0)
+        {
+            External = External.Merge(other.External);
+            ExternalShare = ExternalShare.Merge(other.ExternalShare);
+            ExternalInterval = other.ExternalInterval;
+            Grow(ref ExternalSum, ref ExternalFights, other.ExternalSum.Length);
+            for (int i = 0; i < other.ExternalSum.Length; i++)
+            {
+                ExternalSum[i] += other.ExternalSum[i];
+                ExternalFights[i] += other.ExternalFights[i];
+            }
+        }
     }
 
     /// <summary>These totals in a chunk's form; null when the fights had no hit, heal, absorb or death.</summary>
@@ -90,6 +140,9 @@ internal sealed class HealthTally
         EveryMemberDeadFights = EveryMemberDeadFights,
         OtherMemberHits = OtherMemberHits,
         HealthChangedFights = HealthChangedFights,
+        ExternalHealing = External.Count > 0
+            ? new MonteCarloChunk.ExternalHealingTotals(ExternalInterval, External, ExternalShare, [.. ExternalSum], [.. ExternalFights])
+            : null,
     };
 
     /// <summary>The totals of a chunk's form (none for null).</summary>
@@ -118,6 +171,14 @@ internal sealed class HealthTally
         tally.EveryMemberDeadFights = totals.EveryMemberDeadFights;
         tally.OtherMemberHits = totals.OtherMemberHits;
         tally.HealthChangedFights = totals.HealthChangedFights;
+        if (totals.ExternalHealing is { } external)
+        {
+            tally.External = external.Amount;
+            tally.ExternalShare = external.Share;
+            tally.ExternalInterval = external.Interval;
+            tally.ExternalSum = [.. external.Sum];
+            tally.ExternalFights = [.. external.Fights];
+        }
         return tally;
     }
 
@@ -201,6 +262,22 @@ internal sealed class HealthTally
 
     /// <summary>The amount every member takes over <paramref name="seconds"/>; null where <see cref="PartyDamageTaken"/> is.</summary>
     public double? MeanPartyDtps(double seconds) => OtherMemberHits == 0 ? null : PartyByMember.Values.Sum(t => t.Amount) / seconds;
+
+    /// <summary>The mean external healing at each second over the fights going then; null for fights of no tank's sim.</summary>
+    public double[]? ExternalHealingTimeline()
+    {
+        if (External.Count == 0) return null;
+        var mean = new double[ExternalSum.Length];
+        for (int i = 0; i < mean.Length; i++) mean[i] = ExternalFights[i] > 0 ? ExternalSum[i] / ExternalFights[i] : 0;
+        return mean;
+    }
+
+    /// <summary>
+    /// The fights' values <c>target_error</c> reads in a tank's sim: external healing required a second, with the hero's
+    /// unmitigated damage taken over <paramref name="seconds"/> for the margin's floor; null for fights of no tank's sim.
+    /// </summary>
+    public TargetErrorMoments? ExternalErrorMoments(double seconds) =>
+        External.Count == 0 ? null : new TargetErrorMoments(External, Taken.Values.Sum(t => t.Unmitigated), seconds);
 
     /// <summary>One row of hits: an enemy ability's, or a member's.</summary>
     internal sealed class TakenTally(string name, int id, string? creature)

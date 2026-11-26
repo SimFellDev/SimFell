@@ -208,6 +208,9 @@ public class SimulationContext
     /// </summary>
     public bool Deaths { get; set; } = true;
 
+    /// <summary>The fight's external healing rule (<see cref="Engine.ExternalHealing"/>): a tank's sim with incoming damage; null in every other fight.</summary>
+    public ExternalHealing? ExternalHealing { get; internal set; }
+
     /// <summary>
     /// The fight's party: the hero's member, then a <see cref="PartyActor"/> member for each of <paramref name="specs"/>,
     /// every member at full health. A member takes damage in a sim of a hero with role <see cref="Role.Healer"/>

@@ -285,7 +285,8 @@
         : State.Iterations.ToString("N0", CultureInfo.CurrentCulture);
 
     private static readonly string TargetErrorTip = "Ends the sim once the margin of error of the mean DPS at 95% confidence is below this percent of the mean, " +
-        $"checked from {FellowshipSim.Core.Engine.DpsMoments.TargetErrorMinimumFights} fights on, as SimulationCraft's target_error. 0 runs every iteration.";
+        $"checked from {FellowshipSim.Core.Engine.DpsMoments.TargetErrorMinimumFights} fights on, as SimulationCraft's target_error. 0 runs every iteration. " +
+        "A tank's sim with incoming damage reads external healing required in place of DPS.";
 
     private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 

@@ -87,7 +87,8 @@ function leastBusy(count) {
 
 /**
  * Runs sim `runId`'s `chunkCount` chunks on up to `wanted` workers (all when null). `sink` (a .NET object) hears
- * OnChunk(chunk, count, mean, m2) as each chunk completes, and answers with the chunks of the result: a sim to a target
+ * OnChunk(chunk, count, mean, m2, unmitigatedDamage, seconds) as each chunk completes (the moments of the values
+ * target_error reads, the chunk's errorMoments), and answers with the chunks of the result: a sim to a target
  * error ends at fewer. Resolves to the result's JSON; a cancelled run rejects with an AbortError.
  */
 export async function simulate(runId, profileJson, settingsJson, chunkCount, wanted, sink) {

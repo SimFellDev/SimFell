@@ -32,6 +32,12 @@ public sealed class MonteCarloChunk
     /// <summary>The fights' report: damage over time, sources, auras and the sampled fights.</summary>
     public ReportTotals Report { get; init; } = new();
 
+    /// <summary>
+    /// The chunk's fights' values <c>target_error</c> reads (<see cref="TargetErrorMoments"/>): their DPS, or external
+    /// healing required in a tank's sim. A process that merges chunks in order (the browser app's page) reads them alone.
+    /// </summary>
+    public TargetErrorMoments ErrorMoments { get; init; }
+
     public sealed class ReportTotals
     {
         public int Fights { get; init; }
@@ -93,7 +99,16 @@ public sealed class MonteCarloChunk
         public long OtherMemberHits { get; init; }
         /// <summary>The fights in which the hero's health changed.</summary>
         public long HealthChangedFights { get; init; }
+        /// <summary>The external healing of a tank's sim (<see cref="Engine.ExternalHealing"/>); null for fights of no tank's sim.</summary>
+        public ExternalHealingTotals? ExternalHealing { get; init; }
     }
+
+    /// <summary>
+    /// The fights' external healing: their interval, each fight's external healing required a second and its share of the
+    /// hero's max health a second (count, mean and squared deviations), and the external healing at each second, added up,
+    /// with the fights going at each second.
+    /// </summary>
+    public sealed record ExternalHealingTotals(double Interval, DpsMoments Amount, DpsMoments Share, double[] Sum, int[] Fights);
 
     /// <summary>One enemy ability's hits (or one member's, with ID 0 and no creature), added up.</summary>
     public sealed record TakenTotals(string Name, int Id, string? Creature, long Hits, double Unmitigated, double Mitigated, double Blocked,

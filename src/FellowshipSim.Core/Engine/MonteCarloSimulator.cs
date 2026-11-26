@@ -95,6 +95,24 @@ public class MonteCarloResult
     public IReadOnlyList<HealReport>? Heals { get; init; }
     /// <summary>The rolled typical fight's deaths of the party's members, in order.</summary>
     public IReadOnlyList<DeathReport>? DeathEvents { get; init; }
+
+    // A tank's sim with incoming damage (ExternalHealing). Each is null in every other sim.
+
+    /// <summary>
+    /// External healing required: the mean over the fights of each fight's external healing (the hero's damage taken, less
+    /// the health its own heals restore) over its seconds.
+    /// </summary>
+    public double? MeanExternalHealingRequired { get; init; }
+    /// <summary><see cref="MeanExternalHealingRequired"/> as a share of the hero's max health, a second.</summary>
+    public double? MeanExternalHealingRequiredShare { get; init; }
+    /// <summary>The standard deviation of the fights' external healing required.</summary>
+    public double? ExternalHealingRequiredStandardDeviation { get; init; }
+    /// <summary>The standard deviation of the fights' external healing required as a share of max health.</summary>
+    public double? ExternalHealingRequiredShareStandardDeviation { get; init; }
+    /// <summary>The mean external healing at each second over the fights going then, each hit at its time.</summary>
+    public IReadOnlyList<double>? ExternalHealingTimeline { get; init; }
+    /// <summary>The seconds from a hit to its restore (<see cref="FightOptions.ExternalHealingInterval"/>).</summary>
+    public double? ExternalHealingInterval { get; init; }
 }
 
 /// <summary>
@@ -146,16 +164,17 @@ public class MonteCarloSimulator
     /// <paramref name="rollTypicalFight"/> fights the typical fight once more with dice (<see cref="RollFight"/>) for the
     /// result's casts and hits; the hero's events hear that fight too.
     /// <para>
-    /// A <paramref name="targetError"/> above 0 (percent of the mean DPS) makes <paramref name="iterations"/> the most
-    /// fights: the run ends after the first chunk, in chunk order, at which the fights so far reach it
-    /// (<see cref="DpsMoments.Reached"/>), and the result has those fights alone. The run ends at the same fight on any
+    /// A <paramref name="targetError"/> above 0 (percent of the mean DPS, or of external healing required in a tank's sim:
+    /// <see cref="TargetErrorMoments"/>) makes <paramref name="iterations"/> the most fights: the run ends after the first
+    /// chunk, in chunk order, at which the fights so far reach it (<see cref="TargetErrorMoments.Reached"/>), and the result
+    /// has those fights alone. The run ends at the same fight on any
     /// number of threads. <paramref name="merged"/> receives the fights so far after each chunk, in chunk order.
     /// </para>
     /// </summary>
     public MonteCarloResult Run(SimTime duration, int iterations = 100, int targetCount = 1, int firstSeed = 1,
         int? degreeOfParallelism = null, bool keepFightDamage = false, Action<int>? progress = null,
         CancellationToken cancellationToken = default, FightOptions? fight = null, bool rollTypicalFight = false,
-        double targetError = 0, Action<DpsMoments>? merged = null)
+        double targetError = 0, Action<TargetErrorMoments>? merged = null)
     {
         fight ??= FightOptions.Default;
         double[]? fightDamage = keepFightDamage ? new double[iterations] : null;
@@ -189,8 +208,9 @@ public class MonteCarloSimulator
                     {
                         total.Merge(next);
                         finished[nextToMerge++] = null;
-                        merged?.Invoke(total.Moments);
-                        if (total.Moments.Reached(targetError))
+                        var moments = total.ErrorMoments;
+                        merged?.Invoke(moments);
+                        if (moments.Reached(targetError))
                         {
                             resultChunks = nextToMerge;
                             state.Stop();
@@ -260,7 +280,7 @@ public class MonteCarloSimulator
         {
             if (reached) throw new ArgumentException(wanted, nameof(chunks));
             total.Merge(Totals.From(chunk));
-            reached = total.Moments.Reached(targetError);
+            reached = total.ErrorMoments.Reached(targetError);
         }
         if (!reached && chunks.Count != ChunkCount(iterations, targetError)) throw new ArgumentException(wanted, nameof(chunks));
         double[]? fightDamage = keepFightDamage ? chunks.SelectMany(c => c.FightDamage).ToArray() : null;
@@ -343,6 +363,7 @@ public class MonteCarloSimulator
         var health = total.Report.Health;
         // The fights' seconds, added up: the denominator of each value a second, as of PartyDps.
         double seconds = Math.Max(1.0, total.LengthSum);
+        bool external = health.External.Count > 0;
 
         return new MonteCarloResult
         {
@@ -390,6 +411,12 @@ public class MonteCarloSimulator
             HitsTaken = rolled?.HitsTaken,
             Heals = rolled?.Heals,
             DeathEvents = rolled?.Deaths,
+            MeanExternalHealingRequired = external ? health.External.Mean : null,
+            MeanExternalHealingRequiredShare = external ? health.ExternalShare.Mean : null,
+            ExternalHealingRequiredStandardDeviation = external ? health.External.StandardDeviation : null,
+            ExternalHealingRequiredShareStandardDeviation = external ? health.ExternalShare.StandardDeviation : null,
+            ExternalHealingTimeline = health.ExternalHealingTimeline(),
+            ExternalHealingInterval = external ? health.ExternalInterval : null,
         };
     }
 
@@ -424,6 +451,7 @@ public class MonteCarloSimulator
         hero.BeginFight(ctx);
         if (options.StartingSpirit > 0) hero.GainResource(Hero.SpiritPoints, options.StartingSpirit, ctx);
         ctx.MakeParty(options.Party);
+        if (options.IncomingDamage && hero.Record.Role == Domain.Role.Tank) _ = new ExternalHealing(ctx, options.ExternalHealingInterval);
         ctx.FightEnd = duration;
 
         double targetSeconds, bossSeconds;
@@ -625,6 +653,9 @@ public class MonteCarloSimulator
 
         public DpsMoments Moments => new(Count, Mean, M2);
 
+        /// <summary>The values <c>target_error</c> reads: external healing required in a tank's sim, DPS in every other.</summary>
+        public TargetErrorMoments ErrorMoments => Report.Health.ExternalErrorMoments(LengthSum) ?? Moments;
+
         /// <summary>Adds <paramref name="other"/>'s fights (<see cref="DpsMoments.Merge"/> for the mean and squared deviations).</summary>
         public void Merge(Totals other)
         {
@@ -656,6 +687,7 @@ public class MonteCarloSimulator
             FightDamage = fightDamage,
             FightDps = fightDps,
             Report = Report.ToTotals(),
+            ErrorMoments = ErrorMoments,
         };
 
         public static Totals From(MonteCarloChunk chunk)
