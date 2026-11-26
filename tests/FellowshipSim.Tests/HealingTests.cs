@@ -171,6 +171,27 @@ public class HealingTests
         Assert.Equal(1200, heal.HealAmount(ctx, tank, 1500).Amount, 6);
     }
 
+    [Fact]
+    public void A_Members_Aura_Of_Healing_Taken_Multiplies_Each_Heal_While_It_Is_Up()
+    {
+        var (ctx, _, heal, tank) = Fight();
+        tank.Health.Lose(30000, ctx);
+        // Safe Haven's effect 2269: IncomingHealMultiplier MultiplyCompound 1.4, here for 15 s.
+        var haven = AuraDef.Effect("Test Haven", 2269, 15.0, modifiers: StatModifier.More(StatType.IncomingHealMultiplier, 1.4));
+        tank.Actor.Auras.Apply(haven, ctx.CurrentTime);
+        Assert.Equal(1400, heal.HealAmount(ctx, tank, 1000).Amount, 6);
+        Assert.Equal(2256 * 1.4, heal.Heal(ctx, tank, 7.52).Amount, 6);
+        // A second aura of 0.5 compounds: 0.7.
+        Give(tank.Actor, StatModifier.More(StatType.IncomingHealMultiplier, 0.5));
+        Assert.Equal(700, heal.HealAmount(ctx, tank, 1000).Amount, 6);
+        // After its 15 s and the expiry lag the 0.5 alone.
+        ctx.Schedule(SimTime.FromSeconds(15.1), _ => { }, "Test");
+        ctx.RunUntil(SimTime.FromSeconds(15.1));
+        Assert.Equal(SimTime.FromSeconds(15.1), ctx.CurrentTime);
+        Assert.False(tank.Actor.Auras.HasAura(haven, ctx.CurrentTime));
+        Assert.Equal(500, heal.HealAmount(ctx, tank, 1000).Amount, 6);
+    }
+
     [Theory]
     // 10 s every 2 s: 5 full ticks. 9 s every 2 s: 4 full ticks and a last tick of 0.5.
     [InlineData(10.0, 0.0, 5, 1.0)]
