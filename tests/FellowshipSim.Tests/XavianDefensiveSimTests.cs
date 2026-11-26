@@ -26,7 +26,8 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
     /// <summary>
     /// The log's numbers of one fight, each a second of the fight (a hit's health lost is max(amount − absorbed, 0): the hit's
     /// hitPoints are the health before less amount, and health rises by min(absorbed, amount) with no heal event after it):
-    /// L = Σ max(amount − absorbed, 0) of the enemy hits on Xavian, O and X = the parts his own and other players' absorbs took, H
+    /// L = Σ max(amount − absorbed, 0) of the enemy hits on Xavian, O = the shares his own absorbs took, X = twice the shares
+    /// other players' absorbs took (a share spares twice its amount), H
     /// = his own heals' amount on himself. <see cref="Dtps"/> is L + X, <see cref="Required"/> L + X − H,
     /// <see cref="SelfHealingRaw"/> his heals' amount + overheal on himself, <see cref="OwnAbsorbed"/> O.
     /// </summary>
@@ -88,7 +89,8 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
                 healRaw += value + ((double?)e["overheal"] ?? 0);
             }
         }
-        return new LogNumbers(seconds, (loss + other) / seconds, (loss + other - heal) / seconds, healRaw / seconds, own / seconds,
+        // Another player's absorbed part is a share of the hit, which spares twice its amount: X = 2 × the parts.
+        return new LogNumbers(seconds, (loss + 2 * other) / seconds, (loss + 2 * other - heal) / seconds, healRaw / seconds, own / seconds,
             dealt / seconds, casts.ToDictionary(p => p.Key, p => p.Value * 60.0 / seconds), unmitigated / seconds,
             byAbility.ToDictionary(p => p.Key, p => p.Value / seconds));
     }
