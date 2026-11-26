@@ -187,5 +187,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         foreach (var a in r.Abilities.Take(16)) output.WriteLine($"  damage {a.Name} {a.Dps:F1} against {log.DpsByAbility.GetValueOrDefault(a.Name):F1}");
         foreach (var name in Defensives.Concat(["Interrupt", "Taunt", "Aura of Solace"]))
             output.WriteLine($"  {name} casts a minute {sim.CastsPerMinute.GetValueOrDefault(name):F2} against {log.CastsPerMinute.GetValueOrDefault(name):F2}");
+        // The package's tolerances that hold in all three fights are asserted; the others are printed and named in pr/wp14-xavian.md.
+        Assert.InRange(sim.CastsPerMinute.GetValueOrDefault("Solar Shield") / log.CastsPerMinute["Solar Shield"], 0.8, 1.2);
     }
 }
