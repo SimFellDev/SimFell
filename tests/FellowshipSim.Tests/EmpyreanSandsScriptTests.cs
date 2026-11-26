@@ -174,6 +174,33 @@ public class EmpyreanSandsScriptTests
     }
 
     [Fact]
+    public void A_Crimson_Zealots_Frenzy_Buffs_The_Enemies_In_Combat_And_No_Member()
+    {
+        var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Helena", Stamina = 500 })) { Deaths = false };
+        ctx.SeedRolls(1);
+        // No stop of the party's, so the first Frenzy completes: its initial cooldown is 10 to 35 s and its cast 3 s.
+        ctx.EnemyTuning = new EnemyAbilityTuning();
+        ctx.MakeParty([]);
+        var zealot = ctx.AddEnemy(1, 1, CrimsonZealotGameCreature.NAME);
+        var other = ctx.AddEnemy(2, 1, "Other");
+        double? buffedAt = null;
+        zealot.SlotCastDone += (c, _, slot) =>
+        {
+            if (slot.AbilityId == CrimsonZealotScript.FrenzyId) buffedAt ??= c.CurrentTime.TotalSeconds;
+        };
+        ctx.StartEnemyActions(zealot, GameCreatures.ById(CrimsonZealotGameCreature.ID)!, FellowshipSim.Core.Dungeons.DifficultyScaling.WithDifficulty(46)!);
+        while (buffedAt == null && ctx.CurrentTime < SimTime.FromSeconds(40)) ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(0.1));
+        Assert.NotNull(buffedAt);
+        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(0.1));
+        // Each enemy in combat 1.2 for 8 s, the party's members nothing.
+        Assert.Equal(1.2, other.DamageScale(ctx.CurrentTime), 9);
+        Assert.Equal(1.2, zealot.DamageScale(ctx.CurrentTime), 9);
+        Assert.DoesNotContain(ctx.Party, m => m.Actor.Auras.Fold(StatType.DamageScale, 1.0, ctx.CurrentTime) != 1.0);
+        ctx.RunUntil(SimTime.FromSeconds(buffedAt.Value + 8.2));
+        Assert.Equal(1.0, other.DamageScale(ctx.CurrentTime), 9);
+    }
+
+    [Fact]
     public void A_Tombguard_Reaver_Casts_Nothing_For_A_Second_After_Its_Whirlwind_Channel()
     {
         if (!File.Exists(FightPath("b649dhNptyW132Tm_fight5.raw.json"))) return;
