@@ -417,6 +417,24 @@ public abstract class Ability
         PeriodicEffect.BeginHasted(ctx, Owner, name ?? Name, durationSeconds, periodSeconds, tickOnStart: false, partialFinalTick: true,
             onTick: (c, fraction) => Heal(c, member, coefficientPerTick * fraction, periodic: true));
 
+    /// <summary>
+    /// The members an area heal of this ability heals now: <see cref="IOutcomeSource.SelectMembers"/> over the fight's party,
+    /// with the ability's ID as the heal ID and <paramref name="members"/>, the mean count of members a cast heals in the logs.
+    /// </summary>
+    public IReadOnlyList<PartyMember> AreaMembers(SimulationContext ctx, double members) =>
+        ctx.Outcomes.SelectMembers(Id, ctx.Party, members, ctx);
+
+    /// <summary>
+    /// An area heal: a <see cref="Heal"/> of <paramref name="coefficient"/> on each member of <see cref="AreaMembers"/>. Returns
+    /// the members healed.
+    /// </summary>
+    public IReadOnlyList<PartyMember> HealArea(SimulationContext ctx, double coefficient, double members)
+    {
+        var healed = AreaMembers(ctx, members);
+        for (int i = 0; i < healed.Count; i++) Heal(ctx, healed[i], coefficient);
+        return healed;
+    }
+
     public virtual double DealAoeDamage(SimulationContext ctx, IEnumerable<EnemyTarget> targets, double damageMultiplier = 1.0, bool canCrit = true, string? overrideName = null, int? overrideId = null, bool? forcedCrit = null,
         double extraCritChance = 0.0)
     {

@@ -254,6 +254,30 @@ public sealed class LogOutcomeSource : IOutcomeSource
         return new HealOutcome(heal.CanCrit && match?.Crit == true, 1.0);
     }
 
+    /// <summary>
+    /// The members of <paramref name="candidates"/> with a log heal of <paramref name="healLogId"/> that no heal has claimed,
+    /// within <see cref="ReplayOptions.HealMatchSeconds"/> of now: the members the log's heals of the cast name. Each heal of
+    /// the cast then claims its log heal in <see cref="ResolveHeal"/>.
+    /// </summary>
+    public IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx)
+    {
+        var selected = new List<PartyMember>();
+        double now = ctx.CurrentTime.TotalSeconds;
+        foreach (var member in candidates)
+        {
+            if (member.Health.IsDead || !HealTargetIds.TryGetValue(member, out int target)
+                || !_healsByKey.TryGetValue((healLogId, target), out var list)) continue;
+            foreach (var h in list)
+            {
+                if (h.Time < now - _options.HealMatchSeconds || _claimedHeals.Contains(h)) continue;
+                if (h.Time > now + _options.HealMatchSeconds) break;
+                selected.Add(member);
+                break;
+            }
+        }
+        return selected;
+    }
+
     /// <summary>The request of the heal resolved last and its log heal (null for none), for the heal's pair.</summary>
     internal (HealRequest Request, LogHeal? Log) TakeHeal()
     {
