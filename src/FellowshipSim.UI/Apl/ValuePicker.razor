@@ -25,7 +25,7 @@
         {
             <TokenText Text="@(Value.Name ?? "")" Kind="AplTokenKind.Function" />
         }
-        else if (Kinds.FirstOrDefault(k => k.Id == Value.Kind) is { } kind && kind.Names.FirstOrDefault(n => n.Slug == Value.Name) is { } name)
+        else if (Kinds.FirstOrDefault(k => k.Id == Value.Kind) is { } kind && Value.Name is { } slug && ConditionBuilder.Listed(kind, slug) is { } name)
         {
             <span style="@KindColour(kind)">@ConditionBuilder.NameLabel(kind, name)</span>
         }
@@ -139,7 +139,7 @@
     private static string? Describe(AplName name) => name.Description is { } description ? $"{name.Slug}: {description}" : null;
 
     private string? PickedDescription =>
-        Value is { Name: { } slug } && Kinds.FirstOrDefault(k => k.Id == Value.Kind)?.Names.FirstOrDefault(n => n.Slug == slug) is { } name
+        Value is { Name: { } slug } && Kinds.FirstOrDefault(k => k.Id == Value.Kind) is { } kind && ConditionBuilder.Listed(kind, slug) is { } name
             ? Describe(name)
             : null;
 
@@ -148,7 +148,7 @@
     /// <summary>Why a name is not in its kind's names: the names it starts (on a kind that matches starts), else not a name of the hero.</summary>
     private string? Unlisted()
     {
-        if (Value is not { Name: { } name } || Kinds.FirstOrDefault(k => k.Id == Value.Kind) is not { } kind || kind.Names.Any(n => n.Slug == name))
+        if (Value is not { Name: { } name } || Kinds.FirstOrDefault(k => k.Id == Value.Kind) is not { } kind || ConditionBuilder.Listed(kind, name) != null)
         {
             return null;
         }

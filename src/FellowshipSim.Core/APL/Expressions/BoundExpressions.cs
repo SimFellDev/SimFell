@@ -72,7 +72,17 @@ public abstract class BoundExpression
         if (p.PropertyPath == "time") return new BoundTime();
         if (p.PropertyPath == "target.cast.remains") return new BoundCastRemains();
         if (PropertyExpression.Countdowns.TryGetValue(p.PropertyPath, out var end)) return new BoundCountdown(end);
+        if (p.PropertyPath == PropertyExpression.AbsorbValue) return new BoundAbsorb(member: false);
         if (PropertyExpression.Named.TryGetValue(p.PropertyPath, out var named)) return new BoundNamed(hero, named.Value);
+        if (PropertyExpression.NumberedOf(p.PropertyPath) is { } numbered)
+        {
+            var (value, n) = numbered;
+            if (value == PropertyExpression.IncomingDamage || value == PropertyExpression.IncomingDamagePercent)
+            {
+                return new BoundIncomingDamage(SimTime.FromSeconds(n), percent: value == PropertyExpression.IncomingDamagePercent);
+            }
+            return new BoundNamed(hero, (h, ctx) => value.Value(h, ctx, n));
+        }
         if (hero.FindResource(p.ResourceName) is { } resource)
         {
             var state = hero.Resources.Get(resource);
@@ -106,6 +116,13 @@ public abstract class BoundExpression
                 return new BoundActiveDot(hero, p.Name!);
             case PropertyExpression.VariableScope:
                 return variables != null ? new BoundVariable(variables.Slot(p.Name!)) : new BoundConstant(0.0);
+            case PropertyExpression.MemberScope:
+                if (p.Property == PropertyExpression.AbsorbValue) return new BoundAbsorb(member: true);
+                return PropertyExpression.MemberValues.TryGetValue(p.Property!, out var memberValue)
+                    ? new BoundMemberValue(memberValue.Value)
+                    : new BoundConstant(0.0);
+            case PropertyExpression.MemberBuffScope:
+                return new BoundMemberAura(p.Name!, remains: p.Property == "remains");
             case { } scope when PropertyExpression.BuildScopes.TryGetValue(scope, out var has):
                 // The build does not change once the hero is built.
                 return new BoundConstant(has.Value(hero, p.Name!) ? 1.0 : 0.0);

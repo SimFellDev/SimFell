@@ -66,6 +66,17 @@ public sealed class AplVocabulary
     public IReadOnlyList<AplName> Resources { get; }
     public IReadOnlyList<AplName> Auras { get; }
     public IReadOnlyCollection<string> Named => PropertyExpression.Named.Keys.ToList();
+    /// <summary>The path of each value of <see cref="PropertyExpression.Numbered"/> with its example number (<c>incoming_damage_5s</c>).</summary>
+    public IReadOnlyList<string> NumberedExamples => PropertyExpression.Numbered.Select(n => n.ExamplePath).ToList();
+    /// <summary>A party member's values, each read as <c>member.&lt;value&gt;</c>.</summary>
+    public IReadOnlyCollection<string> MemberValues => PropertyExpression.MemberValues.Keys.ToList();
+    /// <summary>The properties of an aura on a party member, <c>member.buff.&lt;aura&gt;.&lt;property&gt;</c>.</summary>
+    public IReadOnlyList<string> MemberAuraProperties => PropertyExpression.MemberAuraProperties;
+    /// <summary>
+    /// The slugs of the hero's abilities with a party member target, each with its kind (<see cref="AbilityTargetKind.LivingMember"/>
+    /// or <see cref="AbilityTargetKind.DeadMember"/>): an action of one picks a member with <c>target_if</c>.
+    /// </summary>
+    public IReadOnlyDictionary<string, AbilityTargetKind> MemberTargets { get; }
     public IReadOnlyDictionary<string, IReadOnlyCollection<string>> Scopes => PropertyExpression.Scopes;
     /// <summary>The hero's channeled abilities: each action of one takes <c>interrupt_if</c>.</summary>
     public IReadOnlyList<AplName> Channels { get; }
@@ -111,9 +122,10 @@ public sealed class AplVocabulary
     [JsonConstructor]
     public AplVocabulary(string hero, IReadOnlyList<AplName> abilities, IReadOnlyList<AplName> resources, IReadOnlyList<AplName> auras,
         IReadOnlyList<string> repeatableAbilities, IReadOnlyDictionary<string, IReadOnlyList<AplName>> buildNames,
-        IReadOnlyList<AplName> channels, IReadOnlyList<string> tickingChannels)
+        IReadOnlyList<AplName> channels, IReadOnlyList<string> tickingChannels, IReadOnlyDictionary<string, AbilityTargetKind>? memberTargets = null)
     {
         Hero = hero;
+        MemberTargets = memberTargets ?? new Dictionary<string, AbilityTargetKind>();
         Abilities = abilities;
         Channels = channels;
         TickingChannels = tickingChannels;
@@ -130,6 +142,8 @@ public sealed class AplVocabulary
         Abilities = hero.Abilities.Select(a => new AplName(AplNames.Slug(a.Name), a.Name)).DistinctBy(n => n.Slug).ToList();
         Channels = hero.Abilities.Where(a => a.IsChanneled).Select(a => new AplName(AplNames.Slug(a.Name), a.Name)).DistinctBy(n => n.Slug).ToList();
         TickingChannels = hero.Abilities.Where(a => a.HasChannelTicks).Select(a => AplNames.Slug(a.Name)).Distinct().ToList();
+        MemberTargets = hero.Abilities.Where(AplAction.TargetsMember).DistinctBy(a => AplNames.Slug(a.Name))
+            .ToDictionary(a => AplNames.Slug(a.Name), a => a.TargetKind);
         RepeatableAbilities = hero.Abilities
             .Where(a => a.Category != AbilityCategory.None && a.Cooldown == SimTime.Zero
                         && a.GetType().GetMethod(nameof(Ability.CanCast), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
@@ -189,6 +203,21 @@ public sealed class AplVocabulary
     public (AplTokenKind Kind, string? Problem) Classify(PropertyExpression property)
     {
         if (PropertyExpression.Named.ContainsKey(property.PropertyPath)) return (AplTokenKind.Named, null);
+        if (PropertyExpression.NumberedOf(property.PropertyPath) != null) return (AplTokenKind.Named, null);
+        if (property.Scope == PropertyExpression.MemberScope)
+        {
+            return PropertyExpression.MemberValues.ContainsKey(property.Property!)
+                ? (AplTokenKind.Named, null)
+                : (AplTokenKind.Unknown, $"`{PropertyExpression.MemberScope}` has no value `{property.Property}` (it has {string.Join(", ", PropertyExpression.MemberValues.Keys)}, and {PropertyExpression.MemberBuffScope}.<aura>.<property>).");
+        }
+        if (property.Scope == PropertyExpression.MemberBuffScope)
+        {
+            if (!PropertyExpression.MemberAuraProperties.Contains(property.Property!))
+            {
+                return (AplTokenKind.Unknown, $"`{PropertyExpression.MemberBuffScope}` has no property `{property.Property}` (it has {string.Join(", ", PropertyExpression.MemberAuraProperties)}).");
+            }
+            return Auras.Any(a => a.Slug == property.Name) ? (AplTokenKind.Buff, null) : (AplTokenKind.Unknown, $"{Hero} has no aura named `{property.Name}`.");
+        }
         if (Resources.Any(r => r.Slug == property.ResourceName)) return (AplTokenKind.Resource, null);
         // Build parts and variables read 0 when the build or the list has none of the name.
         if (property.Scope != null && (PropertyExpression.BuildScopes.ContainsKey(property.Scope) || property.Scope == PropertyExpression.VariableScope))

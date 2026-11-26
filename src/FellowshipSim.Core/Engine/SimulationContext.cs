@@ -197,6 +197,12 @@ public class SimulationContext
     public PartyMember HeroMember { get; }
 
     /// <summary>
+    /// The member an action list's <c>member.*</c> reads: each candidate of a <c>target_if</c> over the party in turn, and the
+    /// picked member in that action's <c>if</c>. Null outside them, where <c>member.*</c> reads <see cref="HeroMember"/>.
+    /// </summary>
+    public PartyMember? AplMember { get; set; }
+
+    /// <summary>
     /// True when a member at 0 health dies (the setting <c>deaths</c>); false stops a member's health at 1
     /// (<see cref="Health.Lose"/>).
     /// </summary>

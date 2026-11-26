@@ -214,6 +214,35 @@ public class ConditionBuilderTests
         Assert.Equal("charges", ConditionBuilder.JoinPath(_v, new PathParts(ConditionBuilder.ActionValueKind, "charges")));
     }
 
+    /// <summary>A numbered value with any number is a fight value, and a member's value and buff are kinds of their own.</summary>
+    [Fact]
+    public void Numbered_and_member_paths_are_values_of_the_builder()
+    {
+        var kinds = ConditionBuilder.Kinds(_v, []);
+        foreach (var (path, expected) in new[]
+                 {
+                     ("party.below.50", new PathParts(ConditionBuilder.NamedKind, "party.below.50")),
+                     ("party.below.35", new PathParts(ConditionBuilder.NamedKind, "party.below.35")),
+                     ("incoming_damage_3s.pct", new PathParts(ConditionBuilder.NamedKind, "incoming_damage_3s.pct")),
+                     ("incoming_damage_12s", new PathParts(ConditionBuilder.NamedKind, "incoming_damage_12s")),
+                     ("member.health.pct", new PathParts(ConditionBuilder.MemberKind, "health.pct")),
+                     ("member.is_hero", new PathParts(ConditionBuilder.MemberKind, "is_hero")),
+                     ("member.buff.chill.remains", new PathParts(ConditionBuilder.MemberBuffKind, "chill", "remains")),
+                 })
+        {
+            var parts = ConditionBuilder.SplitPath(_v, path);
+            Assert.Equal(expected, parts);
+            Assert.Equal(path, ConditionBuilder.JoinPath(_v, parts));
+            var kind = kinds.Single(k => k.Id == parts.Kind);
+            Assert.True(ConditionBuilder.Knows(kind, parts.Name), path);
+            Assert.NotNull(ConditionBuilder.Listed(kind, parts.Name));
+        }
+        var named = kinds.Single(k => k.Id == ConditionBuilder.NamedKind);
+        Assert.Equal("Party members under 35% health", ConditionBuilder.Listed(named, "party.below.35")!.Name);
+        Assert.False(ConditionBuilder.Knows(named, "party.below.x"));
+        Assert.False(ConditionBuilder.Knows(kinds.Single(k => k.Id == ConditionBuilder.MemberKind), "health"));
+    }
+
     [Fact]
     public void Kinds_are_the_scopes_resource_fight_value_action_build_enemies_and_variables()
     {
@@ -221,7 +250,8 @@ public class ConditionBuilderTests
 
         Assert.Equal(
             [
-                .. PropertyExpression.Scopes.Keys, ConditionBuilder.ResourceKind, ConditionBuilder.NamedKind, ConditionBuilder.ActionValueKind,
+                .. PropertyExpression.Scopes.Keys, ConditionBuilder.ResourceKind, ConditionBuilder.NamedKind, ConditionBuilder.MemberKind,
+                ConditionBuilder.MemberBuffKind, ConditionBuilder.ActionValueKind,
                 .. PropertyExpression.BuildScopes.Keys, PropertyExpression.ActiveDotScope, PropertyExpression.VariableScope,
                 PropertyExpression.PrevScope, PropertyExpression.PrevGcdScope,
             ],

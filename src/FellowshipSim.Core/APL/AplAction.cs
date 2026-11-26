@@ -40,6 +40,13 @@ public class AplAction
 
     public bool CanExecute(Hero hero, SimulationContext ctx)
     {
+        if (ResolveAbility(hero) is { } memberAbility && TargetsMember(memberAbility))
+        {
+            if (!TrySelectMember(hero, ctx, memberAbility, out var member)) return false;
+            if (Condition != null && !AtMember(ctx, member, () => Condition.Evaluate(hero, ctx))) return false;
+            return memberAbility.CanCast(ctx);
+        }
+
         if (!TrySelectTarget(hero, ctx, out var target))
         {
             return false;
@@ -62,6 +69,12 @@ public class AplAction
     /// </summary>
     public bool Execute(Hero hero, SimulationContext ctx)
     {
+        if (ResolveAbility(hero) is { } memberAbility && TargetsMember(memberAbility))
+        {
+            return TrySelectMember(hero, ctx, memberAbility, out var member)
+                && ctx.BeginCast(hero, memberAbility, ctx.Player.CurrentTarget ?? ctx.ActiveEnemies.FirstOrDefault(), member: member).Succeeded;
+        }
+
         if (!TrySelectTarget(hero, ctx, out var target))
         {
             return false;
@@ -86,6 +99,43 @@ public class AplAction
         if (TargetIf == null || ctx.ActiveEnemies.Count == 0) return true;
         target = TargetIf.Select(hero, ctx, ctx.ActiveEnemies);
         return target != null;
+    }
+
+    /// <summary>True for an ability with a party member target: <see cref="TargetIf"/> picks a member, and <c>member.*</c> reads it.</summary>
+    internal static bool TargetsMember(Ability ability) =>
+        ability.TargetKind is AbilityTargetKind.LivingMember or AbilityTargetKind.DeadMember;
+
+    /// <summary>
+    /// The party member of a cast of <paramref name="ability"/>: the <see cref="TargetIf"/> pick among the living members, or
+    /// among the dead members for <see cref="AbilityTargetKind.DeadMember"/>. With no <see cref="TargetIf"/>, the hero's
+    /// member, or the first dead member. False when there is no such member.
+    /// </summary>
+    private bool TrySelectMember(Hero hero, SimulationContext ctx, Ability ability, out PartyMember? member)
+    {
+        bool dead = ability.TargetKind == AbilityTargetKind.DeadMember;
+        if (TargetIf == null && !dead)
+        {
+            member = ctx.HeroMember.Health.IsDead ? null : ctx.HeroMember;
+            return member != null;
+        }
+        var candidates = ctx.Party.Where(m => m.Health.IsDead == dead).ToList();
+        member = TargetIf == null ? candidates.FirstOrDefault() : TargetIf.SelectMember(hero, ctx, candidates);
+        return member != null;
+    }
+
+    /// <summary>Runs <paramref name="read"/> with <paramref name="member"/> as the member <c>member.*</c> reads, then restores it.</summary>
+    internal static T AtMember<T>(SimulationContext ctx, PartyMember? member, Func<T> read)
+    {
+        var current = ctx.AplMember;
+        ctx.AplMember = member;
+        try
+        {
+            return read();
+        }
+        finally
+        {
+            ctx.AplMember = current;
+        }
     }
 
     /// <summary>Runs <paramref name="read"/> with <paramref name="target"/> as the hero's current target, then restores it.</summary>

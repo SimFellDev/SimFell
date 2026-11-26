@@ -2,6 +2,7 @@ using System.Text.Json;
 using FellowshipSim.Core;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Debugging;
+using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 
@@ -56,6 +57,51 @@ public class AplFightTraceTests
         var dungeon = FellowshipSim.Core.Dungeons.DefaultDungeons.Default;
         var options = FightOptions.Default with { Dungeon = dungeon };
         AssertCastsAsRolled(new MonteCarloSimulator(Fixture("Rime"), DefaultList("Rime")), SimTime.FromSeconds(dungeon.TimeLimitSeconds), 1, options);
+    }
+
+    /// <summary>
+    /// Xavian's default list with Brilliant Flare at the party member with the least health, read through the health and
+    /// party values, in a fight with a party of three more members.
+    /// </summary>
+    [Fact]
+    public void A_Traced_Fight_With_Party_Targets_Casts_As_The_Rolled_Fight_And_Logs_Each_Member()
+    {
+        string list = DefaultActionLists.Read("Xavian", DefaultActionLists.Names("Xavian")[0])!.Replace("actions+=/sun_strike",
+            "actions+=/brilliant_flare,target_if=min:member.health.pct,if=member.health.pct<=100&party.alive>=4&health.pct>=party.health.pct.min&incoming_damage_5s=0&absorb>=0&(member.buff.solar_shield.up|1)\nactions+=/sun_strike");
+        var options = FightOptions.Default with
+        {
+            Party =
+            [
+                new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700),
+                new PartyMemberSpec("Leafy", Role.Healer, "Vigour", 500, 300),
+                new PartyMemberSpec("Frosty", Role.Dps, "Rime", 400, 300),
+            ],
+        };
+        var simulator = new MonteCarloSimulator(Fixture("Xavian"), AplParser.ParseScript(list));
+        AssertCastsAsRolled(simulator, SimTime.FromSeconds(120), 1, options);
+
+        var trace = simulator.TraceFight(2, SimTime.FromSeconds(120), 1, firstSeed: 5, options);
+        int flareLine = trace.Lines.ToList().FindIndex(l => l.Text.Contains("brilliant_flare"));
+        var flares = trace.Decisions.SelectMany(d => d.Steps).Where(s => s.Line == flareLine && s.TargetIf != null).ToList();
+        Assert.True(trace.Casts.Any(c => c.Name == "Brilliant Flare"),
+            string.Join(", ", flares.GroupBy(s => s.Outcome).Select(g => $"{g.Key} {g.Count()} {g.First().Refusal}")));
+        Assert.NotEmpty(flares);
+        Assert.All(flares, step =>
+        {
+            Assert.Equal(4, step.TargetIf!.Candidates.Count);
+            Assert.Equal(["Tanky", "Leafy", "Frosty"], step.TargetIf.Candidates.Skip(1).Select(c => c.Enemy));
+            Assert.All(step.TargetIf.Candidates, c => Assert.Equal(100, c.Value.Value, 6));
+            // Every member is at full health, so min picks the first: the hero.
+            Assert.Equal(step.TargetIf.Candidates[0].Enemy, step.TargetIf.Picked);
+        });
+        var state = trace.Decisions[0].State;
+        Assert.Equal(state.MaxHealth, state.Health);
+        Assert.Equal(0, state.Absorb);
+        Assert.Equal(["Tanky", "Leafy", "Frosty"], state.Members!.Skip(1).Select(m => m.Name));
+        Assert.True(state.Members![0].IsHero);
+        Assert.Equal([Role.Tank, Role.Tank, Role.Healer, Role.Dps], state.Members.Select(m => m.Role));
+        Assert.All(state.Members, m => Assert.Equal(100, m.HealthPercent, 6));
+        Assert.All(state.Members, m => Assert.False(m.Dead));
     }
 
     private static void AssertCastsAsRolled(MonteCarloSimulator simulator, SimTime duration, int targets, FightOptions options)

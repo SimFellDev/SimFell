@@ -20,6 +20,10 @@ public static class ConditionBuilder
     public const string NamedKind = "named";
     public const string ActionValueKind = "action_value";
     public const string NumberKind = "number";
+    /// <summary>A party member's value, <c>member.&lt;value&gt;</c>: its name is the path after <c>member.</c>.</summary>
+    public const string MemberKind = PropertyExpression.MemberScope;
+    /// <summary>An aura on a party member, <c>member.buff.&lt;aura&gt;.&lt;property&gt;</c>.</summary>
+    public const string MemberBuffKind = "member_buff";
     /// <summary>A group of rows in a condition, or a condition in parentheses on a side of a row.</summary>
     public const string GroupKind = "group";
     /// <summary>A math function (<see cref="AplFunction"/>) on a side of a row, with the rows of each argument.</summary>
@@ -33,7 +37,8 @@ public static class ConditionBuilder
     public const string DeficitProperty = "deficit";
 
     /// <summary>
-    /// The kinds of value a term reads: each scope of the vocabulary, a resource, a named fight value, the action's own
+    /// The kinds of value a term reads: each scope of the vocabulary, a resource, a named fight value (with each numbered
+    /// value at its example number), a party member's value, an aura on a party member, the action's own
     /// values, each part of the build, the enemies with a debuff, and the list's variables (<paramref name="variables"/>).
     /// </summary>
     public static IReadOnlyList<ConditionKind> Kinds(AplVocabulary v, IReadOnlyList<string> variables)
@@ -43,6 +48,8 @@ public static class ConditionBuilder
         var variable = PropertyExpression.ScopeDocs[PropertyExpression.VariableScope];
         var prev = PropertyExpression.ScopeDocs[PropertyExpression.PrevScope];
         var prevGcd = PropertyExpression.ScopeDocs[PropertyExpression.PrevGcdScope];
+        var member = PropertyExpression.ScopeDocs[PropertyExpression.MemberScope];
+        var memberBuff = PropertyExpression.ScopeDocs[PropertyExpression.MemberBuffScope];
         return
         [
             .. v.Scopes.Select(scope => new ConditionKind(scope.Key, PropertyExpression.ScopeDocs[scope.Key].Label, scope.Key switch
@@ -54,8 +61,11 @@ public static class ConditionBuilder
             }, scopeNames[scope.Key], [.. scope.Value, .. AggregateProperties(scope.Key)], Description: PropertyExpression.ScopeDocs[scope.Key].Description)),
             new ConditionKind(ResourceKind, Resource.Label, AplTokenKind.Resource, v.Resources, [CurrentProperty, DeficitProperty], Description: Resource.Description),
             new ConditionKind(NamedKind, FightValue.Label, AplTokenKind.Named,
-                v.Named.Select(n => Described(n, PropertyExpression.Named[n].Doc)).ToList(),
+                [.. v.Named.Select(n => Described(n, PropertyExpression.Named[n].Doc)), .. v.NumberedExamples.Select(n => Described(n, PropertyExpression.NamedDoc(n)!))],
                 Description: FightValue.Description),
+            new ConditionKind(MemberKind, member.Label, AplTokenKind.Named,
+                v.MemberValues.Select(n => Described(n, PropertyExpression.MemberValues[n].Doc)).ToList(), Description: member.Description),
+            new ConditionKind(MemberBuffKind, memberBuff.Label, AplTokenKind.Buff, v.Auras, v.MemberAuraProperties, Description: memberBuff.Description),
             new ConditionKind(ActionValueKind, ThisAction.Label, AplTokenKind.Named,
                 v.ActionValues.Select(n => Described(n, PropertyExpression.ActionValueDoc(n)!)).ToList(),
                 Description: ThisAction.Description),
@@ -106,7 +116,7 @@ public static class ConditionBuilder
             DeficitProperty => PropertyExpression.ResourceDeficit,
             _ => null,
         }
-        : PropertyExpression.PropertyDoc(kind, property);
+        : PropertyExpression.PropertyDoc(kind == MemberBuffKind ? PropertyExpression.MemberBuffScope : kind, property);
 
     /// <summary>The names of the variables the lists' variable actions set, in order of their first action.</summary>
     public static IReadOnlyList<string> Variables(IEnumerable<ActionList> lists) =>
@@ -134,6 +144,11 @@ public static class ConditionBuilder
                 : new PathParts(NamedKind, path);
         }
         string[] parts = path.Split('.');
+        if (parts.Length == 4 && parts[0] == PropertyExpression.MemberScope && parts[1] == PropertyExpression.BuffScope)
+        {
+            return new PathParts(MemberBuffKind, parts[2], parts[3]);
+        }
+        if (parts.Length >= 2 && parts[0] == PropertyExpression.MemberScope) return new PathParts(MemberKind, string.Join(".", parts[1..]));
         if (parts.Length >= 3 && v.Scopes.ContainsKey(parts[0])) return new PathParts(parts[0], parts[1], string.Join(".", parts[2..]));
         if (parts.Length == 2 && IsNameScope(v, parts[0])) return new PathParts(parts[0], parts[1]);
         string resource = path.StartsWith(v.ResourcePrefix, StringComparison.Ordinal) ? path[v.ResourcePrefix.Length..] : path;
@@ -149,6 +164,8 @@ public static class ConditionBuilder
         _ when IsDebuffKind(parts.Kind) && AggregateOf(parts.Property) is { } aggregate =>
             $"{aggregate.Prefix()}:{parts.Kind}.{parts.Name}.{AplEnemyAggregates.Property}",
         _ when v.Scopes.ContainsKey(parts.Kind) => $"{parts.Kind}.{parts.Name}.{parts.Property}",
+        MemberBuffKind => $"{PropertyExpression.MemberBuffScope}.{parts.Name}.{parts.Property}",
+        MemberKind => $"{PropertyExpression.MemberScope}.{parts.Name}",
         _ when IsNameScope(v, parts.Kind) => $"{parts.Kind}.{parts.Name}",
         ResourceKind when parts.Property == DeficitProperty => parts.Name + v.DeficitSuffix,
         _ => parts.Name,
@@ -312,9 +329,21 @@ public static class ConditionBuilder
     /// <summary>A number as the page writes it.</summary>
     public static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 
-    /// <summary>True when <paramref name="kind"/> lists <paramref name="name"/>, or a name it starts where the kind matches starts.</summary>
+    /// <summary>
+    /// True when <paramref name="kind"/> lists <paramref name="name"/>, or a name it starts where the kind matches starts, or
+    /// for the fight value kind a path of <see cref="PropertyExpression.Numbered"/> with any number (<c>party.below.30</c>).
+    /// </summary>
     public static bool Knows(ConditionKind kind, string name) =>
-        kind.Names.Any(n => kind.MatchesStart ? n.Slug.StartsWith(name, StringComparison.Ordinal) : n.Slug == name);
+        kind.Names.Any(n => kind.MatchesStart ? n.Slug.StartsWith(name, StringComparison.Ordinal) : n.Slug == name)
+        || (kind.Id == NamedKind && PropertyExpression.NumberedOf(name) != null);
+
+    /// <summary>
+    /// The name <paramref name="slug"/> of <paramref name="kind"/>: one the kind lists, or for the fight value kind a path of
+    /// <see cref="PropertyExpression.Numbered"/> with its number in its label; null for any other.
+    /// </summary>
+    public static AplName? Listed(ConditionKind kind, string slug) =>
+        kind.Names.FirstOrDefault(n => n.Slug == slug)
+        ?? (kind.Id == NamedKind && PropertyExpression.NamedDoc(slug) is { } doc ? Described(slug, doc) : null);
 
     /// <summary>Aliases share a name ("Winter Orbs" is worb and winter_orbs), so a shared name shows its slug.</summary>
     public static string NameLabel(ConditionKind kind, AplName name) =>

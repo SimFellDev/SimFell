@@ -1,5 +1,6 @@
 @using FellowshipSim.Core.APL
 @using FellowshipSim.Core.APL.Expressions
+@using FellowshipSim.Core.Domain
 @using System.Globalization
 @*
     The fields of an open action: its type, ability, list or variable, condition, target and other arguments. A Switch
@@ -101,17 +102,17 @@
         <select id="@($"{Id}-target")" value="@(Selection?.ToString() ?? "")" @onchange="e => ChangeTarget((string?)e.Value)">
             @if (!SwitchAction)
             {
-                <option value="">Current target</option>
+                <option value="">@(MemberTarget switch { AbilityTargetKind.LivingMember => "The hero", AbilityTargetKind.DeadMember => "First dead party member", _ => "Current target" })</option>
             }
             @foreach (var s in Vocabulary.TargetSelections)
             {
-                <option @key="s.Selection" value="@s.Selection.ToString()">@s.Label</option>
+                <option @key="s.Selection" value="@s.Selection.ToString()">@(MemberTarget != null ? AplTargetIf.MemberLabel(s.Selection) : s.Label)</option>
             }
         </select>
         <label hidden="@(Selection == null)">Target by</label>
         <div hidden="@(Selection == null)">
             <ConditionField Vocabulary="Vocabulary" Value="@Action.TargetExpression" Label="Target by" Lead=""
-                            Placeholder="@($"Value for each enemy. Example: debuff.{Vocabulary.Auras.FirstOrDefault()?.Slug ?? "name"}.remains")"
+                            Placeholder="@(MemberTarget != null ? "Value for each party member. Example: member.health.pct" : $"Value for each enemy. Example: debuff.{Vocabulary.Auras.FirstOrDefault()?.Slug ?? "name"}.remains")"
                             OnChange="expression => Change(a => a with { TargetExpression = expression })" />
         </div>
 
@@ -182,6 +183,9 @@
     private bool VariableAction => ActionListModel.IsVariableAction(Action);
 
     private bool SwitchAction => ActionListModel.IsSwitchTargetAction(Action);
+
+    // The party member target of the action's ability; null for an ability with none.
+    private AbilityTargetKind? MemberTarget => Vocabulary.MemberTargets.TryGetValue(Action.Ability, out var kind) ? kind : null;
 
     // A Switch target action's target is a selection: the first enemy where, unless the action has another.
     private AplTargetSelection? Selection => Action.TargetSelection ?? (SwitchAction ? AplTargetSelection.First : null);

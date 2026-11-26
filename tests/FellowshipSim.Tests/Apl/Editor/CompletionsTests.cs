@@ -26,6 +26,8 @@ public class CompletionsTests
             .Append(resourceScope)
             .Concat(_v.Resources.Select(r => r.Slug).Skip(1))
             .Concat(PropertyExpression.Named.Keys.Select(n => n.Split('.')[0]))
+            .Concat(PropertyExpression.Numbered.Select(n => n.ExamplePath.Split('.')[0]))
+            .Append(PropertyExpression.MemberScope)
             .Concat(PropertyExpression.ActionValues.Keys)
             .Concat(_v.BuildNames.Where(b => b.Value.Count > 0).Select(b => b.Key))
             .Append(PropertyExpression.ActiveDotScope)

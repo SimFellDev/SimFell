@@ -12,6 +12,7 @@ public static class AplActionOptions
         ($"{AplActionLine.ConditionKey}=<expression>", new("Condition", "The action runs only if the expression is true (not 0).")),
         .. Enum.GetValues<AplTargetSelection>().Select(s =>
             ($"{AplActionLine.TargetIfKey}={AplTargetIf.Prefix(s)}:<expression>", new AplDoc(AplTargetIf.Label(s), AplTargetIf.Description(s)))),
+        ($"{AplActionLine.TargetIfKey}=min:{PropertyExpression.MemberScope}.<value>", new("Party member target", AplTargetIf.MemberDescription)),
         ($"{AplActionLine.UseOffGcdKey}=1", new("Use off the global cooldown",
             "The action is also a candidate while the global cooldown runs. Without it, the action waits for the global cooldown to end.")),
         ($"{AplActionLine.UseWhileCastingKey}=1", new("Use while casting",
