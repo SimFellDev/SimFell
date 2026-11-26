@@ -16,6 +16,11 @@ public partial class WillOfStone : Talent
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<ShatterEarth>() is not { } shatterEarth || hero.GetAbility<SpiritedVortex>() is not { } vortex) return;
-        shatterEarth.Slammed += (ctx, target) => vortex.Activate(ctx, target);
+        // Game data (GA_Meiko_Passive_Talent_MoveToLocationAoeDamage_ApplyBuffs 659 to 1939): Spirited Strikes and a vortex.
+        shatterEarth.Slammed += (ctx, target) =>
+        {
+            hero.Auras.Apply(DoublePalmStrike.Buff, ctx.CurrentTime);
+            vortex.Activate(ctx, target);
+        };
     }
 }

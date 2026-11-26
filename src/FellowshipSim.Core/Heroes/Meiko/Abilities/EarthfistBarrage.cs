@@ -15,6 +15,13 @@ public partial class EarthfistBarrage : MeikoFinisher
     /// <summary>"+100% increased damage when it can consume a stack of Earthfall."</summary>
     public const double EarthfallMultiplier = 2.0;
 
+    /// <summary>
+    /// "Earthfist Barrage heals you for 50% of the damage it deals": a heal of 0.5 × each punch's and the uppercut's damage,
+    /// logged under 1112 with no crit. Combat logs: 182 heals in 7Zmfx9gq6HjvThzc fight 2 and 223 in GXFz3pZ94aQr2chV fight
+    /// 3, each at 0.4996 to 0.5005 of its hit at the same timestamp.
+    /// </summary>
+    public const double HealDamageShare = 0.5;
+
     /// <summary>A punch or the uppercut struck the enemy (Earthwell, Forbidden Technique).</summary>
     public event Action<SimulationContext, EnemyTarget>? Punched;
 
@@ -61,7 +68,8 @@ public partial class EarthfistBarrage : MeikoFinisher
         if (target is not { IsSleeping: false }) return;
         bool uppercut = _strikes++ >= Punches;
         double multiplier = _channelMultiplier * (uppercut ? Constants.FinalHitAgilityCoefficient / Constants.AgilityCoefficient * UppercutMultiplier : 1.0);
-        DealDamage(ctx, target, multiplier);
+        double dealt = DealDamage(ctx, target, multiplier);
+        if (dealt > 0) HealAmount(ctx, ctx.HeroMember, HealDamageShare * dealt);
         Punched?.Invoke(ctx, target);
         if (uppercut && ExplosionTargetThreshold > 0) Explode(ctx, target, multiplier);
     }
