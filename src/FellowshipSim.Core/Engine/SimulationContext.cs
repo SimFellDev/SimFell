@@ -344,14 +344,22 @@ public class SimulationContext
 
     /// <summary>
     /// <paramref name="enemy"/> is <paramref name="creature"/> at <paramref name="difficulty"/> and casts its ability slots at
-    /// the party from now until it leaves combat (<see cref="EnemyActions"/>). A creature with no slot in use casts nothing.
+    /// the party from now until it leaves combat (<see cref="EnemyActions"/>), with the creature's script of <see cref="Catalog"/>.
+    /// A creature with no slot in use and no script casts nothing.
     /// </summary>
-    public void StartEnemyActions(EnemyTarget enemy, CodexCreature creature, Dungeons.DifficultyLevel difficulty)
+    public void StartEnemyActions(EnemyTarget enemy, CodexCreature creature, Dungeons.DifficultyLevel difficulty) =>
+        StartEnemyActions(enemy, creature, difficulty, Dungeons.CreatureScript.For(creature.Id));
+
+    /// <summary>
+    /// <see cref="StartEnemyActions(EnemyTarget, CodexCreature, Dungeons.DifficultyLevel)"/> with <paramref name="script"/>
+    /// in place of the creature's own; null for none.
+    /// </summary>
+    public void StartEnemyActions(EnemyTarget enemy, CodexCreature creature, Dungeons.DifficultyLevel difficulty, Dungeons.CreatureScript? script)
     {
         enemy.Actions?.Stop();
         enemy.Creature = creature;
         enemy.Difficulty = difficulty;
-        var actions = new EnemyActions(this, enemy, creature, difficulty);
+        var actions = new EnemyActions(this, enemy, creature, difficulty, script);
         enemy.Actions = actions.HasSlots ? actions : null;
         enemy.Actions?.Start();
     }
