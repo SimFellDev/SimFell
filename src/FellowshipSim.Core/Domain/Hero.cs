@@ -392,7 +392,10 @@ public abstract class Hero : Actor
 
     internal void RaiseAbsorbApplied(Absorb absorb, PartyMember member, SimulationContext ctx) => OnAbsorbApplied?.Invoke(absorb, member, ctx);
 
-    /// <summary>An absorb of the hero's took an amount of a hit on a member: the absorb, the member and the amount it took.</summary>
+    /// <summary>
+    /// An absorb of the hero's took a part of a hit on a member: the absorb, the member and the absorb's deduction (the part
+    /// times its consumption scaler, the log's <c>absorbed</c>; <see cref="PartyMember.TakeByAbsorbs"/>).
+    /// </summary>
     public event Action<Absorb, PartyMember, double, SimulationContext>? OnAbsorbed;
 
     internal void RaiseAbsorbed(Absorb absorb, PartyMember member, double amount, SimulationContext ctx) => OnAbsorbed?.Invoke(absorb, member, amount, ctx);
