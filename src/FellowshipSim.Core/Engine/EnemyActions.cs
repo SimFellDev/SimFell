@@ -39,7 +39,8 @@ namespace FellowshipSim.Core.Engine;
 /// <item>A cast the roll of <see cref="EnemyAbilityTuning.StopShare"/> stops ends as an interrupted cast, at
 /// <see cref="EnemyAbilityTuning.StopSeconds"/> into it.</item>
 /// <item>Each hit goes to each member picked with <see cref="PartyMember.TakesDamage"/> true, at the cast's end, or at each
-/// <see cref="CreatureAbilitySlot.ChannelTick"/> of its channel.</item>
+/// <see cref="CreatureAbilitySlot.ChannelTick"/> of its channel. A hit and an applied effect land at their effect's
+/// <see cref="EnemyAbilityTuning.EffectShare"/>.</item>
 /// </list>
 /// </summary>
 public sealed class EnemyActions
@@ -678,6 +679,7 @@ public sealed class EnemyActions
             foreach (var hit in slot.Hits)
             {
                 if (hit.Healing) continue;
+                if (!Lands(ctx, hit.EffectId)) continue;
                 double raw = RawAmount(hit, _creature, _difficulty, _enemy.DamageScale(ctx.CurrentTime));
                 if (raw <= 0) continue;
                 if (listened) _enemy.RaiseSlotHit(ctx, slot, member, hit, raw);
@@ -701,9 +703,17 @@ public sealed class EnemyActions
         }
     }
 
+    // True when an effect of the slot lands on a member: always at an effect share of 1, never at 0, else a roll on PartyRng.
+    private static bool Lands(SimulationContext ctx, int effectId)
+    {
+        double share = ctx.EnemyTuning.EffectShare(effectId);
+        return share >= 1 || share > 0 && ctx.PartyRng.NextDouble() < share;
+    }
+
     // An effect the ability applies on a member it hit: a stun of the hero, and an aura of its modifiers.
     private static void Apply(SimulationContext ctx, PartyMember member, CreatureAbilityEffect effect)
     {
+        if (!Lands(ctx, effect.Id)) return;
         if ((effect.Tags & CreatureEffectTags.Stun) != 0 && member.IsHero && effect.Duration is > 0) ctx.StunHero(effect.Duration.Value);
         if (AuraOf(effect) is { } aura) member.Actor.Auras.Apply(aura, ctx.CurrentTime);
     }

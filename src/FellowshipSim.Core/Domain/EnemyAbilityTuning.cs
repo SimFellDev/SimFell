@@ -16,7 +16,8 @@ namespace FellowshipSim.Core.Domain;
 /// <see cref="SimulationContext.EnemyTuning"/> reads them.
 /// </summary>
 public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShares = null,
-    IReadOnlyDictionary<int, (double Share, double Seconds)>? stops = null, IReadOnlyDictionary<int, double>? pickedHitShares = null)
+    IReadOnlyDictionary<int, (double Share, double Seconds)>? stops = null, IReadOnlyDictionary<int, double>? pickedHitShares = null,
+    IReadOnlyDictionary<int, double>? effectShares = null)
 {
     // ------------------------------------------------------------------ Empyrean Sands
     // The 7 whole-fight files of Empyrean Sands at difficulties 33, 46 and 48 (7Zmfx9gq6HjvThzc fight 2, b649dhNptyW132Tm
@@ -129,6 +130,58 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
     /// </summary>
     public const double BloodBoltStopShare = 0.200, BloodBoltStopSeconds = 1.49;
 
+    /// <summary>
+    /// Ravenous Brood's Rabid Leap: effects 3064 (Gushing Wounds, the moving bleed) and 3063 (its damage) are never applied.
+    /// Game data: no node of <c>GA_MC_BloodGrunt_Jump</c> reads its <c>DoT If Moving Debuff</c> (3064), 3063 is reached only
+    /// through 3064's linked effect, and row <c>MC_BloodGrunt.Jump.Debuff.Duration</c> reads "OLD NO LONGER USED". Logs: no log
+    /// ID 1003063 or 1003064 in the 7 files (b649dhNptyW132Tm fight 5, d1LvbCpBWXRM8Hcm fight 14 among them).
+    /// </summary>
+    public const double RabidLeapMovingBleedEffectShare = 0;
+
+    /// <summary>
+    /// Rabid Leap's dot, effect 3355 (6 ticks of 0.75 s), removed when its member is at full health
+    /// (<c>GE_MC_BloodGrunt_Jump_Dot</c> <c>RemovalTagRequirements</c> <c>CharacterContext.FullHealth</c>): its ticks a landing
+    /// over the 6 of a whole dot. Logs: 235 ticks of 1003355 over 607 landing hits (2197) in the 7 files, 0.387 a landing;
+    /// d1LvbCpBWXRM8Hcm fight 14 102 over 158, GXFz3pZ94aQr2chV fight 3 15 over 144.
+    /// </summary>
+    public const double RabidLeapDotEffectShare = 0.065;
+
+    /// <summary>
+    /// Tombguard Reaver's Charge: Bleeding (958) and Stun (956) are never applied. Game data: no function of
+    /// <c>GA_DD_DesertWarrior_Charge</c> reads its <c>BleedEffect</c> or <c>StunEffect</c>, and the hit 957 has no conditional
+    /// effect. Logs: no 1000958 or 1000956 in the 7 files (b649dhNptyW132Tm fight 5, WcTBrQNX46m9axqP fight 12 have a Charge hit).
+    /// </summary>
+    public const double ChargeStunEffectShare = 0;
+
+    /// <summary>
+    /// Acolyte of Sinnari's Collapsing Star: Wither (1015) is never applied. Game data: no asset of the acolyte names 1015
+    /// (<c>GA_DD_WitheringMagi_CastedRangedProjectileDOT</c>, its projectile, <c>AIBC_DD_WitheringMagi</c>); its rows are
+    /// <c>DR_CultistCaster.*</c>. Logs: no 1001015 in the 7 files (7Zmfx9gq6HjvThzc fight 2, d1LvbCpBWXRM8Hcm fight 14 among them).
+    /// </summary>
+    public const double WitherEffectShare = 0;
+
+    /// <summary>
+    /// Collapsing Star's dot, effect 946 (6 ticks of 3 s, the first 3 s after it lands), which the party dispels before its first
+    /// tick: its ticks an application over 6. Logs: 7 ticks of 1000946 over 54 applications in the 7 files (removed about 0.8 s
+    /// after each); 7Zmfx9gq6HjvThzc fight 2 2 over 13, GXFz3pZ94aQr2chV fight 3 1 over 12.
+    /// </summary>
+    public const double CollapsingStarEffectShare = 0.022;
+
+    /// <summary>
+    /// Sin-Magir's Lunar Soulsear: effect 2442 hits Ruinous Stars alone, never a member. Game data:
+    /// <c>GA_UB_BossArchbishop_FollowingCylinderAOE</c> applies <c>DamageToOrbEffect</c> (2442) to the targets of
+    /// <c>CreateOrbTargetingFilters</c> (class <c>BP_NPC_UB_BossArchbishop_SpawnOrbs_Orb</c>), ubergraph 5005 and 5087. Logs: no
+    /// 1002442 in the 7 files (dBgbn8wD1RxL7Kma fight 9, xkGbdm8aNDwTcgjF fight 2 among them).
+    /// </summary>
+    public const double LunarSoulsearOrbEffectShare = 0;
+
+    /// <summary>
+    /// Ruinous Star's Darkstar Ruin: Orb Corruption (526) is never applied. Game data: no statement of
+    /// <c>GA_UB_BossArchbishop_SpawnOrbs_Orb_Erupt</c> or the star's Blueprint reads its <c>Boss Debuff Effect</c>. Logs: no
+    /// 1000526 in the 7 files (dBgbn8wD1RxL7Kma fight 9, GXFz3pZ94aQr2chV fight 3 among them).
+    /// </summary>
+    public const double OrbCorruptionEffectShare = 0;
+
     // The values from the logs, by ability ID. Each dungeon's rows are a block under a comment naming it.
     private static readonly Dictionary<int, double> LoggedHitShares = new()
     {
@@ -163,12 +216,29 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         [2106] = (BloodBoltStopShare, BloodBoltStopSeconds),
     };
 
+    // The effect shares of the effects a slot names that the game applies under a condition or never, by effect ID, each
+    // until the export leaves them out.
+    private static readonly Dictionary<int, double> LoggedEffectShares = new()
+    {
+        // Empyrean Sands
+        [3063] = RabidLeapMovingBleedEffectShare,
+        [3064] = RabidLeapMovingBleedEffectShare,
+        [3355] = RabidLeapDotEffectShare,
+        [956] = ChargeStunEffectShare,
+        [958] = ChargeStunEffectShare,
+        [1015] = WitherEffectShare,
+        [946] = CollapsingStarEffectShare,
+        [2442] = LunarSoulsearOrbEffectShare,
+        [526] = OrbCorruptionEffectShare,
+    };
+
     /// <summary>The values from the logs.</summary>
-    public static EnemyAbilityTuning Logged { get; } = new(LoggedHitShares, LoggedStops, LoggedPickedHitShares);
+    public static EnemyAbilityTuning Logged { get; } = new(LoggedHitShares, LoggedStops, LoggedPickedHitShares, LoggedEffectShares);
 
     private readonly IReadOnlyDictionary<int, double> _hitShares = hitShares ?? new Dictionary<int, double>();
     private readonly IReadOnlyDictionary<int, (double Share, double Seconds)> _stops = stops ?? new Dictionary<int, (double, double)>();
     private readonly IReadOnlyDictionary<int, double> _pickedHitShares = pickedHitShares ?? new Dictionary<int, double>();
+    private readonly IReadOnlyDictionary<int, double> _effectShares = effectShares ?? new Dictionary<int, double>();
 
     /// <summary>The chance of a cast of ability <paramref name="abilityId"/> hitting each other member in its area; 1 where no value is set.</summary>
     public double HitShare(int abilityId) => _hitShares.GetValueOrDefault(abilityId, 1.0);
@@ -178,6 +248,12 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
 
     /// <summary>The chance of a cast of area ability <paramref name="abilityId"/> hitting each member it picked; null where no value is set.</summary>
     public double? PickedHitShare(int abilityId) => _pickedHitShares.TryGetValue(abilityId, out double share) ? share : null;
+
+    /// <summary>
+    /// The chance of a hit or an applied effect of effect <paramref name="effectId"/> landing on a member a cast hit; 1 where
+    /// no value is set. 0 for an effect a slot names that the game never applies.
+    /// </summary>
+    public double EffectShare(int effectId) => _effectShares.GetValueOrDefault(effectId, 1.0);
 
     /// <summary>The share of ability <paramref name="abilityId"/>'s interruptible casts the party's DPS heroes stop; 0 where no value is set.</summary>
     public double StopShare(int abilityId) => _stops.TryGetValue(abilityId, out var stop) ? stop.Share : 0.0;

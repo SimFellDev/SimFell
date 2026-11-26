@@ -321,6 +321,21 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void A_Hit_Lands_At_Its_Effects_Share()
+    {
+        var hits = new List<int>();
+        void Count(SimulationContext _, EnemyTarget enemy) => enemy.SlotHit += (_, _, _, _, hit, _) => hits.Add(hit.EffectId);
+        var slot = Slot(10, SlotTimer.Of(1), hits: [FlatHit(), FlatHit() with { EffectId = 2 }]);
+        // Effect 2 never lands; effect 1 at a share of 0.5.
+        var tuning = new EnemyAbilityTuning(effectShares: new Dictionary<int, double> { [1] = 0.5, [2] = 0 });
+        var (ctx, _, casts) = Fight(Creature(slot), tuning: tuning, before: Count);
+        Run(ctx, 999.5);
+        Assert.Equal(1000, casts.Count);
+        Assert.DoesNotContain(2, hits);
+        Assert.InRange(hits.Count, 450, 550);
+    }
+
+    [Fact]
     public void A_Self_Rule_Hits_No_Member()
     {
         var slot = Slot(10, SlotTimer.Of(1), target: new CreatureTargetRule { Acquisition = CreatureTargetAcquisition.Self });
