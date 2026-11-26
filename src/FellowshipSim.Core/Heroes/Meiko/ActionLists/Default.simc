@@ -11,15 +11,15 @@ actions=attack
 actions+=/twin_souls_army_of_one
 # The defensive abilities, by the play of the logged Meiko tanks (7Zmfx9gq6HjvThzc fight 2, GXFz3pZ94aQr2chV fight 3,
 # Hzc78X3TFPvMVnhb fight 3): Twin Souls: Bulwark as it is ready (0.71 to 0.80 a minute), Stone Shield as a charge is ready
-# (3.3 to 5.2 a minute, at full health at the median cast), Serenity after 8 or more auto attacks (the median between two
-# casts is 8 to 13 swings, at full health at the median cast).
+# (3.3 to 5.2 a minute, at full health at the median cast), Serenity at its most stacks, 50 (1.9 to 4.1 a minute, 9 to 17
+# seconds apart at the median, at full health at the median cast).
 actions+=/twin_souls_bulwark
 actions+=/stone_shield
 actions+=/shatter_earth
 actions+=/stone_stomp
 # Everlasting Spirit pulses as its buff runs out: a Serenity before then puts the pulse off.
 actions+=/serenity,if=legendary.everlasting_spirit&!buff.everlasting_spirit.up
-actions+=/serenity,if=!legendary.everlasting_spirit&buff.serenity_stacks.stack>=30
+actions+=/serenity,if=!legendary.everlasting_spirit&buff.serenity_stacks.stack>=50
 # Each weapon power Meiko uses, cast as soon as it is ready. Combat logs: Al'zerac's Shackle (13 players, 615
 # casts) and Fated Strike (3 players, 59 casts) come between Combo Builders and auto attacks.
 actions+=/alzeracs_shackle

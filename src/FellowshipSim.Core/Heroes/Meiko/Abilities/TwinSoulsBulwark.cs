@@ -52,7 +52,17 @@ public partial class TwinSoulsBulwark : MeikoAbility
         // Combat logs (7Zmfx9gq6HjvThzc fight 2 @ 14.326): Spirit Palm follows 0.57s after the cast.
         IgnoresGcd = true;
         owner.OnIncomingHit += TakeHit;
+        // The Sibling ends with its aura: destroyed (TakeHit removes it) or at its duration.
+        owner.Auras.OnRemoved += (aura, time) =>
+        {
+            if (!ReferenceEquals(aura.Def, Buff) || Owner.FollowsLog || _bound is not { } ctx) return;
+            _siblingHealth = 0;
+            SiblingEnded?.Invoke(ctx, time);
+        };
     }
+
+    /// <summary>The Sibling of Earth ended in a sim, destroyed or at its duration, at the time given (Earthen Skin).</summary>
+    public event Action<SimulationContext, SimTime>? SiblingEnded;
 
     /// <summary>True while the Sibling of Earth lives in a sim.</summary>
     public bool SiblingActive(SimTime now) => _siblingHealth > 0 && now < _siblingEnd;

@@ -36,6 +36,20 @@ public sealed partial class Meiko : Hero
         Aliases = ["cp"],
     };
 
+    /// <summary>
+    /// The Dragon's absorb on Meiko, a share of max health: row <c>Perk.MaxHealthBasedAbsorb.Tanks.MaxHealthPercentage</c> 0.06 of
+    /// her (<c>CharacterID.Hero.Meiko</c>) entry of <c>GA_Perk_Passive_MaxHealthBasedAbsorb</c>'s "Hero To Data Map". Combat logs
+    /// (7Zmfx9gq6HjvThzc fight 2): 37 absorbs of 1002854, each 2,718, 0.0600 of her 45,307 max health.
+    /// </summary>
+    public const double DragonMaxHealthShare = 0.06;
+
+    /// <summary>
+    /// Her entry of the protective enchants' "Hero To Data Map" (<c>GA_Perk_Passive_DamageToHeal</c> offset 721,
+    /// <c>GA_Perk_Passive_MaxHealthBasedAbsorb</c> offset 997): the tag <c>CustomAssetTags.Meiko.DamageSoakBuff.Ability</c>, which
+    /// Stone Shield alone has. Combat logs (7Zmfx9gq6HjvThzc fight 2): 37 Stone Shield casts and 37 absorbs of 1002854.
+    /// </summary>
+    public override PerkHeroRow PerkRow { get; } = new(StoneShield.AbilityId, DragonMaxHealthShare);
+
     /// <summary>Effect 2420: Spirit Armor.</summary>
     public const int SpiritArmorEffectId = 2420;
 

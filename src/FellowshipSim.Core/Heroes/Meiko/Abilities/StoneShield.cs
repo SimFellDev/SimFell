@@ -39,10 +39,11 @@ public partial class StoneShield : MeikoAbility
     /// <summary>
     /// Effect 1571: IncomingDamageMultiplier × <see cref="Constants.IncomnigDamageMultiplier"/> (MultiplyCompound), infinite,
     /// on Meiko while a stone stands (row <c>Meiko.DamageSoakBuff.IncomnigDamageMultiplier</c> 0.65, applied at offset 6144
-    /// and removed at 4057 of the monitor).
+    /// and removed at 4057 of the monitor). No combat log has an event of 1001571, so the aura is the engine's own (log ID 0):
+    /// a replay's sync to the log's auras would remove it at each step.
     /// </summary>
-    public static readonly AuraDef Soak = AuraDef.Effect("Stone Shield Soak", SoakEffectId, 0,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, Constants.IncomnigDamageMultiplier));
+    public static readonly AuraDef Soak = AuraDef.Internal("Stone Shield Soak", 0, 1,
+        StatModifier.More(StatType.IncomingDamageMultiplier, Constants.IncomnigDamageMultiplier));
 
     /// <summary>
     /// Effect 1574: Armor Multiplicitive 1 + <see cref="Constants.ArmorIncrease"/> a stack, a stack a stone, at most
@@ -86,6 +87,22 @@ public partial class StoneShield : MeikoAbility
         AoeTargetThreshold = Constants.TargetCountThreshold;
         DamageLogId = LogIds.Effect(DamageEffectId);
         owner.OnDamageTaken += Soaked;
+        owner.OnIncomingHit += (_, ctx) => FollowStonesAura(ctx.CurrentTime);
+    }
+
+    /// <summary>
+    /// Before a hit, the stones are as many as <see cref="Stones"/>' stacks: a replay sets the aura to the log's stacks at its
+    /// steps. A stone the aura adds is full, and the soak is up while a stone stands.
+    /// </summary>
+    private void FollowStonesAura(SimTime now)
+    {
+        int stacks = Owner.Auras.GetStacks(Stones, now);
+        if (stacks == _count) return;
+        if (MaxStoneHealth <= 0) MaxStoneHealth = StoneHealthAt(now);
+        for (int i = _count; i < stacks; i++) _stones[i] = MaxStoneHealth;
+        _count = Math.Min(stacks, Constants.MaxNumStones);
+        if (_count > 0) Owner.Auras.Apply(Soak, now);
+        else Owner.Auras.Remove(Soak, now);
     }
 
     /// <summary>

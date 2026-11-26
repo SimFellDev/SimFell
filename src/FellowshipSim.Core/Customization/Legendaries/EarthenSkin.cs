@@ -11,8 +11,20 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 /// </summary>
 public partial class EarthenSkin : Legendary
 {
+    public const int BuffEffectId = 3139;
+
+    /// <summary>
+    /// Effect 3139: Armor × <see cref="Constants.BuffAfterDestroyedArmorMultiplier"/> (MultiplyCompound) for
+    /// <see cref="Constants.BuffAfterDestroyedDuration"/> s from the end of the Sibling of Earth (tuning
+    /// <c>BuffAfterDestroyed.ArmorMultiplier</c> and <c>.Duration</c> of legendary power 665). Combat logs
+    /// (7Zmfx9gq6HjvThzc fight 2): 7 applications of 1003139 of 60 s from ability 1082, against 8 casts of it.
+    /// </summary>
+    public static readonly AuraDef Buff = AuraDef.Effect("Earthen Skin", BuffEffectId, Constants.BuffAfterDestroyedDuration,
+        modifiers: StatModifier.More(StatType.Armor, Constants.BuffAfterDestroyedArmorMultiplier));
+
     public override void Bind(Hero hero)
     {
+        if (hero.GetAbility<TwinSoulsBulwark>() is { } bulwark) bulwark.SiblingEnded += (_, time) => hero.Auras.Apply(Buff, time);
         hero.GetAbility<WindKick>()?.AddDamageMultiplier(Constants.BuffAfterDestroyedWindDamageIncrease);
         hero.GetAbility<RisingStorm>()?.AddDamageMultiplier(Constants.BuffAfterDestroyedWindDamageIncrease);
         hero.GetAbility<LashingStormkick>()?.AddDamageMultiplier(Constants.BuffAfterDestroyedWindDamageIncrease);
