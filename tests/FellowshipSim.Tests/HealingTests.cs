@@ -412,7 +412,9 @@ public class HealingTests
 
         Assert.True(rolledHeals > 0);
         Assert.NotEmpty(rolled.Hits);
-        Assert.Equal(rolled.Hits.Select(h => (h.Name, h.Time, h.Amount, h.Crit)), scripted.Hits.Select(h => (h.Name, h.Time, h.Amount, h.Crit)));
+        // Solaris deals a share of Xavian's overhealing on himself, so its amounts follow the heals' rolls; its times do not.
+        Assert.Equal(rolled.Hits.Select(h => (h.Name, h.Time, h.Name == "Solaris" ? 0 : h.Amount, h.Crit)),
+            scripted.Hits.Select(h => (h.Name, h.Time, h.Name == "Solaris" ? 0 : h.Amount, h.Crit)));
         Assert.Equal(rolled.Casts.Select(c => (c.Name, c.Time)), scripted.Casts.Select(c => (c.Name, c.Time)));
     }
 }
