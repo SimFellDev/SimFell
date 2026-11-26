@@ -24,10 +24,9 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
     private static readonly string[] Defensives = ["Solar Shield", "Decree of the Sun", "Shining Halo", "Brilliant Flash", "Brilliant Flare"];
 
     /// <summary>
-    /// The log's numbers of one fight, each a second of the fight (a hit's health lost is max(amount − absorbed, 0): the hit's
-    /// hitPoints are the health before less amount, and health rises by min(absorbed, amount) with no heal event after it):
-    /// L = Σ max(amount − absorbed, 0) of the enemy hits on Xavian, O = the shares his own absorbs took, X = twice the shares
-    /// other players' absorbs took (a share spares twice its amount), H
+    /// The log's numbers of one fight, each a second of the fight (a hit's health lost is 0 with an absorb pool left after
+    /// it, else max(amount − absorbed, 0); data/research/tank-healer/absorb-driver/answer.md):
+    /// L = Σ of that health lost over the enemy hits on Xavian, O and X = the damage his own and other players' absorbs took, H
     /// = his own heals' amount on himself. <see cref="Dtps"/> is L + X, <see cref="Required"/> L + X − H,
     /// <see cref="SelfHealingRaw"/> his heals' amount + overheal on himself, <see cref="OwnAbsorbed"/> O.
     /// </summary>
@@ -69,7 +68,9 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
             if (type == "cast" && source == x) casts[names.GetValueOrDefault(ability, "")] = casts.GetValueOrDefault(names.GetValueOrDefault(ability, "")) + 1;
             else if (type == "damage" && target == x && !friendly.Contains(source))
             {
-                loss += Math.Max(value - ((double?)e["absorbed"] ?? 0), 0);
+                // H: 0 with an absorb pool left after the hit, else amount − absorbed (answer.md of absorb-driver).
+                double left = (double?)e["targetResources"]?["absorb"] ?? 0;
+                loss += left > 0 ? 0 : Math.Max(value - ((double?)e["absorbed"] ?? 0), 0);
                 unmitigated += (double?)e["unmitigatedAmount"] ?? 0;
             }
             else if (type == "damage" && source == x && !friendly.Contains(target))
@@ -89,8 +90,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
                 healRaw += value + ((double?)e["overheal"] ?? 0);
             }
         }
-        // Another player's absorbed part is a share of the hit, which spares twice its amount: X = 2 × the parts.
-        return new LogNumbers(seconds, (loss + 2 * other) / seconds, (loss + 2 * other - heal) / seconds, healRaw / seconds, own / seconds,
+        return new LogNumbers(seconds, (loss + other) / seconds, (loss + other - heal) / seconds, healRaw / seconds, own / seconds,
             dealt / seconds, casts.ToDictionary(p => p.Key, p => p.Value * 60.0 / seconds), unmitigated / seconds,
             byAbility.ToDictionary(p => p.Key, p => p.Value / seconds));
     }
