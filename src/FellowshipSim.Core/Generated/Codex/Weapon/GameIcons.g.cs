@@ -8,7 +8,6 @@ public static partial class GameIcons
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponAbilities { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
         [155] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Weapon_VoidTouch_full.webp",
-        [156] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Weapon_Skybolt_full.webp",
         [164] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Weapon_FrostLightRepository_full.webp",
         [1559] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_NatureWave_full.webp",
     };
