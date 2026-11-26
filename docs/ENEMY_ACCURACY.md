@@ -35,10 +35,10 @@ For each creature, a row for each ability, the log beside the sim:
 | First cast | median seconds from an instance's first event to the ability's first cast, with the 10th and 90th percentile |
 | Interval | median, 10th and 90th percentile of the seconds between an instance's casts |
 | Stopped | the share of casts with a cast time begun and stopped, the DPS heroes' share of those, and their median seconds into the cast |
-| Members a cast | mean members hit a cast |
+| Members a cast | mean members of the casts that hit a member: a cast that hits none counts on neither side |
 | Role shares | the shares of hits on the tank, the healer and the DPS heroes |
 | Hit | median unmitigated amount of the hits that are not periodic, and of the periodic hits |
-| Difficulty term | the log's median hit over the sim's raw hit in each fight, with its difficulty and the tank's hero |
+| Difficulty term | the log's median hit over the sim's raw hit in each fight, with its difficulty and the tank's hero, and the hit term with its least and most over the fights |
 | Damage share | the ability's share of the party's unmitigated damage taken |
 
 A median and a percentile are by nearest rank: the value at index ⌊n × p⌋ of the sorted values.
@@ -80,7 +80,7 @@ the same with and without it, and only the measure attaches it.
   cast time is begun at `EnemyTarget.SlotCast`, and it is stopped when the enemy's cast ends before its time: by the
   hero's interrupt, or else by the party's DPS heroes (`EnemyAbilityTuning.StopShare`).
 - A cast's members are the members its target rule picked (`EnemyTarget.SlotCast`). Each completed cast of a slot with
-  a damaging hit counts its members.
+  a damaging hit that picked a member counts its members, as the log's hit groups do.
 - A hit is each `EnemyTarget.SlotHit`: each damaging hit of a cast on each living member its rule picked, at the cast's
   end or at each tick of its channel, whether the member takes damage or not. Its unmitigated amount is the raw amount
   (`EnemyActions.RawAmount`), before the spread roll. A periodic hit's application is one sample of the hit size, and
@@ -93,7 +93,7 @@ the same with and without it, and only the measure attaches it.
 | Measure | Target |
 | --- | --- |
 | Casts a minute, each ability with 1% of the dungeon's unmitigated damage or more | within 10% of the log's |
-| Hit, each such ability | within 5% of the log's median |
+| Hit, each such ability | its hit term within 5% of 1: the median of the fights' difficulty terms, each fight weighed by its log hits of the row (the pooled medians with no fight of direct hits on both sides) |
 | Each role share, each such ability | within 10 points of the log's |
 | Members a cast, each such ability | within 0.3 of the log's |
 | The party's unmitigated damage taken a second, each role | within 10% of the log's |

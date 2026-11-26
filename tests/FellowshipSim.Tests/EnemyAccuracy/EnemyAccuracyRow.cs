@@ -2,12 +2,12 @@ namespace FellowshipSim.Tests.EnemyAccuracy;
 
 /// <summary>
 /// One creature's ability in the measure, the log beside the sim: each side's tally and its creature's seconds in combat,
-/// each side's share of its party's unmitigated damage taken, the difficulty term of each fight with the tank's hero, and
-/// the targets it misses (<see cref="EnemyAccuracyReport"/>). <see cref="InSim"/> is true for a creature of the dungeon
+/// each side's share of its party's unmitigated damage taken, the difficulty term of each fight with the tank's hero and the
+/// fight's log hits of the row, and the targets it misses (<see cref="EnemyAccuracyReport"/>). <see cref="InSim"/> is true for a creature of the dungeon
 /// text's groups.
 /// </summary>
 public sealed record EnemyAccuracyRow(int CreatureId, string Creature, int AbilityId, bool InSim, EnemyAbilityTally Log, EnemyAbilityTally Sim,
-    double LogSeconds, double SimSeconds, double LogShare, double SimShare, IReadOnlyList<(int Level, string TankHero, double Term)> DifficultyTerms)
+    double LogSeconds, double SimSeconds, double LogShare, double SimShare, IReadOnlyList<(int Level, string TankHero, double Term, int Hits)> DifficultyTerms)
 {
     public string Name => Log.Name.Length > 0 ? Log.Name : Sim.Name;
 

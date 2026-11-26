@@ -106,7 +106,7 @@ public partial class DefendingClericGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.SphereAoe, Selection = CreatureTargetSelection.Blueprint, SelectionBlueprint = "BP_UB_DefendingCleric_Heal_SelectionPolicy" },
             Hits =
             [
-                new() { EffectId = 432, Name = "Desperate Prayer", Healing = true, Coefficient = 1, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Holy", CalculationPreset = "EnemyMagicalOT", Period = 1 },
+                new() { EffectId = 432, Name = "Desperate Prayer", Healing = true, Coefficient = 1, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Holy", CalculationPreset = "EnemyMagicalOT" },
             ],
         },
     ]);

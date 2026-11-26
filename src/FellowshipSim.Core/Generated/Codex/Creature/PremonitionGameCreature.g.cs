@@ -81,6 +81,7 @@ public partial class PremonitionGameCreature : GameCreature
                 new(580, "Spectral Sailor: Stun", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff | CreatureEffectTags.Stun, 1, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
     ]);
 }

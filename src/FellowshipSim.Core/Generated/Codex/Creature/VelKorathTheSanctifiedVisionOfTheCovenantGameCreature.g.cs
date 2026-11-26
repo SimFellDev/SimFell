@@ -89,6 +89,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
                 new(2980, "Exhausted Soul", CreatureEffectTags.None, 20, 2, null, []),
                 new(2975, null, CreatureEffectTags.None, 20, 2, null, []),
             ],
+            SubAbilities = [2140],
         },
         new()
         {
@@ -145,7 +146,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Hits =
             [
-                new() { EffectId = 2985, Name = "Tormenting Visions", Coefficient = 3.5, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalArea", Period = 1.5, Duration = 5 },
+                new() { EffectId = 2985, Name = "Tormenting Visions", Coefficient = 3.5, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalArea" },
             ],
         },
         new()
@@ -227,6 +228,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
                 new(2983, "Truesight Corruption", CreatureEffectTags.None, 20, null, null, []),
                 new(2975, null, CreatureEffectTags.None, 20, 2, null, []),
             ],
+            SubAbilities = [2135],
         },
         new()
         {
@@ -275,6 +277,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
                 new(2980, "Exhausted Soul", CreatureEffectTags.None, 20, 2, null, []),
                 new(2975, null, CreatureEffectTags.None, 20, 2, null, []),
             ],
+            SubAbilities = [2140],
         },
         new()
         {
@@ -444,6 +447,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
                 new(2980, "Exhausted Soul", CreatureEffectTags.None, 20, 2, null, []),
                 new(2975, null, CreatureEffectTags.None, 20, 2, null, []),
             ],
+            SubAbilities = [2140],
         },
     ]);
 }

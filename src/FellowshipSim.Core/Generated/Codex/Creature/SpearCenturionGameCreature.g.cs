@@ -85,7 +85,7 @@ public partial class SpearCenturionGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 3315, Name = "Sweeping Strike", Coefficient = 2.607, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect", Period = 0.75, Duration = 2.2 },
+                new() { EffectId = 3315, Name = "Sweeping Strike", Coefficient = 2.607, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
             ],
             Applies =
             [

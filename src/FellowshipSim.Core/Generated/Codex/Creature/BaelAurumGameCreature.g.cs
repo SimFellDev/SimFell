@@ -272,6 +272,7 @@ public partial class BaelAurumGameCreature : GameCreature
                 new(668, "Knockout", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff | CreatureEffectTags.Stun, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [568],
         },
     ]);
 }

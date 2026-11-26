@@ -92,6 +92,7 @@ public partial class BroggsMessengerGameCreature : GameCreature
                 new(2775, "Pull", CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [179],
         },
         new()
         {

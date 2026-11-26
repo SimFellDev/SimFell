@@ -98,7 +98,7 @@ public partial class CravenHiisiGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Blueprint, SelectionBlueprint = "BP_VV_CravenHiisi_AttachedAttack_SelectionPolicy" },
             Hits =
             [
-                new() { EffectId = 197, Name = "Bonk Noggin", Coefficient = 0.306, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT", Period = 0.5, Duration = 4 },
+                new() { EffectId = 197, Name = "Bonk Noggin", Coefficient = 0.306, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT" },
             ],
         },
         new()

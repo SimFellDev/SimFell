@@ -140,6 +140,7 @@ public partial class XulVorithSentinelOfTheBloodboundGateGameCreature : GameCrea
                 new(2907, "Gatekeeper's Judgment", CreatureEffectTags.None, 0.4, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [179],
         },
         new()
         {
@@ -175,6 +176,7 @@ public partial class XulVorithSentinelOfTheBloodboundGateGameCreature : GameCrea
                 new(2917, "Conduit of the Burning Circle", CreatureEffectTags.Buff, null, null, null, []),
                 new(2919, "Corrupting Shot", CreatureEffectTags.Debuff, 6, null, null, []),
             ],
+            SubAbilities = [2115],
         },
         new()
         {
@@ -216,6 +218,7 @@ public partial class XulVorithSentinelOfTheBloodboundGateGameCreature : GameCrea
                 new(2924, "Edict of Isolation", CreatureEffectTags.Debuff, null, null, null, []),
                 new(2927, "Edict of Frailty", CreatureEffectTags.Debuff, null, null, null, [new("HealScale", "Multiplicitive", 0.8)]),
             ],
+            SubAbilities = [2118, 2119, 2120],
         },
         new()
         {

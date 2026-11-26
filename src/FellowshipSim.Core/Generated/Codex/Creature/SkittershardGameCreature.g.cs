@@ -87,6 +87,7 @@ public partial class SkittershardGameCreature : GameCreature
                 new(768, "Crystalline Venom", CreatureEffectTags.Debuff, 5.1, null, 5, [new("MoveSpeed", "Multiplicitive", 0.9)]),
                 new(767, "Crystalline Stun", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff | CreatureEffectTags.Stun, 5, null, null, []),
             ],
+            SubAbilities = [639],
         },
         new()
         {
@@ -110,6 +111,7 @@ public partial class SkittershardGameCreature : GameCreature
                 new(2216, null, CreatureEffectTags.Debuff, 6, 1.5, 5, [new("IncomingHealMultiplier", "Multiplicitive", 0.9)]),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [1482],
         },
     ]);
 }

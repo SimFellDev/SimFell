@@ -141,6 +141,7 @@ public partial class WarlordBroggGameCreature : GameCreature
                 new(757, null, CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {
@@ -192,6 +193,7 @@ public partial class WarlordBroggGameCreature : GameCreature
                 new(120, null, CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {
@@ -313,6 +315,7 @@ public partial class WarlordBroggGameCreature : GameCreature
                 new(757, null, CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {
@@ -393,6 +396,7 @@ public partial class WarlordBroggGameCreature : GameCreature
             [
                 new(2379, "Storm's Conduit", CreatureEffectTags.Buff, null, 0.5, null, []),
             ],
+            SubAbilities = [1635],
         },
     ]);
 }

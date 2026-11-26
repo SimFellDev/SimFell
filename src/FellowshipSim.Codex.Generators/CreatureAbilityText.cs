@@ -128,7 +128,41 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
             foreach (string applied in applies) s.Append("                ").Append(applied).Append(",\n");
             s.Append("            ],\n");
         }
+        var sub = SubAbilities(ability);
+        if (sub.Count > 0) P("SubAbilities", $"[{string.Join(", ", sub.Select(Int))}]");
         return _bodies[ability.Id] = s.ToString();
+    }
+
+    private Dictionary<int, List<int>>? _children;
+
+    /// <summary>
+    /// The abilities the record names in <c>additionalAbilities</c> and <c>grants</c>, then the abilities whose record has it as
+    /// <c>triggeredBy</c> or <c>subcastOf</c>, once each in the order found, the ability itself left out.
+    /// </summary>
+    private List<int> SubAbilities(AbilityDocument ability)
+    {
+        if (_children == null)
+        {
+            _children = [];
+            foreach (var other in abilities.Values.OrderBy(a => a.Id))
+            {
+                foreach (var parent in new[] { other.TriggeredBy, other.SubcastOf })
+                {
+                    if (parent is not { Type: EntityType.Ability }) continue;
+                    if (!_children.TryGetValue(parent.Id, out var list)) _children[parent.Id] = list = [];
+                    list.Add(other.Id);
+                }
+            }
+        }
+        var ids = new List<int>();
+        void Add(int id)
+        {
+            if (id != ability.Id && !ids.Contains(id)) ids.Add(id);
+        }
+        foreach (var r in ability.AdditionalAbilities ?? []) if (r.Type == EntityType.Ability) Add(r.Id);
+        foreach (var r in ability.Grants ?? []) if (r.Type == EntityType.Ability) Add(r.Id);
+        foreach (int id in _children.GetValueOrDefault(ability.Id) ?? []) Add(id);
+        return ids;
     }
 
     /// <summary>The effects of the ability: those it applies and those that are its parts, then each one's applied effects, once each in the order found.</summary>
@@ -194,7 +228,7 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         if (coefficient.Value is { } value)
         {
             fields.Add($"Coefficient = {Number(value)}");
-            if (coefficient.Attribute is { } attribute) fields.Add($"Attribute = CreatureAttribute.{attribute}");
+            if ((coefficient.Attribute ?? ScaledAttribute(effect)) is { } attribute) fields.Add($"Attribute = CreatureAttribute.{attribute}");
             if (coefficient.Spread is { } spread) fields.Add($"Spread = {Number(spread)}");
             if (coefficient.Variants != null) fields.Add($"Variants = {coefficient.Variants}");
         }
@@ -204,11 +238,24 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         if (school != null) fields.Add($"School = DamageSchool.{school}");
         if (element != null) fields.Add($"Element = {Literal(element)}");
         if (effect.CalculationPreset is { Length: > 0 } preset) fields.Add($"CalculationPreset = {Literal(preset)}");
-        if (effect.Period is { } period) fields.Add($"Period = {Number(period)}");
-        if (effect.Duration is { } duration && effect.Infinite != true) fields.Add($"Duration = {Number(duration)}");
+        // A period and a duration of the ability's channel rows are the channel's: the hit lands once at each channel tick.
+        bool channelRows = ChannelRow(ability, "channelTick", effect, "period") || ChannelRow(ability, "channelTime", effect, "duration");
+        if (!channelRows && effect.Period is { } period) fields.Add($"Period = {Number(period)}");
+        if (!channelRows && effect.Duration is { } duration && effect.Infinite != true) fields.Add($"Duration = {Number(duration)}");
         if (effect.MaxStacks is { } stacks) fields.Add($"MaxStacks = {Int(stacks)}");
         return $"new() {{ {string.Join(", ", fields)} }}";
     }
+
+    /// <summary>
+    /// True when the effect's <paramref name="effectField"/> has the row of the ability's <paramref name="abilityField"/> in their
+    /// <c>fieldSources</c>: the export gives the effect the channel's rows (Sanguine Ritual's effect 3037 has the rows of ability
+    /// 2180's channel duration and tick, and its GE <c>GE_MC_BloodSummoner_ChannelSpawnBloodAnimation_TickDamage</c> has no
+    /// duration or period; the ability applies it at each channel tick, ubergraph 3306 and 3359).
+    /// </summary>
+    private static bool ChannelRow(AbilityDocument ability, string abilityField, EffectDocument effect, string effectField) =>
+        ability.FieldSources?.GetValueOrDefault(abilityField) is { Rows.Count: > 0 } channel
+        && effect.FieldSources?.GetValueOrDefault(effectField) is { Rows.Count: > 0 } own
+        && own.Rows.SequenceEqual(channel.Rows, StringComparer.Ordinal);
 
     private static bool IsHealing(EffectDocument effect) =>
         (effect.EffectTags ?? []).Any(t => t is "EffectType.Healing" or "EffectType.Hot")
@@ -289,6 +336,20 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         var userDefined = (effect.CalculationModifiers ?? []).FirstOrDefault(m => (m.Execution ?? "").Contains("UserDefined", StringComparison.Ordinal));
         if (userDefined != null) return (userDefined.Coefficient, "UserDefined", null, null);
         return (null, null, null, null);
+    }
+
+    /// <summary>
+    /// The attribute a coefficient that names none multiplies (a <c>DamageCoefficient</c> key: Blade of Cithrel's Attack, effect
+    /// 896): the first attribute of the effect's <c>scalesOff</c>, <c>UserDefined</c> for a user-defined damage calculation of a
+    /// share of maximum health (Blazing Earth, effect 2331), null for none.
+    /// </summary>
+    private static string? ScaledAttribute(EffectDocument effect)
+    {
+        foreach (string attribute in effect.ScalesOff ?? [])
+        {
+            if (attribute is "Strength" or "Agility" or "Intellect" or "PrimaryAttribute") return attribute;
+        }
+        return (effect.CalculationModifiers ?? []).Any(m => (m.Execution ?? "").Contains("UserDefined", StringComparison.Ordinal)) ? "UserDefined" : null;
     }
 
     /// <summary>The words of a coefficient's tuning key before its attribute's name (<c>Aoe</c> of <c>AoeStrengthCoefficient</c>); empty for a plain key.</summary>

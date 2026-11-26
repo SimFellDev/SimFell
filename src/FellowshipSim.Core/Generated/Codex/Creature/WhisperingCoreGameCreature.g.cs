@@ -89,7 +89,7 @@ public partial class WhisperingCoreGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Hits =
             [
-                new() { EffectId = 1181, Name = "Incinerating Beam", Coefficient = 1, Attribute = CreatureAttribute.Intellect, Spread = 0.4, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Period = 1 },
+                new() { EffectId = 1181, Name = "Incinerating Beam", Coefficient = 1, Attribute = CreatureAttribute.Intellect, Spread = 0.4, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
             ],
         },
         new()

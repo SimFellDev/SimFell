@@ -107,6 +107,25 @@ public class EnemyTarget : Actor
     /// </summary>
     public CodexCreature? Creature { get; set; }
 
+    /// <summary>
+    /// Game data: <c>GE_Shared_Immunity_AllCC</c> (effect 120), whose <c>ImmunityGameplayEffectComponent</c> query refuses
+    /// an effect tagged <c>EffectType.CrowdControl</c>, <c>MovementImpairing</c> or <c>Silencing</c> and none of
+    /// <c>EffectLogic.AlwaysApply</c>, <c>Piercing</c>, <c>System</c> or <c>IgnoreImmunities</c>.
+    /// </summary>
+    public const int CrowdControlImmunityEffectId = 120;
+
+    /// <summary>Game data: the passive <c>GE_CCImmune</c> (effect 142), which applies effect 120 (<c>AdditionalEffects</c>).</summary>
+    public const int CrowdControlImmunePassiveEffectId = 142;
+
+    /// <summary>
+    /// True for an enemy whose creature holds <see cref="CrowdControlImmunityEffectId"/> through its passives: it takes no
+    /// crowd control effect. Logs (the Cithrel's Fall fights): under Al'zerac's Shackle's Slow, the auto attacks of Raging
+    /// Ice Elemental, Cithrel and Ancient Koros (passive 142) have almost no interval within 0.3 s of their cooldown over 0.6 (3
+    /// of 1,211, 0 of 342 and 2 of 314), and Blade of Cithrel's (no passive 142) has 549 of 2,723.
+    /// </summary>
+    public bool CrowdControlImmune => Creature is { } c
+        && (c.Passives.Contains(CrowdControlImmunePassiveEffectId) || c.Passives.Contains(CrowdControlImmunityEffectId));
+
     /// <summary>The difficulty of the enemy's hits (<see cref="DifficultyLevel.Damage"/>); null for an enemy with no creature.</summary>
     public DifficultyLevel? Difficulty { get; set; }
 
@@ -224,13 +243,22 @@ public class EnemyTarget : Actor
     /// <summary>Raised as the hero interrupts the enemy's cast (<see cref="SimulationContext.Interrupt"/>).</summary>
     public event Action<SimulationContext, EnemyTarget>? Interrupted;
 
-    /// <summary>Another party member stops the enemy's cast now. Returns false when it was not casting.</summary>
-    public bool StopCastByParty(SimulationContext ctx)
+    /// <summary>
+    /// Another party member stops the enemy's cast now: by an interrupt, or by crowd control with
+    /// <paramref name="crowdControl"/> (<see cref="CastStoppedByCrowdControl"/> while <see cref="CastChanged"/> runs). Returns
+    /// false when it was not casting.
+    /// </summary>
+    public bool StopCastByParty(SimulationContext ctx, bool crowdControl = false)
     {
         if (!StopCast()) return false;
+        CastStoppedByCrowdControl = crowdControl;
         CastChanged?.Invoke(ctx, this);
+        CastStoppedByCrowdControl = false;
         return true;
     }
+
+    /// <summary>True while <see cref="CastChanged"/> runs for a cast the party's crowd control stopped (<see cref="StopCastByParty"/>).</summary>
+    public bool CastStoppedByCrowdControl { get; private set; }
 
     internal void RaiseInterrupted(SimulationContext ctx)
     {

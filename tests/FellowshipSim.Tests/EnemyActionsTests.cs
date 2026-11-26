@@ -124,6 +124,28 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void An_Auto_Attacks_Cooldown_Is_Divided_By_The_Enemys_Attack_Speed_As_It_Starts()
+    {
+        var auto = Slot(1, SlotTimer.Of(2.5), priority: 0) with { AutoAttack = true };
+        var (ctx, _, casts) = Fight(Creature(auto), before: (c, enemy) => enemy.Auras.Apply(FellowshipSim.Core.Customization.WeaponAbilities.AlzeracsShackle.Slow, c.CurrentTime));
+        Run(ctx, 22);
+        // Slow's attack speed 0.6 for 15 s: each 2.5 / 0.6 s; the cooldown started at 16.67 s, after Slow, is 2.5 s.
+        Assert.Equal([0.0, 4.17, 8.33, 12.5, 16.67, 19.17, 21.67], casts.Select(c => Math.Round(c.At, 2)));
+    }
+
+    [Fact]
+    public void A_Creature_With_The_Crowd_Control_Immune_Passive_Is_Immune_To_Crowd_Control()
+    {
+        // Passive 142 (GE_CCImmune): Raging Ice Elemental 160, Ancient Koros 169, Cithrel 170; Blade of Cithrel 166 has none.
+        bool Immune(int creature) => new EnemyTarget(1, 1, "Test") { Creature = GameCreatures.ById(creature) }.CrowdControlImmune;
+        Assert.True(Immune(160));
+        Assert.True(Immune(169));
+        Assert.True(Immune(170));
+        Assert.False(Immune(166));
+        Assert.False(new EnemyTarget(1, 1, "Test").CrowdControlImmune);
+    }
+
+    [Fact]
     public void A_Slot_Unlocked_Above_The_Difficulty_Does_Not_Cast()
     {
         var creature = Creature(Slot(10, SlotTimer.Of(5)) with { DifficultyUnlocked = 19 });
@@ -159,6 +181,30 @@ public class EnemyActionsTests
         Assert.False(ctx.Interrupt(enemy));
         Run(ctx, 3);
         Assert.Equal(1, ctx.HeroMember.DamageHistory.Count);
+    }
+
+    [Fact]
+    public void A_Cast_The_Partys_Crowd_Control_Stops_Is_Cast_Again_After_Its_Cc_Cooldown()
+    {
+        // A 2 s cast, not interruptible, its cooldown 30 s, its interrupt cooldown 6 s and its CC cooldown 3 s; every cast stopped
+        // by crowd control 0.5 s in.
+        var slot = Slot(10, SlotTimer.Of(30), castTime: 2) with { CastInterruptible = false, InterruptCooldown = SlotTimer.Of(6), CcCooldown = SlotTimer.Of(3) };
+        var tuning = new EnemyAbilityTuning(crowdControlStops: new Dictionary<int, (double, double)> { [10] = (1.0, 0.5) });
+        var stops = new List<(double At, bool CrowdControl)>();
+        var (ctx, _, casts) = Fight(Creature(slot), tuning: tuning, before: (_, e) => e.CastChanged += (c, t) =>
+        {
+            if (!t.IsCasting && c.CurrentTime < t.CastEnd) stops.Add((c.CurrentTime.TotalSeconds, t.CastStoppedByCrowdControl));
+        });
+        Run(ctx, 8);
+        // Begun at 0, stopped at 0.5, cast again 3 s later at 3.5, stopped at 4.0, and at 7.0.
+        Assert.Equal([0.0, 3.5, 7.0], casts.Select(c => c.At));
+        Assert.Equal([(0.5, true), (4.0, true), (7.5, true)], stops);
+        Assert.Equal(0, ctx.HeroMember.DamageHistory.Count);
+        // A slot with no CC cooldown waits the default 9 s.
+        var bare = Slot(10, SlotTimer.Of(30), castTime: 2) with { CastInterruptible = false };
+        (ctx, _, casts) = Fight(Creature(bare), tuning: tuning);
+        Run(ctx, 12);
+        Assert.Equal([0.0, 9.5], casts.Select(c => c.At));
     }
 
     [Fact]
@@ -288,6 +334,54 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void An_Area_With_No_Rule_Hits_The_Threat_Target_At_Its_Picked_Hit_Share_And_The_Others_At_Their_Hit_Share()
+    {
+        var slot = Slot(10, SlotTimer.Of(1), target: null) with { Area = true, Target = null };
+        var tuning = new EnemyAbilityTuning(hitShares: new Dictionary<int, double> { [10] = 0.1 },
+            pickedHitShares: new Dictionary<int, double> { [10] = 0.75 });
+        var (ctx, _, casts) = Fight(Creature(slot), party: Standard, tuning: tuning);
+        Run(ctx, 999.5);
+        // 1,000 casts: Helena, the threat target, in about 750; each other member in about 100.
+        var members = Members(casts);
+        Assert.InRange(members["Helena"], 700, 800);
+        foreach (var name in new[] { "Healy", "Elly", "Mara" }) Assert.InRange(members[name], 70, 130);
+    }
+
+    [Fact]
+    public void An_Area_With_A_Rule_Hits_Its_Picked_Members_At_Its_Picked_Hit_Share_And_The_Others_Where_A_Hit_Share_Is_Set()
+    {
+        var rule = new CreatureTargetRule { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat };
+        var slot = Slot(10, SlotTimer.Of(1), target: rule) with { Area = true };
+        // No value set: the rule's member alone, as for a slot with no area.
+        var (ctx, _, casts) = Fight(Creature(slot), party: Standard);
+        Run(ctx, 999.5);
+        Assert.Equal(new Dictionary<string, int> { ["Helena"] = 1000 }, Members(casts));
+        // A picked hit share of 0.5 and a hit share of 0.25.
+        var tuning = new EnemyAbilityTuning(hitShares: new Dictionary<int, double> { [10] = 0.25 },
+            pickedHitShares: new Dictionary<int, double> { [10] = 0.5 });
+        (ctx, _, casts) = Fight(Creature(slot), party: Standard, tuning: tuning);
+        Run(ctx, 999.5);
+        var members = Members(casts);
+        Assert.InRange(members["Helena"], 450, 550);
+        foreach (var name in new[] { "Healy", "Elly", "Mara" }) Assert.InRange(members[name], 200, 300);
+    }
+
+    [Fact]
+    public void A_Hit_Lands_At_Its_Effects_Share()
+    {
+        var hits = new List<int>();
+        void Count(SimulationContext _, EnemyTarget enemy) => enemy.SlotHit += (_, _, _, _, hit, _) => hits.Add(hit.EffectId);
+        var slot = Slot(10, SlotTimer.Of(1), hits: [FlatHit(), FlatHit() with { EffectId = 2 }]);
+        // Effect 2 never lands; effect 1 at a share of 0.5.
+        var tuning = new EnemyAbilityTuning(effectShares: new Dictionary<(int, int), double> { [(10, 1)] = 0.5, [(10, 2)] = 0 });
+        var (ctx, _, casts) = Fight(Creature(slot), tuning: tuning, before: Count);
+        Run(ctx, 999.5);
+        Assert.Equal(1000, casts.Count);
+        Assert.DoesNotContain(2, hits);
+        Assert.InRange(hits.Count, 450, 550);
+    }
+
+    [Fact]
     public void A_Self_Rule_Hits_No_Member()
     {
         var slot = Slot(10, SlotTimer.Of(1), target: new CreatureTargetRule { Acquisition = CreatureTargetAcquisition.Self });
@@ -321,6 +415,20 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void A_Channel_Hit_Of_The_Channels_Rows_Lands_Once_A_Tick_And_A_Debuff_Of_Its_Own_Rows_Ticks()
+    {
+        // Sanguine Ritual (2180): effect 3037's period and duration are the channel's rows, an instant hit at each tick.
+        var ritual = SanguineOracleGameCreature.Abilities.First(s => s.AbilityId == 2180).Hits.Single(h => h.EffectId == 3037);
+        Assert.Null(ritual.Period);
+        Assert.Null(ritual.Duration);
+        // Arcane Volley (749): effect 908 has its own Debuff rows, a periodic hit of 1.5 s for 6 s, 10 stacks.
+        var volley = NoorTheBetrayerGameCreature.Abilities.First(s => s.AbilityId == 749).Hits.Single(h => h.EffectId == 908);
+        Assert.Equal(1.5, volley.Period);
+        Assert.Equal(6.0, volley.Duration);
+        Assert.Equal(10, volley.MaxStacks);
+    }
+
+    [Fact]
     public void The_Threat_Target_Of_A_Dps_Hero_Is_The_Tank_Member_And_The_Hero_Under_Taunt()
     {
         PartyMemberSpec[] party = [new("Tanky", Role.Tank, "Helena", 500, 500), .. Standard[..2]];
@@ -349,6 +457,27 @@ public class EnemyActionsTests
         Assert.Equal(2.97 * 120 * DifficultyScaling.WithDifficulty(1)!.Damage * 1.1, EnemyActions.RawAmount(attack, lasher, DifficultyScaling.WithDifficulty(1)!, 1.1), 6);
         // A preset without ApplySourceDifficultyMultipliers has no difficulty scale.
         Assert.Equal(120, EnemyActions.RawAmount(FlatHit(), lasher, Level47, 1.0), 6);
+    }
+
+    [Fact]
+    public void A_Hit_Of_A_Coefficient_That_Names_No_Attribute_Multiplies_The_Effects_Scaled_Attribute()
+    {
+        // Blade of Cithrel (creature 166, Strength, Agility and Intellect 120) at difficulty 47: the DamageCoefficient keys of
+        // Attack (effect 896, 1.82) and Slicing Blades (893, 1.95) with the effects' scalesOff Strength, Ice Breaker (895,
+        // 4.31) with Intellect.
+        var blade = GameCreatures.ById(166)!;
+        CreatureAbilityHit HitOf(int ability) => blade.Abilities.Single(s => s.AbilityId == ability).Hits[0];
+        Assert.Equal(CreatureAttribute.Strength, HitOf(740).Attribute);
+        Assert.Equal(CreatureAttribute.Strength, HitOf(737).Attribute);
+        Assert.Equal(CreatureAttribute.Intellect, HitOf(738).Attribute);
+        Assert.Equal(1.82 * 120 * 175.45, EnemyActions.RawAmount(HitOf(740), blade, Level47, 1.0), 2);
+        Assert.Equal(1.95 * 120 * 175.45, EnemyActions.RawAmount(HitOf(737), blade, Level47, 1.0), 2);
+        Assert.Equal(4.31 * 120 * 175.45, EnemyActions.RawAmount(HitOf(738), blade, Level47, 1.0), 2);
+        // Blazing Earth (effect 2331) is a share of the target's maximum health: a user-defined calculation, no raw amount.
+        var fodir = GameCreatures.ById(FodirKaldurGameCreature.ID)!;
+        var blazing = fodir.Abilities.SelectMany(s => s.Hits).First(h => h.EffectId == 2331);
+        Assert.Equal(CreatureAttribute.UserDefined, blazing.Attribute);
+        Assert.Equal(0.0, EnemyActions.RawAmount(blazing, fodir, Level47, 1.0));
     }
 
     [Fact]

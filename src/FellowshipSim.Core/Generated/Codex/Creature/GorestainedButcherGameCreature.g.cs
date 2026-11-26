@@ -89,7 +89,7 @@ public partial class GorestainedButcherGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 309, Name = "Mince", Coefficient = 1.98, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect", Period = 0.5, Duration = 8 },
+                new() { EffectId = 309, Name = "Mince", Coefficient = 1.98, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
             ],
             Applies =
             [
@@ -137,7 +137,7 @@ public partial class GorestainedButcherGameCreature : GameCreature
             Area = true,
             Hits =
             [
-                new() { EffectId = 2202, Name = "Furious Tantrum", Coefficient = 1.91, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea", Period = 2 },
+                new() { EffectId = 2202, Name = "Furious Tantrum", Coefficient = 1.91, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
             ],
         },
     ]);

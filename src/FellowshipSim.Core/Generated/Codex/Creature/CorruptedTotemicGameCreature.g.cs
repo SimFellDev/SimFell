@@ -148,6 +148,7 @@ public partial class CorruptedTotemicGameCreature : GameCreature
                 new(1106, "Corrupted Prayer", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff | CreatureEffectTags.Stun, 4, 1, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
     ]);
 }

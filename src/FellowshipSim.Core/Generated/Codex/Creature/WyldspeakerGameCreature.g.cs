@@ -137,6 +137,7 @@ public partial class WyldspeakerGameCreature : GameCreature
                 new(3304, "Stun", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff | CreatureEffectTags.Stun, 1.5, null, null, []),
                 new(135, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {

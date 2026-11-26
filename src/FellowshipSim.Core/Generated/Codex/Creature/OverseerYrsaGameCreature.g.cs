@@ -84,7 +84,7 @@ public partial class OverseerYrsaGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AllCharactersWithOfFaction },
             Hits =
             [
-                new() { EffectId = 1176, Name = "Vortex (Yrsa)", Coefficient = 3, CalculationPreset = "EnemyPhysicalArea" },
+                new() { EffectId = 1176, Name = "Vortex (Yrsa)", Coefficient = 3, Attribute = CreatureAttribute.Strength, CalculationPreset = "EnemyPhysicalArea" },
             ],
         },
         new()

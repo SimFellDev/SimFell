@@ -128,7 +128,7 @@ public partial class ScuttlejackCannoneerGameCreature : GameCreature
             ChannelInterruptible = false,
             Hits =
             [
-                new() { EffectId = 663, Name = "Bombs Away!", Coefficient = 3.24, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea", Period = 0.4 },
+                new() { EffectId = 663, Name = "Bombs Away!", Coefficient = 3.24, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
             ],
         },
         new()

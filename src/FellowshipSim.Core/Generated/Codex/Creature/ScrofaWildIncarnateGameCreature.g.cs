@@ -142,7 +142,7 @@ public partial class ScrofaWildIncarnateGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 3334, Name = "Eagle's Tempest", Coefficient = 4.383, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalDirect", Period = 0.45 },
-                new() { EffectId = 3335, Name = "Eagle's Tempest", Coefficient = 3.2, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea", Period = 0.5 },
+                new() { EffectId = 3335, Name = "Eagle's Tempest", Coefficient = 3.2, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea" },
                 new() { EffectId = 691, Coefficient = 3.2, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea", Duration = 2 },
             ],
             Applies =
@@ -165,7 +165,7 @@ public partial class ScrofaWildIncarnateGameCreature : GameCreature
             Projectile = true,
             Hits =
             [
-                new() { EffectId = 3343, Name = "Vortex (Drazhul)", Coefficient = 14.41, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
+                new() { EffectId = 3343, Name = "Vortex (Drazhul)", Coefficient = 14.41, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
             ],
         },
         new()
@@ -193,6 +193,7 @@ public partial class ScrofaWildIncarnateGameCreature : GameCreature
                 new(3339, "Spirit Brambles", CreatureEffectTags.None, 5, null, null, []),
                 new(3337, "Brambled!", CreatureEffectTags.Debuff, null, null, null, [new("MoveSpeed", "Multiplicitive", 0.6)]),
             ],
+            SubAbilities = [2318],
         },
     ]);
 }

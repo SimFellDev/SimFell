@@ -45,3 +45,76 @@ Cithrel dies at 214.9 s.
 Cithrel's health in the logs falls faster before 50% than after: 50.7% at 87.1 s of 214.9 s in Prvc4XmbdHBaVRKy fight 12.
 A dungeon text's enemy loses health in a straight line to its `dies`, so a sim's Frenzy comes at half of that time.
 `CithrelScriptTests` lists the log's Frenzy, the sim's half-health time and the sim's Frenzy for each fight.
+
+# Cithrel's Fall: the other enemies in the combat logs
+
+The 10 whole-fight files of Cithrel's Fall (difficulties 29 to 47). The scripts and their output are in
+`data/research/tank-healer/wp16-cithrels-fall/`: `autogap.cs` (an auto attack's intervals), `autodebuff.cs` (the auras on
+an enemy in its long and short intervals), `auratiming.cs` (an aura's times on an enemy against its casts), `hitshare.cs`
+and `tickshare.cs` (an area ability's members by cast or tick), `hitshare_cf.txt`.
+
+## Auto attacks
+
+- **The tanks' Al'zerac's Shackle slows the auto attacks.** An auto attack of 2.5 s casts each 2.505 s, and each 4.175 s
+  under Shackle's Slow (effect 66, AttackSpeed 0.6): Blade of Cithrel 1,407 and 549 intervals, Ravenous Brood (Ruins of
+  Regath) 364 and 486. Slow is on in 475 of the 491 Ravenous Brood intervals of 4.0 to 4.5 s.
+- **Raging Ice Elemental, Ancient Koros and Cithrel are not slowed.** Their passive 142 (`GE_CCImmune`) refuses effect 66,
+  a crowd control effect; the Slow's damage, effect 65, lands. Raging Ice Elemental has 1,176 of 1,211 intervals at 2.505 s.
+- **Haste shortens an auto attack.** Blade of Cithrel's Enraged (Haste +0.35) gives 464 intervals at 1.871 s; Cithrel's
+  Enraged phase (haste 0.3) gives its 2.2 s Attack 189 intervals at 1.703 s.
+- Many long intervals of the melee enemies have the enemy over 500 units from its target (324 of 780 of Blade of Cithrel's
+  with positions): the enemy moves to its target.
+
+## Blade of Cithrel (166)
+
+- **Enrage at 30% health.** Enraged (1000894) lands on the Blade at 27% to 30% health, once, and stays to its death. Its
+  casts take 1 / 1.35 of their seconds after it (Slicing Blades and Ice Breaker 1.5 s to 1.13 s). No player has 1000894.
+- **Ice Breaker hits its target in 145 of 472 casts** and each other member in 23 of 1,416 chances.
+
+## Area abilities: the picked member and the others
+
+The picked member is the cast event's target, the tank for an ability with no target rule. A channel's shares are by tick.
+
+| Ability | Picked member | Each other member |
+| --- | --- | --- |
+| Calamitous Fracture (754), hits up to 6 s after the cast | 50 of 84 casts | 16 of 252 |
+| Ice Spike (720), hits up to 6 s after the cast | 14 of 216 | 11 of 648 |
+| Ice Breaker (738) | 145 of 472 | 23 of 1,416 |
+| Cold-blooded Twist (747) | 31 of 239 | 12 of 717 |
+| Volatile Orb (757), hits up to 3 s after the cast | 3 of 108 | 2 of 324 |
+| Rapid Fire (724), 10 ticks | 350 of 1,380 ticks | 77 of 4,140 |
+| Rune of Detonation (730), 6 ticks, no rule | 28 of 576, every member | |
+
+## Casts ended with no cast and no interrupt (the party's crowd control)
+
+A begincast with no completing `cast` and no `interrupt` before the instance's next begincast or death is a silent end.
+`data/research/tank-healer/wp16-empyrean-sands/scripts/cc.cs` over the 10 files, 3 s windows (`cc_cf.txt`): 274 silent
+ends. By ability, the silent ends and those with a player's stun, root, pull or freeze on the instance in the cast:
+
+| Ability | Silent ends | With crowd control |
+| --- | --- | --- |
+| Shattering Barrier (734) | 68 | 39 |
+| Slicing Blades (737) | 44 | 30 |
+| Ice Breaker (738) | 34 | 21 |
+| Brine Bolt (217) | 29 | 14 |
+| Rapid Fire (724) | 28 | 20 |
+| Icy Annihilation (218) | 19 | 8 |
+| Arcane Strike (731) | 15 | 9 |
+| Ice Bolt (741) | 15 | 7 |
+| Coldheart Poison (66) | 13 | 6 |
+| Drain Life (744) | 6 | 3 |
+| Glacial Slam (2086) | 2 | 0 |
+| Temporal Manipulation (64) | 1 | 0 |
+
+The tank's own interrupts are in the logs and not in the measure's sim, whose hero interrupts nothing.
+
+## Enemies' buffs
+
+- Eldrin Chronomancer's Temporal Manipulation (833, Haste +0.2) lands on enemies alone (YC861NTRgLbmw4Qa fight 31, 15).
+
+## Hit sizes by the tank's hero
+
+At difficulty 44 the term (the log's median hit over the sim's raw hit) of one hit is about 1.12 with Helena and 1.03 with
+Meiko (Cithrel's Attack 1.122 and 1.027, Breath of Al'zerac 1.119 and 1.011; Hzc78X3TFPvMVnhb fight 3 and
+PFtrX9RZJxmv1QfT fight 2 have Meiko, Prvc4XmbdHBaVRKy fight 12 and xkGbdm8aNDwTcgjF fight 17 Helena): a factor of about 0.91
+on the enemies' hits with Meiko tanking, the hero's (WP14), not the creatures'. No creature value is tuned to it.

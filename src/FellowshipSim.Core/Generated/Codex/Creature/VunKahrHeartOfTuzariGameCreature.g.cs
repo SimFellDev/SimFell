@@ -108,6 +108,7 @@ public partial class VunKahrHeartOfTuzariGameCreature : GameCreature
                 new(1064, "Lifelink", CreatureEffectTags.Buff, null, null, null, []),
                 new(2444, "Lifelink", CreatureEffectTags.Buff, null, null, null, []),
             ],
+            SubAbilities = [869],
         },
         new()
         {
@@ -131,6 +132,7 @@ public partial class VunKahrHeartOfTuzariGameCreature : GameCreature
                 new(1064, "Lifelink", CreatureEffectTags.Buff, null, null, null, []),
                 new(2444, "Lifelink", CreatureEffectTags.Buff, null, null, null, []),
             ],
+            SubAbilities = [869],
         },
         new()
         {

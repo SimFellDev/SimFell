@@ -13,8 +13,8 @@ namespace FellowshipSim.Tests.EnemyAccuracy;
 /// A cast with a cast time is begun at <see cref="EnemyTarget.SlotCast"/>. It is stopped when the enemy's cast ends
 /// before its time: by the hero's interrupt (<see cref="EnemyTarget.Interrupted"/>), the tank's, or else by the party's
 /// DPS heroes (<see cref="EnemyAbilityTuning.StopShare"/>).</item>
-/// <item>A cast's members are those its rule picked. A completed cast of a slot with a damaging hit counts its members,
-/// none included.</item>
+/// <item>A cast's members are those its rule picked. A completed cast of a slot with a damaging hit that picked a member
+/// counts its members, as the log's hit groups do: a cast that picked none counts in neither.</item>
 /// <item>A hit is each <see cref="EnemyTarget.SlotHit"/>, its unmitigated amount the raw amount, on every member it
 /// picked whether that member takes damage or not. A periodic hit's application is one sample of the hit size and its
 /// <see cref="CreatureAbilityHit.Duration"/> over <see cref="CreatureAbilityHit.Period"/> ticks of its hits and damage.</item>
@@ -137,7 +137,8 @@ public sealed class EnemySimRecorder
                 if (ReferenceEquals(row, _pending))
                 {
                     if (_pendingHasCastTime) row.Begun++;
-                    if (slot.Hits.Any(h => !h.Healing && h.Coefficient is > 0))
+                    // As the log's hit groups: a cast that hit no member has no group.
+                    if (_pendingMembers > 0 && slot.Hits.Any(h => !h.Healing && h.Coefficient is > 0))
                     {
                         row.HitCasts++;
                         row.HitCastMembers += _pendingMembers;
@@ -169,10 +170,17 @@ public sealed class EnemySimRecorder
             {
                 if (target.IsCasting || _pending is not { } row || !_pendingHasCastTime) return;
                 if (ctx.CurrentTime >= target.CastEnd) return;
-                // Stopped before its end: by the party's DPS heroes, unless the hero's interrupt follows at once.
+                // Stopped before its end: by the party's crowd control, or by the party's DPS heroes unless the hero's interrupt
+                // follows at once.
                 double now = ctx.CurrentTime.TotalSeconds;
                 row.Begun++;
                 row.Stopped++;
+                if (target.CastStoppedByCrowdControl)
+                {
+                    row.CrowdControlStopped++;
+                    _pending = null;
+                    return;
+                }
                 row.DpsStopped++;
                 row.DpsStopSeconds.Add(now - target.CastStart.TotalSeconds);
                 (_lastStop, _lastStopAt) = (row, now);

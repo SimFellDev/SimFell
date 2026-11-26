@@ -113,6 +113,7 @@ public partial class OverlordVaruxGameCreature : GameCreature
                 new(2888, "Blood Link", CreatureEffectTags.Debuff, 12, 2, 1000, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {
@@ -190,7 +191,7 @@ public partial class OverlordVaruxGameCreature : GameCreature
             Projectile = true,
             Hits =
             [
-                new() { EffectId = 2893, Name = "Fatalistic Ritual", Coefficient = 1, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Period = 2 },
+                new() { EffectId = 2893, Name = "Fatalistic Ritual", Coefficient = 1, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
             ],
             Applies =
             [

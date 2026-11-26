@@ -202,7 +202,7 @@ public partial class AugaHandhafiTheBlindGameCreature : GameCreature
             Area = true,
             Hits =
             [
-                new() { EffectId = 232, Name = "Channel Ritual", Coefficient = 0.3, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Shadow", CalculationPreset = "EnemyMagicalArea", Period = 1.5 },
+                new() { EffectId = 232, Name = "Channel Ritual", Coefficient = 0.3, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Shadow", CalculationPreset = "EnemyMagicalArea" },
                 new() { EffectId = 2049, Name = "Shadow Conduit", Coefficient = 4.035, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Shadow", CalculationPreset = "EnemyMagicalArea" },
             ],
             Applies =

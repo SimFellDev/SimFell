@@ -40,6 +40,8 @@ public enum StatType
     HealScale,
     IncomingHealMultiplier,
     IncomingAbsorptionMultiplier,
+    // An enemy's attack speed: its auto attack's cooldown is divided by it (Engine.EnemyActions).
+    AttackSpeed,
 }
 
 /// <summary>Modifier operations, as the game data names them (effect "modifiers[].op").</summary>
