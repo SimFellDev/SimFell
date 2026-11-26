@@ -27,7 +27,7 @@ SimFell runs in the following ways:
   is the `enemy=<creature>` creature at `enemy_difficulty=<n>` (47 unless given), or the Tanking Dummy. A tank's sim with
   incoming damage gives the external healing the tank requires a second, lower being better: each hit leaving the tank
   under full health has a restore to full health `external_healing_interval=<seconds>` later (0.302 unless given, from
-  the logs), and a hit of more than its health is a death of the count, after which it goes on at full health.
+  the logs), and a hit of more than its health is a death of the count. The tank then goes on at full health.
 - **Log Replay**: replays a FellowshipLogs fight with the log's own crits, procs and targets, and lists each logged
   value outside the range the engine computes for it.
 - **APL Editor**: edits an action list as rows or as text, with colours, checks and completion.
