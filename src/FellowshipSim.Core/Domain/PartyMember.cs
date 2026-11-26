@@ -187,10 +187,7 @@ public sealed class PartyMember
     /// amounts as this split. The scaler of an absorb of a hero's is times <see cref="DamageTakenFormula.AbsorbDeductionCritScaler"/>
     /// in a hit whose crit roll of the absorb succeeds (<see cref="IOutcomeSource.RollAbsorbCrit"/>, at
     /// <see cref="DamageTakenFormula.AbsorbCritChance"/> of the caster's crit chance; 0x1450D90F0, multiplied at 0x1450E4E5E).
-    /// Each absorb of a hero's that took a part raises the hero's <see cref="Hero.OnAbsorbed"/> once with its deduction: the
-    /// part it took times its scaler in the hit. That deduction is the log's <c>absorbed</c> part: after a hit with absorbed
-    /// parts of scaler 0.5 absorbs, the log's health rises by Σ part, so each part spares 2 health a point (rise-by-effect.txt
-    /// of data/research/tank-healer/amount-fix: rise = absorbed or full health in every hit of 8 absorb effects, 1,010 hits).
+    /// Each absorb of a hero's that took a part raises the hero's <see cref="Hero.OnAbsorbed"/> once with the part it took.
     /// </summary>
     internal double TakeByAbsorbs(double amount, SimulationContext ctx)
     {
@@ -232,7 +229,7 @@ public sealed class PartyMember
         }
         foreach (var absorb in taking)
         {
-            if (absorb.TakenInHit > 0 && absorb.Caster is Hero hero) hero.RaiseAbsorbed(absorb, this, absorb.TakenInHit * absorb.ScalerInHit, ctx);
+            if (absorb.TakenInHit > 0 && absorb.Caster is Hero hero) hero.RaiseAbsorbed(absorb, this, absorb.TakenInHit, ctx);
         }
         return absorbed;
     }

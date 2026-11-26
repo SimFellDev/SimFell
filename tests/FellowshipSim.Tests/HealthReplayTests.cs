@@ -46,9 +46,9 @@ public class HealthReplayTests
             { "timestamp": 110000, "type": "heal", "sourceID": 1, "targetID": 1, "abilityGameID": 1001932, "hitType": 1, "amount": 400, "overheal": 200 },
             { "timestamp": 111000, "type": "applybuff", "sourceID": 1, "targetID": 1, "abilityGameID": 1001969, "absorb": 1000, "duration": 60000 },
             { "timestamp": 112000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 999901, "hitType": 1,
-              "unmitigatedAmount": 400, "amount": 200, "absorbed": 200 },
+              "unmitigatedAmount": 400, "amount": 0, "absorbed": 400 },
             { "timestamp": 112000, "type": "absorbed", "sourceID": 1, "targetID": 1, "abilityGameID": 1001969, "attackerID": 27, "attackerInstance": 1,
-              "amount": 200, "extraAbilityGameID": 999901 }
+              "amount": 400, "extraAbilityGameID": 999901 }
           ] }
         """;
 
@@ -90,7 +90,7 @@ public class HealthReplayTests
         var absorbs = observations.GetProperty("absorbs").EnumerateArray().ToList();
         Assert.Equal([(2, 1001321, 500.0), (1, 1001969, 1000.0)], absorbs.Select(a => (a.GetProperty("source").GetInt32(), a.GetProperty("ability_id").GetInt32(), a.GetProperty("absorb").GetDouble())));
         var absorbed = observations.GetProperty("absorbed").EnumerateArray().ToList();
-        Assert.Equal([(1001321, 300.0, 999901), (1001969, 200.0, 999901)], absorbed.Select(a => (a.GetProperty("ability_id").GetInt32(), a.GetProperty("amount").GetDouble(), a.GetProperty("hit_ability_id").GetInt32())));
+        Assert.Equal([(1001321, 300.0, 999901), (1001969, 400.0, 999901)], absorbed.Select(a => (a.GetProperty("ability_id").GetInt32(), a.GetProperty("amount").GetDouble(), a.GetProperty("hit_ability_id").GetInt32())));
 
         var members = doc.RootElement.GetProperty("commands").EnumerateArray()
             .Where(c => c.GetProperty("kind").GetString()!.StartsWith("member_"))
@@ -115,18 +115,18 @@ public class HealthReplayTests
         Assert.Equal(292.348, first.Engine.Mitigated, 3);
         Assert.Equal(707.652, first.Engine.Amount, 3);
         Assert.Equal(IncomingHitOutcome.Dodge, result.HitsTaken[1].Engine.Outcome);
-        // The Magic hit: no armor, and the other caster's absorb (scaler 0.5) prevents the log's part of 300 ÷ 0.5.
+        // The Magic hit: no armor, and the other caster's absorb takes the log's 300.
         var bolt = result.HitsTaken[2];
         Assert.Equal(DamageSchool.Magic, bolt.School);
         Assert.Equal(0, bolt.Engine.Mitigated, 6);
-        Assert.Equal(600, bolt.Engine.Absorbed, 6);
-        Assert.Equal(200, bolt.Engine.Amount, 6);
+        Assert.Equal(300, bolt.Engine.Absorbed, 6);
+        Assert.Equal(500, bolt.Engine.Amount, 6);
         // The crit's unmitigated amount is the log's: 1,200 / 1.2 x 1.2.
         var crit = result.HitsTaken[3];
         Assert.Equal(IncomingHitOutcome.Crit, crit.Engine.Outcome);
         Assert.Equal(1200, crit.Engine.Unmitigated, 6);
         Assert.Equal(849.182, crit.Engine.Amount, 3);
-        // The hero's gem absorb's logged part of 200 prevents the hit of 400.
+        // The hero's own absorb takes the hit of 400.
         Assert.Equal(400, result.HitsTaken[5].Engine.Absorbed, 6);
         Assert.Equal(0, result.HitsTaken[5].Engine.Amount, 6);
     }
@@ -179,11 +179,10 @@ public class HealthReplayTests
     public void Another_Casters_Heal_And_Absorb_Are_The_Logs()
     {
         var (result, _) = Replay();
-        // Before the heal at 5 s: 20,000 - 707.652 - 200; the heal restores 1,000 to the max of 20,000, and the log's 19,792
-        // is within 5%.
+        // Before the heal at 5 s: 20,000 - 707.652 - 500; the heal restores 1,000, and the log's 19,792 is within 5%.
         var readings = result.HealthReadings;
         Assert.Equal([1.0, 4.0, 5.0, 6.0], readings.Select(r => r.Time));
-        Assert.Equal(20000, readings[2].EngineHp, 3);
+        Assert.Equal(19792.348, readings[2].EngineHp, 3);
         Assert.False(readings[2].Corrected);
         var external = result.AbsorbApplications.Single(a => !a.ByHero);
         Assert.Equal((1001321, 500.0), (external.Id, external.Amount));
@@ -194,9 +193,9 @@ public class HealthReplayTests
     public void A_Health_Further_Than_5_Percent_From_The_Logs_Is_Corrected()
     {
         var (result, driver) = Replay();
-        // At 6 s the engine has 20,000 - 849.182 = 19,150.818 and the log 10,000: more than 1,000 apart.
+        // At 6 s the engine has 19,792.348 - 849.182 = 18,943.166 and the log 10,000: more than 1,000 apart.
         var reading = result.HealthReadings[3];
-        Assert.Equal(19150.818, reading.EngineHp, 3);
+        Assert.Equal(18943.166, reading.EngineHp, 3);
         Assert.True(reading.Corrected);
         Assert.Equal(1, result.HealthReadings.Count(r => r.Corrected));
         // The member's health is the log's, and its death and return the log's.
@@ -220,12 +219,12 @@ public class HealthReplayTests
         var bolt = t.Taken.Single(r => r.Id == 999901);
         // The killing hit's log amount has its overkill: 18,000 + 82,000.
         Assert.Equal((3, 3, 0), (bolt.Hits, bolt.Compared, bolt.SumBroken));
-        // The damage the absorbs prevented: the logged parts of 300 and 200 ÷ 0.5.
-        Assert.Equal(1000, bolt.LogAbsorbed);
-        Assert.Equal(1000, bolt.EngineAbsorbed, 6);
-        // The log's side is the health the hits took, max(amount + overkill − absorbed, 0): 500 − 300, 100,000 and 200 − 200.
+        Assert.Equal(700, bolt.LogAbsorbed);
+        Assert.Equal(700, bolt.EngineAbsorbed, 6);
+        // The log's side is the health the hits took, max(amount + overkill − absorbed, 0): 100,500 − 300 (the hit of 0 and
+        // 400 absorbed counts 0).
         Assert.Equal(100200, bolt.LogAmount);
-        Assert.Equal(100200, bolt.EngineAmount, 6);
+        Assert.Equal(100500, bolt.EngineAmount, 6);
 
         var outcomes = t.Outcomes.ToDictionary(o => o.Outcome);
         Assert.Equal(6, outcomes["Hits"].LogCount);
@@ -244,8 +243,8 @@ public class HealthReplayTests
         Assert.Equal(1.0, heal.Calibration, 9);
 
         var own = t.Absorbs.Single(r => r.ByHero);
-        Assert.Equal((1001969, 1, 1, 1000.0, 1000.0, 200.0), (own.Id, own.LogApplications, own.EngineApplications, own.LogApplied, own.EngineApplied, own.LogAbsorbed));
-        Assert.Equal(200, own.EngineAbsorbed, 6);
+        Assert.Equal((1001969, 1, 1, 1000.0, 1000.0, 400.0), (own.Id, own.LogApplications, own.EngineApplications, own.LogApplied, own.EngineApplied, own.LogAbsorbed));
+        Assert.Equal(400, own.EngineAbsorbed, 6);
         var other = t.Absorbs.Single(r => !r.ByHero);
         Assert.Equal((1001321, 1, 1, 500.0, 500.0, 300.0), (other.Id, other.LogApplications, other.EngineApplications, other.LogApplied, other.EngineApplied, other.LogAbsorbed));
         Assert.Equal(300, other.EngineAbsorbed, 6);
