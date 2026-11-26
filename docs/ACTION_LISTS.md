@@ -63,6 +63,9 @@ These values read the hero's health and the party:
 - `incoming_damage_<n>s`: the health the hero lost to enemy hits in the last n seconds, after mitigation and absorbs. A hit
   leaves the value n seconds after it lands. `incoming_damage_<n>s.pct` is that amount in percent of the hero's max health
   (`incoming_damage_5s.pct>30`)
+- `incoming_hits_<n>s`: the damage of the enemy hits on the hero in the last n seconds, after mitigation and before
+  absorbs: the health lost and the part the absorbs took. `incoming_hits_<n>s.pct` is that amount in percent of the hero's
+  max health (`incoming_hits_5s.pct>100`)
 - `party.size`, `party.alive` and `party.dead`: the party's members, its living members and its dead members, the hero
   included
 - `party.health.pct.min` and `party.health.pct.avg`: the lowest and the mean health in percent of the living members, 0
