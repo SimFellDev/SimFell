@@ -6,16 +6,18 @@ namespace FellowshipSim.Core.Heroes.Aeona;
 /// counted as absorbed) and goes into the member's Stagger, which deals it back as the ticks of effect 2696 "Stagger" every
 /// <see cref="TickSeconds"/>: each part over the next tick, in the share of a period left to it, and the
 /// <see cref="Buckets"/> − 1 ticks after it. A tick is no enemy hit: the member's absorbs take their part of it, and its
-/// health loses the rest. The Stagger holds <see cref="MaxHealthShare"/> of the member's max health at most; a part past it
-/// stays on the hit. Game data: the share is <c>GE_Lisa_Stagger_Attributes</c> row
+/// health loses the rest. The Stagger holds <see cref="MaxHealthShare"/> of the member's max health at most: the whole share comes
+/// off each hit, and the part past the cap never ticks. A member's death empties its Stagger. Game data: the share is <c>GE_Lisa_Stagger_Attributes</c> row
 /// <c>Lisa.Stagger.DamageStaggerAdditionFactor</c>; the period, the buckets and the cap are <c>CRStaggerActorComponent</c>
 /// on <c>BP_PlayerCharacter</c> (rows <c>Stagger.Period</c>, <c>Stagger.AmountOfBuckets</c>, <c>Stagger.MaxHealthPercentage</c>);
 /// the tick effect <c>GE_Shared_Stagger_Damage</c> has preset Empty (no armor, multiplier, crit or spread) and
 /// <c>EffectLogic.DamageIgnoreStagger</c>. Combat logs (PFtrX9RZJxmv1QfT fight 2, WcTBrQNX46m9axqP fight 12, every member):
 /// each staggered part is 0.300 of the hit's logged amount and that part (median of 1,521 and 967 hits); the ticks are 3.005 s
 /// apart (median); a part of 3771 at 181.985 s ticks 10 at 182.018 s, then 940 four times; one of 6689 at 195.440 s ticks
-/// 777 at 197.041 s, then 1478 four times (WcTBrQNX46m9axqP fight 12, player 66). UNVERIFIED: a part past the cap staying
-/// on the hit, the tick clock's phase (the fight's start here), and the order of a cleanse over the parts (each in
+/// 777 at 197.041 s, then 1478 four times (WcTBrQNX46m9axqP fight 12, player 66). Combat logs (PFtrX9RZJxmv1QfT fight 2, player 22; WcTBrQNX46m9axqP
+/// fight 12, player 68): the staggered part stays 0.300 of the hit with the pool past 18,368 (60% of 30,614) at 112.483 s,
+/// whose ticks of 3,311 and 2,816 are a fifth of a capped pool; after the death at 139.176 s the ticks of a pool of 16,794 are
+/// 0 until the next hit. UNVERIFIED: the tick clock's phase (the fight's start here), and the order of a cleanse over the parts (each in
 /// proportion here).
 /// </summary>
 public sealed class DeferredFate
@@ -76,7 +78,12 @@ public sealed class DeferredFate
         {
             _pools[member] = new Pool();
             member.Actor.Auras.Apply(Aura, ctx.CurrentTime);
-            if (_bound.Add(member)) member.HitReductions += (m, amount, c) => c == _fight ? Stagger(c, m, amount) : 0.0;
+            if (!_bound.Add(member)) continue;
+            member.HitReductions += (m, amount, c) => c == _fight ? Stagger(c, m, amount) : 0.0;
+            member.Died += (m, c) =>
+            {
+                if (c == _fight && _pools.TryGetValue(m, out var held)) held.Parts.Clear();
+            };
         }
     }
 
@@ -99,9 +106,9 @@ public sealed class DeferredFate
     {
         if (amount <= 0 || !_pools.TryGetValue(member, out var pool)) return 0.0;
         double share = ShareOverride(member, ctx.CurrentTime) ?? StaggerShare;
-        double part = Math.Min(amount * share, Math.Max(0.0, MaxHealthShare * member.Health.Max - Held(pool)));
-        if (part <= 0) return 0.0;
-        Add(ctx, member, pool, part);
+        // The whole share comes off the hit; the Stagger keeps what fits under its cap.
+        double part = amount * share;
+        Add(ctx, member, pool, Math.Min(part, Math.Max(0.0, MaxHealthShare * member.Health.Max - Held(pool))));
         Staggered?.Invoke(ctx, member, part);
         return part;
     }
@@ -130,6 +137,13 @@ public sealed class DeferredFate
     private void Tick(SimulationContext ctx, PartyMember member, Pool pool)
     {
         if (ctx != _fight) return;
+        // A member's death empties its Stagger.
+        if (member.Health.IsDead)
+        {
+            pool.Parts.Clear();
+            pool.Ticking = false;
+            return;
+        }
         double amount = 0;
         for (int i = pool.Parts.Count - 1; i >= 0; i--)
         {
@@ -138,7 +152,7 @@ public sealed class DeferredFate
             p.FirstTick = p.PerTick;
             if (--p.TicksLeft <= 0) pool.Parts.RemoveAt(i);
         }
-        if (amount > 0 && !member.Health.IsDead)
+        if (amount > 0)
         {
             Ticked?.Invoke(ctx, member, amount);
             double absorbed = member.TakeByAbsorbs(amount, ctx);

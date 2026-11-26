@@ -39,7 +39,18 @@ public class AeonaReplayTests(ITestOutputHelper output)
                     File.WriteAllText(profileFile, new FellowshipSim.Core.Import.SimcProfile(build, "").Format());
                 }
                 var options = new ReplayOptions { StopOnFirstFailure = false };
-                var result = new ReplayDriver(ReplayDriver.CreateHero(script), script, options).Run();
+                var hero = ReplayDriver.CreateHero(script);
+                // AEONA_EFFECTS writes each staggered part and Stagger tick on Aeona's own member (time, log ID, amount).
+                var effects = new List<string>();
+                if (Environment.GetEnvironmentVariable("AEONA_EFFECTS") is { } effectsFile)
+                {
+                    hero.OnMemberEffect += (id, member, amount, c) =>
+                    {
+                        if (member == c.HeroMember) effects.Add(FormattableString.Invariant($"{c.CurrentTime.TotalSeconds:F3},{id},{amount:F0}"));
+                    };
+                }
+                var result = new ReplayDriver(hero, script, options).Run();
+                if (Environment.GetEnvironmentVariable("AEONA_EFFECTS") is { } file) File.WriteAllLines(file, effects);
                 var (engineDamage, logDamage) = ReplayReportWriter.DamageTotals(result);
                 output.WriteLine($"{player.Name} {reportCode} fight {fightId} ({script.FightDate:yyyy-MM-dd}): {result.MatchedLogHits}/{result.LogHits} hits, " +
                                  $"damage {engineDamage / logDamage:P1} of log, {result.PassedSteps}/{result.Steps.Count} clean steps, " +
