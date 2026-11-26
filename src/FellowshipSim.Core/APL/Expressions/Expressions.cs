@@ -192,16 +192,8 @@ public class PropertyExpression : IAplExpression
         return count;
     }
 
-    private static double LowestHealthPercent(SimulationContext ctx)
-    {
-        var party = ctx.Party;
-        double lowest = double.MaxValue;
-        for (int i = 0; i < party.Count; i++)
-        {
-            if (!party[i].Health.IsDead) lowest = Math.Min(lowest, HealthPercent(party[i]));
-        }
-        return lowest == double.MaxValue ? 0.0 : lowest;
-    }
+    private static double LowestHealthPercent(SimulationContext ctx) =>
+        PartyTargets.LeastHealth(ctx) is { } least ? HealthPercent(least) : 0.0;
 
     private static double MeanHealthPercent(SimulationContext ctx)
     {
