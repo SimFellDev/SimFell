@@ -24,8 +24,8 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
     private static readonly string[] Defensives = ["Solar Shield", "Decree of the Sun", "Shining Halo", "Brilliant Flash", "Brilliant Flare"];
 
     /// <summary>
-    /// The log's numbers of one fight, each a second of the fight (the coordinator's ruling on WP20's correction): L = Σ
-    /// max(amount − absorbed, 0) of the enemy hits on Xavian, O and X = the parts his own and other players' absorbs took, H
+    /// The log's numbers of one fight, each a second of the fight (a logged amount is after every absorb and is the health
+    /// lost: hitPoints after a hit at full health are maxHitPoints − amount): L = Σ amount of the enemy hits on Xavian, O and X = the parts his own and other players' absorbs took, H
     /// = his own heals' amount on himself. <see cref="Dtps"/> is L + X, <see cref="Required"/> L + X − H,
     /// <see cref="SelfHealingRaw"/> his heals' amount + overheal on himself, <see cref="OwnAbsorbed"/> O.
     /// </summary>
@@ -67,7 +67,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
             if (type == "cast" && source == x) casts[names.GetValueOrDefault(ability, "")] = casts.GetValueOrDefault(names.GetValueOrDefault(ability, "")) + 1;
             else if (type == "damage" && target == x && !friendly.Contains(source))
             {
-                loss += Math.Max(value - ((double?)e["absorbed"] ?? 0), 0);
+                loss += value;
                 unmitigated += (double?)e["unmitigatedAmount"] ?? 0;
             }
             else if (type == "damage" && source == x && !friendly.Contains(target))
