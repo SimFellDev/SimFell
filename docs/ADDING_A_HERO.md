@@ -72,6 +72,23 @@ the name of a generated field constant or `Constants` is a build error (CODEX009
 errors): rename the member. A test checks a game data value as a number with a `// Game data:` comment, never as the
 generated constant, so a new export with another value fails it.
 
+### Creatures and settings tables
+
+Each `<Name>GameCreature` class has the constants `STRENGTH`, `AGILITY`, `INTELLECT`, `ARMOR` and `RESIST`, and the static
+`Passives` (effect IDs), `PassiveAbilities`, `FoundIn` (dungeon IDs) and `Abilities`: a `CreatureAbilitySlot` for each entry of
+the record's `abilities[]` that names an ability. A slot has the phase, `Priority`, `Activation`, the `SlotTimer`s
+(`InitialCooldown`, `Cooldown`, `InterruptCooldown`, `CcCooldown`, `Padding`), the ability's cast values, its
+`CreatureTargetRule` (`Target`, null for an ability with no policy), its `Hits` (`CreatureAbilityHit`: coefficient, attribute,
+school, spread, calculation preset) and its `Applies` (`CreatureAbilityEffect`). `GameCreatures.All` has the same values as
+`CodexCreature`, with `Abilities` made on the first read. A member of a hand-written `partial` of a creature class with a
+generated member's name is CODEX052. A hit with no coefficient is CODEX054, a slot's phase with no tag CODEX055 and an
+effect with several coefficients CODEX056, each a warning in the script's build.
+
+`GameSettingsGenerator` writes the tables of `settings.json`: `EffectCalculationPresets` (`All`, `ByName` and a member for each
+row, with `EffectCalculationFlags` and the default spread), `ThreatSettings`, `AiGlobals`, `PartyScaling`,
+`DungeonModifierScales` and `DifficultyScaling.Levels`. A hand-written member of a `partial` of one of them with a generated
+member's name is CODEX058.
+
 ### Regenerating the game data
 
 The build compiles the committed generated files and runs no generator. The generators run in

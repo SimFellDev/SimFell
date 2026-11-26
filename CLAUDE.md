@@ -157,7 +157,13 @@ or the desktop app).
   segment naming the record's own hero is dropped, and one naming another hero is that hero's name (`Firemage` is
   `Ardeos`); `HeroSegments` has the internal names from the heroes' portraits. A hand-written member with a generated
   field's name or `Constants` is a build error (CODEX009 and the like), and so is a hand-written constant with a
-  `Constants` member's name (CODEX039). `FellowshipSim.Codex.Generators` writes each creature's `<Name>GameCreature` class from it. Its `DungeonGenerator`
+  `Constants` member's name (CODEX039). `FellowshipSim.Codex.Generators` writes each creature's `<Name>GameCreature` class from it, with the constants
+`STRENGTH`, `AGILITY`, `INTELLECT`, `ARMOR` and `RESIST`, and the static `Passives`, `PassiveAbilities`, `FoundIn` and
+`Abilities` (a `CreatureAbilitySlot` for each ability the record's `abilities[]` names: timers, priority, activation, target
+rule, `Hits` and `Applies`); a member of a hand-written half with a generated member's name is CODEX052. Its
+`GameSettingsGenerator` writes `EffectCalculationPresets`, `ThreatSettings`, `AiGlobals`, `PartyScaling`,
+`DungeonModifierScales` and `DifficultyScaling.Levels` from `settings.json` (CODEX058 for a hand-written member with a generated
+member's name). Its `DungeonGenerator`
   writes a `partial` `<Name>GameDungeon` class for each dungeon record, with or without a hand-written half for the
   dungeon's mechanics: `DungeonId`, `DungeonName`, the record's fields as `Dungeon<Field>` (`DungeonLevelType`,
   `DungeonQualifierTime`, `DungeonDifficulties`...), the tuning values, `DungeonPlacements` with each creature by its
