@@ -10,7 +10,20 @@ public partial class Flutterswift : Talent
     public override string Name => TalentName;
     public override int Id => TalentId;
 
-    public override void Bind(Hero hero) =>
-        ((Sylvie)hero).FluttercallHeal.FastStart = (Abilities.FluttercallHeal.Constants.HotTickPeriod / Constants.PinkButterflySimpleTalentIncreasedTickSpeedTickPeriodIncrease,
+    /// <summary>
+    /// Effect 1425 "Flutterswift" on Sylvie for the 12 s of the last cast's fast ticks, for action lists
+    /// (<c>buff.flutterswift.up</c>). UNVERIFIED: the logs show no event of it.
+    /// </summary>
+    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, 1425, Constants.PinkButterflySimpleTalentIncreasedTickSpeedDuration);
+
+    public override void Bind(Hero hero)
+    {
+        var heal = ((Sylvie)hero).FluttercallHeal;
+        heal.FastStart = ((double)Abilities.FluttercallHeal.Constants.HotTickPeriod / Constants.PinkButterflySimpleTalentIncreasedTickSpeedTickPeriodIncrease,
             Constants.PinkButterflySimpleTalentIncreasedTickSpeedDuration);
+        hero.OnCastCompleted += (ability, _, now) =>
+        {
+            if (ability == heal) hero.Auras.Apply(Buff, now);
+        };
+    }
 }

@@ -1,0 +1,20 @@
+# Sylvie's default action list: the order the logged Sylvie players follow (data/fights, patch 0.5.0.0). The heals pick their
+# member by its health share; the damage waits while a member is under the list's health shares.
+actions.precombat=snapshot_stats
+# Spirit ability when the party is low.
+actions=fluttercall_jubilee,if=party.health.pct.avg<70
+# Ironleaf Ward on a member in danger (usable during the global cooldown).
+actions+=/ironleaf_ward,target_if=min:member.health.pct,if=member.health.pct<50
+actions+=/safe_haven,if=party.below.80>=3
+# Overcharged Fluttercall: Heal again once the fast ticks of the last cast end; Heart Bloom inside them, as it stores them.
+actions+=/fluttercall_heal,if=!buff.flutterswift.up
+actions+=/heart_bloom,if=buff.flutterswift.up
+actions+=/life_petal,if=party.health.pct.min<95
+actions+=/fluttercall_restore_life,target_if=min:member.health.pct,if=member.health.pct<85
+# Vines raise all Flutterfly Healing, so they go out on cooldown.
+actions+=/prickly_vine
+actions+=/enfeebling_rootsap,if=party.health.pct.min>50
+actions+=/twilight_skybolt,if=party.health.pct.min>50
+actions+=/shroomsplosion,if=buff.boomshrooms.stack>=10&party.health.pct.min>50
+actions+=/nettlebolt,if=party.health.pct.min>50
+actions+=/fluttercall_restore_life,target_if=min:member.health.pct

@@ -27,9 +27,23 @@ public partial class Shroomsplosion : SylvieAbility
     /// </summary>
     public const double GrowthScale = 0.5;
 
+    /// <summary>The mature Boomshrooms as stacks, for action lists (<c>buff.boomshrooms.stack</c>); the logs show none.</summary>
+    public static readonly AuraDef Mature = AuraDef.Internal("Boomshrooms", 0, maxStacks: 999);
+
     /// <summary><paramref name="count"/> Boomshrooms budding now.</summary>
-    public void Bud(SimulationContext ctx, int count) =>
+    public void Bud(SimulationContext ctx, int count)
+    {
         Sylvie.Garden.AddBoomshrooms(ctx.CurrentTime, count, Constants.GrowthDuration * GrowthScale, Constants.LifeTime);
+        ctx.Schedule(SimTime.FromSeconds(Constants.GrowthDuration * GrowthScale), ShowMature, "Boomshrooms mature");
+        ctx.Schedule(SimTime.FromSeconds(Constants.LifeTime), ShowMature, "Boomshrooms wither");
+    }
+
+    private void ShowMature(SimulationContext ctx)
+    {
+        int mature = Sylvie.Garden.MatureBoomshrooms(ctx.CurrentTime);
+        if (mature > 0) Owner.Auras.Apply(Mature, ctx.CurrentTime, setStacks: mature);
+        else Owner.Auras.Remove(Mature, ctx.CurrentTime);
+    }
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
     {
@@ -44,6 +58,7 @@ public partial class Shroomsplosion : SylvieAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         int shrooms = Sylvie.Garden.TakeMatureBoomshrooms(ctx.CurrentTime);
+        Owner.Auras.Remove(Mature, ctx.CurrentTime);
         for (int i = 0; i < shrooms; i++)
         {
             void Explode(SimulationContext c)
