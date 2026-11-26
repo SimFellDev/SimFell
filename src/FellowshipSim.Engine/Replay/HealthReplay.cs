@@ -291,7 +291,7 @@ internal sealed class HealthReplay
             var taken = exact.Count > 0 ? exact : near;
             if (taken.Count == 0) continue;
             foreach (var p in taken) claimed.Add(p);
-            parts[hit] = taken.Sum(p => LoggedAbsorbParts.Share(p.AbilityId, p.Amount));
+            parts[hit] = taken.Sum(p => LoggedAbsorbParts.Prevented(p.AbilityId, p.Amount));
             shares[hit] = taken;
         }
         var logged = script.Observations.HitsTaken.Select((h, i) => (h.Time, Kind: 0, i, Hit: (LogHitTaken?)h, Heal: (LogHeal?)null))
@@ -302,15 +302,15 @@ internal sealed class HealthReplay
     }
 
     /// <summary>
-    /// The engine's shares <paramref name="taken"/> of a hit's external absorbs as their logged parts: each part times the
-    /// share of the parts' shares (<see cref="LoggedAbsorbParts.Share"/>) the engine took.
+    /// The engine's damage <paramref name="taken"/> by a hit's external absorbs as their logged parts: each part times the
+    /// share of the parts' prevented damage (<see cref="LoggedAbsorbParts.Prevented"/>) the engine took.
     /// </summary>
     private IEnumerable<(int Id, bool ByHero, double Part)> ExternalShares(LogHitTaken hit, double taken)
     {
         if (taken <= 0 || !_prepared.SharesOf.TryGetValue(hit, out var parts)) yield break;
-        double shares = _prepared.ExternalParts.GetValueOrDefault(hit);
-        if (shares <= 0) yield break;
-        foreach (var p in parts) yield return (p.AbilityId, p.Source == _playerId, p.Amount * taken / shares);
+        double prevented = _prepared.ExternalParts.GetValueOrDefault(hit);
+        if (prevented <= 0) yield break;
+        foreach (var p in parts) yield return (p.AbilityId, p.Source == _playerId, p.Amount * taken / prevented);
     }
 
     /// <summary>The hit's logged parts of effects with no absorb (<see cref="LoggedAbsorbParts.NotAbsorbs"/>).</summary>

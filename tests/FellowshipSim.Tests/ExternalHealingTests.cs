@@ -129,9 +129,8 @@ public class ExternalHealingTests
             Hit(ctx, 2.0, 1000);
         }, [2.1]);
 
-        // The absorb's share of 400 spares 800 of the hit of 1000.
-        Assert.Equal(new Probe(2.1, Max - 200, 3.0), probes[0]);
-        Assert.Equal(20, result.MeanExternalHealingRequired!.Value, 9);
+        Assert.Equal(new Probe(2.1, Max - 600, 3.0), probes[0]);
+        Assert.Equal(60, result.MeanExternalHealingRequired!.Value, 9);
         Assert.Equal(400, result.DamageTaken![0].Absorbed, 9);
     }
 

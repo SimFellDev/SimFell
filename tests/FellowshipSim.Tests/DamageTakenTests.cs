@@ -135,11 +135,10 @@ public class DamageTakenTests
         double blocked = formula * 0.8 - 539 * 0.15;
         Assert.Equal(crit, taken.Unmitigated, 6);
         Assert.Equal(20, taken.Absorbed, 6);
-        // Binary 0x1450DCF40: the scale multiplies the amount before the absorbs, and the absorbs' share comes off the scaled
-        // amount twice.
-        Assert.Equal(50.264, blocked * 0.5 - 2 * 20, 3);
-        Assert.Equal(blocked * 0.5 - 2 * 20, taken.Amount, 6);
-        Assert.Equal(taken.Unmitigated, taken.Amount + taken.Mitigated + 2 * taken.Absorbed, 6);
+        // Binary 0x1450DCF40: the scale multiplies the amount before the absorbs, and the absorbs come off the scaled amount.
+        Assert.Equal(70.264, blocked * 0.5 - 20, 3);
+        Assert.Equal(blocked * 0.5 - 20, taken.Amount, 6);
+        Assert.Equal(taken.Unmitigated, taken.Amount + taken.Mitigated + taken.Absorbed, 6);
         Assert.Equal(ctx.HeroMember.Health.Max - taken.Amount, ctx.HeroMember.Health.Current, 6);
     }
 
@@ -153,13 +152,13 @@ public class DamageTakenTests
         ctx.HeroMember.AddAbsorb(half);
         Assert.Equal(200, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
 
-        // 120 has shares of 60 in all, 30 each: the first absorb loses 30, the second 30 x 0.5.
+        // 120 is 60 a share: the first absorb loses 60, the second 60 x 0.5.
         var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 120, EffectCalculationFlags.None));
-        Assert.Equal(60, taken.Absorbed, 6);
+        Assert.Equal(120, taken.Absorbed, 6);
         Assert.Equal(0, taken.Amount, 6);
-        Assert.Equal(70, full.Amount, 6);
-        Assert.Equal(85, half.Amount, 6);
-        Assert.Equal(155, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
+        Assert.Equal(40, full.Amount, 6);
+        Assert.Equal(70, half.Amount, 6);
+        Assert.Equal(110, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
         Assert.Equal(ctx.HeroMember.Health.Max, ctx.HeroMember.Health.Current);
     }
 
@@ -172,21 +171,18 @@ public class DamageTakenTests
         ctx.HeroMember.AddAbsorb(small);
         ctx.HeroMember.AddAbsorb(large);
 
-        // Shares of 50 in all, 25 each: the small absorb takes 10 and ends, and its 15 left go to the large one, which takes
-        // 40 for 20.
+        // Shares of 50: the small absorb takes 10 and ends, and its 40 left go to the large one, which takes 90 for 45.
         var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 100, EffectCalculationFlags.None));
-        Assert.Equal(50, taken.Absorbed, 6);
-        Assert.Equal(0, taken.Amount, 6);
+        Assert.Equal(100, taken.Absorbed, 6);
         Assert.Equal(0, small.Amount, 6);
-        Assert.Equal(980, large.Amount, 6);
+        Assert.Equal(955, large.Amount, 6);
         Assert.Equal([large], ctx.HeroMember.Absorbs);
 
-        // Past what is left, the rest of the hit goes to health; an absorb past its end takes nothing. The large absorb's
-        // 980 covers a share of 1960, and the hit of 5000 loses 2 × 1960.
+        // Past what is left, the rest of the hit goes to health; an absorb past its end takes nothing.
         ctx.HeroMember.AddAbsorb(new Absorb(ctx.Player, 3, 500, 1.0, SimTime.Zero));
-        var through = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 5000, EffectCalculationFlags.None));
-        Assert.Equal(1960, through.Absorbed, 6);
-        Assert.Equal(1080, through.Amount, 6);
+        var through = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 2000, EffectCalculationFlags.None));
+        Assert.Equal(1910, through.Absorbed, 6);
+        Assert.Equal(90, through.Amount, 6);
         Assert.Empty(ctx.HeroMember.Absorbs);
     }
 

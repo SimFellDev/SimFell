@@ -124,9 +124,9 @@ public class HealerPartyTests
         ctx.ApplyAbsorb(tank, ctx.Player, 77, 100, 10, 1.0);
         var absorbed = ctx.DealDamageTo(tank, Hit(enemy, EffectCalculationPresets.EnemyMagicalDirect, DamageSchool.Magic, 1000));
 
-        // 1000 × 0.3 × Sanctuary's 0.85; the absorb's share of 100 spares 200.
+        // 1000 × 0.3 × Sanctuary's 0.85.
         Assert.Equal(255, reduced.Amount, 9);
-        Assert.Equal((55.0, 100.0), (Math.Round(absorbed.Amount, 9), absorbed.Absorbed));
+        Assert.Equal((155.0, 100.0), (Math.Round(absorbed.Amount, 9), absorbed.Absorbed));
         Assert.Equal(1000, absorbed.Unmitigated, 9);
     }
 

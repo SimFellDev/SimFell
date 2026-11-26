@@ -14,6 +14,6 @@ public sealed record HitTakenPair(LogHitTaken Log, DamageTaken Engine, DamageSch
     /// <summary>The log's health lost to the hit: max(amount + overkill − the absorbs' parts, 0).</summary>
     public double LogHealthLoss => Math.Max(Log.HealthAmount - (Log.Absorbed - NotAbsorbed), 0.0);
 
-    /// <summary>The log's shares of the hit (<see cref="LoggedAbsorbParts.Share"/>): the absorbs' parts and half the other parts.</summary>
-    public double LogShares => Log.Absorbed - NotAbsorbed / 2;
+    /// <summary>The damage the log's parts prevented: the absorbs' parts ÷ <see cref="LoggedAbsorbParts.ConsumptionScaler"/>, and the other parts.</summary>
+    public double LogPrevented => (Log.Absorbed - NotAbsorbed) / LoggedAbsorbParts.ConsumptionScaler + NotAbsorbed;
 }

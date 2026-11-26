@@ -23,8 +23,8 @@ public static class HealthMeasure
     /// <summary>
     /// One enemy ability's hits on the hero: every hit, the hits compared (those whose log has
     /// <c>unmitigated = amount + mitigated + absorbed</c>, <see cref="LogHitTaken.SumHolds"/>) and those breaking the sum, then over
-    /// the compared hits the log's and the engine's mitigated, the absorbs' shares (the log's
-    /// <see cref="HitTakenPair.LogShares"/>) and amount to health (the log's <see cref="HitTakenPair.LogHealthLoss"/>, after
+    /// the compared hits the log's and the engine's mitigated, damage the absorbs prevented (the log's
+    /// <see cref="HitTakenPair.LogPrevented"/>) and amount to health (the log's <see cref="HitTakenPair.LogHealthLoss"/>, after
     /// the absorbs as the engine's is), and the hits
     /// with the engine's amount within 2% of the log's, and the hits whose terms are the log's rule (no creature hit,
     /// <see cref="IncomingHitTerms.LogRule"/>).
@@ -138,7 +138,7 @@ public static class HealthMeasure
             var compared = g.Where(p => p.Log.SumHolds).ToList();
             return new TakenRow(g.Key, g.First().Log.AbilityName, g.Count(), compared.Count, g.Count() - compared.Count,
                 compared.Sum(p => p.Log.Mitigated), compared.Sum(p => p.Engine.Mitigated),
-                compared.Sum(p => p.LogShares), compared.Sum(p => p.Engine.Absorbed),
+                compared.Sum(p => p.LogPrevented), compared.Sum(p => p.Engine.Absorbed),
                 compared.Sum(p => p.LogHealthLoss), compared.Sum(p => p.Engine.Amount),
                 compared.Count(p => Math.Abs(p.Engine.Amount - p.LogHealthLoss) <= Math.Max(HitTolerance * p.LogHealthLoss, 1.0)),
                 g.Count(p => p.ByLogRule));

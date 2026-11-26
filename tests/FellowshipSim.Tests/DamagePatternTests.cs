@@ -239,9 +239,8 @@ public class DamagePatternTests(ITestOutputHelper output)
         Assert.Equal(2, taken.Count);
         double raw = 0.08430 * taken[0].Max;
         Assert.Equal(raw, taken[0].Raw, 6);
-        // The absorb's 1000 at scaler 1 is a share of 1000, which spares 2000.
         Assert.Equal(1000, taken[0].Result.Absorbed, 6);
-        Assert.Equal(raw - 2000, taken[0].Result.Amount, 6);
+        Assert.Equal(raw - 1000, taken[0].Result.Amount, 6);
         Assert.Equal(0, taken[1].Result.Absorbed, 6);
         Assert.Equal(raw * 0.5, taken[1].Result.Amount, 6);
     }

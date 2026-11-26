@@ -118,7 +118,7 @@ public sealed class PartyMember
     internal void RaiseDamageTaken(in DamageTaken taken, in IncomingHit hit, SimulationContext ctx)
     {
         DamageHistory.Add(ctx.CurrentTime, taken.Amount);
-        HitHistory.Add(ctx.CurrentTime, taken.Unmitigated - taken.Mitigated);
+        HitHistory.Add(ctx.CurrentTime, taken.Amount + taken.Absorbed);
         DamageTaken?.Invoke(this, taken, hit, ctx);
         if (Actor is Hero hero) hero.RaiseDamageTaken(taken, hit, ctx);
     }
@@ -127,8 +127,8 @@ public sealed class PartyMember
     public DamageTakenHistory DamageHistory { get; } = new();
 
     /// <summary>
-    /// The damage of each enemy hit of the fight before the member's absorbs (<see cref="DamageTaken.Unmitigated"/> −
-    /// <see cref="DamageTaken.Mitigated"/>), for the action lists' <c>incoming_hits_&lt;n&gt;s</c>.
+    /// The damage of each enemy hit of the fight before the member's absorbs (<see cref="DamageTaken.Amount"/> +
+    /// <see cref="DamageTaken.Absorbed"/>), for the action lists' <c>incoming_hits_&lt;n&gt;s</c>.
     /// </summary>
     public DamageTakenHistory HitHistory { get; } = new();
 
@@ -187,12 +187,10 @@ public sealed class PartyMember
     /// amounts as this split. The scaler of an absorb of a hero's is times <see cref="DamageTakenFormula.AbsorbDeductionCritScaler"/>
     /// in a hit whose crit roll of the absorb succeeds (<see cref="IOutcomeSource.RollAbsorbCrit"/>, at
     /// <see cref="DamageTakenFormula.AbsorbCritChance"/> of the caster's crit chance; 0x1450D90F0, multiplied at 0x1450E4E5E).
-    /// Each absorb of a hero's that took a part raises the hero's <see cref="Hero.OnAbsorbed"/> once with the share it took,
-    /// the log's <c>absorbed</c> part. Combat logs: the player's logged absorb pool falls by part × 0.5 or part × 0.25 at
-    /// each hit a Solar Shield alone takes, 0.25 in 63 of 90, 147 of 207 and 152 of 197 such hits (1cAfr4DvZKzMqV76 fight
-    /// 10, qrdKLXWa4yR81gHk fight 2, d1LvbCpBWXRM8Hcm fight 14): about the crit roll's 2c / (1 + c) at Xavian's crit chance
-    /// of 0.56 (his Brilliant Flash crits 3,844 of 6,858 heals). A share spares twice its amount of health
-    /// (<see cref="SimulationContext.DealDamageTo"/>).
+    /// Each absorb of a hero's that took a part raises the hero's <see cref="Hero.OnAbsorbed"/> once with its deduction: the
+    /// part it took times its scaler in the hit. That deduction is the log's <c>absorbed</c> part: after a hit with absorbed
+    /// parts of scaler 0.5 absorbs, the log's health rises by Σ part, so each part spares 2 health a point (rise-by-effect.txt
+    /// of data/research/tank-healer/amount-fix: rise = absorbed or full health in every hit of 8 absorb effects, 1,010 hits).
     /// </summary>
     internal double TakeByAbsorbs(double amount, SimulationContext ctx)
     {
@@ -234,7 +232,7 @@ public sealed class PartyMember
         }
         foreach (var absorb in taking)
         {
-            if (absorb.TakenInHit > 0 && absorb.Caster is Hero hero) hero.RaiseAbsorbed(absorb, this, absorb.TakenInHit, ctx);
+            if (absorb.TakenInHit > 0 && absorb.Caster is Hero hero) hero.RaiseAbsorbed(absorb, this, absorb.TakenInHit * absorb.ScalerInHit, ctx);
         }
         return absorbed;
     }

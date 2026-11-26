@@ -80,15 +80,15 @@ public class HealthResultTests
         Assert.Equal(300, blast.Absorbed, 6);
         Assert.Equal(140, blast.Blocked, 6);
         Assert.Equal(140, blast.Mitigated, 6);
-        // Blast 800 less 2 × the absorb's share of 300, and the block's 560.
+        Assert.Equal(500 + 560, blast.Amount, 6);
 
-        foreach (var row in rows) Assert.Equal(row.Unmitigated, row.Amount + row.Mitigated + 2 * row.Absorbed, 6);
+        foreach (var row in rows) Assert.Equal(row.Unmitigated, row.Amount + row.Mitigated + row.Absorbed, 6);
         Assert.Equal(["Strike", "Blast"], rows.Select(r => r.Name));
-        Assert.Equal(103_400 / 104_160.0, strike.Share, 9);
+        Assert.Equal(103_400 / 104_460.0, strike.Share, 9);
         Assert.Equal(1, rows.Sum(r => r.Share), 9);
 
         // Over the fight's 10 s.
-        Assert.Equal(10_416, result.MeanDtps!.Value, 6);
+        Assert.Equal(10_446, result.MeanDtps!.Value, 6);
         Assert.Equal(10_490, result.MeanUnmitigatedDtps!.Value, 6);
     }
 
@@ -99,20 +99,20 @@ public class HealthResultTests
         double max = MaxHealth();
         var row = result.Healing!.Single();
 
-        // 1000 + 2400 + 200 lost before the first heal restores 1500 of it; the second restores the 2100 left and overheals 2900.
+        // 1000 + 2400 + 500 lost before the first heal restores 1500 of it; the second restores the 2400 left and overheals 2600.
         Assert.True(max > 3900);
         Assert.Equal(("Test Heal", 901), (row.Name, row.Id));
         Assert.Equal((2.0, 0.0, 0.0), (row.Heals, row.Crits, row.Casts));
-        Assert.Equal(3600, row.Amount, 6);
-        Assert.Equal(2900, row.Overheal, 6);
-        Assert.Equal((2.0, 3600.0, 2900.0), (row.HeroHeals, row.HeroAmount, row.HeroOverheal));
+        Assert.Equal(3900, row.Amount, 6);
+        Assert.Equal(2600, row.Overheal, 6);
+        Assert.Equal((2.0, 3900.0, 2600.0), (row.HeroHeals, row.HeroAmount, row.HeroOverheal));
         Assert.Equal((0.0, 0.0, 0.0), (row.OtherHeals, row.OtherAmount, row.OtherOverheal));
         Assert.Equal((1.0, 300.0, 300.0), (row.AbsorbApplications, row.AbsorbApplied, row.Absorbed));
 
-        // (3600 healed + 300 absorbed) / 10 s; (3600 + 2900 + 300 applied) / 10 s; 2900 / 6500.
-        Assert.Equal(390, result.MeanHps!.Value, 6);
+        // (3900 healed + 300 absorbed) / 10 s; (3900 + 2600 + 300 applied) / 10 s; 2600 / 6500.
+        Assert.Equal(420, result.MeanHps!.Value, 6);
         Assert.Equal(680, result.MeanRawHps!.Value, 6);
-        Assert.Equal(2900 / 6500.0, result.OverhealShare!.Value, 9);
+        Assert.Equal(0.4, result.OverhealShare!.Value, 9);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class HealthResultTests
         var heals = result.Heals!;
         Assert.Equal([3.2, 4.5, 5.5], heals.Select(h => h.Time));
         Assert.Equal([true, false, false], heals.Select(h => h.IsAbsorb));
-        Assert.Equal([300.0, 1500.0, 2100.0], heals.Select(h => h.Amount));
+        Assert.Equal([300.0, 1500.0, 2400.0], heals.Select(h => h.Amount));
     }
 
     [Fact]
@@ -152,9 +152,9 @@ public class HealthResultTests
 
         Assert.Equal(10, health.Mean.Count);
         Assert.Equal(1.0, health.Mean[0]);
-        // 1 s: after Strike 1000 at 0.5 s. 4 s: after Blast's 200 at 3.5 s, 3600 lost. 7 s: dead since 6.5 s.
+        // 1 s: after Strike 1000 at 0.5 s. 4 s: after Blast's 500 at 3.5 s, 3900 lost. 7 s: dead since 6.5 s.
         Assert.Equal((max - 1000) / max, health.Mean[1], 9);
-        Assert.Equal((max - 3600) / max, health.Mean[4], 9);
+        Assert.Equal((max - 3900) / max, health.Mean[4], 9);
         Assert.Equal(0, health.Mean[7]);
         // One sampled fight: its 10th percentile is the fight.
         Assert.Equal(health.Mean, health.Percentile10);
@@ -213,11 +213,11 @@ public class HealthResultTests
         string text = Cli.TextSummary.Format(Engine.SimResult.From(HeroFight()));
         var lines = text.Split(Environment.NewLine).Select(l => System.Text.RegularExpressions.Regex.Replace(l.Trim(), " +", " ")).ToList();
 
-        Assert.Contains("DTPS 10,416.0", lines);
+        Assert.Contains("DTPS 10,446.0", lines);
         Assert.Contains("Unmitigated DTPS 10,490.0", lines);
-        Assert.Contains("HPS 390.0", lines);
+        Assert.Contains("HPS 420.0", lines);
         Assert.Contains("Raw HPS 680.0", lines);
-        Assert.Contains("Overheal 44.6%", lines);
+        Assert.Contains("Overheal 40.0%", lines);
         Assert.Contains("Deaths a fight 1.00", lines);
         Assert.Contains("First death 6.5 s", lines);
         Assert.Contains("DTPS by enemy ability", lines);
