@@ -219,8 +219,9 @@ public class SimcLanguageServerTests
     public void The_Affixes_Key_Lists_The_Affixes_Without_Those_Listed()
     {
         Assert.Contains("affixes", Items(Hero + "aff|"));
-        Assert.Equal(["ultimatum", "anomalous_orbs", "storm_shield"], Items(Hero + "affixes=|"));
-        Assert.Equal(["ultimatum", "storm_shield"], Items(Hero + "affixes=anomalous_orbs,|"));
+        var all = FellowshipSim.Core.Dungeons.Affixes.DungeonAffix.All.Select(a => a.Key).ToList();
+        Assert.Equal(all, Items(Hero + "affixes=|"));
+        Assert.Equal(all.Where(k => k != "anomalous_orbs"), Items(Hero + "affixes=anomalous_orbs,|"));
         Assert.Contains("anomalous_orbs", Items(Hero + "affixes=anom|"));
     }
 

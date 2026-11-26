@@ -17,8 +17,19 @@ public sealed partial class Ultimatum : DungeonAffix
 
     public override void ApplyToHero(Hero hero) => hero.Stats.CooldownReductionPct += CooldownReduction;
 
+    /// <summary>Game data: effect 27's <c>DifficultyHealthScale</c> (MultiplyCompound), row <c>Ultimatum.BossBoost.HealthScaler</c>.</summary>
+    public const double BossHealthScale = Domain.DungeonModifierScales.UltimatumBossBoostHealthScaler;
+
+    /// <summary>Game data: effect 27's <c>DifficultyDamageScale</c> (MultiplyCompound), row <c>Ultimatum.BossBoost.DamageScaler</c>.</summary>
+    public const double BossDamageScale = Domain.DungeonModifierScales.UltimatumBossBoostDamageScaler;
+
     internal override void Begin(AffixRun run)
     {
+        // With the setting incoming_damage a boss has more health and deals more damage.
+        run.EnemyEntered += (_, enemy) =>
+        {
+            if (enemy.IsBoss) run.Scale(enemy, BossHealthScale, BossDamageScale);
+        };
         double before = run.Hero.Stats.CooldownReductionPct;
         ApplyToHero(run.Hero);
         double during = run.Hero.Stats.CooldownReductionPct;

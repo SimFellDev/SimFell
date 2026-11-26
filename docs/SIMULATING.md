@@ -168,6 +168,19 @@ checkbox for each.
   power of the orb's gem colour for 60 seconds, 3 stacks of a colour at most.
 - `storm_shield` (Storm Shield): every 59 to 72 seconds of the run, the hero has Storm Shield for 8 seconds, then
   Storm's Fury for 20 seconds: 20% crit chance.
+- With `incoming_damage=true`, `storm_shield` deals 1728 times the difficulty's damage scale, divided among the living
+  members, to each member at the charge's end. `anomalous_orbs` deals 2000 times the scale to each member as a Detonate
+  cast completes. `meteor_rain` (Meteor Rain) every 40 to 55 seconds sends a meteor at each member, which lands on it with
+  a chance of 4% for 650 times the scale. `binding_ice` (Binding Ice) every 35 to 50 seconds erupts 5 seconds later on each
+  member for 180 times the scale. `blood_shards` (Blood Shards) deals 0.7% of a dying enemy's maximum health to each member
+  (no difficulty scale).
+- With `incoming_damage=true`, `challenge` (Challenge) gives each enemy that is no boss 1.1 times the health and 1.1 times the
+  damage, `ultimatum` gives each boss 1.1 times the health and 1.05 times the damage, and `stone_skin` (Stone Skin) gives each
+  enemy that is no boss 1.3 times the health. A party of four or more members also scales every enemy's health by its tanks
+  (1.2, 1, 0.9, 0.75, 0.65 for 0 to 4) and its damage by its DPS heroes (1.25, 1.1, 1, 0.85, 0.65 for 0 to 4); the standard
+  party has both at 1.
+- `vayrs_legacy`, `ashas_regret`, `empowered_minions`, `shadow_lords_trial`, `ghorn_the_avalanche` and
+  `eira_the_white_witch` change no enemy or member of a dungeon's text.
 
 A wave of orbs or a charge due in a boss fight comes 12.4 seconds later, and a boss's end drops it for a new wait.
 

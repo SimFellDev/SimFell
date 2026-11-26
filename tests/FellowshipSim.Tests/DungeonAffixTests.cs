@@ -74,7 +74,8 @@ public class DungeonAffixTests
     [Fact]
     public void The_Affixes_Key_Reads_Back_From_Its_Text()
     {
-        Assert.Equal(["ultimatum", "anomalous_orbs", "storm_shield"], DungeonAffix.All.Select(a => a.Key));
+        Assert.Equal(["vayrs_legacy", "ashas_regret", "blood_shards", "challenge", "binding_ice", "empowered_minions", "meteor_rain", "stone_skin",
+            "ultimatum", "shadow_lords_trial", "ghorn_the_avalanche", "eira_the_white_witch", "anomalous_orbs", "storm_shield"], DungeonAffix.All.Select(a => a.Key));
         Assert.Contains(DungeonProfile.AffixesKey, DungeonProfile.Keys);
         var dungeon = Dungeon("pull.1=/duration=30,count=1,name=Imp,hit_points=900", "anomalous_orbs,storm_shield");
         Assert.Equal(["anomalous_orbs", "storm_shield"], dungeon.Affixes);
