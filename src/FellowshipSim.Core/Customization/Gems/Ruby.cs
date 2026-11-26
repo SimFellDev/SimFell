@@ -3,6 +3,14 @@ namespace FellowshipSim.Core.Customization.Gems;
 /// <summary>The Ruby gem tree. Node values are from the game data (gem-ability records).</summary>
 public class Ruby : Gem
 {
+    /// <summary>
+    /// Unyielding Vitality: seconds between its heals. Game data: <c>period</c> 2 of effects 1932 and 1933, infinite effects of
+    /// "You heal for 0.7% (2.1%) of your Maximum Health every 2 seconds while in combat". Each heal is
+    /// <c>HealPercent</c> (rows <c>GemBonus.HealthRegenBonusInCombat.Small</c> and <c>.Medium.HealthRegenFactor</c>, 0.007 and 0.021)
+    /// of max health. UNVERIFIED: the first tick at 2 s, the fight's whole length as "in combat", and no hasted period.
+    /// </summary>
+    public const double UnyieldingVitalitySeconds = 2.0;
+
     public static readonly GemNode[] AllNodes =
     [
         new(296, 1, "Might of the Minotaur", 80, V(("PrimaryStatIncrease", 0.02), ("HealthThreshold", 0.8)),
@@ -32,13 +40,17 @@ public class Ruby : Gem
     {
         switch (node.Slot)
         {
-            case 1: // Might of the Minotaur: Main Stat while above a health threshold (situational: the engine does not track your health).
+            case 1: // Might of the Minotaur: Main Stat while above a health threshold (situational: BindMight follows the hero's health).
                 // Combat logs (Rime's combatantinfo in the 15 fights of docs/accuracy/rime-accuracy-v1.md): Intellect over (hero baseAttributes Intellect + gear Intellect +
                 // Champion's Heart + Stoic's Teachings) is a lower ratio without Ruby (GWChJ8P7tn6fHgV3 #20, #22: Mote of
                 // Creation, effect 3085), a higher one with node 296 (4Ln6PQZCRzc7Wpta #77, D1fBhVPkwYKXWbpr #1,
                 // N18KtgP3rvpYGm24 #27, XNpG3AYWM8rq2zwx #19) and the highest with node 297 (NhBnFXmy3bJg9Cav #32, #33); the
                 // aura's first logged event is its removal in every such fight, so it was up as the fight began.
                 hero.SituationalAuras.Add(node.Grants!);
+                BindMight(hero);
+                return true;
+            case 3: // Unyielding Vitality: heals a share of max health every 2 seconds.
+                BindUnyielding(hero);
                 return true;
             case 5: // Blessing of the Conqueror: damage while in combat with a boss (situational; a sim's fight may have none).
                 hero.SituationalAuras.Add(node.Grants!);
@@ -48,12 +60,58 @@ public class Ruby : Gem
                 hero.Stats.PrimaryStat += node.Value("PrimaryStatBonus");
                 hero.Stats.Stamina += node.Value("StaminaBonus");
                 return true;
-            case 4: // Titan's Blood: Stamina.
+            case 4: // Titan's Blood: Stamina, and so max health (effects 1925 and 1926: Stamina Multiplicitive 1.03 and 1.09, infinite).
                 hero.Stats.StaminaMultiplier *= 1.0 + node.Value("StaminaIncrease");
                 return true;
-            default: // Unyielding Vitality (healing) does not affect damage.
+            default:
                 return true;
         }
+    }
+
+    private bool _mightBound, _unyieldingBound;
+
+    /// <summary>
+    /// Might of the Minotaur is up while the hero's health is above its threshold ("while you are above 80% health"). The hero's
+    /// health crossing the threshold, up or down, applies or removes the aura of the active rank. A fight starts at full health with
+    /// the aura on (<see cref="Hero.SituationalAuras"/>). A replay follows the log's events for it, and a crossing there is
+    /// the replay's own.
+    /// </summary>
+    private void BindMight(Hero hero)
+    {
+        if (_mightBound) return;
+        _mightBound = true;
+        hero.OnHealthChanged += (before, ctx) =>
+        {
+            if (NodeInSlot(1) is not { Grants: { } aura } node || !hero.SituationalAuras.Contains(aura)) return;
+            var health = ctx.HeroMember.Health;
+            if (health.Max <= 0) return;
+            double threshold = node.Value("HealthThreshold");
+            bool was = before / health.Max > threshold, now = health.Current / health.Max > threshold;
+            if (was == now) return;
+            if (now) hero.Auras.Apply(aura, ctx.CurrentTime);
+            else hero.Auras.Remove(aura, ctx.CurrentTime);
+        };
+    }
+
+    /// <summary>
+    /// Unyielding Vitality's heals, of the active rank, every 2 seconds on the grid of the fight's start. The ticks of a hero at full
+    /// health restore nothing, so the chain (<see cref="GridChain"/>) starts at the hero's first health change.
+    /// </summary>
+    private void BindUnyielding(Hero hero)
+    {
+        if (_unyieldingBound) return;
+        _unyieldingBound = true;
+        var chain = new GridChain(hero, UnyieldingVitalitySeconds, (ctx, _) =>
+        {
+            if (NodeInSlot(3) is { } node) MaxHealthHeal.Instant(ctx, hero, node.Value("HealPercent"));
+        }, "Unyielding Vitality", runsAtWindowStart: false);
+        hero.OnHealthChanged += (_, ctx) => chain.Start(ctx);
+    }
+
+    protected override void BindLater(Hero hero, GemNode node, SimTime now)
+    {
+        if (node.Slot == 1) BindMight(hero);
+        if (node.Slot == 3) BindUnyielding(hero);
     }
 
     /// <summary>
@@ -81,11 +139,13 @@ public class Ruby : Gem
                 if (slot == 5) hero.BossAuras.Add(next);
             }
             if (now is not { } time || old != null || next == null) continue;
-            // TODO: Might of the Minotaur is up above its health threshold. The engine does not model the hero's health, so it is taken as high; once
-            // it is, check the health here (and when it crosses the threshold) instead of turning the aura on.
+            // Might of the Minotaur is up above its health threshold: a node reached in a fight gives its aura by the hero's health now
+            // (a crossing of the threshold after it is BindMight's).
             // TODO: Blessing of the Conqueror (slot 5) is up while an enemy in combat is a boss. It stays off here until the engine can tell a boss
             // (the boss flag of an enemy): then turn it on at rank 0 to rank 1 when one is in combat.
-            if (slot == 1) hero.Auras.Apply(hero.Register(next), time);
+            if (slot == 1 && (hero.SimContext?.HeroMember.Health is not { } health || health.Max <= 0
+                    || health.Current / health.Max > NodeInSlot(1)!.Value("HealthThreshold")))
+                hero.Auras.Apply(hero.Register(next), time);
         }
     }
 

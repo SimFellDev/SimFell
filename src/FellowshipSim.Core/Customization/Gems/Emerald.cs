@@ -48,9 +48,44 @@ public class Emerald : Gem
             case 5: // Blessing of the Commander: ability cooldown reduction.
                 hero.Stats.CooldownReductionPct += node.Value("CooldownReduction");
                 return true;
-            default: // Sentinel's Bastion (shield) does not affect damage.
+            case 3: // Sentinel's Bastion: an absorb of max health every 60 seconds.
+                BindSentinelsBastion(hero);
+                return true;
+            default:
                 return true;
         }
+    }
+
+    /// <summary>
+    /// Sentinel's Bastion's absorb effects: 1968 (rank I) and 1969 (rank II), <c>AbsorbMagnitude</c> coefficient 0.05 and 0.15 of
+    /// MaxHealth, duration 60. The tooltip of ability 136 says 40%: effect 1969, gem ability 347 and the node's ShieldPercent say 15%.
+    /// </summary>
+    public const int SentinelsBastionEffectId = 1968, SentinelsBastionIIEffectId = 1969;
+
+    /// <summary>
+    /// Effects 1968 and 1969, modifier <c>AbsorbConsumptionScaler</c> 0.5: "Damage dealt to the shield is reduced by 50%".
+    /// </summary>
+    public const double SentinelsBastionConsumptionScaler = 0.5;
+
+    private bool _bastionBound;
+
+    /// <summary>
+    /// An absorb of the active rank on the hero's member at the fight's start and every <c>Cooldown</c> (60) seconds, replacing the
+    /// one before (<see cref="PartyMember.AddAbsorb"/>). An absorb nothing hits changes nothing, so the chain (<see cref="GridChain"/>)
+    /// starts at the first hit on the hero, with the absorb of the window that hit is in, for the rest of its 60 seconds.
+    /// UNVERIFIED: the first absorb at the fight's start.
+    /// </summary>
+    private void BindSentinelsBastion(Hero hero)
+    {
+        if (_bastionBound) return;
+        _bastionBound = true;
+        var chain = new GridChain(hero, 60.0, (ctx, elapsed) =>
+        {
+            if (NodeInSlot(3) is not { } node) return;
+            MaxHealthHeal.Absorb(ctx, hero, node.IsRankTwo ? SentinelsBastionIIEffectId : SentinelsBastionEffectId,
+                node.Value("ShieldPercent"), node.Value("ShieldDuration") - elapsed, SentinelsBastionConsumptionScaler);
+        }, "Sentinel's Bastion", runsAtWindowStart: true);
+        hero.OnIncomingHit += (_, ctx) => chain.Start(ctx);
     }
 
     private void BindFirstStrike(Hero hero, GemNode node)
@@ -67,6 +102,7 @@ public class Emerald : Gem
     protected override void BindLater(Hero hero, GemNode node, SimTime now)
     {
         if (node.Slot == 1) BindFirstStrike(hero, node);
+        if (node.Slot == 3) BindSentinelsBastion(hero);
     }
 
     /// <summary>First Strike's rank and Blessing of the Commander's cooldown reduction follow the active nodes.</summary>

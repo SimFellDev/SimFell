@@ -52,7 +52,17 @@ public sealed class PartyMember
     /// </summary>
     public event Action<PartyMember, DamageTaken, IncomingHit, SimulationContext>? DamageTaken;
 
-    internal void RaiseDamageTaken(in DamageTaken taken, in IncomingHit hit, SimulationContext ctx) => DamageTaken?.Invoke(this, taken, hit, ctx);
+    internal void RaiseDamageTaken(in DamageTaken taken, in IncomingHit hit, SimulationContext ctx)
+    {
+        DamageTaken?.Invoke(this, taken, hit, ctx);
+        if (Actor is Hero hero) hero.RaiseDamageTaken(taken, hit, ctx);
+    }
+
+    /// <summary>The member's health changed from <paramref name="before"/>: the hero's member tells its hero.</summary>
+    internal void RaiseHealthChanged(double before, SimulationContext ctx)
+    {
+        if (Actor is Hero hero) hero.RaiseHealthChanged(before, ctx);
+    }
 
     private readonly List<Absorb> _absorbs = new();
 
