@@ -40,7 +40,8 @@ namespace FellowshipSim.Core.Engine;
 /// <item>A cast the roll of <see cref="EnemyAbilityTuning.StopShare"/> stops ends as an interrupted cast, at
 /// <see cref="EnemyAbilityTuning.StopSeconds"/> into it.</item>
 /// <item>Each hit goes to each member picked with <see cref="PartyMember.TakesDamage"/> true, at the cast's end, or at each
-/// <see cref="CreatureAbilitySlot.ChannelTick"/> of its channel.</item>
+/// <see cref="CreatureAbilitySlot.ChannelTick"/> of its channel. A hit and an applied effect land at their effect's
+/// <see cref="EnemyAbilityTuning.EffectShare"/>.</item>
 /// </list>
 /// </summary>
 public sealed class EnemyActions
@@ -81,6 +82,10 @@ public sealed class EnemyActions
     private SimTime? _pausedAt;
     private readonly List<PartyMember> _targets = [];
     private readonly List<PartyMember> _pool = [];
+    private readonly List<PartyMember> _picked = [];
+    private readonly List<PartyMember> _held = [];
+    // True while the enemy leaves combat (Stop): the script's last calls.
+    private bool _leaving;
     private readonly Action<SimulationContext> _decide, _castDone, _channelDone, _endDelayDone, _tick, _partyStop;
     private readonly Action<SimulationContext, EnemyTarget> _interrupted;
     private Dictionary<(PartyMember, int), PeriodicHit>? _periodic;
@@ -242,9 +247,14 @@ public sealed class EnemyActions
         Decide(Context);
     }
 
-    /// <summary>The enemy leaves combat: no slot casts again.</summary>
+    /// <summary>
+    /// The enemy leaves combat: a cast in progress ends stopped (<see cref="EnemyRun.CastEnded"/>), the script hears it
+    /// leave (<see cref="EnemyRun.LeftCombat"/>), and no slot casts again.
+    /// </summary>
     internal void Stop()
     {
+        if (_stopped) return;
+        // No slot casts from here: the script's calls in the two events below cast nothing but CastNow.
         _stopped = true;
         _queued.Clear();
         _enemy.Interrupted -= _interrupted;
@@ -252,8 +262,30 @@ public sealed class EnemyActions
         _stop?.Cancel();
         _nextTick?.Cancel();
         _end?.Cancel();
+        var casting = _casting;
         _casting = null;
         _channeling = false;
+        _leaving = true;
+        if (casting != null) _run.RaiseCastEnded(casting.Slot, completed: false);
+        _run.RaiseLeftCombat();
+        _leaving = false;
+    }
+
+    /// <summary>The phase's slot of <paramref name="abilityId"/> casts at once (<see cref="EnemyRun.CastNow"/>).</summary>
+    internal bool CastNow(int abilityId)
+    {
+        if (_stopped && !_leaving || Array.Find(_slots, s => s.Slot.AbilityId == abilityId) is not { } slot) return false;
+        var ctx = Context;
+        // A cast in progress keeps its members.
+        _held.Clear();
+        _held.AddRange(_targets);
+        PickTargets(ctx, slot.Slot);
+        _enemy.RaiseSlotCast(ctx, slot.Slot, _targets);
+        _enemy.RaiseSlotCastDone(ctx, slot.Slot);
+        Hit(ctx, slot.Slot);
+        _targets.Clear();
+        _targets.AddRange(_held);
+        return true;
     }
 
     private void Decide(SimulationContext ctx)
@@ -478,7 +510,13 @@ public sealed class EnemyActions
 
     // ------------------------------------------------------------------ targets
 
-    /// <summary>The members of a cast of <paramref name="slot"/> by its target rule, into <see cref="_targets"/>.</summary>
+    /// <summary>
+    /// The members of a cast of <paramref name="slot"/> by its target rule, into <see cref="_targets"/>. An area ability
+    /// (<see cref="CreatureAbilitySlot.Area"/> with a rule, or <see cref="CreatureTargetAcquisition.SphereAoe"/>, or an
+    /// <see cref="CreatureAbilitySlot.Area"/> ability with no rule) keeps each picked member at
+    /// <see cref="EnemyAbilityTuning.PickedHitShare"/> and adds each other living member at
+    /// <see cref="EnemyAbilityTuning.HitShare"/> (<see cref="InArea"/>).
+    /// </summary>
     private void PickTargets(SimulationContext ctx, CreatureAbilitySlot slot)
     {
         _targets.Clear();
@@ -486,7 +524,7 @@ public sealed class EnemyActions
         if (rule == null)
         {
             if (_script != null && _script.Members(_run, slot, _targets)) return;
-            if (slot.Area) InArea(ctx, slot.AbilityId);
+            if (slot.Area) InArea(ctx, slot.AbilityId, ctx.ThreatTargetOf(_enemy));
             return;
         }
         switch (rule.Acquisition)
@@ -494,13 +532,20 @@ public sealed class EnemyActions
             case CreatureTargetAcquisition.Self:
                 return;
             case CreatureTargetAcquisition.SphereAoe:
-                InArea(ctx, slot.AbilityId);
+                InArea(ctx, slot.AbilityId, ctx.ThreatTargetOf(_enemy));
                 return;
             case CreatureTargetAcquisition.AllCharactersWithOfFaction:
             case CreatureTargetAcquisition.BossArea:
                 Living(ctx, _targets);
                 return;
         }
+        ByRule(ctx, rule);
+        if (slot.Area) AroundPicked(ctx, slot.AbilityId);
+    }
+
+    // The members of a selection rule, into _targets.
+    private void ByRule(SimulationContext ctx, CreatureTargetRule rule)
+    {
         var threat = ctx.ThreatTargetOf(_enemy);
         switch (rule.Selection)
         {
@@ -558,13 +603,44 @@ public sealed class EnemyActions
         }
     }
 
-    // Each living member, at the ability's hit share.
-    private void InArea(SimulationContext ctx, int abilityId)
+    // An area ability with no rule: the threat target at the ability's picked hit share, and each other living member at its
+    // hit share. With no picked hit share set, the threat target is one of the others.
+    private void InArea(SimulationContext ctx, int abilityId, PartyMember? threat)
     {
-        double share = ctx.EnemyTuning.HitShare(abilityId);
+        var tuning = ctx.EnemyTuning;
+        double share = tuning.HitShare(abilityId);
+        double? pickedShare = tuning.PickedHitShare(abilityId);
+        if (pickedShare == null) threat = null;
+        double picked = pickedShare ?? share;
         foreach (var member in ctx.Party)
         {
             if (member.Health.IsDead) continue;
+            double chance = member == threat ? picked : share;
+            if (chance >= 1 || ctx.PartyRng.NextDouble() < chance) _targets.Add(member);
+        }
+    }
+
+    // An area ability with a rule, its rule's members picked: each at the ability's picked hit share, then each other living
+    // member at its hit share where one is set.
+    private void AroundPicked(SimulationContext ctx, int abilityId)
+    {
+        var tuning = ctx.EnemyTuning;
+        _picked.Clear();
+        _picked.AddRange(_targets);
+        if (tuning.PickedHitShare(abilityId) is { } picked && picked < 1)
+        {
+            _targets.Clear();
+            foreach (var member in _picked)
+            {
+                if (ctx.PartyRng.NextDouble() < picked) _targets.Add(member);
+            }
+        }
+        if (!tuning.HasHitShare(abilityId)) return;
+        double share = tuning.HitShare(abilityId);
+        Living(ctx, _pool);
+        foreach (var member in _pool)
+        {
+            if (_picked.Contains(member)) continue;
             if (share >= 1 || ctx.PartyRng.NextDouble() < share) _targets.Add(member);
         }
     }
@@ -623,6 +699,7 @@ public sealed class EnemyActions
             foreach (var hit in slot.Hits)
             {
                 if (hit.Healing) continue;
+                if (!Lands(ctx, hit.EffectId)) continue;
                 double raw = RawAmount(hit, _creature, _difficulty, _enemy.DamageScale(ctx.CurrentTime));
                 if (raw <= 0) continue;
                 if (listened) _enemy.RaiseSlotHit(ctx, slot, member, hit, raw);
@@ -646,9 +723,17 @@ public sealed class EnemyActions
         }
     }
 
+    // True when an effect of the slot lands on a member: always at an effect share of 1, never at 0, else a roll on PartyRng.
+    private static bool Lands(SimulationContext ctx, int effectId)
+    {
+        double share = ctx.EnemyTuning.EffectShare(effectId);
+        return share >= 1 || share > 0 && ctx.PartyRng.NextDouble() < share;
+    }
+
     // An effect the ability applies on a member it hit: a stun of the hero, and an aura of its modifiers.
     private static void Apply(SimulationContext ctx, PartyMember member, CreatureAbilityEffect effect)
     {
+        if (!Lands(ctx, effect.Id)) return;
         if ((effect.Tags & CreatureEffectTags.Stun) != 0 && member.IsHero && effect.Duration is > 0) ctx.StunHero(effect.Duration.Value);
         if (AuraOf(effect) is { } aura) member.Actor.Auras.Apply(aura, ctx.CurrentTime);
     }

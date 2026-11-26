@@ -298,6 +298,54 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void An_Area_With_No_Rule_Hits_The_Threat_Target_At_Its_Picked_Hit_Share_And_The_Others_At_Their_Hit_Share()
+    {
+        var slot = Slot(10, SlotTimer.Of(1), target: null) with { Area = true, Target = null };
+        var tuning = new EnemyAbilityTuning(hitShares: new Dictionary<int, double> { [10] = 0.1 },
+            pickedHitShares: new Dictionary<int, double> { [10] = 0.75 });
+        var (ctx, _, casts) = Fight(Creature(slot), party: Standard, tuning: tuning);
+        Run(ctx, 999.5);
+        // 1,000 casts: Helena, the threat target, in about 750; each other member in about 100.
+        var members = Members(casts);
+        Assert.InRange(members["Helena"], 700, 800);
+        foreach (var name in new[] { "Healy", "Elly", "Mara" }) Assert.InRange(members[name], 70, 130);
+    }
+
+    [Fact]
+    public void An_Area_With_A_Rule_Hits_Its_Picked_Members_At_Its_Picked_Hit_Share_And_The_Others_Where_A_Hit_Share_Is_Set()
+    {
+        var rule = new CreatureTargetRule { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat };
+        var slot = Slot(10, SlotTimer.Of(1), target: rule) with { Area = true };
+        // No value set: the rule's member alone, as for a slot with no area.
+        var (ctx, _, casts) = Fight(Creature(slot), party: Standard);
+        Run(ctx, 999.5);
+        Assert.Equal(new Dictionary<string, int> { ["Helena"] = 1000 }, Members(casts));
+        // A picked hit share of 0.5 and a hit share of 0.25.
+        var tuning = new EnemyAbilityTuning(hitShares: new Dictionary<int, double> { [10] = 0.25 },
+            pickedHitShares: new Dictionary<int, double> { [10] = 0.5 });
+        (ctx, _, casts) = Fight(Creature(slot), party: Standard, tuning: tuning);
+        Run(ctx, 999.5);
+        var members = Members(casts);
+        Assert.InRange(members["Helena"], 450, 550);
+        foreach (var name in new[] { "Healy", "Elly", "Mara" }) Assert.InRange(members[name], 200, 300);
+    }
+
+    [Fact]
+    public void A_Hit_Lands_At_Its_Effects_Share()
+    {
+        var hits = new List<int>();
+        void Count(SimulationContext _, EnemyTarget enemy) => enemy.SlotHit += (_, _, _, _, hit, _) => hits.Add(hit.EffectId);
+        var slot = Slot(10, SlotTimer.Of(1), hits: [FlatHit(), FlatHit() with { EffectId = 2 }]);
+        // Effect 2 never lands; effect 1 at a share of 0.5.
+        var tuning = new EnemyAbilityTuning(effectShares: new Dictionary<int, double> { [1] = 0.5, [2] = 0 });
+        var (ctx, _, casts) = Fight(Creature(slot), tuning: tuning, before: Count);
+        Run(ctx, 999.5);
+        Assert.Equal(1000, casts.Count);
+        Assert.DoesNotContain(2, hits);
+        Assert.InRange(hits.Count, 450, 550);
+    }
+
+    [Fact]
     public void A_Self_Rule_Hits_No_Member()
     {
         var slot = Slot(10, SlotTimer.Of(1), target: new CreatureTargetRule { Acquisition = CreatureTargetAcquisition.Self });

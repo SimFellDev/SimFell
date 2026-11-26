@@ -292,6 +292,43 @@ public class CreatureScriptTests
     }
 
     [Fact]
+    public void A_Script_Casts_A_Slot_At_Once_As_The_Enemy_Leaves_Combat_With_Its_Cast_Ended_Stopped()
+    {
+        var hit = new CreatureAbilityHit { EffectId = 1, Name = "Hit", Coefficient = 1, Attribute = CreatureAttribute.Strength, CalculationPreset = "FlatTrue" };
+        var slot = Slot(10, 0, castTime: 30) with { Target = null, Cooldown = SlotTimer.Disabled, Hits = [hit] };
+        var events = new List<(double At, string What)>();
+        var script = new TestCreatureScript(run =>
+        {
+            run.CastEnded += (r, s, completed) => events.Add((r.Now.TotalSeconds, $"end {s.AbilityId} {completed}"));
+            run.LeftCombat += r =>
+            {
+                events.Add((r.Now.TotalSeconds, "left"));
+                Assert.True(r.CastNow(10));
+            };
+        }, (run, _, members) =>
+        {
+            foreach (var member in run.Party) members.Add(member);
+            return true;
+        });
+        var done = new List<double>();
+        var hits = new List<(double At, double Raw)>();
+        var (ctx, enemy, casts) = Fight(Creature(slot), script, (_, e) =>
+        {
+            e.SlotCastDone += (c, _, _) => done.Add(c.CurrentTime.TotalSeconds);
+            e.SlotHit += (c, _, _, _, _, raw) => hits.Add((c.CurrentTime.TotalSeconds, raw));
+        });
+        Run(ctx, 7);
+        enemy.Demise(ctx);
+        Run(ctx, 40);
+        // The 30 s cast begun at 0 s ends stopped at the death at 7 s; the slot then casts at once on the 4 members.
+        Assert.Equal([(7.0, "end 10 False"), (7.0, "left")], events);
+        Assert.Equal([(0.0, 10), (7.0, 10)], Times(casts));
+        Assert.Equal(4, casts[1].Members.Length);
+        Assert.Equal([7.0], done);
+        Assert.Equal(Enumerable.Repeat((7.0, 120.0), 4), hits);
+    }
+
+    [Fact]
     public void Catalog_Finds_A_Creature_Script_By_Its_Creature_Id()
     {
         Assert.IsType<CithrelScript>(CreatureScript.For(170));
