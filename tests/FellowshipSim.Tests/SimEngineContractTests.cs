@@ -256,6 +256,26 @@ public class SimEngineContractTests
     }
 
     [Fact]
+    public async Task A_Tank_Profile_With_A_Damage_Pattern_Round_Trips_Through_Json()
+    {
+        var character = new SimcProfile(new CharacterBuild { Hero = "Helena", Name = "h", PrimaryStat = 200, Stamina = 500 },
+            DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0])!);
+        var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format()
+            + "incoming_damage=true\ndeaths=false\nenemy=pattern\nauto_attack=150\nmagic_hit_interval=3\ndamage_spread=0.1\ndamage_scale=1.5\n");
+        var request = new SimRequest(profile.Profile, profile.Settings);
+
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+
+        Assert.True(sent.Settings.EnemyPattern);
+        Assert.Equal(profile.Settings.Pattern, sent.Settings.Pattern);
+        Assert.Equal(150, sent.Settings.Pattern!.AutoAttack);
+        Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());
+        var result = await _engine.SimulateAsync(request.Profile, request.Settings);
+        Assert.Contains(result.DamageTaken!, r => r.Name == DamagePattern.AutoAttackName && r.Creature == "Training Dummy 1");
+        Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(await _engine.SimulateAsync(sent.Profile, sent.Settings), Web));
+    }
+
+    [Fact]
     public async Task A_Dungeon_With_A_Pull_Of_No_Hit_Points_Is_Refused()
     {
         var dungeon = new DungeonProfile("Broken", 600, [new DungeonPull("1", [new EnemyGroup(1, "Boss", HitPoints: 0, Boss: true)], 30)]);

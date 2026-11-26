@@ -24,7 +24,10 @@ SimFell runs in the following ways:
   the hero alone. With incoming damage and no such line the party is the game's standard one: a tank, a healer and two
   DPS heroes, the hero in the place of its role. With `incoming_damage=true` each enemy casts its creature's abilities at
   the party: a dungeon group's creature is its `creature=<id>` key or the creature of its name, and each training dummy
-  is the `enemy=<creature>` creature at `enemy_difficulty=<n>` (47 unless given), or the Tanking Dummy.
+  is the `enemy=<creature>` creature at `enemy_difficulty=<n>` (47 unless given), or the Tanking Dummy. A healer's
+  training fight, and a tank's with `enemy=pattern`, has a damage pattern in place of a creature: `tank_hit`,
+  `party_pulse` and `member_hit` on a healer's party, `auto_attack`, `physical_hit` and `magic_hit` on a tank, each with
+  its `_interval`, and `damage_spread`, `damage_interval_spread` and `damage_scale`.
 - **Log Replay**: replays a FellowshipLogs fight with the log's own crits, procs and targets, and lists each logged
   value outside the range the engine computes for it.
 - **APL Editor**: edits an action list as rows or as text, with colours, checks and completion.

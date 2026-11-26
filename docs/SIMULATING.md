@@ -7,7 +7,8 @@ A sim's profile also has the sim settings: `iterations`, `target_error`, `thread
 dummies), `length_variance` (a fraction), `health_follows_time`, `boss`, `starting_spirit`,
 `reaction_delays`, `proc_reaction` (seconds), `deaths` (`true` by default; `false` stops a party member's health at
 1), `incoming_damage` (`false` by default; for a hero with role tank or healer, and a problem with a DPS hero), and
-`enemy` and `enemy_difficulty` ([Enemy actions](#enemy-actions)).
+`enemy` and `enemy_difficulty` ([Enemy actions](#enemy-actions)), and the damage pattern's settings
+([The damage pattern](#the-damage-pattern)).
 `target_error` is SimulationCraft's: the sim ends once the margin of
 error of the mean DPS at 95% confidence is below that percent of the mean, checked from 100 fights on, and `iterations`
 is the most fights (1,000,000 without an `iterations` line). A dungeon fight has a dungeon's lines in place of `duration` and `targets`. The lines are in any
@@ -57,7 +58,8 @@ party's members, and each hit goes through the member's damage-taken formula. Wi
 
 - **Training dummies.** `enemy=<creature>` makes each training dummy that creature: a creature ID, or a name one creature
   has (`enemy=128`, `enemy=Barbarous Lasher`). `enemy_difficulty=<n>` is the game's difficulty number of its hits, 47
-  (Eternal 27) unless given. With no `enemy` line, each dummy is the Tanking Dummy (creature 4): each of the hero's hits
+  (Eternal 27) unless given. `enemy=pattern` is a tank's [damage pattern](#the-damage-pattern). With no `enemy` line,
+  each dummy of a tank's fight is the Tanking Dummy (creature 4): each of the hero's hits
   on it that is no damage over time has a Dummy Slap back on the hero, a physical hit of half the hit's amount, at every
   difficulty.
 - **Dungeon enemies.** A group's creature is its `creature=<id>` key, or with no key the one creature of its `name`. A
@@ -78,6 +80,43 @@ party's members, and each hit goes through the member's damage-taken formula. Wi
 - **Hits.** A hit's raw amount is its coefficient × the creature's attribute × the difficulty's damage scale × the
   enemy's damage scales, with its spread. A periodic hit ticks for its duration with its stacks, a channel hits at each
   tick, an effect with an attribute modifier is an aura on the member, and a stun stops the hero's casts.
+
+## The damage pattern
+
+A training fight with `incoming_damage=true` has a damage pattern, with no enemy casting, for a hero of role healer with
+no `enemy=<creature>` line, and for a hero of role tank with the line `enemy=pattern`. Three kinds of hit repeat for the
+fight's length, each kind's first hit one interval after the fight's start. A kind with an amount of 0 has no hit. Each
+hit is a row of the result's damage taken by its kind's name, with the first training dummy as its creature.
+
+A healer's kinds are shares of the hit member's max health. Each is a magic hit of no preset flag: the hero's damage
+reduction auras and absorbs on the member act on it, and the member's Armor and avoidance do not.
+
+| Setting | Hit | Default |
+| --- | --- | --- |
+| `tank_hit`, `tank_hit_interval` | the first living member of role tank | 0.11815 each 1.336 s |
+| `party_pulse`, `party_pulse_interval` | every living member at once | 0.20299 each 5.114 s |
+| `member_hit`, `member_hit_interval` | one random living member of another role | 0.31535 each 4.409 s |
+
+A tank's kinds are base amounts on the hero, each times the damage scale of `enemy_difficulty` (175.45 at 47). Each goes
+through the hero's damage-taken formula: armor, dodge, parry, block, damage taken modifiers and absorbs. An aura of the
+hero's on the first training dummy with the outgoing damage attribute scales the hit, and the pattern is the same at
+every count of training dummies.
+
+| Setting | Hit | Default |
+| --- | --- | --- |
+| `auto_attack`, `auto_attack_interval` | physical, preset `EnemyPhysicalAutoAttack` | 174.360 each 1.354 s |
+| `physical_hit`, `physical_hit_interval` | physical, preset `EnemyPhysicalArea` | 341.026 each 9.755 s |
+| `magic_hit`, `magic_hit_interval` | magic, preset `EnemyMagicalArea` | 116.892 each 2.569 s |
+
+`damage_spread` (0.2) is each hit's spread and `damage_interval_spread` (0.2) each interval's: a uniform roll from 0.9
+to 1.1 of the value at 0.2. `damage_scale` (1) multiplies the three amounts. A pattern setting in a dungeon fight is a
+problem, and so is a healer's setting in a sim of another role, and a tank's setting in a sim of another role or with no
+`enemy=pattern` line.
+
+The defaults are from the boss seconds of the 52 whole-fight files of 11 dungeons (`tools/measure-damage-pattern.cs`).
+An amount is the median of its hits. `tank_hit_interval` is the median seconds between the tank's hits of 0.05 of its
+max health or more, and `tank_hit` the tank's net damage a second times it. Each other interval is its amount over the
+logs' amount a second of its kind, so a default pattern has the logs' damage a second.
 
 ## Fights
 

@@ -19,13 +19,14 @@ namespace FellowshipSim.Engine;
 /// <see cref="IncomingDamage"/> is the fight's <see cref="FightOptions.IncomingDamage"/>, for a hero with role
 /// <see cref="Role.Tank"/> or <see cref="Role.Healer"/>. <see cref="Enemy"/> and <see cref="EnemyDifficulty"/> are the fight's
 /// <see cref="FightOptions.Enemy"/> and <see cref="FightOptions.EnemyDifficulty"/>: the creature and the difficulty of each
-/// training dummy.
+/// training dummy. <see cref="EnemyPattern"/> and <see cref="Pattern"/> are the fight's <see cref="FightOptions.EnemyPattern"/>
+/// and <see cref="FightOptions.Pattern"/>, null for <see cref="DamagePattern.Default"/>.
 /// </summary>
 public sealed record SimSettings(int Iterations, double DurationSeconds, int TargetCount = 1, int FirstSeed = 1, int? DegreeOfParallelism = null,
     double LengthVariance = 0, bool HealthFollowsTime = true, double StartingSpirit = 0, bool Boss = true, DungeonProfile? Dungeon = null,
     bool ReactionDelays = true, double ProcReactionSeconds = SimSettings.DefaultProcReactionSeconds, double TargetError = 0, bool Deaths = true,
     IReadOnlyList<PartyMemberLine>? Party = null, bool IncomingDamage = false, int? Enemy = null,
-    int EnemyDifficulty = FightOptions.DefaultEnemyDifficulty)
+    int EnemyDifficulty = FightOptions.DefaultEnemyDifficulty, bool EnemyPattern = false, DamagePattern? Pattern = null)
 {
     /// <summary>SimulationCraft's player reaction_mean.</summary>
     public const double DefaultProcReactionSeconds = 0.3;
@@ -37,6 +38,8 @@ public sealed record SimSettings(int Iterations, double DurationSeconds, int Tar
         IncomingDamage = IncomingDamage,
         Enemy = Enemy,
         EnemyDifficulty = EnemyDifficulty,
+        EnemyPattern = EnemyPattern,
+        Pattern = Pattern ?? DamagePattern.Default,
     };
 
     /// <summary>
