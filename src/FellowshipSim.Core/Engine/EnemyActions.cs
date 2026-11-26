@@ -6,12 +6,13 @@ namespace FellowshipSim.Core.Engine;
 /// <summary>
 /// One enemy's casts of its creature's ability slots at the party (<see cref="SimulationContext.StartEnemyActions"/>):
 /// <list type="bullet">
-/// <item>The slots in use are those of phase <see cref="DefaultCombatPhase"/> with activation
-/// <see cref="CreatureActivation.TimerBased"/>, <see cref="CreatureAbilitySlot.EnabledByDefault"/> and a
+/// <item>The slots in use are those of the enemy's phase, <see cref="DefaultCombatPhase"/> as it enters combat, with
+/// activation <see cref="CreatureActivation.TimerBased"/>, <see cref="CreatureAbilitySlot.EnabledByDefault"/> and a
 /// <see cref="CreatureAbilitySlot.DifficultyUnlocked"/> at or under the enemy's difficulty. Each starts its
-/// <see cref="CreatureAbilitySlot.InitialCooldown"/> as the enemy enters combat; a disabled one is ready at once (the auto
-/// attacks' first casts are at +0.0 s of an enemy's first logged event in the Cithrel's Fall, Wraithtide Vault and Urrak
-/// Markets whole-fight files).</item>
+/// <see cref="CreatureAbilitySlot.InitialCooldown"/> as the enemy enters the phase; a disabled one is ready at once (the
+/// auto attacks' first casts are at +0.0 s of an enemy's first logged event in the Cithrel's Fall, Wraithtide Vault and Urrak
+/// Markets whole-fight files). The creature's <see cref="CreatureScript"/> changes the phase, queues, enables and disables
+/// slots, holds their timers and names the members of an ability with no target rule (<see cref="EnemyRun"/>).</item>
 /// <item>With no cast in progress, the enemy casts its ready slot of the highest <see cref="CreatureAbilitySlot.Priority"/>,
 /// and of those the one ready first (binary: the candidates' sort predicate 0x145147D90 orders by priority, then by the
 /// last commit time plus the drawn timer; nothing is chosen while a slot is active, 0x14514D71A). The game has no order for
@@ -19,7 +20,9 @@ namespace FellowshipSim.Core.Engine;
 /// begincast target is the cast target in 24 of 24 Crush Armor casts).</item>
 /// <item>A slot's <see cref="CreatureAbilitySlot.Cooldown"/> starts at the cast's end, before its channel (Slicing Blades,
 /// ability 737: cast end to next begincast 25.00 s or more in the 10 Cithrel's Fall fights, 153 of 364 within 25.00 to
-/// 25.25 s; Crush Armor 18.00 s). A slot with a disabled cooldown casts once (binary: OnAbilityEnded sets the slot Disabled
+/// 25.25 s; Crush Armor 18.00 s), or at its start for an ability whose graph commits it as it activates
+/// (<see cref="CreatureScript.CommitsAtCastStart"/>). A script's <see cref="CreatureScript.EndDelaySeconds"/> holds the
+/// enemy after the ability's hits until its end. A slot with a disabled cooldown casts once (binary: OnAbilityEnded sets the slot Disabled
 /// at 0x14514E8C9).</item>
 /// <item>From the ability's end (its channel's end), after a cast that completed, the enemy's slots but its auto attacks
 /// wait out the slot's <see cref="CreatureAbilitySlot.Padding"/> (binary: OnAbilityEnded 0x14514E620 applies the padding
@@ -65,30 +68,44 @@ public sealed class EnemyActions
     private readonly EnemyTarget _enemy;
     private readonly DifficultyLevel _difficulty;
     private readonly CodexCreature _creature;
-    private readonly SlotRun[] _slots;
+    // Each phase's slots in use at the difficulty, by priority, then in the creature's order.
+    private readonly Dictionary<string, SlotRun[]> _phases;
+    // The slots of the enemy's phase.
+    private SlotRun[] _slots;
+    private string _phase = DefaultCombatPhase;
+    private readonly CreatureScript? _script;
+    private readonly EnemyRun _run;
+    // The slots a script queued, cast first as the cast in progress ends.
+    private readonly List<SlotRun> _queued = [];
+    private SimTime? _pausedAt;
     private readonly List<PartyMember> _targets = [];
     private readonly List<PartyMember> _pool = [];
-    private readonly Action<SimulationContext> _decide, _castDone, _channelDone, _tick, _partyStop;
+    private readonly Action<SimulationContext> _decide, _castDone, _channelDone, _endDelayDone, _tick, _partyStop;
     private readonly Action<SimulationContext, EnemyTarget> _interrupted;
     private Dictionary<(PartyMember, int), PeriodicHit>? _periodic;
     private SimTime _paddingUntil;
     private SlotRun? _casting;
-    private ScheduledEvent? _wake, _stop, _nextTick;
+    private ScheduledEvent? _wake, _stop, _nextTick, _end;
     private SimTime _nextTickAt;
     private int _ticksLeft;
-    private bool _stopped, _channeling;
+    private bool _stopped, _channeling, _committed;
 
-    internal EnemyActions(SimulationContext ctx, EnemyTarget enemy, CodexCreature creature, DifficultyLevel difficulty)
+    internal EnemyActions(SimulationContext ctx, EnemyTarget enemy, CodexCreature creature, DifficultyLevel difficulty, CreatureScript? script)
     {
         Context = ctx;
         _enemy = enemy;
         _creature = creature;
         _difficulty = difficulty;
-        _slots = [.. creature.Abilities.Where(s => InUse(s, difficulty.Difficulty)).Select((s, i) => (Slot: s, Order: i))
-            .OrderByDescending(x => x.Slot.Priority).ThenBy(x => x.Order).Select(x => new SlotRun(x.Slot))];
+        _script = script;
+        _run = new EnemyRun(this, enemy);
+        _phases = creature.Abilities.Select((s, i) => (Slot: s, Order: i)).Where(x => Usable(x.Slot, difficulty.Difficulty))
+            .GroupBy(x => x.Slot.PhaseTag!)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Slot.Priority).ThenBy(x => x.Order).Select(x => new SlotRun(x.Slot)).ToArray());
+        _slots = _phases.GetValueOrDefault(DefaultCombatPhase) ?? [];
         _decide = Decide;
         _castDone = CastDone;
         _channelDone = ChannelDone;
+        _endDelayDone = EndDelayDone;
         _tick = Tick;
         _partyStop = PartyStop;
         _interrupted = (c, _) => Stopped(c);
@@ -99,15 +116,128 @@ public sealed class EnemyActions
         slot.PhaseTag == DefaultCombatPhase && slot.Activation == CreatureActivation.TimerBased && slot.EnabledByDefault
         && slot.DifficultyUnlocked <= difficulty && slot.Cooldown.Kind != SlotTimerKind.Calculation;
 
-    /// <summary>True when the enemy has a slot to cast.</summary>
-    internal bool HasSlots => _slots.Length > 0;
+    /// <summary>
+    /// True for a slot a script can cast at <paramref name="difficulty"/> (<see cref="EnemyRun"/>): a slot of a phase with a
+    /// tag, unlocked at the difficulty, whose cooldown is no <see cref="SlotTimerKind.Calculation"/>. Of these, a slot
+    /// with activation <see cref="CreatureActivation.TimerBased"/> and <see cref="CreatureAbilitySlot.EnabledByDefault"/>
+    /// casts by its timers.
+    /// </summary>
+    private static bool Usable(CreatureAbilitySlot slot, int difficulty) =>
+        slot.PhaseTag != null && slot.DifficultyUnlocked <= difficulty && slot.Cooldown.Kind != SlotTimerKind.Calculation;
 
-    /// <summary>The enemy enters combat: each slot starts its initial cooldown.</summary>
+    /// <summary>True when the enemy has a slot to cast by its timers or a script.</summary>
+    internal bool HasSlots => _script != null || _slots.Any(s => s.Timed);
+
+    /// <summary>The tag of the enemy's phase.</summary>
+    internal string Phase => _phase;
+
+    /// <summary>True once the enemy has left combat.</summary>
+    internal bool IsStopped => _stopped;
+
+    /// <summary>
+    /// The enemy's haste: its casts and channels take 1 / (1 + haste) of their seconds (<see cref="EnemyRun.Haste"/>); 0 as it
+    /// enters combat.
+    /// </summary>
+    internal double Haste { get; set; }
+
+    /// <summary>The phase's slot of <paramref name="abilityId"/> casts no more by its timers while blocked, its timer running (<see cref="EnemyRun.BlockAbility"/>).</summary>
+    internal bool Block(int abilityId, bool blocked)
+    {
+        if (_stopped || Array.Find(_slots, s => s.Slot.AbilityId == abilityId) is not { } slot) return false;
+        slot.Blocked = blocked;
+        Decide(Context);
+        return true;
+    }
+
+    /// <summary>True while a script holds the slots' timers.</summary>
+    internal bool Paused => _pausedAt != null;
+
+    /// <summary>The enemy enters combat: each slot starts its initial cooldown, and the script begins.</summary>
     internal void Start()
     {
         _enemy.Interrupted += _interrupted;
         var now = Context.CurrentTime;
-        foreach (var slot in _slots) slot.ReadyAt = now + SimTime.FromSeconds(Seconds(slot.Slot.InitialCooldown));
+        foreach (var slot in _slots)
+        {
+            if (slot.Timed) slot.Start(now, Seconds(slot.Slot.InitialCooldown));
+        }
+        _script?.Begin(_run);
+        Decide(Context);
+    }
+
+    /// <summary>
+    /// The enemy casts the slots of phase <paramref name="tag"/> from now (<see cref="EnemyRun.ChangePhase"/>): each starts its
+    /// initial cooldown, but a slot with <see cref="CreatureAbilitySlot.PreserveCooldownBetweenPhases"/> keeps the timer of its
+    /// ability's slot in the phase before. A cast in progress runs to its end.
+    /// </summary>
+    internal void ChangePhase(string tag)
+    {
+        if (_stopped || tag == _phase) return;
+        var before = _slots;
+        _phase = tag;
+        _slots = _phases.GetValueOrDefault(tag) ?? [];
+        var now = Context.CurrentTime;
+        foreach (var slot in _slots)
+        {
+            slot.Done = false;
+            slot.Timed = slot.TimedByDefault;
+            if (slot.Slot.PreserveCooldownBetweenPhases && Array.Find(before, b => b.Slot.AbilityId == slot.Slot.AbilityId) is { } kept)
+            {
+                slot.ReadyAt = kept.ReadyAt;
+                slot.Since = kept.Since;
+                slot.Done = kept.Done;
+            }
+            else if (slot.Timed) slot.Start(now, Seconds(slot.Slot.InitialCooldown));
+        }
+        Decide(Context);
+    }
+
+    /// <summary>The phase's slot of <paramref name="abilityId"/> casts next (<see cref="EnemyRun.QueueAbility"/>).</summary>
+    internal bool Queue(int abilityId)
+    {
+        if (_stopped || Array.Find(_slots, s => s.Slot.AbilityId == abilityId) is not { } slot) return false;
+        if (!_queued.Contains(slot)) _queued.Add(slot);
+        Decide(Context);
+        return true;
+    }
+
+    /// <summary>The phase's slot of <paramref name="abilityId"/> casts by its timers, or no more (<see cref="EnemyRun.EnableAbility"/>).</summary>
+    internal bool Enable(int abilityId, bool enabled)
+    {
+        if (_stopped || Array.Find(_slots, s => s.Slot.AbilityId == abilityId) is not { } slot) return false;
+        slot.Timed = enabled;
+        if (enabled)
+        {
+            slot.Done = false;
+            slot.Start(Context.CurrentTime, Seconds(slot.Slot.InitialCooldown));
+        }
+        Decide(Context);
+        return true;
+    }
+
+    /// <summary>No slot's timer runs until <see cref="Resume"/> (<see cref="EnemyRun.PauseTimers"/>).</summary>
+    internal void Pause()
+    {
+        if (_stopped || _pausedAt != null) return;
+        _pausedAt = Context.CurrentTime;
+        _wake?.Cancel();
+        _wake = null;
+    }
+
+    /// <summary>Each slot's timer runs on from where <see cref="Pause"/> held it.</summary>
+    internal void Resume()
+    {
+        if (_stopped || _pausedAt is not { } at) return;
+        _pausedAt = null;
+        foreach (var slots in _phases.Values)
+        {
+            foreach (var slot in slots)
+            {
+                // A timer started in the pause runs from the pause's end.
+                var from = slot.Since > at ? slot.Since : at;
+                if (slot.ReadyAt > from) slot.ReadyAt += Context.CurrentTime - from;
+            }
+        }
         Decide(Context);
     }
 
@@ -115,10 +245,12 @@ public sealed class EnemyActions
     internal void Stop()
     {
         _stopped = true;
+        _queued.Clear();
         _enemy.Interrupted -= _interrupted;
         _wake?.Cancel();
         _stop?.Cancel();
         _nextTick?.Cancel();
+        _end?.Cancel();
         _casting = null;
         _channeling = false;
     }
@@ -128,12 +260,20 @@ public sealed class EnemyActions
         _wake?.Cancel();
         _wake = null;
         if (_stopped || _enemy.IsSleeping || _casting != null) return;
+        if (_queued.Count > 0)
+        {
+            var queued = _queued[0];
+            _queued.RemoveAt(0);
+            Cast(ctx, queued);
+            return;
+        }
+        if (_pausedAt != null) return;
         var now = ctx.CurrentTime;
         var next = SimTime.Infinite;
         SlotRun? best = null;
         foreach (var slot in _slots)
         {
-            if (slot.Done) continue;
+            if (slot.Done || !slot.Timed || slot.Blocked) continue;
             // The slots are by priority: a ready slot of a lower priority than the best one found never casts first.
             if (best != null && slot.Slot.Priority < best.Slot.Priority) break;
             var at = slot.ReadyAt;
@@ -154,13 +294,31 @@ public sealed class EnemyActions
         _casting = slot;
         PickTargets(ctx, slot.Slot);
         _enemy.RaiseSlotCast(ctx, slot.Slot, _targets);
+        _run.RaiseCastStarted(slot.Slot);
+        _committed = false;
+        if (_script != null && _script.CommitsAtCastStart(slot.Slot)) Commit(ctx, slot);
         if (slot.Slot.CastTime > 0)
         {
             bool interruptible = slot.Slot.CastInterruptible == true;
-            _enemy.BeginCast(ctx, slot.Name, slot.Slot.CastTime, interruptible, _castDone);
+            _enemy.BeginCast(ctx, slot.Name, Hasted(slot.Slot.CastTime), interruptible, _castDone);
             if (interruptible) RollStop(ctx, slot);
         }
         else CastDone(ctx);
+    }
+
+    // The ability's commit: the slot's cooldown starts. At the cast's end, unless the script has it at the cast's start.
+    private void Commit(SimulationContext ctx, SlotRun slot)
+    {
+        _committed = true;
+        var s = slot.Slot;
+        if (s.Cooldown.IsDisabled) slot.Done = true;
+        else
+        {
+            double cooldown = Seconds(s.Cooldown);
+            // A slot with no cooldown, cast time or channel would cast again at the same time without end.
+            if (cooldown <= 0 && s.CastTime <= 0 && s.ChannelTime <= 0) slot.Done = true;
+            slot.Start(ctx.CurrentTime, cooldown);
+        }
     }
 
     // The cast's end: the slot's cooldown and padding start, then its hits land or its channel starts.
@@ -169,41 +327,51 @@ public sealed class EnemyActions
         if (_casting is not { } slot) return;
         _stop?.Cancel();
         _stop = null;
-        var now = ctx.CurrentTime;
         var s = slot.Slot;
-        if (s.Cooldown.IsDisabled) slot.Done = true;
-        else
-        {
-            double cooldown = Seconds(s.Cooldown);
-            // A slot with no cooldown, cast time or channel would cast again at the same time without end.
-            if (cooldown <= 0 && s.CastTime <= 0 && s.ChannelTime <= 0) slot.Done = true;
-            slot.ReadyAt = now + SimTime.FromSeconds(cooldown);
-        }
+        if (!_committed) Commit(ctx, slot);
         if (s.ChannelTime > 0)
         {
             _channeling = true;
             bool interruptible = s.ChannelInterruptible == true;
-            _enemy.BeginCast(ctx, slot.Name, s.ChannelTime, interruptible, _channelDone);
+            _enemy.BeginCast(ctx, slot.Name, Hasted(s.ChannelTime), interruptible, _channelDone);
             if (s.ChannelTick > 0)
             {
                 _ticksLeft = (int)Math.Floor(s.ChannelTime / s.ChannelTick + 1e-9);
-                if (_ticksLeft > 0) ScheduleTick(ctx, s.ChannelTick, slot.Name);
+                if (_ticksLeft > 0) ScheduleTick(ctx, Hasted(s.ChannelTick), slot.Name);
             }
             else Hit(ctx, s);
             if (interruptible) RollStop(ctx, slot);
             return;
         }
         Hit(ctx, s);
-        Ended(ctx, slot);
+        Finish(ctx, slot);
     }
 
+    // The ability runs on for the script's end delay after its hits, then ends.
+    private void Finish(SimulationContext ctx, SlotRun slot)
+    {
+        double delay = _script?.EndDelaySeconds(slot.Slot) ?? 0;
+        if (delay > 0) _end = ctx.Schedule(SimTime.FromSeconds(delay), _endDelayDone, slot.Name);
+        else Ended(ctx, slot, completed: true);
+    }
+
+    private void EndDelayDone(SimulationContext ctx)
+    {
+        _end = null;
+        if (_casting is { } slot) Ended(ctx, slot, completed: true);
+    }
+
+    /// <summary>The enemy's cast and channel seconds of <paramref name="seconds"/> at its <see cref="Haste"/>.</summary>
+    private double Hasted(double seconds) => seconds / (1 + Haste);
+
     // The ability's end after its commit: its padding starts, and the enemy picks its next slot.
-    private void Ended(SimulationContext ctx, SlotRun slot)
+    private void Ended(SimulationContext ctx, SlotRun slot, bool completed)
     {
         var padding = ctx.CurrentTime + SimTime.FromSeconds(Seconds(slot.Slot.Padding));
         if (padding > _paddingUntil) _paddingUntil = padding;
         _casting = null;
         _channeling = false;
+        _run.RaiseCastEnded(slot.Slot, completed);
         Decide(ctx);
     }
 
@@ -212,7 +380,7 @@ public sealed class EnemyActions
         _nextTick = null;
         if (_casting is not { } slot) return;
         Hit(ctx, slot.Slot);
-        if (--_ticksLeft > 0) ScheduleTick(ctx, slot.Slot.ChannelTick, slot.Name);
+        if (--_ticksLeft > 0) ScheduleTick(ctx, Hasted(slot.Slot.ChannelTick), slot.Name);
     }
 
     private void ScheduleTick(SimulationContext ctx, double seconds, string name)
@@ -230,7 +398,7 @@ public sealed class EnemyActions
         _nextTick = null;
         _stop?.Cancel();
         _stop = null;
-        Ended(ctx, slot);
+        Finish(ctx, slot);
     }
 
     // The party's DPS heroes stop the cast at the ability's stop seconds, at its stop share.
@@ -259,19 +427,21 @@ public sealed class EnemyActions
         var now = ctx.CurrentTime;
         var cooldown = slot.Slot.InterruptCooldown;
         var ready = now + SimTime.FromSeconds(cooldown.IsDisabled ? NoInterruptCooldownSeconds : Seconds(cooldown));
-        // A channel stopped after its cast's commit keeps the cooldown it started, if that ends later.
-        if (_channeling && !slot.Done && slot.ReadyAt > ready) ready = slot.ReadyAt;
+        // A cast or channel stopped after its commit keeps the cooldown it started, if that ends later.
+        if (_committed && !slot.Done && slot.ReadyAt > ready) ready = slot.ReadyAt;
         slot.ReadyAt = ready;
+        slot.Since = now;
         slot.Done = false;
         var padding = now + SimTime.FromSeconds(InterruptPaddingSeconds);
         if (padding > _paddingUntil) _paddingUntil = padding;
         if (_channeling)
         {
             // The committed ability's own padding runs from its end as well.
-            Ended(ctx, slot);
+            Ended(ctx, slot, completed: false);
             return;
         }
         _casting = null;
+        _run.RaiseCastEnded(slot.Slot, completed: false);
         Decide(ctx);
     }
 
@@ -294,6 +464,7 @@ public sealed class EnemyActions
         var rule = slot.Target;
         if (rule == null)
         {
+            if (_script != null && _script.Members(_run, slot, _targets)) return;
             if (slot.Area) InArea(ctx, slot.AbilityId);
             return;
         }
@@ -488,8 +659,24 @@ public sealed class EnemyActions
     {
         public readonly CreatureAbilitySlot Slot = slot;
         public readonly string Name = slot.AbilityName ?? $"Ability {slot.AbilityId}";
+        /// <summary>True for a slot that casts by its timers as its phase begins.</summary>
+        public readonly bool TimedByDefault = slot.Activation == CreatureActivation.TimerBased && slot.EnabledByDefault;
         public SimTime ReadyAt;
+        /// <summary>The start of the timer <see cref="ReadyAt"/> ends.</summary>
+        public SimTime Since;
         public bool Done;
+        /// <summary>True while a script blocks the slot (<see cref="EnemyRun.BlockAbility"/>).</summary>
+        public bool Blocked;
+
+        /// <summary>The slot's timer of <paramref name="seconds"/> starts at <paramref name="now"/>.</summary>
+        public void Start(SimTime now, double seconds)
+        {
+            Since = now;
+            ReadyAt = now + SimTime.FromSeconds(seconds);
+        }
+
+        /// <summary>True while the slot casts by its timers; a script enables and disables it.</summary>
+        public bool Timed = slot.Activation == CreatureActivation.TimerBased && slot.EnabledByDefault;
     }
 
     /// <summary>
