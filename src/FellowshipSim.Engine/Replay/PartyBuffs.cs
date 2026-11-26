@@ -90,6 +90,14 @@ public static class PartyBuffs
         // engine's more with more stacks (dBgbn8wD1RxL7Kma fight 9).
         new(AuraDef.Effect("Blood Scent", BloodScentEffectId, maxStacks: 100,
             modifiers: StatModifier.Increased(StatType.IncomingDamageMultiplier, 1.1))),
+
+        // Vigour's auras on another member that change its damage taken, each IncomingDamageMultiplier MultiplyCompound:
+        // Lightshaper's Ward (effect 1342, 0.8, ability 111's ReducedIncomingDamageScale), Ceremony of Light (effect 2278, 0.9,
+        // talent 393's DamageReduction.ReductionMultiplier) and Residual Luminosity (effect 2838, 0.95, ability 996's tooltip).
+        // Meticulous Runesmith's shield (1002289) needs no entry: the log has its part of each hit as an absorbed event.
+        new(Core.Heroes.Vigour.Abilities.LightshapersWard.Buff),
+        new(Core.Heroes.Vigour.Talents.CeremonyOfLight.Buff),
+        new(Core.Heroes.Vigour.Abilities.LuminousBarrier.Residual),
     ];
 
     public static PartyBuff? Find(int logId) => All.FirstOrDefault(b => b.Aura.LogId == logId);
