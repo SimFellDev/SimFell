@@ -85,6 +85,29 @@ The picked member is the cast event's target, the tank for an ability with no ta
 | Rapid Fire (724), 10 ticks | 350 of 1,380 ticks | 77 of 4,140 |
 | Rune of Detonation (730), 6 ticks, no rule | 28 of 576, every member | |
 
+## Casts ended with no cast and no interrupt (the party's crowd control)
+
+A begincast with no completing `cast` and no `interrupt` before the instance's next begincast or death is a silent end.
+`data/research/tank-healer/wp16-empyrean-sands/scripts/cc.cs` over the 10 files, 3 s windows (`cc_cf.txt`): 274 silent
+ends. By ability, the silent ends and those with a player's stun, root, pull or freeze on the instance in the cast:
+
+| Ability | Silent ends | With crowd control |
+| --- | --- | --- |
+| Shattering Barrier (734) | 68 | 39 |
+| Slicing Blades (737) | 44 | 30 |
+| Ice Breaker (738) | 34 | 21 |
+| Brine Bolt (217) | 29 | 14 |
+| Rapid Fire (724) | 28 | 20 |
+| Icy Annihilation (218) | 19 | 8 |
+| Arcane Strike (731) | 15 | 9 |
+| Ice Bolt (741) | 15 | 7 |
+| Coldheart Poison (66) | 13 | 6 |
+| Drain Life (744) | 6 | 3 |
+| Glacial Slam (2086) | 2 | 0 |
+| Temporal Manipulation (64) | 1 | 0 |
+
+The tank's own interrupts are in the logs and not in the measure's sim, whose hero interrupts nothing.
+
 ## Enemies' buffs
 
 - Eldrin Chronomancer's Temporal Manipulation (833, Haste +0.2) lands on enemies alone (YC861NTRgLbmw4Qa fight 31, 15).
@@ -92,5 +115,6 @@ The picked member is the cast event's target, the tank for an ability with no ta
 ## Hit sizes by the tank's hero
 
 At difficulty 44 the term (the log's median hit over the sim's raw hit) of one hit is about 1.12 with Helena and 1.03 with
-Meiko (Cithrel's Attack 1.122 and 1.027, Breath of Al'zerac 1.119 and 1.011): the logs disagree by the tank, not by the
-hit's value.
+Meiko (Cithrel's Attack 1.122 and 1.027, Breath of Al'zerac 1.119 and 1.011; Hzc78X3TFPvMVnhb fight 3 and
+PFtrX9RZJxmv1QfT fight 2 have Meiko, Prvc4XmbdHBaVRKy fight 12 and xkGbdm8aNDwTcgjF fight 17 Helena): a factor of about 0.91
+on the enemies' hits with Meiko tanking, the hero's (WP14), not the creatures'. No creature value is tuned to it.
