@@ -857,6 +857,9 @@ public class SimulationContext
         // 0x1451078C0 at 0x1450DD3DE scales Σabsorbed + rest, then max(total − Σabsorbed, 0) at 0x1450DD3E9).
         double absorbed = member.TakeByAbsorbs(amount, this);
         amount = Math.Max(amount * MemberStat(member, StatType.DamageMitigationScale) - absorbed, 0.0);
+        double reduced = member.ReduceHit(amount, this);
+        amount -= reduced;
+        absorbed += reduced;
         var taken = new DamageTaken(unmitigated, unmitigated - amount - absorbed, blocked, absorbed, amount, outcome);
         member.Health.Lose(amount, this);
         member.RaiseDamageTaken(taken, hit, this);

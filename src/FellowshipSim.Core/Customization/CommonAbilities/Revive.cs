@@ -23,7 +23,12 @@ public class Revive : Ability
     {
         CastTime = SimTime.FromSeconds(CastTimeSeconds);
         SetCooldown(CooldownSeconds);
+        TargetKind = AbilityTargetKind.DeadMember;
     }
 
-    public override void Execute(SimulationContext ctx, EnemyTarget target) => TriggerCooldown(ctx);
+    /// <summary>The cast's dead member is back at <see cref="HealthShare"/> of its max health, and the cooldown starts.</summary>
+    public override void Execute(SimulationContext ctx, EnemyTarget target)
+    {
+        if (ctx.Revive(CastTargetMember(ctx), HealthShare)) TriggerCooldown(ctx);
+    }
 }

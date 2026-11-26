@@ -490,7 +490,14 @@ public abstract class Hero : Actor
         regen = Regen;
         ctx.Schedule(SimTime.FromSeconds(SpiritPointRegenSeconds), regen, "Spirit Point regeneration");
         OnFightBegins(ctx);
+        FightBegun?.Invoke(ctx);
     }
+
+    /// <summary>
+    /// Raised as each fight begins, with the fight's context: gear binds its handlers on the fight's party members here, since
+    /// the hero outlives each fight's <see cref="SimulationContext"/>.
+    /// </summary>
+    public event Action<SimulationContext>? FightBegun;
 
     /// <summary>Starts what runs for the whole fight on its own for one hero (Mara: Energy regeneration).</summary>
     protected virtual void OnFightBegins(SimulationContext ctx) { }
