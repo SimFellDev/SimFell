@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using FellowshipSim.Core.APL;
+using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine.Replay;
@@ -30,6 +31,7 @@ namespace FellowshipSim.Engine;
 /// reaction_delays=true
 /// proc_reaction=0.3
 /// deaths=false
+/// incoming_damage=true
 ///
 /// actions+=/frost_bolt
 /// </code>
@@ -58,6 +60,12 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     public const string TargetError = "target_error";
     public const string Deaths = "deaths";
 
+    /// <summary>
+    /// The setting of <see cref="SimSettings.IncomingDamage"/>, for a hero with role <see cref="Core.Domain.Role.Tank"/> or
+    /// <see cref="Core.Domain.Role.Healer"/>: <c>true</c> with a hero of role <see cref="Core.Domain.Role.Dps"/> is a problem.
+    /// </summary>
+    public const string IncomingDamage = "incoming_damage";
+
     /// <summary>The key in <see cref="SettingKeys"/> of the dungeon's lines.</summary>
     public const string Dungeon = "dungeon";
 
@@ -83,10 +91,13 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     /// <summary>Every setting's key.</summary>
     public static IReadOnlyList<string> SettingNames { get; } =
-        [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths];
+        [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage];
 
     /// <summary>The settings that are <c>true</c> or <c>false</c>.</summary>
-    public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays, Deaths];
+    public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays, Deaths, IncomingDamage];
+
+    /// <summary>The problem of <c>incoming_damage=true</c> with a hero of role <see cref="Core.Domain.Role.Dps"/>.</summary>
+    public const string IncomingDamageDpsProblem = "incoming_damage is for a hero with role tank or healer";
 
     /// <summary>A profile with every setting of <paramref name="settings"/>.</summary>
     public SimProfile(SimcProfile profile, SimSettings settings) : this(profile, settings, AllKeys(settings))
@@ -109,7 +120,10 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     }
 
     /// <summary>The profile <paramref name="text"/> writes; a <see cref="FormatException"/> names the line at fault.</summary>
-    public static SimProfile Parse(string text)
+    public static SimProfile Parse(string text) => Parse(text, checkHeroRole: true);
+
+    // A text of settings alone has a stand-in hero in Problems, so the role of its hero gives no problem.
+    private static SimProfile Parse(string text, bool checkHeroRole)
     {
         string[] lines = text.Split('\n');
         // Each part keeps every line number: a line of another part is blank in it.
@@ -208,7 +222,13 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             Read(ProcReaction, SimSettings.DefaultProcReactionSeconds, NonNegative),
             targetError,
             Read(Deaths, true, Bool),
-            ReadParty(party));
+            ReadParty(party),
+            Read(IncomingDamage, false, Bool));
+        if (checkHeroRole && settings.IncomingDamage && GameHeroData.ByName(profile.Build.Hero)?.Role == Role.Dps)
+        {
+            var line = values[IncomingDamage];
+            throw Error(line.Line, line.Text, IncomingDamageDpsProblem);
+        }
         return new SimProfile(profile, settings, keys);
     }
 
@@ -259,6 +279,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         s.AppendLine($"{ReactionDelays}={Text(Settings.ReactionDelays)}");
         s.AppendLine($"{ProcReaction}={Text(Settings.ProcReactionSeconds)}");
         if (!Settings.Deaths) s.AppendLine($"{Deaths}={Text(Settings.Deaths)}");
+        if (Settings.IncomingDamage) s.AppendLine($"{IncomingDamage}={Text(Settings.IncomingDamage)}");
         if (Settings.Party is { } members)
         {
             s.AppendLine();
@@ -292,7 +313,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         {
             try
             {
-                Parse(string.Join('\n', lines) + heroLine);
+                Parse(string.Join('\n', lines) + heroLine, checkHeroRole: heroLine.Length == 0);
                 return problems;
             }
             catch (SimcLineException e)
@@ -340,6 +361,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (settings.DegreeOfParallelism != null) keys.Add(Threads);
         if (settings.TargetError > 0) keys.Add(TargetError);
         if (!settings.Deaths) keys.Add(Deaths);
+        if (settings.IncomingDamage) keys.Add(IncomingDamage);
         if (settings.Party != null) keys.Add(Party);
         if (settings.Dungeon != null) keys.Add(Dungeon);
         else keys.UnionWith([Duration, Targets]);

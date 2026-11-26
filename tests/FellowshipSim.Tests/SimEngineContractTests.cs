@@ -220,6 +220,22 @@ public class SimEngineContractTests
     }
 
     [Fact]
+    public async Task A_Tank_Profile_With_Incoming_Damage_Round_Trips_Through_Json()
+    {
+        var character = new SimcProfile(new CharacterBuild { Hero = "Xavian", Name = "x", PrimaryStat = 200, Stamina = 500 },
+            DefaultActionLists.Read("Xavian", DefaultActionLists.Names("Xavian")[0])!);
+        var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format() + "incoming_damage=true\n");
+        var request = new SimRequest(profile.Profile, profile.Settings);
+
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+
+        Assert.True(sent.Settings.IncomingDamage);
+        Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());
+        var result = await _engine.SimulateAsync(request.Profile, request.Settings);
+        Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(await _engine.SimulateAsync(sent.Profile, sent.Settings), Web));
+    }
+
+    [Fact]
     public async Task A_Dungeon_With_A_Pull_Of_No_Hit_Points_Is_Refused()
     {
         var dungeon = new DungeonProfile("Broken", 600, [new DungeonPull("1", [new EnemyGroup(1, "Boss", HitPoints: 0, Boss: true)], 30)]);
