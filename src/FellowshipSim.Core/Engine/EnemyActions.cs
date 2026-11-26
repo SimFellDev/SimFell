@@ -67,6 +67,7 @@ public sealed class EnemyActions
     private SimTime _paddingUntil;
     private SlotRun? _casting;
     private ScheduledEvent? _wake, _stop, _nextTick;
+    private SimTime _nextTickAt;
     private int _ticksLeft;
     private bool _stopped;
 
@@ -175,7 +176,7 @@ public sealed class EnemyActions
             if (s.ChannelTick > 0)
             {
                 _ticksLeft = (int)Math.Floor(s.ChannelTime / s.ChannelTick + 1e-9);
-                if (_ticksLeft > 0) _nextTick = ctx.Schedule(SimTime.FromSeconds(s.ChannelTick), _tick, slot.Name);
+                if (_ticksLeft > 0) ScheduleTick(ctx, s.ChannelTick, slot.Name);
             }
             else Hit(ctx, s);
             if (interruptible) RollStop(ctx, slot);
@@ -191,11 +192,19 @@ public sealed class EnemyActions
         _nextTick = null;
         if (_casting is not { } slot) return;
         Hit(ctx, slot.Slot);
-        if (--_ticksLeft > 0) _nextTick = ctx.Schedule(SimTime.FromSeconds(slot.Slot.ChannelTick), _tick, slot.Name);
+        if (--_ticksLeft > 0) ScheduleTick(ctx, slot.Slot.ChannelTick, slot.Name);
+    }
+
+    private void ScheduleTick(SimulationContext ctx, double seconds, string name)
+    {
+        _nextTickAt = ctx.CurrentTime + SimTime.FromSeconds(seconds);
+        _nextTick = ctx.ScheduleAt(_nextTickAt, _tick, name);
     }
 
     private void ChannelDone(SimulationContext ctx)
     {
+        // A channel's last tick is at its end.
+        if (_nextTick != null && _casting is { } slot && _nextTickAt <= ctx.CurrentTime) Hit(ctx, slot.Slot);
         _nextTick?.Cancel();
         _nextTick = null;
         _stop?.Cancel();
