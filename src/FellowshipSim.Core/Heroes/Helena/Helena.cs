@@ -64,6 +64,22 @@ public sealed partial class Helena : Hero
     public override MainStat MainStat => HeroMainStat;
 
     /// <summary>
+    /// The Dragon's absorb on Helena, a share of max health: row <c>Perk.MaxHealthBasedAbsorb.Tanks.MaxHealthPercentage</c> 0.06
+    /// of her (<c>CharacterID.Hero.Warmaster</c>) entry of <c>GA_Perk_Passive_MaxHealthBasedAbsorb</c>'s "Hero To Data Map"
+    /// (ubergraph offsets 236, 566). Combat logs: every absorb of effect 2854 is 0.0600 of <c>maxHitPoints</c> at its
+    /// <c>applybuff</c> in Prvc4XmbdHBaVRKy fight 12 (260) and mThk4v1f8WGbBd7Q fight 1 (343).
+    /// </summary>
+    public const double DragonMaxHealthShare = 0.06;
+
+    /// <summary>
+    /// Her entry of the protective enchants' "Hero To Data Map" (<c>GA_Perk_Passive_DamageToHeal</c> offset 721,
+    /// <c>GA_Perk_Passive_MaxHealthBasedAbsorb</c> offset 997): the tag <c>CustomAssetTags.Warmaster.DefenceBuff.Ability</c>,
+    /// which Shields Up alone has. Combat logs: each of the 133 gains of The Viper's buff in 5 Helena slices follows a Shields
+    /// Up cast (<c>data/research/tank-healer/wp14-helena/viper-dragon.txt</c>).
+    /// </summary>
+    public override PerkHeroRow PerkRow { get; } = new(ShieldsUp.AbilityId, DragonMaxHealthShare);
+
+    /// <summary>
     /// Multipliers on every Veteran of War reduction of one cast, read as the cast resolves (Punishing Strikes). Siegebreaker
     /// is in <see cref="VeteranOfWar"/> itself.
     /// </summary>

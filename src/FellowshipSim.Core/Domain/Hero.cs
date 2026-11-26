@@ -194,6 +194,12 @@ public abstract class Hero : Actor
     /// <summary>The hero's talent tree, as in game.</summary>
     public abstract IReadOnlyList<TalentSlot> TalentTreeSlots { get; }
 
+    /// <summary>
+    /// The hero's row of the protective enchants' "Hero To Data Map" (The Viper, The Dragon), with each value a constant of the
+    /// hero's class; null for a hero whose row is not read, which neither enchant triggers for.
+    /// </summary>
+    public virtual PerkHeroRow? PerkRow => null;
+
     /// <summary>The hero's main stat; it names the hero's stat enchants.</summary>
     public abstract MainStat MainStat { get; }
 
