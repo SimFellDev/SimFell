@@ -5,8 +5,9 @@ action list. Keep profiles in `data/profiles/<Hero>/`.
 
 A sim's profile also has the sim settings: `iterations`, `target_error`, `threads`, `seed`, `duration` and `targets` (training
 dummies), `length_variance` (a fraction), `health_follows_time`, `boss`, `starting_spirit`,
-`reaction_delays`, `proc_reaction` (seconds) and `deaths` (`true` by default; `false` stops a party member's health at
-1). `target_error` is SimulationCraft's: the sim ends once the margin of
+`reaction_delays`, `proc_reaction` (seconds), `deaths` (`true` by default; `false` stops a party member's health at
+1) and `incoming_damage` (`false` by default; for a hero with role tank or healer, and a problem with a DPS hero).
+`target_error` is SimulationCraft's: the sim ends once the margin of
 error of the mean DPS at 95% confidence is below that percent of the mean, checked from 100 fights on, and `iterations`
 is the most fights (1,000,000 without an `iterations` line). A dungeon fight has a dungeon's lines in place of `duration` and `targets`. The lines are in any
 order. The last line of a setting is the setting, and a `dungeon=` line starts a dungeon that replaces the one before. Each
@@ -42,8 +43,7 @@ DPS heroes. A name with a comma is quoted. The lines are a third family beside t
 any order among them, and every hero's profile reads and writes them. `party_member=none` is a party of the hero alone.
 
 With `incoming_damage=true` and no `party_member` line, the party is the game's standard one: a tank (Helena), a healer
-(Vigour) and two DPS heroes (Elarion and Mara), with the simulated hero in the place of its role. A DPS hero takes the
-place of one DPS hero: Mara's place, or Elarion's when the hero is Elarion.
+(Vigour) and two DPS heroes (Elarion and Mara), with the simulated hero in the place of its role.
 
 A dungeon import from a whole-fight file writes the dungeon's text and one `party_member` line for each other player of
 the fight, with the player's name, role, hero, and the Stamina and Armor of its `combatantinfo` event

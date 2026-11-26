@@ -132,9 +132,9 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void The_Standard_Party_Of_A_Tank_Hero_Is_A_Healer_And_Two_Dps_Heroes()
     {
-        var settings = new SimSettings(10, 60);
+        var settings = new SimSettings(10, 60, IncomingDamage: true);
 
-        var members = settings.PartyFor(Role.Tank, "Xavian", incomingDamage: true);
+        var members = settings.PartyFor(Role.Tank, "Xavian");
 
         Assert.Equal(
         [
@@ -147,7 +147,7 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void The_Standard_Party_Of_A_Healer_Hero_Is_A_Tank_And_Two_Dps_Heroes()
     {
-        var members = new SimSettings(10, 60).PartyFor(Role.Healer, "Aeona", incomingDamage: true);
+        var members = new SimSettings(10, 60, IncomingDamage: true).PartyFor(Role.Healer, "Aeona");
 
         Assert.Equal(
         [
@@ -160,22 +160,25 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void The_Standard_Party_Of_A_Dps_Hero_Is_A_Tank_A_Healer_And_A_Dps_Hero()
     {
-        var settings = new SimSettings(10, 60);
+        var settings = new SimSettings(10, 60, IncomingDamage: true);
 
-        Assert.Equal(["Helena", "Vigour", "Elarion"], settings.PartyFor(Role.Dps, "Rime", incomingDamage: true).Select(m => m.Name));
-        Assert.Equal(["Helena", "Vigour", "Mara"], settings.PartyFor(Role.Dps, "Elarion", incomingDamage: true).Select(m => m.Name));
+        Assert.Equal(["Helena", "Vigour", "Elarion"], settings.PartyFor(Role.Dps, "Rime").Select(m => m.Name));
+        Assert.Equal(["Helena", "Vigour", "Mara"], settings.PartyFor(Role.Dps, "Elarion").Select(m => m.Name));
     }
 
     [Fact]
     public void The_Standard_Party_Applies_To_A_Sim_With_Incoming_Damage_And_No_Line()
     {
-        var settings = new SimSettings(10, 60);
+        var off = Profile("", "Helena");
+        var on = Profile("incoming_damage=true", "Helena");
         var line = new PartyMemberLine("Gwen", Role.Tank);
 
-        Assert.Empty(settings.PartyFor(Role.Tank, "Helena", incomingDamage: false));
-        Assert.Equal(3, settings.PartyFor(Role.Tank, "Helena", incomingDamage: true).Count);
-        Assert.Equal([line], (settings with { Party = [line] }).PartyFor(Role.Tank, "Helena", incomingDamage: true));
-        Assert.Empty((settings with { Party = [] }).PartyFor(Role.Tank, "Helena", incomingDamage: true));
+        Assert.Empty(off.Settings.PartyFor(Role.Tank, "Helena"));
+        Assert.Empty(off.Settings.FightFor(off.Profile).Party);
+        Assert.Equal(3, on.Settings.PartyFor(Role.Tank, "Helena").Count);
+        Assert.Equal(["Vigour", "Elarion", "Mara"], on.Settings.FightFor(on.Profile).Party.Select(m => m.Hero));
+        Assert.Equal([line], (on.Settings with { Party = [line] }).PartyFor(Role.Tank, "Helena"));
+        Assert.Empty((on.Settings with { Party = [] }).PartyFor(Role.Tank, "Helena"));
     }
 
     [Fact]
@@ -184,7 +187,7 @@ public class PartyTextTests(ITestOutputHelper output)
         var profile = Character("Helena");
         var hero = HeroImporter.Import(profile.Build);
 
-        var party = new SimSettings(10, 60).FightFor(profile, incomingDamage: true).Party;
+        var party = new SimSettings(10, 60, IncomingDamage: true).FightFor(profile).Party;
 
         Assert.Equal([Role.Healer, Role.Dps, Role.Dps], party.Select(m => m.Role));
         Assert.Equal(["Vigour", "Elarion", "Mara"], party.Select(m => m.Hero));
@@ -218,15 +221,16 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void No_Member_Is_A_Party_Of_The_Hero_Alone()
     {
-        var read = Profile("party_member=none");
+        var read = Profile("party_member=none\nincoming_damage=true", "Helena");
 
+        Assert.True(read.Settings.IncomingDamage);
         Assert.NotNull(read.Settings.Party);
         Assert.Empty(read.Settings.Party);
         Assert.Contains(SimProfile.Party, read.SettingKeys);
         Assert.Contains("party_member=none", read.Format());
         Assert.Empty(SimProfile.Parse(read.Format()).Settings.Party!);
-        Assert.Empty(read.Settings.PartyFor(Role.Dps, "Rime", incomingDamage: true));
-        Assert.Empty(read.Settings.FightFor(read.Profile, incomingDamage: true).Party);
+        Assert.Empty(read.Settings.PartyFor(Role.Tank, "Helena"));
+        Assert.Empty(read.Settings.FightFor(read.Profile).Party);
     }
 
     [Fact]

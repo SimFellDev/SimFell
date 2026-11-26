@@ -27,6 +27,9 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
     /// <summary>The setting <c>deaths</c>: a member at 0 health dies; false stops its health at 1 (<see cref="SimulationContext.Deaths"/>).</summary>
     public bool Deaths { get; init; } = true;
 
+    /// <summary>The setting <c>incoming_damage</c>, for a hero with role <see cref="Domain.Role.Tank"/> or <see cref="Domain.Role.Healer"/>.</summary>
+    public bool IncomingDamage { get; init; }
+
     /// <summary>
     /// The length of the fight with seed <paramref name="seed"/> in a sim of <paramref name="duration"/>; a dungeon fight's
     /// time limit.
