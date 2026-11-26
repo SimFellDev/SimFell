@@ -169,7 +169,7 @@ public partial class FodirKaldurGameCreature : GameCreature
                 new() { EffectId = 2045, Name = "Blazing Slam", Coefficient = 4.5, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
                 new() { EffectId = 245, Coefficient = 3.6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical },
                 new() { EffectId = 2329, Name = "Blazing Earth", Coefficient = 2.5, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalOT", Period = 2 },
-                new() { EffectId = 2331, Name = "Blazing Earth", Coefficient = 0.2, School = DamageSchool.Physical, CalculationPreset = "FlatTrue", Period = 0.5 },
+                new() { EffectId = 2331, Name = "Blazing Earth", Coefficient = 0.2, Attribute = CreatureAttribute.UserDefined, School = DamageSchool.Physical, CalculationPreset = "FlatTrue", Period = 0.5 },
             ],
             Applies =
             [
@@ -312,7 +312,7 @@ public partial class FodirKaldurGameCreature : GameCreature
                 new() { EffectId = 2045, Name = "Blazing Slam", Coefficient = 4.5, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
                 new() { EffectId = 245, Coefficient = 3.6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical },
                 new() { EffectId = 2329, Name = "Blazing Earth", Coefficient = 2.5, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalOT", Period = 2 },
-                new() { EffectId = 2331, Name = "Blazing Earth", Coefficient = 0.2, School = DamageSchool.Physical, CalculationPreset = "FlatTrue", Period = 0.5 },
+                new() { EffectId = 2331, Name = "Blazing Earth", Coefficient = 0.2, Attribute = CreatureAttribute.UserDefined, School = DamageSchool.Physical, CalculationPreset = "FlatTrue", Period = 0.5 },
             ],
             Applies =
             [

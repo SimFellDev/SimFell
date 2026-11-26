@@ -352,6 +352,27 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void A_Hit_Of_A_Coefficient_That_Names_No_Attribute_Multiplies_The_Effects_Scaled_Attribute()
+    {
+        // Blade of Cithrel (creature 166, Strength, Agility and Intellect 120) at difficulty 47: the DamageCoefficient keys of
+        // Attack (effect 896, 1.82) and Slicing Blades (893, 1.95) with the effects' scalesOff Strength, Ice Breaker (895,
+        // 4.31) with Intellect.
+        var blade = GameCreatures.ById(166)!;
+        CreatureAbilityHit HitOf(int ability) => blade.Abilities.Single(s => s.AbilityId == ability).Hits[0];
+        Assert.Equal(CreatureAttribute.Strength, HitOf(740).Attribute);
+        Assert.Equal(CreatureAttribute.Strength, HitOf(737).Attribute);
+        Assert.Equal(CreatureAttribute.Intellect, HitOf(738).Attribute);
+        Assert.Equal(1.82 * 120 * 175.45, EnemyActions.RawAmount(HitOf(740), blade, Level47, 1.0), 2);
+        Assert.Equal(1.95 * 120 * 175.45, EnemyActions.RawAmount(HitOf(737), blade, Level47, 1.0), 2);
+        Assert.Equal(4.31 * 120 * 175.45, EnemyActions.RawAmount(HitOf(738), blade, Level47, 1.0), 2);
+        // Blazing Earth (effect 2331) is a share of the target's maximum health: a user-defined calculation, no raw amount.
+        var fodir = GameCreatures.ById(FodirKaldurGameCreature.ID)!;
+        var blazing = fodir.Abilities.SelectMany(s => s.Hits).First(h => h.EffectId == 2331);
+        Assert.Equal(CreatureAttribute.UserDefined, blazing.Attribute);
+        Assert.Equal(0.0, EnemyActions.RawAmount(blazing, fodir, Level47, 1.0));
+    }
+
+    [Fact]
     public void The_Enemys_Damage_Scales_Multiply_Its_Hits()
     {
         double raw = 0;
