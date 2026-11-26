@@ -1,4 +1,6 @@
+using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 using FellowshipSim.UI.Build;
@@ -15,6 +17,9 @@ public enum SimMode { Dungeon, TrainingDummies }
 
 /// <summary>What a sim runs besides its fight: the build alone, a list of builds and action lists, or a finder's variations.</summary>
 public enum SimExtra { None, Compare, Finder }
+
+/// <summary>The source of a tank's incoming damage in a training fight: the Tanking Dummy, a creature, or the damage pattern.</summary>
+public enum EnemySource { TankingDummy, Creature, Pattern }
 
 /// <summary>
 /// One run of a compare: a saved build (<see cref="Saved"/>), or the editor's build when null, with the action list
@@ -209,6 +214,27 @@ public sealed class SimPageState
         }
         if (keys.Contains(SimProfile.ReactionDelays)) ReactionDelays = settings.ReactionDelays;
         if (keys.Contains(SimProfile.ProcReaction)) ProcReactionMilliseconds = settings.ProcReactionSeconds * 1000;
+        UseIncomingDamageSettings(sim);
+    }
+
+    // The settings a sim's profile writes only off their default. A profile with an iterations line is a sim's whole
+    // profile, so its missing lines are the defaults; any other text replaces the page's value of the lines it has.
+    private void UseIncomingDamageSettings(SimProfile sim)
+    {
+        var keys = sim.SettingKeys;
+        var settings = sim.Settings;
+        bool whole = keys.Contains(SimProfile.Iterations);
+        if (whole || keys.Contains(SimProfile.IncomingDamage)) IncomingDamage = settings.IncomingDamage;
+        if (whole || keys.Contains(SimProfile.Deaths)) Deaths = settings.Deaths;
+        if (whole || keys.Contains(SimProfile.Party)) Party = settings.Party;
+        if (whole || keys.Contains(SimProfile.Enemy))
+        {
+            EnemySource = settings.EnemyPattern ? EnemySource.Pattern : settings.Enemy != null ? EnemySource.Creature : EnemySource.TankingDummy;
+            if (settings.Enemy is { } creature) EnemyCreature = creature;
+        }
+        if (whole || keys.Contains(SimProfile.EnemyDifficulty)) EnemyDifficulty = settings.EnemyDifficulty;
+        if (whole || keys.Contains(SimProfile.ExternalHealingInterval)) ExternalHealingInterval = settings.ExternalHealingInterval;
+        if (whole || SimProfile.PatternSettingNames.Any(keys.Contains)) Pattern = settings.Pattern ?? DamagePattern.Default;
     }
 
     /// <summary>
@@ -216,7 +242,128 @@ public sealed class SimPageState
     /// <paramref name="actionList"/>, and the page's settings. A sim's job is given this text alone.
     /// </summary>
     public string SimProfileText(CharacterBuild build, string actionList) =>
-        new SimProfile(new SimcProfile(build, actionList), FightSettings(Iterations, Math.Clamp(Threads, 1, SimThreads.Available), FirstSeed)).Format();
+        new SimProfile(new SimcProfile(build, actionList), FightSettings(Iterations, Math.Clamp(Threads, 1, SimThreads.Available), FirstSeed, RoleOf(build.Hero))).Format();
+
+    /// <summary>The role of the hero record named <paramref name="hero"/>: <see cref="Role.Dps"/> for a hero with none.</summary>
+    public static Role RoleOf(string hero) => GameHeroData.ByName(hero)?.Role ?? Role.Dps;
+
+    /// <summary>The role of the page's hero.</summary>
+    public Role HeroRole => RoleOf(Build.Hero);
+
+    /// <summary>True for a hero with role <see cref="Role.Tank"/> or <see cref="Role.Healer"/>: the page has the incoming damage fields.</summary>
+    public bool HasIncomingDamageFields => HeroRole != Role.Dps;
+
+    /// <summary>
+    /// True when the switch of <see cref="IncomingDamage"/> is on for the page's hero. A DPS hero has no incoming damage, so the
+    /// switch is off for it whatever <see cref="IncomingDamage"/> holds.
+    /// </summary>
+    public bool IncomingDamageOn => IncomingDamage && HasIncomingDamageFields;
+
+    /// <summary>The setting <c>incoming_damage</c>. The page keeps it while a DPS hero shows, and writes it only for a tank or healer.</summary>
+    public bool IncomingDamage { get; set; }
+
+    /// <summary>False writes <c>deaths=false</c>.</summary>
+    public bool Deaths { get; set; } = true;
+
+    /// <summary>
+    /// The <c>party_member</c> lines; null with none, which is the <see cref="StandardParty"/> of the hero's role when
+    /// <see cref="IncomingDamage"/> is on.
+    /// </summary>
+    public IReadOnlyList<PartyMemberLine>? Party { get; set; }
+
+    /// <summary>The members the sim has besides the hero: <see cref="Party"/>, else the standard party of the page's hero.</summary>
+    public IReadOnlyList<PartyMemberLine> PartyMembers => Party ?? StandardParty.For(HeroRole, Build.Hero);
+
+    /// <summary>The hero of <paramref name="member"/>: its line's, else the default of its role.</summary>
+    public static string MemberHero(PartyMemberLine member) => member.Hero ?? StandardParty.HeroOf(member.Role ?? Role.Dps);
+
+    /// <summary>The role of <paramref name="member"/>: its line's, else its hero's.</summary>
+    public static Role MemberRole(PartyMemberLine member) => member.Role ?? RoleOf(MemberHero(member));
+
+    /// <summary>
+    /// The shares a tank <paramref name="member"/> takes: its line's, else its hero's <see cref="TankMemberShares"/>; null for a member
+    /// whose hero has none, which takes each hit through the damage-taken formula.
+    /// </summary>
+    public static DamageTakenShares? MemberShares(PartyMemberLine member) => member.DamageTaken ?? TankMemberShares.For(MemberHero(member));
+
+    /// <summary>Puts <paramref name="member"/> in place of member <paramref name="index"/>; the shares of a member that is no tank go.</summary>
+    public void SetMember(int index, PartyMemberLine member)
+    {
+        var members = PartyMembers.ToList();
+        members[index] = MemberRole(member) == Role.Tank ? member : member with { DamageTaken = null };
+        Party = members;
+    }
+
+    /// <summary>Adds a DPS member, up to <see cref="PartyMemberLine.MaxMembers"/>.</summary>
+    public void AddMember()
+    {
+        var members = PartyMembers.ToList();
+        if (members.Count >= PartyMemberLine.MaxMembers) return;
+        int number = members.Count + 1;
+        while (members.Any(m => m.Name == $"Member {number}")) number++;
+        members.Add(new PartyMemberLine($"Member {number}", Role.Dps, StandardParty.HeroOf(Role.Dps)));
+        Party = members;
+    }
+
+    /// <summary>Removes member <paramref name="index"/>; no member left is the party of the hero alone.</summary>
+    public void RemoveMember(int index)
+    {
+        var members = PartyMembers.ToList();
+        members.RemoveAt(index);
+        Party = members;
+    }
+
+    /// <summary>Sets the party to the <see cref="StandardParty"/> of the page's hero, as <c>party_member</c> lines.</summary>
+    public void UseStandardParty() => Party = StandardParty.For(HeroRole, Build.Hero);
+
+    /// <summary>The source of a tank's incoming damage in a training fight.</summary>
+    public EnemySource EnemySource { get; set; } = EnemySource.TankingDummy;
+
+    /// <summary>The ID of the creature of <see cref="EnemySource.Creature"/>; null until one is picked.</summary>
+    public int? EnemyCreature { get; set; }
+
+    /// <summary>Sets <see cref="EnemySource"/>. The creature source has a creature at once: <see cref="PullItem.NewTrash"/>'s.</summary>
+    public void SetEnemySource(EnemySource source)
+    {
+        EnemySource = source;
+        if (source == EnemySource.Creature) EnemyCreature ??= (GameCreatures.ByName(PullItem.NewTrash.Name) ?? GameCreatures.All[0]).Id;
+    }
+
+    /// <summary>The setting <c>enemy_difficulty</c>: the game's difficulty number of the enemy's hits.</summary>
+    public int EnemyDifficulty { get; set; } = FightOptions.DefaultEnemyDifficulty;
+
+    /// <summary>The setting <c>external_healing_interval</c>, in seconds.</summary>
+    public double ExternalHealingInterval { get; set; } = ExternalHealing.DefaultInterval;
+
+    /// <summary>The damage pattern's settings. The page keeps every one, and writes those of the hero's role and fight.</summary>
+    public DamagePattern Pattern { get; set; } = DamagePattern.Default;
+
+    // The pattern's settings that give no problem: none in a dungeon fight, a healer's for a healer, a tank's for a tank
+    // with the pattern as its enemy. Null for the default pattern.
+    private DamagePattern? PatternFor(Role role)
+    {
+        if (Mode == SimMode.Dungeon) return null;
+        var pattern = Pattern;
+        if (role != Role.Healer)
+        {
+            pattern = pattern with
+            {
+                TankHit = DamagePattern.DefaultTankHit, TankHitInterval = DamagePattern.DefaultTankHitInterval,
+                PartyPulse = DamagePattern.DefaultPartyPulse, PartyPulseInterval = DamagePattern.DefaultPartyPulseInterval,
+                MemberHit = DamagePattern.DefaultMemberHit, MemberHitInterval = DamagePattern.DefaultMemberHitInterval,
+            };
+        }
+        if (role != Role.Tank || EnemySource != EnemySource.Pattern)
+        {
+            pattern = pattern with
+            {
+                AutoAttack = DamagePattern.DefaultAutoAttack, AutoAttackInterval = DamagePattern.DefaultAutoAttackInterval,
+                PhysicalHit = DamagePattern.DefaultPhysicalHit, PhysicalHitInterval = DamagePattern.DefaultPhysicalHitInterval,
+                MagicHit = DamagePattern.DefaultMagicHit, MagicHitInterval = DamagePattern.DefaultMagicHitInterval,
+            };
+        }
+        return pattern == DamagePattern.Default ? null : pattern;
+    }
 
     public SimMode Mode { get; set; } = SimMode.TrainingDummies;
 
@@ -300,7 +447,7 @@ public sealed class SimPageState
     /// The settings of <paramref name="iterations"/> fights of this fight on <paramref name="threads"/> threads, the first
     /// with seed <paramref name="firstSeed"/>.
     /// </summary>
-    public SimSettings FightSettings(int iterations, int threads, int firstSeed = 1) => new(iterations, FightSeconds, Targets, firstSeed,
+    public SimSettings FightSettings(int iterations, int threads, int firstSeed = 1, Role? role = null) => new(iterations, FightSeconds, Targets, firstSeed,
         DegreeOfParallelism: threads,
         LengthVariance: VaryLength ? LengthVariancePercent / 100 : 0,
         HealthFollowsTime: HealthFollowsTime,
@@ -309,7 +456,15 @@ public sealed class SimPageState
         Dungeon: Mode == SimMode.Dungeon ? Dungeon : null,
         ReactionDelays: ReactionDelays,
         ProcReactionSeconds: ProcReactionMilliseconds / 1000,
-        TargetError: TargetError);
+        TargetError: TargetError,
+        Deaths: Deaths,
+        Party: Party,
+        IncomingDamage: IncomingDamage && (role ?? HeroRole) != Role.Dps,
+        Enemy: EnemySource == EnemySource.Creature ? EnemyCreature : null,
+        EnemyDifficulty: EnemyDifficulty,
+        ExternalHealingInterval: ExternalHealingInterval,
+        EnemyPattern: EnemySource == EnemySource.Pattern,
+        Pattern: PatternFor(role ?? HeroRole));
 
     public SimExtra Extra { get; set; } = SimExtra.None;
 

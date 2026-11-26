@@ -1,0 +1,158 @@
+@using System.Globalization
+@using FellowshipSim.Core.Domain
+@using FellowshipSim.Core.Dungeons
+@using FellowshipSim.Engine
+@*
+    The Modes tab's cards for a tank or healer hero (a DPS hero has none): the incoming damage switch with its Deaths switch
+    and a tank's external healing interval, the party's members, a tank's source of damage in a training fight, and the damage
+    pattern of a training fight. Each field writes its line into the sim's profile (SimPageState).
+*@
+@if (State.HasIncomingDamageFields)
+{
+    <Card Title="Incoming damage">
+        <div class="fields">
+            <div class="toggle-block">
+                <label class="switch" data-tooltip="@IncomingTip">
+                    <input type="checkbox" @bind="State.IncomingDamage" />
+                    <span>Incoming damage</span>
+                </label>
+            </div>
+            @if (State.IncomingDamageOn)
+            {
+                <div class="toggle-block">
+                    <label class="switch" data-tooltip="@DeathsTip">
+                        <input type="checkbox" @bind="State.Deaths" />
+                        <span>Deaths</span>
+                    </label>
+                </div>
+                @if (State.HeroRole == Role.Tank)
+                {
+                    <label class="field" data-tooltip="@IntervalTip">
+                        External healing interval (s)
+                        <input type="number" min="0" step="any" @bind:get="State.ExternalHealingInterval"
+                               @bind:set="v => State.ExternalHealingInterval = v > 0 ? v : State.ExternalHealingInterval" />
+                    </label>
+                }
+            }
+        </div>
+    </Card>
+
+    @if (State.IncomingDamageOn)
+    {
+        <Card Title="Party">
+            <p class="hint">The members besides the hero, as party_member lines. With no line the party is the standard one: a tank, a healer and two DPS heroes.</p>
+            @for (int i = 0; i < State.PartyMembers.Count; i++)
+            {
+                int index = i;
+                <PartyMemberBox @key="index" Member="State.PartyMembers[index]"
+                                OnChange="member => ChangeAsync(() => State.SetMember(index, member))"
+                                OnRemove="() => ChangeAsync(() => State.RemoveMember(index))" />
+            }
+            @if (State.PartyMembers.Count == 0)
+            {
+                <p class="meta">The hero alone.</p>
+            }
+            <div class="adds">
+                <button type="button" class="add" disabled="@(State.PartyMembers.Count >= PartyMemberLine.MaxMembers)"
+                        @onclick="() => ChangeAsync(State.AddMember)">+ Member</button>
+                <button type="button" class="add" data-tooltip="@StandardTip" @onclick="() => ChangeAsync(State.UseStandardParty)">Standard party</button>
+            </div>
+        </Card>
+
+        @if (State.Mode == SimMode.TrainingDummies)
+        {
+            @if (State.HeroRole == Role.Tank)
+            {
+                <Card Title="Enemy">
+                    <div class="choices" role="radiogroup" aria-label="Enemy">
+                        <label class="choice @(State.EnemySource == EnemySource.TankingDummy ? "on" : "")">
+                            <input type="radio" name="@_group" checked="@(State.EnemySource == EnemySource.TankingDummy)"
+                                   @onchange="() => Pick(EnemySource.TankingDummy)" />
+                            <strong>Tanking Dummy</strong>
+                            <span class="meta">The game's Tanking Dummy on each training dummy: its attacks, as the game has them.</span>
+                        </label>
+                        <label class="choice @(State.EnemySource == EnemySource.Creature ? "on" : "")">
+                            <input type="radio" name="@_group" checked="@(State.EnemySource == EnemySource.Creature)"
+                                   @onchange="() => Pick(EnemySource.Creature)" />
+                            <strong>Creature</strong>
+                            <span class="meta">A creature of the game's data on each training dummy, casting its abilities at the hero.</span>
+                        </label>
+                        <label class="choice @(State.EnemySource == EnemySource.Pattern ? "on" : "")">
+                            <input type="radio" name="@_group" checked="@(State.EnemySource == EnemySource.Pattern)"
+                                   @onchange="() => Pick(EnemySource.Pattern)" />
+                            <strong>Damage pattern</strong>
+                            <span class="meta">Three kinds of hit on the hero, each with a base amount and an interval, and no enemy casting.</span>
+                        </label>
+                    </div>
+                    <div class="fields">
+                        @if (State.EnemySource == EnemySource.Creature)
+                        {
+                            <label class="field wide" data-tooltip="A name that two creatures have shows each one's ID.">
+                                Creature
+                                <select @bind:get="State.EnemyCreature" @bind:set="v => State.EnemyCreature = v">
+                                    @foreach (var creature in Creatures)
+                                    {
+                                        <option @key="creature.Id" value="@creature.Id">@CreatureLabel(creature)</option>
+                                    }
+                                </select>
+                            </label>
+                        }
+                        <label class="field wide" data-tooltip="@DifficultyTip">
+                            Difficulty
+                            <select @bind:get="State.EnemyDifficulty" @bind:set="v => State.EnemyDifficulty = v">
+                                @foreach (var level in DifficultyScaling.Levels)
+                                {
+                                    <option @key="level.Difficulty" value="@level.Difficulty">@level.Label</option>
+                                }
+                            </select>
+                        </label>
+                    </div>
+                </Card>
+                @if (State.EnemySource == EnemySource.Pattern)
+                {
+                    <DamagePatternCard State="State" />
+                }
+            }
+            else
+            {
+                <DamagePatternCard State="State" />
+            }
+        }
+    }
+}
+
+@code {
+    /// <summary>The fight's settings: the Sim page's.</summary>
+    [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private const string IncomingTip = "Enemies hit the party. A tank's sim reports the damage the hero takes and the external healing it requires; "
+        + "a healer's sim reports the party's health, the healing and the deaths.";
+
+    private const string DeathsTip = "Off, a member's health stops at 1 and no member dies (deaths=false).";
+
+    private const string IntervalTip = "The seconds from a hit to the external healing that restores it, in the external healing required.";
+
+    private const string DifficultyTip = "The game's difficulty of the enemy's hits: each hit's damage is times the difficulty's damage scale.";
+
+    private const string StandardTip = "Replaces the members with the standard party of the hero's role.";
+
+    // The radio group's name, its own in each place the cards show.
+    private readonly string _group = $"enemy-{Guid.NewGuid():N}";
+
+    // Every creature of the game data by name, the Tanking Dummy among them.
+    private static readonly IReadOnlyList<CodexCreature> Creatures = [.. GameCreatures.All.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(c => c.Id)];
+
+    // The name, with the ID beside a name two creatures have.
+    private static string CreatureLabel(CodexCreature creature) =>
+        GameCreatures.Named(creature.Name).Count > 1 ? $"{creature.Name} (ID {creature.Id})" : creature.Name;
+
+    private void Pick(EnemySource source) => State.SetEnemySource(source);
+
+    private Task ChangeAsync(Action change)
+    {
+        change();
+        return OnChanged.InvokeAsync();
+    }
+}

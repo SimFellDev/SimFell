@@ -1,0 +1,112 @@
+/* The enemy's three sources side by side, the picked one gold, as the Fight card's two kinds (FightCards.razor.css). */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--input);
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice strong {
+  font-size: 15px;
+}
+
+.choice.on {
+  border-color: var(--accent);
+  background: var(--selected);
+}
+
+/* The fields as the Fight settings card has them (FightCards.razor.css). */
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 24px 40px;
+  margin-top: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.field input {
+  width: 120px;
+  height: 36px;
+  font-size: 14px;
+  text-align: right;
+  /* Typed in, no spin arrows. */
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.field input::-webkit-outer-spin-button,
+.field input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+/* A picker of names: as wide as its longest name needs, up to the card. */
+.field.wide select {
+  min-width: 240px;
+  max-width: 100%;
+  height: 36px;
+}
+
+.toggle-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toggle-block .switch span {
+  color: var(--text);
+  font-size: 14px;
+}
+
+/* The party's buttons, as the dungeon's (DungeonCard.razor.css). */
+.adds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.add {
+  padding: 8px 14px;
+  border: 1px dashed #3a3a40;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--heading);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.add:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+@media (max-width: 800px) {
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
