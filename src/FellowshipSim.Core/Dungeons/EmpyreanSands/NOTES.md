@@ -67,6 +67,23 @@ Times in dBgbn8wD1RxL7Kma fight 9 are seconds from Sin-Magir's first damage even
 
 Sinnari's Wrath never completes: the tank interrupts 33 casts and the DPS heroes 24.
 
+- **The party's crowd control stops casts with no interrupt event.** 19 Piercing Howls and 58 Frenzies end with no cast
+  and no interrupt before the instance's next begincast. 53 of these 77 have a player's stun, Web Crack, Grappling Arrow or
+  Shackle Freeze on the instance in the cast's 3 s, against 8 of the 221 completed or interrupted casts. The next begincast
+  comes at the slot's CC cooldown: 25.8 s or more for Piercing Howl (25) and 9.1 s or more for Frenzy (9).
+
+## Crimson Zealot (333)
+
+- **Frenzy buffs the enemies in combat, not the party**: 1,124 applications of 1003058 on enemies after 88 completed casts,
+  12.8 a cast, one stack, 8 s each. 18% of Ravenous Brood's Attacks land under it. Those read 1.18 to 1.26 of the others
+  (d1LvbCpBWXRM8Hcm fight 14: 40,511 against 32,184).
+
+## The party
+
+- **In the two fights with Meiko tanking, the enemies' hits are about 0.91 of the other fights' at the same difficulty**:
+  Ravenous Brood's Attack 0.913 and 0.915, Acolyte of Sinnari's 0.894 and 0.920, and Rabid Leap, which hits no tank, 0.944
+  and 0.921 (7Zmfx9gq6HjvThzc fight 2, GXFz3pZ94aQr2chV fight 3).
+
 ## Stalking Grim (332)
 
 - **Blood Scent (1003045) gains a stack at each death of an enemy in combat with the Grim**: d1LvbCpBWXRM8Hcm fight 14 has
