@@ -100,6 +100,17 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void Of_Two_Ready_Slots_Of_One_Priority_The_One_Ready_First_Casts_First()
+    {
+        var hold = Slot(30, SlotTimer.Of(60), priority: 2, castTime: 2);
+        var late = Slot(10, SlotTimer.Of(60), priority: 1, initial: SlotTimer.Of(1));
+        var early = Slot(20, SlotTimer.Of(60), priority: 1, initial: SlotTimer.Of(0.5));
+        var (ctx, _, casts) = Fight(Creature(hold, late, early));
+        Run(ctx, 5);
+        Assert.Equal([(0.0, 30), (2.0, 20), (2.0, 10)], casts.Select(c => (c.At, c.Ability)));
+    }
+
+    [Fact]
     public void A_Slot_Waits_Out_The_Padding_Of_Another_And_An_Auto_Attack_Does_Not()
     {
         var auto = Slot(1, SlotTimer.Of(1.5), priority: 0) with { AutoAttack = true };

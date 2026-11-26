@@ -13,20 +13,26 @@ namespace FellowshipSim.Core.Engine;
 /// attacks' first casts are at +0.0 s of an enemy's first logged event in the Cithrel's Fall, Wraithtide Vault and Urrak
 /// Markets whole-fight files).</item>
 /// <item>With no cast in progress, the enemy casts its ready slot of the highest <see cref="CreatureAbilitySlot.Priority"/>,
-/// the first of the creature's slots on a tie (UNVERIFIED: the tie rule is native). The target rule picks the members as the
-/// cast starts (the begincast target is the cast target in 24 of 24 Crush Armor casts).</item>
+/// and of those the one ready first (binary: the candidates' sort predicate 0x145147D90 orders by priority, then by the
+/// last commit time plus the drawn timer; nothing is chosen while a slot is active, 0x14514D71A). The game has no order for
+/// slots tied on both; the first of the creature's slots casts. The target rule picks the members as the cast starts (the
+/// begincast target is the cast target in 24 of 24 Crush Armor casts).</item>
 /// <item>A slot's <see cref="CreatureAbilitySlot.Cooldown"/> starts at the cast's end, before its channel (Slicing Blades,
 /// ability 737: cast end to next begincast 25.00 s or more in the 10 Cithrel's Fall fights, 153 of 364 within 25.00 to
-/// 25.25 s; Crush Armor 18.00 s). A slot with a disabled cooldown casts once (UNVERIFIED).</item>
-/// <item>After a cast's end, the enemy's other slots but its auto attacks wait out the slot's
-/// <see cref="CreatureAbilitySlot.Padding"/> (UNVERIFIED for other skill slots; the Barbarous Lasher's auto attack fires
-/// 0.80 s after Crush Armor's cast, inside its 1.5 s padding). An auto attack waits for a cast and its channel to end.</item>
-/// <item>A timer of <see cref="SlotTimerKind.Range"/> is a uniform roll on <see cref="SimulationContext.PartyRng"/>, each time it
-/// starts. A slot whose cooldown is a <see cref="SlotTimerKind.Calculation"/> is not in use.</item>
+/// 25.25 s; Crush Armor 18.00 s). A slot with a disabled cooldown casts once (binary: OnAbilityEnded sets the slot Disabled
+/// at 0x14514E8C9).</item>
+/// <item>From the ability's end (its channel's end), after a cast that completed, the enemy's slots but its auto attacks
+/// wait out the slot's <see cref="CreatureAbilitySlot.Padding"/> (binary: OnAbilityEnded 0x14514E620 applies the padding
+/// effect only for a committed ability, 0x14514E8FA; it blocks every slot but a passive or an auto attack, 0x14514D450).
+/// The Barbarous Lasher's auto attack fires 0.80 s after Crush Armor's cast, inside its 1.5 s padding. An auto attack waits
+/// for a cast and its channel to end.</item>
+/// <item>A timer of <see cref="SlotTimerKind.Range"/> is a uniform roll on <see cref="SimulationContext.PartyRng"/>, drawn each
+/// time it starts (binary 0x1451515B1). A slot whose cooldown is a <see cref="SlotTimerKind.Calculation"/> is not in use.</item>
 /// <item>A player's interrupt stops a cast with its ability's own flag (<see cref="EnemyTarget.CastInterruptible"/>), and the
 /// slot is ready again its <see cref="CreatureAbilitySlot.InterruptCooldown"/> after the interrupt, or
-/// <see cref="NoInterruptCooldownSeconds"/> with none. <see cref="InterruptPaddingSeconds"/> runs beside it on the enemy's
-/// other slots.</item>
+/// <see cref="NoInterruptCooldownSeconds"/> with none (binary: the slot's range is its interrupt cooldown, assigned, from the
+/// interrupt, 0x14514C676). <see cref="InterruptPaddingSeconds"/> runs beside it on the enemy's other slots (0x14514EC34). A
+/// channel stopped after its cast keeps the cooldown it started when that ends later (0x14514C7C8).</item>
 /// <item>A cast the roll of <see cref="EnemyAbilityTuning.StopShare"/> stops ends as an interrupted cast, at
 /// <see cref="EnemyAbilityTuning.StopSeconds"/> into it.</item>
 /// <item>Each hit goes to each member picked with <see cref="PartyMember.TakesDamage"/> true, at the cast's end, or at each
@@ -39,11 +45,12 @@ public sealed class EnemyActions
     public const string DefaultCombatPhase = "AIPhase.DefaultCombat";
 
     /// <summary>
-    /// Seconds from a player's interrupt to the slot's next cast when the slot has no interrupt cooldown:
-    /// <see cref="AiGlobals.DefaultAILockoutDurationForCCInterrupts"/>. Logs (the 56 whole-fight files): Wild Bolt (ability
-    /// 308) recasts 4.03 s or more after an interrupt (220 recasts, median 4.04 s), Wild Stampede (2338) 4.04 s (22).
+    /// Seconds from a player's interrupt to the slot's next cast when the slot has no interrupt cooldown. Logs (the 56
+    /// whole-fight files): Wild Bolt (ability 308) recasts 4.03 s or more after an interrupt (220 recasts, median 4.04 s),
+    /// Wild Stampede (2338) 4.04 s (22). The binary readies such a slot at once, behind the interrupt padding and the
+    /// ability's own <c>InterruptCooldownDuration</c> (0x1450DA0B0), which the export does not have.
     /// </summary>
-    public const double NoInterruptCooldownSeconds = AiGlobals.DefaultAILockoutDurationForCCInterrupts;
+    public const double NoInterruptCooldownSeconds = 4;
 
     /// <summary>
     /// <c>Global.AbilityPadding.Interrupt</c> (<see cref="AiGlobals.InterruptAbilityPadding"/>): the enemy's other slots wait it
@@ -69,7 +76,7 @@ public sealed class EnemyActions
     private ScheduledEvent? _wake, _stop, _nextTick;
     private SimTime _nextTickAt;
     private int _ticksLeft;
-    private bool _stopped;
+    private bool _stopped, _channeling;
 
     internal EnemyActions(SimulationContext ctx, EnemyTarget enemy, CodexCreature creature, DifficultyLevel difficulty)
     {
@@ -113,6 +120,7 @@ public sealed class EnemyActions
         _stop?.Cancel();
         _nextTick?.Cancel();
         _casting = null;
+        _channeling = false;
     }
 
     private void Decide(SimulationContext ctx)
@@ -122,19 +130,23 @@ public sealed class EnemyActions
         if (_stopped || _enemy.IsSleeping || _casting != null) return;
         var now = ctx.CurrentTime;
         var next = SimTime.Infinite;
+        SlotRun? best = null;
         foreach (var slot in _slots)
         {
             if (slot.Done) continue;
+            // The slots are by priority: a ready slot of a lower priority than the best one found never casts first.
+            if (best != null && slot.Slot.Priority < best.Slot.Priority) break;
             var at = slot.ReadyAt;
             if (!slot.Slot.AutoAttack && _paddingUntil > at) at = _paddingUntil;
             if (at <= now)
             {
-                Cast(ctx, slot);
-                return;
+                if (best == null || slot.ReadyAt < best.ReadyAt) best = slot;
+                continue;
             }
             if (at < next) next = at;
         }
-        if (next != SimTime.Infinite) _wake = ctx.ScheduleAt(next, _decide, "Enemy ability ready");
+        if (best != null) Cast(ctx, best);
+        else if (next != SimTime.Infinite) _wake = ctx.ScheduleAt(next, _decide, "Enemy ability ready");
     }
 
     private void Cast(SimulationContext ctx, SlotRun slot)
@@ -167,10 +179,9 @@ public sealed class EnemyActions
             if (cooldown <= 0 && s.CastTime <= 0 && s.ChannelTime <= 0) slot.Done = true;
             slot.ReadyAt = now + SimTime.FromSeconds(cooldown);
         }
-        var padding = now + SimTime.FromSeconds(Seconds(s.Padding));
-        if (padding > _paddingUntil) _paddingUntil = padding;
         if (s.ChannelTime > 0)
         {
+            _channeling = true;
             bool interruptible = s.ChannelInterruptible == true;
             _enemy.BeginCast(ctx, slot.Name, s.ChannelTime, interruptible, _channelDone);
             if (s.ChannelTick > 0)
@@ -183,7 +194,16 @@ public sealed class EnemyActions
             return;
         }
         Hit(ctx, s);
+        Ended(ctx, slot);
+    }
+
+    // The ability's end after its commit: its padding starts, and the enemy picks its next slot.
+    private void Ended(SimulationContext ctx, SlotRun slot)
+    {
+        var padding = ctx.CurrentTime + SimTime.FromSeconds(Seconds(slot.Slot.Padding));
+        if (padding > _paddingUntil) _paddingUntil = padding;
         _casting = null;
+        _channeling = false;
         Decide(ctx);
     }
 
@@ -204,13 +224,13 @@ public sealed class EnemyActions
     private void ChannelDone(SimulationContext ctx)
     {
         // A channel's last tick is at its end.
-        if (_nextTick != null && _casting is { } slot && _nextTickAt <= ctx.CurrentTime) Hit(ctx, slot.Slot);
+        if (_casting is not { } slot) return;
+        if (_nextTick != null && _nextTickAt <= ctx.CurrentTime) Hit(ctx, slot.Slot);
         _nextTick?.Cancel();
         _nextTick = null;
         _stop?.Cancel();
         _stop = null;
-        _casting = null;
-        Decide(ctx);
+        Ended(ctx, slot);
     }
 
     // The party's DPS heroes stop the cast at the ability's stop seconds, at its stop share.
@@ -238,10 +258,19 @@ public sealed class EnemyActions
         _nextTick = null;
         var now = ctx.CurrentTime;
         var cooldown = slot.Slot.InterruptCooldown;
-        slot.ReadyAt = now + SimTime.FromSeconds(cooldown.IsDisabled ? NoInterruptCooldownSeconds : Seconds(cooldown));
+        var ready = now + SimTime.FromSeconds(cooldown.IsDisabled ? NoInterruptCooldownSeconds : Seconds(cooldown));
+        // A channel stopped after its cast's commit keeps the cooldown it started, if that ends later.
+        if (_channeling && !slot.Done && slot.ReadyAt > ready) ready = slot.ReadyAt;
+        slot.ReadyAt = ready;
         slot.Done = false;
         var padding = now + SimTime.FromSeconds(InterruptPaddingSeconds);
         if (padding > _paddingUntil) _paddingUntil = padding;
+        if (_channeling)
+        {
+            // The committed ability's own padding runs from its end as well.
+            Ended(ctx, slot);
+            return;
+        }
         _casting = null;
         Decide(ctx);
     }
