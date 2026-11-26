@@ -22,6 +22,12 @@ public partial class PunishingStrikes : Talent
     {
         if (hero is not Helena helena) return;
         hero.AddDefensiveProc(ProcKey, (ctx, _) => hero.Auras.Apply(Buff, ctx.CurrentTime, setStacks: Constants.StacksAtProc));
+        // A sim's trigger: each block rolls the 6% (tuning ProcChance). A replay fires it at the log's buff.
+        hero.OnDamageTaken += (taken, hit, ctx) =>
+        {
+            if (hero.FollowsLog || taken.Outcome != IncomingHitOutcome.Block || !ctx.Outcomes.RollProc(ProcKey, Constants.ProcChance, ctx, hit.Enemy)) return;
+            hero.Auras.Apply(Buff, ctx.CurrentTime, setStacks: Constants.StacksAtProc);
+        };
         bool empowered = false;
         hero.OnCastResolving += cast =>
         {

@@ -48,6 +48,26 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   With the stacks, Shield Slam's hits are 1.02 times the engine's (36,523 hits over 18 fights); with the build's Armor
   alone, 1.11.
 
+## Damage taken (19 Helena slices of patch 0.5.0.0, `data/research/tank-healer/wp14-helena/`)
+
+- Toughness's amount and maximum in the log are in hundredths of damage. A hit lowers Toughness by its amount before the
+  absorbs × r / (1 − r) of the tier's reduction r: 0.0526, 0.1765, 0.3333 and 0.5385 at the four tiers, on physical and magic
+  hits alike, though 18 of the 19 slices have Front Line Defender (`toughness-drops.txt`). A blocked hit lowers it by
+  nothing.
+- Hits not blocked, the share of the unmitigated amount taken (amount + absorbed) falls with the Toughness tier at the hit:
+  physical 0.285, 0.255, 0.217, 0.187, 0.160 at tiers 0 to 4; magic ticks 0.872 to 0.404 (`helena-logs.txt`).
+- Blocks: 18.8% of the landed physical hits outside Shields Up and 52.2% inside it (base 0.15, Guarded Veteran 0.05, and
+  Shields Up's 0.25 and Guarded Veteran's 0.05 more). Shields Up is up 92.8% of the time.
+- Self-healing: Blood Rally 101.8 a second (5.97 heals a Sweeping Strike cast, so its period is not hasted), The Viper's
+  Strike 279 a second where the build has the enchant (each heal 0.3 of the hit of its timestamp). Absorbs: the barrier 767
+  a second (`duration` 12000), The Dragon's Embrace 496 a second (0.0600 of max health each).
+- Casts a minute: Shields Up 10.9, Hold the Line 5.9, Shield Slam 19.9, Sweeping Strike 1.8, Siegebreaker 0.81, Taunt 0.94,
+  Bash 1.12, Iron Wall 0.46, Grand Melee 0.41.
+- Replay of the damage taken (`data/accuracy/Helena/wp14-helena-t7-presets.txt`): the engine's amount is 1.005 of the log's
+  over the 18 fights. Per hit, the engine's share over the log's is one constant for every row of a school within a fight
+  (1.12 to 1.16 in xkGbdm8aNDwTcgjF fight 2; physical 1.00 to 1.05 and magic 1.14 to 1.20 in Prvc4XmbdHBaVRKy fight 12,
+  `hit-groups.txt`), the fights' other players' auras on Helena.
+
 ## Free dice
 
 - Free dice, 100 runs a fight with seeds 1-100 (the accuracy measure's defaults), deals 100.8% of the log's damage over
