@@ -952,6 +952,7 @@ public abstract class Hero : Actor
         }
         foreach (var passive in PassiveAuras) Auras.Apply(passive, SimTime.Zero);
         foreach (var situational in SituationalAuras) Auras.Apply(situational, SimTime.Zero);
+        if (TankReducedIncomingDamage.Has(this)) Auras.Apply(TankReducedIncomingDamage.Aura, SimTime.Zero);
     }
 }
 
