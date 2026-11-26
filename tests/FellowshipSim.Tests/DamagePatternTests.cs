@@ -33,6 +33,8 @@ public class DamagePatternTests(ITestOutputHelper output)
         {
             var hero = new PatternHero(record) { HealShare = healShare };
             hero.Initialize();
+            // The pattern's hits take the record's formula alone: a tank record's passive is off.
+            hero.FightBegun += _ => hero.Auras.Remove(TankReducedIncomingDamage.Aura, SimTime.Zero);
             return hero;
         }
 
