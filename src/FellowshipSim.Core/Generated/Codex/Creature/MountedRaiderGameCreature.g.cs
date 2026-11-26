@@ -94,6 +94,7 @@ public partial class MountedRaiderGameCreature : GameCreature
                 new(998, null, CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [179],
         },
         new()
         {

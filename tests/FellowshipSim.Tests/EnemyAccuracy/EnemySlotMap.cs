@@ -4,8 +4,9 @@ using FellowshipSim.Core.Domain;
 namespace FellowshipSim.Tests.EnemyAccuracy;
 
 /// <summary>
-/// A creature's row of each log ID: the slot whose ability ID it is, or whose hit's effect has it as its log ID
-/// (<see cref="LogIds.Effect"/>, a periodic hit's ticks: Sanguine Claws 1003047). Each slot's class is its auto attack
+/// A creature's row of each log ID: the slot whose ability ID it is, whose sub-ability it is
+/// (<see cref="CreatureAbilitySlot.SubAbilities"/>: Searing Fissure is cast as 2176 and hits as 2312), or whose hit's
+/// effect has it as its log ID (<see cref="LogIds.Effect"/>, a periodic hit's ticks: Sanguine Claws 1003047). Each slot's class is its auto attack
 /// flag, else its first damaging hit's school.
 /// </summary>
 public static class EnemySlotMap
@@ -27,10 +28,22 @@ public static class EnemySlotMap
     {
         var map = new Dictionary<int, CreatureAbilitySlot>();
         if (GameCreatures.ById(id) is not { } creature) return map;
+        // A slot that casts takes its own ability, then its sub-abilities, before a passive slot takes its own: Xurath's
+        // passive slot of Searing Fissure 2312 is the hits of its cast 2176.
+        var casting = creature.Abilities.Where(s => s.Activation != CreatureActivation.Passive).ToList();
+        foreach (var slot in casting) map.TryAdd(slot.AbilityId, slot);
+        foreach (var slot in casting)
+        {
+            foreach (int sub in slot.SubAbilities) map.TryAdd(sub, slot);
+        }
         foreach (var slot in creature.Abilities) map.TryAdd(slot.AbilityId, slot);
         foreach (var slot in creature.Abilities)
         {
             foreach (var hit in slot.Hits) map.TryAdd(LogIds.Effect(hit.EffectId), slot);
+        }
+        foreach (var slot in creature.Abilities)
+        {
+            foreach (int sub in slot.SubAbilities) map.TryAdd(sub, slot);
         }
         return map;
     });

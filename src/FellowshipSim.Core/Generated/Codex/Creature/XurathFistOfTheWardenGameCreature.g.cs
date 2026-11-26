@@ -158,6 +158,7 @@ public partial class XurathFistOfTheWardenGameCreature : GameCreature
                 new(3022, "Crushing Shadows: Convulsion", CreatureEffectTags.Debuff, 1, null, 100, []),
                 new(3021, "Unholy Hymn", CreatureEffectTags.None, 0.7, null, null, []),
             ],
+            SubAbilities = [2173],
         },
         new()
         {
@@ -178,6 +179,7 @@ public partial class XurathFistOfTheWardenGameCreature : GameCreature
                 new() { EffectId = 3025, Name = "Searing Fissure", Coefficient = 0.45, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalOT", Period = 2.5 },
                 new() { EffectId = 3026, Name = "Searing Fissure", Coefficient = 0.7, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalDirect" },
             ],
+            SubAbilities = [2312, 2175],
         },
         new()
         {
@@ -197,6 +199,7 @@ public partial class XurathFistOfTheWardenGameCreature : GameCreature
                 new() { EffectId = 3025, Name = "Searing Fissure", Coefficient = 0.45, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalOT", Period = 2.5 },
                 new() { EffectId = 3026, Name = "Searing Fissure", Coefficient = 0.7, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalDirect" },
             ],
+            SubAbilities = [2175],
         },
     ]);
 }

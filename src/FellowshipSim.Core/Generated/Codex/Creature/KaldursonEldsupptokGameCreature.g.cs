@@ -84,6 +84,7 @@ public partial class KaldursonEldsupptokGameCreature : GameCreature
             [
                 new(242, "Burning Aura", CreatureEffectTags.Buff, null, null, null, []),
             ],
+            SubAbilities = [1790],
         },
         new()
         {

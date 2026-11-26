@@ -164,6 +164,7 @@ public partial class ApostateVerasGameCreature : GameCreature
             [
                 new(850, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [1621],
         },
         new()
         {

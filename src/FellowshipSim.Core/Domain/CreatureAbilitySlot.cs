@@ -86,4 +86,11 @@ public sealed record CreatureAbilitySlot
     public IReadOnlyList<CreatureAbilityHit> Hits { get; init; } = [];
 
     public IReadOnlyList<CreatureAbilityEffect> Applies { get; init; } = [];
+
+    /// <summary>
+    /// The abilities the ability's record names in <c>additionalAbilities</c> and <c>grants</c>, and the abilities whose record
+    /// has it as <c>triggeredBy</c> or <c>subcastOf</c>: a cast of the slot logs their IDs too (Searing Fissure, ability 2176,
+    /// hits as 2312).
+    /// </summary>
+    public IReadOnlyList<int> SubAbilities { get; init; } = [];
 }

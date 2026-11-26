@@ -146,6 +146,7 @@ public partial class FodirKaldurGameCreature : GameCreature
                 new(252, "Burning Aura", CreatureEffectTags.Buff, null, null, null, []),
                 new(2334, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [1792],
         },
         new()
         {
@@ -289,6 +290,7 @@ public partial class FodirKaldurGameCreature : GameCreature
                 new(2258, "Freezing Aura", CreatureEffectTags.Buff, null, null, null, []),
                 new(2333, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [1791],
         },
         new()
         {

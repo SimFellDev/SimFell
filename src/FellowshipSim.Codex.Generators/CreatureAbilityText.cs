@@ -128,7 +128,41 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
             foreach (string applied in applies) s.Append("                ").Append(applied).Append(",\n");
             s.Append("            ],\n");
         }
+        var sub = SubAbilities(ability);
+        if (sub.Count > 0) P("SubAbilities", $"[{string.Join(", ", sub.Select(Int))}]");
         return _bodies[ability.Id] = s.ToString();
+    }
+
+    private Dictionary<int, List<int>>? _children;
+
+    /// <summary>
+    /// The abilities the record names in <c>additionalAbilities</c> and <c>grants</c>, then the abilities whose record has it as
+    /// <c>triggeredBy</c> or <c>subcastOf</c>, once each in the order found, the ability itself left out.
+    /// </summary>
+    private List<int> SubAbilities(AbilityDocument ability)
+    {
+        if (_children == null)
+        {
+            _children = [];
+            foreach (var other in abilities.Values.OrderBy(a => a.Id))
+            {
+                foreach (var parent in new[] { other.TriggeredBy, other.SubcastOf })
+                {
+                    if (parent is not { Type: EntityType.Ability }) continue;
+                    if (!_children.TryGetValue(parent.Id, out var list)) _children[parent.Id] = list = [];
+                    list.Add(other.Id);
+                }
+            }
+        }
+        var ids = new List<int>();
+        void Add(int id)
+        {
+            if (id != ability.Id && !ids.Contains(id)) ids.Add(id);
+        }
+        foreach (var r in ability.AdditionalAbilities ?? []) if (r.Type == EntityType.Ability) Add(r.Id);
+        foreach (var r in ability.Grants ?? []) if (r.Type == EntityType.Ability) Add(r.Id);
+        foreach (int id in _children.GetValueOrDefault(ability.Id) ?? []) Add(id);
+        return ids;
     }
 
     /// <summary>The effects of the ability: those it applies and those that are its parts, then each one's applied effects, once each in the order found.</summary>

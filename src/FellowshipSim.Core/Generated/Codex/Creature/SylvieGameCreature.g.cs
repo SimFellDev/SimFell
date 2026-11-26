@@ -110,6 +110,7 @@ public partial class SylvieGameCreature : GameCreature
             [
                 new(822, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [691],
         },
         new()
         {
@@ -134,6 +135,7 @@ public partial class SylvieGameCreature : GameCreature
                 new(818, "Fluttercall: Restore Life", CreatureEffectTags.None, 2, null, null, []),
                 new(822, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [691],
         },
         new()
         {

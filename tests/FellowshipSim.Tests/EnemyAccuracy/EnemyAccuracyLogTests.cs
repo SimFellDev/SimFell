@@ -208,4 +208,15 @@ public class EnemyAccuracyLogTests
         Assert.Equal(4, EnemyAccuracyMeasure.Threads(4));
         Assert.Equal(1, EnemyAccuracyMeasure.Threads(0));
     }
+
+    [Fact]
+    public void A_Sub_Ability_Is_The_Row_Of_The_Slot_That_Casts_It()
+    {
+        // Xurath's Searing Fissure: cast as 2176, hits as 2312 (its passive slot, triggeredBy 2176); Icewyrm Sentinel's
+        // Shattering Barrier 734 grants 733.
+        Assert.Equal(2176, EnemySlotMap.RowOf(XurathFistOfTheWardenGameCreature.ID, 2312));
+        Assert.Equal(2176, EnemySlotMap.RowOf(XurathFistOfTheWardenGameCreature.ID, 2176));
+        Assert.Equal(734, EnemySlotMap.RowOf(IcewyrmSentinelGameCreature.ID, 733));
+        Assert.Equal(2212, EnemySlotMap.RowOf(WildBloomGameCreature.ID, 2212));
+    }
 }

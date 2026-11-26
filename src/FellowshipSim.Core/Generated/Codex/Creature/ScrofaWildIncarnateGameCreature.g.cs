@@ -193,6 +193,7 @@ public partial class ScrofaWildIncarnateGameCreature : GameCreature
                 new(3339, "Spirit Brambles", CreatureEffectTags.None, 5, null, null, []),
                 new(3337, "Brambled!", CreatureEffectTags.Debuff, null, null, null, [new("MoveSpeed", "Multiplicitive", 0.6)]),
             ],
+            SubAbilities = [2318],
         },
     ]);
 }

@@ -117,6 +117,7 @@ public partial class ColdheartAssassinGameCreature : GameCreature
                 new(863, "Wicked Strikes", CreatureEffectTags.None, 2, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
     ]);
 }

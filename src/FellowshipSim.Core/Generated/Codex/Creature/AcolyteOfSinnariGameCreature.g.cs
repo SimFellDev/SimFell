@@ -116,6 +116,7 @@ public partial class AcolyteOfSinnariGameCreature : GameCreature
             [
                 new(2370, "Sinnari's Wrath", CreatureEffectTags.Buff, 8, 0.5, null, []),
             ],
+            SubAbilities = [1617],
         },
         new()
         {

@@ -119,6 +119,7 @@ public partial class NightmistWhispererGameCreature : GameCreature
                 new(137, null, CreatureEffectTags.CrowdControl, null, null, null, [new("MoveSpeed", "Multiplicitive", 0.8)]),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [233],
         },
         new()
         {

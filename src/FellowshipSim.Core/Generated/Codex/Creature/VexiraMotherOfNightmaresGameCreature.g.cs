@@ -147,6 +147,7 @@ public partial class VexiraMotherOfNightmaresGameCreature : GameCreature
                 new(2410, "Tethered", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff | CreatureEffectTags.Stun, 4, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {
@@ -170,6 +171,7 @@ public partial class VexiraMotherOfNightmaresGameCreature : GameCreature
                 new(545, "Stun", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff | CreatureEffectTags.Stun, 4, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {

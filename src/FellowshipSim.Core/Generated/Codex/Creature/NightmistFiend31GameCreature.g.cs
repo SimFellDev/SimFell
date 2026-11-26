@@ -94,6 +94,7 @@ public partial class NightmistFiend31GameCreature : GameCreature
             [
                 new(2866, "Stunned", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff | CreatureEffectTags.Stun, 4, null, null, []),
             ],
+            SubAbilities = [177],
         },
     ]);
 }

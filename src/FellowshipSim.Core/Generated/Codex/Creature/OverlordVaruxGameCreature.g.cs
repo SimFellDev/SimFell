@@ -113,6 +113,7 @@ public partial class OverlordVaruxGameCreature : GameCreature
                 new(2888, "Blood Link", CreatureEffectTags.Debuff, 12, 2, 1000, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {

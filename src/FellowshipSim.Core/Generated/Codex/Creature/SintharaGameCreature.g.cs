@@ -91,6 +91,7 @@ public partial class SintharaGameCreature : GameCreature
                 new(609, null, CreatureEffectTags.Debuff, null, 1.5, null, [new("MoveSpeed", "Multiplicitive", 0.65)]),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [513],
         },
         new()
         {
@@ -206,6 +207,7 @@ public partial class SintharaGameCreature : GameCreature
                 new(603, "Tethered", CreatureEffectTags.Buff, null, null, null, []),
                 new(2535, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [508],
         },
     ]);
 }

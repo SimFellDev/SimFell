@@ -89,6 +89,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
                 new(2980, "Exhausted Soul", CreatureEffectTags.None, 20, 2, null, []),
                 new(2975, null, CreatureEffectTags.None, 20, 2, null, []),
             ],
+            SubAbilities = [2140],
         },
         new()
         {
@@ -227,6 +228,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
                 new(2983, "Truesight Corruption", CreatureEffectTags.None, 20, null, null, []),
                 new(2975, null, CreatureEffectTags.None, 20, 2, null, []),
             ],
+            SubAbilities = [2135],
         },
         new()
         {
@@ -275,6 +277,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
                 new(2980, "Exhausted Soul", CreatureEffectTags.None, 20, 2, null, []),
                 new(2975, null, CreatureEffectTags.None, 20, 2, null, []),
             ],
+            SubAbilities = [2140],
         },
         new()
         {
@@ -444,6 +447,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
                 new(2980, "Exhausted Soul", CreatureEffectTags.None, 20, 2, null, []),
                 new(2975, null, CreatureEffectTags.None, 20, 2, null, []),
             ],
+            SubAbilities = [2140],
         },
     ]);
 }

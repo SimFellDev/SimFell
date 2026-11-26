@@ -92,6 +92,7 @@ public partial class MancatcherGameCreature : GameCreature
                 new(746, null, CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [179],
         },
     ]);
 }
