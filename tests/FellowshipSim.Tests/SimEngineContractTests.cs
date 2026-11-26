@@ -51,6 +51,15 @@ public class SimEngineContractTests
     }
 
     [Fact]
+    public async Task A_Vocabularys_Party_Member_Targets_Read_Back_From_Its_Json()
+    {
+        var vocabulary = (await _engine.GetVocabularyAsync("Xavian"))!;
+        AssertRoundTrip(vocabulary);
+        var read = JsonSerializer.Deserialize<AplVocabulary>(JsonSerializer.Serialize(vocabulary, Web), Web)!;
+        Assert.Equal(Core.Domain.AbilityTargetKind.LivingMember, read.MemberTargets["brilliant_flare"]);
+    }
+
+    [Fact]
     public async Task An_Expression_Check_Reads_Back_From_Its_Json()
     {
         var check = (await _engine.CheckExpressionAsync("Rime", "buff.ice_blitz.up&cooldown.ice_blitz.remains>10|-!worb+100*(spirit>=15|talent.x)<=gcd.max<1"))!;

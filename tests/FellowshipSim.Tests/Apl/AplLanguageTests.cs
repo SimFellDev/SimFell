@@ -82,6 +82,15 @@ public class AplLanguageTests
         Assert.Equal(expected, BoundExpression.Bind(expression, hero).EvaluateNumeric(ctx), 9);
     }
 
+    [Theory]
+    [MemberData(nameof(AplParserTests.EveryNewPath), MemberType = typeof(AplParserTests))]
+    public void Each_Named_Numbered_And_Member_Path_Reads_The_Same_Bound_And_Interpreted(string path)
+    {
+        var (hero, ctx) = Fight([]);
+        var expression = AplParser.ParseExpression(path);
+        Assert.Equal(expression.EvaluateNumeric(hero, ctx), BoundExpression.Bind(expression, hero).EvaluateNumeric(ctx), 9);
+    }
+
     [Fact]
     public void Gcd_Deficit_And_Execute_Time_Read_The_Hero()
     {

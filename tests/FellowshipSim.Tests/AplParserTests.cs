@@ -46,6 +46,32 @@ public class AplParserTests
         Assert.Equal(formatted, AplFormatter.Format(AplParser.ParseExpression(formatted)));
     }
 
+    /// <summary>
+    /// Every named value, every numbered value at its example number, every member value and every member aura property,
+    /// from the tables.
+    /// </summary>
+    public static TheoryData<string> EveryNewPath()
+    {
+        var paths = new TheoryData<string>();
+        foreach (string named in PropertyExpression.Named.Keys) paths.Add(named);
+        foreach (var numbered in PropertyExpression.Numbered) paths.Add(numbered.ExamplePath);
+        foreach (string value in PropertyExpression.MemberValues.Keys) paths.Add($"{PropertyExpression.MemberScope}.{value}");
+        foreach (string property in PropertyExpression.MemberAuraProperties) paths.Add($"{PropertyExpression.MemberBuffScope}.solar_shield.{property}");
+        return paths;
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryNewPath))]
+    public void Each_Named_Numbered_And_Member_Path_Parses_Formats_And_Round_Trips(string path)
+    {
+        string text = $"{path}>=1&!{path}";
+        var expression = AplParser.ParseExpression(text);
+        Assert.Equal($"(({path} >= 1) & !({path}))", expression.ToString());
+        string formatted = AplFormatter.Format(expression);
+        Assert.Equal(expression.ToString(), AplParser.ParseExpression(formatted).ToString());
+        Assert.Equal(path, FirstPath(expression).PropertyPath);
+    }
+
     [Fact]
     public void A_Party_Member_Target_If_Parses_On_An_Action()
     {

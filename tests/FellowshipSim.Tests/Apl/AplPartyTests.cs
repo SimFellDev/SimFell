@@ -48,6 +48,9 @@ public class AplPartyTests
         return (ctx, heal, raise);
     }
 
+    /// <summary>The fixture's Xavian's max health: BaseHealth 2556 + 600 Stamina (100 base and 500 gear) × 73.173, 46459.8.</summary>
+    private const double XavianMaxHealth = 2556 + 600 * 73.173;
+
     private static PartyMember Member(SimulationContext ctx, string name) => ctx.Party.Single(m => m.Spec.Name == name);
 
     // The value of a path, interpreted and bound: the two give the same number.
@@ -69,10 +72,11 @@ public class AplPartyTests
         var (ctx, _, _) = Fight();
         var hero = ctx.HeroMember;
         // Max health: (BaseHealth + Stamina x StaminaToMaxHealthMultiplier) of each record.
+        Assert.Equal(XavianMaxHealth, hero.Health.Max, 6);
         Assert.Equal(2556 + 600 * 76.9365, Member(ctx, "Tanky").Health.Max, 6);
         Assert.Equal(1692 + 500 * 52.158, Member(ctx, "Leafy").Health.Max, 6);
         Assert.Equal(1711 + 400 * 53.101, Member(ctx, "Frosty").Health.Max, 6);
-        double heroMax = hero.Health.Max;
+        const double heroMax = XavianMaxHealth;
 
         hero.Health.Lose(0.25 * heroMax, ctx);
         Member(ctx, "Tanky").Health.Lose(0.5 * Member(ctx, "Tanky").Health.Max, ctx);
@@ -291,6 +295,39 @@ public class AplPartyTests
         Assert.Null(CastAt(Fight, TwoDead, "actions=test_raise,target_if=member.role.tank"));
     }
 
+    [Theory]
+    [MemberData(nameof(AplParserTests.EveryNewPath), MemberType = typeof(AplParserTests))]
+    public void Each_Path_Reads_The_Same_Bound_And_Interpreted_On_A_Party(string path)
+    {
+        var (ctx, _, _) = Fight();
+        Wounded(ctx);
+        Hit(ctx, ctx.HeroMember, 1000);
+        ctx.ApplyAbsorb(Member(ctx, "Tanky"), ctx.Player, 996, 400, 12, 0.5);
+        Member(ctx, "Tanky").Actor.Auras.Apply(AuraDef.Internal("Solar Shield", 8), SimTime.Zero);
+        foreach (string? name in new[] { null, "Tanky", "Leafy" })
+        {
+            ctx.AplMember = name == null ? null : Member(ctx, name);
+            Read(ctx, path);
+        }
+    }
+
+    [Fact]
+    public void An_Action_With_No_Living_Member_Is_Skipped()
+    {
+        void AllDead(SimulationContext ctx)
+        {
+            foreach (var member in ctx.Party) ctx.Kill(member);
+        }
+        Assert.Null(CastAt(Fight, AllDead, "actions=test_heal,target_if=min:member.health.pct"));
+        Assert.Null(CastAt(Fight, AllDead, "actions=test_heal"));
+
+        var (ctx, _, _) = Fight();
+        AllDead(ctx);
+        var action = Assert.IsType<BoundAplAction>(AplParser.ParseScript("actions=test_heal,target_if=min:member.health.pct").Bind(ctx.Player).Actions[0]);
+        Assert.False(action.CanExecute(ctx));
+        Assert.False(action.Execute(ctx).Succeeded);
+    }
+
     [Fact]
     public void A_Decision_With_The_New_Values_Allocates_Nothing()
     {
@@ -301,6 +338,7 @@ public class AplPartyTests
             actions=test_heal,target_if=min:member.health.pct,if=member.health.pct<20&member.buff.test_ward.up
             actions+=/test_raise,target_if=first:member.role.dps
             actions+=/test_heal,if=party.health.pct.min<10|party.below.20>=2|incoming_damage_5s.pct>50|absorb>0|tank.health.pct<5
+            actions+=/sun_strike,if=health.pct<0|incoming_damage_5s.pct>500|party.below.1>9|party.deficit<0|healer.health.pct<0|member.health.pct<0
             """).Bind(ctx.Player);
         for (int i = 0; i < 3; i++)
         {
