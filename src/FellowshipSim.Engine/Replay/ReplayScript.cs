@@ -143,6 +143,10 @@ public class ReplayObservations
     [JsonPropertyName("absorbs")] public List<LogAbsorbAura> Absorbs { get; set; } = new();
     /// <summary>Each part of a hit an absorb with the player as caster or target took.</summary>
     [JsonPropertyName("absorbed")] public List<LogAbsorbed> Absorbed { get; set; } = new();
+    /// <summary>Each party member's damage on itself of the hero's member effect IDs; null for a hero with none.</summary>
+    [JsonPropertyName("self_damage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<LogSelfDamage>? SelfDamage { get; set; }
 }
 
 public class LogDamage

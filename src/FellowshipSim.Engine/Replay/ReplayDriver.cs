@@ -96,6 +96,13 @@ public sealed class ReplayDriver
         _health.Begin();
         FollowMemberAuras();
         FollowMemberAbsorbed();
+        // The hero's own member alone: a player's slice of the log has no other member's damage on itself.
+        _hero.OnMemberEffect += (id, member, amount, c) =>
+        {
+            if (member != c.HeroMember) return;
+            var (sum, count) = _memberEffects.GetValueOrDefault(id);
+            _memberEffects[id] = (sum + amount, count + 1);
+        };
 
         // An enemy's arrival is only known from its first event in the log, so it was there a little earlier.
         // A channel's stop is logged up to a few milliseconds into its server frame, so it comes before the frame's tick.
@@ -180,6 +187,8 @@ public sealed class ReplayDriver
         result.AbsorbApplications.AddRange(_health.AbsorbApplications);
         foreach (var (id, amount) in _health.EngineAbsorbed) result.EngineAbsorbed[id] = amount;
         foreach (var (id, amount) in _health.ExternalAbsorbed) result.ExternalAbsorbed[id] = amount;
+        result.MemberEffectIds.AddRange(_hero.MemberEffectLogIds);
+        foreach (var (id, tally) in _memberEffects) result.EngineMemberEffects[id] = tally;
         result.HealthReadings.AddRange(_health.Readings);
         if (!FreeDice)
         {
@@ -187,6 +196,7 @@ public sealed class ReplayDriver
             result.LogHeals.AddRange(_script.Observations.Heals.Where(h => h.Source == player));
             result.LogAbsorbs.AddRange(_script.Observations.Absorbs);
             result.LogAbsorbed.AddRange(_script.Observations.Absorbed);
+            if (_script.Observations.SelfDamage is { } self) result.LogSelfDamage.AddRange(self);
         }
         foreach (var s in result.Steps)
         {
@@ -735,6 +745,8 @@ public sealed class ReplayDriver
     /// The parts of the logged hits on the other party members that the hero's absorbs took: the replay gives each to the hero
     /// at its time (<see cref="Hero.TakeLoggedMemberAbsorbed"/>), since it deals the members no hit.
     /// </summary>
+    private readonly Dictionary<int, (double Amount, int Count)> _memberEffects = new();
+
     private void FollowMemberAbsorbed()
     {
         int player = _script.Player.Id;

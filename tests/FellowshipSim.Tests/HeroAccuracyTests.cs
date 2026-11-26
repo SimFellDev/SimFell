@@ -228,6 +228,18 @@ public class HeroAccuracyTests(ITestOutputHelper output)
                           $"{r.EngineApplied,14:N0}  {(r.ByHero ? Calibration(r.Calibration, r.LogApplied, absorbTotal) : "-"),11}  {r.LogAbsorbed,13:N0}  {r.EngineAbsorbed,15:N0}");
         }
 
+        if (t.Effects is { Count: > 0 } effects)
+        {
+            sb.AppendLine();
+            sb.AppendLine("member effects: each member effect ID of the hero's; on the hero: the log's absorbed parts of it and the hero's damage of it on itself before absorbs; calibration is the engine's amount over the log's");
+            sb.AppendLine("id        effect                log count  engine count     log amount  engine amount  calibration");
+            foreach (var r in effects)
+            {
+                sb.AppendLine($"{r.Id,-9} {r.Name.PadRight(20)[..20]}  {r.LogCount,9}  {r.EngineCount,12}  {r.LogAmount,13:N0}  {r.EngineAmount,13:N0}  " +
+                              $"{(r.LogAmount > 0 ? $"{r.Calibration:F3}{(HealthMeasure.OnTarget(r.Calibration) ? "  " : " *")}" : "-"),11}");
+            }
+        }
+
         var h = t.Health;
         sb.AppendLine();
         sb.AppendLine("health: the hero's health in the log at each hit taken and heal of another's, against the engine's nearer reading");

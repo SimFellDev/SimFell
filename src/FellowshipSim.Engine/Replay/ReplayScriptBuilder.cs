@@ -127,6 +127,10 @@ public static class ReplayScriptBuilder
         // The fight's players, and each ability's FellowshipLogs type (master_data.abilities[].type).
         private readonly HashSet<int> _players = new();
         private readonly HashSet<long> _memberAuraIds = new();
+        // The player's hero's member effect IDs (Hero.MemberEffectLogIds): each member's damage on itself of them is kept.
+        private readonly HashSet<long> _memberEffectIds = new();
+        private readonly ScriptBuffer _selfDamageBytes = new();
+        private Utf8JsonWriter? _selfDamage;
         private readonly Dictionary<long, int> _abilityTypes = new();
 
         // The other players' health: each one's last sampled fraction, and whether they are dead.
@@ -209,7 +213,14 @@ public static class ReplayScriptBuilder
             if (_actors.TryGetValue(_playerId, out var playerActor) && !playerActor["subType"].IsNull
                 && Core.Catalog.HasHero(Str(playerActor["subType"])))
             {
-                foreach (var aura in Core.Catalog.CreateHero(Str(playerActor["subType"])).MemberAuras) _memberAuraIds.Add(aura.LogId);
+                var playerHero = Core.Catalog.CreateHero(Str(playerActor["subType"]));
+                foreach (var aura in playerHero.MemberAuras) _memberAuraIds.Add(aura.LogId);
+                foreach (int id in playerHero.MemberEffectLogIds) _memberEffectIds.Add(id);
+            }
+            if (_memberEffectIds.Count > 0)
+            {
+                _selfDamage = new Utf8JsonWriter(_selfDamageBytes);
+                _selfDamage.WriteStartArray();
             }
             if (_head.EventsStart < 0) throw new ArgumentException("The raw fight has no events.");
 
@@ -242,6 +253,8 @@ public static class ReplayScriptBuilder
             _absorbs.WriteEndArray();
             _absorbed.WriteEndArray();
             foreach (var w in new[] { _damage, _auras, _resources, _channels, _ignored, _taken, _heals, _absorbs, _absorbed, _command }) w.Flush();
+            _selfDamage?.WriteEndArray();
+            _selfDamage?.Flush();
 
             var head = Head(combatant, enemies);
             return Script(head);
@@ -301,6 +314,7 @@ public static class ReplayScriptBuilder
             FollowPlayerDeath(in e);
             FollowMembers(in e);
             AddHealthEvents(in e);
+            if (_selfDamage != null) AddSelfDamage(in e);
             if (e.SourceId == _playerId && e.Type is RawEventType.BeginCast or RawEventType.Cast or RawEventType.BeginChannel or RawEventType.EndChannel)
             {
                 _playerActions.Add(e);
@@ -577,6 +591,24 @@ public static class ReplayScriptBuilder
             e.Absorb.WriteTo(w, Raw);
             w.WritePropertyName("duration_ms"u8);
             e.Duration.WriteTo(w, Raw);
+            w.WriteEndObject();
+        }
+
+        // A member's damage on itself of one of the hero's member effect IDs: its amount and its absorbed part.
+        private void AddSelfDamage(in RawEvent e)
+        {
+            if (e.Type != RawEventType.Damage || e.SourceId is not { } src || src != e.TargetId) return;
+            if (src != _playerId && !IsMember(src)) return;
+            long gid = (long)e.AbilityGameId;
+            if (!_memberEffectIds.Contains(gid)) return;
+            var w = _selfDamage!;
+            w.WriteStartObject();
+            w.WriteNumber("t"u8, Rel(e.Timestamp));
+            w.WriteNumber("ability_id"u8, gid);
+            w.WriteString("ability_name"u8, AbilityName(gid));
+            w.WriteNumber("target"u8, src);
+            WriteOrZero(w, "amount"u8, e.Amount);
+            WriteOrZero(w, "absorbed"u8, e.Absorbed);
             w.WriteEndObject();
         }
 
@@ -995,12 +1027,13 @@ public static class ReplayScriptBuilder
             ReadOnlySpan<byte> commandsName = ",\"commands\":["u8, ignoredName = "],\"ignored_casts\":"u8,
                 damageName = ",\"observations\":{\"damage\":"u8, aurasName = ",\"auras\":"u8, resourcesName = ",\"resources\":"u8,
                 channelsName = ",\"channels\":"u8, takenName = ",\"hits_taken\":"u8, healsName = ",\"heals\":"u8,
-                absorbsName = ",\"absorbs\":"u8, absorbedName = ",\"absorbed\":"u8, end = "}}"u8;
+                absorbsName = ",\"absorbs\":"u8, absorbedName = ",\"absorbed\":"u8, selfDamageName = ",\"self_damage\":"u8, end = "}}"u8;
             long length = head.Length + commandsName.Length + _commandBytes.Length + Math.Max(0, _commands.Count - 1)
                 + ignoredName.Length + _ignoredBytes.Length + damageName.Length + _damageBytes.Length + aurasName.Length
                 + _auraBytes.Length + resourcesName.Length + _resourceBytes.Length + channelsName.Length + _channelBytes.Length
                 + takenName.Length + _takenBytes.Length + healsName.Length + _healBytes.Length + absorbsName.Length + _absorbBytes.Length
-                + absorbedName.Length + _absorbedBytes.Length + end.Length;
+                + absorbedName.Length + _absorbedBytes.Length + end.Length
+                + (_selfDamage != null ? selfDamageName.Length + _selfDamageBytes.Length : 0);
             var script = new byte[length];
             var rest = script.AsSpan();
             void Put(ReadOnlySpan<byte> bytes, ref Span<byte> rest)
@@ -1040,6 +1073,11 @@ public static class ReplayScriptBuilder
             PutBuffer(_absorbBytes, ref rest);
             Put(absorbedName, ref rest);
             PutBuffer(_absorbedBytes, ref rest);
+            if (_selfDamage != null)
+            {
+                Put(selfDamageName, ref rest);
+                PutBuffer(_selfDamageBytes, ref rest);
+            }
             Put(end, ref rest);
             return script;
         }

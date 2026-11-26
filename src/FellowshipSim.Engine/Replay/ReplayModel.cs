@@ -341,6 +341,12 @@ public sealed class ReplayResult
     public Dictionary<int, double> ExternalAbsorbed { get; } = new();
     /// <summary>The amount each absorb of the hero's took in the engine, by its log ID.</summary>
     public Dictionary<int, double> EngineAbsorbed { get; } = new();
+    /// <summary>The hero's member effect IDs (<see cref="Core.Domain.Hero.MemberEffectLogIds"/>).</summary>
+    public List<int> MemberEffectIds { get; } = new();
+    /// <summary>The engine's amount and count of each member effect ID of the hero's.</summary>
+    public Dictionary<int, (double Amount, int Count)> EngineMemberEffects { get; } = new();
+    /// <summary>The log's damage of the hero's member effect IDs that each member dealt itself.</summary>
+    public List<LogSelfDamage> LogSelfDamage { get; } = new();
     /// <summary>The hero's health in the log against the engine's, at each hit and heal of another's with a reading.</summary>
     public List<HealthReading> HealthReadings { get; } = new();
 
