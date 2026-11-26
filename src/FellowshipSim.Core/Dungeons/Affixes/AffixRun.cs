@@ -12,8 +12,9 @@ internal sealed class AffixRun
     private readonly Func<bool> _inCombat, _bossFight;
 
     internal AffixRun(SimulationContext context, Hero hero, DungeonProfile dungeon, Func<bool> inCombat, Func<bool> bossFight,
-        Func<string, double, double, bool, double, EnemyTarget?> spawn)
+        Func<string, double, double, bool, double, EnemyTarget?> spawn, bool incomingDamage = false)
     {
+        IncomingDamage = incomingDamage;
         Context = context;
         Hero = hero;
         Dungeon = dungeon;
@@ -24,9 +25,48 @@ internal sealed class AffixRun
 
     public SimulationContext Context { get; }
 
+    /// <summary>
+    /// True in a fight with the setting <c>incoming_damage</c>: the enemies act on the party, so an affix's enemy scales and
+    /// damage on the party apply. With it false an affix changes the hero and nothing else, and a result is as it was.
+    /// </summary>
+    public bool IncomingDamage { get; }
+
     public Hero Hero { get; }
 
     public DungeonProfile Dungeon { get; }
+
+    /// <summary>
+    /// Multiplies <paramref name="enemy"/>'s maximum health by <paramref name="health"/> and adds <paramref name="damage"/> to
+    /// its <see cref="EnemyTarget.DamageScales"/>. Nothing with <see cref="IncomingDamage"/> false.
+    /// </summary>
+    public void Scale(EnemyTarget enemy, double health, double damage)
+    {
+        if (!IncomingDamage) return;
+        enemy.MaxHealth *= health;
+        if (damage != 1.0) enemy.DamageScales.Add(damage);
+    }
+
+    /// <summary>
+    /// The affix's hit on <paramref name="member"/> through <see cref="SimulationContext.DealDamageTo"/>: <paramref name="amount"/>
+    /// times the dungeon's <see cref="DungeonProfile.DamageScale"/> (the game's capped difficulty scale, which no difficulty of
+    /// the game data reaches) times the preset's spread roll, divided by <paramref name="divisor"/>, magic damage with the
+    /// preset's flags. Nothing for a member that takes no damage or is dead, and with <see cref="IncomingDamage"/> false.
+    /// </summary>
+    public void Hit(PartyMember member, int abilityId, string name, double amount, EffectCalculationPreset preset, double divisor = 1.0,
+        bool difficultyScale = true)
+    {
+        if (!IncomingDamage || !member.TakesDamage || member.Health.IsDead) return;
+        double raw = amount * (difficultyScale ? Dungeon.DamageScale : 1.0) / divisor * Context.Outcomes.RollIncomingSpread(preset.DefaultSpread, Context);
+        Context.DealDamageTo(member, new IncomingHit(Environment, abilityId, name, raw, DamageSchool.Magic, preset.Flags));
+    }
+
+    /// <summary>The members alive now.</summary>
+    public IEnumerable<PartyMember> Living => Context.Party.Where(m => !m.Health.IsDead);
+
+    /// <summary>The enemy of an affix's own damage on a member: the environment, with no creature.</summary>
+    public EnemyTarget Environment => _environment ??= new EnemyTarget(-1, 1, "Environment");
+
+    private EnemyTarget? _environment;
 
     /// <summary>True while an enemy is in combat.</summary>
     public bool InCombat => _inCombat();

@@ -136,7 +136,7 @@ public sealed partial class AnomalousOrbs : DungeonAffix
             // The affix casts the orb's Detonate, in place of creature 286's slot.
             c.StopEnemyActions(enemy);
             enemy.IsPriority = true;
-            orbs[enemy] = new Orb(enemy, Colours[Math.Min(Colours.Length - 1, (int)c.Outcomes.RollDelay(Colours.Length, c))], c);
+            orbs[enemy] = new Orb(run, enemy, Colours[Math.Min(Colours.Length - 1, (int)c.Outcomes.RollDelay(Colours.Length, c))], c);
         };
         ctx.EnemyDemising += (c, enemy) =>
         {
@@ -158,8 +158,11 @@ public sealed partial class AnomalousOrbs : DungeonAffix
         private ScheduledEvent? _next, _stop;
         private bool _cast;
 
-        public Orb(EnemyTarget enemy, GemColor colour, SimulationContext ctx)
+        private readonly AffixRun _run;
+
+        public Orb(AffixRun run, EnemyTarget enemy, GemColor colour, SimulationContext ctx)
         {
+            _run = run;
             Enemy = enemy;
             Colour = colour;
             enemy.Interrupted += (c, _) => Stopped(c, DetonateInterruptCooldown);
@@ -180,9 +183,13 @@ public sealed partial class AnomalousOrbs : DungeonAffix
             _cast = true;
             Enemy.BeginCast(ctx, DetonateAbilityName, DetonateCastTime, c =>
             {
-                // A completed Detonate kills the orb.
+                // A completed Detonate hits each living member (the game's radius, 6000, takes every member in a sim), then kills the orb.
                 _stop?.Cancel();
                 Detonated = true;
+                foreach (var member in _run.Living.ToList())
+                {
+                    _run.Hit(member, DetonateAbilityId, DetonateAbilityName, Constants.DetonateDamage, EffectCalculationPresets.EnemyMagicalArea);
+                }
                 c.RemoveEnemy(Enemy, defeated: true, died: true);
             });
             _stop = ctx.Schedule(SimTime.FromSeconds(stop), c =>

@@ -62,7 +62,7 @@ internal sealed class DungeonFight
         _noEnemy = () => _current is { Alive: 0 };
         _enemyInCombat = () => _current is { Alive: > 0 };
         _affixEnemyId = 1001 + dungeon.Pulls.Count;
-        _affixes = new AffixRun(ctx, hero, dungeon, _enemyInCombat, () => _ctx.Boss, SpawnByAffix);
+        _affixes = new AffixRun(ctx, hero, dungeon, _enemyInCombat, () => _ctx.Boss, SpawnByAffix, incomingDamage);
         ctx.EnemyDemising += Demising;
     }
 
@@ -72,6 +72,7 @@ internal sealed class DungeonFight
     /// </summary>
     public (SimTime End, double TargetSeconds, double BossSeconds, IReadOnlyList<PartyEnemy> Enemies) Run()
     {
+        HolyTrinityNerf.Begin(_affixes);
         foreach (string key in _dungeon.Affixes) DungeonAffix.ByKey(key)?.Begin(_affixes);
         for (_run = 0; _run < _plans.Count; _run++)
         {
