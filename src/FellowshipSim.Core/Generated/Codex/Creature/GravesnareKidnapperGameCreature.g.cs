@@ -90,6 +90,7 @@ public partial class GravesnareKidnapperGameCreature : GameCreature
                 new(541, "Stun", CreatureEffectTags.Debuff | CreatureEffectTags.Stun, 3, null, null, []),
                 new(2000, "Kidnap", CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {
@@ -114,6 +115,7 @@ public partial class GravesnareKidnapperGameCreature : GameCreature
             [
                 new(541, "Stun", CreatureEffectTags.Debuff | CreatureEffectTags.Stun, 3, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {

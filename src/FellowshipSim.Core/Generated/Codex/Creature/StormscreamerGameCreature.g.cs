@@ -136,6 +136,7 @@ public partial class StormscreamerGameCreature : GameCreature
             [
                 new(736, "Sky Zapper", CreatureEffectTags.Buff, 12, 0.5, null, []),
             ],
+            SubAbilities = [612],
         },
     ]);
 }

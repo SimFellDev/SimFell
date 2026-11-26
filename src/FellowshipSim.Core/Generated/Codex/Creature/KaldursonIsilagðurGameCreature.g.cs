@@ -106,6 +106,7 @@ public partial class KaldursonIsilagðurGameCreature : GameCreature
             [
                 new() { EffectId = 233, Name = "Freezing", Coefficient = 0.3996, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalOT", Period = 1.5, MaxStacks = 10 },
             ],
+            SubAbilities = [1789],
         },
         new()
         {

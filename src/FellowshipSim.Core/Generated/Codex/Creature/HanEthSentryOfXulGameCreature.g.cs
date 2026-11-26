@@ -69,6 +69,7 @@ public partial class HanEthSentryOfXulGameCreature : GameCreature
                 new() { EffectId = 2944, Name = "Annihilation Protocol", Coefficient = 9.21, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalDirect", Period = 1 },
                 new() { EffectId = 2943, Coefficient = 9.21, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Blood", CalculationPreset = "EnemyMagicalDirect" },
             ],
+            SubAbilities = [2035],
         },
         new()
         {
@@ -151,6 +152,7 @@ public partial class HanEthSentryOfXulGameCreature : GameCreature
                 new(2366, "Palace Response Unit", CreatureEffectTags.None, null, null, null, [new("KillScore", "Override", 0)]),
                 new(2929, "Palace Response Unit", CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [2029],
         },
         new()
         {
@@ -172,6 +174,7 @@ public partial class HanEthSentryOfXulGameCreature : GameCreature
                 new(2937, "Vein Sprout", CreatureEffectTags.None, null, null, 3, []),
                 new(2938, "Vein Seed", CreatureEffectTags.None, 30, null, null, []),
             ],
+            SubAbilities = [2033],
         },
         new()
         {
@@ -196,6 +199,7 @@ public partial class HanEthSentryOfXulGameCreature : GameCreature
                 new() { EffectId = 2945, Name = "Judgement", Coefficient = 2, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, Element = "Holy", CalculationPreset = "FlatTrue", Period = 3 },
                 new() { EffectId = 2946, Name = "Judgement", Coefficient = 2, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, Element = "Holy", CalculationPreset = "EnemyMagicalOT", Period = 3 },
             ],
+            SubAbilities = [2035],
         },
     ]);
 }

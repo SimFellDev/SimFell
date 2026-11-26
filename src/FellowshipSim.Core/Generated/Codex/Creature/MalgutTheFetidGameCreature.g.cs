@@ -95,6 +95,7 @@ public partial class MalgutTheFetidGameCreature : GameCreature
                 new(782, null, CreatureEffectTags.None, 5, null, null, []),
                 new(783, null, CreatureEffectTags.Debuff, null, 2, null, [new("IncomingDamageMultiplier", "Multiplicitive", 1)]),
             ],
+            SubAbilities = [654],
         },
         new()
         {
@@ -239,6 +240,7 @@ public partial class MalgutTheFetidGameCreature : GameCreature
                 new() { EffectId = 2405, Name = "Corrupting Shot", Coefficient = 1.337, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalOT", Period = 20, Duration = 18 },
                 new() { EffectId = 2404, Name = "Corrupting Shot (Explode)", Coefficient = 1.337, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea" },
             ],
+            SubAbilities = [1639],
         },
         new()
         {

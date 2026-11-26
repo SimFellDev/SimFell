@@ -71,6 +71,7 @@ public partial class VaerithVornGameCreature : GameCreature
                 new() { EffectId = 2102, Name = "Volatile Energy", Coefficient = 0.24, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Arcane", CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 9 },
                 new() { EffectId = 2103, Name = "Mana Bomb (Explosion)", Coefficient = 7.8, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Arcane", CalculationPreset = "EnemyMagicalArea" },
             ],
+            SubAbilities = [1453],
         },
         new()
         {
@@ -131,6 +132,7 @@ public partial class VaerithVornGameCreature : GameCreature
                 new(2359, "Retreat", CreatureEffectTags.None, null, null, null, []),
                 new(2358, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [1476],
         },
     ]);
 }

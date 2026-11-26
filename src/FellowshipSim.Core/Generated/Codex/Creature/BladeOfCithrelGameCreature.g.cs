@@ -63,7 +63,7 @@ public partial class BladeOfCithrelGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 896, Name = "Auto Attack", Coefficient = 1.82, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalAutoAttack" },
+                new() { EffectId = 896, Name = "Auto Attack", Coefficient = 1.82, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalAutoAttack" },
             ],
         },
         new()
@@ -87,7 +87,7 @@ public partial class BladeOfCithrelGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 893, Name = "Slicing Blades", Coefficient = 1.95, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalAutoAttack" },
+                new() { EffectId = 893, Name = "Slicing Blades", Coefficient = 1.95, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalAutoAttack" },
             ],
             Applies =
             [
@@ -114,7 +114,7 @@ public partial class BladeOfCithrelGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Hits =
             [
-                new() { EffectId = 895, Name = "Ice Breaker", Coefficient = 4.31, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
+                new() { EffectId = 895, Name = "Ice Breaker", Coefficient = 4.31, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
             ],
             Applies =
             [

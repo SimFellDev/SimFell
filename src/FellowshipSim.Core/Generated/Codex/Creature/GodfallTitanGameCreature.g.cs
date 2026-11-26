@@ -147,6 +147,7 @@ public partial class GodfallTitanGameCreature : GameCreature
             [
                 new(2717, "Joint Endurance", CreatureEffectTags.Debuff, null, null, null, []),
             ],
+            SubAbilities = [1932],
         },
     ]);
 }

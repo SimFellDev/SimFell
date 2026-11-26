@@ -164,6 +164,7 @@ public partial class TrollWagonsmasherGameCreature : GameCreature
                 new(1268, "Stunned", CreatureEffectTags.CrowdControl, 4, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {

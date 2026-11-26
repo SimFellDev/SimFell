@@ -54,8 +54,17 @@ public partial class AlzeracsShackle : Ability
     /// <summary>Freeze on the target.</summary>
     public static readonly AuraDef Freeze = AuraDef.Effect(FreezeName, FreezeEffectId, Constants.StunDuration);
 
+    /// <summary>
+    /// The slowed enemy's attack speed. Game data: tuning <c>AttackSpeedMultiplier</c> (AttackSpeed, MultiplyCompound) of
+    /// effect 66, which effect 65 applies to its target. Logs: an auto attack of a 2.5 s cooldown casts each 4.175 s (median)
+    /// under Slow, 2.505 / 0.6, in the Cithrel's Fall and Ruins of Regath fights (Blade of Cithrel 549 intervals, Ravenous
+    /// Brood 486, Crimson Zealot 186).
+    /// </summary>
+    public const double SlowAttackSpeedMultiplier = 0.6;
+
     /// <summary>Slow on each enemy the explosion hit.</summary>
-    public static readonly AuraDef Slow = AuraDef.Effect(SlowName, SlowEffectId, SlowSeconds);
+    public static readonly AuraDef Slow = AuraDef.Effect(SlowName, SlowEffectId, SlowSeconds, 1,
+        new StatModifier(StatType.AttackSpeed, SlowAttackSpeedMultiplier, ModifierOp.MultiplyCompound));
 
     private readonly Tick _freezeTick;
     private readonly Tick _slowTick;

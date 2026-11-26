@@ -146,6 +146,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
                 new(2467, "No Quarters!", CreatureEffectTags.None, 0.8, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [587],
         },
         new()
         {
@@ -172,6 +173,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
                 new(2536, "Thwart the Mutiny", CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [587],
         },
         new()
         {
@@ -204,6 +206,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
                 new(2183, null, CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [587],
         },
         new()
         {
@@ -292,6 +295,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
                 new(2463, "Returned Buff", CreatureEffectTags.Buff, 15, null, null, [new("DamageScale", "MultiplyCompound", 1.4), new("HealScale", "MultiplyCompound", 1.4)]),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [587],
         },
         new()
         {
@@ -334,6 +338,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
                 new(2536, "Thwart the Mutiny", CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [587],
         },
         new()
         {
@@ -377,6 +382,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
                 new(2183, null, CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [587],
         },
         new()
         {
@@ -400,6 +406,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
                 new(2466, "Touch of Death", CreatureEffectTags.Debuff, 8, null, null, []),
                 new(2464, "Pirate Pool", CreatureEffectTags.Debuff, null, null, null, [new("MoveSpeed", "Multiplicitive", 0.5)]),
             ],
+            SubAbilities = [1770],
         },
     ]);
 }

@@ -123,6 +123,7 @@ public partial class AkariTheEverdawnLordGameCreature : GameCreature
                 new(2248, null, CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {

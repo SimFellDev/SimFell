@@ -212,6 +212,7 @@ public partial class ProphetEzrathGameCreature : GameCreature
                 new(2461, "Wicked Hook", CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [179, 176],
         },
         new()
         {

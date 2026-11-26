@@ -131,6 +131,7 @@ public partial class FirstMateMarrowGameCreature : GameCreature
                 new(712, "Cannonball Troops", CreatureEffectTags.Buff, null, null, null, []),
                 new(2318, null, CreatureEffectTags.Buff, null, null, null, []),
             ],
+            SubAbilities = [594],
         },
         new()
         {
@@ -180,6 +181,7 @@ public partial class FirstMateMarrowGameCreature : GameCreature
                 new(2376, "High Tide", CreatureEffectTags.None, 1.5, null, null, []),
                 new(714, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [596],
         },
     ]);
 }

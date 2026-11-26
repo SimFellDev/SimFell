@@ -131,6 +131,7 @@ public partial class AscendedBloodweaverGameCreature : GameCreature
             [
                 new(3078, "Fixated: Searing Veins", CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [2045],
         },
         new()
         {

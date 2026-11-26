@@ -85,7 +85,7 @@ public partial class DrazhulTheFleshbrokerGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AllCharactersWithOfFaction },
             Hits =
             [
-                new() { EffectId = 329, Name = "Vortex (Drazhul)", Coefficient = 8, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
+                new() { EffectId = 329, Name = "Vortex (Drazhul)", Coefficient = 8, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
             ],
         },
         new()

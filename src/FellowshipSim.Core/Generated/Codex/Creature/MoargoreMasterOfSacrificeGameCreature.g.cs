@@ -127,6 +127,7 @@ public partial class MoargoreMasterOfSacrificeGameCreature : GameCreature
                 new(1055, "Tainted Blood", CreatureEffectTags.Debuff | CreatureEffectTags.Dot, 20, 2, null, [new("IncomingDamageMultiplier", "MultiplyCompound", 1.1)]),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {

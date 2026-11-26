@@ -84,6 +84,7 @@ public partial class SaltswornScallywagGameCreature : GameCreature
                 new() { EffectId = 642, Name = "Salted Wound", Coefficient = 1.89, Attribute = CreatureAttribute.Strength, Variants = [new("DoTStrengthCoefficient", 0.2)], School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT", Period = 1, Duration = 8 },
                 new() { EffectId = 643, Name = "Salted Blade", Coefficient = 1.89, Attribute = CreatureAttribute.Strength, Variants = [new("DoTStrengthCoefficient", 0.2)], School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
             ],
+            SubAbilities = [547],
         },
     ]);
 }

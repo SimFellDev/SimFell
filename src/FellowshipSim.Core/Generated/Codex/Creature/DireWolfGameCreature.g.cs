@@ -94,6 +94,7 @@ public partial class DireWolfGameCreature : GameCreature
                 new(2878, "Hunt Prey", CreatureEffectTags.None, null, null, null, [new("MoveSpeed", "MultiplyCompound", 1.05)]),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [177],
         },
         new()
         {

@@ -22,7 +22,8 @@ namespace FellowshipSim.Core.Engine;
 /// ability 737: cast end to next begincast 25.00 s or more in the 10 Cithrel's Fall fights, 153 of 364 within 25.00 to
 /// 25.25 s; Crush Armor 18.00 s), or at its start for an ability whose graph commits it as it activates
 /// (<see cref="CreatureScript.CommitsAtCastStart"/>). A script's <see cref="CreatureScript.EndDelaySeconds"/> holds the
-/// enemy after the ability's hits until its end. A slot with a disabled cooldown casts once (binary: OnAbilityEnded sets the slot Disabled
+/// enemy after the ability's hits until its end. An auto attack's cooldown is divided by the enemy's
+/// <see cref="AutoAttackRate"/> as it starts. A slot with a disabled cooldown casts once (binary: OnAbilityEnded sets the slot Disabled
 /// at 0x14514E8C9).</item>
 /// <item>From the ability's end (its channel's end), after a cast that completed, the enemy's slots but its auto attacks
 /// wait out the slot's <see cref="CreatureAbilitySlot.Padding"/> (binary: OnAbilityEnded 0x14514E620 applies the padding
@@ -347,6 +348,7 @@ public sealed class EnemyActions
         else
         {
             double cooldown = Seconds(s.Cooldown);
+            if (s.AutoAttack) cooldown /= AutoAttackRate(ctx);
             // A slot with no cooldown, cast time or channel would cast again at the same time without end.
             if (cooldown <= 0 && s.CastTime <= 0 && s.ChannelTime <= 0) slot.Done = true;
             slot.Start(ctx.CurrentTime, cooldown);
@@ -393,6 +395,24 @@ public sealed class EnemyActions
         _end = null;
         if (_casting is { } slot) Ended(ctx, slot, completed: true);
     }
+
+    /// <summary>
+    /// The least and the most of <see cref="AutoAttackRate"/>. Binary: <c>minss</c> [0x148D2BAF0] 999 and <c>maxss</c>
+    /// [0x147C0A0E8] 0.001 at 0x1451503DC.
+    /// </summary>
+    public const double MinAutoAttackRate = 0.001, MaxAutoAttackRate = 999;
+
+    /// <summary>
+    /// The enemy's auto attack rate: its auto attack's cooldown is divided by it as the cooldown starts. Binary: the creature
+    /// AI's slot cooldown factor 0x145150280 is 1 / clamp(x, 0.001, 999) for an <c>AbilityType.AutoAttack</c> slot, x from
+    /// 0x1450E0910 = the owner's Haste (1 at base) + its AttackSpeed − 1 for an ability with <c>ScaleTimeWithHaste</c> and
+    /// <c>ScaleTimeWithAttackSpeed</c> (both true on <c>GA_FK_Elf_Duelist_AutoAttack</c>); the factor is read as the slot's
+    /// timer starts, and nothing rescales a running cooldown. Logs: an auto attack of 2.5 s casts each 4.175 s under
+    /// Al'zerac's Shackle's AttackSpeed 0.6 (2.505 / 0.6) and each 1.871 s under Blade of Cithrel's Enraged, Haste +0.35; Cithrel's
+    /// Attack of 2.2 s casts each 1.703 s in its Enraged phase, Haste +0.3 (Cithrel's Fall fights).
+    /// </summary>
+    private double AutoAttackRate(SimulationContext ctx) =>
+        Math.Clamp(1 + Haste + _enemy.Auras.Fold(StatType.AttackSpeed, 1.0, ctx.CurrentTime) - 1, MinAutoAttackRate, MaxAutoAttackRate);
 
     /// <summary>The enemy's cast and channel seconds of <paramref name="seconds"/> at its <see cref="Haste"/>.</summary>
     private double Hasted(double seconds) => seconds / (1 + Haste);

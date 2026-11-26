@@ -80,6 +80,7 @@ public partial class OrbOfBaelAurumGameCreature : GameCreature
                 new(670, "Amassed Treasure", CreatureEffectTags.Buff, null, null, 20, [new("MoveSpeed", "Multiplicitive", 0.0125), new("SizeScale", "Additive", 0.075)]),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
+            SubAbilities = [568],
         },
     ]);
 }
