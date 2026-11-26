@@ -81,6 +81,9 @@ public sealed class EnemyActions
     private readonly List<PartyMember> _targets = [];
     private readonly List<PartyMember> _pool = [];
     private readonly List<PartyMember> _picked = [];
+    private readonly List<PartyMember> _held = [];
+    // True while the enemy leaves combat (Stop): the script's last calls.
+    private bool _leaving;
     private readonly Action<SimulationContext> _decide, _castDone, _channelDone, _endDelayDone, _tick, _partyStop;
     private readonly Action<SimulationContext, EnemyTarget> _interrupted;
     private Dictionary<(PartyMember, int), PeriodicHit>? _periodic;
@@ -242,9 +245,14 @@ public sealed class EnemyActions
         Decide(Context);
     }
 
-    /// <summary>The enemy leaves combat: no slot casts again.</summary>
+    /// <summary>
+    /// The enemy leaves combat: a cast in progress ends stopped (<see cref="EnemyRun.CastEnded"/>), the script hears it
+    /// leave (<see cref="EnemyRun.LeftCombat"/>), and no slot casts again.
+    /// </summary>
     internal void Stop()
     {
+        if (_stopped) return;
+        // No slot casts from here: the script's calls in the two events below cast nothing but CastNow.
         _stopped = true;
         _queued.Clear();
         _enemy.Interrupted -= _interrupted;
@@ -252,8 +260,30 @@ public sealed class EnemyActions
         _stop?.Cancel();
         _nextTick?.Cancel();
         _end?.Cancel();
+        var casting = _casting;
         _casting = null;
         _channeling = false;
+        _leaving = true;
+        if (casting != null) _run.RaiseCastEnded(casting.Slot, completed: false);
+        _run.RaiseLeftCombat();
+        _leaving = false;
+    }
+
+    /// <summary>The phase's slot of <paramref name="abilityId"/> casts at once (<see cref="EnemyRun.CastNow"/>).</summary>
+    internal bool CastNow(int abilityId)
+    {
+        if (_stopped && !_leaving || Array.Find(_slots, s => s.Slot.AbilityId == abilityId) is not { } slot) return false;
+        var ctx = Context;
+        // A cast in progress keeps its members.
+        _held.Clear();
+        _held.AddRange(_targets);
+        PickTargets(ctx, slot.Slot);
+        _enemy.RaiseSlotCast(ctx, slot.Slot, _targets);
+        _enemy.RaiseSlotCastDone(ctx, slot.Slot);
+        Hit(ctx, slot.Slot);
+        _targets.Clear();
+        _targets.AddRange(_held);
+        return true;
     }
 
     private void Decide(SimulationContext ctx)

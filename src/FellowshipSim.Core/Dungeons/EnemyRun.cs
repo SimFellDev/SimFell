@@ -91,6 +91,22 @@ public sealed class EnemyRun
     /// <summary>Raised as a cast of a slot ends, its channel included: true for a completed cast, false for one stopped.</summary>
     public event Action<EnemyRun, CreatureAbilitySlot, bool>? CastEnded;
 
+    /// <summary>
+    /// Raised as the enemy leaves combat (its death), after <see cref="CastEnded"/> of a cast in progress: the script's last
+    /// call, in which <see cref="CastNow"/> still casts.
+    /// </summary>
+    public event Action<EnemyRun>? LeftCombat;
+
+    /// <summary>
+    /// The phase's slot of ability <paramref name="abilityId"/> casts at once, with no cast time, channel or timer: its
+    /// members by its rule or the script's <see cref="CreatureScript.Members"/>, <see cref="EnemyTarget.SlotCast"/>,
+    /// <see cref="EnemyTarget.SlotCastDone"/> and its hits. A cast in progress runs on. False when the phase has no such
+    /// slot in use.
+    /// </summary>
+    public bool CastNow(int abilityId) => _actions.CastNow(abilityId);
+
+    internal void RaiseLeftCombat() => LeftCombat?.Invoke(this);
+
     internal void RaiseCastStarted(CreatureAbilitySlot slot) => CastStarted?.Invoke(this, slot);
 
     internal void RaiseCastEnded(CreatureAbilitySlot slot, bool completed) => CastEnded?.Invoke(this, slot, completed);
