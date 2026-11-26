@@ -17,19 +17,6 @@ public class Ruby : Gem
     /// <summary>Unyielding Vitality - II's heal: game data effect 1933.</summary>
     public const int UnyieldingVitalityIIEffectId = 1933;
 
-    /// <summary>
-    /// Essence of the Conqueror's modifiers: DamageScale, HealScale and OutgoingAbsorptionMultiplier, each MultiplyCompound
-    /// (effects 1951 and 1952, "Your Damage, Healing, and Absorbtion is increased by 5%" and 15%). Combat logs, the heals of
-    /// Radiant Blast and Circle of Light over the engine's with DamageScale alone, 24 Vigour slices: 1.010 with no Essence
-    /// (12,460 heals), 1.058 under 1951 (4,561) and 1.166 under 1952 (775).
-    /// </summary>
-    private static StatModifier[] Conqueror(double multiplier) =>
-    [
-        StatModifier.More(StatType.DamageScale, multiplier),
-        StatModifier.More(StatType.HealScale, multiplier),
-        StatModifier.More(StatType.OutgoingAbsorptionMultiplier, multiplier),
-    ];
-
     public static readonly GemNode[] AllNodes =
     [
         new(296, 1, "Might of the Minotaur", 80, V(("PrimaryStatIncrease", 0.02), ("HealthThreshold", 0.8)),
@@ -38,14 +25,14 @@ public class Ruby : Gem
         new(310, 3, "Unyielding Vitality", 220, V(("HealPercent", 0.007), ("Seconds", 2))),
         new(300, 4, "Titan's Blood", 300, V(("StaminaIncrease", 0.03))),
         new(330, 5, "Blessing of the Conqueror", 450, V(("DamageIncrease", 0.05)),
-            AuraDef.Effect("Essence of the Conqueror", 1951, modifiers: Conqueror(1.05))),
+            AuraDef.Effect("Essence of the Conqueror", 1951, modifiers: StatModifier.More(StatType.DamageScale, 1.05))),
         new(297, 6, "Might of the Minotaur - II", 600, V(("PrimaryStatIncrease", 0.06), ("HealthThreshold", 0.8)),
             AuraDef.Effect("Might of the Minotaur - II", 1922, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, 1.06))),
         new(279, 7, "Champion's Heart - II", 800, V(("StaminaBonus", 18), ("PrimaryStatBonus", 6))),
         new(311, 8, "Unyielding Vitality - II", 1000, V(("HealPercent", 0.021), ("Seconds", 2))),
         new(301, 9, "Titan's Blood - II", 1250, V(("StaminaIncrease", 0.09))),
         new(331, 10, "Blessing of the Conqueror - II", 1500, V(("DamageIncrease", 0.15)),
-            AuraDef.Effect("Essence of the Conqueror - II", 1952, modifiers: Conqueror(1.15))),
+            AuraDef.Effect("Essence of the Conqueror - II", 1952, modifiers: StatModifier.More(StatType.DamageScale, 1.15))),
     ];
 
     /// <summary>The auras of the situational nodes at both ranks: Might of the Minotaur and Blessing of the Conqueror.</summary>

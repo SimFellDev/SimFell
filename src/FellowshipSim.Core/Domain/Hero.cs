@@ -463,9 +463,6 @@ public abstract class Hero : Actor
     /// <summary>The hero's HealScale attribute at <paramref name="now"/>: 1 with the modifiers of its auras.</summary>
     public double HealScale(SimTime now) => Auras.Fold(StatType.HealScale, 1.0, now);
 
-    /// <summary>The hero's OutgoingAbsorptionMultiplier attribute at <paramref name="now"/>: 1 with the modifiers of its auras.</summary>
-    public double OutgoingAbsorptionMultiplier(SimTime now) => Auras.Fold(StatType.OutgoingAbsorptionMultiplier, 1.0, now);
-
     /// <summary>The cast in progress, if any (abilities with a cast time between begin and completion).</summary>
     public ActiveCast? CurrentCast { get; internal set; }
 
