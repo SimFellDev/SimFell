@@ -193,6 +193,19 @@ public abstract class Hero : Actor
     public virtual void TakeLoggedMemberAbsorbed(SimulationContext ctx, PartyMember member, int absorbLogId, double amount) { }
 
     /// <summary>
+    /// The log IDs of the hero's effects on members that are neither a heal nor an absorb, which the replay measures against
+    /// the log (<see cref="OnMemberEffect"/>): Aeona's staggered parts (1002739) and Stagger ticks (1002696). A replay script
+    /// keeps the log's damage of these IDs that a member deals itself. None by default.
+    /// </summary>
+    public virtual IReadOnlyList<int> MemberEffectLogIds => [];
+
+    /// <summary>An amount of one of <see cref="MemberEffectLogIds"/> on a member: the log ID, the member and the amount.</summary>
+    public event Action<int, PartyMember, double, SimulationContext>? OnMemberEffect;
+
+    public void RaiseMemberEffect(int logId, PartyMember member, double amount, SimulationContext ctx) =>
+        OnMemberEffect?.Invoke(logId, member, amount, ctx);
+
+    /// <summary>
     /// Declares a pulse whose timing the log gives (Xavian's Aura of Solace). A replay calls <paramref name="pulse"/> at
     /// each group of its log hits (the hit evidence of <paramref name="procKey"/>, as for <see cref="AddDefensiveProc"/>),
     /// with <see cref="PulsesFollowLog"/> true. In a sim the hero code's own periodic chain deals the pulses.
