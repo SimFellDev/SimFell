@@ -90,6 +90,12 @@ public static class PartyBuffs
         // engine's more with more stacks (dBgbn8wD1RxL7Kma fight 9).
         new(AuraDef.Effect("Blood Scent", BloodScentEffectId, maxStacks: 100,
             modifiers: StatModifier.Increased(StatType.IncomingDamageMultiplier, 1.1))),
+
+        // Aeona's auras on another member that change its damage taken. Resonant Fate's reduction (effect 3259):
+        // IncomingDamageMultiplier MultiplyCompound 0.88 for 15 s (talent 536's tuning value OverhealToDamageReduction.IncomingDamageMultiplier). Aura of
+        // Deferred Fate's staggered share (1002739) needs no entry: the log has its part of each hit as an absorbed event, and
+        // the replay takes it with the other casters' absorbs.
+        new(Core.Heroes.Aeona.Talents.ResonantFate.Reduction),
     ];
 
     public static PartyBuff? Find(int logId) => All.FirstOrDefault(b => b.Aura.LogId == logId);
