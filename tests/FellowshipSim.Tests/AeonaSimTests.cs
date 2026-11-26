@@ -46,7 +46,7 @@ public class AeonaSimTests(ITestOutputHelper output)
         }
         byte[] raw = File.ReadAllBytes(path);
         var log = LogSide.Read(raw, aeona);
-        var build = CharacterReader.FromCombatantInfo(log.Combatant, "Aeona", "Aeona");
+        var build = CharacterReader.FromCombatantInfo(log.Combatant, log.Name, "Aeona");
         string actions = DefaultActionLists.Read("Aeona", DefaultActionLists.DefaultName)!;
         var settings = new SimSettings(Fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: true);
         var profile = SimProfile.FromFight(new SimcProfile(build, actions), settings, raw, aeona);
@@ -117,7 +117,7 @@ public class AeonaSimTests(ITestOutputHelper output)
     /// <summary>The log's numbers of Aeona and her party over the fight's seconds.</summary>
     private sealed record LogSide(JsonObject Combatant, double Seconds, double Hps, double RawHps, double Dps, double Deaths,
         Dictionary<string, double> CastsPerMinute, Dictionary<string, double> UnmitigatedTakenPerSecond, double StaggeredPerSecond,
-        double StaggerTicksPerSecond)
+        double StaggerTicksPerSecond, string Name)
     {
         public static LogSide Read(byte[] raw, int aeona)
         {
@@ -179,7 +179,7 @@ public class AeonaSimTests(ITestOutputHelper output)
             }
             return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Aeona"), seconds, (amount + absorbed) / seconds,
                 (raw2 + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
-                taken.ToDictionary(c => c.Key, c => c.Value / seconds), staggered / seconds, ticks / seconds);
+                taken.ToDictionary(c => c.Key, c => c.Value / seconds), staggered / seconds, ticks / seconds, names.GetValueOrDefault(aeona, "Aeona"));
         }
     }
 }
