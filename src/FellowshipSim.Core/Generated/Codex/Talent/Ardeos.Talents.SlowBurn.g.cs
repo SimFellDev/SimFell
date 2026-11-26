@@ -13,9 +13,6 @@ partial class SlowBurn
     /// <summary>Game data: the full size image URL of <c>icon</c> of talent 162.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Fire_24_full.webp";
 
-    /// <summary>Game data: <c>cooldown</c> of talent 162.</summary>
-    public const int TalentCooldown = 30;
-
     /// <summary>Game data: <c>radius</c> of talent 162.</summary>
     public const int TalentRadius = 500;
 
