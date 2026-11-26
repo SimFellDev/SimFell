@@ -914,11 +914,13 @@ public class SimulationContext
     /// (<see cref="PartyMember.AddAbsorb"/>), and the caster raises <see cref="Hero.OnAbsorbApplied"/>. It ends at its duration
     /// with its unused amount, or when a hit uses it up. A dead member takes none: the result is null.
     /// </summary>
-    public Absorb? ApplyAbsorb(PartyMember member, Hero caster, int effectId, double amount, double durationSeconds, double consumptionScaler)
+    /// <param name="ability">The absorb's ability (<see cref="Absorb.Ability"/>); null for an absorb of no ability.</param>
+    public Absorb? ApplyAbsorb(PartyMember member, Hero caster, int effectId, double amount, double durationSeconds, double consumptionScaler,
+        Ability? ability = null)
     {
         if (member.Health.IsDead) return null;
         var absorb = new Absorb(caster, effectId, amount * MemberStat(member, StatType.IncomingAbsorptionMultiplier), consumptionScaler,
-            CurrentTime + SimTime.FromSeconds(durationSeconds));
+            CurrentTime + SimTime.FromSeconds(durationSeconds), ability);
         member.AddAbsorb(absorb);
         caster.RaiseAbsorbApplied(absorb, member, this);
         return absorb;

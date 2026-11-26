@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FellowshipSim.Core.APL;
+using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
@@ -62,6 +64,48 @@ public class MonteCarloChunkTests
         Assert.Equal(wholeJson.ToJsonString(), combinedJson.ToJsonString());
         Assert.Equal(iterations, combined.Distribution!.Counts.Sum());
         Assert.Equal((combined.MinDps, combined.MaxDps), (combined.Distribution.Min, combined.Distribution.Max));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(4)]
+    [InlineData(8)]
+    public void Chunks_Of_A_Run_With_Incoming_Hits_And_Heals_Combine_To_The_Runs_Result(int chunkCount)
+    {
+        // Under 200 fights a chunk is one fight.
+        int iterations = chunkCount;
+        Assert.Equal(chunkCount, MonteCarloSimulator.ChunkCount(iterations));
+        var options = new FightOptions { Party = [new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700)] };
+        var duration = SimTime.FromSeconds(60);
+        var whole = IncomingFights.Simulator(IncomingFights.Rolled, scripted: false)
+            .Run(duration, iterations, firstSeed: 3, degreeOfParallelism: 4, fight: options, rollTypicalFight: true);
+
+        var workers = new[] { IncomingFights.Simulator(IncomingFights.Rolled, scripted: false), IncomingFights.Simulator(IncomingFights.Rolled, scripted: false) };
+        var chunks = Enumerable.Range(0, chunkCount)
+            .Select(i => workers[i % 2].RunChunk(i, duration, iterations, firstSeed: 3, fight: options))
+            .Select(c => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(c, Json), Json)!)
+            .ToList();
+        var combined = MonteCarloSimulator.Combine(chunks, duration, iterations);
+        var rolled = workers[1].RollFight(combined.TypicalFight!.Value, duration, firstSeed: 3, options: options);
+
+        Assert.NotNull(whole.DamageTaken);
+        Assert.NotNull(whole.Healing);
+        Assert.NotNull(whole.PartyDamageTaken);
+        Assert.NotNull(whole.HealthTimeline);
+        Assert.True(whole.Deaths!.Deaths > 0);
+        Assert.Equal(JsonSerializer.Serialize(whole.HitsTaken, Json), JsonSerializer.Serialize(rolled.HitsTaken, Json));
+        Assert.Equal(JsonSerializer.Serialize(whole.Heals, Json), JsonSerializer.Serialize(rolled.Heals, Json));
+        Assert.Equal(JsonSerializer.Serialize(whole.DeathEvents, Json), JsonSerializer.Serialize(rolled.Deaths, Json));
+        Assert.NotNull(rolled.HitsTaken);
+        var wholeJson = JsonSerializer.SerializeToNode(whole, Json)!.AsObject();
+        var combinedJson = JsonSerializer.SerializeToNode(combined, Json)!.AsObject();
+        foreach (string rolledPart in new[] { "hits", "casts", "hitsTaken", "heals", "deathEvents" })
+        {
+            wholeJson.Remove(rolledPart);
+            combinedJson.Remove(rolledPart);
+        }
+        Assert.Equal(wholeJson.ToJsonString(), combinedJson.ToJsonString());
     }
 
     [Fact]

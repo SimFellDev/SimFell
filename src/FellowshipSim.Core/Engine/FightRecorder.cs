@@ -38,10 +38,13 @@ internal sealed class FightRecorder
     private int _spiritFilled;
     private double _lastSpirit;
     private double _spiritMax;
+    /// <summary>The fights' damage taken, healing, absorbs, deaths and the hero's health.</summary>
+    private readonly HealthRecorder _health;
 
     public FightRecorder(Hero hero)
     {
         _hero = hero;
+        _health = new HealthRecorder(hero);
         hero.OnResourceGained += (resource, _, _, ctx) =>
         {
             if (resource == Hero.SpiritPoints) SpiritChanged(ctx.CurrentTime);
@@ -81,8 +84,11 @@ internal sealed class FightRecorder
     /// <summary>True when the fights begun from now keep their casts and hits (<see cref="Fight"/>).</summary>
     public bool KeepFight { get; set; }
 
-    /// <summary>The last fight's casts and hits in order, when <see cref="KeepFight"/> held as it began.</summary>
-    public RolledFight Fight => new(_casts?.ToList() ?? [], _hits?.ToList() ?? []);
+    /// <summary>
+    /// The last fight's casts and hits in order, with its hits on the hero, heals and absorbs, and deaths, when
+    /// <see cref="KeepFight"/> held as it began.
+    /// </summary>
+    public RolledFight Fight => new(_casts?.ToList() ?? [], _hits?.ToList() ?? [], _health.HitsTaken, _health.Heals, _health.Deaths);
 
     /// <summary>Starts fight <paramref name="fight"/> (its index in the run), <paramref name="seconds"/> long, added to <paramref name="tally"/>.</summary>
     public void Begin(int fight, int seconds, Tally tally)
@@ -103,6 +109,7 @@ internal sealed class FightRecorder
         _spiritFilled = 0;
         _lastSpirit = _hero.ResourceAmount(Hero.SpiritPoints);
         _spiritMax = _hero.Resources.Get(Hero.SpiritPoints).Max;
+        _health.Begin(seconds, tally.Health, sampled: _spans != null, keep: KeepFight);
     }
 
     /// <summary>
@@ -123,11 +130,12 @@ internal sealed class FightRecorder
 
     /// <summary>
     /// Listens to the debuffs on the fight's targets: those in it now, and each one entering it from now on. The first of
-    /// those in it now is the main target.
+    /// those in it now is the main target. Listens to the party's members too (<see cref="HealthRecorder.Watch"/>).
     /// </summary>
     public void WatchTargets(SimulationContext ctx)
     {
         _ctx = ctx;
+        _health.Watch(ctx);
         _primary = ctx.AllEnemies.FirstOrDefault();
         foreach (var enemy in ctx.AllEnemies) Watch(enemy.Auras, onTarget: true);
         ctx.EnemySpawned += enemy => Watch(enemy.Auras, onTarget: true);
@@ -153,11 +161,12 @@ internal sealed class FightRecorder
         if (party != null) tally.AddParty(party, duration);
         foreach (var state in _active.Values) Close(state, Earlier(state.Aura.ExpiresAt, duration));
         _active.Clear();
+        var health = _health.End(duration);
         int seconds = Math.Min(_spirit.Length, (int)Math.Ceiling(duration.TotalSeconds));
         tally.LongestSeconds = Math.Max(tally.LongestSeconds, seconds);
         FillSpirit(seconds);
         tally.AddSpirit(_spirit, seconds, _spiritMax);
-        tally.AddFight(_fight, _damage, seconds, _spans, _casts, _spans != null ? _spirit[..seconds] : null);
+        tally.AddFight(_fight, _damage, seconds, _spans, _casts, _spans != null ? _spirit[..seconds] : null, health);
         _tally = null;
     }
 
@@ -377,8 +386,13 @@ internal sealed class FightRecorder
         public int Fights;
         public double[] DamageSum = [];
         public readonly List<(int Fight, float[] Damage)> Band = [];
-        /// <summary>The sampled fights' total damage and aura spans.</summary>
-        public readonly List<(int Fight, double Damage, Dictionary<(string Name, bool OnTarget), List<double>> Spans, List<CastReport> Casts, double[] Spirit)> Samples = [];
+        /// <summary>
+        /// The sampled fights' total damage, aura spans, casts, Spirit Points and the hero's health share at each second (null
+        /// for a fight at full health throughout).
+        /// </summary>
+        public readonly List<(int Fight, double Damage, Dictionary<(string Name, bool OnTarget), List<double>> Spans, List<CastReport> Casts, double[] Spirit, double[]? Health)> Samples = [];
+        /// <summary>The fights' damage taken, healing, absorbs and deaths.</summary>
+        public HealthTally Health = new();
         /// <summary>Spirit Points at the start of each second, added up over the fights still going then, and their count.</summary>
         public double[] SpiritSum = [];
         public int[] SpiritFights = [];
@@ -478,10 +492,10 @@ internal sealed class FightRecorder
         /// alone.
         /// </summary>
         public void AddFight(int fight, double[] damage, int seconds, Dictionary<(string Name, bool OnTarget), List<double>>? spans,
-            List<CastReport>? casts, double[]? spirit)
+            List<CastReport>? casts, double[]? spirit, double[]? health)
         {
             Fights++;
-            if (spans != null) Samples.Add((fight, damage.Sum(), spans, casts ?? [], spirit ?? []));
+            if (spans != null) Samples.Add((fight, damage.Sum(), spans, casts ?? [], spirit ?? [], health));
             if (DamageSum.Length < damage.Length) Array.Resize(ref DamageSum, damage.Length);
             for (int i = 0; i < damage.Length; i++) DamageSum[i] += damage[i];
             if (fight < BandFights) Band.Add((fight, Array.ConvertAll(damage[..Math.Min(seconds, damage.Length)], d => (float)d)));
@@ -516,6 +530,7 @@ internal sealed class FightRecorder
             SpiritMax = Math.Max(SpiritMax, other.SpiritMax);
             foreach (var (name, source) in other.Sources) Source(name).Add(source);
             foreach (var ((name, onTarget), aura) in other.Auras) Aura(name, onTarget).Add(aura);
+            Health.Merge(other.Health);
         }
 
         /// <summary>
@@ -528,7 +543,7 @@ internal sealed class FightRecorder
             DamageSum = UpToLongest(DamageSum),
             Band = Band.Select(b => new MonteCarloChunk.BandFight(b.Fight, b.Damage)).ToList(),
             Samples = Samples.Select(s => new MonteCarloChunk.SampleFight(s.Fight, s.Damage,
-                s.Spans.Select(a => new MonteCarloChunk.AuraSpans(a.Key.Name, a.Key.OnTarget, a.Value)).ToList(), s.Casts, s.Spirit)).ToList(),
+                s.Spans.Select(a => new MonteCarloChunk.AuraSpans(a.Key.Name, a.Key.OnTarget, a.Value)).ToList(), s.Casts, s.Spirit, s.Health)).ToList(),
             SpiritSum = UpToLongest(SpiritSum),
             SpiritFights = UpToLongest(SpiritFights),
             SpiritMax = SpiritMax,
@@ -547,6 +562,7 @@ internal sealed class FightRecorder
             HeroPartyDamage = HeroPartyDamage,
             PartyBossFightDamage = PartyBossFightDamage,
             HeroPartyBossFightDamage = HeroPartyBossFightDamage,
+            Health = Health.ToTotals(),
         };
 
         private T[] UpToLongest<T>(T[] perSecond) =>
@@ -573,10 +589,11 @@ internal sealed class FightRecorder
                 HeroPartyDamage = totals.HeroPartyDamage,
                 PartyBossFightDamage = totals.PartyBossFightDamage,
                 HeroPartyBossFightDamage = totals.HeroPartyBossFightDamage,
+                Health = HealthTally.From(totals.Health),
             };
             tally.Band.AddRange(totals.Band.Select(b => (b.Fight, b.Damage)));
             tally.Samples.AddRange(totals.Samples.Select(s => (s.Fight, s.Damage,
-                s.Spans.ToDictionary(a => (a.Name, a.OnTarget), a => a.Spans), s.Casts, s.Spirit)));
+                s.Spans.ToDictionary(a => (a.Name, a.OnTarget), a => a.Spans), s.Casts, s.Spirit, s.Health)));
             foreach (var s in totals.Sources)
             {
                 tally.Sources[s.Name] = new SourceTally { Damage = s.Damage, Crits = s.Crits, Casts = s.Casts, Hits = s.Hits, Id = s.Id, Group = s.Group };
@@ -656,6 +673,37 @@ internal sealed class FightRecorder
             .ToList();
         }
 
+        /// <summary>
+        /// The hero's health share at the start of each second over the sampled fights still going then (a sample's length is
+        /// its Spirit's): the mean and the 10th percentile. A fight at full health throughout has 1 at each second. Null for
+        /// fights in which the hero's health never changed.
+        /// </summary>
+        public HealthTimeline? HealthTimeline()
+        {
+            if (Health.HealthChangedFights == 0 || Samples.Count == 0) return null;
+            int seconds = Samples.Max(s => s.Spirit.Length);
+            var mean = new double[seconds];
+            var percentile = new double[seconds];
+            var values = new List<double>(Samples.Count);
+            for (int i = 0; i < seconds; i++)
+            {
+                values.Clear();
+                foreach (var sample in Samples)
+                {
+                    if (i < sample.Spirit.Length) values.Add(sample.Health?[i] ?? 1.0);
+                }
+                values.Sort();
+                double sum = 0;
+                foreach (double v in values) sum += v;
+                mean[i] = sum / values.Count;
+                percentile[i] = values[(int)Math.Round(HealthPercentile * (values.Count - 1))];
+            }
+            return new HealthTimeline(mean, percentile);
+        }
+
+        /// <summary>The low percentile of <see cref="HealthTimeline()"/>.</summary>
+        public const double HealthPercentile = 0.1;
+
         /// <summary>The typical fight's index in the run, or null for a run of no sampled fight.</summary>
         public int? TypicalFight() => Typical()?.Fight;
 
@@ -663,7 +711,7 @@ internal sealed class FightRecorder
         public List<CastReport> Casts() => Typical()?.Casts ?? [];
 
         /// <summary>The typical fight: the sampled one whose damage is nearest the mean (the first such by seed).</summary>
-        private (int Fight, double Damage, Dictionary<(string Name, bool OnTarget), List<double>> Spans, List<CastReport> Casts, double[] Spirit)? Typical()
+        private (int Fight, double Damage, Dictionary<(string Name, bool OnTarget), List<double>> Spans, List<CastReport> Casts, double[] Spirit, double[]? Health)? Typical()
         {
             if (Samples.Count == 0) return null;
             double mean = Fights == 0 ? 0 : DamageSum.Sum() / Fights;

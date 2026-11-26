@@ -61,13 +61,60 @@ public sealed class MonteCarloChunk
         /// <summary>The party's damage and the hero's to the boss fights' enemies, added up.</summary>
         public double PartyBossFightDamage { get; init; }
         public double HeroPartyBossFightDamage { get; init; }
+        /// <summary>The party's damage taken, the hero's healing and the deaths; null for fights with none of them.</summary>
+        public HealthTotals? Health { get; init; }
     }
+
+    /// <summary>
+    /// The fights' damage taken, healing, absorbs and deaths (<see cref="FightRecorder"/>'s health tallies), each added up,
+    /// rows in the order the fights first met them.
+    /// </summary>
+    public sealed class HealthTotals
+    {
+        /// <summary>The hero's damage taken by enemy ability.</summary>
+        public List<TakenTotals> Taken { get; init; } = [];
+        /// <summary>The hero's healing and absorbs by source.</summary>
+        public List<HealingTotals> Healing { get; init; } = [];
+        public long HeroDeaths { get; init; }
+        /// <summary>The fights with a death of the hero.</summary>
+        public long DeathFights { get; init; }
+        /// <summary>The seconds of each such fight's first death, added up.</summary>
+        public double FirstDeathSeconds { get; init; }
+        public double DeadSeconds { get; init; }
+        public List<DeathCauseTotals> DeathCauses { get; init; } = [];
+        /// <summary>Every member's damage taken by enemy ability, and by member.</summary>
+        public List<TakenTotals> PartyByAbility { get; init; } = [];
+        public List<TakenTotals> PartyByMember { get; init; } = [];
+        /// <summary>The deaths of each member other than the hero that took a hit or died.</summary>
+        public List<MemberDeathTotals> MemberDeaths { get; init; } = [];
+        /// <summary>The fights with every member dead at one time.</summary>
+        public long EveryMemberDeadFights { get; init; }
+        /// <summary>The hits on members other than the hero.</summary>
+        public long OtherMemberHits { get; init; }
+        /// <summary>The fights in which the hero's health changed.</summary>
+        public long HealthChangedFights { get; init; }
+    }
+
+    /// <summary>One enemy ability's hits (or one member's, with ID 0 and no creature), added up.</summary>
+    public sealed record TakenTotals(string Name, int Id, string? Creature, long Hits, double Unmitigated, double Mitigated, double Blocked,
+        double Absorbed, double Amount, long Misses, long Dodges, long Parries, long Blocks, long Crits);
+
+    /// <summary>One source's heals and absorbs, added up.</summary>
+    public sealed record HealingTotals(string Name, int Id, long Heals, long HeroHeals, long Crits, double Amount, double Overheal,
+        double HeroAmount, double HeroOverheal, long AbsorbApplications, double AbsorbApplied, double Absorbed);
+
+    public sealed record DeathCauseTotals(string Name, int Id, long Deaths);
+
+    public sealed record MemberDeathTotals(string Name, long Deaths);
 
     /// <summary>One of the first fights' damage each second, for the band of the damage over time.</summary>
     public sealed record BandFight(int Fight, float[] Damage);
 
-    /// <summary>A sampled fight: its damage, aura spans, casts and Spirit Points, for the typical fight.</summary>
-    public sealed record SampleFight(int Fight, double Damage, List<AuraSpans> Spans, List<CastReport> Casts, double[] Spirit);
+    /// <summary>
+    /// A sampled fight: its damage, aura spans, casts and Spirit Points, for the typical fight, and the hero's health share
+    /// at the start of each second (null for a fight at full health throughout).
+    /// </summary>
+    public sealed record SampleFight(int Fight, double Damage, List<AuraSpans> Spans, List<CastReport> Casts, double[] Spirit, double[]? Health = null);
 
     public sealed record AuraSpans(string Name, bool OnTarget, List<double> Spans);
 
