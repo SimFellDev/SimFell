@@ -94,6 +94,7 @@ public sealed class ReplayDriver
         FireDefensiveProcs();
         CarryOverAuras();
         _health.Begin();
+        FollowMemberAuras();
 
         // An enemy's arrival is only known from its first event in the log, so it was there a little earlier.
         // A channel's stop is logged up to a few milliseconds into its server frame, so it comes before the frame's tick.
@@ -696,6 +697,35 @@ public sealed class ReplayDriver
                         c.Player.Auras.Apply(aura, c.CurrentTime, setStacks: e.Stack ?? (refresh && held > 0 ? held : 1));
                     }
                 }, $"{aura.Name} (log)");
+            }
+        }
+    }
+
+    /// <summary>
+    /// The hero's auras on party members (<see cref="Hero.MemberAuras"/>): the replay applies and removes each on each member
+    /// (the hero's member included) at the log's events of that aura from the hero, and the hero's abilities apply none of
+    /// them (<see cref="Hero.ApplyMemberAura"/>). One whose first event on a member is its removal was on it as the fight began.
+    /// </summary>
+    private void FollowMemberAuras()
+    {
+        foreach (var aura in _hero.MemberAuras)
+        {
+            foreach (var events in _script.Observations.Auras
+                         .Where(a => a.AbilityId == aura.LogId && a.Source.Id == _script.Player.Id)
+                         .GroupBy(a => a.Target.Id))
+            {
+                if (_health.Member(events.Key) is not { } member) continue;
+                var ordered = events.OrderBy(a => a.Time).ToList();
+                var unbounded = aura with { Duration = SimTime.Infinite };
+                if (ordered[0].IsLoss) member.Actor.Auras.Apply(unbounded, SimTime.Zero);
+                foreach (var e in ordered)
+                {
+                    _ctx.Schedule(SimTime.FromSeconds(Math.Max(0.0, e.Time)), c =>
+                    {
+                        if (e.IsLoss) member.Actor.Auras.Remove(unbounded, c.CurrentTime);
+                        else if (e.IsGain) member.Actor.Auras.Apply(unbounded, c.CurrentTime);
+                    }, $"{aura.Name} (log)");
+                }
             }
         }
     }

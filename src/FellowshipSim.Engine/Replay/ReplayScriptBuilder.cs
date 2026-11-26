@@ -126,6 +126,7 @@ public static class ReplayScriptBuilder
 
         // The fight's players, and each ability's FellowshipLogs type (master_data.abilities[].type).
         private readonly HashSet<int> _players = new();
+        private readonly HashSet<long> _memberAuraIds = new();
         private readonly Dictionary<long, int> _abilityTypes = new();
 
         // The other players' health: each one's last sampled fraction, and whether they are dead.
@@ -204,6 +205,12 @@ public static class ReplayScriptBuilder
                 if (int.TryParse(Str(a["type"]), NumberStyles.Integer, CultureInfo.InvariantCulture, out int type)) _abilityTypes[(long)Num(a["gameID"])] = type;
             }
             foreach (var p in fight["friendlyPlayers"].Items) _players.Add((int)Num(p));
+            // The player's hero's auras on other party members whose presence follows the log (Hero.MemberAuras).
+            if (_actors.TryGetValue(_playerId, out var playerActor) && !playerActor["subType"].IsNull
+                && Core.Catalog.HasHero(Str(playerActor["subType"])))
+            {
+                foreach (var aura in Core.Catalog.CreateHero(Str(playerActor["subType"])).MemberAuras) _memberAuraIds.Add(aura.LogId);
+            }
             if (_head.EventsStart < 0) throw new ArgumentException("The raw fight has no events.");
 
             _damage.WriteStartArray();
@@ -732,6 +739,7 @@ public static class ReplayScriptBuilder
                     }
                 }
                 else if (IsEnemy(tgt) && src == _playerId) WriteAura(_auras, in e);
+                else if (src == _playerId && IsMember(tgt) && _memberAuraIds.Contains((long)e.AbilityGameId)) WriteAura(_auras, in e);
             }
             else if (e.Type == RawEventType.Damage && src == _playerId && IsEnemy(tgt))
             {

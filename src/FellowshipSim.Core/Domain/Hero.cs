@@ -168,6 +168,24 @@ public abstract class Hero : Actor
     public bool FollowsLog { get; set; }
 
     /// <summary>
+    /// The hero's auras on party members whose members come from what the engine does not simulate (where each member stands:
+    /// Sylvie's Safe Haven). A sim applies each by its ability's own rule (<see cref="ApplyMemberAura"/>); a replay applies and
+    /// removes each on each member when the log does, the hero's member included.
+    /// </summary>
+    public virtual IReadOnlyList<AuraDef> MemberAuras => [];
+
+    /// <summary>
+    /// Puts <paramref name="aura"/> on <paramref name="member"/>, unless it is one of <see cref="MemberAuras"/> and the hero
+    /// follows the log, whose events then give it. True when it applied the aura.
+    /// </summary>
+    public bool ApplyMemberAura(PartyMember member, AuraDef aura, SimTime now)
+    {
+        if (FollowsLog && MemberAuras.Contains(aura)) return false;
+        member.Actor.Auras.Apply(aura, now);
+        return true;
+    }
+
+    /// <summary>
     /// Declares a pulse whose timing the log gives (Xavian's Aura of Solace). A replay calls <paramref name="pulse"/> at
     /// each group of its log hits (the hit evidence of <paramref name="procKey"/>, as for <see cref="AddDefensiveProc"/>),
     /// with <see cref="PulsesFollowLog"/> true. In a sim the hero code's own periodic chain deals the pulses.
