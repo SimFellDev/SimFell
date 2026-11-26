@@ -76,10 +76,17 @@ public sealed class PartyMember
     {
         DamageHistory.Add(ctx.CurrentTime, taken.Amount);
         DamageTaken?.Invoke(this, taken, hit, ctx);
+        if (Actor is Hero hero) hero.RaiseDamageTaken(taken, hit, ctx);
     }
 
     /// <summary>The health the member lost to each enemy hit of the fight, for the action lists' <c>incoming_damage_&lt;n&gt;s</c>.</summary>
     public DamageTakenHistory DamageHistory { get; } = new();
+
+    /// <summary>The member's health changed from <paramref name="before"/>: the hero's member tells its hero.</summary>
+    internal void RaiseHealthChanged(double before, SimulationContext ctx)
+    {
+        if (Actor is Hero hero) hero.RaiseHealthChanged(before, ctx);
+    }
 
     private readonly List<Absorb> _absorbs = new();
 

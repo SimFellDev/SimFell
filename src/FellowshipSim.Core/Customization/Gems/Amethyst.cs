@@ -2,6 +2,14 @@ namespace FellowshipSim.Core.Customization.Gems;
 
 public class Amethyst : Gem
 {
+    /// <summary>
+    /// Reaper's Reprieve: seconds between its heals. Game data: <c>period</c> 1.5 of effects 1930 and 1931 (<c>EffectType.Hot</c>,
+    /// duration 18). Each heal is a share of max health, rows <c>GemBonus.HoTOnTouchedTargetDeath.Small</c> and <c>.Medium.HealPercentagePerTick</c>
+    /// 0.01 and 0.03 (the node's HealPercent times the period over its Duration). UNVERIFIED: a period that Haste does not shorten,
+    /// a new effect that replaces the running one, and the death of any enemy of the hero's as "an enemy that you dealt damage to".
+    /// </summary>
+    public const double ReapersReprieveSeconds = 1.5;
+
     public static readonly GemNode[] AllNodes =
     [
         new(531, 1, "Sealed Fate", 80, V(("HealthThreshold", 0.5), ("CritChanceBonus", 0.05))),
@@ -37,8 +45,61 @@ public class Amethyst : Gem
                 hero.PassiveAuras.Add(AuraDef.Internal(node.Name, 0, 1,
                     StatModifier.More(StatType.CritMultiplier, 1.0 + node.Value("CritPowerBonus"))));
                 return true;
-            default: // Reaper's Reprieve (healing) does not affect damage.
+            case 3: // Reaper's Reprieve: each defeated enemy starts a heal over time of max health.
+                BindReapersReprieve(hero);
                 return true;
+            default:
+                return true;
+        }
+    }
+
+    private bool _reprieveBound, _healthInPlay;
+    private SimTime? _reprieveStart;
+    private double _reprieveTick, _reprieveSeconds;
+    private readonly List<ScheduledEvent> _reprieveTicks = new();
+
+    /// <summary>
+    /// A defeated enemy starts the heal over time at that moment (a new one replaces the one running). The ticks of a hero at full
+    /// health restore nothing, and every event on the queue is a decision point of the hero's action list, so the ticks go on the
+    /// queue from the hero's first health change on, each at its time from the start.
+    /// </summary>
+    private void BindReapersReprieve(Hero hero)
+    {
+        if (_reprieveBound) return;
+        _reprieveBound = true;
+        hero.FightBegun += _ =>
+        {
+            _reprieveStart = null;
+            _healthInPlay = false;
+            _reprieveTicks.Clear();
+        };
+        hero.OnEnemyDefeated += (ctx, _) =>
+        {
+            if (NodeInSlot(3) is not { } node) return;
+            foreach (var tick in _reprieveTicks) tick.Cancel();
+            _reprieveTicks.Clear();
+            _reprieveStart = ctx.CurrentTime;
+            _reprieveSeconds = node.Value("Duration");
+            _reprieveTick = node.Value("HealPercent") * ReapersReprieveSeconds / _reprieveSeconds;
+            if (_healthInPlay) ScheduleReprieveTicks(hero, ctx);
+        };
+        hero.OnHealthChanged += (_, ctx) =>
+        {
+            if (_healthInPlay) return;
+            _healthInPlay = true;
+            if (_reprieveStart != null) ScheduleReprieveTicks(hero, ctx);
+        };
+    }
+
+    private void ScheduleReprieveTicks(Hero hero, SimulationContext ctx)
+    {
+        double share = _reprieveTick;
+        int ticks = (int)Math.Floor((_reprieveSeconds + 1e-6) / ReapersReprieveSeconds);
+        for (int k = 1; k <= ticks; k++)
+        {
+            var at = _reprieveStart!.Value + SimTime.FromSeconds(k * ReapersReprieveSeconds);
+            if (at < ctx.CurrentTime) continue;
+            _reprieveTicks.Add(ctx.ScheduleAt(at, c => MaxHealthHeal.Instant(c, hero, share), "Reaper's Reprieve"));
         }
     }
 
@@ -60,6 +121,7 @@ public class Amethyst : Gem
     protected override void BindLater(Hero hero, GemNode node, SimTime now)
     {
         if (node.Slot == 1) BindSealedFate(hero, node);
+        if (node.Slot == 3) BindReapersReprieve(hero);
     }
 
     protected override void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now) => SetSealedFate(NodeInSlot(1));

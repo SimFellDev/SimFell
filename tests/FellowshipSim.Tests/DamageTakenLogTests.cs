@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FellowshipSim.Core.Customization.Gems;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Core.Engine;
@@ -80,7 +81,9 @@ public class DamageTakenLogTests(ITestOutputHelper output)
                 // The health before the hit: the log's health after it and the hit's amount.
                 double max = Num(resources, "maxHitPoints");
                 double before = (Num(resources, "hitPoints") + Num(e, "amount")) / max;
-                ctx.Player.Auras.Apply(ResonatingSoul(before), SimTime.Zero);
+                var resonatingSoul = Sapphire.ResonatingSoulAura(Sapphire.AllNodes[7], before);
+                ctx.Player.Auras.Remove(Sapphire.ResonatingSoulAura(Sapphire.AllNodes[7], 0.5)!, SimTime.Zero);
+                if (resonatingSoul != null) ctx.Player.Auras.Apply(resonatingSoul, SimTime.Zero);
                 // The logged unmitigated amount has the crit in it: the hit goes through as a hit.
                 var taken = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, ability, "Attack", unmitigated, DamageSchool.Physical,
                     EffectCalculationPresets.EnemyPhysicalAutoAttack));
@@ -93,20 +96,6 @@ public class DamageTakenLogTests(ITestOutputHelper output)
         output.WriteLine($"{file} player {player} {hero}, Armor {armor}: {within} of {compared} hits within 1% of the log's mitigated.");
         Assert.Equal(hits, compared);
         Assert.Equal(compared, within);
-    }
-
-    /// <summary>
-    /// Resonating Soul - II at a health share: IncomingDamageMultiplier x (1 − 10 n × 0.003), MultiplyCompound, with
-    /// n = floor(round(100 × missing health share) / 10). Game data: Sapphire node 8 (DT_GemDefinitions, 1000 power);
-    /// CT_GemConstants <c>GemBonus.IncomingHealMultiplierForMissingHealth.MultiplierPerMissingHealthPercentage.Medium</c> 0.003;
-    /// <c>GA_GemBonus_IncomingHealMultiplierForMissingHealth_Base</c> RefreshStacks, ubergraph offsets 1414 to 1933 and 329 to
-    /// 1239; effect <c>GE_GemBonus_IncomingHealMultiplierForMissingHealth_IncHealBuff</c>. Its application in a sim is the gem
-    /// powers' package.
-    /// </summary>
-    private static AuraDef ResonatingSoul(double healthShare)
-    {
-        int steps = (int)Math.Floor(Math.Round(100 * (1 - healthShare), MidpointRounding.AwayFromZero) / 10);
-        return AuraDef.Internal("Resonating Soul - II", 0, 1, StatModifier.More(StatType.IncomingDamageMultiplier, 1 - steps * 10 * 0.003));
     }
 
     /// <summary>The log IDs (effect ID + 1,000,000) of the export's effects with a modifier of a formula attribute.</summary>

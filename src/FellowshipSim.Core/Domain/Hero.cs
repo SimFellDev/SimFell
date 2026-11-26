@@ -122,7 +122,8 @@ public abstract class Hero : Actor
 
     /// <summary>
     /// Auras that depend on what the engine does not simulate (your own health, standing still, fighting a boss). A sim
-    /// keeps them up all fight; a replay applies and removes them when the log does.
+    /// keeps them up all fight but Might of the Minotaur, which follows the hero's health (<see cref="OnHealthChanged"/>); a replay
+    /// applies and removes them when the log does.
     /// </summary>
     public List<AuraDef> SituationalAuras { get; } = new();
 
@@ -378,6 +379,24 @@ public abstract class Hero : Actor
     internal void RaiseAbsorbed(Absorb absorb, PartyMember member, double amount, SimulationContext ctx) => OnAbsorbed?.Invoke(absorb, member, amount, ctx);
 
     /// <summary>
+    /// The hero's own health changed (<see cref="Health.Lose"/>, <see cref="Health.Restore"/>): the health before the change
+    /// and the context. <see cref="PartyMember.Health"/> of the hero's member has the health after it.
+    /// </summary>
+    public event Action<double, SimulationContext>? OnHealthChanged;
+
+    internal void RaiseHealthChanged(double before, SimulationContext ctx) => OnHealthChanged?.Invoke(before, ctx);
+
+    /// <summary>An enemy's hit reaches the hero's member (<see cref="SimulationContext.DealDamageTo"/>), before any term of the hit applies.</summary>
+    public event Action<IncomingHit, SimulationContext>? OnIncomingHit;
+
+    internal void RaiseIncomingHit(in IncomingHit hit, SimulationContext ctx) => OnIncomingHit?.Invoke(hit, ctx);
+
+    /// <summary>An enemy's hit on the hero's member has its result (<see cref="PartyMember.DamageTaken"/>, after the health lost its amount).</summary>
+    public event Action<DamageTaken, IncomingHit, SimulationContext>? OnDamageTaken;
+
+    internal void RaiseDamageTaken(in DamageTaken taken, in IncomingHit hit, SimulationContext ctx) => OnDamageTaken?.Invoke(taken, hit, ctx);
+
+    /// <summary>
     /// The party member of the cast whose hook runs now: inside <see cref="OnCastStarted"/>, <see cref="OnCastCompleted"/>,
     /// <see cref="OnCastCancelled"/>, <see cref="OnChannelTick"/>, <see cref="OnChannelEnded"/> and the cast's own resolve
     /// (<see cref="CastBonus.Member"/>). Null outside them and for a cast of an ability with no party member target.
@@ -494,8 +513,9 @@ public abstract class Hero : Actor
     }
 
     /// <summary>
-    /// Raised as each fight begins, with the fight's context: gear binds its handlers on the fight's party members here, since
-    /// the hero outlives each fight's <see cref="SimulationContext"/>.
+    /// Raised as each fight begins (the end of <see cref="BeginFight"/>), with the fight's context: gear binds its handlers
+    /// on the fight's party members here and starts what runs on the fight's clock for the whole fight, since the hero
+    /// outlives each fight's <see cref="SimulationContext"/>.
     /// </summary>
     public event Action<SimulationContext>? FightBegun;
 

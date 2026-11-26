@@ -18,8 +18,27 @@ public partial class GildedBroach : RelicPassive
     public override string Name => RelicPassiveName;
     public override IReadOnlyList<RelicItem> Items => RelicPassiveItems;
 
+    /// <summary>The marker of the heal's lockout, on the hero from the heal: <see cref="RelicPassiveCooldown"/> seconds (relic passive 782 <c>cooldown</c>).</summary>
+    public static readonly AuraDef HealCooldown = AuraDef.Internal("Gilded Broach cooldown", RelicPassiveCooldown);
+
+    /// <summary>
+    /// "When dipping below 20% Health, you are instantly healed for 40% of your maximum health. This can occur once every 180
+    /// seconds." A loss that takes the hero's health from <see cref="Constants.HealthThreshold"/> of its max or more to under it
+    /// heals <see cref="Constants.HealMaxHealthFraction"/> of its max health (<see cref="MaxHealthHeal.Instant"/>), with the lockout
+    /// off. UNVERIFIED: no log has the heal; a hit that would kill the hero is not saved by it.
+    /// </summary>
     public override void Bind(Hero hero)
     {
         hero.PassiveAuras.Add(Buff);
+        hero.OnHealthChanged += (before, ctx) =>
+        {
+            var health = ctx.HeroMember.Health;
+            if (health.IsDead || health.Current >= before || health.Max <= 0) return;
+            if (before / health.Max < Constants.HealthThreshold || health.Current / health.Max >= Constants.HealthThreshold) return;
+            var now = ctx.CurrentTime;
+            if (hero.Auras.HasAura(HealCooldown, now)) return;
+            hero.Auras.Apply(HealCooldown, now);
+            MaxHealthHeal.Instant(ctx, hero, Constants.HealMaxHealthFraction);
+        };
     }
 }

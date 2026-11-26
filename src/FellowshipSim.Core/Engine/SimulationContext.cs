@@ -234,6 +234,7 @@ public class SimulationContext
     {
         if (!member.Health.IsDead) return false;
         member.Health.Revive(share);
+        member.RaiseHealthChanged(0.0, this);
         member.RaiseRevived(this);
         return true;
     }
@@ -833,6 +834,7 @@ public class SimulationContext
     public DamageTaken DealDamageTo(PartyMember member, in IncomingHit hit)
     {
         if (member.Health.IsDead) return default;
+        if (member.Actor is Hero target) target.RaiseIncomingHit(hit, this);
         var flags = hit.Flags;
         var outcome = Outcomes.ResolveIncomingHit(hit, member, IncomingChances(member, hit.Enemy, flags), this);
         if (outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry)

@@ -26,16 +26,48 @@ public class Diamond : Gem
             StatModifier.Add(StatType.Expertise, HarmoniousSoulStatPerStack),
             StatModifier.Add(StatType.Spirit, HarmoniousSoulStatPerStack)) with { ExpiryRemovesOneStack = true };
 
+    /// <summary>Tranquil Resolve: seconds its aura lasts. Game data: <c>duration</c> 6 of effects 1927 and 1928.</summary>
+    public const double TranquilResolveSeconds = 6.0;
+
+    /// <summary>
+    /// Tranquil Resolve: seconds before it can occur again. Gem ability 302 and 303: "This effect cannot occur more than once
+    /// every 20 seconds". UNVERIFIED: the 20 s runs from the aura's application, and any landed Magic hit triggers it.
+    /// </summary>
+    public const double TranquilResolveCooldownSeconds = 20.0;
+
+    /// <summary>
+    /// The marker of Tranquil Resolve's 20 s lockout, on the hero from the trigger.
+    /// </summary>
+    public static readonly AuraDef TranquilResolveCooldown = AuraDef.Internal("Tranquil Resolve cooldown", TranquilResolveCooldownSeconds);
+
+    /// <summary>
+    /// Effects 1927 and 1928: MagicalIncomingDamageMultiplier MultiplyCompound 0.92 and 0.76 (1 − the node's DamageReduction), for
+    /// <see cref="TranquilResolveSeconds"/>. Game data: effect 1927 and 1928 modifiers, UNVERIFIED by a log.
+    /// </summary>
+    private static AuraDef TranquilResolveAura(string name, int effectId, double reduction) =>
+        AuraDef.Effect(name, effectId, TranquilResolveSeconds, 1, StatModifier.More(StatType.MagicalIncomingDamageMultiplier, 1.0 - reduction));
+
+    /// <summary>
+    /// Stoic's Teachings' Armor at gem power <paramref name="power"/> (the active node of slot 2; 0 below 150). Game data: effects
+    /// 1923 and 1924, Armor Additive 40 and 120. A combatantinfo's <c>armor</c> includes it (combat logs, the 56 whole-fight
+    /// files: of 103 players with the node 77 have exactly the gear's Armor once it is taken off and none has less;
+    /// <c>StoicsTeachingsLogTests</c>).
+    /// </summary>
+    public static double StoicsTeachingsArmorAt(double power) =>
+        ((Diamond)Create(GemColor.Diamond)).ActiveNodesAt(power).FirstOrDefault(n => n.Slot == 2)?.Value("ArmorBonus") ?? 0.0;
+
     public static readonly GemNode[] AllNodes =
     [
         new(338, 1, "Harmonious Soul", 80, V(("StatBonus", HarmoniousSoulStatPerStack), ("Duration", HarmoniousSoulSeconds), ("MaxStacks", 4), ("StackLoss", 1))),
         new(298, 2, "Stoic's Teachings", 150, V(("ArmorBonus", 40), ("PrimaryStatBonus", 4))),
-        new(302, 3, "Tranquil Resolve", 220, V(("DamageReduction", 0.08), ("Duration", 6), ("Cooldown", 20))),
+        new(302, 3, "Tranquil Resolve", 220, V(("DamageReduction", 0.08), ("Duration", TranquilResolveSeconds), ("Cooldown", TranquilResolveCooldownSeconds)),
+            TranquilResolveAura("Tranquil Resolve", 1927, 0.08)),
         new(292, 4, "Ancient's Wisdom", 300, V(("PrimaryStatBonus", 1.02))),
         new(290, 5, "Blessing of the Artisan", 450, V(("CooldownReduction", 0.08))),
         new(339, 6, "Harmonious Soul - II", 600, V(("StatBonus", HarmoniousSoulStatPerStack), ("Duration", HarmoniousSoulSeconds), ("MaxStacks", 12), ("StackLoss", 1))),
         new(299, 7, "Stoic's Teachings - II", 800, V(("ArmorBonus", 120), ("PrimaryStatBonus", 12))),
-        new(303, 8, "Tranquil Resolve - II", 1000, V(("DamageReduction", 0.24), ("Duration", 6), ("Cooldown", 20))),
+        new(303, 8, "Tranquil Resolve - II", 1000, V(("DamageReduction", 0.24), ("Duration", TranquilResolveSeconds), ("Cooldown", TranquilResolveCooldownSeconds)),
+            TranquilResolveAura("Tranquil Resolve - II", 1928, 0.24)),
         new(293, 9, "Ancient's Wisdom - II", 1250, V(("PrimaryStatBonus", 1.06))),
         new(291, 10, "Blessing of the Artisan - II", 1500, V(("CooldownReduction", 0.24))),
     ];
@@ -56,15 +88,41 @@ public class Diamond : Gem
                 BindHarmoniousSoul(hero, node);
                 return true;
             case 2: // Stoic's Teachings: flat Main Stat and Armor.
+                // The Armor is in the build's Armor already (a log's combatantinfo armor has it, see StoicsTeachingsArmorAt), and Helena's
+                // damage reads Stats.Armor: a live power change moves it through StatEffects.
                 hero.Stats.PrimaryStat += node.Value("PrimaryStatBonus");
+                return true;
+            case 3: // Tranquil Resolve: a landed Magic hit gives its aura, at most once every 20 seconds.
+                BindTranquilResolve(hero);
                 return true;
             case 4: // Ancient's Wisdom: Main Stat.
                 // Not a node's Grants: a live power change moves its Main Stat through StatEffects, and a swapped grant would count twice.
                 hero.PassiveAuras.Add(hero.Register(AuraDef.Effect(node.Name, node.IsRankTwo ? 1918 : 1917, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, node.Value("PrimaryStatBonus")))));
                 return true;
-            default: // Tranquil Resolve (defensive) and Blessing of the Artisan (Relic cooldowns) do not affect damage.
+            default: // Blessing of the Artisan (Relic cooldowns) does not affect damage.
                 return true;
         }
+    }
+
+    private bool _tranquilBound;
+
+    /// <summary>
+    /// "When you take Magic Damage you gain Tranquil Resolve". The aura of the active rank goes on after a Magic hit that landed
+    /// (the hit itself is unreduced) and the lockout starts with it.
+    /// </summary>
+    private void BindTranquilResolve(Hero hero)
+    {
+        if (_tranquilBound) return;
+        _tranquilBound = true;
+        hero.OnDamageTaken += (taken, hit, ctx) =>
+        {
+            if (NodeInSlot(3)?.Grants is not { } aura || hit.School != DamageSchool.Magic
+                || taken.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry) return;
+            var now = ctx.CurrentTime;
+            if (hero.Auras.HasAura(TranquilResolveCooldown, now)) return;
+            hero.Auras.Apply(TranquilResolveCooldown, now);
+            hero.Auras.Apply(aura, now);
+        };
     }
 
     private static AuraDef SoulOf(GemNode node) => node.IsRankTwo ? HarmoniousSoulMedium : HarmoniousSoulSmall;
@@ -81,6 +139,7 @@ public class Diamond : Gem
     protected override void BindLater(Hero hero, GemNode node, SimTime now)
     {
         if (node.Slot == 1) BindHarmoniousSoul(hero, node);
+        if (node.Slot == 3) BindTranquilResolve(hero);
     }
 
     /// <summary>The rank II Harmonious Soul takes over the stacks of the rank I one (the log's 1960 gains its stacks at once).</summary>
@@ -96,7 +155,7 @@ public class Diamond : Gem
 
     protected override IEnumerable<StatModifier> StatEffects(GemNode node) => node.Slot switch
     {
-        2 => [StatModifier.Add(StatType.PrimaryAttribute, node.Value("PrimaryStatBonus"))],
+        2 => [StatModifier.Add(StatType.PrimaryAttribute, node.Value("PrimaryStatBonus")), StatModifier.Add(StatType.Armor, node.Value("ArmorBonus"))],
         4 => [StatModifier.More(StatType.PrimaryAttributeMultiplier, node.Value("PrimaryStatBonus"))],
         _ => [],
     };

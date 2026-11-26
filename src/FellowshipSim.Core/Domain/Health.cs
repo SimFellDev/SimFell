@@ -36,11 +36,13 @@ public sealed class Health
         if (Current - amount > 0)
         {
             Current -= amount;
+            _member.RaiseHealthChanged(before, ctx);
             return amount;
         }
         if (!ctx.Deaths || _member.KeptFromDeath(ctx))
         {
             Current = Math.Min(Current, 1.0);
+            if (Current < before) _member.RaiseHealthChanged(before, ctx);
             return before - Current;
         }
         Current = 0;
@@ -55,6 +57,7 @@ public sealed class Health
         if (IsDead || amount <= 0) return 0.0;
         double before = Current;
         Current = Math.Min(Max, Current + amount);
+        if (Current > before) _member.RaiseHealthChanged(before, ctx);
         return Current - before;
     }
 
