@@ -3,8 +3,8 @@
 # Spirit Palm Rising Earth; Spirit Palm then Wind Kick is Double Palm Strike, then Earth Fist Spirited Vortex. Each
 # finisher is used as soon as its combo is built. The technique the combo opened with is buff.kick_technique,
 # buff.fist_technique or buff.palm_technique.
-# The rotation keeps Spirited Vortex up, spends Warden of the Temple on Double Palm Strike, and spends Stormfall on
-# Lashing Stormkick and Earthfall on Earthfist Barrage: Earthfall first on fewer than 3 enemies, Stormfall first on more.
+# The rotation keeps Spirited Vortex up, and spends Stormfall on Lashing Stormkick and Earthfall on Earthfist Barrage:
+# Earthfall first on fewer than 3 enemies, Stormfall first on more.
 actions.precombat=snapshot_stats
 # Swing the weapon whenever the swing timer allows.
 actions=attack
@@ -47,7 +47,11 @@ actions+=/earth_fist,if=buff.palm_technique.up&buff.spirited_vortex.remains<4
 actions+=/wind_kick,if=buff.palm_technique.up
 
 # ---- First builder: the technique wanted next.
-actions+=/spirit_palm,if=buff.spirited_vortex.remains<4|buff.warden_of_the_temple.stack=3|talent.forbidden_technique&debuff.forbidden_technique.remains<6
+# A Palm combo opens for the vortex and for Double Palm Strike's Spirited Strikes (30 s) as each runs out: the logged Meiko
+# tanks cast Double Palm Strike about as often as Spirited Vortex (16 fights: 583 against 555, 21 to 33 s apart in the three
+# imported fights), and Warden of the Temple goes on whichever Palm finisher comes next (449 vortexes, 399 Double Palm
+# Strikes).
+actions+=/spirit_palm,if=buff.spirited_vortex.remains<4|buff.spirited_strikes.remains<4|talent.forbidden_technique&debuff.forbidden_technique.remains<6
 actions+=/earth_fist,if=buff.earthfall.up&active_enemies<3
 actions+=/wind_kick,if=buff.stormfall.up
 actions+=/earth_fist,if=buff.earthfall.up|active_enemies<3
