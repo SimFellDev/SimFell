@@ -50,7 +50,7 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
     /// <summary>
     /// The line's member with every default filled in, the hero's Stamina and Armor being <paramref name="heroStamina"/> and
     /// <paramref name="heroArmor"/>. A member with role tank has <see cref="DamageTaken"/>, by default the
-    /// <see cref="TankMemberShares"/> of its hero.
+    /// <see cref="TankMemberShares"/> of its hero; a member with role DPS has the <see cref="DpsMemberDamageTaken"/> share of its hero.
     /// </summary>
     public PartyMemberSpec Resolve(double heroStamina, double heroArmor)
     {
@@ -59,7 +59,7 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
         var role = Role ?? record.Role;
         var shares = role == PartyRole.Tank ? DamageTaken ?? TankMemberShares.For(record.Name) : null;
         return new PartyMemberSpec(Name, role, record.Name, Stamina ?? heroStamina, Armor ?? heroArmor, shares,
-            role == PartyRole.Tank ? WeaponAbilityId ?? 0 : 0);
+            role == PartyRole.Tank ? WeaponAbilityId ?? 0 : 0, role == PartyRole.Dps ? DpsMemberDamageTaken.For(record.Name) : 1.0);
     }
 
     /// <summary>The line of <paramref name="spec"/>, with every key written (<c>weapon</c> for a member with a weapon).</summary>

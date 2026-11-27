@@ -2,6 +2,7 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Engine;
 
 namespace FellowshipSim.Tests;
 
@@ -18,7 +19,7 @@ public class HealerSimDeathTermsTests
     private static (SimulationContext Ctx, EnemyTarget Enemy) HealerFight(string tankHero = "Xavian")
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }));
-        ctx.MakeParty([new("Tanky", Role.Tank, tankHero, 500, 900, Shares), new("Archer", Role.Dps, "Elarion", 450, 539)]);
+        ctx.MakeParty([new("Tanky", Role.Tank, tankHero, 500, 900, Shares), new("Archer", Role.Dps, "Elarion", 450, 539, OwnDamageTaken: DpsMemberDamageTaken.For("Elarion"))]);
         return (ctx, ctx.AddEnemy(1, 1, "Imp", maxHealth: 1_000_000));
     }
 
@@ -29,13 +30,17 @@ public class HealerSimDeathTermsTests
     [Fact]
     public void A_Dps_Members_Own_Mitigation_And_Healing_Are_Their_Numbers()
     {
-        Assert.Equal(0.6053 * (1 - 0.1461), DpsMemberDamageTaken.For("Ardeos"), 12);
-        Assert.Equal(0.6381 * (1 - 0.1058), DpsMemberDamageTaken.For("elarion"), 12);
-        Assert.Equal(0.6303 * (1 - 0.1375), DpsMemberDamageTaken.For("Gunde"), 12);
-        Assert.Equal(0.7137 * (1 - 0.1225), DpsMemberDamageTaken.For("Mara"), 12);
-        Assert.Equal(0.5622 * (1 - 0.1643), DpsMemberDamageTaken.For("Rime"), 12);
-        Assert.Equal(0.6686 * (1 - 0.0909), DpsMemberDamageTaken.For("Tariq"), 12);
+        Assert.Equal(0.6679 * (1 - 0.1461), DpsMemberDamageTaken.For("Ardeos"), 12);
+        Assert.Equal(0.7101 * (1 - 0.1058), DpsMemberDamageTaken.For("elarion"), 12);
+        Assert.Equal(0.6684 * (1 - 0.1375), DpsMemberDamageTaken.For("Gunde"), 12);
+        Assert.Equal(0.7176 * (1 - 0.1225), DpsMemberDamageTaken.For("Mara"), 12);
+        Assert.Equal(0.7079 * (1 - 0.1643), DpsMemberDamageTaken.For("Rime"), 12);
+        Assert.Equal(0.6977 * (1 - 0.0909), DpsMemberDamageTaken.For("Tariq"), 12);
         Assert.Equal(1, DpsMemberDamageTaken.For("Helena"));
+        // A party line's DPS member has its hero's share; a tank or healer member none.
+        Assert.Equal(DpsMemberDamageTaken.For("Elarion"), PartyMemberLine.Parse("A,hero=Elarion").Resolve(500, 500).OwnDamageTaken);
+        Assert.Equal(1.0, PartyMemberLine.Parse("T,hero=Helena").Resolve(500, 500).OwnDamageTaken);
+        Assert.Equal(1.0, PartyMemberLine.Parse("H,role=healer").Resolve(500, 500).OwnDamageTaken);
         // Every DPS record of the game data has its share.
         Assert.All(GameHeroData.Heroes.Where(h => h.Role == Role.Dps), h => Assert.NotEqual(1, DpsMemberDamageTaken.For(h.Name)));
     }
@@ -51,9 +56,9 @@ public class HealerSimDeathTermsTests
         var hero = ctx.DealDamageTo(ctx.HeroMember, Magic(enemy));
         var tank = ctx.DealDamageTo(ctx.Party[1], Magic(enemy));
 
-        // 0.6381 × 0.8942 = 0.57059 of 1000, and of 1000 × ArmorMultiplier(539) 707.66.
-        Assert.Equal(570.59, Math.Round(magic.Amount, 2));
-        Assert.Equal(403.78, Math.Round(physical.Amount, 2));
+        // 0.7101 × 0.8942 = 0.63497 of 1000, and of 1000 × ArmorMultiplier(539) 707.66.
+        Assert.Equal(634.97, Math.Round(magic.Amount, 2));
+        Assert.Equal(449.34, Math.Round(physical.Amount, 2));
         Assert.Equal(1000, magic.Unmitigated, 9);
         // The hero and a tank member take none of it.
         Assert.Equal(1.0, ctx.HeroMember.OwnDamageTaken);
@@ -65,7 +70,7 @@ public class HealerSimDeathTermsTests
     public void A_Dps_Member_In_Another_Heros_Sim_Takes_No_Share()
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Rime" }));
-        ctx.MakeParty([new("Archer", Role.Dps, "Elarion", 450, 539)]);
+        ctx.MakeParty([new("Archer", Role.Dps, "Elarion", 450, 539, OwnDamageTaken: DpsMemberDamageTaken.For("Elarion"))]);
 
         Assert.False(ctx.Party[1].TakesDamage);
         Assert.Equal(1.0, ctx.Party[1].OwnDamageTaken);
@@ -83,9 +88,9 @@ public class HealerSimDeathTermsTests
         archer.Actor.Auras.Apply(StormShield.Shield, ctx.CurrentTime);
         var shielded = ctx.DealDamageTo(archer, Magic(enemy));
 
-        // × 0.5 (row StormShield.ShieldBuff.IncomingDamageMultiplier) × Elarion's 0.57059.
+        // × 0.5 (row StormShield.ShieldBuff.IncomingDamageMultiplier) × Elarion's 0.63497.
         Assert.Equal(0.5, StormShield.Constants.ShieldBuffIncomingDamageMultiplier);
-        Assert.Equal(285.29, Math.Round(shielded.Amount, 2));
+        Assert.Equal(317.49, Math.Round(shielded.Amount, 2));
     }
 
     [Fact]
@@ -109,7 +114,7 @@ public class HealerSimDeathTermsTests
         Assert.Equal(923.84, Math.Round(magic.Amount, 2));
         // The tank member's shares have its own auras; the DPS member has its own share too.
         Assert.Equal(300, tank.Amount, 9);
-        Assert.Equal(527.13, Math.Round(dps.Amount, 2));
+        Assert.Equal(586.61, Math.Round(dps.Amount, 2));
         Assert.Equal(1000, alone.Amount, 9);
     }
 
@@ -120,6 +125,32 @@ public class HealerSimDeathTermsTests
         ctx.Player.FollowsLog = true;
 
         Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Magic(enemy)).Amount, 9);
+    }
+
+    [Fact]
+    public void A_Training_Dummys_Pattern_Hit_Takes_No_Member_Term()
+    {
+        var (ctx, _) = HealerFight("Helena");
+        var dummy = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 1_000_000);
+        dummy.IsTrainingDummy = true;
+
+        Assert.Equal(1000, ctx.DealDamageTo(ctx.Party[2], Magic(dummy)).Amount, 9);
+        Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Magic(dummy)).Amount, 9);
+    }
+
+    [Fact]
+    public void Path_To_Oblivions_Burst_Divides_Among_Its_Members()
+    {
+        var script = new Core.Dungeons.CithrelsFall.CithrelScript();
+        var slot = GameCreatures.ById(CithrelGameCreature.ID)!.Abilities.First(s => s.AbilityId == 764);
+        var burst = slot.Hits.Single(h => h.EffectId == 937);
+        var pool = slot.Hits.Single(h => h.EffectId == 938);
+
+        Assert.Equal(4, script.HitDivisor(slot, burst, 4));
+        Assert.Equal(1, script.HitDivisor(slot, burst, 0));
+        Assert.Equal(1, script.HitDivisor(slot, pool, 4));
+        var tuning = EnemyAbilityTuning.Logged;
+        Assert.Equal((0.985, 1.0, 0.015), (tuning.HitShare(764), tuning.PickedHitShare(764)!.Value, tuning.EffectShare(764, 938)));
     }
 
     [Fact]

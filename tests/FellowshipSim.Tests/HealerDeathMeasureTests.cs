@@ -3,7 +3,10 @@ using System.Text;
 using System.Text.Json;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Core.Engine;
+using GrandMelee = FellowshipSim.Core.Heroes.Helena.Abilities.GrandMelee;
+using MartialCommand = FellowshipSim.Core.Heroes.Helena.Talents.MartialCommand;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 using FellowshipSim.Engine.Replay;
@@ -162,6 +165,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             }
         }
         var text = new StringBuilder();
+        text.AppendLine($"auras left out: {string.Join(", ", ModelledAuras.Order())}");
         foreach (var (hero, v) in byHero.OrderBy(h => h.Key))
         {
             var fights = perFight.Where(p => p.Hero == hero).ToList();
@@ -335,7 +339,32 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
     }
 
     // Storm Shield, Martial Command and Grand Melee: the auras a party member's damage taken has from other sources.
-    private static readonly HashSet<int> ModelledAuras = [1002700, 1001240, 1002205];
+    // With them, every aura of the replay's party buffs and every aura of a healer hero's classes (its abilities, talents and
+    // legendaries) that changes the damage a member takes: the sim's healer puts those on a member itself.
+    private static readonly HashSet<int> ModelledAuras = DamageTakenAuras();
+
+    private static HashSet<int> DamageTakenAuras()
+    {
+        StatType[] stats = [StatType.IncomingDamageMultiplier, StatType.PhysicalIncomingDamageMultiplier, StatType.MagicalIncomingDamageMultiplier,
+            StatType.PhysicalDamageReduction, StatType.MagicDamageReduction, StatType.AoeIncomingDamageMultiplier, StatType.DamageMitigationScale];
+        bool Changes(AuraDef aura) => aura.LogId > 0 && aura.Modifiers.Any(m => stats.Contains(m.Type));
+        var healers = GameHeroData.Heroes.Where(h => h.Role == Role.Healer).Select(h => h.Name).ToHashSet();
+        var auras = new HashSet<int> { LogIdOf(StormShield.Shield), LogIdOf(MartialCommand.PartyBuff), LogIdOf(GrandMelee.FriendlyAura) };
+        foreach (var buff in PartyBuffs.All) if (Changes(buff.Aura)) auras.Add(LogIdOf(buff.Aura));
+        foreach (var type in typeof(Hero).Assembly.GetTypes())
+        {
+            bool healerClass = type.Namespace is { } ns && healers.Any(h => ns.StartsWith($"FellowshipSim.Core.Heroes.{h}"));
+            bool legendary = type.Namespace == "FellowshipSim.Core.Customization.Legendaries";
+            if (!healerClass && !legendary) continue;
+            foreach (var field in type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+            {
+                if (field.FieldType == typeof(AuraDef) && field.GetValue(null) is AuraDef aura && Changes(aura)) auras.Add(LogIdOf(aura));
+            }
+        }
+        return auras;
+    }
+
+    private static int LogIdOf(AuraDef aura) => aura.LogId;
 
     /// <summary>
     /// The tank's auras on the other players at the enemies' hits, over every whole-fight file: for each tank hero, each

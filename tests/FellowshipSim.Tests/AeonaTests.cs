@@ -25,7 +25,8 @@ public class AeonaTests
         });
         var ctx = new SimulationContext(hero) { Deaths = true };
         ctx.MakeParty([
-            new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700),
+            // Xavian: a Helena member's auras would scale the other members' hits (TankMemberEffect.AllyDamageTaken).
+            new PartyMemberSpec("Tanky", Role.Tank, "Xavian", 600, 700),
             new PartyMemberSpec("Frosty", Role.Dps, "Rime", 500, 300),
             new PartyMemberSpec("Sparky", Role.Dps, "Ardeos", 500, 300)]);
         ctx.Outcomes = new ScriptedHeals(new NoDamageSpread(ctx.Outcomes)) { Outcome = new HealOutcome(false, 1.0) };
