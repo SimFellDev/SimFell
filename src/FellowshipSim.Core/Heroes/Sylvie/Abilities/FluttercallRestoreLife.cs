@@ -12,6 +12,9 @@ public partial class FluttercallRestoreLife : SylvieAbility
     public const int PollinatingEffectId = 1450;
     public const int HotEffectId = 1448;
 
+    /// <summary>The ability text: "Beckon two Pink Flutterflies" (<see cref="FluttercallHeal.Beckon"/>).</summary>
+    public const int PinkFlutterfliesBeckoned = 2;
+
     public static readonly AuraDef Pollinating = AuraDef.Effect("Fluttercall: Restore Life - Pollinating", PollinatingEffectId, Constants.ChargeUpDuration);
     /// <summary>Effect 1448's duration, 15 s (talent 172's <c>Mosse.PinkButterfly.Double.Hot.Duration</c>).</summary>
     public const double HotSecondsBase = Talents.TrailingRestoration.Constants.PinkButterflyDoubleHotDuration;
@@ -38,11 +41,15 @@ public partial class FluttercallRestoreLife : SylvieAbility
     /// <summary>True while <paramref name="member"/> has this heal over time (Shimmering Wings).</summary>
     public bool HasHot(PartyMember member) => _hots.TryGetValue(member, out var hot) && hot.IsActive;
 
+    /// <summary>True while two Pink Flutterflies dance around <paramref name="member"/>: the wait and the heal over time (Symbiosis).</summary>
+    public bool HasPinkFlutterflies(PartyMember member, SimTime now) => HasHot(member) || member.Actor.Auras.HasAura(Pollinating, now);
+
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         PayMana(ctx);
         var member = CastTargetMember(ctx);
         double wait = Constants.ChargeUpDuration / (1.0 + Owner.GetHaste(ctx.CurrentTime));
+        Sylvie.FluttercallHeal.Beckon(ctx, PinkFlutterfliesBeckoned, wait);
         member.Actor.Auras.Apply(Pollinating.WithDuration(wait), ctx.CurrentTime);
         ctx.Schedule(SimTime.FromSeconds(wait), c => Land(c, member), AbilityName);
     }

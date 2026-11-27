@@ -119,6 +119,28 @@ public class SylvieTests
     }
 
     [Fact]
+    public void Restore_Life_Beckons_Two_Pink_Flutterflies_Idle_Ones_First()
+    {
+        var (ctx, hero, _) = Fight();
+        hero.FluttercallHeal.Assign(ctx, ctx.Party[1]);
+        hero.FluttercallHeal.Assign(ctx, ctx.Party[2]);
+        // Two idle: no Fluttercall: Heal stops.
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(2, hero.FluttercallHeal.AssignedCount);
+        // After the 2 s wait the two are idle again.
+        RunTo(ctx, 2.1);
+        hero.FluttercallHeal.Assign(ctx, ctx.Party[0]);
+        hero.FluttercallHeal.Assign(ctx, ctx.Party[3]);
+        Assert.Equal(4, hero.FluttercallHeal.AssignedCount);
+        // None idle: two stop healing; within that wait the next cast takes the last two.
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(2, hero.FluttercallHeal.AssignedCount);
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(0, hero.FluttercallHeal.AssignedCount);
+        Assert.All(ctx.Party, m => Assert.False(m.Actor.Auras.HasAura(FluttercallHeal.Assigned, ctx.CurrentTime)));
+    }
+
+    [Fact]
     public void Trailing_Restoration_And_Verdant_Restoration_Change_Restore_Life()
     {
         var (ctx, hero, _) = Fight(TrailingRestoration.TalentId, VerdantRestoration.TalentId);
@@ -347,6 +369,11 @@ public class SylvieTests
         hero.FluttercallHeal.Assign(ctx, ctx.Party[2]);
         // 1 + 0.12 a member with a Pink Flutterfly.
         Assert.Equal(1.24, hero.PricklyVine.ThrowMultipliers.Aggregate(1.0, (f, m) => f * m(ctx)), 9);
+        // Restore Life's two Pink Flutterflies on Sylvie, a third member, through the wait and the heal over time.
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(1.36, hero.PricklyVine.ThrowMultipliers.Aggregate(1.0, (f, m) => f * m(ctx)), 9);
+        RunTo(ctx, 10);
+        Assert.Equal(1.36, hero.PricklyVine.ThrowMultipliers.Aggregate(1.0, (f, m) => f * m(ctx)), 9);
         Assert.Equal(1.0, hero.FluttercallHeal.HealMultipliers[0](ctx.Party[1], ctx.CurrentTime));
         hero.Auras.Apply(EveryOtherFlutter.Buff, ctx.CurrentTime);
         // 61 x 0.8 x 0.75.

@@ -76,12 +76,7 @@ public partial class FluttercallHeal : SylvieAbility
     public void Assign(SimulationContext ctx, PartyMember member)
     {
         int index = _assigned.FindIndex(a => ReferenceEquals(a.Member, member));
-        if (index < 0 && _assigned.Count >= Sylvie.PinkFlutterflies)
-        {
-            index = 0;
-            for (int i = 1; i < _assigned.Count; i++)
-                if (_assigned[i].Member.Health.Share > _assigned[index].Member.Health.Share) index = i;
-        }
+        if (index < 0 && _assigned.Count >= Sylvie.PinkFlutterflies) index = HighestHealthShare();
         if (index >= 0) CallAway(ctx, index);
 
         var fast = FastStart;
@@ -90,6 +85,34 @@ public partial class FluttercallHeal : SylvieAbility
         if (fast is { } f) ctx.Schedule(SimTime.FromSeconds(f.Seconds), _ => { if (ticks.IsActive) ticks.ChangePeriod(BasePeriod); }, "Flutterswift ends");
         _assigned.Add((member, ticks, ctx.CurrentTime));
         member.Actor.Auras.Apply(Assigned, ctx.CurrentTime);
+    }
+
+    /// <summary>
+    /// <paramref name="count"/> Pink Flutterflies Fluttercall: Restore Life beckons: idle ones first, then the ones healing the
+    /// members of the highest health share, which stop healing. They are busy for <paramref name="heldSeconds"/>, the
+    /// ability's wait, and idle after it. Combat logs: a Restore Life cast
+    /// removes 1001445 from two members at the cast, or from none while two are idle (xkGbdm8aNDwTcgjF fight 17: 27 of 46
+    /// casts remove two, 19 none; p8VJDcBdxa7ghqG3 fight 124: 37 of 63 remove two, 1 one, 25 none), and no 1001445 comes
+    /// back with no Fluttercall: Heal cast. UNVERIFIED: the members the game takes them from.
+    /// </summary>
+    public void Beckon(SimulationContext ctx, int count, double heldSeconds)
+    {
+        var now = ctx.CurrentTime;
+        _beckoned.RemoveAll(t => t <= now);
+        int idle = Math.Max(0, Sylvie.PinkFlutterflies - _assigned.Count - _beckoned.Count);
+        for (int i = idle; i < count && _assigned.Count > 0; i++) CallAway(ctx, HighestHealthShare());
+        for (int i = 0; i < count; i++) _beckoned.Add(now + SimTime.FromSeconds(heldSeconds));
+    }
+
+    // The ends of the waits of the Pink Flutterflies a Restore Life beckoned.
+    private readonly List<SimTime> _beckoned = new();
+
+    private int HighestHealthShare()
+    {
+        int index = 0;
+        for (int i = 1; i < _assigned.Count; i++)
+            if (_assigned[i].Member.Health.Share > _assigned[index].Member.Health.Share) index = i;
+        return index;
     }
 
     private void CallAway(SimulationContext ctx, int index)
@@ -110,5 +133,9 @@ public partial class FluttercallHeal : SylvieAbility
         FlutterflyHeal(ctx, member, Constants.HotIntellectCoefficientPerTick * factor, periodic: true, HealLogId);
     }
 
-    internal void ResetState() => _assigned.Clear();
+    internal void ResetState()
+    {
+        _assigned.Clear();
+        _beckoned.Clear();
+    }
 }
