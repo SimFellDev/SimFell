@@ -83,6 +83,15 @@ unless noted.
   enemies' hits in the four fights with a Meiko tank are 0.92 to 0.96 of the sim's raw hit without it, and 1.02 to 1.09
   with it.
 - **Serenity** is cast at full health at the median cast in the three fights, 8 to 13 auto attacks apart.
+- **Serenity's stacks** at a cast are in Earthwell's 2449, at 0.1 s a stack. They are the heal's own: its log heal over
+  2.2 × Agility × (1 + 0.4 × stacks) is 1 at the median. Under 50 stacks they are the auto attacks + 5 a kick + 1 an
+  Earthfist Barrage hit (+ 25 of a Warden-enhanced Double Palm Strike) at 79 of 96 casts in the three fights. A kick is
+  Lashing Stormkick's own or Perfect Storm's (2310), and each hits 5 enemies or more there (Whipping Apex's cap).
+- **Spirited Vortex's dodge,** over the 16 fights: 23.4% of the dodgeable hits under a plain vortex (2,882 hits, 20.0%
+  expected), 29.8% under a Warden-enhanced one (20,587 hits, 35.0% expected), 5.1% under none (1,785 hits, 5.0%). Warden's
+  1002447 goes at the cast of 449 of 555 vortexes and 399 of 583 Double Palm Strikes.
+- **Double Palm Strike** is cast about as often as Spirited Vortex (583 against 555 over the 16 fights), 21 to 33 s apart in
+  the three fights: Spirited Strikes runs 30 s.
 
 ## Replay matches
 

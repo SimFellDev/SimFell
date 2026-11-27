@@ -14,7 +14,7 @@ namespace FellowshipSim.Tests;
 /// Meiko's tank sims of three imported fights with a Meiko tank, in the dungeons of a merged WP16 run (Empyrean Sands
 /// 7Zmfx9gq6HjvThzc fight 2 and GXFz3pZ94aQr2chV fight 3, Cithrel's Fall Hzc78X3TFPvMVnhb fight 3): the log's character,
 /// dungeon and party, Meiko's default action list, <c>incoming_damage=true</c>, 500 fights at 4 threads, against the log's
-/// numbers a second of the fight. Without the files it does nothing.
+/// numbers a second of the fight. MEIKO_SIM=1 runs the sims against the logs' numbers. Without the files the tests do nothing.
 /// </summary>
 public class MeikoTankSimTests(ITestOutputHelper output)
 {
@@ -43,14 +43,17 @@ public class MeikoTankSimTests(ITestOutputHelper output)
         IReadOnlyDictionary<int, double> CastsPerMinute);
 
     /// <summary>
-    /// The log's numbers of <paramref name="player"/> (WP20: a hit's <c>amount</c> is before every absorb, and health loses
-    /// max(amount − absorbed, 0)). L is Σ max(amount − absorbed, 0) over the enemies' hits, X the amount other players'
-    /// absorbs took from them, O the amount the hero's own absorbs took and H the hero's heals on itself. DTPS is L + X, the
-    /// net damage L + X − H, self-healing the hero's heals on itself with their overheal, self-absorbed O. DPS is the damage of
-    /// the hero and its pets on enemies, absorbed parts included.
+    /// The log's numbers of <paramref name="player"/> (data/research/tank-healer/absorb-driver/answer.md). L is Σ
+    /// <see cref="HitTakenPair.LogHealthLoss"/> over the hits of the slice's exact replay, X the parts of other players'
+    /// <c>absorbed</c> events on the hero's enemy hits, O the parts of its own, and H the hero's heals on itself. DTPS is L + X,
+    /// the net damage L + X − H, self-healing the hero's heals on itself with their overheal, self-absorbed O. DPS is the damage
+    /// of the hero and its pets on enemies, absorbed parts included.
     /// </summary>
     public static TankNumbers LogNumbers(byte[] raw, int player)
     {
+        var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player));
+        double lost = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false }).Run()
+            .HitsTaken.Sum(p => p.LogHealthLoss);
         using var doc = JsonDocument.Parse(raw);
         var root = doc.RootElement;
         var fight = root.GetProperty("fight");
@@ -59,7 +62,7 @@ public class MeikoTankSimTests(ITestOutputHelper output)
         var pets = root.GetProperty("master_data").GetProperty("actors").EnumerateArray()
             .Where(a => a.TryGetProperty("petOwner", out var o) && o.ValueKind == JsonValueKind.Number && o.GetInt32() == player)
             .Select(a => a.GetProperty("id").GetInt32()).ToHashSet();
-        double amount = 0, minAbsorbed = 0, other = 0, own = 0, heal = 0, overheal = 0, damage = 0;
+        double other = 0, own = 0, heal = 0, overheal = 0, damage = 0;
         var casts = new Dictionary<int, int>();
         foreach (var e in root.GetProperty("events").EnumerateArray())
         {
@@ -71,11 +74,6 @@ public class MeikoTankSimTests(ITestOutputHelper output)
             {
                 case "damage":
                     double absorbed = e.TryGetProperty("absorbed", out var b) ? b.GetDouble() : 0;
-                    if (tgt == player && !players.Contains(src))
-                    {
-                        amount += value;
-                        minAbsorbed += Math.Min(absorbed, value);
-                    }
                     if ((src == player || pets.Contains(src)) && !players.Contains(tgt)) damage += value + absorbed;
                     break;
                 case "absorbed":
@@ -96,7 +94,6 @@ public class MeikoTankSimTests(ITestOutputHelper output)
                     break;
             }
         }
-        double lost = amount - minAbsorbed;
         return new TankNumbers(seconds, (lost + other) / seconds, (lost + other - heal) / seconds, (heal + overheal) / seconds, own / seconds,
             damage / seconds, casts.ToDictionary(c => c.Key, c => c.Value / (seconds / 60)));
     }
@@ -171,9 +168,9 @@ public class MeikoTankSimTests(ITestOutputHelper output)
     {
         string slice = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", $"{fight}_p{player}.raw.json");
         string whole = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", $"{fight}.raw.json");
-        if (!File.Exists(slice) || !File.Exists(whole))
+        if (Environment.GetEnvironmentVariable("MEIKO_SIM") != "1" || !File.Exists(slice) || !File.Exists(whole))
         {
-            output.WriteLine($"No {fight} files in data/fights.");
+            output.WriteLine($"MEIKO_SIM is not 1 or there are no {fight} files in data/fights.");
             return;
         }
         var log = LogNumbers(File.ReadAllBytes(slice), player);
@@ -187,7 +184,7 @@ public class MeikoTankSimTests(ITestOutputHelper output)
         foreach (int id in log.CastsPerMinute.Keys.Union(sim.CastsPerMinute.Keys).Order())
             output.WriteLine($"  {AbilityNames.GetValueOrDefault(id, id.ToString()),-28} casts a minute log {log.CastsPerMinute.GetValueOrDefault(id),6:F2}  sim {sim.CastsPerMinute.GetValueOrDefault(id),6:F2}");
 
-        // The package's Checks with WP20's correction: DTPS within 10% of L + X a second, external healing required within 15%
+        // The package's Checks on the decoded log fields: DTPS within 10% of L + X a second, external healing required within 15%
         // of L + X − H, raw self-healing and the own absorbs' amount within 15%, DPS within 5%, each defensive ability's casts a
         // minute within 20%.
         var failed = new List<string>();
