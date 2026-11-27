@@ -76,6 +76,9 @@ outside `amount`, the hero's own as much as another caster's: Aeona's Stagger of
 388 hits with Stagger alone and 321 with absorbs (`AeonaOwnStaggerLogTests`). The hero's next event with no hit or heal on it, within 0.5 s of a hit with no pool left
 and an `absorbed` part, reads this health and not `hitPoints` (all downloaded fights of the six tanks and healers:
 absorbs 2,399 against 40, hooks 2,832 against 145, both 659 against 7; 572, 744 and 138 read neither).
+Under Epoch Break's pause (1002613) on the hero the health holds, and a hit's log health is `hitPoints` + `amount`
+(`EpochBreakPauseLogTests`). The Dune's Grace and The Wolf's Guile, which come with the hero's defensive ability, are on
+the hero at the log's events of them (`ProtectiveEnchantAuraLogTests`).
 The hero's max health is the combatantinfo's `health`. It has the MaxHealth modifiers of the auras up as the fight begins
 in it (Patient Soul's × 1.05), so the replay takes them out of it.
 

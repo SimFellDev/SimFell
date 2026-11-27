@@ -33,6 +33,9 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   (game data), times (1 + Expertise); xkGbdm8aNDwTcgjF fight 17 shows its applications grow pulse by pulse to 7062 to 7990.
   Of 2,316 first absorbs, 2,286 are 0.5 x the overheal x (1 + Expertise) within 1% (8vb2pTAhFQRcktaD fight 2 at 24.187 s:
   1,734 of an overheal of 2,534 at Expertise 0.368; `UnyieldingBloomLogTests`).
+- The Dune's Grace (1002855, magic damage taken × 0.5) comes with Hidden Trail, between her casts. Under the log's aura her
+  magic hits read 1.000 of the log's damage after mitigation with the aura at the log's events, and 2.000 where the engine
+  lacked it (`ProtectiveEnchantAuraLogTests`).
 - The Dragon's Embrace (1002854) comes at each Hidden Trail, 0.10 of max health (game data, the perk's `VigorMosse` row):
   51 of the 62 applications in the Sylvie slices have the engine's within 0.1 s and 1%.
 
