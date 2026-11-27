@@ -285,13 +285,76 @@ public class PartyTextTests(ITestOutputHelper output)
         Assert.Equal(byId, byName);
         Assert.Equal(
         [
-            new PartyMemberLine("uugg", Role.Healer, "Vigour", 445, 754),
-            new PartyMemberLine("CoachLuan", Role.Tank, "Xavian", 480, 1184, WeaponAbilityId: 152),
-            new PartyMemberLine("-玄-", Role.Dps, "Ardeos", 453, 549),
+            // The Stamina of each combatantinfo health (the gear's Stamina is 445, 480 and 453).
+            new PartyMemberLine("uugg", Role.Healer, "Vigour", 493, 754),
+            new PartyMemberLine("CoachLuan", Role.Tank, "Xavian", 531, 1184, WeaponAbilityId: 152),
+            new PartyMemberLine("-玄-", Role.Dps, "Ardeos", 502, 549),
         ], byId);
-        Assert.Equal(["party_member=uugg,role=healer,hero=Vigour,stamina=445,armor=754"], byId.Take(1).Select(l => l.Format()));
+        Assert.Equal(["party_member=uugg,role=healer,hero=Vigour,stamina=493,armor=754"], byId.Take(1).Select(l => l.Format()));
         Assert.Throws<ArgumentException>(() => PartyReader.FromFight(raw, 1));
         Assert.Throws<ArgumentException>(() => PartyReader.FromFight(raw, "nobody"));
+    }
+
+    [Theory]
+    [InlineData("D1fBhVPkwYKXWbpr_fight1.raw.json", "Desdinova", 40896)]
+    [InlineData("D1fBhVPkwYKXWbpr_fight1.raw.json", "XCC", 28746)]
+    [InlineData("xkGbdm8aNDwTcgjF_fight17.raw.json", "Kerdead", 53717)]
+    public void A_Members_Line_Has_The_Stamina_Of_Its_Combatantinfo_Health(string file, string name, double health)
+    {
+        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
+        if (!File.Exists(path))
+        {
+            output.WriteLine($"No {path}.");
+            return;
+        }
+        byte[] raw = File.ReadAllBytes(path);
+        var members = FightParty.Read(raw).Members;
+        var other = members.First(m => m.Name != name);
+        var line = PartyReader.FromFight(raw, other.ActorId).Single(l => l.Name == name);
+        var spec = line.Resolve(0, 0);
+        var record = GameHeroData.ByName(spec.Hero)!;
+        double max = new PartyActor(spec, record).Stats.MaxHealth;
+
+        Assert.Equal(health, members.Single(m => m.Name == name).MaxHealth);
+        // Within one Stamina point of the health; the gear's Stamina alone gave 35,408, 24,888 and 48,872.
+        Assert.InRange(max, health - record.StaminaToMaxHealthMultiplier, health + record.StaminaToMaxHealthMultiplier);
+    }
+
+    /// <summary>
+    /// Every player of the whole-fight files has a line whose max health is within 1% of its <c>combatantinfo</c> health,
+    /// besides those with no health in it, which keep the gear's Stamina.
+    /// </summary>
+    [Fact]
+    public void Every_Logged_Members_Line_Has_Its_Health_Within_One_Percent()
+    {
+        var files = WholeFightFiles.All();
+        if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
+        int within = 0, outside = 0, noHealth = 0;
+        foreach (string path in files)
+        {
+            byte[] raw = File.ReadAllBytes(path);
+            var members = FightParty.Read(raw).Members;
+            if (members.Count < 2) continue;
+            foreach (var member in members)
+            {
+                var other = members.First(m => m != member);
+                var spec = PartyReader.FromFight(raw, other.ActorId).Single(l => l.Name == member.Name).Resolve(0, 0);
+                if (member.MaxHealth <= 0)
+                {
+                    noHealth++;
+                    continue;
+                }
+                double max = new PartyActor(spec, GameHeroData.ByName(spec.Hero)!).Stats.MaxHealth;
+                if (Math.Abs(max / member.MaxHealth - 1) <= 0.01) within++;
+                else
+                {
+                    outside++;
+                    output.WriteLine($"{Path.GetFileName(path)} {member.Name}: {max:F0} against {member.MaxHealth:F0}");
+                }
+            }
+        }
+        output.WriteLine($"{within} members within 1% of their health, {outside} outside, {noHealth} with no health");
+        Assert.Equal(0, outside);
     }
 
     [Fact]

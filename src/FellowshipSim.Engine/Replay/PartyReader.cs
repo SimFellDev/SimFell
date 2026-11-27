@@ -1,13 +1,14 @@
 using System.Text.Json.Nodes;
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Engine.Replay;
 
 /// <summary>
 /// The <c>party_member</c> lines of a logged run: a line for each player of a whole-fight file's <see cref="FightParty"/>
-/// other than the simulated player, with the player's name, the role and name of the hero's record, and the Stamina and Armor
-/// of the player's <c>combatantinfo</c>. A tank's line has the weapon of its <c>combatantinfo</c>
+/// other than the simulated player, with the player's name, the role and name of the hero's record, the Stamina at which the
+/// record gives the health of the player's <c>combatantinfo</c> (<see cref="StaminaOf"/>), and its Armor. A tank's line has the weapon of its <c>combatantinfo</c>
 /// (<see cref="CharacterReader.FromCombatantInfo"/>), for its effects on the enemies.
 /// </summary>
 public static class PartyReader
@@ -42,8 +43,21 @@ public static class PartyReader
         {
             weapon = id;
         }
-        return new PartyMemberLine(member.Name, record.Role, record.Name, member.Stamina, member.Armor, WeaponAbilityId: weapon);
+        return new PartyMemberLine(member.Name, record.Role, record.Name, StaminaOf(member, record), member.Armor, WeaponAbilityId: weapon);
     }
+
+    /// <summary>
+    /// The Stamina at which the member's record gives its <c>combatantinfo</c> health: (health − BaseHealth) /
+    /// StaminaToMaxHealthMultiplier, to a whole Stamina (a line's text has whole numbers; a Stamina point is under 0.2% of
+    /// a hero's health). The <c>combatantinfo</c> Stamina is the gear's alone: it leaves out the base Stamina
+    /// (<see cref="StatBlock.BaseStamina"/>), the gem power overcap and Blood of the Undying, which the hero's own max health
+    /// has (<see cref="HeroImporter"/>). Logs: the nine healer fights' non-hero members read 0.87 to 0.91 of their health
+    /// with the gear's Stamina. A member with no health in its <c>combatantinfo</c> keeps the gear's Stamina.
+    /// </summary>
+    public static double StaminaOf(FightPartyMember member, GameHeroRecord record) =>
+        member.MaxHealth > record.BaseHealth && record.StaminaToMaxHealthMultiplier > 0
+            ? Math.Round((member.MaxHealth / StatBlock.InstanceMaxHealthMultiplier - record.BaseHealth) / record.StaminaToMaxHealthMultiplier)
+            : member.Stamina;
 
     /// <summary>The first <c>combatantinfo</c> event of the player with actor ID <paramref name="actorId"/>; null for none.</summary>
     private static JsonObject? CombatantInfo(ReadOnlyMemory<byte> wholeFight, int actorId)

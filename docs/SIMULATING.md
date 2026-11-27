@@ -84,8 +84,9 @@ the hero alone casts. A member's auras are the hero's on it: a damage reduction,
   member is alive at full health `PartyRevival.Seconds` (8) later; a revived hero keeps 0.75 of its Spirit Points.
 
 A dungeon import from a whole-fight file writes the dungeon's text and one `party_member` line for each other player of
-the fight, with the player's name, role, hero, and the Stamina and Armor of its `combatantinfo` event
-(`Engine/Replay/PartyReader`).
+the fight, with the player's name, role and hero, the Stamina at which the hero's record gives the health of its
+`combatantinfo` event, and that event's Armor (`Engine/Replay/PartyReader`). The event's own Stamina is the gear's alone,
+without the base Stamina, the gem power overcap and Blood of the Undying.
 
 ## Enemy actions
 
