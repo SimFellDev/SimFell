@@ -356,6 +356,8 @@ public sealed class ReplayDriver
             return;
         }
 
+        // A press the log begins with a begincast is held down: a cast bar shows.
+        ability.Held = cmd.Kind == CommandKind.BeginCast;
         var target = ResolveTarget(cmd.Target);
         if (target != null) _hero.CurrentTarget = target;
         else if (_hero.CurrentTarget is null or { IsSleeping: true }) _hero.CurrentTarget = _ctx.ActiveEnemies.FirstOrDefault()!;
