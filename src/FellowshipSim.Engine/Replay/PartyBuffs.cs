@@ -61,6 +61,10 @@ public static class PartyBuffs
         // 2491 (EiraTheWhiteWitch.BoonShield). Logs: a Winter Rune gives 1002492 to the player who steps in.
         new(EiraTheWhiteWitch.BoonShield),
 
+        // Runic Aegis (Xurath, Fist of the Warden, effect 3033): no modifier of its own; the replay multiplies Unholy Hymn's
+        // hits by its factor while the log's aura is up (HealthReplay, RunicAegis.FactorOn).
+        new(Core.Dungeons.RunicAegis.Aura),
+
         // Orb Energy: additional damage per stack (effect modifier DamageScale, Multiplicitive).
         new(AuraDef.Effect("Orb Energy", OrbEnergyEffectId, maxStacks: 99, modifiers: StatModifier.Increased(StatType.DamageScale, 1.05))),
 

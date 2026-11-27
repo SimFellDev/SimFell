@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Engine.Replay;
@@ -117,6 +118,9 @@ internal sealed class HealthReplay
     public void Begin()
     {
         _ctx.HeroMember.ExternalAbsorbs += (_, amount, _) => _externalTaken = _hit == null ? 0.0 : Math.Min(_hitExternal, amount);
+        // Runic Aegis's term is on Unholy Hymn's hit alone (its modifier's source tag), while the log's aura is on the hero.
+        _ctx.HeroMember.IncomingDamageFactors += (_, ctx) => _hit is { } hit && RunicAegis.FactorOn(hit.AbilityId) is var factor && factor != 1.0
+            && _hero.Auras.Active(ctx.CurrentTime).Any(a => a.LogId == RunicAegis.Aura.LogId) ? factor : 1.0;
         _next = 0;
         foreach (var applied in _script.Observations.Absorbs.Where(a => a.IsApplication && a.Target == _playerId && IsLoggedAbsorb(a.Source, a.AbilityId)))
         {

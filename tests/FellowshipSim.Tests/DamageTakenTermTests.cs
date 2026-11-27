@@ -57,6 +57,22 @@ public class DamageTakenTermTests
         Assert.Equal(1.0, Hit(melee.Aura, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
     }
 
+    /// <summary>
+    /// Runic Aegis (1003033) is the generated record's 0.01 on Unholy Hymn's hits (2177) alone, and the replay follows its aura.
+    /// </summary>
+    [Fact]
+    public void Runic_Aegis_Is_A_Hundredth_On_Unholy_Hymn_Alone()
+    {
+        var applies = XurathFistOfTheWardenGameCreature.Abilities.Single(a => a.AbilityId == Core.Dungeons.RunicAegis.HymnAbilityId)
+            .Applies.Single(e => e.Id == Core.Dungeons.RunicAegis.EffectId);
+        Assert.Equal(0.01, Core.Dungeons.RunicAegis.HymnDamageTakenFactor);
+        Assert.Equal(Core.Dungeons.RunicAegis.HymnDamageTakenFactor, applies.Modifiers.Single().Value);
+        Assert.Equal(0.01, Core.Dungeons.RunicAegis.FactorOn(2177));
+        Assert.Equal(1.0, Core.Dungeons.RunicAegis.FactorOn(2178));
+        Assert.NotNull(PartyBuffs.Find(1003033));
+        Assert.Empty(PartyBuffs.Find(1003033)!.Aura.Modifiers);
+    }
+
     /// <summary>The Stag's two auras: a tank's 0.88 for 8 s (2862) and any other role's 0.8 (2863), on every school.</summary>
     [Fact]
     public void The_Stags_Auras_Reduce_Every_Hit()
