@@ -603,7 +603,8 @@ public sealed class ReplayDriver
     {
         if (_externalDefs.TryGetValue((logId, sourceId), out var cached)) return cached;
         AuraDef? def = null;
-        if (PartyBuffs.Find(logId) is { } buff)
+        if (PartyBuffs.Find(logId) is { } buff
+            && (buff.GiverTalentId is not { } talent || _script.Players.TryGetValue(sourceId.ToString(), out var giver) && giver.Talents.Contains(talent)))
         {
             def = buff.Aura with { Duration = SimTime.Infinite, MaxStacks = 99, SourceId = sourceId };
             if (buff.ValueByGiverRank is { } byRank && _script.Players.TryGetValue(sourceId.ToString(), out var source))

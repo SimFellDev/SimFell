@@ -146,7 +146,7 @@ public static class ReplayScriptBuilder
 
         private static readonly HashSet<long> DamageTakenReductionLogIds = PartyBuffs.All
             .Where(b => b.Aura.Modifiers.Any(m => m.Type == StatType.IncomingDamageMultiplier && m.Value < 1))
-            .Select(b => (long)b.Aura.LogId)
+            .Select(b => (long)b.LogId)
             .ToHashSet();
         private readonly HashSet<(int, int)> _damageTakenReduced = new();
 
@@ -1073,6 +1073,8 @@ public static class ReplayScriptBuilder
                 }
                 var weaponTraits = new JsonObject();
                 foreach (var w in e["weaponTraits"].Items) weaponTraits[(Int(w["id"]) ?? 0).ToString()] = Int(w["points"]) ?? 0;
+                var talents = new JsonArray();
+                foreach (var t in e["talents"].Items) if (Int(t["id"]) is { } logId) talents.Add(logId - LogIds.TalentOffset);
                 int sid = Int(e["sourceID"]) ?? 0;
                 players[sid.ToString()] = new JsonObject
                 {
@@ -1085,6 +1087,8 @@ public static class ReplayScriptBuilder
                     ["gear_traits"] = new JsonObject(gearTraits.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
                     // weapon-tree augmentation IDs are 3,000,000 + game augmentation ID
                     ["weapon_traits"] = weaponTraits,
+                    // talent IDs (the combatantinfo's 2,000,000 + game talent ID)
+                    ["talents"] = talents,
                 };
             }
             return players;

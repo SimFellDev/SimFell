@@ -71,6 +71,8 @@ public class ReplayPartyMember
     [JsonPropertyName("stamina")] public double Stamina { get; set; }
     [JsonPropertyName("armor")] public double Armor { get; set; }
     [JsonPropertyName("max_health")] public double MaxHealth { get; set; }
+    /// <summary>The game talent IDs of the combatantinfo's talents (each 2,000,000 + the game ID there).</summary>
+    [JsonPropertyName("talents")] public List<int> Talents { get; set; } = new();
 }
 
 public record UnitRef(

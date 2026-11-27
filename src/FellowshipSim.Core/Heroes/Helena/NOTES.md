@@ -59,6 +59,10 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   hits whose reading at the hit is of the higher tier and on the 1,334 whose reading before it is
   (`HelenaToughnessTierLogTests`). With the tier of her Toughness at her latest cast less her hits since, the hits of a
   tier below the log's read 1.10 to 1.33.
+- Bluey's Gambit (effect 1422, × 0.95) has no log event. Fluttercall: Protect (1001485) on Helena from a Sylvie with
+  talent 26 stands for it: her hits under it read 1.053 of the log's damage after mitigation without the term
+  (dBgbn8wD1RxL7Kma fight 9, pWmcV42K39GHTLQX fight 23, 1,931 hits) and 1.000 with it, and her 3,870 hits under it from a
+  Sylvie without the talent read 1.000 (`BlueysGambitLogTests`).
 - Hits not blocked, the share of the unmitigated amount taken (amount + absorbed) falls with the Toughness tier at the hit:
   physical 0.285, 0.255, 0.217, 0.187, 0.160 at tiers 0 to 4; magic ticks 0.872 to 0.404 (`helena-logs.txt`).
 - Blocks: 18.8% of the landed physical hits outside Shields Up and 52.2% inside it (base 0.15, Guarded Veteran 0.05, and

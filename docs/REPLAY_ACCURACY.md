@@ -48,7 +48,9 @@ heal's crit from the log. The hero's gem reactions to its hits and health come f
 auras of Might of the Minotaur and Tranquil Resolve, the heals of Reaper's Reprieve, Unyielding Vitality and Rogue's
 Resurgence, and the absorbs of Sentinel's Bastion (`FollowedGemEffects`). Helena's Toughness takes the log's share before
 each hit, the higher of the hit's reading and the reading before it (`LogResources`, `AtHitsTaken`): the share sets the
-tier of the hit's reduction. Resonating Soul has no log events, and is a
+tier of the hit's reduction. Another player's aura on the hero is its `PartyBuffs` entry's, at the log's events of it.
+An entry with `LoggedAs` follows another effect's events: Bluey's Gambit has no log event and follows Fluttercall: Protect
+from a Sylvie with the talent (`GiverTalentId`, the script's players' talents). Resonating Soul has no log events, and is a
 factor of each hit at the replayed health. The other players are party members with the log's health.
 
 | Section | A row | Columns |

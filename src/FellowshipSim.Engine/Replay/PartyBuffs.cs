@@ -13,9 +13,16 @@ public static class PartyBuffs
 {
     /// <summary>
     /// A buff from another player. When it comes from one of the giver's sigils, <see cref="ValueByGiverRank"/> holds its
-    /// modifier value at each sigil rank, and the giver's rank (gear ranks + weapon-tree points) picks the value.
+    /// modifier value at each sigil rank, and the giver's rank (gear ranks + weapon-tree points) picks the value. A buff the
+    /// log never shows, linked to an effect it does, has <see cref="LoggedAs"/>: the log ID of the effect whose presence it
+    /// follows, and with <see cref="GiverTalentId"/> only a giver with that talent has it.
     /// </summary>
-    public sealed record PartyBuff(AuraDef Aura, IReadOnlyList<double>? ValueByGiverRank = null, string? SigilName = null, int SigilId = 0);
+    public sealed record PartyBuff(AuraDef Aura, IReadOnlyList<double>? ValueByGiverRank = null, string? SigilName = null, int SigilId = 0,
+        int? LoggedAs = null, int? GiverTalentId = null)
+    {
+        /// <summary>The log ID whose events give and take the buff.</summary>
+        public int LogId => LoggedAs ?? Aura.LogId;
+    }
 
     public const int ImbuedBloodEffectId = 55;
     public const int ShadowsDefeatEffectId = 2221;
@@ -143,10 +150,13 @@ public static class PartyBuffs
         // Sylvie's auras on another player that change its damage taken: Ironleaf Ward (effect 1484, IncomingDamageMultiplier
         // MultiplyCompound 0.8), Dryad's Haven's reduction (effect 2468, PhysicalDamageReduction and MagicDamageReduction
         // Additive 0.1) and Bluey's Gambit on the protected ally (effect 1422, IncomingDamageMultiplier MultiplyCompound 0.95).
+        // Effect 1422 has EffectLogic.System and no log event; Fluttercall: Protect (effect 1485) applies it to its target when
+        // its Sylvie has the talent (export effect 1422 linkedBy 1485, talent 26), so it follows the log's 1001485 from a Sylvie
+        // with talent 26 (BlueysGambitLogTests).
         new(Core.Heroes.Sylvie.Abilities.IronleafWard.Buff),
         new(Core.Customization.Legendaries.DryadsHaven.Reduction),
-        new(Core.Heroes.Sylvie.Talents.BlueysGambit.OnAlly),
-
+        new(Core.Heroes.Sylvie.Talents.BlueysGambit.OnAlly, LoggedAs: LogIds.Effect(Core.Heroes.Sylvie.Abilities.FluttercallProtect.ProtectEffectId),
+            GiverTalentId: Core.Heroes.Sylvie.Talents.BlueysGambit.TalentId),
         // Vigour's auras on another member that change its damage taken, each IncomingDamageMultiplier MultiplyCompound:
         // Lightshaper's Ward (effect 1342, 0.8, ability 111's ReducedIncomingDamageScale), Ceremony of Light (effect 2278, 0.9,
         // talent 393's DamageReduction.ReductionMultiplier) and Residual Luminosity (effect 2838, 0.95, ability 996's tooltip).
@@ -169,5 +179,5 @@ public static class PartyBuffs
         new(Core.Heroes.Helena.Abilities.GrandMelee.FriendlyAura),
     ];
 
-    public static PartyBuff? Find(int logId) => All.FirstOrDefault(b => b.Aura.LogId == logId);
+    public static PartyBuff? Find(int logId) => All.FirstOrDefault(b => b.LogId == logId);
 }
