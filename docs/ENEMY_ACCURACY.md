@@ -126,6 +126,12 @@ The combat logs are inexact in the ways `docs/REPLAY_ACCURACY.md` lists under Ev
 - A hit size at one difficulty differs by the tank's hero: Cithrel's Attack is 95.6k with Meiko and 104.4k with Helena
   at difficulty 44 (Hzc78X3TFPvMVnhb fight 3 has Meiko). The difficulty term has the tank's hero beside it.
 - Ground and aura damage has no cast (Wild Bloom's Thorns, 5,109 hits in 1cAfr4DvZKzMqV76 fight 10).
+- An auto attack waits out each other ability to its end: the ability's graph blocks `AbilityType.AutoAttack` while it is
+  active. Where the auto attack was ready, its next cast after the ability's cast event is at the ability's end delay at
+  the 10th percentile (Shatterstrike 1.50 s, Razor Trap 1.34 s), and the median is later by the enemy's turn and move
+  back to its target. The end delay is the check of a graph's value, never its source.
+- A master data ability's `type` is a string (`"type":"1"` for a physical ability). An ability with no slot is physical or
+  magic by it.
 
 A value is established by:
 
@@ -142,4 +148,5 @@ A value is established by:
 | A wrong value in the export | a reader in `Fellowship_Data_Extractor`, and the export re-run |
 | A rule the slots lack | a `CreatureScript` (WP18) |
 | A hit share or a stop share | `EnemyAbilityTuning` constants, with their fights named |
+| An ability's end delay (a graph's `WaitDelayCR` or `Delay` before `K2_EndAbility`) | an `EnemyAbilityTuning` end delay with its graph's offsets, or a `CreatureScript`'s `EndDelaySeconds` where it changes in the fight |
 | A rule of every creature | the enemy actions themselves (`Engine/EnemyActions`) |

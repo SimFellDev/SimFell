@@ -64,6 +64,25 @@ and `tickshare.cs` (an area ability's members by cast or tick), `hitshare_cf.txt
   Enraged phase (haste 0.3) gives its 2.2 s Attack 189 intervals at 1.703 s.
 - Many long intervals of the melee enemies have the enemy over 500 units from its target (324 of 780 of Blade of Cithrel's
   with positions): the enemy moves to its target.
+- **An ability holds the auto attack to its end.** Each skill's graph blocks `AbilityType.AutoAttack` while it is active,
+  and a `WaitDelayCR` after its hits keeps it active (`EnemyAbilityTuning`'s end delays). Where the auto attack was ready,
+  the next one comes after the ability's cast event at its end delay's 10th percentile: Ice Spike 3.31 s (the cast event
+  is at its start, 2.0 + 1.3), Shattering Barrier 0.60 s, Ice Breaker 1.27 s, Razor Trap 1.34 s, Betrayer's Arrow 1.24 s,
+  Calamitous Fracture 1.20 s, Shatterstrike 1.50 s, Coldheart Poison 0.91 s. The medians are 0.3 to 1.4 s later: the enemy
+  turns and moves back to its target. `data/research/tank-healer/enemy-residue/` has `around.cs` and its output.
+- **Players' stuns stop the auto attacks.** Of the auras on these enemies, a stun, Web Crack, Intimidate and Grappling Arrow
+  have no auto attack in their time (Xavian's Stunned 4 autos in 799 s, Meiko's 1 in 554 s). They hold 1% to 3% of a
+  creature's time in combat.
+- **The rest of the auto attacks' lost time is movement and target changes.** Ice Shardling (161), Eldrin Swordsman and
+  Frozen Remnant cast no other ability, and 9% to 13% of their time is in long intervals with no stun: the enemy moved
+  over 150 units, or its target changed (`autos.cs`).
+
+## Blade of Cithrel's Slicing Blades (737)
+
+- **A full channel hits a member 8 times**, at 0.0, 0.5 ... 3.5 s after the cast event (its graph's `TickImmediately`);
+  the sim has 7 ticks. A channel hits its most-hit member 5.00 times on average with no stun and no death (405 casts).
+- **A stun ends the channel.** 93 of 524 casts have a player's stun on the Blade in the channel, at a median 1.40 s into
+  it, and none of them hits after the stun (`ticks.cs`).
 
 ## Blade of Cithrel (166)
 
