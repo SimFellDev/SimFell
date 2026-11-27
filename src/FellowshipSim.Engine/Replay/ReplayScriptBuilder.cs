@@ -514,6 +514,27 @@ public static class ReplayScriptBuilder
             int? src = e.SourceId, tgt = e.TargetId;
             bool byPlayer = src == _playerId, onPlayer = tgt == _playerId;
             if (!byPlayer && !onPlayer) return;
+            FollowPlayerAbsorb(in e, onPlayer);
+        }
+
+        // The player's absorb pool at the latest event with the player's resources before the one being read: the pool
+        // before a hit (absorb_before).
+        private double? _playerAbsorb, _playerAbsorbBefore;
+
+        private void FollowPlayerAbsorb(in RawEvent e, bool onPlayer)
+        {
+            _playerAbsorbBefore = _playerAbsorb;
+            WriteHealthEvent(in e, onPlayer);
+            // An enemy's cast event on the player comes after its hit's absorbed events and has the player's resources after
+            // the hit (1cAfr4DvZKzMqV76 fight 10 at 20,476,117: absorb 0 and the hit's hitPoints).
+            if (e.Type == RawEventType.Cast && e.SourceId is { } caster && !_players.Contains(caster)) return;
+            ref readonly var resources = ref onPlayer ? ref e.TargetResources : ref e.SourceResources;
+            if (resources.HasAbsorb) _playerAbsorb = resources.Absorb;
+        }
+
+        private void WriteHealthEvent(in RawEvent e, bool onPlayer)
+        {
+            int? src = e.SourceId;
             switch (e.Type)
             {
                 case RawEventType.Damage when onPlayer && src is { } source && !_players.Contains(source):
@@ -558,6 +579,7 @@ public static class ReplayScriptBuilder
             w.WriteBoolean("tick"u8, e.Tick);
             WriteHealth(w, in e.TargetResources);
             if (e.TargetResources.HasAbsorb) w.WriteNumber("absorb_left"u8, e.TargetResources.Absorb);
+            if (_playerAbsorbBefore is { } before) w.WriteNumber("absorb_before"u8, before);
             w.WriteEndObject();
         }
 

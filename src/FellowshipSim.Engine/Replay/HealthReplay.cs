@@ -194,9 +194,17 @@ internal sealed class HealthReplay
         _hit = hit;
         _hitExternal = _prepared.ExternalParts.GetValueOrDefault(hit);
         _externalTaken = 0.0;
-        if (_oracle != null) _oracle.HitTaken = hit;
+        if (_oracle != null)
+        {
+            _oracle.HitTaken = hit;
+            _oracle.AbsorbCrits = AbsorbCrits(hit);
+        }
         var taken = _ctx.DealDamageTo(member, new IncomingHit(enemy, hit.AbilityId, hit.AbilityName, amount, school, flags, hit.Tick));
-        if (_oracle != null) _oracle.HitTaken = null;
+        if (_oracle != null)
+        {
+            _oracle.HitTaken = null;
+            _oracle.AbsorbCrits = null;
+        }
         _hit = null;
         ExpectedOutcomes = ExpectedOutcomes.Add(IncomingOutcomes.Expected(chances));
         if (!_records) return;
@@ -263,19 +271,15 @@ internal sealed class HealthReplay
     /// <summary>
     /// What a script's replays of health share, built once a script (free dice replays one script many times, on several
     /// threads, and reads it alone): each hit's school and preset, each hit's absorbed events of other casters' absorbs on the
-    /// hero and their sum, and the logged hits and heals of other casters on the hero in time order.
+    /// hero and their sum, each hit's absorbed events of every absorb on the hero, and the logged hits and heals of other
+    /// casters on the hero in time order.
     /// </summary>
     private sealed record Prepared(double AbsorbedPairSeconds, Func<LogHitTaken, (DamageSchool School, EffectCalculationFlags Flags)> Terms,
         Dictionary<LogHitTaken, double> ExternalParts, Dictionary<LogHitTaken, List<LogAbsorbed>> SharesOf,
-        List<(double Time, LogHitTaken? Hit, LogHeal? Heal)> Logged);
+        Dictionary<LogHitTaken, List<LogAbsorbed>> AllSharesOf, List<(double Time, LogHitTaken? Hit, LogHeal? Heal)> Logged);
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ReplayScript, Prepared> PreparedScripts = new();
 
-    /// <summary>
-    /// A hit's absorbed events of other casters' absorbs on the hero are those with the hit's attacker and ability at its
-    /// timestamp, or, with none there, those within <paramref name="pairSeconds"/> of it no earlier hit took. The logged
-    /// hits come before the heals at one time, each kind in the log's order.
-    /// </summary>
     /// <summary>An absorb on the hero the replay takes from the log: another caster's, or a gem's of the hero's (<see cref="FollowedGemEffects"/>).</summary>
     private static bool IsLoggedAbsorb(int player, int source, int absorbId) =>
         source != player || FollowedGemEffects.Absorbs.Contains(absorbId) || absorbId == BoonShieldLogId;
@@ -289,12 +293,31 @@ internal sealed class HealthReplay
 
     private bool IsLoggedAbsorb(int source, int absorbId) => IsLoggedAbsorb(_playerId, source, absorbId);
 
+    /// <summary>
+    /// A hit's absorbed events are those with the hit's attacker and ability at its timestamp, or, with none there, those
+    /// within <paramref name="pairSeconds"/> of it no earlier hit took. The logged hits come before the heals at one time,
+    /// each kind in the log's order.
+    /// </summary>
     private static Prepared Prepare(ReplayScript script, double pairSeconds)
+    {
+        int player = script.Player.Id;
+        var (parts, shares) = PairAbsorbed(script, pairSeconds, a => IsLoggedAbsorb(player, a.Source, a.AbilityId));
+        var (_, allShares) = PairAbsorbed(script, pairSeconds, _ => true);
+        var logged = script.Observations.HitsTaken.Select((h, i) => (h.Time, Kind: 0, i, Hit: (LogHitTaken?)h, Heal: (LogHeal?)null))
+            .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => (h.Time, Kind: 1, i, Hit: (LogHitTaken?)null, Heal: (LogHeal?)h)))
+            .OrderBy(e => e.Time).ThenBy(e => e.Kind).ThenBy(e => e.i)
+            .Select(e => (e.Time, e.Hit, e.Heal)).ToList();
+        return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken), parts, shares, allShares, logged);
+    }
+
+    /// <summary>The absorbed events on the hero that <paramref name="include"/> takes, paired with their hits; each hit's sum and events.</summary>
+    private static (Dictionary<LogHitTaken, double> Parts, Dictionary<LogHitTaken, List<LogAbsorbed>> Shares) PairAbsorbed(ReplayScript script,
+        double pairSeconds, Func<LogAbsorbed, bool> include)
     {
         int player = script.Player.Id;
         var hitKeys = script.Observations.HitsTaken.Select(h => (h.Source, h.AbilityId)).ToHashSet();
         var byHit = script.Observations.Absorbed
-            .Where(a => a.Target == player && IsLoggedAbsorb(player, a.Source, a.AbilityId))
+            .Where(a => a.Target == player && include(a))
             .GroupBy(a => HitKey(hitKeys, a.Attacker, a.HitAbilityId ?? 0))
             .ToDictionary(g => g.Key, g => g.OrderBy(a => a.Time).ToList());
         var claimed = new HashSet<LogAbsorbed>(ReferenceEqualityComparer.Instance);
@@ -321,11 +344,7 @@ internal sealed class HealthReplay
             parts[hit] = taken.Sum(p => p.Amount);
             shares[hit] = taken;
         }
-        var logged = script.Observations.HitsTaken.Select((h, i) => (h.Time, Kind: 0, i, Hit: (LogHitTaken?)h, Heal: (LogHeal?)null))
-            .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => (h.Time, Kind: 1, i, Hit: (LogHitTaken?)null, Heal: (LogHeal?)h)))
-            .OrderBy(e => e.Time).ThenBy(e => e.Kind).ThenBy(e => e.i)
-            .Select(e => (e.Time, e.Hit, e.Heal)).ToList();
-        return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken), parts, shares, logged);
+        return (parts, shares);
     }
 
     /// <summary>
@@ -345,6 +364,27 @@ internal sealed class HealthReplay
     /// damage, listener 0x1452C85F0) and Xavian's Aura of Solace (effect 2666, the damage redirect, listener 0x14527DD90).
     /// </summary>
     public static readonly IReadOnlySet<int> HookEffects = new HashSet<int> { 1002739, 1002666 };
+
+    /// <summary>
+    /// The deduction crit of each absorb in <paramref name="hit"/> the log settles (<see cref="AbsorbCritReading"/>): the hit's
+    /// absorbed parts but the hooks' (<see cref="HookEffects"/>), each absorb's scaler the hero's own absorb's of that log ID on
+    /// the hero, else <see cref="LoggedAbsorbScalers"/>. Null without the pool before or after the hit.
+    /// </summary>
+    private Dictionary<int, bool>? AbsorbCrits(LogHitTaken hit)
+    {
+        if (hit.AbsorbBefore is not { } before || hit.AbsorbLeft is not { } after || !_prepared.AllSharesOf.TryGetValue(hit, out var shares)) return null;
+        var parts = shares.Where(p => !HookEffects.Contains(p.AbilityId)).GroupBy(p => p.AbilityId).Select(g => (g.Key, g.Sum(p => p.Amount))).ToList();
+        var now = _ctx.CurrentTime;
+        double? ScalerOf(int logId)
+        {
+            foreach (var absorb in _ctx.HeroMember.Absorbs)
+            {
+                if (ReferenceEquals(absorb.Caster, _hero) && LogIds.Effect(absorb.EffectId) == logId && absorb.IsActive(now)) return absorb.ConsumptionScaler;
+            }
+            return LoggedAbsorbScalers.Of(logId);
+        }
+        return AbsorbCritReading.Read(parts, before, after, ScalerOf);
+    }
 
     /// <summary>The hit's logged parts of <see cref="HookEffects"/>.</summary>
     private double HookParts(LogHitTaken hit) =>

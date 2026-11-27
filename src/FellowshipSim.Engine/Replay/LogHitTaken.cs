@@ -38,6 +38,12 @@ public class LogHitTaken
     [JsonPropertyName("absorb_left")] public double? AbsorbLeft { get; set; }
 
     /// <summary>
+    /// The player's absorb pool before the hit: the <c>absorb</c> of the player's resources at the player's latest event before
+    /// it (an enemy's cast event aside, which has the resources after its hit); null when no event before has one.
+    /// </summary>
+    [JsonPropertyName("absorb_before")] public double? AbsorbBefore { get; set; }
+
+    /// <summary>
     /// True when <c>unmitigated</c> = <see cref="HealthAmount"/> + <c>mitigated</c> + <c>absorbed</c>, to within 1. The logged
     /// amount subtracts the absorb left after the hit (game serializer 0x145275470, builder 0x145296FB0), and FellowshipLogs'
     /// <c>mitigated</c> is its own number, which breaks the sum on 6.1% of the enemies' hits on players.
