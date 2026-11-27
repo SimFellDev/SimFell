@@ -9,7 +9,7 @@ public partial class Levitate : VigourAbility
 {
     /// <summary>
     /// Effect 1343 "Levitate": 5 seconds, Avoidance Additive 0.4 (tuning <c>AvoidanceIncrease</c>). The damage-taken formula
-    /// applies Avoidance to a hit with the Avoidance flag (the area presets).
+    /// applies Avoidance to a hit with the Avoidance flag (the area presets). UNVERIFIED: no log check of the hits under it.
     /// </summary>
     public const int BuffEffectId = 1343;
     public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration,
