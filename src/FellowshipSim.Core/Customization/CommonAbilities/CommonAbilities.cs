@@ -13,6 +13,7 @@ public static class CommonAbilities
         new BloodriteFervor(hero),
         new ConjurePortal(hero),
         new Rejuvenate(hero),
+        new RestoreMana(hero),
         new ObsidianSkin(hero),
         new Sanctuary(hero),
         new Anchor(hero),
