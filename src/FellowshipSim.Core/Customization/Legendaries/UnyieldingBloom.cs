@@ -9,11 +9,20 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 /// ×<c>Constants.DamageScaler</c> 0.5 (the effect's <c>AbsorbConsumptionScaler</c>). Game data
 /// (Sylvie's overheal monitor, game-data-authority): a Heart Bloom pulse's overheal × <c>OverhealScaler</c> 0.5 (376) is added
 /// to the member's Unyielding Bloom left, clamped to 10 × Intellect × (1 + Expertise) (526 to 970), and the absorb applied
-/// again with the sum (1054 to 1369).
+/// again with the sum (1054 to 1369), times (1 + Expertise) (<see cref="ExpertiseFactor"/>).
 /// </summary>
 public partial class UnyieldingBloom : Legendary
 {
     public const int AbsorbEffectId = 2172;
+
+    /// <summary>
+    /// The absorb applied is the clamped sum times (1 + Expertise), the caster term of <c>CrAddOnAbsorbValue</c> (0x14521BE40).
+    /// Combat logs, every Sylvie slice of data/fights (<c>UnyieldingBloomLogTests</c>): of 2,316 first absorbs on a player, 2,286
+    /// are 0.5 × the Heart Bloom pulse's overhealing × (1 + Expertise) within 1%, and none is 0.5 × the overhealing:
+    /// 8vb2pTAhFQRcktaD fight 2 at 24.187 s, 1,734 of an overhealing of 2,534 at Expertise 0.368. The next pulse's absorb is
+    /// (1,734 + 0.5 × 4,726) × 1.368 = 5,605 (the log's 5,606).
+    /// </summary>
+    public static double ExpertiseFactor(Hero hero, SimTime now) => 1.0 + hero.Expertise(now);
 
     public override void Bind(Hero hero)
     {
@@ -26,7 +35,7 @@ public partial class UnyieldingBloom : Legendary
             foreach (var absorb in member.Absorbs)
                 if (absorb.EffectId == AbsorbEffectId && ReferenceEquals(absorb.Caster, hero) && absorb.IsActive(now)) left += absorb.Amount;
             double cap = Constants.MaxAbsorbMainStatFraction * hero.PrimaryAttribute(now) * (1.0 + hero.Expertise(now));
-            double amount = Math.Clamp(left + done.Overheal * Constants.OverhealScaler, 0.0, cap);
+            double amount = Math.Clamp(left + done.Overheal * Constants.OverhealScaler, 0.0, cap) * ExpertiseFactor(hero, now);
             ctx.ApplyAbsorb(member, hero, AbsorbEffectId, amount, Constants.AbsorbBuffDuration, Constants.DamageScaler, sylvie.HeartBloom);
         };
     }

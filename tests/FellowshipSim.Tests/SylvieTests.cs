@@ -407,13 +407,15 @@ public class SylvieTests
         var overheal = new Dictionary<PartyMember, double>();
         hero.HeartBloom.PulseHealed += (_, member, done) => overheal[member] = done.Overheal;
         RunTo(ctx, 4.01);
-        // At 4 s each healed member is at full health: half the pulse's overheal, 0.08 of the 3 s tick, cap 10 x 300.
+        // At 4 s each healed member is at full health: half the pulse's overheal times (1 + Expertise), 0.08 of the 3 s tick,
+        // cap 10 x 300.
         Assert.NotEmpty(overheal);
         double tick = Assert.Single(heals, h => h.Id == 1001445).Raw;
+        double expertise = 1.0 + hero.Expertise(ctx.CurrentTime);
         foreach (var (member, over) in overheal)
         {
             var absorb = Assert.Single(member.Absorbs, a => a.EffectId == UnyieldingBloom.AbsorbEffectId);
-            Assert.Equal(0.5 * over * ctx.MemberStat(member, StatType.IncomingAbsorptionMultiplier), absorb.Amount, 6);
+            Assert.Equal(0.5 * over * expertise * ctx.MemberStat(member, StatType.IncomingAbsorptionMultiplier), absorb.Amount, 6);
             Assert.Equal(0.08 * tick * ctx.MemberStat(member, StatType.IncomingHealMultiplier), over, 6);
         }
     }
