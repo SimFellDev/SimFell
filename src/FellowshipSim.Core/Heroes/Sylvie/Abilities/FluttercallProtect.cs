@@ -21,8 +21,13 @@ public partial class FluttercallProtect : SylvieAbility
     public const int ProtectEffectId = 1485;
     public const int EmbraceEffectId = 1486;
 
-    /// <summary>Effect 1486 on Sylvie (infinite, <c>EffectLogic.System</c>).</summary>
-    public static readonly AuraDef Embrace = AuraDef.Effect("Fluttercall: Embrace", EmbraceEffectId) with { KeepsOnDeath = true };
+    /// <summary>
+    /// Effect 1486 on Sylvie (infinite, <c>EffectLogic.System</c>), logged as 1001486. The aura has no log ID: it is up from the
+    /// pull, where the log has it in <c>combatantinfo</c> alone, so a fight with no event of it (HrNZ6wQfFKGxybDR fight 1,
+    /// kYCNMwGW6cRKngr2 fight 2, v8rhNxVc3PwDqzBA fight 4) reads as absent in the log's aura state. Fluttercall: Protect and
+    /// Fluttercall: Embrace casts move it in a replay.
+    /// </summary>
+    public static readonly AuraDef Embrace = AuraDef.Internal("Fluttercall: Embrace", 0) with { KeepsOnDeath = true };
 
     /// <summary>Effect 1485 on the protected ally.</summary>
     public static readonly AuraDef Protected = AuraDef.Effect(AbilityName, ProtectEffectId);

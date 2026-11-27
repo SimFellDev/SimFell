@@ -65,6 +65,10 @@ public class SylvieReplayTests(ITestOutputHelper output)
                 {
                     double log = group.Sum(p => p.Log!.Raw), engine = group.Sum(p => p.Engine.Raw);
                     output.WriteLine($"  heal {group.Key,8} {group.First().Name,-28} pairs {group.Count(),6} log raw {log,14:N0} engine/log {engine / log:F3}");
+                    // The pairs by the log's crit and the engine's crit: a log crit paired with an engine non-crit reads about 0.5.
+                    foreach (var kind in group.GroupBy(p => (Log: p.Log!.Crit, Engine: p.Engine.IsCrit)).OrderBy(k => k.Key.Log).ThenBy(k => k.Key.Engine))
+                        output.WriteLine($"    log {(kind.Key.Log ? "crit" : "hit "),-4} engine {(kind.Key.Engine ? "crit" : "hit "),-4} pairs {kind.Count(),6} " +
+                                         $"engine/log {kind.Sum(p => p.Engine.Raw) / kind.Sum(p => p.Log!.Raw):F3}");
                 }
                 if (healId != null)
                 {
