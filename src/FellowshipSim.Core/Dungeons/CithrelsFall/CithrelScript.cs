@@ -187,6 +187,20 @@ public sealed class CithrelScript : CreatureScript
     public override bool CommitsAtCastStart(CreatureAbilitySlot slot) => slot.AbilityId is BreathOfAlzeracId or MaelstromId
         or BloodhuntersMarkId or BloodhuntId or DraconicFrenzyId;
 
+    /// <summary>Game data: Path to Oblivion (Burst), effect 937 of ability 764, the soak circle's hit.</summary>
+    public const int PathToOblivionBurstEffectId = 937;
+
+    /// <summary>
+    /// Path to Oblivion's Burst (937) divides among the members it hits: <c>BP_FK_BossElfDragon_FierySoak_SoakAOE</c> writes
+    /// its <c>GetOverlappingCharacters</c> count as <c>SetByCaller.DamageScale</c> (actor offsets 122 to 276), and 937's
+    /// <c>CRIntellectDamageCalculation</c> divides the source's DamageScale by it. The circle's members are the slot's picked
+    /// member and the others at <see cref="EnemyAbilityTuning.PathToOblivionHitShare"/>. Logs: every member of
+    /// Hzc78X3TFPvMVnhb fight 3 takes 51,669 to 52,144 a cast (4 members). UNVERIFIED in the binary: whether the native count
+    /// applies the circle's filter (alive, not friendly).
+    /// </summary>
+    public override double HitDivisor(CreatureAbilitySlot slot, CreatureAbilityHit hit, int members) =>
+        slot.AbilityId == PathToOblivionId && hit.EffectId == PathToOblivionBurstEffectId ? Math.Max(1, members) : 1;
+
     public override double EndDelaySeconds(CreatureAbilitySlot slot) => slot.AbilityId switch
     {
         BreathOfAlzeracId => BreathEndDelaySeconds,

@@ -199,6 +199,19 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
     public const double IceBreakerEnragedEffectShare = 0;
 
     /// <summary>
+    /// Al'zerac Corruptor's Freezing Blood names its Burst (effect 900, 3.4 × Intellect): no member takes it. Logs: no 1000900
+    /// damage event in the 10 files against 18 casts and 35 ticks of 1000899 (Hzc78X3TFPvMVnhb fight 3 5 casts, 7 ticks;
+    /// D1fBhVPkwYKXWbpr fight 1 4 casts, 5 ticks).
+    /// </summary>
+    public const double FreezingBloodBurstEffectShare = 0;
+
+    /// <summary>
+    /// Dire Wolf's Hunt Prey (2088) hit (effect 2879): 2 of its 14 completed casts hit a member over the 10 files
+    /// (stops.txt; Hzc78X3TFPvMVnhb fight 3 1 of 2, qrdKLXWa4yR81gHk fight 2 1 of 3).
+    /// </summary>
+    public const double HuntPreyHitEffectShare = 0.143;
+
+    /// <summary>
     /// Eldrin Chronomancer's Temporal Manipulation names its buff, effect 833 (Haste +0.2), on the enemies around it: never on
     /// a member. Logs: the 1000833 applications of the 10 files are on NPCs alone (YC861NTRgLbmw4Qa fight 31 15, each on an enemy;
     /// none in the other 9, Prvc4XmbdHBaVRKy fight 12 among them).
@@ -287,6 +300,65 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
     /// </summary>
     public const double RuneOfDetonationHitShare = 0.049;
 
+    // The values below are over the same 10 Cithrel's Fall files (data/research/tank-healer/healer-sim-deaths/stops.txt,
+    // HealerDeathMeasureTests.Stops_And_Members_Hit_Of_Creature_Abilities): a completed cast's members hit within its cast
+    // end, its channel and 1 s; the picked member is the cast's target, else the tank.
+
+    /// <summary>
+    /// Elder Glacial Bear's Glacial Slam (2086), its threat target (the tank). Logs: 5 of 9 completed casts over the 10 files;
+    /// 1p7AXmHfwV9CYMxR fight 30 2 of 2, D1fBhVPkwYKXWbpr fight 1 0 of 4.
+    /// </summary>
+    public const double GlacialSlamPickedHitShare = 0.556;
+
+    /// <summary>
+    /// Glacial Slam (2086), each other member. Logs: 6 of 27 over the 10 files; 1p7AXmHfwV9CYMxR fight 30 3 of 6,
+    /// D1fBhVPkwYKXWbpr fight 1 1 of 12.
+    /// </summary>
+    public const double GlacialSlamHitShare = 0.222;
+
+    /// <summary>
+    /// The DPS heroes' interrupts of Glacial Slam (2086) over its begun casts, and their median seconds into the cast. Logs: 18 of
+    /// 36, median 1.00 s with the other players' 7, over the 10 files; PFtrX9RZJxmv1QfT fight 2 7 of 9, Hzc78X3TFPvMVnhb
+    /// fight 3 3 of 7.
+    /// </summary>
+    public const double GlacialSlamStopShare = 0.500, GlacialSlamStopSeconds = 1.00;
+
+    /// <summary>
+    /// Elder Glacial Bear's Arctic Wail (2085), its threat target. Logs: 2 of 26 completed casts over the 10 files;
+    /// Fc8v6yWxD14GQMnV fight 19 1 of 2, Hzc78X3TFPvMVnhb fight 3 0 of 5.
+    /// </summary>
+    public const double ArcticWailPickedHitShare = 0.077;
+
+    /// <summary>
+    /// Arctic Wail (2085), each other member. Logs: 4 of 78 over the 10 files; Fc8v6yWxD14GQMnV fight 19 1 of 6,
+    /// Hzc78X3TFPvMVnhb fight 3 1 of 15.
+    /// </summary>
+    public const double ArcticWailHitShare = 0.051;
+
+    /// <summary>
+    /// The DPS heroes' interrupts of Coldbrine Fiend's Icy Annihilation (218). Logs: 13 of 48 begun, median 1.53 s with the
+    /// other players' 8, over the 10 files; Hzc78X3TFPvMVnhb fight 3 5 of 13, D1fBhVPkwYKXWbpr fight 1 3 of 8.
+    /// </summary>
+    public const double IcyAnnihilationStopShare = 0.271, IcyAnnihilationStopSeconds = 1.53;
+
+    /// <summary>
+    /// Cithrel's Path to Oblivion (764), its picked member: the soak circle sits on it. Logs: 68 of 68 completed casts over
+    /// the 10 files; Hzc78X3TFPvMVnhb fight 3 6 of 6, Fc8v6yWxD14GQMnV fight 19 9 of 9.
+    /// </summary>
+    public const double PathToOblivionPickedHitShare = 1.0;
+
+    /// <summary>
+    /// Path to Oblivion (764), each other member in the soak circle. Logs: 201 of 204 over the 10 files; Hzc78X3TFPvMVnhb
+    /// fight 3 18 of 18, Fc8v6yWxD14GQMnV fight 19 27 of 27.
+    /// </summary>
+    public const double PathToOblivionHitShare = 0.985;
+
+    /// <summary>
+    /// Path to Oblivion's pool (effect 938, 6.02 × Intellect, 3.35 s after the cast at the circle's spot): the members leave it.
+    /// Logs: 1 hit of 1000938 against 68 casts over the 10 files (p8VJDcBdxa7ghqG3 fight 124 1 of 8, Hzc78X3TFPvMVnhb fight 3 0 of 6).
+    /// </summary>
+    public const double PathToOblivionPoolEffectShare = 0.015;
+
     // The values from the logs, by ability ID. Each dungeon's rows are a block under a comment naming it.
     private static readonly Dictionary<int, double> LoggedHitShares = new()
     {
@@ -305,6 +377,9 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         [757] = VolatileOrbHitShare,
         [724] = RapidFireHitShare,
         [730] = RuneOfDetonationHitShare,
+        [2086] = GlacialSlamHitShare,
+        [764] = PathToOblivionHitShare,
+        [2085] = ArcticWailHitShare,
     };
 
     private static readonly Dictionary<int, double> LoggedPickedHitShares = new()
@@ -325,6 +400,9 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         [757] = VolatileOrbPickedHitShare,
         [724] = RapidFirePickedHitShare,
         [730] = RuneOfDetonationHitShare,
+        [2086] = GlacialSlamPickedHitShare,
+        [764] = PathToOblivionPickedHitShare,
+        [2085] = ArcticWailPickedHitShare,
     };
 
     private static readonly Dictionary<int, (double Share, double Seconds)> LoggedStops = new()
@@ -335,6 +413,9 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         [2042] = (FrenzyStopShare, FrenzyStopSeconds),
         [2206] = (MaliceBoltStopShare, MaliceBoltStopSeconds),
         [2106] = (BloodBoltStopShare, BloodBoltStopSeconds),
+        // Cithrel's Fall
+        [2086] = (GlacialSlamStopShare, GlacialSlamStopSeconds),
+        [218] = (IcyAnnihilationStopShare, IcyAnnihilationStopSeconds),
     };
 
     // The effect shares of the effects a slot names that the game applies under a condition or never, by ability and effect ID, each
@@ -355,6 +436,9 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         // Cithrel's Fall
         [(738, 894)] = IceBreakerEnragedEffectShare,
         [(64, 833)] = TemporalManipulationEffectShare,
+        [(743, 900)] = FreezingBloodBurstEffectShare,
+        [(2088, 2879)] = HuntPreyHitEffectShare,
+        [(764, 938)] = PathToOblivionPoolEffectShare,
     };
 
     /// <summary>
@@ -379,7 +463,24 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         // Empyrean Sands
         [2039] = (PiercingHowlCrowdControlStopShare, PiercingHowlCrowdControlStopSeconds),
         [2042] = (FrenzyCrowdControlStopShare, FrenzyCrowdControlStopSeconds),
+        // Cithrel's Fall
+        [218] = (IcyAnnihilationCrowdControlStopShare, IcyAnnihilationCrowdControlStopSeconds),
+        [2088] = (HuntPreyCrowdControlStopShare, HuntPreyCrowdControlStopSeconds),
     };
+
+    /// <summary>
+    /// The party's crowd control stops of Coldbrine Fiend's Icy Annihilation (218), as for Piercing Howl: the median seconds
+    /// into the cast of the first debuff of a player's on the instance. Logs: 19 of 48 begun, 1.33 s, over the 10 Cithrel's
+    /// Fall files, so 0.396 / (1 − <see cref="IcyAnnihilationStopShare"/> 0.271) of the casts left; Hzc78X3TFPvMVnhb fight 3 4 of
+    /// 13, PFtrX9RZJxmv1QfT fight 2 4 of 9.
+    /// </summary>
+    public const double IcyAnnihilationCrowdControlStopShare = 0.543, IcyAnnihilationCrowdControlStopSeconds = 1.33;
+
+    /// <summary>
+    /// The party's crowd control stops of Dire Wolf's Hunt Prey (2088), which no player interrupts. Logs: 27 of 61 begun,
+    /// 1.78 s, over the 10 Cithrel's Fall files; Hzc78X3TFPvMVnhb fight 3 8 of 15, Prvc4XmbdHBaVRKy fight 12 5 of 8.
+    /// </summary>
+    public const double HuntPreyCrowdControlStopShare = 0.443, HuntPreyCrowdControlStopSeconds = 1.78;
 
     /// <summary>The values from the logs.</summary>
     public static EnemyAbilityTuning Logged { get; } =

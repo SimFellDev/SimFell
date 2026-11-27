@@ -80,6 +80,8 @@ public class HealerPartyFightTests(ITestOutputHelper output)
             double amount = taken.Unmitigated;
             if ((hit.Flags & EffectCalculationFlags.Armor) != 0) amount *= DamageTakenFormula.ArmorMultiplier(member.Actor.Stats.Armor);
             amount *= member.Record.IncomingDamageMultiplier;
+            // A DPS member's own mitigation and healing (DpsMemberDamageTaken): Ardeos 0.6679 × (1 − 0.1461), Rime 0.7079 × (1 − 0.1643).
+            amount *= member.OwnDamageTaken;
             if (taken.Outcome == IncomingHitOutcome.Block)
                 amount = DamageTakenFormula.Blocked(amount, DamageTakenFormula.BlockDamageReductionMultiplier, member.Actor.Stats.Armor);
             expected.FormulaAmount[name] = expected.FormulaAmount.GetValueOrDefault(name) + amount;

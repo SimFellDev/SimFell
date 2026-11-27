@@ -750,6 +750,8 @@ public sealed class EnemyActions
     {
         string name = slot.AbilityName ?? $"Ability {slot.AbilityId}";
         bool listened = _enemy.HasSlotHit;
+        int living = 0;
+        foreach (var member in _targets) if (!member.Health.IsDead) living++;
         foreach (var member in _targets)
         {
             if (member.Health.IsDead || !member.TakesDamage && !listened) continue;
@@ -758,6 +760,7 @@ public sealed class EnemyActions
                 if (hit.Healing) continue;
                 if (!Lands(ctx, slot.AbilityId, hit.EffectId)) continue;
                 double raw = RawAmount(hit, _creature, _difficulty, DamageScale(ctx));
+                if (_script != null) raw /= _script.HitDivisor(slot, hit, living);
                 if (raw <= 0) continue;
                 if (listened) _enemy.RaiseSlotHit(ctx, slot, member, hit, raw);
                 if (!member.TakesDamage) continue;

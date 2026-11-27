@@ -107,6 +107,8 @@ public class DamagePatternTests(ITestOutputHelper output)
             ctx.MakeParty(party);
             ctx.FightEnd = SimTime.FromSeconds(seconds);
             var dummy = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 100_000_000);
+            // MonteCarloSimulator.Fight's training dummies are so.
+            dummy.IsTrainingDummy = true;
             ctx.Player.CurrentTarget = dummy;
             int f = fight;
             foreach (var member in ctx.Party)
