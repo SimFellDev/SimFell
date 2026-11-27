@@ -325,4 +325,49 @@ public class VigourTests
         Assert.True(reverent.DawnbreakerOrb.ReturnPass);
         Assert.Equal(1.25, LightsReverence.Constants.PingPongPassiveDamageAndHealScaler, 9);
     }
+
+    [Fact]
+    public void Harmonizing_Refractions_Spends_A_Stack_On_The_Next_Rune_Spender_At_150_Percent()
+    {
+        var (ctx, hero, _) = Fight([], [5898]);
+        hero.Auras.Apply(HarmonizingRefractions.Buff, ctx.CurrentTime, stacks: 2);
+        hero.LuminousBarrier.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(12.128 * Int(hero) * 1.5, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
+        Assert.Equal(1, hero.Auras.GetStacks(HarmonizingRefractions.Buff, ctx.CurrentTime));
+        // A cast of no rune spender keeps the stack.
+        hero.GreaterHeal.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(1, hero.Auras.GetStacks(HarmonizingRefractions.Buff, ctx.CurrentTime));
+        Assert.Equal(18, HarmonizingRefractions.Buff.Duration.TotalSeconds, 9);
+        Assert.Equal(3, HarmonizingRefractions.Buff.MaxStacks);
+    }
+
+    [Fact]
+    public void Resplendent_Dawn_Raises_Dawnflare_Heals_The_Runes_And_Shortens_Its_Cast()
+    {
+        var (ctx, hero, _) = Fight([], [5900]);
+        var (plainCtx, plain, _) = Fight();
+        var heals = Heals(hero);
+        var hits = Hits(hero);
+        var plainHits = Hits(plain);
+        double maxBefore = ctx.HeroMember.Health.Max;
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        // The rune's member: 5% more max health.
+        Assert.Equal(maxBefore * 1.05, ctx.HeroMember.Health.Max, 6);
+        heals.Clear();
+        hero.Dawnflare.Execute(ctx, ctx.ActiveEnemies[0]);
+        plain.Dawnflare.Execute(plainCtx, plainCtx.ActiveEnemies[0]);
+        var hit = hits.Single(h => h.Id == Dawnflare.AbilityId);
+        var plainHit = plainHits.Single(h => h.Id == Dawnflare.AbilityId);
+        Assert.True(hit.Crit == plainHit.Crit, $"{hit} {plainHit}");
+        // Per point of Intellect: the legendary item has stats of its own.
+        Assert.Equal(1.5, hit.Amount / Int(hero) / (plainHit.Amount / Int(plain)), 6);
+        // Half the damage heals the member with the rune, and no other.
+        var heal = heals.Single(h => h.Id == Dawnflare.AbilityId);
+        Assert.Equal(ctx.HeroMember, heal.Member);
+        Assert.Equal(hit.Amount * 0.5, heal.Raw, 6);
+        // 0.1 s off the 1.5 s cast for each cast in 9 s, 0.5 s at most.
+        for (int i = 0; i < 6; i++) hero.Dawnflare.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(1.0, hero.Dawnflare.GetAdjustedCastTime(ctx.CurrentTime).TotalSeconds, 6);
+        Assert.Equal(1.5, plain.Dawnflare.GetAdjustedCastTime(plainCtx.CurrentTime).TotalSeconds, 6);
+    }
 }

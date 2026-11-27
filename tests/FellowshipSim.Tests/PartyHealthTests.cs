@@ -53,7 +53,7 @@ public class PartyHealthTests
         Assert.Equal(0.5, vigour.HealThreatMultiplier);
         Assert.Equal(1, vigour.IncomingDamageMultiplier);
         Assert.False(vigour.Melee);
-        Assert.Equal(vigour, BuildHeroes.Create("Vigour").Record);
+        Assert.Equal(vigour, HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }).Record);
     }
 
     [Fact]
@@ -347,7 +347,7 @@ public class PartyHealthTests
     [Fact]
     public void Every_Member_Takes_Damage_In_A_Healers_Sim()
     {
-        var healer = BuildHeroes.Create("Vigour");
+        var healer = HeroImporter.Import(new CharacterBuild { Hero = "Vigour" });
         var ctx = new SimulationContext(healer);
         ctx.MakeParty([new("Tanky", Role.Tank, "Helena", 600, 700), new("Archer", Role.Dps, "Elarion", 450, 300)]);
 

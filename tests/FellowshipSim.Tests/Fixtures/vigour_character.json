@@ -1,0 +1,205 @@
+{
+  "Name": "uugg",
+  "LogSource": "",
+  "Hero": "Vigour",
+  "PrimaryStat": 161,
+  "Stamina": 306,
+  "MaxHealth": 27390,
+  "Armor": 754,
+  "CritRating": 159,
+  "HasteRating": 188,
+  "ExpertiseRating": 104,
+  "SpiritRating": 37,
+  "StatsFromOldProfile": false,
+  "Talents": [
+    656,
+    56,
+    654,
+    393,
+    566,
+    179,
+    653
+  ],
+  "Augmentations": [
+    {
+      "Id": 42,
+      "Rank": 4,
+      "Name": "Hunter\u0027s Focus"
+    },
+    {
+      "Id": 31,
+      "Rank": 4,
+      "Name": "Amethyst Splinters"
+    },
+    {
+      "Id": 51,
+      "Rank": 1,
+      "Name": "Martial Initiative"
+    },
+    {
+      "Id": 34,
+      "Rank": 1,
+      "Name": "Emerald Judgement"
+    },
+    {
+      "Id": 4,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 47,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 52,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 53,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 55,
+      "Rank": 1,
+      "Name": null
+    }
+  ],
+  "Glyphs": [
+    {
+      "Id": 700,
+      "Rank": 4,
+      "Name": "The Trickster"
+    },
+    {
+      "Id": 705,
+      "Rank": 1,
+      "Name": "The Monarch"
+    },
+    {
+      "Id": 703,
+      "Rank": 1,
+      "Name": "The Wayfarer"
+    }
+  ],
+  "GemPower": {
+    "Diamond": 1000,
+    "Ruby": 500,
+    "Topaz": 1200,
+    "Amethyst": 500,
+    "Emerald": 500
+  },
+  "SocketedGemIds": [
+    30,
+    30,
+    41,
+    51
+  ],
+  "GearGemBonuses": {
+    "Topaz": 7,
+    "Amethyst": 5,
+    "Emerald": 5
+  },
+  "StatEnchants": [
+    {
+      "Id": 66,
+      "Rank": 42,
+      "Name": "Sun\u0027s Might / Star\u0027s Guille / Moon\u0027s Cunning "
+    },
+    {
+      "Id": 70,
+      "Rank": 6,
+      "Name": null
+    },
+    {
+      "Id": 65,
+      "Rank": 6,
+      "Name": null
+    }
+  ],
+  "StatEnchantCounts": {
+    "66": 7,
+    "70": 1,
+    "65": 1
+  },
+  "Relic1ItemId": 5921,
+  "Relic2ItemId": 5919,
+  "LegendaryItemIds": [
+    5899
+  ],
+  "WeaponAbilityId": 156,
+  "Gear": [
+    {
+      "Slot": 0,
+      "ItemId": 5899,
+      "Tempers": 0
+    },
+    {
+      "Slot": 7,
+      "ItemId": 5912,
+      "Tempers": 8
+    },
+    {
+      "Slot": 1,
+      "ItemId": 5944,
+      "Tempers": 8
+    },
+    {
+      "Slot": 2,
+      "ItemId": 5807,
+      "Tempers": 8
+    },
+    {
+      "Slot": 3,
+      "ItemId": 5829,
+      "Tempers": 8
+    },
+    {
+      "Slot": 8,
+      "ItemId": 5999,
+      "Tempers": 8
+    },
+    {
+      "Slot": 4,
+      "ItemId": 5872,
+      "Tempers": 8
+    },
+    {
+      "Slot": 5,
+      "ItemId": 5973,
+      "Tempers": 8
+    },
+    {
+      "Slot": 6,
+      "ItemId": 5853,
+      "Tempers": 8
+    },
+    {
+      "Slot": 9,
+      "ItemId": 5930,
+      "Tempers": 8
+    },
+    {
+      "Slot": 10,
+      "ItemId": 5939,
+      "Tempers": 8
+    },
+    {
+      "Slot": 11,
+      "ItemId": 5921,
+      "Tempers": 8
+    },
+    {
+      "Slot": 12,
+      "ItemId": 5919,
+      "Tempers": 8
+    },
+    {
+      "Slot": 13,
+      "ItemId": 5980,
+      "Tempers": 8
+    }
+  ]
+}

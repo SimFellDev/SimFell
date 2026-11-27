@@ -40,12 +40,12 @@ public class HealerPartyFightTests(ITestOutputHelper output)
         var bytes = System.IO.File.ReadAllBytes(path);
         using var document = WholeFight.ToDungeonFight(bytes);
         var dungeon = DungeonReader.FromFight(document.RootElement);
-        var hero = BuildHeroes.Create("Vigour");
+        var hero = HeroImporter.Import(new CharacterBuild { Hero = "Vigour" });
         var party = PartyReader.FromFight(bytes, Healer).Select(l => l.Resolve(hero.Stats.TotalStamina, hero.Stats.Armor)).ToList();
         var expected = new Expected();
         var sim = new MonteCarloSimulator(() =>
         {
-            var healer = BuildHeroes.Create("Vigour");
+            var healer = HeroImporter.Import(new CharacterBuild { Hero = "Vigour" });
             healer.FightBegun += ctx =>
             {
                 bool watching = false;

@@ -74,6 +74,20 @@ public sealed partial class Vigour : Hero
     public AvatarOfLight AvatarOfLight { get; private set; } = null!;
     public Levitate Levitate { get; private set; } = null!;
 
+    /// <summary>
+    /// Multipliers a cast of Soulbrand, Rune of Renewal, Luminous Barrier or Dawnbreaker Orb takes once as it resolves, with
+    /// the ability cast (Harmonizing Refractions spends a stack).
+    /// </summary>
+    public List<Func<SimulationContext, Ability, double>> CastPowers { get; } = new();
+
+    /// <summary>The product of <see cref="CastPowers"/> for a cast of <paramref name="ability"/> now.</summary>
+    public double TakeCastPower(SimulationContext ctx, Ability ability)
+    {
+        double power = 1.0;
+        foreach (var multiplier in CastPowers) power *= multiplier(ctx, ability);
+        return power;
+    }
+
     /// <summary>Radiant Runes were spent by a rune ability (Dawn Strider), with the runes spent.</summary>
     public event Action<SimulationContext, double>? RunesSpent;
 

@@ -54,10 +54,14 @@ public abstract class RuneAbility : VigourAbility
     protected double Power(SimulationContext ctx, int targets)
     {
         bool proliferation = Vigour.Auras.HasAura(RunicProliferation.Buff, ctx.CurrentTime);
-        double power = proliferation ? RunicProliferation.RuneAbilityEnhancement : targets > 1 ? GrandDesignPower : 1.0;
+        LastCastPower = Vigour.TakeCastPower(ctx, this);
+        double power = (proliferation ? RunicProliferation.RuneAbilityEnhancement : targets > 1 ? GrandDesignPower : 1.0) * LastCastPower;
         foreach (var multiplier in PowerMultipliers) power *= multiplier(ctx);
         return power;
     }
+
+    /// <summary>The <see cref="Vigour.CastPowers"/> the last cast took in <see cref="Power"/>.</summary>
+    protected double LastCastPower { get; private set; } = 1.0;
 
     /// <summary>Spends the cast's runes: 2 for a Grand Design of more than one target, else 1.</summary>
     protected void PayRunes(SimulationContext ctx, int targets) => Vigour.SpendRunes(targets > 1 ? GrandDesignRunes : SingleRunes, ctx);

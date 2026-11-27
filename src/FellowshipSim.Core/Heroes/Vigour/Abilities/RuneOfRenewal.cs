@@ -46,7 +46,10 @@ public partial class RuneOfRenewal : RuneAbility
     }
 
     /// <summary>The rune's aura on a member, for each member's <see cref="Actor.Auras"/>.</summary>
-    public AuraDef Buff => AuraDef.Effect(AbilityName, BuffEffectId, DurationSeconds);
+    public AuraDef Buff => AuraDef.Effect(AbilityName, BuffEffectId, DurationSeconds, 1, [.. RuneModifiers]);
+
+    /// <summary>The modifiers the rune gives its member (Resplendent Dawn: 5% more max health).</summary>
+    public List<StatModifier> RuneModifiers { get; } = new();
 
     /// <summary>True when <paramref name="member"/> has the rune now.</summary>
     public bool HasRune(PartyMember member, SimTime now) => _fight != null && _runes.TryGetValue(member, out var end) && end > now;
@@ -97,6 +100,8 @@ public partial class RuneOfRenewal : RuneAbility
 
     public override void Connect()
     {
+        // The rune on a member is an aura of the hero's vocabulary (member.buff.rune_of_renewal).
+        Owner.Register(Buff);
         Owner.OnHealingDone += (done, ability, member, ctx) =>
         {
             if (!Echoes(ability, done) || !HasRune(member, ctx.CurrentTime)) return;
@@ -155,7 +160,8 @@ public partial class RuneOfRenewal : RuneAbility
         PayRunes(ctx, members.Count);
         double power = Power(ctx, members.Count);
         var now = ctx.CurrentTime;
-        double scale = Vigour.Auras.HasAura(RunicProliferation.Buff, now) ? RunicProliferation.RuneAbilityEnhancement : 1.0;
+        // The rune's HealScale: Runic Proliferation's and the cast's own (Harmonizing Refractions), which its echoes keep.
+        double scale = (Vigour.Auras.HasAura(RunicProliferation.Buff, now) ? RunicProliferation.RuneAbilityEnhancement : 1.0) * LastCastPower;
         foreach (var member in members)
         {
             double renewed = HasRune(member, now) ? RenewedHealMultiplier : 1.0;
