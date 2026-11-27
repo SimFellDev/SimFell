@@ -41,6 +41,10 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
 
 - Unfolding Doom's debuff (1002624, × 1.2) comes with its own hit: a first cast's hit has none of it (1959 of unmitigated
   1959) and a refreshing cast's has (4591 of 3826). With Chrono Trigger it lasts 15000 ms.
+- Entropy's Claim (1002603) ticks at its application: 505 of 505 applications over the nine slices have a tick 0.033 to
+  0.034 s on (median), and the next ticks a period apart from it (PFtrX9RZJxmv1QfT fight 2 @ 24.820: 24.856, 25.554,
+  26.254). No application of Echoes of Ruin (1002616, 618) or Entropic Burst (1002819, 191 in n7zxK8harZT2wjDB fight 9) has
+  a tick within 0.1 s.
 - Temporal Barrage fires 5 bolts a cast: the first 0.43 to 0.70 s after the cast, the rest a hasted 0.5 s apart
   (3ZFzwxmn4JaYqR12 fight 1 @ 31.034, 48.267, 58.617, 67.538).
 - Amend Fate's cast names no target; its heal of 1964 on the member comes in the same millisecond.

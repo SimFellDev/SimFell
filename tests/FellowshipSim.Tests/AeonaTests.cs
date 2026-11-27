@@ -244,6 +244,24 @@ public class AeonaTests
     }
 
     [Fact]
+    public void Entropys_Claim_Ticks_At_Application_And_Every_1_5_Seconds()
+    {
+        var (ctx, hero, enemy) = Fight();
+        var times = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == LogIds.Effect(EntropysClaim.ErosionEffectId)) times.Add(ctx.CurrentTime.TotalSeconds);
+        };
+
+        hero.EntropysClaim.Execute(ctx, enemy);
+        Assert.Equal([0.0], times);
+        RunTo(ctx, 7);
+
+        // The last tick lands in the server frame of the 6 s end.
+        Assert.Equal([0.0, 1.5, 3.0, 4.5, 6.0], times.Select(t => Math.Round(t, 1)));
+    }
+
+    [Fact]
     public void Unfolding_Doom_Puts_Its_20_Percent_On_The_Enemy_After_Its_Hit()
     {
         var (ctx, hero, enemy) = Fight();

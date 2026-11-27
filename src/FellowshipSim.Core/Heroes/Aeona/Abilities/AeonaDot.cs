@@ -34,6 +34,9 @@ public class AeonaDot : AeonaAbility
     /// </summary>
     public bool CarriesOverDuration { get; init; }
 
+    /// <summary>True for an effect with a tick at its application, before the first period.</summary>
+    public bool TicksAtApplication { get; init; }
+
     /// <summary>Raised when the effect runs out on an enemy (not when it is taken off or the enemy dies).</summary>
     public event Action<SimulationContext, EnemyTarget>? Expired;
 
@@ -113,7 +116,7 @@ public class AeonaDot : AeonaAbility
         var fresh = new Instance(target) { End = now + SimTime.FromSeconds(duration), Multiplier = multiplier, PeriodScaler = periodScaler };
         _active[target] = fresh;
         target.Auras.Apply(Debuff, now);
-        fresh.Effect = PeriodicEffect.BeginHasted(ctx, Owner, Name, duration, PeriodSeconds * periodScaler, tickOnStart: false,
+        fresh.Effect = PeriodicEffect.BeginHasted(ctx, Owner, Name, duration, PeriodSeconds * periodScaler, tickOnStart: TicksAtApplication,
             partialFinalTick: true,
             (c, fraction) =>
             {
