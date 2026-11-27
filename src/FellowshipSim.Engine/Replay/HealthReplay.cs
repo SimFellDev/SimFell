@@ -112,7 +112,8 @@ internal sealed class HealthReplay
     public void DealNext()
     {
         var (_, hit, heal) = _prepared.Logged[_next++];
-        if (hit != null) Take(hit);
+        if (hit is { FromPlayer: true }) TakeFromPlayer(hit);
+        else if (hit != null) Take(hit);
         else HealFromOther(heal!);
     }
 
@@ -190,6 +191,7 @@ internal sealed class HealthReplay
         bool crit = IncomingOutcomes.FromHitType(hit.HitType) == IncomingHitOutcome.Crit;
         double amount = crit ? hit.Unmitigated / enemy.CritMultiplier : hit.Unmitigated;
         double before = member.Health.Current;
+        if (_records) TakeLoggedResources(hit);
         double armor = _records ? _ctx.MemberStat(member, StatType.Armor) : 0.0;
         _hit = hit;
         _hitExternal = _prepared.ExternalParts.GetValueOrDefault(hit);
@@ -222,6 +224,40 @@ internal sealed class HealthReplay
         {
             double health = HitTakenPair.HealthAfter(hit, hp, hookParts);
             Check(hit.Time, health, max, before, member.Health.Current);
+        }
+    }
+
+    /// <summary>
+    /// A logged hit on the hero from a player (<see cref="ReplayObservations.HitsFromPlayers"/>): the log's damage after
+    /// mitigation, its <c>absorbed</c> and H (<see cref="HitTakenPair.LogAfterMitigation"/>), less the log's parts of other
+    /// casters' absorbs, goes to the hero's own absorbs, and the rest to health. Its mitigation is the log's, so it reads no
+    /// term of the engine's.
+    /// </summary>
+    private void TakeFromPlayer(LogHitTaken hit)
+    {
+        var member = _ctx.HeroMember;
+        if (member.Health.IsDead) return;
+        double total = hit.Absorbed + HitTakenPair.HealthLoss(hit, HookParts(hit));
+        double rest = Math.Max(total - _prepared.ExternalParts.GetValueOrDefault(hit), 0.0);
+        if (_oracle != null) _oracle.AbsorbCrits = AbsorbCrits(hit);
+        member.TakeMitigatedDamage(rest, _ctx);
+        if (_oracle != null) _oracle.AbsorbCrits = null;
+    }
+
+    private List<LogResources.LogResource>? _hitResources;
+
+    /// <summary>
+    /// Each resource of the hero's the replay sets at hits taken (<see cref="LogResources.LogResource.AtHitsTaken"/>) takes the
+    /// log's share at <paramref name="hit"/> (<see cref="LogHitTaken.ResourceShare"/>) of the engine's maximum.
+    /// </summary>
+    private void TakeLoggedResources(LogHitTaken hit)
+    {
+        _hitResources ??= LogResources.All.Where(l => l.AtHitsTaken && _hero.ResourceDefs.Contains(l.Resource)).ToList();
+        foreach (var logged in _hitResources)
+        {
+            if (hit.ResourceShare(logged.LogResourceType) is not { } share) continue;
+            var state = _hero.Resources.Get(logged.Resource);
+            state.Current = Math.Clamp(share * state.Max, 0.0, state.Max);
         }
     }
 
@@ -311,7 +347,8 @@ internal sealed class HealthReplay
             shares[hit] = loggedParts;
             parts[hit] = loggedParts.Sum(p => p.Amount);
         }
-        var logged = script.Observations.HitsTaken.Select((h, i) => (h.Time, Kind: 0, i, Hit: (LogHitTaken?)h, Heal: (LogHeal?)null))
+        var logged = script.Observations.HitsTaken.Concat(script.Observations.HitsFromPlayers)
+            .Select((h, i) => (h.Time, Kind: 0, i, Hit: (LogHitTaken?)h, Heal: (LogHeal?)null))
             .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => (h.Time, Kind: 1, i, Hit: (LogHitTaken?)null, Heal: (LogHeal?)h)))
             .OrderBy(e => e.Time).ThenBy(e => e.Kind).ThenBy(e => e.i)
             .Select(e => (e.Time, e.Hit, e.Heal)).ToList();
@@ -328,7 +365,9 @@ internal sealed class HealthReplay
     internal static Dictionary<LogHitTaken, List<LogAbsorbed>> PairAbsorbed(ReplayScript script, double pairSeconds)
     {
         int player = script.Player.Id;
-        var hitKeys = script.Observations.HitsTaken.Select(h => (h.Source, h.AbilityId)).ToHashSet();
+        // A hit from a player (another hero's Stagger tick) has its attacker's events as an enemy's hit has.
+        var hits = script.Observations.HitsTaken.Concat(script.Observations.HitsFromPlayers).OrderBy(h => h.Time).ToList();
+        var hitKeys = hits.Select(h => (h.Source, h.AbilityId)).ToHashSet();
         var byHit = script.Observations.Absorbed
             .Where(a => a.Target == player)
             .GroupBy(a => HitKey(hitKeys, a.Attacker, a.HitAbilityId ?? 0))
@@ -336,7 +375,7 @@ internal sealed class HealthReplay
         var claimed = new HashSet<LogAbsorbed>(ReferenceEqualityComparer.Instance);
         var shares = new Dictionary<LogHitTaken, List<LogAbsorbed>>(ReferenceEqualityComparer.Instance);
         var first = new Dictionary<(UnitRef, int), int>();
-        foreach (var hit in script.Observations.HitsTaken)
+        foreach (var hit in hits)
         {
             if (!byHit.TryGetValue((hit.Source, hit.AbilityId), out var events)) continue;
             // The events before the window are behind every later hit too.

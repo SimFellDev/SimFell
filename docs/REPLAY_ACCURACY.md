@@ -46,7 +46,17 @@ factor over the hit's absorbs, and an absorb whose factor every fitting assignme
 open rolls. The hero's heals and absorbs are the engine's, with a
 heal's crit from the log. The hero's gem reactions to its hits and health come from the log (`Hero.FollowsLog`): the
 auras of Might of the Minotaur and Tranquil Resolve, the heals of Reaper's Reprieve, Unyielding Vitality and Rogue's
-Resurgence, and the absorbs of Sentinel's Bastion (`FollowedGemEffects`). Resonating Soul has no log events, and is a
+Resurgence, and the absorbs of Sentinel's Bastion (`FollowedGemEffects`). Helena's Toughness takes the log's share before
+each hit, the higher of the hit's reading and the reading before it (`LogResources`, `AtHitsTaken`): the share sets the
+tier of the hit's reduction. Another player's aura on the hero is its `PartyBuffs` entry's, at the log's events of it.
+An entry with `LoggedAs` follows another effect's events: Bluey's Gambit has no log event and follows Fluttercall: Protect
+from a Sylvie with the talent (`GiverTalentId`, the script's players' talents). Another player's aura whose first event on
+the hero is its removal was up as the fight began: the hero has it from the start, and the max health of the combatantinfo
+leaves out its Stamina part (Natural Selection, Stamina × 1.25, removed at its Sylvie's death: `NaturalSelectionLogTests`).
+A hit on the hero from a player (Aeona's Stagger ticks, Xavian's Aura of Solace transfers, the hero's own abilities in a
+dungeon that turns them on it) is the log's damage after mitigation: the log's parts of other casters' absorbs come off it,
+the hero's absorbs take their part of the rest, and health loses what is left. A hit of the hero's own member effects is
+the hero's (`Hero.MemberEffectLogIds`). Resonating Soul has no log events, and is a
 factor of each hit at the replayed health. The other players are party members with the log's health.
 
 | Section | A row | Columns |

@@ -72,7 +72,12 @@ public sealed class ReplayDriver
     {
         if (_loggedMaxHealth is not { } logged) return;
         double factor = _hero.Auras.Fold(StatType.MaxHealth, 1.0);
-        _hero.Stats.LoggedMaxHealth = logged / factor;
+        logged /= factor;
+        // Another player's Stamina aura up as the fight begins (Natural Selection) is in the log's max health too: its part is
+        // that of the Stamina (StatBlock.MaxHealthWithStamina).
+        if (_carriedStaminaFactor != 1.0 && _hero.Stats.Record is { } record)
+            logged = record.BaseHealth + (logged - record.BaseHealth) / _carriedStaminaFactor;
+        _hero.Stats.LoggedMaxHealth = logged;
         var health = _ctx.HeroMember.Health;
         if (health.Current > health.Max) health.Set(health.Max, _ctx);
     }
@@ -112,6 +117,7 @@ public sealed class ReplayDriver
         FollowSituationalAuras();
         FireDefensiveProcs();
         CarryOverAuras();
+        CarryOverExternalAuras();
         StartFromLoggedMaxHealth();
         _health.Begin();
         FollowMemberAuras();
@@ -603,7 +609,8 @@ public sealed class ReplayDriver
     {
         if (_externalDefs.TryGetValue((logId, sourceId), out var cached)) return cached;
         AuraDef? def = null;
-        if (PartyBuffs.Find(logId) is { } buff)
+        if (PartyBuffs.Find(logId) is { } buff
+            && (buff.GiverTalentId is not { } talent || _script.Players.TryGetValue(sourceId.ToString(), out var giver) && giver.Talents.Contains(talent)))
         {
             def = buff.Aura with { Duration = SimTime.Infinite, MaxStacks = 99, SourceId = sourceId };
             if (buff.ValueByGiverRank is { } byRank && _script.Players.TryGetValue(sourceId.ToString(), out var source))
@@ -793,6 +800,27 @@ public sealed class ReplayDriver
     /// cooldown, effect 3183, runs out in N18KtgP3rvpYGm24 fight 27 and Rzg1nQNHpm2fhYtB fights 23 and 24 with no
     /// application before).
     /// </summary>
+    private double _carriedStaminaFactor = 1.0;
+
+    /// <summary>
+    /// Another player's aura on the player whose first logged event is its removal was up as the fight began: the hero has
+    /// its <see cref="PartyBuffs"/> aura from the start, and the log's removal ends it (mThk4v1f8WGbBd7Q fight 1: Natural
+    /// Selection's first event on every member is a removal at the Sylvie's death).
+    /// </summary>
+    private void CarryOverExternalAuras()
+    {
+        double before = _hero.Auras.Fold(StatType.Stamina, 1.0);
+        foreach (var events in _script.Commands.Where(c => c.Kind == CommandKind.ExternalAura && c.Target?.Id == _script.Player.Id)
+                     .GroupBy(c => (c.AbilityId, Source: c.Source?.Id ?? 0)))
+        {
+            var first = events.OrderBy(c => c.Time).First();
+            if (first.AuraEventType is not ("removebuff" or "removedebuff")) continue;
+            if (ExternalAuraDef(first.AbilityId, events.Key.Source) is not { } def || _hero.Auras.HasAura(def, SimTime.Zero)) continue;
+            _hero.Auras.Apply(def, SimTime.Zero);
+        }
+        _carriedStaminaFactor = _hero.Auras.Fold(StatType.Stamina, 1.0) / before;
+    }
+
     private void CarryOverAuras()
     {
         var defs = ModeledAuras.Defs(_hero);

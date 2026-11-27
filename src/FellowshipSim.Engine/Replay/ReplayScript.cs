@@ -46,6 +46,12 @@ public class ReplayScript
         {
             throw new InvalidOperationException($"Unsupported replay schema '{script.Schema}', expected '{SchemaVersion}'. Rebuild it with tools/replay/build_replay_script.py.");
         }
+        var observations = script.Observations;
+        if (observations.HitsTaken.Any(h => h.FromPlayer))
+        {
+            observations.HitsFromPlayers = observations.HitsTaken.Where(h => h.FromPlayer).ToList();
+            observations.HitsTaken = observations.HitsTaken.Where(h => !h.FromPlayer).ToList();
+        }
         return script;
     }
 
@@ -71,6 +77,8 @@ public class ReplayPartyMember
     [JsonPropertyName("stamina")] public double Stamina { get; set; }
     [JsonPropertyName("armor")] public double Armor { get; set; }
     [JsonPropertyName("max_health")] public double MaxHealth { get; set; }
+    /// <summary>The game talent IDs of the combatantinfo's talents (each 2,000,000 + the game ID there).</summary>
+    [JsonPropertyName("talents")] public List<int> Talents { get; set; } = new();
 }
 
 public record UnitRef(
@@ -154,6 +162,12 @@ public class ReplayObservations
     [JsonPropertyName("self_damage")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<LogSelfDamage>? SelfDamage { get; set; }
+
+    /// <summary>
+    /// Each hit on the player from a player, the hero's own member effects aside: the script has them in <c>hits_taken</c>
+    /// with <c>from_player</c>, and <see cref="ReplayScript.FromJson"/> moves them here.
+    /// </summary>
+    [JsonIgnore] public List<LogHitTaken> HitsFromPlayers { get; set; } = new();
 }
 
 public class LogDamage

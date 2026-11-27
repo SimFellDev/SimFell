@@ -22,9 +22,11 @@ public partial class LashingStormkick : MeikoFinisher
 
     /// <summary>
     /// The seconds a heal of a kick whose hits land after the kick (a replay's, at their log times) waits for the kick's other
-    /// hits: under the replay's heal pairing of 0.1 s, and under the 0.4 s to Perfect Storm's kick, which heals on its own.
+    /// hits. A kick's hits straddle up to 3 ms, and its log heal is at the last of them: over the 16 Meiko fights, 2,567 of the
+    /// 2,992 heals are half the kick hits of the 4 ms up to the heal, and 2,568 half those of the 34 ms up to it
+    /// (<c>LashingStormkickHealLogTests</c>).
     /// </summary>
-    public const double ReplayHealGatherSeconds = 0.05;
+    public const double ReplayHealGatherSeconds = 0.004;
 
     /// <summary>The cast's kick struck, with its damage multiplier (Perfect Storm).</summary>
     public event Action<SimulationContext, EnemyTarget, double>? Kicked;
@@ -60,13 +62,8 @@ public partial class LashingStormkick : MeikoFinisher
         _toHeal += hit.Amount;
         _landed++;
         if (_kicking || _healDue || hit.SimContext is not { } ctx) return;
-        _healDue = true;
         // ReplayHealGatherSeconds after the hit: the kick's other hits land first, so one heal has them all.
-        ctx.Schedule(SimTime.FromSeconds(ReplayHealGatherSeconds), c =>
-        {
-            _healDue = false;
-            HealDealt(c);
-        }, AbilityName);
+        GatherHeal(ctx);
     }
 
     private void HealDealt(SimulationContext ctx)
@@ -98,7 +95,21 @@ public partial class LashingStormkick : MeikoFinisher
         _kicking = true;
         DealAoeDamage(ctx, ctx.ActiveEnemies.Count == 0 ? [target] : ctx.ActiveEnemies, damageMultiplier, overrideId: damageId, overrideName: name);
         _kicking = false;
-        if (!_healDue) HealDealt(ctx);
+        if (_healDue) return;
+        // A replay lands the kick's hits at their log times, which straddle up to 3 ms: the hits landed inside the kick are
+        // its first, and its heal waits for the rest as a later hit's heal does.
+        if (Meiko.FollowsLog && _landed > 0) GatherHeal(ctx);
+        else if (!Meiko.FollowsLog) HealDealt(ctx);
+    }
+
+    private void GatherHeal(SimulationContext ctx)
+    {
+        _healDue = true;
+        ctx.Schedule(SimTime.FromSeconds(ReplayHealGatherSeconds), c =>
+        {
+            _healDue = false;
+            HealDealt(c);
+        }, AbilityName);
     }
 
     /// <summary>A new fight starts with no heal due.</summary>

@@ -44,6 +44,32 @@ public class LogHitTaken
     [JsonPropertyName("absorb_before")] public double? AbsorbBefore { get; set; }
 
     /// <summary>
+    /// The share of its maximum of each resource the replay sets at hits taken (<see cref="LogResources.LogResource.AtHitsTaken"/>),
+    /// by log resource type: in the hit's <c>targetResources</c>. Null when the hero has no such resource.
+    /// </summary>
+    [JsonPropertyName("resource_shares")] public Dictionary<int, double>? ResourceSharesAt { get; set; }
+
+    /// <summary>
+    /// True for a hit from a player (another hero's Stagger ticks, Xavian's Aura of Solace transfers, a player's own abilities
+    /// in a dungeon that turns them on the player): <see cref="ReplayObservations.HitsFromPlayers"/>.
+    /// </summary>
+    [JsonPropertyName("from_player")] public bool FromPlayer { get; set; }
+
+    /// <summary>The same shares at the player's latest event before the hit with them (an enemy's cast event aside).</summary>
+    [JsonPropertyName("resource_shares_before")] public Dictionary<int, double>? ResourceSharesBefore { get; set; }
+
+    /// <summary>
+    /// The share of resource <paramref name="logType"/> the hit reads: the higher of the hit's reading and the reading before
+    /// it. Helena's Toughness tier at a hit is that of the higher one (HelenaToughnessTierLogTests).
+    /// </summary>
+    public double? ResourceShare(int logType)
+    {
+        double? at = ResourceSharesAt != null && ResourceSharesAt.TryGetValue(logType, out double a) ? a : null;
+        double? before = ResourceSharesBefore != null && ResourceSharesBefore.TryGetValue(logType, out double b) ? b : null;
+        return at is { } x && before is { } y ? Math.Max(x, y) : at ?? before;
+    }
+
+    /// <summary>
     /// True when <c>unmitigated</c> = <see cref="HealthAmount"/> + <c>mitigated</c> + <c>absorbed</c>, to within 1. The logged
     /// amount subtracts the absorb left after the hit (game serializer 0x145275470, builder 0x145296FB0), and FellowshipLogs'
     /// <c>mitigated</c> is its own number, which breaks the sum on 6.1% of the enemies' hits on players.

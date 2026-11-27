@@ -67,7 +67,10 @@ unless noted.
   (13.694 s).
 - **Lashing Stormkick's heal** is one heal of 0.5 of the kick's damage over every enemy it struck: 97 heals in this fight
   and 106 in GXFz3pZ94aQr2chV fight 3 at a median of 0.5000. Perfect Storm's kick (2310) heals 0.5 of its own damage under
-  1106 (50 heals in GXFz3pZ94aQr2chV fight 3). The heals have no crit.
+  1106 (50 heals in GXFz3pZ94aQr2chV fight 3). The heals have no crit. A kick's hits straddle up to 3 ms, and the heal
+  is at the last of them: over the 16 fights, 2,567 of the 2,992 heals are 0.5 of the kick hits of the 4 ms up to the heal
+  within 1%, and 2,230 of those of the 2 ms up to it (`LashingStormkickHealLogTests`). Most of the other 425 are 1.15 of
+  it.
 - **Earthfist Barrage's heal** is a heal of 0.5 of each punch and the uppercut, 182 and 223 heals at 0.4996 to 0.5005.
 - **The Sibling of Earth** takes 0.300 of each hit's unmitigated amount on it. Its max health is 149,055 against Meiko's
   45,307, her max health × (1 + 2 × her secondary stats). While it lives, Meiko takes 0.05 hits a second against 2.17

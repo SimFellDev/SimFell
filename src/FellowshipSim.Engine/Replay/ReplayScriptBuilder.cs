@@ -146,7 +146,7 @@ public static class ReplayScriptBuilder
 
         private static readonly HashSet<long> DamageTakenReductionLogIds = PartyBuffs.All
             .Where(b => b.Aura.Modifiers.Any(m => m.Type == StatType.IncomingDamageMultiplier && m.Value < 1))
-            .Select(b => (long)b.Aura.LogId)
+            .Select(b => (long)b.LogId)
             .ToHashSet();
         private readonly HashSet<(int, int)> _damageTakenReduced = new();
 
@@ -221,6 +221,8 @@ public static class ReplayScriptBuilder
                 foreach (int id in playerHero.MemberEffectLogIds) _memberEffectIds.Add(id);
                 _writesDifficulty = playerHero.ReplayReadsDifficulty;
             }
+            // A hero's resources come with its Initialize, so every hero's hits have the types; the replay reads its hero's.
+            foreach (var logged in LogResources.All.Where(l => l.AtHitsTaken)) _hitResourceTypes.Add(logged.LogResourceType);
             if (_memberEffectIds.Count > 0)
             {
                 _selfDamage = new Utf8JsonWriter(_selfDamageBytes);
@@ -524,12 +526,59 @@ public static class ReplayScriptBuilder
         private void FollowPlayerAbsorb(in RawEvent e, bool onPlayer)
         {
             _playerAbsorbBefore = _playerAbsorb;
+            ref readonly var resources = ref onPlayer ? ref e.TargetResources : ref e.SourceResources;
+            if (_hitResourceTypes.Count > 0)
+            {
+                foreach (var (type, share) in _hitResourceShares) _hitResourceSharesBefore[type] = share;
+                _hitResourceSharesNow.Clear();
+                ReadShares(in resources, _hitResourceSharesNow);
+            }
             WriteHealthEvent(in e, onPlayer);
             // An enemy's cast event on the player comes after its hit's absorbed events and has the player's resources after
             // the hit (1cAfr4DvZKzMqV76 fight 10 at 20,476,117: absorb 0 and the hit's hitPoints).
             if (e.Type == RawEventType.Cast && e.SourceId is { } caster && !_players.Contains(caster)) return;
-            ref readonly var resources = ref onPlayer ? ref e.TargetResources : ref e.SourceResources;
             if (resources.HasAbsorb) _playerAbsorb = resources.Absorb;
+            foreach (var (type, share) in _hitResourceSharesNow) _hitResourceShares[type] = share;
+        }
+
+        // The log resource types the replay sets at each hit taken (LogResources.LogResource.AtHitsTaken): each one's share of
+        // its maximum at the event being read, at the latest event with the player's resources before it, and at the latest.
+        private readonly HashSet<int> _hitResourceTypes = new();
+        private readonly Dictionary<int, double> _hitResourceSharesNow = new(), _hitResourceSharesBefore = new(), _hitResourceShares = new();
+
+        private void ReadShares(in RawUnitResources resources, Dictionary<int, double> into)
+        {
+            if (resources.Resources.IsNone) return;
+            var slice = resources.Resources;
+            var reader = new Utf8JsonReader(slice.Of(Raw));
+            reader.Read();
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+            {
+                if (reader.TokenType != JsonTokenType.StartObject)
+                {
+                    if (reader.TokenType == JsonTokenType.StartArray) reader.Skip();
+                    continue;
+                }
+                int? type = null;
+                double amount = 0, max = 0;
+                while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                {
+                    if (reader.ValueTextEquals("type"u8)) { reader.Read(); type = RawEvent.Int(ref reader); }
+                    else if (reader.ValueTextEquals("amount"u8)) { reader.Read(); if (reader.TokenType == JsonTokenType.Number) amount = reader.GetDouble(); }
+                    else if (reader.ValueTextEquals("max"u8)) { reader.Read(); if (reader.TokenType == JsonTokenType.Number) max = reader.GetDouble(); }
+                    else reader.Read();
+                    if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
+                }
+                if (type is { } t && max > 0 && _hitResourceTypes.Contains(t)) into[t] = amount / max;
+            }
+        }
+
+        private static void WriteShares(Utf8JsonWriter w, ReadOnlySpan<byte> name, Dictionary<int, double> shares)
+        {
+            if (shares.Count == 0) return;
+            w.WriteStartObject(name);
+            foreach (var (type, share) in shares) w.WriteNumber(type.ToString(CultureInfo.InvariantCulture), share);
+            w.WriteEndObject();
         }
 
         private void WriteHealthEvent(in RawEvent e, bool onPlayer)
@@ -539,6 +588,11 @@ public static class ReplayScriptBuilder
             {
                 case RawEventType.Damage when onPlayer && src is { } source && !_players.Contains(source):
                     WriteHitTaken(in e);
+                    break;
+                // A player's damage on the player (another hero's Stagger ticks, Aura of Solace's transfer, a dungeon's): a
+                // hit from a player, but of the hero's own member effects, which its replay measures (Hero.MemberEffectLogIds).
+                case RawEventType.Damage when onPlayer && src is { } source && !_memberEffectIds.Contains((int)e.AbilityGameId):
+                    WriteHitTaken(in e, fromPlayer: true);
                     break;
                 case RawEventType.Heal:
                     WriteHeal(in e);
@@ -557,7 +611,7 @@ public static class ReplayScriptBuilder
 
         private bool IsAbsorbAura(in RawEvent e) => _absorbAuras.Contains(((long)e.AbilityGameId, e.SourceId, e.TargetId));
 
-        private void WriteHitTaken(in RawEvent e)
+        private void WriteHitTaken(in RawEvent e, bool fromPlayer = false)
         {
             long gid = (long)e.AbilityGameId;
             var w = _taken;
@@ -580,6 +634,9 @@ public static class ReplayScriptBuilder
             WriteHealth(w, in e.TargetResources);
             if (e.TargetResources.HasAbsorb) w.WriteNumber("absorb_left"u8, e.TargetResources.Absorb);
             if (_playerAbsorbBefore is { } before) w.WriteNumber("absorb_before"u8, before);
+            WriteShares(w, "resource_shares"u8, _hitResourceSharesNow);
+            WriteShares(w, "resource_shares_before"u8, _hitResourceSharesBefore);
+            if (fromPlayer) w.WriteBoolean("from_player"u8, true);
             w.WriteEndObject();
         }
 
@@ -1022,6 +1079,8 @@ public static class ReplayScriptBuilder
                 }
                 var weaponTraits = new JsonObject();
                 foreach (var w in e["weaponTraits"].Items) weaponTraits[(Int(w["id"]) ?? 0).ToString()] = Int(w["points"]) ?? 0;
+                var talents = new JsonArray();
+                foreach (var t in e["talents"].Items) if (Int(t["id"]) is { } logId) talents.Add(logId - LogIds.TalentOffset);
                 int sid = Int(e["sourceID"]) ?? 0;
                 players[sid.ToString()] = new JsonObject
                 {
@@ -1034,6 +1093,8 @@ public static class ReplayScriptBuilder
                     ["gear_traits"] = new JsonObject(gearTraits.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
                     // weapon-tree augmentation IDs are 3,000,000 + game augmentation ID
                     ["weapon_traits"] = weaponTraits,
+                    // talent IDs (the combatantinfo's 2,000,000 + game talent ID)
+                    ["talents"] = talents,
                 };
             }
             return players;

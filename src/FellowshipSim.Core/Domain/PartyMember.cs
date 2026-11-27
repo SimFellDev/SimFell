@@ -193,6 +193,18 @@ public sealed class PartyMember
     }
 
     /// <summary>
+    /// Damage with its mitigation already in <paramref name="amount"/> (a replay's hit from another player): the member's
+    /// absorbs take their part (<see cref="TakeByAbsorbs"/>) and its health loses the rest. Returns the part the absorbs took.
+    /// </summary>
+    public double TakeMitigatedDamage(double amount, SimulationContext ctx)
+    {
+        if (amount <= 0 || Health.IsDead) return 0.0;
+        double absorbed = TakeByAbsorbs(amount, ctx);
+        Health.Lose(Math.Max(amount - absorbed, 0.0), ctx);
+        return absorbed;
+    }
+
+    /// <summary>
     /// The member's absorbs take <paramref name="amount"/> of a hit at the context's time; returns the amount they took.
     /// The amount divides evenly over the active absorbs. Each absorb's amount drops by its share times its consumption
     /// scaler; an absorb with less than that left takes the share its amount covers and ends, and the rest of its share
