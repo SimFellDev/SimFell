@@ -131,6 +131,11 @@ public sealed class EnemySimRecorder
                 if (Row(target, slot) is not { } row) return;
                 double now = ctx.CurrentTime.TotalSeconds;
                 row.Casts++;
+                if (slot.AutoAttack && !target.CrowdControlImmune)
+                {
+                    _creature!.AutoCasts++;
+                    if (target.Auras.Fold(StatType.AttackSpeed, 1.0, ctx.CurrentTime) < 1) _creature.SlowedAutoCasts++;
+                }
                 if (_lastCast.TryGetValue(slot.AbilityId, out double last)) row.Intervals.Add(now - last);
                 else row.FirstCasts.Add(now - entered);
                 _lastCast[slot.AbilityId] = now;

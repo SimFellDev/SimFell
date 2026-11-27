@@ -42,6 +42,7 @@ party_member=Ada,hero=Ardeos
 | `stamina` | the member's Stamina, 0 or more | the simulated hero's Stamina |
 | `armor` | the member's Armor, 0 or more | the simulated hero's Armor |
 | `damage_taken` | a tank member's shares of the enemies' hits, `<physical auto attack>/<physical>/<magic>`, each 0 or more | the shares of the member's hero (`TankMemberShares`) |
+| `weapon` | a tank member's weapon, by the name of a `.simc` profile's `weapon` line (`darkfrost_arms`) | none |
 
 The lines name every member other than the hero, of any roles and any count from 0 to 4: two tanks and no healer, or four
 DPS heroes. A name with a comma is quoted. The lines are a third family beside the settings and the dungeon's lines, in
@@ -50,7 +51,7 @@ any order among them, and every hero's profile reads and writes them. `party_mem
 With `incoming_damage=true` and no `party_member` line, the party is the game's standard one: a tank (Helena), a healer
 (Vigour) and two DPS heroes (Elarion and Mara), with the simulated hero in the place of its role.
 
-`damage_taken` is a key of a member with role `tank` alone; on another member it is a problem of its line.
+`damage_taken` and `weapon` are keys of a member with role `tank` alone; on another member each is a problem of its line.
 
 ### The party in a healer's sim
 
@@ -61,6 +62,13 @@ the hero alone casts. A member's auras are the hero's on it: a damage reduction,
   dodge, parry, block or crit; the hero's auras and absorbs on it act on the rest. A hit's class is its preset's: a
   magic hit, a physical auto attack (a preset with a dodge roll), or another physical hit. The first living tank member
   is the threat target of every enemy.
+- **A tank member's effects on the enemies** (`TankMemberEffects`, measured over the tank players of the whole-fight
+  files) act while it lives. With Al'zerac's Shackle as its `weapon`, each enemy with no crowd control immunity has
+  AttackSpeed × (1 − 0.4 × the hero's share of the enemies' time under the tank's Slow): Helena 0.5397, Meiko 0.5910,
+  Xavian 0.5827. A Meiko member scales every enemy hit by 1 − 0.1 × 0.8615, the share of the enemies' hits under
+  Enfeebled. The member interrupts its hero's share of the enemies' interruptible casts and channels, at its median
+  seconds into the cast: Helena 0.1908 at 1.17 s, Meiko 0.1948 at 1.23 s, Xavian 0.1923 at 1.20 s, and no interrupt within
+  its hero's interrupt cooldown (12 s) of the one before.
 - **Every other member**, the hero among them, takes each hit through the damage-taken formula with its own Armor and its
   hero's record.
 - **Shares.** `TankMemberShares` has each tank hero's three shares, measured over the hero's whole-fight files by

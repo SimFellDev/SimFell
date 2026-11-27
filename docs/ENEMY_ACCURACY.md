@@ -24,6 +24,11 @@ ACCURACY_DUNGEON="Cithrel's Fall" ACCURACY_LABEL=baseline dotnet test tests/Fell
   at most 8). The fights run one after another.
 - The file is `data/accuracy/enemies/<Dungeon>/<label>.txt`. With no `ACCURACY_DUNGEON`, or with no fight of the
   dungeon, the test passes and writes nothing.
+- `ACCURACY_HERO_ROLE=healer` has the fight's healer as the hero, with its build and its hero's default action list, and
+  writes `<label>.healer.txt`. Each fight is simmed twice. The file has the measure's report of the healer-hero sims,
+  then each fight's tank-hero sim (T) beside its healer-hero sim (H): for each ability with 1% of either sim's
+  unmitigated damage on a role, its casts a minute, members a cast, median hit and unmitigated damage a second on the
+  tank, the healer and the DPS heroes with H / T, a `*` on an H / T outside 5%, and the three largest gaps on each role.
 
 ### The rows
 

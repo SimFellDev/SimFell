@@ -162,7 +162,7 @@ public class SimcLanguageServerTests
         Assert.Contains("party_member", Items(Hero + "party_member=A\npart|"));
         Assert.Equal(["none"], Items(Hero + "party_member=|"));
         Assert.Equal(SimProfile.PartyKeys, Items(Hero + "party_member=A,|"));
-        Assert.Equal(["hero", "stamina", "armor", "damage_taken"], Items(Hero + "party_member=A,role=tank,|"));
+        Assert.Equal(["hero", "stamina", "armor", "damage_taken", "weapon"], Items(Hero + "party_member=A,role=tank,|"));
         Assert.Equal("role", Items(Hero + "party_member=A,ro|").First());
         Assert.Equal(["stamina"], Items(Hero + "party_member=A,stam|"));
         Assert.Equal(["tank", "healer", "dps"], Items(Hero + "party_member=A,role=|"));

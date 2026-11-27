@@ -117,7 +117,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     /// <summary>The keys of a <see cref="Party"/> line after the member's name.</summary>
     public static IReadOnlyList<string> PartyKeys { get; } =
-        [PartyMemberLine.RoleKey, PartyMemberLine.HeroKey, PartyMemberLine.StaminaKey, PartyMemberLine.ArmorKey, PartyMemberLine.DamageTakenKey];
+        [PartyMemberLine.RoleKey, PartyMemberLine.HeroKey, PartyMemberLine.StaminaKey, PartyMemberLine.ArmorKey, PartyMemberLine.DamageTakenKey,
+         PartyMemberLine.WeaponKey];
 
     /// <summary>Fights of a profile with no <c>iterations</c> line.</summary>
     public const int DefaultIterations = 1000;

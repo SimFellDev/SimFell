@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
 using PartyRole = FellowshipSim.Core.Domain.Role;
+using FellowshipSim.Core;
+using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Import;
 
@@ -18,11 +20,14 @@ namespace FellowshipSim.Engine;
 /// <see cref="StandardParty.HeroOf"/>, a member with neither is <see cref="Role.Dps"/>, and <c>stamina</c> and <c>armor</c> are
 /// the simulated hero's (<see cref="Resolve"/>). A member with role tank has <c>damage_taken=&lt;physical auto
 /// attack&gt;/&lt;physical&gt;/&lt;magic&gt;</c>, its shares of the enemies' hits (<see cref="DamageTakenShares"/>), by default
-/// its hero's <see cref="TankMemberShares"/>; the key on another member is a problem of its line. A name with a comma is quoted. <c>party_member=none</c> is a party of the hero
+/// its hero's <see cref="TankMemberShares"/>; the key on another member is a problem of its line. A member with role tank
+/// has <c>weapon=&lt;weapon&gt;</c>, its weapon by the name of a <c>.simc</c> profile's <c>weapon</c> line
+/// (<c>weapon=darkfrost_arms</c>, the weapon of Al'zerac's Shackle), which with its hero gives its effects on the enemies (<see cref="TankMemberEffects"/>);
+/// the key on another member is a problem of its line. A name with a comma is quoted. <c>party_member=none</c> is a party of the hero
 /// alone, and <see cref="SimProfile.Parse"/> reads it as a profile with an empty <see cref="SimSettings.Party"/>.
 /// </summary>
 public sealed record PartyMemberLine(string Name, Role? Role = null, string? Hero = null, double? Stamina = null, double? Armor = null,
-    DamageTakenShares? DamageTaken = null)
+    DamageTakenShares? DamageTaken = null, int? WeaponAbilityId = null)
 {
     /// <summary>The most members besides the hero in a party.</summary>
     public const int MaxMembers = 4;
@@ -30,10 +35,14 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
     /// <summary>The value of the one line of a party of the hero alone.</summary>
     public const string None = "none";
 
-    public const string RoleKey = "role", HeroKey = "hero", StaminaKey = "stamina", ArmorKey = "armor", DamageTakenKey = "damage_taken";
+    public const string RoleKey = "role", HeroKey = "hero", StaminaKey = "stamina", ArmorKey = "armor", DamageTakenKey = "damage_taken",
+        WeaponKey = "weapon";
 
     /// <summary>The problem of a <c>damage_taken</c> key on a member whose role is not tank.</summary>
     public const string DamageTakenRoleProblem = "damage_taken is for a member with role tank";
+
+    /// <summary>The problem of a <c>weapon</c> key on a member whose role is not tank.</summary>
+    public const string WeaponRoleProblem = "weapon is for a member with role tank";
 
     /// <summary>The words of the <c>role</c> key: each <see cref="Domain.Role"/> in lower case.</summary>
     public static IReadOnlyList<string> RoleNames { get; } = [.. Enum.GetNames<PartyRole>().Select(n => n.ToLowerInvariant())];
@@ -49,11 +58,24 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
         var record = GameHeroData.ByName(hero) ?? throw new ArgumentException($"'{hero}' has no hero record");
         var role = Role ?? record.Role;
         var shares = role == PartyRole.Tank ? DamageTaken ?? TankMemberShares.For(record.Name) : null;
-        return new PartyMemberSpec(Name, role, record.Name, Stamina ?? heroStamina, Armor ?? heroArmor, shares);
+        return new PartyMemberSpec(Name, role, record.Name, Stamina ?? heroStamina, Armor ?? heroArmor, shares,
+            role == PartyRole.Tank ? WeaponAbilityId ?? 0 : 0);
     }
 
-    /// <summary>The line of <paramref name="spec"/>, with every key written.</summary>
-    public static PartyMemberLine Of(PartyMemberSpec spec) => new(spec.Name, spec.Role, spec.Hero, spec.Stamina, spec.Armor, spec.DamageTaken);
+    /// <summary>The line of <paramref name="spec"/>, with every key written (<c>weapon</c> for a member with a weapon).</summary>
+    public static PartyMemberLine Of(PartyMemberSpec spec) => new(spec.Name, spec.Role, spec.Hero, spec.Stamina, spec.Armor, spec.DamageTaken,
+        spec.WeaponAbilityId != 0 ? spec.WeaponAbilityId : null);
+
+    /// <summary>The <c>weapon</c> name of weapon ability <paramref name="weaponAbilityId"/>, as a <c>.simc</c> profile's <c>weapon</c> line has it.</summary>
+    public static string WeaponName(int weaponAbilityId) => AplNames.Slug(Catalog.CreateWeapon(weaponAbilityId)?.Name
+        ?? GameHeroData.WeaponAbilityNames.GetValueOrDefault(weaponAbilityId)
+        ?? throw new ArgumentException($"weapon ability {weaponAbilityId} has no name"));
+
+    /// <summary>The weapon ability of a <c>weapon</c> name; a <see cref="FormatException"/> for a name of no weapon.</summary>
+    public static int ParseWeapon(string name) =>
+        Catalog.AllWeapons.FirstOrDefault(w => AplNames.Slug(w.Name) == name)?.WeaponAbilityId
+        ?? GameHeroData.WeaponAbilityNames.Where(w => AplNames.Slug(w.Value) == name).Select(w => (int?)w.Key).FirstOrDefault()
+        ?? throw new FormatException($"no weapon '{name}'");
 
     /// <summary>The line's text: <c>party_member=</c> and the value.</summary>
     public string Format()
@@ -64,6 +86,7 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
         if (Stamina is { } stamina) s.Append(',').Append(StaminaKey).Append('=').Append(stamina.ToString(CultureInfo.InvariantCulture));
         if (Armor is { } armor) s.Append(',').Append(ArmorKey).Append('=').Append(armor.ToString(CultureInfo.InvariantCulture));
         if (DamageTaken is { } shares) s.Append(',').Append(DamageTakenKey).Append('=').Append(FormatShares(shares));
+        if (WeaponAbilityId is { } weapon) s.Append(',').Append(WeaponKey).Append('=').Append(WeaponName(weapon));
         return s.ToString();
     }
 
@@ -77,6 +100,7 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
         string? hero = null;
         double? stamina = null, armor = null;
         DamageTakenShares? shares = null;
+        int? weapon = null;
         var seen = new HashSet<string>();
         foreach (string option in parts.Skip(1))
         {
@@ -99,12 +123,14 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
                     break;
                 case StaminaKey: stamina = NonNegative(v); break;
                 case DamageTakenKey: shares = ParseShares(v); break;
+                case WeaponKey: weapon = ParseWeapon(v); break;
                 default: armor = NonNegative(v); break;
             }
         }
-        if (shares != null && (role ?? (hero != null ? GameHeroData.ByName(hero)!.Role : PartyRole.Dps)) != PartyRole.Tank)
-            throw new FormatException(DamageTakenRoleProblem);
-        return new PartyMemberLine(name, role, hero, stamina, armor, shares);
+        var resolved = role ?? (hero != null ? GameHeroData.ByName(hero)!.Role : PartyRole.Dps);
+        if (shares != null && resolved != PartyRole.Tank) throw new FormatException(DamageTakenRoleProblem);
+        if (weapon != null && resolved != PartyRole.Tank) throw new FormatException(WeaponRoleProblem);
+        return new PartyMemberLine(name, role, hero, stamina, armor, shares, weapon);
     }
 
     /// <summary>The text of <paramref name="shares"/>: <c>&lt;physical auto attack&gt;/&lt;physical&gt;/&lt;magic&gt;</c>.</summary>
