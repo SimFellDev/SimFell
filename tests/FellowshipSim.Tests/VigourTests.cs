@@ -515,12 +515,13 @@ public class VigourTests
     }
 
     [Fact]
-    public void Meticulous_Runesmith_Shields_The_Orbs_Members_Up_To_9_Intellect()
+    public void Meticulous_Runesmith_Shields_The_Orbs_Members_Up_To_9_Intellect_Times_One_Plus_Expertise()
     {
         var (ctx, hero, _) = Fight(MeticulousRunesmith.TalentId);
         hero.DawnbreakerOrb.Execute(ctx, ctx.ActiveEnemies[0]);
         RunTo(ctx, 8);
-        Assert.All(ctx.Party, m => Assert.InRange(m.AbsorbAmount(ctx.CurrentTime), 0, 9 * Int(hero) + 1e-6));
+        Assert.Equal(9 * Int(hero) * (1 + hero.Expertise(ctx.CurrentTime)), MeticulousRunesmith.MaxAbsorb(hero, ctx.CurrentTime), 6);
+        Assert.All(ctx.Party, m => Assert.InRange(m.AbsorbAmount(ctx.CurrentTime), 0, MeticulousRunesmith.MaxAbsorb(hero, ctx.CurrentTime) + 1e-6));
         Assert.Contains(ctx.Party, m => m.AbsorbAmount(ctx.CurrentTime) > 0);
     }
 
