@@ -130,8 +130,8 @@ public class ReplayOptions
     /// server frame are two groups. Prickly Vine's throw is one projectile at one enemy (game data, game-data-authority:
     /// <c>BP_Mosse_ProjectileTurret</c> <c>FireProjectile</c> 1527 to 1620 calls <c>SpawnProjectile</c> once, and the
     /// projectile applies effect 1440 to its one target handle). Combat logs, the 21 Sylvie slices: 1,889 groups of two
-    /// enemies and 38 of three within <see cref="HitGroupSeconds"/>, of 79,148, each a vine's throw that a single group
-    /// left without its tick.
+    /// enemies and 38 of three within <see cref="HitGroupSeconds"/>. Over the 18 current-patch fights, with each hit a group,
+    /// the exact replay pairs 66,780 vine hits for 66,144, with 2,020 engine-only for 2,636.
     /// </summary>
     public HashSet<int> SingleTargetHitIds { get; set; } = [Core.Domain.LogIds.Effect(Core.Heroes.Sylvie.Abilities.PricklyVine.VineEffectId)];
 

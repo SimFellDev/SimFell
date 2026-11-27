@@ -44,7 +44,7 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   `FireProjectileTimer`). xkGbdm8aNDwTcgjF fight 17: the vine cast at 15.704 hits 65.1 from 17.309 to 44.222.
 - The vine is destroyed 2 s after its wither (`StartDespawn` `Delay(2)`). Nurtured Haven's second comes at the wither; the
   Boomshroom and the end of the vine's 3% Flutterfly Healing come at the destroy. With the 10 throws and the destroy,
-  Fluttercall: Heal reads 0.955 to 0.999 of the log and Restore Life 0.953 to 0.997 and 0.940 to 0.984: the heals'
+  Fluttercall: Heal reads 0.958 to 0.999 of the log and Restore Life 0.954 to 0.997 and 0.943 to 0.984: the heals'
   common 5% was the vines counted for 27 s where they count for about 31.6 s.
 - Each throw is one thorn at one enemy (`FireProjectile` calls `SpawnProjectile` once). The rows
   `Mosse.ProjectileTurret.MaxNumAdditionalTargets` 2 and `AdditionalTargetMaxDistance` 700 reach the vine and no Blueprint
@@ -57,11 +57,9 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
 
 - In xkGbdm8aNDwTcgjF fight 17 Heart Bloom's pulses are 0.0924 of the Flutterfly healing since the cast, not 0.0800.
 - Heart Bloom reads 0.938 of the log (0.900 before the vine's lifetime).
-- Life Petal reads 0.952 of the log over its pairs, 1.00 to 1.03 in 12 of the 21 slices and 0.86 to 0.94 in 9
-  (8vb2pTAhFQRcktaD fight 2, pWmcV42K39GHTLQX fight 23, xkGbdm8aNDwTcgjF fights 2 and 17, zVQhq7LYC69mxATr fight 2,
-  g6zBdpvJCmh2HfrD fight 31, yMAZVJL9hTpFjqbC fight 7, CwmX2Tb8GA6hyc1v fight 8, gpfHLmTBrqcd3Zn4 fight 37). In
-  xkGbdm8aNDwTcgjF fight 17 the first ticks read 0.72 (21.672 s: log 3701, engine 2679). Its pairs mix the ticks of two
-  petals and Symbiosis's ticks.
+- Life Petal reads 0.952 of the log over its pairs, with 67,919 engine heals for the log's 66,474. In xkGbdm8aNDwTcgjF
+  fight 17 the first ticks read 0.72 (21.672 s: log 3701, engine 2679). Its pairs mix the ticks of two petals and
+  Symbiosis's ticks, and the vine's engine-only throws (3,346) give Symbiosis ticks the log does not have.
 - Game data names a HealScale x1.25 on a target with `CharacterContext.LowHealth`
   (`GE_Mosse_Talent_IncreasedHealOnLowHealthTarget`, from `CAA_Talent_Mosse_PassiveTalent1`), whose threshold and talent
   are native and not built.
