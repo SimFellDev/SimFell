@@ -7,7 +7,7 @@ namespace FellowshipSim.Tests;
 
 /// <summary>
 /// <see cref="AbsorbCritReading"/> on its own, and the exact replay's absorb crits against the log's over the downloaded fights:
-/// a hit with one absorb of the hero's alone in it, the log's pool left above 0 after it and after the hit before, and no
+/// a hit with one absorb of the hero's alone in its absorbed events (paired as the replay pairs them), the log's pool left above 0 after it and after the hit before, and no
 /// absorb event on the hero between the two. Its pool fall over part × scaler is 1 or 0.5, in the log (the pool before less
 /// the pool after) and in the engine (its absorb's amount before and after the hit). A hit whose log fall is neither is out
 /// of the count. With the crit on dice, about half the hits agreed (Helena's Barrier and The Dragon's Embrace 678 of 1,230
@@ -53,10 +53,10 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("Helena", 1128, 1070)]
-    [InlineData("Xavian", 2334, 2293)]
-    [InlineData("Vigour", 284, 271)]
-    [InlineData("Sylvie", 802, 780)]
+    [InlineData("Helena", 1358, 1298)]
+    [InlineData("Xavian", 2487, 2436)]
+    [InlineData("Vigour", 314, 304)]
+    [InlineData("Sylvie", 852, 825)]
     public async Task The_Exact_Replay_Has_The_Logs_Absorb_Crits(string heroName, int compared, int agree)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
@@ -83,15 +83,15 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
                 hero.OnDamageTaken += (_, _, c) => hits.Add((before, Pools(c).ToDictionary(p => p.Key, p => p.Value.Amount), parts));
                 var result = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 if (hits.Count != result.HitsTaken.Count) continue;
-                var logParts = script.Observations.Absorbed.Where(a => a.Target == playerId).ToLookup(a => Math.Round(a.Time, 3));
+                var logParts = HealthReplay.PairAbsorbed(script, new ReplayOptions().AbsorbedPairSeconds);
                 for (int i = 1; i < hits.Count; i++)
                 {
                     var hit = result.HitsTaken[i].Log;
                     var previous = result.HitsTaken[i - 1].Log;
                     if (previous.AbsorbLeft is not > 0 || hit.AbsorbLeft is not > 0 || hits[i].Parts.Count != 1) continue;
                     int id = hits[i].Parts.Keys.First();
-                    var logged = logParts[Math.Round(hit.Time, 3)].Where(a => a.Attacker == hit.Source).ToList();
-                    if (logged.Count == 0 || logged.Any(a => a.AbilityId != id) || logged.Any(a => a.Source != playerId)) continue;
+                    if (!logParts.TryGetValue(hit, out var logged)) continue;
+                    if (logged.Any(a => a.AbilityId != id) || logged.Any(a => a.Source != playerId)) continue;
                     if (script.Observations.Absorbs.Any(a => a.Target == playerId && a.Time > previous.Time - 0.0005 && a.Time < hit.Time + 0.0005)) continue;
                     if (!hits[i].Before.TryGetValue(id, out var pool) || !hits[i].After.TryGetValue(id, out double poolAfter)) continue;
                     double logFactor = (previous.AbsorbLeft.Value - hit.AbsorbLeft.Value) / (logged.Sum(a => a.Amount) * pool.Scaler);
