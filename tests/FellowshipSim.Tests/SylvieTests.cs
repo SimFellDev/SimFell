@@ -236,6 +236,55 @@ public class SylvieTests
     }
 
     [Fact]
+    public void Nettle_To_The_Petal_Gives_Each_Nettlebolt_Hit_A_Life_Petal_Tick()
+    {
+        var (ctx, hero, _) = Fight(NettleToThePetal.TalentId);
+        var heals = Heals(hero);
+        hero.LifePetal.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 1);
+        hero.Nettlebolt.Execute(ctx, ctx.ActiveEnemies[0]);
+        // One full tick at the wane of 1 s, before the petal's first tick at 2 s: 5.899 x 300 x (1 - 0.68 / 14).
+        var tick = Assert.Single(heals, h => h.Id == 1072);
+        Assert.Equal(1.0, tick.Time, 9);
+        Assert.Equal(5.899 * 300 * (1 - 0.68 / 14.0), tick.Raw, 6);
+    }
+
+    [Fact]
+    public void Nurtured_Haven_Takes_1_2_And_3_Seconds_Off_Safe_Haven_As_A_Vine_A_Petal_And_A_Bloom_Wither()
+    {
+        var (ctx, hero, _) = Fight(NurturedHaven.TalentId);
+        hero.SafeHaven.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.LifePetal.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.HeartBloom.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.PricklyVine.Execute(ctx, ctx.ActiveEnemies[0]);
+        // The petal withers at 14.5 s, the bloom at 16 s and the vine at 27 s, each once.
+        RunTo(ctx, 15);
+        Assert.Equal(120 - 15 - 2, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+        RunTo(ctx, 20);
+        Assert.Equal(120 - 20 - 2 - 3, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+        RunTo(ctx, 40);
+        Assert.Equal(120 - 40 - 2 - 3 - 1, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+    }
+
+    [Fact]
+    public void Bloomin_Boomshrooms_Heals_For_The_First_5_Boomshrooms_Of_A_Cast()
+    {
+        var (ctx, hero, _) = Fight(BloominBoomshrooms.TalentId);
+        var heals = Heals(hero);
+        int hits = 0;
+        hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001474) hits++; };
+        hero.Shroomsplosion.Bud(ctx, 7);
+        RunTo(ctx, 1.6);
+        hero.Shroomsplosion.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 2.5);
+        // Seven explosions, and 2.31 x 300 on a member for each of the first five.
+        Assert.Equal(7, hits);
+        var shroomHeals = heals.Where(h => h.Id == 1002241).ToList();
+        Assert.Equal(5, shroomHeals.Count);
+        Assert.All(shroomHeals, h => Assert.Equal(693, h.Raw, 6));
+    }
+
+    [Fact]
     public void Shroomsplosion_Sends_Every_Mature_Boomshroom()
     {
         var (ctx, hero, _) = Fight();
@@ -293,7 +342,7 @@ public class SylvieTests
     public void In_Bloom_Saving_Grace_Sprouting_Nettles_Bluey_And_Rowdy_Rootsap_Bind()
     {
         var (ctx, hero, _) = Fight(InBloom.TalentId, SavingGrace.TalentId, SproutingNettles.TalentId, BlueysGambit.TalentId,
-            RowdyRootsap.TalentId, NurturedHaven.TalentId, BloominBoomshrooms.TalentId);
+            RowdyRootsap.TalentId);
         Assert.Equal(1.5, hero.HeartBloom.PulseFactor(3));
         Assert.Equal(1.0, hero.HeartBloom.PulseFactor(4));
         Assert.Equal(0.2, hero.Nettlebolt.CritChanceBonus, 9);
