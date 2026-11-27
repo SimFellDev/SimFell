@@ -3,7 +3,7 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 /// <summary>
 /// Talent 540: "Your Time Shard has a 25% chance to grant you Quickening, causing your next Flash Revision to be Free,
 /// Instant Cast, and it does not apply Stagger." Each Time Shard hit rolls <c>Constants.ProcChance</c> for a stack of effect
-/// 2674 (<c>Constants.MaxProcs</c> at most), which the next Flash Revision spends. UNVERIFIED: no slice has the talent.
+/// 2674 (<c>Constants.MaxProcs</c> at most). The next Flash Revision spends it. UNVERIFIED: no slice has the talent.
 /// </summary>
 public partial class Quickening : Talent
 {
