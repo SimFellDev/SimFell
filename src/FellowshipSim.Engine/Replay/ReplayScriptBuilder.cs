@@ -589,6 +589,11 @@ public static class ReplayScriptBuilder
                 case RawEventType.Damage when onPlayer && src is { } source && !_players.Contains(source):
                     WriteHitTaken(in e);
                     break;
+                // A player's damage on the player (another hero's Stagger ticks, Aura of Solace's transfer, a dungeon's): a
+                // hit from a player, but of the hero's own member effects, which its replay measures (Hero.MemberEffectLogIds).
+                case RawEventType.Damage when onPlayer && src is { } source && !_memberEffectIds.Contains((int)e.AbilityGameId):
+                    WriteHitTaken(in e, fromPlayer: true);
+                    break;
                 case RawEventType.Heal:
                     WriteHeal(in e);
                     break;
@@ -606,7 +611,7 @@ public static class ReplayScriptBuilder
 
         private bool IsAbsorbAura(in RawEvent e) => _absorbAuras.Contains(((long)e.AbilityGameId, e.SourceId, e.TargetId));
 
-        private void WriteHitTaken(in RawEvent e)
+        private void WriteHitTaken(in RawEvent e, bool fromPlayer = false)
         {
             long gid = (long)e.AbilityGameId;
             var w = _taken;
@@ -631,6 +636,7 @@ public static class ReplayScriptBuilder
             if (_playerAbsorbBefore is { } before) w.WriteNumber("absorb_before"u8, before);
             WriteShares(w, "resource_shares"u8, _hitResourceSharesNow);
             WriteShares(w, "resource_shares_before"u8, _hitResourceSharesBefore);
+            if (fromPlayer) w.WriteBoolean("from_player"u8, true);
             w.WriteEndObject();
         }
 

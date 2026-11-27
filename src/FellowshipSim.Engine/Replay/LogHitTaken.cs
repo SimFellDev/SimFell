@@ -49,6 +49,12 @@ public class LogHitTaken
     /// </summary>
     [JsonPropertyName("resource_shares")] public Dictionary<int, double>? ResourceSharesAt { get; set; }
 
+    /// <summary>
+    /// True for a hit from a player (another hero's Stagger ticks, Xavian's Aura of Solace transfers, a player's own abilities
+    /// in a dungeon that turns them on the player): <see cref="ReplayObservations.HitsFromPlayers"/>.
+    /// </summary>
+    [JsonPropertyName("from_player")] public bool FromPlayer { get; set; }
+
     /// <summary>The same shares at the player's latest event before the hit with them (an enemy's cast event aside).</summary>
     [JsonPropertyName("resource_shares_before")] public Dictionary<int, double>? ResourceSharesBefore { get; set; }
 

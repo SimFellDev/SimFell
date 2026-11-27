@@ -53,7 +53,10 @@ An entry with `LoggedAs` follows another effect's events: Bluey's Gambit has no 
 from a Sylvie with the talent (`GiverTalentId`, the script's players' talents). Another player's aura whose first event on
 the hero is its removal was up as the fight began: the hero has it from the start, and the max health of the combatantinfo
 leaves out its Stamina part (Natural Selection, Stamina × 1.25, removed at its Sylvie's death: `NaturalSelectionLogTests`).
-Resonating Soul has no log events, and is a
+A hit on the hero from a player (Aeona's Stagger ticks, Xavian's Aura of Solace transfers, the hero's own abilities in a
+dungeon that turns them on it) is the log's damage after mitigation: the log's parts of other casters' absorbs come off it,
+the hero's absorbs take their part of the rest, and health loses what is left. A hit of the hero's own member effects is
+the hero's (`Hero.MemberEffectLogIds`). Resonating Soul has no log events, and is a
 factor of each hit at the replayed health. The other players are party members with the log's health.
 
 | Section | A row | Columns |
