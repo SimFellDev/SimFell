@@ -15,7 +15,10 @@ namespace FellowshipSim.Tests;
 public class EnemyCritLogTests(ITestOutputHelper output)
 {
     private sealed record Hit(string Dungeon, string Creature, int Ability, string AbilityName, bool Crit, double Unmitigated, double? Dot,
-        string TargetHero);
+        string TargetHero, double[]? Dots = null);
+
+    /// <summary>The angle conventions tried for the logged facing (hundredths of a radian): a quarter-turn offset k and a mirror.</summary>
+    private static readonly (int Quarter, bool Mirror)[] Conventions = [.. Enumerable.Range(0, 4).SelectMany(k => new[] { (k, false), (k, true) })];
 
     [Fact]
     public void Enemy_Crits_On_Players()
@@ -63,6 +66,7 @@ public class EnemyCritLogTests(ITestOutputHelper output)
                 if (unmitigated <= 0) continue;
                 int ability = e.GetProperty("abilityGameID").GetInt32();
                 double? dot = null;
+                double[]? dots = null;
                 if (e.TryGetProperty("sourceResources", out var sr) && e.TryGetProperty("targetResources", out var tr)
                     && sr.TryGetProperty("x", out var sx) && tr.TryGetProperty("x", out var tx) && tr.TryGetProperty("facing", out var tf))
                 {
@@ -73,14 +77,32 @@ public class EnemyCritLogTests(ITestOutputHelper output)
                     double len = Math.Sqrt(dx * dx + dy * dy);
                     // Facing in hundredths of a radian.
                     double angle = facing / 100.0;
-                    if (len > 0) dot = (Math.Cos(angle) * dx + Math.Sin(angle) * dy) / len;
+                    if (len > 0)
+                    {
+                        dot = (Math.Cos(angle) * dx + Math.Sin(angle) * dy) / len;
+                        dots = Conventions.Select(c =>
+                        {
+                            double a = (c.Mirror ? -angle : angle) + c.Quarter * Math.PI / 2;
+                            return (Math.Cos(a) * dx + Math.Sin(a) * dy) / len;
+                        }).ToArray();
+                    }
                 }
-                hits.Add(new Hit(dungeon, src.Name ?? $"actor {source}", ability, abilities.GetValueOrDefault(ability, ""), crit, unmitigated, dot, tgt.SubType));
+                hits.Add(new Hit(dungeon, src.Name ?? $"actor {source}", ability, abilities.GetValueOrDefault(ability, ""), crit, unmitigated, dot, tgt.SubType, dots));
             }
         }
 
         var sb = new StringBuilder();
         sb.AppendLine(CultureInfo.InvariantCulture, $"enemy hits on players (landed, no tick): {hits.Count}, crits {hits.Count(h => h.Crit)}; target facing from {minFacing} to {maxFacing}");
+        // A tank faces what it tanks: the convention under which the tanks' auto attacks pile up near +1 is the logged one.
+        string[] tanks = ["Helena", "Meiko", "Xavian"];
+        var tankAutos = hits.Where(h => tanks.Contains(h.TargetHero) && h.AbilityName == "Attack" && h.Dots != null).ToList();
+        sb.AppendLine(CultureInfo.InvariantCulture, $"tanks' auto attacks with positions: {tankAutos.Count}, crits {tankAutos.Count(h => h.Crit)}; by angle convention (quarter turns, mirror):");
+        for (int c = 0; c < Conventions.Length; c++)
+        {
+            int i = c;
+            Dots(sb, $"  {Conventions[c].Quarter} {(Conventions[c].Mirror ? "mirror" : "plain ")}",
+                tankAutos.Select(h => h with { Dot = h.Dots![i] }).ToList());
+        }
         foreach (var d in hits.GroupBy(h => h.Dungeon).OrderBy(g => g.Key))
         {
             sb.AppendLine();
