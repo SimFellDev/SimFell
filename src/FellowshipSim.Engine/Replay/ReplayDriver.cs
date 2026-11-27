@@ -42,7 +42,7 @@ public sealed class ReplayDriver
         _verifier = new ReplayVerifier(script, _options, hero, _logAuras);
         _oracle = new LogOutcomeSource(script, _options, _ledger, _verifier);
         _ctx.Outcomes = _options.FreeDiceSeed is { } seed
-            ? new FreeDiceOutcomeSource(script, new SimulationRng(seed))
+            ? new FreeDiceOutcomeSource(script, new SimulationRng(seed), _options)
             : _oracle;
         if (_options.FreeDiceSeed is { } partySeed) _ctx.PartyRng.Seed(SimulationRng.SeedHash(partySeed));
         _hero.OnCastCompleted += (ability, _, now) => _lastCompletedCast = (ability, now.TotalSeconds);

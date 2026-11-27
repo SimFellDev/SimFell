@@ -161,7 +161,7 @@ public class RandomOutcomeSource : IOutcomeSource
     public virtual EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null) =>
         preferred ?? (candidates.Count == 0 ? null : candidates[(int)(_rng.NextDouble() * candidates.Count) % candidates.Count]);
 
-    public HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx)
+    public virtual HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx)
     {
         // A hit at an enemy that has left combat misses and rolls nothing. The one exception is the tick of an effect with
         // PeriodicEffect.TicksAfterTargetDies: its tick hits its own target after that target dies.
