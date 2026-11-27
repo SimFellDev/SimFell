@@ -64,9 +64,14 @@ public partial class PricklyVine : SylvieAbility
     }
 
     /// <summary>
-    /// Enfeebling Rootsap's vine: the uncommanded vine ending first stops throwing now and withers <paramref name="seconds"/>
-    /// from now, or at its own end if that is sooner. False with no uncommanded vine. UNVERIFIED: the vine the game takes
-    /// and a wither before the end of the cast.
+    /// Enfeebling Rootsap's vine: the uncommanded vine ending first throws no more from now and withers
+    /// <paramref name="seconds"/> from now, past its own end too. False with no uncommanded vine. Game data
+    /// (game-data-authority): the handler commands the vine with the least <c>DespawnTimer</c> left that no Rootsap commands
+    /// (<c>AC_Mosse_ProjectileTurretHandler</c> ubergraph 84 to 939, 2625); its fire timers return while
+    /// <c>CustomChannelTargetActive</c> is set (<c>BP_Mosse_ProjectileTurret</c> ubergraph 7540, 7570); it begins to wither
+    /// as effect 2232 leaves the enemy (7689 to 7735), and its own lifetime's end waits for that (5329 to 5359). The vine
+    /// counts for Flutterfly Healing until then (<c>GMMC_Mosse_PinkButterfly_IncreasedHealPerVine</c> reads
+    /// <c>SpawnedTurrets</c>).
     /// </summary>
     public bool Command(SimulationContext ctx, double seconds)
     {
@@ -74,8 +79,7 @@ public partial class PricklyVine : SylvieAbility
         vine.Commanded = true;
         vine.FirstThrow.Cancel();
         vine.Throws?.Stop(ctx);
-        var castEnd = ctx.CurrentTime + SimTime.FromSeconds(seconds);
-        var withers = vine.Ends < castEnd ? vine.Ends : castEnd;
+        var withers = ctx.CurrentTime + SimTime.FromSeconds(seconds);
         vine.Ends = withers;
         ctx.ScheduleAt(withers, Wither, "Prickly Vine withers");
         return true;

@@ -213,6 +213,21 @@ public class SylvieTests
     }
 
     [Fact]
+    public void A_Vine_Commanded_Late_Lives_Past_27_Seconds_To_The_End_Of_The_Cast()
+    {
+        var (ctx, hero, _) = Fight();
+        hero.PricklyVine.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 20);
+        hero.Abilities.OfType<EnfeeblingRootsap>().Single().Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 29.99);
+        Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
+        Assert.Equal(0, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+        RunTo(ctx, 31.6);
+        Assert.Equal(0, hero.Garden.Vines(ctx.CurrentTime));
+        Assert.Equal(1, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+    }
+
+    [Fact]
     public void Nettlebolt_Gives_Back_Its_Mana_And_Cuts_Life_Petal()
     {
         var (ctx, hero, _) = Fight(NaturalKnowledge.TalentId);
