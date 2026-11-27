@@ -6,6 +6,17 @@ xkGbdm8aNDwTcgjF fight 2. Y4wpb2f3gc8LqJDX fight 14 has `dungeonstart` level 82 
 `data/research/tank-healer/wp16-empyrean-sands/scripts/` has the scripts: `events.cs` writes each file's NPC events as a
 TSV, `abilities.cs` counts each ability's casts, hits and members, and `stops.cs` counts the interrupts by role.
 
+## Auto attacks
+
+- **An ability holds the auto attack to its end** (`EnemyAbilityTuning`'s end delays, from the abilities' graphs). Where
+  the auto attack was ready, the next one comes 0.33 s (10th percentile) after Twisting Slice's cast end, its end delay
+  0.3 s, and 2.03 s after Rabid Leap's cast, its landing at 0.8 s and its end delay 1.0 s.
+- **Ravenous Brood's Rabid Leap jumps to a member that is no tank**, and the Brood moves back to the tank after it: the
+  median next auto attack is 3.14 s after the leap's cast.
+- **Large Chicken's Peck is most of the physical damage the sim lacks.** Peck is physical (master data type 1). It hits
+  the tank 1,942 a second over the files, against the tank's physical shortfall of 2,250 a second in the measure. A party
+  member's relic polymorphs an enemy into the chicken. Creature 278 has no slot in the export.
+
 ## Sin-Magir (87)
 
 Times in dBgbn8wD1RxL7Kma fight 9 are seconds from Sin-Magir's first damage event (299.083 s). The encounter has one phase.
