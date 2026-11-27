@@ -6,7 +6,7 @@ namespace FellowshipSim.Core.Customization.ProtectiveEnchants;
 /// (ubergraph offset 1084; Elarion's <c>Bowguy.InstantMarkTarget.Ability</c>) and applies effect 2857 "The Wolf's Guile"
 /// for <see cref="ProtectiveEnchantDuration"/> s (<c>Perk.InstantHealDamageReduction.Duration</c>, offset 369):
 /// IncomingDamageMultiplier MultiplyCompound by the row's tier (offset 189), with a heal of the tier's share of max health
-/// (effect 2856). A replay takes the aura from the log's events (the replay's aura sync of <see cref="Hero.RuntimeAuras"/>).
+/// (effect 2856). A replay applies and removes the aura at the log's events of it (<see cref="Hero.LoggedSituationalAuras"/>).
 /// In a sim it is not applied: the hero rows' tags are not in the export (Hero To Data Map).
 /// </summary>
 public partial class TheWolf : ProtectiveEnchant
@@ -57,6 +57,8 @@ public partial class TheWolf : ProtectiveEnchant
 
     public override void Bind(Hero hero)
     {
-        if (BuffOf(hero.Record.Name) is { } buff) hero.Register(buff);
+        if (BuffOf(hero.Record.Name) is not { } buff) return;
+        hero.Register(buff);
+        hero.LoggedSituationalAuras.Add(buff);
     }
 }
