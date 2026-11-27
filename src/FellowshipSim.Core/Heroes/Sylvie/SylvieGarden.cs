@@ -7,27 +7,36 @@ namespace FellowshipSim.Core.Heroes.Sylvie;
 /// </summary>
 public sealed class SylvieGarden
 {
-    private readonly List<SimTime> _vineEnds = new();
+    private readonly List<PricklyVineSpawn> _vines = new();
     private readonly List<(SimTime Mature, SimTime Ends)> _shrooms = new();
 
-    /// <summary>A vine alive until <paramref name="ends"/>.</summary>
-    public void AddVine(SimTime ends) => _vineEnds.Add(ends);
+    /// <summary>A vine alive until its <see cref="PricklyVineSpawn.Ends"/>.</summary>
+    public void AddVine(PricklyVineSpawn vine) => _vines.Add(vine);
 
-    /// <summary>The vines alive now.</summary>
+    /// <summary>The vines alive now, the one Enfeebling Rootsap commands among them.</summary>
     public int Vines(SimTime now)
     {
-        _vineEnds.RemoveAll(e => e <= now);
-        return _vineEnds.Count;
+        _vines.RemoveAll(v => v.Ends <= now);
+        return _vines.Count;
     }
 
-    /// <summary>Removes one vine (Enfeebling Rootsap's): the one ending first. False with none alive.</summary>
-    public bool RemoveVine(SimTime now)
+    /// <summary>The vines alive now that no Enfeebling Rootsap commands.</summary>
+    public int UncommandedVines(SimTime now)
     {
-        if (Vines(now) == 0) return false;
-        int first = 0;
-        for (int i = 1; i < _vineEnds.Count; i++) if (_vineEnds[i] < _vineEnds[first]) first = i;
-        _vineEnds.RemoveAt(first);
-        return true;
+        Vines(now);
+        int count = 0;
+        foreach (var vine in _vines) if (!vine.Commanded) count++;
+        return count;
+    }
+
+    /// <summary>The uncommanded vine ending first (Enfeebling Rootsap's); null with none.</summary>
+    public PricklyVineSpawn? FirstUncommandedVine(SimTime now)
+    {
+        Vines(now);
+        PricklyVineSpawn? first = null;
+        foreach (var vine in _vines)
+            if (!vine.Commanded && (first == null || vine.Ends < first.Ends)) first = vine;
+        return first;
     }
 
     /// <summary><paramref name="count"/> Boomshrooms budding now: mature after <paramref name="growSeconds"/>, gone after <paramref name="lifeSeconds"/>.</summary>
@@ -55,7 +64,7 @@ public sealed class SylvieGarden
 
     public void Reset()
     {
-        _vineEnds.Clear();
+        _vines.Clear();
         _shrooms.Clear();
     }
 }
