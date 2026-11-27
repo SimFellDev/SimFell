@@ -25,7 +25,6 @@ namespace FellowshipSim.Core.Domain;
 /// interrupts no cast within its hero's interrupt ability's cooldown of its last interrupt (game data: Bash, Stagger and
 /// Interrupt each 12 s).</item>
 /// </list>
-/// No log of the 56 has Debilitating Vortex (effect 1511) or Imposing Presence (3113) on an enemy.
 /// </summary>
 public static class TankMemberEffects
 {

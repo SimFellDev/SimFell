@@ -81,6 +81,45 @@ public class TankMemberEffectsTests
     }
 
     [Fact]
+    public void A_Dead_Tank_Member_Has_No_Effect_On_The_Enemies()
+    {
+        var (ctx, enemy) = Fight(Creature(Slot(1, 2.5, autoAttack: true)), "Vigour", "Helena", Shackle);
+        ctx.Kill(ctx.Party.First(m => m.Spec.Name == "Tanky"));
+        var casts = new List<double>();
+        enemy.SlotCastDone += (c, _, _) => casts.Add(c.CurrentTime.TotalSeconds);
+        ctx.RunUntil(SimTime.FromSeconds(10));
+
+        Assert.Null(ctx.LivingTankMemberEffects());
+        Assert.All(casts.Zip(casts.Skip(1), (a, b) => Math.Round(b - a, 2)), i => Assert.Equal(2.5, i));
+    }
+
+    [Fact]
+    public void The_Slow_Time_Share_Of_A_Share_Of_Slowed_Casts()
+    {
+        // Half the casts under Slow: 0.6 s = 1 − s, s = 0.625.
+        Assert.Equal(0.625, EnemyAccuracy.EnemyHeroComparison.SlowTimeShare(0.5), 9);
+        Assert.Equal(0, EnemyAccuracy.EnemyHeroComparison.SlowTimeShare(0), 9);
+        Assert.Equal(1, EnemyAccuracy.EnemyHeroComparison.SlowTimeShare(1), 9);
+    }
+
+    [Fact]
+    public void The_Logs_Unmitigated_Damage_Counts_An_Avoided_Hit_At_Its_Abilitys_Mean_Landed_Hit()
+    {
+        var taken = new LoggedUnmitigatedTaken();
+        foreach (string e in new[]
+        {
+            """{"unmitigatedAmount":1000}""", """{"unmitigatedAmount":1200}""", """{"hitType":7}""", """{"unmitigatedAmount":500}""",
+        })
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(e);
+            taken.Add(e.Contains("500") ? "Ada" : "Gwen", 5, doc.RootElement.Clone());
+        }
+        var perSecond = taken.PerSecond(10);
+        Assert.Equal((2200 + 1100) / 10.0, perSecond["Gwen"], 9);
+        Assert.Equal(50, perSecond["Ada"], 9);
+    }
+
+    [Fact]
     public void A_Meiko_Member_Scales_The_Enemys_Hits_By_Its_Enfeebled_Share()
     {
         var creature = Creature(Slot(1, 2.5, autoAttack: true));
