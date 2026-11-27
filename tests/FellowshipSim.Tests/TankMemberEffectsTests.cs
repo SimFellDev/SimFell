@@ -49,7 +49,8 @@ public class TankMemberEffectsTests
     [Fact]
     public void The_Measured_Effects_Are_Their_Numbers()
     {
-        Assert.Equal(new TankMemberEffect(1 - 0.4 * 0.5397, 1, 0.1908, 1.17, 12), TankMemberEffects.For("Helena", Shackle));
+        Assert.Equal(new TankMemberEffect(1 - 0.4 * 0.5397, 1, 0.1908, 1.17, 12, 1 - (1 - (1 - 0.5 * 0.35)) * 0.3751,
+            1 - (1 - 0.8) * 0.0563), TankMemberEffects.For("Helena", Shackle));
         Assert.Equal(new TankMemberEffect(1 - 0.4 * 0.5910, 1 - 0.1 * 0.8615, 0.1948, 1.23, 12), TankMemberEffects.For("meiko", Shackle));
         Assert.Equal(new TankMemberEffect(1 - 0.4 * 0.5827, 1, 0.1923, 1.20, 12), TankMemberEffects.For("Xavian", Shackle));
         Assert.Equal(new TankMemberEffect(1, 1 - 0.1 * 0.8615, 0.1948, 1.23, 12), TankMemberEffects.For("Meiko", 0));

@@ -1,6 +1,8 @@
 using FellowshipSim.Core.Customization.WeaponAbilities;
 using FellowshipSim.Core.Heroes.Meiko.Abilities;
 using Bash = FellowshipSim.Core.Heroes.Helena.Abilities.Bash;
+using GrandMelee = FellowshipSim.Core.Heroes.Helena.Abilities.GrandMelee;
+using MartialCommand = FellowshipSim.Core.Heroes.Helena.Talents.MartialCommand;
 using XavianInterrupt = FellowshipSim.Core.Heroes.Xavian.Abilities.Interrupt;
 
 namespace FellowshipSim.Core.Domain;
@@ -24,6 +26,9 @@ namespace FellowshipSim.Core.Domain;
 /// <see cref="CreatureAbilitySlot.ChannelInterruptible"/>, and the median seconds from the begin to the interrupt. The member
 /// interrupts no cast within its hero's interrupt ability's cooldown of its last interrupt (game data: Bash, Stagger and
 /// Interrupt each 12 s).</item>
+/// <item>Helena's auras on the other players: the share of their unmitigated damage from the enemies under Martial Command's
+/// party buff and under Grand Melee's friendly aura. <see cref="TankMemberEffect.AllyDamageTaken"/> and
+/// <see cref="TankMemberEffect.AllyMagicDamageTaken"/> are 1 − (1 − the aura's multiplier) × that share.</item>
 /// </list>
 /// </summary>
 public static class TankMemberEffects
@@ -72,6 +77,23 @@ public static class TankMemberEffects
     /// <summary>Xavian's interrupts: the median of 378 is 1.20 s after the begin.</summary>
     public const double XavianInterruptSeconds = 1.20;
 
+    /// <summary>
+    /// Helena's Martial Command party buff (effect 1240, log ID 1001240) from the tank on the other players: 0.3751 of the
+    /// other players' 193.8 M unmitigated damage from the enemies is under it, in her 20 fights
+    /// (data/research/tank-healer/healer-sim-deaths/tank-auras.txt). D1fBhVPkwYKXWbpr fight 1 0.153, xkGbdm8aNDwTcgjF fight 17
+    /// 0.341, WcTBrQNX46m9axqP fight 12 0.463.
+    /// </summary>
+    public const double HelenaMartialCommandShare = 0.3751;
+
+    /// <summary>
+    /// Helena's Grand Melee friendly aura (effect 2205, log ID 1002205) from the tank on the other players: 0.0563 of the same
+    /// damage, in the same fights. 8vb2pTAhFQRcktaD fight 2 0.087, D1fBhVPkwYKXWbpr fight 1 0.025.
+    /// </summary>
+    public const double HelenaGrandMeleeShare = 0.0563;
+
+    /// <summary>The multiplier of a hit of an aura's <paramref name="multiplier"/> on <paramref name="share"/> of the hits.</summary>
+    public static double MeanMultiplier(double multiplier, double share) => 1 - (1 - multiplier) * share;
+
     /// <summary>The enemies' AttackSpeed multiplier of a Slow share.</summary>
     public static double AttackSpeedOf(double slowShare) => 1 - (1 - AlzeracsShackle.SlowAttackSpeedMultiplier) * slowShare;
 
@@ -84,7 +106,9 @@ public static class TankMemberEffects
         bool shackle = weaponAbilityId == AlzeracsShackle.AbilityId;
         return hero.ToLowerInvariant() switch
         {
-            "helena" => new(shackle ? AttackSpeedOf(HelenaSlowShare) : 1, 1, HelenaInterruptShare, HelenaInterruptSeconds, Bash.AbilityCooldown),
+            "helena" => new(shackle ? AttackSpeedOf(HelenaSlowShare) : 1, 1, HelenaInterruptShare, HelenaInterruptSeconds, Bash.AbilityCooldown,
+                MeanMultiplier(MartialCommand.AllyMultiplierAtTopLevel, HelenaMartialCommandShare),
+                MeanMultiplier(GrandMelee.Constants.FriendlyAuraIncomingMagicDamageScaler, HelenaGrandMeleeShare)),
             "meiko" => new(shackle ? AttackSpeedOf(MeikoSlowShare) : 1,
                 1 - (1 - SpiritedVortex.Constants.EnfeebleTargetDamageScaleMultiplier) * MeikoEnfeebledShare, MeikoInterruptShare, MeikoInterruptSeconds, Stagger.AbilityCooldown),
             "xavian" => new(shackle ? AttackSpeedOf(XavianSlowShare) : 1, 1, XavianInterruptShare, XavianInterruptSeconds, XavianInterrupt.AbilityCooldown),

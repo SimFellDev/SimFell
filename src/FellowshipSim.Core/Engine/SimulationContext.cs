@@ -923,7 +923,10 @@ public class SimulationContext
     /// <item><see cref="EffectCalculationFlags.Armor"/>: × <see cref="DamageTakenFormula.ArmorMultiplier"/> of the member's
     /// <see cref="StatType.Armor"/>.</item>
     /// <item><see cref="EffectCalculationFlags.Avoidance"/>: × clamp(1 − <see cref="StatType.Avoidance"/>, 0, 1).</item>
-    /// <item>× <see cref="StatType.IncomingDamageMultiplier"/> × the member's <see cref="PartyMember.IncomingDamageFactors"/>.</item>
+    /// <item>× <see cref="StatType.IncomingDamageMultiplier"/> × the member's <see cref="PartyMember.IncomingDamageFactors"/> × its
+    /// <see cref="PartyMember.OwnDamageTaken"/>; a
+    /// member with no <see cref="PartyMember.TankShares"/> × a living tank member's <see cref="TankMemberEffect.AllyDamageTaken"/>,
+    /// and × its <see cref="TankMemberEffect.AllyMagicDamageTaken"/> for a magic hit.</item>
     /// <item>The school: × clamp(1 − <see cref="StatType.PhysicalDamageReduction"/>, 0, 1) ×
     /// <see cref="StatType.PhysicalIncomingDamageMultiplier"/> for <see cref="DamageSchool.Physical"/>, × clamp(1 −
     /// <see cref="StatType.MagicDamageReduction"/>, 0, 1) × <see cref="StatType.MagicalIncomingDamageMultiplier"/> for
@@ -969,7 +972,11 @@ public class SimulationContext
         double armor = MemberStat(member, StatType.Armor);
         if ((flags & EffectCalculationFlags.Armor) != 0) amount *= DamageTakenFormula.ArmorMultiplier(armor);
         if ((flags & EffectCalculationFlags.Avoidance) != 0) amount *= DamageTakenFormula.Reduction(MemberStat(member, StatType.Avoidance));
-        amount *= MemberStat(member, StatType.IncomingDamageMultiplier) * member.IncomingDamageFactor(this);
+        amount *= MemberStat(member, StatType.IncomingDamageMultiplier) * member.IncomingDamageFactor(this) * member.OwnDamageTaken;
+        // A living tank member's auras on the other members (TankMemberEffect.AllyDamageTaken); a replay has the log's auras of
+        // the tank on the hero instead (PartyBuffs).
+        if (member.TankShares == null && !Player.FollowsLog && LivingTankMemberEffects() is { } tank)
+            amount *= hit.School == DamageSchool.Magic ? tank.AllyDamageTaken * tank.AllyMagicDamageTaken : tank.AllyDamageTaken;
         amount *= hit.School == DamageSchool.Physical
             ? DamageTakenFormula.Reduction(MemberStat(member, StatType.PhysicalDamageReduction)) * MemberStat(member, StatType.PhysicalIncomingDamageMultiplier)
             : DamageTakenFormula.Reduction(MemberStat(member, StatType.MagicDamageReduction)) * MemberStat(member, StatType.MagicalIncomingDamageMultiplier);

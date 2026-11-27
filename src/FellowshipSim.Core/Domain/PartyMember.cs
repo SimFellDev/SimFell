@@ -14,7 +14,15 @@ public sealed class PartyMember
         TakesDamage = takesDamage;
         Health = new Health(this);
         EnemyEffects = actor is not Hero && takesDamage && spec.Role == Role.Tank ? TankMemberEffects.For(spec.Hero, spec.WeaponAbilityId) : null;
+        OwnDamageTaken = actor is not Hero && takesDamage && spec.Role == Role.Dps ? DpsMemberDamageTaken.For(spec.Hero) : 1.0;
     }
+
+    /// <summary>
+    /// The share of the damage-taken formula's damage a DPS member other than the hero takes, its hero's own mitigation and
+    /// healing (<see cref="DpsMemberDamageTaken.For"/>), as in a sim of a hero with role <see cref="Role.Healer"/>; 1 for every
+    /// other member.
+    /// </summary>
+    public double OwnDamageTaken { get; }
 
     /// <summary>
     /// A tank member's effects on the enemies while it lives (<see cref="TankMemberEffects.For"/>): a member other than the
