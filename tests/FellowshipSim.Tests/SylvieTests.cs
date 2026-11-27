@@ -201,7 +201,12 @@ public class SylvieTests
         // Ten throws, at 1.6 to 28.6 s; the vine withers 28 s after its first throw, at 29.6 s.
         RunTo(ctx, 29.5);
         Assert.Equal(10, throws);
-        Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
+        Assert.Equal(1, hero.Garden.UncommandedVines(ctx.CurrentTime));
+        // Withering from 29.6 s, the vine counts for Flutterfly Healing to its destroy at 31.6 s.
+        RunTo(ctx, 31.5);
+        Assert.Equal(0, hero.Garden.UncommandedVines(ctx.CurrentTime));
+        Assert.Equal(1.5 * 1.03, hero.FlutterflyHealing(ctx.Party[1], ctx.CurrentTime), 9);
+        Assert.Equal(0, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
         RunTo(ctx, 35);
         Assert.Equal(10, throws);
         Assert.True(damage > 0);
@@ -227,10 +232,14 @@ public class SylvieTests
         RunTo(ctx, 15.01);
         // Throws at 1.6 and 4.6 s alone; the wither at 15 s takes 1 s off Safe Haven's 120 s.
         Assert.Equal(2, throws);
-        Assert.Equal(0, hero.Garden.Vines(ctx.CurrentTime));
+        Assert.Equal(0, hero.Garden.UncommandedVines(ctx.CurrentTime));
         Assert.Equal(120 - 15.01 - 1, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
-        // Its Boomshroom matures 1.5 s after the wither.
-        RunTo(ctx, 16.49);
+        // Destroyed 2 s after the wither, at 17 s; its Boomshroom matures 1.5 s after the destroy.
+        RunTo(ctx, 16.99);
+        Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
+        RunTo(ctx, 17.01);
+        Assert.Equal(0, hero.Garden.Vines(ctx.CurrentTime));
+        RunTo(ctx, 18.49);
         Assert.Equal(0, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
         RunTo(ctx, 30);
         Assert.Equal(2, throws);
@@ -245,10 +254,11 @@ public class SylvieTests
         hero.PricklyVine.Execute(ctx, ctx.ActiveEnemies[0]);
         RunTo(ctx, 20);
         hero.Abilities.OfType<EnfeeblingRootsap>().Single().Execute(ctx, ctx.ActiveEnemies[0]);
-        RunTo(ctx, 29.99);
+        // The wither at 30 s, the destroy at 32 s and its Boomshroom mature at 33.5 s.
+        RunTo(ctx, 31.99);
         Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
         Assert.Equal(0, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
-        RunTo(ctx, 31.6);
+        RunTo(ctx, 33.6);
         Assert.Equal(0, hero.Garden.Vines(ctx.CurrentTime));
         Assert.Equal(1, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
     }

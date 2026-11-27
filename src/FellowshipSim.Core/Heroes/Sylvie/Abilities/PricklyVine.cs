@@ -29,7 +29,7 @@ public partial class PricklyVine : SylvieAbility
     /// <summary>Raised as a throw deals its damage (Symbiosis).</summary>
     public event Action<SimulationContext>? Thrown;
 
-    /// <summary>Raised as a vine withers (Nurtured Haven).</summary>
+    /// <summary>Raised as a vine begins to wither (Nurtured Haven).</summary>
     public event Action<SimulationContext>? Withered;
 
     public PricklyVine(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -57,10 +57,19 @@ public partial class PricklyVine : SylvieAbility
     /// </summary>
     public const double ThrowingSeconds = VineSeconds + 1;
 
+    /// <summary>
+    /// The seconds from a vine's wither to its destroy: <c>StartDespawn</c>'s <c>Delay(2)</c> before <c>K2_DestroyActor</c>
+    /// (game data, game-data-authority: <c>BP_Mosse_ProjectileTurret</c> ubergraph 4490). The wither raises the Despawned event
+    /// (4435; Nurtured Haven); the destroy's EndPlay leaves the Boomshroom (4876) and takes the vine off <c>SpawnedTurrets</c>
+    /// (4647), whose count is the Flutterfly Healing's (<c>GMMC_Mosse_PinkButterfly_IncreasedHealPerVine</c> 174 to 630).
+    /// </summary>
+    public const double WitherSeconds = 2;
+
     /// <summary>A vine throwing at <paramref name="target"/> (the hero's target once it is gone) for <see cref="ThrowingSeconds"/>.</summary>
     public void Spawn(SimulationContext ctx, EnemyTarget? target)
     {
-        var vine = new PricklyVineSpawn(ctx.CurrentTime + SimTime.FromSeconds(FirstThrowSeconds + ThrowingSeconds));
+        var withers = ctx.CurrentTime + SimTime.FromSeconds(FirstThrowSeconds + ThrowingSeconds);
+        var vine = new PricklyVineSpawn(withers + SimTime.FromSeconds(WitherSeconds)) { WitherStarts = withers };
         Sylvie.Garden.AddVine(vine);
         var first = target;
         // Game data (game-data-authority): the Haste attribute is the throws' damage factor, taken at the spawn as
@@ -74,14 +83,12 @@ public partial class PricklyVine : SylvieAbility
     }
 
     /// <summary>
-    /// Enfeebling Rootsap's vine: the uncommanded vine ending first throws no more from now and withers
-    /// <paramref name="seconds"/> from now, past its own end too. False with no uncommanded vine. Game data
-    /// (game-data-authority): the handler commands the vine with the least <c>DespawnTimer</c> left that no Rootsap commands
-    /// (<c>AC_Mosse_ProjectileTurretHandler</c> ubergraph 84 to 939, 2625); its fire timers return while
-    /// <c>CustomChannelTargetActive</c> is set (<c>BP_Mosse_ProjectileTurret</c> ubergraph 7540, 7570); it begins to wither
-    /// as effect 2232 leaves the enemy (7689 to 7735), and its own lifetime's end waits for that (5329 to 5359). The vine
-    /// counts for Flutterfly Healing until then (<c>GMMC_Mosse_PinkButterfly_IncreasedHealPerVine</c> reads
-    /// <c>SpawnedTurrets</c>).
+    /// Enfeebling Rootsap's vine: the uncommanded vine ending first throws no more from now, withers
+    /// <paramref name="seconds"/> from now, past its own end too, and is destroyed <see cref="WitherSeconds"/> later. False with
+    /// no uncommanded vine. Game data (game-data-authority): the handler commands the vine with the least <c>DespawnTimer</c>
+    /// left that no Rootsap commands (<c>AC_Mosse_ProjectileTurretHandler</c> ubergraph 84 to 939, 2625); its fire timers
+    /// return while <c>CustomChannelTargetActive</c> is set (<c>BP_Mosse_ProjectileTurret</c> ubergraph 7540, 7570); it begins
+    /// to wither as effect 2232 leaves the enemy (7689 to 7735), and its own lifetime's end waits for that (5329 to 5359).
     /// </summary>
     public bool Command(SimulationContext ctx, double seconds)
     {
@@ -90,7 +97,8 @@ public partial class PricklyVine : SylvieAbility
         vine.FirstThrow.Cancel();
         vine.Throws?.Stop(ctx);
         var withers = ctx.CurrentTime + SimTime.FromSeconds(seconds);
-        vine.Ends = withers;
+        vine.WitherStarts = withers;
+        vine.Ends = withers + SimTime.FromSeconds(WitherSeconds);
         ctx.ScheduleAt(withers, Wither, "Prickly Vine withers");
         return true;
     }
@@ -117,9 +125,10 @@ public partial class PricklyVine : SylvieAbility
         Thrown?.Invoke(ctx);
     }
 
+    /// <summary>The wither (Nurtured Haven), then the destroy <see cref="WitherSeconds"/> later with its Boomshroom.</summary>
     private void Wither(SimulationContext ctx)
     {
-        Sylvie.Shroomsplosion.Bud(ctx, Boomshrooms);
         Withered?.Invoke(ctx);
+        ctx.Schedule(SimTime.FromSeconds(WitherSeconds), c => Sylvie.Shroomsplosion.Bud(c, Boomshrooms), "Prickly Vine destroyed");
     }
 }
