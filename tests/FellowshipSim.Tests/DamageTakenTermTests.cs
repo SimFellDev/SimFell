@@ -136,5 +136,6 @@ public class DamageTakenTermTests
         Assert.Equal(0.5, EiraTheWhiteWitch.WinterRuneShieldIncomingDamageMultiplier);
         Assert.Equal(60, buff!.Aura.Duration.TotalSeconds, 6);
         Assert.Equal(0.5, Hit(buff.Aura) / Hit(null), 6);
+        Assert.Equal(1002492, HealthReplay.BoonShieldLogId);
     }
 }

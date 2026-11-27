@@ -264,7 +264,15 @@ internal sealed class HealthReplay
     /// hits come before the heals at one time, each kind in the log's order.
     /// </summary>
     /// <summary>An absorb on the hero the replay takes from the log: another caster's, or a gem's of the hero's (<see cref="FollowedGemEffects"/>).</summary>
-    private static bool IsLoggedAbsorb(int player, int source, int absorbId) => source != player || FollowedGemEffects.Absorbs.Contains(absorbId);
+    private static bool IsLoggedAbsorb(int player, int source, int absorbId) =>
+        source != player || FollowedGemEffects.Absorbs.Contains(absorbId) || absorbId == BoonShieldLogId;
+
+    /// <summary>
+    /// The White Witch's Boon: Shield (effect 2492), a Winter Rune's absorb the engine has no model of. Its applications have
+    /// the dungeon modifier as their source, and its absorbed parts the player (7Zmfx9gq6HjvThzc fight 1 at 563,818 ms), so
+    /// the replay takes the parts from the log as another caster's.
+    /// </summary>
+    public static readonly int BoonShieldLogId = LogIds.Effect(Core.Dungeons.Affixes.EiraTheWhiteWitch.TheWhiteWitchsBoonShieldEffectId);
 
     private bool IsLoggedAbsorb(int source, int absorbId) => IsLoggedAbsorb(_playerId, source, absorbId);
 
