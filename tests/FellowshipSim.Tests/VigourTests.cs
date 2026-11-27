@@ -495,7 +495,7 @@ public class VigourTests
         Assert.Equal([0.15], procs.ChancesOf(BeaconInTheDark.ProcKey));
         Assert.True(hero.Auras.HasAura(BeaconInTheDark.Buff, ctx.CurrentTime));
         ctx.BeginCast(hero, hero.RadiantBlast, ctx.ActiveEnemies[0]);
-        // The buff is spent on the cast; the blast rolled the proc again, which reset its own cooldown.
+        // The cast spends the buff. The blast rolls the proc again, and the proc resets its cooldown.
         Assert.Equal(2, procs.ChancesOf(BeaconInTheDark.ProcKey).Count);
         Assert.Equal(0, hero.GetCooldownRemains(hero.RadiantBlast.Name, ctx.CurrentTime), 9);
         Assert.Equal(0.5, BeaconInTheDark.Constants.CritChanceOverride, 9);
