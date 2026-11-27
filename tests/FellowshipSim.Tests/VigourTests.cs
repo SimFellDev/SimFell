@@ -420,6 +420,88 @@ public class VigourTests
     }
 
     [Fact]
+    public void Master_Of_Triage_Casts_A_Free_Greater_Heal_Of_20_Percent_For_Each_Rune_Made()
+    {
+        var (ctx, hero, _) = Fight(MasterOfTriage.TalentId);
+        var heals = Heals(hero);
+        hero.GainRunes(0.5, ctx);
+        Assert.DoesNotContain(heals, h => h.Id == GreaterHeal.AbilityId);
+        // 3.5 + 1.5 = 5: two runes made whole.
+        hero.GainRunes(1.5, ctx);
+        var free = heals.Where(h => h.Id == GreaterHeal.AbilityId).ToList();
+        Assert.Equal(2, free.Count);
+        Assert.All(free, h => Assert.Equal(16.524 * Int(hero) * 0.2, h.Raw, 6));
+    }
+
+    [Fact]
+    public void Enduring_Light_Heals_Half_Of_Each_Circle_Heal_Over_12_Seconds()
+    {
+        var (ctx, hero, _) = Fight(EnduringLight.TalentId);
+        var heals = Heals(hero);
+        hero.CircleOfLight.Execute(ctx, ctx.ActiveEnemies[0]);
+        var circle = heals.Where(h => h.Id == CircleOfLight.AbilityId).ToList();
+        RunTo(ctx, 12.1);
+        foreach (var heal in circle)
+        {
+            var ticks = heals.Where(h => h.Member == heal.Member && h.Id == CircleOfLight.AbilityId && h.Time > 0).ToList();
+            // 12 s / 1.5 s: 8 ticks of 0.5 / 8 of the heal.
+            Assert.Equal(8, ticks.Count);
+            Assert.All(ticks, t => Assert.Equal(heal.Raw * 0.5 / 8, t.Raw, 6));
+        }
+    }
+
+    [Fact]
+    public void Alacritous_Healing_Takes_Half_A_Second_Off_Greater_Heal_And_Adds_20_Percent_Crit()
+    {
+        var (_, hero, _) = Fight(AlacritousHealing.TalentId);
+        Assert.Equal(1.5, hero.GreaterHeal.GetAdjustedCastTime().TotalSeconds, 9);
+        Assert.Equal(0.2, hero.GreaterHeal.CritChanceBonus, 9);
+    }
+
+    [Fact]
+    public void Grand_Proliferation_Casts_The_Runes_Instantly_On_4_Members_At_120_Percent()
+    {
+        var (ctx, hero, _) = Fight(GrandProliferation.TalentId);
+        hero.RunicProliferation.Execute(ctx, ctx.ActiveEnemies[0]);
+        var heals = Heals(hero);
+        Assert.Equal(0, hero.RuneOfRenewal.GetAdjustedCastTime(ctx.CurrentTime).TotalSeconds, 9);
+        Assert.Equal(2, hero.RuneOfRenewal.RuneCostNow(ctx));
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        var runes = heals.Where(h => h.Id == RuneOfRenewal.AbilityId).ToList();
+        Assert.Equal(4, runes.Count);
+        Assert.All(runes, h => Assert.Equal(8.971 * Int(hero) * 1.2, h.Raw, 6));
+        Assert.Equal(6 - 2, hero.RunesHeld, 6);
+    }
+
+    [Fact]
+    public void Ascending_Avatar_Grants_Avatar_Of_Light_For_5_Seconds_On_Levitate()
+    {
+        var (ctx, hero, _) = Fight(AscendingAvatar.TalentId);
+        hero.Levitate.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.True(hero.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime));
+        RunTo(ctx, 4.9);
+        Assert.True(hero.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime));
+        RunTo(ctx, 5.1);
+        Assert.False(hero.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void Beacon_In_The_Dark_Resets_Radiant_Blast_And_Gives_The_Next_50_Percent_Crit()
+    {
+        var (ctx, hero, _) = Fight(BeaconInTheDark.TalentId);
+        var procs = new ForcedProcs(ctx.Outcomes, key => key == BeaconInTheDark.ProcKey ? true : null);
+        ctx.Outcomes = procs;
+        hero.Dawnflare.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal([0.15], procs.ChancesOf(BeaconInTheDark.ProcKey));
+        Assert.True(hero.Auras.HasAura(BeaconInTheDark.Buff, ctx.CurrentTime));
+        ctx.BeginCast(hero, hero.RadiantBlast, ctx.ActiveEnemies[0]);
+        // The buff is spent on the cast; the blast rolled the proc again, which reset its own cooldown.
+        Assert.Equal(2, procs.ChancesOf(BeaconInTheDark.ProcKey).Count);
+        Assert.Equal(0, hero.GetCooldownRemains(hero.RadiantBlast.Name, ctx.CurrentTime), 9);
+        Assert.Equal(0.5, BeaconInTheDark.Constants.CritChanceOverride, 9);
+    }
+
+    [Fact]
     public void Ceremony_Of_Light_Takes_10_Percent_Off_The_Circles_Members()
     {
         var (ctx, hero, _) = Fight(CeremonyOfLight.TalentId);
