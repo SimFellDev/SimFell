@@ -15,7 +15,8 @@ public class AeonaDot : AeonaAbility
         BaseCoefficient = coefficient;
         PeriodSeconds = periodSeconds;
         DurationSeconds = durationSeconds;
-        Debuff = AuraDef.Effect(name, effectId, durationSeconds);
+        // Registered, so an action list names it (dot.echoes_of_ruin, dot.entropys_claim).
+        Debuff = owner.Register(AuraDef.Effect(name, effectId, durationSeconds));
         owner.DotDamageIds.Add(DamageLogId);
     }
 

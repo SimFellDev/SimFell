@@ -94,7 +94,7 @@ public sealed class BuildEditorTests : IDisposable
         }
         Assert.Contains(BuildCatalog.For("Ardeos").Legendaries, l => l.Name == "Fire Toad" && l.Modeled);
         Assert.Contains(BuildCatalog.For("Gunde").Legendaries, l => l.Name == "Carrion Onslaught" && l.Modeled);
-        Assert.All(BuildCatalog.For("Aeona").Legendaries, l => Assert.False(l.Modeled));
+        Assert.All(BuildCatalog.For("Aeona").Legendaries, l => Assert.True(l.Modeled));
     }
 
     [Fact]

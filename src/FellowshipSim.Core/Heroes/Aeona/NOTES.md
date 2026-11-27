@@ -52,8 +52,8 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
 - Time Shard crits 1,450 of its 1,593 hits over the eight slices (Chrono Trigger's +100% under Unfolding Doom).
 - Erasure ticks on one hasted clock from its first application, which a new Oblivion hit does not restart; a 14,005 hit
   ticks 700 four times (3ZFzwxmn4JaYqR12 fight 1 @ 29.166).
-- Oblivion's Embrace (1002736) is 0.25 of an Oblivion heal's overhealing, and takes 4 times its amount of a hit: 240 takes
-  963, 440 takes 1761 (PFtrX9RZJxmv1QfT fight 2, player 5 @ 100.324 and 101.226).
+- Oblivion's Embrace (1002736) is 0.25 of an Oblivion heal's overhealing. Its pool falls by 0.5 of a part, or 0.25 on a crit of
+  the absorb: 145 and 354 of the 499 uses of one hit (PFtrX9RZJxmv1QfT 2, Hzc78X3TFPvMVnhb 3, WcTBrQNX46m9axqP 12).
 - Uchronia (1002593) and Chrona Tap (1002588) follow every Chrona spend: 133 applications, 266 stack gains and 132 removals
   of 1002593, and 107 applications, 424 stack gains and 107 removals of 1002588 (PFtrX9RZJxmv1QfT fight 2).
 - Converging Timelines (1003266): 531 applications and 427 refreshes at 532 spenders (PFtrX9RZJxmv1QfT fight 2).

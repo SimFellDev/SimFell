@@ -7,20 +7,16 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 /// <c>Constants.CritPowerBonusAdditiveMultiplier</c>; each Oblivion heal's overhealing adds
 /// <c>Constants.OverhealToAbsorbMultiplier</c> of it to the member's absorb of effect 2736, up to
 /// <c>Constants.MaxHealthBasedAbsorbLimit</c> of the member's max health, for <see cref="TalentDuration"/> s, at consumption
-/// scaler <c>Constants.AbsorbConsumptionScaler</c>. Combat logs (PFtrX9RZJxmv1QfT fight 2): 1,519 applications of 1002736 at
+/// scaler <c>Constants.AbsorbConsumptionScaler</c>, halved in a hit whose crit roll of the absorb succeeds
+/// (<see cref="DamageTakenFormula.AbsorbDeductionCritScaler"/>): of the 499 applications one hit uses up in PFtrX9RZJxmv1QfT
+/// fight 2, Hzc78X3TFPvMVnhb fight 3 and WcTBrQNX46m9axqP fight 12, the pool falls by 0.5 of the part in 145 and by 0.25 in
+/// 354. Combat logs (PFtrX9RZJxmv1QfT fight 2): 1,519 applications of 1002736 at
 /// 1,685 Oblivion heals. UNVERIFIED: the new amount added to the absorb left (one absorb, game data AggregateByTarget, 1 stack,
 /// refreshed) and the member's own max health as the cap's.
 /// </summary>
 public partial class OblivionsEmbrace : Talent
 {
     public const int AbsorbEffectId = 2736;
-
-    /// <summary>
-    /// The share of a hit's absorbed part the absorb loses. Combat logs (PFtrX9RZJxmv1QfT fight 2, player 5): an absorb of 240
-    /// at 100.324 s takes 963 of a Stagger tick and ends, one of 440 at 101.226 s takes 1761 of a hit and ends: 0.25 each, half
-    /// the record's <c>Constants.AbsorbConsumptionScaler</c> (0.5). UNVERIFIED: the second half's source, and a second fight.
-    /// </summary>
-    public const double LoggedConsumptionScaler = 0.25;
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -40,7 +36,7 @@ public partial class OblivionsEmbrace : Talent
                 if (absorb.EffectId == AbsorbEffectId && ReferenceEquals(absorb.Caster, aeona) && absorb.IsActive(now)) left += absorb.Amount;
             }
             double amount = Math.Min(left + done.Overheal * Constants.OverhealToAbsorbMultiplier, Constants.MaxHealthBasedAbsorbLimit * member.Health.Max);
-            ctx.ApplyAbsorb(member, aeona, AbsorbEffectId, amount, TalentDuration, LoggedConsumptionScaler, oblivion);
+            ctx.ApplyAbsorb(member, aeona, AbsorbEffectId, amount, TalentDuration, Constants.AbsorbConsumptionScaler, oblivion);
         };
     }
 }
