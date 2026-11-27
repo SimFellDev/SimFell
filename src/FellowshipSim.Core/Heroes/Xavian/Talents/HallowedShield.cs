@@ -20,7 +20,9 @@ public partial class HallowedShield : Talent
     {
         var shield = ((Xavian)hero).SolarShield;
         hero.AddDefensiveProc(ProcKey, (ctx, _) => hero.Auras.Apply(Buff, ctx.CurrentTime));
+        ((Xavian)hero).Parried += (ctx, _) => hero.Auras.Apply(Buff, ctx.CurrentTime);
         shield.AbsorbMultipliers.Add(ctx => 1.0 + Constants.SingleTargetAbsorbTalentParryBoostExtraAbsorbPerStack * hero.Auras.GetStacks(Buff, ctx.CurrentTime));
+        shield.AddedShares.Add(ctx => Constants.SingleTargetAbsorbTalentParryBoostExtraAbsorbPerStack * hero.Auras.GetStacks(Buff, ctx.CurrentTime));
         shield.Shielded += (ctx, _) => hero.Auras.Remove(Buff, ctx.CurrentTime);
     }
 }

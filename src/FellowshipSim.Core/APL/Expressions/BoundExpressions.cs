@@ -81,6 +81,10 @@ public abstract class BoundExpression
             {
                 return new BoundIncomingDamage(SimTime.FromSeconds(n), percent: value == PropertyExpression.IncomingDamagePercent);
             }
+            if (value == PropertyExpression.IncomingHits || value == PropertyExpression.IncomingHitsPercent)
+            {
+                return new BoundIncomingDamage(SimTime.FromSeconds(n), percent: value == PropertyExpression.IncomingHitsPercent, beforeAbsorbs: true);
+            }
             return new BoundNamed(hero, (h, ctx) => value.Value(h, ctx, n));
         }
         if (hero.FindResource(p.ResourceName) is { } resource)

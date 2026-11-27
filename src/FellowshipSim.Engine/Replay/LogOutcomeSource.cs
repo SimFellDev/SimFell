@@ -354,7 +354,9 @@ public sealed class LogOutcomeSource : IOutcomeSource
                 ticks.Group = ticks.LastGroup;
                 return SimTime.FromSeconds(reservedAt);
             }
-            ticks.Reserved.RemoveLast();
+            // The ask's entry may already be paired with its prediction (a refresh of a running effect, Vigour's Soulbrand), and
+            // then it has left the list.
+            if (ticks.Reserved.Count > 0) ticks.Reserved.RemoveLast();
         }
         double scheduled = tick.Scheduled.TotalSeconds;
         double half = effect.PeriodSecondsAt(ctx.CurrentTime) / 2.0;

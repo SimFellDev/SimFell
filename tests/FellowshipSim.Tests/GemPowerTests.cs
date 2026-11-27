@@ -247,10 +247,12 @@ public class GemPowerTests
         var firstHit = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 0));
         Assert.Equal(0, firstHit.Amount);
         var absorb = Assert.Single(ctx.HeroMember.Absorbs);
-        // The absorb has the (1 + Expertise) term of every absorb: the Emerald nodes' Expertise.
-        double expertise = 1.0 + ctx.Player.Expertise(SimTime.Zero);
-        Assert.True(expertise > 1.0);
-        Assert.Equal(share * max * expertise, absorb.Amount, 6);
+        // The absorb is the share of max health with no Expertise term (the logs' 0.1500), though the Emerald nodes give Expertise.
+        const double expertise = 1.0;
+        Assert.True(ctx.Player.Expertise(SimTime.Zero) > 0.0);
+        Assert.Equal(share * max, absorb.Amount, 6);
+        Assert.Equal(power >= 1000 ? "Sentinel's Bastion - II" : "Sentinel's Bastion", absorb.Ability?.Name);
+        Assert.Equal(power >= 1000 ? 347 : 346, absorb.Ability?.Id);
         Assert.Equal(0.5, absorb.ConsumptionScaler);
         Assert.Equal(power >= 1000 ? Emerald.SentinelsBastionIIEffectId : Emerald.SentinelsBastionEffectId, absorb.EffectId);
         // A hit of 100 uses 50 of it.

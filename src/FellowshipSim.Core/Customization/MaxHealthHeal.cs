@@ -16,11 +16,12 @@ public static class MaxHealthHeal
 
     /// <summary>
     /// Gives the hero's member an absorb of <paramref name="share"/> of its max health, lasting <paramref name="durationSeconds"/>
-    /// (<see cref="SimulationContext.ApplyAbsorb"/>). The amount is the share of max health times (1 + Expertise), the term the
-    /// absorb amount function has for every absorb (native <c>CrAddOnAbsorbValue</c> 0x14521BE40, multiply at 0x14521C000; WP05's
-    /// open item). UNVERIFIED: no log shows a max health share absorb's amount.
+    /// (<see cref="SimulationContext.ApplyAbsorb"/>), with <paramref name="ability"/> as its source (<see cref="Core.Domain.Absorb.Ability"/>).
+    /// The amount is the share of max health with no Expertise term. Combat logs: Sentinel's Bastion - II's <c>absorb</c> at its
+    /// <c>applybuff</c> is 0.1500 of the player's <c>maxHitPoints</c> in Prvc4XmbdHBaVRKy fight 12 (Helena, 6,565 of 43,772) and
+    /// xkGbdm8aNDwTcgjF fight 2 (Helena), players with Expertise from their gear.
     /// </summary>
-    public static Absorb? Absorb(SimulationContext ctx, Hero hero, int effectId, double share, double durationSeconds, double consumptionScaler) =>
-        ctx.ApplyAbsorb(ctx.HeroMember, hero, effectId, share * ctx.HeroMember.Health.Max * (1.0 + hero.Expertise(ctx.CurrentTime)),
-            durationSeconds, consumptionScaler);
+    public static Absorb? Absorb(SimulationContext ctx, Hero hero, int effectId, double share, double durationSeconds, double consumptionScaler,
+        Ability? ability) =>
+        ctx.ApplyAbsorb(ctx.HeroMember, hero, effectId, share * ctx.HeroMember.Health.Max, durationSeconds, consumptionScaler, ability);
 }

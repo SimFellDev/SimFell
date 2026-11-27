@@ -36,12 +36,58 @@ public partial class SolarShield : XavianAbility
         return absorb;
     }
 
+    /// <summary>
+    /// Shares of the applied absorb added to the shield after its application (Hallowed Shield's stacks). Game data:
+    /// Solar Shield's graph adds them after the absorb is applied (ubergraph 1021 to 1371), so the log's applied amount has
+    /// none of them (NOTES.md).
+    /// </summary>
+    public List<Func<SimulationContext, double>> AddedShares { get; } = new();
+
+    /// <summary>
+    /// The shield's absorb as applied, before <see cref="AddedShares"/>: <see cref="Constants.AbsorbStrengthCoefficient"/> ×
+    /// Strength × (1 + Expertise) (<c>CrAddOnAbsorbValue</c> 0x14521BE40). Combat logs: 25 of 27 shields within 1%
+    /// (<c>BrilliantFlareLogTests</c>).
+    /// </summary>
+    public double AppliedAbsorb(SimulationContext ctx)
+    {
+        var now = ctx.CurrentTime;
+        return Constants.AbsorbStrengthCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now));
+    }
+
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
         PayMana(ctx);
         double absorb = MaxAbsorb(ctx);
+        double added = 0.0;
+        foreach (var share in AddedShares) added += share(ctx);
         Xavian.Auras.Apply(Buff, ctx.CurrentTime);
+        // "All damage dealt to Solar Shield is reduced by 50%": the absorb takes a hit's share at the consumption scaler
+        // Constants.IncomingDamageMultiplier.
+        var applied = ctx.ApplyAbsorb(ctx.HeroMember, Owner, BuffEffectId, AppliedAbsorb(ctx), Constants.BuffDuration,
+            Constants.IncomingDamageMultiplier, this);
+        if (applied != null) applied.Amount *= 1.0 + added;
+        _absorb = applied;
         Shielded?.Invoke(ctx, absorb);
+    }
+
+    private Absorb? _absorb;
+
+    public void ResetState() => _absorb = null;
+
+    /// <summary>Raised as a hit uses up the shield's absorb before its end (Invictus's Armor, linked to the absorb).</summary>
+    public event Action<SimulationContext>? UsedUp;
+
+    public override void Connect()
+    {
+        // The shield's effect ends with its absorb: a hit that uses the absorb up ends the buff (combat logs remove 2551 then).
+        Owner.OnDamageTaken += (_, _, ctx) =>
+        {
+            if (_absorb is not { } absorb || absorb.IsActive(ctx.CurrentTime)) return;
+            _absorb = null;
+            if (absorb.EndTime <= ctx.CurrentTime) return;
+            Xavian.Auras.Remove(Buff, ctx.CurrentTime);
+            UsedUp?.Invoke(ctx);
+        };
     }
 }

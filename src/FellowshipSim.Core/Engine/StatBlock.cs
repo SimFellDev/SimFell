@@ -40,6 +40,8 @@ public enum StatType
     HealScale,
     IncomingHealMultiplier,
     IncomingAbsorptionMultiplier,
+    // The caster's absorbs: the amount of each absorb it applies (SimulationContext.ApplyAbsorb).
+    OutgoingAbsorptionMultiplier,
     // An enemy's attack speed: its auto attack's cooldown is divided by it (Engine.EnemyActions).
     AttackSpeed,
 }
@@ -225,6 +227,17 @@ public class StatBlock
     /// </summary>
     public double MaxHealth => LoggedMaxHealth
         ?? (Record is { } record ? record.BaseMaxHealth(TotalStamina) * InstanceMaxHealthMultiplier * MaxHealthMultiplier : 0.0);
+
+    /// <summary>
+    /// <see cref="MaxHealth"/> with Stamina times <paramref name="staminaFactor"/>: the Stamina part of max health (all of it
+    /// but the record's BaseHealth) times the factor. A <see cref="LoggedMaxHealth"/> is BaseHealth + its Stamina part.
+    /// </summary>
+    public double MaxHealthWithStamina(double staminaFactor)
+    {
+        if (staminaFactor == 1.0 || Record is not { } record) return MaxHealth;
+        if (LoggedMaxHealth is { } logged) return record.BaseHealth + (logged - record.BaseHealth) * staminaFactor;
+        return record.BaseMaxHealth(TotalStamina * staminaFactor) * InstanceMaxHealthMultiplier * MaxHealthMultiplier;
+    }
 
     public double CritRating { get; set { field = value; Version++; } }
     public double HasteRating { get; set { field = value; Version++; } }

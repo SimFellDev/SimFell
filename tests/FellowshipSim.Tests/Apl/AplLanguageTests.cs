@@ -59,6 +59,8 @@ public class AplLanguageTests
     [InlineData("absorb", 0.0)]
     [InlineData("incoming_damage_5s", 0.0)]
     [InlineData("incoming_damage_5s.pct", 0.0)]
+    [InlineData("incoming_hits_5s", 0.0)]
+    [InlineData("incoming_hits_5s.pct", 0.0)]
     [InlineData("party.size", 1.0)]
     [InlineData("party.alive", 1.0)]
     [InlineData("party.dead", 0.0)]
@@ -202,6 +204,8 @@ public class AplLanguageTests
     [InlineData("Meiko")]
     [InlineData("Helena")]
     [InlineData("Sylvie")]
+    [InlineData("Vigour")]
+    [InlineData("Aeona")]
     public void Each_Heros_Lists_Bind_And_Cast(string heroName)
     {
         var names = DefaultActionLists.Names(heroName);
@@ -224,6 +228,8 @@ public class AplLanguageTests
     [InlineData("Meiko")]
     [InlineData("Helena")]
     [InlineData("Sylvie")]
+    [InlineData("Vigour")]
+    [InlineData("Aeona")]
     public void Every_Aura_Gear_Gives_Is_In_The_Vocabulary(string heroName)
     {
         var auras = AplVocabulary.For(heroName).Auras.Select(a => a.Slug).ToHashSet();

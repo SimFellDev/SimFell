@@ -16,6 +16,16 @@ public partial class Serenity : MeikoAbility
     /// <summary>Serenity was cast, with the stacks it consumed (Everlasting Spirit).</summary>
     public event Action<SimulationContext, int>? Soothed;
 
+    /// <summary>Serenity healed Meiko, with the heal's restored amount and overheal (Peacefield, Stone Guard).</summary>
+    public event Action<SimulationContext, HealingDone>? Healed;
+
+    /// <summary>
+    /// The heal's coefficient at <paramref name="stacks"/> stacks: <see cref="Constants.HealAgilityCoefficient"/> × (1 +
+    /// <see cref="Constants.HealHealMultiplierPerFinishingMove"/> × stacks) of Agility (tuning <c>Heal.AgilityCoefficient</c>
+    /// and <c>Heal.HealMultiplierPerFinishingMove</c> of ability 1119).
+    /// </summary>
+    public static double CoefficientAt(int stacks) => Constants.HealAgilityCoefficient * (1.0 + Constants.HealHealMultiplierPerFinishingMove * stacks);
+
     public Serenity(Meiko owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
@@ -28,6 +38,10 @@ public partial class Serenity : MeikoAbility
         var now = ctx.CurrentTime;
         int stacks = Owner.Auras.GetStacks(Stacks, now);
         Owner.Auras.Remove(Stacks, now);
+        // The heal: crit and a spread of Constants.HealSpread (tuning Heal.Spread of ability 1119), through the heal formula.
+        var healed = ctx.ApplyHeal(Owner, this, ctx.HeroMember, BaseHeal(ctx, CoefficientAt(stacks)), canCrit: true,
+            Owner.CritChance(now) + CritChanceBonus, CritMultiplierAt(now), Constants.HealSpread);
         Soothed?.Invoke(ctx, stacks);
+        Healed?.Invoke(ctx, healed);
     }
 }

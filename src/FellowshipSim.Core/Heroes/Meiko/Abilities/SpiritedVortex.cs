@@ -11,7 +11,36 @@ public partial class SpiritedVortex : MeikoFinisher
     /// <summary>Effect 1570: the vortex on Meiko.</summary>
     public const int BuffEffectId = 1570;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Spirited Vortex", BuffEffectId, AbilityDuration);
+    /// <summary>
+    /// Effect 1570: DodgeChance + <see cref="Constants.DodgeChanceIncrease"/> (Additive) for the vortex's 30 s (game data:
+    /// <c>GE_Meiko_DurationalAoeDamageBuff_BuffIcon</c>, SetByCaller.DodgeChance, row
+    /// <c>Meiko.DurationalAoeDamageBuff.DodgeChanceIncrease</c> 0.15).
+    /// </summary>
+    public static readonly AuraDef Buff = AuraDef.Effect("Spirited Vortex", BuffEffectId, AbilityDuration,
+        modifiers: StatModifier.Add(StatType.DodgeChance, Constants.DodgeChanceIncrease));
+
+    /// <summary>Effect 2487: Enfeebled on each enemy a vortex hit struck.</summary>
+    public const int EnfeebledEffectId = 2487;
+
+    /// <summary>
+    /// Enfeebled: the enemy's DamageScale × <see cref="Constants.EnfeebleTargetDamageScaleMultiplier"/> (MultiplyCompound) for
+    /// <see cref="Constants.EnfeebleDuration"/> s, applied again by each vortex hit (game data: tuning
+    /// <c>Enfeeble.TargetDamageScaleMultiplier</c> and <c>Enfeeble.Duration</c> of ability 1120, effect 2487). Combat logs
+    /// (7Zmfx9gq6HjvThzc fight 2): 107 applications and 3,079 refreshes of 1002487, each 5 s, all from ability 1120.
+    /// </summary>
+    public static readonly AuraDef Enfeebled = AuraDef.Effect("Enfeebled", EnfeebledEffectId, Constants.EnfeebleDuration,
+        modifiers: StatModifier.More(StatType.DamageScale, Constants.EnfeebleTargetDamageScaleMultiplier));
+
+    /// <summary>
+    /// The dodge past <see cref="Buff"/>'s of an enhanced vortex: DodgeChance + 0.15 × (scale − 1) for the vortex's 30 s, the
+    /// scale <see cref="NextDodgeScale"/> (the vortex actor's SetByCaller.DodgeChance is 0.15 × DodgeChanceScale, game data
+    /// <c>Prepare Spawning of Actor</c> 1177 to 1318). The engine's own aura: the log shows the vortex's one effect, 1570.
+    /// </summary>
+    public static readonly AuraDef EnhancedDodge = AuraDef.Internal("Spirited Vortex: Enhanced Dodge", AbilityDuration, 1,
+        StatModifier.Add(StatType.DodgeChance, Constants.DodgeChanceIncrease));
+
+    /// <summary>The next vortex's dodge scale: 1, or 2 for a vortex Warden of the Temple enhances.</summary>
+    public double NextDodgeScale { get; set; } = 1.0;
 
     private PeriodicEffect? _vortex;
     private SimTime _vortexStart;
@@ -21,7 +50,14 @@ public partial class SpiritedVortex : MeikoFinisher
     {
         BaseCoefficient = Constants.AgilityCoefficient;
         AoeTargetThreshold = Constants.TargetCountDamageScalingThreshold;
+        Hit += Enfeeble;
     }
+
+    /// <summary>
+    /// A vortex hit puts <see cref="Enfeebled"/> on its enemy. In a replay the enemies' hits are the log's, so the aura
+    /// changes no hit there.
+    /// </summary>
+    private static void Enfeeble(in DamageContext hit) => hit.Target?.Auras.Apply(Enfeebled, hit.Timestamp);
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target) => Activate(ctx, target, CastDamageMultiplier);
 
@@ -37,6 +73,9 @@ public partial class SpiritedVortex : MeikoFinisher
         _vortexMultiplier = damageMultiplier;
         _vortexStart = ctx.CurrentTime;
         Owner.Auras.Apply(Buff, ctx.CurrentTime);
+        if (NextDodgeScale > 1.0) Owner.Auras.Apply(EnhancedDodge, ctx.CurrentTime);
+        else Owner.Auras.Remove(EnhancedDodge, ctx.CurrentTime);
+        NextDodgeScale = 1.0;
         _vortex = PeriodicEffect.BeginHasted(ctx, Owner, Name, AbilityDuration, AbilityPeriod, tickOnStart: true, partialFinalTick: false,
             onTick: (c, _) => DealAoeDamage(c, c.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : c.ActiveEnemies, _vortexMultiplier),
             damageLogId: DamageLogId);

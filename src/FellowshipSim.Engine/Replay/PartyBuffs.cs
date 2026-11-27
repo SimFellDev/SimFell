@@ -97,6 +97,20 @@ public static class PartyBuffs
         new(Core.Heroes.Sylvie.Abilities.IronleafWard.Buff),
         new(Core.Customization.Legendaries.DryadsHaven.Reduction),
         new(Core.Heroes.Sylvie.Talents.BlueysGambit.OnAlly),
+
+        // Vigour's auras on another member that change its damage taken, each IncomingDamageMultiplier MultiplyCompound:
+        // Lightshaper's Ward (effect 1342, 0.8, ability 111's ReducedIncomingDamageScale), Ceremony of Light (effect 2278, 0.9,
+        // talent 393's DamageReduction.ReductionMultiplier) and Residual Luminosity (effect 2838, 0.95, ability 996's tooltip).
+        // Meticulous Runesmith's shield (1002289) needs no entry: the log has its part of each hit as an absorbed event.
+        new(Core.Heroes.Vigour.Abilities.LightshapersWard.Buff),
+        new(Core.Heroes.Vigour.Talents.CeremonyOfLight.Buff),
+        new(Core.Heroes.Vigour.Abilities.LuminousBarrier.Residual),
+
+        // Aeona's auras on another member that change its damage taken. Resonant Fate's reduction (effect 3259):
+        // IncomingDamageMultiplier MultiplyCompound 0.88 for 15 s (talent 536's tuning value OverhealToDamageReduction.IncomingDamageMultiplier). Aura of
+        // Deferred Fate's staggered share (1002739) needs no entry: the log has its part of each hit as an absorbed event, and
+        // the replay takes it with the other casters' absorbs.
+        new(Core.Heroes.Aeona.Talents.ResonantFate.Reduction),
     ];
 
     public static PartyBuff? Find(int logId) => All.FirstOrDefault(b => b.Aura.LogId == logId);

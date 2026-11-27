@@ -20,8 +20,9 @@ public partial class AuraOfSolace : XavianAbility
     /// </summary>
     public const string PulseProcKey = "aura_of_solace_pulse";
 
-    /// <summary>Effect 2667: up until the next cast.</summary>
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, 2667);
+    /// <summary>Effect 2667: up until the next cast, with Parry chance + <see cref="Constants.ParryChanceIncrease"/>.</summary>
+    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, 2667,
+        modifiers: StatModifier.Add(StatType.ParryChance, Constants.ParryChanceIncrease));
 
     private int _aura;
 

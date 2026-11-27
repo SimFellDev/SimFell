@@ -18,6 +18,13 @@ public partial class VanguardOfVengeance : Talent
     public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.BuffDuration, Constants.BuffStackCap,
         StatModifier.Add(StatType.Spirit, Constants.BuffAdditionalSpiritPerStack));
 
+    /// <summary>
+    /// Effect 2654 (<c>GE_Sune_Talent_IncreasedParryChance_Buff</c>, a passive effect of <c>CAA_Talent_Sune_Talent13</c>): Parry
+    /// chance + <see cref="Constants.IncreasedParryChanceIncrease"/>, Additive.
+    /// </summary>
+    public static readonly AuraDef Parry = AuraDef.Effect("Vanguard of Vengeance: Parry", 2654,
+        modifiers: StatModifier.Add(StatType.ParryChance, Constants.IncreasedParryChanceIncrease));
+
     public override string Name => TalentName;
     public override int Id => TalentId;
 
@@ -25,13 +32,22 @@ public partial class VanguardOfVengeance : Talent
     {
         var xavian = (Xavian)hero;
         var counter = new CounterAttack(xavian);
-        hero.AddDefensiveProc(StackProcKey, (ctx, _) => hero.Auras.Apply(Buff, ctx.CurrentTime));
-        hero.AddDefensiveProc(CounterAttackProcKey, (ctx, enemy) =>
+        void Stack(SimulationContext ctx, EnemyTarget? _) => hero.Auras.Apply(Buff, ctx.CurrentTime);
+        void Counter(SimulationContext ctx, EnemyTarget? enemy)
         {
             if (enemy is not { IsSleeping: false }) return;
             counter.DealDamage(ctx, enemy);
             xavian.GainMana(Xavian.HeroMaxMana * Constants.ManaGain, ctx, enemy);
-        });
+        }
+        hero.AddDefensiveProc(StackProcKey, Stack);
+        hero.AddDefensiveProc(CounterAttackProcKey, Counter);
+        // Combat logs (16 Xavian players): 14,407 Counter-Attack hits against 14,407 Parries, one for each.
+        xavian.Parried += (ctx, enemy) =>
+        {
+            Stack(ctx, enemy);
+            Counter(ctx, enemy);
+        };
+        hero.PassiveAuras.Add(Parry);
     }
 
     /// <summary>The counter-attack's damage.</summary>

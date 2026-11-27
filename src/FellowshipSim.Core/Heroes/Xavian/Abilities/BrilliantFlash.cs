@@ -24,6 +24,9 @@ public partial class BrilliantFlash : XavianAbility
     /// <summary>Raised when a cast consumes a Swift Reprieval (Grossly Incandescent).</summary>
     public event Action<SimulationContext>? SwiftReprievalConsumed;
 
+    /// <summary>Raised after a cast's heal of Xavian, with its result (Sun's Touch).</summary>
+    public event Action<SimulationContext, HealingDone>? SelfHealed;
+
     /// <summary>Raised for each hit's damage, with its enemy (Sun's Touch).</summary>
     public event Action<SimulationContext, EnemyTarget, double>? Dealt;
 
@@ -73,6 +76,10 @@ public partial class BrilliantFlash : XavianAbility
             SwiftReprievalConsumed?.Invoke(ctx);
             if (target is { IsSleeping: false }) DealDamage(ctx, target, onLanded: (c, dealt) => Dealt?.Invoke(c, target, dealt));
         }
+        // GA_Sune_InstantSingleTargetHealOrDamage 4407 to 5087: a cast at an enemy also heals Xavian (effect 2564), × the
+        // self-heal scaler while Omega Reprieval is up (6753 to 6912).
+        var selfHeal = Heal(ctx, ctx.HeroMember, Constants.HealStrengthCoefficient * (enhanced ? Constants.SelfTargetHealScaler : 1.0));
+        SelfHealed?.Invoke(ctx, selfHeal);
         if (hero.RollBrilliantSpirit(ctx)) hero.GainMana(BrilliantSpiritMana, ctx);
         Flashed?.Invoke(ctx, target);
         hero.RaiseOffensiveAbilityUsed(ctx, this);

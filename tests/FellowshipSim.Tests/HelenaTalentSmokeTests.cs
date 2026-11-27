@@ -139,14 +139,16 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>Lingering Rush: Blood Rally lasts 6 seconds more.</summary>
+    /// <summary>Lingering Rush: Blood Rally lasts 12 seconds and heals 4% of max health a second, against 6 seconds and 5%.</summary>
     [Fact]
     public void Lingering_Rush_Lengthens_Blood_Rally()
     {
         var without = Import(BaseTalents).GetAbility<SweepingStrike>()!;
         var with = Import([.. BaseTalents, LingeringRush.TalentId]).GetAbility<SweepingStrike>()!;
-        Assert.Equal(SweepingStrike.BloodRallySeconds, without.BloodRallyBuff.Duration.TotalSeconds);
-        Assert.Equal(SweepingStrike.BloodRallySeconds + LingeringRush.BloodRallyBonusSeconds, with.BloodRallyBuff.Duration.TotalSeconds);
+        Assert.Equal(6.0, without.BloodRallyBuff.Duration.TotalSeconds);
+        Assert.Equal(0.05, without.BloodRallyHealShare);
+        Assert.Equal(12.0, with.BloodRallyBuff.Duration.TotalSeconds);
+        Assert.Equal(0.04, with.BloodRallyHealShare);
     }
 
     /// <summary>Sharpened Blade: Power Strike deals more to an enemy with Sweeping Strike's bleed than without the talent.</summary>

@@ -12,5 +12,9 @@ public partial class Interrupt : XavianAbility
         IgnoresGcd = true;
     }
 
-    public override void Execute(SimulationContext ctx, EnemyTarget target) => TriggerCooldown(ctx);
+    public override void Execute(SimulationContext ctx, EnemyTarget target)
+    {
+        TriggerCooldown(ctx);
+        if (target is { IsCasting: true }) ctx.Interrupt(target);
+    }
 }
