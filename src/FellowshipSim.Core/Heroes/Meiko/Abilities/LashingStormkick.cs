@@ -60,13 +60,8 @@ public partial class LashingStormkick : MeikoFinisher
         _toHeal += hit.Amount;
         _landed++;
         if (_kicking || _healDue || hit.SimContext is not { } ctx) return;
-        _healDue = true;
         // ReplayHealGatherSeconds after the hit: the kick's other hits land first, so one heal has them all.
-        ctx.Schedule(SimTime.FromSeconds(ReplayHealGatherSeconds), c =>
-        {
-            _healDue = false;
-            HealDealt(c);
-        }, AbilityName);
+        GatherHeal(ctx);
     }
 
     private void HealDealt(SimulationContext ctx)
@@ -98,7 +93,21 @@ public partial class LashingStormkick : MeikoFinisher
         _kicking = true;
         DealAoeDamage(ctx, ctx.ActiveEnemies.Count == 0 ? [target] : ctx.ActiveEnemies, damageMultiplier, overrideId: damageId, overrideName: name);
         _kicking = false;
-        if (!_healDue) HealDealt(ctx);
+        if (_healDue) return;
+        // A replay lands the kick's hits at their log times, which straddle up to 3 ms: the hits landed inside the kick are
+        // its first, and its heal waits for the rest as a later hit's heal does.
+        if (Meiko.FollowsLog && _landed > 0) GatherHeal(ctx);
+        else if (!Meiko.FollowsLog) HealDealt(ctx);
+    }
+
+    private void GatherHeal(SimulationContext ctx)
+    {
+        _healDue = true;
+        ctx.Schedule(SimTime.FromSeconds(ReplayHealGatherSeconds), c =>
+        {
+            _healDue = false;
+            HealDealt(c);
+        }, AbilityName);
     }
 
     /// <summary>A new fight starts with no heal due.</summary>
