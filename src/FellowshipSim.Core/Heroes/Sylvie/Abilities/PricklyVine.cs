@@ -26,7 +26,7 @@ public partial class PricklyVine : SylvieAbility
     /// <summary>Factors of each throw (Symbiosis).</summary>
     public List<Func<SimulationContext, double>> ThrowMultipliers { get; } = new();
 
-    /// <summary>Raised as a throw lands (Symbiosis).</summary>
+    /// <summary>Raised as a throw deals its damage (Symbiosis).</summary>
     public event Action<SimulationContext>? Thrown;
 
     /// <summary>Raised as a vine withers (Nurtured Haven).</summary>
@@ -50,15 +50,39 @@ public partial class PricklyVine : SylvieAbility
     /// <summary>A vine throwing at <paramref name="target"/> (the hero's target once it is gone) for <see cref="VineSeconds"/>.</summary>
     public void Spawn(SimulationContext ctx, EnemyTarget? target)
     {
-        Sylvie.Garden.AddVine(ctx.CurrentTime + SimTime.FromSeconds(VineSeconds));
+        var vine = new PricklyVineSpawn(ctx.CurrentTime + SimTime.FromSeconds(VineSeconds));
+        Sylvie.Garden.AddVine(vine);
         var first = target;
         // Game data (game-data-authority): the Haste attribute is the throws' damage factor, taken at the spawn as
         // SetByCaller.DamageScale (spawner ubergraph 103 to 330); the 3 s FiringPeriod has no haste (turret 6619, 6927).
         double haste = 1.0 + Owner.GetHaste(ctx.CurrentTime);
-        ctx.Schedule(SimTime.FromSeconds(FirstThrowSeconds), c =>
-            PeriodicEffect.Begin(c, Name, VineSeconds - FirstThrowSeconds, ThrowPeriod, tickOnStart: true, partialFinalTick: false,
+        // A commanded vine's throws stop with no wither: it withers at the end of Enfeebling Rootsap (Command).
+        vine.FirstThrow = ctx.Schedule(SimTime.FromSeconds(FirstThrowSeconds), c =>
+            vine.Throws = PeriodicEffect.Begin(c, Name, VineSeconds - FirstThrowSeconds, ThrowPeriod, tickOnStart: true, partialFinalTick: false,
                 onTick: (t, _) => Throw(t, ref first, haste),
-                onEnd: (t, _) => Wither(t), damageLogId: DamageLogId), Name);
+                onEnd: (t, stopped) => { if (!stopped) Wither(t); }, damageLogId: DamageLogId), Name);
+    }
+
+    /// <summary>
+    /// Enfeebling Rootsap's vine: the uncommanded vine ending first throws no more from now and withers
+    /// <paramref name="seconds"/> from now, past its own end too. False with no uncommanded vine. Game data
+    /// (game-data-authority): the handler commands the vine with the least <c>DespawnTimer</c> left that no Rootsap commands
+    /// (<c>AC_Mosse_ProjectileTurretHandler</c> ubergraph 84 to 939, 2625); its fire timers return while
+    /// <c>CustomChannelTargetActive</c> is set (<c>BP_Mosse_ProjectileTurret</c> ubergraph 7540, 7570); it begins to wither
+    /// as effect 2232 leaves the enemy (7689 to 7735), and its own lifetime's end waits for that (5329 to 5359). The vine
+    /// counts for Flutterfly Healing until then (<c>GMMC_Mosse_PinkButterfly_IncreasedHealPerVine</c> reads
+    /// <c>SpawnedTurrets</c>).
+    /// </summary>
+    public bool Command(SimulationContext ctx, double seconds)
+    {
+        if (Sylvie.Garden.FirstUncommandedVine(ctx.CurrentTime) is not { } vine) return false;
+        vine.Commanded = true;
+        vine.FirstThrow.Cancel();
+        vine.Throws?.Stop(ctx);
+        var withers = ctx.CurrentTime + SimTime.FromSeconds(seconds);
+        vine.Ends = withers;
+        ctx.ScheduleAt(withers, Wither, "Prickly Vine withers");
+        return true;
     }
 
     /// <summary>

@@ -11,10 +11,10 @@ public partial class Flutterswift : Talent
     public override int Id => TalentId;
 
     /// <summary>
-    /// Effect 1425 "Flutterswift" on Sylvie for the 12 s of the last cast's fast ticks, for action lists
-    /// (<c>buff.flutterswift.up</c>). UNVERIFIED: the logs show no event of it.
+    /// The 12 s of the last cast's fast ticks on Sylvie, for action lists (<c>buff.flutterswift.up</c>). The aura has no log
+    /// ID: no Sylvie slice of the logs has an event of effect 1425 (1,021 "1001425 extra in engine" issues at c241934f).
     /// </summary>
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, 1425, Constants.PinkButterflySimpleTalentIncreasedTickSpeedDuration);
+    public static readonly AuraDef Buff = AuraDef.Internal(TalentName, Constants.PinkButterflySimpleTalentIncreasedTickSpeedDuration);
 
     public override void Bind(Hero hero)
     {

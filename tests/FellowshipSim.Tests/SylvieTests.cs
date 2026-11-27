@@ -119,6 +119,28 @@ public class SylvieTests
     }
 
     [Fact]
+    public void Restore_Life_Beckons_Two_Pink_Flutterflies_Idle_Ones_First()
+    {
+        var (ctx, hero, _) = Fight();
+        hero.FluttercallHeal.Assign(ctx, ctx.Party[1]);
+        hero.FluttercallHeal.Assign(ctx, ctx.Party[2]);
+        // Two idle: no Fluttercall: Heal stops.
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(2, hero.FluttercallHeal.AssignedCount);
+        // After the 2 s wait the two are idle again.
+        RunTo(ctx, 2.1);
+        hero.FluttercallHeal.Assign(ctx, ctx.Party[0]);
+        hero.FluttercallHeal.Assign(ctx, ctx.Party[3]);
+        Assert.Equal(4, hero.FluttercallHeal.AssignedCount);
+        // None idle: two stop healing; within that wait the next cast takes the last two.
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(2, hero.FluttercallHeal.AssignedCount);
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(0, hero.FluttercallHeal.AssignedCount);
+        Assert.All(ctx.Party, m => Assert.False(m.Actor.Auras.HasAura(FluttercallHeal.Assigned, ctx.CurrentTime)));
+    }
+
+    [Fact]
     public void Trailing_Restoration_And_Verdant_Restoration_Change_Restore_Life()
     {
         var (ctx, hero, _) = Fight(TrailingRestoration.TalentId, VerdantRestoration.TalentId);
@@ -183,16 +205,120 @@ public class SylvieTests
     }
 
     [Fact]
+    public void Enfeebling_Rootsap_Stops_A_Vines_Throws_And_It_Withers_Once_At_The_End_Of_The_Cast()
+    {
+        var (ctx, hero, _) = Fight(NurturedHaven.TalentId);
+        int throws = 0;
+        hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001440) throws++; };
+        hero.SafeHaven.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.PricklyVine.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 5);
+        hero.Abilities.OfType<EnfeeblingRootsap>().Single().Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.True(ctx.ActiveEnemies[0].Auras.HasAura(EnfeeblingRootsap.Debuff, ctx.CurrentTime));
+        // The vine is alive and commanded through the 10 s cast.
+        Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
+        Assert.Equal(0, hero.Garden.UncommandedVines(ctx.CurrentTime));
+        RunTo(ctx, 14.99);
+        Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
+        RunTo(ctx, 15.01);
+        // Throws at 1.6 and 4.6 s alone; the wither at 15 s takes 1 s off Safe Haven's 120 s.
+        Assert.Equal(2, throws);
+        Assert.Equal(0, hero.Garden.Vines(ctx.CurrentTime));
+        Assert.Equal(120 - 15.01 - 1, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+        // Its Boomshroom matures 1.5 s after the wither.
+        RunTo(ctx, 16.49);
+        Assert.Equal(0, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+        RunTo(ctx, 30);
+        Assert.Equal(2, throws);
+        Assert.Equal(1, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+        Assert.Equal(120 - 30 - 1, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+    }
+
+    [Fact]
+    public void A_Vine_Commanded_Late_Lives_Past_27_Seconds_To_The_End_Of_The_Cast()
+    {
+        var (ctx, hero, _) = Fight();
+        hero.PricklyVine.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 20);
+        hero.Abilities.OfType<EnfeeblingRootsap>().Single().Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 29.99);
+        Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
+        Assert.Equal(0, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+        RunTo(ctx, 31.6);
+        Assert.Equal(0, hero.Garden.Vines(ctx.CurrentTime));
+        Assert.Equal(1, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+    }
+
+    [Fact]
     public void Nettlebolt_Gives_Back_Its_Mana_And_Cuts_Life_Petal()
     {
-        var (ctx, hero, _) = Fight(NaturalKnowledge.TalentId, NettleToThePetal.TalentId);
+        var (ctx, hero, _) = Fight(NaturalKnowledge.TalentId);
+        var crits = new List<bool>();
+        hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1076) crits.Add(hit.IsCrit); };
+        // Both charges spent: the first comes back in 60 s.
         hero.LifePetal.Execute(ctx, ctx.ActiveEnemies[0]);
-        double remains = hero.GetCooldownRemains(hero.LifePetal.Name, ctx.CurrentTime);
+        hero.LifePetal.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(60, hero.GetCooldownRemains(hero.LifePetal.Name, ctx.CurrentTime), 9);
         double mana = hero.ManaHeld;
         hero.Nettlebolt.Execute(ctx, ctx.ActiveEnemies[0]);
         // Cost 5 x 0.8 back, and 1% of 1440 (Natural Knowledge).
         Assert.Equal(mana + 14.4, hero.ManaHeld, 6);
-        Assert.True(hero.GetCooldownRemains(hero.LifePetal.Name, ctx.CurrentTime) <= remains - 1.5 + 1e-9 || remains == 0);
+        // Petal Germination: 1.5 s off a hit, 3 s off a crit.
+        Assert.Equal(60 - (crits[0] ? 3 : 1.5), hero.GetCooldownRemains(hero.LifePetal.Name, ctx.CurrentTime), 9);
+        double remains = hero.GetCooldownRemains(hero.LifePetal.Name, ctx.CurrentTime);
+        hero.Nettlebolt.CritChanceBonus = 1.0;
+        hero.Nettlebolt.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.True(crits[1]);
+        Assert.Equal(remains - 3, hero.GetCooldownRemains(hero.LifePetal.Name, ctx.CurrentTime), 9);
+    }
+
+    [Fact]
+    public void Nettle_To_The_Petal_Gives_Each_Nettlebolt_Hit_A_Life_Petal_Tick()
+    {
+        var (ctx, hero, _) = Fight(NettleToThePetal.TalentId);
+        var heals = Heals(hero);
+        hero.LifePetal.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 1);
+        hero.Nettlebolt.Execute(ctx, ctx.ActiveEnemies[0]);
+        // One full tick at the wane of 1 s, before the petal's first tick at 2 s: 5.899 x 300 x (1 - 0.68 / 14).
+        var tick = Assert.Single(heals, h => h.Id == 1072);
+        Assert.Equal(1.0, tick.Time, 9);
+        Assert.Equal(5.899 * 300 * (1 - 0.68 / 14.0), tick.Raw, 6);
+    }
+
+    [Fact]
+    public void Nurtured_Haven_Takes_1_2_And_3_Seconds_Off_Safe_Haven_As_A_Vine_A_Petal_And_A_Bloom_Wither()
+    {
+        var (ctx, hero, _) = Fight(NurturedHaven.TalentId);
+        hero.SafeHaven.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.LifePetal.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.HeartBloom.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.PricklyVine.Execute(ctx, ctx.ActiveEnemies[0]);
+        // The petal withers at 14.5 s, the bloom at 16 s and the vine at 27 s, each once.
+        RunTo(ctx, 15);
+        Assert.Equal(120 - 15 - 2, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+        RunTo(ctx, 20);
+        Assert.Equal(120 - 20 - 2 - 3, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+        RunTo(ctx, 40);
+        Assert.Equal(120 - 40 - 2 - 3 - 1, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+    }
+
+    [Fact]
+    public void Bloomin_Boomshrooms_Heals_For_The_First_5_Boomshrooms_Of_A_Cast()
+    {
+        var (ctx, hero, _) = Fight(BloominBoomshrooms.TalentId);
+        var heals = Heals(hero);
+        int hits = 0;
+        hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001474) hits++; };
+        hero.Shroomsplosion.Bud(ctx, 7);
+        RunTo(ctx, 1.6);
+        hero.Shroomsplosion.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 2.5);
+        // Seven explosions, and 2.31 x 300 on a member for each of the first five.
+        Assert.Equal(7, hits);
+        var shroomHeals = heals.Where(h => h.Id == 1002241).ToList();
+        Assert.Equal(5, shroomHeals.Count);
+        Assert.All(shroomHeals, h => Assert.Equal(693, h.Raw, 6));
     }
 
     [Fact]
@@ -243,6 +369,11 @@ public class SylvieTests
         hero.FluttercallHeal.Assign(ctx, ctx.Party[2]);
         // 1 + 0.12 a member with a Pink Flutterfly.
         Assert.Equal(1.24, hero.PricklyVine.ThrowMultipliers.Aggregate(1.0, (f, m) => f * m(ctx)), 9);
+        // Restore Life's two Pink Flutterflies are Occupied through the wait, then idle: they add nothing.
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(1.24, hero.PricklyVine.ThrowMultipliers.Aggregate(1.0, (f, m) => f * m(ctx)), 9);
+        RunTo(ctx, 10);
+        Assert.Equal(1.24, hero.PricklyVine.ThrowMultipliers.Aggregate(1.0, (f, m) => f * m(ctx)), 9);
         Assert.Equal(1.0, hero.FluttercallHeal.HealMultipliers[0](ctx.Party[1], ctx.CurrentTime));
         hero.Auras.Apply(EveryOtherFlutter.Buff, ctx.CurrentTime);
         // 61 x 0.8 x 0.75.
@@ -253,7 +384,7 @@ public class SylvieTests
     public void In_Bloom_Saving_Grace_Sprouting_Nettles_Bluey_And_Rowdy_Rootsap_Bind()
     {
         var (ctx, hero, _) = Fight(InBloom.TalentId, SavingGrace.TalentId, SproutingNettles.TalentId, BlueysGambit.TalentId,
-            RowdyRootsap.TalentId, NurturedHaven.TalentId, BloominBoomshrooms.TalentId);
+            RowdyRootsap.TalentId);
         Assert.Equal(1.5, hero.HeartBloom.PulseFactor(3));
         Assert.Equal(1.0, hero.HeartBloom.PulseFactor(4));
         Assert.Equal(0.2, hero.Nettlebolt.CritChanceBonus, 9);
