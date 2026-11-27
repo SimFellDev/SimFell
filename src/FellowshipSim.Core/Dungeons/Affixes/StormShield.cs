@@ -36,8 +36,17 @@ public sealed partial class StormShield : DungeonAffix
     /// </summary>
     public const double BoltDamage = Constants.BaseDamage;
 
-    /// <summary>Storm Shield (effect 2700) on the hero through the charge.</summary>
-    public static readonly AuraDef Shield = AuraDef.Effect(AffixName, StormShieldEffectId, StormShieldDuration);
+    /// <summary>
+    /// Storm Shield (effect 2700) on the hero through the charge, with the damage taken of effect 2698
+    /// (<c>GE_DungeonModifier_StormShield_ShieldBuff_DR</c>, its one modifier: IncomingDamageMultiplier MultiplyCompound, row
+    /// <c>StormShield.ShieldBuff.IncomingDamageMultiplier</c>). GA_DungeonModifier_StormShield applies 2698 with 2700 to every
+    /// player (ubergraph 762 and 904), with no link condition, and removes it after the bolt (3645), so the bolt reads it too.
+    /// The logs have 2700 alone (1002700). Logs: every enemy hit on a player under 1002700 has twice the engine's damage
+    /// after mitigation without the term, physical and magical (Helena's 18 fights: 2,386 hits, Storm Shield: Lightning
+    /// Strike, Attack, Bite, Peck; Meiko's 16 fights: 1,205 hits).
+    /// </summary>
+    public static readonly AuraDef Shield = AuraDef.Effect(AffixName, StormShieldEffectId, StormShieldDuration,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, Constants.ShieldBuffIncomingDamageMultiplier));
 
     /// <summary>Storm's Fury (effect 2699) on the hero after the bolt.</summary>
     public static readonly AuraDef StormsFury = AuraDef.Effect("Storm's Fury", StormsFuryEffectId, StormsFuryDuration,

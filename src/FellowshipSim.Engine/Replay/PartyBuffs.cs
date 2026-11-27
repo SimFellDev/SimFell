@@ -53,6 +53,10 @@ public static class PartyBuffs
         // run (16 downloaded fights).
         new(StormShield.StormsFury),
 
+        // Storm Shield (Storm Shield affix 25, ability 1946): damage taken × 0.5 for the 8 s countdown (StormShield.Shield).
+        // Logs: the Environment gives 1002700 to every player of a Storm Shield run.
+        new(StormShield.Shield),
+
         // Orb Energy: additional damage per stack (effect modifier DamageScale, Multiplicitive).
         new(AuraDef.Effect("Orb Energy", OrbEnergyEffectId, maxStacks: 99, modifiers: StatModifier.Increased(StatType.DamageScale, 1.05))),
 
