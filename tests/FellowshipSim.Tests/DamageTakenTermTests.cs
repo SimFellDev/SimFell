@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Customization.ProtectiveEnchants;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Core.Engine;
@@ -36,6 +37,56 @@ public class DamageTakenTermTests
         Assert.Equal(0.5, StormShield.Constants.ShieldBuffIncomingDamageMultiplier);
         Assert.Equal(0.5, Hit(buff!.Aura) / Hit(null), 6);
         Assert.Equal(0.5, Hit(buff.Aura, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
+    }
+
+    /// <summary>The Stag's two auras: a tank's 0.88 for 8 s (2862) and any other role's 0.8 (2863), on every school.</summary>
+    [Fact]
+    public void The_Stags_Auras_Reduce_Every_Hit()
+    {
+        Assert.Equal(1002862, TheStag.TankBuff.LogId);
+        Assert.Equal(1002863, TheStag.Buff.LogId);
+        Assert.Equal(8.0, TheStag.TankBuff.Duration.TotalSeconds, 6);
+        Assert.Equal(0.88, Hit(TheStag.TankBuff) / Hit(null), 6);
+        Assert.Equal(0.88, Hit(TheStag.TankBuff, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
+        Assert.Equal(0.8, Hit(TheStag.Buff) / Hit(null), 6);
+    }
+
+    /// <summary>The Dune's Grace (2855) reduces magic hits alone, by the hero's row: 0.6 for Elarion, 0.5 for Vigour, 0.75 for Helena.</summary>
+    [Fact]
+    public void The_Dunes_Grace_Reduces_Magic_Hits_By_The_Heros_Row()
+    {
+        var elarion = TheDune.BuffOf("Elarion")!;
+        Assert.Equal(1002855, elarion.LogId);
+        Assert.Equal(0.6, Hit(elarion) / Hit(null), 6);
+        Assert.Equal(1.0, Hit(elarion, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
+        Assert.Equal(0.5, Hit(TheDune.BuffOf("Vigour")) / Hit(null), 6);
+        Assert.Equal(0.75, Hit(TheDune.BuffOf("Helena")) / Hit(null), 6);
+        Assert.Null(TheDune.BuffOf("Rime"));
+    }
+
+    /// <summary>The Wolf's Guile (2857) for 12 s, by the hero's tier: 0.85 for Meiko, 0.9 for Elarion, 0.94 for Aeona.</summary>
+    [Fact]
+    public void The_Wolfs_Guile_Reduces_Every_Hit_By_The_Heros_Tier()
+    {
+        var elarion = TheWolf.BuffOf("Elarion")!;
+        Assert.Equal(1002857, elarion.LogId);
+        Assert.Equal(12.0, elarion.Duration.TotalSeconds, 6);
+        Assert.Equal(0.9, Hit(elarion, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
+        Assert.Equal(0.85, Hit(TheWolf.BuffOf("Meiko")) / Hit(null), 6);
+        Assert.Equal(0.94, Hit(TheWolf.BuffOf("Aeona")) / Hit(null), 6);
+    }
+
+    /// <summary>A hero with The Dune and The Wolf has their auras among the ones a replay follows the log for.</summary>
+    [Fact]
+    public void The_Enchants_Auras_Are_Modeled_For_Their_Hero()
+    {
+        var build = new CharacterBuild { Hero = "Elarion", PrimaryStat = 200, Stamina = 500 };
+        build.Augmentations.AddRange([new BuildEntry(TheStag.ProtectiveEnchantId), new BuildEntry(TheDune.ProtectiveEnchantId),
+            new BuildEntry(TheWolf.ProtectiveEnchantId)]);
+        var ids = ModeledAuras.LogIds(HeroImporter.Import(build));
+        Assert.Contains(1002855, ids);
+        Assert.Contains(1002857, ids);
+        Assert.Contains(1002863, ids);
     }
 
     /// <summary>
