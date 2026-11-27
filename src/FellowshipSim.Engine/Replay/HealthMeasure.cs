@@ -213,7 +213,7 @@ public static class HealthMeasure
             var e = result.AbsorbApplications.Where(a => a.ByHero && a.Id == id).ToList();
             string name = l.FirstOrDefault()?.AbilityName ?? e.FirstOrDefault()?.Name
                 ?? result.LogAbsorbed.First(a => a.AbilityId == id).AbilityName;
-            rows.Add(new AbsorbRow(id, name, true, l.Count, e.Count, l.Sum(a => a.Absorb ?? 0), e.Sum(a => a.Amount),
+            rows.Add(new AbsorbRow(id, name, true, l.Count, e.Count, l.Sum(a => a.Absorb ?? 0), PairedApplied(l, e),
                 logAbsorbed.GetValueOrDefault((id, true)), result.EngineAbsorbed.GetValueOrDefault(id)));
         }
         foreach (var g in otherApplications.Where(a => a.Target == player).GroupBy(a => a.AbilityId))
@@ -226,6 +226,30 @@ public static class HealthMeasure
     }
 
     private static bool IsHeros(ReplayResult result, LogAbsorbAura a) => a.Source == result.PlayerId;
+
+    /// <summary>
+    /// The engine's applied amount at the log's applications: each <c>applybuff</c> with an amount takes the engine's
+    /// application of its target nearest it within <see cref="ApplicationPairSeconds"/> no other took. A refresh logs no
+    /// amount (Helena's barrier: 1,432 <c>applybuff</c>s and 2,296 <c>refreshbuff</c>s), so the engine's applications at
+    /// refreshes stay out of the sum.
+    /// </summary>
+    private static double PairedApplied(List<LogAbsorbAura> log, List<AbsorbApplication> engine)
+    {
+        var taken = new HashSet<AbsorbApplication>(ReferenceEqualityComparer.Instance);
+        double sum = 0;
+        foreach (var a in log.Where(a => a.Absorb is > 0))
+        {
+            var e = engine.Where(x => x.Target == a.Target && !taken.Contains(x) && Math.Abs(x.Time - a.Time) <= ApplicationPairSeconds)
+                .OrderBy(x => Math.Abs(x.Time - a.Time)).FirstOrDefault();
+            if (e == null) continue;
+            taken.Add(e);
+            sum += e.Amount;
+        }
+        return sum;
+    }
+
+    /// <summary>An engine application pairs with a log application this far from it.</summary>
+    public const double ApplicationPairSeconds = 0.1;
 
     private static List<EffectRow> Effects(ReplayResult result)
     {

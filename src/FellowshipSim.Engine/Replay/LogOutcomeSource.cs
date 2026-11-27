@@ -312,8 +312,20 @@ public sealed class LogOutcomeSource : IOutcomeSource
         return last;
     }
 
-    /// <summary>An absorb's consumption crit has no log event: it rolls as a sim's does, on <see cref="SimulationContext.PartyRng"/>.</summary>
-    public bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) => chance > 0 && ctx.PartyRng.Roll(chance);
+    /// <summary>
+    /// The deduction crit of each absorb in the logged hit the log settles (<see cref="AbsorbCritReading"/>), by log ID; null
+    /// between hits (<see cref="HealthReplay"/>).
+    /// </summary>
+    internal Dictionary<int, bool>? AbsorbCrits { get; set; }
+
+    /// <summary>
+    /// An absorb's consumption crit in the logged hit, as the log's pools settle it (<see cref="AbsorbCrits"/>); an absorb they
+    /// leave open rolls as a sim's does, on <see cref="SimulationContext.PartyRng"/>.
+    /// </summary>
+    public bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) =>
+        AbsorbCrits != null && AbsorbCrits.TryGetValue(LogIds.Effect(absorb.EffectId), out bool crit)
+            ? crit
+            : chance > 0 && ctx.PartyRng.Roll(chance);
 
     // ------------------------------------------------------------------ periodic ticks
 

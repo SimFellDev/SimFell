@@ -30,7 +30,11 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   heals since the cast, the store kept from pulse to pulse (mThk4v1f8WGbBd7Q fight 1, v8rhNxVc3PwDqzBA fight 4,
   dBgbn8wD1RxL7Kma fight 9). No pulse crits. A pulse heals 3.74 members on average.
 - Unyielding Bloom (1002172) is half of each pulse's overheal added to what is left, up to 10 x Intellect x (1 + Expertise)
-  (game data); xkGbdm8aNDwTcgjF fight 17 shows its applications grow pulse by pulse to 7062 to 7990.
+  (game data), times (1 + Expertise); xkGbdm8aNDwTcgjF fight 17 shows its applications grow pulse by pulse to 7062 to 7990.
+  Of 2,316 first absorbs, 2,286 are 0.5 x the overheal x (1 + Expertise) within 1% (8vb2pTAhFQRcktaD fight 2 at 24.187 s:
+  1,734 of an overheal of 2,534 at Expertise 0.368; `UnyieldingBloomLogTests`).
+- The Dragon's Embrace (1002854) comes at each Hidden Trail, 0.10 of max health (game data, the perk's `VigorMosse` row):
+  51 of the 62 applications in the Sylvie slices have the engine's within 0.1 s and 1%.
 
 ## Damage
 

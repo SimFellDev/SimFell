@@ -38,7 +38,12 @@ The replay gives the hero each logged enemy hit through the engine's damage-take
 `unmitigatedAmount` and outcome (`hitType`). The school is the ability's FellowshipLogs type (1024 is Magic), and the
 preset is the auto attack's for an ability with a miss, a dodge or a parry in the fight (`IncomingHitTerms`). A heal of
 another player's on the hero restores the log's `amount + overheal`. An absorb of another player's on the hero takes the
-log's part of each hit, before the hero's own absorbs take theirs. The hero's heals and absorbs are the engine's, with a
+log's part of each hit, before the hero's own absorbs take theirs. A hit's `absorbed` events are those of its attacker and
+ability within 50 ms, nearest first, while their sum stays within the hit's `absorbed`: a hit's events straddle a
+millisecond. Each absorb's deduction crit in a hit is the log's where the hit's pools settle it (`AbsorbCritReading`):
+the player's pool before the hit (`absorb_before`, the latest reading) less the pool after it is Σ part × scaler × crit
+factor over the hit's absorbs, and an absorb whose factor every fitting assignment shares has that crit. An absorb left
+open rolls. The hero's heals and absorbs are the engine's, with a
 heal's crit from the log. The hero's gem reactions to its hits and health come from the log (`Hero.FollowsLog`): the
 auras of Might of the Minotaur and Tranquil Resolve, the heals of Reaper's Reprieve, Unyielding Vitality and Rogue's
 Resurgence, and the absorbs of Sentinel's Bastion (`FollowedGemEffects`). Resonating Soul has no log events, and is a
@@ -49,7 +54,7 @@ factor of each hit at the replayed health. The other players are party members w
 | `damage taken` | an enemy ability (damage ID) | hits; compared (the hits whose log has `unmitigated = amount + mitigated + absorbed`) and sum broken; the log's and the engine's `mitigated`, `absorbed` and amount over the compared hits, the log's amount with its `overkill`; share; calibration (engine over log); hits within 2% |
 | `outcomes` | Hits, Misses, Dodges, Parries, Blocks, Crits | the log's count; the exact replay's expected count (the sum of each hit's chance); the free dice's expected count (the mean over the runs) |
 | `healing` | a heal ID of the hero's | the log's and the engine's heals; pairs; the log's and the engine's `amount + overheal` over the pairs; share; calibration (engine over log); the log's and the engine's crits; pairs with the log's heal inside the engine's spread; the log's and the engine's `amount` and `overheal` over every heal |
-| `absorbs` | an absorb ID, the hero's (`hero`) or another caster's on the hero (`other`) | the log's and the engine's applications and applied amount; calibration (engine over log, the hero's rows); the log's and the engine's absorbed amount |
+| `absorbs` | an absorb ID, the hero's (`hero`) or another caster's on the hero (`other`) | the log's and the engine's applications; the log's applied amount and the engine's at the log's `applybuff`s (within 0.1 s; a `refreshbuff` logs no amount); calibration (engine over log, the hero's rows); the log's and the engine's absorbed amount |
 | `health` | one line | the readings (the log's health at each hit and heal of another's), the corrections and their share of the hits taken, the mean of the engine's health share less the log's and of its absolute value, the mean of the engine's max health over the log's |
 
 A health reading is the log's health against the engine's health before or after the event, whichever is nearer.

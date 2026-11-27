@@ -48,6 +48,20 @@ public sealed partial class Vigour : Hero
 
     public override IReadOnlyList<TalentSlot> TalentTreeSlots => TalentTree;
 
+    /// <summary>
+    /// The Dragon's absorb on Vigour: row <c>Perk.MaxHealthBasedAbsorb.VigorMosse.MaxHealthPercentage</c> 0.1, which Vigour's
+    /// entry (<c>CharacterID.Hero.Vigor</c>) of <c>GA_Perk_Passive_MaxHealthBasedAbsorb</c>'s "Hero To Data Map" names
+    /// (game-data-authority).
+    /// </summary>
+    public const double DragonMaxHealthShare = 0.10;
+
+    /// <summary>
+    /// Vigour's entry of <c>GA_Perk_Passive_MaxHealthBasedAbsorb</c>'s "Hero To Data Map": the tag
+    /// <c>CustomAssetTags.Vigor.ChargedMovementSpeedSelfBuff.Ability</c> of <c>GA_Vigor_ChargedMovementSpeedSelfBuff</c>,
+    /// Levitate (ability 1003). UNVERIFIED: the same entry in The Viper's map (<c>GA_Perk_Passive_DamageToHeal</c>).
+    /// </summary>
+    public override PerkHeroRow PerkRow { get; } = new(Levitate.AbilityId, DragonMaxHealthShare);
+
     public override MainStat MainStat => HeroMainStat;
 
     /// <summary>Dawnbreaker Orb's damage reads the enemy's difficulty (<see cref="DawnbreakerOrb.DamageScale"/>).</summary>
