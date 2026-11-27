@@ -14,7 +14,7 @@ namespace FellowshipSim.Tests;
 /// <summary>
 /// Sims of Aeona with her default action list against the logs (WP15's Checks): three imported fights of the dungeons with
 /// a measured enemy run, each with its log's character, party and dungeon, 500 fights at 4 threads; and a training fight with
-/// the default damage pattern. AEONA_SIM=1 runs them; the rows go to data/research/tank-healer/wp15-aeona/sims.txt. MeanHps
+/// the default damage pattern. AEONA_SIM=1 runs them (AEONA_SIM_DEATHS=0 with no deaths); the rows go to data/research/tank-healer/wp15-aeona/sims.txt. MeanHps
 /// leaves Aura of Deferred Fate's staggered parts (1002739) out on both sides; two rows of their own compare them and the
 /// Stagger ticks (1002696) on the members. The members' unmitigated damage taken leaves the Stagger ticks out on both sides (a
 /// player's source).
@@ -48,7 +48,9 @@ public class AeonaSimTests(ITestOutputHelper output)
         var log = LogSide.Read(raw, aeona);
         var build = CharacterReader.FromCombatantInfo(log.Combatant, log.Name, "Aeona");
         string actions = DefaultActionLists.Read("Aeona", DefaultActionLists.DefaultName)!;
-        var settings = new SimSettings(Fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: true);
+        // AEONA_SIM_DEATHS=0 runs the fights with no deaths, as the enemy measure does.
+        bool deaths = Environment.GetEnvironmentVariable("AEONA_SIM_DEATHS") != "0";
+        var settings = new SimSettings(Fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: deaths);
         var profile = SimProfile.FromFight(new SimcProfile(build, actions), settings, raw, aeona);
         var casts = new ConcurrentDictionary<string, int>();
         var effects = new ConcurrentDictionary<int, double>();
@@ -77,7 +79,7 @@ public class AeonaSimTests(ITestOutputHelper output)
         foreach (var (name, perSecond) in log.UnmitigatedTakenPerSecond)
             rows.Add(($"unmitigated taken a second: {name}", byMember.FirstOrDefault(r => r.Name == name)?.Unmitigated / result.DurationSeconds ?? 0, perSecond, 0.15));
         double simDeaths = (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0);
-        var lines = new List<string> { $"{file}: {result.Iterations} fights of {result.DurationSeconds:F0} s (log {log.Seconds:F0} s)" };
+        var lines = new List<string> { $"{file}{(deaths ? "" : " (no deaths)")}: {result.Iterations} fights of {result.DurationSeconds:F0} s (log {log.Seconds:F0} s)" };
         foreach (var (check, simValue, logValue, limit) in rows)
         {
             double ratio = logValue == 0 ? 0 : simValue / logValue;
