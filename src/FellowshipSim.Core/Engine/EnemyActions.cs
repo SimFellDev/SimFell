@@ -417,10 +417,15 @@ public sealed class EnemyActions
     /// <c>ScaleTimeWithAttackSpeed</c> (both true on <c>GA_FK_Elf_Duelist_AutoAttack</c>); the factor is read as the slot's
     /// timer starts, and nothing rescales a running cooldown. Logs: an auto attack of 2.5 s casts each 4.175 s under
     /// Al'zerac's Shackle's AttackSpeed 0.6 (2.505 / 0.6) and each 1.871 s under Blade of Cithrel's Enraged, Haste +0.35; Cithrel's
-    /// Attack of 2.2 s casts each 1.703 s in its Enraged phase, Haste +0.3 (Cithrel's Fall fights).
+    /// Attack of 2.2 s casts each 1.703 s in its Enraged phase, Haste +0.3 (Cithrel's Fall fights). A living tank member's
+    /// <see cref="TankMemberEffect.EnemyAttackSpeed"/> multiplies the AttackSpeed of an enemy with no crowd control immunity.
     /// </summary>
-    private double AutoAttackRate(SimulationContext ctx) =>
-        Math.Clamp(1 + Haste + _enemy.Auras.Fold(StatType.AttackSpeed, 1.0, ctx.CurrentTime) - 1, MinAutoAttackRate, MaxAutoAttackRate);
+    private double AutoAttackRate(SimulationContext ctx)
+    {
+        double attackSpeed = _enemy.Auras.Fold(StatType.AttackSpeed, 1.0, ctx.CurrentTime);
+        if (!_enemy.CrowdControlImmune && ctx.LivingTankMemberEffects() is { } member) attackSpeed *= member.EnemyAttackSpeed;
+        return Math.Clamp(1 + Haste + attackSpeed - 1, MinAutoAttackRate, MaxAutoAttackRate);
+    }
 
     /// <summary>The enemy's cast and channel seconds of <paramref name="seconds"/> at its <see cref="Haste"/>.</summary>
     private double Hasted(double seconds) => seconds / (1 + Haste);
@@ -464,12 +469,23 @@ public sealed class EnemyActions
         Finish(ctx, slot);
     }
 
-    // The party's DPS heroes stop the cast at the ability's stop seconds, at its stop share.
+    // The party's DPS heroes stop the cast at the ability's stop seconds, at its stop share; a living tank member that is not
+    // the hero interrupts it at its InterruptSeconds, at its InterruptShare, when its interrupt is ready by then. The first of
+    // the two stops it, and a roll that picks the tank member's interrupt starts the interrupt's cooldown at its time.
     private void RollStop(SimulationContext ctx, SlotRun slot)
     {
+        double? at = null;
         double share = ctx.EnemyTuning.StopShare(slot.Slot.AbilityId);
-        if (share <= 0 || ctx.PartyRng.NextDouble() >= share) return;
-        _stop = ctx.Schedule(SimTime.FromSeconds(ctx.EnemyTuning.StopSeconds(slot.Slot.AbilityId)), _partyStop, "Party stops the cast");
+        if (share > 0 && ctx.PartyRng.NextDouble() < share) at = ctx.EnemyTuning.StopSeconds(slot.Slot.AbilityId);
+        if (ctx.LivingTankMemberEffects() is { InterruptShare: > 0 } member
+            && ctx.CurrentTime + SimTime.FromSeconds(member.InterruptSeconds) >= ctx.TankMemberInterruptReadyAt
+            && ctx.PartyRng.NextDouble() < member.InterruptShare
+            && member.InterruptSeconds < (at ?? double.MaxValue))
+        {
+            at = member.InterruptSeconds;
+            ctx.TankMemberInterruptReadyAt = ctx.CurrentTime + SimTime.FromSeconds(member.InterruptSeconds + member.InterruptCooldownSeconds);
+        }
+        if (at is { } seconds) _stop = ctx.Schedule(SimTime.FromSeconds(seconds), _partyStop, "Party stops the cast");
     }
 
     private void PartyStop(SimulationContext ctx)
@@ -726,6 +742,10 @@ public sealed class EnemyActions
         return coefficient * attribute * scale * damageScale;
     }
 
+    // The enemy's damage scale, times a living tank member's EnemyDamageScale.
+    private double DamageScale(SimulationContext ctx) =>
+        _enemy.DamageScale(ctx.CurrentTime) * (ctx.LivingTankMemberEffects()?.EnemyDamageScale ?? 1.0);
+
     private void Hit(SimulationContext ctx, CreatureAbilitySlot slot)
     {
         string name = slot.AbilityName ?? $"Ability {slot.AbilityId}";
@@ -737,7 +757,7 @@ public sealed class EnemyActions
             {
                 if (hit.Healing) continue;
                 if (!Lands(ctx, slot.AbilityId, hit.EffectId)) continue;
-                double raw = RawAmount(hit, _creature, _difficulty, _enemy.DamageScale(ctx.CurrentTime));
+                double raw = RawAmount(hit, _creature, _difficulty, DamageScale(ctx));
                 if (raw <= 0) continue;
                 if (listened) _enemy.RaiseSlotHit(ctx, slot, member, hit, raw);
                 if (!member.TakesDamage) continue;

@@ -413,6 +413,22 @@ public class SimulationContext
         return null;
     }
 
+    /// <summary>
+    /// The effects on the enemies of the first living member with <see cref="PartyMember.EnemyEffects"/>; null when no such
+    /// member lives.
+    /// </summary>
+    /// <summary>The time the tank member's interrupt is ready again (<see cref="TankMemberEffect.InterruptCooldownSeconds"/>).</summary>
+    internal SimTime TankMemberInterruptReadyAt { get; set; } = SimTime.Zero;
+
+    public TankMemberEffect? LivingTankMemberEffects()
+    {
+        foreach (var member in _party)
+        {
+            if (member.EnemyEffects is { } effects && !member.Health.IsDead) return effects;
+        }
+        return null;
+    }
+
     /// <summary>The end of the hero's stun: until then the hero casts nothing.</summary>
     public SimTime HeroStunnedUntil { get; private set; } = SimTime.Zero;
 

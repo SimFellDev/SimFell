@@ -14,7 +14,7 @@ namespace FellowshipSim.Tests;
 /// <summary>
 /// Sims of Aeona with her default action list against the logs (WP15's Checks): three imported fights of the dungeons with
 /// a measured enemy run, each with its log's character, party and dungeon, 500 fights at 4 threads; and a training fight with
-/// the default damage pattern. AEONA_SIM=1 runs them; the rows go to data/research/tank-healer/wp15-aeona/sims.txt. MeanHps
+/// the default damage pattern. AEONA_SIM=1 runs them (AEONA_SIM_DEATHS=0 with no deaths); the rows go to data/research/tank-healer/wp15-aeona/sims.txt. MeanHps
 /// leaves Aura of Deferred Fate's staggered parts (1002739) out on both sides; two rows of their own compare them and the
 /// Stagger ticks (1002696) on the members. The members' unmitigated damage taken leaves the Stagger ticks out on both sides (a
 /// player's source).
@@ -48,7 +48,9 @@ public class AeonaSimTests(ITestOutputHelper output)
         var log = LogSide.Read(raw, aeona);
         var build = CharacterReader.FromCombatantInfo(log.Combatant, log.Name, "Aeona");
         string actions = DefaultActionLists.Read("Aeona", DefaultActionLists.DefaultName)!;
-        var settings = new SimSettings(Fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: true);
+        // AEONA_SIM_DEATHS=0 runs the fights with no deaths, as the enemy measure does.
+        bool deaths = Environment.GetEnvironmentVariable("AEONA_SIM_DEATHS") != "0";
+        var settings = new SimSettings(Fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: deaths);
         var profile = SimProfile.FromFight(new SimcProfile(build, actions), settings, raw, aeona);
         var casts = new ConcurrentDictionary<string, int>();
         var effects = new ConcurrentDictionary<int, double>();
@@ -77,7 +79,7 @@ public class AeonaSimTests(ITestOutputHelper output)
         foreach (var (name, perSecond) in log.UnmitigatedTakenPerSecond)
             rows.Add(($"unmitigated taken a second: {name}", byMember.FirstOrDefault(r => r.Name == name)?.Unmitigated / result.DurationSeconds ?? 0, perSecond, 0.15));
         double simDeaths = (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0);
-        var lines = new List<string> { $"{file}: {result.Iterations} fights of {result.DurationSeconds:F0} s (log {log.Seconds:F0} s)" };
+        var lines = new List<string> { $"{file}{(deaths ? "" : " (no deaths)")}: {result.Iterations} fights of {result.DurationSeconds:F0} s (log {log.Seconds:F0} s)" };
         foreach (var (check, simValue, logValue, limit) in rows)
         {
             double ratio = logValue == 0 ? 0 : simValue / logValue;
@@ -135,7 +137,7 @@ public class AeonaSimTests(ITestOutputHelper output)
             JsonObject? combatant = null;
             double amount = 0, raw2 = 0, absorbed = 0, applied = 0, damage = 0, deaths = 0, staggered = 0, ticks = 0;
             var casts = new Dictionary<string, int>();
-            var taken = new Dictionary<string, double>();
+            var taken = new LoggedUnmitigatedTaken();
             foreach (var e in root.GetProperty("events").EnumerateArray())
             {
                 string type = e.GetProperty("type").GetString()!;
@@ -168,7 +170,7 @@ public class AeonaSimTests(ITestOutputHelper output)
                         break;
                     case "damage" when players.Contains(target) && !players.Contains(source):
                         string member = names.GetValueOrDefault(target, "?");
-                        taken[member] = taken.GetValueOrDefault(member) + Num("unmitigatedAmount");
+                        taken.Add(member, e.GetProperty("abilityGameID").GetInt32(), e);
                         break;
                     case "death" when players.Contains(target):
                         deaths++;
@@ -181,7 +183,7 @@ public class AeonaSimTests(ITestOutputHelper output)
             }
             return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Aeona"), seconds, (amount + absorbed) / seconds,
                 (raw2 + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
-                taken.ToDictionary(c => c.Key, c => c.Value / seconds), staggered / seconds, ticks / seconds, names.GetValueOrDefault(aeona, "Aeona"));
+                taken.PerSecond(seconds), staggered / seconds, ticks / seconds, names.GetValueOrDefault(aeona, "Aeona"));
         }
     }
 }

@@ -34,7 +34,7 @@ public class HealerPartyTests
         Assert.Equal(new DamageTakenShares(0.05, 0.125, 0.3), line.DamageTaken);
         Assert.Equal("party_member=Gwen,role=tank,hero=Helena,damage_taken=0.05/0.125/0.3", line.Format());
         Assert.Equal(line, PartyMemberLine.Parse(line.Format()["party_member=".Length..]));
-        Assert.Equal(PartyMemberLine.DamageTakenKey, SimProfile.PartyKeys[^1]);
+        Assert.Equal(PartyMemberLine.DamageTakenKey, SimProfile.PartyKeys[^2]);
 
         string text = "rime=\"d\"\nincoming_damage=false\nparty_member=Gwen,hero=Xavian,damage_taken=0/0.5/1\n";
         Assert.Empty(SimProfile.Problems(text));

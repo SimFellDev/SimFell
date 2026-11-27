@@ -45,10 +45,20 @@ public static class EnemyAccuracyMeasure
     /// no fight of it, which writes nothing.
     /// </summary>
     public static string? Run(string? dungeon, string label, int iterations, int threads, IEnumerable<string> files, string accuracyFolder,
-        Action<string> log)
+        Action<string> log) => Run(dungeon, label, iterations, threads, files, accuracyFolder, log, Role.Tank);
+
+    /// <summary>
+    /// The measure with the fight's member of <paramref name="heroRole"/> as the hero. <see cref="Role.Tank"/> is the
+    /// measure of <c>&lt;label&gt;.txt</c>. Any other role writes <c>&lt;label&gt;.&lt;role&gt;.txt</c> (<c>wp.healer.txt</c>):
+    /// the report of that hero's sims, then each fight's tank-hero sim beside its sim of that hero
+    /// (<see cref="EnemyHeroComparison"/>), so each fight is simmed twice.
+    /// </summary>
+    public static string? Run(string? dungeon, string label, int iterations, int threads, IEnumerable<string> files, string accuracyFolder,
+        Action<string> log, Role heroRole)
     {
         if (string.IsNullOrWhiteSpace(dungeon)) return null;
         var fights = new List<EnemyAccuracyFight>();
+        var tankFights = new List<EnemyAccuracyFight>();
         var leftOut = new List<string>();
         foreach (string path in files)
         {
@@ -63,7 +73,9 @@ public static class EnemyAccuracyMeasure
             log($"{fight}: level {level}");
             try
             {
-                fights.Add(Fight(fight, raw, iterations, Threads(threads)));
+                var measured = Fight(fight, raw, iterations, Threads(threads), heroRole);
+                if (heroRole != Role.Tank) tankFights.Add(Fight(fight, raw, iterations, Threads(threads)));
+                fights.Add(measured);
             }
             catch (ArgumentException e)
             {
@@ -73,10 +85,11 @@ public static class EnemyAccuracyMeasure
         foreach (string fight in leftOut) log($"left out: {fight}");
         if (fights.Count == 0) return null;
 
-        string text = EnemyAccuracyReport.Format(dungeon, label, iterations, Threads(threads), fights, leftOut);
+        string text = EnemyAccuracyReport.Format(dungeon, label, iterations, Threads(threads), fights, leftOut, heroRole);
+        if (heroRole != Role.Tank) text += EnemyHeroComparison.Format(heroRole, iterations, tankFights, fights);
         string folder = Path.Combine(accuracyFolder, dungeon);
         Directory.CreateDirectory(folder);
-        string file = Path.Combine(folder, $"{label}.txt");
+        string file = Path.Combine(folder, heroRole == Role.Tank ? $"{label}.txt" : $"{label}.{heroRole.ToString().ToLowerInvariant()}.txt");
         File.WriteAllText(file, text);
         return file;
     }
@@ -86,18 +99,27 @@ public static class EnemyAccuracyMeasure
     /// a tank whose hero the engine has no class or default action list of, or a fight <see cref="DungeonReader.FromFight"/>
     /// refuses.
     /// </summary>
-    public static EnemyAccuracyFight Fight(string name, byte[] raw, int iterations, int threads)
+    public static EnemyAccuracyFight Fight(string name, byte[] raw, int iterations, int threads) => Fight(name, raw, iterations, threads, Role.Tank);
+
+    /// <summary>
+    /// <see cref="Fight(string, byte[], int, int)"/> with the fight's first member of <paramref name="heroRole"/> as the hero.
+    /// The fight needs a tank either way: its hero names the difficulty terms.
+    /// </summary>
+    public static EnemyAccuracyFight Fight(string name, byte[] raw, int iterations, int threads, Role heroRole)
     {
         var log = EnemyLog.Read(raw);
         var tank = log.Members.FirstOrDefault(m => m.Role == Role.Tank);
         if (tank.Hero == null) throw new ArgumentException("the fight has no tank");
-        if (!Catalog.HasHero(tank.Hero) || DefaultActionLists.Read(tank.Hero, DefaultActionLists.DefaultName) is not { } actions)
+        var player = log.Members.FirstOrDefault(m => m.Role == heroRole);
+        string roleName = heroRole.ToString().ToLowerInvariant();
+        if (player.Hero == null) throw new ArgumentException($"the fight has no {roleName}");
+        if (!Catalog.HasHero(player.Hero) || DefaultActionLists.Read(player.Hero, DefaultActionLists.DefaultName) is not { } actions)
         {
-            throw new ArgumentException($"the tank's hero {tank.Hero} has no class or default action list in the engine");
+            throw new ArgumentException($"the {roleName}'s hero {player.Hero} has no class or default action list in the engine");
         }
-        var build = CharacterReader.FromCombatantInfo(CombatantInfo(raw, tank.ActorId), tank.Name, tank.Hero);
+        var build = CharacterReader.FromCombatantInfo(CombatantInfo(raw, player.ActorId), player.Name, player.Hero);
         var settings = new SimSettings(iterations, 0, DegreeOfParallelism: threads, IncomingDamage: true, Deaths: false);
-        var profile = SimProfile.FromFight(new SimcProfile(build, actions), settings, raw, tank.ActorId);
+        var profile = SimProfile.FromFight(new SimcProfile(build, actions), settings, raw, player.ActorId);
         var dungeon = profile.Settings.Dungeon!;
         var recorder = new EnemySimRecorder();
         var simulator = new MonteCarloSimulator(() => recorder.Attach(HeroImporter.Import(build)), AplParser.ParseScript(actions));
