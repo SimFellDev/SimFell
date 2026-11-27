@@ -21,7 +21,9 @@ public partial class RestoreContinuity : AeonaAbility
         var party = ctx.Party;
         for (int i = 0; i < party.Count; i++)
         {
-            StaggerCleanse.Cleanse(ctx, Aeona, this, party[i], Constants.StaggerRemovalIntCoefficient, Constants.StaggerToHealMultiplier);
+            StaggerCleanse.Cleanse(ctx, Aeona, this, party[i], Constants.StaggerRemovalIntCoefficient,
+                Constants.StaggerRemovalSpreadMin, Constants.StaggerRemovalSpreadMax, Constants.StaggerRemovalPercentageToManaGainedManaFactor,
+                Constants.StaggerToHealMultiplier);
         }
     }
 }

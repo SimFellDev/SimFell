@@ -14,8 +14,10 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 /// </summary>
 public partial class ChronoTrigger : Legendary
 {
-    /// <summary>Game data: effect 2624's talent duration under the power, 15 s.</summary>
-    public const double DebuffSeconds = 15.0;
+    /// <summary>
+    /// Unfolding Doom's debuff seconds under the power: its 20 s times <c>Constants.AbilityDamageIncreaseDurationMultiplier</c>.
+    /// </summary>
+    public const double DebuffSeconds = Heroes.Aeona.Abilities.UnfoldingDoom.DebuffSeconds * Constants.AbilityDamageIncreaseDurationMultiplier;
 
     public override void Bind(Hero hero)
     {

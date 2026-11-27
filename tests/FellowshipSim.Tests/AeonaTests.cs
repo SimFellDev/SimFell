@@ -186,6 +186,7 @@ public class AeonaTests
         self.Health.Set(self.Health.Max, ctx);
         ctx.DealDamageTo(self, Hit(enemy, 1000));
         hero.GainChrona(ctx, 30);
+        hero.Resources.Consume(Aeona.Mana, 500);
         double mana = hero.ManaHeld;
         var heals = Heals(hero);
 
@@ -196,7 +197,26 @@ public class AeonaTests
         Assert.Equal(0, hero.DeferredFate.StaggerOf(self), 6);
         Assert.Equal(540, Assert.Single(heals).Raw, 6);
         // 0.32 x 1440 x 270 / max health.
-        Assert.Equal(Math.Min(1440, mana + 0.32 * 1440 * 270 / self.Health.Max), hero.ManaHeld, 6);
+        Assert.Equal(mana + 0.32 * 1440 * 270 / self.Health.Max, hero.ManaHeld, 6);
+    }
+
+    [Fact]
+    public void Amend_Fate_Cleanses_0_9_To_1_1_Of_7_875_Intellect_Of_A_Large_Stagger()
+    {
+        var (ctx, hero, enemy) = Fight();
+        var self = ctx.HeroMember;
+        var cleansed = new List<double>();
+        hero.AmendFate.Amended += (_, _, amount) => cleansed.Add(amount);
+        for (int i = 0; i < 40; i++)
+        {
+            self.Health.Set(self.Health.Max, ctx);
+            ctx.DealDamageTo(self, Hit(enemy, 20_000));
+            hero.GainChrona(ctx, 30);
+            hero.AmendFate.Execute(ctx, enemy);
+        }
+
+        Assert.All(cleansed, c => Assert.InRange(c, 0.9 * 7.875 * Int(hero) - 1e-6, 1.1 * 7.875 * Int(hero) + 1e-6));
+        Assert.True(cleansed.Max() - cleansed.Min() > 0.1 * 7.875 * Int(hero));
     }
 
     [Fact]
