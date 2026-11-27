@@ -297,6 +297,16 @@ public class VigourTests
     }
 
     [Fact]
+    public void Expansive_Mind_Adds_20_Percent_Spirit()
+    {
+        var (ctx, hero, _) = Fight(ExpansiveMind.TalentId);
+        double before = hero.SpiritPercent(ctx.CurrentTime);
+        hero.Auras.Apply(ExpansiveMind.Buff, ctx.CurrentTime);
+        Assert.Equal(before + 0.2, hero.SpiritPercent(ctx.CurrentTime), 9);
+        Assert.Equal(12, ExpansiveMind.Buff.Duration.TotalSeconds, 9);
+    }
+
+    [Fact]
     public void Ceremony_Of_Light_Takes_10_Percent_Off_The_Circles_Members()
     {
         var (ctx, hero, _) = Fight(CeremonyOfLight.TalentId);
