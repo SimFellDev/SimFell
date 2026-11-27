@@ -135,7 +135,7 @@ public class AeonaSimTests(ITestOutputHelper output)
             JsonObject? combatant = null;
             double amount = 0, raw2 = 0, absorbed = 0, applied = 0, damage = 0, deaths = 0, staggered = 0, ticks = 0;
             var casts = new Dictionary<string, int>();
-            var taken = new Dictionary<string, double>();
+            var taken = new LoggedUnmitigatedTaken();
             foreach (var e in root.GetProperty("events").EnumerateArray())
             {
                 string type = e.GetProperty("type").GetString()!;
@@ -168,7 +168,7 @@ public class AeonaSimTests(ITestOutputHelper output)
                         break;
                     case "damage" when players.Contains(target) && !players.Contains(source):
                         string member = names.GetValueOrDefault(target, "?");
-                        taken[member] = taken.GetValueOrDefault(member) + Num("unmitigatedAmount");
+                        taken.Add(member, e.GetProperty("abilityGameID").GetInt32(), e);
                         break;
                     case "death" when players.Contains(target):
                         deaths++;
@@ -181,7 +181,7 @@ public class AeonaSimTests(ITestOutputHelper output)
             }
             return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Aeona"), seconds, (amount + absorbed) / seconds,
                 (raw2 + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
-                taken.ToDictionary(c => c.Key, c => c.Value / seconds), staggered / seconds, ticks / seconds, names.GetValueOrDefault(aeona, "Aeona"));
+                taken.PerSecond(seconds), staggered / seconds, ticks / seconds, names.GetValueOrDefault(aeona, "Aeona"));
         }
     }
 }

@@ -130,7 +130,7 @@ public class SylvieSimTests(ITestOutputHelper output)
             double amount = 0, raw2 = 0, absorbed = 0, applied = 0, damage = 0, deaths = 0;
             var casts = new Dictionary<string, int>();
             var heals = new Dictionary<string, double>();
-            var taken = new Dictionary<string, double>();
+            var taken = new LoggedUnmitigatedTaken();
             foreach (var e in root.GetProperty("events").EnumerateArray())
             {
                 string type = e.GetProperty("type").GetString()!;
@@ -159,7 +159,7 @@ public class SylvieSimTests(ITestOutputHelper output)
                         break;
                     case "damage" when players.Contains(target) && !players.Contains(source):
                         string member = names.GetValueOrDefault(target, "?");
-                        taken[member] = taken.GetValueOrDefault(member) + Num("unmitigatedAmount");
+                        taken.Add(member, e.GetProperty("abilityGameID").GetInt32(), e);
                         break;
                     case "death" when players.Contains(target):
                         deaths++;
@@ -173,7 +173,7 @@ public class SylvieSimTests(ITestOutputHelper output)
             return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Sylvie"), names.GetValueOrDefault(sylvie, "Sylvie"),
                 heals.ToDictionary(h => h.Key, h => h.Value / seconds), seconds, (amount + absorbed) / seconds,
                 (raw2 + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
-                taken.ToDictionary(c => c.Key, c => c.Value / seconds));
+                taken.PerSecond(seconds));
         }
     }
 }
