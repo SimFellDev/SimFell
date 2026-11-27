@@ -32,6 +32,8 @@ public static class PartyBuffs
     public const int StormsFuryEffectId = StormShield.StormsFuryEffectId;
     public const int PiercingStrikeEffectId = 2209;
     public const int CrushArmorEffectId = 730;
+    public const int FerociousBiteBleedEffectId = 2881;
+    public const int FerociousBiteDebuffEffectId = 2882;
 
     /// <summary>
     /// The aura of a creature's debuff on the player: the modifiers of effect <paramref name="effectId"/> among the effects
@@ -95,6 +97,15 @@ public static class PartyBuffs
         // 1000730 read 0.95 of the engine's without it (Helena 8vb2pTAhFQRcktaD fight 2, pWmcV42K39GHTLQX fight 23; Xavian
         // 3ZFzwxmn4JaYqR12 fight 1, CwmX2Tb8GA6hyc1v fight 8).
         new(EnemyDebuff(BarbarousLasherGameCreature.Abilities, CrushArmorEffectId)),
+
+        // Ferocious Bite (Dire Wolf, ability 2090): effect 2882 GE_SP_FrostWolf_Bite_Debuff, PhysicalIncomingDamageMultiplier
+        // Multiplicitive 1.05 a stack, 3 stacks, 6 s (the creature's generated record, row
+        // SP_FrostWolf.Bite.Debuff.IncomingPhysicalDamageMultiplier). The log has no 1002882: each Bite applies one stack of the
+        // bleed 2881 and one of 2882 (GA_SP_FrostWolf_Bite ubergraph 156 and 231), both AggregateByTarget with the row
+        // SP_FrostWolf.Bite.Debuff.StackCountMax, so the debuff follows the logged 1002881's stacks. Logs: the tanks' hits
+        // under 1002881 read 0.91 to 0.94 of the engine's without it (Helena Prvc4XmbdHBaVRKy fight 12, xkGbdm8aNDwTcgjF
+        // fight 17; Meiko Hzc78X3TFPvMVnhb fight 3, PFtrX9RZJxmv1QfT fight 2).
+        new(EnemyDebuff(DireWolfGameCreature.Abilities, FerociousBiteDebuffEffectId) with { LogId = LogIds.Effect(FerociousBiteBleedEffectId) }),
 
         // Enemy auras: only their damage taken is listed.
         // Anomalous Instability (Anomalous Orb affix): increased damage taken. Logs: hits on targets with it exceed

@@ -76,6 +76,23 @@ public class DamageTakenTermTests
     }
 
     /// <summary>
+    /// Ferocious Bite (Dire Wolf): the logged bleed 1002881 carries its debuff 2882's PhysicalIncomingDamageMultiplier
+    /// Multiplicitive 1.05 a stack: × 1.15 on a physical hit at 3 stacks, × 1 on a magic hit.
+    /// </summary>
+    [Fact]
+    public void Ferocious_Bite_Adds_5_Percent_Physical_Damage_Taken_A_Stack()
+    {
+        var buff = PartyBuffs.Find(1002881);
+        Assert.NotNull(buff);
+        Assert.Equal(StatModifier.Increased(StatType.PhysicalIncomingDamageMultiplier, 1.05), buff!.Aura.Modifiers.Single());
+        Assert.Equal(3, buff.Aura.MaxStacks);
+        var three = buff.Aura with { MaxStacks = 3 };
+        Assert.Equal(1.0, Hit(buff.Aura) / Hit(null), 9);
+        Assert.Equal(1.05, Hit(buff.Aura, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 9);
+        Assert.Equal(1.15, ArmorHit(three, stacks: 3).Taken / ArmorHit(null).Taken, 9);
+    }
+
+    /// <summary>
     /// Storm Shield (1002700) halves every hit on the player: effect 2698's IncomingDamageMultiplier 0.5. Logs: Helena's
     /// hits under it in her 18 fights (2,386) and Meiko's in her 16 (1,205).
     /// </summary>
