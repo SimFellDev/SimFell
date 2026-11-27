@@ -55,7 +55,7 @@ public partial class Soulbrand : RuneAbility
 
     public double DurationSeconds => AbilityDuration * DurationMultiplier;
 
-    /// <summary>Raised as a brand's enemy dies with the brand ticking, with the share of its duration left and the damage a tick deals (Ruptured Soul).</summary>
+    /// <summary>Raised as a brand's enemy dies with the brand ticking, with the brand's ticks left and the damage a tick deals (Ruptured Soul).</summary>
     public event Action<SimulationContext, EnemyTarget, double, double>? BrandedEnemyDied;
 
     public Soulbrand(Vigour owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -80,8 +80,11 @@ public partial class Soulbrand : RuneAbility
         ctx.EnemyDemising += (c, enemy) =>
         {
             if (!_brands.Remove(enemy, out var brand) || !brand.Effect.IsActive) return;
-            double left = Math.Max(0.0, (brand.Effect.End - c.CurrentTime).TotalSeconds) / DurationSeconds;
-            BrandedEnemyDied?.Invoke(c, enemy, left, _tick.BaseDamage(c, enemy, brand.Power));
+            // The ticks left to the brand's nominal end (its End less the expiry lag), at the hasted period now, the partial
+            // last one its share.
+            double left = (brand.Effect.End - c.CurrentTime).TotalSeconds - AuraContainer.ExpiryLagSeconds;
+            double ticksLeft = Math.Max(0.0, left) / brand.Effect.PeriodSecondsAt(c.CurrentTime);
+            BrandedEnemyDied?.Invoke(c, enemy, ticksLeft, _tick.BaseDamage(c, enemy, brand.Power));
             brand.Effect.Stop(c);
         };
     }

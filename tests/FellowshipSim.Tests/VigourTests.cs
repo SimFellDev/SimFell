@@ -328,6 +328,28 @@ public class VigourTests
     }
 
     [Fact]
+    public void Ruptured_Soul_Takes_Every_Tick_Left_Of_A_Brand()
+    {
+        // Runic Revelations: a brand of 30 s, 10 ticks of 3 s.
+        var (ctx, hero, _) = Fight(RupturedSoul.TalentId, RunicRevelations.TalentId);
+        var other = ctx.AddEnemy(2, 1, "Other", maxHealth: 100_000_000);
+        var hits = Hits(hero);
+        var branded = ctx.ActiveEnemies[0];
+        hero.Soulbrand.Execute(ctx, branded);
+        double runes = hero.RunesHeld;
+        ctx.RemoveEnemy(branded, defeated: true, died: true);
+        // 0.5 of the 10 ticks (hasted: 30 s over 3 s / (1 + Haste)) of 0.0375 rune.
+        double ticks = 10 * (1 + hero.GetHaste(ctx.CurrentTime));
+        Assert.Equal(runes + 0.5 * ticks * 0.0375, hero.RunesHeld, 5);
+        double tick = 3.019 * PerCoefficient(hits, Soulbrand.RemnantLogId, 3 * 3.019);
+        var explosion = hits.Single(h => h.Id == RupturedSoul.TalentId);
+        // The brand's end is on the millisecond: within 1e-4 of the whole ticks.
+        Assert.Equal(0.16 * ticks * tick, explosion.Amount, 1e-4 * explosion.Amount);
+        Assert.DoesNotContain(branded, ctx.ActiveEnemies);
+        Assert.Contains(other, ctx.ActiveEnemies);
+    }
+
+    [Fact]
     public void Ceremony_Of_Light_Takes_10_Percent_Off_The_Circles_Members()
     {
         var (ctx, hero, _) = Fight(CeremonyOfLight.TalentId);
