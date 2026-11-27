@@ -13,6 +13,14 @@ public partial class EchoesOfRuin : AeonaAbility
     /// <summary>Game data: effect 2616, the damage over time; tagged <c>EffectLogic.CarryOverDuration</c>.</summary>
     public const int SplintersEffectId = 2616;
 
+    /// <summary>
+    /// The most of the time left a refresh of <see cref="Splinters"/> adds, as a share of its 21 s. Combat logs: each of 320
+    /// refreshdebuff events of 1002616 over six slices adds the time left or 6300 ms, whichever is less (PFtrX9RZJxmv1QfT fight
+    /// 2 @ 79.176: 5,661 ms left, 26,661 ms; @ 93.512: 6,664 ms left, 27,300 ms; 3ZFzwxmn4JaYqR12 fight 1: 15 whole and 110 at
+    /// 6300 ms).
+    /// </summary>
+    public const double SplintersCarryOverShare = 0.3;
+
     /// <summary>The enemies a cast strikes: "the target and up to 2 additional nearby enemies".</summary>
     public const int Targets = 3;
 
@@ -36,7 +44,7 @@ public partial class EchoesOfRuin : AeonaAbility
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         ManaCost = AbilityCost;
         Splinters = new AeonaDot(owner, SplintersEffectId, AbilityName, Constants.DotIntellectCoefficient, Constants.DotTickInterval,
-            Constants.DotDuration) { CarriesOverDuration = true };
+            Constants.DotDuration) { CarryOverShare = SplintersCarryOverShare };
         Dealt += (ctx, target, dealt, crit) =>
         {
             Aeona.Relay(ctx, this, dealt);

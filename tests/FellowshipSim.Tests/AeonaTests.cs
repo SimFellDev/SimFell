@@ -287,6 +287,22 @@ public class AeonaTests
     }
 
     [Fact]
+    public void An_Echoes_Of_Ruin_Refresh_Carries_Over_The_Time_Left_Up_To_30_Percent_Of_21_Seconds()
+    {
+        var (ctx, hero, enemy) = Fight();
+        var splinters = hero.EchoesOfRuin.Splinters;
+        splinters.Apply(ctx, enemy);
+        RunTo(ctx, 5);
+        splinters.Apply(ctx, enemy);
+        // 16 s left: 6.3 s of it carries over.
+        Assert.Equal(27.3, splinters.Remaining(enemy, ctx), 6);
+        RunTo(ctx, 28.3);
+        splinters.Apply(ctx, enemy);
+        // 4 s left: all of it.
+        Assert.Equal(25.0, splinters.Remaining(enemy, ctx), 6);
+    }
+
+    [Fact]
     public void Entropys_Claim_Ticks_At_Application_And_Every_1_5_Seconds()
     {
         var (ctx, hero, enemy) = Fight();

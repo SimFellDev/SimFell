@@ -30,9 +30,10 @@ public class AeonaDot : AeonaAbility
     public AuraDef Debuff { get; }
 
     /// <summary>
-    /// True for an effect tagged <c>EffectLogic.CarryOverDuration</c>: a refresh adds the time left to the new duration.
+    /// The most of the time left a refresh adds to the new duration, as a share of the new duration: 0 for an effect with no
+    /// <c>EffectLogic.CarryOverDuration</c> tag.
     /// </summary>
-    public bool CarriesOverDuration { get; init; }
+    public double CarryOverShare { get; init; }
 
     /// <summary>True for an effect with a tick at its application, before the first period.</summary>
     public bool TicksAtApplication { get; init; }
@@ -84,7 +85,7 @@ public class AeonaDot : AeonaAbility
     /// <summary>
     /// Applies the effect to <paramref name="target"/> for <paramref name="durationSeconds"/> (its own when null), each tick
     /// times <paramref name="multiplier"/>, its period times <paramref name="periodScaler"/>. On an enemy that has it, the
-    /// duration restarts (with the time left added for <see cref="CarriesOverDuration"/>), the ticks keep their timing, and the
+    /// duration restarts (with the time left added, up to <see cref="CarryOverShare"/> of it), the ticks keep their timing, and the
     /// multiplier and period scaler are the new ones.
     /// </summary>
     public void Apply(SimulationContext ctx, EnemyTarget target, double? durationSeconds = null, double multiplier = 1.0,
@@ -95,7 +96,7 @@ public class AeonaDot : AeonaAbility
         double duration = durationSeconds ?? DurationSeconds;
         if (_active.TryGetValue(target, out var dot))
         {
-            double refreshed = duration + (CarriesOverDuration ? Math.Max(0.0, (dot.End - now).TotalSeconds) : 0.0);
+            double refreshed = duration + Math.Min(Math.Max(0.0, (dot.End - now).TotalSeconds), CarryOverShare * duration);
             if (dot.Effect is { } running && running.Refresh(ctx, refreshed))
             {
                 dot.End = now + SimTime.FromSeconds(refreshed);
