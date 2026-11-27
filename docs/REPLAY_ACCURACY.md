@@ -50,7 +50,10 @@ Resurgence, and the absorbs of Sentinel's Bastion (`FollowedGemEffects`). Helena
 each hit, the higher of the hit's reading and the reading before it (`LogResources`, `AtHitsTaken`): the share sets the
 tier of the hit's reduction. Another player's aura on the hero is its `PartyBuffs` entry's, at the log's events of it.
 An entry with `LoggedAs` follows another effect's events: Bluey's Gambit has no log event and follows Fluttercall: Protect
-from a Sylvie with the talent (`GiverTalentId`, the script's players' talents). Resonating Soul has no log events, and is a
+from a Sylvie with the talent (`GiverTalentId`, the script's players' talents). Another player's aura whose first event on
+the hero is its removal was up as the fight began: the hero has it from the start, and the max health of the combatantinfo
+leaves out its Stamina part (Natural Selection, Stamina × 1.25, removed at its Sylvie's death: `NaturalSelectionLogTests`).
+Resonating Soul has no log events, and is a
 factor of each hit at the replayed health. The other players are party members with the log's health.
 
 | Section | A row | Columns |

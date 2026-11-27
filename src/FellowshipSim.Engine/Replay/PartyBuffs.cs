@@ -41,6 +41,10 @@ public static class PartyBuffs
     public const int CrushArmorEffectId = 730;
     public const int FerociousBiteBleedEffectId = 2881;
     public const int FerociousBiteDebuffEffectId = 2882;
+    public const int NaturalSelectionEffectId = 2731;
+
+    /// <summary>Natural Selection's Stamina multiplier (export effect 2731: Stamina Multiplicitive 1.25).</summary>
+    public const double NaturalSelectionStamina = 1.25;
 
     /// <summary>
     /// The aura of a creature's debuff on the player: the modifiers of effect <paramref name="effectId"/> among the effects
@@ -157,6 +161,11 @@ public static class PartyBuffs
         new(Core.Customization.Legendaries.DryadsHaven.Reduction),
         new(Core.Heroes.Sylvie.Talents.BlueysGambit.OnAlly, LoggedAs: LogIds.Effect(Core.Heroes.Sylvie.Abilities.FluttercallProtect.ProtectEffectId),
             GiverTalentId: Core.Heroes.Sylvie.Talents.BlueysGambit.TalentId),
+
+        // Sylvie's Natural Selection on each member (effect 2731 of ability 1956): Stamina Multiplicitive 1.25, with
+        // EffectLogic.RemoveOnSourceDeath (export effect 2731). The log removes it from every member at the Sylvie's death and
+        // applies it again at her return; the member's maxHitPoints is 0.81 of its value meanwhile (NaturalSelectionLogTests).
+        new(AuraDef.Effect("Natural Selection", NaturalSelectionEffectId, modifiers: StatModifier.Increased(StatType.Stamina, NaturalSelectionStamina))),
         // Vigour's auras on another member that change its damage taken, each IncomingDamageMultiplier MultiplyCompound:
         // Lightshaper's Ward (effect 1342, 0.8, ability 111's ReducedIncomingDamageScale), Ceremony of Light (effect 2278, 0.9,
         // talent 393's DamageReduction.ReductionMultiplier) and Residual Luminosity (effect 2838, 0.95, ability 996's tooltip).
