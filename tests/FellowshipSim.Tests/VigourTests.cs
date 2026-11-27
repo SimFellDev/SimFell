@@ -350,6 +350,25 @@ public class VigourTests
     }
 
     [Fact]
+    public void Dawn_Strider_Heals_For_The_Orbs_Own_Runes_And_Each_Rune_While_It_Is_Out()
+    {
+        var (ctx, hero, _) = Fight(DawnStrider.TalentId);
+        hero.GainRunes(3, ctx);
+        var heals = Heals(hero);
+        hero.DawnbreakerOrb.Execute(ctx, ctx.ActiveEnemies[0]);
+        // The orb's 2 runes: 2 free Greater Heals of 25%.
+        var free = heals.Where(h => h.Id == GreaterHeal.AbilityId).ToList();
+        Assert.Equal(2, free.Count);
+        Assert.All(free, h => Assert.Equal(16.524 * Int(hero) * 0.25, h.Raw, 6));
+        // A rune spent while it is out: one more.
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(3, heals.Count(h => h.Id == GreaterHeal.AbilityId));
+        RunTo(ctx, 8);
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(3, heals.Count(h => h.Id == GreaterHeal.AbilityId));
+    }
+
+    [Fact]
     public void Ceremony_Of_Light_Takes_10_Percent_Off_The_Circles_Members()
     {
         var (ctx, hero, _) = Fight(CeremonyOfLight.TalentId);
