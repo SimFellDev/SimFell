@@ -14,10 +14,20 @@ public partial class SolarGlare : Legendary
 
     public static readonly AuraDef Debuff = AuraDef.Effect("Blinding Horizon", DebuffEffectId, Constants.DamageReductionDuration);
 
+    /// <summary>
+    /// The effect Blinding Horizon's <c>CRActorDependencyComponent</c> gives Xavian against the enemy that has it: IncomingDamageMultiplier
+    /// × <see cref="Constants.DamageReductionIncomingDamageMultiplier"/>, MultiplyCompound (row
+    /// <c>AtTargetInstantAoe.Talent.DamageReduction.IncomingDamageMultiplier</c>), on that enemy's hits on him (the power's text:
+    /// "Enemies hit by your Solar Blades deal 20% reduced damage to you"). The log has no event of it.
+    /// </summary>
+    public static readonly AuraDef SelfReduction = AuraDef.Internal("Blinding Horizon: Reduced Damage", 0, 1,
+        StatModifier.More(StatType.IncomingDamageMultiplier, Constants.DamageReductionIncomingDamageMultiplier));
+
     public override void Bind(Hero hero)
     {
         if (hero is not Xavian xavian) return;
         var solarBlades = xavian.SolarBlades;
+        xavian.EnemyAuraDependencies.Add((Debuff, SelfReduction));
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability != solarBlades || hero.SimContext is not { } ctx) return;

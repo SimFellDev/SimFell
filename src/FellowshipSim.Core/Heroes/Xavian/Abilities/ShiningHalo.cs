@@ -12,9 +12,12 @@ public partial class ShiningHalo : XavianAbility
     public const double BrillianceSeconds = 2.0;
 
     /// <summary>
-    /// Effect 2569: up while Xavian stands in the halo, so combat logs remove and apply it as Xavian moves.
+    /// Effect 2569 (<c>GE_Sune_DroppedPulseAoe_SelfBuff</c>): IncomingDamageMultiplier × <see cref="Constants.SelfIncomingDamageMultiplier"/>,
+    /// MultiplyCompound, up while Xavian stands in the halo, so combat logs remove and apply it as Xavian moves. A sim has no
+    /// movement: he stands in it while it is up.
     /// </summary>
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, 2569);
+    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, 2569,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, Constants.SelfIncomingDamageMultiplier));
 
     /// <summary>Seconds added to the halo's duration (Grand Halo).</summary>
     public double BonusDurationSeconds { get; set; }
@@ -92,13 +95,18 @@ public partial class ShiningHalo : XavianAbility
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemies, ctx);
         double falloff = Falloff(struck.Count, Constants.DamageScalingTargetCountThreshold);
         var now = ctx.CurrentTime;
+        double total = 0.0;
         for (int i = 0; i < struck.Count; i++)
         {
             var enemy = struck[i];
-            ctx.ApplyDamage(Owner, enemy, _snapshot.BaseDamage * falloff * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, Name,
+            total += ctx.ApplyDamage(Owner, enemy, _snapshot.BaseDamage * falloff * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, Name,
                 canCrit: true, _snapshot.CritChance, _snapshot.CritMultiplier);
         }
+        Pulsed?.Invoke(ctx, total);
     }
+
+    /// <summary>Raised after each pulse, with the damage it dealt (Healing Halo).</summary>
+    public event Action<SimulationContext, double>? Pulsed;
 
     private SimulationContext.HitNumbers _snapshot;
 

@@ -18,6 +18,17 @@ public partial class SweepingStrike : HelenaAbility
     /// <summary>Blood Rally as it is applied (Lingering Rush lengthens it).</summary>
     public AuraDef BloodRallyBuff { get; set; } = BloodRally;
 
+    /// <summary>
+    /// Blood Rally's heal each second, a share of Helena's max health (tuning <c>HealthRegen.PercentOfMaxHealth</c> 0.05 and
+    /// <c>HealthRegen.Period</c> 1 of ability 981; Lingering Rush sets its own). Combat logs: 3,505 heals of effect 3098 from
+    /// 587 Sweeping Strike casts over the 19 Helena slices, 5.97 a cast, so the period is not hasted and no tick comes at the
+    /// application.
+    /// </summary>
+    public double BloodRallyHealShare { get; set; } = Constants.HealthRegenPercentOfMaxHealth;
+
+    private Heal? _bloodRallyHeal;
+    private PeriodicEffect? _bloodRallyTicks;
+
     private SweepingStrikeBleed? _bleed;
 
     public SweepingStrike(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -27,7 +38,12 @@ public partial class SweepingStrike : HelenaAbility
         AoeTargetThreshold = Constants.DamageDamageScalingTargetCountThreshold;
     }
 
-    public override void Connect() => _bleed = Helena.GetAbility<SweepingStrikeBleed>();
+    public override void Connect()
+    {
+        _bleed = Helena.GetAbility<SweepingStrikeBleed>();
+        // Each fight starts with no heals of the fight before.
+        Helena.FightBegun += _ => _bloodRallyTicks = null;
+    }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
@@ -42,5 +58,21 @@ public partial class SweepingStrike : HelenaAbility
             _bleed?.ApplyTo(ctx, targets[i]);
         }
         Helena.Auras.Apply(BloodRallyBuff, ctx.CurrentTime);
+        BeginBloodRally(ctx);
+    }
+
+    /// <summary>Blood Rally's heals: <see cref="BloodRallyHealShare"/> of max health each second of the buff, a new cast replacing them.</summary>
+    private void BeginBloodRally(SimulationContext ctx)
+    {
+        if (_bloodRallyTicks is { IsActive: true }) _bloodRallyTicks.Stop(ctx);
+        var heal = _bloodRallyHeal ??= new Heal(Helena);
+        _bloodRallyTicks = PeriodicEffect.Begin(ctx, BloodRally.Name, BloodRallyBuff.Duration.TotalSeconds, Constants.HealthRegenPeriod,
+            tickOnStart: false, partialFinalTick: false, onTick: (c, _) => heal.HealHealthShare(c, c.HeroMember, BloodRallyHealShare));
+    }
+
+    /// <summary>Blood Rally's heal: effect 3098's log ID and name.</summary>
+    private sealed class Heal(Helena owner) : Ability(owner, LogIds.Effect(BloodRallyEffectId), BloodRally.Name)
+    {
+        public override void Execute(SimulationContext ctx, EnemyTarget target) { }
     }
 }

@@ -1,0 +1,21 @@
+# Vigour's default action list: the order the logged Vigour players follow (data/fights, patch 0.5.0.0). The heals pick their
+# member by its health share; the damage waits while a member is under the list's health shares.
+actions.precombat=snapshot_stats
+# Spirit ability when the party is low.
+actions=avatar_of_light,if=party.health.pct.avg<60|party.below.50>=3
+# Lightshaper's Ward on a member in danger (usable during the global cooldown).
+actions+=/lightshapers_ward,target_if=min:member.health.pct,if=member.health.pct<40
+# Runic Proliferation refills the runes and makes the rune abilities cast on 4 targets.
+actions+=/runic_proliferation,if=runes<=3
+# A rune on the member with the least health and no rune, so its heals echo; the runes left keep the orb's 2.
+actions+=/rune_of_renewal,target_if=min:member.health.pct+100*member.buff.rune_of_renewal.up,if=!member.buff.rune_of_renewal.up&runes>=3
+# Dawnbreaker Orb and Radiant Blast heal and damage at once, so they go out on cooldown.
+actions+=/dawnbreaker_orb
+actions+=/radiant_blast
+actions+=/circle_of_light,if=party.below.95>=1|party.deficit>health.max*0.5
+actions+=/luminous_barrier,target_if=min:member.health.pct,if=(member.health.pct<80|member.role.tank)&runes>=3
+actions+=/greater_heal,target_if=min:member.health.pct,if=member.health.pct<40
+actions+=/soulbrand,if=!dot.soulbrand.ticking&runes>=2&party.health.pct.min>60
+actions+=/twilight_skybolt,if=party.health.pct.min>60
+actions+=/dawnflare,if=party.health.pct.min>50
+actions+=/greater_heal,target_if=min:member.health.pct

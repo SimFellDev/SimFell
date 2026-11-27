@@ -36,6 +36,31 @@ public sealed partial class Meiko : Hero
         Aliases = ["cp"],
     };
 
+    /// <summary>
+    /// The Dragon's absorb on Meiko, a share of max health: row <c>Perk.MaxHealthBasedAbsorb.Tanks.MaxHealthPercentage</c> 0.06 of
+    /// her (<c>CharacterID.Hero.Meiko</c>) entry of <c>GA_Perk_Passive_MaxHealthBasedAbsorb</c>'s "Hero To Data Map". Combat logs
+    /// (7Zmfx9gq6HjvThzc fight 2): 37 absorbs of 1002854, each 2,718, 0.0600 of her 45,307 max health.
+    /// </summary>
+    public const double DragonMaxHealthShare = 0.06;
+
+    /// <summary>
+    /// Her entry of the protective enchants' "Hero To Data Map" (<c>GA_Perk_Passive_DamageToHeal</c> offset 721,
+    /// <c>GA_Perk_Passive_MaxHealthBasedAbsorb</c> offset 997): the tag <c>CustomAssetTags.Meiko.DamageSoakBuff.Ability</c>, which
+    /// Stone Shield alone has. Combat logs (7Zmfx9gq6HjvThzc fight 2): 37 Stone Shield casts and 37 absorbs of 1002854.
+    /// </summary>
+    public override PerkHeroRow PerkRow { get; } = new(StoneShield.AbilityId, DragonMaxHealthShare);
+
+    /// <summary>Effect 2420: Spirit Armor.</summary>
+    public const int SpiritArmorEffectId = 2420;
+
+    /// <summary>
+    /// Spirit Armor: Armor × 1.2 (MultiplyCompound) for 12 s at each Spirit Refund (game data: effect 2420). Combat logs
+    /// (7Zmfx9gq6HjvThzc fight 2): 22 applications and 16 refreshes of 1002420, against 30 applications and 8 added stacks of
+    /// Rising Spirit (1003115).
+    /// </summary>
+    public static readonly AuraDef SpiritArmor = AuraDef.Effect("Spirit Armor", SpiritArmorEffectId, 12,
+        modifiers: StatModifier.More(StatType.Armor, 1.2));
+
     /// <summary>The Kick Technique opened the combo held (Wind Kick was its first builder).</summary>
     public static readonly AuraDef KickTechnique = AuraDef.Internal("Kick Technique", 0);
 
@@ -98,6 +123,7 @@ public sealed partial class Meiko : Hero
         Abilities.Add(new Cyclone(this));
         Abilities.Add(new Stagger(this));
         Abilities.Add(new Taunt(this));
+        OnSpiritRefund += (_, _, ctx) => Auras.Apply(SpiritArmor, ctx.CurrentTime);
     }
 
     /// <summary>
@@ -170,5 +196,8 @@ public sealed partial class Meiko : Hero
         ResetCombatState();
         FirstBuilder = null;
         SecondBuilder = null;
+        GetAbility<TwinSoulsBulwark>()?.Reset();
+        GetAbility<StoneShield>()?.Reset();
+        GetAbility<LashingStormkick>()?.Reset();
     }
 }

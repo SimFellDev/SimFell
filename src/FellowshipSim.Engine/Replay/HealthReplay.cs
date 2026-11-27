@@ -127,7 +127,8 @@ internal sealed class HealthReplay
         _hero.OnHealingDone += (done, ability, member, ctx) =>
         {
             var (request, log) = _oracle!.TakeHeal();
-            int id = ability?.Id ?? 0;
+            // The heal's log ID (Ability.HealLogId, or the call's own), as the heal asked the log for its crit.
+            int id = ability == null ? 0 : request.AbilityId;
             string name = ability?.Name ?? log?.AbilityName ?? HealingReport.NoAbilityName;
             double half = request.Spread * Core.Engine.IncomingRolls.SpreadRollHalfWidth;
             Heals.Add(new HealPair(id, name, _actorIds.GetValueOrDefault(member, -1), ctx.CurrentTime.TotalSeconds, done,
@@ -182,7 +183,7 @@ internal sealed class HealthReplay
         _hit = null;
         ExpectedOutcomes = ExpectedOutcomes.Add(IncomingOutcomes.Expected(chances));
         if (!_records) return;
-        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances));
+        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId) == null, HookParts(hit)));
         if (taken.Outcome is not (IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry))
         {
             foreach (var (absorbId, byHero, part) in ExternalShares(hit, _externalTaken))
@@ -300,6 +301,17 @@ internal sealed class HealthReplay
             .Select(e => (e.Time, e.Hit, e.Heal)).ToList();
         return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken), parts, shares, logged);
     }
+
+    /// <summary>
+    /// The logged effects whose <c>absorbed</c> part is a hook's after the absorbs, not an absorb's (driver 0x1450DCF40's hook
+    /// maps at 0x1450DD441 and 0x1450DD475): Aeona's Aura of Deferred Fate (effect 2739, Stagger: H × 0.3 of the hit's health
+    /// damage, listener 0x1452C85F0) and Xavian's Aura of Solace (effect 2666, the damage redirect, listener 0x14527DD90).
+    /// </summary>
+    public static readonly IReadOnlySet<int> HookEffects = new HashSet<int> { 1002739, 1002666 };
+
+    /// <summary>The hit's logged parts of <see cref="HookEffects"/>.</summary>
+    private double HookParts(LogHitTaken hit) =>
+        _prepared.SharesOf.TryGetValue(hit, out var parts) ? parts.Where(p => HookEffects.Contains(p.AbilityId)).Sum(p => p.Amount) : 0.0;
 
     /// <summary>The engine's part <paramref name="taken"/> of a hit's external absorbs, split over their absorbs as the log's parts.</summary>
     private IEnumerable<(int Id, bool ByHero, double Part)> ExternalShares(LogHitTaken hit, double taken)

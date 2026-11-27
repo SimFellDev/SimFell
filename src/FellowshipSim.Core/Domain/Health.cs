@@ -14,8 +14,19 @@ public sealed class Health
 
     internal Health(PartyMember member) => _member = member;
 
-    /// <summary>The member's max health.</summary>
-    public double Max => _member.Actor.Stats.MaxHealth;
+    /// <summary>
+    /// The member's max health: its actor's <see cref="StatBlock.MaxHealth"/> with the Stamina modifiers of the actor's auras
+    /// (<see cref="StatBlock.MaxHealthWithStamina"/>; the live gem power overcap, <see cref="Customization.Gems.Gem.ChangePower"/>),
+    /// then with their <see cref="StatType.MaxHealth"/> modifiers.
+    /// </summary>
+    public double Max
+    {
+        get
+        {
+            var actor = _member.Actor;
+            return actor.Auras.Fold(StatType.MaxHealth, actor.Stats.MaxHealthWithStamina(actor.Auras.Fold(StatType.Stamina, 1.0)));
+        }
+    }
 
     /// <summary>The member's health now.</summary>
     public double Current { get; private set; }

@@ -10,7 +10,9 @@ public partial class TemperedDescent : Talent
 {
     public const int BuffEffectId = 2646;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.MoveSpeedAndArmorBuffProcDuration);
+    /// <summary>Effect 2646: Armor × <see cref="Constants.MoveSpeedAndArmorBuffArmorScaler"/>, MultiplyCompound, 18 s.</summary>
+    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.MoveSpeedAndArmorBuffProcDuration,
+        modifiers: StatModifier.More(StatType.Armor, Constants.MoveSpeedAndArmorBuffArmorScaler));
 
     public override string Name => TalentName;
     public override int Id => TalentId;

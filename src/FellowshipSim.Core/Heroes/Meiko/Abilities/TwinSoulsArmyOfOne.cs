@@ -15,8 +15,15 @@ public partial class TwinSoulsArmyOfOne : MeikoAbility
     /// <summary>Effect 1547: DamageScale x1.2.</summary>
     public const double BuffDamage = 1.2;
 
+    /// <summary>
+    /// "While Twin Souls: Army of One is active, the Sibling of Earth takes 40% reduced damage": Meiko is the controlled
+    /// Sibling of Earth, and effect 1547 has IncomingDamageMultiplier × 0.6 (MultiplyCompound) on her (game data:
+    /// <c>GA_Meiko_DurationalMultipleTeleportDamage_New</c> 242, row <c>Meiko.DurationalMultipleTeleportDamage.IncomingDamageMultiplier</c>).
+    /// </summary>
+    public const double DamageTaken = 0.6;
+
     public static readonly AuraDef Buff = AuraDef.Effect("Twin Souls: Army of One", BuffEffectId, BuffSeconds,
-        modifiers: StatModifier.More(StatType.DamageScale, BuffDamage));
+        modifiers: [StatModifier.More(StatType.DamageScale, BuffDamage), StatModifier.More(StatType.IncomingDamageMultiplier, DamageTaken)]);
 
     public TwinSoulsArmyOfOne(Meiko owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {

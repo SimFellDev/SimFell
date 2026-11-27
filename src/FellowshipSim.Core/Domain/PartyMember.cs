@@ -118,12 +118,19 @@ public sealed class PartyMember
     internal void RaiseDamageTaken(in DamageTaken taken, in IncomingHit hit, SimulationContext ctx)
     {
         DamageHistory.Add(ctx.CurrentTime, taken.Amount);
+        HitHistory.Add(ctx.CurrentTime, taken.Amount + taken.Absorbed);
         DamageTaken?.Invoke(this, taken, hit, ctx);
         if (Actor is Hero hero) hero.RaiseDamageTaken(taken, hit, ctx);
     }
 
     /// <summary>The health the member lost to each enemy hit of the fight, for the action lists' <c>incoming_damage_&lt;n&gt;s</c>.</summary>
     public DamageTakenHistory DamageHistory { get; } = new();
+
+    /// <summary>
+    /// The damage of each enemy hit of the fight before the member's absorbs (<see cref="DamageTaken.Amount"/> +
+    /// <see cref="DamageTaken.Absorbed"/>), for the action lists' <c>incoming_hits_&lt;n&gt;s</c>.
+    /// </summary>
+    public DamageTakenHistory HitHistory { get; } = new();
 
     /// <summary>The member's health changed from <paramref name="before"/>: the hero's member tells its hero.</summary>
     internal void RaiseHealthChanged(double before, SimulationContext ctx)
@@ -176,8 +183,11 @@ public sealed class PartyMember
     /// divides evenly over the absorbs left. Absorbs run out or past their end leave the list. Binary: the absorb loop
     /// 0x1450E4BE0 of driver 0x1450DCF40 splits the hit by the active count (0x1450E4D99), lowers an absorb by share ×
     /// scaler (0x1450E4E73), and takes remaining ÷ scaler from an absorb that runs out (0x1450E4F06). Its passes take the
-    /// absorbs by remaining ÷ scaler, smallest first, and the next pass splits the rest over the absorbs left: the same
-    /// amounts as this split. The scaler of an absorb of a hero's is times <see cref="DamageTakenFormula.AbsorbDeductionCritScaler"/>
+    /// absorbs by remaining ÷ scaler, smallest first (sort 0x1450D4FE0), so a pass ends its first absorb or gives every
+    /// absorb the share; an absorb at its end ends the pass, and the driver runs the target formula on the rest again with
+    /// block zeroed and the pass on the absorbs left, up to 30 times (0x1450DD326 to 0x1450DD370). With the member's
+    /// attributes unchanged inside the hit that gives the rest unchanged and the same amounts as this split
+    /// (data/research/tank-healer/absorb-driver/answer.md). The scaler of an absorb of a hero's is times <see cref="DamageTakenFormula.AbsorbDeductionCritScaler"/>
     /// in a hit whose crit roll of the absorb succeeds (<see cref="IOutcomeSource.RollAbsorbCrit"/>, at
     /// <see cref="DamageTakenFormula.AbsorbCritChance"/> of the caster's crit chance; 0x1450D90F0, multiplied at 0x1450E4E5E).
     /// Each absorb of a hero's that took a part raises the hero's <see cref="Hero.OnAbsorbed"/> once with the part it took.

@@ -36,6 +36,14 @@ public partial class ShieldThrow : HelenaAbility
         BaseCoefficient = Constants.StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
         VeteranOfWarReductions.Add((typeof(Shockwave), ShockwaveReductionSeconds));
+        // "Each time Shield Throw deals damage it generates Toughness relative to the damage dealt": the damage × 0.2 as a flat
+        // gain, with no secondary-stat term (tuning ToughnessFromDamageDealtScaler; GA_Warmaster_BouncyProjectile ubergraph
+        // 1380 and 2252, the gain's flat part).
+        owner.OnDamageDealtBy(DamageLogId, (in DamageContext hit) =>
+        {
+            if (hit.SimContext is { } ctx && hit.Amount > 0)
+                owner.GainResource(Helena.Toughness, Constants.ToughnessFromDamageDealtScaler * hit.Amount / owner.ToughnessMaximum(ctx.CurrentTime) * Helena.Toughness.Max, ctx);
+        });
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

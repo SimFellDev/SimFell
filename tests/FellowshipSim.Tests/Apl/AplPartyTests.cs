@@ -203,6 +203,30 @@ public class AplPartyTests
     }
 
     [Fact]
+    public void Incoming_Hits_Has_The_Hits_Of_The_Last_Seconds_Before_Absorbs()
+    {
+        var (ctx, _, _) = Fight();
+        var hero = ctx.HeroMember;
+        var window = BoundExpression.Bind(AplParser.ParseExpression("incoming_hits_3s"), ctx.Player);
+        ctx.RunUntil(SimTime.FromSeconds(1));
+        ctx.ApplyAbsorb(hero, ctx.Player, 999901, 600, 30, 1.0, null);
+        Assert.Equal(400, Hit(ctx, hero, 1000).Amount, 6);
+
+        Assert.Equal(400, Read(ctx, "incoming_damage_3s"), 6);
+        Assert.Equal(1000, Read(ctx, "incoming_hits_3s"), 6);
+        Assert.Equal(100.0 * 1000 / hero.Health.Max, Read(ctx, "incoming_hits_3s.pct"), 9);
+        Assert.Equal(SimTime.FromSeconds(4), window.NextChange(ctx));
+        // A hit the absorb takes whole is in the value, and not in incoming_damage.
+        ctx.ApplyAbsorb(hero, ctx.Player, 999902, 500, 30, 1.0, null);
+        Assert.Equal(0, Hit(ctx, hero, 500).Amount, 6);
+        Assert.Equal(400, Read(ctx, "incoming_damage_3s"), 6);
+        Assert.Equal(1500, Read(ctx, "incoming_hits_3s"), 6);
+        ctx.RunUntil(SimTime.FromSeconds(4));
+        Assert.Equal(0, Read(ctx, "incoming_hits_3s"));
+        Assert.Equal(1500, Read(ctx, "incoming_hits_5s"), 6);
+    }
+
+    [Fact]
     public void The_Decision_Runs_As_A_Hit_Leaves_The_Window()
     {
         var (ctx, heal, _) = Fight();

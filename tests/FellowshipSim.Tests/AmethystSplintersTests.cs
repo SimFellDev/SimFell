@@ -63,4 +63,47 @@ public class AmethystSplintersTests
         // The new rhythm's first tick is one period after the crit.
         Assert.Equal(11.5, ticks[5].Time, 3);
     }
+
+    /// <summary>A test heal of an amount of 0 Strength: its crit and spread come from the heals' script.</summary>
+    private sealed class TestHeal(Hero owner) : Ability(owner, 1, "Test Heal")
+    {
+        public override void Execute(SimulationContext ctx, EnemyTarget target) { }
+    }
+
+    [Fact]
+    public void A_Crit_Heal_Heals_The_Share_Of_Its_Raw_Heal_Over_Eight_Seconds()
+    {
+        var hero = HeroImporter.Import(new CharacterBuild
+        {
+            Hero = "Xavian",
+            PrimaryStat = 1000,
+            Augmentations = [new BuildEntry(AmethystSplinters.AspectId, 4)],
+        });
+        var ctx = new SimulationContext(hero);
+        ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 100_000_000);
+        var member = ctx.HeroMember;
+        var heal = new TestHeal(hero);
+        var ticks = new List<(double Time, double Raw, bool Periodic)>();
+        hero.OnHealingDone += (done, ability, _, c) =>
+        {
+            if (ability != heal) ticks.Add((c.CurrentTime.TotalSeconds, done.Amount + done.Overheal, done.IsPeriodic));
+        };
+        // A crit of 4000, all overhealing at full health, at 0 s; a second crit of 2000 at 3 s.
+        ctx.ScheduleAt(SimTime.Zero, c => c.ApplyHeal(hero, heal, member, 2000.0, canCrit: true, critChance: 1.0, critMultiplier: 2.0, spread: 0.0));
+        ctx.ScheduleAt(SimTime.FromSeconds(3), c => c.ApplyHeal(hero, heal, member, 1000.0, canCrit: true, critChance: 1.0, critMultiplier: 2.0, spread: 0.0));
+        ctx.RunUntil(SimTime.FromSeconds(20));
+
+        // Rank 4's 11%: 4000 x 0.11 / 4 = 110 a tick every 2 s, with no tick at the crit.
+        Assert.All(ticks, t => Assert.True(t.Periodic));
+        Assert.Equal(2.0, ticks[0].Time, 3);
+        Assert.Equal(110.0, ticks[0].Raw, 6);
+        // At 3 s: the 5 s left are 2.5 unhasted ticks of 110, and 2000 x 0.11 joins them: (275 + 220) / 4 = 123.75, on the
+        // same rhythm, the duration restarted to 11 s.
+        Assert.Equal(4.0, ticks[1].Time, 3);
+        Assert.Equal(123.75, ticks[1].Raw, 6);
+        Assert.Equal([2.0, 4.0, 6.0, 8.0, 10.0], ticks.Take(5).Select(t => Math.Round(t.Time, 3)));
+        // The last tick is partial: 1 s of a 2 s period at 11 s, half a tick.
+        Assert.Equal(123.75 / 2, ticks[^1].Raw, 6);
+        Assert.Equal(6, ticks.Count);
+    }
 }

@@ -2,6 +2,7 @@ using FellowshipSim.Core.Customization.Aspects;
 using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Customization.RelicPassives;
 using FellowshipSim.Core.Customization.Sigils;
+using FellowshipSim.Core.Heroes.Aeona.Talents;
 using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 using FellowshipSim.Core.Heroes.Ardeos.Talents;
 using FellowshipSim.Core.Heroes.Elarion;
@@ -212,6 +213,13 @@ public static class ProcEvidence
         // Aura of Solace: the hits of one pulse (a logged pulse).
         new(AuraOfSolace.PulseProcKey, LogIds.Effect(AuraOfSolace.DamageEffectId)),
 
+        // Vigour: each proc's buff on the hero.
+        new(Core.Heroes.Vigour.Talents.BeaconInTheDark.ProcKey, Core.Heroes.Vigour.Talents.BeaconInTheDark.Buff.LogId),
+        new(Core.Heroes.Vigour.Talents.ExpansiveMind.ProcKey, Core.Heroes.Vigour.Talents.ExpansiveMind.Buff.LogId),
+        // A Dawnbreaker Orb touch's hit on an enemy: a log hit of the orb within the touch's 0.1 s, each hit its own touch.
+        new(Core.Heroes.Vigour.Abilities.DawnbreakerOrb.OrbHitProcKey, Core.Heroes.Vigour.Abilities.DawnbreakerOrb.AbilityId,
+            DelaySeconds: 0.05, MinDelaySeconds: -0.05, EachHitProves: true, AnyEnemy: true),
+
         // Helena
         // Each bounce of a Shield Throw is a hit on an enemy the shield has not hit yet, landing 0.03-0.2s after the hit
         // before it (HrNZ6wQfFKGxybDR fight 1 @ 16.027). A hit lands no earlier than the engine releases it, and the first
@@ -233,6 +241,10 @@ public static class ProcEvidence
         new(UnscarredSoul.ProcKey, LogIds.Effect(UnscarredSoul.ReflectEffectId), ReservesHit: true),
         // Hold the Line's own Empowered Shield Slam (the log names 975 as its cause) is no proof of Sword & Board's.
         new(SwordAndBoard.ProcKey, HoldTheLine.Empowered.LogId, NotCausedByAbilityId: HoldTheLine.AbilityId),
+
+        // Aeona
+        // A Quickening stack comes with the Time Shard hit that rolled it.
+        new(Quickening.ProcKey, Quickening.Buff.LogId),
     ];
 
     private static readonly Dictionary<string, Evidence> ByKey = All.ToDictionary(e => e.ProcKey);

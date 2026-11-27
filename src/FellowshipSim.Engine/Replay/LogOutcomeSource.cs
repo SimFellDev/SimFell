@@ -45,6 +45,13 @@ public sealed class LogOutcomeSource : IOutcomeSource
             _enemyDebuffApplications[group.Key] = group.Where(a => a.Type is "applydebuff" or "refreshdebuff").OrderBy(a => a.Time).ToList();
             (_enemyStackGains[group.Key], _enemyStackLosses[group.Key]) = ProcEvidence.StackChanges(group);
         }
+        // The player's absorbs on players as they go on, by absorb ID and target (an area absorb's members).
+        foreach (var group in script.Observations.Absorbs
+                     .Where(a => a.Source == script.Player.Id && a.Type is "applybuff" or "refreshbuff")
+                     .GroupBy(a => (a.AbilityId, a.Target)))
+        {
+            _absorbsByKey[group.Key] = group.Select(a => a.Time).OrderBy(t => t).ToList();
+        }
         foreach (var c in script.Commands.Where(c => c.Kind == CommandKind.EnemyDemise && c.Enemy != null))
         {
             _demise[new UnitRef(c.Enemy!.Id, c.Enemy.Instance)] = c.Time;
@@ -52,6 +59,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
     }
 
     private readonly Dictionary<UnitRef, double> _demise = new();
+    private readonly Dictionary<(int AbilityId, int Target), List<double>> _absorbsByKey = new();
     private readonly Dictionary<(int LogId, UnitRef Target), List<(LogAura Event, int Added)>> _enemyStackGains = new();
     // The player's debuffs on enemies, applied or refreshed (for enemy-debuff evidence).
     private readonly Dictionary<(int LogId, UnitRef Target), List<LogAura>> _enemyDebuffApplications = new();
@@ -254,6 +262,38 @@ public sealed class LogOutcomeSource : IOutcomeSource
         return new HealOutcome(heal.CanCrit && match?.Crit == true, 1.0);
     }
 
+    /// <summary>
+    /// The members of <paramref name="candidates"/> with a log heal of <paramref name="healLogId"/> that no heal has claimed,
+    /// within <see cref="ReplayOptions.HealMatchSeconds"/> of now: the members the log's heals of the cast name. Each heal of
+    /// the cast then claims its log heal in <see cref="ResolveHeal"/>. For an absorb's ID, the members the log's applications
+    /// of the absorb name in the same window.
+    /// </summary>
+    public IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx)
+    {
+        var selected = new List<PartyMember>();
+        double now = ctx.CurrentTime.TotalSeconds, window = _options.HealMatchSeconds;
+        foreach (var member in candidates)
+        {
+            if (member.Health.IsDead || !HealTargetIds.TryGetValue(member, out int target)) continue;
+            if (_healsByKey.TryGetValue((healLogId, target), out var list))
+            {
+                foreach (var h in list)
+                {
+                    if (h.Time < now - window || _claimedHeals.Contains(h)) continue;
+                    if (h.Time > now + window) break;
+                    selected.Add(member);
+                    break;
+                }
+            }
+            else if (_absorbsByKey.TryGetValue((healLogId, target), out var applied)
+                     && applied.Any(t => t >= now - window && t <= now + window))
+            {
+                selected.Add(member);
+            }
+        }
+        return selected;
+    }
+
     /// <summary>The request of the heal resolved last and its log heal (null for none), for the heal's pair.</summary>
     internal (HealRequest Request, LogHeal? Log) TakeHeal()
     {
@@ -314,7 +354,9 @@ public sealed class LogOutcomeSource : IOutcomeSource
                 ticks.Group = ticks.LastGroup;
                 return SimTime.FromSeconds(reservedAt);
             }
-            ticks.Reserved.RemoveLast();
+            // The ask's entry may already be paired with its prediction (a refresh of a running effect, Vigour's Soulbrand), and
+            // then it has left the list.
+            if (ticks.Reserved.Count > 0) ticks.Reserved.RemoveLast();
         }
         double scheduled = tick.Scheduled.TotalSeconds;
         double half = effect.PeriodSecondsAt(ctx.CurrentTime) / 2.0;

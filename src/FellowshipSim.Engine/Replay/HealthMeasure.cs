@@ -23,18 +23,26 @@ public static class HealthMeasure
     /// <summary>
     /// One enemy ability's hits on the hero: every hit, the hits compared (those whose log has
     /// <c>unmitigated = amount + mitigated + absorbed</c>, <see cref="LogHitTaken.SumHolds"/>) and those breaking the sum, then over
-    /// the compared hits the log's and the engine's mitigated, absorbed and amount (the log's with its overkill), and the hits
-    /// with the engine's amount within 2% of the log's.
+    /// the compared hits the log's and the engine's mitigated, absorbed, damage after mitigation (the log's
+    /// <see cref="HitTakenPair.LogAfterMitigation"/>, the engine's unmitigated − mitigated) and health lost (the log's
+    /// <see cref="HitTakenPair.LogHealthLoss"/>), the hits with the engine's damage after mitigation within 2% of the log's,
+    /// and the hits whose terms are the log's rule (no creature hit, <see cref="IncomingHitTerms.LogRule"/>). The log's
+    /// mitigated is unmitigated − its damage after mitigation.
     /// </summary>
     public sealed record TakenRow(int Id, string Name, int Hits, int Compared, int SumBroken, double LogMitigated, double EngineMitigated,
-        double LogAbsorbed, double EngineAbsorbed, double LogAmount, double EngineAmount, int WithinTwoPercent)
+        double LogAbsorbed, double EngineAbsorbed, double LogAmount, double EngineAmount, int WithinTwoPercent, int ByLogRule = 0,
+        double LogHealthLoss = 0, double EngineHealthLoss = 0)
     {
-        /// <summary>The engine's amount over the log's, over the compared hits.</summary>
+        /// <summary>The engine's damage after mitigation over the log's, over the compared hits.</summary>
         public double Calibration => LogAmount > 0 ? EngineAmount / LogAmount : 0;
+
+        /// <summary>The engine's health lost over the log's, over the compared hits.</summary>
+        public double HealthCalibration => LogHealthLoss > 0 ? EngineHealthLoss / LogHealthLoss : 0;
 
         public TakenRow Add(TakenRow o) => new(Id, Name, Hits + o.Hits, Compared + o.Compared, SumBroken + o.SumBroken,
             LogMitigated + o.LogMitigated, EngineMitigated + o.EngineMitigated, LogAbsorbed + o.LogAbsorbed, EngineAbsorbed + o.EngineAbsorbed,
-            LogAmount + o.LogAmount, EngineAmount + o.EngineAmount, WithinTwoPercent + o.WithinTwoPercent);
+            LogAmount + o.LogAmount, EngineAmount + o.EngineAmount, WithinTwoPercent + o.WithinTwoPercent, ByLogRule + o.ByLogRule,
+            LogHealthLoss + o.LogHealthLoss, EngineHealthLoss + o.EngineHealthLoss);
     }
 
     /// <summary>
@@ -89,9 +97,25 @@ public static class HealthMeasure
             ShareDifferenceSum + o.ShareDifferenceSum, AbsoluteShareDifferenceSum + o.AbsoluteShareDifferenceSum, MaxHealthRatioSum + o.MaxHealthRatioSum);
     }
 
-    /// <summary>The five sections of one fight or of several.</summary>
+    /// <summary>
+    /// One member effect ID of the hero's (<see cref="Core.Domain.Hero.MemberEffectLogIds"/>): the log's and the engine's count
+    /// and amount. The log's are its absorbed parts of that ID on the hero and each member's damage of that ID on itself
+    /// before absorbs (Aeona's staggered parts of her own hits, and every member's Stagger ticks).
+    /// </summary>
+    public sealed record EffectRow(int Id, string Name, int LogCount, int EngineCount, double LogAmount, double EngineAmount)
+    {
+        /// <summary>The engine's amount over the log's.</summary>
+        public double Calibration => LogAmount > 0 ? EngineAmount / LogAmount : 0;
+
+        public EffectRow Add(EffectRow o) => new(Id, Name, LogCount + o.LogCount, EngineCount + o.EngineCount, LogAmount + o.LogAmount,
+            EngineAmount + o.EngineAmount);
+    }
+
+    /// <summary>The sections of one fight or of several; <paramref name="Effects"/> is null for a hero with no member effect ID.</summary>
     public sealed record Tables(IReadOnlyList<TakenRow> Taken, IReadOnlyList<OutcomeRow> Outcomes, IReadOnlyList<HealRow> Healing,
-        IReadOnlyList<AbsorbRow> Absorbs, HealthRow Health)
+        IReadOnlyList<AbsorbRow> Absorbs, HealthRow Health,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        IReadOnlyList<EffectRow>? Effects = null)
     {
         /// <summary>The rows of a section with <see cref="TargetShare"/> of its total or more whose calibration is off target.</summary>
         public IEnumerable<TakenRow> TakenOffTarget() => Taken.Where(r => r.LogAmount >= TargetShare * Taken.Sum(t => t.LogAmount) && !OnTarget(r.Calibration));
@@ -105,7 +129,8 @@ public static class HealthMeasure
 
     /// <summary>The sections of one exact replay, with the free dice's expected outcomes when there is a free-dice run.</summary>
     public static Tables From(ReplayResult result, IncomingOutcomes? freeDice = null) =>
-        new(Taken(result), Outcomes(result, freeDice), Healing(result), Absorbs(result), Health(result));
+        new(Taken(result), Outcomes(result, freeDice), Healing(result), Absorbs(result), Health(result),
+            result.MemberEffectIds.Count > 0 ? Effects(result) : null);
 
     /// <summary>The sections of several fights: each row the sum of its rows, the largest first.</summary>
     public static Tables Merge(IEnumerable<Tables> fights)
@@ -122,7 +147,9 @@ public static class HealthMeasure
         var absorbs = list.SelectMany(t => t.Absorbs).GroupBy(r => (r.Id, r.ByHero)).Select(g => g.Aggregate((a, b) => a.Add(b)))
             .OrderByDescending(r => r.ByHero).ThenByDescending(r => r.LogApplied).ThenBy(r => r.Id).ToList();
         var health = list.Select(t => t.Health).Aggregate(new HealthRow(0, 0, 0, 0, 0, 0), (a, b) => a.Add(b));
-        return new Tables(taken, outcomes, healing, absorbs, health);
+        var effects = list.SelectMany(t => t.Effects ?? []).GroupBy(r => r.Id).Select(g => g.Aggregate((a, b) => a.Add(b)))
+            .OrderByDescending(r => r.LogAmount).ThenBy(r => r.Id).ToList();
+        return new Tables(taken, outcomes, healing, absorbs, health, effects.Count > 0 ? effects : null);
     }
 
     /// <summary>The outcomes in the order of the measure: hits, then each outcome of the attack table.</summary>
@@ -134,10 +161,12 @@ public static class HealthMeasure
         {
             var compared = g.Where(p => p.Log.SumHolds).ToList();
             return new TakenRow(g.Key, g.First().Log.AbilityName, g.Count(), compared.Count, g.Count() - compared.Count,
-                compared.Sum(p => p.Log.Mitigated), compared.Sum(p => p.Engine.Mitigated),
+                compared.Sum(p => p.Log.Unmitigated - p.LogAfterMitigation), compared.Sum(p => p.Engine.Mitigated),
                 compared.Sum(p => p.Log.Absorbed), compared.Sum(p => p.Engine.Absorbed),
-                compared.Sum(p => p.Log.HealthAmount), compared.Sum(p => p.Engine.Amount),
-                compared.Count(p => Math.Abs(p.Engine.Amount - p.Log.HealthAmount) <= Math.Max(HitTolerance * p.Log.HealthAmount, 1.0)));
+                compared.Sum(p => p.LogAfterMitigation), compared.Sum(p => p.EngineAfterMitigation),
+                compared.Count(p => Math.Abs(p.EngineAfterMitigation - p.LogAfterMitigation) <= Math.Max(HitTolerance * p.LogAfterMitigation, 1.0)),
+                g.Count(p => p.ByLogRule),
+                compared.Sum(p => p.LogHealthLoss), compared.Sum(p => p.Engine.Amount));
         })
         .OrderByDescending(r => r.LogAmount).ThenBy(r => r.Id).ToList();
 
@@ -197,6 +226,19 @@ public static class HealthMeasure
     }
 
     private static bool IsHeros(ReplayResult result, LogAbsorbAura a) => a.Source == result.PlayerId;
+
+    private static List<EffectRow> Effects(ReplayResult result)
+    {
+        int player = result.PlayerId;
+        return result.MemberEffectIds.Select(id =>
+        {
+            var parts = result.LogAbsorbed.Where(a => a.AbilityId == id && a.Source == player && a.Target == player).ToList();
+            var self = result.LogSelfDamage.Where(d => d.AbilityId == id).ToList();
+            var (engine, count) = result.EngineMemberEffects.GetValueOrDefault(id);
+            string name = parts.FirstOrDefault()?.AbilityName ?? self.FirstOrDefault()?.AbilityName ?? $"Effect {id}";
+            return new EffectRow(id, name, parts.Count + self.Count, count, parts.Sum(a => a.Amount) + self.Sum(d => d.BeforeAbsorbs), engine);
+        }).ToList();
+    }
 
     private static HealthRow Health(ReplayResult result)
     {

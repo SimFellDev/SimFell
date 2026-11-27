@@ -54,6 +54,36 @@ Measured on the 16 Meiko players of patch 0.5.0.0 in the 15 fights `tools/fetch-
   the cast, and its refund is at the channel's end: 189 of 937 Earthfall consumptions had Rising Spirit 1.0s after the
   cast and the Earthfall back at 1.2s.
 
+## Defensives
+
+Game values are from game-data-authority runs on build 26320967; the log counts are of 7Zmfx9gq6HjvThzc fight 2 (player 3)
+unless noted.
+
+- **Stone Shield's stones:** the log has 1001574 with a stack a stone: 37 casts put 3 stacks up, and 65 stacks went one by
+  one. No event shows the 0.65 soak (effect 1571) or the stones' health. A hit's `mitigated` has the soak and the stones'
+  armor in it.
+- **Hits in a stone's state:** with 3 stones and Resonance of Earth up after a recast, every landed hit's (amount +
+  absorbed) / unmitigated is 0.1017, for each enemy ability (21.540 s to 22.977 s). With 2 stones and no buff it is 0.338
+  (13.694 s).
+- **Lashing Stormkick's heal** is one heal of 0.5 of the kick's damage over every enemy it struck: 97 heals in this fight
+  and 106 in GXFz3pZ94aQr2chV fight 3 at a median of 0.5000. Perfect Storm's kick (2310) heals 0.5 of its own damage under
+  1106 (50 heals in GXFz3pZ94aQr2chV fight 3). The heals have no crit.
+- **Earthfist Barrage's heal** is a heal of 0.5 of each punch and the uppercut, 182 and 223 heals at 0.4996 to 0.5005.
+- **The Sibling of Earth** takes 0.300 of each hit's unmitigated amount on it. Its max health is 149,055 against Meiko's
+  45,307, her max health × (1 + 2 × her secondary stats). While it lives, Meiko takes 0.05 hits a second against 2.17
+  without it. It lives 57 s of the fight over 8 casts.
+- **Twin Souls: Bulwark** is cast 0.71 to 0.80 times a minute, though its cooldown is 180 s. Earthbourne takes 36 s
+  (20% of 180) off it at each Shatter Earth: casts at 14.33 s and 87.86 s, with Shatter Earth at 16.96, 54.16 and 86.49 s.
+- **Earthen Skin** (legendary 665, effect 3139, Armor × 1.8 for 60 s) follows each Sibling's end: 7 applications against 8
+  casts.
+- **Spirit Armor** (effect 2420, Armor × 1.2 for 12 s) comes with each Spirit Refund: 38 events of it against 38 of Rising
+  Spirit.
+- **The Dragon** puts its absorb up at each Stone Shield cast: 37 absorbs of 1002854, each 2,718, 0.06 of max health.
+- **Enfeebled** (2487) is on every enemy the vortex hits: 107 applications and 3,079 refreshes. In the WP16 measure the
+  enemies' hits in the four fights with a Meiko tank are 0.92 to 0.96 of the sim's raw hit without it, and 1.02 to 1.09
+  with it.
+- **Serenity** is cast at full health at the median cast in the three fights, 8 to 13 auto attacks apart.
+
 ## Replay matches
 
 | Fight | Hits matched | Damage of log |

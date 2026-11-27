@@ -35,6 +35,8 @@ public partial class WardenOfTheTemple : Talent
             else
             {
                 cast.DamageMultiplier *= Constants.TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDamageMultiplier;
+                // "its Dodge Bonus is increased to +30%": the vortex's dodge × the row's 2.
+                ((SpiritedVortex)cast.Ability).NextDodgeScale = Constants.TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier;
             }
         };
     }

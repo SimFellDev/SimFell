@@ -10,7 +10,13 @@ public partial class Siegebreaker : HelenaAbility
     public const int BuffEffectId = 2192;
     public const double AbilityDamage = 1.25;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration);
+    /// <summary>
+    /// The buff, with the damage taken × 0.75 of the 20 s effect 2224 the cast applies beside it (tuning
+    /// <c>IncomingDamageMultiplier</c> of ability 1515, IncomingDamageMultiplier MultiplyCompound). The logs have no event of
+    /// effect 2224 (Prvc4XmbdHBaVRKy fight 12), so the modifier is on the logged buff 2192 of the same 20 s.
+    /// </summary>
+    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, Constants.IncomingDamageMultiplier));
 
     public Siegebreaker(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {

@@ -94,6 +94,15 @@ public sealed class ReplayDriver
         FireDefensiveProcs();
         CarryOverAuras();
         _health.Begin();
+        FollowMemberAuras();
+        FollowMemberAbsorbed();
+        // The hero's own member alone: a player's slice of the log has no other member's damage on itself.
+        _hero.OnMemberEffect += (id, member, amount, c) =>
+        {
+            if (member != c.HeroMember) return;
+            var (sum, count) = _memberEffects.GetValueOrDefault(id);
+            _memberEffects[id] = (sum + amount, count + 1);
+        };
 
         // An enemy's arrival is only known from its first event in the log, so it was there a little earlier.
         // A channel's stop is logged up to a few milliseconds into its server frame, so it comes before the frame's tick.
@@ -178,6 +187,8 @@ public sealed class ReplayDriver
         result.AbsorbApplications.AddRange(_health.AbsorbApplications);
         foreach (var (id, amount) in _health.EngineAbsorbed) result.EngineAbsorbed[id] = amount;
         foreach (var (id, amount) in _health.ExternalAbsorbed) result.ExternalAbsorbed[id] = amount;
+        result.MemberEffectIds.AddRange(_hero.MemberEffectLogIds);
+        foreach (var (id, tally) in _memberEffects) result.EngineMemberEffects[id] = tally;
         result.HealthReadings.AddRange(_health.Readings);
         if (!FreeDice)
         {
@@ -185,6 +196,7 @@ public sealed class ReplayDriver
             result.LogHeals.AddRange(_script.Observations.Heals.Where(h => h.Source == player));
             result.LogAbsorbs.AddRange(_script.Observations.Absorbs);
             result.LogAbsorbed.AddRange(_script.Observations.Absorbed);
+            if (_script.Observations.SelfDamage is { } self) result.LogSelfDamage.AddRange(self);
         }
         foreach (var s in result.Steps)
         {
@@ -237,7 +249,9 @@ public sealed class ReplayDriver
         switch (cmd.Kind)
         {
             case CommandKind.EnemyArise:
-                _ctx.AddEnemy(cmd.Enemy!.Id, cmd.Enemy.Instance, cmd.Name ?? "Enemy", cmd.MaxHp);
+                var arisen = _ctx.AddEnemy(cmd.Enemy!.Id, cmd.Enemy.Instance, cmd.Name ?? "Enemy", cmd.MaxHp);
+                // The run's difficulty, for a hero that reads it (Hero.ReplayReadsDifficulty).
+                if (_script.Difficulty is { } difficulty) arisen.Difficulty = Core.Dungeons.DifficultyScaling.WithDifficulty(difficulty);
                 break;
 
             case CommandKind.EnemyHealth:
@@ -697,6 +711,52 @@ public sealed class ReplayDriver
                     }
                 }, $"{aura.Name} (log)");
             }
+        }
+    }
+
+    /// <summary>
+    /// The hero's auras on party members (<see cref="Hero.MemberAuras"/>): the replay applies and removes each on each member
+    /// (the hero's member included) at the log's events of that aura from the hero, and the hero's abilities apply none of
+    /// them (<see cref="Hero.ApplyMemberAura"/>). One whose first event on a member is its removal was on it as the fight began.
+    /// </summary>
+    private void FollowMemberAuras()
+    {
+        foreach (var aura in _hero.MemberAuras)
+        {
+            foreach (var events in _script.Observations.Auras
+                         .Where(a => a.AbilityId == aura.LogId && a.Source.Id == _script.Player.Id)
+                         .GroupBy(a => a.Target.Id))
+            {
+                if (_health.Member(events.Key) is not { } member) continue;
+                var ordered = events.OrderBy(a => a.Time).ToList();
+                var unbounded = aura with { Duration = SimTime.Infinite };
+                if (ordered[0].IsLoss) member.Actor.Auras.Apply(unbounded, SimTime.Zero);
+                foreach (var e in ordered)
+                {
+                    _ctx.Schedule(SimTime.FromSeconds(Math.Max(0.0, e.Time)), c =>
+                    {
+                        if (e.IsLoss) member.Actor.Auras.Remove(unbounded, c.CurrentTime);
+                        else if (e.IsGain) member.Actor.Auras.Apply(unbounded, c.CurrentTime);
+                    }, $"{aura.Name} (log)");
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The parts of the logged hits on the other party members that the hero's absorbs took: the replay gives each to the hero
+    /// at its time (<see cref="Hero.TakeLoggedMemberAbsorbed"/>), since it deals the members no hit.
+    /// </summary>
+    private readonly Dictionary<int, (double Amount, int Count)> _memberEffects = new();
+
+    private void FollowMemberAbsorbed()
+    {
+        int player = _script.Player.Id;
+        foreach (var part in _script.Observations.Absorbed)
+        {
+            if (part.Source != player || part.Target == player || part.Amount <= 0 || _health.Member(part.Target) is not { } member) continue;
+            _ctx.Schedule(SimTime.FromSeconds(Math.Max(0.0, part.Time)),
+                c => _hero.TakeLoggedMemberAbsorbed(c, member, part.AbilityId, part.Amount), "Absorbed (log)");
         }
     }
 
