@@ -18,7 +18,8 @@ namespace FellowshipSim.Engine.Replay;
 /// (<see cref="PartyMember.ExternalAbsorbs"/>), before the hero's own absorbs take theirs of the rest. The hero's gem heals
 /// and absorbs whose handlers stay off in a replay (<see cref="FollowedGemEffects"/>) are the log's in the same way.</item>
 /// <item>At each hit and each heal of another's with the log's health, the engine's health nearer the log's (before or
-/// after the event) is compared with it; more than <see cref="ReplayOptions.HealthCorrectionShare"/> of the log's max
+/// after the event) is compared with it. At a hit the log's health is <c>hitPoints</c> with the hit's
+/// <c>amount</c> + <c>overkill</c> back and its H off (<see cref="HitTakenPair.HealthAfter"/>); more than <see cref="ReplayOptions.HealthCorrectionShare"/> of the log's max
 /// health apart, the replay sets the engine's health to the log's and counts a correction.</item>
 /// </list>
 /// </summary>
@@ -199,7 +200,8 @@ internal sealed class HealthReplay
         _hit = null;
         ExpectedOutcomes = ExpectedOutcomes.Add(IncomingOutcomes.Expected(chances));
         if (!_records) return;
-        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId) == null, HookParts(hit), armor));
+        double hookParts = HookParts(hit);
+        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId) == null, hookParts, armor));
         if (taken.Outcome is not (IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry))
         {
             foreach (var (absorbId, byHero, part) in ExternalShares(hit, _externalTaken))
@@ -208,7 +210,11 @@ internal sealed class HealthReplay
                 tally[absorbId] = tally.GetValueOrDefault(absorbId) + part;
             }
         }
-        if (hit.Hp is { } hp && hit.MaxHp is { } max) Check(hit.Time, hp, max, before, member.Health.Current, hp - hit.HealthAmount);
+        if (hit.Hp is { } hp && hit.MaxHp is { } max)
+        {
+            double health = HitTakenPair.HealthAfter(hit, hp, hookParts);
+            Check(hit.Time, health, max, before, member.Health.Current, health - HitTakenPair.HealthLoss(hit, hookParts));
+        }
     }
 
     /// <summary>

@@ -322,6 +322,22 @@ public class HealthReplayTests
     }
 
     [Fact]
+    public void A_Health_Reading_At_A_Hit_Is_The_Logged_Health_With_The_Absorbed_Part_Back()
+    {
+        // The logged 16,000 + 4,000 − H 2,500: 17,500, the engine's 20,000 − 2,500.
+        var reading = Assert.Single(ReplayEffectHit().HealthReadings);
+        Assert.Equal(17500, reading.LogHp, 6);
+        Assert.Equal(17500, reading.EngineHp, 6);
+        Assert.False(reading.Corrected);
+        // With a pool left the absorbs took the whole hit: H is 0, and the health is the logged one + amount.
+        var pooled = new LogHitTaken { Unmitigated = 1500, Amount = 200, Absorbed = 1200, AbsorbLeft = 300 };
+        Assert.Equal(17200, HitTakenPair.HealthAfter(pooled, 17000, 0), 6);
+        // A hook's part (Stagger) is outside the amount: H = 510 − 300, and the health is the logged one + 300.
+        var staggered = new LogHitTaken { Unmitigated = 1000, Amount = 510, Absorbed = 390, AbsorbLeft = 0 };
+        Assert.Equal(17300, HitTakenPair.HealthAfter(staggered, 17000, 90), 6);
+    }
+
+    [Fact]
     public void A_Defensive_Proc_With_A_Sim_Trigger_Fires_From_Its_Engine_Event_Alone()
     {
         // Helena's Second Wind buff (effect 1215) gained at 2 s is the proof of the proc "second_wind".
