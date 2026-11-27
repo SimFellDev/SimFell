@@ -69,7 +69,10 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
   `CrAddToAndRecalculatePeriodicEffect` (0x14521C1D0, `Erasure.RefreshedTick`): on enemy 13.1 of that fight the ticks after
   five hits are 751, 1,118, 1,489, 2,002 and 1,998 against 750.2, 1,118.3, 1,488.0, 2,005 and 1,998.3.
 - Oblivion's Embrace (1002736) is 0.25 of an Oblivion heal's overhealing. Its pool falls by 0.5 of a part, or 0.25 on a crit of
-  the absorb: 145 and 354 of the 499 uses of one hit (PFtrX9RZJxmv1QfT 2, Hzc78X3TFPvMVnhb 3, WcTBrQNX46m9axqP 12).
+  the absorb: 145 and 354 of the 499 uses of one hit (PFtrX9RZJxmv1QfT 2, Hzc78X3TFPvMVnhb 3, WcTBrQNX46m9axqP 12). A shield
+  running takes the new part up to 0.15 × the member's max health × (1 + Aeona's Expertise) (game data,
+  `GA_Lisa_Passive_Talent_InstantDamageSpender_Absorb`): 6,624 of 15,970 running shields are at that cap within 1%, and
+  9,420 are above 0.15 × max health (`OblivionsEmbraceLogTests`).
 - Uchronia (1002593) and Chrona Tap (1002588) follow every Chrona spend: 133 applications, 266 stack gains and 132 removals
   of 1002593, and 107 applications, 424 stack gains and 107 removals of 1002588 (PFtrX9RZJxmv1QfT fight 2).
 - Converging Timelines (1003266): 531 applications and 427 refreshes at 532 spenders (PFtrX9RZJxmv1QfT fight 2).

@@ -39,7 +39,10 @@ Game data is of build 26320967 (game-data-authority, Blueprints of `Game/Abiliti
 
 - Luminous Barrier (1001321): 12.128 × Intellect × (1 + Expertise), consumption scaler 0.5; Residual Luminosity (1002838,
   ×0.95 damage taken, 15 s) follows its replacement, its end and its use in full.
-- Meticulous Runesmith (1002289) on each orb heal: the new amount is min(old + added, max(9 × Intellect, added)).
+- Meticulous Runesmith (1002289) on each orb heal: a first shield is half the heal (4,483 of 4,487 within 1%), and a shield
+  added to one running is min(old + added, 9 × Intellect × (1 + Expertise)): 12,089 of 14,553 are at that cap within 1%.
+  With the half above the cap, 5,316 of 6,140 are at the cap and 48 at the half (`MeticulousRunesmithLogTests`).
+- The Dragon's Embrace (1002854) comes at each Levitate, 0.10 of max health (game data, the perk's `VigorMosse` row).
 
 ## Casts
 

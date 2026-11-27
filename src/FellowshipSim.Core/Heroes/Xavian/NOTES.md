@@ -122,3 +122,7 @@ YC861NTRgLbmw4Qa fight 31 (109).
   game's damage taken on Xavian changed between those times, and the engine has the game data of 2026-10-30. Checked:
   talents, augmentations, protective enchants, every logged aura on Xavian (none is in every fight of one group and in
   none of the other), the party, the dungeon and its level.
+  The × 1.250 is on the hits with the log's Solar Shield (1002551) up. In each of the ten fights before, the median of the
+  engine's T over the log's is 1.250 with the shield up in the log and the engine, and 1.000 with it down in both. In the six
+  fights from 2026-10-29 it is 1.000 either way (`data/research/tank-healer/hit-absorbs/Xavian-aura.txt`). Before
+  2026-10-29 the shield took 20% off the damage taken on Xavian.
