@@ -13,12 +13,13 @@ namespace FellowshipSim.Tests;
 /// its share of the compared hits. For each aura on 200 compared hits or more: within each fight and ability, the engine
 /// over log ratio of the hits with the aura over that of the hits without it, combined as Σ E(with) ÷ Σ L(with) × r(without).
 /// The result is data/research/tank-healer/damage-taken-terms/&lt;Hero&gt;-&lt;label&gt;.txt (DTAURA_LABEL, default
-/// "auras") and a .tsv of the hits.
+/// "auras"; DTAURA_FOLDER names another folder under data/research/tank-healer) and a .tsv of the hits, with the
+/// combatantinfo's Armor and the engine's Armor at each hit.
 /// </summary>
 public class DamageTakenAuraTests(ITestOutputHelper output)
 {
     private sealed record Hit(string Fight, double Time, int AbilityId, string AbilityName, string School, bool Crit, double Log, double Engine,
-        HashSet<int> Auras, string Flags = "", bool ByLogRule = false, double Unmitigated = 0, double LogMitigated = 0, double Armor = 0);
+        HashSet<int> Auras, string Flags = "", bool ByLogRule = false, double Unmitigated = 0, double LogMitigated = 0, double Armor = 0, double EngineArmor = 0);
 
     private sealed record AuraInfo(int Id, string Name, string Source);
 
@@ -92,7 +93,7 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
                     fightHits.Add(new Hit(fight, t, p.Log.AbilityId, p.Log.AbilityName, p.School.ToString(),
                         p.Engine.Outcome == Core.Domain.IncomingHitOutcome.Crit, p.LogAfterMitigation, p.EngineAfterMitigation, on,
                         ((int)p.Flags).ToString(CultureInfo.InvariantCulture), p.ByLogRule, p.Log.Unmitigated, p.Log.Unmitigated - p.LogAfterMitigation,
-                        script.Players.GetValueOrDefault(player.Id.ToString(CultureInfo.InvariantCulture))?.Armor ?? 0));
+                        script.Players.GetValueOrDefault(player.Id.ToString(CultureInfo.InvariantCulture))?.Armor ?? 0, p.Armor));
                 }
                 hits.AddRange(fightHits);
 
@@ -155,13 +156,14 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
         sb.AppendLine("by fight:");
         sb.Append(fightLines);
 
-        string folder = Path.Combine(library.DataDirectory, "research", "tank-healer", "damage-taken-terms");
+        string folder = Path.Combine(library.DataDirectory, "research", "tank-healer",
+            Environment.GetEnvironmentVariable("DTAURA_FOLDER") is { Length: > 0 } f ? f : "damage-taken-terms");
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, $"{hero}-{label}.txt"), sb.ToString());
-        var tsv = new StringBuilder("fight\tt\tability\tname\tschool\tflags\tbylogrule\tcrit\tunmitigated\tarmor\tlog\tengine\tauras\n");
+        var tsv = new StringBuilder("fight\tt\tability\tname\tschool\tflags\tbylogrule\tcrit\tunmitigated\tarmor\tenginearmor\tlog\tengine\tauras\n");
         foreach (var h in hits)
         {
-            tsv.Append(CultureInfo.InvariantCulture, $"{h.Fight}\t{h.Time:F3}\t{h.AbilityId}\t{h.AbilityName}\t{h.School}\t{h.Flags}\t{(h.ByLogRule ? 1 : 0)}\t{(h.Crit ? 1 : 0)}\t{h.Unmitigated:F0}\t{h.Armor:F0}\t{h.Log:F1}\t{h.Engine:F1}\t{string.Join(';', h.Auras.Order())}\n");
+            tsv.Append(CultureInfo.InvariantCulture, $"{h.Fight}\t{h.Time:F3}\t{h.AbilityId}\t{h.AbilityName}\t{h.School}\t{h.Flags}\t{(h.ByLogRule ? 1 : 0)}\t{(h.Crit ? 1 : 0)}\t{h.Unmitigated:F0}\t{h.Armor:F0}\t{h.EngineArmor:F1}\t{h.Log:F1}\t{h.Engine:F1}\t{string.Join(';', h.Auras.Order())}\n");
         }
         File.WriteAllText(Path.Combine(folder, $"{hero}-{label}.tsv"), tsv.ToString());
         output.WriteLine(sb.ToString());

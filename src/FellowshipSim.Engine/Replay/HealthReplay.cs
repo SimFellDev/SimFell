@@ -185,6 +185,7 @@ internal sealed class HealthReplay
         bool crit = IncomingOutcomes.FromHitType(hit.HitType) == IncomingHitOutcome.Crit;
         double amount = crit ? hit.Unmitigated / enemy.CritMultiplier : hit.Unmitigated;
         double before = member.Health.Current;
+        double armor = _records ? _ctx.MemberStat(member, StatType.Armor) : 0.0;
         _hit = hit;
         _hitExternal = _prepared.ExternalParts.GetValueOrDefault(hit);
         _externalTaken = 0.0;
@@ -194,7 +195,7 @@ internal sealed class HealthReplay
         _hit = null;
         ExpectedOutcomes = ExpectedOutcomes.Add(IncomingOutcomes.Expected(chances));
         if (!_records) return;
-        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId) == null, HookParts(hit)));
+        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId) == null, HookParts(hit), armor));
         if (taken.Outcome is not (IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry))
         {
             foreach (var (absorbId, byHero, part) in ExternalShares(hit, _externalTaken))
