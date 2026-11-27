@@ -136,12 +136,13 @@ public static class EnemyAccuracyReport
 
     private static bool Within(double value, double target, double share) => target > 0 && Math.Abs(value / target - 1) <= share;
 
-    public static string Format(string dungeon, string label, int iterations, int threads, IReadOnlyList<EnemyAccuracyFight> fights, IReadOnlyList<string> leftOut)
+    public static string Format(string dungeon, string label, int iterations, int threads, IReadOnlyList<EnemyAccuracyFight> fights, IReadOnlyList<string> leftOut,
+        Role heroRole = Role.Tank)
     {
         var rows = Rows(fights);
         var sb = new StringBuilder();
         double logSeconds = fights.Sum(f => f.Log.Side.Seconds), simSeconds = fights.Sum(f => f.Sim.Seconds);
-        sb.AppendLine($"{dungeon} enemy accuracy '{label}': {fights.Count} fights, {iterations} sim fights each at {threads} threads (incoming_damage=true, deaths=false, the tank as the hero)");
+        sb.AppendLine($"{dungeon} enemy accuracy '{label}': {fights.Count} fights, {iterations} sim fights each at {threads} threads (incoming_damage=true, deaths=false, the {heroRole.ToString().ToLowerInvariant()} as the hero)");
         foreach (var f in fights)
         {
             sb.AppendLine($"  {f.Name}  difficulty {f.Level}  tank {f.TankHero}  log {Clock(f.Log.Side.Seconds)}  sim mean {Clock(f.Sim.Seconds / Math.Max(1, iterations))}");
