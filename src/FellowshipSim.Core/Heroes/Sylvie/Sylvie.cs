@@ -53,7 +53,8 @@ public sealed partial class Sylvie : Hero
     /// <summary>
     /// Sylvie's entry of <c>GA_Perk_Passive_MaxHealthBasedAbsorb</c>'s "Hero To Data Map": the tag
     /// <c>CustomAssetTags.Mosse.InstantSelfEscapeBuff.Ability</c> of <c>GA_Mosse_InstantSelfEscapeBuff</c>, Hidden Trail
-    /// (ability 1071). UNVERIFIED: the same entry in The Viper's map (<c>GA_Perk_Passive_DamageToHeal</c>).
+    /// (ability 1071). The Viper's map (<c>GA_Perk_Passive_DamageToHeal</c>) is taken to have the same entry: combat logs, the
+    /// Sylvie slices, 2,040 of the log's 2,244 heals of The Viper's Strike (1002860) pair with the exact replay's.
     /// </summary>
     public override PerkHeroRow PerkRow { get; } = new(HiddenTrail.AbilityId, DragonMaxHealthShare);
 
