@@ -71,6 +71,12 @@ public abstract class Gem
 
     private Hero? _hero;
     private IReadOnlyList<GemNode> _baseNodes = Array.Empty<GemNode>();
+
+    /// <summary>The hero the gem is bound to; null before <see cref="Bind"/>.</summary>
+    protected Hero? BoundHero => _hero;
+
+    /// <summary>The node of <paramref name="slot"/> at the power the gem was bound with.</summary>
+    protected GemNode? BaseNodeInSlot(int slot) => _baseNodes.FirstOrDefault(n => n.Slot == slot);
     private readonly HashSet<int> _boundSlots = new();
     private AuraDef? _liveStats;
 

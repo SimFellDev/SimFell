@@ -281,6 +281,80 @@ public class HealthReplayTests
         Assert.Contains("readings 8, corrections 2 (16.7% of 12 hits taken, off target)", formatted);
     }
 
+    /// <summary>
+    /// A hit of an effect on the Rime player (1, health 20,000): log ID 1999902, effect 999902's ID + 1,000,000, Magic. The
+    /// Helena player's (2) Luminous Barrier of 1,500 takes 1,500 of it, and its <c>absorbed</c> event names the hit by the
+    /// effect's game ID, 999902. No pool is left, so the log's <c>amount</c> is H + A: 2,500 + 1,500, and
+    /// <c>hitPoints</c> is 20,000 − 4,000.
+    /// </summary>
+    private const string EffectHitFight = """
+        { "report_code": "rf7qpV3tATCx86hN", "report_start_time": 1000,
+          "fight": { "id": 8, "name": "Wraithtide Vault", "startTime": 100000, "endTime": 110000, "friendlyPlayers": [1, 2] },
+          "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Rime" },
+            { "id": 2, "name": "Shield", "type": "Player", "subType": "Helena" }, { "id": 27, "name": "Brute", "type": "NPC" } ],
+            "abilities": [ { "gameID": 1999902, "name": "Bolt Effect", "type": "1024" }, { "gameID": 1001321, "name": "Luminous Barrier", "type": "1" } ] },
+          "events": [
+            { "timestamp": 100000, "type": "combatantinfo", "sourceID": 1, "armor": 539, "health": 20000, "stamina": 0, "gear": [] },
+            { "timestamp": 100000, "type": "combatantinfo", "sourceID": 2, "armor": 1000, "health": 30000, "stamina": 500, "gear": [] },
+            { "timestamp": 100500, "type": "applybuff", "sourceID": 2, "targetID": 1, "abilityGameID": 1001321, "absorb": 1500, "duration": 30000 },
+            { "timestamp": 101000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 1999902, "hitType": 1,
+              "unmitigatedAmount": 4000, "amount": 4000, "absorbed": 1500,
+              "targetResources": { "hitPoints": 16000, "maxHitPoints": 20000, "absorb": 0 } },
+            { "timestamp": 101000, "type": "absorbed", "sourceID": 2, "targetID": 1, "abilityGameID": 1001321, "attackerID": 27, "attackerInstance": 1,
+              "amount": 1500, "extraAbilityGameID": 999902 }
+          ] }
+        """;
+
+    private static ReplayResult ReplayEffectHit() =>
+        ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(EffectHitFight), 1)) is var script
+            ? new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false }).Run()
+            : null!;
+
+    [Fact]
+    public void Another_Casters_Absorb_Takes_Its_Part_Of_A_Hit_Of_An_Effect()
+    {
+        var result = ReplayEffectHit();
+        var hit = Assert.Single(result.HitsTaken);
+        Assert.Equal(1999902, hit.Log.AbilityId);
+        Assert.Equal(1500, hit.Engine.Absorbed, 6);
+        Assert.Equal(2500, hit.Engine.Amount, 6);
+        Assert.Equal(1500, result.ExternalAbsorbed[1001321], 6);
+    }
+
+    [Fact]
+    public void A_Health_Reading_At_A_Hit_Is_The_Logged_Health_With_The_Absorbed_Part_Back()
+    {
+        // The logged 16,000 + 4,000 − H 2,500: 17,500, the engine's 20,000 − 2,500.
+        var reading = Assert.Single(ReplayEffectHit().HealthReadings);
+        Assert.Equal(17500, reading.LogHp, 6);
+        Assert.Equal(17500, reading.EngineHp, 6);
+        Assert.False(reading.Corrected);
+        // With a pool left the absorbs took the whole hit: H is 0, and the health is the logged one + amount.
+        var pooled = new LogHitTaken { Unmitigated = 1500, Amount = 200, Absorbed = 1200, AbsorbLeft = 300 };
+        Assert.Equal(17200, HitTakenPair.HealthAfter(pooled, 17000, 0), 6);
+        // A hook's part (Stagger) is outside the amount: H = 510 − 300, and the health is the logged one + 300.
+        var staggered = new LogHitTaken { Unmitigated = 1000, Amount = 510, Absorbed = 390, AbsorbLeft = 0 };
+        Assert.Equal(17300, HitTakenPair.HealthAfter(staggered, 17000, 90), 6);
+    }
+
+    [Fact]
+    public void A_Correction_Sets_The_Logs_Health_After_The_Event()
+    {
+        // At 2 s a heal of 4,000 from the Helena player, with the log's health after it 12,000: the engine's 17,500 before
+        // the heal is nearer than its 20,000 after, 5,500 apart, so the reading is corrected and the health is the log's 12,000.
+        string fight = EffectHitFight.Replace("\"extraAbilityGameID\": 999902 }",
+            """
+            "extraAbilityGameID": 999902 }, { "timestamp": 102000, "type": "heal", "sourceID": 2, "targetID": 1, "abilityGameID": 995,
+              "hitType": 1, "amount": 4000, "overheal": 0, "targetResources": { "hitPoints": 12000, "maxHitPoints": 20000 } }
+            """);
+        var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(fight), 1));
+        var driver = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false });
+        var result = driver.Run();
+        var reading = result.HealthReadings[1];
+        Assert.Equal((2.0, 17500.0, true), (reading.Time, reading.EngineHp, reading.Corrected));
+        Assert.Equal(12000, driver.Context.HeroMember.Health.Current, 6);
+    }
+
     [Fact]
     public void A_Defensive_Proc_With_A_Sim_Trigger_Fires_From_Its_Engine_Event_Alone()
     {

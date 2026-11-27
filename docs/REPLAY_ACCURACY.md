@@ -52,8 +52,15 @@ factor of each hit at the replayed health. The other players are party members w
 | `absorbs` | an absorb ID, the hero's (`hero`) or another caster's on the hero (`other`) | the log's and the engine's applications and applied amount; calibration (engine over log, the hero's rows); the log's and the engine's absorbed amount |
 | `health` | one line | the readings (the log's health at each hit and heal of another's), the corrections and their share of the hits taken, the mean of the engine's health share less the log's and of its absolute value, the mean of the engine's max health over the log's |
 
-A health reading is the log's `hitPoints` against the engine's health before or after the event, whichever is nearer.
-More than 5% of the log's max health apart, the replay sets the engine's health to the log's: a correction.
+A health reading is the log's health against the engine's health before or after the event, whichever is nearer.
+More than 5% of the log's max health apart, the replay sets the engine's health to the log's: a correction. At a heal
+the log's health is its `hitPoints`. At a hit it is `hitPoints` + `amount` + `overkill` − H: the log writer
+(0x145296FB0) takes `amount` off the health before the hit, and the health loses H alone. With no pool left, `amount` has
+the absorbed part in it. The hero's next event with no hit or heal on it, within 0.5 s of a hit with no pool left
+and an `absorbed` part, reads this health and not `hitPoints` (all downloaded fights of the six tanks and healers:
+absorbs 2,399 against 40, hooks 2,832 against 145, both 659 against 7; 572, 744 and 138 read neither).
+The hero's max health is the combatantinfo's `health`. It has the MaxHealth modifiers of the auras up as the fight begins
+in it (Patient Soul's × 1.05), so the replay takes them out of it.
 
 `tools/fetch-fights.cs` downloads the fights:
 

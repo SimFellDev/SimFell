@@ -21,7 +21,19 @@ public sealed record HitTakenPair(LogHitTaken Log, DamageTaken Engine, DamageSch
     bool ByLogRule = false, double HookParts = 0.0, double Armor = 0.0)
 {
     /// <summary>The log's health lost to the hit, H.</summary>
-    public double LogHealthLoss => Log.AbsorbLeft > 0 ? 0.0 : Math.Max(Log.HealthAmount - (Log.Absorbed - HookParts), 0.0);
+    public double LogHealthLoss => HealthLoss(Log, HookParts);
+
+    /// <summary>The health <paramref name="log"/> takes, H, with <paramref name="hookParts"/> its logged parts of the hooks.</summary>
+    public static double HealthLoss(LogHitTaken log, double hookParts) =>
+        log.AbsorbLeft > 0 ? 0.0 : Math.Max(log.HealthAmount - (log.Absorbed - hookParts), 0.0);
+
+    /// <summary>
+    /// The player's health after <paramref name="log"/>: the logged <c>hitPoints</c> (health before the hit less
+    /// <c>amount</c>) with <c>amount</c> + <c>overkill</c> added back and H taken off. A hit's <c>amount</c> has the absorbed
+    /// part in it when no absorb pool is left, so <c>hitPoints</c> is that part below the health.
+    /// </summary>
+    public static double HealthAfter(LogHitTaken log, double hp, double hookParts) =>
+        log.Overkill > 0 ? hp : hp + log.HealthAmount - HealthLoss(log, hookParts);
 
     /// <summary>The log's damage after mitigation, T: the absorbed damage, the hooks' parts and H.</summary>
     public double LogAfterMitigation => Log.Absorbed + LogHealthLoss;

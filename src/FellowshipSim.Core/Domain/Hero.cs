@@ -127,6 +127,12 @@ public abstract class Hero : Actor
     /// </summary>
     public List<AuraDef> SituationalAuras { get; } = new();
 
+    /// <summary>
+    /// Auras that follow a <see cref="SituationalAuras"/> one in the game and that a sim never applies (Patient Soul's 6 s
+    /// after the hero moves): a replay applies and removes them when the log does, as it does a situational aura.
+    /// </summary>
+    public List<AuraDef> LoggedSituationalAuras { get; } = new();
+
     private readonly List<DefensiveProc> _defensiveProcs = new();
 
     /// <summary>Procs the log proves: they fire in a replay only, at each proof in the log.</summary>

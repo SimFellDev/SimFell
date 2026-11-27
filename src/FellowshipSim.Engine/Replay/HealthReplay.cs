@@ -18,7 +18,8 @@ namespace FellowshipSim.Engine.Replay;
 /// (<see cref="PartyMember.ExternalAbsorbs"/>), before the hero's own absorbs take theirs of the rest. The hero's gem heals
 /// and absorbs whose handlers stay off in a replay (<see cref="FollowedGemEffects"/>) are the log's in the same way.</item>
 /// <item>At each hit and each heal of another's with the log's health, the engine's health nearer the log's (before or
-/// after the event) is compared with it; more than <see cref="ReplayOptions.HealthCorrectionShare"/> of the log's max
+/// after the event) is compared with it. At a hit the log's health is <c>hitPoints</c> with the hit's
+/// <c>amount</c> + <c>overkill</c> back and its H off (<see cref="HitTakenPair.HealthAfter"/>); more than <see cref="ReplayOptions.HealthCorrectionShare"/> of the log's max
 /// health apart, the replay sets the engine's health to the log's and counts a correction.</item>
 /// </list>
 /// </summary>
@@ -199,7 +200,8 @@ internal sealed class HealthReplay
         _hit = null;
         ExpectedOutcomes = ExpectedOutcomes.Add(IncomingOutcomes.Expected(chances));
         if (!_records) return;
-        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId) == null, HookParts(hit), armor));
+        double hookParts = HookParts(hit);
+        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId) == null, hookParts, armor));
         if (taken.Outcome is not (IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry))
         {
             foreach (var (absorbId, byHero, part) in ExternalShares(hit, _externalTaken))
@@ -208,7 +210,11 @@ internal sealed class HealthReplay
                 tally[absorbId] = tally.GetValueOrDefault(absorbId) + part;
             }
         }
-        if (hit.Hp is { } hp && hit.MaxHp is { } max) Check(hit.Time, hp, max, before, member.Health.Current, hp - hit.HealthAmount);
+        if (hit.Hp is { } hp && hit.MaxHp is { } max)
+        {
+            double health = HitTakenPair.HealthAfter(hit, hp, hookParts);
+            Check(hit.Time, health, max, before, member.Health.Current);
+        }
     }
 
     /// <summary>
@@ -226,27 +232,22 @@ internal sealed class HealthReplay
             Heals.Add(new HealPair(heal.AbilityId, heal.AbilityName, _playerId, heal.Time, new HealingDone(restored, heal.Raw - restored, heal.Crit, heal.Tick),
                 heal.Raw, heal.Raw, heal));
         }
-        if (_records && heal.Hp is { } hp && heal.MaxHp is { } max) Check(heal.Time, hp, max, before, health.Current, hp + heal.Amount);
+        if (_records && heal.Hp is { } hp && heal.MaxHp is { } max) Check(heal.Time, hp, max, before, health.Current);
     }
 
     /// <summary>
     /// The engine's health nearer the log's of <paramref name="before"/> and <paramref name="after"/> against the log's
-    /// <paramref name="hp"/>. Further than the correction share of <paramref name="max"/>, the engine takes the log's health:
-    /// <paramref name="hp"/> when the log's reading is the health after the event, and <paramref name="hp"/> less the event's
-    /// part when the reading is the health before it (<paramref name="hpIfBefore"/> is the log's health after the event then).
+    /// <paramref name="hp"/>. Further than the correction share of <paramref name="max"/>, the engine takes the log's health
+    /// <paramref name="hp"/>, the health after the event: the log writer (0x145296FB0) reads a hit's health after it, and a
+    /// heal's <c>hitPoints</c> is the health after it (the hero's next event with no hit or heal on it reads it).
     /// </summary>
-    private void Check(double time, double hp, double max, double before, double after, double hpIfBefore)
+    private void Check(double time, double hp, double max, double before, double after)
     {
         var health = _ctx.HeroMember.Health;
         if (health.IsDead || max <= 0) return;
-        bool afterNearer = Math.Abs(after - hp) <= Math.Abs(before - hp);
-        double engine = afterNearer ? after : before;
+        double engine = Math.Abs(after - hp) <= Math.Abs(before - hp) ? after : before;
         bool corrected = Math.Abs(engine - hp) > _options.HealthCorrectionShare * max;
-        if (corrected)
-        {
-            // hpIfBefore is the log's health after the event when the log's reading is the health before it.
-            health.Set(afterNearer ? hp : hpIfBefore, _ctx);
-        }
+        if (corrected) health.Set(hp, _ctx);
         Readings.Add(new HealthReading(time, hp, max, engine, health.Max, corrected));
     }
 
@@ -291,9 +292,10 @@ internal sealed class HealthReplay
     private static Prepared Prepare(ReplayScript script, double pairSeconds)
     {
         int player = script.Player.Id;
+        var hitKeys = script.Observations.HitsTaken.Select(h => (h.Source, h.AbilityId)).ToHashSet();
         var byHit = script.Observations.Absorbed
             .Where(a => a.Target == player && IsLoggedAbsorb(player, a.Source, a.AbilityId))
-            .GroupBy(a => (a.Attacker, a.HitAbilityId ?? 0))
+            .GroupBy(a => HitKey(hitKeys, a.Attacker, a.HitAbilityId ?? 0))
             .ToDictionary(g => g.Key, g => g.OrderBy(a => a.Time).ToList());
         var claimed = new HashSet<LogAbsorbed>(ReferenceEqualityComparer.Instance);
         var parts = new Dictionary<LogHitTaken, double>(ReferenceEqualityComparer.Instance);
@@ -325,6 +327,17 @@ internal sealed class HealthReplay
             .Select(e => (e.Time, e.Hit, e.Heal)).ToList();
         return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken), parts, shares, logged);
     }
+
+    /// <summary>
+    /// The hit an <c>absorbed</c> event belongs to, as the attacker and the hit's log ID. The event's
+    /// <c>extraAbilityGameID</c> is the game ID, and a hit of an effect has its log ID, the effect's ID + 1,000,000
+    /// (<see cref="LogIds.EffectOffset"/>): 3ZFzwxmn4JaYqR12 fight 1 at 380,774 ms, a hit 1000703 on Aeona with the absorbed
+    /// parts of Aura of Deferred Fate and Aura of Solace for 703. An ID the attacker's hits have as it is stays as it is.
+    /// </summary>
+    private static (UnitRef, int) HitKey(HashSet<(UnitRef, int)> hitKeys, UnitRef attacker, int hitAbilityId) =>
+        !hitKeys.Contains((attacker, hitAbilityId)) && hitKeys.Contains((attacker, LogIds.Effect(hitAbilityId)))
+            ? (attacker, LogIds.Effect(hitAbilityId))
+            : (attacker, hitAbilityId);
 
     /// <summary>
     /// The logged effects whose <c>absorbed</c> part is a hook's after the absorbs, not an absorb's (driver 0x1450DCF40's hook
