@@ -98,8 +98,9 @@ public static class PartyBuffs
 
         // Crush Armor (Barbarous Lasher, ability 609): effect 730, Armor Multiplicitive 0.9 a stack, 99 stacks, 12 s (the
         // creature's generated record; the codex's 99-stack value −8.9 is 1 + 99 × (0.9 − 1)). Logs: the tanks' hits under
-        // 1000730 read 0.95 of the engine's without it (Helena 8vb2pTAhFQRcktaD fight 2, pWmcV42K39GHTLQX fight 23; Xavian
-        // 3ZFzwxmn4JaYqR12 fight 1, CwmX2Tb8GA6hyc1v fight 8).
+        // 1000730 read 0.941 and 0.946 of the engine's without it and 1.000 with it (Helena 8vb2pTAhFQRcktaD fight 2, Xavian
+        // CwmX2Tb8GA6hyc1v fight 8), and 0.965 and 1.018 in Xavian's 3ZFzwxmn4JaYqR12 fight 1. Helena's pWmcV42K39GHTLQX
+        // fight 23 (no Oak, 299 hits) reads 1.000 without it and 1.053 with it: not explained.
         new(EnemyDebuff(BarbarousLasherGameCreature.Abilities, CrushArmorEffectId)),
 
         // Ferocious Bite (Dire Wolf, ability 2090): effect 2882 GE_SP_FrostWolf_Bite_Debuff, PhysicalIncomingDamageMultiplier
