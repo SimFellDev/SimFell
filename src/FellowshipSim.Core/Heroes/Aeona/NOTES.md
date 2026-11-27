@@ -63,6 +63,10 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
 - Continuum Shift's buff (1002676) comes with each Unfolding Doom and goes at the next Time Shard or Entropy's Claim
   (87 of 87 in PFtrX9RZJxmv1QfT fight 2).
 - Time Shard crits 1,450 of its 1,593 hits over the eight slices (Chrono Trigger's +100% under Unfolding Doom).
+- 95 of 1,825 completed Time Shard casts over the nine slices have no hit on their target within 2 s, 89 of them on a
+  living target (3ZFzwxmn4JaYqR12 fight 1: 11 of 403; zgxBpVKw2m71cDdk fight 5 @ 52.188 and 404.531). The Vehement's
+  counter (1003194) does not count them, and the eruption (1003193) comes at the hit of a Time Shard: each eruption of the
+  eight slices has an engine eruption in the exact replay with them missing.
 - Erasure ticks on one hasted clock from its first application. A new Oblivion hit does not restart the clock. A fresh hit
   ticks 0.05 of itself until 8 s after the last hit, with a partial last tick: 9,564 and 8,344 at 69.572 and 70.543 s tick
   773 seven times and 93 at 78.558 s (3ZFzwxmn4JaYqR12 fight 1). A new hit's share joins by the binary's

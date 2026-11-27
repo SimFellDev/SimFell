@@ -29,8 +29,11 @@ public class ReplayOptions
     /// target, and
     /// The Vehement's counter (effect 3194) does not count them (4Ln6PQZCRzc7Wpta fight 77 @ 116.780, fight 78 @
     /// 1311.371, GWChJ8P7tn6fHgV3 fight 22 @ 597.179, Rzg1nQNHpm2fhYtB fight 23 @ 981.460).
+    /// Aeona's Time Shard (1889) is the same: 3ZFzwxmn4JaYqR12 fight 1 has 11 of its 403 completed casts with no hit on
+    /// a living target, and zgxBpVKw2m71cDdk fight 5 @ 52.188 and 404.531; the exact replay pairs each of the log's
+    /// eruptions of The Vehement with an engine eruption with these casts missing.
     /// </summary>
-    public HashSet<int> UnmatchedHitsMissIds { get; set; } = [Core.Heroes.Rime.Abilities.FrostBolt.AbilityId];
+    public HashSet<int> UnmatchedHitsMissIds { get; set; } = [Core.Heroes.Rime.Abilities.FrostBolt.AbilityId, Core.Heroes.Aeona.Abilities.TimeShard.AbilityId];
     /// <summary>
     /// Abilities whose cast the game ends at its completion with nothing done, by the log ID of the debuff a completed
     /// cast applies: a cast the log completes with no application of it by the player within a server frame is cancelled

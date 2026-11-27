@@ -30,6 +30,66 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         (_castTimes, _engaged) = Engagements.GetValue(script, BuildEngagement);
         _hitsByKey = HitsByKey.GetValue(script, s => s.Observations.Damage.OrderBy(d => d.Time)
             .GroupBy(d => (d.AbilityId, d.Target)).ToDictionary(g => g.Key, g => g.ToList()));
+        _demise = Demises.GetValue(script, s => s.Commands.Where(c => c.Kind == CommandKind.EnemyDemise && c.Enemy != null)
+            .GroupBy(c => new UnitRef(c.Enemy!.Id, c.Enemy.Instance)).ToDictionary(g => g.Key, g => g.Max(c => c.Time)));
+    }
+
+    // Each enemy's demise in the log, built once per script.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ReplayScript, Dictionary<UnitRef, double>> Demises = new();
+    private readonly Dictionary<UnitRef, double> _demise;
+
+    /// <summary>
+    /// A hit the log shows landing nowhere hits nothing, as in an exact replay (<see cref="LogOutcomeSource.ResolveHit"/>):
+    /// a hit with an ID of <see cref="ReplayOptions.UnmatchedHitsMissIds"/> with no log hit of its ID on its target from
+    /// <see cref="ReplayOptions.HitEarlySeconds"/> before to its late window after, and a hit at an enemy that dies in the
+    /// log within <see cref="ReplayOptions.DefaultTravelSeconds"/> with no log hit of its ID on it from
+    /// <see cref="ReplayOptions.HitEarlySeconds"/> before to the demise. Free dice lands a hit at its release, so the log's
+    /// travel is the window. Combat logs (WcTBrQNX46m9axqP fight 7 @ 87.646, Aeona): a Time Shard cast at an enemy that dies
+    /// 0.467 s later has no hit, and The Vehement's counter does not count it.
+    /// </summary>
+    public override HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx)
+    {
+        if (hit.Target is { } enemy && HitsNothing(hit.AbilityId, new UnitRef(enemy.Id, enemy.InstanceId), ctx.CurrentTime.TotalSeconds))
+        {
+            return new HitOutcome(false, Missed: true);
+        }
+        return base.ResolveHit(hit, ctx);
+    }
+
+    private bool HitsNothing(int damageLogId, UnitRef target, double now)
+    {
+        if (_options.UnmatchedHitsMissIds.Contains(damageLogId))
+        {
+            // Each landing takes its log hit, so one log hit lands one cast.
+            return !ClaimLogHit(damageLogId, target, now - _options.HitEarlySeconds, now + _options.LateSecondsOf(damageLogId));
+        }
+        return _options.MissHitsOnDyingTargets && _demise.TryGetValue(target, out double died)
+            && died >= now - _options.SameTickSeconds && died <= now + _options.DefaultTravelSeconds + PeriodicEffect.ServerFrameSeconds
+            && !HasLogHit(damageLogId, target, now - _options.HitEarlySeconds, died + PeriodicEffect.ServerFrameSeconds);
+    }
+
+    private readonly HashSet<LogDamage> _landed = new();
+
+    private bool ClaimLogHit(int damageLogId, UnitRef target, double from, double to)
+    {
+        if (!_hitsByKey.TryGetValue((damageLogId, target), out var hits)) return false;
+        foreach (var h in hits)
+        {
+            if (h.Time > to) return false;
+            if (h.Time >= from && _landed.Add(h)) return true;
+        }
+        return false;
+    }
+
+    private bool HasLogHit(int damageLogId, UnitRef target, double from, double to)
+    {
+        if (!_hitsByKey.TryGetValue((damageLogId, target), out var hits)) return false;
+        foreach (var h in hits)
+        {
+            if (h.Time > to) return false;
+            if (h.Time >= from) return true;
+        }
+        return false;
     }
 
     private static Engagement BuildEngagement(ReplayScript script)
