@@ -218,6 +218,18 @@ public class VigourTests
     }
 
     [Fact]
+    public void Levitate_Gives_40_Percent_Avoidance_For_5_Seconds()
+    {
+        var (ctx, hero, _) = Fight();
+        Assert.Equal(0, ctx.MemberStat(ctx.HeroMember, StatType.Avoidance), 9);
+        hero.Levitate.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(0.4, ctx.MemberStat(ctx.HeroMember, StatType.Avoidance), 9);
+        Assert.Equal(1440 - 18, hero.ManaHeld, 6);
+        RunTo(ctx, 5.1);
+        Assert.Equal(0, ctx.MemberStat(ctx.HeroMember, StatType.Avoidance), 9);
+    }
+
+    [Fact]
     public void Runic_Proliferation_Gives_3_Runes()
     {
         var (ctx, hero, _) = Fight();
