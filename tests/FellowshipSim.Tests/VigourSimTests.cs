@@ -41,9 +41,12 @@ public class VigourSimTests(ITestOutputHelper output)
         }
         byte[] raw = File.ReadAllBytes(path);
         var log = LogSide.Read(raw, vigour);
-        var build = CharacterReader.FromCombatantInfo(log.Combatant, "Vigour", "Vigour");
+        // The log player's name, so the hero's own damage taken has its row.
+        var build = CharacterReader.FromCombatantInfo(log.Combatant, log.Name, "Vigour");
         string actions = DefaultActionLists.Read("Vigour", DefaultActionLists.DefaultName)!;
-        var settings = new SimSettings(Fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: true);
+        // VIGOUR_SIM_DEATHS=0 sims the fight with no member dying.
+        bool deaths = Environment.GetEnvironmentVariable("VIGOUR_SIM_DEATHS") != "0";
+        var settings = new SimSettings(Fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: deaths);
         var profile = SimProfile.FromFight(new SimcProfile(build, actions), settings, raw, vigour);
         var casts = new ConcurrentDictionary<string, int>();
         var sim = new MonteCarloSimulator(() =>
@@ -68,7 +71,7 @@ public class VigourSimTests(ITestOutputHelper output)
         foreach (var (name, perSecond) in log.UnmitigatedTakenPerSecond)
             rows.Add(($"unmitigated taken a second: {name}", byMember.FirstOrDefault(r => r.Name == name)?.Unmitigated / result.DurationSeconds ?? 0, perSecond, 0.15));
         double simDeaths = (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0);
-        var lines = new List<string> { $"{file}: {result.Iterations} fights of {result.DurationSeconds:F0} s (log {log.Seconds:F0} s)" };
+        var lines = new List<string> { $"{file}: {result.Iterations} fights of {result.DurationSeconds:F0} s (log {log.Seconds:F0} s), deaths {(deaths ? "on" : "off")}" };
         foreach (var (check, simValue, logValue, limit) in rows)
         {
             double ratio = logValue == 0 ? 0 : simValue / logValue;
@@ -106,7 +109,7 @@ public class VigourSimTests(ITestOutputHelper output)
     }
 
     /// <summary>The log's numbers of Vigour and his party over the fight's seconds.</summary>
-    private sealed record LogSide(JsonObject Combatant, double Seconds, double Hps, double RawHps, double Dps, double Deaths,
+    private sealed record LogSide(JsonObject Combatant, string Name, double Seconds, double Hps, double RawHps, double Dps, double Deaths,
         Dictionary<string, double> CastsPerMinute, Dictionary<string, double> UnmitigatedTakenPerSecond)
     {
         public static LogSide Read(byte[] raw, int vigour)
@@ -161,7 +164,7 @@ public class VigourSimTests(ITestOutputHelper output)
                         break;
                 }
             }
-            return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Vigour"), seconds, (amount + absorbed) / seconds,
+            return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Vigour"), names.GetValueOrDefault(vigour, "Vigour"), seconds, (amount + absorbed) / seconds,
                 (raw2 + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
                 taken.ToDictionary(c => c.Key, c => c.Value / seconds));
         }
