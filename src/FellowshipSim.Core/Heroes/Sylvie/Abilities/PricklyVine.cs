@@ -26,7 +26,7 @@ public partial class PricklyVine : SylvieAbility
     /// <summary>Factors of each throw (Symbiosis).</summary>
     public List<Func<SimulationContext, double>> ThrowMultipliers { get; } = new();
 
-    /// <summary>Raised as a throw lands (Symbiosis).</summary>
+    /// <summary>Raised as a throw deals its damage (Symbiosis).</summary>
     public event Action<SimulationContext>? Thrown;
 
     /// <summary>Raised as a vine withers (Nurtured Haven).</summary>

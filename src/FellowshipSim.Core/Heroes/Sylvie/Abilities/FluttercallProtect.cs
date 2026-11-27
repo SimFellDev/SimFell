@@ -23,7 +23,7 @@ public partial class FluttercallProtect : SylvieAbility
 
     /// <summary>
     /// Effect 1486 on Sylvie (infinite, <c>EffectLogic.System</c>), logged as 1001486. The aura has no log ID: it is up from the
-    /// pull, where the log has it in <c>combatantinfo</c> alone, so a fight with no event of it (HrNZ6wQfFKGxybDR fight 1,
+    /// pull. The log has it in <c>combatantinfo</c> alone, so a fight with no event of it (HrNZ6wQfFKGxybDR fight 1,
     /// kYCNMwGW6cRKngr2 fight 2, v8rhNxVc3PwDqzBA fight 4) reads as absent in the log's aura state. Fluttercall: Protect and
     /// Fluttercall: Embrace casts move it in a replay.
     /// </summary>
