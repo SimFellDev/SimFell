@@ -13,31 +13,33 @@ public sealed class SylvieGarden
     /// <summary>A vine alive until its <see cref="PricklyVineSpawn.Ends"/>.</summary>
     public void AddVine(PricklyVineSpawn vine) => _vines.Add(vine);
 
-    /// <summary>The vines alive now, the one Enfeebling Rootsap commands among them.</summary>
+    /// <summary>The vines until their destroy, the withering ones and the one Enfeebling Rootsap commands among them.</summary>
     public int Vines(SimTime now)
     {
         _vines.RemoveAll(v => v.Ends <= now);
         return _vines.Count;
     }
 
-    /// <summary>The vines alive now that no Enfeebling Rootsap commands.</summary>
+    /// <summary>The vines now neither withering nor commanded by an Enfeebling Rootsap.</summary>
     public int UncommandedVines(SimTime now)
     {
         Vines(now);
         int count = 0;
-        foreach (var vine in _vines) if (!vine.Commanded) count++;
+        foreach (var vine in _vines) if (Commandable(vine, now)) count++;
         return count;
     }
 
-    /// <summary>The uncommanded vine ending first (Enfeebling Rootsap's); null with none.</summary>
+    /// <summary>The vine of <see cref="UncommandedVines"/> withering first (Enfeebling Rootsap's); null with none.</summary>
     public PricklyVineSpawn? FirstUncommandedVine(SimTime now)
     {
         Vines(now);
         PricklyVineSpawn? first = null;
         foreach (var vine in _vines)
-            if (!vine.Commanded && (first == null || vine.Ends < first.Ends)) first = vine;
+            if (Commandable(vine, now) && (first == null || vine.WitherStarts < first.WitherStarts)) first = vine;
         return first;
     }
+
+    private static bool Commandable(PricklyVineSpawn vine, SimTime now) => !vine.Commanded && vine.WitherStarts > now;
 
     /// <summary><paramref name="count"/> Boomshrooms budding now: mature after <paramref name="growSeconds"/>, gone after <paramref name="lifeSeconds"/>.</summary>
     public void AddBoomshrooms(SimTime now, int count, double growSeconds, double lifeSeconds)
