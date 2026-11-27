@@ -26,26 +26,29 @@ public partial class LashingStormkick : MeikoFinisher
     /// </summary>
     public const double ReplayHealGatherSeconds = 0.05;
 
+    /// <summary>The cast's kick struck, with its damage multiplier (Perfect Storm).</summary>
+    public event Action<SimulationContext, EnemyTarget, double>? Kicked;
+
     /// <summary>
-    /// A kick struck: its damage multiplier, the enemies it struck and whether it consumed Stormfall (Perfect Storm,
-    /// Whipping Apex).
+    /// A kick's hits landed, its own or Perfect Storm's: the enemies they struck and whether the cast consumed Stormfall
+    /// (Whipping Apex). In a replay the hits land at their log times, after <see cref="Kicked"/>.
     /// </summary>
-    public event Action<SimulationContext, EnemyTarget, double, int, bool>? Kicked;
+    public event Action<SimulationContext, int, bool>? KickLanded;
 
     public LashingStormkick(Meiko owner) : base(owner, AbilityId, AbilityName, AbilityCategory, Technique.Kick, Technique.Fist)
     {
         BaseCoefficient = Constants.AgilityCoefficient;
         AoeTargetThreshold = Constants.TargetThresholdForDamageScale;
-        Hit += (in _) => _hits++;
         // The heal sums the hits of a kick, its own and Perfect Storm's, as they land (in a replay at the log's hit times).
         owner.OnDamageDealtBy(DamageLogId, Landed);
         owner.OnDamageDealtBy(Talents.PerfectStorm.DamageId, Landed);
     }
 
-    // The kick's hits landed so far (Whipping Apex counts the enemies a kick struck), and the damage of the hits landed
-    // since the last heal.
-    private int _hits;
+    // The damage and the count of the hits landed since the last heal (Whipping Apex counts the enemies a kick struck), and
+    // whether the last cast consumed Stormfall.
     private double _toHeal;
+    private int _landed;
+    private bool _stormfall;
     private bool _healDue;
 
     private bool _kicking;
@@ -55,6 +58,7 @@ public partial class LashingStormkick : MeikoFinisher
     private void Landed(in DamageContext hit)
     {
         _toHeal += hit.Amount;
+        _landed++;
         if (_kicking || _healDue || hit.SimContext is not { } ctx) return;
         _healDue = true;
         // ReplayHealGatherSeconds after the hit: the kick's other hits land first, so one heal has them all.
@@ -68,17 +72,21 @@ public partial class LashingStormkick : MeikoFinisher
     private void HealDealt(SimulationContext ctx)
     {
         double amount = HealDamageShare * _toHeal;
+        int landed = _landed;
         _toHeal = 0;
+        _landed = 0;
         if (amount > 0) HealAmount(ctx, ctx.HeroMember, amount);
+        if (landed > 0) KickLanded?.Invoke(ctx, landed, _stormfall);
     }
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target)
     {
         bool stormfall = Meiko.ConsumeCharge(RisingStorm.Stormfall, ctx);
+        // Perfect Storm's kick, 0.4 s later, is of the same cast.
+        _stormfall = stormfall;
         double multiplier = stormfall ? StormfallMultiplier : 1.0;
-        int before = _hits;
         Kick(ctx, target, multiplier);
-        Kicked?.Invoke(ctx, target, multiplier, _hits - before, stormfall);
+        Kicked?.Invoke(ctx, target, multiplier);
     }
 
     /// <summary>
@@ -97,6 +105,8 @@ public partial class LashingStormkick : MeikoFinisher
     public void Reset()
     {
         _toHeal = 0;
+        _landed = 0;
+        _stormfall = false;
         _healDue = false;
     }
 }
