@@ -61,6 +61,10 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
 - Self-healing: Blood Rally 101.8 a second (5.97 heals a Sweeping Strike cast, so its period is not hasted), The Viper's
   Strike 279 a second where the build has the enchant (each heal 0.3 of the hit of its timestamp). Absorbs: the barrier 767
   a second (`duration` 12000), The Dragon's Embrace 496 a second (0.0600 of max health each).
+- The barrier's pool loses each part it takes times 1, or 0.5 on a deduction crit: of 1,136 barriers removed before their
+  12 s with no refresh between, absorbed over applied is 1.000 at p10, 1.258 at the median, and 1.98 or more in 32; Sentinel's
+  Bastion - II (scaler 0.5) has 1.98 or more in 301 of 306 (every Helena slice of `data/fights`). A refresh of the barrier
+  logs a `refreshbuff` with no `absorb`: 2,296 of them against 1,432 `applybuff`s.
 - Casts a minute: Shields Up 10.9, Hold the Line 5.9, Shield Slam 19.9, Sweeping Strike 1.8, Siegebreaker 0.81, Taunt 0.94,
   Bash 1.12, Iron Wall 0.46, Grand Melee 0.41.
 - Replay of the damage taken (`data/accuracy/Helena/wp14-helena-t7-presets.txt`): the engine's amount is 1.005 of the log's

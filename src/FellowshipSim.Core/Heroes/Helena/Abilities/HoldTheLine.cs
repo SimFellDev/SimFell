@@ -31,11 +31,14 @@ public partial class HoldTheLine : HelenaAbility
     public static readonly AuraDef Barrier = AuraDef.Effect("Empowered Shield Slam: Barrier", BarrierEffectId, BarrierSeconds);
 
     /// <summary>
-    /// The share of a hit's part the barrier loses: 0.5. Effect 2229's record has no AbsorbConsumptionScaler; combat logs
-    /// (78 hits on Helena, `data/research/tank-healer/amount-fix/rise-by-effect.txt`) have her health rise by the barrier's
-    /// logged part after each hit it takes, as for the scaler 0.5 absorbs. UNVERIFIED in game data.
+    /// The share of a hit's part the barrier loses: 1.0. Effect 2229's record has no AbsorbConsumptionScaler, and the absorb
+    /// pass takes 1.0 for an effect with none (binary 0x1450E4E35, data/research/tank-healer/absorb-driver/answer.md).
+    /// Combat logs, every Helena slice in data/fights: of 1,136 barriers removed before their 12 s with no refresh between,
+    /// the absorbed parts over the applied amount are 1.000 at p10, 1.258 at the median and 1.98 or more in 32 (1 to 2 is a
+    /// pool losing each part times 1 or, on a deduction crit, 0.5). Sentinel's Bastion - II (scaler 0.5 in its record) has
+    /// 1.98 or more in 301 of 306 on the same slices.
     /// </summary>
-    public const double BarrierLoggedConsumptionScaler = 0.5;
+    public const double BarrierLoggedConsumptionScaler = 1.0;
 
     /// <summary>The barrier's consumption scaler as it is applied (Unscarred Soul multiplies it by 0.8).</summary>
     public double BarrierConsumptionScaler { get; set; } = BarrierLoggedConsumptionScaler;

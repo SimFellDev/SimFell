@@ -117,9 +117,9 @@ public class HelenaDefensiveTests
         double expected = 17.43 * hero.PrimaryAttribute(ctx.CurrentTime) * (1 + hero.Expertise(ctx.CurrentTime));
         Assert.Equal(expected, barrier.Amount, 6);
         Assert.Equal(12.0, (barrier.EndTime - ctx.CurrentTime).TotalSeconds, 6);
-        Assert.Equal(0.5, barrier.ConsumptionScaler);
+        Assert.Equal(1.0, barrier.ConsumptionScaler);
         var (ctx2, hero2, _, _) = Fight(UnscarredSoul.TalentId);
-        Assert.Equal(0.4, hero2.GetAbility<HoldTheLine>()!.ApplyBarrier(ctx2)!.ConsumptionScaler, 9);
+        Assert.Equal(0.8, hero2.GetAbility<HoldTheLine>()!.ApplyBarrier(ctx2)!.ConsumptionScaler, 9);
     }
 
     [Theory]
