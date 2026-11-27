@@ -62,6 +62,20 @@ public class DamageTakenTermTests
     }
 
     /// <summary>
+    /// Crush Armor (Barbarous Lasher, 1000730): Armor Multiplicitive 0.9 a stack, each stack adding −0.1 to The Oak's 1.25: at
+    /// 3 stacks a build Armor of 1705 is 1364 × (1 + 0.25 − 0.3) = 1295.8.
+    /// </summary>
+    [Fact]
+    public void Crush_Armor_Takes_10_Percent_Of_The_Armor_Base_A_Stack()
+    {
+        var buff = PartyBuffs.Find(1000730);
+        Assert.NotNull(buff);
+        Assert.Equal(StatModifier.Increased(StatType.Armor, 0.9), buff!.Aura.Modifiers.Single());
+        Assert.Equal(99, buff.Aura.MaxStacks);
+        Assert.Equal(1295.8, ArmorHit(buff.Aura, stacks: 3).Armor, 6);
+    }
+
+    /// <summary>
     /// Storm Shield (1002700) halves every hit on the player: effect 2698's IncomingDamageMultiplier 0.5. Logs: Helena's
     /// hits under it in her 18 fights (2,386) and Meiko's in her 16 (1,205).
     /// </summary>

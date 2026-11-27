@@ -31,6 +31,7 @@ public static class PartyBuffs
     public const int WardstoneFocusingVulnerableEffectId = 1108;
     public const int StormsFuryEffectId = StormShield.StormsFuryEffectId;
     public const int PiercingStrikeEffectId = 2209;
+    public const int CrushArmorEffectId = 730;
 
     /// <summary>
     /// The aura of a creature's debuff on the player: the modifiers of effect <paramref name="effectId"/> among the effects
@@ -88,6 +89,12 @@ public static class PartyBuffs
         // (the creature's generated record). Logs: the tanks' hits under 1002209 read 0.89 to 0.94 of the engine's without
         // it (Helena, Meiko and Xavian, data/research/tank-healer/tank-armor-terms/*-gleaming2.txt and *-oak.txt).
         new(EnemyDebuff(CruelWardenGameCreature.Abilities, PiercingStrikeEffectId)),
+
+        // Crush Armor (Barbarous Lasher, ability 609): effect 730, Armor Multiplicitive 0.9 a stack, 99 stacks, 12 s (the
+        // creature's generated record; the codex's 99-stack value −8.9 is 1 + 99 × (0.9 − 1)). Logs: the tanks' hits under
+        // 1000730 read 0.95 of the engine's without it (Helena 8vb2pTAhFQRcktaD fight 2, pWmcV42K39GHTLQX fight 23; Xavian
+        // 3ZFzwxmn4JaYqR12 fight 1, CwmX2Tb8GA6hyc1v fight 8).
+        new(EnemyDebuff(BarbarousLasherGameCreature.Abilities, CrushArmorEffectId)),
 
         // Enemy auras: only their damage taken is listed.
         // Anomalous Instability (Anomalous Orb affix): increased damage taken. Logs: hits on targets with it exceed
