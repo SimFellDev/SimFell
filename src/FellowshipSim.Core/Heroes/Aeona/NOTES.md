@@ -63,8 +63,11 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
 - Continuum Shift's buff (1002676) comes with each Unfolding Doom and goes at the next Time Shard or Entropy's Claim
   (87 of 87 in PFtrX9RZJxmv1QfT fight 2).
 - Time Shard crits 1,450 of its 1,593 hits over the eight slices (Chrono Trigger's +100% under Unfolding Doom).
-- Erasure ticks on one hasted clock from its first application, which a new Oblivion hit does not restart; a 14,005 hit
-  ticks 700 four times (3ZFzwxmn4JaYqR12 fight 1 @ 29.166).
+- Erasure ticks on one hasted clock from its first application. A new Oblivion hit does not restart the clock. A fresh hit
+  ticks 0.05 of itself until 8 s after the last hit, with a partial last tick: 9,564 and 8,344 at 69.572 and 70.543 s tick
+  773 seven times and 93 at 78.558 s (3ZFzwxmn4JaYqR12 fight 1). A new hit's share joins by the binary's
+  `CrAddToAndRecalculatePeriodicEffect` (0x14521C1D0, `Erasure.RefreshedTick`): on enemy 13.1 of that fight the ticks after
+  five hits are 751, 1,118, 1,489, 2,002 and 1,998 against 750.2, 1,118.3, 1,488.0, 2,005 and 1,998.3.
 - Oblivion's Embrace (1002736) is 0.25 of an Oblivion heal's overhealing. Its pool falls by 0.5 of a part, or 0.25 on a crit of
   the absorb: 145 and 354 of the 499 uses of one hit (PFtrX9RZJxmv1QfT 2, Hzc78X3TFPvMVnhb 3, WcTBrQNX46m9axqP 12).
 - Uchronia (1002593) and Chrona Tap (1002588) follow every Chrona spend: 133 applications, 266 stack gains and 132 removals

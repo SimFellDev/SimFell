@@ -533,6 +533,48 @@ public class AeonaTests
     }
 
     [Fact]
+    public void Erasure_Ticks_A_Twentieth_Of_Oblivions_Hit_Every_2_Seconds_For_8_Seconds_From_The_Last_Hit()
+    {
+        var (ctx, hero, enemy) = Fight([Erasure.TalentId]);
+        var hits = Hits(hero);
+        var times = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == Erasure.DamageLogId) times.Add(ctx.CurrentTime.TotalSeconds);
+        };
+        hero.GainChrona(ctx, 60);
+
+        hero.Oblivion.Execute(ctx, enemy);
+        double first = hits.Single(h => h.Id == Oblivion.AbilityId).Amount;
+        RunTo(ctx, 3);
+        hero.Oblivion.Execute(ctx, enemy);
+        double second = hits.Last(h => h.Id == Oblivion.AbilityId).Amount;
+        RunTo(ctx, 12);
+
+        var ticks = hits.Where(h => h.Id == Erasure.DamageLogId).Select(h => h.Amount).ToList();
+        // 0.2 x the hit over 8 s / 2 s = 4 ticks. The second hit at 3 s: 5 s left, 1 s to the next tick, so 2 whole periods and
+        // 1 more for the share of 0 after it; over 4 + (7 mod 2) / 2 ticks. On the clock of the first, to 8 s after it.
+        double refreshed = (3 * 0.05 * first + 0.2 * second) / 4.5;
+        Assert.Equal([2.0, 4.0, 6.0, 8.0, 10.0, 11.0], times.Select(t => Math.Round(t, 1)));
+        Assert.Equal(0.05 * first, ticks[0], 6);
+        Assert.All(ticks.Skip(1).Take(4), t => Assert.Equal(refreshed, t, 6));
+        Assert.Equal(0.5 * refreshed, ticks[5], 6);
+    }
+
+    [Theory]
+    // 3ZFzwxmn4JaYqR12 fight 1, enemy 13.1: the tick before, the hit, the seconds to the end and to the next tick, the log's tick after.
+    [InlineData(263, 13477, 4.403, 0.876, 751)]
+    [InlineData(751, 14760, 4.995, 0.070, 1118)]
+    [InlineData(1118, 13922, 6.195, 0.403, 1489)]
+    [InlineData(1489, 15374, 7.128, 0.602, 2002)]
+    [InlineData(2002, 12612, 5.462, 0.233, 1998)]
+    public void Erasure_Recalculates_Its_Tick_As_The_Log_Shows(double tick, double hit, double secondsLeft, double periodLeft, double logged)
+    {
+        double refreshed = Erasure.RefreshedTick(tick, 0.2 * hit, secondsLeft, periodLeft, 0.0);
+        Assert.InRange(refreshed / logged, 0.998, 1.002);
+    }
+
+    [Fact]
     public void Hastening_Doom_Gives_20_Percent_Haste_While_Unfolding_Doom_Lasts()
     {
         var (ctx, hero, enemy) = Fight([HasteningDoom.TalentId]);
