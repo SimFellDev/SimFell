@@ -244,6 +244,29 @@ public class AeonaTests
     }
 
     [Fact]
+    public void Temporal_Barrage_And_Twilight_Skybolt_Cast_On_A_Member_Heal_It()
+    {
+        var (ctx, hero, enemy) = Fight();
+        var member = ctx.Party[1];
+        var hits = Hits(hero);
+        var heals = Heals(hero);
+        var skybolt = new FellowshipSim.Core.Customization.WeaponAbilities.TwilightSkybolt(hero);
+
+        ctx.BeginCast(hero, hero.TemporalBarrage, enemy, member: member);
+        RunTo(ctx, 3);
+        ctx.BeginCast(hero, skybolt, enemy, member: member);
+
+        Assert.DoesNotContain(hits, h => h.Id is TemporalBarrage.AbilityId or 156);
+        var bolts = heals.Where(h => h.Ability == hero.TemporalBarrage).ToList();
+        Assert.Equal(5, bolts.Count);
+        Assert.All(bolts, b => Assert.Same(member, b.Member));
+        Assert.All(bolts, b => Assert.Equal(5.22 * Int(hero), b.Raw, 6));
+        var bolt = Assert.Single(heals, h => h.Ability == skybolt);
+        Assert.Same(member, bolt.Member);
+        Assert.Equal(19.104 * Int(hero), bolt.Raw, 6);
+    }
+
+    [Fact]
     public void Entropys_Claim_Ticks_At_Application_And_Every_1_5_Seconds()
     {
         var (ctx, hero, enemy) = Fight();

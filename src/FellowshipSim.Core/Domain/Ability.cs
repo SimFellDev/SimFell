@@ -353,6 +353,13 @@ public abstract class Ability
     public AbilityTargetKind TargetKind { get; protected set; } = AbilityTargetKind.Enemy;
 
     /// <summary>
+    /// True for an ability that deals damage to an enemy target or heals an ally target (Twilight Skybolt, Temporal Barrage).
+    /// A cast given a party member (<see cref="Hero.CastMember"/>) heals, and so does a cast with no enemy. A replay gives the
+    /// member where the log's cast heals.
+    /// </summary>
+    public bool HealsAnAlly { get; protected set; }
+
+    /// <summary>
     /// The party member of the cast resolving now (<see cref="CastBonus.Member"/>); the hero's member for a cast with none, as
     /// a cast of an ability with a party member target and no member given targets the hero.
     /// </summary>

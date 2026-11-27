@@ -47,6 +47,10 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
   a tick within 0.1 s.
 - Temporal Barrage fires 5 bolts a cast: the first 0.43 to 0.70 s after the cast, the rest a hasted 0.5 s apart
   (3ZFzwxmn4JaYqR12 fight 1 @ 31.034, 48.267, 58.617, 67.538).
+- Every cast of Temporal Barrage (772) and Twilight Skybolt (830) names target -1 over the nine slices. A cast that heals has
+  heals of its ID and no hit of it: 87 Barrage casts (3 to 5 heals each) and 77 Skybolt casts. A damaging Barrage's Relay
+  heals of 1926 come in the frame of each bolt's hit (PFtrX9RZJxmv1QfT fight 2 @ 16.270: 767 healed, 697 dealt). The replay
+  casts a healing one on the member it heals (`LoggedHealCasts`).
 - Amend Fate's cast names no target; its heal of 1964 on the member comes in the same millisecond.
 - Restore Continuity heals the members with Stagger (two at PFtrX9RZJxmv1QfT fight 2 @ 42.585).
 - Epoch Break (1002613 on each member, 6 s): each member then takes one heal of 1881 6.01 s on, equal for all of them and

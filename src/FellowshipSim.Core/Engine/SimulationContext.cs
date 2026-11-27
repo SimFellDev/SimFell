@@ -483,13 +483,14 @@ public class SimulationContext
 
     /// <summary>
     /// The member a cast of <paramref name="ability"/> targets: <paramref name="member"/>, or the hero's member when none is
-    /// given, for an ability with a party member target; the hero's member for one that targets the hero; null otherwise.
+    /// given, for an ability with a party member target; the hero's member for one that targets the hero;
+    /// <paramref name="member"/> for an ability with <see cref="Ability.HealsAnAlly"/>; null otherwise.
     /// </summary>
     private PartyMember? CastMemberOf(Hero hero, Ability ability, PartyMember? member) => ability.TargetKind switch
     {
         AbilityTargetKind.LivingMember or AbilityTargetKind.DeadMember => member ?? MemberOf(hero),
         AbilityTargetKind.Hero => MemberOf(hero),
-        _ => null,
+        _ => ability.HealsAnAlly ? member : null,
     };
 
     /// <summary>The party member whose actor is <paramref name="actor"/>; the hero's member for an actor of no member.</summary>
