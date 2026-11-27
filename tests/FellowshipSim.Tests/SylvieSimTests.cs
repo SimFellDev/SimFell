@@ -41,9 +41,11 @@ public class SylvieSimTests(ITestOutputHelper output)
         }
         byte[] raw = File.ReadAllBytes(path);
         var log = LogSide.Read(raw, sylvie);
-        var build = CharacterReader.FromCombatantInfo(log.Combatant, "Sylvie", "Sylvie");
+        var build = CharacterReader.FromCombatantInfo(log.Combatant, log.Name, "Sylvie");
         string actions = DefaultActionLists.Read("Sylvie", DefaultActionLists.DefaultName)!;
-        var settings = new SimSettings(Fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: true);
+        // SYLVIE_SIM_DEATHS=0 runs the fights with no deaths, as the enemy measure does.
+        bool deaths = Environment.GetEnvironmentVariable("SYLVIE_SIM_DEATHS") != "0";
+        var settings = new SimSettings(Fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: deaths);
         var profile = SimProfile.FromFight(new SimcProfile(build, actions), settings, raw, sylvie);
         var casts = new ConcurrentDictionary<string, int>();
         var sim = new MonteCarloSimulator(() =>
@@ -68,7 +70,11 @@ public class SylvieSimTests(ITestOutputHelper output)
         foreach (var (name, perSecond) in log.UnmitigatedTakenPerSecond)
             rows.Add(($"unmitigated taken a second: {name}", byMember.FirstOrDefault(r => r.Name == name)?.Unmitigated / result.DurationSeconds ?? 0, perSecond, 0.15));
         double simDeaths = (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0);
-        var lines = new List<string> { $"{file}: {result.Iterations} fights of {result.DurationSeconds:F0} s (log {log.Seconds:F0} s)" };
+        var lines = new List<string> { $"{file}{(deaths ? "" : " (no deaths)")}: {result.Iterations} fights of {result.DurationSeconds:F0} s (log {log.Seconds:F0} s)" };
+        foreach (var h in (result.Healing ?? []).OrderByDescending(h => h.Amount + h.Overheal).Take(8))
+            lines.Add($"  heal {h.Name,-30} sim raw a second {(h.Amount + h.Overheal) / result.DurationSeconds,10:N1} log {log.RawHealPerSecond.GetValueOrDefault(h.Name),10:N1}");
+        foreach (var r in (result.PartyDamageTaken?.ByAbility ?? []).OrderByDescending(r => r.Unmitigated).Take(5))
+            lines.Add($"  taken {r.Name,-30} ({r.Creature}) unmitigated a second {r.Unmitigated / result.DurationSeconds,10:N1}");
         foreach (var (check, simValue, logValue, limit) in rows)
         {
             double ratio = logValue == 0 ? 0 : simValue / logValue;
@@ -106,7 +112,7 @@ public class SylvieSimTests(ITestOutputHelper output)
     }
 
     /// <summary>The log's numbers of Sylvie and her party over the fight's seconds.</summary>
-    private sealed record LogSide(JsonObject Combatant, double Seconds, double Hps, double RawHps, double Dps, double Deaths,
+    private sealed record LogSide(JsonObject Combatant, string Name, Dictionary<string, double> RawHealPerSecond, double Seconds, double Hps, double RawHps, double Dps, double Deaths,
         Dictionary<string, double> CastsPerMinute, Dictionary<string, double> UnmitigatedTakenPerSecond)
     {
         public static LogSide Read(byte[] raw, int sylvie)
@@ -123,6 +129,7 @@ public class SylvieSimTests(ITestOutputHelper output)
             JsonObject? combatant = null;
             double amount = 0, raw2 = 0, absorbed = 0, applied = 0, damage = 0, deaths = 0;
             var casts = new Dictionary<string, int>();
+            var heals = new Dictionary<string, double>();
             var taken = new Dictionary<string, double>();
             foreach (var e in root.GetProperty("events").EnumerateArray())
             {
@@ -138,11 +145,13 @@ public class SylvieSimTests(ITestOutputHelper output)
                     case "heal" when source == sylvie:
                         amount += Num("amount");
                         raw2 += Num("amount") + Num("overheal");
+                        string heal = abilities.GetValueOrDefault(e.GetProperty("abilityGameID").GetInt32(), "?");
+                        heals[heal] = heals.GetValueOrDefault(heal) + Num("amount") + Num("overheal");
                         break;
                     case "absorbed" when source == sylvie:
                         absorbed += Num("amount");
                         break;
-                    case "applybuff" when source == sylvie && e.TryGetProperty("absorb", out _):
+                    case "applybuff" or "refreshbuff" when source == sylvie && e.TryGetProperty("absorb", out _):
                         applied += Num("absorb");
                         break;
                     case "damage" when source == sylvie && !players.Contains(target):
@@ -161,7 +170,8 @@ public class SylvieSimTests(ITestOutputHelper output)
                         break;
                 }
             }
-            return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Sylvie"), seconds, (amount + absorbed) / seconds,
+            return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Sylvie"), names.GetValueOrDefault(sylvie, "Sylvie"),
+                heals.ToDictionary(h => h.Key, h => h.Value / seconds), seconds, (amount + absorbed) / seconds,
                 (raw2 + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
                 taken.ToDictionary(c => c.Key, c => c.Value / seconds));
         }
