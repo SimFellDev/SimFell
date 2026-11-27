@@ -49,10 +49,10 @@ public class TankMemberEffectsTests
     [Fact]
     public void The_Measured_Effects_Are_Their_Numbers()
     {
-        Assert.Equal(new TankMemberEffect(1 - 0.4 * 0.5397, 1, 0.1908, 1.17), TankMemberEffects.For("Helena", Shackle));
-        Assert.Equal(new TankMemberEffect(1 - 0.4 * 0.5910, 1 - 0.1 * 0.8615, 0.1948, 1.23), TankMemberEffects.For("meiko", Shackle));
-        Assert.Equal(new TankMemberEffect(1 - 0.4 * 0.5827, 1, 0.1923, 1.20), TankMemberEffects.For("Xavian", Shackle));
-        Assert.Equal(new TankMemberEffect(1, 1 - 0.1 * 0.8615, 0.1948, 1.23), TankMemberEffects.For("Meiko", 0));
+        Assert.Equal(new TankMemberEffect(1 - 0.4 * 0.5397, 1, 0.1908, 1.17, 12), TankMemberEffects.For("Helena", Shackle));
+        Assert.Equal(new TankMemberEffect(1 - 0.4 * 0.5910, 1 - 0.1 * 0.8615, 0.1948, 1.23, 12), TankMemberEffects.For("meiko", Shackle));
+        Assert.Equal(new TankMemberEffect(1 - 0.4 * 0.5827, 1, 0.1923, 1.20, 12), TankMemberEffects.For("Xavian", Shackle));
+        Assert.Equal(new TankMemberEffect(1, 1 - 0.1 * 0.8615, 0.1948, 1.23, 12), TankMemberEffects.For("Meiko", 0));
         Assert.Equal(0.78412, TankMemberEffects.For("Helena", Shackle)!.EnemyAttackSpeed, 5);
         Assert.Equal(0.91385, TankMemberEffects.For("Meiko", 0)!.EnemyDamageScale, 5);
         Assert.Null(TankMemberEffects.For("Vigour", Shackle));
@@ -101,7 +101,9 @@ public class TankMemberEffectsTests
     [Fact]
     public void A_Tank_Member_Interrupts_Its_Share_Of_Interruptible_Casts_At_Its_Seconds()
     {
-        var (ctx, enemy) = Fight(Creature(Slot(1, 10, castTime: 3)), "Vigour", "Helena", 0);
+        // A cooldown of 20 s. An interrupted cast recasts 4 s later (no interrupt cooldown of its slot), inside the member's
+        // 12 s cooldown, so that cast is never interrupted: 0.1908 / 1.1908 = 0.160 of the casts begun.
+        var (ctx, enemy) = Fight(Creature(Slot(1, 20, castTime: 3)), "Vigour", "Helena", 0);
         int begun = 0;
         var stops = new List<double>();
         enemy.SlotCast += (_, _, _, _) => begun++;
@@ -111,10 +113,25 @@ public class TankMemberEffectsTests
         };
         ctx.RunUntil(SimTime.FromSeconds(20_000));
 
-        // 0.1908 of the casts begun.
-        Assert.True(begun > 1500, $"{begun} casts");
-        Assert.InRange(stops.Count / (double)begun, 0.17, 0.21);
+        Assert.True(begun > 800, $"{begun} casts");
+        Assert.InRange(stops.Count / (double)begun, 0.14, 0.18);
         Assert.All(stops, s => Assert.Equal(1.17, s, 6));
+    }
+
+    [Fact]
+    public void A_Tank_Members_Interrupts_Are_Its_Interrupts_Cooldown_Apart()
+    {
+        // A cast each 1 s after the last ends: the member could interrupt one every few seconds without its cooldown.
+        var (ctx, enemy) = Fight(Creature(Slot(1, 1, castTime: 3)), "Vigour", "Helena", 0);
+        var stops = new List<double>();
+        enemy.CastChanged += (c, e) =>
+        {
+            if (!e.IsCasting && c.CurrentTime < e.CastEnd) stops.Add(c.CurrentTime.TotalSeconds);
+        };
+        ctx.RunUntil(SimTime.FromSeconds(5_000));
+
+        Assert.True(stops.Count > 50, $"{stops.Count} stops");
+        Assert.All(stops.Zip(stops.Skip(1), (a, b) => b - a), gap => Assert.True(gap >= 12 - 1e-6, $"{gap} s"));
     }
 
     [Fact]

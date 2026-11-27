@@ -470,15 +470,20 @@ public sealed class EnemyActions
     }
 
     // The party's DPS heroes stop the cast at the ability's stop seconds, at its stop share; a living tank member that is not
-    // the hero interrupts it at its InterruptSeconds, at its InterruptShare. The first of the two stops it.
+    // the hero interrupts it at its InterruptSeconds, at its InterruptShare, when its interrupt is ready by then. The first of
+    // the two stops it, and a roll that picks the tank member's interrupt starts the interrupt's cooldown at its time.
     private void RollStop(SimulationContext ctx, SlotRun slot)
     {
         double? at = null;
         double share = ctx.EnemyTuning.StopShare(slot.Slot.AbilityId);
         if (share > 0 && ctx.PartyRng.NextDouble() < share) at = ctx.EnemyTuning.StopSeconds(slot.Slot.AbilityId);
-        if (ctx.LivingTankMemberEffects() is { InterruptShare: > 0 } member && ctx.PartyRng.NextDouble() < member.InterruptShare)
+        if (ctx.LivingTankMemberEffects() is { InterruptShare: > 0 } member
+            && ctx.CurrentTime + SimTime.FromSeconds(member.InterruptSeconds) >= ctx.TankMemberInterruptReadyAt
+            && ctx.PartyRng.NextDouble() < member.InterruptShare
+            && member.InterruptSeconds < (at ?? double.MaxValue))
         {
-            at = Math.Min(at ?? double.MaxValue, member.InterruptSeconds);
+            at = member.InterruptSeconds;
+            ctx.TankMemberInterruptReadyAt = ctx.CurrentTime + SimTime.FromSeconds(member.InterruptSeconds + member.InterruptCooldownSeconds);
         }
         if (at is { } seconds) _stop = ctx.Schedule(SimTime.FromSeconds(seconds), _partyStop, "Party stops the cast");
     }

@@ -9,8 +9,10 @@ namespace FellowshipSim.Core.Domain;
 /// (<see cref="EnemyTarget.CrowdControlImmune"/>), read as an auto attack's cooldown starts.</item>
 /// <item><see cref="EnemyDamageScale"/>: the DamageScale multiplier of each enemy's hits.</item>
 /// <item><see cref="InterruptShare"/>: the share of the enemies' interruptible casts and channels the member interrupts,
-/// <see cref="InterruptSeconds"/> after their start.</item>
+/// <see cref="InterruptSeconds"/> after their start, with no interrupt within <see cref="InterruptCooldownSeconds"/> of the
+/// one before: the cooldown of the hero's interrupt ability.</item>
 /// </list>
 /// A dead member has none of them.
 /// </summary>
-public sealed record TankMemberEffect(double EnemyAttackSpeed, double EnemyDamageScale, double InterruptShare, double InterruptSeconds);
+public sealed record TankMemberEffect(double EnemyAttackSpeed, double EnemyDamageScale, double InterruptShare, double InterruptSeconds,
+    double InterruptCooldownSeconds);

@@ -67,7 +67,8 @@ the hero alone casts. A member's auras are the hero's on it: a damage reduction,
   AttackSpeed × (1 − 0.4 × the hero's share of the enemies' time under the tank's Slow): Helena 0.5397, Meiko 0.5910,
   Xavian 0.5827. A Meiko member scales every enemy hit by 1 − 0.1 × 0.8615, the share of the enemies' hits under
   Enfeebled. The member interrupts its hero's share of the enemies' interruptible casts and channels, at its median
-  seconds into the cast: Helena 0.1908 at 1.17 s, Meiko 0.1948 at 1.23 s, Xavian 0.1923 at 1.20 s.
+  seconds into the cast: Helena 0.1908 at 1.17 s, Meiko 0.1948 at 1.23 s, Xavian 0.1923 at 1.20 s, and no interrupt within
+  its hero's interrupt cooldown (12 s) of the one before.
 - **Every other member**, the hero among them, takes each hit through the damage-taken formula with its own Armor and its
   hero's record.
 - **Shares.** `TankMemberShares` has each tank hero's three shares, measured over the hero's whole-fight files by

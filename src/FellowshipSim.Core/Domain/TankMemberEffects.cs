@@ -1,5 +1,7 @@
 using FellowshipSim.Core.Customization.WeaponAbilities;
 using FellowshipSim.Core.Heroes.Meiko.Abilities;
+using Bash = FellowshipSim.Core.Heroes.Helena.Abilities.Bash;
+using XavianInterrupt = FellowshipSim.Core.Heroes.Xavian.Abilities.Interrupt;
 
 namespace FellowshipSim.Core.Domain;
 
@@ -19,7 +21,9 @@ namespace FellowshipSim.Core.Domain;
 /// × that share.</item>
 /// <item>The tank's interrupts: the <c>interrupt</c> events of the tank over the enemies' <c>begincast</c> events of abilities
 /// with <see cref="CreatureAbilitySlot.CastInterruptible"/> and <c>beginchannel</c> events of abilities with
-/// <see cref="CreatureAbilitySlot.ChannelInterruptible"/>, and the median seconds from the begin to the interrupt.</item>
+/// <see cref="CreatureAbilitySlot.ChannelInterruptible"/>, and the median seconds from the begin to the interrupt. The member
+/// interrupts no cast within its hero's interrupt ability's cooldown of its last interrupt (game data: Bash, Stagger and
+/// Interrupt each 12 s).</item>
 /// </list>
 /// No log of the 56 has Debilitating Vortex (effect 1511) or Imposing Presence (3113) on an enemy.
 /// </summary>
@@ -81,10 +85,10 @@ public static class TankMemberEffects
         bool shackle = weaponAbilityId == AlzeracsShackle.AbilityId;
         return hero.ToLowerInvariant() switch
         {
-            "helena" => new(shackle ? AttackSpeedOf(HelenaSlowShare) : 1, 1, HelenaInterruptShare, HelenaInterruptSeconds),
+            "helena" => new(shackle ? AttackSpeedOf(HelenaSlowShare) : 1, 1, HelenaInterruptShare, HelenaInterruptSeconds, Bash.AbilityCooldown),
             "meiko" => new(shackle ? AttackSpeedOf(MeikoSlowShare) : 1,
-                1 - (1 - SpiritedVortex.Constants.EnfeebleTargetDamageScaleMultiplier) * MeikoEnfeebledShare, MeikoInterruptShare, MeikoInterruptSeconds),
-            "xavian" => new(shackle ? AttackSpeedOf(XavianSlowShare) : 1, 1, XavianInterruptShare, XavianInterruptSeconds),
+                1 - (1 - SpiritedVortex.Constants.EnfeebleTargetDamageScaleMultiplier) * MeikoEnfeebledShare, MeikoInterruptShare, MeikoInterruptSeconds, Stagger.AbilityCooldown),
+            "xavian" => new(shackle ? AttackSpeedOf(XavianSlowShare) : 1, 1, XavianInterruptShare, XavianInterruptSeconds, XavianInterrupt.AbilityCooldown),
             _ => null,
         };
     }

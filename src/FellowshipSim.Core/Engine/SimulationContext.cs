@@ -417,6 +417,9 @@ public class SimulationContext
     /// The effects on the enemies of the first living member with <see cref="PartyMember.EnemyEffects"/>; null when no such
     /// member lives.
     /// </summary>
+    /// <summary>The time the tank member's interrupt is ready again (<see cref="TankMemberEffect.InterruptCooldownSeconds"/>).</summary>
+    internal SimTime TankMemberInterruptReadyAt { get; set; } = SimTime.Zero;
+
     public TankMemberEffect? LivingTankMemberEffects()
     {
         foreach (var member in _party)

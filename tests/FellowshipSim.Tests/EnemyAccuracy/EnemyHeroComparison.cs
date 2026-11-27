@@ -1,4 +1,5 @@
 using System.Text;
+using FellowshipSim.Core.Customization.WeaponAbilities;
 using FellowshipSim.Core.Domain;
 
 namespace FellowshipSim.Tests.EnemyAccuracy;
@@ -60,6 +61,10 @@ public static class EnemyHeroComparison
             sb.AppendLine();
             sb.AppendLine($"{other.Name}: difficulty {other.Level}, tank {tank.TankHero}; sim mean {ts / Math.Max(1, iterations):F1} s (T) and {os / Math.Max(1, iterations):F1} s (H);"
                 + $" enemies' minutes in combat a sim fight {tank.Sim.Creatures.Values.Sum(c => c.Seconds) / Math.Max(1, iterations) / 60:F1} (T) and {other.Sim.Creatures.Values.Sum(c => c.Seconds) / Math.Max(1, iterations) / 60:F1} (H)");
+            long autos = tank.Sim.Creatures.Values.Sum(c => c.AutoCasts), slowed = tank.Sim.Creatures.Values.Sum(c => c.SlowedAutoCasts);
+            double f = autos > 0 ? (double)slowed / autos : 0;
+            sb.AppendLine($"  T: {f:P1} of the auto attacks of enemies with no crowd control immunity under an AttackSpeed below 1, so {SlowTimeShare(f):F3} of"
+                + " their time in combat under Al'zerac's Shackle's Slow");
             sb.AppendLine($"  {"creature / ability",-44} casts/min T      H  members T    H  hit T        H         tank T       H  H/T     healer T     H  H/T     DPS T       H  H/T");
             var rows = Rows(tank.Sim, other.Sim);
             var sums = (Tank: new double[3], Other: new double[3]);
@@ -113,6 +118,13 @@ public static class EnemyHeroComparison
         sb.AppendLine();
         return sb.ToString();
     }
+
+    /// <summary>
+    /// The share of time under Slow that has <paramref name="slowedCastShare"/> of the auto attacks cast under it: an auto
+    /// attack casts at its attack speed, 0.6 under Slow, so the share f of casts is 0.6 s / (0.6 s + 1 − s) of a time share s.
+    /// </summary>
+    public static double SlowTimeShare(double slowedCastShare) =>
+        slowedCastShare / (AlzeracsShackle.SlowAttackSpeedMultiplier + (1 - AlzeracsShackle.SlowAttackSpeedMultiplier) * slowedCastShare);
 
     private static string RoleColumns(double tank, double other) => $" {tank,9:N0} {other,8:N0} {Ratio(other, tank),5:F2}{Mark(other, tank)}";
 

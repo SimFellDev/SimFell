@@ -10,6 +10,14 @@ public sealed class EnemyCreatureTally
 
     public double Seconds { get; set; }
 
+    /// <summary>
+    /// The sim's auto attack casts of an enemy with no crowd control immunity, and those cast under an AttackSpeed below 1 (an
+    /// aura such as Al'zerac's Shackle's Slow): <see cref="EnemyHeroComparison"/> reads the tank hero's Slow from them.
+    /// </summary>
+    public long AutoCasts { get; set; }
+
+    public long SlowedAutoCasts { get; set; }
+
     public Dictionary<int, EnemyAbilityTally> Abilities { get; } = [];
 
     public EnemyAbilityTally Ability(int id, string name)
@@ -22,6 +30,8 @@ public sealed class EnemyCreatureTally
     {
         if (Name.Length == 0) Name = other.Name;
         Seconds += other.Seconds;
+        AutoCasts += other.AutoCasts;
+        SlowedAutoCasts += other.SlowedAutoCasts;
         foreach (var (id, ability) in other.Abilities) Ability(id, ability.Name).Add(ability);
     }
 }
