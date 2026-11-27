@@ -93,6 +93,23 @@ public class DamageTakenTermTests
     }
 
     /// <summary>
+    /// Shadow Lord's Weakness (1002219): 1 + 0.05 a stack on the Shadow Lord's Aura's pulses (ability 1530) alone, and an
+    /// aura with no modifier of its own.
+    /// </summary>
+    [Fact]
+    public void Shadow_Lords_Weakness_Raises_The_Aura_Pulses_Alone()
+    {
+        var buff = PartyBuffs.Find(1002219);
+        Assert.NotNull(buff);
+        Assert.Empty(buff!.Aura.Modifiers);
+        Assert.Equal(1.05, Core.Dungeons.ShadowLordsWeakness.IncomingDamagePerStack, 9);
+        Assert.Equal(1.5, Core.Dungeons.ShadowLordsWeakness.FactorOn(1530, 10), 9);
+        Assert.Equal(2.5, Core.Dungeons.ShadowLordsWeakness.FactorOn(1530, 30), 9);
+        Assert.Equal(1.0, Core.Dungeons.ShadowLordsWeakness.FactorOn(1530, 0), 9);
+        Assert.Equal(1.0, Core.Dungeons.ShadowLordsWeakness.FactorOn(1528, 10), 9);
+    }
+
+    /// <summary>
     /// Storm Shield (1002700) halves every hit on the player: effect 2698's IncomingDamageMultiplier 0.5. Logs: Helena's
     /// hits under it in her 18 fights (2,386) and Meiko's in her 16 (1,205).
     /// </summary>

@@ -77,6 +77,10 @@ public static class PartyBuffs
         // hits by its factor while the log's aura is up (HealthReplay, RunicAegis.FactorOn).
         new(Core.Dungeons.RunicAegis.Aura),
 
+        // Shadow Lord's Weakness (Emissary of the Shadow Lord, effect 2219): no modifier of its own; the replay multiplies the
+        // Shadow Lord's Aura's pulses by its factor at the log's stacks (HealthReplay, ShadowLordsWeakness.FactorOn).
+        new(Core.Dungeons.ShadowLordsWeakness.Aura),
+
         // Orb Energy: additional damage per stack (effect modifier DamageScale, Multiplicitive).
         new(AuraDef.Effect("Orb Energy", OrbEnergyEffectId, maxStacks: 99, modifiers: StatModifier.Increased(StatType.DamageScale, 1.05))),
 
