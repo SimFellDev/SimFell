@@ -99,7 +99,11 @@ public class SylvieSimTests(ITestOutputHelper output)
             hero.FightBegun += ctx =>
             {
                 var fight = new object();
-                foreach (var member in ctx.Party) member.Died += (_, _) => fightsWithDeath.TryAdd(fight, 0);
+                // The party is made after the fight begins: every member is there at the fight's first event.
+                ctx.Schedule(SimTime.Zero, c =>
+                {
+                    foreach (var member in c.Party) member.Died += (_, _) => fightsWithDeath.TryAdd(fight, 0);
+                }, "Party deaths");
             };
             return hero;
         }, AplParser.ParseScript(actions));
