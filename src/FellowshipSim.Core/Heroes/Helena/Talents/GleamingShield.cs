@@ -26,8 +26,7 @@ public partial class GleamingShield : Talent
 
     public override void Bind(Hero hero)
     {
-        if (hero is not Helena helena) return;
-        helena.ArmorBonuses.Add(now => Constants.AdditionalArmorPerStack * hero.Auras.GetStacks(Buff, now));
+        if (hero is not Helena) return;
         if (hero.GetAbility<ShieldSlam>() is { } shieldSlam) shieldSlam.ArmorDamageShare += Constants.IncreasedArmorFromAbilitiesMeleeCleaveAdditionalDamageBasedOnArmor;
         hero.OnCastCompleted += (ability, _, now) =>
         {

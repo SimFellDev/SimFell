@@ -44,7 +44,8 @@ public static class HeroImporter
         hero.Stats.PrimaryStat = build.PrimaryStat + StatBlock.BasePrimaryStat;
         hero.Stats.Stamina = build.Stamina + StatBlock.BaseStamina;
         if (build.MaxHealth > 0) hero.Stats.LoggedMaxHealth = build.MaxHealth;
-        hero.Stats.Armor = build.Armor;
+        // The build's Armor is the character's; the attribute's base has The Oak's multiplier taken out (TheOak).
+        hero.Stats.Armor = Customization.ProtectiveEnchants.TheOak.BaseArmor(build);
         hero.Stats.CritRating = build.CritRating + build.EnchantRating(StatType.CritRating);
         hero.Stats.HasteRating = build.HasteRating + build.EnchantRating(StatType.HasteRating);
         hero.Stats.ExpertiseRating = build.ExpertiseRating + build.EnchantRating(StatType.ExpertiseRating);
