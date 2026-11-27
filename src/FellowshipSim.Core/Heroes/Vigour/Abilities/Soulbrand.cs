@@ -110,17 +110,19 @@ public partial class Soulbrand : RuneAbility
         bool grandDesign = GrandDesignNow(ctx);
         if (grandDesign && ctx.ActiveEnemies.Count > 1)
         {
-            var many = new List<EnemyTarget>(GrandDesignTargets);
+            var many = new List<EnemyTarget>(ctx.ActiveEnemies.Count + 1);
             if (target is { IsSleeping: false }) many.Add(target);
             foreach (var enemy in ctx.ActiveEnemies)
             {
-                if (many.Count >= GrandDesignTargets) break;
                 if (!many.Contains(enemy)) many.Add(enemy);
             }
             candidates = many;
         }
-        // An exact replay brands the enemies of the log's Remnant hits of the cast.
-        var struck = ctx.Outcomes.SelectTargets(RemnantLogId, candidates, ctx);
+        // An exact replay brands the enemies of the log's Remnant hits of the cast. The Grand Design takes the first
+        // GrandDesignTargets of the enemies the outcome source keeps, so free dice fills its slots with the enemies the
+        // player was fighting.
+        var selected = ctx.Outcomes.SelectTargets(RemnantLogId, candidates, ctx);
+        var struck = selected.Count > GrandDesignTargets ? selected.Take(GrandDesignTargets).ToList() : selected;
         PayRunes(ctx, grandDesign);
         double power = Power(ctx, grandDesign);
         foreach (var enemy in struck) Brand(ctx, enemy, power);
