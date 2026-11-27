@@ -488,10 +488,112 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
     public const double HuntPreyCrowdControlStopShare = 0.443, HuntPreyCrowdControlStopSeconds = 1.78;
 
     // ------------------------------------------------------------------ End delays
-    // Each from the ability's graph (build 26320967); the export has none.
+    // Each from the ability's graph (build 26320967): a WaitDelayCR of a class default before K2_EndAbility. The export has
+    // none. The logs' next auto attack after the ability, where the auto attack was ready, is the check: the delay sits at its
+    // 10th percentile, and the later ones are the enemy's turn and move back to its target, which the sim does not model.
+
+    /// <summary>
+    /// Raging Ice Elemental's Ice Spike (720): <c>GA_FK_IceGolem_SpikeAOE</c> <c>AbilityEndDelay</c> 1.3 s, <c>WaitDelayCR</c> at
+    /// ubergraph 765 after the cast's <c>OnFinished</c> (932), <c>K2_EndAbility</c> at 15. Logs: the next auto attack 3.31 s
+    /// (10th percentile) and 3.67 s (median) after the cast's start, 209 casts over the 10 Cithrel's Fall files.
+    /// </summary>
+    public const double IceSpikeEndDelaySeconds = 1.3;
+
+    /// <summary>
+    /// Icewyrm Sentinel's Shattering Barrier (734): <c>GA_FK_Elf_Guard_ShatteringBarrier</c> <c>EndAbilityDelay</c> 0.6 s,
+    /// <c>WaitDelayCR</c> at ubergraph 347 after the cast's <c>OnFinished</c> (29), <c>K2_EndAbility</c> at 10. Logs: the next
+    /// auto attack 0.60 s (10th percentile) and 1.11 s (median) after the cast's end, 16 casts over the 10 Cithrel's Fall files.
+    /// </summary>
+    public const double ShatteringBarrierEndDelaySeconds = 0.6;
+
+    /// <summary>
+    /// Blade of Cithrel's Ice Breaker (738): <c>GA_FK_Elf_Duelist_IceBreaker</c> leaps at the cast's end with <c>Leap Time</c>
+    /// 0.25 s (<c>AILeapToLocation</c> at ubergraph 913), then on arrival waits <c>WaitInAbilityDelay</c> 1 s (<c>WaitDelayCR</c>
+    /// at 646) before <c>K2_EndAbility</c> (3204). UNVERIFIED: the leap's arrival at <c>Leap Time</c> is native. Logs: the next
+    /// auto attack 1.27 s (10th percentile) and 2.70 s (median) after the cast's end, 161 casts over the 10 Cithrel's Fall
+    /// files.
+    /// </summary>
+    public const double IceBreakerEndDelaySeconds = 0.25 + 1.0;
+
+    /// <summary>
+    /// Noor's Razor Trap (748), instant: <c>GA_FK_BossRangerCaptain_IceTrap</c> waits <c>Spawn Delay</c> 0.4 − 0.05 s
+    /// (<c>WaitDelayCR</c> at ubergraph 1471), spawns the trap, then waits <c>PostCastDelay</c> 0.95 s (809) before
+    /// <c>K2_EndAbility</c> (746). Logs: the next auto attack 1.34 s (10th percentile) and 1.37 s (median) after the cast, 40
+    /// casts over the 10 Cithrel's Fall files.
+    /// </summary>
+    public const double RazorTrapEndDelaySeconds = 0.35 + 0.95;
+
+    /// <summary>
+    /// Noor's Betrayer's Arrow (750), instant: <c>GA_FK_BossRangerCaptain_ExplosiveShot</c> waits <c>ProjectileSpawnDelay</c>
+    /// 0.5 s (<c>WaitDelayCR</c> at ubergraph 638), spawns the arrow, then waits <c>EndAbilityDelay</c> 0.7 s (209) before
+    /// <c>K2_EndAbility</c> (142). Logs: the next auto attack 1.24 s (10th percentile) and 2.58 s (median) after the cast, 22
+    /// casts over the 10 Cithrel's Fall files.
+    /// </summary>
+    public const double BetrayersArrowEndDelaySeconds = 0.5 + 0.7;
+
+    /// <summary>
+    /// Coldheart Assassin's Coldheart Poison (66): <c>GA_IC_Assassin_PoisonDagger</c> waits <c>ProjectiletDelay</c> 0.17 s
+    /// (<c>WaitDelayCR</c> at ubergraph 352) after the cast's end, spawns the dagger, then waits <c>WaitInAbilityDelay</c> 0.7 s
+    /// (53) before <c>K2_EndAbility</c> (10). Logs: the next auto attack 0.91 s (10th percentile) and 1.44 s (median) after the
+    /// cast's end, 62 casts over the 10 Cithrel's Fall files.
+    /// </summary>
+    public const double ColdheartPoisonEndDelaySeconds = 0.17 + 0.7;
+
+    /// <summary>
+    /// Ancient Koros's Calamitous Fracture (754), instant: <c>GA_FK_BossFreezingWaterLord_IceSoak</c> waits
+    /// <c>CastFrameDelay</c> 0.5 s (<c>WaitDelayCR</c> at ubergraph 1719), spawns the fall, then waits <c>PostCastDelay</c> 0.7 s
+    /// (960) before <c>K2_EndAbility</c> (10). Logs: the next auto attack 1.20 s (10th percentile) and 1.60 s (median) after the
+    /// cast, 20 casts over the 10 Cithrel's Fall files.
+    /// </summary>
+    public const double CalamitousFractureEndDelaySeconds = 0.5 + 0.7;
+
+    /// <summary>
+    /// Ancient Koros's Shatterstrike (756): <c>GA_FK_BossFreezingWaterLord_FreezingCone</c> waits
+    /// <c>PostConeBeforeEndAbilityDelay</c> 1.5 s (<c>WaitDelayCR</c> at ubergraph 370) after the cast's <c>OnFinished</c> (4002),
+    /// then <c>K2_EndAbility</c> (659). Logs: the next auto attack 1.50 s (10th percentile) and 1.90 s (median) after the cast's
+    /// end, 46 casts over the 10 Cithrel's Fall files.
+    /// </summary>
+    public const double ShatterstrikeEndDelaySeconds = 1.5;
+
+    /// <summary>
+    /// Ancient Koros's Volatile Orb (757), instant: <c>GA_FK_BossFreezingWaterLord_ExplosiveOrb</c> spawns the orb's indicator,
+    /// then waits <c>WaitInAbilityDelay</c> 0.7 s (<c>WaitDelayCR</c> at ubergraph 44) before <c>K2_EndAbility</c> (211). Logs:
+    /// the next auto attack 1.03 s (10th percentile) and 1.30 s (median) after the cast, 5 casts over the 10 Cithrel's Fall files.
+    /// </summary>
+    public const double VolatileOrbEndDelaySeconds = 0.7;
+
+    /// <summary>
+    /// Ravenous Brood's Rabid Leap (2197), instant: the landing hit 0.80 s after the cast (logs: median 0.80 s, 10th and 90th
+    /// percentiles 0.67 and 0.90 s, 609 casts over the 7 Empyrean Sands files; the sim hits at the cast), then
+    /// <c>GA_MC_BloodGrunt_Jump</c> <c>StayInAbilityDelay</c> 1.0 s (a <c>Delay</c> node at ubergraph 105 after the landing hit
+    /// at 412) before <c>K2_EndAbility</c> (15). Logs: the next auto attack 2.03 s (10th percentile) and 3.14 s (median) after
+    /// the cast, 65 casts.
+    /// </summary>
+    public const double RabidLeapEndDelaySeconds = 0.8 + 1.0;
+
+    /// <summary>
+    /// Crimson Zealot's Twisting Slice (2192): <c>GA_MC_BloodGuard_BladeProjectile</c> <c>WaitInAbilityDelay</c> 0.3 s,
+    /// <c>WaitDelayCR</c> at ubergraph 29 after the blade actor's spawn at the cast's end (228), <c>K2_EndAbility</c> at 1500.
+    /// Logs: the next auto attack 0.33 s (10th percentile) and 0.90 s (median) after the cast's end, 110 casts over the 7
+    /// Empyrean Sands files.
+    /// </summary>
+    public const double TwistingSliceEndDelaySeconds = 0.3;
 
     private static readonly Dictionary<int, double> GameDataEndDelays = new()
     {
+        // Cithrel's Fall
+        [66] = ColdheartPoisonEndDelaySeconds,
+        [720] = IceSpikeEndDelaySeconds,
+        [734] = ShatteringBarrierEndDelaySeconds,
+        [738] = IceBreakerEndDelaySeconds,
+        [748] = RazorTrapEndDelaySeconds,
+        [750] = BetrayersArrowEndDelaySeconds,
+        [754] = CalamitousFractureEndDelaySeconds,
+        [756] = ShatterstrikeEndDelaySeconds,
+        [757] = VolatileOrbEndDelaySeconds,
+        // Empyrean Sands
+        [2192] = TwistingSliceEndDelaySeconds,
+        [2197] = RabidLeapEndDelaySeconds,
     };
 
     /// <summary>The values from the logs, and the end delays from the abilities' graphs.</summary>
