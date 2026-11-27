@@ -116,6 +116,7 @@ public sealed partial class Vigour : Hero
         Abilities.Add(new LightshapersWard(this));
         Abilities.Add(AvatarOfLight = new AvatarOfLight(this));
         Abilities.Add(Levitate = new Levitate(this));
+        Abilities.Add(new RemoveMagic(this));
 
         OnSpiritRefund += (_, _, ctx) => GainRunes(SpiritRefundRunes, ctx);
     }

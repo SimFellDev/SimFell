@@ -7,12 +7,13 @@ actions=avatar_of_light,if=party.health.pct.avg<60|party.below.50>=3
 actions+=/lightshapers_ward,target_if=min:member.health.pct,if=member.health.pct<40
 # Runic Proliferation refills the runes and makes the rune abilities cast on 4 targets.
 actions+=/runic_proliferation,if=runes<=3
-# A rune on the member with the least health and no rune, so its heals echo; the runes left keep the orb's 2.
-actions+=/rune_of_renewal,target_if=min:member.health.pct+100*member.buff.rune_of_renewal.up,if=!member.buff.rune_of_renewal.up&runes>=3
-# Dawnbreaker Orb and Radiant Blast heal and damage at once, so they go out on cooldown.
-actions+=/dawnbreaker_orb
+# A rune on the member with the least health and no rune, so its heals echo.
+actions+=/rune_of_renewal,target_if=min:member.health.pct+100*member.buff.rune_of_renewal.up,if=!member.buff.rune_of_renewal.up&runes>=2
+# Circle of Light and Radiant Blast on cooldown while a member has lost health.
+actions+=/circle_of_light,if=party.deficit>0
 actions+=/radiant_blast
-actions+=/circle_of_light,if=party.below.95>=1|party.deficit>health.max*0.5
+# Dawnbreaker Orb heals and damages at once; it leaves a rune for the next Rune of Renewal.
+actions+=/dawnbreaker_orb,if=runes>=3|buff.runic_proliferation.up
 actions+=/luminous_barrier,target_if=min:member.health.pct,if=(member.health.pct<80|member.role.tank)&runes>=3
 actions+=/greater_heal,target_if=min:member.health.pct,if=member.health.pct<40
 actions+=/soulbrand,if=!dot.soulbrand.ticking&runes>=2&party.health.pct.min>60

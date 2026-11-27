@@ -235,8 +235,12 @@ public class VigourTests
         hero.GreaterHeal.Execute(ctx, ctx.ActiveEnemies[0]);
         RunTo(ctx, 0.02);
         Assert.Equal(16.524 * Int(hero) * 0.4375, heals.Single(h => h.Id == RuneOfRenewal.EchoLogId).Raw, 6);
+        // The barrier's x1.25 is Enlightened Soul's, not Radiant Soul's.
         hero.LuminousBarrier.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.Equal(12.128 * Int(hero) * 1.25, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
+        Assert.Equal(12.128 * Int(hero), ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
+        var (enlightenedCtx, enlightened, _) = Fight(EnlightenedSoul.TalentId);
+        enlightened.LuminousBarrier.Execute(enlightenedCtx, enlightenedCtx.ActiveEnemies[0]);
+        Assert.Equal(12.128 * Int(enlightened) * 1.25, enlightenedCtx.HeroMember.AbsorbAmount(enlightenedCtx.CurrentTime), 6);
     }
 
     [Fact]
@@ -324,6 +328,21 @@ public class VigourTests
         Assert.Equal(7.25, reverent.DawnbreakerOrb.LifetimeSeconds, 9);
         Assert.True(reverent.DawnbreakerOrb.ReturnPass);
         Assert.Equal(1.25, LightsReverence.Constants.PingPongPassiveDamageAndHealScaler, 9);
+    }
+
+    [Fact]
+    public void Remove_Magic_Spends_82_Mana_And_Restore_Mana_Restores_40_Percent()
+    {
+        var (ctx, hero, _) = Fight();
+        hero.Abilities.OfType<RemoveMagic>().Single().Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(1440 - 82, hero.ManaHeld, 6);
+        Assert.Equal(6, hero.GetCooldownRemains(RemoveMagic.AbilityName, ctx.CurrentTime), 3);
+        hero.SpendMana(800, ctx);
+        var potion = new FellowshipSim.Core.Customization.CommonAbilities.RestoreMana(hero);
+        Assert.True(potion.CanCast(ctx));
+        potion.Execute(ctx, ctx.ActiveEnemies[0]);
+        // 1440 - 82 - 800 + 0.4 x 1440.
+        Assert.Equal(1440 - 82 - 800 + 576, hero.ManaHeld, 6);
     }
 
     [Fact]
