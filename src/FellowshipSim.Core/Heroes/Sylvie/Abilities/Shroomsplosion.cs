@@ -18,7 +18,7 @@ public partial class Shroomsplosion : SylvieAbility
         DamageLogId = LogIds.Effect(ExplosionEffectId);
     }
 
-    /// <summary>Raised for each Boomshroom sent, with its target (Bloomin' Boomshrooms reads none yet).</summary>
+    /// <summary>Raised for each Boomshroom sent, with its target (Bloomin' Boomshrooms).</summary>
     public event Action<SimulationContext, EnemyTarget>? Exploded;
 
     /// <summary>

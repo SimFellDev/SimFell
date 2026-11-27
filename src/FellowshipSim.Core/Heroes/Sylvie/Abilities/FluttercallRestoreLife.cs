@@ -27,9 +27,6 @@ public partial class FluttercallRestoreLife : SylvieAbility
     /// <summary>Factors of the heal over time's ticks on a member (Saving Grace).</summary>
     public List<Func<PartyMember, SimTime, double>> HotMultipliers { get; } = new();
 
-    /// <summary>Raised as a member's heal over time begins (Shimmering Wings reads it).</summary>
-    public event Action<SimulationContext, PartyMember>? Restored;
-
     private readonly Dictionary<PartyMember, PeriodicEffect> _hots = new();
 
     public FluttercallRestoreLife(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -38,7 +35,7 @@ public partial class FluttercallRestoreLife : SylvieAbility
         TargetKind = AbilityTargetKind.LivingMember;
     }
 
-    /// <summary>True while <paramref name="member"/> has this heal over time.</summary>
+    /// <summary>True while <paramref name="member"/> has this heal over time (Shimmering Wings).</summary>
     public bool HasHot(PartyMember member) => _hots.TryGetValue(member, out var hot) && hot.IsActive;
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
@@ -66,7 +63,6 @@ public partial class FluttercallRestoreLife : SylvieAbility
                 FlutterflyHeal(c, member, Constants.HotIntellectCoefficientPerTick * factor, periodic: true, LogIds.Effect(HotEffectId));
             });
         member.Actor.Auras.Apply(Hot.WithDuration(HotSeconds), ctx.CurrentTime);
-        Restored?.Invoke(ctx, member);
     }
 
     internal void ResetState() => _hots.Clear();
