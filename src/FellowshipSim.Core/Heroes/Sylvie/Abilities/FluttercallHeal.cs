@@ -89,18 +89,22 @@ public partial class FluttercallHeal : SylvieAbility
 
     /// <summary>
     /// <paramref name="count"/> Pink Flutterflies Fluttercall: Restore Life beckons: idle ones first, then the ones healing the
-    /// members of the highest health share, which stop healing. They are busy for <paramref name="heldSeconds"/>, the
-    /// ability's wait, and idle after it. Combat logs: a Restore Life cast
-    /// removes 1001445 from two members at the cast, or from none while two are idle (xkGbdm8aNDwTcgjF fight 17: 27 of 46
-    /// casts remove two, 19 none; p8VJDcBdxa7ghqG3 fight 124: 37 of 63 remove two, 1 one, 25 none), and no 1001445 comes
-    /// back with no Fluttercall: Heal cast. UNVERIFIED: the members the game takes them from.
+    /// members of the highest health share. Those stop healing. The beckoned ones are busy for <paramref name="heldSeconds"/>,
+    /// the ability's wait, and idle after it. With fewer free than <paramref name="count"/> it takes none. Game data
+    /// (game-data-authority): <c>GA_Mosse_PinkButterfly_Double</c> 188 takes 2 through <c>AcquirePinkButterflies</c>, which
+    /// ranks an idle one first and then the holder of the least missing health share (1189 to 1968), and takes none with too
+    /// few (303, 1405); the Pollinating effect has them Occupied, and its end puts them back idle on Sylvie. Combat logs: a
+    /// Restore Life cast removes 1001445 from two members at the cast, or from none while two are idle (xkGbdm8aNDwTcgjF
+    /// fight 17: 27 of 46 casts remove two, 19 none; p8VJDcBdxa7ghqG3 fight 124: 37 of 63 remove two, 1 one, 25 none).
+    /// No 1001445 comes back with no Fluttercall: Heal cast.
     /// </summary>
     public void Beckon(SimulationContext ctx, int count, double heldSeconds)
     {
         var now = ctx.CurrentTime;
         _beckoned.RemoveAll(t => t <= now);
         int idle = Math.Max(0, Sylvie.PinkFlutterflies - _assigned.Count - _beckoned.Count);
-        for (int i = idle; i < count && _assigned.Count > 0; i++) CallAway(ctx, HighestHealthShare());
+        if (idle + _assigned.Count < count) return;
+        for (int i = idle; i < count; i++) CallAway(ctx, HighestHealthShare());
         for (int i = 0; i < count; i++) _beckoned.Add(now + SimTime.FromSeconds(heldSeconds));
     }
 

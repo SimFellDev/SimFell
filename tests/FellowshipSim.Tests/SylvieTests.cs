@@ -369,11 +369,11 @@ public class SylvieTests
         hero.FluttercallHeal.Assign(ctx, ctx.Party[2]);
         // 1 + 0.12 a member with a Pink Flutterfly.
         Assert.Equal(1.24, hero.PricklyVine.ThrowMultipliers.Aggregate(1.0, (f, m) => f * m(ctx)), 9);
-        // Restore Life's two Pink Flutterflies on Sylvie, a third member, through the wait and the heal over time.
+        // Restore Life's two Pink Flutterflies are Occupied through the wait, then idle: they add nothing.
         hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.Equal(1.36, hero.PricklyVine.ThrowMultipliers.Aggregate(1.0, (f, m) => f * m(ctx)), 9);
+        Assert.Equal(1.24, hero.PricklyVine.ThrowMultipliers.Aggregate(1.0, (f, m) => f * m(ctx)), 9);
         RunTo(ctx, 10);
-        Assert.Equal(1.36, hero.PricklyVine.ThrowMultipliers.Aggregate(1.0, (f, m) => f * m(ctx)), 9);
+        Assert.Equal(1.24, hero.PricklyVine.ThrowMultipliers.Aggregate(1.0, (f, m) => f * m(ctx)), 9);
         Assert.Equal(1.0, hero.FluttercallHeal.HealMultipliers[0](ctx.Party[1], ctx.CurrentTime));
         hero.Auras.Apply(EveryOtherFlutter.Buff, ctx.CurrentTime);
         // 61 x 0.8 x 0.75.

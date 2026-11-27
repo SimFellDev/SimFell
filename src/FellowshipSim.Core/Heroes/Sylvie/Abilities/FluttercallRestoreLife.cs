@@ -40,10 +40,6 @@ public partial class FluttercallRestoreLife : SylvieAbility
 
     /// <summary>True while <paramref name="member"/> has this heal over time (Shimmering Wings).</summary>
     public bool HasHot(PartyMember member) => _hots.TryGetValue(member, out var hot) && hot.IsActive;
-
-    /// <summary>True while two Pink Flutterflies dance around <paramref name="member"/>: the wait and the heal over time (Symbiosis).</summary>
-    public bool HasPinkFlutterflies(PartyMember member, SimTime now) => HasHot(member) || member.Actor.Auras.HasAura(Pollinating, now);
-
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         PayMana(ctx);
