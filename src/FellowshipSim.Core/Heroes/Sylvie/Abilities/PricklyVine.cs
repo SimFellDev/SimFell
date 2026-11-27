@@ -50,15 +50,35 @@ public partial class PricklyVine : SylvieAbility
     /// <summary>A vine throwing at <paramref name="target"/> (the hero's target once it is gone) for <see cref="VineSeconds"/>.</summary>
     public void Spawn(SimulationContext ctx, EnemyTarget? target)
     {
-        Sylvie.Garden.AddVine(ctx.CurrentTime + SimTime.FromSeconds(VineSeconds));
+        var vine = new PricklyVineSpawn(ctx.CurrentTime + SimTime.FromSeconds(VineSeconds));
+        Sylvie.Garden.AddVine(vine);
         var first = target;
         // Game data (game-data-authority): the Haste attribute is the throws' damage factor, taken at the spawn as
         // SetByCaller.DamageScale (spawner ubergraph 103 to 330); the 3 s FiringPeriod has no haste (turret 6619, 6927).
         double haste = 1.0 + Owner.GetHaste(ctx.CurrentTime);
-        ctx.Schedule(SimTime.FromSeconds(FirstThrowSeconds), c =>
-            PeriodicEffect.Begin(c, Name, VineSeconds - FirstThrowSeconds, ThrowPeriod, tickOnStart: true, partialFinalTick: false,
+        // A commanded vine's throws stop with no wither: it withers at the end of Enfeebling Rootsap (Command).
+        vine.FirstThrow = ctx.Schedule(SimTime.FromSeconds(FirstThrowSeconds), c =>
+            vine.Throws = PeriodicEffect.Begin(c, Name, VineSeconds - FirstThrowSeconds, ThrowPeriod, tickOnStart: true, partialFinalTick: false,
                 onTick: (t, _) => Throw(t, ref first, haste),
-                onEnd: (t, _) => Wither(t), damageLogId: DamageLogId), Name);
+                onEnd: (t, stopped) => { if (!stopped) Wither(t); }, damageLogId: DamageLogId), Name);
+    }
+
+    /// <summary>
+    /// Enfeebling Rootsap's vine: the uncommanded vine ending first stops throwing now and withers <paramref name="seconds"/>
+    /// from now, or at its own end if that is sooner. False with no uncommanded vine. UNVERIFIED: the vine the game takes
+    /// and a wither before the end of the cast.
+    /// </summary>
+    public bool Command(SimulationContext ctx, double seconds)
+    {
+        if (Sylvie.Garden.FirstUncommandedVine(ctx.CurrentTime) is not { } vine) return false;
+        vine.Commanded = true;
+        vine.FirstThrow.Cancel();
+        vine.Throws?.Stop(ctx);
+        var castEnd = ctx.CurrentTime + SimTime.FromSeconds(seconds);
+        var withers = vine.Ends < castEnd ? vine.Ends : castEnd;
+        vine.Ends = withers;
+        ctx.ScheduleAt(withers, Wither, "Prickly Vine withers");
+        return true;
     }
 
     /// <summary>

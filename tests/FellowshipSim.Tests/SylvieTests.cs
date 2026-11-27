@@ -183,6 +183,36 @@ public class SylvieTests
     }
 
     [Fact]
+    public void Enfeebling_Rootsap_Stops_A_Vines_Throws_And_It_Withers_Once_At_The_End_Of_The_Cast()
+    {
+        var (ctx, hero, _) = Fight(NurturedHaven.TalentId);
+        int throws = 0;
+        hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001440) throws++; };
+        hero.SafeHaven.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.PricklyVine.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 5);
+        hero.Abilities.OfType<EnfeeblingRootsap>().Single().Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.True(ctx.ActiveEnemies[0].Auras.HasAura(EnfeeblingRootsap.Debuff, ctx.CurrentTime));
+        // The vine is alive and commanded through the 10 s cast.
+        Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
+        Assert.Equal(0, hero.Garden.UncommandedVines(ctx.CurrentTime));
+        RunTo(ctx, 14.99);
+        Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
+        RunTo(ctx, 15.01);
+        // Throws at 1.6 and 4.6 s alone; the wither at 15 s takes 1 s off Safe Haven's 120 s.
+        Assert.Equal(2, throws);
+        Assert.Equal(0, hero.Garden.Vines(ctx.CurrentTime));
+        Assert.Equal(120 - 15.01 - 1, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+        // Its Boomshroom matures 1.5 s after the wither.
+        RunTo(ctx, 16.49);
+        Assert.Equal(0, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+        RunTo(ctx, 30);
+        Assert.Equal(2, throws);
+        Assert.Equal(1, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+        Assert.Equal(120 - 30 - 1, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+    }
+
+    [Fact]
     public void Nettlebolt_Gives_Back_Its_Mana_And_Cuts_Life_Petal()
     {
         var (ctx, hero, _) = Fight(NaturalKnowledge.TalentId, NettleToThePetal.TalentId);
