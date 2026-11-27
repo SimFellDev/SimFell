@@ -124,6 +124,24 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void An_Abilitys_End_Delay_Holds_The_Auto_Attack_And_Every_Other_Slot()
+    {
+        var auto = Slot(1, SlotTimer.Of(1.5), priority: 0) with { AutoAttack = true };
+        var big = Slot(20, SlotTimer.Of(60), priority: 3, castTime: 1);
+        var small = Slot(10, SlotTimer.Of(60), priority: 2, initial: SlotTimer.Of(1.5));
+        var tuning = new EnemyAbilityTuning(endDelays: new Dictionary<int, double> { [20] = 2 });
+        var (ctx, _, casts) = Fight(Creature(auto, big, small), tuning: tuning);
+        Run(ctx, 8);
+        // The big cast ends at 1 s and stays active 2 s: the small slot (ready at 1.5 s) and the auto attack wait until 3 s.
+        Assert.Equal(3.0, casts.Single(c => c.Ability == 10).At);
+        Assert.Equal([3.0, 4.5, 6.0, 7.5], casts.Where(c => c.Ability == 1).Select(c => c.At));
+        // With no end delay the auto attack casts at the big cast's end.
+        (ctx, _, casts) = Fight(Creature(auto, big, small), tuning: new EnemyAbilityTuning());
+        Run(ctx, 2);
+        Assert.Equal([1.0], casts.Where(c => c.Ability == 1).Select(c => c.At));
+    }
+
+    [Fact]
     public void An_Auto_Attacks_Cooldown_Is_Divided_By_The_Enemys_Attack_Speed_As_It_Starts()
     {
         var auto = Slot(1, SlotTimer.Of(2.5), priority: 0) with { AutoAttack = true };

@@ -14,6 +14,10 @@ namespace FellowshipSim.Core.Domain;
 /// <item><see cref="CrowdControlStopShare"/>: the share of the ability's casts the party's crowd control (a stun, a root, a
 /// pull) stops, with no interrupt; 0 where no value is set. <see cref="CrowdControlStopSeconds"/> is the time into the cast of
 /// such a stop.</item>
+/// <item><see cref="EndDelaySeconds"/>: the seconds the ability stays active after its hits (after its cast, or its channel)
+/// before its end: a <c>Delay</c> of its graph before <c>K2_EndAbility</c>, which the export does not have. The enemy casts
+/// nothing in them, its auto attack included (binary: no slot is selected while another non-passive slot is active,
+/// 0x14514D680). 0 where no value is set.</item>
 /// </list>
 /// <see cref="Logged"/> has the values from the logs, each with its fights named; a fight's
 /// <see cref="SimulationContext.EnemyTuning"/> reads them.
@@ -21,7 +25,8 @@ namespace FellowshipSim.Core.Domain;
 public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShares = null,
     IReadOnlyDictionary<int, (double Share, double Seconds)>? stops = null, IReadOnlyDictionary<int, double>? pickedHitShares = null,
     IReadOnlyDictionary<(int AbilityId, int EffectId), double>? effectShares = null,
-    IReadOnlyDictionary<int, (double Share, double Seconds)>? crowdControlStops = null)
+    IReadOnlyDictionary<int, (double Share, double Seconds)>? crowdControlStops = null,
+    IReadOnlyDictionary<int, double>? endDelays = null)
 {
     // ------------------------------------------------------------------ Empyrean Sands
     // The 7 whole-fight files of Empyrean Sands at difficulties 33, 46 and 48 (7Zmfx9gq6HjvThzc fight 2, b649dhNptyW132Tm
@@ -482,9 +487,16 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
     /// </summary>
     public const double HuntPreyCrowdControlStopShare = 0.443, HuntPreyCrowdControlStopSeconds = 1.78;
 
-    /// <summary>The values from the logs.</summary>
+    // ------------------------------------------------------------------ End delays
+    // Each from the ability's graph (build 26320967); the export has none.
+
+    private static readonly Dictionary<int, double> GameDataEndDelays = new()
+    {
+    };
+
+    /// <summary>The values from the logs, and the end delays from the abilities' graphs.</summary>
     public static EnemyAbilityTuning Logged { get; } =
-        new(LoggedHitShares, LoggedStops, LoggedPickedHitShares, LoggedEffectShares, LoggedCrowdControlStops);
+        new(LoggedHitShares, LoggedStops, LoggedPickedHitShares, LoggedEffectShares, LoggedCrowdControlStops, GameDataEndDelays);
 
     private readonly IReadOnlyDictionary<int, double> _hitShares = hitShares ?? new Dictionary<int, double>();
     private readonly IReadOnlyDictionary<int, (double Share, double Seconds)> _stops = stops ?? new Dictionary<int, (double, double)>();
@@ -521,4 +533,9 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
 
     /// <summary>The seconds into a cast of ability <paramref name="abilityId"/> at which the party's crowd control stops it; 0 where no value is set.</summary>
     public double CrowdControlStopSeconds(int abilityId) => _crowdControlStops.TryGetValue(abilityId, out var stop) ? stop.Seconds : 0.0;
+
+    private readonly IReadOnlyDictionary<int, double> _endDelays = endDelays ?? new Dictionary<int, double>();
+
+    /// <summary>The seconds ability <paramref name="abilityId"/> stays active after its hits, before its end; 0 where no value is set.</summary>
+    public double EndDelaySeconds(int abilityId) => _endDelays.GetValueOrDefault(abilityId, 0.0);
 }
