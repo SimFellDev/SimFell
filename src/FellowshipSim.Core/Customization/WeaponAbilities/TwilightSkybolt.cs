@@ -6,8 +6,8 @@ namespace FellowshipSim.Core.Customization.WeaponAbilities;
 /// Skybolt to deal 30% more damage or 30% more healing for each stack you have up to 2 stacks. Eclipse stacks reset every 3
 /// casts. Twilight Skybolt gains Cooldown Acceleration equal to your Haste. Can be cast during Global Cooldown." Instant, 2
 /// charges of 20 s, the charges recharging with Haste added to their rate (game data <c>cooldownTimeRateScalesOff</c>: Haste
-/// alone). An action list casts it on an enemy. A cast with no enemy heals a member: in a replay the member the log's heal
-/// names, in a sim the member with the least health share.
+/// alone). An action list casts it on an enemy. A cast on a member (<see cref="Hero.CastMember"/>) or with no enemy heals a
+/// member: in a replay the member the log's heal names, in a sim the cast's member or the member with the least health share.
 /// </summary>
 public partial class TwilightSkybolt : Ability
 {
@@ -26,6 +26,7 @@ public partial class TwilightSkybolt : Ability
         SetCooldown(AbilityCooldown, AbilityCharges);
         ChargesRechargeWithHaste = true;
         IgnoresGcd = true;
+        HealsAnAlly = true;
     }
 
     /// <summary>The power of the cast now: 1 + Eclipse's bonus a stack times the stacks held.</summary>
@@ -36,7 +37,7 @@ public partial class TwilightSkybolt : Ability
         TriggerCooldown(ctx);
         var now = ctx.CurrentTime;
         double power = EclipseMultiplier(now);
-        if (target is { IsSleeping: false }) DealDamage(ctx, target, power);
+        if (Owner.CastMember == null && target is { IsSleeping: false }) DealDamage(ctx, target, power);
         else if (HealedMember(ctx) is { } member) Heal(ctx, member, Constants.HealPrimaryAttributeCoefficient * power);
         if (Owner.Auras.GetStacks(Eclipse, now) >= CastsPerEclipseCycle - 1) Owner.Auras.Remove(Eclipse, now);
         else Owner.Auras.Apply(Eclipse, now);
@@ -45,6 +46,6 @@ public partial class TwilightSkybolt : Ability
     private PartyMember? HealedMember(SimulationContext ctx)
     {
         if (Owner.FollowsLog && ctx.Outcomes.SelectMembers(Id, ctx.Party, 1, ctx) is [var logged, ..]) return logged;
-        return PartyTargets.LeastHealth(ctx);
+        return Owner.CastMember ?? PartyTargets.LeastHealth(ctx);
     }
 }

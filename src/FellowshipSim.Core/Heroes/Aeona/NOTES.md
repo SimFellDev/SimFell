@@ -41,8 +41,21 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
 
 - Unfolding Doom's debuff (1002624, × 1.2) comes with its own hit: a first cast's hit has none of it (1959 of unmitigated
   1959) and a refreshing cast's has (4591 of 3826). With Chrono Trigger it lasts 15000 ms.
+- Entropy's Claim (1002603) ticks at its application: 505 of 505 applications over the nine slices have a tick 0.033 to
+  0.034 s on (median), and the next ticks a period apart from it (PFtrX9RZJxmv1QfT fight 2 @ 24.820: 24.856, 25.554,
+  26.254). No application of Echoes of Ruin (1002616, 618) or Entropic Burst (1002819, 191 in n7zxK8harZT2wjDB fight 9) has
+  a tick within 0.1 s.
 - Temporal Barrage fires 5 bolts a cast: the first 0.43 to 0.70 s after the cast, the rest a hasted 0.5 s apart
   (3ZFzwxmn4JaYqR12 fight 1 @ 31.034, 48.267, 58.617, 67.538).
+- Chrono Trigger's tick rate is on every enemy's Echoes of Ruin while an enemy has Unfolding Doom, and the running ticks
+  change rate at the debuff's start and end: Doom on 12.1 from 21.314 to 36.343 s, Echoes of Ruin on 12.1, 15.2 and 17.1
+  ticking 1.40 to 1.51 s apart on all three to 35.007 s, then 1.60 s and 2.04 to 2.11 s apart (PFtrX9RZJxmv1QfT fight 2).
+- An Echoes of Ruin refresh (1002616) adds the time left or 30% of 21 s, whichever is less: 320 of 320 refreshdebuff events
+  over six slices (PFtrX9RZJxmv1QfT fight 2 @ 79.176: 5,661 ms left, 26,661 ms; @ 93.512: 6,664 ms left, 27,300 ms).
+- Every cast of Temporal Barrage (772) and Twilight Skybolt (830) names target -1 over the nine slices. A cast that heals has
+  heals of its ID and no hit of it: 87 Barrage casts (3 to 5 heals each) and 77 Skybolt casts. A damaging Barrage's Relay
+  heals of 1926 come in the frame of each bolt's hit (PFtrX9RZJxmv1QfT fight 2 @ 16.270: 767 healed, 697 dealt). The replay
+  casts a healing one on the member it heals (`LoggedHealCasts`).
 - Amend Fate's cast names no target; its heal of 1964 on the member comes in the same millisecond.
 - Restore Continuity heals the members with Stagger (two at PFtrX9RZJxmv1QfT fight 2 @ 42.585).
 - Epoch Break (1002613 on each member, 6 s): each member then takes one heal of 1881 6.01 s on, equal for all of them and
@@ -50,8 +63,11 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
 - Continuum Shift's buff (1002676) comes with each Unfolding Doom and goes at the next Time Shard or Entropy's Claim
   (87 of 87 in PFtrX9RZJxmv1QfT fight 2).
 - Time Shard crits 1,450 of its 1,593 hits over the eight slices (Chrono Trigger's +100% under Unfolding Doom).
-- Erasure ticks on one hasted clock from its first application, which a new Oblivion hit does not restart; a 14,005 hit
-  ticks 700 four times (3ZFzwxmn4JaYqR12 fight 1 @ 29.166).
+- Erasure ticks on one hasted clock from its first application. A new Oblivion hit does not restart the clock. A fresh hit
+  ticks 0.05 of itself until 8 s after the last hit, with a partial last tick: 9,564 and 8,344 at 69.572 and 70.543 s tick
+  773 seven times and 93 at 78.558 s (3ZFzwxmn4JaYqR12 fight 1). A new hit's share joins by the binary's
+  `CrAddToAndRecalculatePeriodicEffect` (0x14521C1D0, `Erasure.RefreshedTick`): on enemy 13.1 of that fight the ticks after
+  five hits are 751, 1,118, 1,489, 2,002 and 1,998 against 750.2, 1,118.3, 1,488.0, 2,005 and 1,998.3.
 - Oblivion's Embrace (1002736) is 0.25 of an Oblivion heal's overhealing. Its pool falls by 0.5 of a part, or 0.25 on a crit of
   the absorb: 145 and 354 of the 499 uses of one hit (PFtrX9RZJxmv1QfT 2, Hzc78X3TFPvMVnhb 3, WcTBrQNX46m9axqP 12).
 - Uchronia (1002593) and Chrona Tap (1002588) follow every Chrona spend: 133 applications, 266 stack gains and 132 removals

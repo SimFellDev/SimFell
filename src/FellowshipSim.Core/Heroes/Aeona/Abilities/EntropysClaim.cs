@@ -32,14 +32,20 @@ public partial class EntropysClaim : AeonaAbility
     public event Action<SimulationContext>? EnhancedCast;
 
     /// <summary>The period scaler of the next application (Chrono Trigger's tick rate).</summary>
-    public Func<SimTime, double> PeriodScaler { get; set; } = _ => 1.0;
+    public Func<SimulationContext, double> PeriodScaler { get; set; } = _ => 1.0;
 
     public EntropysClaim(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         SetCooldown(AbilityCooldown);
         ManaCost = AbilityCost;
-        Erosion = new AeonaDot(owner, ErosionEffectId, AbilityName, Constants.IntellectCoefficient, AbilityPeriod, AbilityDuration);
+        // Each application ticks at once: 505 of 505 applications of 1002603 have a tick 0.033 to 0.034 s after it (median)
+        // over the nine slices of NOTES.md, and the next ticks a period apart from it (PFtrX9RZJxmv1QfT fight 2 @ 24.820:
+        // ticks at 24.856, 25.554, 26.254). Echoes of Ruin's 1002616 and Entropic Burst's 1002819 have none.
+        Erosion = new AeonaDot(owner, ErosionEffectId, AbilityName, Constants.IntellectCoefficient, AbilityPeriod, AbilityDuration)
+        {
+            TicksAtApplication = true,
+        };
         Erosion.Dealt += (ctx, target, dealt, crit) =>
         {
             GainChrona(ctx, crit, Constants.ResourceGainPerTick, Constants.ResourceGainCritPerTick, target);
@@ -58,6 +64,6 @@ public partial class EntropysClaim : AeonaAbility
         if (target is not { IsSleeping: false }) return;
         var now = ctx.CurrentTime;
         if (Enhanced(now)) EnhancedCast?.Invoke(ctx);
-        Erosion.Apply(ctx, target, AbilityDuration + BonusDurationSeconds, periodScaler: PeriodScaler(now));
+        Erosion.Apply(ctx, target, AbilityDuration + BonusDurationSeconds, periodScaler: PeriodScaler(ctx));
     }
 }

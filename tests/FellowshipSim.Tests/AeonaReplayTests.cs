@@ -29,7 +29,7 @@ public class AeonaReplayTests(ITestOutputHelper output)
                     output.WriteLine($"{player.Name} {reportCode} fight {fightId}: no character information");
                     continue;
                 }
-                // AEONA_PROFILE writes the imported character as a .simc profile, less the augmentations and glyphs the catalog
+                // AEONA_PROFILE writes the imported character's .simc profile, less the augmentations and glyphs the catalog
                 // does not have (data/profiles/Aeona is PFtrX9RZJxmv1QfT fight 2's).
                 if (Environment.GetEnvironmentVariable("AEONA_PROFILE") is { } profileFile && only != null)
                 {

@@ -54,7 +54,7 @@ public partial class FleetingHour : AeonaAbility
         Owner.Auras.Extend(Buff, SimTime.FromSeconds(seconds));
     }
 
-    // The cooldown starts as the buff ends, which an extension moves.
+    // The cooldown starts as the buff ends. An extension moves the end.
     private void WatchEnd(SimulationContext ctx, int cast, SimTime end)
     {
         ctx.ScheduleAt(end, c =>

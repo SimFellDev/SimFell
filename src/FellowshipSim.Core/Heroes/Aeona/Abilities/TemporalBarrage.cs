@@ -5,8 +5,9 @@ namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 /// (191% of Intellect) magic damage to an enemy or (522% of Intellect) healing to an ally. Can move while channeling.
 /// DEFERRED FATE: RELAY ... Generates 4 Chrona per bolt. Critical Strike chance to generate 6 Chrona." A 2 s channel ticking
 /// every 0.5 s (hasted), a bolt at each tick; 15 s cooldown shortened by Haste as it starts (game data
-/// <c>cooldownDurationScalesOff</c> has Haste); 49 Mana. An action list casts it on an enemy; a cast with no enemy heals
-/// (the log's member in a replay, the member with the least health share in a sim). A bolt leaves at the channel's start and
+/// <c>cooldownDurationScalesOff</c> has Haste); 49 Mana. An action list casts it on an enemy; a cast on a member
+/// (<see cref="Hero.CastMember"/>) or with no enemy heals (the log's member in a replay, the cast's member or the member with
+/// the least health share in a sim). A bolt leaves at the channel's start and
 /// at each of its 4 ticks.
 /// </summary>
 public partial class TemporalBarrage : AeonaAbility
@@ -32,6 +33,7 @@ public partial class TemporalBarrage : AeonaAbility
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
         SetChannel(AbilityChannelTime, AbilityChannelTick);
         ManaCost = AbilityCost;
+        HealsAnAlly = true;
         Dealt += (ctx, target, dealt, crit) =>
         {
             Aeona.Relay(ctx, this, dealt);
@@ -55,7 +57,7 @@ public partial class TemporalBarrage : AeonaAbility
     {
         var now = ctx.CurrentTime;
         Bolted?.Invoke(ctx);
-        if (target is { IsSleeping: false })
+        if (Owner.CastMember == null && target is { IsSleeping: false })
         {
             _boltTarget = target;
             DealReported(ctx, target, fraction * PrimaryMultiplier(now));
@@ -85,6 +87,6 @@ public partial class TemporalBarrage : AeonaAbility
     private PartyMember? HealedMember(SimulationContext ctx)
     {
         if (Owner.FollowsLog && ctx.Outcomes.SelectMembers(Id, ctx.Party, 1, ctx) is [var logged, ..]) return logged;
-        return PartyTargets.LeastHealth(ctx);
+        return Owner.CastMember ?? PartyTargets.LeastHealth(ctx);
     }
 }

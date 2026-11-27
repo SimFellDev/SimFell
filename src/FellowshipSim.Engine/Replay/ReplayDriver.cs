@@ -367,6 +367,10 @@ public sealed class ReplayDriver
         cancelFor.TryGetValue(cmd, out var end);
         // A cast on a party member targets the logged player.
         var member = ability.TargetKind != AbilityTargetKind.Enemy && cmd.Target is { Id: > 0 } logged ? _health.Member(logged.Id) : null;
+        // A cast with no target of an ability with Ability.HealsAnAlly is a cast on the member the log's cast heals, when it
+        // heals (LoggedHealCasts).
+        if (ability.HealsAnAlly && cmd.Target is null or { Id: <= 0 }
+            && LoggedHealCasts.HealedPlayer(_script, cmd, _options.SameTickSeconds) is { } healed) member = _health.Member(healed);
 
         // A cast still in progress in the engine when the player acts again finished in the game.
         if (_hero.CurrentCast != null && !ability.IgnoresGcd)

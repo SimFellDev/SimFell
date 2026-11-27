@@ -73,8 +73,8 @@ public abstract class AeonaAbility : Ability
     }
 
     /// <summary>
-    /// Pays the cast's costs: nothing during Epoch Break; a spender's Chrona unless a free-spender effect covers it, which it
-    /// spends; the Mana (a Spirit Refund may give it back). A spender raises <see cref="Aeona.ChronaSpent"/>.
+    /// Pays the cast's costs: nothing during Epoch Break; a spender's Chrona unless a free-spender effect covers it, and then
+    /// that effect's charge; the Mana (a Spirit Refund may give it back). A spender raises <see cref="Aeona.ChronaSpent"/>.
     /// </summary>
     protected void PayCosts(SimulationContext ctx)
     {

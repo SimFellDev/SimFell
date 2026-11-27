@@ -186,6 +186,7 @@ public class AeonaTests
         self.Health.Set(self.Health.Max, ctx);
         ctx.DealDamageTo(self, Hit(enemy, 1000));
         hero.GainChrona(ctx, 30);
+        hero.Resources.Consume(Aeona.Mana, 500);
         double mana = hero.ManaHeld;
         var heals = Heals(hero);
 
@@ -196,7 +197,26 @@ public class AeonaTests
         Assert.Equal(0, hero.DeferredFate.StaggerOf(self), 6);
         Assert.Equal(540, Assert.Single(heals).Raw, 6);
         // 0.32 x 1440 x 270 / max health.
-        Assert.Equal(Math.Min(1440, mana + 0.32 * 1440 * 270 / self.Health.Max), hero.ManaHeld, 6);
+        Assert.Equal(mana + 0.32 * 1440 * 270 / self.Health.Max, hero.ManaHeld, 6);
+    }
+
+    [Fact]
+    public void Amend_Fate_Cleanses_0_9_To_1_1_Of_7_875_Intellect_Of_A_Large_Stagger()
+    {
+        var (ctx, hero, enemy) = Fight();
+        var self = ctx.HeroMember;
+        var cleansed = new List<double>();
+        hero.AmendFate.Amended += (_, _, amount) => cleansed.Add(amount);
+        for (int i = 0; i < 40; i++)
+        {
+            self.Health.Set(self.Health.Max, ctx);
+            ctx.DealDamageTo(self, Hit(enemy, 20_000));
+            hero.GainChrona(ctx, 30);
+            hero.AmendFate.Execute(ctx, enemy);
+        }
+
+        Assert.All(cleansed, c => Assert.InRange(c, 0.9 * 7.875 * Int(hero) - 1e-6, 1.1 * 7.875 * Int(hero) + 1e-6));
+        Assert.True(cleansed.Max() - cleansed.Min() > 0.1 * 7.875 * Int(hero));
     }
 
     [Fact]
@@ -241,6 +261,63 @@ public class AeonaTests
         var bolts = hits.Where(h => h.Id == TemporalBarrage.AbilityId).ToList();
         Assert.Equal(5, bolts.Count);
         Assert.All(bolts, b => Assert.Equal(1.91 * Int(hero) * 1.1 * (b.Crit ? 2 : 1), b.Amount, 6));
+    }
+
+    [Fact]
+    public void Temporal_Barrage_And_Twilight_Skybolt_Cast_On_A_Member_Heal_It()
+    {
+        var (ctx, hero, enemy) = Fight();
+        var member = ctx.Party[1];
+        var hits = Hits(hero);
+        var heals = Heals(hero);
+        var skybolt = new FellowshipSim.Core.Customization.WeaponAbilities.TwilightSkybolt(hero);
+
+        ctx.BeginCast(hero, hero.TemporalBarrage, enemy, member: member);
+        RunTo(ctx, 3);
+        ctx.BeginCast(hero, skybolt, enemy, member: member);
+
+        Assert.DoesNotContain(hits, h => h.Id is TemporalBarrage.AbilityId or 156);
+        var bolts = heals.Where(h => h.Ability == hero.TemporalBarrage).ToList();
+        Assert.Equal(5, bolts.Count);
+        Assert.All(bolts, b => Assert.Same(member, b.Member));
+        Assert.All(bolts, b => Assert.Equal(5.22 * Int(hero), b.Raw, 6));
+        var bolt = Assert.Single(heals, h => h.Ability == skybolt);
+        Assert.Same(member, bolt.Member);
+        Assert.Equal(19.104 * Int(hero), bolt.Raw, 6);
+    }
+
+    [Fact]
+    public void An_Echoes_Of_Ruin_Refresh_Carries_Over_The_Time_Left_Up_To_30_Percent_Of_21_Seconds()
+    {
+        var (ctx, hero, enemy) = Fight();
+        var splinters = hero.EchoesOfRuin.Splinters;
+        splinters.Apply(ctx, enemy);
+        RunTo(ctx, 5);
+        splinters.Apply(ctx, enemy);
+        // 16 s left: 6.3 s of it carries over.
+        Assert.Equal(27.3, splinters.Remaining(enemy, ctx), 6);
+        RunTo(ctx, 28.3);
+        splinters.Apply(ctx, enemy);
+        // 4 s left: all of it.
+        Assert.Equal(25.0, splinters.Remaining(enemy, ctx), 6);
+    }
+
+    [Fact]
+    public void Entropys_Claim_Ticks_At_Application_And_Every_1_5_Seconds()
+    {
+        var (ctx, hero, enemy) = Fight();
+        var times = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == LogIds.Effect(EntropysClaim.ErosionEffectId)) times.Add(ctx.CurrentTime.TotalSeconds);
+        };
+
+        hero.EntropysClaim.Execute(ctx, enemy);
+        Assert.Equal([0.0], times);
+        RunTo(ctx, 7);
+
+        // The last tick lands in the server frame of the 6 s end.
+        Assert.Equal([0.0, 1.5, 3.0, 4.5, 6.0], times.Select(t => Math.Round(t, 1)));
     }
 
     [Fact]
@@ -402,36 +479,227 @@ public class AeonaTests
         Assert.Equal(2.28 * Int(hero) * 1.1 * 1.15 * (shard.Crit ? 2 : 1), shard.Amount, 6);
     }
 
-    [Theory]
-    [InlineData(EchoesOfDivinity.TalentId, 0.025)]
-    [InlineData(EdgeOfRuin.TalentId, 0.562)]
-    [InlineData(EntropicBurst.TalentId, 0.41)]
-    [InlineData(Erasure.TalentId, 0.2)]
-    [InlineData(HasteningDoom.TalentId, 0.2)]
-    [InlineData(KindRewind.TalentId, 2.0)]
-    [InlineData(ParadoxicalTwist.TalentId, 1.8)]
-    [InlineData(Quickening.TalentId, 0.25)]
-    [InlineData(SurgingChrona.TalentId, 30.0)]
-    [InlineData(TemporalShift.TalentId, 0.3)]
-    public void Each_Other_Talent_Binds_With_Its_Value(int talentId, double value)
+    [Fact]
+    public void Echoes_Of_Divinity_Cleanses_2_5_Percent_Of_Max_Health_Each_Second_For_4_Seconds()
     {
-        var (_, hero, _) = Fight([talentId]);
-        Assert.Contains(hero.Talents, t => t.Id == talentId);
-        Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
-        double actual = talentId switch
+        var (ctx, hero, enemy) = Fight([EchoesOfDivinity.TalentId]);
+        var self = ctx.HeroMember;
+        for (int i = 0; i < 3; i++)
         {
-            EchoesOfDivinity.TalentId => EchoesOfDivinity.Constants.StaggerRemovalOverTimePercentageOfMaxHealth,
-            EdgeOfRuin.TalentId => EdgeOfRuin.Constants.IntellectCoefficient,
-            EntropicBurst.TalentId => EntropicBurst.Constants.DotAoeDotIntellectCoefficient,
-            Erasure.TalentId => Erasure.Constants.DamageMultiplier,
-            HasteningDoom.TalentId => HasteningDoom.Constants.InstigatorBuffAdditionalHaste,
-            KindRewind.TalentId => KindRewind.Constants.CastedSingleTargetProjectileTalentCooldownReductionReductionInSeconds,
-            ParadoxicalTwist.TalentId => ParadoxicalTwist.Constants.EmpoweredDamageMultiplier,
-            Quickening.TalentId => Quickening.Constants.ProcChance,
-            SurgingChrona.TalentId => SurgingChrona.Constants.FullResourcesResourceIncrease,
-            _ => TemporalShift.Constants.CooldownReductionReductionInSeconds,
+            self.Health.Set(self.Health.Max, ctx);
+            ctx.DealDamageTo(self, Hit(enemy, 20_000));
+        }
+        hero.GainChrona(ctx, 30);
+        hero.AmendFate.Execute(ctx, enemy);
+        double after = hero.DeferredFate.StaggerOf(self);
+        Assert.True(after > 0.2 * hero.Stats.MaxHealth);
+        double ticked = 0;
+        hero.DeferredFate.Ticked += (_, m, amount) => { if (m == self) ticked += amount; };
+
+        RunTo(ctx, 5);
+
+        // 4 cleanses of 0.025 x Aeona's max health, one a second; the Stagger's own ticks aside.
+        Assert.Equal(4 * 0.025 * hero.Stats.MaxHealth, after - hero.DeferredFate.StaggerOf(self) - ticked, 6);
+    }
+
+    [Fact]
+    public void Edge_Of_Ruin_Deals_A_Full_Echoes_Of_Ruin_At_Once_On_Each_Enemy_With_It()
+    {
+        var (ctx, hero, enemy) = Fight([EdgeOfRuin.TalentId]);
+        hero.EchoesOfRuin.Splinters.Apply(ctx, enemy);
+        var hits = Hits(hero);
+
+        hero.FleetingHour.Execute(ctx, enemy);
+
+        // 21 s / 3 s = 7 ticks of 0.562 x Intellect.
+        var ruin = Assert.Single(hits, h => h.Id == LogIds.Effect(EdgeOfRuin.EffectId));
+        Assert.Equal(7 * 0.562 * Int(hero) * 1.1 * (ruin.Crit ? 2 : 1), ruin.Amount, 6);
+    }
+
+    [Fact]
+    public void Entropic_Burst_Follows_Entropys_Claim_With_0_41_Intellect_Every_1_5_Seconds_For_9_Seconds()
+    {
+        var (ctx, hero, enemy) = Fight([EntropicBurst.TalentId]);
+        var hits = Hits(hero);
+
+        hero.EntropysClaim.Execute(ctx, enemy);
+        RunTo(ctx, 6.5);
+        Assert.DoesNotContain(hits, h => h.Id == LogIds.Effect(EntropicBurst.EffectId));
+        RunTo(ctx, 16);
+
+        var burst = hits.Where(h => h.Id == LogIds.Effect(EntropicBurst.EffectId)).ToList();
+        Assert.Equal(6, burst.Count);
+        Assert.All(burst, b => Assert.Equal(0.41 * Int(hero) * 1.1 * (b.Crit ? 2 : 1), b.Amount, 6));
+    }
+
+    [Fact]
+    public void Erasure_Ticks_A_Twentieth_Of_Oblivions_Hit_Every_2_Seconds_For_8_Seconds_From_The_Last_Hit()
+    {
+        var (ctx, hero, enemy) = Fight([Erasure.TalentId]);
+        var hits = Hits(hero);
+        var times = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == Erasure.DamageLogId) times.Add(ctx.CurrentTime.TotalSeconds);
         };
-        Assert.Equal(value, actual);
+        hero.GainChrona(ctx, 60);
+
+        hero.Oblivion.Execute(ctx, enemy);
+        double first = hits.Single(h => h.Id == Oblivion.AbilityId).Amount;
+        RunTo(ctx, 3);
+        hero.Oblivion.Execute(ctx, enemy);
+        double second = hits.Last(h => h.Id == Oblivion.AbilityId).Amount;
+        RunTo(ctx, 12);
+
+        var ticks = hits.Where(h => h.Id == Erasure.DamageLogId).Select(h => h.Amount).ToList();
+        // 0.2 x the hit over 8 s / 2 s = 4 ticks. The second hit at 3 s: 5 s left, 1 s to the next tick, so 2 whole periods and
+        // 1 more for the share of 0 after it; over 4 + (7 mod 2) / 2 ticks. On the clock of the first, to 8 s after it.
+        double refreshed = (3 * 0.05 * first + 0.2 * second) / 4.5;
+        Assert.Equal([2.0, 4.0, 6.0, 8.0, 10.0, 11.0], times.Select(t => Math.Round(t, 1)));
+        Assert.Equal(0.05 * first, ticks[0], 6);
+        Assert.All(ticks.Skip(1).Take(4), t => Assert.Equal(refreshed, t, 6));
+        Assert.Equal(0.5 * refreshed, ticks[5], 6);
+    }
+
+    [Theory]
+    // 3ZFzwxmn4JaYqR12 fight 1, enemy 13.1: the tick before, the hit, the seconds to the end and to the next tick, the log's tick after.
+    [InlineData(263, 13477, 4.403, 0.876, 751)]
+    [InlineData(751, 14760, 4.995, 0.070, 1118)]
+    [InlineData(1118, 13922, 6.195, 0.403, 1489)]
+    [InlineData(1489, 15374, 7.128, 0.602, 2002)]
+    [InlineData(2002, 12612, 5.462, 0.233, 1998)]
+    public void Erasure_Recalculates_Its_Tick_As_The_Log_Shows(double tick, double hit, double secondsLeft, double periodLeft, double logged)
+    {
+        double refreshed = Erasure.RefreshedTick(tick, 0.2 * hit, secondsLeft, periodLeft, 0.0);
+        Assert.InRange(refreshed / logged, 0.998, 1.002);
+    }
+
+    [Fact]
+    public void Hastening_Doom_Gives_20_Percent_Haste_While_Unfolding_Doom_Lasts()
+    {
+        var (ctx, hero, enemy) = Fight([HasteningDoom.TalentId]);
+        double before = hero.GetHaste(ctx.CurrentTime);
+
+        hero.UnfoldingDoom.Execute(ctx, enemy);
+
+        Assert.Equal(before + 0.2, hero.GetHaste(ctx.CurrentTime), 9);
+        RunTo(ctx, 20.1);
+        Assert.Equal(before, hero.GetHaste(ctx.CurrentTime), 9);
+    }
+
+    [Fact]
+    public void Kind_Rewind_Takes_2_Seconds_Off_Temporal_Barrage_For_A_Time_Shard_On_Echoes_Of_Ruin()
+    {
+        var (ctx, hero, enemy) = Fight([KindRewind.TalentId]);
+        hero.TemporalBarrage.TriggerCooldown(ctx);
+        double full = hero.GetCooldownRemains(hero.TemporalBarrage.Name, ctx.CurrentTime);
+
+        hero.TimeShard.Execute(ctx, enemy);
+        Assert.Equal(full, hero.GetCooldownRemains(hero.TemporalBarrage.Name, ctx.CurrentTime), 6);
+        hero.EchoesOfRuin.Splinters.Apply(ctx, enemy);
+        hero.TimeShard.Execute(ctx, enemy);
+
+        Assert.Equal(full - 2.0, hero.GetCooldownRemains(hero.TemporalBarrage.Name, ctx.CurrentTime), 6);
+    }
+
+    [Fact]
+    public void Paradoxical_Twist_Raises_Barrage_1_8_Times_And_Strikes_Two_More_Enemies_At_Half_During_Fleeting_Hour()
+    {
+        var (ctx, hero, enemy) = Fight([ParadoxicalTwist.TalentId]);
+        var second = ctx.AddEnemy(2, 1, "Second", maxHealth: 100_000_000);
+        var third = ctx.AddEnemy(3, 1, "Third", maxHealth: 100_000_000);
+        var targets = new List<(EnemyTarget Target, double Amount, bool Crit)>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == TemporalBarrage.AbilityId) targets.Add((hit.Target!, hit.Amount, hit.IsCrit));
+        };
+        hero.FleetingHour.Execute(ctx, enemy);
+
+        hero.TemporalBarrage.Execute(ctx, enemy);
+
+        double bolt = 1.91 * Int(hero) * 1.1;
+        var primary = Assert.Single(targets, t => t.Target == enemy);
+        Assert.Equal(1.8 * bolt * (primary.Crit ? 2 : 1), primary.Amount, 6);
+        var cleave = targets.Where(t => t.Target != enemy).ToList();
+        Assert.Equal([second, third], cleave.Select(t => t.Target).OrderBy(t => t.Id));
+        Assert.All(cleave, c => Assert.Equal(0.5 * bolt * (c.Crit ? 2 : 1), c.Amount, 6));
+    }
+
+    [Fact]
+    public void Quickening_Makes_The_Next_Flash_Revision_Free_Instant_And_Free_Of_Stagger()
+    {
+        var (ctx, hero, enemy) = Fight([Quickening.TalentId]);
+        var self = ctx.HeroMember;
+        self.Health.Set(self.Health.Max * 0.1, ctx);
+        hero.Auras.Apply(Quickening.Buff, ctx.CurrentTime);
+        double mana = hero.ManaHeld;
+
+        Assert.Equal(SimTime.Zero, hero.FlashRevision.GetAdjustedCastTime(ctx.CurrentTime));
+        hero.FlashRevision.Execute(ctx, enemy);
+
+        Assert.Equal(mana, hero.ManaHeld, 6);
+        Assert.Equal(0, hero.DeferredFate.StaggerOf(self), 6);
+        Assert.Equal(0, hero.Auras.GetStacks(Quickening.Buff, ctx.CurrentTime));
+        Assert.Equal(1.5, hero.FlashRevision.GetAdjustedCastTime(ctx.CurrentTime).TotalSeconds, 6);
+    }
+
+    [Fact]
+    public void Quickening_Procs_On_A_Quarter_Of_Time_Shards()
+    {
+        var (ctx, hero, enemy) = Fight([Quickening.TalentId]);
+        int procs = 0;
+        for (int i = 0; i < 4000; i++)
+        {
+            hero.Auras.Remove(Quickening.Buff, ctx.CurrentTime);
+            hero.TimeShard.Execute(ctx, enemy);
+            if (hero.Auras.GetStacks(Quickening.Buff, ctx.CurrentTime) > 0) procs++;
+        }
+        Assert.InRange(procs / 4000.0, 0.22, 0.28);
+    }
+
+    [Fact]
+    public void Surging_Chrona_Adds_30_Chrona_With_Fleeting_Hour()
+    {
+        var (ctx, hero, enemy) = Fight([SurgingChrona.TalentId]);
+        hero.FleetingHour.Execute(ctx, enemy);
+        Assert.Equal(30, hero.ChronaHeld);
+    }
+
+    [Fact]
+    public void Temporal_Shift_Extends_Fleeting_Hour_0_3_Seconds_A_Bolt_And_Else_Shortens_Its_Cooldown()
+    {
+        var (ctx, hero, enemy) = Fight([TemporalShift.TalentId]);
+        hero.FleetingHour.Execute(ctx, enemy);
+        var buff = hero.Auras.Get(FleetingHour.Buff, ctx.CurrentTime)!;
+        double end = buff.ExpiresAt.TotalSeconds;
+
+        ctx.BeginCast(hero, hero.TemporalBarrage, enemy);
+        RunTo(ctx, 3);
+
+        // 5 bolts.
+        Assert.Equal(end + 5 * 0.3, buff.ExpiresAt.TotalSeconds, 6);
+        RunTo(ctx, 20);
+        double cooldown = hero.GetCooldownRemains(hero.FleetingHour.Name, ctx.CurrentTime);
+        hero.ReduceCooldown(hero.TemporalBarrage.Name, SimTime.FromSeconds(60), ctx.CurrentTime);
+        ctx.BeginCast(hero, hero.TemporalBarrage, enemy);
+        RunTo(ctx, 20.001);
+        Assert.Equal(cooldown - 0.001 - 0.3, hero.GetCooldownRemains(hero.FleetingHour.Name, ctx.CurrentTime), 6);
+    }
+
+    [Fact]
+    public void Karmic_Dispersion_Makes_Each_Entropys_Claim_Tick_Heal_Every_Member_For_Half()
+    {
+        var (ctx, hero, enemy) = Fight([KarmicDispersion.TalentId]);
+        foreach (var m in ctx.Party) m.Health.Lose(m.Health.Max * 0.9, ctx);
+        var hits = Hits(hero);
+        var heals = Heals(hero);
+
+        hero.EntropysClaim.Execute(ctx, enemy);
+
+        var tick = Assert.Single(hits, h => h.Id == LogIds.Effect(EntropysClaim.ErosionEffectId));
+        Assert.Equal(4, heals.Count);
+        Assert.Equal(ctx.Party.ToHashSet(), heals.Select(h => h.Member).ToHashSet());
+        Assert.All(heals, h => Assert.Equal(0.5 * tick.Amount, h.Raw, 6));
     }
 
     [Fact]
@@ -456,6 +724,27 @@ public class AeonaTests
     }
 
     [Fact]
+    public void Chrono_Trigger_Rates_Every_Running_Echoes_Of_Ruin_At_0_8_Of_Its_Period_While_Unfolding_Doom_Lasts()
+    {
+        var (ctx, hero, enemy) = Fight(legendaries: [ChronoTrigger.ChestItemId]);
+        var other = ctx.AddEnemy(2, 1, "Other", maxHealth: 100_000_000);
+        var times = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == LogIds.Effect(EchoesOfRuin.SplintersEffectId)) times.Add(ctx.CurrentTime.TotalSeconds);
+        };
+        hero.EchoesOfRuin.Splinters.Apply(ctx, other);
+        RunTo(ctx, 1);
+
+        hero.UnfoldingDoom.Execute(ctx, enemy);
+        RunTo(ctx, 22);
+
+        // 2 s of the 3 s period left at 1 s: 2/3 of 2.4 s. Then 2.4 s apart to the debuff's end at 16 s, with 1 s of a 2.4 s
+        // period to go: 1/2.4 of 3 s. The last tick is the partial one in the server frame of the 21 s end.
+        Assert.Equal([2.6, 5.0, 7.4, 9.8, 12.2, 14.6, 17.25, 20.25, 21.02], times.Select(t => Math.Round(t, 2)));
+    }
+
+    [Fact]
     public void Lonesome_Song_Makes_Oblivions_Converging_Timelines_Triple()
     {
         var (ctx, hero, enemy) = Fight(legendaries: [LonesomeSong.HeadItemId]);
@@ -469,8 +758,20 @@ public class AeonaTests
     [Fact]
     public void Mass_Entropy_Gives_Entropys_Claim_Two_Charges_And_Two_Seconds()
     {
-        var (_, hero, _) = Fight(legendaries: [MassEntropy.LegsItemId]);
+        var (ctx, hero, enemy) = Fight(legendaries: [MassEntropy.LegsItemId]);
         Assert.Equal(2, hero.EntropysClaim.MaxCharges);
-        Assert.Equal(2.0, hero.EntropysClaim.BonusDurationSeconds);
+        var times = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == LogIds.Effect(EntropysClaim.ErosionEffectId)) times.Add(ctx.CurrentTime.TotalSeconds);
+        };
+
+        hero.EntropysClaim.Execute(ctx, enemy);
+        Assert.True(hero.EntropysClaim.IsReady(ctx.CurrentTime));
+        Assert.Equal(8.0, hero.EntropysClaim.Erosion.Remaining(enemy, ctx), 6);
+        RunTo(ctx, 9);
+
+        // 8 s: a tick at application, then every 1.5 s, the last in the frame of the end.
+        Assert.Equal([0.0, 1.5, 3.0, 4.5, 6.0, 7.5, 8.0], times.Select(t => Math.Round(t, 1)));
     }
 }

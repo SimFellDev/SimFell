@@ -3,7 +3,7 @@ namespace FellowshipSim.Core.Heroes.Aeona;
 /// <summary>
 /// Aura of Deferred Fate (ability 1963, effect 2739 on every member): "30% of a member's damage taken is Staggered over 15
 /// seconds." A hit's staggered part comes off its health amount after the absorbs (<see cref="PartyMember.HitReductions"/>,
-/// counted as absorbed) and goes into the member's Stagger, which deals it back as the ticks of effect 2696 "Stagger" every
+/// counted as absorbed) and goes into the member's Stagger. The Stagger deals it back in the ticks of effect 2696 "Stagger" every
 /// <see cref="TickSeconds"/>: each part over the next tick, in the share of a period left to it, and the
 /// <see cref="Buckets"/> − 1 ticks after it. A tick is no enemy hit: the member's absorbs take their part of it, and its
 /// health loses the rest. The Stagger holds <see cref="MaxHealthShare"/> of the member's max health at most: the whole share comes
