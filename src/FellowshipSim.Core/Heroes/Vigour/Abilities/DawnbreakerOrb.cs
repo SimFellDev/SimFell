@@ -107,7 +107,8 @@ public partial class DawnbreakerOrb : VigourAbility
         TriggerCooldown(ctx);
         Vigour.SpendRunes(Constants.ResourceCost, ctx);
         // The cast's power: Runic Proliferation and the multipliers, as the orb is conjured.
-        double power = Vigour.Auras.HasAura(RunicProliferation.Buff, ctx.CurrentTime) ? RunicProliferation.RuneAbilityEnhancement : 1.0;
+        double power = (Vigour.Auras.HasAura(RunicProliferation.Buff, ctx.CurrentTime) ? RunicProliferation.RuneAbilityEnhancement : 1.0)
+            * Vigour.TakeCastPower(ctx, this);
         foreach (var multiplier in PowerMultipliers) power *= multiplier(ctx);
         double lifetime = LifetimeSeconds;
         int touches = (int)Math.Round(lifetime / TouchSeconds);
