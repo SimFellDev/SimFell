@@ -24,4 +24,20 @@ public class IncomingHitTermsTests
         Assert.Equal(IncomingHitTerms.Of(attack), terms(known));
         Assert.Equal(1, fallbacks);
     }
+
+    /// <summary>
+    /// Thorns (2212) is Physical with EnemyPhysicalDirect's flags (Block, Armor, the difficulty and incoming multipliers; no
+    /// avoidance, no AoE multiplier), whatever its log type, and is no fallback.
+    /// </summary>
+    [Fact]
+    public void Thorns_Takes_The_Reflect_Damage_Effects_Preset()
+    {
+        var thorns = new LogHitTaken { AbilityId = IncomingHitTerms.ThornsAbilityId, AbilityType = 1, HitType = 1 };
+        int fallbacks = 0;
+        var terms = IncomingHitTerms.For([thorns], _ => fallbacks++);
+        Assert.Equal(2212, IncomingHitTerms.ThornsAbilityId);
+        Assert.Equal((DamageSchool.Physical, EffectCalculationFlags.Block | EffectCalculationFlags.Armor
+            | EffectCalculationFlags.DifficultyMultipliers | EffectCalculationFlags.IncomingMultipliers), terms(thorns));
+        Assert.Equal(0, fallbacks);
+    }
 }

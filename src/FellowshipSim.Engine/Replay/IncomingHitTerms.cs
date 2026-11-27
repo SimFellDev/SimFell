@@ -23,6 +23,14 @@ public static class IncomingHitTerms
     public const int MagicAbilityType = 1024;
 
     /// <summary>
+    /// Thorns (Wild Bloom, a passive ability 2212 of parent <c>GA_Shared_ReflectDamage</c>): its hit is effect 2846
+    /// <c>GE_Shared_ReflectDamage_Damage</c>, Physical whatever the school of the hit it reflects, preset
+    /// <see cref="EffectCalculationPresets.EnemyPhysicalDirect"/> (export effect 2846 <c>calculationPreset</c>; the asset's
+    /// <c>EffectCalculationPreset</c>). The generated creature records have no hit of a passive ability, so the ID is here.
+    /// </summary>
+    public const int ThornsAbilityId = 2212;
+
+    /// <summary>
     /// The creature hit of a logged ID: over every creature's ability slots, a slot of that ability ID (its first damaging hit),
     /// of that sub-ability (<see cref="CreatureAbilitySlot.SubAbilities"/>), or a hit whose effect has the ID as its log ID
     /// (<see cref="LogIds.Effect"/>). Null where no creature has one, or where the creatures' hits of the ID differ in school
@@ -68,6 +76,7 @@ public static class IncomingHitTerms
         return hit =>
         {
             if (CreatureHitOf(hit.AbilityId) is { } creatureHit) return Of(creatureHit);
+            if (hit.AbilityId == ThornsAbilityId) return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalDirect.Flags);
             fallbacks?.Invoke(hit);
             return logRule(hit);
         };

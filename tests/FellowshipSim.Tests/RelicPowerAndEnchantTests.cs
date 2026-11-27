@@ -234,15 +234,22 @@ public class RelicPowerAndEnchantTests
     }
 
     [Fact]
-    public void The_Oak_Multiplies_Armor_By_1_25()
+    public void The_Oak_Is_In_The_Builds_Armor_And_Adds_To_The_Other_Armor_Increases()
     {
         Assert.Equal(1.25, TheOak.Constants.ArmorMultiplier);
         var (without, enemy) = Fight(539);
-        var (with, enemy2) = Fight(539, TheOak.ProtectiveEnchantId);
+        // A build with The Oak has its 1.25 in its Armor, as a combatantinfo's armor has: 673.75 is 539 × 1.25.
+        var (with, enemy2) = Fight(673.75, TheOak.ProtectiveEnchantId);
 
         Assert.Equal(539, without.MemberStat(without.HeroMember, StatType.Armor), 6);
+        Assert.Equal(539, with.Player.Stats.Armor, 6);
         Assert.Equal(673.75, with.MemberStat(with.HeroMember, StatType.Armor), 6);
         Assert.Equal(1000 * DamageTakenFormula.ArmorMultiplier(539), without.DealDamageTo(without.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.Armor)).Amount, 6);
         Assert.Equal(1000 * DamageTakenFormula.ArmorMultiplier(673.75), with.DealDamageTo(with.HeroMember, Hit(enemy2, 1000, EffectCalculationFlags.Armor)).Amount, 6);
+
+        // Another Multiplicitive increase adds to The Oak's: three stacks of 1.2 give 539 × (1 + 0.25 + 0.6).
+        var stones = AuraDef.Effect("Three stones", 1574, 0, 3, StatModifier.Increased(StatType.Armor, 1.2));
+        with.Player.Auras.Apply(stones, with.CurrentTime, setStacks: 3);
+        Assert.Equal(997.15, with.MemberStat(with.HeroMember, StatType.Armor), 6);
     }
 }

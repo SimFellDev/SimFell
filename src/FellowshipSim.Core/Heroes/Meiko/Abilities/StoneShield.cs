@@ -47,9 +47,13 @@ public partial class StoneShield : MeikoAbility
 
     /// <summary>
     /// Effect 1574: Armor Multiplicitive 1 + <see cref="Constants.ArmorIncrease"/> a stack, a stack a stone, at most
-    /// <see cref="Constants.MaxNumStones"/> (<c>BPL_Hero_Meiko_Utils:MeikoUtils_AddStone</c> 679 to 791). UNVERIFIED: the
-    /// stacked magnitude 1 + 0.2 × stones is UE's standard stacking, not decoded in this build. Combat logs
-    /// (7Zmfx9gq6HjvThzc fight 2): 37 applications of 1001574 at 3 stacks, 65 stacks lost one by one.
+    /// <see cref="Constants.MaxNumStones"/> (<c>BPL_Hero_Meiko_Utils:MeikoUtils_AddStone</c> 679 to 791). Combat logs
+    /// (7Zmfx9gq6HjvThzc fight 2): 37 applications of 1001574 at 3 stacks, 65 stacks lost one by one. The stacked magnitude
+    /// is 1 + 0.2 × stones, added to the other Multiplicitive Armor modifiers (The Oak's): in exact replay Meiko's hits with
+    /// the Armor flag read the log's at a median of 1.000 to 1.001 at each Armor state of 0 to 3 stones with The Oak
+    /// (2NwV9b6jdhFnzXJk fight 2, BWFTRPJkz24QLjxM fight 2) and at 3 stones without it (DYL3Ph6Fkgp8jVbw fight 1);
+    /// 3M2vWr8taxVfTQFY fight 53's states of 1 stone read 1.012 to 1.013
+    /// (data/research/tank-healer/tank-armor-terms/Meiko-terms.tsv).
     /// </summary>
     public static readonly AuraDef Stones = AuraDef.Effect(AbilityName, StonesEffectId, 0, Constants.MaxNumStones,
         modifiers: StatModifier.Increased(StatType.Armor, 1.0 + Constants.ArmorIncrease));

@@ -122,6 +122,10 @@ internal sealed class HealthReplay
         // Runic Aegis's term is on Unholy Hymn's hit alone (its modifier's source tag), while the log's aura is on the hero.
         _ctx.HeroMember.IncomingDamageFactors += (_, ctx) => _hit is { } hit && RunicAegis.FactorOn(hit.AbilityId) is var factor && factor != 1.0
             && _hero.Auras.Active(ctx.CurrentTime).Any(a => a.LogId == RunicAegis.Aura.LogId) ? factor : 1.0;
+        // Shadow Lord's Weakness raises the Shadow Lord's Aura's pulses alone (its modifier's source tag), at the log's stacks.
+        _ctx.HeroMember.IncomingDamageFactors += (_, ctx) => _hit is { AbilityId: ShadowLordsWeakness.AuraAbilityId } hit
+            ? ShadowLordsWeakness.FactorOn(hit.AbilityId, _hero.Auras.Active(ctx.CurrentTime).Where(a => a.LogId == ShadowLordsWeakness.Aura.LogId).Sum(a => a.Stacks))
+            : 1.0;
         // Storm Shield's bolt reads effect 2698's × 0.5, which GA_DungeonModifier_StormShield removes after the bolt (ubergraph
         // 3017, then 3645); the log has 2700 alone, and ends it before the bolt in about half the bolts (Vigour's 24 fights: 33
         // of 67 bolts after the end of 1002700, each at twice the log's). A bolt with the logged aura gone keeps the term.
@@ -185,6 +189,7 @@ internal sealed class HealthReplay
         bool crit = IncomingOutcomes.FromHitType(hit.HitType) == IncomingHitOutcome.Crit;
         double amount = crit ? hit.Unmitigated / enemy.CritMultiplier : hit.Unmitigated;
         double before = member.Health.Current;
+        double armor = _records ? _ctx.MemberStat(member, StatType.Armor) : 0.0;
         _hit = hit;
         _hitExternal = _prepared.ExternalParts.GetValueOrDefault(hit);
         _externalTaken = 0.0;
@@ -194,7 +199,7 @@ internal sealed class HealthReplay
         _hit = null;
         ExpectedOutcomes = ExpectedOutcomes.Add(IncomingOutcomes.Expected(chances));
         if (!_records) return;
-        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId) == null, HookParts(hit)));
+        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId) == null, HookParts(hit), armor));
         if (taken.Outcome is not (IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry))
         {
             foreach (var (absorbId, byHero, part) in ExternalShares(hit, _externalTaken))
