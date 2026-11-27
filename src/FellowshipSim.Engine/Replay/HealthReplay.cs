@@ -213,7 +213,7 @@ internal sealed class HealthReplay
         if (hit.Hp is { } hp && hit.MaxHp is { } max)
         {
             double health = HitTakenPair.HealthAfter(hit, hp, hookParts);
-            Check(hit.Time, health, max, before, member.Health.Current, health - HitTakenPair.HealthLoss(hit, hookParts));
+            Check(hit.Time, health, max, before, member.Health.Current);
         }
     }
 
@@ -232,27 +232,22 @@ internal sealed class HealthReplay
             Heals.Add(new HealPair(heal.AbilityId, heal.AbilityName, _playerId, heal.Time, new HealingDone(restored, heal.Raw - restored, heal.Crit, heal.Tick),
                 heal.Raw, heal.Raw, heal));
         }
-        if (_records && heal.Hp is { } hp && heal.MaxHp is { } max) Check(heal.Time, hp, max, before, health.Current, hp + heal.Amount);
+        if (_records && heal.Hp is { } hp && heal.MaxHp is { } max) Check(heal.Time, hp, max, before, health.Current);
     }
 
     /// <summary>
     /// The engine's health nearer the log's of <paramref name="before"/> and <paramref name="after"/> against the log's
-    /// <paramref name="hp"/>. Further than the correction share of <paramref name="max"/>, the engine takes the log's health:
-    /// <paramref name="hp"/> when the log's reading is the health after the event, and <paramref name="hp"/> less the event's
-    /// part when the reading is the health before it (<paramref name="hpIfBefore"/> is the log's health after the event then).
+    /// <paramref name="hp"/>. Further than the correction share of <paramref name="max"/>, the engine takes the log's health
+    /// <paramref name="hp"/>, the health after the event: the log writer (0x145296FB0) reads a hit's health after it, and a
+    /// heal's <c>hitPoints</c> is the health after it (the hero's next event with no hit or heal on it reads it).
     /// </summary>
-    private void Check(double time, double hp, double max, double before, double after, double hpIfBefore)
+    private void Check(double time, double hp, double max, double before, double after)
     {
         var health = _ctx.HeroMember.Health;
         if (health.IsDead || max <= 0) return;
-        bool afterNearer = Math.Abs(after - hp) <= Math.Abs(before - hp);
-        double engine = afterNearer ? after : before;
+        double engine = Math.Abs(after - hp) <= Math.Abs(before - hp) ? after : before;
         bool corrected = Math.Abs(engine - hp) > _options.HealthCorrectionShare * max;
-        if (corrected)
-        {
-            // hpIfBefore is the log's health after the event when the log's reading is the health before it.
-            health.Set(afterNearer ? hp : hpIfBefore, _ctx);
-        }
+        if (corrected) health.Set(hp, _ctx);
         Readings.Add(new HealthReading(time, hp, max, engine, health.Max, corrected));
     }
 

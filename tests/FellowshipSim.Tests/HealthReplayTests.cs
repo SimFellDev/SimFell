@@ -338,6 +338,24 @@ public class HealthReplayTests
     }
 
     [Fact]
+    public void A_Correction_Sets_The_Logs_Health_After_The_Event()
+    {
+        // At 2 s a heal of 4,000 from the Helena player, with the log's health after it 12,000: the engine's 17,500 before
+        // the heal is nearer than its 20,000 after, 5,500 apart, so the reading is corrected and the health is the log's 12,000.
+        string fight = EffectHitFight.Replace("\"extraAbilityGameID\": 999902 }",
+            """
+            "extraAbilityGameID": 999902 }, { "timestamp": 102000, "type": "heal", "sourceID": 2, "targetID": 1, "abilityGameID": 995,
+              "hitType": 1, "amount": 4000, "overheal": 0, "targetResources": { "hitPoints": 12000, "maxHitPoints": 20000 } }
+            """);
+        var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(fight), 1));
+        var driver = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false });
+        var result = driver.Run();
+        var reading = result.HealthReadings[1];
+        Assert.Equal((2.0, 17500.0, true), (reading.Time, reading.EngineHp, reading.Corrected));
+        Assert.Equal(12000, driver.Context.HeroMember.Health.Current, 6);
+    }
+
+    [Fact]
     public void A_Defensive_Proc_With_A_Sim_Trigger_Fires_From_Its_Engine_Event_Alone()
     {
         // Helena's Second Wind buff (effect 1215) gained at 2 s is the proof of the proc "second_wind".
