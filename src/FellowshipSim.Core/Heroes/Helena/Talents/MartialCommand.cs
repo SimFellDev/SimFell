@@ -13,7 +13,31 @@ public partial class MartialCommand : Talent
 {
     public const double SiegebreakerDamage = 1.15;
 
-    public static readonly AuraDef Passive = AuraDef.Internal(TalentName, 0, modifiers: StatModifier.Add(StatType.Spirit, Constants.TalentAddedSpiritPassive));
+    /// <summary>Effect 1240 (<c>GE_Warmaster_SharedToughnessAura_PartyBuff</c>), on each ally within 40 m while Siegebreaker's 1239 lasts.</summary>
+    public const int PartyBuffEffectId = 1240;
+
+    /// <summary>
+    /// The ally's share of Helena's Toughness damage reduction: the literal 0.5 at offset 461 of
+    /// <c>GA_Warmaster_Passive_SharedToughnessAura_PartyControl.UpdateEffectToughness</c>, which sets effect 1240's
+    /// PhysicalIncomingDamageMultiplier and MagicalIncomingDamageMultiplier (MultiplyCompound, <c>SetByCaller.IncomingDamageScale</c>)
+    /// to 1 − 0.5 × the reduction of Helena's Toughness level, live.
+    /// </summary>
+    public const double AllyShare = 0.5;
+
+    /// <summary>
+    /// The ally's multiplier at Toughness level 4: 1 − <see cref="AllyShare"/> × <c>PhysicalDamageReductionLevel4</c> (0.35) =
+    /// 0.825. A replay of another player has no reading of Helena's Toughness, so its aura takes the level-4 value. Logs: the
+    /// hits on Elarion, Vigour, Sylvie and Mara under 1001240 have a median engine over log ratio of 1.212 on magic hits (227,
+    /// 183, 275 and 348 hits), and Sylvie's physical hits 1.212 (244). UNVERIFIED: Helena's level at each hit.
+    /// </summary>
+    public const double AllyMultiplierAtTopLevel = 1.0 - AllyShare * SecondWind.Constants.PhysicalDamageReductionLevel4;
+
+    /// <summary>Effect 1240 on an ally, at Helena's Toughness level 4.</summary>
+    public static readonly AuraDef PartyBuff = AuraDef.Effect(TalentName, PartyBuffEffectId,
+        modifiers: [StatModifier.More(StatType.PhysicalIncomingDamageMultiplier, AllyMultiplierAtTopLevel),
+            StatModifier.More(StatType.MagicalIncomingDamageMultiplier, AllyMultiplierAtTopLevel)]);
+
+    public static readonly AuraDef Passive =AuraDef.Internal(TalentName, 0, modifiers: StatModifier.Add(StatType.Spirit, Constants.TalentAddedSpiritPassive));
 
     public override string Name => TalentName;
     public override int Id => TalentId;

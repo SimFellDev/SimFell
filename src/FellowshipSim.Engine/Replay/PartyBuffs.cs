@@ -119,6 +119,13 @@ public static class PartyBuffs
         // Deferred Fate's staggered share (1002739) needs no entry: the log has its part of each hit as an absorbed event, and
         // the replay takes it with the other casters' absorbs.
         new(Core.Heroes.Aeona.Talents.ResonantFate.Reduction),
+
+        // Helena's auras on another member that change its damage taken: Martial Command's share of her Toughness reduction
+        // (effect 1240, physical and magic × 0.825 at Toughness level 4) and Grand Melee's friendly aura (effect 2205, magic
+        // × 0.8, tuning FriendlyAura.IncomingMagicDamageScaler; allies within 15 m). Logs: magic hits on another player under
+        // 1002205 have a median engine over log ratio of 1.25 alone (Vigour, 28 hits) and 1.43 to 1.52 with Martial Command.
+        new(Core.Heroes.Helena.Talents.MartialCommand.PartyBuff),
+        new(Core.Heroes.Helena.Abilities.GrandMelee.FriendlyAura),
     ];
 
     public static PartyBuff? Find(int logId) => All.FirstOrDefault(b => b.Aura.LogId == logId);

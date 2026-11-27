@@ -39,6 +39,24 @@ public class DamageTakenTermTests
         Assert.Equal(0.5, Hit(buff.Aura, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
     }
 
+    /// <summary>
+    /// Helena's auras on another player: Martial Command (1001240) × 0.825 on both schools at her Toughness level 4, and Grand
+    /// Melee's friendly aura (1002205) × 0.8 on magic hits alone.
+    /// </summary>
+    [Fact]
+    public void Helenas_Auras_On_An_Ally_Reduce_Its_Hits()
+    {
+        var command = PartyBuffs.Find(1001240);
+        var melee = PartyBuffs.Find(1002205);
+        Assert.NotNull(command);
+        Assert.NotNull(melee);
+        Assert.Equal(0.825, Core.Heroes.Helena.Talents.MartialCommand.AllyMultiplierAtTopLevel, 6);
+        Assert.Equal(0.825, Hit(command!.Aura) / Hit(null), 6);
+        Assert.Equal(0.825, Hit(command.Aura, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
+        Assert.Equal(0.8, Hit(melee!.Aura) / Hit(null), 6);
+        Assert.Equal(1.0, Hit(melee.Aura, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
+    }
+
     /// <summary>The Stag's two auras: a tank's 0.88 for 8 s (2862) and any other role's 0.8 (2863), on every school.</summary>
     [Fact]
     public void The_Stags_Auras_Reduce_Every_Hit()
