@@ -9,6 +9,17 @@ namespace FellowshipSim.Tests.EnemyAccuracy;
 /// </summary>
 public class EnemyAccuracyLogTests
 {
+    [Theory]
+    [InlineData("""{"type":"1"}""", 1)]
+    [InlineData("""{"type":"1024"}""", 1024)]
+    [InlineData("""{"type":1}""", 1)]
+    [InlineData("""{"type":"NPC"}""", 0)]
+    public void An_Abilitys_Master_Data_Type_Is_Read_From_Its_String(string json, int type)
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        Assert.Equal(type, EnemyLog.AbilityType(new FellowshipSim.Engine.Replay.RawFightValue(document.RootElement)["type"]));
+    }
+
     // A fight of Cithrel's Fall at difficulty 44: a Helena tank (1), a Vigour healer (2), a Rime (3) and an Ardeos (4), one
     // Blade of Cithrel (actor 10, creature 166) and the Environment (actor -1).
     private static byte[] HandMadeFight(int level = 44, string dungeon = "Cithrel's Fall")

@@ -61,7 +61,7 @@ public sealed class EnemyLog
         var players = fight["friendlyPlayers"].Items.Select(p => (int)Num(p)).ToHashSet();
         var actors = head["master_data"]["actors"].Items.ToDictionary(a => (int)Num(a["id"]), a => (Type: Str(a["type"]), GameId: Int(a["gameID"]) ?? 0, Name: Str(a["name"])));
         var abilities = new Dictionary<int, (string Name, int Type)>();
-        foreach (var a in head["master_data"]["abilities"].Items) abilities.TryAdd(Int(a["gameID"]) ?? 0, (Str(a["name"]), Int(a["type"]) ?? 0));
+        foreach (var a in head["master_data"]["abilities"].Items) abilities.TryAdd(Int(a["gameID"]) ?? 0, (Str(a["name"]), AbilityType(a["type"])));
         var members = FightParty.Read(wholeFight).Members
             .Select(m => (m.ActorId, m.Name, m.Hero, Role: GameHeroData.ByName(m.Hero)?.Role))
             .Where(m => m.Role != null)
@@ -172,6 +172,13 @@ public sealed class EnemyLog
 
     /// <summary>The master data's ability <c>type</c> of a physical ability (<c>1</c>); every other type is magic.</summary>
     public const int PhysicalAbilityType = 1;
+
+    /// <summary>
+    /// The master data's ability <c>type</c>: the whole-fight files have it as a string (<c>"type":"1"</c> for Peck, 1002137,
+    /// <c>"1024"</c> for Celestial Burst, 457), a number in the text. 0 for none.
+    /// </summary>
+    internal static int AbilityType(RawFightValue type) =>
+        type.Element.ValueKind == JsonValueKind.String && int.TryParse(type.Element.GetString(), out int parsed) ? parsed : (int)Num(type);
 
     private static void Count(EnemyAbilityTally tally, int role, double taken)
     {
