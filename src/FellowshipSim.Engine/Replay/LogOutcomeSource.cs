@@ -905,8 +905,15 @@ public sealed class HitLedger
         if (_byAbility.TryGetValue(logId, out var list))
         {
             List<LogDamage>? current = null;
+            bool single = options.SingleTargetHitIds.Contains(logId);
             foreach (var h in list)
             {
+                if (single)
+                {
+                    groups.Add(current = [h]);
+                    _groupOf[h] = current;
+                    continue;
+                }
                 if (current == null || h.Time - current[0].Time > options.GroupSecondsOf(logId) || current.Any(x => x.Target == h.Target))
                 {
                     // A repeated target opens a new group only if no later open group can take it.

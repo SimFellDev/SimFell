@@ -125,6 +125,16 @@ public class ReplayOptions
     /// </summary>
     public Dictionary<int, double> HitGroupSecondsById { get; set; } = new() { [Core.Heroes.Elarion.Abilities.Multishot.AbilityId] = 0.2 };
 
+    /// <summary>
+    /// Damage IDs whose hits each strike one enemy: each log hit is a group of its own, so hits of two sources landing in one
+    /// server frame are two groups. Prickly Vine's throw is one projectile at one enemy (game data, game-data-authority:
+    /// <c>BP_Mosse_ProjectileTurret</c> <c>FireProjectile</c> 1527 to 1620 calls <c>SpawnProjectile</c> once, and the
+    /// projectile applies effect 1440 to its one target handle). Combat logs, the 21 Sylvie slices: 1,889 groups of two
+    /// enemies and 38 of three within <see cref="HitGroupSeconds"/>. Over the 18 current-patch fights, with each hit a group,
+    /// the exact replay pairs 66,780 vine hits for 66,144, with 2,020 engine-only for 2,636.
+    /// </summary>
+    public HashSet<int> SingleTargetHitIds { get; set; } = [Core.Domain.LogIds.Effect(Core.Heroes.Sylvie.Abilities.PricklyVine.VineEffectId)];
+
     /// <summary>The window of one multi-target hit with damage ID <paramref name="logId"/>.</summary>
     public double GroupSecondsOf(int logId) => HitGroupSecondsById.TryGetValue(logId, out double seconds) ? seconds : HitGroupSeconds;
     /// <summary>A log hit still unmatched this long after it landed is reported as missing from the engine.</summary>
