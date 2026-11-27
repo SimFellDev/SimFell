@@ -291,9 +291,10 @@ internal sealed class HealthReplay
     private static Prepared Prepare(ReplayScript script, double pairSeconds)
     {
         int player = script.Player.Id;
+        var hitKeys = script.Observations.HitsTaken.Select(h => (h.Source, h.AbilityId)).ToHashSet();
         var byHit = script.Observations.Absorbed
             .Where(a => a.Target == player && IsLoggedAbsorb(player, a.Source, a.AbilityId))
-            .GroupBy(a => (a.Attacker, a.HitAbilityId ?? 0))
+            .GroupBy(a => HitKey(hitKeys, a.Attacker, a.HitAbilityId ?? 0))
             .ToDictionary(g => g.Key, g => g.OrderBy(a => a.Time).ToList());
         var claimed = new HashSet<LogAbsorbed>(ReferenceEqualityComparer.Instance);
         var parts = new Dictionary<LogHitTaken, double>(ReferenceEqualityComparer.Instance);
@@ -325,6 +326,17 @@ internal sealed class HealthReplay
             .Select(e => (e.Time, e.Hit, e.Heal)).ToList();
         return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken), parts, shares, logged);
     }
+
+    /// <summary>
+    /// The hit an <c>absorbed</c> event belongs to, as the attacker and the hit's log ID. The event's
+    /// <c>extraAbilityGameID</c> is the game ID, and a hit of an effect has its log ID, the effect's ID + 1,000,000
+    /// (<see cref="LogIds.EffectOffset"/>): 3ZFzwxmn4JaYqR12 fight 1 at 380,774 ms, a hit 1000703 on Aeona with the absorbed
+    /// parts of Aura of Deferred Fate and Aura of Solace for 703. An ID the attacker's hits have as it is stays as it is.
+    /// </summary>
+    private static (UnitRef, int) HitKey(HashSet<(UnitRef, int)> hitKeys, UnitRef attacker, int hitAbilityId) =>
+        !hitKeys.Contains((attacker, hitAbilityId)) && hitKeys.Contains((attacker, LogIds.Effect(hitAbilityId)))
+            ? (attacker, LogIds.Effect(hitAbilityId))
+            : (attacker, hitAbilityId);
 
     /// <summary>
     /// The logged effects whose <c>absorbed</c> part is a hook's after the absorbs, not an absorb's (driver 0x1450DCF40's hook
