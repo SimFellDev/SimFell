@@ -19,6 +19,9 @@ public sealed class LogOutcomeSource : IOutcomeSource
     private readonly HashSet<LogAura> _claimedAuraEvidence = new();
     private readonly HashSet<LogDamage> _claimedDamageEvidence = new();
 
+    /// <summary>The enemy of the last proof of a <c>StrikesProofEnemy</c> proc, with its damage ID and the roll's time.</summary>
+    private (int LogId, UnitRef Enemy, double Time)? _proofEnemy;
+
     public LogOutcomeSource(ReplayScript script, ReplayOptions options, HitLedger hits, ReplayVerifier verifier)
     {
         _options = options;
@@ -133,6 +136,13 @@ public sealed class LogOutcomeSource : IOutcomeSource
             ticks.Group = null;
             var fallback = preferred ?? (candidates.Count > 0 ? candidates[0] : null);
             return group is [var reserved, ..] ? ctx.FindEnemy(reserved.Id, reserved.Instance) ?? fallback : fallback;
+        }
+        // A proc whose proof reserved a log hit in this moment strikes that hit's enemy (ProcEvidence.Evidence.StrikesProofEnemy).
+        if (_proofEnemy is { } proof)
+        {
+            _proofEnemy = null;
+            if (proof.LogId == damageLogId && proof.Time == ctx.CurrentTime.TotalSeconds
+                && ctx.FindEnemy(proof.Enemy.Id, proof.Enemy.Instance) is { } proven) return proven;
         }
         if (preferred != null)
         {
@@ -564,6 +574,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
             // enemies in the same server frame are other procs.
             _hits.ReserveForMatch(hit);
             _claimedDamageEvidence.Add(hit);
+            if (evidence.StrikesProofEnemy) _proofEnemy = (logId, hit.Target, now);
             return true;
         }
         if (evidence.EachHitProves)

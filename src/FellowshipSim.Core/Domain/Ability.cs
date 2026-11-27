@@ -184,6 +184,12 @@ public abstract class Ability
 
     public bool IsInstant => CastTime == SimTime.Zero;
 
+    /// <summary>
+    /// The ability's button is held down for its next press, not tapped (Vigour's Grand Design: "Hold down the ability button
+    /// until a cast bar is displayed"). A replay holds a press the log begins with a begincast.
+    /// </summary>
+    public bool Held { get; set; }
+
     /// <summary>Haste shortens the cast time (game data castTimeScalesWithHaste).</summary>
     public bool CastTimeScalesWithHaste { get; protected set; } = true;
 

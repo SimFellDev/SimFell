@@ -12,9 +12,11 @@ public partial class RupturedSoul : Talent
     {
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
 
-        public void Deal(SimulationContext ctx, double amount)
+        /// <summary>The explosion on the enemies nearby: every enemy in combat but the one dying.</summary>
+        public void Deal(SimulationContext ctx, EnemyTarget dying, double amount)
         {
-            foreach (var enemy in ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemies, ctx))
+            var nearby = ctx.ActiveEnemies.Where(e => e != dying).ToList();
+            foreach (var enemy in ctx.Outcomes.SelectTargets(DamageLogId, nearby, ctx))
                 ctx.ApplyDamage(Owner, enemy, amount, DamageLogId, Name, canCrit: false, 0.0, 1.0);
         }
     }
@@ -26,12 +28,11 @@ public partial class RupturedSoul : Talent
     {
         var vigour = (Vigour)hero;
         var explosion = new Explosion(vigour);
-        vigour.Soulbrand.BrandedEnemyDied += (ctx, _, shareLeft, tickDamage) =>
+        vigour.Soulbrand.BrandedEnemyDied += (ctx, dying, ticksLeft, tickDamage) =>
         {
-            double ticksLeft = shareLeft * Abilities.Soulbrand.AbilityDuration / Abilities.Soulbrand.AbilityPeriod;
             vigour.GainRunes(Constants.DamageToAoeResourceGainMultiplier * ticksLeft * Abilities.Soulbrand.Constants.ResourceFractionGainPerTick, ctx);
             double remaining = ticksLeft * tickDamage;
-            if (remaining > 0) explosion.Deal(ctx, remaining * Constants.DamageToAoeRemainingDamageMultiplier);
+            if (remaining > 0) explosion.Deal(ctx, dying, remaining * Constants.DamageToAoeRemainingDamageMultiplier);
         };
     }
 }

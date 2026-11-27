@@ -16,7 +16,8 @@ public sealed class Absorb(Actor caster, int effectId, double amount, double con
 
     public double ConsumptionScaler { get; } = consumptionScaler;
 
-    public SimTime EndTime { get; } = endTime;
+    /// <summary>The absorb's end: an extension moves it (Vigour's Enlightened Soul on Luminous Barrier).</summary>
+    public SimTime EndTime { get; set; } = endTime;
 
     /// <summary>The ability that applied the absorb: its row in a sim's healing (<see cref="Engine.HealingReport"/>). Null for an absorb of no ability.</summary>
     public Ability? Ability { get; } = ability;

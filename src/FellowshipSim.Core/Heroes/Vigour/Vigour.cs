@@ -5,7 +5,7 @@ namespace FellowshipSim.Core.Heroes.Vigour;
 
 /// <summary>
 /// Vigour, the Lightshaper: a healer of Mana and Radiant Runes. Dawnflare, Radiant Blast, Soulbrand's ticks and Dawnbreaker
-/// Orb's touches build Radiant Runes; Rune of Renewal, Luminous Barrier, Soulbrand and Dawnbreaker Orb spend them. Rune of
+/// Orb's touches generate Radiant Runes; Rune of Renewal, Luminous Barrier, Soulbrand and Dawnbreaker Orb spend them. Rune of
 /// Renewal makes each direct heal of Vigour's on its member echo. Abilities are in Abilities/, talents in Talents/.
 /// </summary>
 public sealed partial class Vigour : Hero

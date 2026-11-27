@@ -57,6 +57,39 @@ public class VigourReplayTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>The exact replay of the Vigour slice of <paramref name="reportCode"/> fight <paramref name="fightId"/>; null when it is not downloaded.</summary>
+    private static async Task<ReplayResult?> Replay(string reportCode, int fightId)
+    {
+        var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
+        foreach (var (code, fight, playerId) in library.ListDownloadedFights())
+        {
+            if (code != reportCode || fight != fightId) continue;
+            byte[] raw = await library.GetRawFightBytesAsync(null, code, fight, playerId);
+            if (!ReplayScriptBuilder.Players(raw).Any(p => p.Id == playerId && p.Hero == "Vigour")) continue;
+            var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, playerId));
+            return new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false }).Run();
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Each Dawnbreaker Orb hit of the log proves a touch's hit on its own enemy (<c>StrikesProofEnemy</c>). Before it, a hit
+    /// went to the enemy drawn: D1fBhVPkwYKXWbpr fight 1 left 181 of 1,231 log hits without an engine hit, and
+    /// XyGpcHjNaAzgk7mW fight 22 576 of 2,064.
+    /// </summary>
+    [Theory]
+    [InlineData("D1fBhVPkwYKXWbpr", 1, 1231, 11)]
+    [InlineData("XyGpcHjNaAzgk7mW", 22, 2064, 7)]
+    public async Task Dawnbreaker_Orb_Hits_Strike_The_Logged_Enemy(string reportCode, int fightId, int logHits, int unmatchedAtMost)
+    {
+        if (await Replay(reportCode, fightId) is not { } result) return;
+        int orb = FellowshipSim.Core.Heroes.Vigour.Abilities.DawnbreakerOrb.AbilityId;
+        var matched = result.AllHits.Where(h => h.AbilityId == orb && h.Log != null && h.LandedTime.HasValue).Select(h => h.Log!).ToHashSet();
+        var log = result.LogDamage.Where(h => h.AbilityId == orb).ToList();
+        Assert.Equal(logHits, log.Count);
+        Assert.InRange(log.Count(h => !matched.Contains(h)), 0, unmatchedAtMost);
+    }
+
     private void Report(ReplayResult result, ReplayOptions options)
     {
         output.WriteLine("id        name                  log hits  matched  engine-only  log dmg      engine dmg   in spread  ratio(log/engine)");
@@ -102,6 +135,7 @@ public class VigourReplayTests(ITestOutputHelper output)
                 return FormattableString.Invariant($"{s.Time:F3},{s.AbilityName},{mana?.Engine:F1},{mana?.Log:F1},{s.EngineHaste:F3},{spirit?.Engine:F1},{spirit?.Log:F1}");
             }));
         }
+        if (Environment.GetEnvironmentVariable("VIGOUR_ORB") != null) ReportOrb(result);
         if (Environment.GetEnvironmentVariable("VIGOUR_HITS_CSV") is not { } dump) return;
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         File.WriteAllLines(dump, result.AllHits.Select(h => string.Format(inv, "{0:F3},{1},{2},{3:F1},{4},{5},{6},{7:F3},{8},{9:F3}",
@@ -109,5 +143,38 @@ public class VigourReplayTests(ITestOutputHelper output)
             h.Log == null ? "" : h.Log.TotalAmount.ToString("F0", inv), h.Log == null ? "" : h.Log.Time.ToString("F3", inv), h.TickFraction,
             h.State == null ? "" : string.Join(" ", h.State.Hero.Auras.Select(a => a.LogId > 0 ? a.LogId.ToString(inv) : a.Name.Replace(" ", "_"))),
             h.TargetHealthFraction)));
+    }
+
+    /// <summary>
+    /// VIGOUR_ORB: Dawnbreaker Orb's log hits no engine hit matched, by their seconds after the orb's last cast, with the
+    /// log's hits and the engine's matched hits of their touch (0.1 s).
+    /// </summary>
+    private void ReportOrb(ReplayResult result)
+    {
+        int orb = FellowshipSim.Core.Heroes.Vigour.Abilities.DawnbreakerOrb.AbilityId;
+        var casts = result.Steps.Where(s => s.AbilityId == orb).Select(s => s.Time).OrderBy(t => t).ToList();
+        var matched = result.AllHits.Where(h => h.AbilityId == orb && h.Log != null && h.LandedTime.HasValue).Select(h => h.Log!).ToHashSet();
+        var log = result.LogDamage.Where(h => h.AbilityId == orb).OrderBy(h => h.Time).ToList();
+        var bins = new SortedDictionary<string, (int Log, int Unmatched)>();
+        var lines = new List<string>();
+        foreach (var hit in log)
+        {
+            int i = casts.FindLastIndex(t => t <= hit.Time + 0.05);
+            double after = i < 0 ? -1 : hit.Time - casts[i];
+            string bin = after < 0 ? "before any cast" : after < 2.75 ? "a 0-2.75" : after < 4.25 ? "b 2.75-4.25" : after < 7.25 ? "c 4.25-7.25"
+                : after < 7.6 ? "d 7.25-7.6" : "e 7.6+";
+            int touchLog = log.Count(h => Math.Abs(h.Time - hit.Time) <= 0.05);
+            int touchMatched = log.Count(h => Math.Abs(h.Time - hit.Time) <= 0.05 && matched.Contains(h));
+            if (!matched.Contains(hit))
+            {
+                bin += touchMatched > 0 ? " (touch has a match)" : " (touch has none)";
+                if (lines.Count < 40) lines.Add($"  {hit.Time:F3} +{after:F3} target {hit.Target.Id}.{hit.Target.Instance} touch log {touchLog} matched {touchMatched}");
+            }
+            var b = bins.GetValueOrDefault(bin);
+            bins[bin] = (b.Log + 1, b.Unmatched + (matched.Contains(hit) ? 0 : 1));
+        }
+        output.WriteLine($"orb: {log.Count} log hits, {log.Count - log.Count(matched.Contains)} unmatched, {casts.Count} casts");
+        foreach (var (bin, n) in bins) output.WriteLine($"  {bin}: {n.Log} log, {n.Unmatched} unmatched");
+        foreach (var line in lines) output.WriteLine(line);
     }
 }
