@@ -48,9 +48,10 @@ public partial class LuminousBarrier : RuneAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
+        bool grandDesign = GrandDesignNow(ctx);
         var members = CastMembers(ctx, AbsorbLogId);
-        PayRunes(ctx, members.Count);
-        double amount = ShieldAmount(ctx, Power(ctx, members.Count));
+        PayRunes(ctx, grandDesign);
+        double amount = ShieldAmount(ctx, Power(ctx, grandDesign));
         foreach (var member in members) Shield(ctx, member, amount);
     }
 

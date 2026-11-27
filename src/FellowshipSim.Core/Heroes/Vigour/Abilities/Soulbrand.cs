@@ -104,7 +104,8 @@ public partial class Soulbrand : RuneAbility
     {
         SameFight(ctx);
         IReadOnlyList<EnemyTarget> candidates = target is { IsSleeping: false } ? [target] : [];
-        if (GrandDesignNow(ctx) && ctx.ActiveEnemies.Count > 1)
+        bool grandDesign = GrandDesignNow(ctx);
+        if (grandDesign && ctx.ActiveEnemies.Count > 1)
         {
             var many = new List<EnemyTarget>(GrandDesignTargets);
             if (target is { IsSleeping: false }) many.Add(target);
@@ -117,8 +118,8 @@ public partial class Soulbrand : RuneAbility
         }
         // An exact replay brands the enemies of the log's Remnant hits of the cast.
         var struck = ctx.Outcomes.SelectTargets(RemnantLogId, candidates, ctx);
-        PayRunes(ctx, struck.Count);
-        double power = Power(ctx, struck.Count);
+        PayRunes(ctx, grandDesign);
+        double power = Power(ctx, grandDesign);
         foreach (var enemy in struck) Brand(ctx, enemy, power);
     }
 

@@ -152,6 +152,27 @@ public class VigourTests
     }
 
     [Fact]
+    public void A_Tapped_Rune_Is_Instant_And_A_Held_One_Is_A_Grand_Design()
+    {
+        var (ctx, hero, _) = Fight();
+        Assert.Equal(0, hero.RuneOfRenewal.GetAdjustedCastTime().TotalSeconds, 9);
+        Assert.Equal(0, hero.Soulbrand.GetAdjustedCastTime().TotalSeconds, 9);
+        Assert.Equal(0, hero.LuminousBarrier.GetAdjustedCastTime().TotalSeconds, 9);
+        // Held: the record's 1.2 s cast, 2 runes, 0.6 power on each of up to 4 members.
+        hero.LuminousBarrier.Held = true;
+        Assert.Equal(1.2, hero.LuminousBarrier.GetAdjustedCastTime().TotalSeconds, 9);
+        Assert.Equal(2, hero.LuminousBarrier.RuneCostNow(ctx));
+        hero.LuminousBarrier.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(1, hero.RunesHeld, 6);
+        Assert.Equal(4, ctx.Party.Count(m => m.AbsorbAmount(ctx.CurrentTime) > 0));
+        Assert.All(ctx.Party, m => Assert.Equal(12.128 * Int(hero) * 0.6, m.AbsorbAmount(ctx.CurrentTime), 6));
+        // With 1 rune a held press is a tap.
+        hero.RuneOfRenewal.Held = true;
+        Assert.Equal(0, hero.RuneOfRenewal.GetAdjustedCastTime().TotalSeconds, 9);
+        Assert.Equal(1, hero.RuneOfRenewal.RuneCostNow(ctx));
+    }
+
+    [Fact]
     public void Dawnbreaker_Orbs_Scale_By_The_Target()
     {
         var (ctx, hero, _) = Fight();
