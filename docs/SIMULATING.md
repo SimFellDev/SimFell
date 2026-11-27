@@ -69,8 +69,15 @@ the hero alone casts. A member's auras are the hero's on it: a damage reduction,
   Enfeebled. The member interrupts its hero's share of the enemies' interruptible casts and channels, at its median
   seconds into the cast: Helena 0.1908 at 1.17 s, Meiko 0.1948 at 1.23 s, Xavian 0.1923 at 1.20 s, and no interrupt within
   its hero's interrupt cooldown (12 s) of the one before.
+- **A living Helena member's auras** scale every other member's hit, the hero's among them: × (1 − 0.175 × 0.3751) for
+  Martial Command's party buff (0.825 on 0.3751 of the other players' damage in her fights), and a magic hit × (1 − 0.2 ×
+  0.0563) besides for Grand Melee's friendly aura (`TankMemberEffects`).
 - **Every other member**, the hero among them, takes each hit through the damage-taken formula with its own Armor and its
-  hero's record.
+  hero's record. A DPS member of a `party_member` line takes its hero's share of the formula's amount
+  (`DpsMemberDamageTaken`): the logs' damage before the absorbs over the formula's, outside every aura the sim gives a
+  member from its own source, times 1 − the player's own heals and absorbs share. Ardeos 0.570, Elarion 0.635, Gunde 0.577,
+  Mara 0.630, Rime 0.592, Tariq 0.634. A training dummy's damage pattern takes neither of these two terms.
+- **Storm Shield** (affix 25) shields every member with no tank shares, the hero among them, for its 8 s countdown.
 - **Shares.** `TankMemberShares` has each tank hero's three shares, measured over the hero's whole-fight files by
   `tools/measure-tank-shares.cs`: (`amount` + the amount other players' absorbs took − its own heals' `amount` − its
   absorb restores) / `unmitigatedAmount`, by the class of each hit's ability. A hit's absorb restore is
