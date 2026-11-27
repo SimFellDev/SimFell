@@ -37,6 +37,12 @@ public abstract class CreatureScript
     /// </summary>
     public virtual double EndDelaySeconds(CreatureAbilitySlot slot) => 0;
 
+    /// <summary>
+    /// The divisor of each member's raw amount of <paramref name="hit"/> of a cast of <paramref name="slot"/> that hits
+    /// <paramref name="members"/> living members: a soak's damage split among the members it hits. 1 for no split.
+    /// </summary>
+    public virtual double HitDivisor(CreatureAbilitySlot slot, CreatureAbilityHit hit, int members) => 1;
+
     /// <summary>A new script of creature <paramref name="creatureId"/>; null for a creature with none.</summary>
     public static CreatureScript? For(int creatureId) => Catalog.CreateCreatureScript(creatureId);
 }

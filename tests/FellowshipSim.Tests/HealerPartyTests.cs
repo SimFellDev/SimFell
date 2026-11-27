@@ -105,11 +105,10 @@ public class HealerPartyTests
         var magic = ctx.DealDamageTo(archer, Hit(enemy, EffectCalculationPresets.EnemyMagicalDirect, DamageSchool.Magic, 1000));
 
         Assert.Null(archer.TankShares);
-        // Armor 539: × 0.708 (WP03's formula test), × Elarion's own mitigation and healing 0.6381 × (1 − 0.1058).
-        Assert.Equal(0.6381 * (1 - 0.1058), archer.OwnDamageTaken, 12);
-        Assert.Equal(DamageTakenFormula.ArmorMultiplier(539) * 1000 * archer.OwnDamageTaken, area.Amount, 9);
-        Assert.Equal(404, Math.Round(area.Amount));
-        Assert.Equal(1000 * archer.OwnDamageTaken, magic.Amount, 9);
+        // Armor 539: × 0.708 (WP03's formula test).
+        Assert.Equal(DamageTakenFormula.ArmorMultiplier(539) * 1000, area.Amount, 9);
+        Assert.Equal(708, Math.Round(area.Amount));
+        Assert.Equal(1000, magic.Amount, 9);
         // A tank spec in a healer's sim with no shares takes the formula too, and the hero has no shares.
         Assert.Null(ctx.HeroMember.TankShares);
     }

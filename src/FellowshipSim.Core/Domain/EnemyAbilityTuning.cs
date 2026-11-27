@@ -341,6 +341,24 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
     /// </summary>
     public const double IcyAnnihilationStopShare = 0.271, IcyAnnihilationStopSeconds = 1.53;
 
+    /// <summary>
+    /// Cithrel's Path to Oblivion (764), its picked member: the soak circle sits on it. Logs: 68 of 68 completed casts over
+    /// the 10 files; Hzc78X3TFPvMVnhb fight 3 6 of 6, Fc8v6yWxD14GQMnV fight 19 9 of 9.
+    /// </summary>
+    public const double PathToOblivionPickedHitShare = 1.0;
+
+    /// <summary>
+    /// Path to Oblivion (764), each other member in the soak circle. Logs: 201 of 204 over the 10 files; Hzc78X3TFPvMVnhb
+    /// fight 3 18 of 18, Fc8v6yWxD14GQMnV fight 19 27 of 27.
+    /// </summary>
+    public const double PathToOblivionHitShare = 0.985;
+
+    /// <summary>
+    /// Path to Oblivion's pool (effect 938, 6.02 × Intellect, 3.35 s after the cast at the circle's spot): the members leave it.
+    /// Logs: 1 hit of 1000938 against 68 casts over the 10 files (p8VJDcBdxa7ghqG3 fight 124 1 of 8, Hzc78X3TFPvMVnhb fight 3 0 of 6).
+    /// </summary>
+    public const double PathToOblivionPoolEffectShare = 0.015;
+
     // The values from the logs, by ability ID. Each dungeon's rows are a block under a comment naming it.
     private static readonly Dictionary<int, double> LoggedHitShares = new()
     {
@@ -360,6 +378,7 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         [724] = RapidFireHitShare,
         [730] = RuneOfDetonationHitShare,
         [2086] = GlacialSlamHitShare,
+        [764] = PathToOblivionHitShare,
         [2085] = ArcticWailHitShare,
     };
 
@@ -382,6 +401,7 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         [724] = RapidFirePickedHitShare,
         [730] = RuneOfDetonationHitShare,
         [2086] = GlacialSlamPickedHitShare,
+        [764] = PathToOblivionPickedHitShare,
         [2085] = ArcticWailPickedHitShare,
     };
 
@@ -418,6 +438,7 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         [(64, 833)] = TemporalManipulationEffectShare,
         [(743, 900)] = FreezingBloodBurstEffectShare,
         [(2088, 2879)] = HuntPreyHitEffectShare,
+        [(764, 938)] = PathToOblivionPoolEffectShare,
     };
 
     /// <summary>

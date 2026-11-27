@@ -168,7 +168,9 @@ public class CithrelScriptTests(ITestOutputHelper output)
                         Assert.Equal([Role.Tank], c.Members.Select(m => m.Spec.Role));
                         break;
                     case CithrelScript.PathToOblivionId:
-                        Assert.Single(c.Members);
+                        // The soak circle sits on its picked member, not the tank, and hits the others in it
+                        // (EnemyAbilityTuning.PathToOblivionHitShare).
+                        Assert.InRange(c.Members.Count, 1, c.Living);
                         Assert.NotEqual(Role.Tank, c.Members[0].Spec.Role);
                         break;
                     case CithrelScript.MaelstromId:
