@@ -124,8 +124,8 @@ puts the log near the middle of its runs. A percentile near 0% or 100% means the
 its spread is too narrow.
 
 Free dice takes the fight's positions from the log, as it takes the casts. A multi-target hit strikes the enemies of the
-log's group of its damage ID that an exact replay pairs it with (`HitLedger.ClaimGroup`), among the engine's
-candidates. A hit with no such group, and a hit that picks its own target, reaches the enemies the log shows the player
+log's group of its damage ID that an exact replay pairs it with (`HitLedger.ClaimGroup`), as an exact replay strikes
+them. A hit with no such group, and a hit that picks its own target, reaches the enemies the log shows the player
 hitting between the latest cast and the next. A hit lands nowhere where an exact replay's would: an ID of
 `ReplayOptions.UnmatchedHitsMissIds` with no log hit of its own on its target, and a hit at an enemy that dies in the
 log within `ReplayOptions.DefaultTravelSeconds` with no log hit of its ID on it. Free dice lands a hit at its release,

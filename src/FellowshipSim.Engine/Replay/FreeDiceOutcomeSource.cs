@@ -3,7 +3,7 @@ namespace FellowshipSim.Engine.Replay;
 /// <summary>
 /// Free dice for a replay: the engine rolls its own crits, procs and damage spread, but where everyone stands comes from
 /// the log. A hit that strikes several enemies strikes the enemies of the log's group of its damage ID that an exact
-/// replay would pair it with (<see cref="HitLedger.ClaimGroup"/>), among the engine's candidates. Without such a group,
+/// replay would pair it with (<see cref="HitLedger.ClaimGroup"/>), as an exact replay strikes them. Without such a group,
 /// and for a hit that picks its own target, it reaches the enemies the player was fighting: those the log shows the
 /// player hitting (with anything) between the latest cast and the next one.
 /// </summary>
@@ -132,10 +132,13 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         // enemies engaged and the log's eruption 23.
         if (_groups.ClaimGroup(damageLogId, ctx.CurrentTime.TotalSeconds, _options, ctx.CurrentTickFraction) is { } group)
         {
-            var struck = new List<EnemyTarget>(Math.Min(candidates.Count, group.Count));
-            for (int i = 0; i < candidates.Count; i++)
+            // The group's enemies, as an exact replay strikes them (LogOutcomeSource.SelectTargets): the engine's candidates
+            // can leave out enemies the log's hit struck (3ZFzwxmn4JaYqR12 fight 3 @ 17.29, Xavian: Omnistrike's area
+            // holds 17 of the log's 20).
+            var struck = new List<EnemyTarget>(group.Count);
+            foreach (var unit in group)
             {
-                if (group.Contains(new UnitRef(candidates[i].Id, candidates[i].InstanceId))) struck.Add(candidates[i]);
+                if (ctx.FindEnemy(unit.Id, unit.Instance) is { } enemy) struck.Add(enemy);
             }
             if (struck.Count > 0) return struck;
         }
