@@ -14,6 +14,9 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
 
 - The staggered part of a hit is an `absorbed` event of 1002739: 0.300 of the hit's `amount` and that part (median of
   1,521 hits in PFtrX9RZJxmv1QfT fight 2 and 967 in WcTBrQNX46m9axqP fight 12). A hit the other absorbs take whole has a part of 0.
+- On Aeona's own hits the part is an `absorbed` event of 1002739 with Aeona as its source, outside the hit's `amount`. With
+  no pool left it is 0.300 of the hit's H before it: `amount` less the absorbs' parts, plus the part (388 hits with Stagger
+  alone, 321 with absorbs). The 664 hits that left a pool have no part (`AeonaOwnStaggerLogTests`).
 - The part stays 0.300 with the Stagger past 60% of max health. The ticks then deal a fifth of the capped Stagger
   (PFtrX9RZJxmv1QfT fight 2, player 22, from 112.483 s on).
 - The Stagger ticks (1002696, the member's damage on itself) come every 3.005 s (median), on a clock of the member's own.

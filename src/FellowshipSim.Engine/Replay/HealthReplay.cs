@@ -441,9 +441,13 @@ internal sealed class HealthReplay
         return AbsorbCritReading.Read(parts, before, after, ScalerOf);
     }
 
-    /// <summary>The hit's logged parts of <see cref="HookEffects"/>.</summary>
+    /// <summary>
+    /// The hit's logged parts of <see cref="HookEffects"/>, the hero's own among them: Aeona's Stagger of her own hits is an
+    /// <c>absorbed</c> event of 1002739 with Aeona as its source, and H is the hit's <c>amount</c> less its absorbed damage
+    /// alone.
+    /// </summary>
     private double HookParts(LogHitTaken hit) =>
-        _prepared.SharesOf.TryGetValue(hit, out var parts) ? parts.Where(p => HookEffects.Contains(p.AbilityId)).Sum(p => p.Amount) : 0.0;
+        _prepared.AllSharesOf.TryGetValue(hit, out var parts) ? parts.Where(p => HookEffects.Contains(p.AbilityId)).Sum(p => p.Amount) : 0.0;
 
     /// <summary>The engine's part <paramref name="taken"/> of a hit's external absorbs, split over their absorbs as the log's parts.</summary>
     private IEnumerable<(int Id, bool ByHero, double Part)> ExternalShares(LogHitTaken hit, double taken)
