@@ -30,6 +30,15 @@ public static class PartyBuffs
     public const int WardstoneVulnerableEffectId = 1112;
     public const int WardstoneFocusingVulnerableEffectId = 1108;
     public const int StormsFuryEffectId = StormShield.StormsFuryEffectId;
+    public const int PiercingStrikeEffectId = 2209;
+
+    /// <summary>
+    /// The aura of a creature's debuff on the player: the modifiers of effect <paramref name="effectId"/> among the effects
+    /// <paramref name="abilities"/> apply (<see cref="EnemyActions.AuraOf"/>, the aura a sim puts on the member it hits).
+    /// </summary>
+    public static AuraDef EnemyDebuff(IReadOnlyList<CreatureAbilitySlot> abilities, int effectId) =>
+        EnemyActions.AuraOf(abilities.SelectMany(s => s.Applies).First(e => e.Id == effectId))
+        ?? throw new InvalidOperationException($"Effect {effectId} has no modifier of an attribute.");
 
     public static readonly PartyBuff[] All =
     [
@@ -74,6 +83,11 @@ public static class PartyBuffs
         // Returned Buff (Deathless Katrine's Sever Soul, ability 589): effect 2463 modifier DamageScale MultiplyCompound.
         // Logs: Rime's hits under it exceed the engine's without it (NhBnFXmy3bJg9Cav fight 33).
         new(AuraDef.Effect("Returned Buff", ReturnedBuffEffectId, modifiers: StatModifier.More(StatType.DamageScale, 1.4))),
+
+        // Piercing Strike (Cruel Warden, ability 915): effect 2209, Armor Multiplicitive 0.8 for 6 s, on the player it hits
+        // (the creature's generated record). Logs: the tanks' hits under 1002209 read 0.89 to 0.94 of the engine's without
+        // it (Helena, Meiko and Xavian, data/research/tank-healer/tank-armor-terms/*-gleaming2.txt and *-oak.txt).
+        new(EnemyDebuff(CruelWardenGameCreature.Abilities, PiercingStrikeEffectId)),
 
         // Enemy auras: only their damage taken is listed.
         // Anomalous Instability (Anomalous Orb affix): increased damage taken. Logs: hits on targets with it exceed

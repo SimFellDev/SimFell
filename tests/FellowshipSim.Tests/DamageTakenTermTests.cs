@@ -26,6 +26,42 @@ public class DamageTakenTermTests
     }
 
     /// <summary>
+    /// One physical hit of 1000 with the Armor flag on a fresh Helena of build Armor <paramref name="armor"/> with The Oak, with
+    /// <paramref name="aura"/> at <paramref name="stacks"/> when given: the hero's Armor and the damage after mitigation.
+    /// </summary>
+    private static (double Armor, double Taken) ArmorHit(AuraDef? aura, double armor = 1705, int stacks = 1)
+    {
+        var build = new CharacterBuild { Hero = "Helena", PrimaryStat = 200, Stamina = 500, Armor = armor };
+        build.Augmentations.Add(new BuildEntry(TheOak.ProtectiveEnchantId, 1, TheOak.ProtectiveEnchantName));
+        var hero = HeroImporter.Import(build);
+        hero.ResetForIteration();
+        var ctx = new SimulationContext(hero);
+        hero.BeginFight(ctx);
+        var enemy = ctx.AddEnemy(1, 1, "Enemy");
+        if (aura != null) hero.Auras.Apply(aura with { Duration = SimTime.Infinite, MaxStacks = 99 }, ctx.CurrentTime, setStacks: stacks);
+        double heroArmor = ctx.MemberStat(ctx.HeroMember, StatType.Armor);
+        var taken = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Hit", 1000, DamageSchool.Physical, EffectCalculationFlags.Armor, false));
+        return (heroArmor, taken.Unmitigated - taken.Mitigated);
+    }
+
+    /// <summary>
+    /// Piercing Strike (Cruel Warden, 1002209): Armor Multiplicitive 0.8, which adds to The Oak's 1.25: a build Armor of
+    /// 1705 (1364 × 1.25) is 1364 × (1 + 0.25 − 0.2) = 1432.2 under it.
+    /// </summary>
+    [Fact]
+    public void Piercing_Strike_Takes_20_Percent_Of_The_Armor_Base()
+    {
+        var buff = PartyBuffs.Find(1002209);
+        Assert.NotNull(buff);
+        Assert.Equal(StatModifier.Increased(StatType.Armor, 0.8), buff!.Aura.Modifiers.Single());
+        var without = ArmorHit(null);
+        Assert.Equal(1705, without.Armor, 6);
+        var (armor, taken) = ArmorHit(buff.Aura);
+        Assert.Equal(1432.2, armor, 6);
+        Assert.Equal(DamageTakenFormula.ArmorMultiplier(1432.2) / DamageTakenFormula.ArmorMultiplier(1705), taken / without.Taken, 9);
+    }
+
+    /// <summary>
     /// Storm Shield (1002700) halves every hit on the player: effect 2698's IncomingDamageMultiplier 0.5. Logs: Helena's
     /// hits under it in her 18 fights (2,386) and Meiko's in her 16 (1,205).
     /// </summary>
