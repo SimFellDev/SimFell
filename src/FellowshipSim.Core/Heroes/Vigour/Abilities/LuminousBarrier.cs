@@ -66,13 +66,40 @@ public partial class LuminousBarrier : RuneAbility
         var absorb = ctx.ApplyAbsorb(member, Owner, AbsorbEffectId, amount, DurationSeconds, ConsumptionScaler, this);
         if (absorb == null) return null;
         if (old != null) member.Actor.Auras.Apply(Residual, now);
+        ScheduleEnd(ctx, member, absorb);
+        return absorb;
+    }
+
+    private void ScheduleEnd(SimulationContext ctx, PartyMember member, Absorb absorb) =>
         ctx.ScheduleAt(absorb.EndTime, c =>
         {
-            // The shield still on the member at its end expires; one used up or replaced already gave its Residual Luminosity.
-            if (member.Health.IsDead || absorb.Amount <= 0 || !member.Absorbs.Contains(absorb)) return;
+            // The shield still on the member at its end expires; one used up or replaced already gave its Residual Luminosity,
+            // and one extended since ends later.
+            if (absorb.EndTime > c.CurrentTime || member.Health.IsDead || absorb.Amount <= 0 || !member.Absorbs.Contains(absorb)) return;
             member.Actor.Auras.Apply(Residual, c.CurrentTime);
         }, "Luminous Barrier ends");
-        return absorb;
+
+    /// <summary>
+    /// Adds <paramref name="seconds"/> to each of the hero's shields on the party, up to its full duration (Enlightened Soul).
+    /// Combat logs: with Enlightened Soul, 76 of 223 barriers of D1fBhVPkwYKXWbpr fight 1 and 46 of 188 of 1cAfr4DvZKzMqV76
+    /// fight 10 last over 12.1 s (the longest 38.8 s and 46.0 s); without it, qrdKLXWa4yR81gHk fight 2 has 114 of 323 at 12 s
+    /// and 9 over 12.1 s.
+    /// </summary>
+    public void Extend(SimulationContext ctx, double seconds)
+    {
+        var now = ctx.CurrentTime;
+        foreach (var member in ctx.Party)
+        {
+            foreach (var absorb in member.Absorbs)
+            {
+                if (!ReferenceEquals(absorb.Caster, Owner) || absorb.EffectId != AbsorbEffectId || !absorb.IsActive(now)) continue;
+                double left = (absorb.EndTime - now).TotalSeconds;
+                var end = now + SimTime.FromSeconds(Math.Min(left + seconds, DurationSeconds));
+                if (end <= absorb.EndTime) continue;
+                absorb.EndTime = end;
+                ScheduleEnd(ctx, member, absorb);
+            }
+        }
     }
 
     public override void Connect()

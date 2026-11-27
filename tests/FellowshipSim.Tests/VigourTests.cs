@@ -381,6 +381,26 @@ public class VigourTests
     }
 
     [Fact]
+    public void Enlightened_Soul_Extends_Luminous_Barrier_By_3_Seconds_Up_To_12()
+    {
+        var (ctx, hero, _) = Fight(EnlightenedSoul.TalentId);
+        hero.LuminousBarrier.Execute(ctx, ctx.ActiveEnemies[0]);
+        var absorb = ctx.HeroMember.Absorbs.Single(a => a.EffectId == LuminousBarrier.AbsorbEffectId);
+        RunTo(ctx, 5);
+        hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(15, absorb.EndTime.TotalSeconds, 6);
+        RunTo(ctx, 6);
+        hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
+        // 9 s left + 3, at most 12.
+        Assert.Equal(18, absorb.EndTime.TotalSeconds, 6);
+        RunTo(ctx, 15);
+        Assert.True(absorb.IsActive(ctx.CurrentTime));
+        Assert.False(hero.Auras.HasAura(LuminousBarrier.Residual, ctx.CurrentTime));
+        RunTo(ctx, 18.1);
+        Assert.True(hero.Auras.HasAura(LuminousBarrier.Residual, ctx.CurrentTime));
+    }
+
+    [Fact]
     public void Ceremony_Of_Light_Takes_10_Percent_Off_The_Circles_Members()
     {
         var (ctx, hero, _) = Fight(CeremonyOfLight.TalentId);
