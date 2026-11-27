@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Dungeons;
+using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Engine.Replay;
@@ -117,6 +119,15 @@ internal sealed class HealthReplay
     public void Begin()
     {
         _ctx.HeroMember.ExternalAbsorbs += (_, amount, _) => _externalTaken = _hit == null ? 0.0 : Math.Min(_hitExternal, amount);
+        // Runic Aegis's term is on Unholy Hymn's hit alone (its modifier's source tag), while the log's aura is on the hero.
+        _ctx.HeroMember.IncomingDamageFactors += (_, ctx) => _hit is { } hit && RunicAegis.FactorOn(hit.AbilityId) is var factor && factor != 1.0
+            && _hero.Auras.Active(ctx.CurrentTime).Any(a => a.LogId == RunicAegis.Aura.LogId) ? factor : 1.0;
+        // Storm Shield's bolt reads effect 2698's × 0.5, which GA_DungeonModifier_StormShield removes after the bolt (ubergraph
+        // 3017, then 3645); the log has 2700 alone, and ends it before the bolt in about half the bolts (Vigour's 24 fights: 33
+        // of 67 bolts after the end of 1002700, each at twice the log's). A bolt with the logged aura gone keeps the term.
+        _ctx.HeroMember.IncomingDamageFactors += (_, ctx) => _hit is { AbilityId: StormShield.AffixAbilityId }
+            && !_hero.Auras.Active(ctx.CurrentTime).Any(a => a.LogId == StormShield.Shield.LogId)
+            ? StormShield.Constants.ShieldBuffIncomingDamageMultiplier : 1.0;
         _next = 0;
         foreach (var applied in _script.Observations.Absorbs.Where(a => a.IsApplication && a.Target == _playerId && IsLoggedAbsorb(a.Source, a.AbilityId)))
         {
@@ -260,7 +271,15 @@ internal sealed class HealthReplay
     /// hits come before the heals at one time, each kind in the log's order.
     /// </summary>
     /// <summary>An absorb on the hero the replay takes from the log: another caster's, or a gem's of the hero's (<see cref="FollowedGemEffects"/>).</summary>
-    private static bool IsLoggedAbsorb(int player, int source, int absorbId) => source != player || FollowedGemEffects.Absorbs.Contains(absorbId);
+    private static bool IsLoggedAbsorb(int player, int source, int absorbId) =>
+        source != player || FollowedGemEffects.Absorbs.Contains(absorbId) || absorbId == BoonShieldLogId;
+
+    /// <summary>
+    /// The White Witch's Boon: Shield (effect 2492), a Winter Rune's absorb the engine has no model of. Its applications have
+    /// the dungeon modifier as their source, and its absorbed parts the player (7Zmfx9gq6HjvThzc fight 1 at 563,818 ms), so
+    /// the replay takes the parts from the log as another caster's.
+    /// </summary>
+    public static readonly int BoonShieldLogId = LogIds.Effect(Core.Dungeons.Affixes.EiraTheWhiteWitch.TheWhiteWitchsBoonShieldEffectId);
 
     private bool IsLoggedAbsorb(int source, int absorbId) => IsLoggedAbsorb(_playerId, source, absorbId);
 

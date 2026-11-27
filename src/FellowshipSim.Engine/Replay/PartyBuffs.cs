@@ -53,6 +53,18 @@ public static class PartyBuffs
         // run (16 downloaded fights).
         new(StormShield.StormsFury),
 
+        // Storm Shield (Storm Shield affix 25, ability 1946): damage taken × 0.5 for the 8 s countdown (StormShield.Shield).
+        // Logs: the Environment gives 1002700 to every player of a Storm Shield run.
+        new(StormShield.Shield),
+
+        // The White Witch's Boon: Shield (Eira the White Witch affix 22, effect 2492): damage taken × 0.5 of its linked effect
+        // 2491 (EiraTheWhiteWitch.BoonShield). Logs: a Winter Rune gives 1002492 to the player who steps in.
+        new(EiraTheWhiteWitch.BoonShield),
+
+        // Runic Aegis (Xurath, Fist of the Warden, effect 3033): no modifier of its own; the replay multiplies Unholy Hymn's
+        // hits by its factor while the log's aura is up (HealthReplay, RunicAegis.FactorOn).
+        new(Core.Dungeons.RunicAegis.Aura),
+
         // Orb Energy: additional damage per stack (effect modifier DamageScale, Multiplicitive).
         new(AuraDef.Effect("Orb Energy", OrbEnergyEffectId, maxStacks: 99, modifiers: StatModifier.Increased(StatType.DamageScale, 1.05))),
 
@@ -111,6 +123,13 @@ public static class PartyBuffs
         // Deferred Fate's staggered share (1002739) needs no entry: the log has its part of each hit as an absorbed event, and
         // the replay takes it with the other casters' absorbs.
         new(Core.Heroes.Aeona.Talents.ResonantFate.Reduction),
+
+        // Helena's auras on another member that change its damage taken: Martial Command's share of her Toughness reduction
+        // (effect 1240, physical and magic × 0.825 at Toughness level 4) and Grand Melee's friendly aura (effect 2205, magic
+        // × 0.8, tuning FriendlyAura.IncomingMagicDamageScaler; allies within 15 m). Logs: magic hits on another player under
+        // 1002205 have a median engine over log ratio of 1.25 alone (Vigour, 28 hits) and 1.43 to 1.52 with Martial Command.
+        new(Core.Heroes.Helena.Talents.MartialCommand.PartyBuff),
+        new(Core.Heroes.Helena.Abilities.GrandMelee.FriendlyAura),
     ];
 
     public static PartyBuff? Find(int logId) => All.FirstOrDefault(b => b.Aura.LogId == logId);
