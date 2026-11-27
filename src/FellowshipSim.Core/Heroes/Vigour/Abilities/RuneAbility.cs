@@ -28,34 +28,44 @@ public abstract class RuneAbility : VigourAbility
     /// <summary>Multipliers on the ability's heal, absorb or damage (Radiant Soul).</summary>
     public List<Func<SimulationContext, double>> PowerMultipliers { get; } = new();
 
-    /// <summary>True when the cast now is a Grand Design of Grand Proliferation.</summary>
-    public bool GrandDesignNow(SimulationContext ctx) =>
-        GrandProliferation && Vigour.Auras.HasAura(RunicProliferation.Buff, ctx.CurrentTime) && Vigour.RunesHeld + 1e-9 >= GrandDesignRunes;
+    private bool HasGrandDesignRunes => Vigour.RunesHeld + 1e-9 >= GrandDesignRunes;
+
+    private bool GrandProliferationNow(SimTime now) => GrandProliferation && Vigour.Auras.HasAura(RunicProliferation.Buff, now);
+
+    /// <summary>
+    /// True when the cast now is a Grand Design: a held press (<see cref="Ability.Held"/>), or a cast of Grand Proliferation,
+    /// with 2 runes.
+    /// </summary>
+    public bool GrandDesignNow(SimulationContext ctx) => (Held || GrandProliferationNow(ctx.CurrentTime)) && HasGrandDesignRunes;
 
     public override double RuneCostNow(SimulationContext ctx) => GrandDesignNow(ctx) ? GrandDesignRunes : SingleRunes;
 
     /// <summary>
-    /// Instant under Grand Proliferation's Grand Design (<c>GA_Vigor_SingleTargetChargedHot</c> L2632 to 2705: the cast under
-    /// Runic Proliferation commits at once; game-data-authority). Combat logs (1cAfr4DvZKzMqV76 fight 10): the 56 Soulbrands,
-    /// 38 Runes of Renewal and 32 Luminous Barriers the log casts instantly.
+    /// A tap is instant on one target ("Instantly heal target ally", ability 995); the held Grand Design has the cast time of
+    /// the record (1.2 s, hasted); Grand Proliferation's Grand Design is instant (<c>GA_Vigor_SingleTargetChargedHot</c> L2632
+    /// to 2705: the cast under Runic Proliferation commits at once; game-data-authority). Combat logs, the casts of the 26
+    /// Vigour slices: outside Runic Proliferation, each instant cast has one target (519 Soulbrands, 929 Runes of Renewal,
+    /// 311 Luminous Barriers), and the casts after a begincast mostly 4 (768, 566 and 587 of 815, 596 and 958); under it, every
+    /// cast is instant.
     /// </summary>
     public override SimTime GetAdjustedCastTime(SimTime now = default)
     {
-        if (GrandProliferation && Vigour.Auras.HasAura(RunicProliferation.Buff, now) && Vigour.RunesHeld + 1e-9 >= GrandDesignRunes) return SimTime.Zero;
+        if (!Held || GrandProliferationNow(now) || !HasGrandDesignRunes) return SimTime.Zero;
         return base.GetAdjustedCastTime(now);
     }
 
     /// <summary>
-    /// The power of a cast now on <paramref name="targets"/> targets: under Runic Proliferation ×1.2; a Grand Design without it
-    /// ×0.6. Combat logs (1cAfr4DvZKzMqV76 fight 10 @ 25.355): Rune of Renewal on 4 members under Runic Proliferation heals
-    /// 12,609, and a cast on one member before it 11,330, the ratio of 1.2 within the spread; at 1.472 on 4 members without
-    /// it 3,005, 0.6 of a cast on one within the spread.
+    /// The power of a cast now: under Runic Proliferation ×1.2; a Grand Design without it ×0.6 on any number of targets. Combat
+    /// logs (1cAfr4DvZKzMqV76 fight 10 @ 25.355): Rune of Renewal on 4 members under Runic Proliferation heals 12,609, and a cast
+    /// on one member before it 11,330, the ratio of 1.2 within the spread; at 1.472 on 4 members without it 3,005, 0.6 of a
+    /// cast on one within the spread. Fc8v6yWxD14GQMnV fight 19: Luminous Barrier absorbs 6,759 a target on a tap, 4,103 a
+    /// target on a held cast of 3 targets and 3,994 of 1, and 8,219 under Runic Proliferation.
     /// </summary>
-    protected double Power(SimulationContext ctx, int targets)
+    protected double Power(SimulationContext ctx, bool grandDesign)
     {
         bool proliferation = Vigour.Auras.HasAura(RunicProliferation.Buff, ctx.CurrentTime);
         LastCastPower = Vigour.TakeCastPower(ctx, this);
-        double power = (proliferation ? RunicProliferation.RuneAbilityEnhancement : targets > 1 ? GrandDesignPower : 1.0) * LastCastPower;
+        double power = (proliferation ? RunicProliferation.RuneAbilityEnhancement : grandDesign ? GrandDesignPower : 1.0) * LastCastPower;
         foreach (var multiplier in PowerMultipliers) power *= multiplier(ctx);
         return power;
     }
@@ -63,8 +73,12 @@ public abstract class RuneAbility : VigourAbility
     /// <summary>The <see cref="Vigour.CastPowers"/> the last cast took in <see cref="Power"/>.</summary>
     protected double LastCastPower { get; private set; } = 1.0;
 
-    /// <summary>Spends the cast's runes: 2 for a Grand Design of more than one target, else 1.</summary>
-    protected void PayRunes(SimulationContext ctx, int targets) => Vigour.SpendRunes(targets > 1 ? GrandDesignRunes : SingleRunes, ctx);
+    /// <summary>
+    /// Spends the cast's runes: 2 for a Grand Design on any number of targets, else 1. Combat logs (D1fBhVPkwYKXWbpr fight 1,
+    /// Fc8v6yWxD14GQMnV fight 19): the runes drop by 2 at each held Luminous Barrier and Soulbrand of 1 to 4 targets, and at
+    /// each one of Grand Proliferation on 1 target.
+    /// </summary>
+    protected void PayRunes(SimulationContext ctx, bool grandDesign) => Vigour.SpendRunes(grandDesign ? GrandDesignRunes : SingleRunes, ctx);
 
     /// <summary>
     /// The members of a cast with a member target: in a sim, the cast's member, or up to <see cref="GrandDesignTargets"/>

@@ -105,19 +105,20 @@ public partial class DawnbreakerOrb : VigourAbility
     {
         _fight = ctx;
         TriggerCooldown(ctx);
+        double lifetime = LifetimeSeconds;
+        // The orb is out as its runes are spent (Dawn Strider: "When you cast Dawnbreaker Orb").
+        _activeUntil = ctx.CurrentTime + SimTime.FromSeconds(lifetime);
         Vigour.SpendRunes(Constants.ResourceCost, ctx);
         // The cast's power: Runic Proliferation and the multipliers, as the orb is conjured.
         double power = (Vigour.Auras.HasAura(RunicProliferation.Buff, ctx.CurrentTime) ? RunicProliferation.RuneAbilityEnhancement : 1.0)
             * Vigour.TakeCastPower(ctx, this);
         foreach (var multiplier in PowerMultipliers) power *= multiplier(ctx);
-        double lifetime = LifetimeSeconds;
         int touches = (int)Math.Round(lifetime / TouchSeconds);
         // The rates by touch of a lifetime with the return: a shorter lifetime has fewer touches at the same rate.
         double touchesWithReturn = (Constants.OrbLifetime + ReturnSeconds) / TouchSeconds;
         double healsPerTouch = HealsPerCast / touchesWithReturn;
         double hitsPerTouch = HitsPerCast / touchesWithReturn;
         double hitChance = hitsPerTouch / (1.0 + hitsPerTouch);
-        _activeUntil = ctx.CurrentTime + SimTime.FromSeconds(lifetime);
         Conjured?.Invoke(ctx);
         Touch(ctx, power, healsPerTouch, hitChance, runes: true);
         for (int i = 1; i < touches; i++)

@@ -55,7 +55,7 @@ public partial class Soulbrand : RuneAbility
 
     public double DurationSeconds => AbilityDuration * DurationMultiplier;
 
-    /// <summary>Raised as a brand's enemy dies with the brand ticking, with the share of its duration left and the damage a tick deals (Ruptured Soul).</summary>
+    /// <summary>Raised as a brand's enemy dies with the brand ticking, with the brand's ticks left and the damage a tick deals (Ruptured Soul).</summary>
     public event Action<SimulationContext, EnemyTarget, double, double>? BrandedEnemyDied;
 
     public Soulbrand(Vigour owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -80,8 +80,11 @@ public partial class Soulbrand : RuneAbility
         ctx.EnemyDemising += (c, enemy) =>
         {
             if (!_brands.Remove(enemy, out var brand) || !brand.Effect.IsActive) return;
-            double left = Math.Max(0.0, (brand.Effect.End - c.CurrentTime).TotalSeconds) / DurationSeconds;
-            BrandedEnemyDied?.Invoke(c, enemy, left, _tick.BaseDamage(c, enemy, brand.Power));
+            // The ticks left to the brand's nominal end (its End less the expiry lag), at the hasted period now, the partial
+            // last one its share.
+            double left = (brand.Effect.End - c.CurrentTime).TotalSeconds - AuraContainer.ExpiryLagSeconds;
+            double ticksLeft = Math.Max(0.0, left) / brand.Effect.PeriodSecondsAt(c.CurrentTime);
+            BrandedEnemyDied?.Invoke(c, enemy, ticksLeft, _tick.BaseDamage(c, enemy, brand.Power));
             brand.Effect.Stop(c);
         };
     }
@@ -104,7 +107,8 @@ public partial class Soulbrand : RuneAbility
     {
         SameFight(ctx);
         IReadOnlyList<EnemyTarget> candidates = target is { IsSleeping: false } ? [target] : [];
-        if (GrandDesignNow(ctx) && ctx.ActiveEnemies.Count > 1)
+        bool grandDesign = GrandDesignNow(ctx);
+        if (grandDesign && ctx.ActiveEnemies.Count > 1)
         {
             var many = new List<EnemyTarget>(GrandDesignTargets);
             if (target is { IsSleeping: false }) many.Add(target);
@@ -117,8 +121,8 @@ public partial class Soulbrand : RuneAbility
         }
         // An exact replay brands the enemies of the log's Remnant hits of the cast.
         var struck = ctx.Outcomes.SelectTargets(RemnantLogId, candidates, ctx);
-        PayRunes(ctx, struck.Count);
-        double power = Power(ctx, struck.Count);
+        PayRunes(ctx, grandDesign);
+        double power = Power(ctx, grandDesign);
         foreach (var enemy in struck) Brand(ctx, enemy, power);
     }
 

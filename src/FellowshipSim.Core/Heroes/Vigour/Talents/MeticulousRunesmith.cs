@@ -5,7 +5,7 @@ namespace FellowshipSim.Core.Heroes.Vigour.Talents;
 /// player for 12 seconds. The shield from Meticulous Runesmith stacks up to a maximum absorb value equal to 900% of your
 /// Intellect. Damage absorbed by the shield is reduced by 50%." Tuning <c>HealToAbsorbScaler</c> 0.5, <c>AbsorbDuration</c> 12,
 /// <c>AbsorbValueIntellectLimit</c> 9 and <c>AbsorbConsumptionScaler</c> 0.5; the absorb is effect 2289 (1002289). The
-/// record's <c>IncreasedCriticalStrikeChance</c> 0.25 is effect 2048's, which no talent of the logs grants
+/// record's <c>IncreasedCriticalStrikeChance</c> 0.25 is effect 2048's. No talent of the logs grants effect 2048
 /// (game-data-authority); combat logs: the orb's heals crit as often as Radiant Blast's, 51.5% and 50.9%.
 /// </summary>
 public partial class MeticulousRunesmith : Talent

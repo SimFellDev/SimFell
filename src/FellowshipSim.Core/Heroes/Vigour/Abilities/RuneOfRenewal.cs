@@ -156,11 +156,12 @@ public partial class RuneOfRenewal : RuneAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         SameFight(ctx);
+        bool grandDesign = GrandDesignNow(ctx);
         var members = CastMembers(ctx, Id);
-        PayRunes(ctx, members.Count);
-        double power = Power(ctx, members.Count);
+        PayRunes(ctx, grandDesign);
+        double power = Power(ctx, grandDesign);
         var now = ctx.CurrentTime;
-        // The rune's HealScale: Runic Proliferation's and the cast's own (Harmonizing Refractions), which its echoes keep.
+        // The rune's HealScale: Runic Proliferation's and the cast's own (Harmonizing Refractions). Its echoes keep it.
         double scale = (Vigour.Auras.HasAura(RunicProliferation.Buff, now) ? RunicProliferation.RuneAbilityEnhancement : 1.0) * LastCastPower;
         foreach (var member in members)
         {

@@ -49,6 +49,16 @@ Game data is of build 26320967 (game-data-authority, Blueprints of `Game/Abiliti
 - Every Vigour has the talents Grand Proliferation, Meticulous Runesmith, Ceremony of Light, Radiant Soul and Sacred
   Barrier. Under Runic Proliferation, Grand Proliferation's cast of a rune ability is instant on up to 4 targets at ×1.2 for
   2 runes (1cAfr4DvZKzMqV76 fight 10: 56 Soulbrands, 38 Runes of Renewal and 32 Luminous Barriers cast instantly).
+- A rune ability tapped is instant on one target. Held, it is the Grand Design: a begincast and the 1.2 s hasted cast, 2
+  runes and ×0.6 on 1 to 4 targets. Outside Runic Proliferation each instant cast of the 26 Vigour slices has one target
+  (519 Soulbrands, 929 Runes of Renewal, 311 Luminous Barriers). Fc8v6yWxD14GQMnV fight 19: a barrier absorbs 6,759 a
+  target on a tap, 4,103 on a held cast of 3 targets and 3,994 of 1.
+- Enlightened Soul extends Luminous Barrier: 76 of 223 barriers of D1fBhVPkwYKXWbpr fight 1 last over 12.1 s, and 9 of
+  323 of qrdKLXWa4yR81gHk fight 2 (no Enlightened Soul).
+- Expansive Mind is logged as 1001294 alone. Spirit Refunds per Mana-spending cast with it and without: X82J6bGRNBracxLg
+  fight 7 0.506 and 0.194, YFXWfABdbaMRPV6Q fight 6 0.352 and 0.157.
+- Every Twilight Skybolt cast has target -1. A cast that heals has its heal in its own millisecond (X82J6bGRNBracxLg
+  fight 7: 47 of 151 casts heal).
 - Radiant Blast, Dawnbreaker Orb, Circle of Light, Luminous Barrier and Avatar of Light have cooldowns of base × (1 − CDR) /
   Haste at their start; Runic Proliferation's and Lightshaper's Ward's take CDR alone.
 
