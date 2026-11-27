@@ -66,3 +66,6 @@ Game data is of build 26320967 (game-data-authority, Blueprints of `Game/Abiliti
 
 - Soulbrand: Remnant (1002432) is 3 × 3.019 × Intellect on every application, the first included; the brand ticks (1001315)
   3.019 × Intellect every 3 s over Haste for 24 s with a partial last tick.
+- A Grand Design's brands are the enemies of the cast's Remnant hits in the log; free dice brands those enemies. With
+  the first 4 enemies of the list and the engaged ones among them, YFXWfABdbaMRPV6Q fight 6 had a mean of 699 brand
+  ticks over 10 free dice runs, of the log's 1,908: the same enemies were rebranded and the log's others went without.

@@ -123,6 +123,11 @@ The free-dice percentile is the share of the engine's runs below the log's damag
 puts the log near the middle of its runs. A percentile near 0% or 100% means the engine is low or high on average, or
 its spread is too narrow.
 
+Free dice takes the fight's positions from the log, as it takes the casts. A multi-target hit strikes the enemies of the
+log's group of its damage ID that an exact replay pairs it with (`HitLedger.ClaimGroup`), among the engine's
+candidates. A hit with no such group, and a hit that picks its own target, reaches the enemies the log shows the player
+hitting between the latest cast and the next.
+
 ## The order of work
 
 1. **Unmodeled content.** Every name in `unmodeled abilities` and `unmodeled customizations` is damage the engine has

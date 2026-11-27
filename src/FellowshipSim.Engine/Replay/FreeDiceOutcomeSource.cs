@@ -2,14 +2,18 @@ namespace FellowshipSim.Engine.Replay;
 
 /// <summary>
 /// Free dice for a replay: the engine rolls its own crits, procs and damage spread, but where everyone stands comes from
-/// the log. Hits that strike several enemies, or pick their own target, only reach the enemies the player was fighting:
-/// those the log shows the player hitting (with anything) between the latest cast and the next one.
+/// the log. A hit that strikes several enemies strikes the enemies of the log's group of its damage ID that an exact
+/// replay would pair it with (<see cref="HitLedger.ClaimGroup"/>), among the engine's candidates. Without such a group,
+/// and for a hit that picks its own target, it reaches the enemies the player was fighting: those the log shows the
+/// player hitting (with anything) between the latest cast and the next one.
 /// </summary>
 public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
 {
     private readonly SimulationRng _rng;
     private readonly double[] _castTimes;
     private readonly HashSet<(int Id, int Instance)>[] _engaged;
+    private readonly ReplayOptions _options;
+    private readonly HitLedger _groups;
 
     /// <summary>The script's cast times and the enemies engaged in each window between them. Runs only read it.</summary>
     private sealed record Engagement(double[] CastTimes, HashSet<(int Id, int Instance)>[] Engaged);
@@ -17,9 +21,12 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
     // Built once per script: free dice runs one script many times, on several threads.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ReplayScript, Engagement> Engagements = new();
 
-    public FreeDiceOutcomeSource(ReplayScript script, SimulationRng rng) : base(rng)
+    public FreeDiceOutcomeSource(ReplayScript script, SimulationRng rng, ReplayOptions options) : base(rng)
     {
         _rng = rng;
+        _options = options;
+        // Each run claims the log's groups afresh.
+        _groups = new HitLedger(script.Observations.Damage);
         (_castTimes, _engaged) = Engagements.GetValue(script, BuildEngagement);
         _hitsByKey = HitsByKey.GetValue(script, s => s.Observations.Damage.OrderBy(d => d.Time)
             .GroupBy(d => (d.AbilityId, d.Target)).ToDictionary(g => g.Key, g => g.ToList()));
@@ -58,8 +65,22 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         return list;
     }
 
-    public override IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) =>
-        Engaged(candidates, ctx);
+    public override IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx)
+    {
+        // Combat logs (3ZFzwxmn4JaYqR12 fight 3 @ 43.322, Aeona): The Vehement's eruption lands with Time Shard, 0.2 s after
+        // the cast in the log and at the cast in free dice. The next cast follows 1 ms later, so the cast's window has 6
+        // enemies engaged and the log's eruption 23.
+        if (_groups.ClaimGroup(damageLogId, ctx.CurrentTime.TotalSeconds, _options, ctx.CurrentTickFraction) is { } group)
+        {
+            var struck = new List<EnemyTarget>(Math.Min(candidates.Count, group.Count));
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                if (group.Contains(new UnitRef(candidates[i].Id, candidates[i].InstanceId))) struck.Add(candidates[i]);
+            }
+            if (struck.Count > 0) return struck;
+        }
+        return Engaged(candidates, ctx);
+    }
 
     public override EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null)
     {
