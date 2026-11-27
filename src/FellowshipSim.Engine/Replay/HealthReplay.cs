@@ -294,15 +294,23 @@ internal sealed class HealthReplay
     private bool IsLoggedAbsorb(int source, int absorbId) => IsLoggedAbsorb(_playerId, source, absorbId);
 
     /// <summary>
-    /// A hit's absorbed events are those with the hit's attacker and ability at its timestamp, or, with none there, those
-    /// within <paramref name="pairSeconds"/> of it no earlier hit took. The logged hits come before the heals at one time,
-    /// each kind in the log's order.
+    /// A hit's absorbed events are those of the hit's attacker and ability within <paramref name="pairSeconds"/> of it that no
+    /// earlier hit took, nearest first, while their sum stays within the hit's <c>absorbed</c> (<see cref="PairAbsorbed"/>).
+    /// The logged hits come before the heals at one time, each kind in the log's order.
     /// </summary>
     private static Prepared Prepare(ReplayScript script, double pairSeconds)
     {
         int player = script.Player.Id;
-        var (parts, shares) = PairAbsorbed(script, pairSeconds, a => IsLoggedAbsorb(player, a.Source, a.AbilityId));
-        var (_, allShares) = PairAbsorbed(script, pairSeconds, _ => true);
+        var allShares = PairAbsorbed(script, pairSeconds);
+        var shares = new Dictionary<LogHitTaken, List<LogAbsorbed>>(ReferenceEqualityComparer.Instance);
+        var parts = new Dictionary<LogHitTaken, double>(ReferenceEqualityComparer.Instance);
+        foreach (var (hit, all) in allShares)
+        {
+            var loggedParts = all.Where(a => IsLoggedAbsorb(player, a.Source, a.AbilityId)).ToList();
+            if (loggedParts.Count == 0) continue;
+            shares[hit] = loggedParts;
+            parts[hit] = loggedParts.Sum(p => p.Amount);
+        }
         var logged = script.Observations.HitsTaken.Select((h, i) => (h.Time, Kind: 0, i, Hit: (LogHitTaken?)h, Heal: (LogHeal?)null))
             .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => (h.Time, Kind: 1, i, Hit: (LogHitTaken?)null, Heal: (LogHeal?)h)))
             .OrderBy(e => e.Time).ThenBy(e => e.Kind).ThenBy(e => e.i)
@@ -310,18 +318,22 @@ internal sealed class HealthReplay
         return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken), parts, shares, allShares, logged);
     }
 
-    /// <summary>The absorbed events on the hero that <paramref name="include"/> takes, paired with their hits; each hit's sum and events.</summary>
-    private static (Dictionary<LogHitTaken, double> Parts, Dictionary<LogHitTaken, List<LogAbsorbed>> Shares) PairAbsorbed(ReplayScript script,
-        double pairSeconds, Func<LogAbsorbed, bool> include)
+    /// <summary>
+    /// Each hit's absorbed events on the hero: those of its attacker and ability within <paramref name="pairSeconds"/> of it
+    /// that no earlier hit took, nearest first, each while the sum stays within the hit's <c>absorbed</c> (the absorbs' parts
+    /// and the hooks', answer.md (b)) and 1 for each event (the writer truncates each part). A hit's events straddle a
+    /// millisecond: 1p7AXmHfwV9CYMxR fight 30 at 719.237 s, a hit of 2,302 absorbed with one part of 575 at its time and
+    /// three of 575 a millisecond before it.
+    /// </summary>
+    internal static Dictionary<LogHitTaken, List<LogAbsorbed>> PairAbsorbed(ReplayScript script, double pairSeconds)
     {
         int player = script.Player.Id;
         var hitKeys = script.Observations.HitsTaken.Select(h => (h.Source, h.AbilityId)).ToHashSet();
         var byHit = script.Observations.Absorbed
-            .Where(a => a.Target == player && include(a))
+            .Where(a => a.Target == player)
             .GroupBy(a => HitKey(hitKeys, a.Attacker, a.HitAbilityId ?? 0))
             .ToDictionary(g => g.Key, g => g.OrderBy(a => a.Time).ToList());
         var claimed = new HashSet<LogAbsorbed>(ReferenceEqualityComparer.Instance);
-        var parts = new Dictionary<LogHitTaken, double>(ReferenceEqualityComparer.Instance);
         var shares = new Dictionary<LogHitTaken, List<LogAbsorbed>>(ReferenceEqualityComparer.Instance);
         var first = new Dictionary<(UnitRef, int), int>();
         foreach (var hit in script.Observations.HitsTaken)
@@ -331,20 +343,24 @@ internal sealed class HealthReplay
             int from = first.GetValueOrDefault((hit.Source, hit.AbilityId));
             while (from < events.Count && events[from].Time < hit.Time - pairSeconds) from++;
             first[(hit.Source, hit.AbilityId)] = from;
-            var exact = new List<LogAbsorbed>();
-            var near = new List<LogAbsorbed>();
+            var candidates = new List<LogAbsorbed>();
             for (int i = from; i < events.Count && events[i].Time <= hit.Time + pairSeconds; i++)
             {
-                if (claimed.Contains(events[i])) continue;
-                (events[i].Time == hit.Time ? exact : near).Add(events[i]);
+                if (!claimed.Contains(events[i])) candidates.Add(events[i]);
             }
-            var taken = exact.Count > 0 ? exact : near;
+            var taken = new List<LogAbsorbed>();
+            double sum = 0;
+            foreach (var e in candidates.OrderBy(e => Math.Abs(e.Time - hit.Time)))
+            {
+                if (sum + e.Amount > hit.Absorbed + taken.Count + 1) continue;
+                taken.Add(e);
+                sum += e.Amount;
+            }
             if (taken.Count == 0) continue;
             foreach (var p in taken) claimed.Add(p);
-            parts[hit] = taken.Sum(p => p.Amount);
-            shares[hit] = taken;
+            shares[hit] = taken.OrderBy(e => e.Time).ToList();
         }
-        return (parts, shares);
+        return shares;
     }
 
     /// <summary>
