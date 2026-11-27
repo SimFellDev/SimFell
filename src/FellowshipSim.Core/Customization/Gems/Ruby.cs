@@ -176,9 +176,24 @@ public class Ruby : Gem
         }
     }
 
+    /// <summary>
+    /// A live power change moves Champion's Heart's Main Stat and Stamina and Titan's Blood's Stamina multiplier. Stamina is a
+    /// factor on the Stamina part of max health (<see cref="Domain.Health.Max"/>): Champion's Heart's (S + bonus) / S, with S the
+    /// Stamina without the bound node's bonus, and Titan's Blood's 1 + its increase. Combat logs: d1LvbCpBWXRM8Hcm fight 14, the
+    /// Xavian player with no Ruby, has maxHitPoints 51,508 before Anomalous Residue: Ruby (effect 2706) and 54,531 at 3 stacks
+    /// (Ruby 1,440: Champion's Heart - II and Titan's Blood - II).
+    /// </summary>
     protected override IEnumerable<StatModifier> StatEffects(GemNode node) => node.Slot switch
     {
-        2 => [StatModifier.Add(StatType.PrimaryAttribute, node.Value("PrimaryStatBonus"))],
+        2 => [StatModifier.Add(StatType.PrimaryAttribute, node.Value("PrimaryStatBonus")), .. ChampionsHeartStamina(node)],
+        4 => [StatModifier.More(StatType.Stamina, 1.0 + node.Value("StaminaIncrease"))],
         _ => [],
     };
+
+    private IEnumerable<StatModifier> ChampionsHeartStamina(GemNode node)
+    {
+        if (BoundHero is not { } hero) yield break;
+        double without = hero.Stats.Stamina - (BaseNodeInSlot(2)?.Value("StaminaBonus") ?? 0.0);
+        if (without > 0) yield return StatModifier.More(StatType.Stamina, (without + node.Value("StaminaBonus")) / without);
+    }
 }
