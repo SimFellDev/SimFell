@@ -1,0 +1,217 @@
+{
+  "Name": "OneTooMany",
+  "LogSource": "",
+  "Hero": "Sylvie",
+  "PrimaryStat": 161,
+  "Stamina": 306,
+  "MaxHealth": 0,
+  "Armor": 610,
+  "CritRating": 62,
+  "HasteRating": 205,
+  "ExpertiseRating": 75,
+  "SpiritRating": 144,
+  "StatsFromOldProfile": false,
+  "Talents": [
+    197,
+    173,
+    23,
+    31,
+    661,
+    20
+  ],
+  "Augmentations": [
+    {
+      "Id": 51,
+      "Rank": 4,
+      "Name": null
+    },
+    {
+      "Id": 34,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 47,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 39,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 4,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 2,
+      "Rank": 2,
+      "Name": null
+    },
+    {
+      "Id": 46,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 55,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 56,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 54,
+      "Rank": 1,
+      "Name": null
+    }
+  ],
+  "Glyphs": [
+    {
+      "Id": 705,
+      "Rank": 1,
+      "Name": null
+    },
+    {
+      "Id": 701,
+      "Rank": 4,
+      "Name": null
+    },
+    {
+      "Id": 706,
+      "Rank": 4,
+      "Name": null
+    }
+  ],
+  "GemPower": {
+    "Sapphire": 1200,
+    "Emerald": 1200,
+    "Ruby": 500,
+    "Amethyst": 100,
+    "Topaz": 500
+  },
+  "SocketedGemIds": [
+    46,
+    46,
+    35,
+    35
+  ],
+  "GearGemBonuses": {
+    "Ruby": 5,
+    "Emerald": 2,
+    "Sapphire": 2,
+    "Amethyst": 1,
+    "Topaz": 5
+  },
+  "StatEnchants": [
+    {
+      "Id": 66,
+      "Rank": 6,
+      "Name": null
+    },
+    {
+      "Id": 70,
+      "Rank": 36,
+      "Name": null
+    },
+    {
+      "Id": 69,
+      "Rank": 6,
+      "Name": null
+    },
+    {
+      "Id": 67,
+      "Rank": 6,
+      "Name": null
+    }
+  ],
+  "StatEnchantCounts": {
+    "66": 1,
+    "70": 6,
+    "69": 1,
+    "67": 1
+  },
+  "Relic1ItemId": 5921,
+  "Relic2ItemId": 5924,
+  "LegendaryItemIds": [
+    5898
+  ],
+  "WeaponAbilityId": 156,
+  "Gear": [
+    {
+      "Slot": 11,
+      "ItemId": 5921,
+      "Tempers": 8
+    },
+    {
+      "Slot": 12,
+      "ItemId": 5924,
+      "Tempers": 8
+    },
+    {
+      "Slot": 13,
+      "ItemId": 5980,
+      "Tempers": 8
+    },
+    {
+      "Slot": 0,
+      "ItemId": 5897,
+      "Tempers": 8
+    },
+    {
+      "Slot": 1,
+      "ItemId": 5959,
+      "Tempers": 8
+    },
+    {
+      "Slot": 2,
+      "ItemId": 5813,
+      "Tempers": 8
+    },
+    {
+      "Slot": 3,
+      "ItemId": 5898,
+      "Tempers": 0
+    },
+    {
+      "Slot": 4,
+      "ItemId": 5872,
+      "Tempers": 8
+    },
+    {
+      "Slot": 5,
+      "ItemId": 5977,
+      "Tempers": 8
+    },
+    {
+      "Slot": 6,
+      "ItemId": 5858,
+      "Tempers": 8
+    },
+    {
+      "Slot": 7,
+      "ItemId": 5913,
+      "Tempers": 8
+    },
+    {
+      "Slot": 8,
+      "ItemId": 6004,
+      "Tempers": 8
+    },
+    {
+      "Slot": 9,
+      "ItemId": 5939,
+      "Tempers": 8
+    },
+    {
+      "Slot": 10,
+      "ItemId": 5938,
+      "Tempers": 8
+    }
+  ]
+}

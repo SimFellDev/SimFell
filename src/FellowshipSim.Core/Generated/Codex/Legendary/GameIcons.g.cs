@@ -7,7 +7,6 @@ public static partial class GameIcons
     /// <summary>Icon URLs of the game data's legendary power records with no legendary class, by ID.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> LegendaryPowers { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
-        [411] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Bigheal_full.webp",
     };
 
     /// <summary>Icon URLs of the legendary items, by hero and item ID ("Rime:5899").</summary>

@@ -21,6 +21,7 @@ using FellowshipSim.Core.Heroes.Rime.Abilities;
 using FellowshipSim.Core.Heroes.Rime.Talents;
 using FellowshipSim.Core.Heroes.Tariq.Abilities;
 using FellowshipSim.Core.Heroes.Tariq.Talents;
+using FellowshipSim.Core.Heroes.Sylvie.Talents;
 using FellowshipSim.Core.Heroes.Xavian;
 using FellowshipSim.Core.Heroes.Xavian.Abilities;
 using FellowshipSim.Core.Heroes.Xavian.Talents;
@@ -190,6 +191,9 @@ public static class ProcEvidence
         new(StarfallVolley.ArrowProcKey, StarfallVolley.AbilityId, DelaySeconds: 1.5, MinDelaySeconds: -0.15, ReservesHit: true),
         // Lethal Shots takes Highwind Arrow past full crit chance: its first hit, shortly after the cast, is a grievous crit.
         new(LethalShots.ProcKey, HighwindArrow.AbilityId, DelaySeconds: 0.5, HitTypes: [ReplayScriptBuilder.HitTypeGrievousCrit]),
+
+        // Sylvie: Sprouting Nettles' proc is its buff 1001419 (139 applications in 3 Sylvie slices, dBgbn8wD1RxL7Kma fight 9 among them).
+        new(SproutingNettles.ProcKey, SproutingNettles.Buff.LogId),
 
         // Xavian
         // A Swift Reprieval stack comes with the hit that rolled it (XyGpcHjNaAzgk7mW fight 20 @ 17.238).

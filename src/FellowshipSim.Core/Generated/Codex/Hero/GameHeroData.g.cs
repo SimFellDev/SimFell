@@ -12,44 +12,15 @@ public static partial class GameHeroData
     /// <summary>Each hero's main stat, by hero name.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, global::FellowshipSim.Core.Domain.MainStat> MainStats { get; } = new global::System.Collections.Generic.Dictionary<string, global::FellowshipSim.Core.Domain.MainStat>(global::System.StringComparer.OrdinalIgnoreCase)
     {
-        ["Sylvie"] = global::FellowshipSim.Core.Domain.MainStat.Intellect,
     };
 
     /// <summary>Each hero's talent tree, row by row and column by column, by hero name.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, global::FellowshipSim.Core.Domain.TalentSlot[]> TalentTrees { get; } = new global::System.Collections.Generic.Dictionary<string, global::FellowshipSim.Core.Domain.TalentSlot[]>(global::System.StringComparer.OrdinalIgnoreCase)
     {
-        ["Sylvie"] =
-        [
-            new(1, 1, 2, 176),
-            new(1, 2, 2, 20),
-            new(1, 3, 2, 170),
-            new(2, 1, 1, 32),
-            new(2, 2, 1, 198),
-            new(2, 3, 1, 662),
-            new(3, 1, 2, 661),
-            new(3, 2, 2, 664),
-            new(3, 3, 2, 660),
-            new(4, 1, 1, 659),
-            new(4, 2, 1, 197),
-            new(4, 3, 1, 26),
-            new(5, 1, 3, 173),
-            new(5, 2, 3, 23),
-            new(5, 3, 3, 31),
-            new(6, 1, 1, 196),
-            new(6, 2, 1, 172),
-            new(6, 3, 1, 663),
-        ],
     };
 
     /// <summary>Each hero's weapons: each weapon item's name by the ability its weapon power grants, by hero name.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyDictionary<int, string>> Weapons { get; } = new global::System.Collections.Generic.Dictionary<string, global::System.Collections.Generic.IReadOnlyDictionary<int, string>>(global::System.StringComparer.OrdinalIgnoreCase)
     {
-        ["Sylvie"] = new global::System.Collections.Generic.Dictionary<int, string>
-        {
-            [156] = "Elheryn's Cache",
-            [161] = "Sickle of Faelight Gardens",
-            [162] = "Zeraleth's Scythe",
-            [164] = "Iceshaper's Brand",
-        },
     };
 }

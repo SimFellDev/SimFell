@@ -8,25 +8,7 @@ public static partial class GameIcons
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> Talents { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
         [8] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Shadow_16_full.webp",
-        [20] = "https://cdn.codex.fellowshipanalyzer.com/ui/Sylvie_AbilityIcon_03_full.webp",
-        [23] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_ArcaneWhirl_full.webp",
-        [26] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Elements_32_full.webp",
-        [31] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Bigheal_full.webp",
-        [32] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Boomshroom_full.webp",
         [74] = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_SpellBook01_91_full.webp",
-        [170] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Shadow_58_full.webp",
-        [172] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_ArcaneAid_full.webp",
-        [173] = "https://cdn.codex.fellowshipanalyzer.com/ui/Druid17_full.webp",
-        [176] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Lifepetal_full.webp",
-        [196] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Rootheal_full.webp",
-        [197] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_LinkCD_full.webp",
-        [198] = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_blue_9_full.webp",
         [209] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Warmaster_ShieldSlam_full.webp",
-        [659] = "https://cdn.codex.fellowshipanalyzer.com/ui/Sylvie_AbilityIcon_02_full.webp",
-        [660] = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_wing_b_02_full.webp",
-        [661] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Vine_full.webp",
-        [662] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Arcane_02_full.webp",
-        [663] = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_p_24_full.webp",
-        [664] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Arcane_04_full.webp",
     };
 }

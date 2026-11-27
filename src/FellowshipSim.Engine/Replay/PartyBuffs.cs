@@ -91,6 +91,13 @@ public static class PartyBuffs
         new(AuraDef.Effect("Blood Scent", BloodScentEffectId, maxStacks: 100,
             modifiers: StatModifier.Increased(StatType.IncomingDamageMultiplier, 1.1))),
 
+        // Sylvie's auras on another player that change its damage taken: Ironleaf Ward (effect 1484, IncomingDamageMultiplier
+        // MultiplyCompound 0.8), Dryad's Haven's reduction (effect 2468, PhysicalDamageReduction and MagicDamageReduction
+        // Additive 0.1) and Bluey's Gambit on the protected ally (effect 1422, IncomingDamageMultiplier MultiplyCompound 0.95).
+        new(Core.Heroes.Sylvie.Abilities.IronleafWard.Buff),
+        new(Core.Customization.Legendaries.DryadsHaven.Reduction),
+        new(Core.Heroes.Sylvie.Talents.BlueysGambit.OnAlly),
+
         // Vigour's auras on another member that change its damage taken, each IncomingDamageMultiplier MultiplyCompound:
         // Lightshaper's Ward (effect 1342, 0.8, ability 111's ReducedIncomingDamageScale), Ceremony of Light (effect 2278, 0.9,
         // talent 393's DamageReduction.ReductionMultiplier) and Residual Luminosity (effect 2838, 0.95, ability 996's tooltip).

@@ -8,25 +8,7 @@ public static partial class GameHeroData
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> TalentNames { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
         [8] = "Macabre Stratagem",
-        [20] = "Synchronized Fluttering",
-        [23] = "Flutterswift",
-        [26] = "Bluey's Gambit",
-        [31] = "Flower Power",
-        [32] = "Bloomin' Boomshrooms",
         [74] = "Blood & Thunder",
-        [170] = "Verdant Restoration",
-        [172] = "Trailing Restoration",
-        [173] = "Natural Protector",
-        [176] = "Nettle to the Petal",
-        [196] = "Rowdy Rootsap",
-        [197] = "Nurtured Haven",
-        [198] = "Natural Knowledge",
         [209] = "Sword & Board",
-        [659] = "Sprouting Nettles",
-        [660] = "Shimmering Wings",
-        [661] = "Symbiosis",
-        [662] = "Every Other Flutter",
-        [663] = "In Bloom",
-        [664] = "Saving Grace",
     };
 }
