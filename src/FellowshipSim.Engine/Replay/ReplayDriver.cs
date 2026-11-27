@@ -54,9 +54,28 @@ public sealed class ReplayDriver
         // The hero dies and returns at the log's events alone: the replayed hits stop its health at 1.
         _ctx.Deaths = false;
         _health = new HealthReplay(script, _ctx, hero, _options, FreeDice ? null : _oracle);
+        _loggedMaxHealth = hero.Stats.LoggedMaxHealth;
     }
 
     private readonly HealthReplay _health;
+
+    /// <summary>The character's max health as the log has it (<see cref="StatBlock.LoggedMaxHealth"/>), before <see cref="StartFromLoggedMaxHealth"/>.</summary>
+    private readonly double? _loggedMaxHealth;
+
+    /// <summary>
+    /// The log's max health (the combatantinfo's <c>health</c>) is the max health with the auras the hero has as the fight
+    /// begins, so the max health without them is it over their <see cref="StatType.MaxHealth"/> modifiers: D1fBhVPkwYKXWbpr
+    /// fight 1, player 1, has 22,497 in its combatantinfo with Patient Soul (effect 2150, MaxHealth × 1.05) up, and 22,496 and
+    /// 21,425 as its maxHitPoints with it and without it.
+    /// </summary>
+    private void StartFromLoggedMaxHealth()
+    {
+        if (_loggedMaxHealth is not { } logged) return;
+        double factor = _hero.Auras.Fold(StatType.MaxHealth, 1.0);
+        _hero.Stats.LoggedMaxHealth = logged / factor;
+        var health = _ctx.HeroMember.Health;
+        if (health.Current > health.Max) health.Set(health.Max, _ctx);
+    }
 
 
     public SimulationContext Context => _ctx;
@@ -93,6 +112,7 @@ public sealed class ReplayDriver
         FollowSituationalAuras();
         FireDefensiveProcs();
         CarryOverAuras();
+        StartFromLoggedMaxHealth();
         _health.Begin();
         FollowMemberAuras();
         FollowMemberAbsorbed();
@@ -691,7 +711,7 @@ public sealed class ReplayDriver
         // A gem's situational nodes at the rank the hero was not built with too: a gem power change in the fight
         // (Anomalous Residue) gives the other rank, which the log shows.
         var otherRanks = Core.Customization.Gems.Ruby.SituationalNodeAuras.Where(a => !_hero.SituationalAuras.Contains(a));
-        foreach (var aura in _hero.SituationalAuras.Concat(otherRanks))
+        foreach (var aura in _hero.SituationalAuras.Concat(otherRanks).Concat(_hero.LoggedSituationalAuras))
         {
             var events = _script.Observations.Auras
                 .Where(a => a.AbilityId == aura.LogId && a.Target.Id == _script.Player.Id)
