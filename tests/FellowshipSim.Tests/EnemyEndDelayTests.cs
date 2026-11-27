@@ -43,6 +43,13 @@ public class EnemyEndDelayTests
     }
 
     [Fact]
+    public void Slicing_Blades_Channel_Is_Stopped_By_Crowd_Control_In_A_Share_Of_Casts()
+    {
+        Assert.Equal(0.177, EnemyAbilityTuning.Logged.CrowdControlStopShare(737), 9);
+        Assert.Equal(2.9, EnemyAbilityTuning.Logged.CrowdControlStopSeconds(737), 9);
+    }
+
+    [Fact]
     public void Noor_Has_A_Script_And_Its_Twist_Holds_Her_At_Full_Health()
     {
         var script = CreatureScript.For(168);

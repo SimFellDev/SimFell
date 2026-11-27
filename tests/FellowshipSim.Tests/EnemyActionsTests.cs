@@ -226,6 +226,23 @@ public class EnemyActionsTests
     }
 
     [Fact]
+    public void A_Crowd_Control_Stop_Past_The_Cast_Stops_The_Channel_And_Its_Ticks()
+    {
+        // A 1 s cast, then a 3 s channel ticking each 0.5 s (6 ticks); every cast stopped by crowd control 2.2 s from its start.
+        var slot = Slot(10, SlotTimer.Of(30), castTime: 1) with { ChannelTime = 3, ChannelTick = 0.5, CcCooldown = SlotTimer.Of(3) };
+        var tuning = new EnemyAbilityTuning(crowdControlStops: new Dictionary<int, (double, double)> { [10] = (1.0, 2.2) });
+        var (ctx, _, casts) = Fight(Creature(slot), tuning: tuning);
+        Run(ctx, 10);
+        // Ticks at 1.5 and 2.0 s, none after the stop; the cooldown its cast's end started (30 s) holds the next cast.
+        Assert.Equal(2, ctx.HeroMember.DamageHistory.Count);
+        Assert.Equal([0.0], casts.Select(c => c.At));
+        // With no stop all 6 ticks land.
+        (ctx, _, _) = Fight(Creature(slot), tuning: new EnemyAbilityTuning());
+        Run(ctx, 10);
+        Assert.Equal(6, ctx.HeroMember.DamageHistory.Count);
+    }
+
+    [Fact]
     public void An_Interrupt_Of_A_Slot_With_No_Interrupt_Cooldown_Holds_It_4_Seconds()
     {
         var slot = Slot(10, SlotTimer.Of(0), castTime: 2) with { CastInterruptible = true };

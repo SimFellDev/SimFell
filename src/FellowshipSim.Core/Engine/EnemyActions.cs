@@ -40,8 +40,9 @@ namespace FellowshipSim.Core.Engine;
 /// <item>A cast the roll of <see cref="EnemyAbilityTuning.StopShare"/> stops ends as an interrupted cast, at
 /// <see cref="EnemyAbilityTuning.StopSeconds"/> into it. A cast the roll of
 /// <see cref="EnemyAbilityTuning.CrowdControlStopShare"/> stops (the party's crowd control) ends so at
-/// <see cref="EnemyAbilityTuning.CrowdControlStopSeconds"/>, and its slot casts again after its
-/// <see cref="CreatureAbilitySlot.CcCooldown"/>.</item>
+/// <see cref="EnemyAbilityTuning.CrowdControlStopSeconds"/> from the cast's start, and its slot casts again after its
+/// <see cref="CreatureAbilitySlot.CcCooldown"/>. A stop past the cast's time stops the ability's channel, its ticks with it
+/// (Slicing Blades, ability 737: no tick after the first stun in 93 of 93 stunned channels of the Cithrel's Fall fights).</item>
 /// <item>Each hit goes to each member picked with <see cref="PartyMember.TakesDamage"/> true, at the cast's end, or at each
 /// <see cref="CreatureAbilitySlot.ChannelTick"/> of its channel. A hit and an applied effect land at their effect's
 /// <see cref="EnemyAbilityTuning.EffectShare"/>.</item>
@@ -367,9 +368,13 @@ public sealed class EnemyActions
         if (_casting is not { } slot) return;
         _stop?.Cancel();
         _stop = null;
-        _ccStop?.Cancel();
-        _ccStop = null;
         var s = slot.Slot;
+        // A crowd control stop past the cast's time stops the channel after it.
+        if (s.ChannelTime <= 0)
+        {
+            _ccStop?.Cancel();
+            _ccStop = null;
+        }
         _enemy.RaiseSlotCastDone(ctx, s);
         if (!_committed) Commit(ctx, slot);
         if (s.ChannelTime > 0)

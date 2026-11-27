@@ -471,6 +471,7 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
         // Cithrel's Fall
         [218] = (IcyAnnihilationCrowdControlStopShare, IcyAnnihilationCrowdControlStopSeconds),
         [2088] = (HuntPreyCrowdControlStopShare, HuntPreyCrowdControlStopSeconds),
+        [737] = (SlicingBladesCrowdControlStopShare, SlicingBladesCrowdControlStopSeconds),
     };
 
     /// <summary>
@@ -486,6 +487,15 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
     /// 1.78 s, over the 10 Cithrel's Fall files; Hzc78X3TFPvMVnhb fight 3 8 of 15, Prvc4XmbdHBaVRKy fight 12 5 of 8.
     /// </summary>
     public const double HuntPreyCrowdControlStopShare = 0.443, HuntPreyCrowdControlStopSeconds = 1.78;
+
+    /// <summary>
+    /// The party's crowd control stops of Blade of Cithrel's Slicing Blades (737) in its channel: the casts with a player's stun,
+    /// Web Crack, Intimidate, Grappling Arrow or Al'zerac's Shackle: Freeze on the Blade in the channel's 3.5 s and no death, and
+    /// the median seconds from the cast's start (1.5 s, then the stun 1.40 s into the channel). Each such channel ticks no more
+    /// after the stun (0 hits after it in 93 of 93). Logs: 93 of 524 casts over the 10 Cithrel's Fall files; qrdKLXWa4yR81gHk
+    /// fight 2 23 of 68, Prvc4XmbdHBaVRKy fight 12 14 of 43.
+    /// </summary>
+    public const double SlicingBladesCrowdControlStopShare = 0.177, SlicingBladesCrowdControlStopSeconds = 1.5 + 1.40;
 
     // ------------------------------------------------------------------ End delays
     // Each from the ability's graph (build 26320967): a WaitDelayCR of a class default before K2_EndAbility. The export has
