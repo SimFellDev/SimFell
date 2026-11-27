@@ -113,3 +113,12 @@ YC861NTRgLbmw4Qa fight 31 (109).
   the build of qrdKLXWa4yR81gHk fight 2, whose 3 shields are within 1%, and 1.023 in Fc8v6yWxD14GQMnV fight 19
   timestamp 51072459. Checked: the export's effect modifiers of the auras on Xavian and on the target, the Expertise of the
   Emerald nodes, and the build.
+- Every hit on Xavian in the fights before 2026-10-29 has a damage after mitigation of the log's × 1.250 in exact replay
+  (median per hit, physical and magic, every minute of the fight), and every hit in the fights from 2026-10-29 has × 1.000
+  (`data/research/tank-healer/tank-armor-terms/Xavian-oak.tsv`). The ten fights before: b649dhNptyW132Tm 5, Fc8v6yWxD14GQMnV
+  19, gd6ByNrf81jc9aWw 3, MaFcV76YpJfBK4DW 7, p8VJDcBdxa7ghqG3 124, XyGpcHjNaAzgk7mW 20 and 22 (× 1.40 in 20),
+  YC861NTRgLbmw4Qa 31, zgxBpVKw2m71cDdk 5, zVQhq7LYC69mxATr 2; the last of them is 2026-10-28 22:20 UTC, and the first
+  fight after, qrdKLXWa4yR81gHk 2, is 2026-10-29 16:28 UTC with the same player and build as b649dhNptyW132Tm 5. So the
+  game's damage taken on Xavian changed between those times, and the engine has the game data of 2026-10-30. Checked:
+  talents, augmentations, protective enchants, every logged aura on Xavian (none is in every fight of one group and in
+  none of the other), the party, the dungeon and its level.

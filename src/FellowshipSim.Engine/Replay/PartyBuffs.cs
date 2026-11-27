@@ -30,6 +30,18 @@ public static class PartyBuffs
     public const int WardstoneVulnerableEffectId = 1112;
     public const int WardstoneFocusingVulnerableEffectId = 1108;
     public const int StormsFuryEffectId = StormShield.StormsFuryEffectId;
+    public const int PiercingStrikeEffectId = 2209;
+    public const int CrushArmorEffectId = 730;
+    public const int FerociousBiteBleedEffectId = 2881;
+    public const int FerociousBiteDebuffEffectId = 2882;
+
+    /// <summary>
+    /// The aura of a creature's debuff on the player: the modifiers of effect <paramref name="effectId"/> among the effects
+    /// <paramref name="abilities"/> apply (<see cref="EnemyActions.AuraOf"/>, the aura a sim puts on the member it hits).
+    /// </summary>
+    public static AuraDef EnemyDebuff(IReadOnlyList<CreatureAbilitySlot> abilities, int effectId) =>
+        EnemyActions.AuraOf(abilities.SelectMany(s => s.Applies).First(e => e.Id == effectId))
+        ?? throw new InvalidOperationException($"Effect {effectId} has no modifier of an attribute.");
 
     public static readonly PartyBuff[] All =
     [
@@ -65,6 +77,10 @@ public static class PartyBuffs
         // hits by its factor while the log's aura is up (HealthReplay, RunicAegis.FactorOn).
         new(Core.Dungeons.RunicAegis.Aura),
 
+        // Shadow Lord's Weakness (Emissary of the Shadow Lord, effect 2219): no modifier of its own; the replay multiplies the
+        // Shadow Lord's Aura's pulses by its factor at the log's stacks (HealthReplay, ShadowLordsWeakness.FactorOn).
+        new(Core.Dungeons.ShadowLordsWeakness.Aura),
+
         // Orb Energy: additional damage per stack (effect modifier DamageScale, Multiplicitive).
         new(AuraDef.Effect("Orb Energy", OrbEnergyEffectId, maxStacks: 99, modifiers: StatModifier.Increased(StatType.DamageScale, 1.05))),
 
@@ -74,6 +90,27 @@ public static class PartyBuffs
         // Returned Buff (Deathless Katrine's Sever Soul, ability 589): effect 2463 modifier DamageScale MultiplyCompound.
         // Logs: Rime's hits under it exceed the engine's without it (NhBnFXmy3bJg9Cav fight 33).
         new(AuraDef.Effect("Returned Buff", ReturnedBuffEffectId, modifiers: StatModifier.More(StatType.DamageScale, 1.4))),
+
+        // Piercing Strike (Cruel Warden, ability 915): effect 2209, Armor Multiplicitive 0.8 for 6 s, on the player it hits
+        // (the creature's generated record). Logs: the tanks' hits under 1002209 read 0.89 to 0.94 of the engine's without
+        // it (Helena, Meiko and Xavian, data/research/tank-healer/tank-armor-terms/*-gleaming2.txt and *-oak.txt).
+        new(EnemyDebuff(CruelWardenGameCreature.Abilities, PiercingStrikeEffectId)),
+
+        // Crush Armor (Barbarous Lasher, ability 609): effect 730, Armor Multiplicitive 0.9 a stack, 99 stacks, 12 s (the
+        // creature's generated record; the codex's 99-stack value −8.9 is 1 + 99 × (0.9 − 1)). Logs: the tanks' hits under
+        // 1000730 read 0.941 and 0.946 of the engine's without it and 1.000 with it (Helena 8vb2pTAhFQRcktaD fight 2, Xavian
+        // CwmX2Tb8GA6hyc1v fight 8), and 0.965 and 1.018 in Xavian's 3ZFzwxmn4JaYqR12 fight 1. Helena's pWmcV42K39GHTLQX
+        // fight 23 (no Oak, 299 hits) reads 1.000 without it and 1.053 with it: not explained.
+        new(EnemyDebuff(BarbarousLasherGameCreature.Abilities, CrushArmorEffectId)),
+
+        // Ferocious Bite (Dire Wolf, ability 2090): effect 2882 GE_SP_FrostWolf_Bite_Debuff, PhysicalIncomingDamageMultiplier
+        // Multiplicitive 1.05 a stack, 3 stacks, 6 s (the creature's generated record, row
+        // SP_FrostWolf.Bite.Debuff.IncomingPhysicalDamageMultiplier). The log has no 1002882: each Bite applies one stack of the
+        // bleed 2881 and one of 2882 (GA_SP_FrostWolf_Bite ubergraph 156 and 231), both AggregateByTarget with the row
+        // SP_FrostWolf.Bite.Debuff.StackCountMax, so the debuff follows the logged 1002881's stacks. Logs: the tanks' hits
+        // under 1002881 read 0.91 to 0.94 of the engine's without it (Helena Prvc4XmbdHBaVRKy fight 12, xkGbdm8aNDwTcgjF
+        // fight 17; Meiko Hzc78X3TFPvMVnhb fight 3, PFtrX9RZJxmv1QfT fight 2).
+        new(EnemyDebuff(DireWolfGameCreature.Abilities, FerociousBiteDebuffEffectId) with { LogId = LogIds.Effect(FerociousBiteBleedEffectId) }),
 
         // Enemy auras: only their damage taken is listed.
         // Anomalous Instability (Anomalous Orb affix): increased damage taken. Logs: hits on targets with it exceed
