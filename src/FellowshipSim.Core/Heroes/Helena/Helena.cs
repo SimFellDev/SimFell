@@ -319,4 +319,7 @@ public sealed partial class Helena : Hero
     }
 
     public override void ResetForIteration() => ResetCombatState();
+
+    /// <summary>Gleaming Shield's Armor a stack, from the whole build's Armor base and gems.</summary>
+    public override void FinalizeBuild() => GetTalent<Talents.GleamingShield>()?.SetArmorPerStack(this);
 }

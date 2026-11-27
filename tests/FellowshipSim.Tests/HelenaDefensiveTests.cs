@@ -152,12 +152,39 @@ public class HelenaDefensiveTests
     }
 
     [Fact]
-    public void Gleaming_Shield_Adds_3_Percent_Armor_A_Stack()
+    public void Gleaming_Shield_Adds_3_Percent_Of_The_Base_Armor_A_Stack_Before_The_Oak()
     {
-        var (ctx, hero, _, _) = Fight(GleamingShield.TalentId);
-        double armor = hero.Stats.Armor;
-        for (int i = 0; i < 10; i++) hero.Auras.Apply(GleamingShield.Buff, ctx.CurrentTime);
-        Assert.Equal(armor * 1.3, ctx.MemberStat(ctx.HeroMember, StatType.Armor), 6);
+        foreach (bool oak in new[] { false, true })
+        {
+            var build = new CharacterBuild { Hero = "Helena", Stamina = 500, PrimaryStat = 200, Armor = 1705, Talents = [GleamingShield.TalentId] };
+            if (oak) build.Augmentations.Add(new BuildEntry(Core.Customization.ProtectiveEnchants.TheOak.ProtectiveEnchantId, 1, "The Oak"));
+            var hero = (Helena)HeroImporter.Import(build);
+            hero.ResetForIteration();
+            var ctx = new SimulationContext(hero);
+            hero.BeginFight(ctx);
+            var buff = hero.Talents.OfType<GleamingShield>().Single().Buff;
+            // The base is the build's Armor, ÷ 1.25 with The Oak: 1705 or 1364.
+            double baseArmor = oak ? 1364 : 1705;
+            Assert.Equal(0.03 * baseArmor, buff.Modifiers.Single().Value, 9);
+            for (int i = 0; i < 10; i++) hero.Auras.Apply(buff, ctx.CurrentTime);
+            // (base + 10 × 0.03 × base) × The Oak's 1.25: the build's Armor × 1.3 either way.
+            Assert.Equal(1705 * 1.3, ctx.MemberStat(ctx.HeroMember, StatType.Armor), 6);
+            Assert.Equal(1705 * 1.3, hero.Armor(ctx.CurrentTime), 6);
+        }
+
+        // With Stoic's Teachings - II (Diamond 1000, Armor +120) the stacks are of the gear's Armor alone: a build's Armor of
+        // 1855 is (1364 + 120) × 1.25, and 10 stacks give (1364 + 409.2 + 120) × 1.25 (mThk4v1f8WGbBd7Q fight 1's build).
+        var stoic = new CharacterBuild { Hero = "Helena", Stamina = 500, PrimaryStat = 200, Armor = 1855, Talents = [GleamingShield.TalentId] };
+        stoic.Augmentations.Add(new BuildEntry(Core.Customization.ProtectiveEnchants.TheOak.ProtectiveEnchantId, 1, "The Oak"));
+        stoic.GemPower[Core.Customization.Gems.GemColor.Diamond] = 1000;
+        var helena = (Helena)HeroImporter.Import(stoic);
+        helena.ResetForIteration();
+        var fight = new SimulationContext(helena);
+        helena.BeginFight(fight);
+        var gleaming = helena.Talents.OfType<GleamingShield>().Single().Buff;
+        Assert.Equal(0.03 * 1364, gleaming.Modifiers.Single().Value, 9);
+        for (int i = 0; i < 10; i++) helena.Auras.Apply(gleaming, fight.CurrentTime);
+        Assert.Equal((1364 + 409.2 + 120) * 1.25, fight.MemberStat(fight.HeroMember, StatType.Armor), 6);
     }
 
     [Fact]
