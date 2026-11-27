@@ -20,11 +20,16 @@ public partial class CircleOfLight : VigourAbility
     /// <summary>Raised for each heal of a cast's pulse, with the heal and its member (Enduring Light).</summary>
     public event Action<SimulationContext, HealingDone, PartyMember>? Healed;
 
-    /// <summary>Multipliers on the next cast's heal, read and cleared as it resolves (Divine Light).</summary>
-    public double NextCastHealMultiplier { get; set; } = 1.0;
+    /// <summary>
+    /// An aura of the hero's whose stack makes a cast free and multiplies its heal by <see cref="EmpoweredHealMultiplier"/>;
+    /// the cast spends the stack (Divine Light).
+    /// </summary>
+    public AuraDef? Empowerment { get; set; }
 
-    /// <summary>The next cast costs no Mana (Divine Light).</summary>
-    public bool NextCastFree { get; set; }
+    /// <summary>The heal multiplier of a cast that spends a stack of <see cref="Empowerment"/>.</summary>
+    public double EmpoweredHealMultiplier { get; set; } = 1.0;
+
+    private bool Empowered(SimTime now) => Empowerment != null && Vigour.Auras.HasAura(Empowerment, now);
 
     public CircleOfLight(Vigour owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -35,7 +40,7 @@ public partial class CircleOfLight : VigourAbility
 
     /// <summary>Half the Mana under Avatar of Light (<c>HealCostMultiplier</c> 0.5 of ability 1000), none when free.</summary>
     public override double ManaCostNow(SimulationContext ctx) =>
-        NextCastFree ? 0.0 : Vigour.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime) ? ManaCost * AvatarOfLight.Constants.HealCostMultiplier : ManaCost;
+        Empowered(ctx.CurrentTime) ? 0.0 : Vigour.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime) ? ManaCost * AvatarOfLight.Constants.HealCostMultiplier : ManaCost;
 
     /// <summary>No cooldown under Avatar of Light.</summary>
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
@@ -52,9 +57,12 @@ public partial class CircleOfLight : VigourAbility
     {
         if (!Vigour.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime)) TriggerCooldown(ctx);
         PayMana(ctx);
-        NextCastFree = false;
-        double multiplier = NextCastHealMultiplier;
-        NextCastHealMultiplier = 1.0;
+        double multiplier = 1.0;
+        if (Empowered(ctx.CurrentTime))
+        {
+            Vigour.Auras.ConsumeStack(Empowerment!, ctx.CurrentTime);
+            multiplier = EmpoweredHealMultiplier;
+        }
         var members = Pulse(ctx, Constants.HealIntellectCoefficient * multiplier, MembersHealed);
         Placed?.Invoke(ctx, members);
     }

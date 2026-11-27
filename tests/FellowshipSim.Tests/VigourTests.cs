@@ -401,6 +401,25 @@ public class VigourTests
     }
 
     [Fact]
+    public void Divine_Light_Stacks_To_4_Free_Circles_Of_Twice_The_Healing()
+    {
+        var (ctx, hero, _) = Fight(DivineLight.TalentId);
+        for (int i = 0; i < 2; i++) hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(0, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
+        hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(1, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
+        for (int i = 0; i < 12; i++) hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(4, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
+        var heals = Heals(hero);
+        double mana = hero.ManaHeld;
+        Assert.Equal(0, hero.CircleOfLight.ManaCostNow(ctx));
+        hero.CircleOfLight.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(mana, hero.ManaHeld, 6);
+        Assert.All(heals.Where(h => h.Id == CircleOfLight.AbilityId), h => Assert.Equal(11.466 * Int(hero) * 2, h.Raw, 6));
+        Assert.Equal(3, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
+    }
+
+    [Fact]
     public void Ceremony_Of_Light_Takes_10_Percent_Off_The_Circles_Members()
     {
         var (ctx, hero, _) = Fight(CeremonyOfLight.TalentId);
