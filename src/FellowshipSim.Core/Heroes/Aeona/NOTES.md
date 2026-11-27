@@ -47,6 +47,9 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
   a tick within 0.1 s.
 - Temporal Barrage fires 5 bolts a cast: the first 0.43 to 0.70 s after the cast, the rest a hasted 0.5 s apart
   (3ZFzwxmn4JaYqR12 fight 1 @ 31.034, 48.267, 58.617, 67.538).
+- Chrono Trigger's tick rate is on every enemy's Echoes of Ruin while an enemy has Unfolding Doom, and the running ticks
+  change rate at the debuff's start and end: Doom on 12.1 from 21.314 to 36.343 s, Echoes of Ruin on 12.1, 15.2 and 17.1
+  ticking 1.40 to 1.51 s apart on all three to 35.007 s, then 1.60 s and 2.04 to 2.11 s apart (PFtrX9RZJxmv1QfT fight 2).
 - An Echoes of Ruin refresh (1002616) adds the time left or 30% of 21 s, whichever is less: 320 of 320 refreshdebuff events
   over six slices (PFtrX9RZJxmv1QfT fight 2 @ 79.176: 5,661 ms left, 26,661 ms; @ 93.512: 6,664 ms left, 27,300 ms).
 - Every cast of Temporal Barrage (772) and Twilight Skybolt (830) names target -1 over the nine slices. A cast that heals has

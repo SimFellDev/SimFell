@@ -34,7 +34,7 @@ public partial class EchoesOfRuin : AeonaAbility
     public event Action<SimulationContext>? EnhancedCast;
 
     /// <summary>The period scaler of the next application (Chrono Trigger's tick rate).</summary>
-    public Func<SimTime, double> PeriodScaler { get; set; } = _ => 1.0;
+    public Func<SimulationContext, double> PeriodScaler { get; set; } = _ => 1.0;
 
     private bool _chronaGained;
 
@@ -70,7 +70,7 @@ public partial class EchoesOfRuin : AeonaAbility
             if (enemy != target) struck.Add(enemy);
         }
         _chronaGained = false;
-        double scaler = PeriodScaler(now);
+        double scaler = PeriodScaler(ctx);
         foreach (var enemy in struck)
         {
             DealReported(ctx, enemy);

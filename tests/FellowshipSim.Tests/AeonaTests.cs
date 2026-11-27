@@ -682,6 +682,27 @@ public class AeonaTests
     }
 
     [Fact]
+    public void Chrono_Trigger_Rates_Every_Running_Echoes_Of_Ruin_At_0_8_Of_Its_Period_While_Unfolding_Doom_Lasts()
+    {
+        var (ctx, hero, enemy) = Fight(legendaries: [ChronoTrigger.ChestItemId]);
+        var other = ctx.AddEnemy(2, 1, "Other", maxHealth: 100_000_000);
+        var times = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == LogIds.Effect(EchoesOfRuin.SplintersEffectId)) times.Add(ctx.CurrentTime.TotalSeconds);
+        };
+        hero.EchoesOfRuin.Splinters.Apply(ctx, other);
+        RunTo(ctx, 1);
+
+        hero.UnfoldingDoom.Execute(ctx, enemy);
+        RunTo(ctx, 22);
+
+        // 2 s of the 3 s period left at 1 s: 2/3 of 2.4 s. Then 2.4 s apart to the debuff's end at 16 s, with 1 s of a 2.4 s
+        // period to go: 1/2.4 of 3 s. The last tick is the partial one in the server frame of the 21 s end.
+        Assert.Equal([2.6, 5.0, 7.4, 9.8, 12.2, 14.6, 17.25, 20.25, 21.02], times.Select(t => Math.Round(t, 2)));
+    }
+
+    [Fact]
     public void Lonesome_Song_Makes_Oblivions_Converging_Timelines_Triple()
     {
         var (ctx, hero, enemy) = Fight(legendaries: [LonesomeSong.HeadItemId]);

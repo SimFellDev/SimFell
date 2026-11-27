@@ -32,7 +32,7 @@ public partial class EntropysClaim : AeonaAbility
     public event Action<SimulationContext>? EnhancedCast;
 
     /// <summary>The period scaler of the next application (Chrono Trigger's tick rate).</summary>
-    public Func<SimTime, double> PeriodScaler { get; set; } = _ => 1.0;
+    public Func<SimulationContext, double> PeriodScaler { get; set; } = _ => 1.0;
 
     public EntropysClaim(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -64,6 +64,6 @@ public partial class EntropysClaim : AeonaAbility
         if (target is not { IsSleeping: false }) return;
         var now = ctx.CurrentTime;
         if (Enhanced(now)) EnhancedCast?.Invoke(ctx);
-        Erosion.Apply(ctx, target, AbilityDuration + BonusDurationSeconds, periodScaler: PeriodScaler(now));
+        Erosion.Apply(ctx, target, AbilityDuration + BonusDurationSeconds, periodScaler: PeriodScaler(ctx));
     }
 }

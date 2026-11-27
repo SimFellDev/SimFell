@@ -133,6 +133,21 @@ public class AeonaDot : AeonaAbility
             damageLogId: DamageLogId, target: target, damageOverTime: true);
     }
 
+    /// <summary>
+    /// Sets the period scaler of every instance on now: a running tick keeps the fraction of its period left
+    /// (<see cref="PeriodicEffect.ChangePeriod"/>).
+    /// </summary>
+    public void SetPeriodScaler(SimulationContext ctx, double periodScaler)
+    {
+        SameFight(ctx);
+        foreach (var dot in _active.Values)
+        {
+            if (dot.PeriodScaler == periodScaler || dot.Effect is not { IsActive: true } running) continue;
+            dot.PeriodScaler = periodScaler;
+            running.ChangePeriod(PeriodSeconds * periodScaler);
+        }
+    }
+
     /// <summary>Takes the effect off <paramref name="target"/>, with no partial tick.</summary>
     public void Remove(SimulationContext ctx, EnemyTarget target)
     {
