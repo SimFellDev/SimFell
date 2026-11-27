@@ -53,23 +53,23 @@ public class BuildOnlyHeroTests
         }
     }
 
+    /// <summary>The engine has each of the game's 12 heroes, Sylvie among them, so no hero is build-only.</summary>
     [Fact]
-    public void A_Build_Only_Hero_Is_Not_In_The_Engine()
+    public void Every_Hero_Of_The_Game_Is_In_The_Engine()
     {
-        Assert.True(BuildHeroes.IsBuildOnly("Sylvie"));
-        Assert.False(BuildHeroes.IsBuildOnly("Rime"));
-        Assert.DoesNotContain("Sylvie", Catalog.Heroes.Keys);
+        Assert.All(BuildHeroes.Names, hero => Assert.False(BuildHeroes.IsBuildOnly(hero)));
+        Assert.Equal(BuildHeroes.Names.Order(), Catalog.Heroes.Keys.Order());
         Assert.DoesNotContain(Catalog.Heroes.Values, t => t == typeof(BuildOnlyHero));
-        Assert.Throws<NotSupportedException>(() => HeroImporter.Import(Sylvie()));
+        Assert.IsNotType<BuildOnlyHero>(HeroImporter.Import(Sylvie()));
     }
 
     [Fact]
-    public void Its_Talents_Have_The_Games_Names_And_Are_Not_Modeled()
+    public void Its_Talents_Have_The_Games_Names_And_Are_Modeled()
     {
         var talent = BuildCatalog.For("Sylvie").Talents.Single(t => t.Slot.TalentId == 176);
 
         Assert.Equal("Nettle to the Petal", talent.Talent.Name);
-        Assert.False(talent.Talent.Modeled);
+        Assert.True(talent.Talent.Modeled);
         Assert.Equal(BuildHeroes.Create("Rime").TalentTreeSlots.Count, BuildCatalog.For("Rime").Talents.Count(t => t.Talent.Modeled));
     }
 
