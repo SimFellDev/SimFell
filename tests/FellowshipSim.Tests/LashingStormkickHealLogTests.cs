@@ -11,7 +11,7 @@ namespace FellowshipSim.Tests;
 /// to 3 ms, and its one heal on Meiko is at the last of them: of the 2,992 heals, 2,567 are 0.5 × the summed <c>amount</c>
 /// of the kick hits (1106 and 2310) in the 4 ms up to the heal within 1%, and 2,230 with the hits of the 2 ms up to it. The
 /// exact replay's heal waits for the kick's hits that land after the kick (<see cref="LashingStormkick.ReplayHealGatherSeconds"/>):
-/// 2,974 of its heals pair with a log heal, 6 have none, and 2,568 pairs are within 1% of the log's. Without the fights it
+/// 2,982 of its heals pair with a log heal, 8 have none, and 2,577 pairs are within 1% of the log's. Without the fights it
 /// does nothing.
 /// </summary>
 public class LashingStormkickHealLogTests(ITestOutputHelper output)
@@ -49,6 +49,6 @@ public class LashingStormkickHealLogTests(ITestOutputHelper output)
         output.WriteLine($"log heals {logHeals}: half the hits of 4 ms {fitting}, of 2 ms {fitting2}; replay pairs {paired}, engine only {engineOnly}, within 1% {pairedWithin}");
         if (logHeals == 0) return;
         Assert.Equal((2992, 2567, 2230), (logHeals, fitting, fitting2));
-        Assert.Equal((2974, 6, 2568), (paired, engineOnly, pairedWithin));
+        Assert.Equal((2982, 8, 2577), (paired, engineOnly, pairedWithin));
     }
 }

@@ -22,9 +22,11 @@ public partial class LashingStormkick : MeikoFinisher
 
     /// <summary>
     /// The seconds a heal of a kick whose hits land after the kick (a replay's, at their log times) waits for the kick's other
-    /// hits: under the replay's heal pairing of 0.1 s, and under the 0.4 s to Perfect Storm's kick, which heals on its own.
+    /// hits. A kick's hits straddle up to 3 ms, and its log heal is at the last of them: over the 16 Meiko fights, 2,567 of the
+    /// 2,992 heals are half the kick hits of the 4 ms up to the heal, and 2,568 half those of the 34 ms up to it
+    /// (<c>LashingStormkickHealLogTests</c>).
     /// </summary>
-    public const double ReplayHealGatherSeconds = 0.05;
+    public const double ReplayHealGatherSeconds = 0.004;
 
     /// <summary>The cast's kick struck, with its damage multiplier (Perfect Storm).</summary>
     public event Action<SimulationContext, EnemyTarget, double>? Kicked;
