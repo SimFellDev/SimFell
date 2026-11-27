@@ -16,7 +16,7 @@ public class HealerPartyTests
     // A context of a healer hero (Vigour) with a tank member of Shares and an Elarion member of Armor 539.
     private static (SimulationContext Ctx, EnemyTarget Enemy) HealerFight()
     {
-        var ctx = new SimulationContext(BuildHeroes.Create("Vigour"));
+        var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }));
         ctx.MakeParty([new("Tanky", Role.Tank, "Xavian", 500, 900, Shares), new("Archer", Role.Dps, "Elarion", 450, 539)]);
         return (ctx, ctx.AddEnemy(1, 1, "Imp", maxHealth: 1_000_000));
     }
@@ -135,7 +135,7 @@ public class HealerPartyTests
     [Fact]
     public void The_First_Living_Tank_Member_Is_The_Threat_Target()
     {
-        var ctx = new SimulationContext(BuildHeroes.Create("Vigour"));
+        var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }));
         ctx.MakeParty([new("Archer", Role.Dps, "Elarion", 450, 300), new("One", Role.Tank, "Helena", 600, 700, Shares),
             new("Two", Role.Tank, "Meiko", 600, 700, Shares)]);
         var enemy = ctx.AddEnemy(1, 1, "Imp", maxHealth: 1000);
@@ -153,7 +153,7 @@ public class HealerPartyTests
     [Fact]
     public void A_Party_With_No_Tank_Has_A_Random_Living_Threat_Target()
     {
-        var ctx = new SimulationContext(BuildHeroes.Create("Vigour"));
+        var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }));
         ctx.MakeParty([new("Archer", Role.Dps, "Elarion", 450, 300), new("Rogue", Role.Dps, "Mara", 450, 300)]);
         var enemy = ctx.AddEnemy(1, 1, "Imp", maxHealth: 1000);
 
@@ -174,7 +174,7 @@ public class HealerPartyTests
         var dungeon = DungeonProfile.Parse($"dungeon=Test\ndifficulty=0\ntime_limit=600\n{pulls}");
         var sim = new MonteCarloSimulator(() =>
         {
-            var hero = BuildHeroes.Create("Vigour");
+            var hero = HeroImporter.Import(new CharacterBuild { Hero = "Vigour" });
             hero.FightBegun += ctx => schedule(ctx);
             return hero;
         }, AplParser.ParseScript("actions=variable,name=idle,value=1"));
