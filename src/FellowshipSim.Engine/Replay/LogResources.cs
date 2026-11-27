@@ -22,10 +22,11 @@ public static class LogResources
     /// <paramref name="StartsFromLog"/> the replay starts the resource at the log's first reading (it carries over from
     /// earlier pulls of the dungeon). With <paramref name="ShareOfMaximum"/> the log's amount is a share of the log's
     /// maximum, and the engine amount is that share of the engine's maximum (for a maximum that changes during the fight,
-    /// e.g. Tariq's Fury).
+    /// e.g. Tariq's Fury). With <paramref name="AtHitsTaken"/> (a resource of <paramref name="ShareOfMaximum"/>) the replay
+    /// also takes the log's share before each hit taken (<see cref="LogHitTaken.ResourceShare"/>).
     /// </summary>
     public sealed record LogResource(ResourceDef Resource, int LogResourceType, double Scale = 1.0, double Tolerance = 0.0, bool StartsFromLog = false,
-        bool ShareOfMaximum = false)
+        bool ShareOfMaximum = false, bool AtHitsTaken = false)
     {
         /// <summary>The engine amount a log reading stands for.</summary>
         public double EngineAmount(LogResourceValue value) =>
@@ -60,8 +61,10 @@ public static class LogResources
         // 124). It regenerates between the engine's ticks, so it is compared within 3.
         new(Sylvie.Mana, 1, Scale: 0.01, Tolerance: 3.0, StartsFromLog: true),
         // Helena: Toughness as resource type 3, a share of a maximum that follows Strength and the secondary stats (amount
-        // and maximum in hundredths); it carries over between pulls. The replay takes the log's share before each cast.
-        new(Helena.Toughness, 3, Tolerance: 1.0, StartsFromLog: true, ShareOfMaximum: true),
+        // and maximum in hundredths); it carries over between pulls. The replay takes the log's share before each cast, and
+        // before each hit taken: the tier of a hit's reduction is the higher of the hit's reading and the reading before it
+        // (HelenaToughnessTierLogTests).
+        new(Helena.Toughness, 3, Tolerance: 1.0, StartsFromLog: true, ShareOfMaximum: true, AtHitsTaken: true),
         // Vigour: Mana as resource type 1 and Radiant Runes as type 2, each in hundredths (1cAfr4DvZKzMqV76 fight 10: 144000 of
         // 144000 and 300 of 600 at the first cast). Mana regenerates between the engine's ticks, so it is compared within 3;
         // runes come in parts of a rune, compared within 0.1.

@@ -190,6 +190,7 @@ internal sealed class HealthReplay
         bool crit = IncomingOutcomes.FromHitType(hit.HitType) == IncomingHitOutcome.Crit;
         double amount = crit ? hit.Unmitigated / enemy.CritMultiplier : hit.Unmitigated;
         double before = member.Health.Current;
+        if (_records) TakeLoggedResources(hit);
         double armor = _records ? _ctx.MemberStat(member, StatType.Armor) : 0.0;
         _hit = hit;
         _hitExternal = _prepared.ExternalParts.GetValueOrDefault(hit);
@@ -222,6 +223,23 @@ internal sealed class HealthReplay
         {
             double health = HitTakenPair.HealthAfter(hit, hp, hookParts);
             Check(hit.Time, health, max, before, member.Health.Current);
+        }
+    }
+
+    private List<LogResources.LogResource>? _hitResources;
+
+    /// <summary>
+    /// Each resource of the hero's the replay sets at hits taken (<see cref="LogResources.LogResource.AtHitsTaken"/>) takes the
+    /// log's share at <paramref name="hit"/> (<see cref="LogHitTaken.ResourceShare"/>) of the engine's maximum.
+    /// </summary>
+    private void TakeLoggedResources(LogHitTaken hit)
+    {
+        _hitResources ??= LogResources.All.Where(l => l.AtHitsTaken && _hero.ResourceDefs.Contains(l.Resource)).ToList();
+        foreach (var logged in _hitResources)
+        {
+            if (hit.ResourceShare(logged.LogResourceType) is not { } share) continue;
+            var state = _hero.Resources.Get(logged.Resource);
+            state.Current = Math.Clamp(share * state.Max, 0.0, state.Max);
         }
     }
 
