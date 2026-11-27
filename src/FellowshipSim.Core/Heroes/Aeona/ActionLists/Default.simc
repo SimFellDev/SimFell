@@ -12,7 +12,7 @@ actions+=/amend_fate,target_if=min:member.health.pct,if=member.health.pct<40
 actions+=/flash_revision,target_if=min:member.health.pct,if=member.health.pct<35
 actions+=/unfolding_doom
 actions+=/entropys_claim
-actions+=/temporal_barrage
+actions+=/temporal_barrage,if=buff.fleeting_hour.up|cooldown.fleeting_hour.remains>10
 actions+=/oblivion
 actions+=/echoes_of_ruin,if=!dot.echoes_of_ruin.ticking
 actions+=/time_shard
