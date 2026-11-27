@@ -9,7 +9,9 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   (xkGbdm8aNDwTcgjF fight 17: 118903 to 119623 in 1.0 s at 21.4 s; the record's ManaRegenRate 0.0005 per 0.1 s).
 - The Pink Flutterflies are resource type 5: 400 (4) at the pull, 0 once an overcharged Fluttercall: Heal sends four.
 - The Blue Flutterfly is on Sylvie at the pull: Fluttercall: Embrace (1001486) is in her `combatantinfo` auras. Its x1.5
-  is on the heals of Fluttercall: Heal and Restore Life alone; its x0.8 is on every Mana cost (game data).
+  is on the heals of Fluttercall: Heal and Restore Life alone; its x0.8 is on every Mana cost (game data). In a fight with
+  no Fluttercall: Protect cast the log has no event of it (HrNZ6wQfFKGxybDR fight 1, kYCNMwGW6cRKngr2 fight 2): those
+  fights' Flutterfly heals are 1.5 times the heals without it.
 
 ## Heals
 
@@ -34,11 +36,11 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
 ## Not yet explained
 
 - In xkGbdm8aNDwTcgjF fight 17 Heart Bloom's pulses are 0.0924 of the Flutterfly healing since the cast, not 0.0800.
-- Restore Life (both IDs) reads 0.81 of the log and Life Petal 0.95, with the first heals of a fight at 1.0: a term that
-  grows with the fight's buffs. The heals on a tank Helena read 1.25 to 1.4 above the others. Game data names a HealScale
+- Fluttercall: Heal and Restore Life read 0.95 of the log, the crit heals and the others alike (the replay pairs no log
+  crit with an engine hit). The first heals of a fight, at one vine, read 1.00, and the ratio falls a little as vines
+  grow (HrNZ6wQfFKGxybDR fight 1: 0.93 to 0.98 at 11 to 14 vines). Game data names a HealScale
   x1.25 on a target with `CharacterContext.LowHealth` (`GE_Mosse_Talent_IncreasedHealOnLowHealthTarget`, from
   `CAA_Talent_Mosse_PassiveTalent1`), whose threshold and talent are native and not built.
-- Fluttercall: Heal has 92,147 engine ticks against 61,299 logged: the engine's Haste at the pull is above the log's
-  (Seized Opportunity's stacks), and Restore Life's two flutterflies are not taken from the heal.
+- Fluttercall: Heal has 66,718 engine ticks against 61,299 logged, 42,732 of them paired.
 - Shroomsplosion's x1.2 `Talent.IncreasedDamage` needs `CAA_Talent_Mosse_PassiveTalent9`, whose talent is not known; it is
   not built, and Shroomsplosion reads 1.005 of the log without it.
