@@ -28,7 +28,9 @@ public partial class MartialCommand : Talent
     /// The ally's multiplier at Toughness level 4: 1 − <see cref="AllyShare"/> × <c>PhysicalDamageReductionLevel4</c> (0.35) =
     /// 0.825. A replay of another player has no reading of Helena's Toughness, so its aura takes the level-4 value. Logs: the
     /// hits on Elarion, Vigour, Sylvie and Mara under 1001240 have a median engine over log ratio of 1.212 on magic hits (227,
-    /// 183, 275 and 348 hits), and Sylvie's physical hits 1.212 (244). UNVERIFIED: Helena's level at each hit.
+    /// 183, 275 and 348 hits), and Sylvie's physical hits 1.212 (244); by fight, Vigour's magic hits in Prvc4XmbdHBaVRKy fight 12
+    /// (35 of 88 at 1.212) and YFXWfABdbaMRPV6Q fight 6 (32 of 64), Sylvie's in xkGbdm8aNDwTcgjF fight 17 (39 of 69).
+    /// UNVERIFIED: Helena's level at each hit.
     /// </summary>
     public const double AllyMultiplierAtTopLevel = 1.0 - AllyShare * SecondWind.Constants.PhysicalDamageReductionLevel4;
 
