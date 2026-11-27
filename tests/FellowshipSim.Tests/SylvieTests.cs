@@ -198,8 +198,12 @@ public class SylvieTests
         Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
         // 1 + 0.03 a vine.
         Assert.Equal(1.5 * 1.03, hero.FlutterflyHealing(ctx.Party[1], ctx.CurrentTime), 9);
-        RunTo(ctx, 30);
-        Assert.Equal(9, throws);
+        // Ten throws, at 1.6 to 28.6 s; the vine withers 28 s after its first throw, at 29.6 s.
+        RunTo(ctx, 29.5);
+        Assert.Equal(10, throws);
+        Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
+        RunTo(ctx, 35);
+        Assert.Equal(10, throws);
         Assert.True(damage > 0);
         Assert.Equal(1, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
     }
@@ -294,7 +298,7 @@ public class SylvieTests
         hero.LifePetal.Execute(ctx, ctx.ActiveEnemies[0]);
         hero.HeartBloom.Execute(ctx, ctx.ActiveEnemies[0]);
         hero.PricklyVine.Execute(ctx, ctx.ActiveEnemies[0]);
-        // The petal withers at 14.5 s, the bloom at 16 s and the vine at 27 s, each once.
+        // The petal withers at 14.5 s, the bloom at 16 s and the vine at 29.6 s, each once.
         RunTo(ctx, 15);
         Assert.Equal(120 - 15 - 2, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
         RunTo(ctx, 20);

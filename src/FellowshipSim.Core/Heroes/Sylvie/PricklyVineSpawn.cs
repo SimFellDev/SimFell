@@ -3,7 +3,7 @@ namespace FellowshipSim.Core.Heroes.Sylvie;
 /// <summary>One Prickly Vine of Sylvie's garden, from its spawn to its wither.</summary>
 public sealed class PricklyVineSpawn(SimTime ends)
 {
-    /// <summary>The vine's wither: 27 s after the spawn, or the end of its commanding Enfeebling Rootsap.</summary>
+    /// <summary>The vine's wither: the end of its throws, or the end of its commanding Enfeebling Rootsap.</summary>
     public SimTime Ends { get; internal set; } = ends;
 
     /// <summary>True from the Enfeebling Rootsap cast that commands the vine: it throws no more.</summary>

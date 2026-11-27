@@ -47,10 +47,20 @@ public partial class PricklyVine : SylvieAbility
         Spawn(ctx, target);
     }
 
-    /// <summary>A vine throwing at <paramref name="target"/> (the hero's target once it is gone) for <see cref="VineSeconds"/>.</summary>
+    /// <summary>
+    /// The seconds from a vine's first throw to its wither: <c>DespawnTimer</c> less the first launch, (27 + 1 + r + 0.3052 + 1) −
+    /// (r + 1 + 0.3052) = 27 + 1, so throws at 0 to 27 s, 10 of them. Game data (game-data-authority, <c>BP_Mosse_ProjectileTurret</c>
+    /// ubergraph 7017 to 7253: <c>DespawnTimer</c> at <c>Lifetime</c> + <c>SpawnDuration</c> + <c>RandomSpawnDelay</c> +
+    /// <c>AnimationProjectileFireDelay</c> + 1; 6927: <c>FireProjectileTimer</c>'s first launch at <c>RandomSpawnDelay</c> +
+    /// <c>SpawnDuration</c> + <c>AnimationProjectileFireDelay</c>; 7339 to 7465: <c>TimeToDeactivate</c> pauses the timers).
+    /// Combat logs, xkGbdm8aNDwTcgjF fight 17: the vine cast at 15.704 hits 65.1 from 17.309 to 44.222, 10 throws.
+    /// </summary>
+    public const double ThrowingSeconds = VineSeconds + 1;
+
+    /// <summary>A vine throwing at <paramref name="target"/> (the hero's target once it is gone) for <see cref="ThrowingSeconds"/>.</summary>
     public void Spawn(SimulationContext ctx, EnemyTarget? target)
     {
-        var vine = new PricklyVineSpawn(ctx.CurrentTime + SimTime.FromSeconds(VineSeconds));
+        var vine = new PricklyVineSpawn(ctx.CurrentTime + SimTime.FromSeconds(FirstThrowSeconds + ThrowingSeconds));
         Sylvie.Garden.AddVine(vine);
         var first = target;
         // Game data (game-data-authority): the Haste attribute is the throws' damage factor, taken at the spawn as
@@ -58,7 +68,7 @@ public partial class PricklyVine : SylvieAbility
         double haste = 1.0 + Owner.GetHaste(ctx.CurrentTime);
         // A commanded vine's throws stop with no wither: it withers at the end of Enfeebling Rootsap (Command).
         vine.FirstThrow = ctx.Schedule(SimTime.FromSeconds(FirstThrowSeconds), c =>
-            vine.Throws = PeriodicEffect.Begin(c, Name, VineSeconds - FirstThrowSeconds, ThrowPeriod, tickOnStart: true, partialFinalTick: false,
+            vine.Throws = PeriodicEffect.Begin(c, Name, ThrowingSeconds, ThrowPeriod, tickOnStart: true, partialFinalTick: false,
                 onTick: (t, _) => Throw(t, ref first, haste),
                 onEnd: (t, stopped) => { if (!stopped) Wither(t); }, damageLogId: DamageLogId), Name);
     }
@@ -87,7 +97,9 @@ public partial class PricklyVine : SylvieAbility
 
     /// <summary>
     /// The first throw's seconds after the vine's spawn. Combat logs: 1.605 s (xkGbdm8aNDwTcgjF fight 17, the cast at 15.704 and
-    /// its first hit at 17.309), the throws then 3 s apart. UNVERIFIED: a second fight.
+    /// its first hit at 17.309), the throws then 3 s apart. Game data (game-data-authority, <c>BP_Mosse_ProjectileTurret</c>
+    /// ubergraph 523, 6927): the first launch is at r + 1 + 0.3052 s, r of 0 to 0.4 s, before the thorn's flight.
+    /// UNVERIFIED: a second fight.
     /// </summary>
     public const double FirstThrowSeconds = 1.6;
 
