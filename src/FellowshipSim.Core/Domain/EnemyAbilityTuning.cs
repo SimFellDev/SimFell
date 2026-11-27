@@ -573,8 +573,9 @@ public sealed class EnemyAbilityTuning(IReadOnlyDictionary<int, double>? hitShar
     public const double VolatileOrbEndDelaySeconds = 0.7;
 
     /// <summary>
-    /// Ravenous Brood's Rabid Leap (2197), instant: the landing hit 0.80 s after the cast (logs: median 0.80 s, 10th and 90th
-    /// percentiles 0.67 and 0.90 s, 609 casts over the 7 Empyrean Sands files; the sim hits at the cast), then
+    /// Ravenous Brood's Rabid Leap (2197), instant: the landing hit 0.80 s after the cast (logs: the first hit's median 0.80 s
+    /// after the cast in d1LvbCpBWXRM8Hcm fight 14, 158 casts, and GXFz3pZ94aQr2chV fight 3, 144 casts; 0.80 s in 6 of the 7
+    /// Empyrean Sands files; the leap's flight is native, and the sim hits at the cast), then
     /// <c>GA_MC_BloodGrunt_Jump</c> <c>StayInAbilityDelay</c> 1.0 s (a <c>Delay</c> node at ubergraph 105 after the landing hit
     /// at 412) before <c>K2_EndAbility</c> (15). Logs: the next auto attack 2.03 s (10th percentile) and 3.14 s (median) after
     /// the cast, 65 casts.
