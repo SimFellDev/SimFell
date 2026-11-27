@@ -37,4 +37,19 @@ public class DamageTakenTermTests
         Assert.Equal(0.5, Hit(buff!.Aura) / Hit(null), 6);
         Assert.Equal(0.5, Hit(buff.Aura, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
     }
+
+    /// <summary>
+    /// The White Witch's Boon: Shield (1002492) halves every hit on the player: its linked effect 2491's
+    /// IncomingDamageMultiplier 0.5. Logs: 7Zmfx9gq6HjvThzc fight 1, Spiritual Surge on Meiko at 563,818 ms, 29,872 against
+    /// the engine's 59,744 without the term.
+    /// </summary>
+    [Fact]
+    public void The_White_Witchs_Boon_Shield_Halves_A_Hit()
+    {
+        var buff = PartyBuffs.Find(1002492);
+        Assert.NotNull(buff);
+        Assert.Equal(0.5, EiraTheWhiteWitch.WinterRuneShieldIncomingDamageMultiplier);
+        Assert.Equal(60, buff!.Aura.Duration.TotalSeconds, 6);
+        Assert.Equal(0.5, Hit(buff.Aura) / Hit(null), 6);
+    }
 }

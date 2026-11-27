@@ -57,6 +57,10 @@ public static class PartyBuffs
         // Logs: the Environment gives 1002700 to every player of a Storm Shield run.
         new(StormShield.Shield),
 
+        // The White Witch's Boon: Shield (Eira the White Witch affix 22, effect 2492): damage taken × 0.5 of its linked effect
+        // 2491 (EiraTheWhiteWitch.BoonShield). Logs: a Winter Rune gives 1002492 to the player who steps in.
+        new(EiraTheWhiteWitch.BoonShield),
+
         // Orb Energy: additional damage per stack (effect modifier DamageScale, Multiplicitive).
         new(AuraDef.Effect("Orb Energy", OrbEnergyEffectId, maxStacks: 99, modifiers: StatModifier.Increased(StatType.DamageScale, 1.05))),
 
