@@ -8,7 +8,8 @@ namespace FellowshipSim.Engine;
 /// The simulation engine as the app uses it: heroes, the action-list grammar, replay reviews of logged fights and Monte
 /// Carlo sims. <see cref="LocalSimEngine"/> runs it in this process. Every argument and result survives a JSON round trip
 /// (<see cref="System.Text.Json.JsonSerializerOptions.Web"/>), so an implementation can call an engine server.
-/// A request the engine refuses throws <see cref="SimEngineException"/> with the reason.
+/// A request the engine refuses throws <see cref="SimEngineException"/> with the reason; a fight's import has its problem
+/// in its result.
 /// </summary>
 public interface ISimEngine
 {
@@ -45,6 +46,16 @@ public interface ISimEngine
     /// <see cref="SimEngineException"/>.
     /// </summary>
     Task<ReviewArtifacts> ReviewAsync(Stream rawFight, int playerId, IProgress<string>? progress = null, CancellationToken ct = default);
+
+    /// <summary>
+    /// The profile of <paramref name="profile"/> with <paramref name="settings"/> in a whole-fight file (UTF-8 JSON of every
+    /// party member's events, <c>&lt;report&gt;_fight&lt;N&gt;.raw.json</c>) as player <paramref name="playerId"/>: the fight's
+    /// dungeon, the other players' <c>party_member</c> lines and, for a hero of role tank or healer, the party's
+    /// <c>incoming_hit</c> lines with <c>incoming_damage=true</c> (<see cref="Replay.FightImport"/>). A fight the readers
+    /// cannot read, or with no such player, gives <see cref="ImportedProfile.Problem"/> in place of an exception.
+    /// </summary>
+    Task<ImportedProfile> ImportFightAsync(Stream wholeFight, int playerId, SimcProfile profile, SimSettings settings,
+        CancellationToken ct = default);
 
     /// <summary>
     /// Monte Carlo fights of <paramref name="profile"/>'s build casting by its action list. <paramref name="progress"/>
