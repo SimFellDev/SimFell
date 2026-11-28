@@ -87,7 +87,7 @@ effect with several coefficients CODEX056, each a warning in the script's build.
 
 The replay reads a logged hit's school and preset from its creature hit (`IncomingHitTerms.CreatureHitOf`), and a creature's
 debuff on the player from its `Applies` (`PartyBuffs.EnemyDebuff`, `CreatureEffectAuras.AuraOf`). A hero's interrupt calls
-`SimulationContext.Interrupt`, and a tank's taunt calls `SimulationContext.Taunt`.
+`SimulationContext.Interrupt`.
 
 `GameSettingsGenerator` writes the tables of `settings.json`: `EffectCalculationPresets` (`All`, `ByName` and a member for each
 row, with `EffectCalculationFlags` and the default spread), `ThreatSettings`, `AiGlobals`, `PartyScaling`,

@@ -101,9 +101,6 @@ public class EnemyTarget : Actor
     /// <summary>The enemy's damage scale at <paramref name="now"/>: its auras of <see cref="StatType.DamageScale"/>.</summary>
     public double DamageScale(SimTime now) => Auras.Fold(StatType.DamageScale, 1.0, now);
 
-    /// <summary>The end of the hero's last taunt on the enemy (<see cref="SimulationContext.Taunt"/>).</summary>
-    public SimTime TauntedUntil { get; internal set; } = SimTime.Zero;
-
     private ScheduledEvent? _nextCast, _castEnd;
 
     /// <summary>

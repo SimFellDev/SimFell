@@ -340,13 +340,7 @@ public class SimulationContext
         return true;
     }
 
-    // ------------------------------------------------------------------ taunt and the tank member
-
-    /// <summary>The seconds a taunt holds an enemy on the hero: <c>GA_Shared_Passive_FixateHighestThreatToInstigator</c>, the tanks' Taunt "forcing it to attack you for 6 sec".</summary>
-    public const double TauntSeconds = 6;
-
-    /// <summary>The hero taunts <paramref name="enemy"/>: its <see cref="EnemyTarget.TauntedUntil"/> is <see cref="TauntSeconds"/> from now.</summary>
-    public void Taunt(EnemyTarget enemy) => enemy.TauntedUntil = CurrentTime + SimTime.FromSeconds(TauntSeconds);
+    // ------------------------------------------------------------------ the tank member
 
     /// <summary>
     /// The effects of the first living member with <see cref="PartyMember.AllyEffects"/>; null when no such member lives.
