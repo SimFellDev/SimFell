@@ -67,13 +67,13 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     public const string IncomingDamage = "incoming_damage";
 
     /// <summary>
-    /// The setting of <see cref="SimSettings.Enemy"/>: each training dummy of a fight with <see cref="IncomingDamage"/> is this
-    /// creature, by its ID or the name one creature has. <see cref="Format"/> writes the ID. <see cref="PatternEnemy"/> is the
-    /// damage pattern (<see cref="SimSettings.EnemyPattern"/>).
+    /// The setting <c>enemy</c>, whose one value <see cref="PatternEnemy"/> names the damage pattern a tank's training fight with
+    /// <see cref="IncomingDamage"/> has (<see cref="DamagePattern"/>). Any other value is a problem. <see cref="Format"/>
+    /// writes no <c>enemy</c> line.
     /// </summary>
     public const string Enemy = "enemy";
 
-    /// <summary>The setting of <see cref="SimSettings.EnemyDifficulty"/>: the game's difficulty number of the <see cref="Enemy"/> creature's hits.</summary>
+    /// <summary>The setting of <see cref="SimSettings.EnemyDifficulty"/>: the game's difficulty number of a tank's damage pattern's hits.</summary>
     public const string EnemyDifficulty = "enemy_difficulty";
 
     /// <summary>
@@ -82,7 +82,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     /// </summary>
     public const string ExternalHealingInterval = "external_healing_interval";
 
-    /// <summary>The value of <see cref="Enemy"/> for the damage pattern (<see cref="SimSettings.EnemyPattern"/>) in place of a creature.</summary>
+    /// <summary>The one value of <see cref="Enemy"/>: the damage pattern.</summary>
     public const string PatternEnemy = "pattern";
 
     /// <summary>The settings of a healer's damage pattern (<see cref="DamagePattern"/>): a share of the member's max health, and its interval in seconds.</summary>
@@ -102,8 +102,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     /// <summary>The problem of a healer's damage pattern setting in a sim of a hero with another role.</summary>
     public const string HealerPatternProblem = "tank_hit, party_pulse, member_hit and their intervals are for a hero with role healer";
 
-    /// <summary>The problem of a tank's damage pattern setting in a sim of a hero with another role or with no <c>enemy=pattern</c> line.</summary>
-    public const string TankPatternProblem = "auto_attack, physical_hit, magic_hit and their intervals are for a hero with role tank and the line enemy=pattern";
+    /// <summary>The problem of a tank's damage pattern setting in a sim of a hero with another role.</summary>
+    public const string TankPatternProblem = "auto_attack, physical_hit, magic_hit and their intervals are for a hero with role tank";
 
     /// <summary>The key in <see cref="SettingKeys"/> of the dungeon's lines.</summary>
     public const string Dungeon = "dungeon";
@@ -117,8 +117,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     /// <summary>The keys of a <see cref="Party"/> line after the member's name.</summary>
     public static IReadOnlyList<string> PartyKeys { get; } =
-        [PartyMemberLine.RoleKey, PartyMemberLine.HeroKey, PartyMemberLine.StaminaKey, PartyMemberLine.ArmorKey, PartyMemberLine.DamageTakenKey,
-         PartyMemberLine.WeaponKey];
+        [PartyMemberLine.RoleKey, PartyMemberLine.HeroKey, PartyMemberLine.StaminaKey, PartyMemberLine.ArmorKey, PartyMemberLine.DamageTakenKey];
 
     /// <summary>Fights of a profile with no <c>iterations</c> line.</summary>
     public const int DefaultIterations = 1000;
@@ -272,6 +271,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             }
         }
         double targetError = Read(TargetError, 0.0, NonNegative);
+        Read(Enemy, PatternEnemy, PatternOnly);
         var settings = new SimSettings(
             Read(Iterations, targetError > 0 ? DefaultTargetErrorIterations : DefaultIterations, v => Integer(v, min: 1)),
             fight?.TimeLimitSeconds ?? Read(Duration, DefaultDurationSeconds, Seconds),
@@ -289,10 +289,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             Read(Deaths, true, Bool),
             ReadParty(party),
             Read(IncomingDamage, false, Bool),
-            Read<int?>(Enemy, null, v => IsPatternEnemy(v) ? null : CreatureId(v)),
             Read(EnemyDifficulty, FightOptions.DefaultEnemyDifficulty, Difficulty),
             Read(ExternalHealingInterval, ExternalHealing.DefaultInterval, Seconds),
-            values.TryGetValue(Enemy, out var enemy) && IsPatternEnemy(enemy.Value),
             ReadPattern(Read));
         var role = GameHeroData.ByName(profile.Build.Hero)?.Role;
         if (checkHeroRole && settings.IncomingDamage && role == Role.Dps)
@@ -305,7 +303,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             if (!values.TryGetValue(setting.Key, out var line)) continue;
             if (fight != null) throw Error(line.Line, line.Text, PatternDungeonProblem);
             if (setting.Role == Role.Healer && checkHeroRole && role != Role.Healer) throw Error(line.Line, line.Text, HealerPatternProblem);
-            if (setting.Role == Role.Tank && (!settings.EnemyPattern || checkHeroRole && role != Role.Tank)) throw Error(line.Line, line.Text, TankPatternProblem);
+            if (setting.Role == Role.Tank && checkHeroRole && role != Role.Tank) throw Error(line.Line, line.Text, TankPatternProblem);
         }
         return new SimProfile(profile, settings, keys);
     }
@@ -327,7 +325,9 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         GivenPatternSettings(SimSettings settings) =>
         settings.Pattern is { } pattern ? PatternSettings.Where(s => s.Get(pattern) != s.Get(DamagePattern.Default)) : [];
 
-    private static bool IsPatternEnemy(string value) => value.Trim().Trim('"') == PatternEnemy;
+    // The one value of the enemy line.
+    private static string PatternOnly(string value) =>
+        value.Trim().Trim('"') is PatternEnemy ? PatternEnemy : throw new FormatException($"'{value}' is not {PatternEnemy}");
 
     // The members of the profile's party_member lines; null with no line, and none for the line party_member=none.
     private static IReadOnlyList<PartyMemberLine>? ReadParty(List<(int Line, string Text, string Value)> lines)
@@ -377,8 +377,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         s.AppendLine($"{ProcReaction}={Text(Settings.ProcReactionSeconds)}");
         if (!Settings.Deaths) s.AppendLine($"{Deaths}={Text(Settings.Deaths)}");
         if (Settings.IncomingDamage) s.AppendLine($"{IncomingDamage}={Text(Settings.IncomingDamage)}");
-        if (Settings.EnemyPattern) s.AppendLine($"{Enemy}={PatternEnemy}");
-        else if (Settings.Enemy is { } enemy) s.AppendLine($"{Enemy}={Text(enemy)}");
         if (Settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) s.AppendLine($"{EnemyDifficulty}={Text(Settings.EnemyDifficulty)}");
         if (Settings.ExternalHealingInterval != ExternalHealing.DefaultInterval) s.AppendLine($"{ExternalHealingInterval}={Text(Settings.ExternalHealingInterval)}");
         foreach (var setting in GivenPatternSettings(Settings)) s.AppendLine($"{setting.Key}={Text(setting.Get(Settings.Pattern!))}");
@@ -464,7 +462,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (settings.TargetError > 0) keys.Add(TargetError);
         if (!settings.Deaths) keys.Add(Deaths);
         if (settings.IncomingDamage) keys.Add(IncomingDamage);
-        if (settings.Enemy != null || settings.EnemyPattern) keys.Add(Enemy);
         foreach (var setting in GivenPatternSettings(settings)) keys.Add(setting.Key);
         if (settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) keys.Add(EnemyDifficulty);
         if (settings.ExternalHealingInterval != ExternalHealing.DefaultInterval) keys.Add(ExternalHealingInterval);
@@ -493,18 +490,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     // A spread of 2 or less: a roll of 1 ± spread / 2 is never below 0.
     private static double Spread(string value) => Number(value) is >= 0 and <= 2 and var n ? n : throw new FormatException($"'{value}' is not a spread from 0 to 2");
-
-    // A creature's ID, from its ID or the name one creature has.
-    private static int CreatureId(string value)
-    {
-        string text = value.Trim().Trim('"');
-        if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int id) && GameCreatures.ById(id) != null) return id;
-        if (GameCreatures.ByName(text) is { } creature) return creature.Id;
-        int named = GameCreatures.Named(text).Count;
-        throw new FormatException(named > 1
-            ? $"'{text}' is the name of {named} creatures: name one by its ID"
-            : $"'{text}' is no creature ID or creature name of the game data");
-    }
 
     // The game's difficulty number of a difficulty the game data has.
     private static int Difficulty(string value) =>

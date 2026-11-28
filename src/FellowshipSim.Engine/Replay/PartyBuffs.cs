@@ -48,10 +48,10 @@ public static class PartyBuffs
 
     /// <summary>
     /// The aura of a creature's debuff on the player: the modifiers of effect <paramref name="effectId"/> among the effects
-    /// <paramref name="abilities"/> apply (<see cref="EnemyActions.AuraOf"/>, the aura a sim puts on the member it hits).
+    /// <paramref name="abilities"/> apply (<see cref="CreatureEffectAuras.AuraOf"/>).
     /// </summary>
     public static AuraDef EnemyDebuff(IReadOnlyList<CreatureAbilitySlot> abilities, int effectId) =>
-        EnemyActions.AuraOf(abilities.SelectMany(s => s.Applies).First(e => e.Id == effectId))
+        CreatureEffectAuras.AuraOf(abilities.SelectMany(s => s.Applies).First(e => e.Id == effectId))
         ?? throw new InvalidOperationException($"Effect {effectId} has no modifier of an attribute.");
 
     public static readonly PartyBuff[] All =

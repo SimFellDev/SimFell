@@ -18,9 +18,6 @@ public enum SimMode { Dungeon, TrainingDummies }
 /// <summary>What a sim runs besides its fight: the build alone, a list of builds and action lists, or a finder's variations.</summary>
 public enum SimExtra { None, Compare, Finder }
 
-/// <summary>The source of a tank's incoming damage in a training fight: the Tanking Dummy, a creature, or the damage pattern.</summary>
-public enum EnemySource { TankingDummy, Creature, Pattern }
-
 /// <summary>
 /// One run of a compare: a saved build (<see cref="Saved"/>), or the editor's build when null, with the action list
 /// <see cref="ListValue"/> (as the picker keeps it; empty for the hero's default list).
@@ -227,11 +224,6 @@ public sealed class SimPageState
         if (whole || keys.Contains(SimProfile.IncomingDamage)) IncomingDamage = settings.IncomingDamage;
         if (whole || keys.Contains(SimProfile.Deaths)) Deaths = settings.Deaths;
         if (whole || keys.Contains(SimProfile.Party)) Party = settings.Party;
-        if (whole || keys.Contains(SimProfile.Enemy))
-        {
-            EnemySource = settings.EnemyPattern ? EnemySource.Pattern : settings.Enemy != null ? EnemySource.Creature : EnemySource.TankingDummy;
-            if (settings.Enemy is { } creature) EnemyCreature = creature;
-        }
         if (whole || keys.Contains(SimProfile.EnemyDifficulty)) EnemyDifficulty = settings.EnemyDifficulty;
         if (whole || keys.Contains(SimProfile.ExternalHealingInterval)) ExternalHealingInterval = settings.ExternalHealingInterval;
         if (whole || SimProfile.PatternSettingNames.Any(keys.Contains)) Pattern = settings.Pattern ?? DamagePattern.Default;
@@ -316,20 +308,7 @@ public sealed class SimPageState
     /// <summary>Sets the party to the <see cref="StandardParty"/> of the page's hero, as <c>party_member</c> lines.</summary>
     public void UseStandardParty() => Party = StandardParty.For(HeroRole, Build.Hero);
 
-    /// <summary>The source of a tank's incoming damage in a training fight.</summary>
-    public EnemySource EnemySource { get; set; } = EnemySource.TankingDummy;
-
-    /// <summary>The ID of the creature of <see cref="EnemySource.Creature"/>; null until one is picked.</summary>
-    public int? EnemyCreature { get; set; }
-
-    /// <summary>Sets <see cref="EnemySource"/>. The creature source has a creature at once: <see cref="PullItem.NewTrash"/>'s.</summary>
-    public void SetEnemySource(EnemySource source)
-    {
-        EnemySource = source;
-        if (source == EnemySource.Creature) EnemyCreature ??= (GameCreatures.ByName(PullItem.NewTrash.Name) ?? GameCreatures.All[0]).Id;
-    }
-
-    /// <summary>The setting <c>enemy_difficulty</c>: the game's difficulty number of the enemy's hits.</summary>
+    /// <summary>The setting <c>enemy_difficulty</c>: the game's difficulty number of a tank's damage pattern's hits.</summary>
     public int EnemyDifficulty { get; set; } = FightOptions.DefaultEnemyDifficulty;
 
     /// <summary>The setting <c>external_healing_interval</c>, in seconds.</summary>
@@ -338,8 +317,8 @@ public sealed class SimPageState
     /// <summary>The damage pattern's settings. The page keeps every one, and writes those of the hero's role and fight.</summary>
     public DamagePattern Pattern { get; set; } = DamagePattern.Default;
 
-    // The pattern's settings that give no problem: none in a dungeon fight, a healer's for a healer, a tank's for a tank
-    // with the pattern as its enemy. Null for the default pattern.
+    // The pattern's settings that give no problem: none in a dungeon fight, a healer's for a healer, a tank's for a tank.
+    // Null for the default pattern.
     private DamagePattern? PatternFor(Role role)
     {
         if (Mode == SimMode.Dungeon) return null;
@@ -353,7 +332,7 @@ public sealed class SimPageState
                 MemberHit = DamagePattern.DefaultMemberHit, MemberHitInterval = DamagePattern.DefaultMemberHitInterval,
             };
         }
-        if (role != Role.Tank || EnemySource != EnemySource.Pattern)
+        if (role != Role.Tank)
         {
             pattern = pattern with
             {
@@ -460,10 +439,8 @@ public sealed class SimPageState
         Deaths: Deaths,
         Party: Party,
         IncomingDamage: IncomingDamage && (role ?? HeroRole) != Role.Dps,
-        Enemy: EnemySource == EnemySource.Creature ? EnemyCreature : null,
         EnemyDifficulty: EnemyDifficulty,
         ExternalHealingInterval: ExternalHealingInterval,
-        EnemyPattern: EnemySource == EnemySource.Pattern,
         Pattern: PatternFor(role ?? HeroRole));
 
     public SimExtra Extra { get; set; } = SimExtra.None;

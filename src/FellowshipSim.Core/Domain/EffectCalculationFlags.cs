@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Domain;
 
 /// <summary>
 /// The flags of an effect's calculation preset (game data <c>DT_EffectCalculationPresets</c>) that
-/// <see cref="SimulationContext.DealDamageTo"/> and the enemy actions read. A clear flag leaves its term out.
+/// <see cref="SimulationContext.DealDamageTo"/> reads. A clear flag leaves its term out.
 /// <see cref="EffectCalculationPresets"/> has the rows.
 /// </summary>
 [Flags]

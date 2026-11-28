@@ -431,4 +431,19 @@ public class DungeonAffixTests
         new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
         Assert.Equal(baseline + 0.10, hero.Stats.CooldownReductionPct);
     }
+
+    [Fact]
+    public void A_Dungeon_With_The_Affixes_Of_No_Effect_On_The_Hero_Has_The_Result_Of_The_Dungeon_Without_Them()
+    {
+        string Json(string affixLine)
+        {
+            var dungeon = DungeonProfile.Parse($"dungeon=Test\ndifficulty=24\ntime_limit=300\n{affixLine}pull.1=/duration=290\npull.1+=/count=2,name=Trash Mob,hit_points=100000000\n"
+                + "pull.2=/duration=60,downtime=5\npull.2+=/boss.1,name=Big Boss,hit_points=500000000");
+            var simulator = new MonteCarloSimulator(() => HeroImporter.Import(Build("Gunde")), AplParser.ParseScript("actions=attack"));
+            return JsonSerializer.Serialize(simulator.Run(SimTime.FromSeconds(300), 10, firstSeed: 1, degreeOfParallelism: 1,
+                fight: new FightOptions(Dungeon: dungeon)));
+        }
+        Assert.Equal(Json(""), Json("affixes=vayrs_legacy,ashas_regret,blood_shards,challenge,binding_ice,empowered_minions,meteor_rain,stone_skin,"
+            + "shadow_lords_trial,ghorn_the_avalanche,eira_the_white_witch\n"));
+    }
 }

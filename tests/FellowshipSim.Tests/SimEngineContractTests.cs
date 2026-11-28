@@ -283,37 +283,17 @@ public class SimEngineContractTests
     }
 
     [Fact]
-    public async Task A_Tank_Profile_With_An_Enemy_Round_Trips_Through_Json()
-    {
-        var character = new SimcProfile(new CharacterBuild { Hero = "Helena", Name = "h", PrimaryStat = 200, Stamina = 500 },
-            DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0])!);
-        var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format()
-            + "incoming_damage=true\ndeaths=false\nenemy=128\nenemy_difficulty=35\n");
-        var request = new SimRequest(profile.Profile, profile.Settings);
-
-        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
-
-        Assert.Equal(128, sent.Settings.Enemy);
-        Assert.Equal(35, sent.Settings.EnemyDifficulty);
-        Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());
-        var result = await _engine.SimulateAsync(request.Profile, request.Settings);
-        Assert.NotNull(result.MeanDtps);
-        Assert.Contains(result.DamageTaken!, r => r.Name == "Attack" && r.Creature == "Training Dummy 1");
-        Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(await _engine.SimulateAsync(sent.Profile, sent.Settings), Web));
-    }
-
-    [Fact]
     public async Task A_Tank_Profile_With_A_Damage_Pattern_Round_Trips_Through_Json()
     {
         var character = new SimcProfile(new CharacterBuild { Hero = "Helena", Name = "h", PrimaryStat = 200, Stamina = 500 },
             DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0])!);
         var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format()
-            + "incoming_damage=true\ndeaths=false\nenemy=pattern\nauto_attack=150\nmagic_hit_interval=3\ndamage_spread=0.1\ndamage_scale=1.5\n");
+            + "incoming_damage=true\ndeaths=false\nenemy=pattern\nenemy_difficulty=35\nauto_attack=150\nmagic_hit_interval=3\ndamage_spread=0.1\ndamage_scale=1.5\n");
         var request = new SimRequest(profile.Profile, profile.Settings);
 
         var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
 
-        Assert.True(sent.Settings.EnemyPattern);
+        Assert.Equal(35, sent.Settings.EnemyDifficulty);
         Assert.Equal(profile.Settings.Pattern, sent.Settings.Pattern);
         Assert.Equal(150, sent.Settings.Pattern!.AutoAttack);
         Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());

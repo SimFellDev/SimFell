@@ -223,7 +223,7 @@ public class ExternalHealingTests
     [Fact]
     public void A_Healers_Sim_And_A_Dps_Heros_Sim_Have_Each_New_Member_Null()
     {
-        var incoming = new FightOptions { IncomingDamage = true, Enemy = TankFights.NoCreature };
+        var incoming = new FightOptions { IncomingDamage = true, Pattern = TankFights.NoHits };
         var healer = new MonteCarloSimulator(() => HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }), AplParser.ParseScript(""))
             .Run(Duration, iterations: 2, degreeOfParallelism: 1, fight: incoming);
         var dps = IncomingFights.Simulator((ctx, _, _) => IncomingFights.Hit(ctx, ctx.HeroMember, 11, "Strike", 1000))
@@ -272,7 +272,7 @@ public class ExternalHealingTests
     [Fact]
     public void A_Tanks_Sim_To_A_Target_Error_Of_1_Ends_With_A_Margin_Of_1_Percent_Or_Less()
     {
-        // A Helena of geared stats with her default list, against the Tanking Dummy.
+        // A Helena of geared stats with her default list, against the tank's damage pattern.
         string text = "helena=\"Tank\"\nprimary_stat=150\nstamina=356\narmor=1855\ncrit_rating=51\nhaste_rating=191\nexpertise_rating=92\n"
             + "incoming_damage=true\ntarget_error=1\nthreads=4\nduration=120\n"
             + DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0]);

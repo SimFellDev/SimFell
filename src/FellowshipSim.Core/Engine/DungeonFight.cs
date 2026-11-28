@@ -12,7 +12,7 @@ namespace FellowshipSim.Core.Engine;
 /// <c>pull_with</c> offset in milliseconds scales with the duration. A pull ends as its enemies, joined ones included, are
 /// all dead. While a pull has no enemy in combat and one still to enter, the fight is as in downtime. The hero's boss auras
 /// are on while a boss is in combat. In a healer's sim with <c>incoming_damage</c>, a pull after downtime starts with every
-/// party member alive at full health, and with every member dead no enemy casts until <see cref="PartyRevival"/>.
+/// party member alive at full health, and with every member dead the party revives <see cref="PartyRevival.Seconds"/> later.
 /// </summary>
 internal sealed class DungeonFight
 {
@@ -38,13 +38,11 @@ internal sealed class DungeonFight
     private bool _inCombat, _bossFight;
     // The enemies the affixes spawn: their enemy id after the pulls', and the next slot.
     private readonly int _affixEnemyId;
-    // The setting incoming_damage: each enemy with a creature casts its slots at the party, in place of its group's cast.
-    private readonly bool _incomingDamage;
     // A healer's sim with incoming damage: a pull after downtime starts with the party alive at full health, and a party
     // with every member dead is revived (PartyRevival).
     private readonly bool _partyRules;
     private readonly Action<PartyMember, SimulationContext> _memberDied;
-    // True from the last member's death to the party's revival: no enemy casts.
+    // True from the last member's death to the party's revival.
     private bool _wiped;
     private ScheduledEvent? _revival;
     private int _affixSlot = 1;
@@ -58,7 +56,6 @@ internal sealed class DungeonFight
         bool incomingDamage = false)
     {
         _hero = hero;
-        _incomingDamage = incomingDamage;
         _ctx = ctx;
         _dungeon = dungeon;
         _varianceScale = varianceScale;
@@ -70,7 +67,7 @@ internal sealed class DungeonFight
         _noEnemy = () => _current is { Alive: 0 };
         _enemyInCombat = () => _current is { Alive: > 0 };
         _affixEnemyId = 1001 + dungeon.Pulls.Count;
-        _affixes = new AffixRun(ctx, hero, dungeon, _enemyInCombat, () => _ctx.Boss, SpawnByAffix, incomingDamage);
+        _affixes = new AffixRun(ctx, hero, dungeon, _enemyInCombat, () => _ctx.Boss, SpawnByAffix);
         ctx.EnemyDemising += Demising;
         _partyRules = incomingDamage && hero.Record.Role == Role.Healer;
         _memberDied = MemberDied;
@@ -82,7 +79,6 @@ internal sealed class DungeonFight
     /// </summary>
     public (SimTime End, double TargetSeconds, double BossSeconds, IReadOnlyList<PartyEnemy> Enemies) Run()
     {
-        HolyTrinityNerf.Begin(_affixes);
         foreach (string key in _dungeon.Affixes) DungeonAffix.ByKey(key)?.Begin(_affixes);
         if (_partyRules) foreach (var member in _ctx.Party) member.Died += _memberDied;
         for (_run = 0; _run < _plans.Count; _run++)
@@ -203,16 +199,7 @@ internal sealed class DungeonFight
             enemy.SpiritPointValue = group.Spirit;
             enemy.FollowTime(_ctx, entry.At, entry.Dies);
             _ctx.ScheduleAt(entry.Dies, c => c.RemoveEnemy(enemy, defeated: true, died: true), "Enemy dies");
-            if (!_incomingDamage)
-            {
-                if (group.Cast is { } cast) enemy.CastOnCooldown(_ctx, cast);
-            }
-            else if (group.Creature is { } creature)
-            {
-                // An enemy entering while the party is dead casts from the party's revival on.
-                if (_wiped) (enemy.Creature, enemy.Difficulty) = (creature, _dungeon.Level!);
-                else _ctx.StartEnemyActions(enemy, creature, _dungeon.Level!);
-            }
+            if (group.Cast is { } cast) enemy.CastOnCooldown(_ctx, cast);
             state.Enemies.Add(enemy);
             _arrivals[enemy] = new Arrival(entry.At, run, state, enemy.IsBoss && state.Pull.Final, entry.BossFight);
             run.Alive++;
@@ -301,7 +288,7 @@ internal sealed class DungeonFight
         Refresh();
     }
 
-    // With every member dead, no enemy casts until the party's revival PartyRevival.Seconds later; the pull's times go on.
+    // With every member dead, the party revives PartyRevival.Seconds later; the pull's times go on.
     private void MemberDied(PartyMember member, SimulationContext ctx)
     {
         if (_wiped) return;
@@ -310,23 +297,15 @@ internal sealed class DungeonFight
             if (!m.Health.IsDead) return;
         }
         _wiped = true;
-        foreach (var (enemy, arrival) in _arrivals)
-        {
-            if (!arrival.Gone) ctx.StopEnemyActions(enemy);
-        }
         _revival = ctx.Schedule(SimTime.FromSeconds(PartyRevival.Seconds), Revival, "Party revives");
     }
 
-    // The party's revival: every member alive at full health, and each enemy in combat casts again from its slots' start.
+    // The party's revival: every member alive at full health.
     private void Revival(SimulationContext ctx)
     {
         _wiped = false;
         _revival = null;
         RestoreParty();
-        foreach (var (enemy, arrival) in _arrivals)
-        {
-            if (!arrival.Gone && enemy.Creature is { } creature && enemy.Difficulty is { } difficulty) ctx.StartEnemyActions(enemy, creature, difficulty);
-        }
     }
 
     // Every member alive at full health: a dead member is revived (a revived hero keeps PartyRevival.SpiritShare of its

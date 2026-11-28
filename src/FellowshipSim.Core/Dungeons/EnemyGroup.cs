@@ -9,7 +9,7 @@ namespace FellowshipSim.Core.Dungeons;
 /// The health falls from full to none between the two. A <see cref="Boss"/> group is one boss.
 /// <see cref="Priority"/> marks priority targets. <see cref="Cast"/> is the interruptible cast of each enemy.
 /// <see cref="Comment"/> is the '#' lines above the group's line. <see cref="CreatureId"/> is the enemies' creature
-/// (<see cref="Creature"/>), whose ability slots they cast with the setting <c>incoming_damage</c>.
+/// (<see cref="Creature"/>), whose game data health and Spirit Points they have.
 /// </summary>
 public sealed record EnemyGroup(
     int Count,

@@ -334,114 +334,24 @@ public class SimulationContext
     public bool Interrupt(EnemyTarget enemy)
     {
         string? ability = enemy.CastAbility;
-        if (ability == null || !enemy.CastInterruptible || !enemy.StopCast()) return false;
+        if (ability == null || !enemy.StopCast()) return false;
         enemy.RaiseInterrupted(this);
         Player.TriggerInterrupt(this, enemy, ability);
         return true;
     }
 
-    // ------------------------------------------------------------------ enemy actions
-
-    /// <summary>The values of the enemies' abilities no game data has (<see cref="EnemyAbilityTuning.Logged"/>).</summary>
-    public EnemyAbilityTuning EnemyTuning { get; set; } = EnemyAbilityTuning.Logged;
+    // ------------------------------------------------------------------ the tank member
 
     /// <summary>
-    /// <paramref name="enemy"/> is <paramref name="creature"/> at <paramref name="difficulty"/> and casts its ability slots at
-    /// the party from now until it leaves combat (<see cref="EnemyActions"/>), with the creature's script of <see cref="Catalog"/>.
-    /// A creature with no slot in use and no script casts nothing.
+    /// The effects of the first living member with <see cref="PartyMember.AllyEffects"/>; null when no such member lives.
     /// </summary>
-    public void StartEnemyActions(EnemyTarget enemy, CodexCreature creature, Dungeons.DifficultyLevel difficulty) =>
-        StartEnemyActions(enemy, creature, difficulty, Dungeons.CreatureScript.For(creature.Id));
-
-    /// <summary>
-    /// <see cref="StartEnemyActions(EnemyTarget, CodexCreature, Dungeons.DifficultyLevel)"/> with <paramref name="script"/>
-    /// in place of the creature's own; null for none.
-    /// </summary>
-    public void StartEnemyActions(EnemyTarget enemy, CodexCreature creature, Dungeons.DifficultyLevel difficulty, Dungeons.CreatureScript? script)
-    {
-        enemy.Actions?.Stop();
-        enemy.Creature = creature;
-        enemy.Difficulty = difficulty;
-        var actions = new EnemyActions(this, enemy, creature, difficulty, script);
-        enemy.Actions = actions.HasSlots ? actions : null;
-        enemy.Actions?.Start();
-    }
-
-    /// <summary>
-    /// <paramref name="enemy"/> casts its creature's slots no more, and a cast of theirs in progress ends: a script of its own
-    /// (an affix's) casts for it.
-    /// </summary>
-    public void StopEnemyActions(EnemyTarget enemy)
-    {
-        if (enemy.Actions is not { } actions) return;
-        actions.Stop();
-        enemy.Actions = null;
-        enemy.StopCast();
-    }
-
-    /// <summary>The seconds a taunt holds an enemy on the hero: <c>GA_Shared_Passive_FixateHighestThreatToInstigator</c>, the tanks' Taunt "forcing it to attack you for 6 sec".</summary>
-    public const double TauntSeconds = 6;
-
-    /// <summary>The hero taunts <paramref name="enemy"/>: its threat target is the hero for <see cref="TauntSeconds"/>.</summary>
-    public void Taunt(EnemyTarget enemy) => enemy.TauntedUntil = CurrentTime + SimTime.FromSeconds(TauntSeconds);
-
-    /// <summary>
-    /// The member <paramref name="enemy"/>'s threat rules hit: the living hero while a taunt holds, else the first living
-    /// member with role <see cref="Role.Tank"/> (the hero's member first), else a random living member, the same one until it
-    /// dies. Null when no member is alive.
-    /// </summary>
-    public PartyMember? ThreatTargetOf(EnemyTarget enemy)
-    {
-        if (enemy.TauntedUntil > CurrentTime && !HeroMember.Health.IsDead) return HeroMember;
-        foreach (var member in _party)
-        {
-            if (!member.Health.IsDead && member.Spec.Role == Role.Tank) return member;
-        }
-        if (enemy.RandomThreat is { Health.IsDead: false } held) return held;
-        int living = 0;
-        foreach (var member in _party)
-        {
-            if (!member.Health.IsDead) living++;
-        }
-        if (living == 0) return enemy.RandomThreat = null;
-        int pick = Math.Min(living - 1, (int)(PartyRng.NextDouble() * living));
-        foreach (var member in _party)
-        {
-            if (member.Health.IsDead) continue;
-            if (pick-- == 0) return enemy.RandomThreat = member;
-        }
-        return null;
-    }
-
-    /// <summary>
-    /// The effects on the enemies of the first living member with <see cref="PartyMember.EnemyEffects"/>; null when no such
-    /// member lives.
-    /// </summary>
-    /// <summary>The time the tank member's interrupt is ready again (<see cref="TankMemberEffect.InterruptCooldownSeconds"/>).</summary>
-    internal SimTime TankMemberInterruptReadyAt { get; set; } = SimTime.Zero;
-
     public TankMemberEffect? LivingTankMemberEffects()
     {
         foreach (var member in _party)
         {
-            if (member.EnemyEffects is { } effects && !member.Health.IsDead) return effects;
+            if (member.AllyEffects is { } effects && !member.Health.IsDead) return effects;
         }
         return null;
-    }
-
-    /// <summary>The end of the hero's stun: until then the hero casts nothing.</summary>
-    public SimTime HeroStunnedUntil { get; private set; } = SimTime.Zero;
-
-    /// <summary>An enemy's stun on the hero: its cast and channel end, and it casts nothing for <paramref name="seconds"/>.</summary>
-    public void StunHero(double seconds)
-    {
-        var until = CurrentTime + SimTime.FromSeconds(seconds);
-        if (until <= HeroStunnedUntil) return;
-        HeroStunnedUntil = until;
-        CancelCast(Player);
-        StopChannel(Player);
-        // The hero decides again as the stun ends.
-        ScheduleAt(until, static _ => { }, "Stun ends");
     }
 
     /// <summary>
@@ -531,7 +441,6 @@ public class SimulationContext
     {
         // A dead hero casts nothing; a replay follows the log's casts.
         if (!force && hero == Player && HeroMember.Health.IsDead) return CastAttempt.Rejected("dead");
-        if (!force && hero == Player && CurrentTime < HeroStunnedUntil) return CastAttempt.Rejected("stunned");
         if (!ability.CanCast(this, out var reason))
         {
             if (!force) return CastAttempt.Rejected(reason ?? "cannot cast");

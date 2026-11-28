@@ -406,7 +406,6 @@ public class SylvieTests
         ctx.Party[1].Actor.Auras.Apply(SavingGrace.Buff, ctx.CurrentTime);
         Assert.Equal(2.0, hero.FluttercallHeal.HealMultipliers[0](ctx.Party[1], ctx.CurrentTime), 9);
         Assert.Equal(0.5, SavingGrace.Constants.HealthPercentToTrigger, 9);
-        Assert.Equal(0.5, RowdyRootsap.Debuff.Modifiers[0].Value, 9);
         Assert.Equal(0.95, BlueysGambit.OnSylvie.Modifiers[0].Value, 9);
     }
 

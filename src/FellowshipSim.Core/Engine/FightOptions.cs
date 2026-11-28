@@ -27,20 +27,16 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
     /// <summary>The setting <c>deaths</c>: a member at 0 health dies; false stops its health at 1 (<see cref="SimulationContext.Deaths"/>).</summary>
     public bool Deaths { get; init; } = true;
 
-    /// <summary>The setting <c>incoming_damage</c>, for a hero with role <see cref="Domain.Role.Tank"/> or <see cref="Domain.Role.Healer"/>.</summary>
+    /// <summary>
+    /// The setting <c>incoming_damage</c>, for a hero with role <see cref="Domain.Role.Tank"/> or <see cref="Domain.Role.Healer"/>:
+    /// a training fight has the damage pattern of the hero's role (<see cref="Pattern"/>).
+    /// </summary>
     public bool IncomingDamage { get; init; }
 
-    /// <summary>
-    /// The setting <c>enemy</c>: the creature ID of each training dummy with <see cref="IncomingDamage"/>; null for the Tanking
-    /// Dummy (<see cref="TankingDummy"/>) in a tank's fight and the damage pattern in a healer's (<see cref="Pattern"/>). A
-    /// dungeon's enemies have their groups' creatures.
-    /// </summary>
-    public int? Enemy { get; init; }
-
-    /// <summary>The setting <c>enemy_difficulty</c>: the game's difficulty number of <see cref="Enemy"/>'s hits.</summary>
+    /// <summary>The setting <c>enemy_difficulty</c>: the game's difficulty number of a tank's damage pattern's hits.</summary>
     public int EnemyDifficulty { get; init; } = DefaultEnemyDifficulty;
 
-    /// <summary>The difficulty of a training dummy's creature with no <c>enemy_difficulty</c> line: 47, Eternal 27.</summary>
+    /// <summary>The difficulty of a tank's damage pattern with no <c>enemy_difficulty</c> line: 47, Eternal 27.</summary>
     public const int DefaultEnemyDifficulty = 47;
 
     /// <summary>
@@ -48,12 +44,6 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
     /// <see cref="Domain.Role.Tank"/> and <see cref="IncomingDamage"/> (<see cref="ExternalHealing"/>).
     /// </summary>
     public double ExternalHealingInterval { get; init; } = ExternalHealing.DefaultInterval;
-
-    /// <summary>
-    /// The setting <c>enemy=pattern</c>: a tank's training fight with <see cref="IncomingDamage"/> has <see cref="Pattern"/>'s
-    /// hits in place of a training dummy's casts. A healer's training fight with no <see cref="Enemy"/> has them always.
-    /// </summary>
-    public bool EnemyPattern { get; init; }
 
     /// <summary>The settings of the training fight's damage pattern (<see cref="DamagePattern"/>).</summary>
     public DamagePattern Pattern { get; init; } = DamagePattern.Default;
