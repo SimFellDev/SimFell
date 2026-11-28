@@ -31,13 +31,15 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   dBgbn8wD1RxL7Kma fight 9). No pulse crits. A pulse heals 3.74 members on average.
 - Unyielding Bloom (1002172) is half of each pulse's overheal added to what is left, up to 10 x Intellect x (1 + Expertise)
   (game data), times (1 + Expertise); xkGbdm8aNDwTcgjF fight 17 shows its applications grow pulse by pulse to 7062 to 7990.
-  Of 2,316 first absorbs, 2,286 are 0.5 x the overheal x (1 + Expertise) within 1% (8vb2pTAhFQRcktaD fight 2 at 24.187 s:
-  1,734 of an overheal of 2,534 at Expertise 0.368; `UnyieldingBloomLogTests`).
+  Over the Sylvie slices of patch 0.5.1.0, 3,067 of 3,102 first absorbs are 0.5 x the overheal x (1 + Expertise) within 1%
+  (`UnyieldingBloomLogTests`; 8vb2pTAhFQRcktaD fight 2 at 24.187 s: 1,734 of an overheal of 2,534 at Expertise 0.368).
 - The Dune's Grace (1002855, magic damage taken × 0.5) comes with Hidden Trail, between her casts. Under the log's aura her
   magic hits read 1.000 of the log's damage after mitigation with the aura at the log's events, and 2.000 where the engine
   lacked it (`ProtectiveEnchantAuraLogTests`).
 - The Dragon's Embrace (1002854) comes at each Hidden Trail, 0.10 of max health (game data, the perk's `VigorMosse` row):
-  51 of the 62 applications in the Sylvie slices have the engine's within 0.1 s and 1%.
+  52 of the 72 applications in the Sylvie slices of patch 0.5.1.0 have the engine's within 0.1 s and 1%
+  (`DragonsEmbraceHealerLogTests`). Each of the 20 others is late in a fight, with the engine's absorb 5% and then 10% above
+  the log's.
 
 ## Damage
 

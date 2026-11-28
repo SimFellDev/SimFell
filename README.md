@@ -28,7 +28,8 @@ SimFell runs in the following ways:
   `enemy_difficulty=<n>` (47 unless given) in a training fight and the dungeon's difficulty in a dungeon fight, with
   `damage_spread`, `damage_interval_spread` and `damage_scale`. In a healer's sim every member takes the hits: a tank member takes each hit's raw amount times its
   hero's measured share of the hit's class, `damage_taken=<physical auto attack>/<physical>/<magic>` on its line, and
-  every other member takes the damage-taken formula. A tank's sim
+  every other member takes the damage-taken formula, a DPS member times its hero's measured mitigation. Each member's
+  `sustain=<share>` is the part of each hit the other players' heals and absorbs leave to the hero. A tank's sim
   with incoming damage gives the external healing the tank requires a second, lower being better: each hit leaving the
   tank under full health has a restore to full health `external_healing_interval=<seconds>` later (0.171 unless given,
   from the logs), and a hit of more than its health is a death of the count. The tank then goes on at full health.

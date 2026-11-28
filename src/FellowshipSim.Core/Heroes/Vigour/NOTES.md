@@ -39,13 +39,14 @@ Game data is of build 26320967 (game-data-authority, Blueprints of `Game/Abiliti
 
 - Luminous Barrier (1001321): 12.128 × Intellect × (1 + Expertise), consumption scaler 0.5; Residual Luminosity (1002838,
   ×0.95 damage taken, 15 s) follows its replacement, its end and its use in full.
-- Meticulous Runesmith (1002289) on each orb heal: a first shield is half the heal (4,483 of 4,487 within 1%), and a shield
-  added to one running is min(old + added, 9 × Intellect × (1 + Expertise)): 12,089 of 14,553 are at that cap within 1%.
-  With the half above the cap, 5,316 of 6,140 are at the cap and 48 at the half (`MeticulousRunesmithLogTests`).
+- Meticulous Runesmith (1002289) on each orb heal: a first shield is half the heal (4,725 of 4,729 within 1%), and a shield
+  added to one running is min(old + added, 9 × Intellect × (1 + Expertise)): 14,455 of 17,741 are at that cap within 1%.
+  With the half above the cap, 6,424 of 7,654 are at the cap and 65 at the half (`MeticulousRunesmithLogTests`, the Vigour
+  slices of patch 0.5.1.0).
 - The Dragon's Embrace (1002854) comes at each Levitate, 0.10 of max health (game data, the perk's `VigorMosse` row).
 - The Dune's Grace (1002855, magic damage taken × 0.5) comes with Levitate, between her casts. Under the log's aura her magic
   hits read 1.000 of the log's damage after mitigation with the aura at the log's events, and 2.000 where the engine lacked
-  it (`ProtectiveEnchantAuraLogTests`, with Sylvie's and Aeona's hits).
+  it (`ProtectiveEnchantAuraLogTests`, with Sylvie's and Aeona's hits: 2 hits of each aura at another reading).
 
 ## Casts
 

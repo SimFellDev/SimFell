@@ -55,14 +55,14 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   hits alike, though 18 of the 19 slices have Front Line Defender (`toughness-drops.txt`). A blocked hit lowers it by
   nothing.
 - A hit's Toughness tier is that of the higher of two readings: the hit event's `targetResources` and Helena's event
-  before it. Over the 18 fights, the exact replay's damage after mitigation is 1.000 of the log's at the median on the 415
-  hits whose reading at the hit is of the higher tier and on the 1,334 whose reading before it is
+  before it. Over the Helena slices of patch 0.5.1.0, the exact replay's damage after mitigation is 1.000 of the log's at
+  the median on the 463 hits whose reading at the hit is of the higher tier and on the 1,457 whose reading before it is
   (`HelenaToughnessTierLogTests`). With the tier of her Toughness at her latest cast less her hits since, the hits of a
   tier below the log's read 1.10 to 1.33.
 - Bluey's Gambit (effect 1422, × 0.95) has no log event. Fluttercall: Protect (1001485) on Helena from a Sylvie with
-  talent 26 stands for it: her hits under it read 1.053 of the log's damage after mitigation without the term
-  (dBgbn8wD1RxL7Kma fight 9, pWmcV42K39GHTLQX fight 23, 1,931 hits) and 1.000 with it, and her 3,870 hits under it from a
-  Sylvie without the talent read 1.000 (`BlueysGambitLogTests`).
+  talent 26 stands for it: her hits under it read 1.000 of the log's damage after mitigation with the term
+  (bpjNZLD3v2GJAkWB fight 2, 2,484 hits), and on patch 0.5.0.0 they read 1.053 without it (dBgbn8wD1RxL7Kma fight 9,
+  pWmcV42K39GHTLQX fight 23). Her 8,538 hits under it from a Sylvie without the talent read 1.000 (`BlueysGambitLogTests`).
 - Hits not blocked, (`amount` + `absorbed`) / `unmitigatedAmount` falls with the Toughness tier at the hit:
   physical 0.285, 0.255, 0.217, 0.187, 0.160 at tiers 0 to 4; magic ticks 0.872 to 0.404 (`helena-logs.txt`).
 - Blocks: 18.8% of the landed physical hits outside Shields Up and 52.2% inside it (base 0.15, Guarded Veteran 0.05, and
