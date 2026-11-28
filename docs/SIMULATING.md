@@ -7,14 +7,15 @@ A sim's profile also has the sim settings: `iterations`, `target_error`, `thread
 dummies), `length_variance` (a fraction), `health_follows_time`, `boss`, `starting_spirit`,
 `reaction_delays`, `proc_reaction` (seconds), `deaths` (`true` by default; `false` stops a party member's health at
 1), `incoming_damage` (`false` by default; for a hero with role tank or healer, and a problem with a DPS hero),
-`external_healing_interval` (seconds, [External healing required](#external-healing-required)), and `enemy`,
+`external_healing_interval` (seconds, [External healing required](#external-healing-required)), and
 `enemy_difficulty` and the damage pattern's settings ([The damage pattern](#the-damage-pattern)).
 `target_error` is SimulationCraft's: the sim ends once the margin of
 error of the mean DPS at 95% confidence is below that percent of the mean, checked from 100 fights on, and `iterations`
 is the most fights (1,000,000 without an `iterations` line). In a tank's sim with `incoming_damage=true` it reads
 external healing required in place of DPS. A dungeon fight has a dungeon's lines in place of `duration` and `targets`. The lines are in any
 order. The last line of a setting is the setting, and a `dungeon=` line starts a dungeon that replaces the one before. Each
-`party_member=` line adds a member to the party ([The party](#the-party)).
+`party_member=` line adds a member to the party ([The party](#the-party)), and each `incoming_hit=` line a kind of hit to
+the damage pattern.
 Every option of the **Sim** page is a line of this text, and a sim's job is the text alone.
 
 The **Sim** page loads a profile file or pasted text, sets iterations and the fight, and starts the sim.
@@ -65,7 +66,8 @@ In a sim of a hero with role healer, every member has health and takes the hits 
   hero's record. A DPS member of a `party_member` line takes its hero's share of the formula's amount
   (`DpsMemberDamageTaken`): the logs' damage before the absorbs over the formula's, outside every aura the sim gives a
   member from its own source, times 1 − the player's own heals and absorbs share. Ardeos 0.570, Elarion 0.635, Gunde 0.577,
-  Mara 0.630, Rime 0.592, Tariq 0.634. A training dummy's damage pattern takes neither of these two terms.
+  Mara 0.630, Rime 0.592, Tariq 0.634. A damage pattern's hit takes both terms, as any enemy's hit does: its amount is
+  unmitigated.
 - **Shares.** `TankMemberShares` has each tank hero's three shares, measured over the hero's whole-fight files by
   `tools/measure-tank-shares.cs`: (`amount` + the amount other players' absorbs took − its own heals' `amount` − its
   absorb restores) / `unmitigatedAmount`, by the class of each hit's ability. A hit's absorb restore is
@@ -77,47 +79,104 @@ In a sim of a hero with role healer, every member has health and takes the hits 
   chained to the one before it starts with each member's health and deaths at that pull's end. The hero's Revive
   revives a dead member in combat. With every member dead the pull's times go on, and every member is alive at full health `PartyRevival.Seconds` (8) later; a revived hero keeps 0.75 of its Spirit Points.
 
-A dungeon import from a whole-fight file writes the dungeon's text and one `party_member` line for each other player of
-the fight, with the player's name, role and hero, the Stamina at which the hero's record gives the health of its
+A dungeon import from a whole-fight file writes the dungeon's text, one `party_member` line for each other player of
+the fight, and the fight's `incoming_hit` lines ([The pattern reader](#the-pattern-reader)). A player's line has its name, role and hero, the Stamina at which the hero's record gives the health of its
 `combatantinfo` event, and that event's Armor (`Engine/Replay/PartyReader`). The event's own Stamina is the gear's alone,
-without the base Stamina, the gem power overcap and Blood of the Undying.
+without the base Stamina, the gem power overcap and Blood of the Undying. A player with no `combatantinfo` event
+(2FWA9pVC1MjLKTzv fight 3) has the Stamina of its hits' highest max health and the simulated hero's Armor.
 
 ## The damage pattern
 
-A training fight with `incoming_damage=true` has a damage pattern, with no enemy casting, for a hero of role healer or
-tank. The line `enemy=pattern` names it, and any other `enemy` value is a problem. Three kinds of hit repeat for the
-fight's length, each kind's first hit one interval after the fight's start. A kind with an amount of 0 has no hit. Each
-hit is a row of the result's damage taken by its kind's name, with the first training dummy as its creature.
+A tank's or a healer's fight with `incoming_damage=true` has a damage pattern: generic enemy hits on the party, with no
+enemy casting. Each kind of hit is an `incoming_hit` line, a family of lines beside the settings, as `party_member` is:
 
-A healer's kinds are shares of the hit member's max health. Each is a magic hit of no preset flag: the hero's damage
-reduction auras and absorbs on the member act on it, and the member's Armor and avoidance do not.
+```
+incoming_hit=auto_attack,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=163.4,interval=0.8,phase=boss
+incoming_hit=aoe,target=all,school=magic,preset=EnemyMagicalArea,amount=59.8,interval=2.675,phase=boss
+incoming_hit=volley,target=random,count=2,school=physical,preset=EnemyPhysicalArea,amount=200,interval=20,burst=3,burst_gap=1
+incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=67.2,interval=23.048,period=1.2,duration=5
+```
 
-| Setting | Hit | Default |
+| Key | Value | Default |
 | --- | --- | --- |
-| `tank_hit`, `tank_hit_interval` | the first living member of role tank | 0.08430 each 1.670 s |
-| `party_pulse`, `party_pulse_interval` | every living member at once | 0.16616 each 7.729 s |
-| `member_hit`, `member_hit_interval` | one random living member of another role | 0.25253 each 7.563 s |
+| the name | the kind's row in the result's damage taken | needed |
+| `target` | `tank`: the hero of role tank, else the first living member of role tank; `all`: every living member; `random`: `count` random living members; `not_tank`: `count` random living members of another role | needed |
+| `count` | the members of a `random` or `not_tank` cast, 1 or more | 1 |
+| `school` | `physical` or `magic` | needed |
+| `preset` | a row of the game's `EffectCalculationPresets`: the flags of each member's damage-taken terms | needed |
+| `amount` | the base amount, 0 or more | needed |
+| `interval` | the seconds between events, above 0 | needed |
+| `first` | the seconds of the kind's phase to its first event | one interval |
+| `burst`, `burst_gap` | the casts of an event and the seconds between them | 1, 0 |
+| `period`, `duration` | a damage over time: a cast puts it on each of its members, ticking `amount` every `period` seconds for `duration` seconds, and a cast on a member with it refreshes its duration; its ticks are periodic hits | none |
+| `phase` | `any`, `boss` or `trash` | `any` |
+| `spread`, `interval_spread` | the kind's spreads | `damage_spread` and `damage_interval_spread` |
 
-A tank's kinds are base amounts on the hero, each times the damage scale of `enemy_difficulty`, the game's difficulty
-number (47, Eternal 27, unless given; 175.45 at 47). Each goes
-through the hero's damage-taken formula: armor, dodge, parry, block, damage taken modifiers and absorbs. An aura of the
-hero's on the first training dummy with the outgoing damage attribute scales the hit, and the pattern is the same at
-every count of training dummies.
+- **Amounts.** A hit is `amount` × the damage scale of the fight's difficulty × `damage_scale` × its spread roll, an
+  unmitigated amount: `enemy_difficulty` in a training fight (the game's difficulty number, 47 unless given, Eternal 27,
+  175.45), the dungeon's difficulty in a dungeon fight. An aura of the hero's on the hit's enemy with the outgoing damage
+  attribute scales it. Each member's own terms take it once: the hero's damage-taken formula under the preset's flags and
+  the school, a tank member's shares, a DPS member's own share, and a Helena member's auras ([The party in a healer's
+  sim](#the-party-in-a-healers-sim)).
+- **Members.** A cast picks among the living members, and its hit goes to a picked member that takes damage. In a tank's
+  sim the hero alone takes damage, so the hero takes each `tank` and `all` cast and its share of a `random` one.
+- **Phases.** A training fight is a boss phase, with the first training dummy as each hit's enemy. A dungeon fight's boss
+  phase is a time with a boss in combat, and its trash phase a time with enemies in combat and no boss. A kind runs in its
+  phase alone: the time to its next event waits outside it, in downtime, and from a party's wipe to its revival, and runs
+  on in the kind's next window. Each hit's enemy is the first boss in combat in a boss window, else the first enemy in
+  combat.
+- **Spreads.** `damage_spread` (0.2) is each hit's spread and `damage_interval_spread` (0.2) each interval's: a uniform
+  roll from 0.9 to 1.1 of the value at 0.2. `damage_scale` (1) multiplies every amount. Every roll is on the party's dice.
+- **Text.** `incoming_hit=none` is a pattern of no hit. A bad line is a problem of its line, and an `incoming_hit` line in
+  a sim of a DPS hero is a problem.
 
-| Setting | Hit | Default |
-| --- | --- | --- |
-| `auto_attack`, `auto_attack_interval` | physical, preset `EnemyPhysicalAutoAttack` | 174.360 each 0.888 s |
-| `physical_hit`, `physical_hit_interval` | physical, preset `EnemyPhysicalArea` | 341.026 each 9.624 s |
-| `magic_hit`, `magic_hit_interval` | magic, preset `EnemyMagicalArea` | 116.892 each 2.569 s |
+### The default list
 
-`damage_spread` (0.2) is each hit's spread and `damage_interval_spread` (0.2) each interval's: a uniform roll from 0.9
-to 1.1 of the value at 0.2. `damage_scale` (1) multiplies the three amounts. A pattern setting in a dungeon fight is a
-problem, and so is a healer's setting in a sim of another role, and a tank's setting in a sim of another role.
+A profile with `incoming_damage=true` and no `incoming_hit` line has the built-in default list
+(`DamagePatternDefaults`): the pattern reader's lines over the 41 whole-fight files of patch 0.5.1.0 in 11 dungeons,
+14,570 boss seconds and 25,435 trash seconds (`tools/measure-damage-pattern.cs`). Its base damage a second is 515.62
+against the logs' 515.39.
 
-The defaults are from the boss seconds of the 52 whole-fight files of 11 dungeons (`tools/measure-damage-pattern.cs`).
-An amount is the median of its hits. A hit's share is its health loss, its `amount` less the part shields took of it, plus the part other players' absorbs took, over the member's max health. `tank_hit_interval` is the median seconds between the tank's hits of 0.05 of its
-max health or more, and `tank_hit` the tank's net damage a second times it. Each other interval is its amount over the
-logs' amount a second of its kind, so a default pattern has the logs' damage a second.
+| Phase | Name | Target | School, preset | Amount | Interval |
+| --- | --- | --- | --- | --- | --- |
+| boss | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 163.4 | 0.8 s |
+| boss | `tank_buster` | tank | magic, `EnemyMagicalArea` | 1204.1 | 128.523 s |
+| boss | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 215.8 | 6.332 s |
+| boss | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 275.2 | 35.833 s |
+| boss | `spell` | tank | magic, `EnemyMagicalArea` | 318 | 16.095 s |
+| boss | `spell` | not_tank | magic, `EnemyMagicalDirect` | 140.7 | 13.393 s |
+| boss | `aoe` | all | magic, `EnemyMagicalArea` | 59.8 | 2.675 s |
+| boss | `dot` | not_tank | physical, `EnemyPhysicalOT` | 67.2 every 1.2 s for 5 s | 23.048 s |
+| trash | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 158.9 | 0.348 s |
+| trash | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 216.1 | 2.886 s |
+| trash | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 80.8 | 7.488 s |
+| trash | `spell` | tank | magic, `EnemyMagicalDirect` | 84.6 | 5.843 s |
+| trash | `aoe` | all | magic, `EnemyMagicalArea` | 98.5 | 29.642 s |
+| trash | `dot` | all | magic, `EnemyMagicalOT` | 55.2 every 1 s for 2 s | 22.759 s |
+
+### The pattern reader
+
+`Engine/Replay/PatternReader` reads a whole-fight file's lines, and the dungeon import writes them.
+
+- **Hits.** A hit is a `damage` event of an enemy of the fight on a party member while an enemy is in combat, from its
+  first contact to its death or last contact. Thorns' hits are left out: they reflect the party's own hits. A hit within a
+  boss's time in combat is of phase boss, any other of phase trash. A hit's base amount is its `unmitigatedAmount` over
+  the damage scale of the fight's difficulty. A miss, dodge or parry counts in its line's rate at the mean base amount of
+  its ability's landed hits on its member, and a crit counts in the rate alone.
+- **Casts.** Hits of one source and ability within 0.1 s of each other are one cast. A member's ticks of one source and
+  ability are one damage over time while each comes within two periods of the one before, and those starting together
+  are one cast.
+- **Kinds.** A cast is, in order: `dot` (periodic hits: a tick, or a creature hit with a period and a duration),
+  `auto_attack` (an auto attack slot of its creature), `aoe` (three members or more), `tank_buster` (the tank alone, a base
+  amount of 1000 or more: above 99% of the auto attacks, 841 at their 99th percentile), and `physical_hit` or `spell` by
+  its school. Its target is `all` on three members or more, `tank` on the tank alone, `random` with count 2 on the tank
+  and one other, and `not_tank` on others alone.
+- **Values.** A line's `amount` is the median base amount of its landed hits, and its `interval` the amount × the members
+  a cast hits × the hits a member takes of an event, over its base amount a second in its phase, so the line has the logs'
+  base damage a second. `school` and `preset` are the plurality of its hits' (a creature hit's, else the log's rule).
+  `burst` and `burst_gap` are the median burst of casts of one source within 2 s and its median gap, for a median of 2 or
+  more. A damage over time has the median period and duration of its applications. A line under 1% of its phase's base
+  amount goes into the line of its name with the most, or else of its target.
 
 ## Fights
 

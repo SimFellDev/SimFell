@@ -62,7 +62,9 @@ or the desktop app).
 ## Architecture
 
 - **FellowshipSim.Core** is the simulation and has no reference to logs or replays. `Engine/SimulationKernel` is the
-  event queue; `SimulationContext` is the state for one run; `MonteCarloSimulator` runs iterations. Every random
+  event queue; `SimulationContext` is the state for one run; `MonteCarloSimulator` runs iterations. A tank's or a
+  healer's fight with incoming damage has the damage pattern (`Engine/DamagePatternRun`): generic hits of the profile's
+  `incoming_hit` lines, or of the default list `DamagePatternDefaults`, by boss and trash phase. Every random
   outcome (crit, proc, spread, travel time), each hit's damage (`Land`) and each periodic tick's time with a damage log ID
   (`TickAt`) go through `IOutcomeSource`. `RandomOutcomeSource` rolls dice;
   `LogOutcomeSource` (exact replay) and `FreeDiceOutcomeSource` (free dice) in FellowshipSim.Engine are the other two.
@@ -83,7 +85,8 @@ or the desktop app).
   (`AplFightTraceTests`).
 - **FellowshipSim.Engine** is a class library. `ISimEngine` is every call a frontend makes: heroes, action-list
   vocabulary, checks, parse and write, reviews, sims and traced fights. `LocalSimEngine` runs them in-process. Every argument and result
-  round-trips through JSON (`SimEngineContractTests`). `Replay/` has replay-script building from a logged fight, exact
+  round-trips through JSON (`SimEngineContractTests`). `Replay/PatternReader` reads a whole-fight file's `incoming_hit`
+  lines. `Replay/` has replay-script building from a logged fight, exact
   replay, free dice, their HTML review pages, and everything a replay needs to read a log (`LogResources`,
   `ProcEvidence`, `ClassTuningHistory`, `PartyBuffs`); none of it is in Core. `Jobs/SimJobQueue` runs sims and reviews
   as jobs with progress, a few at once, the rest queued.

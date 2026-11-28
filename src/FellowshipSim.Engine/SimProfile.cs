@@ -146,14 +146,18 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     /// The profile of the character <paramref name="profile"/> in the fight of a whole-fight file's UTF-8 JSON, played by the
     /// player with actor ID <paramref name="playerId"/>: <paramref name="settings"/> with the dungeon of
     /// <see cref="DungeonReader.FromFight"/>, the <see cref="PartyReader"/> lines of the other players, and the
-    /// <see cref="PatternReader"/> lines of the party's hits taken, with the spreads and scale of <paramref name="settings"/>.
+    /// <see cref="PatternReader"/> lines of the party's hits taken for a hero of role tank or healer, with the spreads and scale
+    /// of <paramref name="settings"/>.
     /// </summary>
     public static SimProfile FromFight(SimcProfile profile, SimSettings settings, ReadOnlyMemory<byte> wholeFight, int playerId)
     {
         using var document = WholeFight.ToDungeonFight(wholeFight);
         var dungeon = DungeonReader.FromFight(document.RootElement);
         var party = PartyReader.FromFight(wholeFight, playerId);
-        var pattern = (settings.Pattern ?? DamagePattern.Default) with { Hits = PatternReader.FromFight(wholeFight, playerId) };
+        // The pattern's lines are a tank's or a healer's: a DPS hero's sim has no incoming damage.
+        var pattern = GameHeroData.ByName(profile.Build.Hero)?.Role is Role.Tank or Role.Healer
+            ? (settings.Pattern ?? DamagePattern.Default) with { Hits = PatternReader.FromFight(wholeFight, playerId) }
+            : settings.Pattern;
         return new SimProfile(profile, settings with { Dungeon = dungeon, DurationSeconds = dungeon.TimeLimitSeconds, TargetCount = 1, Party = party, Pattern = pattern });
     }
 

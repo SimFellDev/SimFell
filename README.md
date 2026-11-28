@@ -22,10 +22,11 @@ SimFell runs in the following ways:
   with its margin of error, the fights by DPS, and the DPS of each ability. A `party_member=<name>,role=...,hero=...,stamina=...,armor=...`
   line of the profile adds a member to the hero's party, in any composition of up to four members; `party_member=none` is
   the hero alone. With incoming damage and no such line the party is the game's standard one: a tank, a healer and two
-  DPS heroes, the hero in the place of its role. With `incoming_damage=true` a training fight has a damage pattern:
-  `tank_hit`, `party_pulse` and `member_hit` on a healer's party, `auto_attack`, `physical_hit` and `magic_hit` on a tank
-  at `enemy_difficulty=<n>` (47 unless given), each with its `_interval`, and `damage_spread`, `damage_interval_spread`
-  and `damage_scale`. In a healer's sim every member takes the hits: a tank member takes each hit's raw amount times its
+  DPS heroes, the hero in the place of its role. With `incoming_damage=true` a tank's or a healer's training fight and
+  dungeon fight have a damage pattern of generic hits, each an `incoming_hit=<name>,target=...,school=...,preset=...,amount=...,interval=...`
+  line (a built-in default list measured from logged fights with no line; a dungeon import writes the fight's own), at
+  `enemy_difficulty=<n>` (47 unless given) in a training fight and the dungeon's difficulty in a dungeon fight, with
+  `damage_spread`, `damage_interval_spread` and `damage_scale`. In a healer's sim every member takes the hits: a tank member takes each hit's raw amount times its
   hero's measured share of the hit's class, `damage_taken=<physical auto attack>/<physical>/<magic>` on its line, and
   every other member takes the damage-taken formula. A tank's sim
   with incoming damage gives the external healing the tank requires a second, lower being better: each hit leaving the
