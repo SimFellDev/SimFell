@@ -21,6 +21,12 @@ public partial class EchoesOfRuin : AeonaAbility
     /// </summary>
     public const double SplintersCarryOverShare = 0.3;
 
+    /// <summary>
+    /// Game data: <c>stackPeriodResetPolicy</c> NeverReset of effect 2616: a refresh keeps the tick timing. Absent from the
+    /// generated data of 2026-10-30; a generated field replaces it.
+    /// </summary>
+    public const bool SplintersResetsPeriodOnApplication = false;
+
     /// <summary>The enemies a cast strikes: "the target and up to 2 additional nearby enemies".</summary>
     public const int Targets = 3;
 
@@ -45,7 +51,11 @@ public partial class EchoesOfRuin : AeonaAbility
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         ManaCost = AbilityCost;
         Splinters = new AeonaDot(owner, SplintersEffectId, AbilityName, Constants.DotIntellectCoefficient, Constants.DotTickInterval,
-            Constants.DotDuration) { CarryOverShare = SplintersCarryOverShare };
+            Constants.DotDuration)
+        {
+            CarryOverShare = SplintersCarryOverShare,
+            RestartsPeriodOnApplication = SplintersResetsPeriodOnApplication,
+        };
         Dealt += (ctx, target, dealt, crit) =>
         {
             Aeona.Relay(ctx, this, dealt);

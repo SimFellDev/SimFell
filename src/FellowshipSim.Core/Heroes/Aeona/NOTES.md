@@ -48,6 +48,16 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
   0.034 s on (median), and the next ticks a period apart from it (PFtrX9RZJxmv1QfT fight 2 @ 24.820: 24.856, 25.554,
   26.254). No application of Echoes of Ruin (1002616, 618) or Entropic Burst (1002819, 191 in n7zxK8harZT2wjDB fight 9) has
   a tick within 0.1 s.
+- Entropic Burst (1002819) has one stack count per Aeona on each enemy, up to 10: the `stack` of its `applydebuffstack`
+  lines, 1 at `applydebuff`. Each tick is the count times one stack. Over the six Aeona slices of patch 0.5.1.0 with the
+  talent (c6ga1PKVfJNb2yHA fight 1, dA8yNqRDHchtX2xG fight 5, yVBhPHxX6dRzAnrY fights 7 and 11, R4qPL2nV7zcCrKwa fight 2,
+  wBftpWMNTqLF2VZR fight 19), the exact replay's ticks at the log's stack over the log's have a median of 0.9959 (44,127
+  ticks), and of 0.9955 to 1.0025 at each stack 1 to 10 against the other ticks of their eruption
+  (`EntropicBurstLogTests`).
+- The enemies of one Entropic Burst eruption share its falloff, Intellect and DamageScale: each of its application lines
+  sets every stack's. The falloff is sqrt(5/N) for N application lines in the eruption's 5 ms.
+- Every removal of an Entropy's Claim instance erupts in the same millisecond at a full duration (76/76, 111/111, 141/141,
+  63/63, 67/67, 141/141 and 26/26 over seven slices), and 42 of 49 removals at the target's death erupt.
 - Temporal Barrage fires 5 bolts a cast: the first 0.43 to 0.70 s after the cast, the rest a hasted 0.5 s apart
   (3ZFzwxmn4JaYqR12 fight 1 @ 31.034, 48.267, 58.617, 67.538).
 - Chrono Trigger's tick rate is on every enemy's Echoes of Ruin while an enemy has Unfolding Doom, and the running ticks

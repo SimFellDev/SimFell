@@ -42,9 +42,13 @@ public partial class EntropysClaim : AeonaAbility
         // Each application ticks at once: 505 of 505 applications of 1002603 have a tick 0.033 to 0.034 s after it (median)
         // over the nine slices of NOTES.md, and the next ticks a period apart from it (PFtrX9RZJxmv1QfT fight 2 @ 24.820:
         // ticks at 24.856, 25.554, 26.254). Echoes of Ruin's 1002616 and Entropic Burst's 1002819 have none.
+        // Effect 2603 has no StackingType, so a second Claim on one enemy is an instance of its own with its own ticks and
+        // removal (game data, effect 2603; n7zxK8harZT2wjDB fight 9, enemy 38.1). Effect 2603 has
+        // RecaptureSourceAttributesBeforeEveryExecution: each tick reads the hero's attributes then (no SnapshotsSource).
         Erosion = new AeonaDot(owner, ErosionEffectId, AbilityName, Constants.IntellectCoefficient, AbilityPeriod, AbilityDuration)
         {
             TicksAtApplication = true,
+            InstancePerApplication = true,
         };
         Erosion.Dealt += (ctx, target, dealt, crit) =>
         {
