@@ -7,17 +7,17 @@ namespace FellowshipSim.Tests;
 /// <summary>
 /// The hits on a tank from players in data/fights (<see cref="ReplayObservations.HitsFromPlayers"/>), which the replay deals
 /// from the log: Aeona's Stagger ticks (1002696, on the tank as their source), Xavian's Aura of Solace transfers (1002666,
-/// his own), and the tank's own ability IDs on itself in two Wraithtide Vault fights (8vb2pTAhFQRcktaD fight 2,
-/// pWmcV42K39GHTLQX fight 23). Each hit's <c>absorbed</c> events pair with it as an enemy hit's do. The events left unpaired
+/// his own), the party's ability IDs on the tank, its own among them, in Wraithtide Vault fights (mThk4v1f8WGbBd7Q fight
+/// 1, WnrgRFNvqPAhGVLD fight 7), and effect 1002942 in Xul, The Blood Monolith fights (qfDZWM96TFN4tpca fight 5). Each hit's <c>absorbed</c> events pair with it as an enemy hit's do. The events left unpaired
 /// are those of a hit the log has no damage event of, of a hit whose <c>absorbed</c> field is missing, and of a transfer
 /// whose events another transfer of the same millisecond took. Without the fights it does nothing.
 /// </summary>
 public class HitsFromPlayersLogTests(ITestOutputHelper output)
 {
     [Theory]
-    [InlineData("Helena", 756, 0, 610, 1336, 910)]
-    [InlineData("Meiko", 858, 0, 38, 398, 36)]
-    [InlineData("Xavian", 837, 5120, 822, 5090, 1483)]
+    [InlineData("Helena", 690, 0, 87, 1049, 244)]
+    [InlineData("Meiko", 1513, 0, 80, 801, 42)]
+    [InlineData("Xavian", 1658, 6726, 899, 7064, 1427)]
     public async Task The_Replay_Has_Each_Hit_From_A_Player(string heroName, int staggerTicks, int transfers, int others, int absorbedEvents, int unpaired)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));

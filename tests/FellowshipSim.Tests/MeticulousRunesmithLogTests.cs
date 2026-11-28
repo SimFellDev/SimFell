@@ -11,10 +11,10 @@ namespace FellowshipSim.Tests;
 /// Meticulous Runesmith's shield against the combat logs, over the Vigour slices of data/fights. Each <c>applybuff</c> of
 /// effect 2289 by the Vigour at a Dawnbreaker Orb heal on that player: a first shield (the player's last 1002289 event of the
 /// Vigour's an earlier <c>removebuff</c>, or none) is 0.5 × the heal's <c>amount</c> + <c>overheal</c>; a shield added to
-/// one running is at most 9 × Intellect × (1 + Expertise), each of the replayed Vigour at the heal. Of 4,487 first shields,
-/// 4,483 are half the heal within 1%. Of 14,553 added shields, 12,089 are at 9 × Intellect × (1 + Expertise) within 1% and
-/// 14,387 above 9 × Intellect; 1,584 are above the cap, most by 3% or 10% (an Intellect aura of the log's), and 48 of them
-/// are half the heal. Of the 6,140 added shields whose half of the heal is above the cap, 5,316 are at the cap and 48 at
+/// one running is at most 9 × Intellect × (1 + Expertise), each of the replayed Vigour at the heal. Of 4,729 first shields,
+/// 4,725 are half the heal within 1%. Of 17,741 added shields, 14,455 are at 9 × Intellect × (1 + Expertise) within 1% and
+/// 17,586 above 9 × Intellect; 2,293 are above the cap, most by 3% or 10% (an Intellect aura of the log's), and 65 of them
+/// are half the heal. Of the 7,654 added shields whose half of the heal is above the cap, 6,424 are at the cap and 65 at
 /// the half. Without the fights it does nothing.
 /// </summary>
 public class MeticulousRunesmithLogTests(ITestOutputHelper output)
@@ -68,8 +68,8 @@ public class MeticulousRunesmithLogTests(ITestOutputHelper output)
         output.WriteLine($"first {first}, within 1% of half the heal {firstWithin}; added {added}, at 9 x Intellect x (1 + Expertise) {addedAtCap}, above it {addedAboveCap} (half the heal {aboveCapHalf}), above 9 x Intellect {addedAboveIntellectCap}");
         output.WriteLine($"half above cap {bigHalf}: log at cap {bigAtCap}, at half {bigAtHalf}");
         if (first == 0) return;
-        Assert.Equal((4487, 4483), (first, firstWithin));
-        Assert.Equal((6140, 5316, 48), (bigHalf, bigAtCap, bigAtHalf));
-        Assert.Equal((14553, 12089, 1584, 48, 14387), (added, addedAtCap, addedAboveCap, aboveCapHalf, addedAboveIntellectCap));
+        Assert.Equal((4729, 4725), (first, firstWithin));
+        Assert.Equal((7654, 6424, 65), (bigHalf, bigAtCap, bigAtHalf));
+        Assert.Equal((17741, 14455, 2293, 65, 17586),(added, addedAtCap, addedAboveCap, aboveCapHalf, addedAboveIntellectCap));
     }
 }

@@ -77,6 +77,6 @@ public class AeonaOwnStaggerLogTests(ITestOutputHelper output)
         Assert.Equal(DeferredFate.StaggerShare, Median(withAbsorbs.Select(s => s.ShareOfH)), 3);
         Assert.Equal(1.0, Median(alone.Select(s => s.Replay)), 3);
         Assert.Equal(0, poolLeftWithPart);
-        Assert.Equal((388, 321, 664), (alone.Count, withAbsorbs.Count, poolLeft));
+        Assert.Equal((652, 787, 2494),(alone.Count, withAbsorbs.Count, poolLeft));
     }
 }

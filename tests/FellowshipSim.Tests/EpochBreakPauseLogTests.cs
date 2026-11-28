@@ -9,7 +9,7 @@ namespace FellowshipSim.Tests;
 /// <summary>
 /// Epoch Break's pause (1002613, a Health Override snapshot) against the combat logs, over the Aeona slices of data/fights.
 /// While it is on the player, the health holds: a hit's <c>hitPoints</c> is the held health less the hit's <c>amount</c>, so
-/// <c>hitPoints + amount</c> is the health the heal before it in the span reads (40 of 59 hits within 1% of max health),
+/// <c>hitPoints + amount</c> is the health the heal before it in the span reads (114 of 169 hits within 1% of max health),
 /// and that health less H is it at none of them. The replay reads
 /// a hit under the pause as <c>hitPoints + amount</c>, and Aeona's corrections go from 375 to 324. Without the fights it does
 /// nothing.
@@ -51,6 +51,6 @@ public class EpochBreakPauseLogTests(ITestOutputHelper output)
         }
         output.WriteLine($"hits under the pause after a heal in the span: {hits}; hitPoints + amount at the heal's health within 1% of max: {held}; less H: {lessH}");
         if (hits == 0) return;
-        Assert.Equal((59, 40, 0), (hits, held, lessH));
+        Assert.Equal((169, 114, 0),(hits, held, lessH));
     }
 }

@@ -11,7 +11,7 @@ namespace FellowshipSim.Tests;
 /// her Toughness (resource type 3) in its <c>targetResources</c>, and her event before it has the reading before. Where the
 /// two readings are of different tiers, the hit's reduction is the higher tier's: the exact replay's damage after mitigation
 /// over the log's is 1.000 at the median, with the hit taking the higher reading (<see cref="LogHitTaken.ResourceShare"/>),
-/// on the 415 hits whose reading at the hit is the higher and on the 1,334 whose reading before it is (18,288 have one
+/// on the 463 hits whose reading at the hit is the higher and on the 1,457 whose reading before it is (21,490 have one
 /// tier). Before the replay took the readings at hits, its tier came from the Toughness of her latest cast less her hits
 /// since, and the hits of a tier below the log's read 1.10 to 1.33
 /// (data/research/tank-healer/tank-residue/Helena-mit-before.txt). Without the fights it does nothing.
@@ -52,6 +52,6 @@ public class HelenaToughnessTierLogTests(ITestOutputHelper output)
         Assert.Equal(1.0, Median(atHigher), 3);
         Assert.Equal(1.0, Median(beforeHigher), 3);
         Assert.Equal(1.0, Median(same), 3);
-        Assert.Equal((415, 1334, 18288), (atHigher.Count, beforeHigher.Count, same.Count));
+        Assert.Equal((463, 1457, 21490),(atHigher.Count, beforeHigher.Count, same.Count));
     }
 }

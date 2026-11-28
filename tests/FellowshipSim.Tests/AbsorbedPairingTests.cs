@@ -13,12 +13,12 @@ namespace FellowshipSim.Tests;
 public class AbsorbedPairingTests(ITestOutputHelper output)
 {
     [Theory]
-    [InlineData("Helena", 61571, 61552)]
-    [InlineData("Meiko", 24103, 24095)]
-    [InlineData("Xavian", 56269, 56266)]
-    [InlineData("Vigour", 17229, 17229)]
-    [InlineData("Sylvie", 7737, 7737)]
-    [InlineData("Aeona", 3188, 3188)]
+    [InlineData("Helena", 75274, 75255)]
+    [InlineData("Meiko", 34172, 34157)]
+    [InlineData("Xavian", 77408, 77386)]
+    [InlineData("Vigour", 17610, 17610)]
+    [InlineData("Sylvie", 10315, 10315)]
+    [InlineData("Aeona", 13812, 13812)]
     public async Task Each_Absorbed_Event_Of_An_Enemy_Pairs_With_Its_Hit(string heroName, int events, int paired)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
