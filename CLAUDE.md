@@ -46,9 +46,6 @@ dotnet run tools/fetch-fights.cs -- --hero Helena --count 5 --party --dungeon "C
 # one hero's accuracy over those fights, saved as data/accuracy/<Hero>/<label>.txt (docs/REPLAY_ACCURACY.md)
 ACCURACY_HERO=Rime ACCURACY_LABEL=baseline dotnet test tests/FellowshipSim.Tests -c Release --filter HeroAccuracyTests
 
-# one dungeon's enemies against its whole-fight files, saved as data/accuracy/enemies/<Dungeon>/<label>.txt (docs/ENEMY_ACCURACY.md)
-ACCURACY_DUNGEON="Cithrel's Fall" ACCURACY_LABEL=baseline dotnet test tests/FellowshipSim.Tests -c Release --filter EnemyAccuracyTests
-
 # one browser worker's memory and time in Node, from an AOT publish (benchmarks/README.md)
 node benchmarks/wasm/worker-memory.mjs publish sim:1000 review:data/fights/<fight>_p<player>.raw.json:<player>
 
@@ -73,11 +70,9 @@ or the desktop app).
   the character's lines and action list, the `SimSettings` lines and a dungeon fight's dungeon lines, in any order. The
   last line of a setting wins, and the last dungeon replaces the ones before. The Sim page writes every option into it, a
   sim's job is that text alone, and the CLI's options are lines added at its end.
-- **Catalog** (`Core/Catalog.cs`) finds heroes, talents, traits, blessings, sets, legendaries, weapons, dungeon affixes
-  and creature scripts by reflection over their ID constants. A new class with its ID constant and a parameterless
-  constructor needs no registration. A creature script (`Dungeons/CreatureScript`, Cithrel's in `Dungeons/CithrelsFall`)
-  has a creature's phase changes, its casts no timer casts and the members of its abilities with no target rule, through
-  `EnemyRun`.
+- **Catalog** (`Core/Catalog.cs`) finds heroes, talents, traits, blessings, sets, legendaries, weapons and dungeon
+  affixes by reflection over their ID constants. A new class with its ID constant and a parameterless constructor needs no
+  registration.
 - **Talents** attach to the hero in `Bind` through events and multiplier lists on `Hero` and `Ability`. Abilities never
   check for talents.
 - **APL** (`Core/APL`) is a simc-style action-list grammar parsed with Superpower, plus a formatter.

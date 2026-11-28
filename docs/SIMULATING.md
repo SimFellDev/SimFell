@@ -6,10 +6,9 @@ action list. Keep profiles in `data/profiles/<Hero>/`.
 A sim's profile also has the sim settings: `iterations`, `target_error`, `threads`, `seed`, `duration` and `targets` (training
 dummies), `length_variance` (a fraction), `health_follows_time`, `boss`, `starting_spirit`,
 `reaction_delays`, `proc_reaction` (seconds), `deaths` (`true` by default; `false` stops a party member's health at
-1), `incoming_damage` (`false` by default; for a hero with role tank or healer, and a problem with a DPS hero), and
-`enemy` and `enemy_difficulty` ([Enemy actions](#enemy-actions)), `external_healing_interval` (seconds,
-[External healing required](#external-healing-required)), and the damage pattern's settings
-([The damage pattern](#the-damage-pattern)).
+1), `incoming_damage` (`false` by default; for a hero with role tank or healer, and a problem with a DPS hero),
+`external_healing_interval` (seconds, [External healing required](#external-healing-required)), and `enemy`,
+`enemy_difficulty` and the damage pattern's settings ([The damage pattern](#the-damage-pattern)).
 `target_error` is SimulationCraft's: the sim ends once the margin of
 error of the mean DPS at 95% confidence is below that percent of the mean, checked from 100 fights on, and `iterations`
 is the most fights (1,000,000 without an `iterations` line). In a tank's sim with `incoming_damage=true` it reads
@@ -42,7 +41,6 @@ party_member=Ada,hero=Ardeos
 | `stamina` | the member's Stamina, 0 or more | the simulated hero's Stamina |
 | `armor` | the member's Armor, 0 or more | the simulated hero's Armor |
 | `damage_taken` | a tank member's shares of the enemies' hits, `<physical auto attack>/<physical>/<magic>`, each 0 or more | the shares of the member's hero (`TankMemberShares`) |
-| `weapon` | a tank member's weapon, by the name of a `.simc` profile's `weapon` line (`darkfrost_arms`) | none |
 
 The lines name every member other than the hero, of any roles and any count from 0 to 4: two tanks and no healer, or four
 DPS heroes. A name with a comma is quoted. The lines are a third family beside the settings and the dungeon's lines, in
@@ -51,24 +49,15 @@ any order among them, and every hero's profile reads and writes them. `party_mem
 With `incoming_damage=true` and no `party_member` line, the party is the game's standard one: a tank (Helena), a healer
 (Vigour) and two DPS heroes (Elarion and Mara), with the simulated hero in the place of its role.
 
-`damage_taken` and `weapon` are keys of a member with role `tank` alone; on another member each is a problem of its line.
+`damage_taken` is a key of a member with role `tank` alone; on another member it is a problem of its line.
 
 ### The party in a healer's sim
 
-In a sim of a hero with role healer, every member has health and takes the hits of the enemies' casts naming it, and
-the hero alone casts. A member's auras are the hero's on it: a damage reduction, a periodic heal, an absorb.
+In a sim of a hero with role healer, every member has health and takes the hits naming it, and the hero alone casts. A member's auras are the hero's on it: a damage reduction, a periodic heal, an absorb.
 
 - **A tank member** takes each hit as its raw amount times its `damage_taken` share of the hit's class, with no armor,
   dodge, parry, block or crit; the hero's auras and absorbs on it act on the rest. A hit's class is its preset's: a
-  magic hit, a physical auto attack (a preset with a dodge roll), or another physical hit. The first living tank member
-  is the threat target of every enemy.
-- **A tank member's effects on the enemies** (`TankMemberEffects`, measured over the tank players of the whole-fight
-  files) act while it lives. With Al'zerac's Shackle as its `weapon`, each enemy with no crowd control immunity has
-  AttackSpeed × (1 − 0.4 × the hero's share of the enemies' time under the tank's Slow): Helena 0.5397, Meiko 0.5910,
-  Xavian 0.5827. A Meiko member scales every enemy hit by 1 − 0.1 × 0.8615, the share of the enemies' hits under
-  Enfeebled. The member interrupts its hero's share of the enemies' interruptible casts and channels, at its median
-  seconds into the cast: Helena 0.1908 at 1.17 s, Meiko 0.1948 at 1.23 s, Xavian 0.1923 at 1.20 s, and no interrupt within
-  its hero's interrupt cooldown (12 s) of the one before.
+  magic hit, a physical auto attack (a preset with a dodge roll), or another physical hit.
 - **A living Helena member's auras** scale every other member's hit, the hero's among them: × (1 − 0.175 × 0.3751) for
   Martial Command's party buff (0.825 on 0.3751 of the other players' damage in her fights), and a magic hit × (1 − 0.2 ×
   0.0563) besides for Grand Melee's friendly aura (`TankMemberEffects`).
@@ -77,7 +66,6 @@ the hero alone casts. A member's auras are the hero's on it: a damage reduction,
   (`DpsMemberDamageTaken`): the logs' damage before the absorbs over the formula's, outside every aura the sim gives a
   member from its own source, times 1 − the player's own heals and absorbs share. Ardeos 0.570, Elarion 0.635, Gunde 0.577,
   Mara 0.630, Rime 0.592, Tariq 0.634. A training dummy's damage pattern takes neither of these two terms.
-- **Storm Shield** (affix 25) shields every member with no tank shares, the hero among them, for its 8 s countdown.
 - **Shares.** `TankMemberShares` has each tank hero's three shares, measured over the hero's whole-fight files by
   `tools/measure-tank-shares.cs`: (`amount` + the amount other players' absorbs took − its own heals' `amount` − its
   absorb restores) / `unmitigatedAmount`, by the class of each hit's ability. A hit's absorb restore is
@@ -87,48 +75,17 @@ the hero alone casts. A member's auras are the hero's on it: a damage reduction,
   `amount` + the other players' absorbs.
 - **Deaths.** A member at 0 health dies. A pull after downtime starts with every member alive at full health; a pull
   chained to the one before it starts with each member's health and deaths at that pull's end. The hero's Revive
-  revives a dead member in combat. With every member dead the enemies cast nothing, the pull's times go on, and every
-  member is alive at full health `PartyRevival.Seconds` (8) later; a revived hero keeps 0.75 of its Spirit Points.
+  revives a dead member in combat. With every member dead the pull's times go on, and every member is alive at full health `PartyRevival.Seconds` (8) later; a revived hero keeps 0.75 of its Spirit Points.
 
 A dungeon import from a whole-fight file writes the dungeon's text and one `party_member` line for each other player of
 the fight, with the player's name, role and hero, the Stamina at which the hero's record gives the health of its
 `combatantinfo` event, and that event's Armor (`Engine/Replay/PartyReader`). The event's own Stamina is the gear's alone,
 without the base Stamina, the gem power overcap and Blood of the Undying.
 
-## Enemy actions
-
-With `incoming_damage=true`, each enemy with a creature casts the abilities of its creature's ability slots at the
-party's members, and each hit goes through the member's damage-taken formula. With `false`, no enemy acts on a member.
-
-- **Training dummies.** `enemy=<creature>` makes each training dummy that creature: a creature ID, or a name one creature
-  has (`enemy=128`, `enemy=Barbarous Lasher`). `enemy_difficulty=<n>` is the game's difficulty number of its hits, 47
-  (Eternal 27) unless given. `enemy=pattern` is a tank's [damage pattern](#the-damage-pattern). With no `enemy` line,
-  each dummy of a tank's fight is the Tanking Dummy (creature 4): each of the hero's hits
-  on it that is no damage over time has a Dummy Slap back on the hero, a physical hit of half the hit's amount, at every
-  difficulty.
-- **Dungeon enemies.** A group's creature is its `creature=<id>` key, or with no key the one creature of its `name`. A
-  name two creatures have (Ice Shardling, Spiderling, Chicken and others) gives no creature without the key. A dungeon
-  enemy's hits have the dungeon's `difficulty`. A group's `interrupt_ability` cast is the group's cast with
-  `incoming_damage=false` alone.
-- **Slots.** An enemy entering combat starts the initial cooldown of each timer slot of its default combat phase that
-  its difficulty unlocks. With no cast in progress, it casts its ready slot of the highest priority. A slot's cooldown
-  starts at its cast's end; after it the enemy's other slots, its auto attack aside, wait out the slot's padding. An
-  auto attack waits for a cast and its channel to end.
-- **Interrupts.** The hero's interrupt stops a cast of an ability with an interruptible cast or channel (`target.casting`
-  is 1). The slot casts again its interrupt cooldown later, or 4 seconds later with none.
-- **Targets.** Each ability's target rule picks among the party's members: the threat target, a random member other than
-  it, random members, members in melee or at range, members by health, a member of a role, or every living member. The
-  threat target is the first living tank (the hero in a tank's sim), or a random living member held until it dies;
-  a taunt holds the enemy on the hero for 6 seconds. A cast at a member that takes no damage has its cast time and no
-  hit: in a tank's sim the hero alone takes hits.
-- **Hits.** A hit's raw amount is its coefficient × the creature's attribute × the difficulty's damage scale × the
-  enemy's damage scales, with its spread. A periodic hit ticks for its duration with its stacks, a channel hits at each
-  tick, an effect with an attribute modifier is an aura on the member, and a stun stops the hero's casts.
-
 ## The damage pattern
 
-A training fight with `incoming_damage=true` has a damage pattern, with no enemy casting, for a hero of role healer with
-no `enemy=<creature>` line, and for a hero of role tank with the line `enemy=pattern`. Three kinds of hit repeat for the
+A training fight with `incoming_damage=true` has a damage pattern, with no enemy casting, for a hero of role healer or
+tank. The line `enemy=pattern` names it, and any other `enemy` value is a problem. Three kinds of hit repeat for the
 fight's length, each kind's first hit one interval after the fight's start. A kind with an amount of 0 has no hit. Each
 hit is a row of the result's damage taken by its kind's name, with the first training dummy as its creature.
 
@@ -141,7 +98,8 @@ reduction auras and absorbs on the member act on it, and the member's Armor and 
 | `party_pulse`, `party_pulse_interval` | every living member at once | 0.16616 each 7.729 s |
 | `member_hit`, `member_hit_interval` | one random living member of another role | 0.25253 each 7.563 s |
 
-A tank's kinds are base amounts on the hero, each times the damage scale of `enemy_difficulty` (175.45 at 47). Each goes
+A tank's kinds are base amounts on the hero, each times the damage scale of `enemy_difficulty`, the game's difficulty
+number (47, Eternal 27, unless given; 175.45 at 47). Each goes
 through the hero's damage-taken formula: armor, dodge, parry, block, damage taken modifiers and absorbs. An aura of the
 hero's on the first training dummy with the outgoing damage attribute scales the hit, and the pattern is the same at
 every count of training dummies.
@@ -154,8 +112,7 @@ every count of training dummies.
 
 `damage_spread` (0.2) is each hit's spread and `damage_interval_spread` (0.2) each interval's: a uniform roll from 0.9
 to 1.1 of the value at 0.2. `damage_scale` (1) multiplies the three amounts. A pattern setting in a dungeon fight is a
-problem, and so is a healer's setting in a sim of another role, and a tank's setting in a sim of another role or with no
-`enemy=pattern` line.
+problem, and so is a healer's setting in a sim of another role, and a tank's setting in a sim of another role.
 
 The defaults are from the boss seconds of the 52 whole-fight files of 11 dungeons (`tools/measure-damage-pattern.cs`).
 An amount is the median of its hits. A hit's share is its health loss, its `amount` less the part shields took of it, plus the part other players' absorbs took, over the member's max health. `tank_hit_interval` is the median seconds between the tank's hits of 0.05 of its
@@ -251,19 +208,9 @@ checkbox for each.
   power of the orb's gem colour for 60 seconds, 3 stacks of a colour at most.
 - `storm_shield` (Storm Shield): every 59 to 72 seconds of the run, the hero has Storm Shield for 8 seconds, then
   Storm's Fury for 20 seconds: 20% crit chance.
-- With `incoming_damage=true`, `storm_shield` deals 1728 times the difficulty's damage scale, divided among the living
-  members, to each member at the charge's end. `anomalous_orbs` deals 2000 times the scale to each member as a Detonate
-  cast completes. `meteor_rain` (Meteor Rain) every 40 to 55 seconds sends a meteor at each member, which lands on it with
-  a chance of 4% for 650 times the scale. `binding_ice` (Binding Ice) every 35 to 50 seconds erupts 5 seconds later on each
-  member for 180 times the scale. `blood_shards` (Blood Shards) deals 0.7% of a dying enemy's maximum health to each member
-  (no difficulty scale).
-- With `incoming_damage=true`, `challenge` (Challenge) gives each enemy that is no boss 1.1 times the health and 1.1 times the
-  damage, `ultimatum` gives each boss 1.1 times the health and 1.05 times the damage, and `stone_skin` (Stone Skin) gives each
-  enemy that is no boss 1.3 times the health. A party of four or more members also scales every enemy's health by its tanks
-  (1.2, 1, 0.9, 0.75, 0.65 for 0 to 4) and its damage by its DPS heroes (1.25, 1.1, 1, 0.85, 0.65 for 0 to 4); the standard
-  party has both at 1.
-- `vayrs_legacy`, `ashas_regret`, `empowered_minions`, `shadow_lords_trial`, `ghorn_the_avalanche` and
-  `eira_the_white_witch` change no enemy or member of a dungeon's text.
+- `vayrs_legacy`, `ashas_regret`, `blood_shards`, `challenge`, `binding_ice`, `empowered_minions`, `meteor_rain`,
+  `stone_skin`, `shadow_lords_trial`, `ghorn_the_avalanche` and `eira_the_white_witch` change no enemy or member of a
+  dungeon's text.
 
 A wave of orbs or a charge due in a boss fight comes 12.4 seconds later, and a boss's end drops it for a new wait.
 
@@ -311,7 +258,7 @@ Action lists read the fight with these values:
 | `target.time_to_die` | seconds until the target dies, from its health loss so far, its group's `dies` or pull duration, or the training dummy fight's end |
 | `target.casting` | 1 when the target is casting an interruptible ability |
 | `target.cast.remains` | seconds until the target's cast ends; 0 when it is not casting |
-| `target.targets_hero` | 1 when the target's threat target is the hero |
+| `target.targets_hero` | 1 in the sim of a tank hero with `incoming_damage=true`, whose damage pattern hits the hero |
 
 Rime's Brain Freeze and Gunde's Jawbreaker interrupt a casting target. An uninterrupted cast has no effect.
 
