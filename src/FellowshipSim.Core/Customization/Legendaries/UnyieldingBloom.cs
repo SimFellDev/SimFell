@@ -17,8 +17,8 @@ public partial class UnyieldingBloom : Legendary
 
     /// <summary>
     /// The absorb applied is the clamped sum times (1 + Expertise), the caster term of <c>CrAddOnAbsorbValue</c> (0x14521BE40).
-    /// Combat logs, every Sylvie slice of data/fights (<c>UnyieldingBloomLogTests</c>): of 2,316 first absorbs on a player, 2,286
-    /// are 0.5 × the Heart Bloom pulse's overhealing × (1 + Expertise) within 1%, and none is 0.5 × the overhealing:
+    /// Combat logs, the Sylvie slices of patch 0.5.1.0 (<c>UnyieldingBloomLogTests</c>): of 3,102 first absorbs on a player,
+    /// 3,067 are 0.5 × the Heart Bloom pulse's overhealing × (1 + Expertise) within 1%, and none is 0.5 × the overhealing:
     /// 8vb2pTAhFQRcktaD fight 2 at 24.187 s, 1,734 of an overhealing of 2,534 at Expertise 0.368. The next pulse's absorb is
     /// (1,734 + 0.5 × 4,726) × 1.368 = 5,605 (the log's 5,606).
     /// </summary>

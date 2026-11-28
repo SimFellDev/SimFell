@@ -679,7 +679,7 @@ public static class ReplayScriptBuilder
             w.WriteEndObject();
         }
 
-        // A member's damage on itself of one of the hero's member effect IDs: its amount and its absorbed part.
+        // A member's damage on itself of one of the hero's member effect IDs: its amount, its absorbed part and the pool left.
         private void AddSelfDamage(in RawEvent e)
         {
             if (e.Type != RawEventType.Damage || e.SourceId is not { } src || src != e.TargetId) return;
@@ -694,6 +694,7 @@ public static class ReplayScriptBuilder
             w.WriteNumber("target"u8, src);
             WriteOrZero(w, "amount"u8, e.Amount);
             WriteOrZero(w, "absorbed"u8, e.Absorbed);
+            if (e.TargetResources.HasAbsorb) w.WriteNumber("absorb_left"u8, e.TargetResources.Absorb);
             w.WriteEndObject();
         }
 

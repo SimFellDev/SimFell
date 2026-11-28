@@ -15,8 +15,10 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
 - The staggered part of a hit is an `absorbed` event of 1002739: 0.300 of the hit's `amount` and that part (median of
   1,521 hits in PFtrX9RZJxmv1QfT fight 2 and 967 in WcTBrQNX46m9axqP fight 12). A hit the other absorbs take whole has a part of 0.
 - On Aeona's own hits the part is an `absorbed` event of 1002739 with Aeona as its source, outside the hit's `amount`. With
-  no pool left it is 0.300 of the hit's H before it: `amount` less the absorbs' parts, plus the part (388 hits with Stagger
-  alone, 321 with absorbs). The 664 hits that left a pool have no part (`AeonaOwnStaggerLogTests`).
+  no pool left it is 0.300 of the hit's H before it: `amount` less the absorbs' parts, plus the part (652 hits with Stagger
+  alone, 787 with absorbs, over the Aeona slices of patch 0.5.1.0). 2,492 of the 2,494 hits that left a pool have no part
+  (`AeonaOwnStaggerLogTests`): the 2 others are 2FWA9pVC1MjLKTzv fight 3 at 445.478 s and B8djLF1Gp9qbyzNx fight 23 at
+  774.630 s.
 - The part stays 0.300 with the Stagger past 60% of max health. The ticks then deal a fifth of the capped Stagger
   (PFtrX9RZJxmv1QfT fight 2, player 22, from 112.483 s on).
 - The Stagger ticks (1002696, the member's damage on itself) come every 3.005 s (median), on a clock of the member's own.
@@ -79,8 +81,8 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
 - Amend Fate's cast names no target; its heal of 1964 on the member comes in the same millisecond.
 - Restore Continuity heals the members with Stagger (two at PFtrX9RZJxmv1QfT fight 2 @ 42.585).
 - Under Epoch Break's pause (1002613) the member's health holds. A hit's `hitPoints` is the held health less its `amount`:
-  `hitPoints + amount` is the health of the heal before it in the span on 40 of 59 hits, and that health less H on none
-  (`EpochBreakPauseLogTests`). The heals in the span read the held health, below max health too (6 of 8 spans with heals
+  `hitPoints + amount` is the health of the heal before it in the span on 114 of 169 hits (patch 0.5.1.0), and that health
+  less H on none (`EpochBreakPauseLogTests`). The heals in the span read the held health, below max health too (6 of 8 spans with heals
   below max hold within 2).
 - Epoch Break (1002613 on each member, 6 s): each member then takes one heal of 1881 6.01 s on, equal for all of them and
   0.98 to 1.0 of Aeona's healing in the 6 s (PFtrX9RZJxmv1QfT fight 2: 160,024 to two members at 231.1 s, of 162,607).
@@ -99,8 +101,8 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
 - Oblivion's Embrace (1002736) is 0.25 of an Oblivion heal's overhealing. Its pool falls by 0.5 of a part, or 0.25 on a crit of
   the absorb: 145 and 354 of the 499 uses of one hit (PFtrX9RZJxmv1QfT 2, Hzc78X3TFPvMVnhb 3, WcTBrQNX46m9axqP 12). A shield
   running takes the new part up to 0.15 × the member's max health × (1 + Aeona's Expertise) (game data,
-  `GA_Lisa_Passive_Talent_InstantDamageSpender_Absorb`): 6,624 of 15,970 running shields are at that cap within 1%, and
-  9,420 are above 0.15 × max health (`OblivionsEmbraceLogTests`).
+  `GA_Lisa_Passive_Talent_InstantDamageSpender_Absorb`): over the Aeona slices of patch 0.5.1.0, 27,523 of 56,406 running
+  shields are at that cap within 1%, and 35,616 are above 0.15 × max health (`OblivionsEmbraceLogTests`).
 - Uchronia (1002593) and Chrona Tap (1002588) follow every Chrona spend: 133 applications, 266 stack gains and 132 removals
   of 1002593, and 107 applications, 424 stack gains and 107 removals of 1002588 (PFtrX9RZJxmv1QfT fight 2).
 - Converging Timelines (1003266): 531 applications and 427 refreshes at 532 spenders (PFtrX9RZJxmv1QfT fight 2).

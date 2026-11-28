@@ -346,6 +346,7 @@ checkbox for each.
   power of the orb's gem colour for 60 seconds, 3 stacks of a colour at most.
 - `storm_shield` (Storm Shield): every 59 to 72 seconds of the run, the hero has Storm Shield for 8 seconds, then
   Storm's Fury for 20 seconds: 20% crit chance.
+- `ultimatum` (Ultimatum): the hero's cooldown reduction is 10% more, added to the hero's other cooldown reduction.
 - `vayrs_legacy`, `ashas_regret`, `blood_shards`, `challenge`, `binding_ice`, `empowered_minions`, `meteor_rain`,
   `stone_skin`, `shadow_lords_trial`, `ghorn_the_avalanche` and `eira_the_white_witch` change no enemy or member of a
   dungeon's text.

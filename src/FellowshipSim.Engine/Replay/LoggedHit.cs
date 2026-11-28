@@ -25,5 +25,12 @@ internal readonly record struct LoggedHit(double Time, IncomingHitPhase Phase, i
     /// The member's health lost to the hit: 0 with an absorb pool left after it, else max(<c>amount</c> − <c>absorbed</c>, 0)
     /// (data/research/tank-healer/absorb-driver/answer.md).
     /// </summary>
-    public double HealthLost => Avoided || AbsorbLeft > 0 ? 0 : Math.Max(Amount - Absorbed, 0);
+    public double HealthLost => Avoided ? 0 : HealthLostOf(Amount, Absorbed, AbsorbLeft);
+
+    /// <summary>
+    /// The health a logged damage event takes: 0 with <paramref name="absorbLeft"/> above 0, else
+    /// max(<paramref name="amount"/> − <paramref name="absorbed"/>, 0), since the log's <c>amount</c> has the absorbed part in it.
+    /// </summary>
+    public static double HealthLostOf(double amount, double absorbed, double absorbLeft) =>
+        absorbLeft > 0 ? 0 : Math.Max(amount - absorbed, 0);
 }

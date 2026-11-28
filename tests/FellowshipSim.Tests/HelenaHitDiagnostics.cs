@@ -8,8 +8,8 @@ namespace FellowshipSim.Tests;
 
 /// <summary>
 /// With <c>HELENA_HIT_DIAG</c> set to a comma-separated list of <c>&lt;report&gt;#&lt;fight&gt;</c>: each Helena hit taken of
-/// those fights' exact replays, the log's taken share ((amount + absorbed) / unmitigated) beside the engine's, by enemy
-/// ability, written to <c>data/research/tank-healer/wp14-helena/hit-diagnostics.txt</c> with a summary of each row: the
+/// those fights' exact replays, the log's share after mitigation (<see cref="HitTakenPair.LogAfterMitigation"/> /
+/// unmitigated) beside the engine's (health lost plus absorbed, over unmitigated), by enemy ability, written to <c>data/research/tank-healer/wp14-helena/hit-diagnostics.txt</c> with a summary of each row: the
 /// median of the engine's share over the log's, its spread, and the medians of the fight's first and second halves and of
 /// the blocked and unblocked hits. Without it the test does nothing.
 /// </summary>
@@ -36,7 +36,7 @@ public class HelenaHitDiagnostics(ITestOutputHelper output)
                 {
                     if (!h.Log.SumHolds || h.Log.Unmitigated <= 0 || h.Engine.Unmitigated <= 0) continue;
                     if (h.Engine.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry) continue;
-                    double logShare = (h.Log.HealthAmount + h.Log.Absorbed) / h.Log.Unmitigated;
+                    double logShare = h.LogAfterMitigation / h.Log.Unmitigated;
                     double engineShare = (h.Engine.Amount + h.Engine.Absorbed) / h.Engine.Unmitigated;
                     if (logShare <= 0) continue;
                     var key = ($"{report}#{fight}", h.Log.AbilityId);
