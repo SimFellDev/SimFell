@@ -619,6 +619,37 @@ public class AeonaTests
     }
 
     [Fact]
+    public void Entropic_Burst_Takes_The_Expertise_And_Crit_Chance_Of_Its_Latest_Application()
+    {
+        var (ctx, hero, enemy) = Fight([EntropicBurst.TalentId]);
+        var burst = Burst(hero);
+        var ticks = new List<(double Amount, bool Crit, double CritChance)>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == LogIds.Effect(EntropicBurst.EffectId)) ticks.Add((hit.Amount, hit.IsCrit, hit.CritChance));
+        };
+        var sharper = AuraDef.Effect("Test Sharpness", 9903, 60, 1,
+            StatModifier.Add(StatType.Expertise, 0.5), StatModifier.Add(StatType.CritChance, 0.3));
+        double crit = hero.CritChance(SimTime.Zero);
+
+        burst.Apply(ctx, enemy);
+        RunTo(ctx, 0.5);
+        hero.Auras.Apply(sharper, ctx.CurrentTime);
+        RunTo(ctx, 1.6);
+        // The tick at 1.5 s has the application's Expertise of 0 and crit chance.
+        var first = Assert.Single(ticks);
+        Assert.Equal(crit, first.CritChance, 9);
+        Assert.Equal(BurstTick(hero, 1, first.Crit), first.Amount, 6);
+
+        burst.Apply(ctx, enemy);
+        RunTo(ctx, 3.2);
+        // The application at 1.6 s took the buff: both stacks x 1.5 (Expertise), and 0.3 more crit chance.
+        var second = ticks[1];
+        Assert.Equal(crit + 0.3, second.CritChance, 9);
+        Assert.Equal(BurstTick(hero, 2, second.Crit, 1.5), second.Amount, 6);
+    }
+
+    [Fact]
     public void Entropys_Claim_Erupts_At_Its_Targets_Death_On_The_Other_Enemies()
     {
         var (ctx, hero, enemy) = Fight([EntropicBurst.TalentId]);

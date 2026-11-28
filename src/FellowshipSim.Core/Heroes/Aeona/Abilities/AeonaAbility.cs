@@ -26,6 +26,19 @@ public abstract class AeonaAbility : Ability
         DealDamage(ctx, target, damageMultiplier, extraCritChance: extraCritChance,
             onLanded: (c, dealt) => { if (dealt > 0) Dealt?.Invoke(c, target, dealt, _landingCrit); });
 
+    /// <summary>
+    /// One hit on <paramref name="target"/> with <paramref name="numbers"/> read earlier (a snapshot): its crit and spread are
+    /// rolled now. As it lands with damage, <see cref="Dealt"/> is raised.
+    /// </summary>
+    protected void DealReported(SimulationContext ctx, EnemyTarget target, SimulationContext.HitNumbers numbers)
+    {
+        var hit = ctx.RentHit(Owner, target, DamageLogId, Name, canCrit: true, forcedCrit: null,
+            onLanded: (c, dealt) => { if (dealt > 0) Dealt?.Invoke(c, target, dealt, _landingCrit); }, snapshot: true);
+        hit.FromAbility(this, 1.0, 0.0, 0.0);
+        hit.KeepNumbers(numbers);
+        ctx.ApplyDamage(hit);
+    }
+
     protected Aeona Aeona => (Aeona)Owner;
 
     /// <summary>The ability's Mana cost (0 for none).</summary>
