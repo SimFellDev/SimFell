@@ -278,7 +278,8 @@ public class HealthReplayTests
         HeroAccuracyTests.FormatHealth(text, HealthMeasure.Merge([t, t]));
         string formatted = text.ToString();
         Assert.Contains("damage taken:", formatted);
-        Assert.Contains("readings 8, corrections 2 (16.7% of 12 hits taken, off target)", formatted);
+        // The share has the current culture's percent format, as the measure's text has.
+        Assert.Contains($"readings 8, corrections 2 ({2 / 12.0:P1} of 12 hits taken, off target)", formatted);
     }
 
     /// <summary>
