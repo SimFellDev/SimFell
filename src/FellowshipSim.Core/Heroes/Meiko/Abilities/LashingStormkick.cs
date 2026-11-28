@@ -22,9 +22,9 @@ public partial class LashingStormkick : MeikoFinisher
 
     /// <summary>
     /// The seconds a heal of a kick whose hits land after the kick (a replay's, at their log times) waits for the kick's other
-    /// hits. A kick's hits straddle up to 3 ms, and its log heal is at the last of them: over the 16 Meiko fights, 2,567 of the
-    /// 2,992 heals are half the kick hits of the 4 ms up to the heal, and 2,568 half those of the 34 ms up to it
-    /// (<c>LashingStormkickHealLogTests</c>).
+    /// hits. A kick's hits straddle up to 3 ms, and its log heal is at the last of them: over the Meiko slices of patch 0.5.1.0,
+    /// 3,715 of the 3,767 heals are half the kick hits of the 4 ms up to the heal within 1%
+    /// (<c>LashingStormkickHealLogTests</c>). On patch 0.5.0.0, 2,568 of 2,992 were half those of the 34 ms up to it.
     /// </summary>
     public const double ReplayHealGatherSeconds = 0.004;
 

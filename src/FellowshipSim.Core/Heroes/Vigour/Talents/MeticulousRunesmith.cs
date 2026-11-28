@@ -17,9 +17,9 @@ public partial class MeticulousRunesmith : Talent
 
     /// <summary>
     /// The most a shield added to one running reaches: <c>AbsorbValueIntellectLimit</c> 9 × Intellect × (1 + Expertise).
-    /// Combat logs, every Vigour slice of data/fights (<c>MeticulousRunesmithLogTests</c>): of 14,553 added shields, 12,089
-    /// are at it within 1% and 14,387 are above 9 × Intellect. 1cAfr4DvZKzMqV76 fight 10: 4,353 at Intellect 357 and
-    /// Expertise 0.356 (9 × 357 × 1.356 = 4,357). A first shield has no Expertise term: 4,483 of 4,487 are half the heal.
+    /// Combat logs, the Vigour slices of patch 0.5.1.0 (<c>MeticulousRunesmithLogTests</c>): of 17,741 added shields, 14,455
+    /// are at it within 1% and 17,586 are above 9 × Intellect. 1cAfr4DvZKzMqV76 fight 10: 4,353 at Intellect 357 and
+    /// Expertise 0.356 (9 × 357 × 1.356 = 4,357). A first shield has no Expertise term: 4,725 of 4,729 are half the heal.
     /// </summary>
     public static double MaxAbsorb(Hero hero, SimTime now) =>
         Constants.AbsorbValueIntellectLimit * hero.PrimaryAttribute(now) * (1.0 + hero.Expertise(now));
@@ -35,8 +35,8 @@ public partial class MeticulousRunesmith : Talent
             var old = member.Absorbs.FirstOrDefault(a => ReferenceEquals(a.Caster, hero) && a.EffectId == AbsorbEffectId && a.IsActive(now));
             // Combat logs (1cAfr4DvZKzMqV76 fight 10): a first shield is the heal's half whole (@ 28.161, 8,415 of a heal of
             // 16,831 above a cap of 4,353), and a shield added to one running stops at the cap (@ 31.933: 5,048 left and 3,747
-            // added give 4,353). Of the 6,140 added shields whose half is above the cap, 5,316 are at the cap and 48 at the half
-            // (MeticulousRunesmithLogTests).
+            // added give 4,353). Of the 7,654 added shields whose half is above the cap, 6,424 are at the cap and 65 at the half
+            // (MeticulousRunesmithLogTests, patch 0.5.1.0).
             double amount = old == null ? added : Math.Min(old.Amount + added, cap);
             ctx.ApplyAbsorb(member, hero, AbsorbEffectId, amount, Constants.AbsorbDuration, Constants.AbsorbConsumptionScaler, vigour.DawnbreakerOrb);
         };
