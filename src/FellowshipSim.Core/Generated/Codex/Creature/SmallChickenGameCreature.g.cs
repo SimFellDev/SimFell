@@ -11,7 +11,7 @@ public partial class SmallChickenGameCreature : GameCreature
     public const string NAME = "Small Chicken";
 
     /// <summary>The creature's rank; null for a creature the export has no rank for.</summary>
-    public static readonly CreatureRank? RANK = null;
+    public static readonly CreatureRank? RANK = CreatureRank.Elite;
 
     /// <summary>The creature's health before the difficulty's scale.</summary>
     public const double BASE_HEALTH = 2729.09;
@@ -37,10 +37,10 @@ public partial class SmallChickenGameCreature : GameCreature
     public const double RESIST = 0;
 
     /// <summary>Game data: the effect IDs of the creature record's <c>passives</c>.</summary>
-    public static IReadOnlyList<int> Passives { get; } = [];
+    public static IReadOnlyList<int> Passives { get; } = [155];
 
     /// <summary>Game data: the ability IDs of the creature record's <c>passives</c>.</summary>
-    public static IReadOnlyList<int> PassiveAbilities { get; } = [];
+    public static IReadOnlyList<int> PassiveAbilities { get; } = [6];
 
     /// <summary>Game data: the dungeon IDs of the creature record's <c>foundIn</c>; empty for a creature of no dungeon.</summary>
     public static IReadOnlyList<int> FoundIn { get; } = [];
@@ -50,5 +50,27 @@ public partial class SmallChickenGameCreature : GameCreature
 
     private static readonly Lazy<IReadOnlyList<CreatureAbilitySlot>> s_abilities = new(() =>
     [
+        new()
+        {
+            AbilityId = 1479,
+            PhaseTag = "AIPhase.DefaultCombat",
+            PhaseName = "Default Combat",
+            Interruptible = true,
+            Cooldown = SlotTimer.Of(2.1),
+            Range = 400,
+            AutoAttack = true,
+            Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
+            Hits =
+            [
+                new() { EffectId = 2137, Name = "Peck", Coefficient = 1.02, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalAutoAttack" },
+            ],
+        },
+        new()
+        {
+            AbilityId = 1540,
+            AbilityName = "Attack",
+            PhaseTag = "AIPhase.Spawn",
+            PhaseName = "Spawn",
+        },
     ]);
 }
