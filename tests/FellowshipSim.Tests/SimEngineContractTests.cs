@@ -308,6 +308,33 @@ public class SimEngineContractTests
     }
 
     [Fact]
+    public async Task An_Imported_Profile_Reads_Back_From_Its_Json()
+    {
+        var character = SimcProfile.Parse(Profile);
+        var settings = new SimSettings(5, 60);
+        var request = new SimRequest(character, settings);
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+
+        // A fight the readers cannot read: its problem, with no text and no patch.
+        using var empty = new MemoryStream("{}"u8.ToArray());
+        var problem = await _engine.ImportFightAsync(empty, 1, sent.Profile, sent.Settings);
+        Assert.Equal((null, false, null), (problem.Text, string.IsNullOrEmpty(problem.Problem), problem.CurrentPatch));
+        AssertRoundTrip(problem);
+        AssertRoundTrip(problem, SimChunks.Json);
+        AssertRoundTrip(new ImportedProfile(new SimProfile(character, settings).Format(), null, true));
+        AssertRoundTrip(new ImportedProfile(new SimProfile(character, settings).Format(), null, true), SimChunks.Json);
+
+        // A whole-fight file: the stream's import is the bytes'.
+        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
+        if (!File.Exists(path)) return;
+        await using var fight = File.OpenRead(path);
+        var imported = await _engine.ImportFightAsync(fight, 107, sent.Profile, sent.Settings);
+        Assert.NotNull(imported.Text);
+        Assert.Equal(imported, await _engine.ImportFightAsync(await File.ReadAllBytesAsync(path), 107, character, settings));
+        AssertRoundTrip(imported);
+    }
+
+    [Fact]
     public async Task A_Dungeon_With_A_Pull_Of_No_Hit_Points_Is_Refused()
     {
         var dungeon = new DungeonProfile("Broken", 600, [new DungeonPull("1", [new EnemyGroup(1, "Boss", HitPoints: 0, Boss: true)], 30)]);

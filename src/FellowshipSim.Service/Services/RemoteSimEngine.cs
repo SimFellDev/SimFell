@@ -72,6 +72,23 @@ public sealed class RemoteSimEngine : ISimEngine
     }
 
     /// <summary>
+    /// Sends <paramref name="wholeFight"/> as the form file <c>fight</c> and the profile with its settings as the form value
+    /// <c>request</c> (a <see cref="SimRequest"/>'s JSON).
+    /// </summary>
+    public async Task<ImportedProfile> ImportFightAsync(Stream wholeFight, int playerId, SimcProfile profile, SimSettings settings,
+        CancellationToken ct = default)
+    {
+        var fight = new StreamContent(wholeFight);
+        fight.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        var content = new MultipartFormDataContent
+        {
+            { new StringContent(JsonSerializer.Serialize(new SimRequest(profile, settings), Json)), "request" },
+            { fight, "fight", "fight.raw.json" },
+        };
+        return (await SendAsync<ImportedProfile>(HttpMethod.Post, $"imports?playerId={playerId}", content, ct))!;
+    }
+
+    /// <summary>
     /// Reads the <c>POST sims</c> stream one <see cref="SimStreamLine"/> at a time. Cancelling <paramref name="ct"/>
     /// closes the connection, and the server stops the sim.
     /// </summary>

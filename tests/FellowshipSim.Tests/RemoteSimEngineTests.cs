@@ -103,6 +103,39 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_Import_Is_The_Engines_And_A_Fight_It_Cannot_Read_Has_Its_Problem()
+    {
+        var profile = SimcProfile.Parse(Profile);
+        var settings = new SimSettings(5, 60);
+        using var empty = new MemoryStream("{}"u8.ToArray());
+        var problem = await _engine.ImportFightAsync(empty, 1, profile, settings);
+        Assert.Null(problem.Text);
+        Assert.Equal(Json(await _local.ImportFightAsync("{}"u8.ToArray(), 1, profile, settings)), Json(problem));
+
+        // A whole-fight file of 50 MB as the request's form file.
+        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
+        if (!File.Exists(path)) return;
+        await using var fight = File.OpenRead(path);
+        var imported = await _engine.ImportFightAsync(fight, 107, profile, settings);
+        Assert.NotNull(imported.Text);
+        Assert.Equal(Json(await _local.ImportFightAsync(await File.ReadAllBytesAsync(path), 107, profile, settings)), Json(imported));
+    }
+
+    [Fact]
+    public async Task An_Import_With_No_Fight_Is_Refused()
+    {
+        using var http = _server.GetTestServer().CreateClient();
+        http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Key);
+        var content = new MultipartFormDataContent
+        {
+            { new StringContent(JsonSerializer.Serialize(new SimRequest(SimcProfile.Parse(Profile), new SimSettings(5, 60)), JsonSerializerOptions.Web)), "request" },
+        };
+        using var response = await http.PostAsync("imports?playerId=1", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("needs a fight", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task A_Sim_Has_The_Engines_Result_And_Its_Progress()
     {
         var profile = SimcProfile.Parse(Profile);

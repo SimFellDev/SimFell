@@ -10,7 +10,7 @@ namespace FellowshipSim.Web;
 
 /// <summary>
 /// The browser app's engine. Heroes, the action-list grammar and checks run on the page (<see cref="LocalSimEngine"/>);
-/// sims and replays run on the sim workers (<see cref="SimWorkerPool"/>), so the page stays free while they work. A sim
+/// sims, replays and fight imports run on the sim workers (<see cref="SimWorkerPool"/>), so the page stays free while they work. A sim
 /// gives the same result as <see cref="LocalSimEngine"/>'s, to the last bit.
 /// </summary>
 public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
@@ -39,6 +39,16 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
         await rawFight.CopyToAsync(raw, ct);
         var reply = ReviewReply.FromBytes(await workers.ReviewAsync(raw.ToArray(), playerId, progress));
         return reply.Review ?? throw new SimEngineException(reply.Error ?? "The replay gave no review.");
+    }
+
+    public async Task<ImportedProfile> ImportFightAsync(Stream wholeFight, int playerId, SimcProfile profile, SimSettings settings,
+        CancellationToken ct = default)
+    {
+        var raw = new MemoryStream();
+        await wholeFight.CopyToAsync(raw, ct);
+        string json = await workers.ImportFightAsync(raw.ToArray(), playerId, JsonSerializer.Serialize(profile, SimChunks.Json),
+            JsonSerializer.Serialize(settings, SimChunks.Json));
+        return JsonSerializer.Deserialize<ImportedProfile>(json, SimChunks.Json)!;
     }
 
     public async Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null,

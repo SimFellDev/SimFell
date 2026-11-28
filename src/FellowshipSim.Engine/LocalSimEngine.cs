@@ -75,6 +75,19 @@ public sealed class LocalSimEngine : ISimEngine
         }
     }
 
+    public async Task<ImportedProfile> ImportFightAsync(Stream wholeFight, int playerId, SimcProfile profile, SimSettings settings,
+        CancellationToken ct = default)
+    {
+        var bytes = new MemoryStream(wholeFight.CanSeek ? (int)(wholeFight.Length - wholeFight.Position) : 0);
+        await wholeFight.CopyToAsync(bytes, ct);
+        return await ImportFightAsync(bytes.GetBuffer().AsMemory(0, (int)bytes.Length), playerId, profile, settings, ct);
+    }
+
+    /// <summary>The import of player <paramref name="playerId"/> in a whole-fight file's UTF-8 JSON (<see cref="FightImport"/>).</summary>
+    public Task<ImportedProfile> ImportFightAsync(ReadOnlyMemory<byte> wholeFight, int playerId, SimcProfile profile, SimSettings settings,
+        CancellationToken ct = default) =>
+        Task.Run(() => FightImport.Run(wholeFight, playerId, profile, settings), ct);
+
     public Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null,
         CancellationToken ct = default) =>
         Task.Run(() =>

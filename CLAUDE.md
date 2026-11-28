@@ -30,6 +30,9 @@ dotnet run --project src/FellowshipSim.Desktop -c Release -f net10.0-windows10.0
 # a sim from the command line
 dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles/Rime/PROFILE.simc --iterations 1000 --threads 8
 
+# a tank's or a healer's sim on a whole-fight file's dungeon, party and damage pattern; --print-profile writes the profile
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles/Xavian/PROFILE.simc --import-fight data/fights/<report>_fight<N>.raw.json --player <name> --iterations 100
+
 # all tests (also replays every fight in data/fights and rewrites its review page)
 dotnet test -c Release
 
@@ -84,9 +87,10 @@ or the desktop app).
   fights one fight of a run with such a program (`AplFightTrace`); its casts are `RollFight`'s for every hero
   (`AplFightTraceTests`).
 - **FellowshipSim.Engine** is a class library. `ISimEngine` is every call a frontend makes: heroes, action-list
-  vocabulary, checks, parse and write, reviews, sims and traced fights. `LocalSimEngine` runs them in-process. Every argument and result
+  vocabulary, checks, parse and write, reviews, fight imports, sims and traced fights. `LocalSimEngine` runs them in-process. Every argument and result
   round-trips through JSON (`SimEngineContractTests`). `Replay/PatternReader` reads a whole-fight file's `incoming_hit`
-  lines. `Replay/` has replay-script building from a logged fight, exact
+  lines, and `ImportFightAsync` (`Replay/FightImport`) writes a profile's dungeon, party and pattern from a whole-fight
+  file as one of its players, with an unreadable fight's problem in its `ImportedProfile`. `Replay/` has replay-script building from a logged fight, exact
   replay, free dice, their HTML review pages, and everything a replay needs to read a log (`LogResources`,
   `ProcEvidence`, `ClassTuningHistory`, `PartyBuffs`); none of it is in Core. `Jobs/SimJobQueue` runs sims and reviews
   as jobs with progress, a few at once, the rest queued.
@@ -137,7 +141,8 @@ or the desktop app).
   replay runs without the raw fight. The data folder is in the runtime's in-memory file system,
   copied to IndexedDB (`BrowserDataFolder`).
 - **FellowshipSim.Cli** is `simfell`: one `LocalSimEngine.SimulateAsync` of a `.simc` profile, result on stdout,
-  progress on stderr.
+  progress on stderr. `--import-fight` and `--player` import a whole-fight file's dungeon, party and pattern into the
+  profile first, and `--print-profile` writes the profile in place of the sim.
 - **FellowshipSim.LanguageServer** is the language server of `.simc` files over stdio, for the VS Code extension in
   `src/FellowshipSim.VsCode` (`vscode-languageclient`, packaged per platform with the server self-contained in it). It
   has the APL Editor's check (`AplListCheck`) as semantic tokens and diagnostics, and its completion list
