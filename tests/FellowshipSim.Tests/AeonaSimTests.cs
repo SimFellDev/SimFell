@@ -173,7 +173,7 @@ public class AeonaSimTests(ITestOutputHelper output)
                         // amount has the absorbed part in it.
                         double left = e.TryGetProperty("targetResources", out var tr) && tr.TryGetProperty("absorb", out var pool)
                             && pool.ValueKind == JsonValueKind.Number ? pool.GetDouble() : 0;
-                        ticks += Num("absorbed") + (left > 0 ? 0 : Math.Max(Num("amount") - Num("absorbed"), 0));
+                        ticks += Num("absorbed") + LoggedHit.HealthLostOf(Num("amount"), Num("absorbed"), left);
                         break;
                     }
                     case "damage" when source == aeona && !players.Contains(target):
