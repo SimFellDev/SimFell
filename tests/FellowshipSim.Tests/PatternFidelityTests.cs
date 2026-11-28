@@ -30,12 +30,19 @@ namespace FellowshipSim.Tests;
 /// </list>
 /// The spike is the 95th percentile of a member's level 2 in a 5 s window starting each second, over its max health.
 /// <c>PATTERN_FIDELITY=1</c> runs it; <c>PATTERN_FIDELITY_FIGHTS</c> (default 50) sets the fights a slice,
-/// <c>PATTERN_FIDELITY_LABEL</c> names the text in data/research/tank-healer/pattern-model/.
+/// <c>PATTERN_FIDELITY_LABEL</c> names the text in data/research/tank-healer/pattern-spikes/.
 /// </summary>
 public class PatternFidelityTests(ITestOutputHelper output)
 {
     /// <summary>A member's levels of one side: sums over its seconds, its deaths and its spike.</summary>
-    internal sealed record Levels(double L1, double L2, double L3, double L4, double Deaths, double Spike);
+    internal sealed record Levels(double L1, double L2, double L3, double L4, double Deaths, double Spike)
+    {
+        /// <summary>The level 2 spikes over max health: the 95th and 99th percentiles of 5 s, then of 2 s (<see cref="SpikeNames"/>).</summary>
+        public double[] Spikes { get; init; } = [];
+    }
+
+    /// <summary>The spikes of <see cref="Levels.Spikes"/>: window seconds and percentile.</summary>
+    internal static readonly (int Seconds, double Quantile)[] SpikeNames = [(5, 0.95), (5, 0.99), (2, 0.95), (2, 0.99)];
 
     /// <summary>One member of one slice: its fight, simulated hero, member hero and role, and both sides a second.</summary>
     internal sealed record Row(string Fight, string Simulated, string Hero, Role Role, bool IsHero, Levels Log, Levels Sim);
@@ -67,6 +74,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
         }
         text.AppendLine();
         text.Append(Table(rows));
+        text.Append(SpikeTable(rows));
         text.AppendLine("tank heroes by class (auto attack, physical, magic): level 1 a second and level 2 over level 1, sim / log, over the slices");
         foreach (var g in Classes.GroupBy(c => c.Hero))
         {
@@ -76,7 +84,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
                 $"{(DamageTakenClass)c}: L1 {s[c] / g.Count():F0}/{l[c] / g.Count():F0}, L2/L1 {(s[c] > 0 ? s[3 + c] / s[c] : 0):F3}/{(l[c] > 0 ? l[3 + c] / l[c] : 0):F3}")));
         }
         output.WriteLine(text.ToString());
-        string dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "pattern-model");
+        string dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "pattern-spikes");
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, $"fidelity-levels-{label}.txt"), text.ToString());
         if (only != null) return;
@@ -146,6 +154,34 @@ public class PatternFidelityTests(ITestOutputHelper output)
         return text.ToString();
     }
 
+    /// <summary>The members of a role, the simulated hero apart: tank, healer and DPS members, then the tank and healer heroes.</summary>
+    internal static readonly (Role Role, bool IsHero, string Name)[] SpikeRoles =
+        [(Role.Tank, false, "tank member"), (Role.Healer, false, "healer member"), (Role.Dps, false, "DPS member"), (Role.Tank, true, "tank hero"), (Role.Healer, true, "healer hero")];
+
+    /// <summary>The median over a role's members of sim over log of each spike of <see cref="SpikeNames"/>.</summary>
+    internal static double SpikeRatio(IReadOnlyList<Row> rows, Role role, bool isHero, int spike) =>
+        rows.Where(r => r.Role == role && r.IsHero == isHero).Select(r => Ratio(r.Sim.Spikes[spike], r.Log.Spikes[spike]))
+            .Where(double.IsFinite).Order().ToList() is { Count: > 0 } ratios ? Median(ratios) : double.NaN;
+
+    /// <summary>By role: the median over its members of sim over log of each spike, with its range and the rows.</summary>
+    internal static string SpikeTable(IReadOnlyList<Row> rows)
+    {
+        var text = new StringBuilder("spike at level 2 over max health, sim over log: median [min, max] over the role's members\n");
+        foreach (var (role, isHero, name) in SpikeRoles)
+        {
+            var of = rows.Where(r => r.Role == role && r.IsHero == isHero).ToList();
+            if (of.Count == 0) continue;
+            text.Append($"{name,-14} n={of.Count,-3}");
+            for (int i = 0; i < SpikeNames.Length; i++)
+            {
+                var ratios = of.Select(r => Ratio(r.Sim.Spikes[i], r.Log.Spikes[i])).Where(double.IsFinite).Order().ToList();
+                text.Append($"  p{SpikeNames[i].Quantile * 100:F0} {SpikeNames[i].Seconds} s {Median(ratios):F3} [{ratios[0]:F3}, {ratios[^1]:F3}]");
+            }
+            text.AppendLine();
+        }
+        return text.ToString();
+    }
+
     internal static double Median(IReadOnlyList<double> sorted) =>
         sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
 
@@ -159,7 +195,10 @@ public class PatternFidelityTests(ITestOutputHelper output)
         foreach (var m in members)
         {
             var log = new Levels(m.Unmitigated / seconds, m.BeforeAbsorbs / seconds, m.Answered / seconds, m.HealthLost / seconds, m.Deaths,
-                Percentile(Windows(m.Hits, seconds, m.MaxHealth), 0.95));
+                Percentile(Windows(m.Hits, seconds, m.MaxHealth), 0.95))
+            {
+                Spikes = [.. SpikeNames.Select(s => Percentile(Windows(m.Hits, seconds, m.MaxHealth, s.Seconds), s.Quantile))],
+            };
             string name = party.Members.Single(p => p.ActorId == m.ActorId).Name;
             var simmed = sim.Members.Where(s => s.IsHero ? m.Simulated : !m.Simulated && s.ActorName == name).ToList();
             if (simmed.Count == 0) continue;
@@ -167,7 +206,10 @@ public class PatternFidelityTests(ITestOutputHelper output)
             double l2 = simmed.Sum(s => s.L2) / simSeconds;
             double l3 = m.Simulated && m.Role == Role.Tank ? l2 - (sim.External ?? 0) : simmed.Sum(s => s.L3) / simSeconds;
             var simLevels = new Levels(simmed.Sum(s => s.L1) / simSeconds, l2, l3, simmed.Sum(s => s.L4) / simSeconds, simmed.Average(s => s.Falls),
-                Percentile(simmed.SelectMany(s => Windows(s.Hits, s.Seconds, s.MaxHealth)), 0.95));
+                Percentile(simmed.SelectMany(s => Windows(s.Hits, s.Seconds, s.MaxHealth)), 0.95))
+            {
+                Spikes = [.. SpikeNames.Select(w => Percentile(simmed.SelectMany(s => Windows(s.Hits, s.Seconds, s.MaxHealth, w.Seconds)), w.Quantile))],
+            };
             rows.Add(new Row(fight, hero, m.Hero, m.Role, m.Simulated, log, simLevels));
             if (m.Simulated && m.Role == Role.Tank)
             {
@@ -179,15 +221,15 @@ public class PatternFidelityTests(ITestOutputHelper output)
         return rows;
     }
 
-    // A member's level 2 in each 5 s window starting each second, over its max health.
-    private static IEnumerable<double> Windows(List<(double At, double Amount)> hits, double seconds, double maxHealth)
+    // A member's level 2 in each window of `width` seconds starting each second, over its max health.
+    private static IEnumerable<double> Windows(List<(double At, double Amount)> hits, double seconds, double maxHealth, int width = 5)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();
         int lo = 0, hi = 0;
         double sum = 0;
-        for (double start = 0; start + 5 <= seconds; start += 1)
+        for (double start = 0; start + width <= seconds; start += 1)
         {
-            while (hi < sorted.Count && sorted[hi].At < start + 5) sum += sorted[hi++].Amount;
+            while (hi < sorted.Count && sorted[hi].At < start + width) sum += sorted[hi++].Amount;
             while (lo < hi && sorted[lo].At < start) sum -= sorted[lo++].Amount;
             yield return sum / maxHealth;
         }

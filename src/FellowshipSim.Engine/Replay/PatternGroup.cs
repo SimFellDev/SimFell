@@ -50,6 +50,9 @@ public sealed class PatternGroup(string name, IncomingHitTarget target, int coun
     /// <summary>The whole-fight files with a cast of the group.</summary>
     public HashSet<string> Fights { get; } = [];
 
+    /// <summary>Each cast, in time order within a fight.</summary>
+    internal List<PatternCast> CastList { get; } = [];
+
     /// <summary>Adds <paramref name="other"/>'s casts, hits and samples.</summary>
     public void Add(PatternGroup other)
     {
@@ -65,6 +68,7 @@ public sealed class PatternGroup(string name, IncomingHitTarget target, int coun
         foreach (var (k, v) in other.Schools) Schools[k] = Schools.GetValueOrDefault(k) + v;
         foreach (var (k, v) in other.SchoolPresets) SchoolPresets[k] = SchoolPresets.GetValueOrDefault(k) + v;
         Fights.UnionWith(other.Fights);
+        CastList.AddRange(other.CastList);
     }
 
     /// <summary>The median of <paramref name="values"/>; NaN for none.</summary>
