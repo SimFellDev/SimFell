@@ -14,7 +14,8 @@ namespace FellowshipSim.Tests;
 /// own lines (<see cref="PatternReader"/>) run in a generator of the pattern's process alone (no hero, no member term) on
 /// the log's boss and trash windows, in variants that each change one part:
 /// <list type="bullet">
-/// <item><c>today</c>: the reader's lines as they are (the median amount, a uniform spread, a uniform interval spread).</item>
+/// <item><c>today</c>: the reader's lines with each interval a uniform roll of their interval spread (the pattern's 0.2
+/// for none), with no interval sigma: before the reader measured the spreads, the median amount and both spreads of 0.2.</item>
 /// <item><c>mean</c>: the amount at the mean of the line's landed hits, the interval rate-matched to it.</item>
 /// <item><c>amounts</c>: each hit's amount drawn from the line's landed hits, crits among them; <c>no crit</c> without them.</item>
 /// <item><c>gaps</c>: <c>amounts</c>, and each interval drawn from the line's gaps between casts in its phase's time.</item>

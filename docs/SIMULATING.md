@@ -110,8 +110,8 @@ A tank's or a healer's fight with `incoming_damage=true` has a damage pattern: g
 enemy casting. Each kind of hit is an `incoming_hit` line, a family of lines beside the settings, as `party_member` is:
 
 ```
-incoming_hit=auto_attack,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=285.3,interval=1.391,phase=boss,spread=2,interval_sigma=1.7
-incoming_hit=aoe,target=all,school=magic,preset=EnemyMagicalArea,amount=121.6,interval=5.226,phase=boss,spread=2,interval_sigma=1.49
+incoming_hit=auto_attack,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=285.3,interval=1.391,phase=boss,spread=2,interval_sigma=1.64
+incoming_hit=aoe,target=all,school=magic,preset=EnemyMagicalArea,amount=121.6,interval=5.226,phase=boss,spread=2,interval_sigma=1.27
 incoming_hit=volley,target=random,count=2,school=physical,preset=EnemyPhysicalArea,amount=200,interval=20,burst=3,burst_gap=1
 incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=67.2,interval=45.042,period=1.2,duration=5
 ```
@@ -165,20 +165,20 @@ against the logs' 515.39.
 
 | Phase | Name | Target | School, preset | Amount | Interval | Spread | Interval sigma |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| boss | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 285.3 | 1.391 s | 2 | 1.7 |
-| boss | `tank_buster` | tank | magic, `EnemyMagicalArea` | 1218.8 | 130.092 s | 0.41 | 0.94 |
-| boss | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 323.8 | 9.596 s | 2 | 1.56 |
-| boss | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 264.3 | 32.97 s | 1.71 | 1.14 |
-| boss | `spell` | tank | magic, `EnemyMagicalArea` | 315.7 | 16.391 s | 2 | 1.31 |
-| boss | `spell` | not_tank | magic, `EnemyMagicalDirect` | 223.7 | 18.5 s | 2 | 1.23 |
-| boss | `aoe` | all | magic, `EnemyMagicalArea` | 121.6 | 5.226 s | 2 | 1.49 |
-| boss | `dot` | not_tank | physical, `EnemyPhysicalOT` | 76 every 1.2 s for 5 s | 50.94 s | 2 | 1.27 |
-| trash | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 173.2 | 0.379 s | 1.7 | 1.27 |
-| trash | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 253.6 | 3.426 s | 1.94 | 1.42 |
-| trash | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 94.2 | 3.695 s | 2 | 1.41 |
-| trash | `spell` | tank | magic, `EnemyMagicalDirect` | 124.3 | 15.417 s | 2 | 1.45 |
-| trash | `aoe` | all | magic, `EnemyMagicalArea` | 115.1 | 34.637 s | 2 | 1.39 |
-| trash | `dot` | all | magic, `EnemyMagicalOT` | 60.5 every 1 s for 2 s | 45.132 s | 2 | 1.23 |
+| boss | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 285.3 | 1.391 s | 2 | 1.64 |
+| boss | `tank_buster` | tank | magic, `EnemyMagicalArea` | 1218.8 | 130.092 s | 0.41 | 0.58 |
+| boss | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 323.8 | 9.596 s | 2 | 1.4 |
+| boss | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 264.3 | 32.97 s | 1.71 | 1.13 |
+| boss | `spell` | tank | magic, `EnemyMagicalArea` | 315.7 | 16.391 s | 2 | 1.22 |
+| boss | `spell` | not_tank | magic, `EnemyMagicalDirect` | 223.7 | 18.5 s | 2 | 1.27 |
+| boss | `aoe` | all | magic, `EnemyMagicalArea` | 121.6 | 5.226 s | 2 | 1.27 |
+| boss | `dot` | not_tank | physical, `EnemyPhysicalOT` | 76 every 1.2 s for 5 s | 50.94 s | 2 | 1 |
+| trash | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 173.2 | 0.379 s | 1.7 | 1.24 |
+| trash | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 253.6 | 3.426 s | 1.94 | 1.33 |
+| trash | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 94.2 | 3.695 s | 2 | 1.36 |
+| trash | `spell` | tank | magic, `EnemyMagicalDirect` | 124.3 | 15.417 s | 2 | 1.2 |
+| trash | `aoe` | all | magic, `EnemyMagicalArea` | 115.1 | 34.637 s | 2 | 1.32 |
+| trash | `dot` | all | magic, `EnemyMagicalOT` | 60.5 every 1 s for 2 s | 45.132 s | 2 | 1.07 |
 
 ### The pattern reader
 
@@ -202,10 +202,10 @@ fight](#import-a-logged-fight)) writes them for a tank or a healer hero.
   × the members a cast hits × the hits a member takes of an event, over its base amount a second in its phase, so the line
   has the logs' base damage a second and its casts a second. The import measures each line's spreads from the log:
   `spread` is 2 sqrt 3 × the coefficient of variation of its landed hits' base amounts (at most 2), and `interval_sigma`
-  is sqrt(ln(1 + c²)) of the coefficient of variation c of the gaps between its casts in each fight's phase time (none
-  under two gaps). Both rolls have a mean of 1, so the line keeps its amount and its rate. A line's hits pool abilities of
+  is sqrt(ln(1 + c²)) of the coefficient of variation c of the gaps between its casts in each fight's phase time,
+  each over its fight's mean gap (none under two gaps). Both rolls have a mean of 1, so the line keeps its amount and its rate. A line's hits pool abilities of
   several sizes, and a pack's casts come together: over the 41 files the lines' amounts have a coefficient of variation
-  of 0.12 to 2.91, and their gaps 1.20 to 4.09. `school` is the plurality of its hits', and `preset` the plurality of its hits' of that school (a creature
+  of 0.12 to 2.91, and their gaps within a fight 0.63 to 3.72. `school` is the plurality of its hits', and `preset` the plurality of its hits' of that school (a creature
   hit's, else the log's rule).
   `burst` and `burst_gap` are the median burst of casts of one source within 2 s and its median gap, for a median of 2 or
   more. A damage over time has the median period and duration of its applications. A line under 1% of its phase's base
@@ -223,7 +223,9 @@ is an `ImportedProfile`: `Text`, the profile's text; `Problem`, the problem of a
 - **Dungeon.** The fight's dungeon lines replace the profile's dungeon.
 - **Party.** A `party_member` line for each other player of the fight replaces the profile's party.
 - **Pattern.** A tank or a healer hero has the party's `incoming_hit` lines in place of the profile's, with
-  `incoming_damage=true`. The profile's `damage_spread`, `damage_interval_spread` and `damage_scale` stay. A DPS hero's
+  `incoming_damage=true`. The profile's `damage_spread`, `damage_interval_spread` and `damage_scale` stay. Each imported
+  line has its own `spread`, and each with two gaps or more its own `interval_sigma`, so `damage_spread` acts on no
+  imported line and `damage_interval_spread` on a line of fewer than two gaps alone. A DPS hero's
   profile has no `incoming_hit` line.
 - **Problems.** A player's slice of a fight (`<report>_fight<N>_p<player>.raw.json`) has the player's damage events
   alone, and its import for a tank or a healer hero is a problem. So is a file the readers cannot read, and an actor ID of no player of the fight.
@@ -241,7 +243,8 @@ The **Damage pattern** card on the Sim page's **Modes** tab has a tank's or a he
   **+ random hit** and **+ not_tank hit** add a row with the values of the default list's first line of the target; a
   `random` row has those of its first `not_tank` line. A row's problem is its line's, under its fields.
 - **Settings.** **Scale**, **Hit spread** and **Interval spread** are `damage_scale`, `damage_spread` and
-  `damage_interval_spread`.
+  `damage_interval_spread`. The two spreads act on a line with no spread of its own: every line of the default list has
+  its own `spread` and `interval_sigma`.
 - **Import.** The card's **Import** takes a FellowshipLogs link with its fight and player (`?fight=N&source=P`). The page
   downloads the fight's party file (`ReplayLibrary.GetPartyFightFileAsync`, 17 to 99 MB, kept for the next import) and
   imports it with the page's character and settings. The fight's dungeon, party and pattern are the page's, and the

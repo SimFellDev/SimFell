@@ -35,7 +35,7 @@ public static class IncomingHitLine
 
     /// <summary>
     /// The highest <c>interval_sigma</c>: a log-normal interval of sigma 3 has a coefficient of variation of 90. The gaps of the
-    /// default list's lines have coefficients of variation of 1.20 to 4.09 (sigma 0.94 to 1.7) over the 41 whole-fight files of
+    /// default list's lines have coefficients of variation within a fight of 0.63 to 3.72 (sigma 0.58 to 1.64) over the 41 whole-fight files of
     /// patch 0.5.1.0 (pattern-spikes/defaults.txt).
     /// </summary>
     public const double MaxIntervalSigma = 3;

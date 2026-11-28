@@ -112,7 +112,7 @@ public sealed class PatternReading
     /// <item><c>spread</c>: <see cref="SpreadOfCv"/> × the coefficient of variation of those base amounts, at most
     /// <see cref="MaxSpread"/>. The spread roll has a mean of 1, so the amount stays the mean hit.</item>
     /// <item><c>interval_sigma</c>: the log-normal sigma of the coefficient of variation c of the gaps between those groups'
-    /// casts in each fight's phase time in combat, sqrt(ln(1 + c²)), at most <see cref="IncomingHitLine.MaxIntervalSigma"/>; none
+    /// casts in each fight's phase time in combat, each over its fight's mean gap, sqrt(ln(1 + c²)), at most <see cref="IncomingHitLine.MaxIntervalSigma"/>; none
     /// for fewer than <see cref="MinGaps"/> gaps. The roll has a mean of 1, so the interval stays the mean gap.</item>
     /// <item><c>interval</c>: the amount × the members a cast hits (<see cref="MembersACast"/>) × the hits a member takes of
     /// an event (<c>burst</c> × a damage over time's ticks), over the group's base amount a second in its phase's seconds. The
@@ -137,11 +137,14 @@ public sealed class PatternReading
             var landed = casts.SelectMany(c => c.Hits).Where(h => !h.Avoided).Select(h => h.Base).ToList();
             double amount = landed.Average();
             double spread = Math.Round(Math.Min(SpreadOfCv * CoefficientOfVariation(landed), MaxSpread), 2);
+            // Each fight's gaps over that fight's mean gap: the line's rate differs from fight to fight, and the interval has
+            // the rate of every fight together, so the gaps' spread is the spread within a fight.
             var gaps = new List<double>();
             foreach (var fight in casts.GroupBy(c => c.Fight))
             {
                 var times = fight.Select(c => c.PhaseSeconds).Order().ToList();
-                for (int i = 1; i < times.Count; i++) gaps.Add(times[i] - times[i - 1]);
+                var own = times.Zip(times.Skip(1), (a, b) => b - a).ToList();
+                if (own.Count > 0 && own.Average() is > 0 and var mean) gaps.AddRange(own.Select(g => g / mean));
             }
             double? sigma = gaps.Count >= MinGaps && CoefficientOfVariation(gaps) is > 0 and var cv
                 ? Math.Round(Math.Min(Math.Sqrt(Math.Log(1 + cv * cv)), IncomingHitLine.MaxIntervalSigma), 2) : null;
