@@ -44,6 +44,9 @@ public sealed class PatternGroup(string name, IncomingHitTarget target, int coun
     /// <summary>The hits of each school.</summary>
     public Dictionary<DamageSchool, int> Schools { get; } = [];
 
+    /// <summary>The hits of each school and preset name.</summary>
+    public Dictionary<(DamageSchool School, string Preset), int> SchoolPresets { get; } = [];
+
     /// <summary>The whole-fight files with a cast of the group.</summary>
     public HashSet<string> Fights { get; } = [];
 
@@ -60,6 +63,7 @@ public sealed class PatternGroup(string name, IncomingHitTarget target, int coun
         Durations.AddRange(other.Durations);
         foreach (var (k, v) in other.Presets) Presets[k] = Presets.GetValueOrDefault(k) + v;
         foreach (var (k, v) in other.Schools) Schools[k] = Schools.GetValueOrDefault(k) + v;
+        foreach (var (k, v) in other.SchoolPresets) SchoolPresets[k] = SchoolPresets.GetValueOrDefault(k) + v;
         Fights.UnionWith(other.Fights);
     }
 

@@ -80,7 +80,11 @@ public static class PatternReader
     /// <summary>The periods within which a member's next tick of one source and ability is of the same application.</summary>
     public const double TickRunGapPeriods = 2;
 
-    /// <summary>The period that sets the gap of <see cref="TickRunGapPeriods"/> for a tick of no creature hit, in seconds.</summary>
+    /// <summary>
+    /// The period that sets the gap of <see cref="TickRunGapPeriods"/> for a tick of no creature hit, in seconds: the default
+    /// list's damage over time lines have median periods of 1 s to 2.5 s in the whole-fight files. UNVERIFIED for any one
+    /// ability of no creature hit.
+    /// </summary>
     public const double DefaultTickGapSeconds = 1.5;
 
     /// <summary>The lines of a whole-fight file's UTF-8 JSON (<see cref="PatternReading.Kinds"/> of <see cref="Read"/>).</summary>
@@ -202,6 +206,7 @@ public static class PatternReader
                 var (school, preset, _) = terms[h];
                 group.Presets[preset] = group.Presets.GetValueOrDefault(preset) + 1;
                 group.Schools[school] = group.Schools.GetValueOrDefault(school) + 1;
+                group.SchoolPresets[(school, preset)] = group.SchoolPresets.GetValueOrDefault((school, preset)) + 1;
             }
             if (applications != null)
             {

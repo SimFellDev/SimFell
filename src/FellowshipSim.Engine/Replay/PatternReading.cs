@@ -115,7 +115,7 @@ public sealed class PatternReading
     /// amount that keeps the logs' rate: one refreshed damage over time on a member has at most one tick a period.</item>
     /// <item><c>burst</c> and <c>burst_gap</c>: the median burst and the median gap within bursts, for a median burst of 2
     /// casts or more.</item>
-    /// <item><c>school</c> and <c>preset</c>: the plurality of the hits'.</item>
+    /// <item><c>school</c>: the plurality of the hits'; <c>preset</c>: the plurality of the hits' of that school.</item>
     /// </list>
     /// </summary>
     public IReadOnlyList<IncomingHitKind> Kinds()
@@ -141,7 +141,9 @@ public sealed class PatternReading
                 duration = Math.Max(period, Math.Round(PatternGroup.Median(group.Durations), 1));
             }
             var school = group.Schools.MaxBy(s => s.Value).Key;
-            string preset = group.Presets.OrderByDescending(p => p.Value).ThenBy(p => p.Key, StringComparer.Ordinal).First().Key;
+            // The preset of the most hits of the line's school, so the two agree.
+            string preset = group.SchoolPresets.Where(p => p.Key.School == school).OrderByDescending(p => p.Value)
+                .ThenBy(p => p.Key.Preset, StringComparer.Ordinal).First().Key.Preset;
             var kind = new IncomingHitKind(group.Name, group.Target, school, preset, Math.Round(amount, 1), 1,
                 group.Target is IncomingHitTarget.Random or IncomingHitTarget.NotTank ? group.Count : 1,
                 Burst: burst, BurstGap: burstGap, Period: period, Duration: duration, Phase: group.Phase);

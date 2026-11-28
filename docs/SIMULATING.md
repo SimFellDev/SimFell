@@ -80,7 +80,7 @@ In a sim of a hero with role healer, every member has health and takes the hits 
   revives a dead member in combat. With every member dead the pull's times go on, and every member is alive at full health `PartyRevival.Seconds` (8) later; a revived hero keeps 0.75 of its Spirit Points.
 
 A dungeon import from a whole-fight file writes the dungeon's text, one `party_member` line for each other player of
-the fight, and the fight's `incoming_hit` lines ([The pattern reader](#the-pattern-reader)). A player's line has its name, role and hero, the Stamina at which the hero's record gives the health of its
+the fight, and for a tank or a healer hero the fight's `incoming_hit` lines ([The pattern reader](#the-pattern-reader)). A player's line has its name, role and hero, the Stamina at which the hero's record gives the health of its
 `combatantinfo` event, and that event's Armor (`Engine/Replay/PartyReader`). The event's own Stamina is the gear's alone,
 without the base Stamina, the gem power overcap and Blood of the Undying. A player with no `combatantinfo` event
 (2FWA9pVC1MjLKTzv fight 3) has the Stamina of its hits' highest max health and the simulated hero's Armor.
@@ -156,7 +156,8 @@ against the logs' 515.39.
 
 ### The pattern reader
 
-`Engine/Replay/PatternReader` reads a whole-fight file's lines, and the dungeon import writes them.
+`Engine/Replay/PatternReader` reads a whole-fight file's lines, and the dungeon import of a tank or a healer hero writes
+them.
 
 - **Hits.** A hit is a `damage` event of an enemy of the fight on a party member while an enemy is in combat, from its
   first contact to its death or last contact. Thorns' hits are left out: they reflect the party's own hits. A hit within a
@@ -173,7 +174,8 @@ against the logs' 515.39.
   and one other, and `not_tank` on others alone.
 - **Values.** A line's `amount` is the median base amount of its landed hits, and its `interval` the amount × the members
   a cast hits × the hits a member takes of an event, over its base amount a second in its phase, so the line has the logs'
-  base damage a second. `school` and `preset` are the plurality of its hits' (a creature hit's, else the log's rule).
+  base damage a second. `school` is the plurality of its hits', and `preset` the plurality of its hits' of that school (a creature
+  hit's, else the log's rule).
   `burst` and `burst_gap` are the median burst of casts of one source within 2 s and its median gap, for a median of 2 or
   more. A damage over time has the median period and duration of its applications. A line under 1% of its phase's base
   amount goes into the line of its name with the most, or else of its target.

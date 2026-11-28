@@ -16,7 +16,8 @@ namespace FellowshipSim.Tests;
 /// 95th percentile of a member's damage in 5 s over its max health, sim over log. No tolerance is asserted.
 /// <list type="bullet">
 /// <item>A member's damage taken in the log is its health lost to the enemies' hits: 0 for a hit with an absorb pool left
-/// after it, else max(<c>amount</c> − <c>absorbed</c>, 0) (data/research/tank-healer/absorb-driver/answer.md). A member
+/// after it, else max(<c>amount</c> − <c>absorbed</c>, 0) (data/research/tank-healer/absorb-driver/answer.md), plus the part the
+/// absorbs of players the sim casts none of took (every player but the simulated hero and the member itself). A member
 /// other than the hero has its own heals on itself taken off, as its shares and own share in the sim have them.</item>
 /// <item>The sim's is each hit's <see cref="DamageTaken.Amount"/>, with <c>deaths=false</c>, so a member near death takes each
 /// hit whole.</item>
@@ -131,6 +132,8 @@ public class PatternFidelityTests(ITestOutputHelper output)
                 member.Unmitigated += (double?)e["unmitigatedAmount"] ?? 0;
             }
             else if (type == "heal" && source == target && !member.IsHero && amount > 0) member.Hits.Add((at, -amount));
+            // X: the absorbs of the players the sim has no cast of (every player but the simulated hero and the member itself).
+            else if (type == "absorbed" && source != player && source != target && amount > 0) member.Hits.Add((at, amount));
         }
         return ([.. members.Values], (end - start) / 1000);
     }

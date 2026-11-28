@@ -68,6 +68,26 @@ public class PatternReaderTests(ITestOutputHelper output)
         Assert.All(kinds.Where(k => k.Name == PatternReader.TankBuster), k => Assert.True(k.Amount >= PatternReader.TankBusterBaseAmount));
     }
 
+    [Theory]
+    [InlineData("1cAfr4DvZKzMqV76_fight10",
+        "Boss physical_hit Tank 1 46/46; Boss physical_hit NotTank 1 8/8; Boss spell Tank 1 28/28; Boss spell Random 2 10/5; "
+        + "Boss spell NotTank 1 37/37; Boss aoe All 1 1019/257; Trash auto_attack Tank 1 1138/1138; Trash auto_attack NotTank 1 4/4; "
+        + "Trash physical_hit Tank 1 42/42; Trash physical_hit NotTank 1 88/88; Trash spell Tank 1 4/4; Trash spell NotTank 1 3/3; "
+        + "Trash dot Tank 1 45/13; Trash dot NotTank 1 3/2")]
+    [InlineData("2NwV9b6jdhFnzXJk_fight2",
+        "Boss auto_attack Tank 1 199/199; Boss auto_attack NotTank 1 19/19; Boss tank_buster Tank 1 4/4; Boss physical_hit Tank 1 22/22; "
+        + "Boss spell Tank 1 1/1; Boss dot Tank 1 17/5; Boss dot All 1 65/2; Boss dot NotTank 1 31/11; Trash auto_attack Tank 1 1983/1983; "
+        + "Trash auto_attack NotTank 1 9/9; Trash physical_hit Tank 1 127/127; Trash physical_hit Random 2 4/2; Trash physical_hit NotTank 1 82/82; "
+        + "Trash aoe All 1 45/9; Trash dot Tank 1 30/8; Trash dot All 1 119/1; Trash dot NotTank 1 114/19")]
+    public void A_Fights_Groups_Have_Their_Hits_And_Casts(string fight, string groups)
+    {
+        if (Path(fight) is not { } path) return;
+        var reading = PatternReader.Read(File.ReadAllBytes(path));
+        string found = string.Join("; ", reading.Groups.Select(g => $"{g.Phase} {g.Name} {g.Target} {g.Count} {g.Hits}/{g.Casts}"));
+        output.WriteLine(found);
+        Assert.Equal(groups, found);
+    }
+
     [Fact]
     public void FromFight_Writes_The_Lines_Beside_The_Dungeon_And_The_Party()
     {

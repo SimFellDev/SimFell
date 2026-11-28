@@ -8,7 +8,7 @@ using FellowshipSim.UI.Pages;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The Sim page's fields of incoming damage, the party, a tank's pattern difficulty, the external healing interval and the damage pattern.</summary>
+/// <summary>The Sim page's fields of incoming damage, the party, a training fight's pattern difficulty, the external healing interval and the damage pattern.</summary>
 public class SimPageIncomingDamageTests
 {
     private const string ActionList = "actions=auto_attack\n";

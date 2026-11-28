@@ -64,7 +64,7 @@ public class HelenaTankFightTests(ITestOutputHelper output)
 
     /// <summary>
     /// Training fights of 300 s of the Helena of Prvc4XmbdHBaVRKy fight 12 (its <c>combatantinfo</c> build), 500 fights at 4
-    /// threads, against the tank's damage pattern: the default list casts Shields Up, Hold the Line, Iron Wall and Grand Melee,
+    /// threads, against the default damage pattern: the default list casts Shields Up, Hold the Line, Iron Wall and Grand Melee,
     /// and its external healing required is lower than the same fights' with the defensive abilities' lines taken out.
     /// </summary>
     [Fact]

@@ -186,7 +186,7 @@ public class MeikoTankSimTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Training fights of the 7Zmfx9gq6HjvThzc fight 2 Meiko against the tank's damage pattern, 500 fights of 300 s at 4 threads: the default list casts each defensive ability, and external healing required is lower than the
+    /// Training fights of the 7Zmfx9gq6HjvThzc fight 2 Meiko against the default damage pattern, 500 fights of 300 s at 4 threads: the default list casts each defensive ability, and external healing required is lower than the
     /// same fight's with the defensive abilities' lines out of the list.
     /// </summary>
     [Fact]

@@ -134,7 +134,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
     private static readonly string[] DefensiveLines = ["/solar_shield", "/decree_of_the_sun", "/shining_halo", "/brilliant_flare"];
 
     /// <summary>
-    /// A training fight of 300 s against the tank's damage pattern, 500 fights, the logged Xavian of qrdKLXWa4yR81gHk fight 2: the default list casts each defensive ability, and external healing required
+    /// A training fight of 300 s against the default damage pattern, 500 fights, the logged Xavian of qrdKLXWa4yR81gHk fight 2: the default list casts each defensive ability, and external healing required
     /// is lower than with their lines removed.
     /// </summary>
     [Fact]
