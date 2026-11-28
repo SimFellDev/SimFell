@@ -70,6 +70,14 @@ public interface IOutcomeSource
     /// </remarks>
     EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null);
 
+    /// <summary>
+    /// Which of <paramref name="candidates"/> an application of the effect <paramref name="effectLogId"/> on the enemies in an
+    /// area reaches (Entropic Burst's eruption). Simulations reach every candidate; a replay reaches the enemies the log's
+    /// application lines of the effect name now, and none without them.
+    /// </summary>
+    IReadOnlyList<EnemyTarget> SelectApplicationTargets(int effectLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) =>
+        candidates;
+
     /// <summary>Decides a hit's crit, travel time and spread when it is released.</summary>
     HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx);
 
@@ -157,6 +165,9 @@ public class RandomOutcomeSource : IOutcomeSource
     public bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => _rng.Roll(chance);
 
     public virtual IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) => candidates;
+
+    public virtual IReadOnlyList<EnemyTarget> SelectApplicationTargets(int effectLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) =>
+        candidates;
 
     public virtual EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null) =>
         preferred ?? (candidates.Count == 0 ? null : candidates[(int)(_rng.NextDouble() * candidates.Count) % candidates.Count]);

@@ -22,8 +22,20 @@ public sealed class LogOutcomeSource : IOutcomeSource
     /// <summary>The enemy of the last proof of a <c>StrikesProofEnemy</c> proc, with its damage ID and the roll's time.</summary>
     private (int LogId, UnitRef Enemy, double Time)? _proofEnemy;
 
+    // The script, for the application lines of an effect (SelectApplicationTargets), and those lines by effect.
+    private readonly ReplayScript _script;
+    private readonly Dictionary<int, LoggedApplications> _applications = new();
+
+    /// <summary>The enemies the log's application lines of the effect name now (<see cref="LoggedApplications"/>).</summary>
+    public IReadOnlyList<EnemyTarget> SelectApplicationTargets(int effectLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx)
+    {
+        if (!_applications.TryGetValue(effectLogId, out var lines)) _applications[effectLogId] = lines = new LoggedApplications(_script, effectLogId);
+        return lines.Enemies(ctx, _options);
+    }
+
     public LogOutcomeSource(ReplayScript script, ReplayOptions options, HitLedger hits, ReplayVerifier verifier)
     {
+        _script = script;
         _options = options;
         _hits = hits;
         _verifier = verifier;

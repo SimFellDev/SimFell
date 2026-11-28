@@ -532,6 +532,138 @@ public class AeonaTests
         Assert.All(burst, b => Assert.Equal(0.41 * Int(hero) * 1.1 * (b.Crit ? 2 : 1), b.Amount, 6));
     }
 
+    private static AeonaDot Burst(Aeona hero) => hero.Talents.OfType<EntropicBurst>().Single().Burst!;
+
+    private static List<(double Time, double Amount, bool Crit)> BurstTicks(SimulationContext ctx, Aeona hero)
+    {
+        var ticks = new List<(double, double, bool)>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == LogIds.Effect(EntropicBurst.EffectId)) ticks.Add((ctx.CurrentTime.TotalSeconds, hit.Amount, hit.IsCrit));
+        };
+        return ticks;
+    }
+
+    // 0.41 x Intellect x 1.1 (BalancingDamageAura) per stack, x 2 on a crit.
+    private static double BurstTick(Aeona hero, int stacks, bool crit, double scale = 1.0) =>
+        0.41 * Int(hero) * 1.1 * stacks * scale * (crit ? 2 : 1);
+
+    [Fact]
+    public void Entropic_Burst_Gains_A_Stack_At_Each_Application_Up_To_10_And_Each_Tick_Is_Times_The_Stacks()
+    {
+        var (ctx, hero, enemy) = Fight([EntropicBurst.TalentId]);
+        var burst = Burst(hero);
+        var ticks = BurstTicks(ctx, hero);
+        Assert.Equal(10, burst.MaxStacks);
+
+        var counts = new List<int>();
+        for (int k = 0; k < 12; k++)
+        {
+            RunTo(ctx, 0.5 * k);
+            burst.Apply(ctx, enemy);
+            counts.Add(burst.StacksOn(enemy, ctx));
+        }
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10], counts);
+        Assert.Equal(10, enemy.Auras.GetStacks(burst.Debuff, ctx.CurrentTime));
+        // Each application, 0.5 s after the one before, restarts the 1.5 s period: the first tick is 1.5 s after the last, at 7 s.
+        Assert.Empty(ticks);
+
+        RunTo(ctx, 7.1);
+        Assert.Equal([7.0], ticks.Select(t => Math.Round(t.Time, 2)));
+        Assert.All(ticks, t => Assert.Equal(BurstTick(hero, 10, t.Crit), t.Amount, 6));
+    }
+
+    [Fact]
+    public void Entropic_Burst_Restarts_Its_Period_And_Its_9_Seconds_At_Each_Application()
+    {
+        var (ctx, hero, enemy) = Fight([EntropicBurst.TalentId]);
+        var burst = Burst(hero);
+        var ticks = BurstTicks(ctx, hero);
+
+        burst.Apply(ctx, enemy);
+        RunTo(ctx, 1.0);
+        burst.Apply(ctx, enemy);
+        // 9 s from the second application, none of the first's 8 s left added.
+        Assert.Equal(9.0, burst.Remaining(enemy, ctx), 6);
+        RunTo(ctx, 12);
+
+        // One full period after the second application, then every 1.5 s to its 9 s end at 10 s; no tick at 1.5 s.
+        Assert.Equal([2.5, 4.0, 5.5, 7.0, 8.5, 10.0], ticks.Select(t => Math.Round(t.Time, 2)));
+        Assert.All(ticks, t => Assert.Equal(BurstTick(hero, 2, t.Crit), t.Amount, 6));
+        Assert.Equal(0, burst.StacksOn(enemy, ctx));
+        Assert.False(enemy.Auras.HasAura(burst.Debuff, ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void Entropic_Burst_Takes_The_Damage_Scale_And_Falloff_Of_Its_Latest_Application_For_Every_Stack()
+    {
+        var (ctx, hero, enemy) = Fight([EntropicBurst.TalentId]);
+        var burst = Burst(hero);
+        var ticks = BurstTicks(ctx, hero);
+        var halved = AuraDef.Effect("Test Weakness", 9902, 60, 1, StatModifier.More(StatType.DamageScale, 0.5));
+
+        burst.Apply(ctx, enemy);
+        RunTo(ctx, 0.5);
+        hero.Auras.Apply(halved, ctx.CurrentTime);
+        RunTo(ctx, 1.6);
+        // The tick at 1.5 s has the DamageScale of the application at 0 s.
+        Assert.Equal(BurstTick(hero, 1, ticks[0].Crit), ticks[0].Amount, 6);
+
+        burst.Apply(ctx, enemy, multiplier: 0.8);
+        RunTo(ctx, 2.0);
+        hero.Auras.Remove(halved, ctx.CurrentTime);
+        RunTo(ctx, 4.7);
+        // Both stacks at 3.1 and 4.6 s: the DamageScale of 0.5 and the falloff of 0.8 of the application at 1.6 s.
+        Assert.Equal([1.5, 3.1, 4.6], ticks.Select(t => Math.Round(t.Time, 2)));
+        Assert.All(ticks.Skip(1), t => Assert.Equal(BurstTick(hero, 2, t.Crit, 0.5 * 0.8), t.Amount, 6));
+    }
+
+    [Fact]
+    public void Entropys_Claim_Erupts_At_Its_Targets_Death_On_The_Other_Enemies()
+    {
+        var (ctx, hero, enemy) = Fight([EntropicBurst.TalentId]);
+        var other = ctx.AddEnemy(2, 1, "Other", maxHealth: 100_000_000);
+        var burst = Burst(hero);
+
+        hero.EntropysClaim.Execute(ctx, enemy);
+        RunTo(ctx, 2.0);
+        Assert.False(burst.IsOn(other, ctx));
+        ctx.RemoveEnemy(enemy, defeated: true, died: true);
+
+        Assert.Equal(1, burst.StacksOn(other, ctx));
+        Assert.False(burst.IsOn(enemy, ctx));
+        Assert.False(hero.EntropysClaim.Erosion.IsOn(enemy, ctx));
+    }
+
+    [Fact]
+    public void Two_Claims_On_One_Enemy_Tick_And_Erupt_Each_On_Their_Own()
+    {
+        var (ctx, hero, enemy) = Fight([EntropicBurst.TalentId], [MassEntropy.LegsItemId]);
+        var claim = hero.EntropysClaim;
+        var burst = Burst(hero);
+        var times = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == LogIds.Effect(EntropysClaim.ErosionEffectId)) times.Add(ctx.CurrentTime.TotalSeconds);
+        };
+
+        claim.Execute(ctx, enemy);
+        RunTo(ctx, 1.0);
+        claim.Execute(ctx, enemy);
+        Assert.Equal(2, claim.Erosion.InstancesOn(enemy, ctx));
+        Assert.Equal(8.0, claim.Erosion.Remaining(enemy, ctx), 6);
+        RunTo(ctx, 8.5);
+        // The first ends at 8 s and erupts; the second runs on.
+        Assert.Equal(1, burst.StacksOn(enemy, ctx));
+        Assert.True(claim.Erosion.IsOn(enemy, ctx));
+        RunTo(ctx, 9.5);
+        Assert.Equal(2, burst.StacksOn(enemy, ctx));
+        Assert.False(claim.Erosion.IsOn(enemy, ctx));
+
+        // Each 8 s: a tick at application, then every 1.5 s, the last in the frame of the end.
+        Assert.Equal([0.0, 1.0, 1.5, 2.5, 3.0, 4.0, 4.5, 5.5, 6.0, 7.0, 7.5, 8.0, 8.5, 9.0], times.Select(t => Math.Round(t, 1)));
+    }
+
     [Fact]
     public void Erasure_Ticks_A_Twentieth_Of_Oblivions_Hit_Every_2_Seconds_For_8_Seconds_From_The_Last_Hit()
     {

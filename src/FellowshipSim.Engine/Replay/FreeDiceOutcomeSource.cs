@@ -14,6 +14,7 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
     private readonly HashSet<(int Id, int Instance)>[] _engaged;
     private readonly ReplayOptions _options;
     private readonly HitLedger _groups;
+    private readonly ReplayScript _script;
 
     /// <summary>The script's cast times and the enemies engaged in each window between them. Runs only read it.</summary>
     private sealed record Engagement(double[] CastTimes, HashSet<(int Id, int Instance)>[] Engaged);
@@ -25,6 +26,7 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
     {
         _rng = rng;
         _options = options;
+        _script = script;
         // Each run claims the log's groups afresh.
         _groups = new HitLedger(script.Observations.Damage);
         (_castTimes, _engaged) = Engagements.GetValue(script, BuildEngagement);
@@ -190,6 +192,18 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
             if (struck.Count > 0) return struck;
         }
         return Engaged(candidates, ctx);
+    }
+
+    private readonly Dictionary<int, LoggedApplications> _applications = new();
+
+    /// <summary>
+    /// The enemies the log's application lines of the effect name now, as in an exact replay
+    /// (<see cref="LogOutcomeSource.SelectApplicationTargets"/>): where the enemies stand is the log's.
+    /// </summary>
+    public override IReadOnlyList<EnemyTarget> SelectApplicationTargets(int effectLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx)
+    {
+        if (!_applications.TryGetValue(effectLogId, out var lines)) _applications[effectLogId] = lines = new LoggedApplications(_script, effectLogId);
+        return lines.Enemies(ctx, _options);
     }
 
     public override EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null)
