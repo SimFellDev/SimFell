@@ -98,22 +98,32 @@ public class PartyHealthTests
     }
 
     [Fact]
-    public void A_Logged_Max_Health_Replaces_The_Formula()
+    public void A_Tanks_Logged_Max_Health_Replaces_The_Formula()
     {
-        var rime = HeroImporter.Import(new CharacterBuild { Hero = "Rime", Stamina = 326, MaxHealth = 26765 });
+        var helena = HeroImporter.Import(new CharacterBuild { Hero = "Helena", Stamina = 500, MaxHealth = 50000 });
 
-        Assert.Equal(26765, rime.Stats.MaxHealth);
+        Assert.Equal(50000, helena.Stats.MaxHealth);
 
         // A legendary build's max health has Blood of the Undying in it: the aura gives it back once.
         var legendary = HeroImporter.Import(new CharacterBuild
         {
-            Hero = "Rime",
-            Stamina = 326,
-            MaxHealth = 26765,
-            LegendaryItemIds = [GameHeroData.Legendaries["Rime"].Keys.First()],
+            Hero = "Helena",
+            Stamina = 500,
+            MaxHealth = 50000,
+            LegendaryItemIds = [GameHeroData.Legendaries["Helena"].Keys.First()],
         });
         legendary.ResetForIteration();
-        Assert.Equal(26765, legendary.MaxHealth(SimTime.Zero), 6);
+        Assert.Equal(50000, legendary.MaxHealth(SimTime.Zero), 6);
+    }
+
+    [Fact]
+    public void A_Dps_Heroes_Build_Max_Health_Leaves_The_Formula()
+    {
+        // Game data: Rime 1711 + 426 x 53.101 = 24332.026, whatever the build's max health.
+        var rime = HeroImporter.Import(new CharacterBuild { Hero = "Rime", Stamina = 326, MaxHealth = 26765 });
+
+        Assert.Null(rime.Stats.LoggedMaxHealth);
+        Assert.Equal(24332.026, rime.Stats.MaxHealth, 6);
     }
 
     [Fact]

@@ -86,6 +86,16 @@ public abstract class Hero : Actor
     /// </summary>
     public abstract GameHeroRecord Record { get; }
 
+    /// <summary>
+    /// True for a tank or a healer (<see cref="GameHeroRecord.Role"/>): the hero takes its build's max health
+    /// (<see cref="Import.CharacterBuild.MaxHealth"/>, a log's combatantinfo <c>health</c>) at import, and a replay takes the
+    /// log's max health and health. The reason is the Stamina formula's missing terms for those builds: the Sin Warding set
+    /// bonus (effect 2274, MaxHealth x 1.05 at 2 pieces; D1fBhVPkwYKXWbpr fight 1, Helena 40,896 against the formula's
+    /// 35,408) and Heart of Stone (effect 89, StaminaToMaxHealthMultiplier x 1.025 to 1.093) are in no record of the Codex
+    /// export. A DPS hero has upstream's formula health in a sim and in a replay.
+    /// </summary>
+    public bool TakesLoggedHealth => Record.Role is Role.Tank or Role.Healer;
+
     /// <summary>The simulation the hero is in (for effects triggered by events that carry no context, e.g. casts).</summary>
     public SimulationContext? SimContext { get; internal set; }
 

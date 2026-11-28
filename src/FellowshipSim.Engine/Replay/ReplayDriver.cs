@@ -29,8 +29,10 @@ public sealed class ReplayDriver
         _hero = hero;
         _script = script;
         _options = options ?? new ReplayOptions();
+        // A tank or a healer replays the log's health; a DPS hero replays no health (Hero.TakesLoggedHealth).
+        _replaysHealth = hero.TakesLoggedHealth;
         // The log's max health (the combatantinfo's health), until StartFromLoggedMaxHealth takes the auras' part out.
-        if (script.Character is { MaxHealth: > 0 } character) hero.Stats.LoggedMaxHealth = character.MaxHealth;
+        if (_replaysHealth && script.Character is { MaxHealth: > 0 } character) hero.Stats.LoggedMaxHealth = character.MaxHealth;
         _ctx = new SimulationContext(hero)
         {
             GlobalCooldownToleranceSeconds = _options.GlobalCooldownToleranceSeconds,
@@ -50,13 +52,16 @@ public sealed class ReplayDriver
         _hero.OnCastCompleted += (ability, _, now) => _lastCompletedCast = (ability, now.TotalSeconds);
         // Logged pulses fire at their log hits (FireDefensiveProcs), so the hero's own chains for them stay off.
         _hero.PulsesFollowLog = true;
-        // The auras the log shows come and go at its events (FollowSituationalAuras, SyncToLog), whatever the replayed hits
-        // and health do.
-        _hero.FollowsLog = true;
-        // The hero dies and returns at the log's events alone: the replayed hits stop its health at 1.
-        _ctx.Deaths = false;
-        _health = new HealthReplay(script, _ctx, hero, _options, FreeDice ? null : _oracle);
-        if (_ctx.Outcomes is FreeDiceOutcomeSource freeDice)
+        if (_replaysHealth)
+        {
+            // The auras the log shows come and go at its events (FollowSituationalAuras, SyncToLog), whatever the replayed
+            // hits and health do.
+            _hero.FollowsLog = true;
+            // The hero dies and returns at the log's events alone: the replayed hits stop its health at 1.
+            _ctx.Deaths = false;
+            _health = new HealthReplay(script, _ctx, hero, _options, FreeDice ? null : _oracle);
+        }
+        if (_health != null && _ctx.Outcomes is FreeDiceOutcomeSource freeDice)
         {
             var ids = new Dictionary<PartyMember, int>(ReferenceEqualityComparer.Instance);
             foreach (string key in script.Players.Keys)
@@ -68,7 +73,11 @@ public sealed class ReplayDriver
         _loggedMaxHealth = hero.Stats.LoggedMaxHealth;
     }
 
-    private readonly HealthReplay _health;
+    /// <summary>The hero takes the log's health (<see cref="Hero.TakesLoggedHealth"/>): a tank or a healer.</summary>
+    private readonly bool _replaysHealth;
+
+    /// <summary>The log's hits taken, heals and health on the party (a tank's or a healer's replay alone).</summary>
+    private readonly HealthReplay? _health;
 
     /// <summary>The character's max health as the log has it (<see cref="StatBlock.LoggedMaxHealth"/>), before <see cref="StartFromLoggedMaxHealth"/>.</summary>
     private readonly double? _loggedMaxHealth;
@@ -84,11 +93,15 @@ public sealed class ReplayDriver
         if (_loggedMaxHealth is not { } logged) return;
         double factor = _hero.Auras.Fold(StatType.MaxHealth, 1.0);
         logged /= factor;
+        // The part that does not scale with Stamina is BaseHealth without Blood of the Undying's (StatBlock.LoggedBaseHealth).
+        double fixedPart = _hero.PassiveAuras.Contains(Core.Customization.Legendaries.LegendaryStats.BloodOfTheUndying)
+            ? _hero.Stats.BaseHealth / Core.Customization.Legendaries.LegendaryStats.BloodOfTheUndyingMaxHealth
+            : _hero.Stats.BaseHealth;
         // Another player's Stamina aura up as the fight begins (Natural Selection) is in the log's max health too: its part is
         // that of the Stamina (StatBlock.MaxHealthWithStamina).
-        if (_carriedStaminaFactor != 1.0)
-            logged = _hero.Stats.BaseHealth + (logged - _hero.Stats.BaseHealth) / _carriedStaminaFactor;
+        if (_carriedStaminaFactor != 1.0) logged = fixedPart + (logged - fixedPart) / _carriedStaminaFactor;
         _hero.Stats.LoggedMaxHealth = logged;
+        _hero.Stats.LoggedBaseHealth = fixedPart;
         var health = _ctx.HeroMember.Health;
         if (health.Current > health.Max) health.Set(health.Max, _ctx);
     }
@@ -128,18 +141,21 @@ public sealed class ReplayDriver
         FollowSituationalAuras();
         FireDefensiveProcs();
         CarryOverAuras();
-        CarryOverExternalAuras();
-        StartFromLoggedMaxHealth();
-        _health.Begin();
-        FollowMemberAuras();
-        FollowMemberAbsorbed();
-        // The hero's own member alone: a player's slice of the log has no other member's damage on itself.
-        _hero.OnMemberEffect += (id, member, amount, c) =>
+        if (_health != null)
         {
-            if (member != c.HeroMember) return;
-            var (sum, count) = _memberEffects.GetValueOrDefault(id);
-            _memberEffects[id] = (sum + amount, count + 1);
-        };
+            CarryOverExternalAuras();
+            StartFromLoggedMaxHealth();
+            _health.Begin();
+            FollowMemberAuras();
+            FollowMemberAbsorbed();
+            // The hero's own member alone: a player's slice of the log has no other member's damage on itself.
+            _hero.OnMemberEffect += (id, member, amount, c) =>
+            {
+                if (member != c.HeroMember) return;
+                var (sum, count) = _memberEffects.GetValueOrDefault(id);
+                _memberEffects[id] = (sum + amount, count + 1);
+            };
+        }
 
         // An enemy's arrival is only known from its first event in the log, so it was there a little earlier.
         // A channel's stop is logged up to a few milliseconds into its server frame, so it comes before the frame's tick.
@@ -218,15 +234,18 @@ public sealed class ReplayDriver
         result.AllHits.AddRange(_verifier.AllHits);
         result.Issues.AddRange(_verifier.Issues);
         result.UnmodeledCustomizations.AddRange(_hero.UnmodeledFeatures);
-        result.HitsTaken.AddRange(_health.HitsTaken);
-        result.ExpectedOutcomes = _health.ExpectedOutcomes;
-        result.Heals.AddRange(_health.Heals);
-        result.AbsorbApplications.AddRange(_health.AbsorbApplications);
-        foreach (var (id, amount) in _health.EngineAbsorbed) result.EngineAbsorbed[id] = amount;
-        foreach (var (id, amount) in _health.ExternalAbsorbed) result.ExternalAbsorbed[id] = amount;
+        if (_health != null)
+        {
+            result.HitsTaken.AddRange(_health.HitsTaken);
+            result.ExpectedOutcomes = _health.ExpectedOutcomes;
+            result.Heals.AddRange(_health.Heals);
+            result.AbsorbApplications.AddRange(_health.AbsorbApplications);
+            foreach (var (id, amount) in _health.EngineAbsorbed) result.EngineAbsorbed[id] = amount;
+            foreach (var (id, amount) in _health.ExternalAbsorbed) result.ExternalAbsorbed[id] = amount;
+            result.HealthReadings.AddRange(_health.Readings);
+        }
         result.MemberEffectIds.AddRange(_hero.MemberEffectLogIds);
         foreach (var (id, tally) in _memberEffects) result.EngineMemberEffects[id] = tally;
-        result.HealthReadings.AddRange(_health.Readings);
         if (!FreeDice)
         {
             int player = _script.Player.Id;
@@ -272,6 +291,7 @@ public sealed class ReplayDriver
     /// </summary>
     private void DealLoggedHealth(double seconds)
     {
+        if (_health == null) return;
         while (_health.NextTime <= seconds)
         {
             _ctx.RunUntil(SimTime.FromSeconds(_health.NextTime));
@@ -324,7 +344,7 @@ public sealed class ReplayDriver
             case CommandKind.MemberHealth:
             case CommandKind.MemberDeath:
             case CommandKind.MemberRevive:
-                _health.Execute(cmd);
+                _health?.Execute(cmd);
                 break;
 
             case CommandKind.Cast:
@@ -403,11 +423,11 @@ public sealed class ReplayDriver
 
         cancelFor.TryGetValue(cmd, out var end);
         // A cast on a party member targets the logged player.
-        var member = ability.TargetKind != AbilityTargetKind.Enemy && cmd.Target is { Id: > 0 } logged ? _health.Member(logged.Id) : null;
+        var member = ability.TargetKind != AbilityTargetKind.Enemy && cmd.Target is { Id: > 0 } logged ? _health?.Member(logged.Id) : null;
         // A cast with no target of an ability with Ability.HealsAnAlly is a cast on the member the log's cast heals, when it
         // heals (LoggedHealCasts).
         if (ability.HealsAnAlly && cmd.Target is null or { Id: <= 0 }
-            && LoggedHealCasts.HealedPlayer(_script, cmd, _options.SameTickSeconds) is { } healed) member = _health.Member(healed);
+            && LoggedHealCasts.HealedPlayer(_script, cmd, _options.SameTickSeconds) is { } healed) member = _health?.Member(healed);
 
         // A cast still in progress in the engine when the player acts again finished in the game.
         if (_hero.CurrentCast != null && !ability.IgnoresGcd)
@@ -672,7 +692,24 @@ public sealed class ReplayDriver
     /// passive and situational ones and those that keep on death (<see cref="AuraDef.KeepsOnDeath"/>). Damage over time on
     /// enemies goes on, but for an effect that ends on its source's death (<see cref="Hero.OnDied"/>).
     /// </summary>
-    private void Die() => _ctx.Kill(_ctx.HeroMember);
+    private void Die()
+    {
+        if (_replaysHealth)
+        {
+            _ctx.Kill(_ctx.HeroMember);
+            return;
+        }
+        // A DPS hero's death, as upstream has it: no party member's death.
+        if (_hero.CurrentCast != null) _ctx.CancelCast(_hero);
+        if (_hero.CurrentChannel != null) _ctx.StopChannel(_hero);
+        _hero.TriggerDied(_ctx);
+        var now = _ctx.CurrentTime;
+        foreach (var aura in _hero.Auras.Active(now).ToList())
+        {
+            if (aura.LogId <= 0 || aura.Def.KeepsOnDeath || _hero.PassiveAuras.Contains(aura.Def) || _hero.SituationalAuras.Contains(aura.Def)) continue;
+            _hero.Auras.Remove(aura.Def, now);
+        }
+    }
 
     /// <summary>
     /// The player is back (<see cref="SimulationContext.Revive"/>, at <see cref="Core.Customization.CommonAbilities.Revive.HealthShare"/>): every resource the
@@ -681,7 +718,7 @@ public sealed class ReplayDriver
     /// </summary>
     private void Revive(double time)
     {
-        _ctx.Revive(_ctx.HeroMember, Core.Customization.CommonAbilities.Revive.HealthShare);
+        if (_replaysHealth) _ctx.Revive(_ctx.HeroMember, Core.Customization.CommonAbilities.Revive.HealthShare);
         foreach (var logged in LogResources.All.Where(l => _hero.ResourceDefs.Contains(l.Resource)))
         {
             SetFromFirstReading(logged, time);
@@ -729,7 +766,7 @@ public sealed class ReplayDriver
         // A gem's situational nodes at the rank the hero was not built with too: a gem power change in the fight
         // (Anomalous Residue) gives the other rank, which the log shows.
         var otherRanks = Core.Customization.Gems.Ruby.SituationalNodeAuras.Where(a => !_hero.SituationalAuras.Contains(a));
-        foreach (var aura in _hero.SituationalAuras.Concat(otherRanks).Concat(_hero.LoggedSituationalAuras))
+        foreach (var aura in _hero.SituationalAuras.Concat(otherRanks).Concat(_replaysHealth ? _hero.LoggedSituationalAuras : []))
         {
             var events = _script.Observations.Auras
                 .Where(a => a.AbilityId == aura.LogId && a.Target.Id == _script.Player.Id)
@@ -771,7 +808,7 @@ public sealed class ReplayDriver
                          .Where(a => a.AbilityId == aura.LogId && a.Source.Id == _script.Player.Id)
                          .GroupBy(a => a.Target.Id))
             {
-                if (_health.Member(events.Key) is not { } member) continue;
+                if (_health!.Member(events.Key) is not { } member) continue;
                 var ordered = events.OrderBy(a => a.Time).ToList();
                 var unbounded = aura with { Duration = SimTime.Infinite };
                 if (ordered[0].IsLoss) member.Actor.Auras.Apply(unbounded, SimTime.Zero);
@@ -798,7 +835,7 @@ public sealed class ReplayDriver
         int player = _script.Player.Id;
         foreach (var part in _script.Observations.Absorbed)
         {
-            if (part.Source != player || part.Target == player || part.Amount <= 0 || _health.Member(part.Target) is not { } member) continue;
+            if (part.Source != player || part.Target == player || part.Amount <= 0 || _health!.Member(part.Target) is not { } member) continue;
             _ctx.Schedule(SimTime.FromSeconds(Math.Max(0.0, part.Time)),
                 c => _hero.TakeLoggedMemberAbsorbed(c, member, part.AbilityId, part.Amount), "Absorbed (log)");
         }

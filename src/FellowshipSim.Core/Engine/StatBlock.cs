@@ -231,6 +231,15 @@ public class StatBlock
     public double? LoggedMaxHealth { get; set; }
 
     /// <summary>
+    /// The part of <see cref="LoggedMaxHealth"/> that does not scale with Stamina (<see cref="MaxHealthWithStamina"/>):
+    /// BaseHealth over Blood of the Undying's multiplier when the logged value had the legendary's part taken out, else
+    /// BaseHealth. Measures (Helena and Sylvie, data/accuracy um-probe2 against um-probe): the logged max health of a fight
+    /// with a Stamina aura is nearer the log's, 0.99963 against 0.99962 for Helena and 0.99950 against 0.99948 for Sylvie,
+    /// than with BaseHealth times the multiplier.
+    /// </summary>
+    public double? LoggedBaseHealth { get; set; }
+
+    /// <summary>
     /// Maximum health before the auras' MaxHealth modifiers (<see cref="Domain.Hero.MaxHealth"/> and
     /// <see cref="Domain.Health.Max"/> have them): <see cref="LoggedMaxHealth"/> in a replay, else (BaseHealth + Stamina x
     /// StaminaToMaxHealthMultiplier) x <see cref="InstanceMaxHealthMultiplier"/>. Combat logs: with the auras' modifiers on
@@ -240,13 +249,17 @@ public class StatBlock
 
     /// <summary>
     /// <see cref="MaxHealth"/> with Stamina times <paramref name="staminaFactor"/>: the Stamina part of max health (all of it
-    /// but BaseHealth) times the factor. A <see cref="LoggedMaxHealth"/> is BaseHealth + its Stamina part. An actor with no
-    /// hero record (no Stamina to max health multiplier) has <see cref="MaxHealth"/>.
+    /// but BaseHealth) times the factor. A <see cref="LoggedMaxHealth"/> is <see cref="LoggedBaseHealth"/> + its Stamina part.
+    /// An actor with no hero record (no Stamina to max health multiplier) has <see cref="MaxHealth"/>.
     /// </summary>
     public double MaxHealthWithStamina(double staminaFactor)
     {
         if (staminaFactor == 1.0 || StaminaToMaxHealth == 0.0) return MaxHealth;
-        if (LoggedMaxHealth is { } logged) return BaseHealth + (logged - BaseHealth) * staminaFactor;
+        if (LoggedMaxHealth is { } logged)
+        {
+            double fixedPart = LoggedBaseHealth ?? BaseHealth;
+            return fixedPart + (logged - fixedPart) * staminaFactor;
+        }
         return (BaseHealth + TotalStamina * staminaFactor * StaminaToMaxHealth) * InstanceMaxHealthMultiplier;
     }
 
