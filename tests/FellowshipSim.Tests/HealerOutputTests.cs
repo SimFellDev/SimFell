@@ -4,6 +4,7 @@ using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Engine;
 using FellowshipSim.Engine.Replay;
 using Xunit.Abstractions;
 
@@ -79,9 +80,12 @@ public class HealerOutputTests(ITestOutputHelper output)
         }
         text.AppendLine($"  mana at the end {sim.ManaEnd / Math.Max(1, sim.Fights):P0} / {log.ManaEnd / Math.Max(1, log.Fights):P0}; time under 1% of max {sim.ManaEmpty / sim.Seconds:P1} / {log.ManaEmpty / log.Seconds:P1}");
         text.AppendLine($"  members' deaths a fight {sim.Deaths / Math.Max(1, sim.Fights):F2} / {log.Deaths / Math.Max(1, log.Fights):F2}; damage dealt a second {sim.Damage / sim.Seconds:F0} / {log.Damage / log.Seconds:F0}");
-        foreach (var (label, i, scale) in new[] { ("casts a minute", 4, 60.0), ("healing and absorbs used a second", -1, 1.0) })
+        // A shield's absorbs are its casting ability's in the sim and its absorb effect's in the log: they compare as one total.
+        string Top(Side s) => string.Join(", ", s.Abilities.Where(a => a.Value[3] > 0).OrderByDescending(a => a.Value[3]).Take(3).Select(a => $"{a.Key} {a.Value[3] / s.Seconds:F0}"));
+        text.AppendLine($"  absorbs used a second: sim {sim.Abilities.Values.Sum(v => v[3]) / sim.Seconds:F0} ({Top(sim)}), log {log.Abilities.Values.Sum(v => v[3]) / log.Seconds:F0} ({Top(log)})");
+        foreach (var (label, i, scale) in new[] { ("casts a minute", 4, 60.0), ("healing a second", 0, 1.0) })
         {
-            double Value(Side s, string n) => i < 0 ? Rate(s, n, 0) + Rate(s, n, 3) : Rate(s, n, i) * scale;
+            double Value(Side s, string n) => Rate(s, n, i) * scale;
             var top = names.OrderByDescending(n => Math.Abs(Value(sim, n) - Value(log, n))).Take(3)
                 .Select(n => $"{n} {Value(sim, n):F1} against {Value(log, n):F1}");
             text.AppendLine($"  largest differences in {label}: {string.Join("; ", top)}");
@@ -168,7 +172,11 @@ public class HealerOutputTests(ITestOutputHelper output)
         }
         else
         {
-            options = new FightOptions { IncomingDamage = true };
+            options = new FightOptions
+            {
+                IncomingDamage = true,
+                Party = [.. StandardParty.For(Role.Healer, self.Hero).Select(l => l.Resolve(hero0.Stats.TotalStamina, hero0.Stats.Armor))],
+            };
             duration = SimTime.FromSeconds(300);
         }
         var casts = new System.Collections.Concurrent.ConcurrentDictionary<string, int>();

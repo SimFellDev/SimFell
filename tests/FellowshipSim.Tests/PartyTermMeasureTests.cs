@@ -37,6 +37,7 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
         var byHero = new Dictionary<(Role, string), Sums>();
         double[] absorbCheck = new double[5];
         double[] poolCheck = new double[8];
+        double bossWindows = 0, bossDeaths = 0, bossMs = 0;
         int files = 0;
         foreach (string path in WholeFightFiles.All())
         {
@@ -52,6 +53,17 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
             files++;
             string fight = Path.GetFileName(path)[..^".raw.json".Length];
             var (members, seconds) = PartyLevels.Read(raw, healer.ActorId, MemberDamageTakenAuras.All);
+            // The members' deaths in the boss windows.
+            var windows = PatternReader.BossWindows(raw);
+            var ids = party.Members.Select(m => m.ActorId).ToHashSet();
+            bossWindows += windows.Count;
+            bossMs += windows.Sum(w => w.End - w.Start);
+            var head = RawFightHead.Read(raw);
+            RawEvents.ForEach(raw, head.EventsStart, (in RawEvent e) =>
+            {
+                double at = e.Timestamp;
+                if (e.Type == RawEventType.Death && e.TargetId is { } t && ids.Contains(t) && windows.Any(w => at >= w.Start && at <= w.End)) bossDeaths++;
+            });
             // Each member's and ability's landed hits with no absorb against those with an absorb, no pool left and a pool left.
             foreach (var g in PatternReader.Hits(raw).Where(h => !h.Avoided).GroupBy(h => (h.Target, h.Ability)))
             {
@@ -99,6 +111,7 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
         var text = new StringBuilder($"{files} whole-fight files of {GamePatch.Current.Name} with a healer\n");
         text.AppendLine($"landed hits with no absorb: amount / unmitigated {absorbCheck[1] / absorbCheck[0]:F4}; with an absorb and no pool left: amount / unmitigated {absorbCheck[3] / absorbCheck[2]:F4}, "
             + $"(amount + absorbed) / unmitigated {(absorbCheck[3] + absorbCheck[4]) / absorbCheck[2]:F4}");
+        text.AppendLine($"members' deaths in the boss windows: {bossDeaths:F0} in {bossWindows:F0} boss windows of {bossMs / 1000:F0} s; {bossDeaths / bossWindows:F2} a boss window, {bossDeaths / (bossMs / 1000) * 300:F2} in 300 s of boss");
         foreach (var (name, at) in new[] { ("no pool left", 0), ("a pool left", 4) })
             text.AppendLine($"absorbed hits, {name}: {poolCheck[at + 3]:N0} hits; the same member's and ability's unabsorbed rate gives {poolCheck[at]:N0}; "
                 + $"amount {poolCheck[at + 1]:N0} ({poolCheck[at + 1] / poolCheck[at]:F3}), amount + absorbed {poolCheck[at + 1] + poolCheck[at + 2]:N0} "

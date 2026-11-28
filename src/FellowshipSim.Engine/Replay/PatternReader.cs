@@ -138,7 +138,15 @@ public static class PatternReader
 
     /// <summary>The hits of a fight with their terms, the landed means, the phases' seconds, the tank and each enemy's creature.</summary>
     private sealed record Prepared(List<Hit> Hits, Dictionary<Hit, (DamageSchool School, string Preset, CreatureAbilityHit? Creature)> Terms,
-        Dictionary<(int, long), double> Landed, double BossSeconds, double TrashSeconds, int? Tank, Dictionary<int, int> CreatureOf, double Difficulty);
+        Dictionary<(int, long), double> Landed, double BossSeconds, double TrashSeconds, int? Tank, Dictionary<int, int> CreatureOf, double Difficulty,
+        List<(double Start, double End)> BossWindows);
+
+    /// <summary>A whole-fight file's boss windows: each time with a boss in combat, in milliseconds of the log, merged.</summary>
+    internal static IReadOnlyList<(double Start, double End)> BossWindows(ReadOnlyMemory<byte> wholeFight)
+    {
+        string? fight = null;
+        return Prepare(wholeFight, FightParty.Read(wholeFight), ref fight).BossWindows;
+    }
 
     private static Prepared Prepare(ReadOnlyMemory<byte> wholeFight, FightParty party, ref string? fight)
     {
@@ -220,7 +228,7 @@ public static class PatternReader
             return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalArea.Name, null);
         }
         var terms = hits.ToDictionary(h => h, Terms);
-        return new Prepared(hits, terms, landed, bossSeconds, trashSeconds, tank, creatureOf, difficulty.Damage);
+        return new Prepared(hits, terms, landed, bossSeconds, trashSeconds, tank, creatureOf, difficulty.Damage, bossWindows);
     }
 
     // The casts of the hits into the reading's groups.
