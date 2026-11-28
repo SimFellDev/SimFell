@@ -15,8 +15,9 @@ namespace FellowshipSim.Engine;
 /// </code>
 /// <c>target</c>, <c>school</c>, <c>preset</c>, <c>amount</c> and <c>interval</c> are in every line. A key the line leaves out
 /// is its default: <c>count</c> 1, <c>first</c> one rolled interval, <c>burst</c> 1, <c>burst_gap</c> 0, no
-/// <c>period</c> and <c>duration</c>, <c>phase</c> any, and the pattern's <c>damage_spread</c> and
-/// <c>damage_interval_spread</c> for <c>spread</c> and <c>interval_spread</c>. <c>incoming_hit=none</c> is a pattern of no hit.
+/// <c>period</c> and <c>duration</c>, <c>phase</c> any, the pattern's <c>damage_spread</c> and
+/// <c>damage_interval_spread</c> for <c>spread</c> and <c>interval_spread</c>, and no <c>interval_sigma</c> (a line has it or
+/// <c>interval_spread</c>). <c>incoming_hit=none</c> is a pattern of no hit.
 /// </summary>
 public static class IncomingHitLine
 {
@@ -25,12 +26,22 @@ public static class IncomingHitLine
 
     public const string TargetKey = "target", CountKey = "count", SchoolKey = "school", PresetKey = "preset", AmountKey = "amount",
         IntervalKey = "interval", FirstKey = "first", BurstKey = "burst", BurstGapKey = "burst_gap", PeriodKey = "period",
-        DurationKey = "duration", PhaseKey = "phase", SpreadKey = "spread", IntervalSpreadKey = "interval_spread";
+        DurationKey = "duration", PhaseKey = "phase", SpreadKey = "spread", IntervalSpreadKey = "interval_spread", IntervalSigmaKey = "interval_sigma";
 
     /// <summary>The keys of a line after the kind's name, in the order <see cref="Format"/> writes them.</summary>
     public static IReadOnlyList<string> Keys { get; } =
         [TargetKey, CountKey, SchoolKey, PresetKey, AmountKey, IntervalKey, FirstKey, BurstKey, BurstGapKey, PeriodKey, DurationKey, PhaseKey,
-         SpreadKey, IntervalSpreadKey];
+         SpreadKey, IntervalSpreadKey, IntervalSigmaKey];
+
+    /// <summary>
+    /// The highest <c>interval_sigma</c>: a log-normal interval of sigma 3 has a coefficient of variation of 90. The gaps of the
+    /// default list's lines have coefficients of variation of 1.20 to 4.09 (sigma 0.94 to 1.7) over the 41 whole-fight files of
+    /// patch 0.5.1.0 (pattern-spikes/defaults.txt).
+    /// </summary>
+    public const double MaxIntervalSigma = 3;
+
+    /// <summary>The problem of a line with both <c>interval_spread</c> and <c>interval_sigma</c>.</summary>
+    public const string IntervalShapeProblem = "interval_spread and interval_sigma are two shapes of the interval: a line has one";
 
     /// <summary>The keys every line has.</summary>
     public static IReadOnlyList<string> RequiredKeys { get; } = [TargetKey, SchoolKey, PresetKey, AmountKey, IntervalKey];
@@ -72,6 +83,7 @@ public static class IncomingHitLine
         if (kind.Phase != IncomingHitPhase.Any) Add(PhaseKey, Snake(kind.Phase.ToString()));
         if (kind.Spread is { } spread) Add(SpreadKey, Text(spread));
         if (kind.IntervalSpread is { } intervalSpread) Add(IntervalSpreadKey, Text(intervalSpread));
+        if (kind.IntervalSigma is { } intervalSigma) Add(IntervalSigmaKey, Text(intervalSigma));
         return s.ToString();
     }
 
@@ -105,6 +117,7 @@ public static class IncomingHitLine
         if (values.ContainsKey(CountKey) && target is IncomingHitTarget.Tank or IncomingHitTarget.All) throw new FormatException(CountTargetProblem);
         double period = Optional(PeriodKey, Seconds) ?? 0, duration = Optional(DurationKey, Seconds) ?? 0;
         if (values.ContainsKey(PeriodKey) != values.ContainsKey(DurationKey)) throw new FormatException(PeriodProblem);
+        if (values.ContainsKey(IntervalSpreadKey) && values.ContainsKey(IntervalSigmaKey)) throw new FormatException(IntervalShapeProblem);
         return new IncomingHitKind(name, target, school, preset, NonNegative(values[AmountKey]), Seconds(values[IntervalKey]), count,
             Optional(FirstKey, NonNegative),
             values.TryGetValue(BurstKey, out var b) ? Whole(b) : 1,
@@ -112,8 +125,12 @@ public static class IncomingHitLine
             period, duration,
             values.TryGetValue(PhaseKey, out var p) ? Word<IncomingHitPhase>(p, PhaseNames, "a phase") : IncomingHitPhase.Any,
             Optional(SpreadKey, Spread),
-            Optional(IntervalSpreadKey, Spread));
+            Optional(IntervalSpreadKey, Spread),
+            Optional(IntervalSigmaKey, Sigma));
     }
+
+    private static double Sigma(string value) =>
+        Number(value) is >= 0 and <= MaxIntervalSigma and var n ? n : throw new FormatException($"'{value}' is not an interval sigma from 0 to {Text(MaxIntervalSigma)}");
 
     // NotTank -> not_tank.
     private static string Snake(string name) =>

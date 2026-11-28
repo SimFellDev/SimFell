@@ -11,7 +11,7 @@ namespace FellowshipSim.Core.Engine;
 /// first event is <see cref="IncomingHitKind.First"/> seconds of active time in, or one rolled interval.</item>
 /// <item>A burst's casts after its first and a damage over time's ticks come at their times; a cast outside the kind's
 /// phase hits no one.</item>
-/// <item>A pick of members and every spread roll is on <see cref="SimulationContext.PartyRng"/>.</item>
+/// <item>A pick of members, every spread roll and every log-normal interval roll is on <see cref="SimulationContext.PartyRng"/>.</item>
 /// <item>A hit goes to a picked member that takes damage (<see cref="PartyMember.TakesDamage"/>), so in a tank's sim a pick
 /// of another member hits no one.</item>
 /// </list>
@@ -52,7 +52,9 @@ public sealed class DamagePatternRun
     private double SpreadOf(IncomingHitKind kind) => kind.Spread ?? _pattern.Spread;
 
     private SimTime RolledInterval(IncomingHitKind kind) =>
-        SimTime.FromSeconds(kind.Interval * IncomingRolls.Spread(_ctx.PartyRng, kind.IntervalSpread ?? _pattern.IntervalSpread));
+        SimTime.FromSeconds(kind.Interval * (kind.IntervalSigma is { } sigma
+            ? IncomingRolls.LogNormal(_ctx.PartyRng, sigma)
+            : IncomingRolls.Spread(_ctx.PartyRng, kind.IntervalSpread ?? _pattern.IntervalSpread)));
 
     // One cast of the kind: its members, then each one's hit or damage over time.
     private void Cast(Line line)

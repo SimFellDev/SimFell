@@ -141,6 +141,47 @@ public class DamagePatternTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_Log_Normal_Roll_Has_A_Mean_Of_One_And_Its_Sigmas_Tail()
+    {
+        const int draws = 100_000;
+        const double sigma = 1.0;
+        var rng = new SimulationRng(7);
+        var rolls = Enumerable.Range(0, draws).Select(_ => IncomingRolls.LogNormal(rng, sigma)).Order().ToList();
+        double mean = rolls.Average();
+        double cv = Math.Sqrt(rolls.Sum(r => (r - mean) * (r - mean)) / (draws - 1)) / mean;
+        double median = rolls[draws / 2], p99 = rolls[(int)(0.99 * draws)];
+        output.WriteLine($"mean {mean:F4}, CV {cv:F3}, median {median:F4}, p99 {p99:F3}");
+        Assert.InRange(mean, 0.995, 1.005);
+        // A log-normal of mean 1: median exp(−σ²/2) = 0.6065, 99th percentile exp(2.3263σ − σ²/2) = 6.211, CV sqrt(e^σ² − 1) = 1.3108.
+        Assert.InRange(median, 0.6065 * 0.98, 0.6065 * 1.02);
+        Assert.InRange(p99, 6.211 * 0.97, 6.211 * 1.03);
+        Assert.InRange(cv, 1.3108 * 0.95, 1.3108 * 1.05);
+        Assert.All(rolls, r => Assert.True(r > 0));
+        Assert.Equal(1.0, IncomingRolls.LogNormal(rng, 0));
+
+        // A uniform spread of 2, the reader's most: from 0 to 2, mean 1.
+        var spread = Enumerable.Range(0, draws).Select(_ => IncomingRolls.Spread(rng, 2)).ToList();
+        Assert.InRange(spread.Average(), 0.995, 1.005);
+        Assert.InRange(spread.Min(), 0, 0.001);
+        Assert.InRange(spread.Max(), 1.999, 2);
+    }
+
+    [Fact]
+    public void An_Interval_Sigmas_Events_Keep_The_Interval_As_Their_Mean_Gap()
+    {
+        const int fights = 2000;
+        const double seconds = 300, sigma = 1.0;
+        var taken = Fights(Of(Kind(interval: 7.5) with { IntervalSpread = null, IntervalSigma = sigma }), fights, seconds, Vigour, Party);
+        // A renewal process with its first event one interval in: L / I + (CV² − 1) / 2 events a fight, CV² = e^σ² − 1.
+        double expected = seconds / 7.5 + (Math.Exp(sigma * sigma) - 2) / 2;
+        var gaps = taken.GroupBy(t => t.Fight).SelectMany(g => g.Select(t => t.At).Zip(g.Select(t => t.At).Skip(1), (a, b) => b - a)).ToList();
+        output.WriteLine($"{taken.Count / (double)fights:F3} hits a fight against {expected:F3}; {gaps.Count(g => g < 7.5 * 0.6065):N0} of {gaps.Count:N0} gaps under the median");
+        Assert.InRange(taken.Count / (double)fights, expected * 0.99, expected * 1.01);
+        // Half the gaps are under the log-normal's median, 0.6065 of the interval; a gap of the fight's end is cut, so a little more.
+        Assert.InRange(gaps.Count(g => g < 7.5 * 0.6065) / (double)gaps.Count, 0.49, 0.53);
+    }
+
+    [Fact]
     public void A_Burst_Is_Its_Casts_A_Gap_Apart()
     {
         var taken = Fights(Of(Kind(interval: 10) with { Burst = 3, BurstGap = 0.5 }), 1, 25, Vigour, Party);
@@ -393,13 +434,15 @@ public class DamagePatternTests(ITestOutputHelper output)
         Assert.Equal(8, hits.Count(h => h.Phase == IncomingHitPhase.Boss));
         Assert.Equal(6, hits.Count(h => h.Phase == IncomingHitPhase.Trash));
         Assert.Equal(["auto_attack", "tank_buster", "physical_hit", "spell", "aoe", "dot"], hits.Select(h => h.Name).Distinct());
-        // amount × members a cast (4 for all) × hits an event / interval, over each phase's seconds: 515.62 base a second
+        // amount × members a cast (4 for all) × hits an event / interval, over each phase's seconds: 515.03 base a second
         // against the logs' 515.39 over 14,570 boss and 25,435 trash seconds.
         double Rate(IncomingHitKind k) => k.Amount * (k.Target == IncomingHitTarget.All ? 4 : k.Count) * k.HitsAnEvent / k.Interval;
         double total = (hits.Where(h => h.Phase == IncomingHitPhase.Boss).Sum(Rate) * 14_570 + hits.Where(h => h.Phase == IncomingHitPhase.Trash).Sum(Rate) * 25_435) / 40_005;
         output.WriteLine($"{total:F2} base a second");
         Assert.InRange(total, 515.39 * 0.995, 515.39 * 1.005);
         Assert.Equal(DamagePatternDefaults.Hits, DamagePattern.Default.Kinds);
+        // Each line has the reader's spread and interval sigma, and no interval spread.
+        Assert.All(hits, h => Assert.True(h.Spread is >= 0 and <= 2 && h.IntervalSigma is > 0 and <= 3 && h.IntervalSpread == null));
     }
 
     [Fact]

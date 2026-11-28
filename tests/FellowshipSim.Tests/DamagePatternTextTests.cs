@@ -18,6 +18,7 @@ public class DamagePatternTextTests
     [InlineData("incoming_hit=volley,target=all,school=physical,preset=EnemyPhysicalArea,amount=80,interval=20,first=5,burst=3,burst_gap=1.5")]
     [InlineData("incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=67.2,interval=23,period=1.2,duration=5")]
     [InlineData("incoming_hit=swing,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=163.4,interval=0.8,spread=0,interval_spread=0.5")]
+    [InlineData("incoming_hit=bolt,target=not_tank,school=magic,preset=EnemyMagicalDirect,amount=230.6,interval=19.1,phase=boss,spread=1.71,interval_sigma=1.27")]
     public void Each_Line_Round_Trips_Through_Its_Text(string line)
     {
         string text = $"helena=\"h\"\nincoming_damage=true\n{line}\n";
@@ -39,6 +40,9 @@ public class DamagePatternTextTests
         Assert.Equal(new IncomingHitKind("volley", IncomingHitTarget.NotTank, DamageSchool.Magic, "EnemyMagicalOT", 80, 20, 2, 5, 3, 1.5, 2, 6,
             IncomingHitPhase.Trash, 0.1, 0.3), kind);
         Assert.Equal(EffectCalculationPresets.EnemyMagicalOT.Flags, kind.Flags);
+        Assert.Null(kind.IntervalSigma);
+        var clustered = IncomingHitLine.Parse("bolt,target=tank,school=magic,preset=EnemyMagicalDirect,amount=80,interval=20,interval_sigma=1.4");
+        Assert.Equal((1.4, (double?)null), (clustered.IntervalSigma!.Value, clustered.IntervalSpread));
         // 3 casts of 3 ticks each.
         Assert.Equal(9, kind.HitsAnEvent);
         Assert.Equal(["tank", "all", "random", "not_tank"], IncomingHitLine.TargetNames);
@@ -101,12 +105,15 @@ public class DamagePatternTextTests
     [InlineData("incoming_hit=a,target=tank,school=physical,preset=EnemyPhysicalDirect,amount=-5,interval=1", "'-5' is below 0")]
     [InlineData("incoming_hit=a,target=tank,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=0", "'0' is not a number of seconds above 0")]
     [InlineData("incoming_hit=a,target=tank,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1,phase=boss,phase=trash", "'phase' is given twice")]
-    [InlineData("incoming_hit=a,target=tank,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1,colour=red", "'colour' is not an incoming hit key (target, count, school, preset, amount, interval, first, burst, burst_gap, period, duration, phase, spread, interval_spread)")]
+    [InlineData("incoming_hit=a,target=tank,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1,colour=red", "'colour' is not an incoming hit key (target, count, school, preset, amount, interval, first, burst, burst_gap, period, duration, phase, spread, interval_spread, interval_sigma)")]
     [InlineData("incoming_hit=a,target=tank,count=2,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1", IncomingHitLine.CountTargetProblem)]
     [InlineData("incoming_hit=a,target=random,count=0,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1", "'0' is not a whole number of at least 1")]
     [InlineData("incoming_hit=a,target=all,school=physical,preset=EnemyPhysicalOT,amount=5,interval=1,period=1", IncomingHitLine.PeriodProblem)]
     [InlineData("incoming_hit=a,target=all,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1,spread=2.5", "'2.5' is not a spread from 0 to 2")]
     [InlineData("incoming_hit=a,target=all,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1,phase=pull", "'pull' is not a phase (any, boss, trash)")]
+    [InlineData("incoming_hit=a,target=all,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1,interval_sigma=3.5", "'3.5' is not an interval sigma from 0 to 3")]
+    [InlineData("incoming_hit=a,target=all,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1,interval_sigma=-1", "'-1' is not an interval sigma from 0 to 3")]
+    [InlineData("incoming_hit=a,target=all,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1,interval_spread=0.5,interval_sigma=1", IncomingHitLine.IntervalShapeProblem)]
     [InlineData("damage_scale=lots", "'lots' is not a number")]
     public void A_Bad_Line_Is_A_Problem_Of_Its_Line(string line, string problem)
     {
