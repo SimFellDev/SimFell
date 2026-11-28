@@ -114,6 +114,27 @@ public sealed class SimWorkerPool(IJSRuntime js)
         }
     }
 
+    /// <summary>
+    /// Downloads a fight's party file and imports player <paramref name="playerId"/> on a worker
+    /// (<see cref="SimWorker.ImportPartyFight"/>), as the signed-in user (<paramref name="accessToken"/>) or else with a
+    /// developer's <paramref name="credentials"/>; the worker's <see cref="ImportedProfile"/> JSON. The fight never reaches the page.
+    /// </summary>
+    public async Task<string> ImportPartyFightAsync(string reportCode, int fightId, int playerId, string? accessToken, LogsCredentials? credentials,
+        string profileJson, string settingsJson, IProgress<string>? progress)
+    {
+        var pool = await PoolAsync();
+        using var sink = DotNetObjectReference.Create(new Sink(null, progress));
+        try
+        {
+            return await pool.InvokeAsync<string>("importPartyFight", CancellationToken.None, reportCode, fightId, playerId,
+                accessToken ?? "", credentials?.ClientId ?? "", credentials?.ClientSecret ?? "", profileJson, settingsJson, sink);
+        }
+        catch (JSException e)
+        {
+            throw new SimEngineException(Reason(e));
+        }
+    }
+
     /// <summary>The first fight of a sim with every decision of its action list, on a worker; the worker's <see cref="TraceReply"/> JSON.</summary>
     public async Task<string> TraceFightAsync(string profileJson, string settingsJson)
     {

@@ -1,24 +1,86 @@
-/* Each hit is a row of its name and fields that wraps to the card's width, on a tinted line as an enemy group's values. */
-.hit {
+/* The hint and the Import icon, as the Dungeon card's toolbar (DungeonCard.razor.css). */
+.toolbar {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.toolbar .hint {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.icons {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px 24px;
-  margin: 8px 0;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  align-items: center;
+  gap: 6px;
 }
 
-.hit .name {
-  flex: 0 0 120px;
-  align-self: center;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
+.icons .icon-button {
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  align-items: center;
 }
 
+/* The three lists side by side, the picked one gold, as the Fight card's kinds of fight (FightCards.razor.css). */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--input);
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice strong {
+  font-size: 15px;
+}
+
+.choice.on {
+  border-color: var(--accent);
+  background: var(--selected);
+}
+
+/* The add buttons, as the party's and the dungeon's (DungeonCard.razor.css). */
+.adds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.add {
+  padding: 8px 14px;
+  border: 1px dashed #3a3a40;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--heading);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.add:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+/* The scale and the spreads, as the fields of the Fight settings card. */
 .fields {
   display: flex;
   flex-wrap: wrap;
@@ -51,19 +113,13 @@
   -webkit-appearance: none;
 }
 
-/* A row's value, in the height of the inputs below it. */
-.value {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  height: 36px;
-  color: var(--text);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
+/* The Import dialog, as the Dungeon card's. */
+.import-dialog {
+  max-width: 560px;
 }
 
 @media (max-width: 640px) {
-  .hit .name {
-    flex-basis: 100%;
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

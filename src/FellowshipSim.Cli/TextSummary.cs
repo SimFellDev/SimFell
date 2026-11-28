@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Engine;
 
 namespace FellowshipSim.Cli;
@@ -7,7 +8,7 @@ namespace FellowshipSim.Cli;
 /// <summary>
 /// A sim result as text: mean, lowest and highest fight DPS, standard deviation, fights, then the damage taken, healing
 /// and deaths lines of a result with them, a tank's external healing required, its share of max health and its interval,
-/// then each ability's DPS and each enemy ability's damage taken.
+/// then each ability's DPS and each enemy ability's damage taken, a damage pattern kind's in one row of its name.
 /// </summary>
 public static class TextSummary
 {
@@ -45,7 +46,11 @@ public static class TextSummary
             .Select(a => (Label: a.Key, Value: a.Value.ToString("N1", culture)))
             .ToList();
         double seconds = Math.Max(1.0, result.DurationSeconds);
+        // A damage pattern kind's rows of several enemies are one row of its name: the text has no creature column.
         var taken = (result.DamageTaken ?? [])
+            .GroupBy(t => t.Id == DamagePattern.AbilityId ? $"{DamagePattern.AbilityId}/{t.Name}" : $"{t.Id}/{t.Name}/{t.Creature}")
+            .Select(g => (Name: g.First().Name, Amount: g.Sum(t => t.Amount)))
+            .OrderByDescending(t => t.Amount)
             .Select(t => (Label: t.Name, Value: (t.Amount / seconds).ToString("N1", culture)))
             .ToList();
         var all = rows.Concat(abilities).Concat(taken).ToList();

@@ -3,6 +3,7 @@ using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Logs;
 using FellowshipSim.UI.Build;
 using FellowshipSim.UI.Services;
 using FellowshipSim.UI.Shared;
@@ -325,6 +326,107 @@ public sealed class SimPageState
 
     /// <summary>The damage pattern: its <c>incoming_hit</c> lines and settings. The page keeps it, and writes it for a tank or a healer.</summary>
     public DamagePattern Pattern { get; set; } = DamagePattern.Default;
+
+    /// <summary>
+    /// The list of <see cref="Pattern"/>: the built-in default list (no <c>incoming_hit</c> line), the profile's own lines, or
+    /// none (<c>incoming_hit=none</c>).
+    /// </summary>
+    public PatternList PatternList => Pattern.Hits switch
+    {
+        null => PatternList.Default,
+        [] => PatternList.None,
+        _ => PatternList.Custom,
+    };
+
+    /// <summary>
+    /// Sets <see cref="PatternList"/>. A custom list starts as a copy of the default list's lines, unless the pattern has
+    /// lines of its own.
+    /// </summary>
+    public void SetPatternList(PatternList list) => Pattern = Pattern with
+    {
+        Hits = list switch
+        {
+            PatternList.Default => null,
+            PatternList.None => [],
+            _ => Pattern.Hits is { Count: > 0 } own ? own : [.. DamagePattern.DefaultHits],
+        },
+    };
+
+    /// <summary>Puts <paramref name="kind"/> in place of line <paramref name="index"/> of the custom list.</summary>
+    public void SetHit(int index, IncomingHitKind kind) => ChangeHits(hits => hits[index] = kind);
+
+    /// <summary>
+    /// Adds a line of target <paramref name="target"/>: the default list's first line of that target, else its first line
+    /// of another role than the tank with the target <paramref name="target"/> (the default list has no <c>random</c> line).
+    /// </summary>
+    public void AddHit(IncomingHitTarget target) => ChangeHits(hits => hits.Add(NewHit(target)));
+
+    /// <summary>The line <see cref="AddHit"/> adds for <paramref name="target"/>.</summary>
+    public static IncomingHitKind NewHit(IncomingHitTarget target) =>
+        DamagePattern.DefaultHits.FirstOrDefault(k => k.Target == target)
+        ?? DamagePattern.DefaultHits.First(k => k.Target == IncomingHitTarget.NotTank) with { Target = target, Count = 1 };
+
+    /// <summary>Removes line <paramref name="index"/>; no line left is a pattern of no hit (<c>incoming_hit=none</c>).</summary>
+    public void RemoveHit(int index) => ChangeHits(hits => hits.RemoveAt(index));
+
+    /// <summary>Moves line <paramref name="from"/> to place <paramref name="to"/>.</summary>
+    public void MoveHit(int from, int to) => ChangeHits(hits =>
+    {
+        var kind = hits[from];
+        hits.RemoveAt(from);
+        hits.Insert(to, kind);
+    });
+
+    private void ChangeHits(Action<List<IncomingHitKind>> change)
+    {
+        var hits = Pattern.Kinds.ToList();
+        change(hits);
+        Pattern = Pattern with { Hits = hits };
+    }
+
+    /// <summary>
+    /// The problem of the line <paramref name="kind"/> writes (<see cref="IncomingHitLine.Format"/>) when read back
+    /// (<see cref="IncomingHitLine.Parse"/>); null for a line with none. A line that reads back as another kind has the problem
+    /// of its name, which splits the line.
+    /// </summary>
+    public static string? HitProblem(IncomingHitKind kind)
+    {
+        string line = IncomingHitLine.Format(kind);
+        string value = line[(SimProfile.IncomingHit.Length + 1)..];
+        try
+        {
+            return IncomingHitLine.Parse(value) == kind ? null : $"'{kind.Name}' is no name: a name has no ',' or '='";
+        }
+        catch (FormatException e)
+        {
+            return e.Message;
+        }
+    }
+
+    /// <summary>
+    /// Puts the settings of <paramref name="text"/>, a fight's profile from <see cref="ISimEngine.ImportFightAsync"/>, in the
+    /// page: its dungeon fight, party and damage pattern, and every other setting the text has. The build, its saved name,
+    /// the action list and the tab stay, since the import's text has the page's own build. The dungeon's name is a file name.
+    /// </summary>
+    public void LoadImportedFight(string text)
+    {
+        UseSettings(SimProfile.Parse(text));
+        Dungeon = Dungeon with { Name = ActionListStore.ValidName(Dungeon.Name, "Imported dungeon") };
+        NotifyChanged();
+    }
+
+    /// <summary>
+    /// Puts <paramref name="imported"/>'s text in the page (<see cref="LoadImportedFight"/>). The message is its problem, with
+    /// the page unchanged; a warning for a fight of an earlier patch than <see cref="GamePatch.Current"/>; else none.
+    /// </summary>
+    public MessageState UseImportedFight(ImportedProfile imported)
+    {
+        if (imported.Text is not { } text) return MessageState.Error(imported.Problem ?? "The fight gave no profile.");
+        LoadImportedFight(text);
+        return imported.CurrentPatch == false
+            ? new MessageState($"This log is from before patch {GamePatch.Current.Name}: its enemies, party and hits may have changed.", MessageKind.Warning)
+            : MessageState.None;
+    }
 
     // The pattern a sim of a hero of the role writes: a DPS hero's has no incoming_hit line, and the default pattern is null.
     private DamagePattern? PatternFor(Role role)

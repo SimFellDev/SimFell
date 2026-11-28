@@ -32,7 +32,7 @@
             <button type="button" class="icon-button" aria-label="Save" data-tooltip="Save" @onclick="Save"><Icon Shape="IconShape.Save" /></button>
             <button type="button" class="icon-button" aria-label="Duplicate" data-tooltip="Duplicate" @onclick="Duplicate"><Icon Shape="IconShape.Duplicate" /></button>
             <span class="divider" aria-hidden="true"></span>
-            <button type="button" class="icon-button" aria-label="Import" aria-haspopup="dialog" data-tooltip="Import a dungeon from a log or a .simc profile"
+            <button type="button" class="icon-button" aria-label="Import" aria-haspopup="dialog" data-tooltip="@(LogLink ? "Import a dungeon from a log or a .simc profile" : "Import a dungeon from a .simc profile")"
                     @onclick="OpenImport"><Icon Shape="IconShape.Import" /></button>
             <button type="button" class="icon-button" aria-label="Export" aria-expanded="@(_exportOpen ? "true" : "false")" data-tooltip="Export the dungeon as a .simc profile"
                     @onclick="ExportAsync"><Icon Shape="IconShape.Export" /></button>
@@ -130,15 +130,22 @@
                 </button>
             </div>
             <form class="dialog-body" @onsubmit="ImportAsync" @onsubmit:preventDefault="true">
-                <LogsSignInPrompt Purpose="to import a dungeon from a log" />
-                <label class="name-field">
-                    FellowshipLogs link
-                    <input @ref="_linkInput" autocomplete="off" spellcheck="false" placeholder="https://www.fellowshiplogs.com/reports/code?fight=6"
-                           disabled="@_importBusy" @bind="_importLink" @bind:event="oninput" />
-                </label>
-                <p class="hint">A report link with its fight. The pulls, their enemies and their durations come from the fight.</p>
+                @if (LogLink)
+                {
+                    <LogsSignInPrompt Purpose="to import a dungeon from a log" />
+                    <label class="name-field">
+                        FellowshipLogs link
+                        <input @ref="_linkInput" autocomplete="off" spellcheck="false" placeholder="https://www.fellowshiplogs.com/reports/code?fight=6"
+                               disabled="@_importBusy" @bind="_importLink" @bind:event="oninput" />
+                    </label>
+                    <p class="hint">A report link with its fight. The pulls, their enemies and their durations come from the fight.</p>
+                }
+                else
+                {
+                    <p class="hint">A fight's log link imports on the Damage pattern card: its dungeon, its party and its damage pattern.</p>
+                }
                 <div class="text-head">
-                    <label for="dungeon-import-text">Or a dungeon profile</label>
+                    <label for="dungeon-import-text">@(LogLink ? "Or a dungeon profile" : "A dungeon profile")</label>
                     <label class="icon-button file-button" aria-label="Upload" data-tooltip="Import a dungeon from a .simc file">
                         <Icon Shape="IconShape.Import" />
                         <InputFile accept=".simc,.txt" disabled="@_importBusy" OnChange="LoadFileAsync" />
@@ -166,6 +173,12 @@
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
 
     [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>
+    /// False where a fight's log link imports on the Damage pattern card (a tank's or a healer's Sim page with incoming
+    /// damage): the dialog takes a dungeon profile alone.
+    /// </summary>
+    [Parameter] public bool LogLink { get; set; } = true;
 
     // The Difficulty field shows once the engine models each enemy.
     private static readonly bool DifficultyShown = false;
@@ -381,7 +394,7 @@
         _importLink = "";
         _importText = "";
         _importStatus = MessageState.None;
-        _focusLink = true;
+        _focusLink = LogLink;
     }
 
     private void CloseImport()
@@ -395,7 +408,7 @@
     }
 
     // The link's fight when the link has text, else the pasted profile.
-    private Task ImportAsync() => _importLink.Trim().Length > 0 ? FindFightAsync() : ImportTextAsync();
+    private Task ImportAsync() => LogLink && _importLink.Trim().Length > 0 ? FindFightAsync() : ImportTextAsync();
 
     // The link's fight: its pulls, enemies and pull durations. A failure shows as a toast, and the dialog stays open.
     private async Task FindFightAsync()

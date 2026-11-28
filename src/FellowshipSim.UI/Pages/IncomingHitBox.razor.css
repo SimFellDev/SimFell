@@ -1,0 +1,106 @@
+/* A kind of hit is a tinted box, as an enemy group of the dungeon editor (EnemyGroupBox.razor.css): its phase on the
+   top-left edge, its move and delete buttons on the top-right edge. */
+.hit {
+  position: relative;
+  margin: 14px 0 4px;
+  padding: 16px 8px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.hit-start,
+.hit-end {
+  position: absolute;
+  top: -12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hit-start {
+  left: 6px;
+}
+
+.hit-end {
+  right: 6px;
+}
+
+/* 22px controls, opaque so the border line is hidden behind them. */
+.hit-start .kind,
+.hit-end button {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  height: 22px;
+  min-width: 22px;
+  min-height: 0;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background-color: var(--input);
+  color: var(--text);
+  font: 12px var(--code-font);
+}
+
+.hit-end button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+/* The values fill the box's width: as many columns as fit, each at least 120px. */
+.values {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px 10px;
+}
+
+.value {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.value.name {
+  grid-column: span 2;
+}
+
+.value input,
+.value select {
+  width: 100%;
+  min-width: 0;
+}
+
+.value input[type="number"] {
+  text-align: right;
+}
+
+/* A field that does not apply to the line (a count on tank or all), as an enemy group's cooldown without its ability. */
+.value input:disabled,
+.value select:disabled {
+  color: var(--muted);
+  background: transparent;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+/* A line of the default list: its values in solid boxes, read and not changed. */
+.hit.read-only .value input:disabled,
+.hit.read-only .value select:disabled {
+  color: var(--text);
+  border-style: solid;
+  cursor: default;
+  opacity: 1;
+}
+
+.field-error {
+  margin: 8px 0 0;
+}
+
+@media (max-width: 600px) {
+  .value.name {
+    grid-column: 1 / -1;
+  }
+}

@@ -198,6 +198,29 @@ is an `ImportedProfile`: `Text`, the profile's text; `Problem`, the problem of a
 
 The import's text is a profile like any other: save it, change its `incoming_hit` lines, and sim it.
 
+The **Damage pattern** card on the Sim page's **Modes** tab has a tank's or a healer's pattern, with incoming damage on:
+
+- **Lists.** **Default list** is the built-in default list: the profile has no `incoming_hit` line, and its rows are
+  read-only. **Edit the list** copies them into the profile as `incoming_hit` lines. **Custom list** is the profile's
+  own lines, and **None** is `incoming_hit=none`.
+- **Rows.** Each line is a row with a field for each key: name, target, count (for `random` and `not_tank`), school,
+  preset, amount, interval, first, burst, burst gap, period, duration, phase, spread and interval spread. An empty
+  optional field is the key's default. Each row moves up and down and has a delete button. **+ tank hit**, **+ all hit**,
+  **+ random hit** and **+ not_tank hit** add a row with the values of the default list's first line of the target; a
+  `random` row has those of its first `not_tank` line. A row's problem is its line's, under its fields.
+- **Settings.** **Scale**, **Hit spread** and **Interval spread** are `damage_scale`, `damage_spread` and
+  `damage_interval_spread`.
+- **Import.** The card's **Import** takes a FellowshipLogs link with its fight and player (`?fight=N&source=P`). The page
+  downloads the fight's party file (`ReplayLibrary.GetPartyFightFileAsync`, 17 to 99 MB, kept for the next import) and
+  imports it with the page's character and settings. The fight's dungeon, party and pattern are the page's, and the
+  build, its action list and the tab stay. A log of an earlier patch has a warning on the card. The browser app
+  downloads and imports the file on a sim worker (`WorkerFightImporter`, `SimWorker.ImportPartyFight`), and the page
+  has the profile's text alone. With a tank's or a healer's incoming damage on, the Dungeon card's **Import** takes a
+  dungeon profile, and a fight's link imports on the Damage pattern card.
+
+A result's damage taken rows have the kinds' names, one row for each kind and enemy. The command line's text summary has
+one row for each kind's name, with the sum over its enemies.
+
 ## Fights
 
 The **Modes** tab has two kinds of fight:

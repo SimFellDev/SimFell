@@ -1,80 +1,222 @@
 @using System.Globalization
 @using FellowshipSim.Core.Engine
+@using FellowshipSim.Core.Import
 @using FellowshipSim.Engine
+@inject FightLinkImport Imports
 @*
-    The damage pattern of a tank's or a healer's sim: each incoming_hit line as a row of its values (name, target, school,
-    amount and interval), and the fields of the spreads and the scale. Each row wraps to the width, as the values of an enemy
-    group in the dungeon editor.
+    The damage pattern of a tank's or a healer's sim: its list (the built-in default list, the profile's own incoming_hit
+    lines, or none) as the Fight card shows the kinds of fight, each line as a box of its fields (IncomingHitBox), and the
+    fields of the scale and the spreads. Import reads a logged fight's dungeon, party and damage pattern from its link.
 *@
 <Card Title="Damage pattern">
-    <p class="hint">@Hint</p>
-    @foreach (var (kind, index) in State.Pattern.Kinds.Select((k, i) => (k, i)))
-    {
-        <div @key="index" class="hit" role="group" aria-label="@kind.Name">
-            <span class="name" data-tooltip="@PhaseTip(kind)">@kind.Name</span>
-            <div class="field">
-                Target
-                <span class="value">@Target(kind)</span>
-            </div>
-            <div class="field">
-                School
-                <span class="value">@kind.School.ToString().ToLowerInvariant()</span>
-            </div>
-            <div class="field" data-tooltip="@AmountTip">
-                Base amount
-                <span class="value">@kind.Amount.ToString("N1", CultureInfo.CurrentCulture)</span>
-            </div>
-            <div class="field">
-                Interval (s)
-                <span class="value">@kind.Interval.ToString("0.###", CultureInfo.CurrentCulture)</span>
-            </div>
+    <div class="row toolbar">
+        <p class="hint">Generic enemy hits on the party. Each kind of hit repeats at its interval in its phase.</p>
+        <div class="icons">
+            <button type="button" class="icon-button" aria-label="Import" aria-haspopup="dialog"
+                    data-tooltip="Import a logged fight's dungeon, party and damage pattern" @onclick="OpenImport"><Icon Shape="IconShape.Import" /></button>
         </div>
+    </div>
+    <Message Kind="_status.Kind">@_status.Text</Message>
+    <div class="choices" role="radiogroup" aria-label="Damage pattern list">
+        @foreach (var list in Enum.GetValues<PatternList>())
+        {
+            <label @key="list" class="choice @(State.PatternList == list ? "on" : "")">
+                <input type="radio" name="@_group" checked="@(State.PatternList == list)" @onchange="() => Change(() => State.SetPatternList(list))" />
+                <strong>@ListTitle(list)</strong>
+                <span class="meta">@ListText(list)</span>
+            </label>
+        }
+    </div>
+
+    @{
+        var kinds = State.Pattern.Kinds;
+        bool readOnly = State.PatternList == PatternList.Default;
     }
-    @if (State.Pattern.Kinds.Count == 0)
+    @for (int i = 0; i < kinds.Count; i++)
+    {
+        int index = i;
+        <IncomingHitBox @key="index" Kind="kinds[index]" Index="index" Count="kinds.Count" ReadOnly="readOnly"
+                        PatternSpread="State.Pattern.Spread" PatternIntervalSpread="State.Pattern.IntervalSpread"
+                        OnChange="kind => Change(() => State.SetHit(index, kind))"
+                        OnMove="m => Change(() => State.MoveHit(m.From, m.To))"
+                        OnDelete="() => Change(() => State.RemoveHit(index))" />
+    }
+    @if (State.PatternList == PatternList.None)
     {
         <p class="meta">No hit (incoming_hit=none).</p>
     }
+    <div class="adds">
+        @if (readOnly)
+        {
+            <button type="button" class="add" data-tooltip="Copies the default list into the profile as incoming_hit lines, to change them"
+                    @onclick="() => Change(() => State.SetPatternList(PatternList.Custom))">Edit the list</button>
+        }
+        else
+        {
+            @foreach (var target in Enum.GetValues<IncomingHitTarget>())
+            {
+                <button @key="target" type="button" class="add" data-tooltip="@AddTip(target)"
+                        @onclick="() => Change(() => State.AddHit(target))">+ @IncomingHitLine.TargetNames[(int)target] hit</button>
+            }
+        }
+    </div>
+
     <div class="fields">
         <label class="field" data-tooltip="@ScaleTip">
             Scale
-            <input type="number" min="0" step="any" @bind:get="State.Pattern.Scale" @bind:set="v => State.Pattern = State.Pattern with { Scale = Math.Max(0, v) }" />
+            <input type="number" min="0" step="any" @bind:get="State.Pattern.Scale" @bind:set="v => Change(() => State.Pattern = State.Pattern with { Scale = Math.Max(0, v) })" />
         </label>
         <label class="field" data-tooltip="@SpreadTip">
             Hit spread
             <input type="number" min="0" max="2" step="any" @bind:get="State.Pattern.Spread"
-                   @bind:set="v => State.Pattern = State.Pattern with { Spread = Math.Clamp(v, 0, 2) }" />
+                   @bind:set="v => Change(() => State.Pattern = State.Pattern with { Spread = Math.Clamp(v, 0, 2) })" />
         </label>
         <label class="field" data-tooltip="@IntervalSpreadTip">
             Interval spread
             <input type="number" min="0" max="2" step="any" @bind:get="State.Pattern.IntervalSpread"
-                   @bind:set="v => State.Pattern = State.Pattern with { IntervalSpread = Math.Clamp(v, 0, 2) }" />
+                   @bind:set="v => Change(() => State.Pattern = State.Pattern with { IntervalSpread = Math.Clamp(v, 0, 2) })" />
         </label>
     </div>
 </Card>
 
+@if (_importOpen)
+{
+    @* Import: a logged fight's dungeon, party and damage pattern from its link, as the Dungeon card's import. Clicking outside it closes it. *@
+    <div class="modal-layer" @onclick="CloseImport" @onkeydown="OnImportKeyDown">
+        <div class="modal small-dialog import-dialog" role="dialog" aria-modal="true" aria-labelledby="pattern-import-title" @onclick:stopPropagation="true">
+            <div class="modal-head">
+                <h2 id="pattern-import-title" class="title">Import a fight</h2>
+                <button type="button" class="icon-button" aria-label="Close" @onclick="CloseImport">
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+                </button>
+            </div>
+            <form class="dialog-body" @onsubmit="ImportAsync" @onsubmit:preventDefault="true">
+                <LogsSignInPrompt Purpose="to import a fight from a log" />
+                <label class="name-field">
+                    FellowshipLogs link
+                    <input @ref="_linkInput" autocomplete="off" spellcheck="false" placeholder="https://www.fellowshiplogs.com/reports/code?fight=6&source=1"
+                           disabled="@_importBusy" @bind="_importLink" @bind:event="oninput" />
+                </label>
+                <p class="hint">A report link with its fight and player. The dungeon, the party and the damage pattern come from the fight, with the player as the hero. The download is the whole party's events, tens of MB.</p>
+                @if (_importStatus.Text.Length > 0)
+                {
+                    <Message Kind="_importStatus.Kind">@_importStatus.Text</Message>
+                }
+                <div class="row dialog-actions">
+                    <button type="button" class="secondary-button" disabled="@_importBusy" @onclick="CloseImport">Cancel</button>
+                    <button type="submit" disabled="@(_importBusy || _importLink.Trim().Length == 0)">Import</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
 @code {
+    [CascadingParameter] private ToastProvider Toasts { get; set; } = null!;
+
     /// <summary>The fight's settings: the Sim page's.</summary>
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
 
-    private string Hint => State.Pattern.Hits == null
-        ? "The built-in default list of generic hits, measured from logged fights. Each hit repeats at its interval in its phase."
-        : "The profile's incoming_hit lines. Each hit repeats at its interval in its phase.";
+    [Parameter] public EventCallback OnChanged { get; set; }
 
-    private const string AmountTip = "The hit's amount before the difficulty's damage scale, the scale and the hit member's mitigation.";
-
-    private const string ScaleTip = "Multiplies the amount of every hit. 0 leaves the pattern with no hit.";
+    private const string ScaleTip = "Multiplies the amount of every hit (damage_scale). 0 leaves the pattern with no hit.";
 
     private const string SpreadTip = "Each hit's spread (damage_spread): a hit is from 1 − spread / 2 to 1 + spread / 2 of its amount.";
 
-    private const string IntervalSpreadTip = "Each interval's spread (damage_interval_spread).";
+    private const string IntervalSpreadTip = "Each interval's spread (damage_interval_spread): an interval is from 1 − spread / 2 to 1 + spread / 2 of its seconds.";
 
-    private static string PhaseTip(IncomingHitKind kind) => kind.Phase switch
+    // The radio group's name, its own in each place the card shows.
+    private readonly string _group = $"pattern-{Guid.NewGuid():N}";
+
+    private MessageState _status = MessageState.None;
+
+    // The Import dialog: its link, status and focus.
+    private bool _importOpen, _importBusy, _focusLink;
+    private string _importLink = "";
+    private MessageState _importStatus = MessageState.None;
+    private ElementReference _linkInput;
+
+    private static string ListTitle(PatternList list) => list switch
     {
-        IncomingHitPhase.Boss => "Hits while a boss is in combat; a training fight is a boss fight.",
-        IncomingHitPhase.Trash => "Hits while enemies and no boss are in combat in a dungeon fight.",
-        _ => "Hits while any enemy is in combat.",
+        PatternList.Default => "Default list",
+        PatternList.Custom => "Custom list",
+        _ => "None",
     };
 
-    private static string Target(IncomingHitKind kind) =>
-        IncomingHitLine.TargetNames[(int)kind.Target] + (kind.Target is IncomingHitTarget.Random or IncomingHitTarget.NotTank ? $" × {kind.Count}" : "");
+    private static string ListText(PatternList list) => list switch
+    {
+        PatternList.Default => "The built-in list of generic hits, measured from the logged fights of the patch. The profile has no incoming_hit line.",
+        PatternList.Custom => "The profile's own incoming_hit lines, one a row.",
+        _ => "No enemy hit: the profile has incoming_hit=none.",
+    };
+
+    private static string AddTip(IncomingHitTarget target) =>
+        $"Adds a {IncomingHitLine.TargetNames[(int)target]} hit with the values of the default list's first line of its target";
+
+    private Task Change(Action change)
+    {
+        change();
+        _status = MessageState.None;
+        return OnChanged.InvokeAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusLink)
+        {
+            _focusLink = false;
+            await _linkInput.FocusAsync();
+        }
+    }
+
+    private void OpenImport()
+    {
+        _importOpen = true;
+        _importLink = "";
+        _importStatus = MessageState.None;
+        _focusLink = true;
+    }
+
+    private void CloseImport()
+    {
+        if (!_importBusy) _importOpen = false;
+    }
+
+    private void OnImportKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") CloseImport();
+    }
+
+    // The link's fight with the page's character and settings. A problem shows in the dialog, and the dialog stays open.
+    private async Task ImportAsync()
+    {
+        if (_importBusy || _importLink.Trim().Length == 0) return;
+        _importBusy = true;
+        _importStatus = new MessageState("Getting the fight...");
+        var progress = new Progress<string>(m => { _importStatus = new MessageState($"{m}..."); InvokeAsync(StateHasChanged); });
+        try
+        {
+            var settings = State.FightSettings(State.Iterations, Math.Clamp(State.Threads, 1, SimThreads.Available), State.FirstSeed);
+            var imported = await Imports.ImportAsync(_importLink, new SimcProfile(State.Build, ""), settings, progress);
+            var status = State.UseImportedFight(imported);
+            if (status.Kind == MessageKind.Error)
+            {
+                _importStatus = status;
+                return;
+            }
+            _importStatus = MessageState.None;
+            _importOpen = false;
+            Toasts.Ok($"Imported {State.Dungeon.Name}: {State.Dungeon.Pulls.Count} pulls, {State.PartyMembers.Count} party members, {State.Pattern.Kinds.Count} kinds of hit.");
+            _status = status;
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception e)
+        {
+            _importStatus = MessageState.Error(e.Message);
+        }
+        finally
+        {
+            _importBusy = false;
+        }
+    }
 }
