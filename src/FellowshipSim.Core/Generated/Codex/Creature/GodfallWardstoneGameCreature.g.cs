@@ -40,7 +40,7 @@ public partial class GodfallWardstoneGameCreature : GameCreature
     public static IReadOnlyList<int> Passives { get; } = [155, 1109, 2118, 142];
 
     /// <summary>Game data: the ability IDs of the creature record's <c>passives</c>.</summary>
-    public static IReadOnlyList<int> PassiveAbilities { get; } = [898];
+    public static IReadOnlyList<int> PassiveAbilities { get; } = [6, 898];
 
     /// <summary>Game data: the dungeon IDs of the creature record's <c>foundIn</c>; empty for a creature of no dungeon.</summary>
     public static IReadOnlyList<int> FoundIn { get; } = [25];
