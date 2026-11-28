@@ -20,6 +20,7 @@ public partial class Dawnflare : VigourAbility
 
     public Dawnflare(Vigour owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        TargetedOffensive = true;
         BaseCoefficient = Constants.IntellectDamageCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         ManaCost = AbilityCost;

@@ -207,8 +207,10 @@ public sealed partial class Elarion : Hero
 A fight's party is `SimulationContext.Party`: the hero's `PartyMember` (`HeroMember`) first, then one for each
 `PartyMemberSpec` of `FightOptions.Party`, each with a `PartyActor`: a name, a role and the auras the hero gives it. The
 hero alone casts. Each member has a `Health`:
-`Max` is `StatBlock.MaxHealth`, (`BaseHealth` + Stamina x `StaminaToMaxHealthMultiplier`) of the record x the max
-health modifiers (`StatBlock.MaxHealthMultiplier`: Blood of the Undying on a legendary item), or the log's in a replay.
+`Max` is `StatBlock.MaxHealth`, `StatBlock.BaseHealth` + Stamina x `StatBlock.StaminaToMaxHealth` (the record's
+`BaseHealth` and `StaminaToMaxHealthMultiplier`) or the log's in a replay, times the `StatType.MaxHealth` modifiers of the
+actor's auras (`LegendaryStats.BloodOfTheUndying` on a legendary item, Patient Soul). `Hero.MaxHealth` is the same value
+with no Stamina aura.
 Health changes through `Health.Lose` and `Health.Restore` alone. A member at 0 dies: its cast and channel end,
 `Hero.OnDied` and `PartyMember.Died` are raised, and its auras end but those with `KeepsOnDeath`, the passive and
 situational ones and the engine's own. A dead hero casts nothing. `PartyMember.BeforeDeath` keeps a member at 1 health

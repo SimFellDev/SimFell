@@ -14,6 +14,7 @@ public partial class Oblivion : AeonaAbility
 
     public Oblivion(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        TargetedOffensive = true;
         BaseCoefficient = Constants.IntellectCoefficient;
         ChronaCost = Math.Round(Aeona.HeroMaxResources * Constants.ResourceCostInPercentage);
         Dealt += (ctx, target, dealt, _) =>

@@ -29,6 +29,8 @@ public sealed class ReplayDriver
         _hero = hero;
         _script = script;
         _options = options ?? new ReplayOptions();
+        // The log's max health (the combatantinfo's health), until StartFromLoggedMaxHealth takes the auras' part out.
+        if (script.Character is { MaxHealth: > 0 } character) hero.Stats.LoggedMaxHealth = character.MaxHealth;
         _ctx = new SimulationContext(hero)
         {
             GlobalCooldownToleranceSeconds = _options.GlobalCooldownToleranceSeconds,
@@ -75,8 +77,8 @@ public sealed class ReplayDriver
         logged /= factor;
         // Another player's Stamina aura up as the fight begins (Natural Selection) is in the log's max health too: its part is
         // that of the Stamina (StatBlock.MaxHealthWithStamina).
-        if (_carriedStaminaFactor != 1.0 && _hero.Stats.Record is { } record)
-            logged = record.BaseHealth + (logged - record.BaseHealth) / _carriedStaminaFactor;
+        if (_carriedStaminaFactor != 1.0)
+            logged = _hero.Stats.BaseHealth + (logged - _hero.Stats.BaseHealth) / _carriedStaminaFactor;
         _hero.Stats.LoggedMaxHealth = logged;
         var health = _ctx.HeroMember.Health;
         if (health.Current > health.Max) health.Set(health.Max, _ctx);

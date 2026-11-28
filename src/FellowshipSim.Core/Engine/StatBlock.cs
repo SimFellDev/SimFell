@@ -194,7 +194,7 @@ public class StatBlock
     /// is a float of <c>CRBasicAttributeSet</c> no asset sets; its native writers are unread. Combat logs: 1 for every player
     /// with no other max health term in data/fights (yMAZVJL9hTpFjqbC fight 7 Helena 50064 against 50103, Y4wpb2f3gc8LqJDX
     /// fight 14 Gunde 30610 and Xavian 38850, g6zBdpvJCmh2HfrD fight 31 Xavian 47192), and with
-    /// <see cref="Customization.Legendaries.LegendaryStats.BloodOfTheUndyingMaxHealthMultiplier"/> the record's formula of the
+    /// <see cref="Customization.Legendaries.LegendaryStats.BloodOfTheUndyingMaxHealth"/> the record's formula of the
     /// combatantinfo Stamina is within 1% of the log's maxHitPoints for each hero in three fights:
     /// Aeona HgamNcX24tJ3qVQA #21, Hzc78X3TFPvMVnhb #3, PFtrX9RZJxmv1QfT #2;
     /// Ardeos 1cAfr4DvZKzMqV76 #10, 1p7AXmHfwV9CYMxR #30, 3ZFzwxmn4JaYqR12 #3;
@@ -211,32 +211,43 @@ public class StatBlock
     /// </summary>
     public const double InstanceMaxHealthMultiplier = 1.0;
 
-    /// <summary>The hero record of the actor: its base health and Stamina multiplier (<see cref="MaxHealth"/>).</summary>
-    public GameHeroRecord? Record { get; set; }
+    /// <summary>
+    /// The hero's health before Stamina (game data hero baseAttributes BaseHealth). <see cref="Domain.Hero"/> and
+    /// <see cref="Domain.PartyActor"/> set it from the actor's hero record.
+    /// </summary>
+    public double BaseHealth { get; set; }
 
-    /// <summary>The product of the max health modifiers (<see cref="Customization.Legendaries.LegendaryStats.BloodOfTheUndyingMaxHealthMultiplier"/>).</summary>
-    public double MaxHealthMultiplier { get; set; } = 1.0;
+    /// <summary>
+    /// Health per point of Stamina (game data hero baseAttributes StaminaToMaxHealthMultiplier). <see cref="Domain.Hero"/>
+    /// and <see cref="Domain.PartyActor"/> set it from the actor's hero record.
+    /// </summary>
+    public double StaminaToMaxHealth { get; set; }
 
-    /// <summary>The log's max health, in a replay.</summary>
+    /// <summary>
+    /// The build's max health (a log's combatantinfo <c>health</c>) without Blood of the Undying's part
+    /// (<see cref="Import.HeroImporter"/>). In a replay it is the log's, from the fight's start without the auras' MaxHealth
+    /// modifiers (<c>ReplayDriver.StartFromLoggedMaxHealth</c> takes them out).
+    /// </summary>
     public double? LoggedMaxHealth { get; set; }
 
     /// <summary>
-    /// Max health: <see cref="LoggedMaxHealth"/> in a replay, else (BaseHealth + <see cref="TotalStamina"/> x
-    /// StaminaToMaxHealthMultiplier) of the <see cref="Record"/> x <see cref="InstanceMaxHealthMultiplier"/> x
-    /// <see cref="MaxHealthMultiplier"/>; 0 with no record.
+    /// Maximum health before the auras' MaxHealth modifiers (<see cref="Domain.Hero.MaxHealth"/> and
+    /// <see cref="Domain.Health.Max"/> have them): <see cref="LoggedMaxHealth"/> in a replay, else (BaseHealth + Stamina x
+    /// StaminaToMaxHealthMultiplier) x <see cref="InstanceMaxHealthMultiplier"/>. Combat logs: with the auras' modifiers on
+    /// the whole value, it gives the logged health of each player of RawGearStatsTests within rounding.
     /// </summary>
-    public double MaxHealth => LoggedMaxHealth
-        ?? (Record is { } record ? record.BaseMaxHealth(TotalStamina) * InstanceMaxHealthMultiplier * MaxHealthMultiplier : 0.0);
+    public double MaxHealth => LoggedMaxHealth ?? (BaseHealth + TotalStamina * StaminaToMaxHealth) * InstanceMaxHealthMultiplier;
 
     /// <summary>
     /// <see cref="MaxHealth"/> with Stamina times <paramref name="staminaFactor"/>: the Stamina part of max health (all of it
-    /// but the record's BaseHealth) times the factor. A <see cref="LoggedMaxHealth"/> is BaseHealth + its Stamina part.
+    /// but BaseHealth) times the factor. A <see cref="LoggedMaxHealth"/> is BaseHealth + its Stamina part. An actor with no
+    /// hero record (no Stamina to max health multiplier) has <see cref="MaxHealth"/>.
     /// </summary>
     public double MaxHealthWithStamina(double staminaFactor)
     {
-        if (staminaFactor == 1.0 || Record is not { } record) return MaxHealth;
-        if (LoggedMaxHealth is { } logged) return record.BaseHealth + (logged - record.BaseHealth) * staminaFactor;
-        return record.BaseMaxHealth(TotalStamina * staminaFactor) * InstanceMaxHealthMultiplier * MaxHealthMultiplier;
+        if (staminaFactor == 1.0 || StaminaToMaxHealth == 0.0) return MaxHealth;
+        if (LoggedMaxHealth is { } logged) return BaseHealth + (logged - BaseHealth) * staminaFactor;
+        return (BaseHealth + TotalStamina * staminaFactor * StaminaToMaxHealth) * InstanceMaxHealthMultiplier;
     }
 
     public double CritRating { get; set { field = value; Version++; } }

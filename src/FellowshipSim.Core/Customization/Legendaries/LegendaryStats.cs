@@ -20,12 +20,16 @@ public static class LegendaryStats
     public const int BloodOfTheUndyingStatId = 790;
     public const int BloodOfTheUndyingEffectId = 3366;
     /// <summary>
-    /// Max health multiplier: effect 3366 tuning <c>MaxHealthMultiplier</c>, MaxHealth Multiplicitive. Combat logs: with it,
-    /// <see cref="StatBlock.MaxHealth"/> of the combatantinfo Stamina is within 1% of the log's maxHitPoints for 171 of the 199
-    /// players wearing a legendary item in data/fights (1cAfr4DvZKzMqV76 fight 10, Rime: Stamina 426, 1.1 x 24332 = 26765,
-    /// the log's 26765).
+    /// Max health bonus: legendary stat 790, effect 3366 tuning <c>MaxHealthMultiplier</c>, MaxHealth Multiplicitive (game
+    /// data; items 5898, 5899 and 5900 list it with Strand of Eternity and Mote of Creation). Combat logs: the raw gear players
+    /// of RawGearStatsTests; and with it, <see cref="StatBlock.MaxHealth"/> of the combatantinfo Stamina is within 1% of the
+    /// log's maxHitPoints for 171 of the 199 players wearing a legendary item in data/fights (1cAfr4DvZKzMqV76 fight 10, Rime:
+    /// Stamina 426, 1.1 x 24332 = 26765, the log's 26765).
     /// </summary>
-    public const double BloodOfTheUndyingMaxHealthMultiplier = 1.1;
+    public const double BloodOfTheUndyingMaxHealth = 1.1;
+
+    public static readonly AuraDef BloodOfTheUndying = AuraDef.Effect("Blood of the Undying", BloodOfTheUndyingEffectId,
+        modifiers: StatModifier.Increased(StatType.MaxHealth, BloodOfTheUndyingMaxHealth));
 
     public static readonly AuraDef StrandOfEternity = AuraDef.Effect("Strand of Eternity", StrandOfEternityEffectId,
         modifiers: StatModifier.Increased(StatType.CooldownRecovery, StrandOfEternityRecovery));

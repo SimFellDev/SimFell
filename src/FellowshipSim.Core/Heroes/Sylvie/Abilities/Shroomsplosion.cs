@@ -13,6 +13,7 @@ public partial class Shroomsplosion : SylvieAbility
 
     public Shroomsplosion(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        TargetedOffensive = true;
         BaseCoefficient = Constants.IntellectCoefficient;
         AoeTargetThreshold = Constants.TargetCountDamageScalingThreshold;
         DamageLogId = LogIds.Effect(ExplosionEffectId);

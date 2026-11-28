@@ -39,6 +39,7 @@ public partial class LashingStormkick : MeikoFinisher
 
     public LashingStormkick(Meiko owner) : base(owner, AbilityId, AbilityName, AbilityCategory, Technique.Kick, Technique.Fist)
     {
+        TargetedOffensive = true;
         BaseCoefficient = Constants.AgilityCoefficient;
         AoeTargetThreshold = Constants.TargetThresholdForDamageScale;
         // The heal sums the hits of a kick, its own and Perfect Storm's, as they land (in a replay at the log's hit times).

@@ -138,11 +138,13 @@ public static class HeroImporter
             }
             hero.PassiveAuras.Add(LegendaryStats.StrandOfEternity);
             hero.PassiveAuras.Add(LegendaryStats.MoteOfCreation);
-        }
-        // Every legendary item of the game data has Blood of the Undying.
-        if (GameHeroData.Legendaries.GetValueOrDefault(build.Hero) is { } legendaryItems && build.LegendaryItemIds.Any(legendaryItems.ContainsKey))
-        {
-            hero.Stats.MaxHealthMultiplier *= LegendaryStats.BloodOfTheUndyingMaxHealthMultiplier;
+            // Every legendary item of the game data has Blood of the Undying.
+            if (GameHeroData.Legendaries.GetValueOrDefault(build.Hero) is { } legendaryItems && build.LegendaryItemIds.Any(legendaryItems.ContainsKey))
+            {
+                hero.PassiveAuras.Add(LegendaryStats.BloodOfTheUndying);
+                // The build's max health has the aura's bonus in it.
+                if (hero.Stats.LoggedMaxHealth is { } logged) hero.Stats.LoggedMaxHealth = logged / LegendaryStats.BloodOfTheUndyingMaxHealth;
+            }
         }
 
         hero.FinalizeBuild();

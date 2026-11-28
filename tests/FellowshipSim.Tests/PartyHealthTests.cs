@@ -90,7 +90,11 @@ public class PartyHealthTests
         });
 
         Assert.Equal(24332.026, plain.Stats.MaxHealth, 6);
-        Assert.Equal(26765.2286, legendary.Stats.MaxHealth, 4);
+        // Blood of the Undying is an aura's MaxHealth modifier on the whole value.
+        Assert.Equal(24332.026, legendary.Stats.MaxHealth, 6);
+        legendary.ResetForIteration();
+        Assert.Equal(26765.2286, legendary.MaxHealth(SimTime.Zero), 4);
+        Assert.Equal(26765.2286, new SimulationContext(legendary).HeroMember.Health.Max, 4);
     }
 
     [Fact]
@@ -99,6 +103,17 @@ public class PartyHealthTests
         var rime = HeroImporter.Import(new CharacterBuild { Hero = "Rime", Stamina = 326, MaxHealth = 26765 });
 
         Assert.Equal(26765, rime.Stats.MaxHealth);
+
+        // A legendary build's max health has Blood of the Undying in it: the aura gives it back once.
+        var legendary = HeroImporter.Import(new CharacterBuild
+        {
+            Hero = "Rime",
+            Stamina = 326,
+            MaxHealth = 26765,
+            LegendaryItemIds = [GameHeroData.Legendaries["Rime"].Keys.First()],
+        });
+        legendary.ResetForIteration();
+        Assert.Equal(26765, legendary.MaxHealth(SimTime.Zero), 6);
     }
 
     [Fact]

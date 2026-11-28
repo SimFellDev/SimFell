@@ -29,6 +29,7 @@ public partial class TemporalBarrage : AeonaAbility
 
     public TemporalBarrage(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        TargetedOffensive = true;
         BaseCoefficient = Constants.DamageIntellectCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
         SetChannel(AbilityChannelTime, AbilityChannelTick);

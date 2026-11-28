@@ -11,7 +11,8 @@ public abstract class Hero : Actor
 {
     protected Hero()
     {
-        Stats.Record = Record;
+        Stats.BaseHealth = Record.BaseHealth;
+        Stats.StaminaToMaxHealth = Record.StaminaToMaxHealthMultiplier;
         AddResource(SpiritPoints);
         OnDamageDealt += (in dmg) =>
         {
@@ -80,7 +81,8 @@ public abstract class Hero : Actor
     /// <summary>
     /// The hero's record of the game data: role, main stat, and the base attributes of health, avoidance and threat. A
     /// hero class has it from its generated half (<c>HeroRecord</c>). It is read once, as the hero is made, into
-    /// <see cref="StatBlock.Record"/>, so an override returns a value set before the constructor runs.
+    /// <see cref="StatBlock.BaseHealth"/> and <see cref="StatBlock.StaminaToMaxHealth"/>, so an override returns a value set
+    /// before the constructor runs.
     /// </summary>
     public abstract GameHeroRecord Record { get; }
 
@@ -833,6 +835,9 @@ public abstract class Hero : Actor
             : _haste.Value = Math.Max(0.0,
                 Auras.Fold(StatType.Haste,
                     1.0 + StatBlock.WithExtraRating(Stats.HastePercent, Stats.HasteRating, Auras.Fold(StatType.HasteRating, 0.0, now)), now) - 1.0);
+
+    /// <summary>Maximum health at <paramref name="now"/>: the stat block's, with the auras' MaxHealth modifiers on the whole value.</summary>
+    public double MaxHealth(SimTime now) => Auras.Fold(StatType.MaxHealth, Stats.MaxHealth, now);
 
     public double Expertise(SimTime now) =>
         IsCurrent(ref _expertise, StatType.ExpertiseRating, StatType.Expertise, now)

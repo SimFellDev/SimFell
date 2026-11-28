@@ -40,6 +40,7 @@ public partial class EchoesOfRuin : AeonaAbility
 
     public EchoesOfRuin(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        TargetedOffensive = true;
         BaseCoefficient = Constants.DamageIntellectCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         ManaCost = AbilityCost;
