@@ -1,16 +1,65 @@
 using System.Globalization;
+using System.Text.Json;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Engine;
+using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Cli;
 
 /// <summary>
 /// The <c>simfell</c> command line: the profile file, the sim's fights and the output format. Each sim option is a
 /// profile line (<see cref="Lines"/>), added at the end of the profile so it replaces the profile's own line.
+/// <see cref="ImportFightPath"/> is a whole-fight file whose dungeon, party and damage pattern replace the profile's, with
+/// the hero as <see cref="Player"/> (<see cref="ImportAsync"/>). <see cref="PrintProfile"/> writes the profile in place of a
+/// sim.
 /// </summary>
-public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines, CliOutputFormat Format)
+public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines, CliOutputFormat Format, string? ImportFightPath = null,
+    string? Player = null, bool PrintProfile = false)
 {
+    /// <summary>
+    /// The sim of <paramref name="profileText"/> (<see cref="Read"/>), with the dungeon, party and damage pattern of
+    /// <see cref="ImportFightPath"/>'s fight as <see cref="Player"/> when the command line names one
+    /// (<see cref="LocalSimEngine.ImportFightAsync(ReadOnlyMemory{byte}, int, SimcProfile, SimSettings, CancellationToken)"/>),
+    /// and <c>CurrentPatch</c>: true for a fight of the patch the engine models, and true without an import.
+    /// </summary>
+    /// <exception cref="FormatException">The profile does not parse.</exception>
+    /// <exception cref="CliUsageException">The fight has no player <see cref="Player"/>.</exception>
+    /// <exception cref="SimEngineException">The fight's import has a problem.</exception>
+    public async Task<(SimProfile Sim, bool CurrentPatch)> ImportAsync(string profileText, LocalSimEngine engine, CancellationToken ct = default)
+    {
+        var sim = Read(profileText);
+        if (ImportFightPath == null) return (sim, true);
+        byte[] fight = await File.ReadAllBytesAsync(ImportFightPath, ct);
+        var imported = await engine.ImportFightAsync(fight, PlayerId(fight, Player!), sim.Profile, sim.Settings, ct);
+        return imported.Text is { } text ? (SimProfile.Parse(text), imported.CurrentPatch ?? true) : throw new SimEngineException(imported.Problem ?? "The fight gave no profile.");
+    }
+
+    /// <summary>
+    /// The actor ID of <paramref name="player"/> in a whole-fight file's UTF-8 JSON: a member's actor ID, or a member's name
+    /// in any case (the first, for a name two members have).
+    /// </summary>
+    /// <exception cref="CliUsageException">No member of the fight has that ID or name.</exception>
+    /// <exception cref="SimEngineException">The file has no party to read.</exception>
+    public static int PlayerId(ReadOnlyMemory<byte> wholeFight, string player)
+    {
+        IReadOnlyList<FightPartyMember> members;
+        try
+        {
+            members = FightParty.Read(wholeFight).Members;
+        }
+        catch (Exception e) when (e is ArgumentException or JsonException)
+        {
+            throw new SimEngineException(e.Message, e);
+        }
+        var member = int.TryParse(player, NumberStyles.None, CultureInfo.InvariantCulture, out int id)
+            ? members.FirstOrDefault(m => m.ActorId == id)
+            : members.FirstOrDefault(m => m.Name.Equals(player, StringComparison.OrdinalIgnoreCase));
+        return member?.ActorId ?? throw new CliUsageException(
+            $"--player is a player of the fight, not '{player}' ({string.Join(", ", members.Select(m => $"{m.ActorId} {m.Name} the {m.Hero}"))}).");
+    }
+
     /// <summary>
     /// The sim of <paramref name="profileText"/> with <see cref="Lines"/> at its end. Iterations and a training dummy
     /// fight's length that neither sets are <see cref="DefaultSettings"/>', and a sim to a target error with no iterations
@@ -38,7 +87,7 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
 
         Runs a Monte Carlo sim of a simc profile. The action list is the profile's actions lines, and its sim settings
         (iterations=, duration=, a dungeon's lines and the rest the Sim page writes) are the defaults of the options below:
-        each option is a line added at the end of the profile, and the last line of a setting is the setting.
+        each sim setting option is a line added at the end of the profile, and the last line of a setting is the setting.
 
         Options:
           --profile <file>      Profile to simulate (required). A relative path is relative to the current directory.
@@ -56,6 +105,14 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
                                 Off, the hero casts the moment a channel ends.
           --proc-reaction <ms>  Milliseconds a proc's gain takes to reach the action list (default {DefaultSettings.ProcReactionSeconds * 1000:0}).
                                 Until then, buff.<proc> reads the proc as it was before the gain. 0 shows the gain at once.
+          --import-fight <file> The dungeon, party and damage pattern of a logged fight, from its whole-fight file
+                                (<report>_fight<N>.raw.json, every party member's events). They replace the profile's
+                                dungeon, party_member and incoming_hit lines, and the profile's character plays as --player.
+                                A tank or healer hero gets the party's incoming_hit lines and incoming_damage=true.
+          --player <id|name>    The player of --import-fight's fight the hero plays as: an actor ID or a name (required
+                                with --import-fight).
+          --print-profile       Writes the profile the sim runs to stdout, with the options' and imported lines, and runs
+                                no sim.
           --format <text|json>  Result format on stdout (default text). json is the SimResult record.
           -h, --help            This text.
 
@@ -66,7 +123,8 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
     /// <exception cref="CliUsageException">An unknown option, a missing or malformed value, or no <c>--profile</c>.</exception>
     public static CliOptions? Parse(IReadOnlyList<string> args)
     {
-        string? profile = null;
+        string? profile = null, importFight = null, player = null;
+        bool printProfile = false, dungeon = false;
         var lines = new List<string>();
         var format = CliOutputFormat.Text;
         for (int i = 0; i < args.Count; i++)
@@ -74,6 +132,11 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
             string arg = args[i];
             if (arg is "-h" or "--help") return null;
             if (!arg.StartsWith("--", StringComparison.Ordinal)) throw new CliUsageException($"Unexpected argument '{arg}'.");
+            if (arg == "--print-profile")
+            {
+                printProfile = true;
+                continue;
+            }
 
             int eq = arg.IndexOf('=');
             string name = eq < 0 ? arg : arg[..eq];
@@ -86,7 +149,12 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
                 case "--iterations": lines.Add(Line(SimProfile.Iterations, Integer(name, value, min: 1))); break;
                 case "--target-error": lines.Add(Line(SimProfile.TargetError, Percent(name, value))); break;
                 case "--duration": lines.Add(Line(SimProfile.Duration, Seconds(name, value))); break;
-                case "--dungeon": lines.Add(Dungeon(value).Format()); break;
+                case "--dungeon":
+                    lines.Add(Dungeon(value).Format());
+                    dungeon = true;
+                    break;
+                case "--import-fight": importFight = value; break;
+                case "--player": player = value; break;
                 case "--targets": lines.Add(Line(SimProfile.Targets, Integer(name, value, min: 1))); break;
                 case "--seed": lines.Add(Line(SimProfile.Seed, Integer(name, value, min: int.MinValue))); break;
                 case "--threads": lines.Add(Line(SimProfile.Threads, Integer(name, value, min: 1))); break;
@@ -114,7 +182,10 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
             }
         }
         if (string.IsNullOrWhiteSpace(profile)) throw new CliUsageException("--profile is required.");
-        return new CliOptions(profile, lines, format);
+        if (importFight != null && player == null) throw new CliUsageException("--import-fight needs --player: the player of the fight the hero plays as.");
+        if (player != null && importFight == null) throw new CliUsageException("--player is a player of --import-fight's fight, and there is no --import-fight.");
+        if (importFight != null && dungeon) throw new CliUsageException("--dungeon and --import-fight both set the dungeon: give one of them.");
+        return new CliOptions(profile, lines, format, importFight, player, printProfile);
     }
 
     private static string Line(string key, double value) => $"{key}={value.ToString(CultureInfo.InvariantCulture)}";
