@@ -110,8 +110,8 @@ A tank's or a healer's fight with `incoming_damage=true` has a damage pattern: g
 enemy casting. Each kind of hit is an `incoming_hit` line, a family of lines beside the settings, as `party_member` is:
 
 ```
-incoming_hit=auto_attack,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=285.3,interval=1.391,phase=boss,spread=2,interval_sigma=1.64
-incoming_hit=aoe,target=all,school=magic,preset=EnemyMagicalArea,amount=121.6,interval=5.226,phase=boss,spread=2,interval_sigma=1.27
+incoming_hit=auto_attack,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=285.3,interval=1.391,phase=boss,spread=2,interval_sigma=1.51
+incoming_hit=aoe,target=all,school=magic,preset=EnemyMagicalArea,amount=121.6,interval=5.226,phase=boss,spread=2,interval_sigma=1.24
 incoming_hit=volley,target=random,count=2,school=physical,preset=EnemyPhysicalArea,amount=200,interval=20,burst=3,burst_gap=1
 incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=67.2,interval=45.042,period=1.2,duration=5
 ```
@@ -165,20 +165,20 @@ against the logs' 515.39.
 
 | Phase | Name | Target | School, preset | Amount | Interval | Spread | Interval sigma |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| boss | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 285.3 | 1.391 s | 2 | 1.64 |
-| boss | `tank_buster` | tank | magic, `EnemyMagicalArea` | 1218.8 | 130.092 s | 0.41 | 0.58 |
-| boss | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 323.8 | 9.596 s | 2 | 1.4 |
-| boss | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 264.3 | 32.97 s | 1.71 | 1.13 |
-| boss | `spell` | tank | magic, `EnemyMagicalArea` | 315.7 | 16.391 s | 2 | 1.22 |
-| boss | `spell` | not_tank | magic, `EnemyMagicalDirect` | 223.7 | 18.5 s | 2 | 1.27 |
-| boss | `aoe` | all | magic, `EnemyMagicalArea` | 121.6 | 5.226 s | 2 | 1.27 |
-| boss | `dot` | not_tank | physical, `EnemyPhysicalOT` | 76 every 1.2 s for 5 s | 50.94 s | 2 | 1 |
-| trash | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 173.2 | 0.379 s | 1.7 | 1.24 |
-| trash | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 253.6 | 3.426 s | 1.94 | 1.33 |
-| trash | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 94.2 | 3.695 s | 2 | 1.36 |
-| trash | `spell` | tank | magic, `EnemyMagicalDirect` | 124.3 | 15.417 s | 2 | 1.2 |
-| trash | `aoe` | all | magic, `EnemyMagicalArea` | 115.1 | 34.637 s | 2 | 1.32 |
-| trash | `dot` | all | magic, `EnemyMagicalOT` | 60.5 every 1 s for 2 s | 45.132 s | 2 | 1.07 |
+| boss | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 285.3 | 1.391 s | 2 | 1.51 |
+| boss | `tank_buster` | tank | magic, `EnemyMagicalArea` | 1218.8 | 130.092 s | 0.46 | 0.57 |
+| boss | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 323.8 | 9.596 s | 2 | 1.29 |
+| boss | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 264.3 | 32.97 s | 1.69 | 1.03 |
+| boss | `spell` | tank | magic, `EnemyMagicalArea` | 315.7 | 16.391 s | 2 | 1.1 |
+| boss | `spell` | not_tank | magic, `EnemyMagicalDirect` | 223.7 | 18.5 s | 2 | 1.18 |
+| boss | `aoe` | all | magic, `EnemyMagicalArea` | 121.6 | 5.226 s | 2 | 1.24 |
+| boss | `dot` | not_tank | physical, `EnemyPhysicalOT` | 76 every 1.2 s for 5 s | 50.94 s | 2 | 0.96 |
+| trash | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 173.2 | 0.379 s | 1.67 | 1.25 |
+| trash | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 253.6 | 3.426 s | 2 | 1.28 |
+| trash | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 94.2 | 3.695 s | 2 | 1.31 |
+| trash | `spell` | tank | magic, `EnemyMagicalDirect` | 124.3 | 15.417 s | 2 | 1.21 |
+| trash | `aoe` | all | magic, `EnemyMagicalArea` | 115.1 | 34.637 s | 2 | 1.21 |
+| trash | `dot` | all | magic, `EnemyMagicalOT` | 60.5 every 1 s for 2 s | 45.132 s | 2 | 1.02 |
 
 ### The pattern reader
 
@@ -203,9 +203,10 @@ fight](#import-a-logged-fight)) writes them for a tank or a healer hero.
   has the logs' base damage a second and its casts a second. The import measures each line's spreads from the log:
   `spread` is 2 sqrt 3 × the coefficient of variation of its landed hits' base amounts (at most 2), and `interval_sigma`
   is sqrt(ln(1 + c²)) of the coefficient of variation c of the gaps between its casts in each fight's phase time,
-  each over its fight's mean gap (none under two gaps). Both rolls have a mean of 1, so the line keeps its amount and its rate. A line's hits pool abilities of
+  each over its fight's mean gap (none under two gaps). In a reading of several fights, as the default list's, each
+  fight weighs the same in both coefficients. Both rolls have a mean of 1, so the line keeps its amount and its rate. A line's hits pool abilities of
   several sizes, and a pack's casts come together: over the 41 files the lines' amounts have a coefficient of variation
-  of 0.12 to 2.91, and their gaps within a fight 0.63 to 3.72. `school` is the plurality of its hits', and `preset` the plurality of its hits' of that school (a creature
+  of 0.12 to 2.91, and their gaps within a fight 0.62 to 2.96. `school` is the plurality of its hits', and `preset` the plurality of its hits' of that school (a creature
   hit's, else the log's rule).
   `burst` and `burst_gap` are the median burst of casts of one source within 2 s and its median gap, for a median of 2 or
   more. A damage over time has the median period and duration of its applications. A line under 1% of its phase's base
