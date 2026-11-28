@@ -136,7 +136,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 2473, Name = "No Quarters!", Coefficient = 4.12, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 2473, Name = "No Quarters!", Coefficient = 4.12, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Physical, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea" },
                 new() { EffectId = 2459, School = DamageSchool.Magic, Element = "Necromancy" },
                 new() { EffectId = 703, Name = "Sever Souls", Coefficient = 0.38, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea", Period = 1.5 },
             ],
@@ -198,7 +198,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 698, Name = "Quick Draw", Coefficient = 2.72, Attribute = CreatureAttribute.Strength, Spread = 0.01, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
-                new() { EffectId = 703, Name = "Sever Souls", Coefficient = 0.38, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea", Period = 1.5 },
+                new() { EffectId = 703, Name = "Sever Souls", Coefficient = 0.38, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Period = 1.5 },
             ],
             Applies =
             [
@@ -374,7 +374,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 698, Name = "Quick Draw", Coefficient = 2.72, Attribute = CreatureAttribute.Strength, Spread = 0.01, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
-                new() { EffectId = 703, Name = "Sever Souls", Coefficient = 0.38, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea", Period = 1.5 },
+                new() { EffectId = 703, Name = "Sever Souls", Coefficient = 0.38, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Period = 1.5 },
             ],
             Applies =
             [

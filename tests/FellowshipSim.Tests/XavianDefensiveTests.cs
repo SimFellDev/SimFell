@@ -31,6 +31,23 @@ public class XavianDefensiveTests
         ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(runSeconds));
     }
 
+    /// <summary>Fortress in the Sands (legendary power 579): effect 3367, IncomingDamageMultiplier × 0.8 with Solar Shield.</summary>
+    [Fact]
+    public void Fortress_In_The_Sands_Takes_20_Percent_Off_Each_Hit_Under_Solar_Shield()
+    {
+        var build = new CharacterBuild { Hero = "Xavian", PrimaryStat = 200, Stamina = 500, LegendaryItemIds = [FortressInTheSands.LegsItemId] };
+        var ctx = new SimulationContext(HeroImporter.Import(build)) { Deaths = false };
+        ctx.AddEnemy(1, 1_000_000, "Enemy");
+        var xavian = (Xavian)ctx.Player;
+        xavian.ResetForIteration();
+        xavian.BeginFight(ctx);
+        Assert.Equal(0.8, FortressInTheSands.ReductionIncomingDamageMultiplier);
+        Assert.Equal(1.0, Stat(ctx, StatType.IncomingDamageMultiplier), 9);
+        Cast(ctx, xavian.SolarShield);
+        Assert.True(xavian.Auras.HasAura(FortressInTheSands.Reduction, ctx.CurrentTime));
+        Assert.Equal(0.8, Stat(ctx, StatType.IncomingDamageMultiplier), 9);
+    }
+
     [Fact]
     public void Brilliant_Flash_At_An_Enemy_Heals_Xavian_For_7_52_Strength()
     {
@@ -196,7 +213,7 @@ public class XavianDefensiveTests
         var sunburn = xavian.EnemyAuraDependencies.First(d => d.Self == SolarBurn.SelfReduction).Debuff;
         enemy.Auras.Apply(sunburn, ctx.CurrentTime);
         enemy.Auras.Apply(SolarGlare.Debuff, ctx.CurrentTime);
-        var hit = new IncomingHit(enemy, 1, "Bolt", 1000, DamageSchool.Magic, EffectCalculationFlags.None);
+        var hit = new IncomingHit(enemy, 1, "Bolt", 1000, DamageSchool.Magic, TestFlags.NoRoll);
         // 1000 × 0.9 (Sunburn) × 0.8 (Blinding Horizon) × 0.9 (the tank passive).
         Assert.Equal(1000 * 0.9 * 0.8 * 0.9, ctx.DealDamageTo(ctx.HeroMember, hit).Amount, 6);
         // The other enemy has neither: 1000 × 0.9.

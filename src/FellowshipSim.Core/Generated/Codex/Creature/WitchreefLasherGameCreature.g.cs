@@ -82,7 +82,7 @@ public partial class WitchreefLasherGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Hits =
             [
-                new() { EffectId = 593, Name = "Witchreef Toxin", Coefficient = 0.17, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 21, MaxStacks = 10 },
+                new() { EffectId = 593, Name = "Witchreef Toxin", Coefficient = 0.17, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 21, MaxStacks = 10 },
                 new() { EffectId = 594, Name = "Disgorge Muck", Coefficient = 0.78, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
             ],
         },

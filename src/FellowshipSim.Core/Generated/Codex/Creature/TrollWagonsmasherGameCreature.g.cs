@@ -99,7 +99,7 @@ public partial class TrollWagonsmasherGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 802, Name = "Slam", Coefficient = 10, Attribute = CreatureAttribute.Intellect, Spread = 0.4, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 802, Name = "Slam", Coefficient = 10, Attribute = CreatureAttribute.Intellect, Spread = 0.4, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
             ],
         },
         new()
@@ -201,7 +201,7 @@ public partial class TrollWagonsmasherGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 802, Name = "Slam", Coefficient = 10, Attribute = CreatureAttribute.Intellect, Spread = 0.4, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 802, Name = "Slam", Coefficient = 10, Attribute = CreatureAttribute.Intellect, Spread = 0.4, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
             ],
         },
         new()

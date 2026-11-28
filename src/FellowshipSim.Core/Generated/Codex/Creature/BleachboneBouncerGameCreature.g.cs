@@ -87,7 +87,7 @@ public partial class BleachboneBouncerGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat, ThreatMode = CreatureThreatMode.RandomPreferNonHighestThreat },
             Hits =
             [
-                new() { EffectId = 631, Name = "Rupture Earth", Coefficient = 7.02, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Water", CalculationPreset = "EnemyPhysicalArea", Duration = 0.5 },
+                new() { EffectId = 631, Name = "Rupture Earth", Coefficient = 7.02, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, Element = "Water", CalculationPreset = "EnemyPhysicalArea", Duration = 0.5 },
             ],
         },
     ]);

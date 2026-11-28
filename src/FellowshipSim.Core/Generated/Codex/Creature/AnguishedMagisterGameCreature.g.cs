@@ -132,7 +132,7 @@ public partial class AnguishedMagisterGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AllCharactersWithOfFaction },
             Hits =
             [
-                new() { EffectId = 419, Coefficient = 1, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Shadow", CalculationPreset = "EnemyPhysicalAutoAttack" },
+                new() { EffectId = 419, Coefficient = 1, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, Element = "Shadow", CalculationPreset = "EnemyPhysicalAutoAttack" },
                 new() { EffectId = 576, Name = "Call of the Abyss", Coefficient = 7.21, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Shadow", CalculationPreset = "EnemyMagicalArea" },
             ],
             Applies =

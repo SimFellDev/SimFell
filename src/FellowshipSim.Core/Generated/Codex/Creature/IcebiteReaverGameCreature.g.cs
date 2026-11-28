@@ -88,7 +88,7 @@ public partial class IcebiteReaverGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 186, Name = "Glacial Sunder", Coefficient = 4.95, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea", Duration = 0.5 },
+                new() { EffectId = 186, Name = "Glacial Sunder", Coefficient = 4.95, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Duration = 0.5 },
             ],
         },
         new()

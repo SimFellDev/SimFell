@@ -109,7 +109,7 @@ public partial class SintharaGameCreature : GameCreature
             CastInterruptible = false,
             Hits =
             [
-                new() { EffectId = 606, Name = "Deafening Screech", Coefficient = 3.94, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 606, Name = "Deafening Screech", Coefficient = 3.94, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
             ],
             Applies =
             [
@@ -172,7 +172,7 @@ public partial class SintharaGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 600, Name = "Binding Strike", Coefficient = 1.12, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 12 },
+                new() { EffectId = 600, Name = "Binding Strike", Coefficient = 1.12, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 12 },
                 new() { EffectId = 601, Name = "Binding Strike", Coefficient = 5.24, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
             ],
             Applies =

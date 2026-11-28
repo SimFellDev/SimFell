@@ -150,8 +150,8 @@ public partial class XurathFistOfTheWardenGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 3024, Name = "Crushing Darkness", School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
-                new() { EffectId = 3023, Coefficient = 2.5, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 3024, Name = "Crushing Darkness", School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 3023, Coefficient = 2.5, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
             ],
             Applies =
             [

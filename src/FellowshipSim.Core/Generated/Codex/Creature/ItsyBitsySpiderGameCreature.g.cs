@@ -88,7 +88,7 @@ public partial class ItsyBitsySpiderGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 2797, Name = "Razorlace Web", Coefficient = 3, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalDirect" },
-                new() { EffectId = 2796, Name = "Razorlace Web", Coefficient = 1.68, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalOT", Period = 2 },
+                new() { EffectId = 2796, Name = "Razorlace Web", Coefficient = 1.68, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 2 },
             ],
             Applies =
             [

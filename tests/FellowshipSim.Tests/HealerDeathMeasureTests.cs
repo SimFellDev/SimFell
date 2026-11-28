@@ -94,7 +94,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                 foreach (var hit in slot.Hits)
                 {
                     if (hit.Healing) continue;
-                    var f = hit.Preset?.Flags ?? EffectCalculationFlags.None;
+                    var f = hit.Preset?.Flags ?? TestFlags.NoRoll;
                     flags.TryAdd(slot.AbilityId, f);
                     flags.TryAdd(LogIds.Effect(hit.EffectId), f);
                 }

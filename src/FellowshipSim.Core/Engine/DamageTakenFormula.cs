@@ -103,4 +103,17 @@ public static class DamageTakenFormula
 
     /// <summary>A reduction attribute as a multiplier: clamp(1 − reduction, 0, 1) (Avoidance, the schools' damage reductions).</summary>
     public static double Reduction(double reduction) => Math.Clamp(1.0 - reduction, 0.0, 1.0);
+
+    /// <summary>The flags of a school's pair of terms: its damage reduction and its incoming damage multiplier.</summary>
+    public static EffectCalculationFlags SchoolFlags(DamageSchool school) => school == DamageSchool.Physical
+        ? EffectCalculationFlags.PhysicalDamageReduction | EffectCalculationFlags.PhysicalIncomingDamageMultiplier
+        : EffectCalculationFlags.MagicDamageReduction | EffectCalculationFlags.MagicalIncomingDamageMultiplier;
+
+    /// <summary>
+    /// The flags a hit on a member with <see cref="PartyMember.TankShares"/> keeps: the incoming damage multipliers and both
+    /// schools' pairs, so the hero's auras on the member act on the share.
+    /// </summary>
+    public const EffectCalculationFlags TankShareFlags = EffectCalculationFlags.IncomingMultipliers
+        | EffectCalculationFlags.PhysicalDamageReduction | EffectCalculationFlags.PhysicalIncomingDamageMultiplier
+        | EffectCalculationFlags.MagicDamageReduction | EffectCalculationFlags.MagicalIncomingDamageMultiplier;
 }

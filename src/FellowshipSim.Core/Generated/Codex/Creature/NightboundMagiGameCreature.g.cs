@@ -139,7 +139,7 @@ public partial class NightboundMagiGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AllCharactersWithOfFaction },
             Hits =
             [
-                new() { EffectId = 419, Coefficient = 1, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Shadow", CalculationPreset = "EnemyPhysicalAutoAttack" },
+                new() { EffectId = 419, Coefficient = 1, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, Element = "Shadow", CalculationPreset = "EnemyPhysicalAutoAttack" },
                 new() { EffectId = 953, Coefficient = 7.21, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Shadow", CalculationPreset = "EnemyMagicalArea" },
             ],
             Applies =

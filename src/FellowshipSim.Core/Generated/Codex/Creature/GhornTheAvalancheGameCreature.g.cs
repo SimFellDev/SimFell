@@ -168,7 +168,7 @@ public partial class GhornTheAvalancheGameCreature : GameCreature
             Area = true,
             Hits =
             [
-                new() { EffectId = 2529, Name = "Winter Cataclysm", Coefficient = 3.21, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyPhysicalArea" },
+                new() { EffectId = 2529, Name = "Winter Cataclysm", Coefficient = 3.21, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, Element = "Frost", CalculationPreset = "EnemyPhysicalArea" },
             ],
         },
     ]);
