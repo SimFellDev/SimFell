@@ -156,8 +156,8 @@ against the logs' 515.39.
 
 ### The pattern reader
 
-`Engine/Replay/PatternReader` reads a whole-fight file's lines, and the dungeon import of a tank or a healer hero writes
-them.
+`Engine/Replay/PatternReader` reads a whole-fight file's lines, and a fight's import ([Import a logged
+fight](#import-a-logged-fight)) writes them for a tank or a healer hero.
 
 - **Hits.** A hit is a `damage` event of an enemy of the fight on a party member while an enemy is in combat, from its
   first contact to its death or last contact. Thorns' hits are left out: they reflect the party's own hits. A hit within a
@@ -179,6 +179,24 @@ them.
   `burst` and `burst_gap` are the median burst of casts of one source within 2 s and its median gap, for a median of 2 or
   more. A damage over time has the median period and duration of its applications. A line under 1% of its phase's base
   amount goes into the line of its name with the most, or else of its target.
+
+### Import a logged fight
+
+`ISimEngine.ImportFightAsync(wholeFight, playerId, profile, settings)` imports a logged fight into a profile. The fight
+is a whole-fight file: the party download of a fight, every party member's events (`<report>_fight<N>.raw.json`), from
+`ReplayLibrary.GetPartyFightFileAsync`. The profile's character plays as the player with actor ID `playerId`. The result
+is an `ImportedProfile`: the profile's text, the problem of a fight the engine cannot read, and whether the fight is of
+the patch the engine models.
+
+- **Dungeon.** The fight's dungeon lines replace the profile's dungeon.
+- **Party.** A `party_member` line for each other player of the fight replaces the profile's party.
+- **Pattern.** A tank or a healer hero has the party's `incoming_hit` lines in place of the profile's, with
+  `incoming_damage=true`. The profile's `damage_spread`, `damage_interval_spread` and `damage_scale` stay. A DPS hero's
+  profile has no `incoming_hit` line.
+- **Problems.** A player's slice of a fight (`<report>_fight<N>_p<player>.raw.json`) has the player's damage events
+  alone, and its import is a problem. So is a file the readers cannot read, and an actor ID of no player of the fight.
+
+The import's text is a profile like any other: save it, change its `incoming_hit` lines, and sim it.
 
 ## Fights
 
@@ -407,4 +425,19 @@ options are the following:
 - `--targets <n>`: training dummies in each fight (default 1)
 - `--seed <n>`: seed of the first fight; fight i has seed + i (default 1)
 - `--threads <n>`: most threads the fights use (default 80% of the logical processors)
+- `--import-fight <file>`: the dungeon, party and damage pattern of a whole-fight file, as the profile's character
+  playing as `--player` ([Import a logged fight](#import-a-logged-fight)). They replace the profile's dungeon,
+  `party_member` and `incoming_hit` lines, and the other options are lines after them. `--dungeon` with it is a usage
+  error
+- `--player <id|name>`: the player of `--import-fight`'s fight, by actor ID or name (required with `--import-fight`)
+- `--print-profile`: writes the profile the sim runs to stdout, options and imported lines included, and runs no sim
 - `--format <text|json>`: a text summary, or the `SimResult` record as JSON (default `text`)
+
+A tank's sim of a logged fight, its profile saved to edit its pattern:
+
+```
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles/Xavian/PROFILE.simc --import-fight data/fights/REPORT_fightN.raw.json --player NAME --print-profile > imported.simc
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile imported.simc --iterations 100
+```
+
+Replace `PROFILE`, `REPORT_fightN` and `NAME` with your profile, the fight's file and the logged player's name.
