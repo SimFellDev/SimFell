@@ -60,6 +60,7 @@ public partial class Soulbrand : RuneAbility
 
     public Soulbrand(Vigour owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        TargetedOffensive = true;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         _remnant = new Remnant(owner);
         _tick = new Tick(owner);

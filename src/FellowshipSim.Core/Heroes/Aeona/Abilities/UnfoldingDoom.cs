@@ -33,6 +33,7 @@ public partial class UnfoldingDoom : AeonaAbility
 
     public UnfoldingDoom(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        TargetedOffensive = true;
         BaseCoefficient = Constants.IntellectCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         SetCooldown(AbilityCooldown);

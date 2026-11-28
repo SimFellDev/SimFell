@@ -11,7 +11,8 @@ public abstract class Hero : Actor
 {
     protected Hero()
     {
-        Stats.Record = Record;
+        Stats.BaseHealth = Record.BaseHealth;
+        Stats.StaminaToMaxHealth = Record.StaminaToMaxHealthMultiplier;
         AddResource(SpiritPoints);
         OnDamageDealt += (in dmg) =>
         {
@@ -80,9 +81,20 @@ public abstract class Hero : Actor
     /// <summary>
     /// The hero's record of the game data: role, main stat, and the base attributes of health, avoidance and threat. A
     /// hero class has it from its generated half (<c>HeroRecord</c>). It is read once, as the hero is made, into
-    /// <see cref="StatBlock.Record"/>, so an override returns a value set before the constructor runs.
+    /// <see cref="StatBlock.BaseHealth"/> and <see cref="StatBlock.StaminaToMaxHealth"/>, so an override returns a value set
+    /// before the constructor runs.
     /// </summary>
     public abstract GameHeroRecord Record { get; }
+
+    /// <summary>
+    /// True for a tank or a healer (<see cref="GameHeroRecord.Role"/>): the hero takes its build's max health
+    /// (<see cref="Import.CharacterBuild.MaxHealth"/>, a log's combatantinfo <c>health</c>) at import, and a replay takes the
+    /// log's max health and health. The reason is the Stamina formula's missing terms for those builds: the Sin Warding set
+    /// bonus (effect 2274, MaxHealth x 1.05 at 2 pieces; D1fBhVPkwYKXWbpr fight 1, Helena 40,896 against the formula's
+    /// 35,408) and Heart of Stone (effect 89, StaminaToMaxHealthMultiplier x 1.025 to 1.093) are in no record of the Codex
+    /// export. A DPS hero has upstream's formula health in a sim and in a replay.
+    /// </summary>
+    public bool TakesLoggedHealth => Record.Role is Role.Tank or Role.Healer;
 
     /// <summary>The simulation the hero is in (for effects triggered by events that carry no context, e.g. casts).</summary>
     public SimulationContext? SimContext { get; internal set; }
@@ -833,6 +845,9 @@ public abstract class Hero : Actor
             : _haste.Value = Math.Max(0.0,
                 Auras.Fold(StatType.Haste,
                     1.0 + StatBlock.WithExtraRating(Stats.HastePercent, Stats.HasteRating, Auras.Fold(StatType.HasteRating, 0.0, now)), now) - 1.0);
+
+    /// <summary>Maximum health at <paramref name="now"/>: the stat block's, with the auras' MaxHealth modifiers on the whole value.</summary>
+    public double MaxHealth(SimTime now) => Auras.Fold(StatType.MaxHealth, Stats.MaxHealth, now);
 
     public double Expertise(SimTime now) =>
         IsCurrent(ref _expertise, StatType.ExpertiseRating, StatType.Expertise, now)

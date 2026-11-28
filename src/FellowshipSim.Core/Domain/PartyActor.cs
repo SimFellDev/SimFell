@@ -10,7 +10,13 @@ public sealed class PartyActor : Actor
     {
         Name = spec.Name;
         Role = spec.Role;
-        Stats = new StatBlock { Record = record, Stamina = spec.Stamina, Armor = spec.Armor };
+        Stats = new StatBlock
+        {
+            BaseHealth = record.BaseHealth,
+            StaminaToMaxHealth = record.StaminaToMaxHealthMultiplier,
+            Stamina = spec.Stamina,
+            Armor = spec.Armor,
+        };
     }
 
     /// <summary>The member's role, from its <see cref="PartyMemberSpec"/>.</summary>

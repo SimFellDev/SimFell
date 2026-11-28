@@ -26,6 +26,7 @@ public partial class Nettlebolt : SylvieAbility
 
     public Nettlebolt(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        TargetedOffensive = true;
         BaseCoefficient = Constants.IntellectCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         ManaCost = AbilityCost;

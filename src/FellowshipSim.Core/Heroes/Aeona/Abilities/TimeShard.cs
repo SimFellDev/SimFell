@@ -27,6 +27,7 @@ public partial class TimeShard : AeonaAbility
 
     public TimeShard(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        TargetedOffensive = true;
         BaseCoefficient = Constants.IntellectCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         ManaCost = AbilityCost;

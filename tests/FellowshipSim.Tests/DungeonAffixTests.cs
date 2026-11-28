@@ -211,7 +211,7 @@ public class DungeonAffixTests
         double before = ctx.HeroMember.Health.Max;
         AnomalousOrbs.SetResidue(hero, GemColor.Sapphire, 1, ctx.CurrentTime);
         double overcap = Math.Max(0, basePower + 480 * scale - 1500) - Math.Max(0, basePower - 1500);
-        double baseHealth = hero.Stats.Record!.BaseHealth;
+        double baseHealth = hero.Stats.BaseHealth;
         Assert.Equal(baseHealth + (before - baseHealth) * (1 + 0.00005 * overcap), ctx.HeroMember.Health.Max, 6);
         AnomalousOrbs.SetResidue(hero, GemColor.Sapphire, 0, ctx.CurrentTime);
         Assert.Equal(before, ctx.HeroMember.Health.Max, 6);

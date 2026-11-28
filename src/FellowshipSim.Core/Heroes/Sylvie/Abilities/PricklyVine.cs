@@ -34,6 +34,7 @@ public partial class PricklyVine : SylvieAbility
 
     public PricklyVine(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        TargetedOffensive = true;
         BaseCoefficient = Constants.ProjectileTurretDamageIntellectCoefficient;
         ManaCost = AbilityCost;
         SetCooldown(AbilityCooldown, AbilityCharges);

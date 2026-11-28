@@ -30,7 +30,7 @@ public partial class EchoesOfDivinity : Talent
             void Tick(SimulationContext c)
             {
                 if (chains.GetValueOrDefault(member) != chain || left-- <= 0) return;
-                aeona.DeferredFate.Cleanse(member, Constants.StaggerRemovalOverTimePercentageOfMaxHealth * aeona.Stats.MaxHealth);
+                aeona.DeferredFate.Cleanse(member, Constants.StaggerRemovalOverTimePercentageOfMaxHealth * aeona.MaxHealth(c.CurrentTime));
                 if (left > 0) c.Schedule(SimTime.FromSeconds(Constants.StaggerRemovalOverTimeTickInterval), Tick, TalentName);
             }
             ctx.Schedule(SimTime.FromSeconds(Constants.StaggerRemovalOverTimeTickInterval), Tick, TalentName);
