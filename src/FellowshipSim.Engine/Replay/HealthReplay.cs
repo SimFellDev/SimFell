@@ -211,7 +211,7 @@ internal sealed class HealthReplay
         ExpectedOutcomes = ExpectedOutcomes.Add(IncomingOutcomes.Expected(chances));
         if (!_records) return;
         double hookParts = HookParts(hit);
-        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId) == null, hookParts, armor));
+        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId, hit.Tick) == null, hookParts, armor));
         if (taken.Outcome is not (IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry))
         {
             foreach (var (absorbId, byHero, part) in ExternalShares(hit, _externalTaken))

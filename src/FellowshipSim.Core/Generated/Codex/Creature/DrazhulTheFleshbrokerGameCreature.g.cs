@@ -107,7 +107,7 @@ public partial class DrazhulTheFleshbrokerGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 325, Name = "Scythe", Coefficient = 1.68, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
-                new() { EffectId = 2179, Name = "Bleeding", Coefficient = 1.68, Attribute = CreatureAttribute.Strength, CalculationPreset = "EnemyPhysicalOT", Period = 3, Duration = 12 },
+                new() { EffectId = 2179, Name = "Bleeding", Coefficient = 1.68, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT", Period = 3, Duration = 12 },
             ],
             Applies =
             [

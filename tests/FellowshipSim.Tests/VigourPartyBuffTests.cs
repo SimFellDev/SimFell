@@ -24,7 +24,7 @@ public class VigourPartyBuffTests
         var ctx = new SimulationContext(tank);
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
         var member = ctx.HeroMember;
-        var hit = new IncomingHit(enemy, 1, "Hit", 1000, DamageSchool.Magic, EffectCalculationFlags.None, false);
+        var hit = new IncomingHit(enemy, 1, "Hit", 1000, DamageSchool.Magic, TestFlags.NoRoll, false);
 
         double without = ctx.DealDamageTo(member, hit).Amount;
         member.Health.Set(member.Health.Max, ctx);

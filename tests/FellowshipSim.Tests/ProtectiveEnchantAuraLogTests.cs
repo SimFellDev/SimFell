@@ -61,6 +61,6 @@ public class ProtectiveEnchantAuraLogTests(ITestOutputHelper output)
         Assert.Equal(1.0, Median(under[duneLogId]), 3);
         Assert.Equal(0, under[duneLogId].Count(r => r is > 1.9 and < 2.1));
         Assert.Equal(1.0, Median(under[wolfLogId]), 3);
-        Assert.Equal((436, 134, 1, 2), (under[duneLogId].Count, under[wolfLogId].Count, mismatched[duneLogId], mismatched[wolfLogId]));
+        Assert.Equal((443, 134, 1, 2), (under[duneLogId].Count, under[wolfLogId].Count, mismatched[duneLogId], mismatched[wolfLogId]));
     }
 }

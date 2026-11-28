@@ -34,7 +34,7 @@ public class MeikoDefensiveTests
     }
 
     private static DamageTaken Hit(SimulationContext ctx, EnemyTarget enemy, double amount) =>
-        ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 11, "Strike", amount, DamageSchool.Magic, EffectCalculationFlags.None));
+        ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 11, "Strike", amount, DamageSchool.Magic, TestFlags.NoRoll));
 
     [Fact]
     public void Spirited_Vortex_Enfeebles_Each_Enemy_It_Hits()

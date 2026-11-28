@@ -84,7 +84,7 @@ public partial class ColdheartAssassinGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Hits =
             [
-                new() { EffectId = 865, Name = "Poisoned Dagger", Coefficient = 1.765, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Shadow", CalculationPreset = "EnemyPhysicalDirect" },
+                new() { EffectId = 865, Name = "Poisoned Dagger", Coefficient = 1.765, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, Element = "Shadow", CalculationPreset = "EnemyPhysicalDirect" },
             ],
             Applies =
             [

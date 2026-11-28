@@ -108,7 +108,7 @@ public partial class GravesnareKidnapperGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.FurthestActorSet },
             Hits =
             [
-                new() { EffectId = 542, Name = "Fanged Bite", Healing = true, Coefficient = 8.41, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "FlatTrue" },
+                new() { EffectId = 542, Name = "Fanged Bite", Healing = true, Coefficient = 8.41, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "FlatTrue" },
                 new() { EffectId = 543, Name = "Fanged Bite", Coefficient = 8.41, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
             ],
             Applies =
@@ -140,7 +140,7 @@ public partial class GravesnareKidnapperGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 2413, Name = "Razorlace Web", Coefficient = 3, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalDirect" },
-                new() { EffectId = 2412, Name = "Razorlace Web", Coefficient = 1.68, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalOT", Period = 2 },
+                new() { EffectId = 2412, Name = "Razorlace Web", Coefficient = 1.68, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 2 },
             ],
             Applies =
             [

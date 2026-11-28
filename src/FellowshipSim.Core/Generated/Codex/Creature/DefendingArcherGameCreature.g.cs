@@ -87,7 +87,7 @@ public partial class DefendingArcherGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 436, Name = "Volley", Coefficient = 1.5, Attribute = CreatureAttribute.Agility, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalOT", Period = 1.5 },
+                new() { EffectId = 436, Name = "Volley", Coefficient = 1.5, Attribute = CreatureAttribute.Agility, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1.5 },
             ],
         },
         new()

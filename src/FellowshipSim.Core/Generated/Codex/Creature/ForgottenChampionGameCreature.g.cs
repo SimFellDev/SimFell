@@ -85,7 +85,7 @@ public partial class ForgottenChampionGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 3009, Name = "Obliterate Life", Coefficient = 6.19, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 3009, Name = "Obliterate Life", Coefficient = 6.19, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
             ],
         },
     ]);

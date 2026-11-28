@@ -100,7 +100,7 @@ public partial class VunKahrHeartOfTuzariGameCreature : GameCreature
             Radius = 500,
             Hits =
             [
-                new() { EffectId = 1063, Coefficient = 2.34, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "FlatTrue" },
+                new() { EffectId = 1063, Coefficient = 2.34, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, Element = "Nature", CalculationPreset = "FlatTrue" },
                 new() { EffectId = 1062, Coefficient = 2.34, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "EnemyMagicalArea" },
             ],
             Applies =
@@ -125,7 +125,7 @@ public partial class VunKahrHeartOfTuzariGameCreature : GameCreature
             ChannelInterruptible = false,
             Hits =
             [
-                new() { EffectId = 1063, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "FlatTrue" },
+                new() { EffectId = 1063, School = DamageSchool.Physical, Element = "Nature", CalculationPreset = "FlatTrue" },
             ],
             Applies =
             [

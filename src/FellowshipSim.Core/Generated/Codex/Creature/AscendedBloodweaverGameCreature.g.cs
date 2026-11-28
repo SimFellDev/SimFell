@@ -84,8 +84,8 @@ public partial class AscendedBloodweaverGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 3076, Name = "Sanguine Maelstrom", Coefficient = 0.995, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
-                new() { EffectId = 3077, Name = "Sanguine Maelstrom", Coefficient = 2, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Physical, CalculationPreset = "FlatTrue", Period = 3 },
+                new() { EffectId = 3076, Name = "Sanguine Maelstrom", Coefficient = 0.995, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 3077, Name = "Sanguine Maelstrom", Coefficient = 2, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, CalculationPreset = "FlatTrue", Period = 3 },
             ],
         },
         new()

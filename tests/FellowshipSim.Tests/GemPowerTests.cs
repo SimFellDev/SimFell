@@ -35,7 +35,7 @@ public class GemPowerTests
     }
 
     private static IncomingHit Hit(EnemyTarget enemy, double amount, DamageSchool school = DamageSchool.Physical,
-        EffectCalculationFlags flags = EffectCalculationFlags.None) => new(enemy, 1, "Attack", amount, school, flags);
+        EffectCalculationFlags flags = TestFlags.NoRoll) => new(enemy, 1, "Attack", amount, school, flags);
 
     private static void Lose(SimulationContext ctx, double share) => ctx.HeroMember.Health.Lose(share * ctx.HeroMember.Health.Max, ctx);
 

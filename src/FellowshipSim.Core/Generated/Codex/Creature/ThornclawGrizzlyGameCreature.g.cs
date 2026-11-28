@@ -83,8 +83,8 @@ public partial class ThornclawGrizzlyGameCreature : GameCreature
             Area = true,
             Hits =
             [
-                new() { EffectId = 3298, Name = "Primal Stomp", Coefficient = 4.34, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
-                new() { EffectId = 3299, Name = "Primal Stomp", Coefficient = 4.19, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 3298, Name = "Primal Stomp", Coefficient = 4.34, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 3299, Name = "Primal Stomp", Coefficient = 4.19, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
             ],
         },
     ]);

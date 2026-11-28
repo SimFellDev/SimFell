@@ -84,7 +84,7 @@ public partial class ElderGlacialBearGameCreature : GameCreature
             Area = true,
             Hits =
             [
-                new() { EffectId = 2874, Name = "Glacial Slam", Coefficient = 4.5, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 2874, Name = "Glacial Slam", Coefficient = 4.5, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
             ],
             Applies =
             [

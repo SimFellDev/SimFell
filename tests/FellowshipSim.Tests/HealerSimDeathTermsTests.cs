@@ -103,7 +103,7 @@ public class HealerSimDeathTermsTests
         Assert.Equal((1.0, 1.0), (TankMemberEffects.For("Meiko", 0)!.AllyDamageTaken, TankMemberEffects.For("Xavian", 0)!.AllyMagicDamageTaken));
 
         var (ctx, enemy) = HealerFight("Helena");
-        var physical = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 5, "Strike", 1000, DamageSchool.Physical, EffectCalculationFlags.None));
+        var physical = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 5, "Strike", 1000, DamageSchool.Physical, TestFlags.NoRoll));
         var magic = ctx.DealDamageTo(ctx.HeroMember, Magic(enemy));
         var tank = ctx.DealDamageTo(ctx.Party[1], Magic(enemy));
         var dps = ctx.DealDamageTo(ctx.Party[2], Magic(enemy));

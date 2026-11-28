@@ -770,7 +770,7 @@ public sealed class EnemyActions
                 if (raw <= 0) continue;
                 if (listened) _enemy.RaiseSlotHit(ctx, slot, member, hit, raw);
                 if (!member.TakesDamage) continue;
-                var flags = hit.Preset?.Flags ?? EffectCalculationFlags.None;
+                var flags = hit.TargetFlags;
                 double spread = hit.Spread ?? hit.Preset?.DefaultSpread ?? 0.0;
                 var school = hit.School ?? DamageSchool.Physical;
                 if (hit.Period is > 0 && hit.Duration is > 0)

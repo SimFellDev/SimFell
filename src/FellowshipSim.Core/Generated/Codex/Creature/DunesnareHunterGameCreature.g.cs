@@ -109,7 +109,7 @@ public partial class DunesnareHunterGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Hits =
             [
-                new() { EffectId = 981, Name = "Soulpiercer", Coefficient = 6.02, Attribute = CreatureAttribute.Agility, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalDirect" },
+                new() { EffectId = 981, Name = "Soulpiercer", Coefficient = 6.02, Attribute = CreatureAttribute.Agility, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalDirect" },
             ],
             Applies =
             [

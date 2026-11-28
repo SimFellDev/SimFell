@@ -133,7 +133,7 @@ public partial class XulVorithSentinelOfTheBloodboundGateGameCreature : GameCrea
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat },
             Hits =
             [
-                new() { EffectId = 2908, Name = "Gatekeeper's Judgment", Coefficient = 20, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 2908, Name = "Gatekeeper's Judgment", Coefficient = 20, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
             ],
             Applies =
             [

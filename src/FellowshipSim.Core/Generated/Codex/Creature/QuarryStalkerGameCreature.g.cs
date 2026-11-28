@@ -82,7 +82,7 @@ public partial class QuarryStalkerGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat, ThreatMode = CreatureThreatMode.RandomPreferNonHighestThreat },
             Hits =
             [
-                new() { EffectId = 1142, Name = "Agonizing Poison", Coefficient = 2.41, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 6 },
+                new() { EffectId = 1142, Name = "Agonizing Poison", Coefficient = 2.41, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 6 },
                 new() { EffectId = 1143, Name = "Poisonous Strike", Coefficient = 3.5, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
             ],
             Applies =

@@ -13,9 +13,17 @@ namespace FellowshipSim.Core.Engine;
 public static class DamagePatternHits
 {
     /// <summary>
+    /// The flags of a healer pattern's hit: the incoming damage multipliers and <see cref="DamagePattern.HealerSchool"/>'s pair,
+    /// with no outcome roll, Armor, Avoidance or area term.
+    /// </summary>
+    public static EffectCalculationFlags HealerHitFlags =>
+        EffectCalculationFlags.IncomingMultipliers | DamageTakenFormula.SchoolFlags(DamagePattern.HealerSchool);
+
+    /// <summary>
     /// A healer's pattern: <see cref="DamagePattern.TankHit"/>, <see cref="DamagePattern.PartyPulse"/> and
     /// <see cref="DamagePattern.MemberHit"/>, each a share of the hit member's max health, school
-    /// <see cref="DamagePattern.HealerSchool"/> and a preset of no flag. A kind with no living member of its role has no hit.
+    /// <see cref="DamagePattern.HealerSchool"/> and the flags of <see cref="HealerHitFlags"/>. A kind with no living member of
+    /// its role has no hit.
     /// </summary>
     public static void BeginHealer(SimulationContext ctx, DamagePattern pattern, EnemyTarget enemy)
     {
@@ -80,7 +88,7 @@ public static class DamagePatternHits
     private static void HealerHit(SimulationContext ctx, DamagePattern pattern, EnemyTarget enemy, PartyMember member, double share, string name)
     {
         double amount = share * pattern.Scale * member.Health.Max * ctx.Outcomes.RollIncomingSpread(pattern.Spread, ctx);
-        ctx.DealDamageTo(member, new IncomingHit(enemy, DamagePattern.AbilityId, name, amount, DamagePattern.HealerSchool, EffectCalculationFlags.None));
+        ctx.DealDamageTo(member, new IncomingHit(enemy, DamagePattern.AbilityId, name, amount, DamagePattern.HealerSchool, HealerHitFlags));
     }
 
     // A kind's hits, each interval from now; none for an amount or a scale of 0.

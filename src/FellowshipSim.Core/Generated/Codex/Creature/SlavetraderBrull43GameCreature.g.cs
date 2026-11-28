@@ -121,7 +121,7 @@ public partial class SlavetraderBrull43GameCreature : GameCreature
             [
                 new() { EffectId = 316, Name = "Wildroot Thorns", Coefficient = 0.91, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "EnemyMagicalOT", Period = 2 },
                 new() { EffectId = 2178, Name = "Rotten Undergrowth", Coefficient = 4.44, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "EnemyMagicalOT", Period = 2 },
-                new() { EffectId = 2180, Name = "Wildroot Thorns", Coefficient = 2.72, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "EnemyPhysicalDirect" },
+                new() { EffectId = 2180, Name = "Wildroot Thorns", Coefficient = 2.72, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, Element = "Nature", CalculationPreset = "EnemyPhysicalDirect" },
                 new() { EffectId = 1200, Name = "Wildroot Thorns", Coefficient = 0.5, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "EnemyMagicalOT", Period = 1 },
             ],
             Applies =

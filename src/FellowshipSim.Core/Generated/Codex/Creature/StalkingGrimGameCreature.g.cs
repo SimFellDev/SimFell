@@ -81,7 +81,7 @@ public partial class StalkingGrimGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 3046, Name = "Sanguine Claws", Coefficient = 2, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
-                new() { EffectId = 3047, Name = "Sanguine Claws", Coefficient = 1.03, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, CalculationPreset = "EnemyPhysicalOT", Period = 3, Duration = 8, MaxStacks = 3 },
+                new() { EffectId = 3047, Name = "Sanguine Claws", Coefficient = 1.03, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT", Period = 3, Duration = 8, MaxStacks = 3 },
             ],
         },
         new()

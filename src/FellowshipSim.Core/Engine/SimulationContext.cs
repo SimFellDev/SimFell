@@ -924,13 +924,19 @@ public class SimulationContext
     /// <item><see cref="EffectCalculationFlags.Armor"/>: × <see cref="DamageTakenFormula.ArmorMultiplier"/> of the member's
     /// <see cref="StatType.Armor"/>.</item>
     /// <item><see cref="EffectCalculationFlags.Avoidance"/>: × clamp(1 − <see cref="StatType.Avoidance"/>, 0, 1).</item>
-    /// <item>× <see cref="StatType.IncomingDamageMultiplier"/> × the member's <see cref="PartyMember.IncomingDamageFactors"/>. A hit
-    /// of an enemy that is no training dummy × the member's <see cref="PartyMember.OwnDamageTaken"/>, and for a member with no <see cref="PartyMember.TankShares"/> × a living tank member's <see cref="TankMemberEffect.AllyDamageTaken"/>,
-    /// and × its <see cref="TankMemberEffect.AllyMagicDamageTaken"/> for a magic hit.</item>
-    /// <item>The school: × clamp(1 − <see cref="StatType.PhysicalDamageReduction"/>, 0, 1) ×
-    /// <see cref="StatType.PhysicalIncomingDamageMultiplier"/> for <see cref="DamageSchool.Physical"/>, × clamp(1 −
-    /// <see cref="StatType.MagicDamageReduction"/>, 0, 1) × <see cref="StatType.MagicalIncomingDamageMultiplier"/> for
-    /// <see cref="DamageSchool.Magic"/>.</item>
+    /// <item><see cref="EffectCalculationFlags.IncomingMultipliers"/>: × <see cref="StatType.IncomingDamageMultiplier"/> × the
+    /// member's <see cref="PartyMember.IncomingDamageFactors"/>. A hit of an enemy that is no training dummy × the member's
+    /// <see cref="PartyMember.OwnDamageTaken"/>, and for a member with no <see cref="PartyMember.TankShares"/> × a living tank
+    /// member's <see cref="TankMemberEffect.AllyDamageTaken"/> under the school's incoming multiplier flag, and × its
+    /// <see cref="TankMemberEffect.AllyMagicDamageTaken"/> for a magic hit.</item>
+    /// <item>The school's pair, each term under its own flag: × clamp(1 − <see cref="StatType.PhysicalDamageReduction"/>, 0, 1)
+    /// (<see cref="EffectCalculationFlags.PhysicalDamageReduction"/>) × <see cref="StatType.PhysicalIncomingDamageMultiplier"/>
+    /// (<see cref="EffectCalculationFlags.PhysicalIncomingDamageMultiplier"/>) for <see cref="DamageSchool.Physical"/>, × clamp(1 −
+    /// <see cref="StatType.MagicDamageReduction"/>, 0, 1) (<see cref="EffectCalculationFlags.MagicDamageReduction"/>) ×
+    /// <see cref="StatType.MagicalIncomingDamageMultiplier"/> (<see cref="EffectCalculationFlags.MagicalIncomingDamageMultiplier"/>)
+    /// for <see cref="DamageSchool.Magic"/>. The gather of the target's attributes captures an attribute only under its flag
+    /// (binary 0x1450DB100, formula 0x145107A70, build 26320967): a magic hit of a preset with the magic flags clear
+    /// (High Tide's <c>EnemyPhysicalArea</c>) takes no pair.</item>
     /// <item><see cref="EffectCalculationFlags.AoeMultiplier"/>: × <see cref="StatType.AoeIncomingDamageMultiplier"/>.</item>
     /// <item>A blocked hit: <see cref="DamageTakenFormula.Blocked"/>.</item>
     /// <item>The absorbs outside the member's list take their part (<see cref="PartyMember.ExternalAbsorbs"/>), then the
@@ -939,9 +945,9 @@ public class SimulationContext
     /// before the absorbs.</item>
     /// <item><see cref="Health.Lose"/> of the result.</item>
     /// </list>
-    /// A member with <see cref="PartyMember.TankShares"/> takes the hit with no flag, its amount after the outcome times the
-    /// share of the hit's class (<see cref="DamageTakenShares.ClassOf"/>), and the share's part counts as mitigated; the
-    /// hero's auras and absorbs on the member still act on the rest.
+    /// A member with <see cref="PartyMember.TankShares"/> takes the hit with the flags of <see cref="DamageTakenFormula.TankShareFlags"/>
+    /// alone that the hit has, its amount after the outcome times the share of the hit's class (<see cref="DamageTakenShares.ClassOf"/>),
+    /// and the share's part counts as mitigated; the hero's auras and absorbs on the member still act on the rest.
     /// Each attribute is the member's base (<see cref="MemberStat"/>) with the modifiers of its actor's auras. The member
     /// raises <see cref="PartyMember.DamageTaken"/> with the result. A dead member takes no hit: the result is 0 and nothing
     /// rolls.
@@ -951,12 +957,13 @@ public class SimulationContext
         if (member.Health.IsDead) return default;
         if (member.Actor is Hero target) target.RaiseIncomingHit(hit, this);
         var flags = hit.Flags;
-        // A tank member's share of the hit's class stands for its own mitigation and self-healing: the hit has no flag.
+        // A tank member's share of the hit's class stands for its own mitigation and self-healing: the hit keeps the flags of
+        // the incoming multipliers and the school pair alone, for the hero's auras on the member.
         double share = 1.0;
         if (member.TankShares is { } shares)
         {
             share = shares.Of(DamageTakenShares.ClassOf(hit.School, flags));
-            flags = EffectCalculationFlags.None;
+            flags &= DamageTakenFormula.TankShareFlags;
         }
         var outcome = Outcomes.ResolveIncomingHit(hit with { Flags = flags }, member, IncomingChances(member, hit.Enemy, flags), this);
         if (outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry)
@@ -972,16 +979,21 @@ public class SimulationContext
         double armor = MemberStat(member, StatType.Armor);
         if ((flags & EffectCalculationFlags.Armor) != 0) amount *= DamageTakenFormula.ArmorMultiplier(armor);
         if ((flags & EffectCalculationFlags.Avoidance) != 0) amount *= DamageTakenFormula.Reduction(MemberStat(member, StatType.Avoidance));
-        amount *= MemberStat(member, StatType.IncomingDamageMultiplier) * member.IncomingDamageFactor(this);
+        if ((flags & EffectCalculationFlags.IncomingMultipliers) != 0)
+            amount *= MemberStat(member, StatType.IncomingDamageMultiplier) * member.IncomingDamageFactor(this);
         // A DPS member's own mitigation and healing, and a living tank member's auras on the other members, on an enemy's hit:
         // a training dummy's damage pattern was measured with both in it, and a replay has the log's auras of the tank on the
         // hero instead (PartyBuffs).
         if (!hit.Enemy.IsTrainingDummy) amount *= member.OwnDamageTaken;
         if (member.TankShares == null && !hit.Enemy.IsTrainingDummy && !Player.FollowsLog && LivingTankMemberEffects() is { } tank)
-            amount *= hit.School == DamageSchool.Magic ? tank.AllyDamageTaken * tank.AllyMagicDamageTaken : tank.AllyDamageTaken;
-        amount *= hit.School == DamageSchool.Physical
-            ? DamageTakenFormula.Reduction(MemberStat(member, StatType.PhysicalDamageReduction)) * MemberStat(member, StatType.PhysicalIncomingDamageMultiplier)
-            : DamageTakenFormula.Reduction(MemberStat(member, StatType.MagicDamageReduction)) * MemberStat(member, StatType.MagicalIncomingDamageMultiplier);
+        {
+            // Martial Command's party buff and Grand Melee's friendly aura are the school's incoming damage multipliers.
+            if (hit.School == DamageSchool.Magic && (flags & EffectCalculationFlags.MagicalIncomingDamageMultiplier) != 0)
+                amount *= tank.AllyDamageTaken * tank.AllyMagicDamageTaken;
+            else if (hit.School == DamageSchool.Physical && (flags & EffectCalculationFlags.PhysicalIncomingDamageMultiplier) != 0)
+                amount *= tank.AllyDamageTaken;
+        }
+        amount *= SchoolPair(member, hit.School, flags);
         if ((flags & EffectCalculationFlags.AoeMultiplier) != 0) amount *= MemberStat(member, StatType.AoeIncomingDamageMultiplier);
         double blocked = 0.0;
         if (outcome == IncomingHitOutcome.Block)
@@ -1002,6 +1014,18 @@ public class SimulationContext
         member.Health.Lose(amount, this);
         member.RaiseDamageTaken(taken, hit, this);
         return taken;
+    }
+
+    // The school's pair of terms, each under its own flag of the hit's preset.
+    private double SchoolPair(PartyMember member, DamageSchool school, EffectCalculationFlags flags)
+    {
+        bool physical = school == DamageSchool.Physical;
+        double pair = 1.0;
+        if ((flags & (physical ? EffectCalculationFlags.PhysicalDamageReduction : EffectCalculationFlags.MagicDamageReduction)) != 0)
+            pair *= DamageTakenFormula.Reduction(MemberStat(member, physical ? StatType.PhysicalDamageReduction : StatType.MagicDamageReduction));
+        if ((flags & (physical ? EffectCalculationFlags.PhysicalIncomingDamageMultiplier : EffectCalculationFlags.MagicalIncomingDamageMultiplier)) != 0)
+            pair *= MemberStat(member, physical ? StatType.PhysicalIncomingDamageMultiplier : StatType.MagicalIncomingDamageMultiplier);
+        return pair;
     }
 
     // ------------------------------------------------------------------ healing and absorbs

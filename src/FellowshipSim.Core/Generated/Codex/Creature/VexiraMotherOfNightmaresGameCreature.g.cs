@@ -119,8 +119,8 @@ public partial class VexiraMotherOfNightmaresGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 544, Name = "Venom Spray", Coefficient = 4.95, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
-                new() { EffectId = 2349, Name = "Mother's Milk", Coefficient = 0.3, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 6 },
+                new() { EffectId = 544, Name = "Venom Spray", Coefficient = 4.95, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 2349, Name = "Mother's Milk", Coefficient = 0.3, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 6 },
             ],
             Applies =
             [
@@ -193,7 +193,7 @@ public partial class VexiraMotherOfNightmaresGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 2003, Name = "Spider Swarm", Coefficient = 1.4, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT", Period = 1 },
-                new() { EffectId = 2038, Name = "Spider Swarm", Coefficient = 1.4, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalOT", Period = 1, Duration = 3 },
+                new() { EffectId = 2038, Name = "Spider Swarm", Coefficient = 1.4, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1, Duration = 3 },
             ],
             Applies =
             [

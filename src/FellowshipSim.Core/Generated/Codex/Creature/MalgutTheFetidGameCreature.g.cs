@@ -259,7 +259,7 @@ public partial class MalgutTheFetidGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat, ThreatMode = CreatureThreatMode.RandomPreferNonHighestThreat },
             Hits =
             [
-                new() { EffectId = 2481, Coefficient = 1337, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyPhysicalDirect" },
+                new() { EffectId = 2481, Coefficient = 1337, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, Element = "Necromancy", CalculationPreset = "EnemyPhysicalDirect" },
             ],
         },
         new()

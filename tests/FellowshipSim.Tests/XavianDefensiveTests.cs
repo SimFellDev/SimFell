@@ -196,7 +196,7 @@ public class XavianDefensiveTests
         var sunburn = xavian.EnemyAuraDependencies.First(d => d.Self == SolarBurn.SelfReduction).Debuff;
         enemy.Auras.Apply(sunburn, ctx.CurrentTime);
         enemy.Auras.Apply(SolarGlare.Debuff, ctx.CurrentTime);
-        var hit = new IncomingHit(enemy, 1, "Bolt", 1000, DamageSchool.Magic, EffectCalculationFlags.None);
+        var hit = new IncomingHit(enemy, 1, "Bolt", 1000, DamageSchool.Magic, TestFlags.NoRoll);
         // 1000 × 0.9 (Sunburn) × 0.8 (Blinding Horizon) × 0.9 (the tank passive).
         Assert.Equal(1000 * 0.9 * 0.8 * 0.9, ctx.DealDamageTo(ctx.HeroMember, hit).Amount, 6);
         // The other enemy has neither: 1000 × 0.9.

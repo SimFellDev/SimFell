@@ -82,8 +82,8 @@ public partial class RavenousBroodGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 3062, Name = "Rabid Leap", Coefficient = 0.69, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
-                new() { EffectId = 3355, Name = "Rabid Leap: Gushing Wounds", Coefficient = 0.295, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, CalculationPreset = "EnemyPhysicalOT", Period = 0.75, Duration = 4.5 },
-                new() { EffectId = 3063, Name = "Rabid Leap: Gushing Wounds", Coefficient = 0.71, Attribute = CreatureAttribute.PrimaryAttribute, CalculationPreset = "EnemyPhysicalOT", Period = 1 },
+                new() { EffectId = 3355, Name = "Rabid Leap: Gushing Wounds", Coefficient = 0.295, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT", Period = 0.75, Duration = 4.5 },
+                new() { EffectId = 3063, Name = "Rabid Leap: Gushing Wounds", Coefficient = 0.71, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT", Period = 1 },
             ],
             Applies =
             [

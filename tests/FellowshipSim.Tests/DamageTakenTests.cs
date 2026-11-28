@@ -15,7 +15,7 @@ public class DamageTakenTests
 {
     private const EffectCalculationFlags AllFlags = EffectCalculationFlags.Miss | EffectCalculationFlags.Dodge | EffectCalculationFlags.Parry
         | EffectCalculationFlags.Block | EffectCalculationFlags.Crit | EffectCalculationFlags.Armor | EffectCalculationFlags.Avoidance
-        | EffectCalculationFlags.AoeMultiplier;
+        | EffectCalculationFlags.AoeMultiplier | TestFlags.NoRoll;
 
     private static (SimulationContext Ctx, ScriptedIncomingHits Script, EnemyTarget Enemy) Fight(string hero = "Rime", double armor = 539, double stamina = 500)
     {
@@ -49,7 +49,7 @@ public class DamageTakenTests
         var (ctx, _, enemy) = Fight();
 
         Assert.Equal(707.65, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.Armor)).Amount, 2);
-        Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.None)).Amount, 6);
+        Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, TestFlags.NoRoll)).Amount, 6);
     }
 
     [Fact]
@@ -59,36 +59,45 @@ public class DamageTakenTests
         Give(ctx, StatModifier.Add(StatType.Avoidance, 0.2));
 
         Assert.Equal(800, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.Avoidance)).Amount, 6);
-        Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.None)).Amount, 6);
+        Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, TestFlags.NoRoll)).Amount, 6);
 
         Give(ctx, StatModifier.Add(StatType.Avoidance, 1.0));
         Assert.Equal(0, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.Avoidance)).Amount, 6);
     }
 
     [Fact]
-    public void The_Incoming_Damage_Multiplier_Applies_To_Every_Preset()
+    public void The_Incoming_Damage_Multiplier_Is_Under_Its_Flag()
     {
         var (ctx, _, enemy) = Fight();
         Give(ctx, StatModifier.More(StatType.IncomingDamageMultiplier, 0.5));
 
-        Assert.Equal(500, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.None)).Amount, 6);
-        Assert.Equal(500, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.None, DamageSchool.Magic)).Amount, 6);
+        Assert.Equal(500, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.IncomingMultipliers)).Amount, 6);
+        Assert.Equal(500, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.IncomingMultipliers, DamageSchool.Magic)).Amount, 6);
+        // FlatTrue has no flag.
+        Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationPresets.FlatTrue.Flags)).Amount, 6);
     }
 
     [Fact]
-    public void Each_School_Has_Its_Own_Reduction_And_Multiplier()
+    public void Each_School_Has_Its_Own_Reduction_And_Multiplier_Each_Under_Its_Flag()
     {
         var (ctx, _, enemy) = Fight();
         Give(ctx, StatModifier.Add(StatType.PhysicalDamageReduction, 0.1), StatModifier.More(StatType.PhysicalIncomingDamageMultiplier, 0.9));
         Give(ctx, StatModifier.Add(StatType.MagicDamageReduction, 0.25), StatModifier.More(StatType.MagicalIncomingDamageMultiplier, 0.6));
+        var physical = DamageTakenFormula.SchoolFlags(DamageSchool.Physical);
+        var magic = DamageTakenFormula.SchoolFlags(DamageSchool.Magic);
 
         // 1000 x 0.9 x 0.9 and 1000 x 0.75 x 0.6.
-        Assert.Equal(810, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.None)).Amount, 6);
-        Assert.Equal(450, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.None, DamageSchool.Magic)).Amount, 6);
+        Assert.Equal(810, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, physical)).Amount, 6);
+        Assert.Equal(450, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, magic, DamageSchool.Magic)).Amount, 6);
+        // Each term alone: 1000 x 0.9 (reduction) and 1000 x 0.6 (multiplier).
+        Assert.Equal(900, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.PhysicalDamageReduction)).Amount, 6);
+        Assert.Equal(600, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.MagicalIncomingDamageMultiplier, DamageSchool.Magic)).Amount, 6);
+        // A magic hit of a preset with the physical pair's flags alone (High Tide's EnemyPhysicalArea) takes neither pair.
+        Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, physical, DamageSchool.Magic)).Amount, 6);
 
         // A reduction over 1 leaves nothing, not a negative hit.
         Give(ctx, StatModifier.Add(StatType.PhysicalDamageReduction, 2.0));
-        Assert.Equal(0, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.None)).Amount, 6);
+        Assert.Equal(0, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, physical)).Amount, 6);
     }
 
     [Fact]
@@ -98,7 +107,7 @@ public class DamageTakenTests
         Give(ctx, StatModifier.More(StatType.AoeIncomingDamageMultiplier, 0.7));
 
         Assert.Equal(700, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.AoeMultiplier)).Amount, 6);
-        Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.None)).Amount, 6);
+        Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, TestFlags.NoRoll)).Amount, 6);
     }
 
     [Fact]
@@ -153,7 +162,7 @@ public class DamageTakenTests
         Assert.Equal(200, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
 
         // 120 is 60 a share: the first absorb loses 60, the second 60 x 0.5.
-        var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 120, EffectCalculationFlags.None));
+        var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 120, TestFlags.NoRoll));
         Assert.Equal(120, taken.Absorbed, 6);
         Assert.Equal(0, taken.Amount, 6);
         Assert.Equal(40, full.Amount, 6);
@@ -172,7 +181,7 @@ public class DamageTakenTests
         ctx.HeroMember.AddAbsorb(large);
 
         // Shares of 50: the small absorb takes 10 and ends, and its 40 left go to the large one, which takes 90 for 45.
-        var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 100, EffectCalculationFlags.None));
+        var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 100, TestFlags.NoRoll));
         Assert.Equal(100, taken.Absorbed, 6);
         Assert.Equal(0, small.Amount, 6);
         Assert.Equal(955, large.Amount, 6);
@@ -180,7 +189,7 @@ public class DamageTakenTests
 
         // Past what is left, the rest of the hit goes to health; an absorb past its end takes nothing.
         ctx.HeroMember.AddAbsorb(new Absorb(ctx.Player, 3, 500, 1.0, SimTime.Zero));
-        var through = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 2000, EffectCalculationFlags.None));
+        var through = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 2000, TestFlags.NoRoll));
         Assert.Equal(1910, through.Absorbed, 6);
         Assert.Equal(90, through.Amount, 6);
         Assert.Empty(ctx.HeroMember.Absorbs);
@@ -194,12 +203,12 @@ public class DamageTakenTests
         // The game's Multiplicitive (MultiplyAdditive) adds its values less 1: 1 - 0.2 - 0.2.
         Give(ctx, StatModifier.Increased(StatType.IncomingDamageMultiplier, 0.8));
         ctx.Player.Auras.Apply(AuraDef.Internal("Second increased", 0, 1, StatModifier.Increased(StatType.IncomingDamageMultiplier, 0.8)), SimTime.Zero);
-        Assert.Equal(600, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.None)).Amount, 6);
+        Assert.Equal(600, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, TestFlags.NoRoll)).Amount, 6);
 
         // MultiplyCompound multiplies: 0.6 x 0.8 x 0.8.
         ctx.Player.Auras.Apply(AuraDef.Internal("First more", 0, 1, StatModifier.More(StatType.IncomingDamageMultiplier, 0.8)), SimTime.Zero);
         ctx.Player.Auras.Apply(AuraDef.Internal("Second more", 0, 1, StatModifier.More(StatType.IncomingDamageMultiplier, 0.8)), SimTime.Zero);
-        Assert.Equal(384, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.None)).Amount, 6);
+        Assert.Equal(384, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, TestFlags.NoRoll)).Amount, 6);
     }
 
     [Fact]
@@ -211,7 +220,7 @@ public class DamageTakenTests
         {
             var (ctx, _, enemy) = Fight();
             ctx.Player.Auras.Apply(aura, SimTime.Zero);
-            Assert.Equal(1000 * multiplier, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.None)).Amount, 6);
+            Assert.Equal(1000 * multiplier, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, TestFlags.NoRoll)).Amount, 6);
         }
     }
 
@@ -223,14 +232,14 @@ public class DamageTakenTests
         ctx.HeroMember.Died += (_, _) => died++;
         double max = ctx.HeroMember.Health.Max;
 
-        var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, max + 5000, EffectCalculationFlags.None));
+        var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, max + 5000, TestFlags.NoRoll));
 
         Assert.Equal(max + 5000, taken.Amount, 6);
         Assert.True(ctx.HeroMember.Health.IsDead);
         Assert.Equal(0, ctx.HeroMember.Health.Current);
         Assert.Equal(1, died);
         // A dead member takes no hit.
-        Assert.Equal(default, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 100, EffectCalculationFlags.None)));
+        Assert.Equal(default, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 100, TestFlags.NoRoll)));
     }
 
     [Theory]
