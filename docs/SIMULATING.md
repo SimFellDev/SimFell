@@ -212,10 +212,10 @@ The **Damage pattern** card on the Sim page's **Modes** tab has a tank's or a he
   `damage_interval_spread`.
 - **Import.** The card's **Import** takes a FellowshipLogs link with its fight and player (`?fight=N&source=P`). The page
   downloads the fight's party file (`ReplayLibrary.GetPartyFightFileAsync`, 17 to 99 MB, kept for the next import) and
-  imports it with the page's character and settings. The fight's dungeon, party and pattern go to the page, and the
+  imports it with the page's character and settings. The fight's dungeon, party and pattern are the page's, and the
   build, its action list and the tab stay. A log of an earlier patch has a warning on the card. The browser app
   downloads and imports the file on a sim worker (`WorkerFightImporter`, `SimWorker.ImportPartyFight`), and the page
-  gets the profile's text alone. With a tank's or a healer's incoming damage on, the Dungeon card's **Import** takes a
+  has the profile's text alone. With a tank's or a healer's incoming damage on, the Dungeon card's **Import** takes a
   dungeon profile, and a fight's link imports on the Damage pattern card.
 
 A result's damage taken rows have the kinds' names, one row for each kind and enemy. The command line's text summary has
