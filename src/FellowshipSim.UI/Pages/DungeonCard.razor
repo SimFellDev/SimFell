@@ -145,7 +145,7 @@
                     <p class="hint">A fight's log link imports on the Damage pattern card: its dungeon, its party and its damage pattern.</p>
                 }
                 <div class="text-head">
-                    <label for="dungeon-import-text">Or a dungeon profile</label>
+                    <label for="dungeon-import-text">@(LogLink ? "Or a dungeon profile" : "A dungeon profile")</label>
                     <label class="icon-button file-button" aria-label="Upload" data-tooltip="Import a dungeon from a .simc file">
                         <Icon Shape="IconShape.Import" />
                         <InputFile accept=".simc,.txt" disabled="@_importBusy" OnChange="LoadFileAsync" />
