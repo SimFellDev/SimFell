@@ -21,7 +21,7 @@ public class DamageTakenTermTests
         var ctx = new SimulationContext(hero);
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
         if (aura != null) hero.Auras.Apply(aura with { Duration = SimTime.Infinite }, ctx.CurrentTime);
-        var taken = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Hit", 1000, school, EffectCalculationFlags.None, false));
+        var taken = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Hit", 1000, school, TestFlags.NoRoll, false));
         return taken.Unmitigated - taken.Mitigated;
     }
 
@@ -40,7 +40,7 @@ public class DamageTakenTermTests
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
         if (aura != null) hero.Auras.Apply(aura with { Duration = SimTime.Infinite, MaxStacks = 99 }, ctx.CurrentTime, setStacks: stacks);
         double heroArmor = ctx.MemberStat(ctx.HeroMember, StatType.Armor);
-        var taken = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Hit", 1000, DamageSchool.Physical, EffectCalculationFlags.Armor, false));
+        var taken = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Hit", 1000, DamageSchool.Physical, EffectCalculationFlags.Armor | TestFlags.NoRoll, false));
         return (heroArmor, taken.Unmitigated - taken.Mitigated);
     }
 

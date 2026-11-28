@@ -105,7 +105,7 @@ public partial class BleakfrostSlaverGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Blueprint, SelectionBlueprint = "BP_VV_BlackburnSlaver_ProximityChain_SelectionPolicy" },
             Hits =
             [
-                new() { EffectId = 279, Name = "Barbed Chain", Coefficient = 0.51, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 12, MaxStacks = 1000 },
+                new() { EffectId = 279, Name = "Barbed Chain", Coefficient = 0.51, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 12, MaxStacks = 1000 },
             ],
         },
         new()

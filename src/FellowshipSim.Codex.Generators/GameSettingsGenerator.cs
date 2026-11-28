@@ -58,6 +58,10 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         ("ApplyTargetAoeIncomingDamageMultiplier", "AoeMultiplier"),
         ("ApplySourceDifficultyMultipliers", "DifficultyMultipliers"),
         ("ApplyTargetIncomingDamageHealingMultipliers", "IncomingMultipliers"),
+        ("ApplyTargetPhysicalDamageReduction", "PhysicalDamageReduction"),
+        ("ApplyTargetPhysicalIncomingDamageMultiplier", "PhysicalIncomingDamageMultiplier"),
+        ("ApplyTargetMagicDamageReduction", "MagicDamageReduction"),
+        ("ApplyTargetMagicalIncomingDamageMultiplier", "MagicalIncomingDamageMultiplier"),
     ];
 
     /// <summary>Where a threat or AI setting is read from in the game's assets, by the SDK's property name; a name not here is of <c>[/Script/fellowship.CRThreatSettings]</c>.</summary>

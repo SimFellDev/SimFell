@@ -262,21 +262,26 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         || (effect.Role is { } role && (role.StartsWith("Heal", StringComparison.Ordinal) || role == "Hot"))
         || (effect.CalculationModifiers ?? []).Any(m => (m.Execution ?? "").Contains("Heal", StringComparison.Ordinal));
 
-    /// <summary>The school and element of the effect's hit: the first of the effect's schools, else of the ability's, else the effect's school tag.</summary>
+    /// <summary>
+    /// The school and element of the effect's hit. The school is the effect's school tag: a tag at or under
+    /// <c>EffectType.Physical</c> first, then one at or under <c>EffectType.Magic</c> (the target formula's school test,
+    /// binary 0x145107A70, build 26320967). An effect with neither tag has the first of its own schools, else of the
+    /// ability's (Shatterstrike's effect 922). The element is the text after the school's name in those schools.
+    /// </summary>
     private static (string? School, string? Element) School(AbilityDocument ability, EffectDocument effect)
     {
         string? text = (effect.Schools ?? []).FirstOrDefault() ?? (ability.Schools ?? []).FirstOrDefault();
-        if (text == null)
-        {
-            var tags = effect.EffectTags ?? [];
-            if (tags.Contains("EffectType.Physical")) text = "Physical";
-            else if (tags.Any(t => t == "EffectType.Magic" || t.StartsWith("EffectType.Magic.", StringComparison.Ordinal))) text = "Magic";
-        }
-        if (text == null) return (null, null);
-        var parts = text.Split('/');
-        string school = parts[0].Trim();
-        string? element = parts.Length > 1 ? parts[1].Trim() : null;
-        return school is "Physical" or "Magic" ? (school, element) : (null, null);
+        var parts = text?.Split('/');
+        string? named = parts?[0].Trim();
+        string? element = parts is { Length: > 1 } ? parts[1].Trim() : null;
+        var tags = effect.EffectTags ?? [];
+        static bool Under(IEnumerable<string> tags, string root) =>
+            tags.Any(t => t == root || t.StartsWith(root + ".", StringComparison.Ordinal));
+        string? school = Under(tags, "EffectType.Physical") ? "Physical"
+            : Under(tags, "EffectType.Magic") ? "Magic"
+            : named is "Physical" or "Magic" ? named
+            : null;
+        return school == null ? (null, null) : (school, element);
     }
 
     /// <summary>

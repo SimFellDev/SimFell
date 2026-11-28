@@ -227,15 +227,35 @@ public class CreatureAbilityTests
     public void The_Preset_Flags_Of_The_Enemy_Rows()
     {
         const EffectCalculationFlags everyEnemyHit = EffectCalculationFlags.DifficultyMultipliers | EffectCalculationFlags.IncomingMultipliers;
+        const EffectCalculationFlags physical = EffectCalculationFlags.PhysicalDamageReduction | EffectCalculationFlags.PhysicalIncomingDamageMultiplier;
+        const EffectCalculationFlags magic = EffectCalculationFlags.MagicDamageReduction | EffectCalculationFlags.MagicalIncomingDamageMultiplier;
         Assert.Equal(EffectCalculationFlags.Miss | EffectCalculationFlags.Dodge | EffectCalculationFlags.Parry | EffectCalculationFlags.Block
-            | EffectCalculationFlags.Crit | EffectCalculationFlags.Armor | everyEnemyHit, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags);
-        Assert.Equal(EffectCalculationFlags.Block | EffectCalculationFlags.Armor | everyEnemyHit, EffectCalculationPresets.EnemyPhysicalDirect.Flags);
-        Assert.Equal(EffectCalculationFlags.Armor | EffectCalculationFlags.Avoidance | EffectCalculationFlags.AoeMultiplier | everyEnemyHit,
+            | EffectCalculationFlags.Crit | EffectCalculationFlags.Armor | everyEnemyHit | physical, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags);
+        Assert.Equal(EffectCalculationFlags.Block | EffectCalculationFlags.Armor | everyEnemyHit | physical, EffectCalculationPresets.EnemyPhysicalDirect.Flags);
+        Assert.Equal(EffectCalculationFlags.Armor | EffectCalculationFlags.Avoidance | EffectCalculationFlags.AoeMultiplier | everyEnemyHit | physical,
             EffectCalculationPresets.EnemyPhysicalArea.Flags);
-        Assert.Equal(everyEnemyHit, EffectCalculationPresets.EnemyPhysicalOT.Flags);
-        Assert.Equal(EffectCalculationFlags.Avoidance | EffectCalculationFlags.AoeMultiplier | everyEnemyHit, EffectCalculationPresets.EnemyMagicalArea.Flags);
+        Assert.Equal(everyEnemyHit | physical, EffectCalculationPresets.EnemyPhysicalOT.Flags);
+        Assert.Equal(EffectCalculationFlags.Avoidance | EffectCalculationFlags.AoeMultiplier | everyEnemyHit | magic, EffectCalculationPresets.EnemyMagicalArea.Flags);
+        Assert.Equal(everyEnemyHit | magic, EffectCalculationPresets.EnemyMagicalOT.Flags);
         Assert.Equal(0.2, EffectCalculationPresets.EnemyMagicalArea.DefaultSpread);
         Assert.Equal("EnemyMagicalArea", EffectCalculationPresets.EnemyMagicalArea.Name);
+    }
+
+    /// <summary>
+    /// The flags an enemy's hit reads (<see cref="CreatureAbilityHit.TargetFlags"/>): the preset's, with no school pair for a
+    /// hit of no school. High Tide's effect 716 is Magic by its tag with preset EnemyPhysicalArea.
+    /// </summary>
+    [Fact]
+    public void A_Hits_Target_Flags_Are_Its_Presets_With_No_Pair_For_No_School()
+    {
+        var pairs = EffectCalculationFlags.PhysicalDamageReduction | EffectCalculationFlags.PhysicalIncomingDamageMultiplier
+            | EffectCalculationFlags.MagicDamageReduction | EffectCalculationFlags.MagicalIncomingDamageMultiplier;
+        var tide = new CreatureAbilityHit { EffectId = 716, School = DamageSchool.Magic, CalculationPreset = "EnemyPhysicalArea" };
+        Assert.Equal(EffectCalculationPresets.EnemyPhysicalArea.Flags, tide.TargetFlags);
+        var none = tide with { School = null };
+        Assert.Equal(EffectCalculationPresets.EnemyPhysicalArea.Flags & ~pairs, none.TargetFlags);
+        var tideHit = FirstMateMarrowGameCreature.Abilities.SelectMany(s => s.Hits).First(h => h.EffectId == 716);
+        Assert.Equal(DamageSchool.Magic, tideHit.School);
     }
 
     [Fact]

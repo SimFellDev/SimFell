@@ -90,7 +90,7 @@ public partial class FangstriderGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Hits =
             [
-                new() { EffectId = 3310, Name = "Barrage of Arrows", Coefficient = 3.165, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalDirect" },
+                new() { EffectId = 3310, Name = "Barrage of Arrows", Coefficient = 3.165, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalDirect" },
             ],
         },
         new()
@@ -114,7 +114,7 @@ public partial class FangstriderGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 3311, Name = "Pounce", Coefficient = 4.113, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
-                new() { EffectId = 3063, Name = "Rabid Leap: Gushing Wounds", Coefficient = 0.71, Attribute = CreatureAttribute.PrimaryAttribute, CalculationPreset = "EnemyPhysicalOT", Period = 1 },
+                new() { EffectId = 3063, Name = "Rabid Leap: Gushing Wounds", Coefficient = 0.71, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT", Period = 1 },
             ],
             Applies =
             [

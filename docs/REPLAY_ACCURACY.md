@@ -35,8 +35,13 @@ replay (`HealthMeasure`). The review page has the same tables, and its findings 
 `health`.
 
 The replay gives the hero each logged enemy hit through the engine's damage-taken formula, with the log's
-`unmitigatedAmount` and outcome (`hitType`). The school is the ability's FellowshipLogs type (1024 is Magic), and the
-preset is the auto attack's for an ability with a miss, a dodge or a parry in the fight (`IncomingHitTerms`). A heal of
+`unmitigatedAmount` and outcome (`hitType`). Its terms are those of its damage effect (`IncomingHitTerms`): a logged
+ability ID is its creature slot's direct hit, a tick its periodic hit, and an ID of an effect + 1,000,000 that effect. The
+effect's calculation preset sets each target term by its flag: Armor, Avoidance, the incoming damage multipliers, each of
+the school pair's two terms, and the area multiplier. The school is the effect's tag, `EffectType.Physical` tested before
+`EffectType.Magic`, so a magic hit of a physical preset (High Tide) takes neither pair. An ID of no creature hit takes the
+ability's FellowshipLogs type (1024 is Magic), and the auto attack's preset for an ability with a miss, a dodge or a parry
+in the fight. A heal of
 another player's on the hero restores the log's `amount + overheal`. An absorb of another player's on the hero takes the
 log's part of each hit, before the hero's own absorbs take theirs. A hit's `absorbed` events are those of its attacker and
 ability within 50 ms, nearest first, while their sum stays within the hit's `absorbed`: a hit's events straddle a

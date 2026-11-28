@@ -14,7 +14,7 @@ namespace FellowshipSim.Tests;
 /// </summary>
 public class RelicPowerAndEnchantTests
 {
-    private const EffectCalculationFlags None = EffectCalculationFlags.None;
+    private const EffectCalculationFlags None = TestFlags.NoRoll;
 
     private static (SimulationContext Ctx, EnemyTarget Enemy) Fight(double armor = 0, params int[] enchantIds)
     {

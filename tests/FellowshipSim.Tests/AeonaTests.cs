@@ -60,7 +60,7 @@ public class AeonaTests
     }
 
     private static IncomingHit Hit(EnemyTarget enemy, double amount) =>
-        new(enemy, 1, "Hit", amount, DamageSchool.Magic, EffectCalculationFlags.None, false);
+        new(enemy, 1, "Hit", amount, DamageSchool.Magic, TestFlags.NoRoll, false);
 
     [Fact]
     public void Aeona_Has_Her_Record_Mana_Chrona_And_Costs()

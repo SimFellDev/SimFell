@@ -83,7 +83,7 @@ public partial class BaelAurumGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat, ThreatMode = CreatureThreatMode.RandomPreferNonHighestThreat },
             Hits =
             [
-                new() { EffectId = 675, Name = "Orb of Bael'Aurum", Coefficient = 6.42, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Demonic", CalculationPreset = "EnemyPhysicalArea" },
+                new() { EffectId = 675, Name = "Orb of Bael'Aurum", Coefficient = 6.42, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, Element = "Demonic", CalculationPreset = "EnemyPhysicalArea" },
             ],
             Applies =
             [

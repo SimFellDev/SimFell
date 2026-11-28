@@ -29,7 +29,7 @@ public class HelenaDefensiveTests
         return (ctx, hero, ctx.AddEnemy(1, 1, "Enemy"), hits);
     }
 
-    private static IncomingHit Magic(EnemyTarget enemy, double amount) => new(enemy, 1, "Bolt", amount, DamageSchool.Magic, EffectCalculationFlags.None);
+    private static IncomingHit Magic(EnemyTarget enemy, double amount) => new(enemy, 1, "Bolt", amount, DamageSchool.Magic, TestFlags.NoRoll);
 
     private static void SetToughness(Helena hero, double share) => hero.Resources.Get(Helena.Toughness).Current = share * Helena.Toughness.Max;
 

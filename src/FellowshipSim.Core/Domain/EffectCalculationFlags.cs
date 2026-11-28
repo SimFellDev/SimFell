@@ -27,6 +27,14 @@ public enum EffectCalculationFlags
     AoeMultiplier = 1 << 7,
     /// <summary>The source's difficulty multipliers apply to the hit (<c>ApplySourceDifficultyMultipliers</c>): the enemy's hit scales with <c>DifficultyLevel.Damage</c>. <see cref="SimulationContext.DealDamageTo"/> does not read it.</summary>
     DifficultyMultipliers = 1 << 8,
-    /// <summary>The member's incoming damage multipliers apply to the hit (<c>ApplyTargetIncomingDamageHealingMultipliers</c>). <see cref="SimulationContext.DealDamageTo"/> applies them under every flag set.</summary>
+    /// <summary>The member's <see cref="StatType.IncomingDamageMultiplier"/> and incoming damage factors multiply the hit (<c>ApplyTargetIncomingDamageHealingMultipliers</c>).</summary>
     IncomingMultipliers = 1 << 9,
+    /// <summary>The member's <see cref="StatType.PhysicalDamageReduction"/> reduces a physical hit (<c>ApplyTargetPhysicalDamageReduction</c>).</summary>
+    PhysicalDamageReduction = 1 << 10,
+    /// <summary>The member's <see cref="StatType.PhysicalIncomingDamageMultiplier"/> multiplies a physical hit (<c>ApplyTargetPhysicalIncomingDamageMultiplier</c>).</summary>
+    PhysicalIncomingDamageMultiplier = 1 << 11,
+    /// <summary>The member's <see cref="StatType.MagicDamageReduction"/> reduces a magic hit (<c>ApplyTargetMagicDamageReduction</c>).</summary>
+    MagicDamageReduction = 1 << 12,
+    /// <summary>The member's <see cref="StatType.MagicalIncomingDamageMultiplier"/> multiplies a magic hit (<c>ApplyTargetMagicalIncomingDamageMultiplier</c>).</summary>
+    MagicalIncomingDamageMultiplier = 1 << 13,
 }

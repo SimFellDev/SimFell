@@ -43,4 +43,18 @@ public sealed record CreatureAbilityHit
 
     /// <summary>The effect's preset row.</summary>
     public EffectCalculationPreset? Preset => CalculationPreset is { } name ? EffectCalculationPresets.ByName(name) : null;
+
+    /// <summary>
+    /// The flags of the <see cref="Preset"/> the damage-taken formula reads: the preset's, with the four flags of the school
+    /// pairs clear for a hit of no <see cref="School"/>. The formula takes a school's pair only for an effect with that
+    /// school (binary 0x145107A70, build 26320967).
+    /// </summary>
+    public EffectCalculationFlags TargetFlags
+    {
+        get
+        {
+            var flags = Preset?.Flags ?? EffectCalculationFlags.None;
+            return School == null ? flags & ~(DamageTakenFormula.SchoolFlags(DamageSchool.Physical) | DamageTakenFormula.SchoolFlags(DamageSchool.Magic)) : flags;
+        }
+    }
 }
