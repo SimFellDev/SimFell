@@ -51,6 +51,6 @@ public class EpochBreakPauseLogTests(ITestOutputHelper output)
         }
         output.WriteLine($"hits under the pause after a heal in the span: {hits}; hitPoints + amount at the heal's health within 1% of max: {held}; less H: {lessH}");
         if (hits == 0) return;
-        Assert.Equal((169, 114, 0),(hits, held, lessH));
+        Assert.Equal((169, 114, 0), (hits, held, lessH));
     }
 }

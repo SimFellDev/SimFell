@@ -58,6 +58,6 @@ public class OblivionsEmbraceLogTests(ITestOutputHelper output)
         }
         output.WriteLine($"running shields {added}, at 0.15 x max health x (1 + Expertise) {atCap}, above it {aboveCap}, above 0.15 x max health {aboveHealthShare}");
         if (added == 0) return;
-        Assert.Equal((56409, 27508, 455, 35619),(added, atCap, aboveCap, aboveHealthShare));
+        Assert.Equal((56409, 27508, 455, 35619), (added, atCap, aboveCap, aboveHealthShare));
     }
 }

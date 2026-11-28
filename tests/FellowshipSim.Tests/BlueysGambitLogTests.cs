@@ -70,6 +70,6 @@ public class BlueysGambitLogTests(ITestOutputHelper output)
         if (withTalent.Count + without.Count == 0) return;
         Assert.Equal(1.0, Median(withTalent), 3);
         Assert.Equal(1.0, Median(without), 3);
-        Assert.Equal((2484, 8538),(withTalent.Count, without.Count));
+        Assert.Equal((2484, 8538), (withTalent.Count, without.Count));
     }
 }

@@ -49,6 +49,6 @@ public class LashingStormkickHealLogTests(ITestOutputHelper output)
         output.WriteLine($"log heals {logHeals}: half the hits of 4 ms {fitting}, of 2 ms {fitting2}; replay pairs {paired}, engine only {engineOnly}, within 1% {pairedWithin}");
         if (logHeals == 0) return;
         Assert.Equal((3767, 3715, 3295), (logHeals, fitting, fitting2));
-        Assert.Equal((3753, 11, 3734),(paired, engineOnly, pairedWithin));
+        Assert.Equal((3753, 11, 3734), (paired, engineOnly, pairedWithin));
     }
 }

@@ -52,6 +52,6 @@ public class HelenaToughnessTierLogTests(ITestOutputHelper output)
         Assert.Equal(1.0, Median(atHigher), 3);
         Assert.Equal(1.0, Median(beforeHigher), 3);
         Assert.Equal(1.0, Median(same), 3);
-        Assert.Equal((463, 1457, 21490),(atHigher.Count, beforeHigher.Count, same.Count));
+        Assert.Equal((463, 1457, 21490), (atHigher.Count, beforeHigher.Count, same.Count));
     }
 }

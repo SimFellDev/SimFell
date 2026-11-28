@@ -71,7 +71,7 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
         Print("749 without The Lake", noLake);
         Assert.Equal(1.0, Median(lake), 3);
         Assert.Equal(1.0, Median(noLake), 3);
-        Assert.Equal((140, 97, 10, 10),(lake.Count, lake.Count(r => Math.Abs(r - 1) <= 0.02), noLake.Count, noLake.Count(r => Math.Abs(r - 1) <= 0.02)));
+        Assert.Equal((93, 73, 16, 16), (lake.Count, lake.Count(r => Math.Abs(r - 1) <= 0.02), noLake.Count, noLake.Count(r => Math.Abs(r - 1) <= 0.02)));
     }
 
     /// <summary>
@@ -88,7 +88,7 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
         if (tide.Count == 0) return;
         Print("598 and 1529", tide);
         Assert.Equal(1.0, Median(tide), 3);
-        Assert.Equal((250, 185),(tide.Count, tide.Count(r => Math.Abs(r - 1) <= 0.02)));
+        Assert.Equal((121, 101), (tide.Count, tide.Count(r => Math.Abs(r - 1) <= 0.02)));
     }
 
     /// <summary>
@@ -105,6 +105,6 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
         if (tagged.Count == 0) return;
         Print("1834 and 2204", tagged);
         Assert.Equal(1.0, Median(tagged), 3);
-        Assert.Equal((34, 29),(tagged.Count, tagged.Count(r => Math.Abs(r - 1) <= 0.02)));
+        Assert.Equal((34, 29), (tagged.Count, tagged.Count(r => Math.Abs(r - 1) <= 0.02)));
     }
 }

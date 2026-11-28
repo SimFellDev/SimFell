@@ -70,6 +70,6 @@ public class MeticulousRunesmithLogTests(ITestOutputHelper output)
         if (first == 0) return;
         Assert.Equal((4729, 4725), (first, firstWithin));
         Assert.Equal((7654, 6424, 65), (bigHalf, bigAtCap, bigAtHalf));
-        Assert.Equal((17741, 14455, 2293, 65, 17586),(added, addedAtCap, addedAboveCap, aboveCapHalf, addedAboveIntellectCap));
+        Assert.Equal((17741, 14455, 2293, 65, 17586), (added, addedAtCap, addedAboveCap, aboveCapHalf, addedAboveIntellectCap));
     }
 }
