@@ -59,7 +59,9 @@ public class FreeDiceTargetTests
         int ticks = FellowshipSim.Core.Heroes.Vigour.Abilities.Soulbrand.DotLogId;
         int remnant = FellowshipSim.Core.Heroes.Vigour.Abilities.Soulbrand.RemnantLogId;
         Assert.Equal(1908, log(ticks));
-        Assert.Equal(1907, dice(ticks));
+        // 1901, not 1907, since upstream #66: Hunter's Focus and Ruby Storm roll on targeted offensive abilities alone, so
+        // Soulbrand rolls and Radiant Blast and Dawnbreaker Orb do not (Ability.TargetedOffensive).
+        Assert.Equal(1901, dice(ticks));
         Assert.Equal(157, log(remnant));
         Assert.Equal(157, dice(remnant));
     }

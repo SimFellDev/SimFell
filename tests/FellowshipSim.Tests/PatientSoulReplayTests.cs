@@ -7,7 +7,7 @@ using FellowshipSim.Engine.Replay;
 namespace FellowshipSim.Tests;
 
 /// <summary>
-/// Patient Soul in a replay: a Rime player (1) with the sigil, whose combatantinfo health 21,000 has Patient Soul's × 1.05
+/// Patient Soul in a replay: a Sylvie player (1) with the sigil, whose combatantinfo health 21,000 has Patient Soul's × 1.05
 /// in it (effect 2150 up as the fight begins: its first event is its removal, at 1 s). Heals of the Helena player (2) at
 /// 0.5 s and 2 s are the readings, with the log's max health 21,000 and 20,000.
 /// </summary>
@@ -16,7 +16,7 @@ public class PatientSoulReplayTests
     private const string Fight = """
         { "report_code": "rf7qpV3tATCx86hN", "report_start_time": 1000,
           "fight": { "id": 9, "name": "Wraithtide Vault", "startTime": 100000, "endTime": 110000, "friendlyPlayers": [1, 2] },
-          "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Rime" },
+          "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Sylvie" },
             { "id": 2, "name": "Shield", "type": "Player", "subType": "Helena" }, { "id": 27, "name": "Brute", "type": "NPC" } ],
             "abilities": [ { "gameID": 995, "name": "Rune of Renewal", "type": "8" }, { "gameID": 1002150, "name": "Patient Soul", "type": "1" } ] },
           "events": [
@@ -35,7 +35,7 @@ public class PatientSoulReplayTests
     public void Both_Effects_Raise_Max_Health_By_The_Game_Datas_Multiplier()
     {
         Assert.Equal((2149, 2150, 1.05), (PatientSoul.BuffEffectId, PatientSoul.PersistingBuffEffectId, PatientSoul.MaxHealthMultiplier));
-        var hero = FellowshipSim.Core.Catalog.CreateHero("Rime");
+        var hero = FellowshipSim.Core.Catalog.CreateHero("Sylvie");
         new PatientSoul().Bind(hero);
         var standing = Assert.Single(hero.SituationalAuras);
         var persisting = Assert.Single(hero.LoggedSituationalAuras);

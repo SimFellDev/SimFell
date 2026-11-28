@@ -7,7 +7,7 @@ using FellowshipSim.Engine.Replay;
 namespace FellowshipSim.Tests;
 
 /// <summary>
-/// The replay of damage taken and healing on a hand-made fight: a Rime player (1, Armor 539, health 20,000) and a Helena
+/// The replay of damage taken and healing on a hand-made fight: a Sylvie player (1, Armor 539, health 20,000) and a Helena
 /// player (2), hit by enemy 27. Abilities 999900 and 999901 are of no creature, so the log's rule gives their terms: 999900 is of FellowshipLogs type 1 (Physical) and has a dodge, so it is the auto
 /// attack preset; ability 999901 is of type 1024 (Magic).
 /// </summary>
@@ -16,7 +16,7 @@ public class HealthReplayTests
     private const string Fight = """
         { "report_code": "rf7qpV3tATCx86hN", "report_start_time": 1000,
           "fight": { "id": 6, "name": "Wraithtide Vault", "startTime": 100000, "endTime": 200000, "friendlyPlayers": [1, 2] },
-          "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Rime" },
+          "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Sylvie" },
             { "id": 2, "name": "Shield", "type": "Player", "subType": "Helena" }, { "id": 27, "name": "Brute", "type": "NPC" } ],
             "abilities": [ { "gameID": 999900, "name": "Attack", "type": "1" }, { "gameID": 999901, "name": "Bolt", "type": "1024" },
               { "gameID": 1001321, "name": "Luminous Barrier", "type": "1" }, { "gameID": 995, "name": "Rune of Renewal", "type": "8" },
@@ -143,13 +143,13 @@ public class HealthReplayTests
     }
 
     /// <summary>
-    /// A Rime player with Ruby at 1,000 (Unyielding Vitality - II) dies at 2 s and is resurrected at 4 s. The log has one heal
+    /// A Sylvie player with Ruby at 1,000 (Unyielding Vitality - II) dies at 2 s and is resurrected at 4 s. The log has one heal
     /// of Unyielding Vitality - II (1001933) after it, at 6 s: 300 and 0 overheal.
     /// </summary>
     private const string ReviveFight = """
         { "report_code": "rf7qpV3tATCx86hN", "report_start_time": 1000,
           "fight": { "id": 7, "name": "Wraithtide Vault", "startTime": 100000, "endTime": 120000, "friendlyPlayers": [1] },
-          "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Rime" }, { "id": 27, "name": "Brute", "type": "NPC" } ],
+          "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Sylvie" }, { "id": 27, "name": "Brute", "type": "NPC" } ],
             "abilities": [ { "gameID": 1001933, "name": "Unyielding Vitality", "type": "1" } ] },
           "events": [
             { "timestamp": 100000, "type": "combatantinfo", "sourceID": 1, "armor": 539, "health": 20000, "stamina": 0, "gear": [] },
@@ -282,7 +282,7 @@ public class HealthReplayTests
     }
 
     /// <summary>
-    /// A hit of an effect on the Rime player (1, health 20,000): log ID 1999902, effect 999902's ID + 1,000,000, Magic. The
+    /// A hit of an effect on the Sylvie player (1, health 20,000): log ID 1999902, effect 999902's ID + 1,000,000, Magic. The
     /// Helena player's (2) Luminous Barrier of 1,500 takes 1,500 of it, and its <c>absorbed</c> event names the hit by the
     /// effect's game ID, 999902. No pool is left, so the log's <c>amount</c> is H + A: 2,500 + 1,500, and
     /// <c>hitPoints</c> is 20,000 − 4,000.
@@ -290,7 +290,7 @@ public class HealthReplayTests
     private const string EffectHitFight = """
         { "report_code": "rf7qpV3tATCx86hN", "report_start_time": 1000,
           "fight": { "id": 8, "name": "Wraithtide Vault", "startTime": 100000, "endTime": 110000, "friendlyPlayers": [1, 2] },
-          "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Rime" },
+          "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Sylvie" },
             { "id": 2, "name": "Shield", "type": "Player", "subType": "Helena" }, { "id": 27, "name": "Brute", "type": "NPC" } ],
             "abilities": [ { "gameID": 1999902, "name": "Bolt Effect", "type": "1024" }, { "gameID": 1001321, "name": "Luminous Barrier", "type": "1" } ] },
           "events": [
