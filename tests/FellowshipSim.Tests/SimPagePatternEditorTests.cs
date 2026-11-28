@@ -90,9 +90,11 @@ public class SimPagePatternEditorTests
         state.AddHit(IncomingHitTarget.Random);
         var kinds = state.Pattern.Kinds;
         Assert.Equal(4, kinds.Count);
-        Assert.Equal("incoming_hit=aoe,target=all,school=magic,preset=EnemyMagicalArea,amount=59.8,interval=2.675,phase=boss", IncomingHitLine.Format(kinds[1]));
-        Assert.Equal("incoming_hit=physical_hit,target=not_tank,school=physical,preset=EnemyPhysicalDirect,amount=275.2,interval=35.833,phase=boss", IncomingHitLine.Format(kinds[2]));
-        Assert.Equal("incoming_hit=physical_hit,target=random,school=physical,preset=EnemyPhysicalDirect,amount=275.2,interval=35.833,phase=boss", IncomingHitLine.Format(kinds[3]));
+        var all = DamagePattern.DefaultHits.First(k => k.Target == IncomingHitTarget.All);
+        var notTank = DamagePattern.DefaultHits.First(k => k.Target == IncomingHitTarget.NotTank);
+        Assert.Equal(IncomingHitLine.Format(all), IncomingHitLine.Format(kinds[1]));
+        Assert.Equal(IncomingHitLine.Format(notTank), IncomingHitLine.Format(kinds[2]));
+        Assert.Equal(IncomingHitLine.Format(notTank with { Target = IncomingHitTarget.Random }), IncomingHitLine.Format(kinds[3]));
         Assert.Empty(SimProfile.Problems(Text(state)));
     }
 

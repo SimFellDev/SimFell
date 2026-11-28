@@ -66,7 +66,7 @@ public class PartyTextTests(ITestOutputHelper output)
     [Theory]
     [InlineData("party_member=A,role=wizard", "'wizard' is not a role (tank, healer, dps)")]
     [InlineData("party_member=A,role=", "'' is not a role (tank, healer, dps)")]
-    [InlineData("party_member=A,speed=3", "'speed' is not a party member key (role, hero, stamina, armor, damage_taken)")]
+    [InlineData("party_member=A,speed=3", "'speed' is not a party member key (role, hero, stamina, armor, damage_taken, sustain)")]
     [InlineData("party_member=A,stamina=-1", "'-1' is below 0")]
     [InlineData("party_member=A,armor=-0.5", "'-0.5' is below 0")]
     [InlineData("party_member=A,stamina=many", "'many' is not a number")]
@@ -97,7 +97,7 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void The_Party_Keys_Are_The_Keys_The_Line_Reads()
     {
-        Assert.Equal(["role", "hero", "stamina", "armor", "damage_taken"], SimProfile.PartyKeys);
+        Assert.Equal(["role", "hero", "stamina", "armor", "damage_taken", "sustain"], SimProfile.PartyKeys);
         foreach (string key in SimProfile.PartyKeys)
         {
             Assert.DoesNotContain(SimProfile.Problems($"rime=\"x\"\nparty_member=A,{key}=1"), p => p.Problem.Contains("is not a party member key", StringComparison.Ordinal));
@@ -109,13 +109,13 @@ public class PartyTextTests(ITestOutputHelper output)
     {
         PartyMemberSpec Resolve(string line) => SimProfile.Parse($"rime=\"x\"\n{line}").Settings.Party!.Single().Resolve(heroStamina: 1000, heroArmor: 800);
 
-        Assert.Equal(new PartyMemberSpec("T", Role.Tank, "Helena", 1000, 800, TankMemberShares.Helena), Resolve("party_member=T,role=tank"));
+        Assert.Equal(new PartyMemberSpec("T", Role.Tank, "Helena", 1000, 800, TankMemberShares.Helena, Sustain: TankMemberShares.HelenaSustain), Resolve("party_member=T,role=tank"));
         Assert.Equal(new PartyMemberSpec("H", Role.Healer, "Vigour", 1000, 800), Resolve("party_member=H,role=healer"));
-        Assert.Equal(new PartyMemberSpec("D", Role.Dps, "Elarion", 1000, 800, OwnDamageTaken: DpsMemberDamageTaken.For("Elarion")), Resolve("party_member=D,role=dps"));
-        Assert.Equal(new PartyMemberSpec("X", Role.Tank, "Xavian", 1000, 800, TankMemberShares.Xavian), Resolve("party_member=X,hero=xavian"));
+        Assert.Equal(new PartyMemberSpec("D", Role.Dps, "Elarion", 1000, 800, OwnDamageTaken: DpsMemberDamageTaken.For("Elarion"), Sustain: DpsMemberDamageTaken.ElarionSustain), Resolve("party_member=D,role=dps"));
+        Assert.Equal(new PartyMemberSpec("X", Role.Tank, "Xavian", 1000, 800, TankMemberShares.Xavian, Sustain: TankMemberShares.XavianSustain), Resolve("party_member=X,hero=xavian"));
         Assert.Equal(new PartyMemberSpec("A", Role.Healer, "Aeona", 1000, 800), Resolve("party_member=A,hero=Aeona"));
-        Assert.Equal(new PartyMemberSpec("N", Role.Dps, "Elarion", 1000, 800, OwnDamageTaken: DpsMemberDamageTaken.For("Elarion")), Resolve("party_member=N"));
-        Assert.Equal(new PartyMemberSpec("S", Role.Dps, "Rime", 500, 0, OwnDamageTaken: DpsMemberDamageTaken.For("Rime")), Resolve("party_member=S,hero=Rime,stamina=500,armor=0"));
+        Assert.Equal(new PartyMemberSpec("N", Role.Dps, "Elarion", 1000, 800, OwnDamageTaken: DpsMemberDamageTaken.For("Elarion"), Sustain: DpsMemberDamageTaken.ElarionSustain), Resolve("party_member=N"));
+        Assert.Equal(new PartyMemberSpec("S", Role.Dps, "Rime", 500, 0, OwnDamageTaken: DpsMemberDamageTaken.For("Rime"), Sustain: DpsMemberDamageTaken.RimeSustain), Resolve("party_member=S,hero=Rime,stamina=500,armor=0"));
         Assert.Equal(new PartyMemberSpec("O", Role.Tank, "Rime", 1000, 800), Resolve("party_member=O,role=tank,hero=Rime"));
     }
 

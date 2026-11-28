@@ -4,7 +4,8 @@
 @*
     One party member of a sim (a party_member line) as a tinted box, as an enemy group of the dungeon editor (EnemyGroupBox):
     its role on the top-left edge, its delete button on the top-right edge, then its values. A tank member also has its
-    damage_taken shares. An empty Stamina or Armor is the simulated hero's.
+    damage_taken shares. Every member has its sustain. An empty Stamina or Armor is the simulated hero's, an empty sustain its
+    hero's.
 *@
 <div class="member">
     <div class="member-start">
@@ -63,6 +64,10 @@
             <button type="button" class="secondary-button reset" disabled="@(Member.DamageTaken == null)"
                     data-tooltip="Back to the shares of the member's hero" @onclick="ResetShares">Hero's shares</button>
         }
+        <label class="value short" data-tooltip="The share of each hit the member leaves to a healer hero after the heals and absorbs of every other player. Empty is its hero's.">
+            Sustain
+            <input type="number" min="0" step="any" placeholder="Hero's" aria-label="Sustain of @Member.Name" @bind:get="Member.Sustain" @bind:set="SetSustain" />
+        </label>
     </div>
 </div>
 
@@ -101,6 +106,8 @@
     // A share edit writes all three shares: the member's hero's, or 0 where it has none.
     private Task SetShares(Func<DamageTakenShares, DamageTakenShares> change) =>
         OnChange.InvokeAsync(Member with { DamageTaken = change(Shares ?? new DamageTakenShares(0, 0, 0)) });
+
+    private Task SetSustain(double? sustain) => OnChange.InvokeAsync(Member with { Sustain = sustain is { } s ? Math.Max(0, s) : null });
 
     private Task ResetShares() => OnChange.InvokeAsync(Member with { DamageTaken = null });
 }

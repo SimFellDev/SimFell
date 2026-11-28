@@ -341,28 +341,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
     // Storm Shield, Martial Command and Grand Melee: the auras a party member's damage taken has from other sources.
     // With them, every aura of the replay's party buffs and every aura of a healer hero's classes (its abilities, talents and
     // legendaries) that changes the damage a member takes: the sim's healer puts those on a member itself.
-    private static readonly HashSet<int> ModelledAuras = DamageTakenAuras();
-
-    private static HashSet<int> DamageTakenAuras()
-    {
-        StatType[] stats = [StatType.IncomingDamageMultiplier, StatType.PhysicalIncomingDamageMultiplier, StatType.MagicalIncomingDamageMultiplier,
-            StatType.PhysicalDamageReduction, StatType.MagicDamageReduction, StatType.AoeIncomingDamageMultiplier, StatType.DamageMitigationScale];
-        bool Changes(AuraDef aura) => aura.LogId > 0 && aura.Modifiers.Any(m => stats.Contains(m.Type));
-        var healers = GameHeroData.Heroes.Where(h => h.Role == Role.Healer).Select(h => h.Name).ToHashSet();
-        var auras = new HashSet<int> { LogIdOf(StormShield.Shield), LogIdOf(MartialCommand.PartyBuff), LogIdOf(GrandMelee.FriendlyAura) };
-        foreach (var buff in PartyBuffs.All) if (Changes(buff.Aura)) auras.Add(LogIdOf(buff.Aura));
-        foreach (var type in typeof(Hero).Assembly.GetTypes())
-        {
-            bool healerClass = type.Namespace is { } ns && healers.Any(h => ns.StartsWith($"FellowshipSim.Core.Heroes.{h}"));
-            bool legendary = type.Namespace == "FellowshipSim.Core.Customization.Legendaries";
-            if (!healerClass && !legendary) continue;
-            foreach (var field in type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
-            {
-                if (field.FieldType == typeof(AuraDef) && field.GetValue(null) is AuraDef aura && Changes(aura)) auras.Add(LogIdOf(aura));
-            }
-        }
-        return auras;
-    }
+    private static readonly IReadOnlySet<int> ModelledAuras = MemberDamageTakenAuras.All;
 
     private static int LogIdOf(AuraDef aura) => aura.LogId;
 

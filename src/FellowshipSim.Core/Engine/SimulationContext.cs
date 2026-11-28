@@ -892,7 +892,7 @@ public class SimulationContext
             amount *= MemberStat(member, StatType.IncomingDamageMultiplier) * member.IncomingDamageFactor(this);
         // A DPS member's own mitigation and healing, and a living tank member's auras on the other members, on every enemy's hit:
         // a damage pattern's amounts are unmitigated, and a replay has the log's auras of the tank on the hero instead (PartyBuffs).
-        amount *= member.OwnDamageTaken;
+        amount *= member.OwnDamageTaken * member.Sustain;
         if (member.TankShares == null && !Player.FollowsLog && LivingTankMemberEffects() is { } tank)
         {
             // Martial Command's party buff and Grand Melee's friendly aura are the school's incoming damage multipliers.

@@ -89,7 +89,7 @@ or the desktop app).
 - **FellowshipSim.Engine** is a class library. `ISimEngine` is every call a frontend makes: heroes, action-list
   vocabulary, checks, parse and write, reviews, fight imports, sims and traced fights. `LocalSimEngine` runs them in-process. Every argument and result
   round-trips through JSON (`SimEngineContractTests`). `Replay/PatternReader` reads a whole-fight file's `incoming_hit`
-  lines, and `ImportFightAsync` (`Replay/FightImport`) writes a profile's dungeon, party and pattern from a whole-fight
+  lines, `Replay/PartyLevels` each member's hits by level (`PatternFidelityTests`, `PartyTermMeasureTests`), and `ImportFightAsync` (`Replay/FightImport`) writes a profile's dungeon, party and pattern from a whole-fight
   file as one of its players, with an unreadable fight's problem in its `ImportedProfile`. `Replay/` has replay-script building from a logged fight, exact
   replay, free dice, their HTML review pages, and everything a replay needs to read a log (`LogResources`,
   `ProcEvidence`, `ClassTuningHistory`, `PartyBuffs`); none of it is in Core. `Jobs/SimJobQueue` runs sims and reviews

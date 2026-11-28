@@ -106,7 +106,7 @@ public class VigourSimTests(ITestOutputHelper output)
         }, AplParser.ParseScript(actions));
         var result = sim.Run(SimTime.FromSeconds(300), Fights, 1, 1, Threads, fight: settings.FightFor(profile with { ActionList = actions }));
         double share = 1.0 - fightsWithDeath.Count / (double)result.Iterations;
-        var line = $"training fight, default damage pattern: {result.Iterations} fights, no death in {share:P1}, MeanHps {result.MeanHps:N0}, DPS {result.MeanDps:N0}";
+        var line = $"training fight, default damage pattern: {result.Iterations} fights, no death in {share:P1}, deaths a fight {(result.Deaths?.Deaths ?? 0) + (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0):F2}, MeanHps {result.MeanHps:N0}, DPS {result.MeanDps:N0}";
         output.WriteLine(line);
         File.AppendAllLines(Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp15-vigour", "sims.txt"), [line]);
         // A printed comparison: with the damage pattern of generic hits at difficulty 47 and each member's own terms, a fight

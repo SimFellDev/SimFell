@@ -34,7 +34,10 @@ public class HealerPartyTests
         Assert.Equal(new DamageTakenShares(0.05, 0.125, 0.3), line.DamageTaken);
         Assert.Equal("party_member=Gwen,role=tank,hero=Helena,damage_taken=0.05/0.125/0.3", line.Format());
         Assert.Equal(line, PartyMemberLine.Parse(line.Format()["party_member=".Length..]));
-        Assert.Equal(PartyMemberLine.DamageTakenKey, SimProfile.PartyKeys[^1]);
+        Assert.Equal([PartyMemberLine.DamageTakenKey, PartyMemberLine.SustainKey], SimProfile.PartyKeys.TakeLast(2));
+        var sustained = PartyMemberLine.Parse("Gwen,role=tank,sustain=0.5");
+        Assert.Equal("party_member=Gwen,role=tank,sustain=0.5", sustained.Format());
+        Assert.Equal(sustained, PartyMemberLine.Parse(sustained.Format()["party_member=".Length..]));
 
         string text = "rime=\"d\"\nincoming_damage=false\nparty_member=Gwen,hero=Xavian,damage_taken=0/0.5/1\n";
         Assert.Empty(SimProfile.Problems(text));
@@ -53,10 +56,10 @@ public class HealerPartyTests
         Assert.Null(PartyMemberLine.Parse("H,role=healer").Resolve(1000, 800).DamageTaken);
         // Every tank record of the game data has its shares.
         Assert.All(GameHeroData.Heroes.Where(h => h.Role == Role.Tank), h => Assert.NotNull(TankMemberShares.For(h.Name)));
-        // The measured values (tools/measure-tank-shares.cs).
-        Assert.Equal(new DamageTakenShares(0.0523, 0.1033, 0.2063), TankMemberShares.Helena);
-        Assert.Equal(new DamageTakenShares(0.0531, 0.1185, 0.1839), TankMemberShares.Meiko);
-        Assert.Equal(new DamageTakenShares(0.0219, 0.0773, 0.1178), TankMemberShares.Xavian);
+        // The measured values (PartyTermMeasureTests, pattern-model/party-terms.txt).
+        Assert.Equal(new DamageTakenShares(0.1006, 0.1405, 0.3328), TankMemberShares.Helena);
+        Assert.Equal(new DamageTakenShares(0.0766, 0.1534, 0.2376), TankMemberShares.Meiko);
+        Assert.Equal(new DamageTakenShares(0.0702, 0.1942, 0.2711), TankMemberShares.Xavian);
     }
 
     [Theory]
