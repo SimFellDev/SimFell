@@ -160,6 +160,24 @@ export async function reviewFight(reportCode, fightId, playerId, accessToken, cl
   }
 }
 
+/**
+ * Downloads a fight's party file from FellowshipLogs on the least busy worker and imports player `playerId` there, with the
+ * profile (a SimcProfile's and a SimSettings' JSON); `sink` hears OnProgress(text). Resolves to the ImportedProfile's JSON.
+ * The party file never reaches the page, and the worker retires as a replay's does.
+ */
+export async function importPartyFight(reportCode, fightId, playerId, accessToken, clientId, clientSecret, profileJson, settingsJson, sink) {
+  ensure();
+  const [w] = leastBusy(1);
+  await w.ready;
+  w.busy++;
+  try {
+    return (await call(w, { type: 'importPartyFight', reportCode, fightId, playerId, accessToken, clientId, clientSecret, profileJson, settingsJson },
+      text => sink.invokeMethodAsync('OnProgress', text))).json;
+  } finally {
+    retire(w);
+  }
+}
+
 /** Fights the first fight of a sim on the least busy worker, tracing every decision. Resolves to the reply's JSON. */
 export async function traceFight(profileJson, settingsJson) {
   ensure();
