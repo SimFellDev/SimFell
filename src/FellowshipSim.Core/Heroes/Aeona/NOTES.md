@@ -14,6 +14,9 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
 
 - The staggered part of a hit is an `absorbed` event of 1002739: 0.300 of the hit's `amount` and that part (median of
   1,521 hits in PFtrX9RZJxmv1QfT fight 2 and 967 in WcTBrQNX46m9axqP fight 12). A hit the other absorbs take whole has a part of 0.
+- On Aeona's own hits the part is an `absorbed` event of 1002739 with Aeona as its source, outside the hit's `amount`. With
+  no pool left it is 0.300 of the hit's H before it: `amount` less the absorbs' parts, plus the part (388 hits with Stagger
+  alone, 321 with absorbs). The 664 hits that left a pool have no part (`AeonaOwnStaggerLogTests`).
 - The part stays 0.300 with the Stagger past 60% of max health. The ticks then deal a fifth of the capped Stagger
   (PFtrX9RZJxmv1QfT fight 2, player 22, from 112.483 s on).
 - The Stagger ticks (1002696, the member's damage on itself) come every 3.005 s (median), on a clock of the member's own.
@@ -58,6 +61,10 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
   casts a healing one on the member it heals (`LoggedHealCasts`).
 - Amend Fate's cast names no target; its heal of 1964 on the member comes in the same millisecond.
 - Restore Continuity heals the members with Stagger (two at PFtrX9RZJxmv1QfT fight 2 @ 42.585).
+- Under Epoch Break's pause (1002613) the member's health holds. A hit's `hitPoints` is the held health less its `amount`:
+  `hitPoints + amount` is the health of the heal before it in the span on 40 of 59 hits, and that health less H on none
+  (`EpochBreakPauseLogTests`). The heals in the span read the held health, below max health too (6 of 8 spans with heals
+  below max hold within 2).
 - Epoch Break (1002613 on each member, 6 s): each member then takes one heal of 1881 6.01 s on, equal for all of them and
   0.98 to 1.0 of Aeona's healing in the 6 s (PFtrX9RZJxmv1QfT fight 2: 160,024 to two members at 231.1 s, of 162,607).
 - Continuum Shift's buff (1002676) comes with each Unfolding Doom and goes at the next Time Shard or Entropy's Claim
@@ -82,3 +89,17 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
 - Converging Timelines (1003266): 531 applications and 427 refreshes at 532 spenders (PFtrX9RZJxmv1QfT fight 2).
 - Resonant Fate: 18 applications of 1003259 on members and 19 of 1002586 (PFtrX9RZJxmv1QfT fight 2).
 - Twilight Skybolt heals 5 to 18 times a fight, under 1% of her healing.
+
+## Not yet explained
+
+- Aeona's Stagger ticks on herself are 1.324 of the log's (engine 736,891, log 556,552 over the nine slices), while her
+  staggered parts are 1.065 (engine 1,855,592, log 1,742,426 on the hits with a part in both) and agree within 1% on 382
+  hits whose H before Stagger agrees. Her Stagger is therefore cleansed less in the engine; the cleanse cap's terms are
+  `UNVERIFIED` (`StaggerCleanse`). The heal reduction of Stagger is no cause: row `Lisa.Stagger.HealStaggerReductionFactor`
+  is 0 (`AC_Hero_Lisa`), and its hook 0x1452C8900 is registered only above 0 (0x1452CA26A).
+- The Stagger clock in the binary (`CRStaggerActorComponent::TickComponent` 0x1452CDD70, bucket add 0x1452CF830) is a
+  countdown per member: it starts at the member's first add with a whole period, loops on its phase, waits with what is
+  left of its period while the member holds no Stagger, and the next add resumes it. The logs agree on the first tick:
+  2.97 s after the first part on 36 of 36 members. The engine's clock is the fight start's. With the binary's clock the
+  ticks read 1.383 and her corrections 380, against 1.324 and 375, so the engine keeps the fight start's clock until the
+  cleanse is explained (`data/research/tank-healer/healer-taken/DeferredFate-clock.cs.txt`).

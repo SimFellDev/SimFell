@@ -71,9 +71,14 @@ A health reading is the log's health against the engine's health before or after
 More than 5% of the log's max health apart, the replay sets the engine's health to the log's: a correction. At a heal
 the log's health is its `hitPoints`. At a hit it is `hitPoints` + `amount` + `overkill` − H: the log writer
 (0x145296FB0) takes `amount` off the health before the hit, and the health loses H alone. With no pool left, `amount` has
-the absorbed part in it. The hero's next event with no hit or heal on it, within 0.5 s of a hit with no pool left
+the absorbed part in it, and H is `amount` less the absorbs' parts. A hook's part (Stagger, Aura of Solace's transfer) is
+outside `amount`, the hero's own as much as another caster's: Aeona's Stagger of her own hits is 0.300 of H before it on
+388 hits with Stagger alone and 321 with absorbs (`AeonaOwnStaggerLogTests`). The hero's next event with no hit or heal on it, within 0.5 s of a hit with no pool left
 and an `absorbed` part, reads this health and not `hitPoints` (all downloaded fights of the six tanks and healers:
 absorbs 2,399 against 40, hooks 2,832 against 145, both 659 against 7; 572, 744 and 138 read neither).
+Under Epoch Break's pause (1002613) on the hero the health holds, and a hit's log health is `hitPoints` + `amount`
+(`EpochBreakPauseLogTests`). The Dune's Grace and The Wolf's Guile, which come with the hero's defensive ability, are on
+the hero at the log's events of them (`ProtectiveEnchantAuraLogTests`).
 The hero's max health is the combatantinfo's `health`. It has the MaxHealth modifiers of the auras up as the fight begins
 in it (Patient Soul's × 1.05), so the replay takes them out of it.
 

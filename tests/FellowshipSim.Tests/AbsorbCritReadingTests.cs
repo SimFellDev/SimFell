@@ -54,9 +54,9 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("Helena", 1381, 1304)]
-    [InlineData("Xavian", 2487, 2399)]
-    [InlineData("Vigour", 314, 304)]
-    [InlineData("Sylvie", 858, 832)]
+    [InlineData("Xavian", 2486, 2398)]
+    [InlineData("Vigour", 317, 306)]
+    [InlineData("Sylvie", 863, 838)]
     public async Task The_Exact_Replay_Has_The_Logs_Absorb_Crits(string heroName, int compared, int agree)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));

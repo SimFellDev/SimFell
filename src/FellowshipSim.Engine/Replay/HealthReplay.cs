@@ -222,9 +222,25 @@ internal sealed class HealthReplay
         }
         if (hit.Hp is { } hp && hit.MaxHp is { } max)
         {
-            double health = HitTakenPair.HealthAfter(hit, hp, hookParts);
+            // Under Epoch Break's pause the health holds: the hit's hitPoints is the held health less its amount.
+            double health = Paused(hit.Time) ? hp + hit.HealthAmount + Math.Max(hit.Overkill, 0.0) : HitTakenPair.HealthAfter(hit, hp, hookParts);
             Check(hit.Time, health, max, before, member.Health.Current);
         }
+    }
+
+    /// <summary>
+    /// Whether the log has Epoch Break's pause (effect 2613, a Health Override snapshot) on the hero at <paramref name="time"/>:
+    /// its health holds for the 6 s, and each hit's <c>hitPoints</c> is the held health less the hit's <c>amount</c>. Aeona's
+    /// 9 slices: the heals of others in the spans read the held health, and with the hits read as health less H, 121 of her
+    /// 375 corrections were inside the spans.
+    /// </summary>
+    private bool Paused(double time)
+    {
+        foreach (var (from, to) in _prepared.PausedSpans)
+        {
+            if (time >= from && time <= to) return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -312,7 +328,23 @@ internal sealed class HealthReplay
     /// </summary>
     private sealed record Prepared(double AbsorbedPairSeconds, Func<LogHitTaken, (DamageSchool School, EffectCalculationFlags Flags)> Terms,
         Dictionary<LogHitTaken, double> ExternalParts, Dictionary<LogHitTaken, List<LogAbsorbed>> SharesOf,
-        Dictionary<LogHitTaken, List<LogAbsorbed>> AllSharesOf, List<(double Time, LogHitTaken? Hit, LogHeal? Heal)> Logged);
+        Dictionary<LogHitTaken, List<LogAbsorbed>> AllSharesOf, List<(double Time, LogHitTaken? Hit, LogHeal? Heal)> Logged,
+        List<(double From, double To)> PausedSpans);
+
+    /// <summary>The log's spans of Epoch Break's pause on the player: each gain to the next loss, or its 6 s with none.</summary>
+    private static List<(double From, double To)> PausedSpansOf(ReplayScript script)
+    {
+        int logId = LogIds.Effect(Core.Heroes.Aeona.Abilities.EpochBreak.MemberEffectId);
+        var events = script.Observations.Auras.Where(a => a.AbilityId == logId && a.Target.Id == script.Player.Id).OrderBy(a => a.Time).ToList();
+        var spans = new List<(double, double)>();
+        for (int i = 0; i < events.Count; i++)
+        {
+            if (!events[i].IsGain) continue;
+            var end = events.Skip(i + 1).FirstOrDefault(a => a.IsLoss);
+            spans.Add((events[i].Time, end?.Time ?? events[i].Time + Core.Heroes.Aeona.Abilities.EpochBreak.AbilityDuration));
+        }
+        return spans;
+    }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ReplayScript, Prepared> PreparedScripts = new();
 
@@ -352,7 +384,7 @@ internal sealed class HealthReplay
             .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => (h.Time, Kind: 1, i, Hit: (LogHitTaken?)null, Heal: (LogHeal?)h)))
             .OrderBy(e => e.Time).ThenBy(e => e.Kind).ThenBy(e => e.i)
             .Select(e => (e.Time, e.Hit, e.Heal)).ToList();
-        return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken), parts, shares, allShares, logged);
+        return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken), parts, shares, allShares, logged, PausedSpansOf(script));
     }
 
     /// <summary>
@@ -441,9 +473,13 @@ internal sealed class HealthReplay
         return AbsorbCritReading.Read(parts, before, after, ScalerOf);
     }
 
-    /// <summary>The hit's logged parts of <see cref="HookEffects"/>.</summary>
+    /// <summary>
+    /// The hit's logged parts of <see cref="HookEffects"/>, the hero's own among them: Aeona's Stagger of her own hits is an
+    /// <c>absorbed</c> event of 1002739 with Aeona as its source, and H is the hit's <c>amount</c> less its absorbed damage
+    /// alone.
+    /// </summary>
     private double HookParts(LogHitTaken hit) =>
-        _prepared.SharesOf.TryGetValue(hit, out var parts) ? parts.Where(p => HookEffects.Contains(p.AbilityId)).Sum(p => p.Amount) : 0.0;
+        _prepared.AllSharesOf.TryGetValue(hit, out var parts) ? parts.Where(p => HookEffects.Contains(p.AbilityId)).Sum(p => p.Amount) : 0.0;
 
     /// <summary>The engine's part <paramref name="taken"/> of a hit's external absorbs, split over their absorbs as the log's parts.</summary>
     private IEnumerable<(int Id, bool ByHero, double Part)> ExternalShares(LogHitTaken hit, double taken)

@@ -5,8 +5,10 @@ namespace FellowshipSim.Core.Customization.ProtectiveEnchants;
 /// (<c>GA_Perk_Passive_MagicDamageReductionBuff</c>) waits for an effect of the hero's own with its hero row's tag (ubergraph
 /// offsets 2177 and 2804; Elarion's <c>Bowguy.SelfDefenceBuff.Buff</c>, Celestial Veil) and applies effect 2855 "The Dune's
 /// Grace" until that effect ends (offsets 15 and 1791): MagicalIncomingDamageMultiplier MultiplyCompound by the row's
-/// <c>SetByCaller.DamageReduction</c> (offsets 362 and 408). A replay takes the aura from the log's events (the replay's
-/// aura sync of <see cref="Hero.RuntimeAuras"/>). In a sim it is not applied: the hero rows' tags are not in the export.
+/// <c>SetByCaller.DamageReduction</c> (offsets 362 and 408). A replay applies and removes the aura at the log's events of it
+/// (<see cref="Hero.LoggedSituationalAuras"/>): the sync at the hero's casts left it off at 74 of the magic hits on Vigour
+/// and Sylvie under the log's aura, each at 2.000 of the log's damage after mitigation. In a sim it is not applied: the hero
+/// rows' tags are not in the export.
 /// </summary>
 public partial class TheDune : ProtectiveEnchant
 {
@@ -64,6 +66,8 @@ public partial class TheDune : ProtectiveEnchant
 
     public override void Bind(Hero hero)
     {
-        if (BuffOf(hero.Record.Name) is { } buff) hero.Register(buff);
+        if (BuffOf(hero.Record.Name) is not { } buff) return;
+        hero.Register(buff);
+        hero.LoggedSituationalAuras.Add(buff);
     }
 }
