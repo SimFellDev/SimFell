@@ -102,10 +102,17 @@ public class PatternFidelityTests(ITestOutputHelper output)
                 bool Which(Row r) => r.Role == role && r.IsHero == isHero;
                 if (!rows.Any(Which)) continue;
                 double l1 = Pooled(Which, l => l.L1);
+                output.WriteLine($"{role} {(isHero ? "hero" : "member")}: level 1 {l1:F3}, level 2 {Pooled(Which, l => l.L2):F3}, level 3 {Pooled(Which, l => l.L3):F3}, "
+                    + $"p95 of 5 s {SpikeRatio(rows, role, isHero, 0):F3}");
                 Assert.InRange(l1, 0.95, 1.05);
                 if (isHero) continue;
                 Assert.InRange(Pooled(Which, l => l.L2), 0.90, 1.10);
                 Assert.InRange(Pooled(Which, l => l.L3), 0.85, 1.15);
+                // The spike of the members: with each line's spread and interval sigma from its log (PatternReading.Kinds), the
+                // 95th percentile of 5 s over max health is 0.897 (tank members) and 0.891 (DPS members) of the logs'
+                // (pattern-spikes/fidelity-levels-psp-after.txt); with the uniform spreads of 0.2 it was 0.665 and 0.624
+                // (fidelity-levels-psp-before.txt). The heroes' own spikes are their formulas and action lists, printed alone.
+                Assert.InRange(SpikeRatio(rows, role, isHero, 0), 0.80, 1.20);
             }
         }
     }
