@@ -8,8 +8,7 @@ namespace FellowshipSim.Tests;
 
 /// <summary>
 /// The terms of a healer's sim that the party's deaths measure found (healer-sim-deaths): a DPS member's own mitigation and
-/// healing, Storm Shield on every member, a Helena member's auras on the others, and the Cithrel's Fall enemy values. The
-/// values are numbers.
+/// healing, Storm Shield's damage taken on a member, and a Helena member's auras on the others. The values are numbers.
 /// </summary>
 public class HealerSimDeathTermsTests
 {
@@ -77,14 +76,11 @@ public class HealerSimDeathTermsTests
     }
 
     [Fact]
-    public void Storm_Shield_Shields_Each_Member_With_No_Tank_Shares()
+    public void Storm_Shield_Halves_A_Members_Damage_Taken()
     {
         var (ctx, enemy) = HealerFight();
         var archer = ctx.Party[2];
 
-        Assert.False(StormShield.ShieldsMember(ctx.HeroMember));
-        Assert.False(StormShield.ShieldsMember(ctx.Party[1]));
-        Assert.True(StormShield.ShieldsMember(archer));
         archer.Actor.Auras.Apply(StormShield.Shield, ctx.CurrentTime);
         var shielded = ctx.DealDamageTo(archer, Magic(enemy));
 
@@ -96,11 +92,11 @@ public class HealerSimDeathTermsTests
     [Fact]
     public void A_Helena_Members_Auras_Scale_The_Other_Members_Hits_While_It_Lives()
     {
-        var effect = TankMemberEffects.For("Helena", 0)!;
+        var effect = TankMemberEffects.For("Helena")!;
         // 1 − 0.175 × 0.3751 and 1 − 0.2 × 0.0563.
         Assert.Equal(0.93436, effect.AllyDamageTaken, 5);
         Assert.Equal(0.98874, effect.AllyMagicDamageTaken, 5);
-        Assert.Equal((1.0, 1.0), (TankMemberEffects.For("Meiko", 0)!.AllyDamageTaken, TankMemberEffects.For("Xavian", 0)!.AllyMagicDamageTaken));
+        Assert.Equal((1.0, 1.0), (TankMemberEffects.For("Meiko")!.AllyDamageTaken, TankMemberEffects.For("Xavian")!.AllyMagicDamageTaken));
 
         var (ctx, enemy) = HealerFight("Helena");
         var physical = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 5, "Strike", 1000, DamageSchool.Physical, TestFlags.NoRoll));
@@ -136,36 +132,5 @@ public class HealerSimDeathTermsTests
 
         Assert.Equal(1000, ctx.DealDamageTo(ctx.Party[2], Magic(dummy)).Amount, 9);
         Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Magic(dummy)).Amount, 9);
-    }
-
-    [Fact]
-    public void Path_To_Oblivions_Burst_Divides_Among_Its_Members()
-    {
-        var script = new Core.Dungeons.CithrelsFall.CithrelScript();
-        var slot = GameCreatures.ById(CithrelGameCreature.ID)!.Abilities.First(s => s.AbilityId == 764);
-        var burst = slot.Hits.Single(h => h.EffectId == 937);
-        var pool = slot.Hits.Single(h => h.EffectId == 938);
-
-        Assert.Equal(4, script.HitDivisor(slot, burst, 4));
-        Assert.Equal(1, script.HitDivisor(slot, burst, 0));
-        Assert.Equal(1, script.HitDivisor(slot, pool, 4));
-        var tuning = EnemyAbilityTuning.Logged;
-        Assert.Equal((0.985, 1.0, 0.015), (tuning.HitShare(764), tuning.PickedHitShare(764)!.Value, tuning.EffectShare(764, 938)));
-    }
-
-    [Fact]
-    public void The_Cithrels_Fall_Values_Are_Their_Numbers()
-    {
-        var tuning = EnemyAbilityTuning.Logged;
-
-        Assert.Equal((0.222, 0.556), (tuning.HitShare(2086), tuning.PickedHitShare(2086)!.Value));
-        Assert.Equal((0.500, 1.00), (tuning.StopShare(2086), tuning.StopSeconds(2086)));
-        Assert.Equal((0.051, 0.077), (tuning.HitShare(2085), tuning.PickedHitShare(2085)!.Value));
-        Assert.Equal((0.271, 1.53), (tuning.StopShare(218), tuning.StopSeconds(218)));
-        Assert.Equal((0.543, 1.33), (tuning.CrowdControlStopShare(218), tuning.CrowdControlStopSeconds(218)));
-        Assert.Equal((0.443, 1.78), (tuning.CrowdControlStopShare(2088), tuning.CrowdControlStopSeconds(2088)));
-        Assert.Equal(0, tuning.EffectShare(743, 900));
-        Assert.Equal(1, tuning.EffectShare(743, 899));
-        Assert.Equal(0.143, tuning.EffectShare(2088, 2879));
     }
 }

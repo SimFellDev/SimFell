@@ -44,7 +44,7 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
 
     /// <summary>
     /// The calculation preset flags of the game data that <c>EffectCalculationFlags</c> has a member for. A flag of the game
-    /// data not in this table is not read by the damage-taken formula or the enemy actions.
+    /// data not in this table is not read by the damage-taken formula.
     /// </summary>
     private static readonly (string Flag, string Member)[] PresetFlags =
     [

@@ -155,13 +155,13 @@ public static class HelenaTankFights
 
     /// <summary>
     /// A training fight of 300 s of player <paramref name="player"/>'s build in <paramref name="wholeFightPath"/> with
-    /// <c>incoming_damage=true</c>: the Tanking Dummy, or with <paramref name="pattern"/> <c>enemy=pattern</c>; its rates.
+    /// <c>incoming_damage=true</c>, the tank's damage pattern; its rates.
     /// </summary>
-    public static Rates Training(string wholeFightPath, int player, string actions, bool pattern, int iterations, int threads)
+    public static Rates Training(string wholeFightPath, int player, string actions, int iterations, int threads)
     {
         var build = Build(File.ReadAllBytes(wholeFightPath), player);
         var (simulator, casts) = Simulator(build, actions);
-        var options = new FightOptions { IncomingDamage = true, EnemyPattern = pattern };
+        var options = new FightOptions { IncomingDamage = true };
         return RatesOf(simulator.Run(SimTime.FromSeconds(300), iterations, 1, 1, threads, fight: options), casts);
     }
 

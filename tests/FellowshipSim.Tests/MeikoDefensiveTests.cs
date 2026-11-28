@@ -93,15 +93,6 @@ public class MeikoDefensiveTests
     }
 
     [Fact]
-    public void Debilitating_Vortex_Slows_Each_Enemy_It_Hits()
-    {
-        var (ctx, meiko, enemy, _) = Fight(DebilitatingVortex.TalentId);
-        meiko.GetAbility<SpiritedVortex>()!.Activate(ctx, enemy);
-        Assert.Equal(0.8, enemy.Auras.Fold(StatType.AttackSpeed, 1.0, ctx.CurrentTime), 9);
-        Assert.Equal(5.0, DebilitatingVortex.Debuff.Duration.TotalSeconds, 9);
-    }
-
-    [Fact]
     public void Earthbourne_Takes_36_Seconds_Off_Twin_Souls_Bulwark()
     {
         var (ctx, meiko, enemy, _) = Fight(Earthbourne.TalentId);
@@ -291,7 +282,7 @@ public class MeikoDefensiveTests
     public void Stagger_Interrupts_A_Cast()
     {
         var (ctx, meiko, enemy, _) = Fight();
-        enemy.BeginCast(ctx, "Bolt", 2.0, true, _ => { });
+        enemy.BeginCast(ctx, "Bolt", 2.0, _ => { });
         Assert.True(enemy.IsCasting);
         meiko.GetAbility<Stagger>()!.Execute(ctx, enemy);
         Assert.False(enemy.IsCasting);

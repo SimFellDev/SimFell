@@ -34,7 +34,7 @@ public class HealerPartyTests
         Assert.Equal(new DamageTakenShares(0.05, 0.125, 0.3), line.DamageTaken);
         Assert.Equal("party_member=Gwen,role=tank,hero=Helena,damage_taken=0.05/0.125/0.3", line.Format());
         Assert.Equal(line, PartyMemberLine.Parse(line.Format()["party_member=".Length..]));
-        Assert.Equal(PartyMemberLine.DamageTakenKey, SimProfile.PartyKeys[^2]);
+        Assert.Equal(PartyMemberLine.DamageTakenKey, SimProfile.PartyKeys[^1]);
 
         string text = "rime=\"d\"\nincoming_damage=false\nparty_member=Gwen,hero=Xavian,damage_taken=0/0.5/1\n";
         Assert.Empty(SimProfile.Problems(text));
@@ -130,41 +130,6 @@ public class HealerPartyTests
         Assert.Equal(1000, absorbed.Unmitigated, 9);
     }
 
-    // ------------------------------------------------------------------ threat
-
-    [Fact]
-    public void The_First_Living_Tank_Member_Is_The_Threat_Target()
-    {
-        var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }));
-        ctx.MakeParty([new("Archer", Role.Dps, "Elarion", 450, 300), new("One", Role.Tank, "Helena", 600, 700, Shares),
-            new("Two", Role.Tank, "Meiko", 600, 700, Shares)]);
-        var enemy = ctx.AddEnemy(1, 1, "Imp", maxHealth: 1000);
-
-        Assert.Same(ctx.Party[2], ctx.ThreatTargetOf(enemy));
-        ctx.Kill(ctx.Party[2]);
-        Assert.Same(ctx.Party[3], ctx.ThreatTargetOf(enemy));
-        ctx.Kill(ctx.Party[3]);
-        // No living tank: a random living member, the same one until it dies.
-        var held = ctx.ThreatTargetOf(enemy)!;
-        Assert.Contains(held, new[] { ctx.Party[0], ctx.Party[1] });
-        Assert.All(Enumerable.Range(0, 20), _ => Assert.Same(held, ctx.ThreatTargetOf(enemy)));
-    }
-
-    [Fact]
-    public void A_Party_With_No_Tank_Has_A_Random_Living_Threat_Target()
-    {
-        var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }));
-        ctx.MakeParty([new("Archer", Role.Dps, "Elarion", 450, 300), new("Rogue", Role.Dps, "Mara", 450, 300)]);
-        var enemy = ctx.AddEnemy(1, 1, "Imp", maxHealth: 1000);
-
-        var held = ctx.ThreatTargetOf(enemy)!;
-        Assert.Contains(held, ctx.Party);
-        ctx.Kill(held);
-        var next = ctx.ThreatTargetOf(enemy)!;
-        Assert.NotSame(held, next);
-        Assert.False(next.Health.IsDead);
-    }
-
     // ------------------------------------------------------------------ pulls and deaths
 
     // A healer's dungeon sim of one fight; the test's schedule runs at the fight's start with its context.
@@ -213,16 +178,13 @@ public class HealerPartyTests
     }
 
     [Fact]
-    public void With_Every_Member_Dead_No_Enemy_Casts_Until_The_Party_Revives_At_Full_Health()
+    public void With_Every_Member_Dead_The_Party_Revives_At_Full_Health_Eight_Seconds_Later()
     {
-        // The Barbarous Lasher (creature 128) casts Attack every 3 s at its threat target, the tank member of no damage.
-        var casts = new List<double>();
         var seen = new List<(double At, bool AllAlive, bool AllFull, double Spirit)>();
         var result = HealerDungeon(
             "pull.1=/duration=100\npull.1+=/count=1,name=Barbarous Lasher,creature=128,hit_points=1000000",
             ctx =>
             {
-                ctx.EnemySpawned += enemy => enemy.SlotCast += (c, _, _, _) => casts.Add(c.CurrentTime.TotalSeconds);
                 ctx.ScheduleAt(SimTime.FromSeconds(20), c =>
                 {
                     foreach (var member in c.Party) c.Kill(member);
@@ -237,9 +199,6 @@ public class HealerPartyTests
 
         Assert.Equal(8, PartyRevival.Seconds);
         Assert.Equal(0.75, PartyRevival.SpiritShare);
-        Assert.Contains(casts, t => t < 20);
-        Assert.DoesNotContain(casts, t => t > 20 && t < 28);
-        Assert.Contains(casts, t => t >= 28);
         Assert.Equal((false, false), (seen[0].AllAlive, seen[0].AllFull));
         Assert.Equal((true, true), (seen[1].AllAlive, seen[1].AllFull));
         Assert.True(seen[0].Spirit > 40);

@@ -6,9 +6,8 @@ namespace FellowshipSim.Engine.Replay;
 /// <summary>
 /// The school and calculation preset a replay gives a logged hit on the player.
 /// <list type="bullet">
-/// <item>A logged ID of a creature hit (<see cref="CreatureHitOf"/>) takes that hit's school and its preset's flags,
-/// as an enemy's cast of it in a sim does (<c>EnemyActions</c>: <see cref="CreatureAbilityHit.School"/> and
-/// <see cref="CreatureAbilityHit.TargetFlags"/>).</item>
+/// <item>A logged ID of a creature hit (<see cref="CreatureHitOf"/>) takes that hit's school and its preset's flags
+/// (<see cref="CreatureAbilityHit.School"/> and <see cref="CreatureAbilityHit.TargetFlags"/>).</item>
 /// <item>Any other ID takes the log's rule (<see cref="LogRule"/>), and counts in <see cref="Fallbacks"/>.</item>
 /// </list>
 /// </summary>

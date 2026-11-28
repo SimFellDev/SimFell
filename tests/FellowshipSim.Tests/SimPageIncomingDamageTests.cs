@@ -8,7 +8,7 @@ using FellowshipSim.UI.Pages;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The Sim page's fields of incoming damage, the party, a tank's enemy, the external healing interval and the damage pattern.</summary>
+/// <summary>The Sim page's fields of incoming damage, the party, a tank's pattern difficulty, the external healing interval and the damage pattern.</summary>
 public class SimPageIncomingDamageTests
 {
     private const string ActionList = "actions=auto_attack\n";
@@ -61,7 +61,6 @@ public class SimPageIncomingDamageTests
         Assert.False(state.IncomingDamage);
         Assert.True(state.Deaths);
         Assert.Null(state.Party);
-        Assert.Equal(EnemySource.TankingDummy, state.EnemySource);
     }
 
     [Fact]
@@ -102,7 +101,7 @@ public class SimPageIncomingDamageTests
     }
 
     [Fact]
-    public void The_Tanking_Dummy_Source_Writes_No_Enemy_Line()
+    public void The_Enemy_Difficulty_Round_Trips_And_No_Enemy_Line_Is_Written()
     {
         var state = Page("Helena");
         state.EnemyDifficulty = 35;
@@ -110,70 +109,25 @@ public class SimPageIncomingDamageTests
         Assert.DoesNotContain(Lines(text), l => l.StartsWith("enemy="));
         Assert.Contains("enemy_difficulty=35", Lines(text));
         var back = Reload(text);
-        Assert.Equal(EnemySource.TankingDummy, back.EnemySource);
         Assert.Equal(35, back.EnemyDifficulty);
         Assert.Equal(text, Text(back));
     }
 
     [Fact]
-    public void The_Creature_Source_Writes_The_Creatures_Id()
+    public void A_Tanks_Damage_Pattern_Settings_Round_Trip()
     {
         var state = Page("Helena");
-        state.SetEnemySource(EnemySource.Creature);
-        // A creature, and the name two creatures have, picked by ID.
-        var shared = GameCreatures.All.GroupBy(c => c.Name).First(g => g.Count() > 1).Last();
-        state.EnemyCreature = shared.Id;
-        string text = Text(state);
-        Assert.Contains($"enemy={shared.Id}", Lines(text));
-        var back = Reload(text);
-        Assert.Equal(EnemySource.Creature, back.EnemySource);
-        Assert.Equal(shared.Id, back.EnemyCreature);
-        Assert.Equal(text, Text(back));
-    }
-
-    [Fact]
-    public void The_Creature_Source_Starts_With_A_Creature()
-    {
-        var state = Page("Helena");
-        state.SetEnemySource(EnemySource.Creature);
-        Assert.NotNull(state.EnemyCreature);
-        Assert.NotNull(GameCreatures.ById(state.EnemyCreature!.Value));
-        Assert.Empty(SimProfile.Problems(Text(state)));
-    }
-
-    [Fact]
-    public void The_Damage_Pattern_Source_Writes_Enemy_Pattern_And_The_Tank_Settings()
-    {
-        var state = Page("Helena");
-        state.SetEnemySource(EnemySource.Pattern);
         state.EnemyDifficulty = 35;
         state.Pattern = state.Pattern with { AutoAttack = 200, MagicHitInterval = 3, Scale = 1.5 };
         string text = Text(state);
         var lines = Lines(text);
-        Assert.Contains("enemy=pattern", lines);
         Assert.Contains("auto_attack=200", lines);
         Assert.Contains("magic_hit_interval=3", lines);
         Assert.Contains("damage_scale=1.5", lines);
         Assert.Empty(SimProfile.Problems(text));
         var back = Reload(text);
-        Assert.Equal(EnemySource.Pattern, back.EnemySource);
         Assert.Equal(state.Pattern, back.Pattern);
         Assert.Equal(text, Text(back));
-    }
-
-    [Fact]
-    public void A_Tanks_Pattern_Settings_Need_The_Pattern_Source()
-    {
-        var state = Page("Helena");
-        state.Pattern = state.Pattern with { AutoAttack = 200, Scale = 2 };
-        string text = Text(state);
-        Assert.Empty(SimProfile.Problems(text));
-        Assert.DoesNotContain(Lines(text), l => l.StartsWith("auto_attack"));
-        // The scale is of both patterns.
-        Assert.Contains("damage_scale=2", Lines(text));
-        // The page keeps the amount for when the pattern is the source.
-        state.SetEnemySource(EnemySource.Pattern);
-        Assert.Contains("auto_attack=200", Lines(Text(state)));
     }
 
     [Fact]
@@ -295,7 +249,7 @@ public class SimPageIncomingDamageTests
     public void A_Compare_Build_Of_Another_Role_Writes_No_Line_Of_The_Pages_Role()
     {
         var state = Page("Helena");
-        state.SetEnemySource(EnemySource.Pattern);
+        state.Pattern = state.Pattern with { AutoAttack = 200 };
         var rime = BuildEditor.NewBuild("Rime");
         string text = state.SimProfileText(rime, ActionList);
         Assert.Empty(SimProfile.Problems(text));
@@ -308,13 +262,11 @@ public class SimPageIncomingDamageTests
     {
         var state = Page("Helena");
         state.Deaths = false;
-        state.SetEnemySource(EnemySource.Pattern);
         state.UseStandardParty();
         state.ExternalHealingInterval = 0.9;
         Assert.True(state.LoadSim(Text(Page("Helena", incomingDamage: false))));
         Assert.False(state.IncomingDamage);
         Assert.True(state.Deaths);
-        Assert.Equal(EnemySource.TankingDummy, state.EnemySource);
         Assert.Null(state.Party);
         Assert.Equal(ExternalHealing.DefaultInterval, state.ExternalHealingInterval);
     }

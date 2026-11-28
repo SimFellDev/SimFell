@@ -1,36 +1,3 @@
-/* The enemy's three sources side by side, the picked one gold, as the Fight card's two kinds (FightCards.razor.css). */
-.choices {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.choice {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--input);
-  cursor: pointer;
-}
-
-.choice input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.choice strong {
-  font-size: 15px;
-}
-
-.choice.on {
-  border-color: var(--accent);
-  background: var(--selected);
-}
-
 /* The fields as the Fight settings card has them (FightCards.razor.css). */
 .fields {
   display: flex;
@@ -105,8 +72,3 @@
   border-color: var(--accent);
 }
 
-@media (max-width: 800px) {
-  .choices {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}

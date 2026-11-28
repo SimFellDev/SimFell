@@ -4,7 +4,7 @@ using FellowshipSim.Engine;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The damage pattern's settings in a profile's text: <c>enemy=pattern</c>, each setting's round trip and each problem.</summary>
+/// <summary>The damage pattern's settings in a profile's text: the <c>enemy=pattern</c> line, each setting's round trip and each problem.</summary>
 public class DamagePatternTextTests
 {
     [Theory]
@@ -25,7 +25,7 @@ public class DamagePatternTextTests
     [InlineData("vigour", "damage_scale", "1.5")]
     public void Each_Setting_Round_Trips_Through_Its_Text(string hero, string key, string value)
     {
-        string text = $"{hero}=\"h\"\nincoming_damage=true\n{(hero == "helena" ? "enemy=pattern\n" : "")}{key}={value}\n";
+        string text = $"{hero}=\"h\"\nincoming_damage=true\n{key}={value}\n";
         var profile = SimProfile.Parse(text);
 
         Assert.Contains(key, SimProfile.SettingNames);
@@ -59,23 +59,18 @@ public class DamagePatternTextTests
     };
 
     [Fact]
-    public void Enemy_Pattern_Round_Trips_And_A_Profile_With_No_Pattern_Line_Has_No_Pattern()
+    public void The_Enemy_Pattern_Line_Parses_To_The_Settings_Of_A_Profile_Without_It_And_Format_Writes_No_Enemy_Line()
     {
         var profile = SimProfile.Parse("helena=\"h\"\nincoming_damage=true\nenemy=pattern\n");
-        Assert.True(profile.Settings.EnemyPattern);
-        Assert.Null(profile.Settings.Enemy);
-        Assert.True(profile.Settings.Fight.EnemyPattern);
-        Assert.Same(DamagePattern.Default, profile.Settings.Fight.Pattern);
-        Assert.Contains("enemy=pattern", profile.Format());
-        Assert.Contains(SimProfile.Enemy, profile.SettingKeys);
-        Assert.True(SimProfile.Parse(profile.Format()).Settings.EnemyPattern);
-
         var plain = SimProfile.Parse("helena=\"h\"\nincoming_damage=true\n");
-        Assert.False(plain.Settings.EnemyPattern);
+        Assert.Equal(plain.Settings, profile.Settings);
+        Assert.Contains(SimProfile.Enemy, profile.SettingKeys);
+        Assert.Same(DamagePattern.Default, profile.Settings.Fight.Pattern);
         Assert.Null(plain.Settings.Pattern);
-        Assert.DoesNotContain("enemy=", plain.Format());
-        // A creature still reads by its ID.
-        Assert.Equal(128, SimProfile.Parse("helena=\"h\"\nenemy=128\n").Settings.Enemy);
+        Assert.DoesNotContain("enemy=", profile.Format());
+        // Any other value is a problem of its line.
+        var problem = Assert.Single(SimProfile.Problems("helena=\"h\"\nenemy=128\n"));
+        Assert.Equal((2, "'128' is not pattern"), (problem.Line, problem.Problem));
         // A line with a default value is no change: the text has no line for it.
         Assert.DoesNotContain("damage_scale", SimProfile.Parse("vigour=\"h\"\ndamage_scale=1\n").Format());
     }
@@ -112,22 +107,20 @@ public class DamagePatternTextTests
     }
 
     [Theory]
-    [InlineData("vigour", true)]
-    [InlineData("rime", true)]
-    [InlineData("helena", false)]
-    public void A_Tanks_Setting_In_A_Sim_Of_Another_Role_Or_With_No_Enemy_Pattern_Is_A_Problem(string hero, bool enemyPattern)
+    [InlineData("vigour")]
+    [InlineData("rime")]
+    public void A_Tanks_Setting_In_A_Sim_Of_Another_Role_Is_A_Problem(string hero)
     {
-        var problems = SimProfile.Problems($"{hero}=\"h\"\n{(enemyPattern ? "enemy=pattern" : "enemy=128")}\nauto_attack=100\nmagic_hit_interval=3\n");
-        Assert.Equal([3, 4], problems.Select(p => p.Line));
+        var problems = SimProfile.Problems($"{hero}=\"h\"\nauto_attack=100\nmagic_hit_interval=3\n");
+        Assert.Equal([2, 3], problems.Select(p => p.Line));
         Assert.All(problems, p => Assert.Equal(SimProfile.TankPatternProblem, p.Problem));
-        Assert.Throws<SimcLineException>(() => SimProfile.Parse($"{hero}=\"h\"\n{(enemyPattern ? "enemy=pattern" : "enemy=128")}\nauto_attack=100\n"));
+        Assert.Throws<SimcLineException>(() => SimProfile.Parse($"{hero}=\"h\"\nauto_attack=100\n"));
+        Assert.Empty(SimProfile.Problems("helena=\"h\"\nauto_attack=100\nmagic_hit_interval=3\n"));
     }
 
     [Fact]
-    public void A_Text_Of_Settings_Alone_Has_No_Role_Problem_But_Needs_Enemy_Pattern_For_A_Tanks_Setting()
+    public void A_Text_Of_Settings_Alone_Has_No_Role_Problem()
     {
-        Assert.Empty(SimProfile.Problems("tank_hit=0.1\nenemy=pattern\nauto_attack=100\n"));
-        var problem = Assert.Single(SimProfile.Problems("auto_attack=100\n"));
-        Assert.Equal(SimProfile.TankPatternProblem, problem.Problem);
+        Assert.Empty(SimProfile.Problems("tank_hit=0.1\nauto_attack=100\n"));
     }
 }

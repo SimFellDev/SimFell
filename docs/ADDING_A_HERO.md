@@ -14,10 +14,10 @@ src/FellowshipSim.Core/
   Customization/  gear shared by all heroes: Aspects/, Sigils/, ProtectiveEnchants/ (all Augmentations/), Glyphs/, Gems/,
                   RelicPassives/, Legendaries/, Weapons/, WeaponAbilities/
   Import/         CharacterBuild (a build by game IDs) and HeroImporter (build -> hero)
-  Dungeons/       dungeons, difficulty, affixes (Affixes/) and creature scripts (<Dungeon>/)
+  Dungeons/       dungeons, difficulty and affixes (Affixes/)
   Catalog.cs      finds every class above by its ID: nothing to register by hand. A talent's, augmentation's, glyph's
-                  and relic passive's Id, a legendary's ItemIds and HeroName, a weapon's WeaponAbilityId and a creature
-                  script's CreatureId are read from an instance
+                  and relic passive's Id, a legendary's ItemIds and HeroName and a weapon's WeaponAbilityId are read
+                  from an instance
 
 src/FellowshipSim.Engine/
   Replay/         replaying combat logs and the review page, with everything only a replay needs (see section 5)
@@ -85,42 +85,9 @@ school, spread, calculation preset) and its `Applies` (`CreatureAbilityEffect`).
 generated member's name is CODEX052. A hit with no coefficient is CODEX054, a slot's phase with no tag CODEX055 and an
 effect with several coefficients CODEX056, each a warning in the script's build.
 
-With the setting `incoming_damage`, `SimulationContext.StartEnemyActions` has an enemy cast its creature's slots
-(`Engine/EnemyActions`), and `EnemyTarget.SlotCast` is raised at each cast with the members its rule picked. A hero's
-interrupt calls `SimulationContext.Interrupt`, which stops a cast with `EnemyTarget.CastInterruptible` alone, and a
-tank's taunt calls `SimulationContext.Taunt`. An affix that casts for its own enemies calls
-`SimulationContext.StopEnemyActions`.
-
-### Creature scripts
-
-A creature's slots have no rule for its phase changes, for the casts of its slots no timer casts (`Manual`,
-`OnGameplayEvent`, `ChargeBased`, and a slot not `EnabledByDefault`), or for the members of an ability with no target rule.
-A `CreatureScript` has them for one creature: a class in `Dungeons/<Dungeon>/` deriving from `CreatureScript`, with a
-public constructor without parameters and its `CreatureId` (the `<Name>GameCreature` class's `ID`). `Catalog` finds it by
-that ID (`CreatureScript.For`), and each enemy of the creature has its own instance. `Dungeons/CithrelsFall/CithrelScript`
-is the example to copy from, with a `NOTES.md` beside it of the logs' timeline.
-
-- `Begin(EnemyRun run)` runs as the enemy enters combat. `EnemyRun` has the enemy, the `Context`, the `Party`, the fight's
-  time (`Now`), the enemy's `Phase` and `HealthShare`, and the events `CastStarted` and `CastEnded` (with true for a
-  completed cast).
-- The graphs' calls are `EnemyRun` calls: `ChangePhase(tag)`, `QueueAbility(id)` (`ManuallyQueueAbility`: the next cast,
-  whatever its timers), `EnableAbility(id)` and `DisableAbility(id)` (`SetPhaseAbilityEnabled`: an enabled slot casts by
-  its timers from its initial cooldown), `BlockAbility(id)` and `UnblockAbility(id)` (a granted tag in the ability's
-  `ActivationBlockedTags`: no cast, its timer running), `PauseTimers()` and `ResumeTimers()` (`PauseAbilityTimer`), and
-  `Haste` (a haste modifier on the enemy: its casts and channels take 1 / (1 + haste) of their seconds). `After(seconds,
-  action)` and `AtHealthShare(share, action)` run a rule at a time or as the health share falls to `share`.
-- In a phase other than `AIPhase.DefaultCombat` the enemy casts that phase's `TimerBased` slots by the rules of
-  `EnemyActions`. A phase change starts each slot's initial cooldown; a slot with `PreserveCooldownBetweenPhases` keeps the
-  timer of its ability's slot in the phase before.
-- `Members(run, slot, members)` names the members of an ability with no target rule; false leaves it to `EnemyActions`
-  (each living member of an `Area` ability, none of another).
-- `CommitsAtCastStart(slot)` is true for an ability whose graph commits it before its cast (`K2_CommitAbility` before
-  `ServerStartCasting`): its slot's cooldown starts at the cast's start, not its end. `EndDelaySeconds(slot)` is a wait in
-  the graph after the ability's hits and before `K2_EndAbility`: the enemy casts nothing else until the ability ends. The
-  export has neither value, so the script has them from the ability's graph.
-- Each value is a public constant with its source: the creature's `AIBC_*` asset, the ability's graph (asset and ubergraph
-  offset), or a log pattern in two fights with the fights named.
-- A script's casts raise `EnemyTarget.SlotCast` with their members, as the slots' casts do.
+The replay reads a logged hit's school and preset from its creature hit (`IncomingHitTerms.CreatureHitOf`), and a creature's
+debuff on the player from its `Applies` (`PartyBuffs.EnemyDebuff`, `CreatureEffectAuras.AuraOf`). A hero's interrupt calls
+`SimulationContext.Interrupt`.
 
 `GameSettingsGenerator` writes the tables of `settings.json`: `EffectCalculationPresets` (`All`, `ByName` and a member for each
 row, with `EffectCalculationFlags` and the default spread), `ThreatSettings`, `AiGlobals`, `PartyScaling`,

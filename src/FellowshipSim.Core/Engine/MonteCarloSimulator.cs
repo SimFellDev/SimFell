@@ -477,32 +477,15 @@ public class MonteCarloSimulator
             }
             ctx.Player.CurrentTarget = ctx.AllEnemies.First();
             worker.Recorder.WatchTargets(ctx);
-            DamageDealtHandler? slap = null;
             if (options.IncomingDamage)
             {
-                // A healer's fight with no enemy and a tank's with enemy=pattern have the damage pattern; else each training
-                // dummy is the enemy's creature at its difficulty, or the Tanking Dummy.
-                var creature = options.Enemy is { } id ? GameCreatures.ById(id) : null;
-                var difficulty = DifficultyScaling.WithDifficulty(options.EnemyDifficulty);
+                // The training fight's damage pattern: a healer's on the party, a tank's on the hero at its difficulty.
                 var role = hero.Record.Role;
-                if (role == Role.Healer && options.Enemy == null) DamagePatternHits.BeginHealer(ctx, options.Pattern, ctx.AllEnemies[0]);
-                else if (role == Role.Tank && options.EnemyPattern)
-                {
-                    if (difficulty != null) DamagePatternHits.BeginTank(ctx, options.Pattern, ctx.AllEnemies[0], difficulty);
-                }
-                else if (creature != null && difficulty != null)
-                {
-                    foreach (var enemy in ctx.AllEnemies) ctx.StartEnemyActions(enemy, creature, difficulty);
-                }
-                else if (options.Enemy == null)
-                {
-                    var dummy = GameCreatures.ById(TankingDummyGameCreature.ID);
-                    foreach (var enemy in ctx.AllEnemies) enemy.Creature = dummy;
-                    slap = TankingDummy.Begin(ctx);
-                }
+                if (role == Role.Healer) DamagePatternHits.BeginHealer(ctx, options.Pattern, ctx.AllEnemies[0]);
+                else if (role == Role.Tank && DifficultyScaling.WithDifficulty(options.EnemyDifficulty) is { } difficulty)
+                    DamagePatternHits.BeginTank(ctx, options.Pattern, ctx.AllEnemies[0], difficulty);
             }
             RunUntil(worker, ctx, duration);
-            if (slap != null) hero.OnDamageDealt -= slap;
             targetSeconds = targetCount * duration.TotalSeconds;
             bossSeconds = options.Boss ? duration.TotalSeconds : 0;
         }

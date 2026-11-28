@@ -3,17 +3,15 @@ using FellowshipSim.Core.Customization.Glyphs;
 using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Customization.RelicPassives;
 using FellowshipSim.Core.Customization.Weapons;
-using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Dungeons.Affixes;
 
 namespace FellowshipSim.Core;
 
 /// <summary>
-/// Every hero, talent, augmentation, glyph, relic passive, legendary, weapon, dungeon affix and creature script the engine has,
-/// found by their class: adding a class with its ID constant is all it takes for builds and combat logs to use it. Classes
-/// must have a constructor without parameters. Every hero class, and every talent, augmentation, glyph, relic passive,
-/// legendary, weapon, dungeon affix and creature script class's constructor, are written at build time by
-/// FellowshipSim.Core.Generators' CatalogGenerator.
+/// Every hero, talent, augmentation, glyph, relic passive, legendary, weapon and dungeon affix the engine has, found by their class:
+/// adding a class with its ID constant is all it takes for builds and combat logs to use it. Classes must have a
+/// constructor without parameters. Every hero class, and every talent, augmentation, glyph, relic passive, legendary,
+/// weapon and dungeon affix class's constructor, are written at build time by FellowshipSim.Core.Generators' CatalogGenerator.
 /// </summary>
 public static partial class Catalog
 {
@@ -24,34 +22,6 @@ public static partial class Catalog
 
     /// <summary>Every dungeon affix class, one instance each, in ID order.</summary>
     public static IReadOnlyList<DungeonAffix> DungeonAffixes { get; } = DungeonAffixConstructors.Select(c => c()).OrderBy(a => a.Id).ToList();
-
-    /// <summary>
-    /// Each creature script class's constructor by its creature ID, read from an instance. Two classes with one creature ID
-    /// stop the catalog.
-    /// </summary>
-    private static readonly Dictionary<int, Func<CreatureScript>> CreatureScriptsById = CreatureScriptsByIdOf();
-
-    private static Dictionary<int, Func<CreatureScript>> CreatureScriptsByIdOf()
-    {
-        var byId = new Dictionary<int, (Type Type, Func<CreatureScript> New)>();
-        foreach (var create in CreatureScriptConstructors)
-        {
-            var script = create();
-            if (byId.TryGetValue(script.CreatureId, out var other))
-            {
-                throw new InvalidOperationException($"{script.GetType().Name} and {other.Type.Name} share the creature ID {script.CreatureId}.");
-            }
-            byId[script.CreatureId] = (script.GetType(), create);
-        }
-        return byId.ToDictionary(e => e.Key, e => e.Value.New);
-    }
-
-    /// <summary>A new script of creature <paramref name="creatureId"/>; null for a creature with none.</summary>
-    public static CreatureScript? CreateCreatureScript(int creatureId) =>
-        CreatureScriptsById.TryGetValue(creatureId, out var create) ? create() : null;
-
-    /// <summary>The creature ID of every creature script class.</summary>
-    public static IReadOnlyCollection<int> CreatureScriptIds => CreatureScriptsById.Keys;
 
     public static Hero CreateHero(string name) =>
         NewHero(name) ?? throw new NotSupportedException($"{name} is not supported yet (supported: {string.Join(", ", Heroes.Keys)}).");

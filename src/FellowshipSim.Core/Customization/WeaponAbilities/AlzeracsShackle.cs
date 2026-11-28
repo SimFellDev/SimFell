@@ -54,23 +54,8 @@ public partial class AlzeracsShackle : Ability
     /// <summary>Freeze on the target.</summary>
     public static readonly AuraDef Freeze = AuraDef.Effect(FreezeName, FreezeEffectId, Constants.StunDuration);
 
-    /// <summary>
-    /// The slowed enemy's attack speed. Game data: tuning <c>AttackSpeedMultiplier</c> (AttackSpeed, MultiplyCompound) of
-    /// effect 66, which effect 65 applies to its target. Logs: an auto attack of a 2.5 s cooldown casts each 4.175 s (median)
-    /// under Slow, 2.505 / 0.6, in the Cithrel's Fall and Ruins of Regath fights (Blade of Cithrel 549 intervals, Ravenous
-    /// Brood 486, Crimson Zealot 186).
-    /// </summary>
-    public const double SlowAttackSpeedMultiplier = 0.6;
-
     /// <summary>Slow on each enemy the explosion hit.</summary>
-    public static readonly AuraDef Slow = AuraDef.Effect(SlowName, SlowEffectId, SlowSeconds, 1,
-        new StatModifier(StatType.AttackSpeed, SlowAttackSpeedMultiplier, ModifierOp.MultiplyCompound));
-
-    /// <summary>
-    /// Slow on an enemy immune to crowd control (<see cref="EnemyTarget.CrowdControlImmune"/>): effect 65 alone, since effect
-    /// 66 has <c>EffectType.CrowdControl</c> and <c>EffectType.MovementImpairing</c>.
-    /// </summary>
-    private static readonly AuraDef ImmuneSlow = Slow.WithModifiers();
+    public static readonly AuraDef Slow = AuraDef.Effect(SlowName, SlowEffectId, SlowSeconds);
 
     private readonly Tick _freezeTick;
     private readonly Tick _slowTick;
@@ -143,8 +128,7 @@ public partial class AlzeracsShackle : Ability
     private void Chill(SimulationContext ctx, EnemyTarget enemy)
     {
         if (_slows.Remove(enemy, out var old)) old.Stop(ctx);
-        // Effect 66 (the attack speed) is crowd control, which a crowd control immune enemy refuses; the Slow (65) lands.
-        enemy.Auras.Apply(enemy.CrowdControlImmune ? ImmuneSlow : Slow, ctx.CurrentTime);
+        enemy.Auras.Apply(Slow, ctx.CurrentTime);
         var numbers = _slowTick.Take(ctx, CritChanceBonus);
         PeriodicEffect? slow = null;
         slow = PeriodicEffect.BeginHasted(ctx, Owner, SlowName, SlowSeconds, SlowTickSeconds, tickOnStart: false, partialFinalTick: true,
