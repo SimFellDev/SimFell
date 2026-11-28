@@ -12,10 +12,11 @@ namespace FellowshipSim.Tests;
 /// Unyielding Bloom's absorb against the combat logs, over the Sylvie slices of data/fights. A first absorb on a player (the
 /// player's last 1002172 event of the Sylvie's an earlier <c>removebuff</c>, or none) at a Heart Bloom pulse with overhealing on
 /// that player is 0.5 × the pulse's overhealing × (1 + Expertise) × OutgoingAbsorptionMultiplier, each of the replayed Sylvie at
-/// the pulse. A first absorb at the cap 10 × Intellect × (1 + Expertise) × (1 + Expertise) is out of the count. Of 2,313 first
-/// absorbs, 2,286 are within 1% and none is within 1% of 0.5 × the overhealing. The 27 others are at a cap of another moment's
-/// Intellect, or a few points apart on an absorb under 100, or 1.11 to 1.15 of it (8vb2pTAhFQRcktaD fight 2 at 200.537 s,
-/// v8rhNxVc3PwDqzBA fight 4 at 11.656 s). Without the fights it does nothing.
+/// the pulse. A first absorb at the cap 10 × Intellect × (1 + Expertise) × (1 + Expertise) is out of the count. Of 3,102 first
+/// absorbs, 3,067 are within 1% and none is within 1% of 0.5 × the overhealing. Of the 35 others, 11 are a few points apart
+/// on an absorb under 100, 2 are 0.98 to 0.99 of it, 7 are 1.11 to 1.13 of it (GbPp3nTCNVyrzxhK fight 26 at 539.384 s, v8rhNxVc3PwDqzBA fight 4 at
+/// 11.656 s), 7 are 1.01 to 1.03 of it (T2qLPpmMkrAtJ9B1 fight 18 at 236.900 s), and 8 are 0.36 to 0.88 of it
+/// (kYCNMwGW6cRKngr2 fight 2 at 1038.107 s). Without the fights it does nothing.
 /// </summary>
 public class UnyieldingBloomLogTests(ITestOutputHelper output)
 {
@@ -61,8 +62,8 @@ public class UnyieldingBloomLogTests(ITestOutputHelper output)
         }
         output.WriteLine($"first absorbs compared {compared}, within 1% of 0.5 x overheal x (1 + Expertise) {within}, of 0.5 x overheal {withinWithoutExpertise}");
         if (compared == 0) return;
-        Assert.Equal(2313, compared);
-        Assert.Equal(2286, within);
+        Assert.Equal(3102, compared);
+        Assert.Equal(3067, within);
         Assert.Equal(0, withinWithoutExpertise);
     }
 }

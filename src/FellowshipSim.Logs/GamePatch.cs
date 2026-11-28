@@ -8,10 +8,11 @@ namespace FellowshipSim.Logs;
 public sealed record GamePatch(string Name, DateOnly Released, int LogVersion)
 {
     /// <summary>
-    /// The patch the engine models: 0.5.0.0, live on 2026-10-22 (per the user). Its logs have the format version in
-    /// <see cref="LogVersion"/>, and every log before it has an earlier one.
+    /// The patch the engine models: 0.5.1.0, the live version on Steam. Its Steam news post is of 2026-10-28 20:37 UTC,
+    /// and it was live by 2026-10-29 09:14 UTC. Its logs have format version 9, the same as 0.5.0.0's (reports of
+    /// 2026-10-28, 10-29, 10-31 and 11-02), so the release day alone tells the two patches apart.
     /// </summary>
-    public static GamePatch Current { get; } = new("0.5.0.0", new DateOnly(2026, 10, 22), 9);
+    public static GamePatch Current { get; } = new("0.5.1.0", new DateOnly(2026, 10, 29), 9);
 
     /// <summary>
     /// True when a log that started at <paramref name="startUtc"/> is from this patch or later: started on or after the

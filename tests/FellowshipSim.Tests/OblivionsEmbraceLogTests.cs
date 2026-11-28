@@ -10,8 +10,8 @@ namespace FellowshipSim.Tests;
 /// Oblivion's Embrace's cap against the combat logs, over the Aeona slices of data/fights. Each <c>applybuff</c> of effect
 /// 2736 by the Aeona at an Oblivion heal on a player with the shield running (the player's last 1002736 event of the
 /// Aeona's no earlier <c>removebuff</c>): its <c>absorb</c> against 0.15 × the heal's <c>maxHitPoints</c> × (1 + Expertise),
-/// the Expertise of the replayed Aeona at the heal. Of 15,967 running shields, 6,622 are at it within 1%, 433 above it, and
-/// 9,418 above 0.15 × max health. Without the fights it does nothing.
+/// the Expertise of the replayed Aeona at the heal. Of 56,409 running shields, 27,508 are at it within 1%, 455 above it, and
+/// 35,619 above 0.15 × max health. Without the fights it does nothing.
 /// </summary>
 public class OblivionsEmbraceLogTests(ITestOutputHelper output)
 {
@@ -58,6 +58,6 @@ public class OblivionsEmbraceLogTests(ITestOutputHelper output)
         }
         output.WriteLine($"running shields {added}, at 0.15 x max health x (1 + Expertise) {atCap}, above it {aboveCap}, above 0.15 x max health {aboveHealthShare}");
         if (added == 0) return;
-        Assert.Equal((15967, 6622, 433, 9418), (added, atCap, aboveCap, aboveHealthShare));
+        Assert.Equal((56409, 27508, 455, 35619), (added, atCap, aboveCap, aboveHealthShare));
     }
 }

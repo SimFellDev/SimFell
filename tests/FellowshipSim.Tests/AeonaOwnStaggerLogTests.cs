@@ -12,7 +12,9 @@ namespace FellowshipSim.Tests;
 /// absorbs, outside the hit's <c>amount</c> (driver 0x1450DCF40, listener 0x1452C85F0). With no pool left the log's H before
 /// Stagger is <c>amount</c> − the absorbs' parts + the part, and the part is 0.3 of it. With Stagger alone the log's damage
 /// after mitigation is <c>amount</c> + the part: read as an absorb's part, the part was out of the log's T, and the engine's
-/// T over it read 1.43 (0.7 of the hit). A hit the absorbs take whole has no part. Without the fights it does nothing.
+/// T over it read 1.43 (0.7 of the hit). A hit the absorbs take whole has no part, at 2,492 of the 2,494 hits with a pool
+/// left. The 2 others are 2FWA9pVC1MjLKTzv fight 3 at 445.478 s (ability 813, part 4,622, pool left 494) and
+/// B8djLF1Gp9qbyzNx fight 23 at 774.630 s (ability 2374, part 6,732, pool left 820). Without the fights it does nothing.
 /// </summary>
 public class AeonaOwnStaggerLogTests(ITestOutputHelper output)
 {
@@ -76,7 +78,7 @@ public class AeonaOwnStaggerLogTests(ITestOutputHelper output)
         Assert.Equal(DeferredFate.StaggerShare, Median(alone.Select(s => s.Share)), 3);
         Assert.Equal(DeferredFate.StaggerShare, Median(withAbsorbs.Select(s => s.ShareOfH)), 3);
         Assert.Equal(1.0, Median(alone.Select(s => s.Replay)), 3);
-        Assert.Equal(0, poolLeftWithPart);
-        Assert.Equal((388, 321, 664), (alone.Count, withAbsorbs.Count, poolLeft));
+        Assert.Equal(2, poolLeftWithPart);
+        Assert.Equal((652, 787, 2494), (alone.Count, withAbsorbs.Count, poolLeft));
     }
 }
