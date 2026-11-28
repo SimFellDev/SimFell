@@ -289,7 +289,7 @@ public class SimEngineContractTests
             DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0])!);
         var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format()
             + "incoming_damage=true\ndeaths=false\nenemy_difficulty=35\ndamage_spread=0.1\ndamage_scale=1.5\n"
-            + "incoming_hit=swing,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=150,interval=1.5\n"
+            + "incoming_hit=swing,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=150,interval=1.5,spread=1.2,interval_sigma=1.4\n"
             + "incoming_hit=rot,target=random,count=2,school=magic,preset=EnemyMagicalOT,amount=40,interval=8,first=2,burst=2,burst_gap=0.5,period=1,duration=4,phase=boss,spread=0,interval_spread=0.1\n");
         var request = new SimRequest(profile.Profile, profile.Settings);
 
@@ -298,6 +298,7 @@ public class SimEngineContractTests
         Assert.Equal(35, sent.Settings.EnemyDifficulty);
         Assert.Equal(profile.Settings.Pattern, sent.Settings.Pattern);
         Assert.Equal(150, sent.Settings.Pattern!.Hits![0].Amount);
+        Assert.Equal(1.4, sent.Settings.Pattern.Hits[0].IntervalSigma);
         Assert.Equal(IncomingHitPhase.Boss, sent.Settings.Pattern.Hits[1].Phase);
         Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());
         var options = sent.Settings.FightFor(sent.Profile);

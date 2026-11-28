@@ -106,7 +106,19 @@ public static class PatternReader
 
         var reading = new PatternReading();
         reading.AddFight(p.BossSeconds, p.TrashSeconds, party.Members.Count);
-        return Group(reading, hits, terms, BaseOf, Periodic, tank, creatureOf, fight!);
+        double PhaseSeconds(Hit h) => PhaseTime(h.Phase == IncomingHitPhase.Boss ? p.BossWindows : p.CombatWindows,
+            h.Phase == IncomingHitPhase.Boss ? null : p.BossWindows, h.Time) / 1000;
+        return Group(reading, hits, terms, BaseOf, Periodic, PhaseSeconds, tank, creatureOf, fight!, p.Start);
+    }
+
+    /// <summary>
+    /// The milliseconds of <paramref name="windows"/> before <paramref name="t"/>, less those of <paramref name="less"/>: a
+    /// time's place in its phase's time in combat.
+    /// </summary>
+    private static double PhaseTime(List<(double Start, double End)> windows, List<(double Start, double End)>? less, double t)
+    {
+        static double Before(List<(double Start, double End)> w, double t) => w.Sum(x => Math.Max(0, Math.Min(t, x.End) - x.Start));
+        return Before(windows, t) - (less == null ? 0 : Before(less, t));
     }
 
     /// <summary>
@@ -139,13 +151,28 @@ public static class PatternReader
     /// <summary>The hits of a fight with their terms, the landed means, the phases' seconds, the tank and each enemy's creature.</summary>
     private sealed record Prepared(List<Hit> Hits, Dictionary<Hit, (DamageSchool School, string Preset, CreatureAbilityHit? Creature)> Terms,
         Dictionary<(int, long), double> Landed, double BossSeconds, double TrashSeconds, int? Tank, Dictionary<int, int> CreatureOf, double Difficulty,
-        List<(double Start, double End)> BossWindows);
+        List<(double Start, double End)> BossWindows, List<(double Start, double End)> CombatWindows, double Start);
 
     /// <summary>A whole-fight file's boss windows: each time with a boss in combat, in milliseconds of the log, merged.</summary>
     internal static IReadOnlyList<(double Start, double End)> BossWindows(ReadOnlyMemory<byte> wholeFight)
     {
         string? fight = null;
         return Prepare(wholeFight, FightParty.Read(wholeFight), ref fight).BossWindows;
+    }
+
+    /// <summary>
+    /// A whole-fight file's boss windows and windows in combat, merged, in seconds from the fight's start, and the fight's
+    /// seconds.
+    /// </summary>
+    internal static (IReadOnlyList<(double Start, double End)> Boss, IReadOnlyList<(double Start, double End)> Combat, double Seconds) PhaseWindows(
+        ReadOnlyMemory<byte> wholeFight)
+    {
+        string? fight = null;
+        var p = Prepare(wholeFight, FightParty.Read(wholeFight), ref fight);
+        var head = RawFightHead.Read(wholeFight.Span);
+        double end = Num(head["fight"]["endTime"]);
+        return ([.. p.BossWindows.Select(w => ((w.Start - p.Start) / 1000, (w.End - p.Start) / 1000))],
+            [.. p.CombatWindows.Select(w => ((w.Start - p.Start) / 1000, (w.End - p.Start) / 1000))], (end - p.Start) / 1000);
     }
 
     private static Prepared Prepare(ReadOnlyMemory<byte> wholeFight, FightParty party, ref string? fight)
@@ -228,13 +255,14 @@ public static class PatternReader
             return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalArea.Name, null);
         }
         var terms = hits.ToDictionary(h => h, Terms);
-        return new Prepared(hits, terms, landed, bossSeconds, trashSeconds, tank, creatureOf, difficulty.Damage, bossWindows);
+        return new Prepared(hits, terms, landed, bossSeconds, trashSeconds, tank, creatureOf, difficulty.Damage, bossWindows, combatWindows,
+            Num(head["fight"]["startTime"]));
     }
 
     // The casts of the hits into the reading's groups.
     private static PatternReading Group(PatternReading reading, List<Hit> hits,
         Dictionary<Hit, (DamageSchool School, string Preset, CreatureAbilityHit? Creature)> terms, Func<Hit, double> BaseOf,
-        Func<Hit, bool> Periodic, int? tank, Dictionary<int, int> creatureOf, string fight)
+        Func<Hit, bool> Periodic, Func<Hit, double> phaseSeconds, int? tank, Dictionary<int, int> creatureOf, string fight, double start)
     {
         // A cast's hits into its group.
         PatternGroup AddCast(List<Hit> cast, string? name, IReadOnlyList<(double Period, double Duration)>? applications = null)
@@ -256,6 +284,8 @@ public static class PatternReader
             var group = reading.Group(name, target, count, cast[0].Phase);
             group.Casts++;
             group.Fights.Add(fight);
+            group.CastList.Add(new PatternCast(fight, phaseSeconds(cast[0]), (cast[0].Time - start) / 1000,
+                [.. cast.Select(h => new PatternCastHit((h.Time - start) / 1000, h.Target, BaseOf(h), h.HitType == (int)RawHitType.Critical, h.Avoided))]));
             foreach (var h in cast)
             {
                 group.Hits++;
@@ -352,6 +382,7 @@ public static class PatternReader
                 size = 1;
             }
         }
+        foreach (var group in reading.Groups) group.CastList.Sort((a, b) => a.Seconds.CompareTo(b.Seconds));
         return reading;
     }
 

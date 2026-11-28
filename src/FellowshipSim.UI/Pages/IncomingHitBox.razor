@@ -118,6 +118,11 @@
             <input type="number" min="0" max="2" step="any" placeholder="@N(PatternIntervalSpread)" disabled="@ReadOnly"
                    @bind:get="Kind.IntervalSpread" @bind:set="v => Set(Kind with { IntervalSpread = v })" />
         </label>
+        <label class="value short" data-tooltip="The log-normal sigma of the kind's intervals, from 0 to 3: casts that come in clusters, with the interval as their mean gap. A line has this or an interval spread; empty is the interval spread.">
+            Interval sigma
+            <input type="number" min="0" max="3" step="any" placeholder="None" disabled="@ReadOnly"
+                   @bind:get="Kind.IntervalSigma" @bind:set="v => Set(Kind with { IntervalSigma = v })" />
+        </label>
     </div>
     @if (!ReadOnly && SimPageState.HitProblem(Kind) is { } problem)
     {

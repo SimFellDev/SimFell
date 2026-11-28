@@ -121,9 +121,9 @@
 
     private const string ScaleTip = "Multiplies the amount of every hit (damage_scale). 0 leaves the pattern with no hit.";
 
-    private const string SpreadTip = "Each hit's spread (damage_spread): a hit is from 1 − spread / 2 to 1 + spread / 2 of its amount.";
+    private const string SpreadTip = "The spread of each hit of a kind with no spread of its own (damage_spread): a hit is from 1 − spread / 2 to 1 + spread / 2 of its amount. Every line of the default list and of an import has its own.";
 
-    private const string IntervalSpreadTip = "Each interval's spread (damage_interval_spread): an interval is from 1 − spread / 2 to 1 + spread / 2 of its seconds.";
+    private const string IntervalSpreadTip = "The spread of each interval of a kind with no interval spread or interval sigma of its own (damage_interval_spread): an interval is from 1 − spread / 2 to 1 + spread / 2 of its seconds. Every line of the default list has its own interval sigma, and so does each imported line of two gaps or more.";
 
     // The radio group's name, its own in each place the card shows.
     private readonly string _group = $"pattern-{Guid.NewGuid():N}";

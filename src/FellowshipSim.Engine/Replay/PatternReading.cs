@@ -107,7 +107,13 @@ public sealed class PatternReading
     /// <summary>
     /// The lines of the groups with a landed hit (<see cref="PatternReader"/> has the rules), each named after its group:
     /// <list type="bullet">
-    /// <item><c>amount</c>: the median of the landed hits' base amounts.</item>
+    /// <item><c>amount</c>: the mean of the base amounts of the landed hits of the line's group and the groups folded into it,
+    /// crits among them, since the sim rolls no crit of an enemy (<see cref="DamageTakenFormula.EnemyCritChance"/>).</item>
+    /// <item><c>spread</c>: <see cref="SpreadOfCv"/> × the coefficient of variation of those base amounts, at most
+    /// <see cref="MaxSpread"/>. The spread roll has a mean of 1, so the amount stays the mean hit.</item>
+    /// <item><c>interval_sigma</c>: the log-normal sigma of the coefficient of variation c of the gaps between those groups'
+    /// casts in each fight's phase time in combat, each over its fight's mean gap, sqrt(ln(1 + c²)), at most <see cref="IncomingHitLine.MaxIntervalSigma"/>; none
+    /// for fewer than <see cref="MinGaps"/> gaps. The roll has a mean of 1, so the interval stays the mean gap.</item>
     /// <item><c>interval</c>: the amount × the members a cast hits (<see cref="MembersACast"/>) × the hits a member takes of
     /// an event (<c>burst</c> × a damage over time's ticks), over the group's base amount a second in its phase's seconds. The
     /// line therefore has the logs' base damage a second.</item>
@@ -122,11 +128,26 @@ public sealed class PatternReading
     {
         var kinds = new List<IncomingHitKind>();
         var rates = Folded();
+        var hosts = Hosts();
         foreach (var group in Groups)
         {
             if (!rates.TryGetValue(group, out double rate)) continue;
             if (group.Amounts.Count == 0 || rate <= 0) continue;
-            double amount = PatternGroup.Median(group.Amounts);
+            var casts = hosts.Where(h => h.Value == group).SelectMany(h => h.Key.CastList).ToList();
+            var landed = casts.SelectMany(c => c.Hits).Where(h => !h.Avoided).Select(h => h.Base).ToList();
+            double amount = landed.Average();
+            double spread = Math.Round(Math.Min(SpreadOfCv * CoefficientOfVariation(landed), MaxSpread), 2);
+            // Each fight's gaps over that fight's mean gap: the line's rate differs from fight to fight, and the interval has
+            // the rate of every fight together, so the gaps' spread is the spread within a fight.
+            var gaps = new List<double>();
+            foreach (var fight in casts.GroupBy(c => c.Fight))
+            {
+                var times = fight.Select(c => c.PhaseSeconds).Order().ToList();
+                var own = times.Zip(times.Skip(1), (a, b) => b - a).ToList();
+                if (own.Count > 0 && own.Average() is > 0 and var mean) gaps.AddRange(own.Select(g => g / mean));
+            }
+            double? sigma = gaps.Count >= MinGaps && CoefficientOfVariation(gaps) is > 0 and var cv
+                ? Math.Round(Math.Min(Math.Sqrt(Math.Log(1 + cv * cv)), IncomingHitLine.MaxIntervalSigma), 2) : null;
             int burst = 1;
             double burstGap = 0;
             if (group.Bursts.Count > 0 && PatternGroup.Median(group.Bursts.Select(b => (double)b).ToList()) is >= 2 and var median)
@@ -146,7 +167,7 @@ public sealed class PatternReading
                 .ThenBy(p => p.Key.Preset, StringComparer.Ordinal).First().Key.Preset;
             var kind = new IncomingHitKind(group.Name, group.Target, school, preset, Math.Round(amount, 1), 1,
                 group.Target is IncomingHitTarget.Random or IncomingHitTarget.NotTank ? group.Count : 1,
-                Burst: burst, BurstGap: burstGap, Period: period, Duration: duration, Phase: group.Phase);
+                Burst: burst, BurstGap: burstGap, Period: period, Duration: duration, Phase: group.Phase, Spread: spread, IntervalSigma: sigma);
             double interval = kind.Amount * MembersACast(kind.Target, kind.Count, kind.Phase) * kind.HitsAnEvent / rate;
             if (kind.Periodic && interval < duration)
             {
@@ -156,6 +177,26 @@ public sealed class PatternReading
             kinds.Add(kind with { Interval = Math.Round(interval, 3) });
         }
         return kinds;
+    }
+
+    /// <summary>
+    /// The spread of a coefficient of variation: a spread roll of s is uniform over 1 ± s / 2 (<see cref="IncomingRolls.Spread"/>),
+    /// of standard deviation s / (2 sqrt 3).
+    /// </summary>
+    public static readonly double SpreadOfCv = 2 * Math.Sqrt(3);
+
+    /// <summary>The highest spread of a line: a roll of 1 ± 1 is never below 0.</summary>
+    public const double MaxSpread = 2;
+
+    /// <summary>The fewest gaps between a line's casts that give it an <c>interval_sigma</c>: a coefficient of variation needs two.</summary>
+    public const int MinGaps = 2;
+
+    /// <summary>The sample coefficient of variation of <paramref name="values"/>: 0 for fewer than two or a mean of 0.</summary>
+    public static double CoefficientOfVariation(IReadOnlyCollection<double> values)
+    {
+        if (values.Count < 2) return 0;
+        double mean = values.Average();
+        return mean > 0 ? Math.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / (values.Count - 1)) / mean : 0;
     }
 
     /// <summary>

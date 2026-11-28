@@ -35,4 +35,16 @@ public static class IncomingRolls
     /// </summary>
     public static double Spread(SimulationRng rng, double spread) =>
         spread <= 0 ? 1.0 : 1.0 + spread * (2.0 * rng.NextDouble() - 1.0) * SpreadRollHalfWidth;
+
+    /// <summary>
+    /// A log-normal multiplier of mean 1 and log standard deviation <paramref name="sigma"/>: exp(sigma × z − sigma² / 2), z a
+    /// standard normal draw (Box and Muller, 1958) of two rolls. Its coefficient of variation is sqrt(exp(sigma²) − 1). A sigma of
+    /// 0 rolls nothing.
+    /// </summary>
+    public static double LogNormal(SimulationRng rng, double sigma)
+    {
+        if (sigma <= 0) return 1.0;
+        double z = Math.Sqrt(-2.0 * Math.Log(1.0 - rng.NextDouble())) * Math.Cos(2.0 * Math.PI * rng.NextDouble());
+        return Math.Exp(sigma * z - sigma * sigma / 2);
+    }
 }

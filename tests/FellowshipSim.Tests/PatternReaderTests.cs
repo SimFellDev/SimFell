@@ -88,6 +88,39 @@ public class PatternReaderTests(ITestOutputHelper output)
         Assert.Equal(groups, found);
     }
 
+    [Theory]
+    [InlineData("1cAfr4DvZKzMqV76_fight10",
+        "Boss physical_hit Tank 0.55/0.77; Boss physical_hit NotTank 0.24/0.32; Boss spell Tank 2/0.81; Boss spell NotTank 1.21/1.27; Boss aoe All 2/0.11; "
+        + "Trash auto_attack Tank 1.28/1.24; Trash physical_hit Tank 1.46/1.33; Trash physical_hit NotTank 2/1.23; Trash dot Tank 1.42/1.09")]
+    [InlineData("2NwV9b6jdhFnzXJk_fight2",
+        "Boss auto_attack Tank 2/1.17; Boss auto_attack NotTank 1.24/1.44; Boss tank_buster Tank 0.01/0; Boss physical_hit Tank 0.89/0.76; Boss dot Tank 2/0.95; "
+        + "Boss dot All 2/; Boss dot NotTank 2/1.27; Trash auto_attack Tank 2/1.41; Trash physical_hit Tank 2/1.03; Trash aoe All 2/1.11; Trash dot NotTank 2/1.42")]
+    public void A_Fights_Lines_Have_The_Spreads_Of_Its_Amounts_And_Gaps(string fight, string spreads)
+    {
+        if (Path(fight) is not { } path) return;
+        var reading = PatternReader.Read(File.ReadAllBytes(path));
+        var hosts = reading.Hosts();
+        var kinds = reading.Kinds();
+        foreach (var kind in kinds)
+        {
+            // Each line's spread and interval sigma are those of its group's and its folded groups' landed hits and gaps.
+            var host = reading.Folded().Keys.Single(g => g.Name == kind.Name && g.Target == kind.Target && g.Phase == kind.Phase
+                && (kind.Target is IncomingHitTarget.Tank or IncomingHitTarget.All || g.Count == kind.Count));
+            var casts = hosts.Where(h => h.Value == host).SelectMany(h => h.Key.CastList).ToList();
+            var landed = casts.SelectMany(c => c.Hits).Where(h => !h.Avoided).Select(h => h.Base).ToList();
+            var gaps = casts.Select(c => c.PhaseSeconds).Order().Zip(casts.Select(c => c.PhaseSeconds).Order().Skip(1), (a, b) => b - a).ToList();
+            double cv = PatternReading.CoefficientOfVariation(gaps);
+            output.WriteLine($"{IncomingHitLine.Format(kind)}: {landed.Count} landed, amounts CV {PatternReading.CoefficientOfVariation(landed):F3}, {gaps.Count} gaps, CV {cv:F3}");
+            // A damage over time with its duration as its interval has the amount of the logs' rate instead.
+            if (!(kind.Periodic && kind.Interval == kind.Duration)) Assert.Equal(Math.Round(landed.Average(), 1), kind.Amount, 1);
+            Assert.Equal(Math.Round(Math.Min(2, 2 * Math.Sqrt(3) * PatternReading.CoefficientOfVariation(landed)), 2), kind.Spread);
+            Assert.Equal(gaps.Count >= 2 ? Math.Round(Math.Min(3, Math.Sqrt(Math.Log(1 + cv * cv))), 2) : null, kind.IntervalSigma);
+        }
+        string found = string.Join("; ", kinds.Select(k => $"{k.Phase} {k.Name} {k.Target} {k.Spread}/{k.IntervalSigma}"));
+        output.WriteLine(found);
+        Assert.Equal(spreads, found);
+    }
+
     [Fact]
     public void FromFight_Writes_The_Lines_Beside_The_Dungeon_And_The_Party()
     {

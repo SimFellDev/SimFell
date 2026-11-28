@@ -129,6 +129,23 @@ public class SimPagePatternEditorTests
     }
 
     [Fact]
+    public void The_Interval_Sigma_Field_Writes_Its_Key_And_Beside_An_Interval_Spread_Is_The_Rows_Problem()
+    {
+        var state = Reload(Text(Page("Vigour")) + $"{Swing}\n");
+        state.SetHit(0, state.Pattern.Kinds[0] with { IntervalSigma = 1.27 });
+        Assert.Equal([Swing + ",interval_sigma=1.27"], HitLines(Text(state)));
+        Assert.Null(SimPageState.HitProblem(state.Pattern.Kinds[0]));
+        Assert.Equal(state.Pattern, Reload(Text(state)).Pattern);
+        Assert.Equal(IncomingHitLine.IntervalShapeProblem, SimPageState.HitProblem(state.Pattern.Kinds[0] with { IntervalSpread = 0.5 }));
+        Assert.Equal("'4' is not an interval sigma from 0 to 3", SimPageState.HitProblem(state.Pattern.Kinds[0] with { IntervalSigma = 4 }));
+        // The default list's rows carry the reader's interval sigmas.
+        var edited = Page("Vigour");
+        edited.SetPatternList(PatternList.Custom);
+        Assert.Equal(DamagePattern.DefaultHits.Select(k => k.IntervalSigma), edited.Pattern.Kinds.Select(k => k.IntervalSigma));
+        Assert.Equal(DamagePattern.DefaultHits.Select(IncomingHitLine.Format), HitLines(Text(edited)));
+    }
+
+    [Fact]
     public void A_Rows_Problem_Is_The_Problem_Of_Its_Line()
     {
         var swing = IncomingHitLine.Parse(Swing[(SimProfile.IncomingHit.Length + 1)..]);

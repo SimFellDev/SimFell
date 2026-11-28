@@ -110,8 +110,8 @@ A tank's or a healer's fight with `incoming_damage=true` has a damage pattern: g
 enemy casting. Each kind of hit is an `incoming_hit` line, a family of lines beside the settings, as `party_member` is:
 
 ```
-incoming_hit=auto_attack,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=163.4,interval=0.797,phase=boss
-incoming_hit=aoe,target=all,school=magic,preset=EnemyMagicalArea,amount=59.8,interval=2.57,phase=boss
+incoming_hit=auto_attack,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=285.3,interval=1.391,phase=boss,spread=2,interval_sigma=1.64
+incoming_hit=aoe,target=all,school=magic,preset=EnemyMagicalArea,amount=121.6,interval=5.226,phase=boss,spread=2,interval_sigma=1.27
 incoming_hit=volley,target=random,count=2,school=physical,preset=EnemyPhysicalArea,amount=200,interval=20,burst=3,burst_gap=1
 incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=67.2,interval=45.042,period=1.2,duration=5
 ```
@@ -124,12 +124,13 @@ incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=6
 | `school` | `physical` or `magic` | needed |
 | `preset` | a row of the game's `EffectCalculationPresets`: the flags of each member's damage-taken terms | needed |
 | `amount` | the base amount, 0 or more | needed |
-| `interval` | the seconds between events, above 0 | needed |
+| `interval` | the mean seconds between events, above 0 | needed |
 | `first` | the seconds of the kind's phase to its first event | one interval |
 | `burst`, `burst_gap` | the casts of an event and the seconds between them | 1, 0 |
 | `period`, `duration` | a damage over time: a cast puts it on each of its members, ticking `amount` every `period` seconds for `duration` seconds, and a cast on a member with it refreshes its duration; its ticks are periodic hits | none |
 | `phase` | `any`, `boss` or `trash` | `any` |
-| `spread`, `interval_spread` | the kind's spreads | `damage_spread` and `damage_interval_spread` |
+| `spread`, `interval_spread` | the kind's spreads, from 0 to 2 | `damage_spread` and `damage_interval_spread` |
+| `interval_sigma` | the log-normal sigma of the kind's intervals, from 0 to 3, in place of `interval_spread` | none |
 
 - **Amounts.** A hit is `amount` × the damage scale of the fight's difficulty × `damage_scale` × its spread roll, an
   unmitigated amount: `enemy_difficulty` in a training fight (the game's difficulty number, 47 unless given, Eternal 27,
@@ -144,8 +145,14 @@ incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=6
   phase alone: the time to its next event waits outside it, in downtime, and from a party's wipe to its revival, and runs
   on in the kind's next window. Each hit's enemy is the first boss in combat in a boss window, else the first enemy in
   combat.
-- **Spreads.** `damage_spread` (0.2) is each hit's spread and `damage_interval_spread` (0.2) each interval's: a uniform
-  roll from 0.9 to 1.1 of the value at 0.2. `damage_scale` (1) multiplies every amount. Every roll is on the party's dice.
+- **Spreads.** A spread s is a uniform roll from 1 − s / 2 to 1 + s / 2 of the value. Its mean is 1 and its coefficient
+  of variation s / (2 sqrt 3): 0.058 at 0.2, 0.577 at 2. `spread` is each hit's and `interval_spread` each interval's.
+  `damage_spread` (0.2) and `damage_interval_spread` (0.2) are the spreads of a kind with none of its own. `damage_scale`
+  (1) multiplies every amount. Every roll is on the party's dice.
+- **Interval sigma.** With `interval_sigma` σ, each interval is `interval` × exp(σz − σ² / 2), z a standard normal roll.
+  The roll is log-normal, of mean 1 and coefficient of variation sqrt(exp(σ²) − 1): 1.31 at σ 1. Most gaps are short and
+  a few are long, so a kind's casts come in clusters, and `interval` stays the mean gap. A line has `interval_spread` or
+  `interval_sigma`.
 - **Text.** `incoming_hit=none` is a pattern of no hit. A bad line is a problem of its line, and an `incoming_hit` line in
   a sim of a DPS hero is a problem.
 
@@ -153,25 +160,25 @@ incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=6
 
 A profile with `incoming_damage=true` and no `incoming_hit` line has the built-in default list
 (`DamagePatternDefaults`): the pattern reader's lines over the 41 whole-fight files of patch 0.5.1.0 in 11 dungeons,
-14,570 boss seconds and 25,435 trash seconds (`tools/measure-damage-pattern.cs`). Its base damage a second is 515.60
+14,570 boss seconds and 25,435 trash seconds (`tools/measure-damage-pattern.cs`). Its base damage a second is 515.03
 against the logs' 515.39.
 
-| Phase | Name | Target | School, preset | Amount | Interval |
-| --- | --- | --- | --- | --- | --- |
-| boss | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 163.4 | 0.797 s |
-| boss | `tank_buster` | tank | magic, `EnemyMagicalArea` | 1204.1 | 128.523 s |
-| boss | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 215.8 | 6.395 s |
-| boss | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 275.2 | 34.33 s |
-| boss | `spell` | tank | magic, `EnemyMagicalArea` | 318 | 16.511 s |
-| boss | `spell` | not_tank | magic, `EnemyMagicalDirect` | 140.7 | 11.636 s |
-| boss | `aoe` | all | magic, `EnemyMagicalArea` | 59.8 | 2.57 s |
-| boss | `dot` | not_tank | physical, `EnemyPhysicalOT` | 67.2 every 1.2 s for 5 s | 45.042 s |
-| trash | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 158.9 | 0.347 s |
-| trash | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 216.1 | 2.919 s |
-| trash | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 80.8 | 3.169 s |
-| trash | `spell` | tank | magic, `EnemyMagicalDirect` | 84.6 | 10.493 s |
-| trash | `aoe` | all | magic, `EnemyMagicalArea` | 98.5 | 29.642 s |
-| trash | `dot` | all | magic, `EnemyMagicalOT` | 55.2 every 1 s for 2 s | 41.178 s |
+| Phase | Name | Target | School, preset | Amount | Interval | Spread | Interval sigma |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| boss | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 285.3 | 1.391 s | 2 | 1.64 |
+| boss | `tank_buster` | tank | magic, `EnemyMagicalArea` | 1218.8 | 130.092 s | 0.41 | 0.58 |
+| boss | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 323.8 | 9.596 s | 2 | 1.4 |
+| boss | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 264.3 | 32.97 s | 1.71 | 1.13 |
+| boss | `spell` | tank | magic, `EnemyMagicalArea` | 315.7 | 16.391 s | 2 | 1.22 |
+| boss | `spell` | not_tank | magic, `EnemyMagicalDirect` | 223.7 | 18.5 s | 2 | 1.27 |
+| boss | `aoe` | all | magic, `EnemyMagicalArea` | 121.6 | 5.226 s | 2 | 1.27 |
+| boss | `dot` | not_tank | physical, `EnemyPhysicalOT` | 76 every 1.2 s for 5 s | 50.94 s | 2 | 1 |
+| trash | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 173.2 | 0.379 s | 1.7 | 1.24 |
+| trash | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 253.6 | 3.426 s | 1.94 | 1.33 |
+| trash | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 94.2 | 3.695 s | 2 | 1.36 |
+| trash | `spell` | tank | magic, `EnemyMagicalDirect` | 124.3 | 15.417 s | 2 | 1.2 |
+| trash | `aoe` | all | magic, `EnemyMagicalArea` | 115.1 | 34.637 s | 2 | 1.32 |
+| trash | `dot` | all | magic, `EnemyMagicalOT` | 60.5 every 1 s for 2 s | 45.132 s | 2 | 1.07 |
 
 ### The pattern reader
 
@@ -191,9 +198,14 @@ fight](#import-a-logged-fight)) writes them for a tank or a healer hero.
   amount of 1000 or more: above 99% of the auto attacks, 841 at their 99th percentile), and `physical_hit` or `spell` by
   its school. Its target is `all` on three members or more, `tank` on the tank alone, `random` with count 2 on the tank
   and one other, and `not_tank` on others alone.
-- **Values.** A line's `amount` is the median base amount of its landed hits, and its `interval` the amount × the members
-  a cast hits × the hits a member takes of an event, over its base amount a second in its phase, so the line has the logs'
-  base damage a second. `school` is the plurality of its hits', and `preset` the plurality of its hits' of that school (a creature
+- **Values.** A line's `amount` is the mean base amount of its landed hits, crits among them, and its `interval` the amount
+  × the members a cast hits × the hits a member takes of an event, over its base amount a second in its phase, so the line
+  has the logs' base damage a second and its casts a second. The import measures each line's spreads from the log:
+  `spread` is 2 sqrt 3 × the coefficient of variation of its landed hits' base amounts (at most 2), and `interval_sigma`
+  is sqrt(ln(1 + c²)) of the coefficient of variation c of the gaps between its casts in each fight's phase time,
+  each over its fight's mean gap (none under two gaps). Both rolls have a mean of 1, so the line keeps its amount and its rate. A line's hits pool abilities of
+  several sizes, and a pack's casts come together: over the 41 files the lines' amounts have a coefficient of variation
+  of 0.12 to 2.91, and their gaps within a fight 0.63 to 3.72. `school` is the plurality of its hits', and `preset` the plurality of its hits' of that school (a creature
   hit's, else the log's rule).
   `burst` and `burst_gap` are the median burst of casts of one source within 2 s and its median gap, for a median of 2 or
   more. A damage over time has the median period and duration of its applications. A line under 1% of its phase's base
@@ -211,7 +223,9 @@ is an `ImportedProfile`: `Text`, the profile's text; `Problem`, the problem of a
 - **Dungeon.** The fight's dungeon lines replace the profile's dungeon.
 - **Party.** A `party_member` line for each other player of the fight replaces the profile's party.
 - **Pattern.** A tank or a healer hero has the party's `incoming_hit` lines in place of the profile's, with
-  `incoming_damage=true`. The profile's `damage_spread`, `damage_interval_spread` and `damage_scale` stay. A DPS hero's
+  `incoming_damage=true`. The profile's `damage_spread`, `damage_interval_spread` and `damage_scale` stay. Each imported
+  line has its own `spread`, and each with two gaps or more its own `interval_sigma`, so `damage_spread` acts on no
+  imported line and `damage_interval_spread` on a line of fewer than two gaps alone. A DPS hero's
   profile has no `incoming_hit` line.
 - **Problems.** A player's slice of a fight (`<report>_fight<N>_p<player>.raw.json`) has the player's damage events
   alone, and its import for a tank or a healer hero is a problem. So is a file the readers cannot read, and an actor ID of no player of the fight.
@@ -224,12 +238,13 @@ The **Damage pattern** card on the Sim page's **Modes** tab has a tank's or a he
   read-only. **Edit the list** copies them into the profile as `incoming_hit` lines. **Custom list** is the profile's
   own lines, and **None** is `incoming_hit=none`.
 - **Rows.** Each line is a row with a field for each key: name, target, count (for `random` and `not_tank`), school,
-  preset, amount, interval, first, burst, burst gap, period, duration, phase, spread and interval spread. An empty
+  preset, amount, interval, first, burst, burst gap, period, duration, phase, spread, interval spread and interval sigma. An empty
   optional field is the key's default. Each row moves up and down and has a delete button. **+ tank hit**, **+ all hit**,
   **+ random hit** and **+ not_tank hit** add a row with the values of the default list's first line of the target; a
   `random` row has those of its first `not_tank` line. A row's problem is its line's, under its fields.
 - **Settings.** **Scale**, **Hit spread** and **Interval spread** are `damage_scale`, `damage_spread` and
-  `damage_interval_spread`.
+  `damage_interval_spread`. The two spreads act on a line with no spread of its own: every line of the default list has
+  its own `spread` and `interval_sigma`.
 - **Import.** The card's **Import** takes a FellowshipLogs link with its fight and player (`?fight=N&source=P`). The page
   downloads the fight's party file (`ReplayLibrary.GetPartyFightFileAsync`, 17 to 99 MB, kept for the next import) and
   imports it with the page's character and settings. The fight's dungeon, party and pattern are the page's, and the
