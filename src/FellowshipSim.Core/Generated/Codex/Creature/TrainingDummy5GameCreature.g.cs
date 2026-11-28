@@ -40,7 +40,7 @@ public partial class TrainingDummy5GameCreature : GameCreature
     public static IReadOnlyList<int> Passives { get; } = [155, 108, 2242, 2367];
 
     /// <summary>Game data: the ability IDs of the creature record's <c>passives</c>.</summary>
-    public static IReadOnlyList<int> PassiveAbilities { get; } = [519];
+    public static IReadOnlyList<int> PassiveAbilities { get; } = [6, 519];
 
     /// <summary>Game data: the dungeon IDs of the creature record's <c>foundIn</c>; empty for a creature of no dungeon.</summary>
     public static IReadOnlyList<int> FoundIn { get; } = [17];

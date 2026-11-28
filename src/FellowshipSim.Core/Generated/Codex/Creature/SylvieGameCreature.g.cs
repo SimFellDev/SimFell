@@ -37,7 +37,7 @@ public partial class SylvieGameCreature : GameCreature
     public const double RESIST = 0;
 
     /// <summary>Game data: the effect IDs of the creature record's <c>passives</c>.</summary>
-    public static IReadOnlyList<int> Passives { get; } = [];
+    public static IReadOnlyList<int> Passives { get; } = [155];
 
     /// <summary>Game data: the ability IDs of the creature record's <c>passives</c>.</summary>
     public static IReadOnlyList<int> PassiveAbilities { get; } = [686];

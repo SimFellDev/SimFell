@@ -40,7 +40,7 @@ public partial class SlavebindTotemGameCreature : GameCreature
     public static IReadOnlyList<int> Passives { get; } = [155, 142, 2242, 2118];
 
     /// <summary>Game data: the ability IDs of the creature record's <c>passives</c>.</summary>
-    public static IReadOnlyList<int> PassiveAbilities { get; } = [1443];
+    public static IReadOnlyList<int> PassiveAbilities { get; } = [6, 1443];
 
     /// <summary>Game data: the dungeon IDs of the creature record's <c>foundIn</c>; empty for a creature of no dungeon.</summary>
     public static IReadOnlyList<int> FoundIn { get; } = [21];

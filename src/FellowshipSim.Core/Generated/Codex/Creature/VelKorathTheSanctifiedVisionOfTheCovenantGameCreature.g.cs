@@ -40,7 +40,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
     public static IReadOnlyList<int> Passives { get; } = [155, 120, 2118];
 
     /// <summary>Game data: the ability IDs of the creature record's <c>passives</c>.</summary>
-    public static IReadOnlyList<int> PassiveAbilities { get; } = [];
+    public static IReadOnlyList<int> PassiveAbilities { get; } = [6];
 
     /// <summary>Game data: the dungeon IDs of the creature record's <c>foundIn</c>; empty for a creature of no dungeon.</summary>
     public static IReadOnlyList<int> FoundIn { get; } = [30];
@@ -87,7 +87,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
                 new(2977, "Tired Eyes", CreatureEffectTags.Debuff, 15, 2, 1000, [new("IncomingDamageMultiplier", "Multiplicitive", 1.01)]),
                 new(2978, "Tired Eyes", CreatureEffectTags.Debuff, null, 2, 1000, [new("IncomingDamageMultiplier", "Multiplicitive", 1.01)]),
                 new(2980, "Exhausted Soul", CreatureEffectTags.None, 20, 2, null, []),
-                new(2975, null, CreatureEffectTags.None, 20, 2, null, []),
+                new(2975, null, CreatureEffectTags.None, null, 2, null, []),
             ],
             SubAbilities = [2140],
         },
@@ -226,7 +226,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
                 new(2971, "Faltered Path", CreatureEffectTags.Debuff, 20, null, 100, [new("IncomingDamageMultiplier", "Multiplicitive", 1.25)]),
                 new(2972, "Pacified", CreatureEffectTags.Buff, null, null, null, []),
                 new(2983, "Truesight Corruption", CreatureEffectTags.None, 20, null, null, []),
-                new(2975, null, CreatureEffectTags.None, 20, 2, null, []),
+                new(2975, null, CreatureEffectTags.None, null, 2, null, []),
             ],
             SubAbilities = [2135],
         },
@@ -275,7 +275,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
                 new(2977, "Tired Eyes", CreatureEffectTags.Debuff, 15, 2, 1000, [new("IncomingDamageMultiplier", "Multiplicitive", 1.01)]),
                 new(2978, "Tired Eyes", CreatureEffectTags.Debuff, null, 2, 1000, [new("IncomingDamageMultiplier", "Multiplicitive", 1.01)]),
                 new(2980, "Exhausted Soul", CreatureEffectTags.None, 20, 2, null, []),
-                new(2975, null, CreatureEffectTags.None, 20, 2, null, []),
+                new(2975, null, CreatureEffectTags.None, null, 2, null, []),
             ],
             SubAbilities = [2140],
         },
@@ -445,7 +445,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
                 new(2977, "Tired Eyes", CreatureEffectTags.Debuff, 15, 2, 1000, [new("IncomingDamageMultiplier", "Multiplicitive", 1.01)]),
                 new(2978, "Tired Eyes", CreatureEffectTags.Debuff, null, 2, 1000, [new("IncomingDamageMultiplier", "Multiplicitive", 1.01)]),
                 new(2980, "Exhausted Soul", CreatureEffectTags.None, 20, 2, null, []),
-                new(2975, null, CreatureEffectTags.None, 20, 2, null, []),
+                new(2975, null, CreatureEffectTags.None, null, 2, null, []),
             ],
             SubAbilities = [2140],
         },

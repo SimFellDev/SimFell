@@ -37,10 +37,10 @@ public partial class WinterTricksterRatGameCreature : GameCreature
     public const double RESIST = 0;
 
     /// <summary>Game data: the effect IDs of the creature record's <c>passives</c>.</summary>
-    public static IReadOnlyList<int> Passives { get; } = [];
+    public static IReadOnlyList<int> Passives { get; } = [155];
 
     /// <summary>Game data: the ability IDs of the creature record's <c>passives</c>.</summary>
-    public static IReadOnlyList<int> PassiveAbilities { get; } = [1827];
+    public static IReadOnlyList<int> PassiveAbilities { get; } = [6, 1827];
 
     /// <summary>Game data: the dungeon IDs of the creature record's <c>foundIn</c>; empty for a creature of no dungeon.</summary>
     public static IReadOnlyList<int> FoundIn { get; } = [];
