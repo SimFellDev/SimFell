@@ -51,8 +51,8 @@
   -webkit-appearance: none;
 }
 
-/* The unmitigated amount, in the height of the inputs beside it. */
-.unmitigated {
+/* A row's value, in the height of the inputs below it. */
+.value {
   display: flex;
   align-items: center;
   justify-content: flex-end;

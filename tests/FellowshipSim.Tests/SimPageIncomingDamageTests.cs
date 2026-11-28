@@ -68,8 +68,8 @@ public class SimPageIncomingDamageTests
     {
         var state = Page("Rime", incomingDamage: false);
         string text = Text(state);
-        string[] keys = [.. SimProfile.SettingNames.Where(k => k is "incoming_damage" or "deaths" or "enemy" or "enemy_difficulty" or "external_healing_interval"), SimProfile.Party,
-            .. SimProfile.PatternSettingNames];
+        string[] keys = [.. SimProfile.SettingNames.Where(k => k is "incoming_damage" or "deaths" or "enemy_difficulty" or "external_healing_interval"), SimProfile.Party,
+            SimProfile.IncomingHit, .. SimProfile.PatternSettingNames];
         Assert.DoesNotContain(Lines(text), l => keys.Contains(SimProfile.KeyOf(l)));
     }
 
@@ -113,16 +113,21 @@ public class SimPageIncomingDamageTests
         Assert.Equal(text, Text(back));
     }
 
-    [Fact]
-    public void A_Tanks_Damage_Pattern_Settings_Round_Trip()
+    private const string Swing = "incoming_hit=swing,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=200,interval=1.5";
+    private const string Pulse = "incoming_hit=pulse,target=all,school=magic,preset=EnemyMagicalArea,amount=60,interval=3,phase=boss";
+
+    [Theory]
+    [InlineData("Helena")]
+    [InlineData("Vigour")]
+    public void A_Tanks_And_A_Healers_Damage_Pattern_Lines_And_Settings_Round_Trip(string hero)
     {
-        var state = Page("Helena");
-        state.EnemyDifficulty = 35;
-        state.Pattern = state.Pattern with { AutoAttack = 200, MagicHitInterval = 3, Scale = 1.5 };
+        var page = Page(hero);
+        var state = Reload(Text(page) + $"{Swing}\n{Pulse}\ndamage_scale=1.5\n");
+        Assert.Equal(["swing", "pulse"], state.Pattern.Kinds.Select(k => k.Name));
         string text = Text(state);
         var lines = Lines(text);
-        Assert.Contains("auto_attack=200", lines);
-        Assert.Contains("magic_hit_interval=3", lines);
+        Assert.Contains(Swing, lines);
+        Assert.Contains(Pulse, lines);
         Assert.Contains("damage_scale=1.5", lines);
         Assert.Empty(SimProfile.Problems(text));
         var back = Reload(text);
@@ -131,31 +136,24 @@ public class SimPageIncomingDamageTests
     }
 
     [Fact]
-    public void A_Healers_Damage_Pattern_Round_Trips_And_Leaves_Out_A_Tanks_Settings()
+    public void A_Page_With_No_Line_Has_The_Default_List_And_Writes_No_Line()
     {
         var state = Page("Vigour");
-        state.Pattern = state.Pattern with { TankHit = 0.1, PartyPulseInterval = 5, MemberHit = 0.3, AutoAttack = 999 };
-        string text = Text(state);
-        var lines = Lines(text);
-        Assert.Contains("tank_hit=0.1", lines);
-        Assert.Contains("party_pulse_interval=5", lines);
-        Assert.Contains("member_hit=0.3", lines);
-        Assert.DoesNotContain(lines, l => l.StartsWith("auto_attack"));
-        Assert.Empty(SimProfile.Problems(text));
-        var back = Reload(text);
-        Assert.Equal(0.1, back.Pattern.TankHit);
-        Assert.Equal(5, back.Pattern.PartyPulseInterval);
-        Assert.Equal(0.3, back.Pattern.MemberHit);
+        Assert.Equal(DamagePatternDefaults.Hits, state.Pattern.Kinds);
+        Assert.DoesNotContain(Lines(Text(state)), l => l.StartsWith("incoming_hit"));
+        // incoming_hit=none is a pattern of no hit, and the page keeps it.
+        var none = Reload(Text(state) + "incoming_hit=none\n");
+        Assert.Empty(none.Pattern.Kinds);
+        Assert.Contains("incoming_hit=none", Lines(Text(none)));
     }
 
     [Fact]
-    public void A_Dungeon_Fight_Writes_No_Pattern_Line()
+    public void A_Dungeon_Fight_Writes_The_Pattern_Lines()
     {
-        var state = Page("Vigour");
-        state.Pattern = state.Pattern with { TankHit = 0.1 };
+        var state = Reload(Text(Page("Vigour")) + $"{Swing}\n");
         state.Mode = SimMode.Dungeon;
         string text = Text(state);
-        Assert.DoesNotContain(Lines(text), l => l.StartsWith("tank_hit"));
+        Assert.Contains(Swing, Lines(text));
         Assert.Empty(SimProfile.Problems(text));
     }
 
@@ -248,13 +246,12 @@ public class SimPageIncomingDamageTests
     [Fact]
     public void A_Compare_Build_Of_Another_Role_Writes_No_Line_Of_The_Pages_Role()
     {
-        var state = Page("Helena");
-        state.Pattern = state.Pattern with { AutoAttack = 200 };
+        var state = Reload(Text(Page("Helena")) + $"{Swing}\n");
         var rime = BuildEditor.NewBuild("Rime");
         string text = state.SimProfileText(rime, ActionList);
         Assert.Empty(SimProfile.Problems(text));
         Assert.DoesNotContain(Lines(text), l => l.StartsWith("incoming_damage"));
-        Assert.DoesNotContain(Lines(text), l => l.StartsWith("auto_attack"));
+        Assert.DoesNotContain(Lines(text), l => l.StartsWith("incoming_hit"));
     }
 
     [Fact]
@@ -284,12 +281,12 @@ public class SimPageIncomingDamageTests
     }
 
     [Fact]
-    public void The_Unmitigated_Amount_Is_The_Base_Amount_Times_The_Scale_And_The_Difficultys_Damage()
+    public void The_Spreads_And_The_Scale_Keep_The_Pages_Lines()
     {
-        // The card shows this product: BeginTank's amount before the hit's spread and the enemy's damage scale.
-        var level = DifficultyScaling.WithDifficulty(47)!;
-        var pattern = DamagePattern.Default with { Scale = 2 };
-        Assert.Equal(pattern.AutoAttack * 2 * level.Damage, pattern.AutoAttack * pattern.Scale * level.Damage);
-        Assert.Equal(175.45, level.Damage, 2);
+        var state = Reload(Text(Page("Vigour")) + $"{Swing}\n");
+        state.Pattern = state.Pattern with { Spread = 0.4, IntervalSpread = 0.3, Scale = 2 };
+        var back = Reload(Text(state));
+        Assert.Equal((0.4, 0.3, 2.0), (back.Pattern.Spread, back.Pattern.IntervalSpread, back.Pattern.Scale));
+        Assert.Equal(["swing"], back.Pattern.Kinds.Select(k => k.Name));
     }
 }

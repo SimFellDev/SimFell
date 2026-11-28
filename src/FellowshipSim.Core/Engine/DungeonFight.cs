@@ -13,6 +13,11 @@ namespace FellowshipSim.Core.Engine;
 /// all dead. While a pull has no enemy in combat and one still to enter, the fight is as in downtime. The hero's boss auras
 /// are on while a boss is in combat. In a healer's sim with <c>incoming_damage</c>, a pull after downtime starts with every
 /// party member alive at full health, and with every member dead the party revives <see cref="PartyRevival.Seconds"/> later.
+/// In a tank's or a healer's sim with <c>incoming_damage</c> the fight has its damage pattern (<see cref="DamagePatternRun"/>)
+/// at the dungeon's difficulty: a kind of phase <see cref="IncomingHitPhase.Boss"/> runs while a boss is in combat, one of
+/// phase <see cref="IncomingHitPhase.Trash"/> while enemies and no boss are, one of <see cref="IncomingHitPhase.Any"/> while
+/// any enemy is, and none from a wipe to the party's revival. A hit's enemy is the first boss in combat in a boss window, else
+/// the first enemy in combat.
 /// </summary>
 internal sealed class DungeonFight
 {
@@ -46,6 +51,8 @@ internal sealed class DungeonFight
     private bool _wiped;
     private ScheduledEvent? _revival;
     private int _affixSlot = 1;
+    // The damage pattern of a tank's or a healer's sim with incoming damage; null in every other sim.
+    private readonly DamagePatternRun? _pattern;
 
     /// <summary>
     /// A fight of <paramref name="dungeon"/>: <paramref name="act"/> has the hero act until a time or until a condition
@@ -53,7 +60,7 @@ internal sealed class DungeonFight
     /// and each group's times.
     /// </summary>
     public DungeonFight(Hero hero, SimulationContext ctx, DungeonProfile dungeon, double varianceScale, Func<SimTime, Func<bool>, bool> act,
-        bool incomingDamage = false)
+        bool incomingDamage = false, DamagePattern? pattern = null)
     {
         _hero = hero;
         _ctx = ctx;
@@ -71,6 +78,21 @@ internal sealed class DungeonFight
         ctx.EnemyDemising += Demising;
         _partyRules = incomingDamage && hero.Record.Role == Role.Healer;
         _memberDied = MemberDied;
+        if (incomingDamage && pattern != null && hero.Record.Role is Role.Tank or Role.Healer && dungeon.Level is { } level)
+            _pattern = new DamagePatternRun(ctx, pattern, level, PhaseActive, PhaseEnemy);
+    }
+
+    // A phase of the pattern is active while an enemy is in combat and the party is not wiped: a boss phase with a boss in
+    // combat, a trash phase with none.
+    private bool PhaseActive(IncomingHitPhase phase) =>
+        !_wiped && _inCombat && (phase == IncomingHitPhase.Any || phase == IncomingHitPhase.Boss == _bossFight);
+
+    // A pattern hit's enemy: the first boss in combat in a boss window, else the first enemy in combat.
+    private EnemyTarget? PhaseEnemy(IncomingHitPhase phase)
+    {
+        var active = _ctx.ActiveEnemies;
+        if (active.Count == 0) return null;
+        return _bossFight ? active.FirstOrDefault(e => e.IsBoss) ?? active[0] : active[0];
     }
 
     /// <summary>
@@ -297,6 +319,7 @@ internal sealed class DungeonFight
             if (!m.Health.IsDead) return;
         }
         _wiped = true;
+        _pattern?.Update();
         _revival = ctx.Schedule(SimTime.FromSeconds(PartyRevival.Seconds), Revival, "Party revives");
     }
 
@@ -306,6 +329,7 @@ internal sealed class DungeonFight
         _wiped = false;
         _revival = null;
         RestoreParty();
+        _pattern?.Update();
     }
 
     // Every member alive at full health: a dead member is revived (a revived hero keeps PartyRevival.SpiritShare of its
@@ -357,6 +381,7 @@ internal sealed class DungeonFight
             _bossFight = boss;
             _affixes.RaiseBossChanged();
         }
+        _pattern?.Update();
         var now = _ctx.CurrentTime;
         if (boss && _bossSince == SimTime.Infinite) _bossSince = now;
         if (!boss && _bossSince != SimTime.Infinite)

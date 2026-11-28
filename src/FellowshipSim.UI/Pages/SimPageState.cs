@@ -226,7 +226,16 @@ public sealed class SimPageState
         if (whole || keys.Contains(SimProfile.Party)) Party = settings.Party;
         if (whole || keys.Contains(SimProfile.EnemyDifficulty)) EnemyDifficulty = settings.EnemyDifficulty;
         if (whole || keys.Contains(SimProfile.ExternalHealingInterval)) ExternalHealingInterval = settings.ExternalHealingInterval;
-        if (whole || SimProfile.PatternSettingNames.Any(keys.Contains)) Pattern = settings.Pattern ?? DamagePattern.Default;
+        var pattern = settings.Pattern ?? DamagePattern.Default;
+        if (whole)
+        {
+            Pattern = pattern;
+            return;
+        }
+        if (keys.Contains(SimProfile.IncomingHit)) Pattern = Pattern with { Hits = pattern.Hits };
+        if (keys.Contains(SimProfile.DamageSpread)) Pattern = Pattern with { Spread = pattern.Spread };
+        if (keys.Contains(SimProfile.DamageIntervalSpread)) Pattern = Pattern with { IntervalSpread = pattern.IntervalSpread };
+        if (keys.Contains(SimProfile.DamageScale)) Pattern = Pattern with { Scale = pattern.Scale };
     }
 
     /// <summary>
@@ -308,39 +317,19 @@ public sealed class SimPageState
     /// <summary>Sets the party to the <see cref="StandardParty"/> of the page's hero, as <c>party_member</c> lines.</summary>
     public void UseStandardParty() => Party = StandardParty.For(HeroRole, Build.Hero);
 
-    /// <summary>The setting <c>enemy_difficulty</c>: the game's difficulty number of a tank's damage pattern's hits.</summary>
+    /// <summary>The setting <c>enemy_difficulty</c>: the game's difficulty number of a training fight's damage pattern.</summary>
     public int EnemyDifficulty { get; set; } = FightOptions.DefaultEnemyDifficulty;
 
     /// <summary>The setting <c>external_healing_interval</c>, in seconds.</summary>
     public double ExternalHealingInterval { get; set; } = ExternalHealing.DefaultInterval;
 
-    /// <summary>The damage pattern's settings. The page keeps every one, and writes those of the hero's role and fight.</summary>
+    /// <summary>The damage pattern: its <c>incoming_hit</c> lines and settings. The page keeps it, and writes it for a tank or a healer.</summary>
     public DamagePattern Pattern { get; set; } = DamagePattern.Default;
 
-    // The pattern's settings that give no problem: none in a dungeon fight, a healer's for a healer, a tank's for a tank.
-    // Null for the default pattern.
+    // The pattern a sim of a hero of the role writes: a DPS hero's has no incoming_hit line, and the default pattern is null.
     private DamagePattern? PatternFor(Role role)
     {
-        if (Mode == SimMode.Dungeon) return null;
-        var pattern = Pattern;
-        if (role != Role.Healer)
-        {
-            pattern = pattern with
-            {
-                TankHit = DamagePattern.DefaultTankHit, TankHitInterval = DamagePattern.DefaultTankHitInterval,
-                PartyPulse = DamagePattern.DefaultPartyPulse, PartyPulseInterval = DamagePattern.DefaultPartyPulseInterval,
-                MemberHit = DamagePattern.DefaultMemberHit, MemberHitInterval = DamagePattern.DefaultMemberHitInterval,
-            };
-        }
-        if (role != Role.Tank)
-        {
-            pattern = pattern with
-            {
-                AutoAttack = DamagePattern.DefaultAutoAttack, AutoAttackInterval = DamagePattern.DefaultAutoAttackInterval,
-                PhysicalHit = DamagePattern.DefaultPhysicalHit, PhysicalHitInterval = DamagePattern.DefaultPhysicalHitInterval,
-                MagicHit = DamagePattern.DefaultMagicHit, MagicHitInterval = DamagePattern.DefaultMagicHitInterval,
-            };
-        }
+        var pattern = role == Role.Dps ? Pattern with { Hits = null } : Pattern;
         return pattern == DamagePattern.Default ? null : pattern;
     }
 

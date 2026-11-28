@@ -834,7 +834,7 @@ public class SimulationContext
     /// <see cref="StatType.Armor"/>.</item>
     /// <item><see cref="EffectCalculationFlags.Avoidance"/>: × clamp(1 − <see cref="StatType.Avoidance"/>, 0, 1).</item>
     /// <item><see cref="EffectCalculationFlags.IncomingMultipliers"/>: × <see cref="StatType.IncomingDamageMultiplier"/> × the
-    /// member's <see cref="PartyMember.IncomingDamageFactors"/>. A hit of an enemy that is no training dummy × the member's
+    /// member's <see cref="PartyMember.IncomingDamageFactors"/>. × the member's
     /// <see cref="PartyMember.OwnDamageTaken"/>, and for a member with no <see cref="PartyMember.TankShares"/> × a living tank
     /// member's <see cref="TankMemberEffect.AllyDamageTaken"/> under the school's incoming multiplier flag, and × its
     /// <see cref="TankMemberEffect.AllyMagicDamageTaken"/> for a magic hit.</item>
@@ -890,11 +890,10 @@ public class SimulationContext
         if ((flags & EffectCalculationFlags.Avoidance) != 0) amount *= DamageTakenFormula.Reduction(MemberStat(member, StatType.Avoidance));
         if ((flags & EffectCalculationFlags.IncomingMultipliers) != 0)
             amount *= MemberStat(member, StatType.IncomingDamageMultiplier) * member.IncomingDamageFactor(this);
-        // A DPS member's own mitigation and healing, and a living tank member's auras on the other members, on an enemy's hit:
-        // a training dummy's damage pattern was measured with both in it, and a replay has the log's auras of the tank on the
-        // hero instead (PartyBuffs).
-        if (!hit.Enemy.IsTrainingDummy) amount *= member.OwnDamageTaken;
-        if (member.TankShares == null && !hit.Enemy.IsTrainingDummy && !Player.FollowsLog && LivingTankMemberEffects() is { } tank)
+        // A DPS member's own mitigation and healing, and a living tank member's auras on the other members, on every enemy's hit:
+        // a damage pattern's amounts are unmitigated, and a replay has the log's auras of the tank on the hero instead (PartyBuffs).
+        amount *= member.OwnDamageTaken;
+        if (member.TankShares == null && !Player.FollowsLog && LivingTankMemberEffects() is { } tank)
         {
             // Martial Command's party buff and Grand Melee's friendly aura are the school's incoming damage multipliers.
             if (hit.School == DamageSchool.Magic && (flags & EffectCalculationFlags.MagicalIncomingDamageMultiplier) != 0)

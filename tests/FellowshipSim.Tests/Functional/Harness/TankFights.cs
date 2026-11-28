@@ -15,8 +15,8 @@ public static class TankFights
 {
     public const string Actions = "actions=shield_slam";
 
-    /// <summary>A damage pattern of no hit: every kind's amount times a scale of 0.</summary>
-    public static readonly DamagePattern NoHits = DamagePattern.Default with { Scale = 0 };
+    /// <summary>A damage pattern of no hit: <c>incoming_hit=none</c>.</summary>
+    public static readonly DamagePattern NoHits = DamagePattern.None;
 
     /// <summary>A Helena build of <paramref name="maxHealth"/> max health (<see cref="CharacterBuild.MaxHealth"/>).</summary>
     public static CharacterBuild Build(double maxHealth) => new() { Hero = "Helena", Stamina = 500, PrimaryStat = 200, MaxHealth = maxHealth };

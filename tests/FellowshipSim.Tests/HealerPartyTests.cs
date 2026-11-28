@@ -143,7 +143,7 @@ public class HealerPartyTests
             hero.FightBegun += ctx => schedule(ctx);
             return hero;
         }, AplParser.ParseScript("actions=variable,name=idle,value=1"));
-        var options = new FightOptions(Dungeon: dungeon, StartingSpirit: startingSpirit) { Party = party, IncomingDamage = true };
+        var options = new FightOptions(Dungeon: dungeon, StartingSpirit: startingSpirit) { Party = party, IncomingDamage = true, Pattern = DamagePattern.None };
         return sim.Run(SimTime.FromSeconds(600), iterations: iterations, degreeOfParallelism: 1, fight: options);
     }
 

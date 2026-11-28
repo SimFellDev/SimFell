@@ -462,7 +462,7 @@ public class MonteCarloSimulator
             // A dungeon has no main target: its enemies come and go.
             worker.Recorder.WatchTargets(ctx);
             (end, targetSeconds, bossSeconds, party) = new DungeonFight(hero, ctx, dungeon, options.VarianceScale(seed),
-                (until, stop) => RunUntil(worker, ctx, until, stop), options.IncomingDamage).Run();
+                (until, stop) => RunUntil(worker, ctx, until, stop), options.IncomingDamage, options.Pattern).Run();
         }
         else
         {
@@ -477,14 +477,9 @@ public class MonteCarloSimulator
             }
             ctx.Player.CurrentTarget = ctx.AllEnemies.First();
             worker.Recorder.WatchTargets(ctx);
-            if (options.IncomingDamage)
-            {
-                // The training fight's damage pattern: a healer's on the party, a tank's on the hero at its difficulty.
-                var role = hero.Record.Role;
-                if (role == Role.Healer) DamagePatternHits.BeginHealer(ctx, options.Pattern, ctx.AllEnemies[0]);
-                else if (role == Role.Tank && DifficultyScaling.WithDifficulty(options.EnemyDifficulty) is { } difficulty)
-                    DamagePatternHits.BeginTank(ctx, options.Pattern, ctx.AllEnemies[0], difficulty);
-            }
+            // The training fight's damage pattern on a tank's or a healer's party, at its difficulty.
+            if (options.IncomingDamage && hero.Record.Role is Role.Tank or Role.Healer && DifficultyScaling.WithDifficulty(options.EnemyDifficulty) is { } difficulty)
+                DamagePatternHits.BeginTraining(ctx, options.Pattern, ctx.AllEnemies[0], difficulty);
             RunUntil(worker, ctx, duration);
             targetSeconds = targetCount * duration.TotalSeconds;
             bossSeconds = options.Boss ? duration.TotalSeconds : 0;

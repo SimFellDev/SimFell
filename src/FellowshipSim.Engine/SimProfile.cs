@@ -40,7 +40,8 @@ namespace FellowshipSim.Engine;
 /// set the enemies. <see cref="SettingKeys"/> are the setting keys the text has, <c>dungeon</c> for the dungeon's lines; a
 /// setting the text does not have is <see cref="SimSettings"/>'s default, and the iterations and duration are
 /// <see cref="DefaultIterations"/> and <see cref="DefaultDurationSeconds"/>. <c>party_member=</c> lines (<see cref="Party"/>)
-/// name the party's members besides the hero, and <see cref="Format"/> writes them after the settings. A <c>target_error</c> (percent of the mean
+/// name the party's members besides the hero, and <see cref="Format"/> writes them after the settings. <c>incoming_hit=</c>
+/// lines (<see cref="IncomingHit"/>) are the damage pattern's kinds, and <see cref="Format"/> writes them after the party's. A <c>target_error</c> (percent of the mean
 /// DPS, or of external healing required in a tank's sim with incoming damage) above 0 ends the sim at that margin of error; <c>iterations</c> is then the most fights, and
 /// <see cref="DefaultTargetErrorIterations"/> without the line.
 /// </summary>
@@ -66,14 +67,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     /// </summary>
     public const string IncomingDamage = "incoming_damage";
 
-    /// <summary>
-    /// The setting <c>enemy</c>, whose one value <see cref="PatternEnemy"/> names the damage pattern a tank's training fight with
-    /// <see cref="IncomingDamage"/> has (<see cref="DamagePattern"/>). Any other value is a problem. <see cref="Format"/>
-    /// writes no <c>enemy</c> line.
-    /// </summary>
-    public const string Enemy = "enemy";
-
-    /// <summary>The setting of <see cref="SimSettings.EnemyDifficulty"/>: the game's difficulty number of a tank's damage pattern's hits.</summary>
+    /// <summary>The setting of <see cref="SimSettings.EnemyDifficulty"/>: the game's difficulty number of a training fight's damage pattern.</summary>
     public const string EnemyDifficulty = "enemy_difficulty";
 
     /// <summary>
@@ -82,28 +76,18 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     /// </summary>
     public const string ExternalHealingInterval = "external_healing_interval";
 
-    /// <summary>The one value of <see cref="Enemy"/>: the damage pattern.</summary>
-    public const string PatternEnemy = "pattern";
-
-    /// <summary>The settings of a healer's damage pattern (<see cref="DamagePattern"/>): a share of the member's max health, and its interval in seconds.</summary>
-    public const string TankHit = "tank_hit", TankHitInterval = "tank_hit_interval", PartyPulse = "party_pulse",
-        PartyPulseInterval = "party_pulse_interval", MemberHit = "member_hit", MemberHitInterval = "member_hit_interval";
-
-    /// <summary>The settings of a tank's damage pattern (<see cref="DamagePattern"/>): a base amount, and its interval in seconds.</summary>
-    public const string AutoAttack = "auto_attack", AutoAttackInterval = "auto_attack_interval", PhysicalHit = "physical_hit",
-        PhysicalHitInterval = "physical_hit_interval", MagicHit = "magic_hit", MagicHitInterval = "magic_hit_interval";
-
-    /// <summary>The settings of both damage patterns: each hit's spread, each interval's spread, and the amounts' multiplier.</summary>
+    /// <summary>The settings of the damage pattern (<see cref="DamagePattern"/>): each hit's spread, each interval's spread, and the amounts' multiplier.</summary>
     public const string DamageSpread = "damage_spread", DamageIntervalSpread = "damage_interval_spread", DamageScale = "damage_scale";
 
-    /// <summary>The problem of a damage pattern setting in a dungeon fight.</summary>
-    public const string PatternDungeonProblem = "a damage pattern setting is for a training fight";
+    /// <summary>
+    /// The key of a damage pattern kind's line (<see cref="IncomingHitLine"/>): a family of lines beside the settings, in any
+    /// order among them, as <see cref="Party"/> is. Each line adds a kind, and <c>incoming_hit=none</c> is a pattern of no
+    /// hit. A profile with none has the built-in default list (<see cref="DamagePattern.DefaultHits"/>).
+    /// </summary>
+    public const string IncomingHit = "incoming_hit";
 
-    /// <summary>The problem of a healer's damage pattern setting in a sim of a hero with another role.</summary>
-    public const string HealerPatternProblem = "tank_hit, party_pulse, member_hit and their intervals are for a hero with role healer";
-
-    /// <summary>The problem of a tank's damage pattern setting in a sim of a hero with another role.</summary>
-    public const string TankPatternProblem = "auto_attack, physical_hit, magic_hit and their intervals are for a hero with role tank";
+    /// <summary>The problem of an <c>incoming_hit</c> line in a sim of a hero with role DPS.</summary>
+    public const string IncomingHitDpsProblem = "incoming_hit is for a hero with role tank or healer";
 
     /// <summary>The key in <see cref="SettingKeys"/> of the dungeon's lines.</summary>
     public const string Dungeon = "dungeon";
@@ -128,25 +112,13 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     /// <summary>Length of each training dummy fight of a profile with no <c>duration</c> line, in seconds.</summary>
     public const double DefaultDurationSeconds = 300;
 
-    /// <summary>The damage pattern's settings: each key, the role whose pattern has it (null for both), its value and its reader.</summary>
+    /// <summary>The damage pattern's settings: each key, its value and its reader.</summary>
     // Before SettingNames, whose initializer reads it.
-    private static readonly (string Key, Role? Role, Func<DamagePattern, double> Get, Func<DamagePattern, double, DamagePattern> With, Func<string, double> Read)[] PatternSettings =
+    private static readonly (string Key, Func<DamagePattern, double> Get, Func<DamagePattern, double, DamagePattern> With, Func<string, double> Read)[] PatternSettings =
     [
-        (TankHit, Role.Healer, p => p.TankHit, (p, v) => p with { TankHit = v }, NonNegative),
-        (TankHitInterval, Role.Healer, p => p.TankHitInterval, (p, v) => p with { TankHitInterval = v }, Seconds),
-        (PartyPulse, Role.Healer, p => p.PartyPulse, (p, v) => p with { PartyPulse = v }, NonNegative),
-        (PartyPulseInterval, Role.Healer, p => p.PartyPulseInterval, (p, v) => p with { PartyPulseInterval = v }, Seconds),
-        (MemberHit, Role.Healer, p => p.MemberHit, (p, v) => p with { MemberHit = v }, NonNegative),
-        (MemberHitInterval, Role.Healer, p => p.MemberHitInterval, (p, v) => p with { MemberHitInterval = v }, Seconds),
-        (AutoAttack, Role.Tank, p => p.AutoAttack, (p, v) => p with { AutoAttack = v }, NonNegative),
-        (AutoAttackInterval, Role.Tank, p => p.AutoAttackInterval, (p, v) => p with { AutoAttackInterval = v }, Seconds),
-        (PhysicalHit, Role.Tank, p => p.PhysicalHit, (p, v) => p with { PhysicalHit = v }, NonNegative),
-        (PhysicalHitInterval, Role.Tank, p => p.PhysicalHitInterval, (p, v) => p with { PhysicalHitInterval = v }, Seconds),
-        (MagicHit, Role.Tank, p => p.MagicHit, (p, v) => p with { MagicHit = v }, NonNegative),
-        (MagicHitInterval, Role.Tank, p => p.MagicHitInterval, (p, v) => p with { MagicHitInterval = v }, Seconds),
-        (DamageSpread, null, p => p.Spread, (p, v) => p with { Spread = v }, Spread),
-        (DamageIntervalSpread, null, p => p.IntervalSpread, (p, v) => p with { IntervalSpread = v }, Spread),
-        (DamageScale, null, p => p.Scale, (p, v) => p with { Scale = v }, NonNegative),
+        (DamageSpread, p => p.Spread, (p, v) => p with { Spread = v }, Spread),
+        (DamageIntervalSpread, p => p.IntervalSpread, (p, v) => p with { IntervalSpread = v }, Spread),
+        (DamageScale, p => p.Scale, (p, v) => p with { Scale = v }, NonNegative),
     ];
 
     /// <summary>The keys of the damage pattern's settings (<see cref="SimSettings.Pattern"/>).</summary>
@@ -154,7 +126,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     /// <summary>Every setting's key.</summary>
     public static IReadOnlyList<string> SettingNames { get; } =
-        [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage, Enemy, EnemyDifficulty,
+        [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage, EnemyDifficulty,
          ExternalHealingInterval, .. PatternSettingNames];
 
     /// <summary>The settings that are <c>true</c> or <c>false</c>.</summary>
@@ -173,14 +145,16 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     /// <summary>
     /// The profile of the character <paramref name="profile"/> in the fight of a whole-fight file's UTF-8 JSON, played by the
     /// player with actor ID <paramref name="playerId"/>: <paramref name="settings"/> with the dungeon of
-    /// <see cref="DungeonReader.FromFight"/> and the <see cref="PartyReader"/> lines of the other players.
+    /// <see cref="DungeonReader.FromFight"/>, the <see cref="PartyReader"/> lines of the other players, and the
+    /// <see cref="PatternReader"/> lines of the party's hits taken, with the spreads and scale of <paramref name="settings"/>.
     /// </summary>
     public static SimProfile FromFight(SimcProfile profile, SimSettings settings, ReadOnlyMemory<byte> wholeFight, int playerId)
     {
         using var document = WholeFight.ToDungeonFight(wholeFight);
         var dungeon = DungeonReader.FromFight(document.RootElement);
         var party = PartyReader.FromFight(wholeFight, playerId);
-        return new SimProfile(profile, settings with { Dungeon = dungeon, DurationSeconds = dungeon.TimeLimitSeconds, TargetCount = 1, Party = party });
+        var pattern = (settings.Pattern ?? DamagePattern.Default) with { Hits = PatternReader.FromFight(wholeFight, playerId) };
+        return new SimProfile(profile, settings with { Dungeon = dungeon, DurationSeconds = dungeon.TimeLimitSeconds, TargetCount = 1, Party = party, Pattern = pattern });
     }
 
     /// <summary>The profile <paramref name="text"/> writes; a <see cref="FormatException"/> names the line at fault.</summary>
@@ -198,6 +172,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         var keys = new HashSet<string>();
         var values = new Dictionary<string, (int Line, string Text, string Value)>();
         var party = new List<(int Line, string Text, string Value)>();
+        var hits = new List<(int Line, string Text, string Value)>();
         // A comment goes with the line right under it. Comments with a blank line under them, or after the last line, go
         // with the line above them.
         var comments = new List<int>();
@@ -227,6 +202,14 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
                 // Each line adds a member.
                 keys.Add(Party);
                 party.Add((i + 1, line, line[(eq + 1)..].Trim()));
+                comments.Clear();
+                continue;
+            }
+            if (key == IncomingHit)
+            {
+                // Each line adds a kind.
+                keys.Add(IncomingHit);
+                hits.Add((i + 1, line, line[(eq + 1)..].Trim()));
                 comments.Clear();
                 continue;
             }
@@ -271,7 +254,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             }
         }
         double targetError = Read(TargetError, 0.0, NonNegative);
-        Read(Enemy, PatternEnemy, PatternOnly);
         var settings = new SimSettings(
             Read(Iterations, targetError > 0 ? DefaultTargetErrorIterations : DefaultIterations, v => Integer(v, min: 1)),
             fight?.TimeLimitSeconds ?? Read(Duration, DefaultDurationSeconds, Seconds),
@@ -291,27 +273,21 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             Read(IncomingDamage, false, Bool),
             Read(EnemyDifficulty, FightOptions.DefaultEnemyDifficulty, Difficulty),
             Read(ExternalHealingInterval, ExternalHealing.DefaultInterval, Seconds),
-            ReadPattern(Read));
+            ReadPattern(Read, ReadHits(hits)));
         var role = GameHeroData.ByName(profile.Build.Hero)?.Role;
         if (checkHeroRole && settings.IncomingDamage && role == Role.Dps)
         {
             var line = values[IncomingDamage];
             throw Error(line.Line, line.Text, IncomingDamageDpsProblem);
         }
-        foreach (var setting in PatternSettings)
-        {
-            if (!values.TryGetValue(setting.Key, out var line)) continue;
-            if (fight != null) throw Error(line.Line, line.Text, PatternDungeonProblem);
-            if (setting.Role == Role.Healer && checkHeroRole && role != Role.Healer) throw Error(line.Line, line.Text, HealerPatternProblem);
-            if (setting.Role == Role.Tank && checkHeroRole && role != Role.Tank) throw Error(line.Line, line.Text, TankPatternProblem);
-        }
+        if (checkHeroRole && role == Role.Dps && hits.Count > 0) throw Error(hits[0].Line, hits[0].Text, IncomingHitDpsProblem);
         return new SimProfile(profile, settings, keys);
     }
 
-    // The damage pattern of the profile's pattern lines; null with none.
-    private static DamagePattern? ReadPattern(Func<string, double, Func<string, double>, double> read)
+    // The damage pattern of the profile's pattern settings and incoming_hit lines; null with neither.
+    private static DamagePattern? ReadPattern(Func<string, double, Func<string, double>, double> read, IReadOnlyList<IncomingHitKind>? hits)
     {
-        DamagePattern? pattern = null;
+        DamagePattern? pattern = hits == null ? null : DamagePattern.Default with { Hits = hits };
         foreach (var setting in PatternSettings)
         {
             double given = read(setting.Key, double.NaN, setting.Read);
@@ -321,13 +297,31 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     }
 
     // The pattern settings whose value differs from the default's.
-    private static IEnumerable<(string Key, Role? Role, Func<DamagePattern, double> Get, Func<DamagePattern, double, DamagePattern> With, Func<string, double> Read)>
+    private static IEnumerable<(string Key, Func<DamagePattern, double> Get, Func<DamagePattern, double, DamagePattern> With, Func<string, double> Read)>
         GivenPatternSettings(SimSettings settings) =>
         settings.Pattern is { } pattern ? PatternSettings.Where(s => s.Get(pattern) != s.Get(DamagePattern.Default)) : [];
 
-    // The one value of the enemy line.
-    private static string PatternOnly(string value) =>
-        value.Trim().Trim('"') is PatternEnemy ? PatternEnemy : throw new FormatException($"'{value}' is not {PatternEnemy}");
+    // The kinds of the profile's incoming_hit lines; null with no line, and none for the line incoming_hit=none.
+    private static IReadOnlyList<IncomingHitKind>? ReadHits(List<(int Line, string Text, string Value)> lines)
+    {
+        if (lines.Count == 0) return null;
+        var kinds = new List<IncomingHitKind>();
+        bool none = false;
+        foreach (var (line, text, value) in lines)
+        {
+            try
+            {
+                if (value == IncomingHitLine.None) none = true;
+                else kinds.Add(IncomingHitLine.Parse(value));
+                if (none && kinds.Count > 0) throw new FormatException($"'{IncomingHitLine.None}' is a pattern of no hit and has no other kinds");
+            }
+            catch (FormatException e)
+            {
+                throw Error(line, text, e.Message);
+            }
+        }
+        return kinds;
+    }
 
     // The members of the profile's party_member lines; null with no line, and none for the line party_member=none.
     private static IReadOnlyList<PartyMemberLine>? ReadParty(List<(int Line, string Text, string Value)> lines)
@@ -386,6 +380,12 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             if (members.Count == 0) s.AppendLine($"{Party}={PartyMemberLine.None}");
             foreach (var member in members) s.AppendLine(member.Format());
         }
+        if (Settings.Pattern?.Hits is { } kinds)
+        {
+            s.AppendLine();
+            if (kinds.Count == 0) s.AppendLine($"{IncomingHit}={IncomingHitLine.None}");
+            foreach (var kind in kinds) s.AppendLine(IncomingHitLine.Format(kind));
+        }
         if (Settings.Dungeon is { } fight)
         {
             s.AppendLine();
@@ -442,11 +442,15 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     {
         string trimmed = line.Trim();
         string key = KeyOf(trimmed);
-        return trimmed.Length > 0 && !trimmed.StartsWith('#') && !SimcProfile.IsActionLine(trimmed) && !IsSettingKey(key) && !IsDungeonKey(key) && key != Party;
+        return trimmed.Length > 0 && !trimmed.StartsWith('#') && !SimcProfile.IsActionLine(trimmed) && !IsSettingKey(key) && !IsDungeonKey(key) && key != Party
+            && key != IncomingHit;
     }
 
     /// <summary>True for a party member's line.</summary>
     public static bool IsPartyLine(string line) => KeyOf(line.Trim()) == Party;
+
+    /// <summary>True for a damage pattern kind's line.</summary>
+    public static bool IsIncomingHitLine(string line) => KeyOf(line.Trim()) == IncomingHit;
 
     /// <summary>True for a line of the dungeon.</summary>
     public static bool IsDungeonLine(string line) => IsDungeonKey(KeyOf(line.Trim()));
@@ -466,6 +470,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) keys.Add(EnemyDifficulty);
         if (settings.ExternalHealingInterval != ExternalHealing.DefaultInterval) keys.Add(ExternalHealingInterval);
         if (settings.Party != null) keys.Add(Party);
+        if (settings.Pattern?.Hits != null) keys.Add(IncomingHit);
         if (settings.Dungeon != null) keys.Add(Dungeon);
         else keys.UnionWith([Duration, Targets]);
         return keys;
