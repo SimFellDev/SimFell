@@ -64,31 +64,25 @@ public class HelenaTankFightTests(ITestOutputHelper output)
 
     /// <summary>
     /// Training fights of 300 s of the Helena of Prvc4XmbdHBaVRKy fight 12 (its <c>combatantinfo</c> build), 500 fights at 4
-    /// threads, against the Tanking Dummy and against <c>enemy=pattern</c>: the default list casts Shields Up and Hold the Line
-    /// Iron Wall and Grand Melee against the pattern, and its external healing required is lower than the
-    /// same fights' with the defensive abilities' lines taken out.
+    /// threads, against the tank's damage pattern: the default list casts Shields Up, Hold the Line, Iron Wall and Grand Melee,
+    /// and its external healing required is lower than the same fights' with the defensive abilities' lines taken out.
     /// </summary>
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_Training_Fight_Casts_The_Defensive_Abilities_And_Needs_Less_External_Healing(bool pattern)
+    [Fact]
+    public void A_Training_Fight_Casts_The_Defensive_Abilities_And_Needs_Less_External_Healing()
     {
         var (fight, player, _) = Fights[0];
         string whole = FightPath(fight);
         if (!File.Exists(whole)) return;
         string list = DefaultActionLists.Read("Helena", DefaultActionLists.DefaultName)!;
         string without = string.Join('\n', list.Split('\n').Where(l => !DefensiveLines.Any(d => l.StartsWith($"actions+=/{d}", StringComparison.Ordinal))));
-        var with = HelenaTankFights.Training(whole, player, list, pattern, Iterations, Threads);
-        var bare = HelenaTankFights.Training(whole, player, without, pattern, Iterations, Threads);
-        output.WriteLine($"{(pattern ? "enemy=pattern" : "Tanking Dummy")}: with the defensive lines {with}");
+        var with = HelenaTankFights.Training(whole, player, list, Iterations, Threads);
+        var bare = HelenaTankFights.Training(whole, player, without, Iterations, Threads);
+        output.WriteLine($"With the defensive lines {with}");
         output.WriteLine($"  without them: {bare}");
         Assert.True(with.CastsAMinute.GetValueOrDefault(ShieldsUpId) > 0);
         Assert.True(with.CastsAMinute.GetValueOrDefault(HoldTheLineId) > 0);
-        if (pattern)
-        {
-            Assert.True(with.CastsAMinute.GetValueOrDefault(IronWallId) > 0);
-            Assert.True(with.CastsAMinute.GetValueOrDefault(GrandMeleeId) > 0);
-        }
+        Assert.True(with.CastsAMinute.GetValueOrDefault(IronWallId) > 0);
+        Assert.True(with.CastsAMinute.GetValueOrDefault(GrandMeleeId) > 0);
         Assert.Equal(0, bare.CastsAMinute.GetValueOrDefault(ShieldsUpId));
         Assert.True(with.NetDamage < bare.NetDamage, $"external healing required {with.NetDamage:F0} with, {bare.NetDamage:F0} without");
     }

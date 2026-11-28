@@ -362,30 +362,27 @@ public class DamagePatternTests(ITestOutputHelper output)
         return sim.Run(SimTime.FromSeconds(seconds), fights, targets, degreeOfParallelism: 1, fight: options);
     }
 
-    private static FightOptions Training(DamagePattern? pattern = null, bool enemyPattern = false, IReadOnlyList<PartyMemberSpec>? party = null) =>
-        new() { IncomingDamage = true, Deaths = false, EnemyPattern = enemyPattern, Pattern = pattern ?? DamagePattern.Default, Party = party ?? [] };
+    private static FightOptions Training(DamagePattern? pattern = null, IReadOnlyList<PartyMemberSpec>? party = null) =>
+        new() { IncomingDamage = true, Deaths = false, Pattern = pattern ?? DamagePattern.Default, Party = party ?? [] };
 
     [Fact]
-    public void A_Healers_Training_Fight_Has_The_Pattern_And_No_Dummy_Slap()
+    public void A_Healers_Training_Fight_Has_The_Pattern()
     {
         var result = Sim(Vigour, Training(party: StandardParty), 5, 60);
         Assert.Equal(
             [DamagePattern.MemberHitName, DamagePattern.PartyPulseName, DamagePattern.TankHitName],
             result.PartyDamageTaken!.ByAbility.Select(r => r.Name).Order(StringComparer.Ordinal));
         Assert.All(result.PartyDamageTaken.ByAbility, r => Assert.Equal("Training Dummy 1", r.Creature));
-        Assert.DoesNotContain(result.DamageTaken!, r => r.Name == TankingDummy.DummySlapName);
     }
 
     [Fact]
-    public void A_Tanks_Training_Fight_With_Enemy_Pattern_Has_The_Pattern_And_No_Dummy_Casts()
+    public void A_Tanks_Training_Fight_Has_The_Pattern_On_The_First_Training_Dummy()
     {
-        var result = Sim(Unavoiding, Training(enemyPattern: true), 5, 60, targets: 3);
+        var result = Sim(Unavoiding, Training(), 5, 60, targets: 3);
         Assert.Equal(
             [DamagePattern.AutoAttackName, DamagePattern.MagicHitName, DamagePattern.PhysicalHitName],
             result.DamageTaken!.Select(r => r.Name).Order(StringComparer.Ordinal));
         Assert.All(result.DamageTaken!, r => Assert.Equal("Training Dummy 1", r.Creature));
-        // Without the line, the Tanking Dummy slaps (WP07): the wait does no damage, so there is no hit at all.
-        Assert.Null(Sim(Unavoiding, Training(), 5, 60).DamageTaken);
     }
 
     [Fact]
@@ -401,7 +398,7 @@ public class DamagePatternTests(ITestOutputHelper output)
                 var hero = HeroImporter.Import(new CharacterBuild { Hero = "Helena", PrimaryStat = 200, Stamina = 500, Armor = 700 });
                 hero.OnDamageTaken += (_, hit, ctx) => hits.Add((ctx.CurrentTime.TotalSeconds, hit.AbilityName, hit.Amount));
                 return hero;
-            }, lists).Run(SimTime.FromSeconds(120), 20, targets, degreeOfParallelism: 1, fight: Training(enemyPattern: true));
+            }, lists).Run(SimTime.FromSeconds(120), 20, targets, degreeOfParallelism: 1, fight: Training());
             return hits;
         }
         var one = Hits(1);
@@ -441,7 +438,7 @@ public class DamagePatternTests(ITestOutputHelper output)
     public void A_Tanks_Defaults_Have_The_Sum_Of_Each_Kinds_Base_Amount_Over_Its_Interval_As_Unmitigated_Dtps()
     {
         const double seconds = 600;
-        var result = Sim(Unavoiding, Training(enemyPattern: true), 100, seconds);
+        var result = Sim(Unavoiding, Training(), 100, seconds);
         double expected = 175.45 * (174.360 / 0.888 + 341.026 / 9.624 + 116.892 / 2.569);
         output.WriteLine($"MeanUnmitigatedDtps {result.MeanUnmitigatedDtps:F1} against {expected:F1}");
         Assert.InRange(result.MeanUnmitigatedDtps!.Value, expected * 0.95, expected * 1.05);

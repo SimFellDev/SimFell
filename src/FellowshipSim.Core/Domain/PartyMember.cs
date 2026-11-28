@@ -13,7 +13,7 @@ public sealed class PartyMember
         Record = record;
         TakesDamage = takesDamage;
         Health = new Health(this);
-        EnemyEffects = actor is not Hero && takesDamage && spec.Role == Role.Tank ? TankMemberEffects.For(spec.Hero, spec.WeaponAbilityId) : null;
+        AllyEffects = actor is not Hero && takesDamage && spec.Role == Role.Tank ? TankMemberEffects.For(spec.Hero) : null;
         OwnDamageTaken = actor is not Hero && takesDamage ? spec.OwnDamageTaken : 1.0;
     }
 
@@ -25,11 +25,11 @@ public sealed class PartyMember
     public double OwnDamageTaken { get; }
 
     /// <summary>
-    /// A tank member's effects on the enemies while it lives (<see cref="TankMemberEffects.For"/>): a member other than the
+    /// A tank member's effects on the other members while it lives (<see cref="TankMemberEffects.For"/>): a member other than the
     /// hero with role <see cref="Role.Tank"/> that takes damage, as in a sim of a hero with role <see cref="Role.Healer"/>.
     /// Null for every other member, and for a tank hero with no effects.
     /// </summary>
-    public TankMemberEffect? EnemyEffects { get; }
+    public TankMemberEffect? AllyEffects { get; }
 
     public PartyMemberSpec Spec { get; }
 

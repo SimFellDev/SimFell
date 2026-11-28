@@ -12,28 +12,22 @@ public class EnemySettingsTests(ITestOutputHelper output)
 {
     private const string Character = "helena=\"t\"\nprimary_stat=200\nstamina=500\n";
 
-    [Theory]
-    [InlineData("enemy=128", 128)]
-    [InlineData("enemy=Barbarous Lasher", 128)]
-    [InlineData("enemy=\"Raging Ice Elemental\"", 160)]
-    public void The_Enemy_Setting_Reads_A_Creature_ID_Or_Name_And_Writes_The_ID(string line, int id)
+    [Fact]
+    public void The_Enemy_Difficulty_Setting_Round_Trips_Through_Its_Text()
     {
-        var profile = SimProfile.Parse(Character + "incoming_damage=true\n" + line + "\nenemy_difficulty=35\n");
-        Assert.Equal(id, profile.Settings.Enemy);
+        var profile = SimProfile.Parse(Character + "incoming_damage=true\nenemy=pattern\nenemy_difficulty=35\n");
         Assert.Equal(35, profile.Settings.EnemyDifficulty);
-        Assert.Equal(id, profile.Settings.Fight.Enemy);
         Assert.Equal(35, profile.Settings.Fight.EnemyDifficulty);
         string text = profile.Format();
-        Assert.Contains($"\nenemy={id}\n", text.Replace("\r", ""));
+        Assert.Contains("\nenemy_difficulty=35\n", text.Replace("\r", ""));
         Assert.Equal(text, SimProfile.Parse(text).Format());
         Assert.Empty(SimProfile.Problems(text));
     }
 
     [Fact]
-    public void With_No_Line_The_Enemy_Is_None_At_47_And_No_Line_Is_Written()
+    public void With_No_Line_The_Enemy_Difficulty_Is_47_And_No_Line_Is_Written()
     {
         var profile = SimProfile.Parse(Character + "incoming_damage=true\n");
-        Assert.Null(profile.Settings.Enemy);
         Assert.Equal(47, profile.Settings.EnemyDifficulty);
         Assert.DoesNotContain("enemy", profile.Format());
     }

@@ -17,20 +17,18 @@ namespace FellowshipSim.Engine;
 /// confidence, in percent of the mean, at which the sim ends; <see cref="Iterations"/> is then the most fights.
 /// <see cref="Deaths"/> is the fight's <see cref="FightOptions.Deaths"/>: false stops a party member's health at 1.
 /// <see cref="IncomingDamage"/> is the fight's <see cref="FightOptions.IncomingDamage"/>, for a hero with role
-/// <see cref="Role.Tank"/> or <see cref="Role.Healer"/>. <see cref="Enemy"/> and <see cref="EnemyDifficulty"/> are the fight's
-/// <see cref="FightOptions.Enemy"/> and <see cref="FightOptions.EnemyDifficulty"/>: the creature and the difficulty of each
-/// training dummy. <see cref="ExternalHealingInterval"/> is the fight's <see cref="FightOptions.ExternalHealingInterval"/>: the
+/// <see cref="Role.Tank"/> or <see cref="Role.Healer"/>. <see cref="EnemyDifficulty"/> is the fight's
+/// <see cref="FightOptions.EnemyDifficulty"/>: the difficulty of a tank's damage pattern. <see cref="ExternalHealingInterval"/> is the fight's <see cref="FightOptions.ExternalHealingInterval"/>: the
 /// seconds from a hit to its restore in a sim of a hero with role <see cref="Role.Tank"/> and <see cref="IncomingDamage"/>.
 /// In that sim <see cref="TargetError"/> reads external healing required in place of DPS (<see cref="TargetErrorMoments"/>).
-/// <see cref="EnemyPattern"/> and <see cref="Pattern"/> are the fight's <see cref="FightOptions.EnemyPattern"/>
-/// and <see cref="FightOptions.Pattern"/>, null for <see cref="DamagePattern.Default"/>.
+/// <see cref="Pattern"/> is the fight's <see cref="FightOptions.Pattern"/>, null for <see cref="DamagePattern.Default"/>.
 /// </summary>
 public sealed record SimSettings(int Iterations, double DurationSeconds, int TargetCount = 1, int FirstSeed = 1, int? DegreeOfParallelism = null,
     double LengthVariance = 0, bool HealthFollowsTime = true, double StartingSpirit = 0, bool Boss = true, DungeonProfile? Dungeon = null,
     bool ReactionDelays = true, double ProcReactionSeconds = SimSettings.DefaultProcReactionSeconds, double TargetError = 0, bool Deaths = true,
-    IReadOnlyList<PartyMemberLine>? Party = null, bool IncomingDamage = false, int? Enemy = null,
+    IReadOnlyList<PartyMemberLine>? Party = null, bool IncomingDamage = false,
     int EnemyDifficulty = FightOptions.DefaultEnemyDifficulty, double ExternalHealingInterval = ExternalHealing.DefaultInterval,
-    bool EnemyPattern = false, DamagePattern? Pattern = null)
+    DamagePattern? Pattern = null)
 {
     /// <summary>SimulationCraft's player reaction_mean.</summary>
     public const double DefaultProcReactionSeconds = 0.3;
@@ -40,10 +38,8 @@ public sealed record SimSettings(int Iterations, double DurationSeconds, int Tar
     {
         Deaths = Deaths,
         IncomingDamage = IncomingDamage,
-        Enemy = Enemy,
         EnemyDifficulty = EnemyDifficulty,
         ExternalHealingInterval = ExternalHealingInterval,
-        EnemyPattern = EnemyPattern,
         Pattern = Pattern ?? DamagePattern.Default,
     };
 

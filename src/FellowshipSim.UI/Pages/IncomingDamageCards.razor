@@ -4,8 +4,8 @@
 @using FellowshipSim.Engine
 @*
     The Modes tab's cards for a tank or healer hero (a DPS hero has none): the incoming damage switch with its Deaths switch
-    and a tank's external healing interval, the party's members, a tank's source of damage in a training fight, and the damage
-    pattern of a training fight. Each field writes its line into the sim's profile (SimPageState).
+    and a tank's external healing interval, the party's members, a tank's difficulty of the damage pattern, and the damage pattern of a
+    training fight. Each field writes its line into the sim's profile (SimPageState).
 *@
 @if (State.HasIncomingDamageFields)
 {
@@ -64,39 +64,7 @@
             @if (State.HeroRole == Role.Tank)
             {
                 <Card Title="Enemy">
-                    <div class="choices" role="radiogroup" aria-label="Enemy">
-                        <label class="choice @(State.EnemySource == EnemySource.TankingDummy ? "on" : "")">
-                            <input type="radio" name="@_group" checked="@(State.EnemySource == EnemySource.TankingDummy)"
-                                   @onchange="() => Pick(EnemySource.TankingDummy)" />
-                            <strong>Tanking Dummy</strong>
-                            <span class="meta">The game's Tanking Dummy on each training dummy: its attacks, as the game has them.</span>
-                        </label>
-                        <label class="choice @(State.EnemySource == EnemySource.Creature ? "on" : "")">
-                            <input type="radio" name="@_group" checked="@(State.EnemySource == EnemySource.Creature)"
-                                   @onchange="() => Pick(EnemySource.Creature)" />
-                            <strong>Creature</strong>
-                            <span class="meta">A creature of the game's data on each training dummy, casting its abilities at the hero.</span>
-                        </label>
-                        <label class="choice @(State.EnemySource == EnemySource.Pattern ? "on" : "")">
-                            <input type="radio" name="@_group" checked="@(State.EnemySource == EnemySource.Pattern)"
-                                   @onchange="() => Pick(EnemySource.Pattern)" />
-                            <strong>Damage pattern</strong>
-                            <span class="meta">Three kinds of hit on the hero, each with a base amount and an interval, and no enemy casting.</span>
-                        </label>
-                    </div>
                     <div class="fields">
-                        @if (State.EnemySource == EnemySource.Creature)
-                        {
-                            <label class="field wide" data-tooltip="A name that two creatures have shows each one's ID.">
-                                Creature
-                                <select @bind:get="State.EnemyCreature" @bind:set="v => State.EnemyCreature = v">
-                                    @foreach (var creature in Creatures)
-                                    {
-                                        <option @key="creature.Id" value="@creature.Id">@CreatureLabel(creature)</option>
-                                    }
-                                </select>
-                            </label>
-                        }
                         <label class="field wide" data-tooltip="@DifficultyTip">
                             Difficulty
                             <select @bind:get="State.EnemyDifficulty" @bind:set="v => State.EnemyDifficulty = v">
@@ -108,15 +76,8 @@
                         </label>
                     </div>
                 </Card>
-                @if (State.EnemySource == EnemySource.Pattern)
-                {
-                    <DamagePatternCard State="State" />
-                }
             }
-            else
-            {
-                <DamagePatternCard State="State" />
-            }
+            <DamagePatternCard State="State" />
         }
     }
 }
@@ -134,21 +95,9 @@
 
     private const string IntervalTip = "The seconds from a hit to the external healing that restores it, in the external healing required.";
 
-    private const string DifficultyTip = "The game's difficulty of the enemy's hits: each hit's damage is times the difficulty's damage scale.";
+    private const string DifficultyTip = "The game's difficulty of the damage pattern's hits: each hit's damage is times the difficulty's damage scale.";
 
     private const string StandardTip = "Replaces the members with the standard party of the hero's role.";
-
-    // The radio group's name, its own in each place the cards show.
-    private readonly string _group = $"enemy-{Guid.NewGuid():N}";
-
-    // Every creature of the game data by name, the Tanking Dummy among them.
-    private static readonly IReadOnlyList<CodexCreature> Creatures = [.. GameCreatures.All.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(c => c.Id)];
-
-    // The name, with the ID beside a name two creatures have.
-    private static string CreatureLabel(CodexCreature creature) =>
-        GameCreatures.Named(creature.Name).Count > 1 ? $"{creature.Name} (ID {creature.Id})" : creature.Name;
-
-    private void Pick(EnemySource source) => State.SetEnemySource(source);
 
     private Task ChangeAsync(Action change)
     {

@@ -8,22 +8,22 @@ namespace FellowshipSim.Tests.Functional;
 /// <summary>
 /// Monte Carlo sims of a tank (Helena, role <see cref="Role.Tank"/>) casting Shield Slam with <c>incoming_damage=true</c>:
 /// the fight's external healing rule (<see cref="ExternalHealing"/>) is on, and a test schedules the hits, heals and absorbs at
-/// each fight's start (the first cast), as <see cref="IncomingFights"/> does. Each training dummy's creature is
-/// <see cref="NoCreature"/>, so no enemy acts and no Tanking Dummy slaps the hero: the fight's hits are the test's alone.
+/// each fight's start (the first cast), as <see cref="IncomingFights"/> does. The fight's damage pattern is <see cref="NoHits"/>,
+/// so the fight's hits are the test's alone.
 /// </summary>
 public static class TankFights
 {
     public const string Actions = "actions=shield_slam";
 
-    /// <summary>A creature ID with no creature: a training dummy that casts nothing.</summary>
-    public const int NoCreature = int.MaxValue;
+    /// <summary>A damage pattern of no hit: every kind's amount times a scale of 0.</summary>
+    public static readonly DamagePattern NoHits = DamagePattern.Default with { Scale = 0 };
 
     /// <summary>A Helena build of <paramref name="maxHealth"/> max health (<see cref="CharacterBuild.MaxHealth"/>).</summary>
     public static CharacterBuild Build(double maxHealth) => new() { Hero = "Helena", Stamina = 500, PrimaryStat = 200, MaxHealth = maxHealth };
 
-    /// <summary>The fight of a tank's sim: incoming damage, no enemy action, restores <paramref name="interval"/> seconds after their hits.</summary>
+    /// <summary>The fight of a tank's sim: incoming damage, no pattern hit, restores <paramref name="interval"/> seconds after their hits.</summary>
     public static FightOptions Options(double interval = ExternalHealing.DefaultInterval, bool deaths = true) =>
-        new() { IncomingDamage = true, Enemy = NoCreature, ExternalHealingInterval = interval, Deaths = deaths };
+        new() { IncomingDamage = true, Pattern = NoHits, ExternalHealingInterval = interval, Deaths = deaths };
 
     /// <summary>
     /// A simulator of a tank of <paramref name="maxHealth"/> whose fights call <paramref name="schedule"/> at their start with
