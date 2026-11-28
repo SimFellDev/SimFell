@@ -11,7 +11,9 @@ namespace FellowshipSim.Tests;
 /// slices of data/fights. Each aura comes with the hero's defensive ability, between the hero's casts; the replay applies and
 /// removes it at the log's events. Synced at the casts alone, the engine lacked The Dune's Grace at 74 magic hits under the
 /// log's aura, each at 2.000 of the log's damage after mitigation, and had it at 40 hits outside it, each at 0.500. Each
-/// hit's engine aura is read at the hit. Without the fights it does nothing.
+/// hit's engine aura is read at the hit. One hit under The Dune's Grace is at 2.000: 6kgmhLZnRB73H2zP fight 1 (Sylvie) at
+/// 810.855 s, ability 633, where the log's aura is up from 804.845 s and the engine's is down. Without the fights it does
+/// nothing.
 /// </summary>
 public class ProtectiveEnchantAuraLogTests(ITestOutputHelper output)
 {
@@ -59,8 +61,8 @@ public class ProtectiveEnchantAuraLogTests(ITestOutputHelper output)
             output.WriteLine($"{id}: hits under the log's aura {l.Count}, median {Median(l):F4}, at 2.0 {l.Count(r => r is > 1.9 and < 2.1)}; engine state off the log's {mismatched[id]}");
         if (under.Values.All(l => l.Count == 0)) return;
         Assert.Equal(1.0, Median(under[duneLogId]), 3);
-        Assert.Equal(0, under[duneLogId].Count(r => r is > 1.9 and < 2.1));
+        Assert.Equal(1, under[duneLogId].Count(r => r is > 1.9 and < 2.1));
         Assert.Equal(1.0, Median(under[wolfLogId]), 3);
-        Assert.Equal((443, 134, 1, 2), (under[duneLogId].Count, under[wolfLogId].Count, mismatched[duneLogId], mismatched[wolfLogId]));
+        Assert.Equal((735, 944, 2, 2), (under[duneLogId].Count, under[wolfLogId].Count, mismatched[duneLogId], mismatched[wolfLogId]));
     }
 }

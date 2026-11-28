@@ -11,14 +11,14 @@ namespace FellowshipSim.Tests;
 /// combatantinfo's max health has it in. In the spans from its removal to its return the log's maxHitPoints falls to 0.81
 /// of its value. Without the aura the exact replay kept the max health with it (1.23 of the log's in those spans,
 /// data/research/tank-healer/tank-residue/Helena-tr1.txt). With it, the replay's max health is within 1% of the log's at
-/// 187 of Helena's 194 readings in the spans, 61 of Meiko's 61 and 106 of Xavian's 110. Without the fights it does nothing.
+/// 344 of Helena's 356 readings in the spans, 36 of Meiko's 36 and 12 of Xavian's 12. Without the fights it does nothing.
 /// </summary>
 public class NaturalSelectionLogTests(ITestOutputHelper output)
 {
     [Theory]
-    [InlineData("Helena", 194, 187)]
-    [InlineData("Meiko", 61, 61)]
-    [InlineData("Xavian", 110, 106)]
+    [InlineData("Helena", 356, 344)]
+    [InlineData("Meiko", 36, 36)]
+    [InlineData("Xavian", 12, 12)]
     public async Task The_Max_Health_Follows_Natural_Selection(string heroName, int expectedInSpans, int expectedWithin)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));

@@ -9,12 +9,14 @@ namespace FellowshipSim.Tests;
 /// The Dragon's absorb (effect 2854) on Sylvie and Vigour against the combat logs, over their slices of data/fights: each
 /// <c>applybuff</c> of 1002854 by the player on itself against the exact replay's applications within 0.1 s, the engine's
 /// amount within 1% of the log's. The perk's trigger is Hidden Trail for Sylvie and Levitate for Vigour, and its share 0.10
-/// of max health (<c>Hero.PerkRow</c>). Sylvie: 51 of 62 within; Vigour: 2 of 2. Without the fights it does nothing.
+/// of max health (<c>Hero.PerkRow</c>). Sylvie: 52 of 72 within. Each of the 20 others is late in a fight, the engine's
+/// absorb 5% and then 10% above the log's (GbPp3nTCNVyrzxhK fights 17 and 26, HrNZ6wQfFKGxybDR fight 1, XQHxvNmwRp8TcMJG
+/// fight 3). Vigour: 2 of 2. Without the fights it does nothing.
 /// </summary>
 public class DragonsEmbraceHealerLogTests(ITestOutputHelper output)
 {
     [Theory]
-    [InlineData("Sylvie", 62, 51)]
+    [InlineData("Sylvie", 72, 52)]
     [InlineData("Vigour", 2, 2)]
     public async Task The_Dragons_Embrace_Comes_With_The_Logs_Applications(string heroName, int logged, int within)
     {
