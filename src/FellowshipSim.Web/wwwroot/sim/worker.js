@@ -51,6 +51,11 @@ onmessage = async ({ data }) => {
         worker.HoldFight(data.rawFight);
         reply.bytes = await worker.Review(data.playerId, data.id);
         break;
+      case 'importFight':
+        // The whole-fight file goes in a call of its own, as a review's fight does.
+        worker.HoldFight(data.wholeFight);
+        reply.json = await worker.ImportFight(data.playerId, data.profileJson, data.settingsJson);
+        break;
       case 'reviewFight': {
         // A fight the browser keeps replays from it, costing no FellowshipLogs points; any other is downloaded and kept.
         const kept = fights.bytes(await fights.read(fights.key(data.reportCode, data.fightId, data.playerId)));

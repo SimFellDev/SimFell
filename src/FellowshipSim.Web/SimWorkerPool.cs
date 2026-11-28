@@ -97,6 +97,23 @@ public sealed class SimWorkerPool(IJSRuntime js)
         }
     }
 
+    /// <summary>
+    /// The profile of player <paramref name="playerId"/> in a whole-fight file's UTF-8 JSON, read on a worker; the worker's
+    /// <see cref="ImportedProfile"/> JSON.
+    /// </summary>
+    public async Task<string> ImportFightAsync(byte[] wholeFight, int playerId, string profileJson, string settingsJson)
+    {
+        var pool = await PoolAsync();
+        try
+        {
+            return await pool.InvokeAsync<string>("importFight", CancellationToken.None, wholeFight, playerId, profileJson, settingsJson);
+        }
+        catch (JSException e)
+        {
+            throw new SimEngineException(Reason(e));
+        }
+    }
+
     /// <summary>The first fight of a sim with every decision of its action list, on a worker; the worker's <see cref="TraceReply"/> JSON.</summary>
     public async Task<string> TraceFightAsync(string profileJson, string settingsJson)
     {

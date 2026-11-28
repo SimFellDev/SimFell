@@ -188,3 +188,20 @@ export async function review(rawFight, playerId, sink) {
     retire(w);
   }
 }
+
+/**
+ * Imports the profile (a SimcProfile's and a SimSettings' JSON) of player `playerId` in a whole-fight file's UTF-8 JSON (a
+ * Uint8Array) on the least busy worker. Resolves to the ImportedProfile's JSON. The worker read the whole fight, so it
+ * retires as a replay's does.
+ */
+export async function importFight(wholeFight, playerId, profileJson, settingsJson) {
+  ensure();
+  const [w] = leastBusy(1);
+  await w.ready;
+  w.busy++;
+  try {
+    return (await call(w, { type: 'importFight', wholeFight, playerId, profileJson, settingsJson })).json;
+  } finally {
+    retire(w);
+  }
+}

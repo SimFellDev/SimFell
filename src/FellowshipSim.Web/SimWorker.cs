@@ -35,7 +35,7 @@ public static partial class SimWorker
         JsonSerializer.Serialize(new SimChunks(Read<SimcProfile>(profileJson), Read<SimSettings>(settingsJson))
             .Combine(chunksJson.Select(Read<MonteCarloChunk>).ToList()), SimChunks.Json);
 
-    // The raw fight the next Review replays (HoldFight).
+    // The raw fight the next Review replays, or the whole-fight file the next ImportFight reads (HoldFight).
     private static RawFightHolder? HeldFight;
 
     /// <summary>
@@ -66,6 +66,22 @@ public static partial class SimWorker
             reply = new ReviewReply(null, e.Message);
         }
         return Bytes(reply.ToBytes());
+    }
+
+    /// <summary>
+    /// The profile of player <paramref name="playerId"/> in the whole-fight file from <see cref="HoldFight"/>
+    /// (<see cref="FightImport"/>): an <see cref="ImportedProfile"/> as JSON, with the profile's text or the problem of the
+    /// fight.
+    /// </summary>
+    [JSExport]
+    public static async Task<string> ImportFight(int playerId, string profileJson, string settingsJson)
+    {
+        var fight = HeldFight ?? throw new InvalidOperationException("No fight is held for an import.");
+        HeldFight = null;
+        var profile = Read<SimcProfile>(profileJson);
+        var settings = Read<SimSettings>(settingsJson);
+        var imported = await Task.Run(() => FightImport.Run(fight.Take(), playerId, profile, settings));
+        return JsonSerializer.Serialize(imported, SimChunks.Json);
     }
 
     /// <summary>
