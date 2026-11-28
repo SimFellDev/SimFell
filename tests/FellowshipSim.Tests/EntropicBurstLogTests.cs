@@ -12,9 +12,9 @@ namespace FellowshipSim.Tests;
 /// <c>stack</c> of the latest <c>applydebuffstack</c> of 1002819 by the Aeona, 1 after an <c>applydebuff</c>, the same after a
 /// <c>refreshdebuff</c>. The ticks compared are those where the engine's stack is the log's. Each is the engine's tick at the
 /// log's falloff over the log's: the engine's falloff out, and sqrt(5/N) in, N the application lines of 1002819 within 5 ms
-/// of the latest one on the enemy (its eruption). Over all of them the median is 0.9964. The enemies of one eruption share
-/// its Intellect, DamageScale and falloff, so at each stack the tick over the median of its eruption's ticks, in the
-/// eruptions that reach enemies at two stacks or more, has its median within 2% of 1 (0.9966 to 1.0010). Without the fights
+/// of the latest one on the enemy (its eruption). Over all of them the median is 0.9959. The enemies of one eruption share
+/// its source values and falloff, so at each stack the tick over the median of its eruption's ticks, in the eruptions that
+/// reach enemies at two stacks or more, has its median within 2% of 1 (0.9963 to 1.0019). Without the fights
 /// it does nothing.
 /// </summary>
 public class EntropicBurstLogTests(ITestOutputHelper output)

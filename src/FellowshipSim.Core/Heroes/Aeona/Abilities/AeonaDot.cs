@@ -57,8 +57,9 @@ public class AeonaDot : AeonaAbility
     public bool InstancePerApplication { get; init; }
 
     /// <summary>
-    /// True for an effect that captures the hero's Intellect and DamageScale at its application, for every tick of the
-    /// instance (Entropic Burst, effect 2819); false for one that reads them at each tick.
+    /// True for an effect that captures the hero's source values at its application, for every tick of the instance:
+    /// Intellect, DamageScale, Expertise, crit chance and crit power (Entropic Burst, effect 2819). The target's values, the
+    /// crit roll and the spread roll are each tick's. False for an effect that reads the hero's values at each tick.
     /// </summary>
     public bool SnapshotsSource
     {
@@ -91,6 +92,9 @@ public class AeonaDot : AeonaAbility
         public int Stacks = 1;
         public double Intellect;
         public double DamageScale;
+        public double Expertise;
+        public double CritChance;
+        public double CritMultiplier;
         /// <summary>True once a later application took its place with a period of its own: its end raises nothing.</summary>
         public bool Replaced;
     }
@@ -224,8 +228,8 @@ public class AeonaDot : AeonaAbility
         var fresh = new Instance(target)
         {
             End = now + SimTime.FromSeconds(duration), Multiplier = multiplier, PeriodScaler = periodScaler, Stacks = stacks,
-            Intellect = ScalingStat(now), DamageScale = DamageScaleFor(ctx),
         };
+        if (_snapshotsSource) Capture(ctx, fresh);
         _active[target] = fresh;
         if (replaced != null)
         {
@@ -239,9 +243,15 @@ public class AeonaDot : AeonaAbility
             (c, fraction) =>
             {
                 if (fresh.Target.IsSleeping) return;
+                double share = fraction * fresh.Multiplier * fresh.Stacks;
+                if (!_snapshotsSource)
+                {
+                    DealReported(c, fresh.Target, share);
+                    return;
+                }
                 var outer = _ticking;
                 _ticking = fresh;
-                try { DealReported(c, fresh.Target, fraction * fresh.Multiplier * fresh.Stacks); }
+                try { DealReported(c, fresh.Target, SnapshotNumbers(c, fresh, share)); }
                 finally { _ticking = outer; }
             },
             (c, stopped) => End(c, fresh),
@@ -268,13 +278,41 @@ public class AeonaDot : AeonaAbility
         Removed?.Invoke(ctx, target, _leaving == target);
     }
 
-    /// <summary>The Intellect of the ticking instance of a <see cref="SnapshotsSource"/> effect, else the hero's now.</summary>
-    protected override double ScalingStat(SimTime now) =>
-        _snapshotsSource && _ticking is { } instance ? instance.Intellect : base.ScalingStat(now);
+    // The hero's source values now, for every tick of a SnapshotsSource instance.
+    private void Capture(SimulationContext ctx, Instance instance)
+    {
+        var now = ctx.CurrentTime;
+        double hitCrit = 0.0;
+        foreach (var bonus in HitCritChanceBonuses) hitCrit += bonus(ctx);
+        instance.Intellect = ScalingStat(now);
+        instance.DamageScale = DamageScaleFor(ctx);
+        instance.Expertise = Owner.Expertise(now);
+        instance.CritChance = Owner.CritChance(now) + CritChanceBonus + hitCrit;
+        instance.CritMultiplier = CritMultiplierAt(now);
+    }
 
-    /// <summary>The DamageScale of the ticking instance of a <see cref="SnapshotsSource"/> effect, else the hero's now.</summary>
-    protected override double DamageScaleFor(SimulationContext ctx) =>
-        _snapshotsSource && _ticking is { } instance ? instance.DamageScale : base.DamageScaleFor(ctx);
+    // A tick's numbers from the instance's source values and the target's now.
+    private SimulationContext.HitNumbers SnapshotNumbers(SimulationContext ctx, Instance instance, double share)
+    {
+        var now = ctx.CurrentTime;
+        var target = instance.Target;
+        return new SimulationContext.HitNumbers(BaseDamage(ctx, target, share),
+            instance.CritChance + Owner.CritChanceAgainst(target, now) - Owner.CritChance(now), instance.CritMultiplier);
+    }
+
+    /// <summary>
+    /// A tick's damage before crit and spread: for the ticking instance of a <see cref="SnapshotsSource"/> effect, from the
+    /// instance's Intellect, Expertise and DamageScale and the target's multipliers now.
+    /// </summary>
+    public override double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0)
+    {
+        if (!_snapshotsSource || _ticking is not { } instance) return base.BaseDamage(ctx, target, damageMultiplier);
+        var now = ctx.CurrentTime;
+        double expertiseAmp = ScalesWithExpertise ? 1.0 + instance.Expertise : 1.0;
+        return BaseCoefficient * instance.Intellect * expertiseAmp * instance.DamageScale
+               * Owner.DamageMultiplierAgainst(target, now) * Owner.AbilityDamageMultiplier(this, now) * DamageMultiplier
+               * damageMultiplier;
+    }
 
     /// <summary>
     /// Sets the period scaler of every instance on now: a running tick keeps the fraction of its period left
