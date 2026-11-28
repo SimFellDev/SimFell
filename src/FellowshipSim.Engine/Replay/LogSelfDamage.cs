@@ -15,6 +15,6 @@ public class LogSelfDamage
     [JsonPropertyName("amount")] public double Amount { get; set; }
     [JsonPropertyName("absorbed")] public double Absorbed { get; set; }
 
-    /// <summary>The amount before absorbs.</summary>
+    /// <summary>The log's <c>amount</c> + <c>absorbed</c>.</summary>
     [JsonIgnore] public double BeforeAbsorbs => Amount + Absorbed;
 }

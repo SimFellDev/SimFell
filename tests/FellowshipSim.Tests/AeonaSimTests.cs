@@ -168,8 +168,14 @@ public class AeonaSimTests(ITestOutputHelper output)
                         applied += Num("absorb");
                         break;
                     case "damage" when e.GetProperty("abilityGameID").GetInt32() == StaggerTickLogId && players.Contains(target):
-                        ticks += Num("amount") + Num("absorbed");
+                    {
+                        // The tick after mitigation: absorbed plus the health lost (LoggedHit.HealthLost), since the log's
+                        // amount has the absorbed part in it.
+                        double left = e.TryGetProperty("targetResources", out var tr) && tr.TryGetProperty("absorb", out var pool)
+                            && pool.ValueKind == JsonValueKind.Number ? pool.GetDouble() : 0;
+                        ticks += Num("absorbed") + (left > 0 ? 0 : Math.Max(Num("amount") - Num("absorbed"), 0));
                         break;
+                    }
                     case "damage" when source == aeona && !players.Contains(target):
                         damage += Num("amount");
                         break;
