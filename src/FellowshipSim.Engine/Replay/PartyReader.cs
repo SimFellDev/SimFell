@@ -7,7 +7,9 @@ namespace FellowshipSim.Engine.Replay;
 /// <summary>
 /// The <c>party_member</c> lines of a logged run: a line for each player of a whole-fight file's <see cref="FightParty"/>
 /// other than the simulated player, with the player's name, the role and name of the hero's record, the Stamina at which the
-/// record gives the health of the player's <c>combatantinfo</c> (<see cref="StaminaOf"/>), and its Armor.
+/// record gives the health of the player's <c>combatantinfo</c> (<see cref="StaminaOf"/>), and its Armor. A player with no
+/// <c>combatantinfo</c> (<see cref="FightPartyMember.HasCombatantInfo"/> false) has the Stamina of its hits' health and no
+/// <c>armor</c> key, so its Armor is the simulated hero's.
 /// </summary>
 public static class PartyReader
 {
@@ -35,6 +37,9 @@ public static class PartyReader
     private static PartyMemberLine Line(FightPartyMember member)
     {
         var record = GameHeroData.ByName(member.Hero) ?? throw new ArgumentException($"{member.Name}'s hero {member.Hero} has no hero record.");
+        // A player with no combatantinfo has no Armor of its own, and its Stamina is that of its hits' health when they have one.
+        if (!member.HasCombatantInfo)
+            return new PartyMemberLine(member.Name, record.Role, record.Name, member.MaxHealth > record.BaseHealth ? StaminaOf(member, record) : null);
         return new PartyMemberLine(member.Name, record.Role, record.Name, StaminaOf(member, record), member.Armor);
     }
 
