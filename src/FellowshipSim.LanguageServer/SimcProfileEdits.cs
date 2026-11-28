@@ -57,6 +57,7 @@ public static partial class SimcProfileEdits
         int valueStart = at - value.Length;
         if (key.StartsWith(DungeonProfile.PullPrefix, StringComparison.Ordinal)) return PullList(file, text, at, valueStart, key, value, always);
         if (key == SimProfile.Party) return PartyList(text, at, value, always);
+        if (key == SimProfile.IncomingHit) return IncomingHitList(text, at, value, always);
 
         var items = ValueItems(file, key, value, out string partial);
         return items == null ? null : List(items, partial, text, at, always);
@@ -90,8 +91,9 @@ public static partial class SimcProfileEdits
         items.AddRange(SimProfile.SettingNames.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
         items.AddRange(DungeonProfile.Keys.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
         items.Add(Item(DungeonProfile.PullPrefix[..^1], AplTokenKind.List, DungeonProfile.PullPrefix));
-        // A profile has a party_member line for each member.
+        // A profile has a party_member line for each member and an incoming_hit line for each kind of hit.
         items.Add(Key(SimProfile.Party, AplTokenKind.Keyword));
+        items.Add(Key(SimProfile.IncomingHit, AplTokenKind.Keyword));
 
         var list = List(items, part, text, at, always);
         var actionItems = actions?.Items.Where(i => file.ProfileHero == null || i.Text == AplActionLine.ListPrefix).ToList() ?? [];
@@ -246,6 +248,33 @@ public static partial class SimcProfileEdits
             PartyMemberLine.HeroKey => List(GameHeroData.Heroes.Select(h => Item(h.Name, AplTokenKind.Named, null, h.Role.ToString())).ToList(), partial, text, at, always),
             _ => null,
         };
+    }
+
+    // An incoming_hit line: after its name, the keys the line does not have and the words of target, school, preset and
+    // phase; its name has none, and the first part also takes none, the pattern of no hit.
+    private static CompletionList? IncomingHitList(string text, int at, string value, bool always)
+    {
+        int start = value.LastIndexOf(',') + 1;
+        string option = value[start..];
+        if (start == 0) return List([Item(IncomingHitLine.None, AplTokenKind.Named)], option.Trim(), text, at, always);
+
+        int eq = option.IndexOf('=');
+        if (eq < 0)
+        {
+            var used = value.Split(',').Skip(1).Select(o => o.Split('=')[0].Trim()).ToHashSet();
+            return List(IncomingHitLine.Keys.Where(k => k == option.Trim() || !used.Contains(k)).Select(Option).ToList(), option.Trim(), text, at, always);
+        }
+
+        string partial = option[(eq + 1)..].Trim();
+        IReadOnlyList<string>? words = option[..eq].Trim() switch
+        {
+            IncomingHitLine.TargetKey => IncomingHitLine.TargetNames,
+            IncomingHitLine.SchoolKey => IncomingHitLine.SchoolNames,
+            IncomingHitLine.PresetKey => IncomingHitLine.PresetNames,
+            IncomingHitLine.PhaseKey => IncomingHitLine.PhaseNames,
+            _ => null,
+        };
+        return words == null ? null : List(words.Select(w => Item(w, AplTokenKind.Named)).ToList(), partial, text, at, always);
     }
 
     // The creatures with the part in their names: quoted, as a name with a space is in the file's dungeons.

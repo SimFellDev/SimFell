@@ -124,13 +124,16 @@ public class HealerSimDeathTermsTests
     }
 
     [Fact]
-    public void A_Training_Dummys_Pattern_Hit_Takes_No_Member_Term()
+    public void A_Training_Dummys_Pattern_Hit_Takes_Each_Member_Term_Once()
     {
+        // A pattern's amount is unmitigated, so a training dummy's hit takes the DPS member's own share and the Helena
+        // member's auras as any enemy's hit does: the numbers of A_Helena_Members_Auras_Scale_The_Other_Members_Hits_While_It_Lives.
         var (ctx, _) = HealerFight("Helena");
         var dummy = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 1_000_000);
         dummy.IsTrainingDummy = true;
 
-        Assert.Equal(1000, ctx.DealDamageTo(ctx.Party[2], Magic(dummy)).Amount, 9);
-        Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Magic(dummy)).Amount, 9);
+        Assert.Equal(586.61, Math.Round(ctx.DealDamageTo(ctx.Party[2], Magic(dummy)).Amount, 2));
+        Assert.Equal(923.84, Math.Round(ctx.DealDamageTo(ctx.HeroMember, Magic(dummy)).Amount, 2));
+        Assert.Equal(300, ctx.DealDamageTo(ctx.Party[1], Magic(dummy)).Amount, 9);
     }
 }

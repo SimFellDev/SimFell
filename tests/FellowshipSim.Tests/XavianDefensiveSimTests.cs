@@ -11,7 +11,8 @@ namespace FellowshipSim.Tests;
 
 /// <summary>
 /// Sims of three Xavian fights of the dungeons with a WP16 run (Cithrel's Fall, Empyrean Sands): the logged Xavian's
-/// character from his <c>combatantinfo</c>, his default action list, the fight's dungeon text and the log's party, with
+/// character from his <c>combatantinfo</c>, his default action list, the fight's dungeon text, the log's party and the
+/// fight's own damage pattern (<see cref="PatternReader"/>), with
 /// <c>incoming_damage=true</c> at the default external healing interval, 500 fights at 4 threads. Each sim's numbers are
 /// against the log's (<c>data/research/tank-healer/wp14-xavian/scripts/logcheck.cs</c> computes the same from the file).
 /// Without the files it does nothing.
@@ -110,6 +111,8 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         {
             IncomingDamage = true,
             Party = [.. PartyReader.FromFight(raw, player.ActorId).Select(l => l.Resolve(hero0.Stats.TotalStamina, hero0.Stats.Armor))],
+            // The fight's own damage pattern (PatternReader).
+            Pattern = DamagePattern.Default with { Hits = PatternReader.FromFight(raw, player.ActorId) },
         };
         var lists = AplParser.ParseScript(actions ?? DefaultActionLists.Read(nameof(Xavian), DefaultActionLists.Names(nameof(Xavian))[0])!);
         var casts = new Dictionary<string, double>();
@@ -131,7 +134,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
     private static readonly string[] DefensiveLines = ["/solar_shield", "/decree_of_the_sun", "/shining_halo", "/brilliant_flare"];
 
     /// <summary>
-    /// A training fight of 300 s against the tank's damage pattern, 500 fights, the logged Xavian of qrdKLXWa4yR81gHk fight 2: the default list casts each defensive ability, and external healing required
+    /// A training fight of 300 s against the default damage pattern, 500 fights, the logged Xavian of qrdKLXWa4yR81gHk fight 2: the default list casts each defensive ability, and external healing required
     /// is lower than with their lines removed.
     /// </summary>
     [Fact]

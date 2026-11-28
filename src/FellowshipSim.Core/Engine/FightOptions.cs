@@ -29,14 +29,14 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 
     /// <summary>
     /// The setting <c>incoming_damage</c>, for a hero with role <see cref="Domain.Role.Tank"/> or <see cref="Domain.Role.Healer"/>:
-    /// a training fight has the damage pattern of the hero's role (<see cref="Pattern"/>).
+    /// a training fight and a dungeon fight have the damage pattern (<see cref="Pattern"/>).
     /// </summary>
     public bool IncomingDamage { get; init; }
 
-    /// <summary>The setting <c>enemy_difficulty</c>: the game's difficulty number of a tank's damage pattern's hits.</summary>
+    /// <summary>The setting <c>enemy_difficulty</c>: the game's difficulty number of a training fight's damage pattern.</summary>
     public int EnemyDifficulty { get; init; } = DefaultEnemyDifficulty;
 
-    /// <summary>The difficulty of a tank's damage pattern with no <c>enemy_difficulty</c> line: 47, Eternal 27.</summary>
+    /// <summary>The difficulty of a training fight's damage pattern with no <c>enemy_difficulty</c> line: 47, Eternal 27.</summary>
     public const int DefaultEnemyDifficulty = 47;
 
     /// <summary>
@@ -45,7 +45,7 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
     /// </summary>
     public double ExternalHealingInterval { get; init; } = ExternalHealing.DefaultInterval;
 
-    /// <summary>The settings of the training fight's damage pattern (<see cref="DamagePattern"/>).</summary>
+    /// <summary>The damage pattern of a fight with <see cref="IncomingDamage"/> (<see cref="DamagePattern"/>).</summary>
     public DamagePattern Pattern { get; init; } = DamagePattern.Default;
 
     /// <summary>

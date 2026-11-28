@@ -7,7 +7,7 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The settings <c>enemy</c> and <c>enemy_difficulty</c>, and a dungeon group's <c>creature</c> key.</summary>
+/// <summary>The setting <c>enemy_difficulty</c>, and a dungeon group's <c>creature</c> key.</summary>
 public class EnemySettingsTests(ITestOutputHelper output)
 {
     private const string Character = "helena=\"t\"\nprimary_stat=200\nstamina=500\n";
@@ -15,7 +15,7 @@ public class EnemySettingsTests(ITestOutputHelper output)
     [Fact]
     public void The_Enemy_Difficulty_Setting_Round_Trips_Through_Its_Text()
     {
-        var profile = SimProfile.Parse(Character + "incoming_damage=true\nenemy=pattern\nenemy_difficulty=35\n");
+        var profile = SimProfile.Parse(Character + "incoming_damage=true\nenemy_difficulty=35\n");
         Assert.Equal(35, profile.Settings.EnemyDifficulty);
         Assert.Equal(35, profile.Settings.Fight.EnemyDifficulty);
         string text = profile.Format();
@@ -33,9 +33,6 @@ public class EnemySettingsTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("enemy=999999")]
-    [InlineData("enemy=Not A Creature")]
-    [InlineData("enemy=Ice Shardling")]
     [InlineData("enemy_difficulty=20")]
     [InlineData("enemy_difficulty=x")]
     public void A_Bad_Enemy_Line_Is_A_Problem_Of_Its_Line(string line)
@@ -46,9 +43,8 @@ public class EnemySettingsTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void The_Settings_Have_The_Two_Keys()
+    public void The_Settings_Have_The_Difficulty_Key()
     {
-        Assert.Contains(SimProfile.Enemy, SimProfile.SettingNames);
         Assert.Contains(SimProfile.EnemyDifficulty, SimProfile.SettingNames);
         Assert.Contains("creature", DungeonProfile.GroupKeys);
     }

@@ -18,7 +18,7 @@ namespace FellowshipSim.Engine;
 /// <see cref="Deaths"/> is the fight's <see cref="FightOptions.Deaths"/>: false stops a party member's health at 1.
 /// <see cref="IncomingDamage"/> is the fight's <see cref="FightOptions.IncomingDamage"/>, for a hero with role
 /// <see cref="Role.Tank"/> or <see cref="Role.Healer"/>. <see cref="EnemyDifficulty"/> is the fight's
-/// <see cref="FightOptions.EnemyDifficulty"/>: the difficulty of a tank's damage pattern. <see cref="ExternalHealingInterval"/> is the fight's <see cref="FightOptions.ExternalHealingInterval"/>: the
+/// <see cref="FightOptions.EnemyDifficulty"/>: the difficulty of a training fight's damage pattern. <see cref="ExternalHealingInterval"/> is the fight's <see cref="FightOptions.ExternalHealingInterval"/>: the
 /// seconds from a hit to its restore in a sim of a hero with role <see cref="Role.Tank"/> and <see cref="IncomingDamage"/>.
 /// In that sim <see cref="TargetError"/> reads external healing required in place of DPS (<see cref="TargetErrorMoments"/>).
 /// <see cref="Pattern"/> is the fight's <see cref="FightOptions.Pattern"/>, null for <see cref="DamagePattern.Default"/>.

@@ -8,14 +8,14 @@ using Xunit.Abstractions;
 namespace FellowshipSim.Tests;
 
 /// <summary>
-/// A training fight's damage pattern (<see cref="DamagePattern"/>): a healer's three kinds of hit on the party, and a tank's
-/// three kinds on the hero.
+/// The damage pattern's hits (<see cref="DamagePatternRun"/>): each field of an <see cref="IncomingHitKind"/> with numbers,
+/// the targets and counts over 1,000 fights, each member's terms acting once, a dungeon fight's phases and a wipe's pause.
 /// </summary>
 public class DamagePatternTests(ITestOutputHelper output)
 {
     /// <summary>
     /// A hero of <paramref name="record"/> with no stats but its Stamina and Armor, no talents and no gear: Wait does
-    /// nothing, and Test Heal heals one living member <see cref="HealShare"/> of its max health.
+    /// nothing.
     /// </summary>
     private sealed class PatternHero(GameHeroRecord record) : Hero
     {
@@ -27,47 +27,29 @@ public class DamagePatternTests(ITestOutputHelper output)
 
         public override IReadOnlyList<TalentSlot> TalentTreeSlots => [];
 
-        public double HealShare { get; init; }
-
-        public static PatternHero Create(GameHeroRecord record, double healShare = 0)
+        public static PatternHero Create(GameHeroRecord record)
         {
-            var hero = new PatternHero(record) { HealShare = healShare };
+            var hero = new PatternHero(record);
             hero.Initialize();
             // The pattern's hits take the record's formula alone: a tank record's passive is off.
             hero.FightBegun += _ => hero.Auras.Remove(TankReducedIncomingDamage.Aura, SimTime.Zero);
             return hero;
         }
 
-        public override void Initialize()
-        {
-            Abilities.Add(new PatternAbility(this, 1, "Wait", AbilityTargetKind.Enemy, (_, _) => { }));
-            Abilities.Add(new PatternAbility(this, 2, "Test Heal", AbilityTargetKind.LivingMember,
-                (ctx, ability) => ability.HealHealthShare(ctx, ability.TargetMember(ctx), HealShare)));
-        }
+        public override void Initialize() => Abilities.Add(new WaitAbility(this));
 
         public override void ResetForIteration() => ResetCombatState();
     }
 
-    /// <summary>An instant ability of a 1 s cooldown whose cast does <paramref name="effect"/>.</summary>
-    private sealed class PatternAbility : Ability
+    private sealed class WaitAbility : Ability
     {
-        private readonly Action<SimulationContext, PatternAbility> _effect;
-
-        public PatternAbility(Hero owner, int id, string name, AbilityTargetKind kind, Action<SimulationContext, PatternAbility> effect)
-            : base(owner, id, name)
+        public WaitAbility(Hero owner) : base(owner, 1, "Wait")
         {
-            _effect = effect;
-            TargetKind = kind;
+            TargetKind = AbilityTargetKind.Enemy;
             SetCooldown(1);
         }
 
-        public PartyMember TargetMember(SimulationContext ctx) => CastTargetMember(ctx);
-
-        public override void Execute(SimulationContext ctx, EnemyTarget target)
-        {
-            TriggerCooldown(ctx);
-            _effect(ctx, this);
-        }
+        public override void Execute(SimulationContext ctx, EnemyTarget target) => TriggerCooldown(ctx);
     }
 
     private static readonly GameHeroRecord Vigour = GameHeroData.ByName("Vigour")!;
@@ -75,24 +57,27 @@ public class DamagePatternTests(ITestOutputHelper output)
     /// <summary>Helena's record with dodge, parry and block chance 0.</summary>
     private static readonly GameHeroRecord Unavoiding = GameHeroData.ByName("Helena")! with { DodgeChance = 0, ParryChance = 0, BlockChance = 0 };
 
-    /// <summary>The standard party of a healer hero: a Helena tank and two DPS heroes.</summary>
-    private static readonly PartyMemberSpec[] StandardParty =
+    /// <summary>A healer's party: a Helena tank of shares 0.1/0.2/0.3 and two DPS members of no own share.</summary>
+    private static readonly PartyMemberSpec[] Party =
     [
-        new("Tanky", Role.Tank, "Helena", 600, 700),
+        new("Tanky", Role.Tank, "Helena", 600, 700, new DamageTakenShares(0.1, 0.2, 0.3)),
         new("Archer", Role.Dps, "Elarion", 450, 300),
         new("Blades", Role.Dps, "Mara", 450, 300),
     ];
 
-    /// <summary>One hit of the pattern: the fight, its time, the member, the hit's raw amount and the member's max health, and the result.</summary>
-    private sealed record Taken(int Fight, double At, PartyMember Member, string Name, double Raw, double Max, DamageTaken Result);
+    /// <summary>One hit: the fight, its time, the member, the hit and the result.</summary>
+    private sealed record Taken(int Fight, double At, PartyMember Member, IncomingHit Hit, DamageTaken Result);
+
+    private static IncomingHitKind Kind(string name = "hit", IncomingHitTarget target = IncomingHitTarget.Tank, double amount = 100, double interval = 2,
+        string preset = "EnemyMagicalDirect", DamageSchool school = DamageSchool.Magic) =>
+        new(name, target, school, preset, amount, interval, Spread: 0, IntervalSpread: 0);
 
     /// <summary>
-    /// <paramref name="fights"/> fights of <paramref name="seconds"/> of <paramref name="pattern"/> on a hero of
-    /// <paramref name="record"/> and <paramref name="party"/>, against one training dummy: a healer's pattern for a healer
-    /// record, a tank's for a tank record at <paramref name="difficulty"/>. <paramref name="setup"/> runs at each fight's start.
+    /// <paramref name="fights"/> training fights of <paramref name="seconds"/> of <paramref name="pattern"/> on a hero of
+    /// <paramref name="record"/> and <paramref name="party"/> at <paramref name="difficulty"/>, against one training dummy.
     /// </summary>
     private static List<Taken> Fights(DamagePattern pattern, int fights, double seconds, GameHeroRecord record, IReadOnlyList<PartyMemberSpec> party,
-        int difficulty = 47, bool deaths = false, Action<SimulationContext>? setup = null)
+        int difficulty = 47, Action<SimulationContext>? setup = null)
     {
         var taken = new List<Taken>();
         for (int fight = 1; fight <= fights; fight++)
@@ -100,347 +85,336 @@ public class DamagePatternTests(ITestOutputHelper output)
             var hero = PatternHero.Create(record);
             hero.Stats.Stamina = 500;
             hero.Stats.Armor = 700;
-            var ctx = new SimulationContext(hero) { Deaths = deaths };
+            var ctx = new SimulationContext(hero) { Deaths = false };
             ctx.SeedRolls(fight);
             hero.ResetForIteration();
             hero.BeginFight(ctx);
             ctx.MakeParty(party);
             ctx.FightEnd = SimTime.FromSeconds(seconds);
             var dummy = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 100_000_000);
-            // MonteCarloSimulator.Fight's training dummies are so.
             dummy.IsTrainingDummy = true;
             ctx.Player.CurrentTarget = dummy;
             int f = fight;
-            foreach (var member in ctx.Party)
-            {
-                member.DamageTaken += (m, result, hit, c) => taken.Add(new Taken(f, c.CurrentTime.TotalSeconds, m, hit.AbilityName, hit.Amount, m.Health.Max, result));
-            }
+            foreach (var member in ctx.Party) member.DamageTaken += (m, result, hit, c) => taken.Add(new Taken(f, c.CurrentTime.TotalSeconds, m, hit, result));
             setup?.Invoke(ctx);
-            if (record.Role == Role.Healer) DamagePatternHits.BeginHealer(ctx, pattern, dummy);
-            else DamagePatternHits.BeginTank(ctx, pattern, dummy, DifficultyScaling.WithDifficulty(difficulty)!);
+            DamagePatternHits.BeginTraining(ctx, pattern, dummy, DifficultyScaling.WithDifficulty(difficulty)!);
             ctx.RunUntil(SimTime.FromSeconds(seconds), null);
         }
         return taken;
     }
 
-    private static readonly DamagePattern NoSpread = DamagePattern.Default with { Spread = 0, IntervalSpread = 0 };
+    private static DamagePattern Of(params IncomingHitKind[] kinds) => DamagePattern.Default with { Hits = kinds };
 
-    // The hits each fight of a renewal process with a first hit one interval in: L / I - 1/2, the spread's own term
-    // (variance / (2 I²), 0.0017 at a spread of 0.2) aside.
-    private static double HitsAFight(double seconds, double interval) => seconds / interval - 0.5;
+    private const double D47 = 175.45;
 
-    // ------------------------------------------------------------------ a healer's pattern
+    // ------------------------------------------------------------------ timing
 
     [Fact]
-    public void A_Healers_Three_Kinds_Hit_At_Their_Rates_And_Mean_Shares_Over_1000_Fights()
+    public void A_Kinds_Events_Are_An_Interval_Apart_And_The_First_Is_At_First()
+    {
+        var plain = Fights(Of(Kind(interval: 2)), 1, 9, Vigour, Party);
+        Assert.Equal([2.0, 4, 6, 8], plain.Select(t => t.At));
+        var first = Fights(Of(Kind(interval: 2) with { First = 0.5 }), 1, 9, Vigour, Party);
+        Assert.Equal([0.5, 2.5, 4.5, 6.5, 8.5], first.Select(t => t.At));
+
+        // With an interval spread of 0.2, the first event is 0.9 to 1.1 intervals in.
+        var spread = Fights(Of(Kind(interval: 2) with { IntervalSpread = 0.2 }), 1000, 2.5, Vigour, Party);
+        var firsts = spread.GroupBy(t => t.Fight).Select(g => g.Min(t => t.At)).ToList();
+        Assert.Equal(1000, firsts.Count);
+        Assert.InRange(firsts.Min(), 1.8 - 0.001, 1.81);
+        Assert.InRange(firsts.Max(), 2.19, 2.2 + 0.001);
+    }
+
+    [Fact]
+    public void A_Kinds_Hits_Over_1000_Fights_Are_The_Fights_Seconds_Over_Its_Interval()
     {
         const int fights = 1000;
         const double seconds = 300;
-        var taken = Fights(DamagePattern.Default, fights, seconds, Vigour, StandardParty);
-        var p = DamagePattern.Default;
-
-        var tank = taken.Where(t => t.Name == DamagePattern.TankHitName).ToList();
-        var pulse = taken.Where(t => t.Name == DamagePattern.PartyPulseName).ToList();
-        var single = taken.Where(t => t.Name == DamagePattern.MemberHitName).ToList();
-        output.WriteLine($"tank_hit {tank.Count / (fights * seconds / 60):F3} a minute, mean share {tank.Average(t => t.Raw / t.Max):F5}");
-        output.WriteLine($"party_pulse {pulse.Count / 4.0 / (fights * seconds / 60):F3} a minute, mean share {pulse.Average(t => t.Raw / t.Max):F5}");
-        output.WriteLine($"member_hit {single.Count / (fights * seconds / 60):F3} a minute, mean share {single.Average(t => t.Raw / t.Max):F5}");
-
-        // Hits a minute: 60 / interval, less the half hit a fight the first interval leaves out.
-        Assert.InRange(tank.Count / (double)fights, HitsAFight(seconds, 1.670) * 0.995, HitsAFight(seconds, 1.670) * 1.005);
-        Assert.InRange(pulse.Count / 4.0 / fights, HitsAFight(seconds, 7.729) * 0.995, HitsAFight(seconds, 7.729) * 1.005);
-        Assert.InRange(single.Count / (double)fights, HitsAFight(seconds, 7.563) * 0.995, HitsAFight(seconds, 7.563) * 1.005);
-        // Mean shares: the spread's mean is 1.
-        Assert.Equal(0.08430, tank.Average(t => t.Raw / t.Max), 3);
-        Assert.Equal(0.16616, pulse.Average(t => t.Raw / t.Max), 3);
-        Assert.Equal(0.25253, single.Average(t => t.Raw / t.Max), 3);
-        Assert.Equal((p.TankHit, p.TankHitInterval, p.PartyPulse, p.PartyPulseInterval, p.MemberHit, p.MemberHitInterval),
-            (0.08430, 1.670, 0.16616, 7.729, 0.25253, 7.563));
-
-        // tank_hit on the tank alone; a pulse on all four members at once; member_hit on each of the three others in a third.
-        Assert.All(tank, t => Assert.Equal("Tanky", t.Member.Spec.Name));
-        Assert.All(pulse.GroupBy(t => (t.Fight, t.At)), g => Assert.Equal(4, g.Select(t => t.Member).Distinct().Count()));
-        Assert.DoesNotContain(single, t => t.Member.Spec.Role == Role.Tank);
-        foreach (var member in single.GroupBy(t => t.Member.Spec.Name)) Assert.InRange(member.Count() / (double)single.Count, 0.32, 0.347);
-        Assert.Equal(3, single.Select(t => t.Member.Spec.Name).Distinct().Count());
-        // A hit of no flag: no outcome but a hit, and every term 1 for these members.
-        Assert.All(taken, t => Assert.Equal(IncomingHitOutcome.Hit, t.Result.Outcome));
-        Assert.All(taken, t => Assert.Equal(t.Raw, t.Result.Amount, 6));
+        var taken = Fights(Of(Kind(interval: 7.5) with { IntervalSpread = 0.2, Spread = 0.2 }), fights, seconds, Vigour, Party);
+        // A renewal process with its first event one interval in: L / I − 1/2 events a fight.
+        double expected = seconds / 7.5 - 0.5;
+        output.WriteLine($"{taken.Count / (double)fights:F3} hits a fight against {expected:F3}; mean amount {taken.Average(t => t.Hit.Amount):F2}");
+        Assert.InRange(taken.Count / (double)fights, expected * 0.995, expected * 1.005);
+        Assert.InRange(taken.Average(t => t.Hit.Amount), 100 * D47 * 0.998, 100 * D47 * 1.002);
+        Assert.InRange(taken.Min(t => t.Hit.Amount) / (100 * D47), 0.9, 0.905);
+        Assert.InRange(taken.Max(t => t.Hit.Amount) / (100 * D47), 1.095, 1.1);
     }
 
     [Fact]
-    public void A_Kinds_First_Hit_Is_One_Interval_After_The_Fights_Start()
+    public void A_Burst_Is_Its_Casts_A_Gap_Apart()
     {
-        var exact = Fights(NoSpread, 1, 30, Vigour, StandardParty);
-        Assert.Equal(1.670, exact.First(t => t.Name == DamagePattern.TankHitName).At, 6);
-        Assert.Equal(7.729, exact.First(t => t.Name == DamagePattern.PartyPulseName).At, 6);
-        Assert.Equal(7.563, exact.First(t => t.Name == DamagePattern.MemberHitName).At, 6);
-        Assert.Equal([1.67, 3.34, 5.01], exact.Where(t => t.Name == DamagePattern.TankHitName).Take(3).Select(t => Math.Round(t.At, 6)));
-
-        var spread = Fights(DamagePattern.Default, 1000, 10, Vigour, StandardParty);
-        var first = spread.Where(t => t.Name == DamagePattern.TankHitName).GroupBy(t => t.Fight).Select(g => g.Min(t => t.At)).ToList();
-        Assert.Equal(1000, first.Count);
-        // SimTime has whole milliseconds.
-        Assert.InRange(first.Min(), 1.670 * 0.9 - 0.001, 1.670 * 0.905);
-        Assert.InRange(first.Max(), 1.670 * 1.095, 1.670 * 1.1 + 0.001);
+        var taken = Fights(Of(Kind(interval: 10) with { Burst = 3, BurstGap = 0.5 }), 1, 25, Vigour, Party);
+        Assert.Equal([10.0, 10.5, 11, 20, 20.5, 21], taken.Select(t => t.At));
     }
 
     [Fact]
-    public void Each_Hit_And_Each_Interval_Spread_From_0_9_To_1_1_At_0_2_And_Not_At_0()
+    public void A_Damage_Over_Time_Ticks_Its_Duration_And_A_Cast_Refreshes_It()
     {
-        var taken = Fights(DamagePattern.Default, 300, 60, Vigour, StandardParty);
-        var tank = taken.Where(t => t.Name == DamagePattern.TankHitName).ToList();
-        var shares = tank.Select(t => t.Raw / t.Max / 0.08430).ToList();
-        var gaps = tank.GroupBy(t => t.Fight).SelectMany(g => g.Zip(g.Skip(1), (a, b) => (b.At - a.At) / 1.670)).ToList();
-        output.WriteLine($"hit spread {shares.Min():F4} to {shares.Max():F4}; interval spread {gaps.Min():F4} to {gaps.Max():F4}");
-        Assert.InRange(shares.Min(), 0.9, 0.905);
-        Assert.InRange(shares.Max(), 1.095, 1.1);
-        // SimTime has whole milliseconds.
-        Assert.InRange(gaps.Min(), 0.9 - 0.002 / 1.670, 0.905);
-        Assert.InRange(gaps.Max(), 1.095, 1.1 + 0.002 / 1.670);
+        // A cast at 10 ticks at 11, 12 and 13, each a periodic hit.
+        var dot = Kind(interval: 10, preset: "EnemyMagicalOT") with { Period = 1, Duration = 3 };
+        var once = Fights(Of(dot), 1, 15, Vigour, Party);
+        Assert.Equal([11.0, 12, 13], once.Select(t => t.At));
+        Assert.All(once, t => Assert.True(t.Hit.Periodic));
+        Assert.All(once, t => Assert.Equal(100 * D47 * 0.3, t.Result.Amount, 6));
 
-        var exact = Fights(NoSpread, 20, 60, Vigour, StandardParty).Where(t => t.Name == DamagePattern.TankHitName).ToList();
-        Assert.All(exact, t => Assert.Equal(0.08430, t.Raw / t.Max, 9));
+        // Casts every 2 s refresh it: one tick a second from 3 s on, never two at once.
+        var refreshed = Fights(Of(dot with { Interval = 2 }), 1, 10.5, Vigour, Party);
+        Assert.Equal([3.0, 4, 5, 6, 7, 8, 9, 10], refreshed.Select(t => t.At));
     }
 
     [Fact]
-    public void A_Kind_With_A_Share_Of_0_Has_No_Hit()
+    public void An_Amount_Is_The_Base_Amount_Times_The_Difficultys_Damage_Scale_And_The_Scale()
     {
-        var taken = Fights(DamagePattern.Default with { PartyPulse = 0 }, 20, 60, Vigour, StandardParty);
-        Assert.DoesNotContain(taken, t => t.Name == DamagePattern.PartyPulseName);
-        Assert.Contains(taken, t => t.Name == DamagePattern.TankHitName);
-        Assert.Contains(taken, t => t.Name == DamagePattern.MemberHitName);
-        Assert.Empty(Fights(DamagePattern.Default with { Scale = 0 }, 5, 60, Vigour, StandardParty));
-    }
-
-    [Fact]
-    public void Damage_Scale_Multiplies_Each_Amount()
-    {
-        var one = Fights(DamagePattern.Default, 20, 60, Vigour, StandardParty);
-        var two = Fights(DamagePattern.Default with { Scale = 2 }, 20, 60, Vigour, StandardParty);
-        Assert.Equal(one.Count, two.Count);
-        Assert.Equal(one.Select(t => (t.Fight, t.At, t.Name)), two.Select(t => (t.Fight, t.At, t.Name)));
-        Assert.All(one.Zip(two), p => Assert.Equal(2 * p.First.Raw, p.Second.Raw, 6));
-
-        var half = Fights(DamagePattern.Default with { Scale = 0.5 }, 20, 60, Unavoiding, []);
-        var tankOne = Fights(DamagePattern.Default, 20, 60, Unavoiding, []);
-        Assert.All(tankOne.Zip(half), p => Assert.Equal(0.5 * p.First.Raw, p.Second.Raw, 6));
-    }
-
-    [Fact]
-    public void The_Heros_Absorb_And_Damage_Reduction_Aura_On_A_Member_Act_On_A_Hit()
-    {
-        var reduction = AuraDef.Effect("Test Guard", 9901, 60, 1, StatModifier.More(StatType.IncomingDamageMultiplier, 0.5));
-        var taken = Fights(NoSpread with { PartyPulse = 0, MemberHit = 0 }, 1, 4, Vigour, StandardParty, setup: ctx =>
+        foreach (var (difficulty, scale) in new[] { (35, 80.57), (47, 175.45) })
         {
-            var tank = ctx.Party.Single(m => m.Spec.Name == "Tanky");
-            ctx.ApplyAbsorb(tank, ctx.Player, 77, 1000, 60, 1.0);
-            // The aura from the hit before the second.
-            ctx.Schedule(SimTime.FromSeconds(2), c => tank.Actor.Auras.Apply(reduction, c.CurrentTime));
-        });
-        Assert.Equal(2, taken.Count);
-        double raw = 0.08430 * taken[0].Max;
-        Assert.Equal(raw, taken[0].Raw, 6);
-        Assert.Equal(1000, taken[0].Result.Absorbed, 6);
-        Assert.Equal(raw - 1000, taken[0].Result.Amount, 6);
-        Assert.Equal(0, taken[1].Result.Absorbed, 6);
-        Assert.Equal(raw * 0.5, taken[1].Result.Amount, 6);
-    }
-
-    [Fact]
-    public void A_Member_At_0_Health_Dies_And_Its_Kind_Hits_No_Other()
-    {
-        var taken = Fights(NoSpread with { TankHit = 0.6, PartyPulse = 0, MemberHit = 0 }, 1, 20, Vigour, StandardParty, deaths: true);
-        Assert.Equal(2, taken.Count);
-        Assert.All(taken, t => Assert.Equal("Tanky", t.Member.Spec.Name));
-        Assert.True(taken[1].Member.Health.IsDead);
-        Assert.Equal(2 * 1.670, taken[1].At, 6);
-    }
-
-    [Fact]
-    public void A_Party_With_No_Tank_Has_No_Tank_Hit_And_One_With_Two_Hits_The_First()
-    {
-        var noTank = Fights(DamagePattern.Default, 20, 60, Vigour, [new("Archer", Role.Dps, "Elarion", 450, 300), new("Blades", Role.Dps, "Mara", 450, 300)]);
-        Assert.DoesNotContain(noTank, t => t.Name == DamagePattern.TankHitName);
-        Assert.Equal(3, noTank.Where(t => t.Name == DamagePattern.MemberHitName).Select(t => t.Member.Spec.Name).Distinct().Count());
-
-        var twoTanks = Fights(DamagePattern.Default, 20, 60, Vigour, [new("Tanky", Role.Tank, "Helena", 600, 700), new("Shield", Role.Tank, "Xavian", 600, 700), new("Archer", Role.Dps, "Elarion", 450, 300)]);
-        Assert.All(twoTanks.Where(t => t.Name == DamagePattern.TankHitName), t => Assert.Equal("Tanky", t.Member.Spec.Name));
-        Assert.All(twoTanks.Where(t => t.Name == DamagePattern.MemberHitName), t => Assert.NotEqual(Role.Tank, t.Member.Spec.Role));
-        Assert.Equal(4, twoTanks.Where(t => t.Name == DamagePattern.PartyPulseName).Select(t => t.Member.Spec.Name).Distinct().Count());
-    }
-
-    // ------------------------------------------------------------------ a tank's pattern
-
-    [Fact]
-    public void A_Tanks_Three_Kinds_Hit_At_Their_Rates_And_Mean_Amounts_Over_1000_Fights()
-    {
-        const int fights = 1000;
-        const double seconds = 300;
-        var taken = Fights(DamagePattern.Default, fights, seconds, Unavoiding, []);
-        var p = DamagePattern.Default;
-        Assert.Equal((p.AutoAttack, p.AutoAttackInterval, p.PhysicalHit, p.PhysicalHitInterval, p.MagicHit, p.MagicHitInterval),
-            (174.360, 0.888, 341.026, 9.624, 116.892, 2.569));
-        Assert.Equal(175.45, DifficultyScaling.WithDifficulty(47)!.Damage);
-        foreach (var (name, amount, interval) in new[] { ("auto_attack", 174.360, 0.888), ("physical_hit", 341.026, 9.624), ("magic_hit", 116.892, 2.569) })
-        {
-            var hits = taken.Where(t => t.Name == name).ToList();
-            output.WriteLine($"{name}: {hits.Count / (fights * seconds / 60):F3} a minute, mean raw {hits.Average(t => t.Raw):F1}, mean unmitigated {hits.Average(t => t.Result.Unmitigated):F1}");
-            Assert.InRange(hits.Count / (double)fights, HitsAFight(seconds, interval) * 0.995, HitsAFight(seconds, interval) * 1.005);
-            Assert.InRange(hits.Average(t => t.Raw), amount * 175.45 * 0.998, amount * 175.45 * 1.002);
-            // Unmitigated is the raw amount on a hit, 0 on a miss: an auto attack misses 0.05 of the time.
-            double hitShare = name == "auto_attack" ? 1 - DamageTakenFormula.MissChance : 1;
-            Assert.InRange(hits.Average(t => t.Result.Unmitigated), amount * 175.45 * hitShare * 0.99, amount * 175.45 * hitShare * 1.01);
+            var taken = Fights(Of(Kind()) with { Scale = 1.5 }, 1, 3, Vigour, Party, difficulty);
+            Assert.Equal(100 * scale * 1.5, Assert.Single(taken).Hit.Amount, 6);
         }
+        Assert.Empty(Fights(Of(Kind()) with { Scale = 0 }, 5, 30, Vigour, Party));
+        Assert.Empty(Fights(DamagePattern.None, 5, 30, Vigour, Party));
+        Assert.Empty(Fights(Of(Kind(amount: 0)), 5, 30, Vigour, Party));
+    }
+
+    [Fact]
+    public void A_Training_Fight_Is_A_Boss_Phase()
+    {
+        var taken = Fights(Of(Kind("any"), Kind("boss") with { Phase = IncomingHitPhase.Boss }, Kind("trash") with { Phase = IncomingHitPhase.Trash }),
+            1, 9, Vigour, Party);
+        Assert.Equal(4, taken.Count(t => t.Hit.AbilityName == "any"));
+        Assert.Equal(4, taken.Count(t => t.Hit.AbilityName == "boss"));
+        Assert.DoesNotContain(taken, t => t.Hit.AbilityName == "trash");
+    }
+
+    // ------------------------------------------------------------------ targets
+
+    [Fact]
+    public void Each_Target_Picks_Its_Members_Over_1000_Fights_Of_A_Healers_Sim()
+    {
+        var pattern = Of(Kind("tank", IncomingHitTarget.Tank), Kind("all", IncomingHitTarget.All), Kind("random1", IncomingHitTarget.Random),
+            Kind("random2", IncomingHitTarget.Random) with { Count = 2 }, Kind("not_tank", IncomingHitTarget.NotTank),
+            Kind("not_tank2", IncomingHitTarget.NotTank) with { Count = 2 });
+        var taken = Fights(pattern, 1000, 20.5, Vigour, Party);
+        int casts = 1000 * 10;
+        var byKind = taken.GroupBy(t => t.Hit.AbilityName).ToDictionary(g => g.Key, g => g.ToList());
+
+        Assert.All(byKind["tank"], t => Assert.Equal("Tanky", t.Member.Spec.Name));
+        Assert.Equal(casts, byKind["tank"].Count);
+        Assert.Equal(casts * 4, byKind["all"].Count);
+        Assert.All(byKind["all"].GroupBy(t => (t.Fight, t.At)), g => Assert.Equal(4, g.Select(t => t.Member).Distinct().Count()));
+        Assert.Equal(casts, byKind["random1"].Count);
+        Assert.Equal(casts * 2, byKind["random2"].Count);
+        Assert.All(byKind["random2"].GroupBy(t => (t.Fight, t.At)), g => Assert.Equal(2, g.Select(t => t.Member).Distinct().Count()));
+        Assert.DoesNotContain(byKind["not_tank"].Concat(byKind["not_tank2"]), t => t.Member.Spec.Role == Role.Tank);
+        Assert.Equal(casts * 2, byKind["not_tank2"].Count);
+        foreach (var (name, members) in new[] { ("random1", 4), ("random2", 4), ("not_tank", 3), ("not_tank2", 3) })
+        {
+            foreach (var member in byKind[name].GroupBy(t => t.Member.Spec.Name))
+            {
+                double share = member.Count() / (double)byKind[name].Count;
+                output.WriteLine($"{name}: {member.Key} {share:F4}");
+                Assert.InRange(share, 1.0 / members - 0.015, 1.0 / members + 0.015);
+            }
+            Assert.Equal(members, byKind[name].Select(t => t.Member.Spec.Name).Distinct().Count());
+        }
+    }
+
+    [Fact]
+    public void In_A_Tanks_Sim_A_Random_Pick_Of_Another_Member_Hits_No_One()
+    {
+        // The other members of a tank's sim take no damage: the hero takes a quarter of a random kind's casts and every
+        // tank and area cast, and no cast of another role.
+        var pattern = Of(Kind("tank", IncomingHitTarget.Tank), Kind("all", IncomingHitTarget.All), Kind("random1", IncomingHitTarget.Random),
+            Kind("not_tank", IncomingHitTarget.NotTank));
+        var taken = Fights(pattern, 1000, 20.5, Unavoiding, [new("Mender", Role.Healer, "Vigour", 450, 300), Party[1], Party[2]]);
         Assert.All(taken, t => Assert.True(t.Member.IsHero));
-    }
-
-    [Theory]
-    [InlineData(35, 80.57)]
-    [InlineData(47, 175.45)]
-    public void A_Tanks_Base_Amount_Is_Times_The_Difficultys_Damage_Scale(int difficulty, double scale)
-    {
-        var taken = Fights(NoSpread, 1, 30, Unavoiding, [], difficulty);
-        Assert.Equal(174.360 * scale, taken.First(t => t.Name == DamagePattern.AutoAttackName).Raw, 6);
-        Assert.Equal(341.026 * scale, taken.First(t => t.Name == DamagePattern.PhysicalHitName).Raw, 6);
-        Assert.Equal(116.892 * scale, taken.First(t => t.Name == DamagePattern.MagicHitName).Raw, 6);
+        Assert.Equal(10_000, taken.Count(t => t.Hit.AbilityName == "tank"));
+        Assert.Equal(10_000, taken.Count(t => t.Hit.AbilityName == "all"));
+        double share = taken.Count(t => t.Hit.AbilityName == "random1") / 10_000.0;
+        output.WriteLine($"the hero's share of random1's casts {share:F4}");
+        Assert.InRange(share, 0.235, 0.265);
+        Assert.DoesNotContain(taken, t => t.Hit.AbilityName == "not_tank");
     }
 
     [Fact]
-    public void An_Auto_Attack_Is_Dodged_Parried_And_Blocked_And_The_Other_Kinds_Are_Not()
+    public void A_Kind_With_No_Living_Member_Of_Its_Target_Has_No_Hit()
     {
-        var avoiding = Unavoiding with { DodgeChance = 0.1, ParryChance = 0.1, BlockChance = 0.1 };
-        var taken = Fights(DamagePattern.Default, 200, 300, avoiding, []);
-        var auto = taken.Where(t => t.Name == DamagePattern.AutoAttackName).ToList();
-        double Share(IncomingHitOutcome outcome) => auto.Count(t => t.Result.Outcome == outcome) / (double)auto.Count;
-        output.WriteLine($"{auto.Count} auto attacks: miss {Share(IncomingHitOutcome.Miss):F4}, dodge {Share(IncomingHitOutcome.Dodge):F4}, parry {Share(IncomingHitOutcome.Parry):F4}, block {Share(IncomingHitOutcome.Block):F4}");
-        Assert.InRange(Share(IncomingHitOutcome.Miss), 0.045, 0.055);
-        Assert.InRange(Share(IncomingHitOutcome.Dodge), 0.095, 0.105);
-        Assert.InRange(Share(IncomingHitOutcome.Parry), 0.095, 0.105);
-        Assert.InRange(Share(IncomingHitOutcome.Block), 0.095, 0.105);
-        // A blocked hit: amount × 0.8 − Armor × 0.15, after the armor term.
-        var blocked = auto.First(t => t.Result.Outcome == IncomingHitOutcome.Block);
-        Assert.Equal(DamageTakenFormula.Blocked(blocked.Raw * DamageTakenFormula.ArmorMultiplier(700), DamageTakenFormula.BlockDamageReductionMultiplier, 700), blocked.Result.Amount, 6);
-        Assert.All(taken.Where(t => t.Name != DamagePattern.AutoAttackName), t => Assert.Equal(IncomingHitOutcome.Hit, t.Result.Outcome));
+        var taken = Fights(Of(Kind("tank", IncomingHitTarget.Tank)), 5, 20, Vigour, [Party[1], Party[2]]);
+        Assert.Empty(taken);
+    }
+
+    // ------------------------------------------------------------------ each member's terms once
+
+    [Fact]
+    public void A_Tank_Heros_Hit_Takes_Its_Formula_Once()
+    {
+        var taken = Fights(Of(Kind("physical", preset: "EnemyPhysicalDirect", school: DamageSchool.Physical), Kind("magic")), 1, 3, Unavoiding, []);
+        double raw = 100 * D47;
+        var physical = taken.Single(t => t.Hit.AbilityName == "physical");
+        var magic = taken.Single(t => t.Hit.AbilityName == "magic");
+        Assert.Equal(raw, physical.Result.Unmitigated, 6);
+        Assert.Equal(raw * DamageTakenFormula.ArmorMultiplier(700), physical.Result.Amount, 6);
+        Assert.Equal(raw, magic.Result.Amount, 6);
     }
 
     [Fact]
-    public void Armor_Acts_On_A_Physical_Hit_And_Not_On_A_Magic_Hit()
+    public void A_Tank_Members_Hit_Is_Its_Share_Once()
     {
-        var taken = Fights(NoSpread, 1, 30, Unavoiding, []);
-        var physical = taken.First(t => t.Name == DamagePattern.PhysicalHitName);
-        var magic = taken.First(t => t.Name == DamagePattern.MagicHitName);
-        Assert.Equal(physical.Raw * DamageTakenFormula.ArmorMultiplier(700), physical.Result.Amount, 6);
-        Assert.Equal(magic.Raw, magic.Result.Amount, 6);
-        Assert.True(DamageTakenFormula.ArmorMultiplier(700) < 0.8);
+        var taken = Fights(Of(Kind("physical", preset: "EnemyPhysicalDirect", school: DamageSchool.Physical), Kind("magic"),
+            Kind("auto", preset: "EnemyPhysicalAutoAttack", school: DamageSchool.Physical)), 1, 3, Vigour, Party);
+        double raw = 100 * D47;
+        Assert.Equal(raw * 0.2, taken.Single(t => t.Hit.AbilityName == "physical").Result.Amount, 6);
+        Assert.Equal(raw * 0.3, taken.Single(t => t.Hit.AbilityName == "magic").Result.Amount, 6);
+        // An auto attack of a tank member rolls no avoidance: its share has it.
+        Assert.Equal(raw * 0.1, taken.Single(t => t.Hit.AbilityName == "auto").Result.Amount, 6);
     }
 
     [Fact]
-    public void The_Heros_Aura_On_The_First_Dummy_Scales_A_Hit()
+    public void A_Dps_Members_Hit_Takes_Its_Own_Share_And_Its_Armor_Once()
     {
-        var weakened = AuraDef.Effect("Test Weakness", 9902, 60, 1, StatModifier.More(StatType.DamageScale, 0.5));
-        var plain = Fights(NoSpread, 1, 30, Unavoiding, []);
-        var scaled = Fights(NoSpread, 1, 30, Unavoiding, [], setup: ctx => ctx.AllEnemies[0].Auras.Apply(weakened, SimTime.Zero));
-        Assert.Equal(plain.Count, scaled.Count);
-        Assert.All(plain.Zip(scaled), p => Assert.Equal(0.5 * p.First.Raw, p.Second.Raw, 6));
+        double share = DpsMemberDamageTaken.For("Elarion");
+        var party = new PartyMemberSpec[] { new("Archer", Role.Dps, "Elarion", 450, 539, OwnDamageTaken: share) };
+        var taken = Fights(Of(Kind("physical", IncomingHitTarget.NotTank, preset: "EnemyPhysicalArea", school: DamageSchool.Physical),
+            Kind("magic", IncomingHitTarget.NotTank)), 1, 3, Vigour, party, setup: ctx => ctx.HeroMember.Health.Restore(0, ctx));
+        double raw = 100 * D47;
+        var archer = taken.Where(t => t.Member.Spec.Name == "Archer").ToList();
+        foreach (var t in archer)
+        {
+            double expected = t.Hit.AbilityName == "physical" ? raw * DamageTakenFormula.ArmorMultiplier(539) * share : raw * share;
+            Assert.Equal(expected, t.Result.Amount, 6);
+        }
+        Assert.NotEmpty(archer);
+        // The healer hero itself takes no own share.
+        Assert.All(taken.Where(t => t.Member.IsHero && t.Hit.AbilityName == "magic"), t => Assert.Equal(raw, t.Result.Amount, 6));
     }
 
-    // ------------------------------------------------------------------ through the simulator
-
-    private static MonteCarloResult Sim(GameHeroRecord record, FightOptions options, int fights, double seconds, int targets = 1,
-        double healShare = 0, List<(double At, string Name, double Raw)>? hits = null)
+    [Fact]
+    public void A_Healer_Member_And_A_Helena_Members_Auras_Act_Once()
     {
-        string apl = healShare > 0 ? "actions=test_heal,target_if=min:member.health.pct\nactions+=/wait" : "actions=wait";
+        // A tank's sim of no other member taking damage aside, a healer member is a member of no own share: in a healer's
+        // sim with a second healer and a Helena tank member, the healer member takes the formula and the Helena auras once.
+        var effect = TankMemberEffects.For("Helena")!;
+        var party = new PartyMemberSpec[] { new("Tanky", Role.Tank, "Helena", 600, 700, new DamageTakenShares(0.1, 0.2, 0.3)), new("Mender", Role.Healer, "Vigour", 450, 300) };
+        var taken = Fights(Of(Kind("magic", IncomingHitTarget.All)), 1, 3, Vigour, party);
+        double raw = 100 * D47;
+        Assert.Equal(raw * effect.AllyDamageTaken * effect.AllyMagicDamageTaken, taken.Single(t => t.Member.Spec.Name == "Mender").Result.Amount, 6);
+        Assert.Equal(raw * effect.AllyDamageTaken * effect.AllyMagicDamageTaken, taken.Single(t => t.Member.IsHero).Result.Amount, 6);
+        // The tank member's share has its own auras.
+        Assert.Equal(raw * 0.3, taken.Single(t => t.Member.Spec.Name == "Tanky").Result.Amount, 6);
+    }
+
+    // ------------------------------------------------------------------ dungeon fights
+
+    /// <summary>A dungeon of a trash pull (0 to 30 s), 10 s of downtime, and a boss pull (40 to 70 s).</summary>
+    private static readonly DungeonProfile TwoPulls = DungeonProfile.Parse(
+        "dungeon=Test\ndifficulty=10\ntime_limit=600\n"
+        + "pull.1=/duration=30\npull.1+=/count=2,name=Imp,hit_points=100000\n"
+        + "pull.2=/duration=30,downtime=10\npull.2+=/boss.1,name=Big Imp,hit_points=1000000\n");
+
+    private static List<(double At, string Name, string Enemy, bool Dead)> Dungeon(DamagePattern pattern, GameHeroRecord record, DungeonProfile dungeon,
+        bool deaths = false, int fights = 1)
+    {
+        var hits = new List<(double, string, string, bool)>();
         var sim = new MonteCarloSimulator(() =>
         {
-            var hero = PatternHero.Create(record, healShare);
+            var hero = PatternHero.Create(record);
             hero.Stats.Stamina = 500;
             hero.Stats.Armor = 700;
-            if (hits != null) hero.OnDamageTaken += (_, hit, ctx) => hits.Add((ctx.CurrentTime.TotalSeconds, hit.AbilityName, hit.Amount));
+            hero.OnDamageTaken += (_, hit, ctx) => hits.Add((Math.Round(ctx.CurrentTime.TotalSeconds, 3), hit.AbilityName, hit.Enemy.Name, ctx.HeroMember.Health.IsDead));
             return hero;
-        }, AplParser.ParseScript(apl));
-        return sim.Run(SimTime.FromSeconds(seconds), fights, targets, degreeOfParallelism: 1, fight: options);
+        }, AplParser.ParseScript("actions=wait"));
+        sim.Run(SimTime.FromSeconds(600), fights, degreeOfParallelism: 1,
+            fight: new FightOptions(Dungeon: dungeon) { IncomingDamage = true, Deaths = deaths, Pattern = pattern, Party = [] });
+        return hits;
     }
 
-    private static FightOptions Training(DamagePattern? pattern = null, IReadOnlyList<PartyMemberSpec>? party = null) =>
-        new() { IncomingDamage = true, Deaths = false, Pattern = pattern ?? DamagePattern.Default, Party = party ?? [] };
+    [Fact]
+    public void A_Dungeon_Fight_Has_Its_Boss_Lines_In_A_Boss_Window_And_Its_Trash_Lines_Outside_It()
+    {
+        var hits = Dungeon(Of(Kind("boss", IncomingHitTarget.All) with { Interval = 1, Phase = IncomingHitPhase.Boss },
+            Kind("trash", IncomingHitTarget.All) with { Interval = 1, Phase = IncomingHitPhase.Trash }, Kind("any", IncomingHitTarget.All) with { Interval = 1 }),
+            Vigour, TwoPulls);
+        var boss = hits.Where(h => h.Name == "boss").Select(h => h.At).ToList();
+        var trash = hits.Where(h => h.Name == "trash").Select(h => h.At).ToList();
+        var any = hits.Where(h => h.Name == "any").Select(h => h.At).ToList();
+        output.WriteLine($"boss {boss.Min()}..{boss.Max()} ({boss.Count}); trash {trash.Min()}..{trash.Max()} ({trash.Count}); any {any.Count}");
+        // Trash: 1 to 29 s; the Imps die at 30 s, before the event of that time, which waits with no time left. The downtime
+        // pauses every line. In the boss pull from 40 s, the boss line's first event is one interval in, and the any line's
+        // waiting event comes at once.
+        Assert.Equal(Enumerable.Range(1, 29).Select(i => (double)i), trash);
+        Assert.Equal(Enumerable.Range(41, 29).Select(i => (double)i), boss);
+        Assert.Equal([.. Enumerable.Range(1, 29).Select(i => (double)i), .. Enumerable.Range(40, 30).Select(i => (double)i)], any);
+        // The hit's enemy: the boss in the boss window, an enemy in combat outside it.
+        Assert.All(hits.Where(h => h.At >= 40), h => Assert.Equal("Big Imp", h.Enemy));
+        Assert.All(hits.Where(h => h.At < 40), h => Assert.Equal("Imp", h.Enemy));
+    }
 
     [Fact]
-    public void A_Healers_Training_Fight_Has_The_Pattern()
+    public void A_Kinds_Wait_Outside_Its_Phase_Carries_Into_Its_Next_Window()
     {
-        var result = Sim(Vigour, Training(party: StandardParty), 5, 60);
-        Assert.Equal(
-            [DamagePattern.MemberHitName, DamagePattern.PartyPulseName, DamagePattern.TankHitName],
-            result.PartyDamageTaken!.ByAbility.Select(r => r.Name).Order(StringComparer.Ordinal));
+        // An interval of 20 s: trash events at 20 s; 10 s left at the pull's end at 30 s; the next trash window is the
+        // third pull at 90 s (40 s long), so the events come at 100 s and 120 s.
+        var dungeon = DungeonProfile.Parse("dungeon=Test\ndifficulty=10\ntime_limit=600\n"
+            + "pull.1=/duration=30\npull.1+=/count=1,name=Imp,hit_points=100000\n"
+            + "pull.2=/duration=30,downtime=10\npull.2+=/boss.1,name=Big Imp,hit_points=1000000\n"
+            + "pull.3=/duration=40,downtime=20\npull.3+=/count=1,name=Imp,hit_points=100000\n");
+        var hits = Dungeon(Of(Kind("trash", IncomingHitTarget.All) with { Interval = 20, Phase = IncomingHitPhase.Trash }), Vigour, dungeon);
+        Assert.Equal([20.0, 100, 120], hits.Select(h => h.At));
+    }
+
+    [Fact]
+    public void A_Wipe_Pauses_The_Pattern_To_The_Partys_Revival()
+    {
+        // A healer alone: the first hit at 1 s kills it, a wipe; the revival is 8 s later, and the next event comes the
+        // interval's 1 s of active time after it.
+        var hits = Dungeon(Of(Kind("kill", IncomingHitTarget.All, amount: 1_000_000, interval: 1), Kind("small", IncomingHitTarget.All, amount: 1, interval: 0.25)),
+            Vigour, TwoPulls with { Pulls = [TwoPulls.Pulls[0] with { DurationSeconds = 30 }] }, deaths: true);
+        var kills = hits.Where(h => h.Name == "kill").Select(h => h.At).ToList();
+        output.WriteLine(string.Join(", ", kills.Take(4)));
+        Assert.Equal(PartyRevival.Seconds, 8);
+        Assert.Equal([1.0, 10, 19, 28], kills.Take(4));
+        // No hit lands on the dead hero between the wipe and the revival.
+        Assert.DoesNotContain(hits, h => h.At > 1 && h.At < 9);
+    }
+
+    [Fact]
+    public void A_Dps_Heros_Dungeon_Fight_Has_No_Pattern()
+    {
+        var rime = GameHeroData.ByName("Rime")!;
+        Assert.Empty(Dungeon(Of(Kind(target: IncomingHitTarget.All)), rime, TwoPulls));
+    }
+
+    // ------------------------------------------------------------------ the default list
+
+    [Fact]
+    public void The_Default_List_Has_Its_Lines_And_Base_Damage_A_Second()
+    {
+        var hits = DamagePatternDefaults.Hits;
+        Assert.Equal(14, hits.Count);
+        Assert.Equal(8, hits.Count(h => h.Phase == IncomingHitPhase.Boss));
+        Assert.Equal(6, hits.Count(h => h.Phase == IncomingHitPhase.Trash));
+        Assert.Equal(["auto_attack", "tank_buster", "physical_hit", "spell", "aoe", "dot"], hits.Select(h => h.Name).Distinct());
+        // amount × members a cast (4 for all) × hits an event / interval, over each phase's seconds: 515.62 base a second
+        // against the logs' 515.39 over 14,570 boss and 25,435 trash seconds.
+        double Rate(IncomingHitKind k) => k.Amount * (k.Target == IncomingHitTarget.All ? 4 : k.Count) * k.HitsAnEvent / k.Interval;
+        double total = (hits.Where(h => h.Phase == IncomingHitPhase.Boss).Sum(Rate) * 14_570 + hits.Where(h => h.Phase == IncomingHitPhase.Trash).Sum(Rate) * 25_435) / 40_005;
+        output.WriteLine($"{total:F2} base a second");
+        Assert.InRange(total, 515.39 * 0.995, 515.39 * 1.005);
+        Assert.Equal(DamagePatternDefaults.Hits, DamagePattern.Default.Kinds);
+    }
+
+    [Fact]
+    public void A_Training_Fight_Through_The_Simulator_Has_A_Row_For_Each_Kind_Name()
+    {
+        var sim = new MonteCarloSimulator(() =>
+        {
+            var hero = PatternHero.Create(Vigour);
+            hero.Stats.Stamina = 500;
+            return hero;
+        }, AplParser.ParseScript("actions=wait"));
+        var result = sim.Run(SimTime.FromSeconds(600), 5, 3, degreeOfParallelism: 1, fight: new FightOptions { IncomingDamage = true, Deaths = false, Party = Party });
+        // The default list's boss lines: every name of the list, each a row of the first training dummy.
+        Assert.Equal(["aoe", "auto_attack", "dot", "physical_hit", "spell", "tank_buster"],
+            result.PartyDamageTaken!.ByAbility.Select(r => r.Name).Distinct().Order(StringComparer.Ordinal));
         Assert.All(result.PartyDamageTaken.ByAbility, r => Assert.Equal("Training Dummy 1", r.Creature));
-    }
-
-    [Fact]
-    public void A_Tanks_Training_Fight_Has_The_Pattern_On_The_First_Training_Dummy()
-    {
-        var result = Sim(Unavoiding, Training(), 5, 60, targets: 3);
-        Assert.Equal(
-            [DamagePattern.AutoAttackName, DamagePattern.MagicHitName, DamagePattern.PhysicalHitName],
-            result.DamageTaken!.Select(r => r.Name).Order(StringComparer.Ordinal));
-        Assert.All(result.DamageTaken!, r => Assert.Equal("Training Dummy 1", r.Creature));
-    }
-
-    [Fact]
-    public void A_Tanks_Pattern_Has_The_Same_Hits_With_1_And_With_5_Training_Dummies()
-    {
-        // Helena with her default list: her damage, procs and heals differ with 5 dummies, and the pattern's hits do not.
-        List<(double, string, double)> Hits(int targets)
-        {
-            var hits = new List<(double, string, double)>();
-            var lists = AplParser.ParseScript(DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0])!);
-            new MonteCarloSimulator(() =>
-            {
-                var hero = HeroImporter.Import(new CharacterBuild { Hero = "Helena", PrimaryStat = 200, Stamina = 500, Armor = 700 });
-                hero.OnDamageTaken += (_, hit, ctx) => hits.Add((ctx.CurrentTime.TotalSeconds, hit.AbilityName, hit.Amount));
-                return hero;
-            }, lists).Run(SimTime.FromSeconds(120), 20, targets, degreeOfParallelism: 1, fight: Training());
-            return hits;
-        }
-        var one = Hits(1);
-        Assert.NotEmpty(one);
-        Assert.Equal(one, Hits(5));
-    }
-
-    [Fact]
-    public void Mean_Hps_Rises_And_Overheal_Falls_With_Damage_Scale()
-    {
-        // A tank_hit of 5% of the tank's max health each 2 s, and Test Heal of 10% of a member's max health at each cast: more than the tank loses at each scale.
-        var pattern = DamagePattern.Default with { TankHit = 0.05, TankHitInterval = 2, PartyPulse = 0, MemberHit = 0 };
-        var results = new[] { 0.5, 1, 1.5, 2 }.Select(scale => (scale, Sim(Vigour, Training(pattern with { Scale = scale }, party: StandardParty), 50, 120, healShare: 0.1))).ToList();
-        foreach (var (scale, r) in results) output.WriteLine($"damage_scale {scale}: MeanHps {r.MeanHps:F1}, OverhealShare {r.OverhealShare:F4}");
-        for (int i = 1; i < results.Count; i++)
-        {
-            Assert.True(results[i].Item2.MeanHps > results[i - 1].Item2.MeanHps);
-            Assert.True(results[i].Item2.OverhealShare < results[i - 1].Item2.OverhealShare);
-        }
-    }
-
-    [Fact]
-    public void A_Healers_Defaults_Take_Tank_Hit_Over_Its_Interval_Of_The_Tanks_Max_Health_A_Second()
-    {
-        const double seconds = 600;
-        var result = Sim(Vigour, Training(party: StandardParty), 100, seconds);
-        var row = result.PartyDamageTaken!.ByAbility.Single(r => r.Name == DamagePattern.TankHitName);
-        double tankMax = GameHeroData.ByName("Helena")!.BaseMaxHealth(600);
-        double perSecond = row.Amount / seconds / tankMax;
-        output.WriteLine($"tank_hit: {perSecond:F5} of the tank's max health a second against {0.08430 / 1.670:F5}");
-        Assert.InRange(perSecond, 0.08430 / 1.670 * 0.95, 0.08430 / 1.670 * 1.05);
-        // deaths=false: the tank sits at 1 health and every hit counts whole.
-        Assert.Equal(row.Unmitigated, row.Amount, 3);
-    }
-
-    [Fact]
-    public void A_Tanks_Defaults_Have_The_Sum_Of_Each_Kinds_Base_Amount_Over_Its_Interval_As_Unmitigated_Dtps()
-    {
-        const double seconds = 600;
-        var result = Sim(Unavoiding, Training(), 100, seconds);
-        double expected = 175.45 * (174.360 / 0.888 + 341.026 / 9.624 + 116.892 / 2.569);
-        output.WriteLine($"MeanUnmitigatedDtps {result.MeanUnmitigatedDtps:F1} against {expected:F1}");
-        Assert.InRange(result.MeanUnmitigatedDtps!.Value, expected * 0.95, expected * 1.05);
     }
 }

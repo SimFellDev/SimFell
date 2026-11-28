@@ -4,8 +4,8 @@
 @using FellowshipSim.Engine
 @*
     The Modes tab's cards for a tank or healer hero (a DPS hero has none): the incoming damage switch with its Deaths switch
-    and a tank's external healing interval, the party's members, a tank's difficulty of the damage pattern, and the damage pattern of a
-    training fight. Each field writes its line into the sim's profile (SimPageState).
+    and a tank's external healing interval, the party's members, a training fight's difficulty of the damage pattern, and the
+    damage pattern. Each field writes its line into the sim's profile (SimPageState).
 *@
 @if (State.HasIncomingDamageFields)
 {
@@ -61,24 +61,21 @@
 
         @if (State.Mode == SimMode.TrainingDummies)
         {
-            @if (State.HeroRole == Role.Tank)
-            {
-                <Card Title="Enemy">
-                    <div class="fields">
-                        <label class="field wide" data-tooltip="@DifficultyTip">
-                            Difficulty
-                            <select @bind:get="State.EnemyDifficulty" @bind:set="v => State.EnemyDifficulty = v">
-                                @foreach (var level in DifficultyScaling.Levels)
-                                {
-                                    <option @key="level.Difficulty" value="@level.Difficulty">@level.Label</option>
-                                }
-                            </select>
-                        </label>
-                    </div>
-                </Card>
-            }
-            <DamagePatternCard State="State" />
+            <Card Title="Enemy">
+                <div class="fields">
+                    <label class="field wide" data-tooltip="@DifficultyTip">
+                        Difficulty
+                        <select @bind:get="State.EnemyDifficulty" @bind:set="v => State.EnemyDifficulty = v">
+                            @foreach (var level in DifficultyScaling.Levels)
+                            {
+                                <option @key="level.Difficulty" value="@level.Difficulty">@level.Label</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+            </Card>
         }
+        <DamagePatternCard State="State" />
     }
 }
 
@@ -95,7 +92,7 @@
 
     private const string IntervalTip = "The seconds from a hit to the external healing that restores it, in the external healing required.";
 
-    private const string DifficultyTip = "The game's difficulty of the damage pattern's hits: each hit's damage is times the difficulty's damage scale.";
+    private const string DifficultyTip = "The game's difficulty of the damage pattern's hits: each hit's damage is times the difficulty's damage scale. A dungeon fight has its dungeon's difficulty.";
 
     private const string StandardTip = "Replaces the members with the standard party of the hero's role.";
 

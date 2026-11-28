@@ -173,6 +173,20 @@ public class SimcLanguageServerTests
     }
 
     [Fact]
+    public void An_Incoming_Hit_Line_Has_Its_Keys_And_Their_Values()
+    {
+        Assert.Contains("incoming_hit", Items(Hero + "incoming_|"));
+        Assert.Equal(["none"], Items(Hero + "incoming_hit=|"));
+        Assert.Equal(IncomingHitLine.Keys, Items(Hero + "incoming_hit=a,|"));
+        Assert.DoesNotContain("target", Items(Hero + "incoming_hit=a,target=tank,|"));
+        Assert.Equal(["tank", "all", "random", "not_tank"], Items(Hero + "incoming_hit=a,target=|"));
+        Assert.Equal(["physical", "magic"], Items(Hero + "incoming_hit=a,school=|"));
+        Assert.Equal(["any", "boss", "trash"], Items(Hero + "incoming_hit=a,phase=|"));
+        Assert.Contains("EnemyMagicalArea", Items(Hero + "incoming_hit=a,preset=EnemyMag|"));
+        Assert.Empty(Items(Hero + "incoming_hit=a,amount=|"));
+    }
+
+    [Fact]
     public void A_Source_Link_Is_One_Token()
     {
         const string text = "rime=\"x\"\nsource=https://example.com/a?b=1";

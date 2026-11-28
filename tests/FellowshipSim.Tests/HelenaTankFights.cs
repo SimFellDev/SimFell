@@ -155,7 +155,7 @@ public static class HelenaTankFights
 
     /// <summary>
     /// A training fight of 300 s of player <paramref name="player"/>'s build in <paramref name="wholeFightPath"/> with
-    /// <c>incoming_damage=true</c>, the tank's damage pattern; its rates.
+    /// <c>incoming_damage=true</c>, the default damage pattern; its rates.
     /// </summary>
     public static Rates Training(string wholeFightPath, int player, string actions, int iterations, int threads)
     {

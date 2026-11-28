@@ -288,17 +288,22 @@ public class SimEngineContractTests
         var character = new SimcProfile(new CharacterBuild { Hero = "Helena", Name = "h", PrimaryStat = 200, Stamina = 500 },
             DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0])!);
         var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format()
-            + "incoming_damage=true\ndeaths=false\nenemy=pattern\nenemy_difficulty=35\nauto_attack=150\nmagic_hit_interval=3\ndamage_spread=0.1\ndamage_scale=1.5\n");
+            + "incoming_damage=true\ndeaths=false\nenemy_difficulty=35\ndamage_spread=0.1\ndamage_scale=1.5\n"
+            + "incoming_hit=swing,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=150,interval=1.5\n"
+            + "incoming_hit=rot,target=random,count=2,school=magic,preset=EnemyMagicalOT,amount=40,interval=8,first=2,burst=2,burst_gap=0.5,period=1,duration=4,phase=boss,spread=0,interval_spread=0.1\n");
         var request = new SimRequest(profile.Profile, profile.Settings);
 
         var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
 
         Assert.Equal(35, sent.Settings.EnemyDifficulty);
         Assert.Equal(profile.Settings.Pattern, sent.Settings.Pattern);
-        Assert.Equal(150, sent.Settings.Pattern!.AutoAttack);
+        Assert.Equal(150, sent.Settings.Pattern!.Hits![0].Amount);
+        Assert.Equal(IncomingHitPhase.Boss, sent.Settings.Pattern.Hits[1].Phase);
         Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());
+        var options = sent.Settings.FightFor(sent.Profile);
+        Assert.Equal(options.Pattern, JsonSerializer.Deserialize<FightOptions>(JsonSerializer.Serialize(options, Web), Web)!.Pattern);
         var result = await _engine.SimulateAsync(request.Profile, request.Settings);
-        Assert.Contains(result.DamageTaken!, r => r.Name == DamagePattern.AutoAttackName && r.Creature == "Training Dummy 1");
+        Assert.Contains(result.DamageTaken!, r => r.Name == "swing" && r.Creature == "Training Dummy 1");
         Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(await _engine.SimulateAsync(sent.Profile, sent.Settings), Web));
     }
 
