@@ -66,7 +66,7 @@ public class PartyTextTests(ITestOutputHelper output)
     [Theory]
     [InlineData("party_member=A,role=wizard", "'wizard' is not a role (tank, healer, dps)")]
     [InlineData("party_member=A,role=", "'' is not a role (tank, healer, dps)")]
-    [InlineData("party_member=A,speed=3", "'speed' is not a party member key (role, hero, stamina, armor, damage_taken)")]
+    [InlineData("party_member=A,speed=3", "'speed' is not a party member key (role, hero, stamina, armor, damage_taken, sustain)")]
     [InlineData("party_member=A,stamina=-1", "'-1' is below 0")]
     [InlineData("party_member=A,armor=-0.5", "'-0.5' is below 0")]
     [InlineData("party_member=A,stamina=many", "'many' is not a number")]
@@ -97,7 +97,7 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void The_Party_Keys_Are_The_Keys_The_Line_Reads()
     {
-        Assert.Equal(["role", "hero", "stamina", "armor", "damage_taken"], SimProfile.PartyKeys);
+        Assert.Equal(["role", "hero", "stamina", "armor", "damage_taken", "sustain"], SimProfile.PartyKeys);
         foreach (string key in SimProfile.PartyKeys)
         {
             Assert.DoesNotContain(SimProfile.Problems($"rime=\"x\"\nparty_member=A,{key}=1"), p => p.Problem.Contains("is not a party member key", StringComparison.Ordinal));

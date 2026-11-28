@@ -129,6 +129,13 @@ public static class PatternReader
         })];
     }
 
+    /// <summary>True for a whole-fight file whose <c>difficultyLevel</c> has a damage scale (<see cref="DifficultyScaling.WithDifficulty"/>).</summary>
+    internal static bool HasDamageScale(ReadOnlyMemory<byte> wholeFight)
+    {
+        using var summary = WholeFight.ToDungeonFight(wholeFight);
+        return DifficultyScaling.WithDifficulty(Int(new RawFightValue(summary.RootElement)["fight"]["difficultyLevel"]) ?? 0) != null;
+    }
+
     /// <summary>The hits of a fight with their terms, the landed means, the phases' seconds, the tank and each enemy's creature.</summary>
     private sealed record Prepared(List<Hit> Hits, Dictionary<Hit, (DamageSchool School, string Preset, CreatureAbilityHit? Creature)> Terms,
         Dictionary<(int, long), double> Landed, double BossSeconds, double TrashSeconds, int? Tank, Dictionary<int, int> CreatureOf, double Difficulty);

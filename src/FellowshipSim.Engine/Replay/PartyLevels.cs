@@ -66,6 +66,9 @@ internal static class PartyLevels
             }
         });
         foreach (var (id, auras) in open) foreach (var (_, at) in auras) windows[id].Add((at, end));
+        // Each member's windows merged in time order, walked once with the hits (which come in time order).
+        var merged = windows.ToDictionary(w => w.Key, w => Merge(w.Value));
+        var next = members.Keys.ToDictionary(k => k, _ => 0);
 
         foreach (var h in hits)
         {
@@ -78,7 +81,11 @@ internal static class PartyLevels
             m.UnmitigatedByClass[c] += h.Counted;
             m.BeforeAbsorbsByClass[c] += h.BeforeAbsorbs;
             double ms = h.Time * 1000;
-            if (!windows[h.Target].Any(w => ms >= w.Start && ms <= w.End))
+            var own = merged[h.Target];
+            int i = next[h.Target];
+            while (i < own.Count && own[i].End < ms) i++;
+            next[h.Target] = i;
+            if (!(i < own.Count && own[i].Start <= ms))
             {
                 m.UnmitigatedOutside[c] += h.Counted;
                 m.BeforeAbsorbsOutside[c] += h.BeforeAbsorbs;
@@ -100,5 +107,16 @@ internal static class PartyLevels
             }
         }
         return ([.. members.Values], (end - start) / 1000);
+    }
+
+    private static List<(double Start, double End)> Merge(List<(double Start, double End)> windows)
+    {
+        var merged = new List<(double Start, double End)>();
+        foreach (var w in windows.OrderBy(w => w.Start))
+        {
+            if (merged.Count > 0 && w.Start <= merged[^1].End) merged[^1] = (merged[^1].Start, Math.Max(merged[^1].End, w.End));
+            else merged.Add(w);
+        }
+        return merged;
     }
 }

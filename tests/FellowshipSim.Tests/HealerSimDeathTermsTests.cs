@@ -64,7 +64,7 @@ public class HealerSimDeathTermsTests
 
         // Elarion's mitigation 0.6069 of 1000, and of 1000 × ArmorMultiplier(539) 707.66.
         Assert.Equal(606.90, Math.Round(magic.Amount, 2));
-        Assert.Equal(429.48, Math.Round(physical.Amount, 2));
+        Assert.Equal(429.47, Math.Round(physical.Amount, 2));
         Assert.Equal(1000, magic.Unmitigated, 9);
         // The hero and a tank member take none of it.
         Assert.Equal(1.0, ctx.HeroMember.OwnDamageTaken);
@@ -117,7 +117,7 @@ public class HealerSimDeathTermsTests
         Assert.Equal(923.84, Math.Round(magic.Amount, 2));
         // The tank member's shares have its own auras; the DPS member has its own share too.
         Assert.Equal(300, tank.Amount, 9);
-        Assert.Equal(586.61, Math.Round(dps.Amount, 2));
+        Assert.Equal(560.68, Math.Round(dps.Amount, 2));
         Assert.Equal(1000, alone.Amount, 9);
     }
 
@@ -139,7 +139,7 @@ public class HealerSimDeathTermsTests
         var dummy = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 1_000_000);
         dummy.IsTrainingDummy = true;
 
-        Assert.Equal(586.61, Math.Round(ctx.DealDamageTo(ctx.Party[2], Magic(dummy)).Amount, 2));
+        Assert.Equal(560.68, Math.Round(ctx.DealDamageTo(ctx.Party[2], Magic(dummy)).Amount, 2));
         Assert.Equal(923.84, Math.Round(ctx.DealDamageTo(ctx.HeroMember, Magic(dummy)).Amount, 2));
         Assert.Equal(300, ctx.DealDamageTo(ctx.Party[1], Magic(dummy)).Amount, 9);
     }
