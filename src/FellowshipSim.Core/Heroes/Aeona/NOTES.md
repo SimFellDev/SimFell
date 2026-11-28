@@ -59,7 +59,12 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
   sqrt(5/N) for those N lines. The replay takes an eruption's enemies from these lines (`LoggedApplications`): the engine's
   stack is the log's on 49,761 paired ticks, against 44,127 with the nearest group of tick hits.
 - Every removal of an Entropy's Claim instance erupts in the same millisecond at a full duration (76/76, 111/111, 141/141,
-  63/63, 67/67, 141/141 and 26/26 over seven slices), and 42 of 49 removals at the target's death erupt.
+  63/63, 67/67, 141/141 and 26/26 over seven slices), and 42 of 49 removals at the target's death erupt. A removal at
+  the target's death with no other enemy alive within 800 has no application line (12 of 90 in the logs), and a replay's
+  eruption there reaches no enemy.
+- Every source value of an Entropic Burst tick is the latest eruption's on that enemy: Intellect, DamageScale, Expertise,
+  BalancingDamageAura, crit chance and crit power (game data, binary). The crit and spread rolls and the target's values
+  are each tick's.
 - Temporal Barrage fires 5 bolts a cast: the first 0.43 to 0.70 s after the cast, the rest a hasted 0.5 s apart
   (3ZFzwxmn4JaYqR12 fight 1 @ 31.034, 48.267, 58.617, 67.538).
 - Chrono Trigger's tick rate is on every enemy's Echoes of Ruin while an enemy has Unfolding Doom, and the running ticks
