@@ -13,16 +13,17 @@ public static class FightImport
     /// The profile of the character <paramref name="profile"/> with <paramref name="settings"/>, played by the player with actor
     /// ID <paramref name="playerId"/> in a whole-fight file's UTF-8 JSON: the fight's dungeon, the other players'
     /// <c>party_member</c> lines and, for a hero of role tank or healer, the party's <c>incoming_hit</c> lines with
-    /// <c>incoming_damage=true</c>. A player's slice of a fight (<see cref="OnePlayersEventsProblem"/>), a file the readers
-    /// cannot read, or a file with no such player gives the <see cref="ImportedProfile.Problem"/>.
+    /// <c>incoming_damage=true</c>. A player's slice of a fight for a tank or healer hero (<see cref="OnePlayersEventsProblem"/>),
+    /// a file the readers cannot read, or a file with no such player gives the <see cref="ImportedProfile.Problem"/>.
     /// </summary>
     public static ImportedProfile Run(ReadOnlyMemory<byte> wholeFight, int playerId, SimcProfile profile, SimSettings settings)
     {
         try
         {
-            if (!HasThePartysEvents(wholeFight)) return new ImportedProfile(null, OnePlayersEventsProblem, null);
-            // The pattern's lines act in a sim with incoming damage, which is a tank's or a healer's.
+            // The pattern's lines act in a sim with incoming damage, which is a tank's or a healer's. They read the party's hits
+            // taken, which a player's slice lacks; its dungeon and party read as a whole fight's.
             bool takesHits = GameHeroData.ByName(profile.Build.Hero)?.Role is Role.Tank or Role.Healer;
+            if (takesHits && !HasThePartysEvents(wholeFight)) return new ImportedProfile(null, OnePlayersEventsProblem, null);
             var imported = SimProfile.FromFight(profile, takesHits ? settings with { IncomingDamage = true } : settings, wholeFight, playerId);
             return new ImportedProfile(imported.Format(), null, CurrentPatch(wholeFight));
         }
@@ -55,7 +56,7 @@ public static class FightImport
     }
 
     // True for a fight of the patch the engine models, and for a fight with no report start time.
-    private static bool CurrentPatch(ReadOnlyMemory<byte> wholeFight)
+    internal static bool CurrentPatch(ReadOnlyMemory<byte> wholeFight)
     {
         var start = RawFightHead.Read(wholeFight.Span)["report_start_time"];
         return start.IsNull || GamePatch.Current.Covers(DateTimeOffset.FromUnixTimeMilliseconds((long)RawFightValue.Num(start)).UtcDateTime, null);

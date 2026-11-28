@@ -185,8 +185,8 @@ fight](#import-a-logged-fight)) writes them for a tank or a healer hero.
 `ISimEngine.ImportFightAsync(wholeFight, playerId, profile, settings)` imports a logged fight into a profile. The fight
 is a whole-fight file: the party download of a fight, every party member's events (`<report>_fight<N>.raw.json`), from
 `ReplayLibrary.GetPartyFightFileAsync`. The profile's character plays as the player with actor ID `playerId`. The result
-is an `ImportedProfile`: the profile's text, the problem of a fight the engine cannot read, and whether the fight is of
-the patch the engine models.
+is an `ImportedProfile`: `Text`, the profile's text; `Problem`, the problem of a fight the engine cannot read; and
+`CurrentPatch`, true for a fight of the patch the engine models.
 
 - **Dungeon.** The fight's dungeon lines replace the profile's dungeon.
 - **Party.** A `party_member` line for each other player of the fight replaces the profile's party.
@@ -194,7 +194,7 @@ the patch the engine models.
   `incoming_damage=true`. The profile's `damage_spread`, `damage_interval_spread` and `damage_scale` stay. A DPS hero's
   profile has no `incoming_hit` line.
 - **Problems.** A player's slice of a fight (`<report>_fight<N>_p<player>.raw.json`) has the player's damage events
-  alone, and its import is a problem. So is a file the readers cannot read, and an actor ID of no player of the fight.
+  alone, and its import for a tank or a healer hero is a problem. So is a file the readers cannot read, and an actor ID of no player of the fight.
 
 The import's text is a profile like any other: save it, change its `incoming_hit` lines, and sim it.
 
@@ -415,8 +415,8 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles
 Replace `PROFILE` with the name of your profile file.
 
 `simfell` writes the result to stdout and its progress to stderr. Ctrl+C cancels the sim. You can run several at once.
-Each option is a line added at the end of the profile, so it replaces the profile's own line for that setting. The
-options are the following:
+Each sim setting option is a line added at the end of the profile, so it replaces the profile's own line for that
+setting. The options are the following:
 
 - `--profile <file>`: the profile to sim (required)
 - `--iterations <n>`: fights (default 100 for a profile with no sim settings)

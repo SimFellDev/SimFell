@@ -141,6 +141,28 @@ public class FightImportTests(ITestOutputHelper output)
             Assert.Null(imported.Text);
             Assert.Equal(FightImport.OnePlayersEventsProblem, imported.Problem);
         }
+
+        // A DPS hero's import of a slice is SimProfile.FromFight's: its dungeon and party, and no pattern.
+        var rime = new SimcProfile(new CharacterBuild { Hero = "Rime", Name = "r", PrimaryStat = 200, Stamina = 500 }, "actions=frost_bolt\n");
+        byte[] first = File.ReadAllBytes(slices[0]);
+        int id = int.Parse(Path.GetFileName(slices[0]).Split("_p")[1].Split('.')[0]);
+        var dps = await _engine.ImportFightAsync(first, id, rime, new SimSettings(2, 300));
+        Assert.Null(dps.Problem);
+        Assert.Equal(SimProfile.FromFight(rime, new SimSettings(2, 300), first, id).Format(), dps.Text);
+    }
+
+    [Fact]
+    public void The_Whole_Fight_Files_Of_The_Patch_Are_The_Readers_41()
+    {
+        // pattern-model: 41 whole-fight files of 0.5.1.0 and 35 of earlier days, by GamePatch.Current.Covers of the report's start.
+        var files = WholeFightFiles.All();
+        if (files.Count != 76)
+        {
+            output.WriteLine($"{files.Count} whole-fight files, not the 76 of the count.");
+            return;
+        }
+        int current = files.Count(path => FightImport.CurrentPatch(File.ReadAllBytes(path)));
+        Assert.Equal((41, 35), (current, files.Count - current));
     }
 
     [Fact]

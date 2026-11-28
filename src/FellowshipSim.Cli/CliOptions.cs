@@ -22,7 +22,7 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
     /// The sim of <paramref name="profileText"/> (<see cref="Read"/>), with the dungeon, party and damage pattern of
     /// <see cref="ImportFightPath"/>'s fight as <see cref="Player"/> when the command line names one
     /// (<see cref="LocalSimEngine.ImportFightAsync(ReadOnlyMemory{byte}, int, SimcProfile, SimSettings, CancellationToken)"/>),
-    /// and whether the fight is of the patch the engine models (true without an import).
+    /// and <c>CurrentPatch</c>: true for a fight of the patch the engine models, and true without an import.
     /// </summary>
     /// <exception cref="FormatException">The profile does not parse.</exception>
     /// <exception cref="CliUsageException">The fight has no player <see cref="Player"/>.</exception>
@@ -87,7 +87,7 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
 
         Runs a Monte Carlo sim of a simc profile. The action list is the profile's actions lines, and its sim settings
         (iterations=, duration=, a dungeon's lines and the rest the Sim page writes) are the defaults of the options below:
-        each option is a line added at the end of the profile, and the last line of a setting is the setting.
+        each sim setting option is a line added at the end of the profile, and the last line of a setting is the setting.
 
         Options:
           --profile <file>      Profile to simulate (required). A relative path is relative to the current directory.
