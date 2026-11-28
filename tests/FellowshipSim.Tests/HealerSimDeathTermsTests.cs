@@ -27,17 +27,24 @@ public class HealerSimDeathTermsTests
     private static IncomingHit Physical(EnemyTarget enemy) => new(enemy, 5, "Strike", 1000, DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalArea.Flags);
 
     [Fact]
-    public void A_Dps_Members_Own_Mitigation_And_Healing_Are_Their_Numbers()
+    public void A_Dps_Members_Mitigation_And_Sustain_Are_Their_Numbers()
     {
-        Assert.Equal(0.6679 * (1 - 0.1461), DpsMemberDamageTaken.For("Ardeos"), 12);
-        Assert.Equal(0.7101 * (1 - 0.1058), DpsMemberDamageTaken.For("elarion"), 12);
-        Assert.Equal(0.6684 * (1 - 0.1375), DpsMemberDamageTaken.For("Gunde"), 12);
-        Assert.Equal(0.7176 * (1 - 0.1225), DpsMemberDamageTaken.For("Mara"), 12);
-        Assert.Equal(0.7079 * (1 - 0.1643), DpsMemberDamageTaken.For("Rime"), 12);
-        Assert.Equal(0.6977 * (1 - 0.0909), DpsMemberDamageTaken.For("Tariq"), 12);
+        Assert.Equal(0.7220, DpsMemberDamageTaken.For("Ardeos"), 12);
+        Assert.Equal(0.6069, DpsMemberDamageTaken.For("elarion"), 12);
+        Assert.Equal(0.7143, DpsMemberDamageTaken.For("Gunde"), 12);
+        Assert.Equal(0.6225, DpsMemberDamageTaken.For("Mara"), 12);
+        Assert.Equal(0.6034, DpsMemberDamageTaken.For("Rime"), 12);
+        Assert.Equal(0.5433, DpsMemberDamageTaken.For("Tariq"), 12);
         Assert.Equal(1, DpsMemberDamageTaken.For("Helena"));
-        // A party line's DPS member has its hero's share; a tank or healer member none.
+        Assert.Equal([0.8424, 0.8835, 0.8769, 0.8608, 0.8470, 0.8923],
+            new[] { "Ardeos", "Elarion", "Gunde", "Mara", "Rime", "Tariq" }.Select(DpsMemberDamageTaken.SustainFor));
+        Assert.Equal([0.6245, 0.7611, 0.4279], new[] { "Helena", "Meiko", "Xavian" }.Select(TankMemberShares.SustainFor));
+        // A party line's DPS member has its hero's mitigation and sustain; a tank member its hero's sustain; a healer member none.
         Assert.Equal(DpsMemberDamageTaken.For("Elarion"), PartyMemberLine.Parse("A,hero=Elarion").Resolve(500, 500).OwnDamageTaken);
+        Assert.Equal(0.8835, PartyMemberLine.Parse("A,hero=Elarion").Resolve(500, 500).Sustain);
+        Assert.Equal(0.6245, PartyMemberLine.Parse("T,hero=Helena").Resolve(500, 500).Sustain);
+        Assert.Equal(0.5, PartyMemberLine.Parse("T,hero=Helena,sustain=0.5").Resolve(500, 500).Sustain);
+        Assert.Equal(1.0, PartyMemberLine.Parse("H,role=healer").Resolve(500, 500).Sustain);
         Assert.Equal(1.0, PartyMemberLine.Parse("T,hero=Helena").Resolve(500, 500).OwnDamageTaken);
         Assert.Equal(1.0, PartyMemberLine.Parse("H,role=healer").Resolve(500, 500).OwnDamageTaken);
         // Every DPS record of the game data has its share.
@@ -55,9 +62,9 @@ public class HealerSimDeathTermsTests
         var hero = ctx.DealDamageTo(ctx.HeroMember, Magic(enemy));
         var tank = ctx.DealDamageTo(ctx.Party[1], Magic(enemy));
 
-        // 0.7101 × 0.8942 = 0.63497 of 1000, and of 1000 × ArmorMultiplier(539) 707.66.
-        Assert.Equal(634.97, Math.Round(magic.Amount, 2));
-        Assert.Equal(449.34, Math.Round(physical.Amount, 2));
+        // Elarion's mitigation 0.6069 of 1000, and of 1000 × ArmorMultiplier(539) 707.66.
+        Assert.Equal(606.90, Math.Round(magic.Amount, 2));
+        Assert.Equal(429.48, Math.Round(physical.Amount, 2));
         Assert.Equal(1000, magic.Unmitigated, 9);
         // The hero and a tank member take none of it.
         Assert.Equal(1.0, ctx.HeroMember.OwnDamageTaken);
@@ -84,9 +91,9 @@ public class HealerSimDeathTermsTests
         archer.Actor.Auras.Apply(StormShield.Shield, ctx.CurrentTime);
         var shielded = ctx.DealDamageTo(archer, Magic(enemy));
 
-        // × 0.5 (row StormShield.ShieldBuff.IncomingDamageMultiplier) × Elarion's 0.63497.
+        // × 0.5 (row StormShield.ShieldBuff.IncomingDamageMultiplier) × Elarion's 0.6069.
         Assert.Equal(0.5, StormShield.Constants.ShieldBuffIncomingDamageMultiplier);
-        Assert.Equal(317.49, Math.Round(shielded.Amount, 2));
+        Assert.Equal(303.45, Math.Round(shielded.Amount, 2));
     }
 
     [Fact]

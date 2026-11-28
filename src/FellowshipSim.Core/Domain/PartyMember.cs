@@ -15,7 +15,14 @@ public sealed class PartyMember
         Health = new Health(this);
         AllyEffects = actor is not Hero && takesDamage && spec.Role == Role.Tank ? TankMemberEffects.For(spec.Hero) : null;
         OwnDamageTaken = actor is not Hero && takesDamage ? spec.OwnDamageTaken : 1.0;
+        Sustain = actor is not Hero && takesDamage ? spec.Sustain : 1.0;
     }
+
+    /// <summary>
+    /// The share of a hit the member leaves to the hero after the heals and absorbs of the players the sim has no cast of
+    /// (<see cref="PartyMemberSpec.Sustain"/>), in a sim where it takes damage; 1 for the hero and every other member.
+    /// </summary>
+    public double Sustain { get; }
 
     /// <summary>
     /// The share of the damage-taken formula's damage a member other than the hero takes for its own mitigation and healing

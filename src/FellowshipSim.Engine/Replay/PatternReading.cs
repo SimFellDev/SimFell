@@ -166,9 +166,9 @@ public sealed class PatternReading
 
     /// <summary>
     /// Each line's group with its base amount a second, the folded groups' rates in their hosts'. A group with a landed hit
-    /// under <see cref="FoldShare"/> of its phase's base amount folds into its phase's group of the same name with the most base
-    /// amount, or when that is under the share too, into its phase's group of the same target with the most; with neither it
-    /// keeps its line. The logs' rate of each phase is kept whole.
+    /// under <see cref="FoldShare"/> of its phase's base amount folds into its phase's group of the same target and name with the
+    /// most base amount, else of the same target with the most, else of the same name with the most; with none it keeps its
+    /// line. The logs' rate of each phase is kept whole, and a target's rate with it whenever the target has a line.
     /// </summary>
     public IReadOnlyDictionary<PatternGroup, double> Folded()
     {
@@ -189,8 +189,9 @@ public sealed class PatternReading
             foreach (var g in groups)
             {
                 var host = Big(g) ? g
-                    : groups.Where(h => Big(h) && h.Name == g.Name).MaxBy(BaseRate)
+                    : groups.Where(h => Big(h) && h.Target == g.Target && h.Name == g.Name).MaxBy(BaseRate)
                       ?? groups.Where(h => Big(h) && h.Target == g.Target).MaxBy(BaseRate)
+                      ?? groups.Where(h => Big(h) && h.Name == g.Name).MaxBy(BaseRate)
                       ?? (g.Amounts.Count > 0 ? g : null);
                 if (host != null) hosts[g] = host;
             }

@@ -99,6 +99,42 @@ public static class PatternReader
     {
         var party = FightParty.Read(wholeFight);
         if (playerId is { } id && party.Members.All(m => m.ActorId != id)) throw new ArgumentException($"The fight has no player with actor ID {id}.");
+        var p = Prepare(wholeFight, party, ref fight);
+        var (hits, terms, landed, tank, creatureOf) = (p.Hits, p.Terms, p.Landed, p.Tank, p.CreatureOf);
+        double BaseOf(Hit h) => h.Avoided ? landed.GetValueOrDefault((h.Target, h.Ability)) : h.Base;
+        bool Periodic(Hit h) => h.Tick || terms[h].Creature is { Period: > 0, Duration: > 0 };
+
+        var reading = new PatternReading();
+        reading.AddFight(p.BossSeconds, p.TrashSeconds, party.Members.Count);
+        return Group(reading, hits, terms, BaseOf, Periodic, tank, creatureOf, fight!);
+    }
+
+    /// <summary>
+    /// Each hit of a whole-fight file the reader counts (its rules above), in time order: its member, ability, phase, class,
+    /// unmitigated amount, the amount it counts at (an avoided hit's the mean of its ability's landed hits on its member, at
+    /// the fight's difficulty), its <c>amount</c> and its <c>absorbed</c>.
+    /// </summary>
+    internal static IReadOnlyList<LoggedHit> Hits(ReadOnlyMemory<byte> wholeFight)
+    {
+        var party = FightParty.Read(wholeFight);
+        string? fight = null;
+        var p = Prepare(wholeFight, party, ref fight);
+        return [.. p.Hits.OrderBy(h => h.Time).Select(h =>
+        {
+            var (school, preset, _) = p.Terms[h];
+            var flags = EffectCalculationPresets.ByName(preset)?.Flags ?? default;
+            double counted = (h.Avoided ? p.Landed.GetValueOrDefault((h.Target, h.Ability)) : h.Base) * p.Difficulty;
+            return new LoggedHit(h.Time / 1000, h.Phase, h.Target, h.Ability, DamageTakenShares.ClassOf(school, flags), h.Avoided,
+                h.Base * p.Difficulty, counted, h.Amount, h.Absorbed, h.AbsorbLeft, flags);
+        })];
+    }
+
+    /// <summary>The hits of a fight with their terms, the landed means, the phases' seconds, the tank and each enemy's creature.</summary>
+    private sealed record Prepared(List<Hit> Hits, Dictionary<Hit, (DamageSchool School, string Preset, CreatureAbilityHit? Creature)> Terms,
+        Dictionary<(int, long), double> Landed, double BossSeconds, double TrashSeconds, int? Tank, Dictionary<int, int> CreatureOf, double Difficulty);
+
+    private static Prepared Prepare(ReadOnlyMemory<byte> wholeFight, FightParty party, ref string? fight)
+    {
         var head = RawFightHead.Read(wholeFight.Span);
         using var summary = WholeFight.ToDungeonFight(wholeFight);
         var root = new RawFightValue(summary.RootElement);
@@ -152,7 +188,12 @@ public static class PatternReader
             int hitType = e.HitType ?? (int)RawHitType.Hit;
             long ability = (long)e.AbilityGameId;
             hits.Add(new Hit(e.Timestamp, phase, source, e.SourceInstance, target, ability, unmitigated / difficulty.Damage, hitType,
-                e.Tick, abilityTypes.GetValueOrDefault(ability)));
+                e.Tick, abilityTypes.GetValueOrDefault(ability))
+            {
+                Amount = Number(e.Amount, wholeFight.Span),
+                Absorbed = Number(e.Absorbed, wholeFight.Span),
+                AbsorbLeft = e.TargetResources.Absorb,
+            });
         });
 
         // Each hit's terms, and the mean base amount of each ability's landed hits on each member.
@@ -172,12 +213,14 @@ public static class PatternReader
             return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalArea.Name, null);
         }
         var terms = hits.ToDictionary(h => h, Terms);
-        double BaseOf(Hit h) => h.Avoided ? landed.GetValueOrDefault((h.Target, h.Ability)) : h.Base;
-        bool Periodic(Hit h) => h.Tick || terms[h].Creature is { Period: > 0, Duration: > 0 };
+        return new Prepared(hits, terms, landed, bossSeconds, trashSeconds, tank, creatureOf, difficulty.Damage);
+    }
 
-        var reading = new PatternReading();
-        reading.AddFight(bossSeconds, trashSeconds, party.Members.Count);
-
+    // The casts of the hits into the reading's groups.
+    private static PatternReading Group(PatternReading reading, List<Hit> hits,
+        Dictionary<Hit, (DamageSchool School, string Preset, CreatureAbilityHit? Creature)> terms, Func<Hit, double> BaseOf,
+        Func<Hit, bool> Periodic, int? tank, Dictionary<int, int> creatureOf, string fight)
+    {
         // A cast's hits into its group.
         PatternGroup AddCast(List<Hit> cast, string? name, IReadOnlyList<(double Period, double Duration)>? applications = null)
         {
@@ -327,6 +370,9 @@ public static class PatternReader
         public readonly int Source = source, Instance = instance, Target = target, HitType = hitType, AbilityType = abilityType;
         public readonly long Ability = ability;
         public readonly bool Tick = tick;
+
+        /// <summary>The event's <c>amount</c>, <c>absorbed</c> and the target's absorb pool after it.</summary>
+        public double Amount, Absorbed, AbsorbLeft;
 
         public bool Avoided => HitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry || Base <= 0;
     }

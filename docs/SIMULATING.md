@@ -41,7 +41,8 @@ party_member=Ada,hero=Ardeos
 | `hero` | the name of a hero record | the role's default hero: Helena (tank), Vigour (healer), Elarion (DPS) |
 | `stamina` | the member's Stamina, 0 or more | the simulated hero's Stamina |
 | `armor` | the member's Armor, 0 or more | the simulated hero's Armor |
-| `damage_taken` | a tank member's shares of the enemies' hits, `<physical auto attack>/<physical>/<magic>`, each 0 or more | the shares of the member's hero (`TankMemberShares`) |
+| `damage_taken` | a tank member's mitigation shares of the enemies' hits, `<physical auto attack>/<physical>/<magic>`, each 0 or more | the shares of the member's hero (`TankMemberShares`) |
+| `sustain` | the share of each hit the member leaves to the hero after the heals and absorbs of every player but the simulated hero, 0 or more | its hero's (`TankMemberShares.SustainFor`, `DpsMemberDamageTaken.SustainFor`); 1 for a healer |
 
 The lines name every member other than the hero, of any roles and any count from 0 to 4: two tanks and no healer, or four
 DPS heroes. A name with a comma is quoted. The lines are a third family beside the settings and the dungeon's lines, in
@@ -56,32 +57,50 @@ With `incoming_damage=true` and no `party_member` line, the party is the game's 
 
 In a sim of a hero with role healer, every member has health and takes the hits naming it, and the hero alone casts. A member's auras are the hero's on it: a damage reduction, a periodic heal, an absorb.
 
-- **A tank member** takes each hit as its raw amount times its `damage_taken` share of the hit's class, with no armor,
-  dodge, parry, block or crit; the hero's auras and absorbs on it act on the rest. A hit's class is its preset's: a
-  magic hit, a physical auto attack (a preset with a dodge roll), or another physical hit.
+- **A tank member** takes each hit as its raw amount times its `damage_taken` share of the hit's class and its `sustain`,
+  with no armor, dodge, parry or block; the hero's auras and absorbs on it act on the rest. A hit's class is its preset's:
+  a magic hit, a physical auto attack (a preset with a dodge roll), or another physical hit.
 - **A living Helena member's auras** scale every other member's hit, the hero's among them: × (1 − 0.175 × 0.3751) for
   Martial Command's party buff (0.825 on 0.3751 of the other players' damage in her fights), and a magic hit × (1 − 0.2 ×
   0.0563) besides for Grand Melee's friendly aura (`TankMemberEffects`).
 - **Every other member**, the hero among them, takes each hit through the damage-taken formula with its own Armor and its
-  hero's record. A DPS member of a `party_member` line takes its hero's share of the formula's amount
-  (`DpsMemberDamageTaken`): the logs' damage before the absorbs over the formula's, outside every aura the sim gives a
-  member from its own source, times 1 − the player's own heals and absorbs share. Ardeos 0.570, Elarion 0.635, Gunde 0.577,
-  Mara 0.630, Rime 0.592, Tariq 0.634. A damage pattern's hit takes both terms, as any enemy's hit does: its amount is
-  unmitigated.
-- **Shares.** `TankMemberShares` has each tank hero's three shares, measured over the hero's whole-fight files by
-  `tools/measure-tank-shares.cs`: (`amount` + the amount other players' absorbs took − its own heals' `amount` − its
-  absorb restores) / `unmitigatedAmount`, by the class of each hit's ability. A hit's absorb restore is
-  min(`absorbed`, `amount`): the log's health falls by the hit's `amount` at its damage event and rises by that much at
-  the next event with no heal event. A miss, dodge or parry has no `unmitigatedAmount`, and counts the mean of its
-  ability's landed hits on the tank in its file. The own heals and restores divide over the classes by each class's part of
-  `amount` + the other players' absorbs.
+  hero's record. A DPS member takes its hero's mitigation of the formula's amount and its `sustain`
+  (`DpsMemberDamageTaken`). A damage pattern's hit takes every term, as any enemy's hit does: its amount is unmitigated.
+- **Levels.** A member's enemy hits have four levels (`Engine/Replay/PartyLevels`, the hits the pattern reader counts):
+  1, the `unmitigatedAmount`, a miss, dodge or parry at the mean of its ability's landed hits on the member; 2, after the
+  member's mitigation and before every absorb and heal, the health lost plus `absorbed`; 3, level 2 less the heals and
+  absorbs on the member of every player but the simulated one; 4, the health lost, 0 with an absorb pool left after the
+  hit and else `amount` − `absorbed`. The log's `amount` has the absorbed part in it: over the 41 whole-fight files of
+  0.5.1.0 the 11,574 absorbed hits with no pool left have an `amount` of 0.982 of the unabsorbed rate of their member and
+  ability, and `amount` + `absorbed` 1.499 of it; the 48,092 with a pool left have an `absorbed` of 0.948 of it.
+- **Terms.** Over the 41 whole-fight files of 0.5.1.0 with a healer, the healer as the simulated player, outside every aura
+  the sim gives a member from its own source (`Engine/Replay/MemberDamageTakenAuras`; `PartyTermMeasureTests`,
+  data/research/tank-healer/pattern-model/party-terms.txt): a tank hero's class shares are its level 2 over its level 1,
+  so they hold its avoidance; a DPS hero's mitigation is its level 2 over the formula's amount of its landed hits; each
+  hero's sustain is its level 3 over its level 2. A share of the hit varies less per file than the same heals and absorbs
+  a second (coefficients of variation 0.04 to 0.21 against 0.24 to 0.60).
+
+| Member | Shares (auto attack / physical / magic) or mitigation | Sustain |
+| --- | --- | --- |
+| Helena | 0.1006 / 0.1405 / 0.3328 | 0.6245 |
+| Meiko | 0.0766 / 0.1534 / 0.2376 | 0.7611 |
+| Xavian | 0.0702 / 0.1942 / 0.2711 | 0.4279 |
+| Ardeos | 0.7220 | 0.8424 |
+| Elarion | 0.6069 | 0.8835 |
+| Gunde | 0.7143 | 0.8769 |
+| Mara | 0.6225 | 0.8608 |
+| Rime | 0.6034 | 0.8470 |
+| Tariq | 0.5433 | 0.8923 |
+
 - **Deaths.** A member at 0 health dies. A pull after downtime starts with every member alive at full health; a pull
   chained to the one before it starts with each member's health and deaths at that pull's end. The hero's Revive
   revives a dead member in combat. With every member dead the pull's times go on, and every member is alive at full health `PartyRevival.Seconds` (8) later; a revived hero keeps 0.75 of its Spirit Points.
 
 A dungeon import from a whole-fight file writes the dungeon's text, one `party_member` line for each other player of
 the fight, and for a tank or a healer hero the fight's `incoming_hit` lines ([The pattern reader](#the-pattern-reader)). A player's line has its name, role and hero, the Stamina at which the hero's record gives the health of its
-`combatantinfo` event, and that event's Armor (`Engine/Replay/PartyReader`). The event's own Stamina is the gear's alone,
+`combatantinfo` event, and that event's Armor (`Engine/Replay/PartyReader`). It has the player's own terms from the
+fight: a tank's `damage_taken` class share where the class has 200 landed hits outside the auras above, and every
+player's `sustain` where it has 200 hits; the hero's value stands for a class or a player with fewer. The event's own Stamina is the gear's alone,
 without the base Stamina, the gem power overcap and Blood of the Undying. A player with no `combatantinfo` event
 (2FWA9pVC1MjLKTzv fight 3) has the Stamina of its hits' highest max health and the simulated hero's Armor.
 
@@ -91,10 +110,10 @@ A tank's or a healer's fight with `incoming_damage=true` has a damage pattern: g
 enemy casting. Each kind of hit is an `incoming_hit` line, a family of lines beside the settings, as `party_member` is:
 
 ```
-incoming_hit=auto_attack,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=163.4,interval=0.8,phase=boss
-incoming_hit=aoe,target=all,school=magic,preset=EnemyMagicalArea,amount=59.8,interval=2.675,phase=boss
+incoming_hit=auto_attack,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=163.4,interval=0.797,phase=boss
+incoming_hit=aoe,target=all,school=magic,preset=EnemyMagicalArea,amount=59.8,interval=2.57,phase=boss
 incoming_hit=volley,target=random,count=2,school=physical,preset=EnemyPhysicalArea,amount=200,interval=20,burst=3,burst_gap=1
-incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=67.2,interval=23.048,period=1.2,duration=5
+incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=67.2,interval=45.042,period=1.2,duration=5
 ```
 
 | Key | Value | Default |
@@ -116,7 +135,7 @@ incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=6
   unmitigated amount: `enemy_difficulty` in a training fight (the game's difficulty number, 47 unless given, Eternal 27,
   175.45), the dungeon's difficulty in a dungeon fight. An aura of the hero's on the hit's enemy with the outgoing damage
   attribute scales it. Each member's own terms take it once: the hero's damage-taken formula under the preset's flags and
-  the school, a tank member's shares, a DPS member's own share, and a Helena member's auras ([The party in a healer's
+  the school, a tank member's shares, a DPS member's mitigation, each member's sustain, and a Helena member's auras ([The party in a healer's
   sim](#the-party-in-a-healers-sim)).
 - **Members.** A cast picks among the living members, and its hit goes to a picked member that takes damage. In a tank's
   sim the hero alone takes damage, so the hero takes each `tank` and `all` cast and its share of a `random` one.
@@ -134,25 +153,25 @@ incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=6
 
 A profile with `incoming_damage=true` and no `incoming_hit` line has the built-in default list
 (`DamagePatternDefaults`): the pattern reader's lines over the 41 whole-fight files of patch 0.5.1.0 in 11 dungeons,
-14,570 boss seconds and 25,435 trash seconds (`tools/measure-damage-pattern.cs`). Its base damage a second is 515.62
+14,570 boss seconds and 25,435 trash seconds (`tools/measure-damage-pattern.cs`). Its base damage a second is 515.60
 against the logs' 515.39.
 
 | Phase | Name | Target | School, preset | Amount | Interval |
 | --- | --- | --- | --- | --- | --- |
-| boss | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 163.4 | 0.8 s |
+| boss | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 163.4 | 0.797 s |
 | boss | `tank_buster` | tank | magic, `EnemyMagicalArea` | 1204.1 | 128.523 s |
-| boss | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 215.8 | 6.332 s |
-| boss | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 275.2 | 35.833 s |
-| boss | `spell` | tank | magic, `EnemyMagicalArea` | 318 | 16.095 s |
-| boss | `spell` | not_tank | magic, `EnemyMagicalDirect` | 140.7 | 13.393 s |
-| boss | `aoe` | all | magic, `EnemyMagicalArea` | 59.8 | 2.675 s |
-| boss | `dot` | not_tank | physical, `EnemyPhysicalOT` | 67.2 every 1.2 s for 5 s | 23.048 s |
-| trash | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 158.9 | 0.348 s |
-| trash | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 216.1 | 2.886 s |
-| trash | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 80.8 | 7.488 s |
-| trash | `spell` | tank | magic, `EnemyMagicalDirect` | 84.6 | 5.843 s |
+| boss | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 215.8 | 6.395 s |
+| boss | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 275.2 | 34.33 s |
+| boss | `spell` | tank | magic, `EnemyMagicalArea` | 318 | 16.511 s |
+| boss | `spell` | not_tank | magic, `EnemyMagicalDirect` | 140.7 | 11.636 s |
+| boss | `aoe` | all | magic, `EnemyMagicalArea` | 59.8 | 2.57 s |
+| boss | `dot` | not_tank | physical, `EnemyPhysicalOT` | 67.2 every 1.2 s for 5 s | 45.042 s |
+| trash | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 158.9 | 0.347 s |
+| trash | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 216.1 | 2.919 s |
+| trash | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 80.8 | 3.169 s |
+| trash | `spell` | tank | magic, `EnemyMagicalDirect` | 84.6 | 10.493 s |
 | trash | `aoe` | all | magic, `EnemyMagicalArea` | 98.5 | 29.642 s |
-| trash | `dot` | all | magic, `EnemyMagicalOT` | 55.2 every 1 s for 2 s | 22.759 s |
+| trash | `dot` | all | magic, `EnemyMagicalOT` | 55.2 every 1 s for 2 s | 41.178 s |
 
 ### The pattern reader
 
@@ -178,7 +197,8 @@ them.
   hit's, else the log's rule).
   `burst` and `burst_gap` are the median burst of casts of one source within 2 s and its median gap, for a median of 2 or
   more. A damage over time has the median period and duration of its applications. A line under 1% of its phase's base
-  amount goes into the line of its name with the most, or else of its target.
+  amount goes into the line of its target and name with the most, else of its target, else of its name, so each target's
+  rate stays whole wherever the target has a line.
 
 ## Fights
 

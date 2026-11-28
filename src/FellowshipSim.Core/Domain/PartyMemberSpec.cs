@@ -9,4 +9,4 @@ namespace FellowshipSim.Core.Domain;
 /// a DPS member of a party line); 1 for none.
 /// </summary>
 public sealed record PartyMemberSpec(string Name, Role Role, string Hero, double Stamina, double Armor, DamageTakenShares? DamageTaken = null,
-    double OwnDamageTaken = 1.0);
+    double OwnDamageTaken = 1.0, double Sustain = 1.0);
