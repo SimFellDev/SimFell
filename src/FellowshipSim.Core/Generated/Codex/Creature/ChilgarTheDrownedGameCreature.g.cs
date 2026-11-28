@@ -81,12 +81,12 @@ public partial class ChilgarTheDrownedGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 210, Name = "Freezing Flood", Coefficient = 3, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Water", CalculationPreset = "EnemyPhysicalArea" },
-                new() { EffectId = 2043, Name = "Freezing Waters", Coefficient = 2, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Water", CalculationPreset = "EnemyMagicalOT", Period = 1.5 },
+                new() { EffectId = 2043, Name = "Freezing Waters", Coefficient = 2, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Water", CalculationPreset = "EnemyMagicalOT", Period = 1.5, MaxStacks = 1 },
             ],
             Applies =
             [
                 new(211, "Freezing Flood", CreatureEffectTags.None, null, null, null, []),
-                new(2042, "Freezing", CreatureEffectTags.None, 6, null, null, [new("MoveSpeed", "Multiplicitive", 0.5)]),
+                new(2042, "Freezing", CreatureEffectTags.None, 6, null, 1, [new("MoveSpeed", "Multiplicitive", 0.5)]),
                 new(209, null, CreatureEffectTags.None, null, null, null, []),
             ],
         },
@@ -106,11 +106,11 @@ public partial class ChilgarTheDrownedGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 205, Name = "Arctic Winds", Coefficient = 1.8, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
-                new() { EffectId = 2043, Name = "Freezing Waters", Coefficient = 2, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1.5 },
+                new() { EffectId = 2043, Name = "Freezing Waters", Coefficient = 2, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1.5, MaxStacks = 1 },
             ],
             Applies =
             [
-                new(2042, "Freezing", CreatureEffectTags.None, 6, null, null, [new("MoveSpeed", "Multiplicitive", 0.5)]),
+                new(2042, "Freezing", CreatureEffectTags.None, 6, null, 1, [new("MoveSpeed", "Multiplicitive", 0.5)]),
             ],
         },
         new()

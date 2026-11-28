@@ -211,7 +211,7 @@ public partial class BaelAurumGameCreature : GameCreature
             ],
             Applies =
             [
-                new(681, "Crushing Darkness", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 8, null, null, []),
+                new(681, "Crushing Darkness", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 8, null, 1, []),
                 new(137, null, CreatureEffectTags.CrowdControl, null, null, null, [new("MoveSpeed", "Multiplicitive", 0.8)]),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],

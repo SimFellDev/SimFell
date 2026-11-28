@@ -90,7 +90,7 @@ public partial class BleakfrostMysticGameCreature : GameCreature
             ],
             Applies =
             [
-                new(285, "Frost Bolt", CreatureEffectTags.Debuff, 3.5, null, null, [new("MoveSpeed", "Multiplicitive", 0.7)]),
+                new(285, "Frost Bolt", CreatureEffectTags.Debuff, 3.5, null, 1, [new("MoveSpeed", "Multiplicitive", 0.7)]),
             ],
         },
         new()

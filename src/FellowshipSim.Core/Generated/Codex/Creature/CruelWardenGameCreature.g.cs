@@ -113,7 +113,7 @@ public partial class CruelWardenGameCreature : GameCreature
             ],
             Applies =
             [
-                new(2209, "Piercing Strike", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 6, null, null, [new("Armor", "Multiplicitive", 0.8)]),
+                new(2209, "Piercing Strike", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 6, null, 1, [new("Armor", "Multiplicitive", 0.8)]),
                 new(1155, null, CreatureEffectTags.None, null, null, null, []),
             ],
         },

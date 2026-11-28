@@ -127,7 +127,7 @@ public partial class GreedspawnedDemonGameCreature : GameCreature
             Applies =
             [
                 new(646, "Greed's Embrace", CreatureEffectTags.None, 20, null, 10, [new("Haste", "Multiplicitive", 1.04)]),
-                new(649, "Greed's Embrace", CreatureEffectTags.None, null, 2, null, [new("IncomingDamageMultiplier", "MultiplyCompound", 0.2)]),
+                new(649, "Greed's Embrace", CreatureEffectTags.None, null, 2, 1, [new("IncomingDamageMultiplier", "MultiplyCompound", 0.2)]),
             ],
         },
     ]);

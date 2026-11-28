@@ -118,7 +118,7 @@ public partial class FangstriderGameCreature : GameCreature
             ],
             Applies =
             [
-                new(3064, "Rabid Leap: Gushing Wounds", CreatureEffectTags.Debuff | CreatureEffectTags.Dot, 6, 1, null, []),
+                new(3064, "Rabid Leap: Gushing Wounds", CreatureEffectTags.Debuff | CreatureEffectTags.Dot, 6, 1, 1, []),
             ],
         },
         new()

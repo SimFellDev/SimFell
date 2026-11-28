@@ -85,14 +85,14 @@ public partial class AncientKorosGameCreature : GameCreature
             [
                 new() { EffectId = 922, Name = "Shatterstrike", Coefficient = 3.33, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalArea" },
                 new() { EffectId = 924, Name = "Shatterstrike", Coefficient = 3.33, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalArea" },
-                new() { EffectId = 921, Name = "Shatterstrike: Converging Ice", Coefficient = 0.4, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 12 },
+                new() { EffectId = 921, Name = "Shatterstrike: Converging Ice", Coefficient = 0.4, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 12, MaxStacks = 1 },
             ],
             Applies =
             [
                 new(923, null, CreatureEffectTags.None, null, null, null, []),
                 new(925, "Shatterstrike: Frozen", CreatureEffectTags.None, 6, null, null, []),
                 new(919, "Converging Ice Slow", CreatureEffectTags.Debuff, null, 1.5, 8, [new("MoveSpeed", "Multiplicitive", 0.85)]),
-                new(920, "Frozen", CreatureEffectTags.Debuff, 6, null, null, []),
+                new(920, "Frozen", CreatureEffectTags.Debuff, 6, null, 1, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
         },
@@ -159,12 +159,12 @@ public partial class AncientKorosGameCreature : GameCreature
             CastInterruptible = false,
             Hits =
             [
-                new() { EffectId = 921, Name = "Shatterstrike: Converging Ice", Coefficient = 0.4, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 12 },
+                new() { EffectId = 921, Name = "Shatterstrike: Converging Ice", Coefficient = 0.4, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 12, MaxStacks = 1 },
             ],
             Applies =
             [
                 new(919, "Converging Ice Slow", CreatureEffectTags.Debuff, null, 1.5, 8, [new("MoveSpeed", "Multiplicitive", 0.85)]),
-                new(920, "Frozen", CreatureEffectTags.Debuff, 6, null, null, []),
+                new(920, "Frozen", CreatureEffectTags.Debuff, 6, null, 1, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
         },

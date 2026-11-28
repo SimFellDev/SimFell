@@ -144,7 +144,7 @@ public partial class NightboundMagiGameCreature : GameCreature
             ],
             Applies =
             [
-                new(952, "Weakened Soul", CreatureEffectTags.Debuff, 30, null, null, [new("MagicalIncomingDamageMultiplier", "MultiplyCompound", 1.5)]),
+                new(952, "Weakened Soul", CreatureEffectTags.Debuff, 30, null, 1, [new("MagicalIncomingDamageMultiplier", "MultiplyCompound", 1.5)]),
             ],
         },
         new()

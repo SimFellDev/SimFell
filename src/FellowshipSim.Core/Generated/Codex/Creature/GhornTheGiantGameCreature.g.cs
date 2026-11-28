@@ -86,7 +86,7 @@ public partial class GhornTheGiantGameCreature : GameCreature
             Applies =
             [
                 new(2524, "Crushing Blows", CreatureEffectTags.None, null, null, null, []),
-                new(2526, "Crushing Blows", CreatureEffectTags.None, null, null, null, []),
+                new(2526, "Crushing Blows", CreatureEffectTags.None, null, null, 1, []),
                 new(2525, null, CreatureEffectTags.None, null, null, null, [new("DamageThreatMultiplier", "Override", 0)]),
             ],
         },

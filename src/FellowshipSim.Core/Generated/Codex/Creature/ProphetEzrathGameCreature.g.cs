@@ -145,7 +145,7 @@ public partial class ProphetEzrathGameCreature : GameCreature
             ChannelInterruptible = true,
             Hits =
             [
-                new() { EffectId = 1071, Name = "Demonic Infusion", Coefficient = 0.1, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 0.5 },
+                new() { EffectId = 1071, Name = "Demonic Infusion", Coefficient = 0.1, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 0.5, MaxStacks = 1 },
             ],
             Applies =
             [
@@ -204,12 +204,12 @@ public partial class ProphetEzrathGameCreature : GameCreature
             Applies =
             [
                 new(746, null, CreatureEffectTags.None, null, null, null, []),
-                new(1082, "Slow", CreatureEffectTags.None, 3, null, null, [new("MoveSpeed", "MultiplyCompound", 0.35)]),
-                new(1083, "Pulled", CreatureEffectTags.CrowdControl, null, null, null, []),
-                new(1085, "Slow", CreatureEffectTags.None, null, null, null, []),
+                new(1082, "Slow", CreatureEffectTags.None, 3, null, 1, [new("MoveSpeed", "MultiplyCompound", 0.35)]),
+                new(1083, "Pulled", CreatureEffectTags.CrowdControl, null, null, 1, []),
+                new(1085, "Slow", CreatureEffectTags.None, null, null, 1, []),
                 new(1086, "Wicked Hook", CreatureEffectTags.None, null, null, null, []),
                 new(2460, "Hook Target", CreatureEffectTags.None, null, null, null, []),
-                new(2461, "Wicked Hook", CreatureEffectTags.None, null, null, null, []),
+                new(2461, "Wicked Hook", CreatureEffectTags.None, null, null, 1, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
             SubAbilities = [179, 176],

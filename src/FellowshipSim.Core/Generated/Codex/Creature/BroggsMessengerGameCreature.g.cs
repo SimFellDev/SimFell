@@ -86,9 +86,9 @@ public partial class BroggsMessengerGameCreature : GameCreature
             ],
             Applies =
             [
-                new(2771, "Leg Pulled", CreatureEffectTags.None, 3, null, null, [new("MoveSpeed", "MultiplyCompound", 0.35)]),
-                new(2772, "Pulled", CreatureEffectTags.CrowdControl, null, null, null, []),
-                new(2774, "Slow", CreatureEffectTags.None, null, null, null, []),
+                new(2771, "Leg Pulled", CreatureEffectTags.None, 3, null, 1, [new("MoveSpeed", "MultiplyCompound", 0.35)]),
+                new(2772, "Pulled", CreatureEffectTags.CrowdControl, null, null, 1, []),
+                new(2774, "Slow", CreatureEffectTags.None, null, null, 1, []),
                 new(2775, "Pull", CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],

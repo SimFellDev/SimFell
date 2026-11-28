@@ -87,11 +87,11 @@ public partial class BrutalTaskmasterGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 1128, Name = "Sweeping Hook", Coefficient = 2.91, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
-                new() { EffectId = 2360, Name = "Bleeding", Coefficient = 1.01, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT", Period = 2, Duration = 6 },
+                new() { EffectId = 2360, Name = "Bleeding", Coefficient = 1.01, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT", Period = 2, Duration = 6, MaxStacks = 1 },
             ],
             Applies =
             [
-                new(2718, "Sweeping Hook", CreatureEffectTags.Debuff, 0.2, null, null, []),
+                new(2718, "Sweeping Hook", CreatureEffectTags.Debuff, 0.2, null, 1, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
         },

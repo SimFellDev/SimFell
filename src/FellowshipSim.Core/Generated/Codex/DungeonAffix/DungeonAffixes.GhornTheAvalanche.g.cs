@@ -12,4 +12,7 @@ partial class GhornTheAvalanche
 
     /// <summary>Ghorn's Boon, effect 2522 of the game data.</summary>
     public const int GhornsBoonEffectId = 2522;
+
+    /// <summary>Game data: <c>maxStacks</c> of effect 2522.</summary>
+    public const int GhornsBoonMaxStacks = 1;
 }

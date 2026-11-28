@@ -116,7 +116,7 @@ public partial class StalkingGrimGameCreature : GameCreature
             ],
             Applies =
             [
-                new(3048, "Piercing Howl", CreatureEffectTags.Debuff, 2.25, null, null, []),
+                new(3048, "Piercing Howl", CreatureEffectTags.Debuff, 2.25, null, 1, []),
                 new(3049, "Interrupted", CreatureEffectTags.None, 2.25, null, null, []),
                 new(3050, "Piercing Howl", CreatureEffectTags.None, null, null, null, []),
                 new(3051, "Piercing Howl", CreatureEffectTags.None, null, null, 100, [new("SizeScale", "MultiplyCompound", 1.2)]),

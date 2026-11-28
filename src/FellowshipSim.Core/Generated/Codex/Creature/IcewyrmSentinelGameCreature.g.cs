@@ -91,7 +91,7 @@ public partial class IcewyrmSentinelGameCreature : GameCreature
             Applies =
             [
                 new(887, "Shattering Barrier", CreatureEffectTags.None, null, null, null, []),
-                new(889, "Shattering Barrier", CreatureEffectTags.None, 30, null, null, []),
+                new(889, "Shattering Barrier", CreatureEffectTags.None, 30, null, 1, []),
             ],
             SubAbilities = [733],
         },

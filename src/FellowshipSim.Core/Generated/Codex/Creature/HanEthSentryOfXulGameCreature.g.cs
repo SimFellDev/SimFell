@@ -166,7 +166,7 @@ public partial class HanEthSentryOfXulGameCreature : GameCreature
             [
                 new() { EffectId = 2936, Name = "Vein Sprout", Coefficient = 1.18, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalDirect" },
                 new() { EffectId = 3251, Name = "Vein Seed", Coefficient = 1.84, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalDirect" },
-                new() { EffectId = 2935, Name = "Vein Constriction", Coefficient = 0.18, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1 },
+                new() { EffectId = 2935, Name = "Vein Constriction", Coefficient = 0.18, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1, MaxStacks = 1 },
             ],
             Applies =
             [

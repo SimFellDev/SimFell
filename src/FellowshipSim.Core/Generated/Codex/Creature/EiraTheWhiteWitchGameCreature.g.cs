@@ -97,7 +97,7 @@ public partial class EiraTheWhiteWitchGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 2499, Name = "Winter Bolt", Coefficient = 2.5, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalDirect" },
-                new() { EffectId = 2495, Name = "Lingering Chill: Erupt", Coefficient = 2.5, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalDirect", MaxStacks = 2 },
+                new() { EffectId = 2495, Name = "Lingering Chill: Erupt", Coefficient = 2.5, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalDirect" },
             ],
             Applies =
             [
@@ -147,7 +147,7 @@ public partial class EiraTheWhiteWitchGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.Self },
             Hits =
             [
-                new() { EffectId = 2498, Name = "The White Witch's Boon: Shield", Healing = true, Coefficient = 0.01, Attribute = CreatureAttribute.UserDefined, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "FlatTrue", Period = 1 },
+                new() { EffectId = 2498, Name = "The White Witch's Boon: Shield", Healing = true, Coefficient = 0.01, Attribute = CreatureAttribute.UserDefined, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "FlatTrue", Period = 1, MaxStacks = 1 },
             ],
         },
         new()
@@ -166,7 +166,7 @@ public partial class EiraTheWhiteWitchGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 2497, Name = "Winterbane", Coefficient = 0.686, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalArea" },
-                new() { EffectId = 2495, Name = "Lingering Chill: Erupt", Coefficient = 0.686, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalDirect", MaxStacks = 2 },
+                new() { EffectId = 2495, Name = "Lingering Chill: Erupt", Coefficient = 0.686, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalDirect" },
             ],
             Applies =
             [

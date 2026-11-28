@@ -94,7 +94,7 @@ public partial class FirstMateMarrowGameCreature : GameCreature
             ],
             Applies =
             [
-                new(719, "Wavestomp: Soggy Breaches", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 6, null, null, [new("MoveSpeed", "MultiplyCompound", 0.3), new("Haste", "Additive", -0.5)]),
+                new(719, "Wavestomp: Soggy Breaches", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 6, null, 1, [new("MoveSpeed", "MultiplyCompound", 0.3), new("Haste", "Additive", -0.5)]),
             ],
         },
         new()

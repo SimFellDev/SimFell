@@ -143,7 +143,7 @@ public partial class ArcaneDominatorGameCreature : GameCreature
             ],
             Applies =
             [
-                new(1122, "Fear", CreatureEffectTags.CrowdControl, 3, null, null, []),
+                new(1122, "Fear", CreatureEffectTags.CrowdControl, 3, null, 1, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
                 new(137, null, CreatureEffectTags.CrowdControl, null, null, null, [new("MoveSpeed", "Multiplicitive", 0.8)]),
             ],

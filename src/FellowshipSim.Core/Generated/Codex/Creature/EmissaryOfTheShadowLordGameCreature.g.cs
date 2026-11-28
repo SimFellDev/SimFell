@@ -93,7 +93,7 @@ public partial class EmissaryOfTheShadowLordGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AllCharactersWithOfFaction },
             Applies =
             [
-                new(2221, "Shadow's Defeat", CreatureEffectTags.Buff, 60, null, null, [new("DamageScale", "MultiplyCompound", 1.2), new("Haste", "Multiplicitive", 1.2), new("PassiveMoveSpeed", "Multiplicitive", 1.2)]),
+                new(2221, "Shadow's Defeat", CreatureEffectTags.Buff, 60, null, 1, [new("DamageScale", "MultiplyCompound", 1.2), new("Haste", "Multiplicitive", 1.2), new("PassiveMoveSpeed", "Multiplicitive", 1.2)]),
             ],
         },
         new()

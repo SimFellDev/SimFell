@@ -71,7 +71,7 @@ public partial class RubiliteFocusGameCreature : GameCreature
             ],
             Applies =
             [
-                new(1110, "Focused Light Stun", CreatureEffectTags.Debuff | CreatureEffectTags.Stun, 0.5, null, null, []),
+                new(1110, "Focused Light Stun", CreatureEffectTags.Debuff | CreatureEffectTags.Stun, 0.5, null, 1, []),
             ],
         },
     ]);

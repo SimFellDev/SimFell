@@ -16,9 +16,15 @@ partial class EiraTheWhiteWitch
     /// <summary>Game data: <c>duration</c> of effect 2492.</summary>
     public const int TheWhiteWitchsBoonShieldDuration = 60;
 
+    /// <summary>Game data: <c>maxStacks</c> of effect 2492.</summary>
+    public const int TheWhiteWitchsBoonShieldMaxStacks = 1;
+
     /// <summary>Game data: modifier <c>AbsorbConsumptionScaler</c> () of effect 2492.</summary>
     public const double TheWhiteWitchsBoonShieldAbsorbConsumptionScaler = 0.5;
 
     /// <summary>The White Witch's Boon, effect 2493 of the game data.</summary>
     public const int TheWhiteWitchsBoonEffectId = 2493;
+
+    /// <summary>Game data: <c>maxStacks</c> of effect 2493.</summary>
+    public const int TheWhiteWitchsBoonMaxStacks = 1;
 }

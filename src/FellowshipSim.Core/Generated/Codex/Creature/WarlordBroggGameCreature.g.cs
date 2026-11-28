@@ -221,7 +221,7 @@ public partial class WarlordBroggGameCreature : GameCreature
             ],
             Applies =
             [
-                new(852, "Frozen", CreatureEffectTags.None, 3, null, null, []),
+                new(852, "Frozen", CreatureEffectTags.None, 3, null, 1, []),
             ],
         },
         new()
@@ -374,7 +374,7 @@ public partial class WarlordBroggGameCreature : GameCreature
             ],
             Applies =
             [
-                new(852, "Frozen", CreatureEffectTags.None, 3, null, null, []),
+                new(852, "Frozen", CreatureEffectTags.None, 3, null, 1, []),
             ],
         },
         new()

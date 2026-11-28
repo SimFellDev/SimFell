@@ -94,7 +94,7 @@ public partial class GildedFiendGameCreature : GameCreature
             ],
             Applies =
             [
-                new(659, "Mindrender Barrage: Stun", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff | CreatureEffectTags.Stun, 3, null, null, []),
+                new(659, "Mindrender Barrage: Stun", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff | CreatureEffectTags.Stun, 3, null, 1, []),
                 new(135, null, CreatureEffectTags.None, null, null, null, []),
             ],
             SubAbilities = [177],
@@ -118,7 +118,7 @@ public partial class GildedFiendGameCreature : GameCreature
             ],
             Applies =
             [
-                new(656, "Amalgamate", CreatureEffectTags.None, null, null, null, [new("MoveSpeed", "Multiplicitive", 0.25)]),
+                new(656, "Amalgamate", CreatureEffectTags.None, null, null, 1, [new("MoveSpeed", "Multiplicitive", 0.25)]),
                 new(657, null, CreatureEffectTags.None, null, null, null, []),
             ],
         },

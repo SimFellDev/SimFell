@@ -115,6 +115,9 @@ partial class AnomalousOrbs
     /// <summary>Game data: <c>duration</c> of effect 2710.</summary>
     public const int AnomalousResidueAmethystDuration = 60;
 
+    /// <summary>Game data: <c>maxStacks</c> of effect 2710.</summary>
+    public const int AnomalousResidueAmethystMaxStacks = 3;
+
     /// <summary>Game data: modifier <c>AmethystPower</c> (Additive) of effect 2710.</summary>
     public const int AnomalousResidueAmethystAmethystPower = 480;
 

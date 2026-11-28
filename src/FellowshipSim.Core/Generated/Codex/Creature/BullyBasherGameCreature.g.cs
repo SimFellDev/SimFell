@@ -104,7 +104,7 @@ public partial class BullyBasherGameCreature : GameCreature
             Area = true,
             Applies =
             [
-                new(752, "Together Stronk!", CreatureEffectTags.Buff, 6, null, null, [new("IncomingDamageMultiplier", "MultiplyCompound", 0.5)]),
+                new(752, "Together Stronk!", CreatureEffectTags.Buff, 6, null, 1, [new("IncomingDamageMultiplier", "MultiplyCompound", 0.5)]),
             ],
         },
     ]);

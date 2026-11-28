@@ -34,6 +34,9 @@ partial class EmpoweredMinions
     /// <summary>Game data: <c>duration</c> of effect 44.</summary>
     public const int EmpoweredMinionVictoryRushDuration = 40;
 
+    /// <summary>Game data: <c>maxStacks</c> of effect 44.</summary>
+    public const int EmpoweredMinionVictoryRushMaxStacks = 1;
+
     /// <summary>Game data: modifier <c>Haste</c> (Additive) of effect 44.</summary>
     public const double EmpoweredMinionVictoryRushHaste = 0.2;
 

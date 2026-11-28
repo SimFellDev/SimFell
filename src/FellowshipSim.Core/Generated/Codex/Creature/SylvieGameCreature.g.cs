@@ -127,7 +127,7 @@ public partial class SylvieGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.SphereAoe, Selection = CreatureTargetSelection.ActorSet },
             Hits =
             [
-                new() { EffectId = 816, Name = "Fluttercall: Restore Life", Healing = true, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "HeroMagicalOT", Period = 0.5, Duration = 14 },
+                new() { EffectId = 816, Name = "Fluttercall: Restore Life", Healing = true, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "HeroMagicalOT", Period = 0.5, Duration = 14, MaxStacks = 1 },
                 new() { EffectId = 817, Healing = true, Coefficient = 3, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "HeroMagicalOT" },
             ],
             Applies =

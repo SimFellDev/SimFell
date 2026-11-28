@@ -85,7 +85,7 @@ public partial class RotheartWidowGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 2781, Name = "Rotheart Venom", Coefficient = 3.325, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 6 },
+                new() { EffectId = 2781, Name = "Rotheart Venom", Coefficient = 3.325, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 6, MaxStacks = 1 },
             ],
         },
         new()

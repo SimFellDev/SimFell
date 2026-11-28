@@ -159,7 +159,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
             Area = true,
             Hits =
             [
-                new() { EffectId = 2986, Name = "Marching Vessels: Unraveling Flesh", Coefficient = 6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 8 },
+                new() { EffectId = 2986, Name = "Marching Vessels: Unraveling Flesh", Coefficient = 6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 8, MaxStacks = 1 },
                 new() { EffectId = 2987, Name = "Marching Vessels: Unraveling Flesh", Coefficient = 14, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Period = 0.3 },
             ],
         },
@@ -217,7 +217,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
                 new() { EffectId = 2970, Name = "One True Path", Coefficient = 4, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
                 new() { EffectId = 2973, Name = "Corrupted Ground", Coefficient = 4, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Period = 2 },
                 new() { EffectId = 2969, Coefficient = 4, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
-                new() { EffectId = 2981, Coefficient = 0.85, Attribute = CreatureAttribute.Strength, CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 20 },
+                new() { EffectId = 2981, Coefficient = 0.85, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 20 },
             ],
             Applies =
             [
@@ -289,7 +289,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
             Area = true,
             Hits =
             [
-                new() { EffectId = 2986, Name = "Marching Vessels: Unraveling Flesh", Coefficient = 6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 8 },
+                new() { EffectId = 2986, Name = "Marching Vessels: Unraveling Flesh", Coefficient = 6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 8, MaxStacks = 1 },
                 new() { EffectId = 2987, Name = "Marching Vessels: Unraveling Flesh", Coefficient = 14, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Period = 0.3 },
             ],
         },
@@ -353,7 +353,7 @@ public partial class VelKorathTheSanctifiedVisionOfTheCovenantGameCreature : Gam
             Area = true,
             Hits =
             [
-                new() { EffectId = 2986, Name = "Marching Vessels: Unraveling Flesh", Coefficient = 6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 8 },
+                new() { EffectId = 2986, Name = "Marching Vessels: Unraveling Flesh", Coefficient = 6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 8, MaxStacks = 1 },
                 new() { EffectId = 2987, Name = "Marching Vessels: Unraveling Flesh", Coefficient = 14, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea", Period = 0.3 },
             ],
         },

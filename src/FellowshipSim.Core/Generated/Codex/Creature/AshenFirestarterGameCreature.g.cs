@@ -84,7 +84,7 @@ public partial class AshenFirestarterGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 183, Name = "Arsonist's Flames", Coefficient = 2.17, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 9 },
+                new() { EffectId = 183, Name = "Arsonist's Flames", Coefficient = 2.17, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 9, MaxStacks = 1 },
                 new() { EffectId = 2815, Name = "Flame Blast", Coefficient = 3.21, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "EnemyMagicalArea" },
             ],
         },

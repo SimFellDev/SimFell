@@ -101,7 +101,7 @@ public partial class TormentedSpectreGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 581, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalDirect" },
-                new() { EffectId = 579, Name = "Languish", CalculationPreset = "EnemyMagicalOT", Period = 1 },
+                new() { EffectId = 579, Name = "Languish", CalculationPreset = "EnemyMagicalOT", Period = 1, MaxStacks = 1 },
             ],
             Applies =
             [

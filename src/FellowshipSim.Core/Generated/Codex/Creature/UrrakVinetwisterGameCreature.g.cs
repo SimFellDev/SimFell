@@ -114,7 +114,7 @@ public partial class UrrakVinetwisterGameCreature : GameCreature
             ],
             Applies =
             [
-                new(2095, "Stun", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 1.25, null, null, []),
+                new(2095, "Stun", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 1.25, null, 1, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
             SubAbilities = [177],

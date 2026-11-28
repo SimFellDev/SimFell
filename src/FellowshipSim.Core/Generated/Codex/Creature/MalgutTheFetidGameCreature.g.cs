@@ -201,7 +201,7 @@ public partial class MalgutTheFetidGameCreature : GameCreature
             Area = true,
             Applies =
             [
-                new(788, "Terrifying Howl", CreatureEffectTags.CrowdControl, 1, null, null, []),
+                new(788, "Terrifying Howl", CreatureEffectTags.CrowdControl, 1, null, 1, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
                 new(137, null, CreatureEffectTags.CrowdControl, null, null, null, [new("MoveSpeed", "Multiplicitive", 0.8)]),
             ],

@@ -137,7 +137,7 @@ public partial class AnguishedMagisterGameCreature : GameCreature
             ],
             Applies =
             [
-                new(575, "Call of the Abyss", CreatureEffectTags.Debuff, 30, null, null, [new("MagicalIncomingDamageMultiplier", "MultiplyCompound", 1.5)]),
+                new(575, "Call of the Abyss", CreatureEffectTags.Debuff, 30, null, 1, [new("MagicalIncomingDamageMultiplier", "MultiplyCompound", 1.5)]),
             ],
         },
         new()

@@ -114,7 +114,7 @@ public partial class NightmistWhispererGameCreature : GameCreature
             ],
             Applies =
             [
-                new(219, "Blinding Fear", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 6, null, null, []),
+                new(219, "Blinding Fear", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 6, null, 1, []),
                 new(218, null, CreatureEffectTags.None, null, null, null, []),
                 new(137, null, CreatureEffectTags.CrowdControl, null, null, null, [new("MoveSpeed", "Multiplicitive", 0.8)]),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
@@ -140,7 +140,7 @@ public partial class NightmistWhispererGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Applies =
             [
-                new(265, "SIlence", CreatureEffectTags.Debuff, 2.5, null, null, []),
+                new(265, "SIlence", CreatureEffectTags.Debuff, 2.5, null, 1, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
         },

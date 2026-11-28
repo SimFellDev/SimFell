@@ -103,7 +103,7 @@ public partial class SkullsaberGameCreature : GameCreature
             ],
             Applies =
             [
-                new(492, "Stunned", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, null, null, null, []),
+                new(492, "Stunned", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, null, null, 1, []),
             ],
         },
     ]);

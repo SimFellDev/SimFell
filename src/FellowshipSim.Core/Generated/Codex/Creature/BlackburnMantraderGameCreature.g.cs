@@ -89,7 +89,7 @@ public partial class BlackburnMantraderGameCreature : GameCreature
             ],
             Applies =
             [
-                new(1211, "Frost Bolt", CreatureEffectTags.Debuff, 6, null, null, [new("MoveSpeed", "Multiplicitive", 0.6)]),
+                new(1211, "Frost Bolt", CreatureEffectTags.Debuff, 6, null, 1, [new("MoveSpeed", "Multiplicitive", 0.6)]),
             ],
         },
         new()
@@ -115,7 +115,7 @@ public partial class BlackburnMantraderGameCreature : GameCreature
             ],
             Applies =
             [
-                new(1211, "Frost Bolt", CreatureEffectTags.Debuff, 6, null, null, [new("MoveSpeed", "Multiplicitive", 0.6)]),
+                new(1211, "Frost Bolt", CreatureEffectTags.Debuff, 6, null, 1, [new("MoveSpeed", "Multiplicitive", 0.6)]),
             ],
         },
         new()
@@ -136,7 +136,7 @@ public partial class BlackburnMantraderGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Applies =
             [
-                new(1210, "Freezing Grasp", CreatureEffectTags.Debuff, 6, null, null, []),
+                new(1210, "Freezing Grasp", CreatureEffectTags.Debuff, 6, null, 1, []),
             ],
         },
     ]);

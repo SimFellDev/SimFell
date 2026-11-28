@@ -83,7 +83,7 @@ public partial class SintharaGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat, ThreatMode = CreatureThreatMode.RandomPreferNonHighestThreat },
             Hits =
             [
-                new() { EffectId = 607, Name = "Undertow", Coefficient = 0.74, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Water", CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 16 },
+                new() { EffectId = 607, Name = "Undertow", Coefficient = 0.74, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Water", CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 16, MaxStacks = 1 },
                 new() { EffectId = 608, Name = "Watery Grave", Coefficient = 0.93, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Water", CalculationPreset = "EnemyMagicalArea", Period = 1.5 },
             ],
             Applies =
@@ -198,11 +198,11 @@ public partial class SintharaGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.ActorSet, MaxTargets = 1000 },
             Hits =
             [
-                new() { EffectId = 598, Name = "Siren's Song", Coefficient = 0.65, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 3 },
+                new() { EffectId = 598, Name = "Siren's Song", Coefficient = 0.65, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 3, MaxStacks = 1 },
             ],
             Applies =
             [
-                new(596, "Siren Song", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, null, null, null, [new("MoveSpeed", "Override", 0.85)]),
+                new(596, "Siren Song", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, null, null, 1, [new("MoveSpeed", "Override", 0.85)]),
                 new(597, "Siren's Song", CreatureEffectTags.None, 1, null, null, []),
                 new(603, "Tethered", CreatureEffectTags.Buff, null, null, null, []),
                 new(2535, null, CreatureEffectTags.None, null, null, null, []),

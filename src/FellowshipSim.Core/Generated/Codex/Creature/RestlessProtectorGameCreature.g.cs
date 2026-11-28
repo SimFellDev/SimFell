@@ -89,7 +89,7 @@ public partial class RestlessProtectorGameCreature : GameCreature
             ],
             Applies =
             [
-                new(3015, "Restless Grasp", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 5, null, null, []),
+                new(3015, "Restless Grasp", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 5, null, 1, []),
             ],
         },
     ]);

@@ -114,7 +114,7 @@ public partial class XulVorithSentinelOfTheBloodboundGateGameCreature : GameCrea
             ],
             Applies =
             [
-                new(2904, "Nullification", CreatureEffectTags.None, null, null, null, []),
+                new(2904, "Nullification", CreatureEffectTags.Buff, null, null, 3, []),
                 new(2905, "Unfettering Power", CreatureEffectTags.Buff, null, null, 3, [new("DamageScale", "Multiplicitive", 1.2), new("DamageScale", "Multiplicitive", 1.25), new("Haste", "Multiplicitive", 1.1)]),
             ],
         },
@@ -137,7 +137,7 @@ public partial class XulVorithSentinelOfTheBloodboundGateGameCreature : GameCrea
             ],
             Applies =
             [
-                new(2907, "Gatekeeper's Judgment", CreatureEffectTags.None, 0.4, null, null, []),
+                new(2907, "Gatekeeper's Judgment", CreatureEffectTags.None, 0.4, null, 1, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
             SubAbilities = [179],

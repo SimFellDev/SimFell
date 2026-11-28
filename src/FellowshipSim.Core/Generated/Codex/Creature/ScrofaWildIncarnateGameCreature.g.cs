@@ -186,7 +186,7 @@ public partial class ScrofaWildIncarnateGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 3336, Name = "Soulrending Pounce", Coefficient = 3.179, Attribute = CreatureAttribute.PrimaryAttribute, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
-                new() { EffectId = 3338, Name = "Leeching Soul", Coefficient = 0.18, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1 },
+                new() { EffectId = 3338, Name = "Leeching Soul", Coefficient = 0.18, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1, MaxStacks = 1 },
             ],
             Applies =
             [

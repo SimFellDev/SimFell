@@ -109,7 +109,7 @@ public partial class VengefulShadeGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AllCharactersWithOfFaction, Selection = CreatureTargetSelection.RandomActorSet },
             Applies =
             [
-                new(587, "Bitter Frenzy", CreatureEffectTags.None, 12, null, null, [new("Haste", "Additive", 0.3)]),
+                new(587, "Bitter Frenzy", CreatureEffectTags.None, 12, null, 1, [new("Haste", "Additive", 0.3)]),
                 new(588, "Bitter Frenzy", CreatureEffectTags.None, null, null, null, []),
             ],
         },

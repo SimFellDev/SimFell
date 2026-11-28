@@ -88,7 +88,7 @@ public partial class ColdheartAssassinGameCreature : GameCreature
             ],
             Applies =
             [
-                new(866, "Shadebloom Poison", CreatureEffectTags.None, 18, 0, null, [new("HealScale", "MultiplyCompound", 0.3)]),
+                new(866, "Shadebloom Poison", CreatureEffectTags.None, 18, 0, 1, [new("HealScale", "MultiplyCompound", 0.3)]),
             ],
         },
         new()
@@ -112,7 +112,7 @@ public partial class ColdheartAssassinGameCreature : GameCreature
             ],
             Applies =
             [
-                new(861, "Wicked Strikes: Stun", CreatureEffectTags.CrowdControl | CreatureEffectTags.Stun, 2.5, null, null, []),
+                new(861, "Wicked Strikes: Stun", CreatureEffectTags.CrowdControl | CreatureEffectTags.Stun, 2.5, null, 1, []),
                 new(862, "Wicked Strikes", CreatureEffectTags.None, 2, null, null, []),
                 new(863, "Wicked Strikes", CreatureEffectTags.None, 2, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),

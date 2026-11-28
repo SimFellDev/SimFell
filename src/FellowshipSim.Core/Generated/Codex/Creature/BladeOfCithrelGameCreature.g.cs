@@ -118,7 +118,7 @@ public partial class BladeOfCithrelGameCreature : GameCreature
             ],
             Applies =
             [
-                new(894, "Enraged", CreatureEffectTags.None, null, null, null, [new("Haste", "Additive", 0.35), new("SizeScale", "Multiplicitive", 1.2)]),
+                new(894, "Enraged", CreatureEffectTags.None, null, null, 1, [new("Haste", "Additive", 0.35), new("SizeScale", "Multiplicitive", 1.2)]),
             ],
         },
         new()
@@ -132,7 +132,7 @@ public partial class BladeOfCithrelGameCreature : GameCreature
             DifficultyUnlocked = 19,
             Applies =
             [
-                new(894, "Enraged", CreatureEffectTags.None, null, null, null, [new("Haste", "Additive", 0.35), new("SizeScale", "Multiplicitive", 1.2)]),
+                new(894, "Enraged", CreatureEffectTags.None, null, null, 1, [new("Haste", "Additive", 0.35), new("SizeScale", "Multiplicitive", 1.2)]),
             ],
         },
     ]);

@@ -113,7 +113,7 @@ public partial class DunesnareHunterGameCreature : GameCreature
             ],
             Applies =
             [
-                new(980, "Soulpiercer", CreatureEffectTags.Debuff, 12, null, null, [new("Strength", "MultiplyCompound", 0.75), new("Intellect", "MultiplyCompound", 0.75), new("Agility", "MultiplyCompound", 0.75), new("BlockChance", "MultiplyCompound", 0.75), new("ParryChance", "MultiplyCompound", 0.75), new("DodgeChance", "MultiplyCompound", 0.75)]),
+                new(980, "Soulpiercer", CreatureEffectTags.Debuff, 12, null, 1, [new("Strength", "MultiplyCompound", 0.75), new("Intellect", "MultiplyCompound", 0.75), new("Agility", "MultiplyCompound", 0.75), new("BlockChance", "MultiplyCompound", 0.75), new("ParryChance", "MultiplyCompound", 0.75), new("DodgeChance", "MultiplyCompound", 0.75)]),
             ],
         },
         new()

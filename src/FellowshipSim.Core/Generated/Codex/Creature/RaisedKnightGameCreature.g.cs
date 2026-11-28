@@ -99,7 +99,7 @@ public partial class RaisedKnightGameCreature : GameCreature
             ],
             Applies =
             [
-                new(402, "Rot-Twisted Wound", CreatureEffectTags.Debuff, 6, null, null, [new("IncomingDamageMultiplier", "Multiplicitive", 1.25)]),
+                new(402, "Rot-Twisted Wound", CreatureEffectTags.Debuff, 6, null, 1, [new("IncomingDamageMultiplier", "Multiplicitive", 1.25)]),
             ],
         },
     ]);

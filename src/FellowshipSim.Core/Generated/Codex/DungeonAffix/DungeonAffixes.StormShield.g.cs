@@ -19,6 +19,9 @@ partial class StormShield
     /// <summary>Game data: <c>duration</c> of effect 2699.</summary>
     public const int StormsFuryDuration = 20;
 
+    /// <summary>Game data: <c>maxStacks</c> of effect 2699.</summary>
+    public const int StormsFuryMaxStacks = 1;
+
     /// <summary>Game data: modifier <c>CritChance</c> (Additive) of effect 2699.</summary>
     public const double StormsFuryCritChance = 0.2;
 

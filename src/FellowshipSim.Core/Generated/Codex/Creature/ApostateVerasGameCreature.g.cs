@@ -89,7 +89,7 @@ public partial class ApostateVerasGameCreature : GameCreature
             ],
             Applies =
             [
-                new(855, "Frostbolt Slow", CreatureEffectTags.Debuff, 0.5, null, null, [new("MoveSpeed", "Multiplicitive", 1)]),
+                new(855, "Frostbolt Slow", CreatureEffectTags.Debuff, 0.5, null, 1, [new("MoveSpeed", "Multiplicitive", 1)]),
             ],
         },
         new()
@@ -133,7 +133,7 @@ public partial class ApostateVerasGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Hits =
             [
-                new() { EffectId = 858, Name = "Frigid Mist", Coefficient = 1.41, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalArea", Period = 1 },
+                new() { EffectId = 858, Name = "Frigid Mist", Coefficient = 1.41, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalArea", Period = 1, MaxStacks = 1 },
             ],
             Applies =
             [
@@ -187,7 +187,7 @@ public partial class ApostateVerasGameCreature : GameCreature
             ],
             Applies =
             [
-                new(852, "Frozen", CreatureEffectTags.None, 3, null, null, []),
+                new(852, "Frozen", CreatureEffectTags.None, 3, null, 1, []),
             ],
         },
     ]);

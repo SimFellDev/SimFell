@@ -102,7 +102,7 @@ public partial class LunkTheBullyGameCreature : GameCreature
             Area = true,
             Applies =
             [
-                new(2810, "Together Stronk!", CreatureEffectTags.Buff, 6, null, null, [new("IncomingDamageMultiplier", "MultiplyCompound", 0.5)]),
+                new(2810, "Together Stronk!", CreatureEffectTags.Buff, 6, null, 1, [new("IncomingDamageMultiplier", "MultiplyCompound", 0.5)]),
             ],
         },
     ]);

@@ -193,7 +193,7 @@ public partial class VexiraMotherOfNightmaresGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 2003, Name = "Spider Swarm", Coefficient = 1.4, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalOT", Period = 1 },
-                new() { EffectId = 2038, Name = "Spider Swarm", Coefficient = 1.4, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1, Duration = 3 },
+                new() { EffectId = 2038, Name = "Spider Swarm", Coefficient = 1.4, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1, Duration = 3, MaxStacks = 1 },
             ],
             Applies =
             [
@@ -218,7 +218,7 @@ public partial class VexiraMotherOfNightmaresGameCreature : GameCreature
             ],
             Applies =
             [
-                new(2352, "Mother's Milk", CreatureEffectTags.Buff, null, null, null, [new("MaxHealth", "Multiplicitive", 1.1), new("DamageScale", "Multiplicitive", 1.1)]),
+                new(2352, "Mother's Milk", CreatureEffectTags.Buff, null, null, 1, [new("MaxHealth", "Multiplicitive", 1.1), new("DamageScale", "Multiplicitive", 1.1)]),
                 new(2348, null, CreatureEffectTags.Debuff, 6, 2, null, [new("MoveSpeed", "Multiplicitive", 0.95)]),
             ],
         },

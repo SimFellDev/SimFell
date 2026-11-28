@@ -58,7 +58,7 @@ public partial class ChainsGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Applies =
             [
-                new(734, "Shackle Shot", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 16, null, null, []),
+                new(734, "Shackle Shot", CreatureEffectTags.CrowdControl | CreatureEffectTags.Debuff, 16, null, 1, []),
             ],
         },
     ]);

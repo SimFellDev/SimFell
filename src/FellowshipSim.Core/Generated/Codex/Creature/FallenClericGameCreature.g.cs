@@ -93,7 +93,7 @@ public partial class FallenClericGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.SphereAoe, Selection = CreatureTargetSelection.ActorSet, MaxTargets = 1000 },
             Applies =
             [
-                new(426, "Corrupting Prayer", CreatureEffectTags.Debuff, 6, null, null, [new("IncomingHealMultiplier", "Multiplicitive", 0.75)]),
+                new(426, "Corrupting Prayer", CreatureEffectTags.Debuff, 6, null, 1, [new("IncomingHealMultiplier", "Multiplicitive", 0.75)]),
             ],
         },
         new()

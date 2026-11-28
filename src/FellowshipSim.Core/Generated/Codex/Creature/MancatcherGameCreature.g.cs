@@ -86,9 +86,9 @@ public partial class MancatcherGameCreature : GameCreature
             ],
             Applies =
             [
-                new(742, "Leg Pulled", CreatureEffectTags.None, 3, null, null, [new("MoveSpeed", "MultiplyCompound", 0.35)]),
-                new(743, "Pulled", CreatureEffectTags.CrowdControl, null, null, null, []),
-                new(745, "Slow", CreatureEffectTags.None, null, null, null, []),
+                new(742, "Leg Pulled", CreatureEffectTags.None, 3, null, 1, [new("MoveSpeed", "MultiplyCompound", 0.35)]),
+                new(743, "Pulled", CreatureEffectTags.CrowdControl, null, null, 1, []),
+                new(745, "Slow", CreatureEffectTags.None, null, null, 1, []),
                 new(746, null, CreatureEffectTags.None, null, null, null, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],

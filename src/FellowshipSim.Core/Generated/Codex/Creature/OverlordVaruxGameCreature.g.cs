@@ -131,7 +131,7 @@ public partial class OverlordVaruxGameCreature : GameCreature
             Area = true,
             Hits =
             [
-                new() { EffectId = 2886, Name = "Skullsaber Assault", Coefficient = 2.32, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, Element = "Bleed", CalculationPreset = "EnemyPhysicalOT", Period = 2, Duration = 12 },
+                new() { EffectId = 2886, Name = "Skullsaber Assault", Coefficient = 2.32, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, Element = "Bleed", CalculationPreset = "EnemyPhysicalOT", Period = 2, Duration = 12, MaxStacks = 1 },
             ],
         },
         new()

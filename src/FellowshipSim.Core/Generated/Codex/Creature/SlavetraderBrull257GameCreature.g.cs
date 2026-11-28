@@ -142,7 +142,7 @@ public partial class SlavetraderBrull257GameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.ActorSet, MaxTargets = 4 },
             Hits =
             [
-                new() { EffectId = 1200, Name = "Wildroot Thorns", Coefficient = 0.5, Attribute = CreatureAttribute.Intellect, Spread = 0.2, CalculationPreset = "EnemyMagicalOT", Period = 1 },
+                new() { EffectId = 1200, Name = "Wildroot Thorns", Coefficient = 0.5, Attribute = CreatureAttribute.Intellect, Spread = 0.2, CalculationPreset = "EnemyMagicalOT", Period = 1, MaxStacks = 1 },
             ],
             Applies =
             [

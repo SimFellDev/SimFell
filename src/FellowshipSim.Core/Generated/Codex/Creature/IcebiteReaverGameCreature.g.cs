@@ -108,7 +108,7 @@ public partial class IcebiteReaverGameCreature : GameCreature
             Area = true,
             Applies =
             [
-                new(187, "Frostbitten Strength", CreatureEffectTags.Buff, 8, null, null, [new("AttackSpeed", "Multiplicitive", 1.25), new("DamageScale", "Multiplicitive", 1.25), new("IncomingDamageMultiplier", "Multiplicitive", 1.25)]),
+                new(187, "Frostbitten Strength", CreatureEffectTags.Buff, 8, null, 1, [new("AttackSpeed", "Multiplicitive", 1.25), new("DamageScale", "Multiplicitive", 1.25), new("IncomingDamageMultiplier", "Multiplicitive", 1.25)]),
             ],
         },
     ]);

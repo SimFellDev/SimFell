@@ -58,7 +58,7 @@ public partial class SlavebindTotemGameCreature : GameCreature
             Activation = CreatureActivation.Passive,
             Applies =
             [
-                new(612, null, CreatureEffectTags.None, null, null, null, []),
+                new(612, null, CreatureEffectTags.None, null, null, 1, []),
             ],
         },
         new()
@@ -73,7 +73,7 @@ public partial class SlavebindTotemGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.SphereAoe, Selection = CreatureTargetSelection.ActorSet, MaxTargets = 1000 },
             Applies =
             [
-                new(2122, "Breaker of Chains", CreatureEffectTags.Buff, 12, null, null, [new("CooldownRecovery", "Multiplicitive", 1.3)]),
+                new(2122, "Breaker of Chains", CreatureEffectTags.Buff, 12, null, 1, [new("CooldownRecovery", "Multiplicitive", 1.3)]),
             ],
         },
         new()

@@ -85,7 +85,7 @@ public partial class CarrionHorrorGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 2227, Name = "Bursting Brood", Coefficient = 4.03, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalArea" },
-                new() { EffectId = 2462, Name = "Bursting Brood: Acidic Goo", Coefficient = 0.73, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1, Duration = 3 },
+                new() { EffectId = 2462, Name = "Bursting Brood: Acidic Goo", Coefficient = 0.73, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalOT", Period = 1, Duration = 3, MaxStacks = 1 },
             ],
         },
         new()

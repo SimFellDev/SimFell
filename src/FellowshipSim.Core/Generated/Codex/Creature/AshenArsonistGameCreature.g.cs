@@ -85,7 +85,7 @@ public partial class AshenArsonistGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 183, Name = "Arsonist's Flames", Coefficient = 2.17, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 9 },
+                new() { EffectId = 183, Name = "Arsonist's Flames", Coefficient = 2.17, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 9, MaxStacks = 1 },
                 new() { EffectId = 184, Name = "Flame Blast", Coefficient = 3.21, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "EnemyMagicalArea" },
             ],
         },
@@ -110,7 +110,7 @@ public partial class AshenArsonistGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 182, Name = "Big Oogha Flame", Coefficient = 8.21, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "EnemyMagicalDirect" },
-                new() { EffectId = 183, Name = "Arsonist's Flames", Coefficient = 2.17, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 9 },
+                new() { EffectId = 183, Name = "Arsonist's Flames", Coefficient = 2.17, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 9, MaxStacks = 1 },
             ],
         },
     ]);

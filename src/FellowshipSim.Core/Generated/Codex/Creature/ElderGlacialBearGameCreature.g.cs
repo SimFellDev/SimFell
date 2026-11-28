@@ -117,7 +117,7 @@ public partial class ElderGlacialBearGameCreature : GameCreature
             ],
             Applies =
             [
-                new(2870, "Arctic Wail", CreatureEffectTags.Debuff, 3, null, null, [new("MoveSpeed", "Multiplicitive", 0.85)]),
+                new(2870, "Arctic Wail", CreatureEffectTags.Debuff, 3, null, 1, [new("MoveSpeed", "Multiplicitive", 0.85)]),
                 new(2871, "Arctic Wail", CreatureEffectTags.None, 1.8, null, null, []),
             ],
         },

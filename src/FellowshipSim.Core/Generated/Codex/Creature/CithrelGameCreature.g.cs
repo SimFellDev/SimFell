@@ -145,7 +145,7 @@ public partial class CithrelGameCreature : GameCreature
             ],
             Applies =
             [
-                new(935, "Breath of Al'zerac", CreatureEffectTags.None, null, null, null, [new("MoveSpeed", "Multiplicitive", 0.2)]),
+                new(935, "Breath of Al'zerac", CreatureEffectTags.None, null, null, 1, [new("MoveSpeed", "Multiplicitive", 0.2)]),
             ],
         },
         new()
@@ -161,7 +161,7 @@ public partial class CithrelGameCreature : GameCreature
             Area = true,
             Applies =
             [
-                new(936, "You're being moved by Cithrel!", CreatureEffectTags.None, null, null, null, []),
+                new(936, "You're being moved by Cithrel!", CreatureEffectTags.None, null, null, 1, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
         },
@@ -290,7 +290,7 @@ public partial class CithrelGameCreature : GameCreature
             ],
             Applies =
             [
-                new(935, "Breath of Al'zerac", CreatureEffectTags.None, null, null, null, [new("MoveSpeed", "Multiplicitive", 0.2)]),
+                new(935, "Breath of Al'zerac", CreatureEffectTags.None, null, null, 1, [new("MoveSpeed", "Multiplicitive", 0.2)]),
             ],
         },
         new()
@@ -306,7 +306,7 @@ public partial class CithrelGameCreature : GameCreature
             Area = true,
             Applies =
             [
-                new(936, "You're being moved by Cithrel!", CreatureEffectTags.None, null, null, null, []),
+                new(936, "You're being moved by Cithrel!", CreatureEffectTags.None, null, null, 1, []),
                 new(136, null, CreatureEffectTags.None, null, null, null, []),
             ],
         },

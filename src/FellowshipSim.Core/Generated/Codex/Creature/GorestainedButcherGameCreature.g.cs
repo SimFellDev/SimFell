@@ -113,7 +113,7 @@ public partial class GorestainedButcherGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.Self },
             Applies =
             [
-                new(308, "Numbing Rage XX", CreatureEffectTags.Buff, null, null, null, [new("SizeScale", "Multiplicitive", 1.2), new("AttackSpeed", "Multiplicitive", 1.3), new("MoveSpeed", "MultiplyCompound", 1.3)]),
+                new(308, "Numbing Rage XX", CreatureEffectTags.Buff, null, null, 1, [new("SizeScale", "Multiplicitive", 1.2), new("AttackSpeed", "Multiplicitive", 1.3), new("MoveSpeed", "MultiplyCompound", 1.3)]),
                 new(307, null, CreatureEffectTags.None, 24, null, null, []),
             ],
         },
