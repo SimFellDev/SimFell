@@ -55,7 +55,9 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
   ticks), and of 0.9955 to 1.0025 at each stack 1 to 10 against the other ticks of their eruption
   (`EntropicBurstLogTests`).
 - The enemies of one Entropic Burst eruption share its falloff, Intellect and DamageScale: each of its application lines
-  sets every stack's. The falloff is sqrt(5/N) for N application lines in the eruption's 5 ms.
+  sets every stack's. Each eruption has one application line on each enemy it reaches, within 5 ms, and the falloff is
+  sqrt(5/N) for those N lines. The replay takes an eruption's enemies from these lines (`LoggedApplications`): the engine's
+  stack is the log's on 49,761 paired ticks, against 44,127 with the nearest group of tick hits.
 - Every removal of an Entropy's Claim instance erupts in the same millisecond at a full duration (76/76, 111/111, 141/141,
   63/63, 67/67, 141/141 and 26/26 over seven slices), and 42 of 49 removals at the target's death erupt.
 - Temporal Barrage fires 5 bolts a cast: the first 0.43 to 0.70 s after the cast, the rest a hasted 0.5 s apart

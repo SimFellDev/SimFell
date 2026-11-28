@@ -58,30 +58,20 @@ public partial class EntropicBurst : Talent
 
     /// <summary>
     /// The eruption of one Claim instance on <paramref name="target"/>: Entropic Burst on the enemies in combat, the target
-    /// among them unless it is <paramref name="leaving"/> combat. A replay takes the enemies of the log's group of 1002819 hits.
+    /// among them unless it is <paramref name="leaving"/> combat. A replay takes the enemies the log's application lines of
+    /// 1002819 name at the eruption, and N is their count (<see cref="IOutcomeSource.SelectApplicationTargets"/>).
     /// </summary>
     private static void Erupt(SimulationContext ctx, AeonaDot burst, EnemyTarget target, bool leaving)
     {
         // A dying target is still in combat as its effects come off (SimulationContext.EnemyDemising).
         IReadOnlyList<EnemyTarget> near = leaving ? ctx.ActiveEnemiesExcept(target)
             : ctx.ActiveEnemies.Count > 0 ? ctx.ActiveEnemies : [target];
-        // An eruption inside a tick of a burst is no tick of it: a replay picks its enemies from the log's hit groups.
-        var outerEffect = ctx.CurrentPeriodicEffect;
-        double outerFraction = ctx.CurrentTickFraction;
-        ctx.CurrentPeriodicEffect = null;
-        ctx.CurrentTickFraction = 1.0;
-        IReadOnlyList<EnemyTarget> struck;
-        try { struck = near.Count > 0 ? ctx.Outcomes.SelectTargets(burst.DamageLogId, near, ctx) : []; }
-        finally
-        {
-            ctx.CurrentPeriodicEffect = outerEffect;
-            ctx.CurrentTickFraction = outerFraction;
-        }
+        var struck = ctx.Outcomes.SelectApplicationTargets(burst.DamageLogId, near, ctx);
         double threshold = Constants.DotAoeAoeTargetCountDamageThreshold;
         double falloff = struck.Count > threshold ? Math.Sqrt(threshold / struck.Count) : 1.0;
         for (int i = 0; i < struck.Count; i++)
         {
-            if (!struck[i].IsSleeping) burst.Apply(ctx, struck[i], multiplier: falloff);
+            if (!struck[i].IsSleeping && !(leaving && struck[i] == target)) burst.Apply(ctx, struck[i], multiplier: falloff);
         }
     }
 }

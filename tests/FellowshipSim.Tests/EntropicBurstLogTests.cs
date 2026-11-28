@@ -11,11 +11,11 @@ namespace FellowshipSim.Tests;
 /// the current patch. Each full tick an exact replay pairs with a log tick is read at the log's stack on its enemy then: the
 /// <c>stack</c> of the latest <c>applydebuffstack</c> of 1002819 by the Aeona, 1 after an <c>applydebuff</c>, the same after a
 /// <c>refreshdebuff</c>. The ticks compared are those where the engine's stack is the log's. Each is the engine's tick at the
-/// log's falloff over the log's: the engine's falloff (from the replay's group of log hits) out, and sqrt(5/N) in, N the
-/// application lines of 1002819 within 5 ms of the latest one on the enemy (its eruption). Over all of them the median is
-/// 0.9959. The enemies of one eruption share its Intellect, DamageScale and falloff, so at each stack the tick over the
-/// median of its eruption's ticks, in the eruptions that reach enemies at two stacks or more, has its median within 2% of 1
-/// (0.9955 to 1.0025). Without the fights it does nothing.
+/// log's falloff over the log's: the engine's falloff out, and sqrt(5/N) in, N the application lines of 1002819 within 5 ms
+/// of the latest one on the enemy (its eruption). Over all of them the median is 0.9964. The enemies of one eruption share
+/// its Intellect, DamageScale and falloff, so at each stack the tick over the median of its eruption's ticks, in the
+/// eruptions that reach enemies at two stacks or more, has its median within 2% of 1 (0.9966 to 1.0010). Without the fights
+/// it does nothing.
 /// </summary>
 public class EntropicBurstLogTests(ITestOutputHelper output)
 {
@@ -97,11 +97,14 @@ public class EntropicBurstLogTests(ITestOutputHelper output)
         Assert.InRange(overall, 0.98, 1.02);
         Assert.All(rows, row => Assert.InRange(row.Median, 0.98, 1.02));
         // Stack, paired ticks, ticks at the engine's stack, those in eruptions of two stacks or more.
-        Assert.Equal(44127, compared.Count);
+        // With the eruption's enemies from the replay's nearest group of 1002819 hits, the engine's stack was the log's on
+        // 44,127 ticks (24,450 of 24,990 at stack 1, 271 of 385 at stack 9); with them from the log's application lines
+        // (LoggedApplications), on 49,761.
+        Assert.Equal(49761, compared.Count);
         Assert.Equal(
         [
-            (1, 24990, 24450, 1478), (2, 11157, 10334, 2999), (3, 4273, 3747, 1483), (4, 2195, 1722, 868), (5, 1629, 1167, 603),
-            (6, 948, 736, 421), (7, 745, 510, 343), (8, 568, 374, 294), (9, 385, 271, 159), (10, 849, 816, 636),
+            (1, 25666, 25302, 2159), (2, 12265, 11835, 3915), (3, 5428, 5252, 2757), (4, 2482, 2230, 1268), (5, 1900, 1717, 1134),
+            (6, 1214, 1063, 642), (7, 814, 655, 488), (8, 604, 472, 392), (9, 386, 386, 274), (10, 849, 849, 669),
         ], rows.Select(row => (row.Stack, row.Paired, row.AtEngineStack, row.Mixed)).ToArray());
     }
 
