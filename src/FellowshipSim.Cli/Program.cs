@@ -3,8 +3,8 @@ using FellowshipSim.Cli;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 
-// simfell --profile <file.simc> [options]: one Monte Carlo sim in this process. The result is the only stdout output;
-// progress and errors are on stderr. Exit codes: 0 done, 1 refused profile or sim, 2 usage error, 130 cancelled.
+// simfell --profile <file.simc> [options]: one Monte Carlo sim in this process, or with --print-profile the profile it
+// runs. The result or the profile is the only stdout output; progress and errors are on stderr. Exit codes: 0 done, 1 refused profile or sim, 2 usage error, 130 cancelled.
 
 CliOptions? options;
 try
@@ -31,19 +31,41 @@ if (!File.Exists(path))
     return 1;
 }
 
-SimcProfile profile;
-SimSettings settings;
+string? fightPath = options.ImportFightPath == null ? null : Path.GetFullPath(options.ImportFightPath);
+if (fightPath != null && !File.Exists(fightPath))
+{
+    Console.Error.WriteLine($"simfell: no fight at {fightPath}");
+    return 1;
+}
+
+var engine = new LocalSimEngine();
+SimProfile sim;
 try
 {
-    var sim = options.Read(File.ReadAllText(path));
-    profile = sim.Profile;
-    settings = sim.Settings;
+    (sim, bool currentPatch) = await (options with { ImportFightPath = fightPath }).ImportAsync(File.ReadAllText(path), engine);
+    if (!currentPatch) Console.Error.WriteLine($"simfell: {fightPath} is a fight of a patch before {FellowshipSim.Logs.GamePatch.Current.Name}, the patch the engine models.");
 }
 catch (FormatException e)
 {
     Console.Error.WriteLine($"simfell: {path}: {e.Message}");
     return 1;
 }
+catch (CliUsageException e)
+{
+    Console.Error.WriteLine($"simfell: {e.Message}");
+    return 2;
+}
+catch (SimEngineException e)
+{
+    Console.Error.WriteLine($"simfell: {fightPath}: {e.Message}");
+    return 1;
+}
+if (options.PrintProfile)
+{
+    Console.Out.Write(sim.Format());
+    return 0;
+}
+var (profile, settings) = (sim.Profile, sim.Settings);
 if (string.IsNullOrWhiteSpace(profile.ActionList))
 {
     Console.Error.WriteLine($"simfell: {path} has no actions lines, so the hero casts nothing.");
@@ -61,7 +83,7 @@ var progress = new ProgressLine(Console.Error);
 SimResult result;
 try
 {
-    result = await new LocalSimEngine().SimulateAsync(profile, settings, progress, cancel.Token);
+    result = await engine.SimulateAsync(profile, settings, progress, cancel.Token);
 }
 catch (OperationCanceledException) when (cancel.IsCancellationRequested)
 {

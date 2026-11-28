@@ -55,6 +55,70 @@ public class CliOptionsTests
         Assert.Equal(DefaultDungeons.Default.TimeLimitSeconds, settings.DurationSeconds);
     }
 
+    [Fact]
+    public void Import_Options_Name_The_Fight_The_Player_And_The_Print()
+    {
+        var options = CliOptions.Parse(["--profile", "x.simc", "--import-fight", "f.raw.json", "--player=Baiqi", "--print-profile", "--iterations", "3"])!;
+
+        Assert.Equal(("f.raw.json", "Baiqi", true), (options.ImportFightPath, options.Player, options.PrintProfile));
+        Assert.Equal(["iterations=3"], options.Lines);
+        var plain = CliOptions.Parse(["--profile", "x.simc"])!;
+        Assert.Equal((null, null, false), (plain.ImportFightPath, plain.Player, plain.PrintProfile));
+    }
+
+    [Fact]
+    public async Task An_Import_Has_The_Fights_Dungeon_Party_And_Pattern_With_The_Options()
+    {
+        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
+        if (!File.Exists(path)) return;
+        byte[] raw = File.ReadAllBytes(path);
+        var xavian = Engine.Replay.FightParty.Read(raw).Members.Single(m => m.Hero == "Xavian");
+        string character = new SimcProfile(BuildEditor.NewBuild("Xavian"), "actions=auto_attack\n").Format()
+            + "party_member=Gwen,role=healer\nincoming_hit=none\n";
+        var options = CliOptions.Parse(["--profile", "x.simc", "--import-fight", path, "--player", xavian.Name.ToUpperInvariant(), "--iterations", "3", "--seed", "9"])!;
+
+        var (sim, currentPatch) = await options.ImportAsync(character, new LocalSimEngine());
+
+        Assert.True(currentPatch);
+        Assert.Equal(xavian.ActorId, CliOptions.PlayerId(raw, xavian.ActorId.ToString()));
+        var read = options.Read(character);
+        var expected = SimProfile.FromFight(read.Profile, read.Settings with { IncomingDamage = true }, raw, xavian.ActorId);
+        Assert.Equal(expected.Format(), sim.Format());
+        Assert.Equal((3, 9, true), (sim.Settings.Iterations, sim.Settings.FirstSeed, sim.Settings.IncomingDamage));
+        Assert.Equal(3, sim.Settings.Party!.Count);
+        Assert.NotEmpty(sim.Settings.Pattern!.Hits!);
+        Assert.Throws<CliUsageException>(() => CliOptions.PlayerId(raw, "nobody"));
+        Assert.Throws<CliUsageException>(() => CliOptions.PlayerId(raw, "9999"));
+    }
+
+    [Fact]
+    public async Task A_Profile_With_No_Import_Is_Read_As_Before()
+    {
+        var options = CliOptions.Parse(["--profile", "rime.simc", "--iterations", "7"])!;
+
+        var (sim, currentPatch) = await options.ImportAsync(Character(), new LocalSimEngine());
+
+        Assert.True(currentPatch);
+        Assert.Equal(options.Read(Character()).Format(), sim.Format());
+    }
+
+    [Fact]
+    public async Task An_Import_Of_A_File_With_No_Party_Is_Its_Problem()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"cli-import-{Guid.NewGuid():N}.raw.json");
+        await File.WriteAllTextAsync(path, """{"fight":{"id":7,"friendlyPlayers":[1]},"master_data":{"actors":[{"id":1,"name":"a","type":"Player","subType":"Xavian"}]},"events":[]}""");
+        try
+        {
+            var options = CliOptions.Parse(["--profile", "x.simc", "--import-fight", path, "--player", "1"])!;
+            string character = new SimcProfile(BuildEditor.NewBuild("Xavian"), "actions=auto_attack\n").Format();
+            await Assert.ThrowsAsync<SimEngineException>(() => options.ImportAsync(character, new LocalSimEngine()));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Theory]
     [InlineData("-h")]
     [InlineData("--help")]
@@ -73,6 +137,10 @@ public class CliOptionsTests
     [InlineData("--profile a.simc --format xml")]
     [InlineData("--profile a.simc --bogus 1")]
     [InlineData("a.simc")]
+    [InlineData("--profile a.simc --import-fight f.raw.json")]
+    [InlineData("--profile a.simc --player 66")]
+    [InlineData("--profile a.simc --import-fight f.raw.json --player 66 --dungeon Default")]
+    [InlineData("--profile a.simc --import-fight")]
     public void Malformed_Command_Line_Is_A_Usage_Error(string commandLine)
     {
         Assert.Throws<CliUsageException>(() => CliOptions.Parse(commandLine.Split(' ')));
