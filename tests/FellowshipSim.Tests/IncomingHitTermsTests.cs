@@ -46,14 +46,20 @@ public class IncomingHitTermsTests
 
     /// <summary>
     /// Arcane Volley (ability 749): a hit logged under 749 is the direct hit, effect 909 of preset EnemyMagicalArea (Avoidance
-    /// and the area multiplier); a tick logged under 1000908 is the DoT, effect 908 of preset EnemyMagicalOT.
+    /// and the area multiplier), as the DoT (effect 908, EnemyMagicalOT) logs under 1000908. Exsanguinating Strike (2111) is
+    /// effect 2911 (EnemyPhysicalDirect), not Final Blow (FlatTrue, logged under 1002909). Judgement (2125) keeps its first
+    /// hit, 2942.
     /// </summary>
     [Fact]
-    public void A_Logged_Ability_ID_Is_Its_Direct_Hit_And_An_Effect_ID_Its_Effect()
+    public void A_Logged_Ability_ID_Is_The_Hit_That_Logs_Under_No_ID_Of_Its_Own()
     {
-        Assert.Equal(909, IncomingHitTerms.CreatureHitOf(749, tick: false)!.EffectId);
+        Assert.Equal(909, IncomingHitTerms.CreatureHitOf(749)!.EffectId);
         Assert.Equal("EnemyMagicalArea", IncomingHitTerms.CreatureHitOf(749)!.CalculationPreset);
-        Assert.Equal(908, IncomingHitTerms.CreatureHitOf(1000908, tick: true)!.EffectId);
+        Assert.Equal(908, IncomingHitTerms.CreatureHitOf(1000908)!.EffectId);
+        Assert.Equal(2911, IncomingHitTerms.CreatureHitOf(2111, new HashSet<int> { 2111, 1002909 })!.EffectId);
+        Assert.Equal(2911, IncomingHitTerms.CreatureHitOf(2111)!.EffectId);
+        Assert.Equal(2909, IncomingHitTerms.CreatureHitOf(1002909)!.EffectId);
+        Assert.Equal(2942, IncomingHitTerms.CreatureHitOf(2125)!.EffectId);
         var (school, flags) = IncomingHitTerms.Of(IncomingHitTerms.CreatureHitOf(749)!);
         Assert.Equal(DamageSchool.Magic, school);
         Assert.NotEqual(EffectCalculationFlags.None, flags & EffectCalculationFlags.Avoidance);

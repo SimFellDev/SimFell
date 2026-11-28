@@ -6,7 +6,7 @@ namespace FellowshipSim.Engine.Replay;
 /// <summary>
 /// The school and calculation preset a replay gives a logged hit on the player.
 /// <list type="bullet">
-/// <item>A logged ID of a creature hit (<see cref="CreatureHitOf(int, bool)"/>) takes that hit's school and its preset's flags,
+/// <item>A logged ID of a creature hit (<see cref="CreatureHitOf"/>) takes that hit's school and its preset's flags,
 /// as an enemy's cast of it in a sim does (<c>EnemyActions</c>: <see cref="CreatureAbilityHit.School"/> and
 /// <see cref="CreatureAbilityHit.TargetFlags"/>).</item>
 /// <item>Any other ID takes the log's rule (<see cref="LogRule"/>), and counts in <see cref="Fallbacks"/>.</item>
@@ -32,52 +32,66 @@ public static class IncomingHitTerms
     public const int ThornsAbilityId = 2212;
 
     /// <summary>
-    /// The creature hit of a logged ID and its tick flag. Over every creature's ability slots:
+    /// The creature hit of a logged ID. Over every creature's ability slots:
     /// <list type="bullet">
     /// <item>A logged ability ID (a slot's ability or one of its <see cref="CreatureAbilitySlot.SubAbilities"/>) is the slot's
-    /// first damaging hit with no <see cref="CreatureAbilityHit.Period"/> for a hit, and its first periodic damaging hit for
-    /// a tick; the slot's first damaging hit where it has none of that kind. Arcane Volley (ability 749) logs its direct hits
-    /// (effect 909, <c>EnemyMagicalArea</c>) under 749 and the ticks of its DoT (effect 908, <c>EnemyMagicalOT</c>) under
-    /// 1000908.</item>
-    /// <item>A hit whose effect has the ID as its log ID (<see cref="LogIds.Effect"/>) is that hit.</item>
+    /// first damaging hit that logs under no ID of its own: not a damage over time (a hit with a
+    /// <see cref="CreatureAbilityHit.Period"/> and a <see cref="CreatureAbilityHit.Duration"/>), not a hit of a preset with no
+    /// target flag (<c>FlatTrue</c>), and not an effect whose log ID (<see cref="LogIds.Effect"/>) is in
+    /// <paramref name="loggedIds"/>. The slot's first damaging hit where every hit is one of these. Arcane Volley (ability 749)
+    /// logs its direct hits (effect 909, <c>EnemyMagicalArea</c>) under 749 and the ticks of its DoT (effect 908,
+    /// <c>EnemyMagicalOT</c>) under 1000908. Exsanguinating Strike (ability 2111) logs effect 2911 under 2111 and Final Blow
+    /// (effect 2909, <c>FlatTrue</c>) under 1002909 (the 1002909 rows of the Meiko, Vigour, Sylvie and Aeona measures);
+    /// Judgement's <c>FlatTrue</c> effect 2945 is the boss's damage to itself (export role
+    /// <c>SelfRemainingHealthDammage</c>).</item>
+    /// <item>A hit whose effect has the ID as its log ID is that hit.</item>
     /// </list>
     /// Null where no creature has one, or where the creatures' hits of the ID differ in school or preset.
     /// </summary>
-    public static CreatureAbilityHit? CreatureHitOf(int logId, bool tick) =>
-        (tick ? ByTickId : ByHitId).Value.GetValueOrDefault(logId);
-
-    /// <summary><see cref="CreatureHitOf(int, bool)"/> of a hit that is no tick.</summary>
-    public static CreatureAbilityHit? CreatureHitOf(int logId) => CreatureHitOf(logId, tick: false);
-
-    private static readonly Lazy<IReadOnlyDictionary<int, CreatureAbilityHit?>> ByHitId = new(() => Build(tick: false));
-    private static readonly Lazy<IReadOnlyDictionary<int, CreatureAbilityHit?>> ByTickId = new(() => Build(tick: true));
-
-    private static Dictionary<int, CreatureAbilityHit?> Build(bool tick)
+    /// <param name="loggedIds">The IDs of the fight's logged hits on the player; null for none.</param>
+    public static CreatureAbilityHit? CreatureHitOf(int logId, IReadOnlySet<int>? loggedIds = null)
     {
-        var found = new Dictionary<int, CreatureAbilityHit?>();
-        void Add(int id, CreatureAbilityHit hit)
+        if (!SlotsByLogId.Value.TryGetValue(logId, out var candidates)) return null;
+        CreatureAbilityHit? found = null;
+        foreach (var hits in candidates)
         {
-            if (!found.TryGetValue(id, out var known)) found[id] = hit;
-            else if (known != null && (known.School != hit.School || known.CalculationPreset != hit.CalculationPreset)) found[id] = null;
+            var hit = hits.Count == 1 ? hits[0]
+                : hits.FirstOrDefault(h => !(h.Period is > 0 && h.Duration is > 0) && h.TargetFlags != EffectCalculationFlags.None
+                    && !(loggedIds?.Contains(LogIds.Effect(h.EffectId)) ?? false)) ?? hits[0];
+            if (found == null) found = hit;
+            else if (found.School != hit.School || found.CalculationPreset != hit.CalculationPreset) return null;
+        }
+        return found;
+    }
+
+    // Each logged ID's candidates, one list a slot: a slot's damaging hits for its ability and sub-ability IDs, and the one hit of
+    // an effect's log ID.
+    private static readonly Lazy<IReadOnlyDictionary<int, List<IReadOnlyList<CreatureAbilityHit>>>> SlotsByLogId = new(() =>
+    {
+        var found = new Dictionary<int, List<IReadOnlyList<CreatureAbilityHit>>>();
+        void Add(int id, IReadOnlyList<CreatureAbilityHit> hits)
+        {
+            if (!found.TryGetValue(id, out var list)) found[id] = list = [];
+            list.Add(hits);
         }
         foreach (var creature in GameCreatures.All)
         {
             foreach (var slot in creature.Abilities)
             {
                 var damaging = slot.Hits.Where(h => !h.Healing).ToList();
-                var first = damaging.FirstOrDefault(h => (h.Period is > 0) == tick) ?? damaging.FirstOrDefault();
-                if (first != null)
-                {
-                    Add(slot.AbilityId, first);
-                    foreach (int sub in slot.SubAbilities) Add(sub, first);
-                }
-                foreach (var hit in damaging) Add(LogIds.Effect(hit.EffectId), hit);
+                if (damaging.Count == 0) continue;
+                Add(slot.AbilityId, damaging);
+                foreach (int sub in slot.SubAbilities) Add(sub, damaging);
+                foreach (var hit in damaging) Add(LogIds.Effect(hit.EffectId), [hit]);
             }
         }
         return found;
-    }
+    });
 
-    /// <summary>The hit's terms from its creature hit (<see cref="CreatureHitOf(int, bool)"/>).</summary>
+    /// <summary>The IDs of <paramref name="hits"/>, for <see cref="CreatureHitOf"/>.</summary>
+    public static IReadOnlySet<int> LoggedIds(IReadOnlyList<LogHitTaken> hits) => hits.Select(h => h.AbilityId).ToHashSet();
+
+    /// <summary>The hit's terms from its creature hit (<see cref="CreatureHitOf"/>).</summary>
     public static (DamageSchool School, EffectCalculationFlags Flags) Of(CreatureAbilityHit hit) =>
         (hit.School ?? DamageSchool.Physical, hit.TargetFlags);
 
@@ -88,9 +102,10 @@ public static class IncomingHitTerms
     public static Func<LogHitTaken, (DamageSchool School, EffectCalculationFlags Flags)> For(IReadOnlyList<LogHitTaken> hits, Action<LogHitTaken>? fallbacks = null)
     {
         var logRule = LogRule(hits);
+        var logged = LoggedIds(hits);
         return hit =>
         {
-            if (CreatureHitOf(hit.AbilityId, hit.Tick) is { } creatureHit) return Of(creatureHit);
+            if (CreatureHitOf(hit.AbilityId, logged) is { } creatureHit) return Of(creatureHit);
             if (hit.AbilityId == ThornsAbilityId) return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalDirect.Flags);
             fallbacks?.Invoke(hit);
             return logRule(hit);
