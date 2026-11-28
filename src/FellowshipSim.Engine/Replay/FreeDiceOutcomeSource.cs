@@ -32,6 +32,53 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
             .GroupBy(d => (d.AbilityId, d.Target)).ToDictionary(g => g.Key, g => g.ToList()));
         _demise = Demises.GetValue(script, s => s.Commands.Where(c => c.Kind == CommandKind.EnemyDemise && c.Enemy != null)
             .GroupBy(c => new UnitRef(c.Enemy!.Id, c.Enemy.Instance)).ToDictionary(g => g.Key, g => g.Max(c => c.Time)));
+        (_healsByKey, _absorbsByKey) = MemberEvents.GetValue(script, s => new MemberLog(
+            s.Observations.Heals.Where(h => h.Source == s.Player.Id).GroupBy(h => (h.AbilityId, h.Target))
+                .ToDictionary(g => g.Key, g => g.OrderBy(h => h.Time).ToList()),
+            s.Observations.Absorbs.Where(a => a.Source == s.Player.Id && a.Type is "applybuff" or "refreshbuff").GroupBy(a => (a.AbilityId, a.Target))
+                .ToDictionary(g => g.Key, g => g.Select(a => a.Time).Order().ToList())));
+    }
+
+    // The hero's heals and absorb applications by ID and member, built once per script.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ReplayScript, MemberLog> MemberEvents = new();
+
+    private sealed record MemberLog(Dictionary<(int AbilityId, int Target), List<LogHeal>> Heals, Dictionary<(int AbilityId, int Target), List<double>> Absorbs);
+    private readonly Dictionary<(int AbilityId, int Target), List<LogHeal>> _healsByKey;
+    private readonly Dictionary<(int AbilityId, int Target), List<double>> _absorbsByKey;
+    private readonly HashSet<LogHeal> _claimedHeals = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>The actor ID of each party member (the replay's party).</summary>
+    internal IReadOnlyDictionary<PartyMember, int> MemberIds { get; set; } = new Dictionary<PartyMember, int>();
+
+    /// <summary>
+    /// The members of an area heal or absorb are the members the log's events of its ID name now, as in an exact replay
+    /// (<see cref="LogOutcomeSource.SelectMembers"/>): who stands in the heal is a position, not a roll. Each member takes one
+    /// unclaimed log heal. With no log event of the ID now, the members are a sim's draw.
+    /// </summary>
+    public override IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx)
+    {
+        var selected = new List<PartyMember>();
+        double now = ctx.CurrentTime.TotalSeconds, window = _options.HealMatchSeconds;
+        foreach (var member in candidates)
+        {
+            if (member.Health.IsDead || !MemberIds.TryGetValue(member, out int target)) continue;
+            if (_healsByKey.TryGetValue((healLogId, target), out var list))
+            {
+                foreach (var h in list)
+                {
+                    if (h.Time < now - window || _claimedHeals.Contains(h)) continue;
+                    if (h.Time > now + window) break;
+                    _claimedHeals.Add(h);
+                    selected.Add(member);
+                    break;
+                }
+            }
+            else if (_absorbsByKey.TryGetValue((healLogId, target), out var applied) && applied.Any(t => t >= now - window && t <= now + window))
+            {
+                selected.Add(member);
+            }
+        }
+        return selected.Count > 0 ? selected : base.SelectMembers(healLogId, candidates, members, ctx);
     }
 
     // Each enemy's demise in the log, built once per script.

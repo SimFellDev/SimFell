@@ -54,6 +54,15 @@ public sealed class ReplayDriver
         // The hero dies and returns at the log's events alone: the replayed hits stop its health at 1.
         _ctx.Deaths = false;
         _health = new HealthReplay(script, _ctx, hero, _options, FreeDice ? null : _oracle);
+        if (_ctx.Outcomes is FreeDiceOutcomeSource freeDice)
+        {
+            var ids = new Dictionary<PartyMember, int>(ReferenceEqualityComparer.Instance);
+            foreach (string key in script.Players.Keys)
+            {
+                if (int.TryParse(key, out int id) && _health.Member(id) is { } member) ids[member] = id;
+            }
+            freeDice.MemberIds = ids;
+        }
         _loggedMaxHealth = hero.Stats.LoggedMaxHealth;
     }
 
