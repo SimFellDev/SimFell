@@ -109,11 +109,15 @@ public sealed class PatternReading
     /// <list type="bullet">
     /// <item><c>amount</c>: the mean of the base amounts of the landed hits of the line's group and the groups folded into it,
     /// crits among them, since the sim rolls no crit of an enemy (<see cref="DamageTakenFormula.EnemyCritChance"/>).</item>
-    /// <item><c>spread</c>: <see cref="SpreadOfCv"/> × the coefficient of variation of those base amounts, at most
-    /// <see cref="MaxSpread"/>. The spread roll has a mean of 1, so the amount stays the mean hit.</item>
+    /// <item><c>spread</c>: <see cref="SpreadOfCv"/> × the coefficient of variation of those base amounts, each fight of equal
+    /// weight (<see cref="WeightedCoefficientOfVariation"/>), at most <see cref="MaxSpread"/>. The spread roll has a mean of 1,
+    /// so the amount stays the mean hit.</item>
     /// <item><c>interval_sigma</c>: the log-normal sigma of the coefficient of variation c of the gaps between those groups'
-    /// casts in each fight's phase time in combat, each over its fight's mean gap, sqrt(ln(1 + c²)), at most <see cref="IncomingHitLine.MaxIntervalSigma"/>; none
-    /// for fewer than <see cref="MinGaps"/> gaps. The roll has a mean of 1, so the interval stays the mean gap.</item>
+    /// casts in each fight's phase time in combat, each over its fight's mean gap and each fight of equal weight,
+    /// sqrt(ln(1 + c²)), at most <see cref="IncomingHitLine.MaxIntervalSigma"/>; none for fewer than <see cref="MinGaps"/>
+    /// gaps. The roll has a mean of 1, so the interval stays the mean gap. Over the 41 whole-fight files of 0.5.1.0 the
+    /// default list with these spreads has the logs' 5 s spikes within 0.78 to 1.16 by role and phase, nearer 1 than a pool
+    /// of every hit and gap or the median of the fights' own (DefaultListFitTests, pattern-spikes/default-list-fit.txt).</item>
     /// <item><c>interval</c>: the amount × the members a cast hits (<see cref="MembersACast"/>) × the hits a member takes of
     /// an event (<c>burst</c> × a damage over time's ticks), over the group's base amount a second in its phase's seconds. The
     /// line therefore has the logs' base damage a second.</item>
@@ -136,17 +140,21 @@ public sealed class PatternReading
             var casts = hosts.Where(h => h.Value == group).SelectMany(h => h.Key.CastList).ToList();
             var landed = casts.SelectMany(c => c.Hits).Where(h => !h.Avoided).Select(h => h.Base).ToList();
             double amount = landed.Average();
-            double spread = Math.Round(Math.Min(SpreadOfCv * CoefficientOfVariation(landed), MaxSpread), 2);
-            // Each fight's gaps over that fight's mean gap: the line's rate differs from fight to fight, and the interval has
-            // the rate of every fight together, so the gaps' spread is the spread within a fight.
-            var gaps = new List<double>();
+            // Each fight's landed hits and gaps weigh 1 / their count, so each fight weighs the same in the spreads, and a
+            // fight's gaps are over that fight's mean gap: the line's rate differs from fight to fight, and the interval has
+            // the rate of every fight together. A reading of one fight weighs each hit and gap the same.
+            var amounts = new List<(double Value, double Weight)>();
+            var gaps = new List<(double Value, double Weight)>();
             foreach (var fight in casts.GroupBy(c => c.Fight))
             {
+                var own = fight.SelectMany(c => c.Hits).Where(h => !h.Avoided).Select(h => h.Base).ToList();
+                amounts.AddRange(own.Select(a => (a, 1.0 / own.Count)));
                 var times = fight.Select(c => c.PhaseSeconds).Order().ToList();
-                var own = times.Zip(times.Skip(1), (a, b) => b - a).ToList();
-                if (own.Count > 0 && own.Average() is > 0 and var mean) gaps.AddRange(own.Select(g => g / mean));
+                var between = times.Zip(times.Skip(1), (a, b) => b - a).ToList();
+                if (between.Count > 0 && between.Average() is > 0 and var mean) gaps.AddRange(between.Select(g => (g / mean, 1.0 / between.Count)));
             }
-            double? sigma = gaps.Count >= MinGaps && CoefficientOfVariation(gaps) is > 0 and var cv
+            double spread = Math.Round(Math.Min(SpreadOfCv * WeightedCoefficientOfVariation(amounts), MaxSpread), 2);
+            double? sigma = gaps.Count >= MinGaps && WeightedCoefficientOfVariation(gaps) is > 0 and var cv
                 ? Math.Round(Math.Min(Math.Sqrt(Math.Log(1 + cv * cv)), IncomingHitLine.MaxIntervalSigma), 2) : null;
             int burst = 1;
             double burstGap = 0;
@@ -190,6 +198,20 @@ public sealed class PatternReading
 
     /// <summary>The fewest gaps between a line's casts that give it an <c>interval_sigma</c>: a coefficient of variation needs two.</summary>
     public const int MinGaps = 2;
+
+    /// <summary>
+    /// The coefficient of variation of weighted <paramref name="values"/>: the weighted standard deviation × sqrt(n / (n − 1))
+    /// over the weighted mean, so values of one weight have their sample coefficient (<see cref="CoefficientOfVariation"/>);
+    /// 0 for fewer than two or a mean of 0.
+    /// </summary>
+    public static double WeightedCoefficientOfVariation(IReadOnlyCollection<(double Value, double Weight)> values)
+    {
+        double total = values.Sum(v => v.Weight);
+        if (values.Count < 2 || total <= 0) return 0;
+        double mean = values.Sum(v => v.Value * v.Weight) / total;
+        double variance = values.Sum(v => v.Weight * (v.Value - mean) * (v.Value - mean)) / total * values.Count / (values.Count - 1);
+        return mean > 0 ? Math.Sqrt(variance) / mean : 0;
+    }
 
     /// <summary>The sample coefficient of variation of <paramref name="values"/>: 0 for fewer than two or a mean of 0.</summary>
     public static double CoefficientOfVariation(IReadOnlyCollection<double> values)
