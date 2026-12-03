@@ -2,20 +2,12 @@ using System.Text.Json;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// A raw fight's value as the log has it: its UTF-8 text's start and length in the raw fight's bytes, and its first token.
-/// A missing value and JSON null have <see cref="JsonTokenType.None"/>.
-/// </summary>
 internal readonly record struct RawSlice(int Start, int Length, JsonTokenType Token)
 {
     public bool IsNone => Token == JsonTokenType.None;
 
     public ReadOnlySpan<byte> Of(ReadOnlySpan<byte> raw) => raw.Slice(Start, Length);
 
-    /// <summary>
-    /// The reader's current value, at <paramref name="offset"/> in the raw fight's bytes. An object or an array is read to its
-    /// end.
-    /// </summary>
     public static RawSlice Read(ref Utf8JsonReader reader, int offset)
     {
         var token = reader.TokenType;
@@ -25,10 +17,6 @@ internal readonly record struct RawSlice(int Start, int Length, JsonTokenType To
         return new RawSlice(offset + start, (int)reader.BytesConsumed - start, token);
     }
 
-    /// <summary>
-    /// Writes the value as the replay script has a copied value: a number or a literal as its text, a string, an object or
-    /// an array escaped as the writer escapes, and JSON null for none.
-    /// </summary>
     public void WriteTo(Utf8JsonWriter writer, ReadOnlySpan<byte> raw)
     {
         switch (Token)
@@ -48,7 +36,6 @@ internal readonly record struct RawSlice(int Start, int Length, JsonTokenType To
         }
     }
 
-    /// <summary>Writes a string value unescaped, then escaped as the writer escapes.</summary>
     public void WriteString(Utf8JsonWriter writer, ReadOnlySpan<byte> raw)
     {
         var text = Of(raw)[1..^1];

@@ -38,7 +38,6 @@
                 data-tooltip="@(BuildHeroes.IsBuildOnly(State.Build.Hero) ? $"{State.Build.Hero} is not in the engine yet" : null)" @onclick="StartAsync">Run sim</button>
     </div>
 </div>
-@* On a phone the summary is the page's first line, under the pinned bar, and scrolls away. *@
 <p class="summary-line">@Summary()</p>
 <Message Kind="State.Status.Kind">@State.Status.Text</Message>
 
@@ -85,7 +84,6 @@
 
 @if (State.ImportOpen)
 {
-    @* Import as the Import tab had it: a log's build, or a profile or share link. Clicking outside it closes it. *@
     <div class="modal-layer" @onclick="CloseImport" @onkeydown="OnImportKeyDown">
         <div class="modal import-dialog" role="dialog" aria-modal="true" aria-labelledby="import-title" @onclick:stopPropagation="true">
             <div class="modal-head">
@@ -121,10 +119,8 @@
 
 
 @code {
-    /// <summary>Largest profile file the page reads.</summary>
     private const long MaxProfileBytes = 1024 * 1024;
 
-    /// <summary>The most threads a sim can ask for: the machine's logical processors.</summary>
     private static int MaxThreads => SimThreads.Available;
 
     private SavedActionLists _savedLists = null!;
@@ -146,11 +142,8 @@
         }
     }
 
-    /// <summary>The browser's storage key of the visitor's threads.</summary>
     private const string ThreadsKey = "sim-threads";
 
-    // The threads the browser keeps, read once for the circuit or window; the default when it has none or its storage is
-    // unavailable.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
@@ -167,12 +160,9 @@
         }
         catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException)
         {
-            // The default stays.
         }
     }
 
-    // The saved build the browser last had open, in place of the first new build. A build an import, a share link or a
-    // sim's run put in stays; a build since deleted leaves the new one.
     private async Task OpenLastBuildAsync()
     {
         if (State.BuildPlaced || State.HasBuildEdits) return;
@@ -191,7 +181,6 @@
         }
         catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException or FormatException)
         {
-            // The first new build stays.
         }
     }
 
@@ -204,19 +193,15 @@
         }
         catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException)
         {
-            // The choice lasts until the page reloads.
         }
     }
 
-    // The desktop app keeps this page alive in its tab: a build loaded from a result tab shows at once.
     private void OnStateChanged() => _ = InvokeAsync(StateHasChanged);
 
     public void Dispose() => State.Changed -= OnStateChanged;
 
-    /// <summary>A list in a picker: where it is kept, its hero and its name.</summary>
     internal static string ListValue(ActionListEntry list) => $"{(list.BuiltIn ? "builtin" : list.Shared ? "shared" : "own")}/{list.Hero}/{list.Name}";
 
-    // A list saved on the Modes tab shows in Compare's pickers too.
     private async Task ReloadListsAsync()
     {
         try
@@ -229,7 +214,6 @@
         }
     }
 
-    // The action list the sim runs: the one picked, or the hero's default list.
     private string ActionListText() =>
         State.ActionListText ?? DefaultActionLists.Read(State.Build.Hero, DefaultActionLists.DefaultName) ?? "";
 
@@ -242,7 +226,6 @@
         _ => "3. Advanced",
     };
 
-    // The step's name on a phone, where the three share one line with Run sim.
     private static string ShortStepTitle(SimTab tab) => tab switch
     {
         SimTab.Hero => "Hero",
@@ -279,7 +262,6 @@
         }
     }
 
-    /// <summary>The fights of each run: the iterations, or the target error.</summary>
     private string FightsText() => State.TargetError > 0
         ? string.Format(CultureInfo.CurrentCulture, "±{0}% error", N(State.TargetError))
         : State.Iterations.ToString("N0", CultureInfo.CurrentCulture);
@@ -307,7 +289,6 @@
         }
     }
 
-    // The build of the player picked.
     private async Task ImportFromLogAsync(PickedPlayer picked)
     {
         var progress = new Progress<string>(m => { State.ImportStatus = new MessageState($"{m}..."); InvokeAsync(StateHasChanged); });
@@ -355,12 +336,10 @@
             State.ImportedBuildToSave = true;
             CloseImport();
         }
-        // The Hero tab shows under the Import dialog: the state's word redraws its editor with the new build.
         State.NotifyChanged();
         return Task.CompletedTask;
     }
 
-    // The Hero tab shows under the Import dialog: the state's word redraws its editor with the new build.
     private void UseBuild(CharacterBuild build)
     {
         State.UseBuild(build);
@@ -406,10 +385,8 @@
         }
     }
 
-    /// <summary>One run of a compare or finder sim, before it runs.</summary>
     private sealed record PlannedRun(string Label, string Detail, string Hero, string ListName, string ListValue, string ProfileText);
 
-    // A run of <paramref name="build"/> with the action list <paramref name="listText"/>; throws for a profile that does not read.
     private PlannedRun Plan(string label, string detail, CharacterBuild build, string listName, string listValue, string listText)
     {
         string text = State.SimProfileText(build, listText);
@@ -464,12 +441,9 @@
         Enqueue($"{FinderCard.Title(State.Finder)} finder: {State.Build.Name} ({State.Build.Hero}), {CompareCard.Runs(runs.Count)}, {TargetsText()}", runs);
     }
 
-    // Queues the runs as one job: each run's sim in turn, saved together with the first as the baseline. Each run's sim is
-    // its profile text alone.
     private void Enqueue(string title, IReadOnlyList<PlannedRun> runs)
     {
         var first = SimProfile.Parse(runs[0].ProfileText);
-        // The job outlives this page's circuit, so the work captures the engine, the results library and values alone.
         var (engine, results, visitor) = (Engine, Results, Jobs.Visitor);
         var job = Jobs.Enqueue(SimJobKind.Sim, title, async c =>
         {
@@ -492,7 +466,6 @@
         Views.ShowJob(job);
     }
 
-    /// <summary>A run's progress as its share of the whole job, with which run it is.</summary>
     private sealed class RunProgress(SimJobContext job, int run, int runs, string label) : IProgress<SimProgress>
     {
         public void Report(SimProgress value) => job.Report((run + value.Fraction) / runs, $"Run {run + 1} of {runs}: {label}");
@@ -519,8 +492,6 @@
         }
         string title = string.Format(CultureInfo.CurrentCulture, "{0} ({1}): {2} iterations, {3} s, {4}",
             profile.Build.Name, profile.Build.Hero, FightsText(), N(State.FightSeconds), TargetsText());
-        // The job outlives this page's circuit, so the work captures the engine, the results library and values alone. The
-        // sim is the profile text alone.
         var (engine, results, visitor) = (Engine, Results, Jobs.Visitor);
         var job = Jobs.Enqueue(SimJobKind.Sim, title, async c =>
         {

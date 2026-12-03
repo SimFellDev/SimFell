@@ -4,31 +4,22 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class UnyieldingBloom
 {
-    /// <summary>Unyielding Bloom, legendary power 411 of the game data.</summary>
     public const int PowerId = 411;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of legendary power 411.</summary>
     public const string PowerIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Bigheal_full.webp";
 
-    /// <summary>Daughter of the Forest Tunic, item 5898 of the game data.</summary>
     public const int ChestItemId = 5898;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5898.</summary>
     public const string ChestItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Mosse_PetalMetal_Chest_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 411.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>AbsorbBuffDuration, Mosse.DurationalAoeHealPlacement.Talent.OverhealGivesAbsorb.AbsorbBuffDuration</c> of legendary power 411; Unyielding Bloom (ability 1500).</summary>
         public const int AbsorbBuffDuration = 15;
 
-        /// <summary>Game data: tuning <c>DamageScaler, Mosse.DurationalAoeHealPlacement.Talent.OverhealGivesAbsorb.DamageScaler</c> of legendary power 411; Unyielding Bloom (ability 1500).</summary>
         public const double DamageScaler = 0.5;
 
-        /// <summary>Game data: tuning <c>MaxAbsorbMainStatFraction, Mosse.DurationalAoeHealPlacement.Talent.OverhealGivesAbsorb.MaxAbsorbMainStatFraction</c> of legendary power 411; Unyielding Bloom (ability 1500).</summary>
         public const int MaxAbsorbMainStatFraction = 10;
 
-        /// <summary>Game data: tuning <c>OverhealScaler, Mosse.DurationalAoeHealPlacement.Talent.OverhealGivesAbsorb.OverhealScaler</c> of legendary power 411; Unyielding Bloom (ability 1500).</summary>
         public const double OverhealScaler = 0.5;
     }
 

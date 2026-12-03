@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
 partial class HasteningDoom
 {
-    /// <summary>Hastening Doom, talent 624 of the game data.</summary>
     public const int TalentId = 624;
 
-    /// <summary>Game data: <c>name</c> of talent 624.</summary>
     public const string TalentName = "Hastening Doom";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 624.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Lisa_StrandsofTime_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 624.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>InstigatorBuff.AdditionalHaste, Lisa.CastedProjectileDamageIncreaseDebuff.Talent.InstigatorBuff.AdditionalHaste</c> of talent 624; Hastening Doom (effect 2822), Haste Additive.</summary>
         public const double InstigatorBuffAdditionalHaste = 0.2;
     }
 

@@ -4,178 +4,120 @@ namespace FellowshipSim.Core.Heroes.Elarion;
 
 partial class Elarion
 {
-    /// <summary>Elarion, hero 2 of the game data.</summary>
     public const int HeroId = 2;
 
-    /// <summary>Game data: <c>name</c> of hero 2.</summary>
     public const string HeroName = "Elarion";
 
-    /// <summary>Game data: <c>title</c> of hero 2.</summary>
     public const string HeroTitle = "The Skystrider";
 
-    /// <summary>Game data: <c>mainStat</c> of hero 2.</summary>
     public const global::FellowshipSim.Core.Domain.MainStat HeroMainStat = global::FellowshipSim.Core.Domain.MainStat.Agility;
 
-    /// <summary>Game data: <c>color</c> of hero 2.</summary>
     public const string HeroColor = "7F49F5";
 
-    /// <summary>Game data: the full size image URL of <c>portrait</c> of hero 2.</summary>
     public const string HeroPortrait = "https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Bowguy_01_full.webp";
 
-    /// <summary>Game data: <c>role</c> of hero 2.</summary>
     public const string HeroRole = "Dps";
 
-    /// <summary>Game data: the full size image URL of <c>roleIcon</c> of hero 2.</summary>
     public const string HeroRoleIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Icons_RoleBadge_DPS_full.webp";
 
-    /// <summary>Game data: <c>overallDifficulty</c> of hero 2.</summary>
     public const int HeroOverallDifficulty = 2;
 
-    /// <summary>Game data: <c>baseAttributes.Agility</c> of hero 2.</summary>
     public const int HeroAgility = 100;
 
-    /// <summary>Game data: <c>baseAttributes.Armor</c> of hero 2.</summary>
     public const int HeroArmor = 0;
 
-    /// <summary>Game data: <c>baseAttributes.BalancingDamageAura</c> of hero 2.</summary>
     public const double HeroBalancingDamageAura = 1.08;
 
-    /// <summary>Game data: <c>baseAttributes.BalancingHealAura</c> of hero 2.</summary>
     public const int HeroBalancingHealAura = 1;
 
-    /// <summary>Game data: <c>baseAttributes.BaseHealth</c> of hero 2.</summary>
     public const int HeroBaseHealth = 1687;
 
-    /// <summary>Game data: <c>baseAttributes.BlockChance</c> of hero 2.</summary>
     public const int HeroBlockChance = 0;
 
-    /// <summary>Game data: <c>baseAttributes.CooldownRecovery</c> of hero 2.</summary>
     public const int HeroCooldownRecovery = 1;
 
-    /// <summary>Game data: <c>baseAttributes.CritChance</c> of hero 2.</summary>
     public const double HeroCritChance = 0.05;
 
-    /// <summary>Game data: <c>baseAttributes.CritMultiplier</c> of hero 2.</summary>
     public const int HeroCritMultiplier = 2;
 
-    /// <summary>Game data: <c>baseAttributes.DamageThreatMultiplier</c> of hero 2.</summary>
     public const int HeroDamageThreatMultiplier = 1;
 
-    /// <summary>Game data: <c>baseAttributes.DodgeChance</c> of hero 2.</summary>
     public const double HeroDodgeChance = 0.05;
 
-    /// <summary>Game data: <c>baseAttributes.Expertise</c> of hero 2.</summary>
     public const int HeroExpertise = 0;
 
-    /// <summary>Game data: <c>baseAttributes.Haste</c> of hero 2.</summary>
     public const int HeroHaste = 1;
 
-    /// <summary>Game data: <c>baseAttributes.HealThreatMultiplier</c> of hero 2.</summary>
     public const double HeroHealThreatMultiplier = 0.5;
 
-    /// <summary>Game data: <c>baseAttributes.HealthRegenRate</c> of hero 2.</summary>
     public const int HeroHealthRegenRate = 0;
 
-    /// <summary>Game data: <c>baseAttributes.HealthRegenTickTime</c> of hero 2.</summary>
     public const int HeroHealthRegenTickTime = 5;
 
-    /// <summary>Game data: <c>baseAttributes.IncomingDamageMultiplier</c> of hero 2.</summary>
     public const int HeroIncomingDamageMultiplier = 1;
 
-    /// <summary>Game data: <c>baseAttributes.Intellect</c> of hero 2.</summary>
     public const int HeroIntellect = 0;
 
-    /// <summary>Game data: <c>baseAttributes.LifeSteal</c> of hero 2.</summary>
     public const int HeroLifeSteal = 0;
 
-    /// <summary>Game data: <c>baseAttributes.Mana</c> of hero 2.</summary>
     public const int HeroMana = 0;
 
-    /// <summary>Game data: <c>baseAttributes.ManaRegenRate</c> of hero 2.</summary>
     public const int HeroManaRegenRate = 0;
 
-    /// <summary>Game data: <c>baseAttributes.ManaRegenTickTime</c> of hero 2.</summary>
     public const int HeroManaRegenTickTime = 0;
 
-    /// <summary>Game data: <c>baseAttributes.MaxMana</c> of hero 2.</summary>
     public const int HeroMaxMana = 0;
 
-    /// <summary>Game data: <c>baseAttributes.MaxResources</c> of hero 2.</summary>
     public const int HeroMaxResources = 100;
 
-    /// <summary>Game data: <c>baseAttributes.MaxResourcesSecond</c> of hero 2.</summary>
     public const int HeroMaxResourcesSecond = 0;
 
-    /// <summary>Game data: <c>baseAttributes.MaxSpiritPoints</c> of hero 2.</summary>
     public const int HeroMaxSpiritPoints = 100;
 
-    /// <summary>Game data: <c>baseAttributes.MoveSpeed</c> of hero 2.</summary>
     public const int HeroMoveSpeed = 1;
 
-    /// <summary>Game data: <c>baseAttributes.OutOfCombatHealthRegenRate</c> of hero 2.</summary>
     public const double HeroOutOfCombatHealthRegenRate = 0.01;
 
-    /// <summary>Game data: <c>baseAttributes.OutOfCombatHealthRegenTickTime</c> of hero 2.</summary>
     public const double HeroOutOfCombatHealthRegenTickTime = 0.5;
 
-    /// <summary>Game data: <c>baseAttributes.OutOfCombatManaRegenRate</c> of hero 2.</summary>
     public const int HeroOutOfCombatManaRegenRate = 0;
 
-    /// <summary>Game data: <c>baseAttributes.OutOfCombatManaRegenTickTime</c> of hero 2.</summary>
     public const int HeroOutOfCombatManaRegenTickTime = 0;
 
-    /// <summary>Game data: <c>baseAttributes.ParryChance</c> of hero 2.</summary>
     public const int HeroParryChance = 0;
 
-    /// <summary>Game data: <c>baseAttributes.PassiveMoveSpeed</c> of hero 2.</summary>
     public const int HeroPassiveMoveSpeed = 1;
 
-    /// <summary>Game data: <c>baseAttributes.Power</c> of hero 2.</summary>
     public const int HeroPower = 0;
 
-    /// <summary>Game data: <c>baseAttributes.ReflectHeal</c> of hero 2.</summary>
     public const int HeroReflectHeal = 0;
 
-    /// <summary>Game data: <c>baseAttributes.Resist</c> of hero 2.</summary>
     public const int HeroResist = 0;
 
-    /// <summary>Game data: <c>baseAttributes.Resources</c> of hero 2.</summary>
     public const int HeroResources = 100;
 
-    /// <summary>Game data: <c>baseAttributes.ResourcesSecond</c> of hero 2.</summary>
     public const int HeroResourcesSecond = 0;
 
-    /// <summary>Game data: <c>baseAttributes.Spirit</c> of hero 2.</summary>
     public const int HeroSpirit = 0;
 
-    /// <summary>Game data: <c>baseAttributes.SpiritGenerationDamage</c> of hero 2.</summary>
     public const double HeroSpiritGenerationDamage = 0.3;
 
-    /// <summary>Game data: <c>baseAttributes.SpiritGenerationHeal</c> of hero 2.</summary>
     public const double HeroSpiritGenerationHeal = 0.3;
 
-    /// <summary>Game data: <c>baseAttributes.SpiritPoints</c> of hero 2.</summary>
     public const int HeroSpiritPoints = 0;
 
-    /// <summary>Game data: <c>baseAttributes.SpiritRefundChanceScale</c> of hero 2.</summary>
     public const int HeroSpiritRefundChanceScale = 1;
 
-    /// <summary>Game data: <c>baseAttributes.Stamina</c> of hero 2.</summary>
     public const int HeroStamina = 100;
 
-    /// <summary>Game data: <c>baseAttributes.StaminaToMaxHealthMultiplier</c> of hero 2.</summary>
     public const double HeroStaminaToMaxHealthMultiplier = 51.857;
 
-    /// <summary>Game data: <c>baseAttributes.Strength</c> of hero 2.</summary>
     public const int HeroStrength = 0;
 
-    /// <summary>Game data: <c>baseAttributes.WeaponDamageMax</c> of hero 2.</summary>
     public const int HeroWeaponDamageMax = 0;
 
-    /// <summary>Game data: <c>baseAttributes.WeaponDamageMin</c> of hero 2.</summary>
     public const int HeroWeaponDamageMin = 0;
 
-    /// <summary>Game data: the talent slot records of hero 2, row by row and column by column.</summary>
     public static readonly global::FellowshipSim.Core.Domain.TalentSlot[] HeroTalentTree =
     [
         new(1, 1, 2, 167),
@@ -198,7 +140,6 @@ partial class Elarion
         new(6, 3, 1, 200),
     ];
 
-    /// <summary>Game data: the weapons of hero 2, each weapon item's name by the ability its weapon power grants.</summary>
     public static readonly global::System.Collections.Generic.IReadOnlyDictionary<int, string> HeroWeapons = new global::System.Collections.Generic.Dictionary<int, string>
     {
         [155] = "Void-touched Bow",
@@ -207,7 +148,6 @@ partial class Elarion
         [1561] = "Frozen Longbow of An'zhyr",
     };
 
-    /// <summary>Game data: hero 2's role, main stat and base attributes of health, avoidance and threat.</summary>
     public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 2, Name: "Elarion", Role: global::FellowshipSim.Core.Domain.Role.Dps, MainStat: global::FellowshipSim.Core.Domain.MainStat.Agility, BaseHealth: 1687, StaminaToMaxHealthMultiplier: 51.857, DodgeChance: 0.05, ParryChance: 0, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1);
 
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;

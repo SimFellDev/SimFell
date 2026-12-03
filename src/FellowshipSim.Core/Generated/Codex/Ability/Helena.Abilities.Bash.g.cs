@@ -4,34 +4,24 @@ namespace FellowshipSim.Core.Heroes.Helena.Abilities;
 
 partial class Bash
 {
-    /// <summary>Bash, ability 976 of the game data.</summary>
     public const int AbilityId = 976;
 
-    /// <summary>Game data: <c>name</c> of ability 976.</summary>
     public const string AbilityName = "Bash";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 976.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Warmaster_Interrupt_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 976.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Utility;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 976.</summary>
     public const int AbilityCooldown = 12;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 976.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>duration</c> of ability 976.</summary>
     public const int AbilityDuration = 4;
 
-    /// <summary>Game data: <c>range</c> of ability 976.</summary>
     public const int AbilityRange = 500;
 
-    /// <summary>Game data: the tuning values of ability 976.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>GEC_CooldownStatic_C</c> of ability 976.</summary>
         public const int GECCooldownStaticC = 1;
     }
 }

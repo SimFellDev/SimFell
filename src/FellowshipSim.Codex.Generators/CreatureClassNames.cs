@@ -2,14 +2,8 @@ using System.Text;
 
 namespace FellowshipSim.Codex.Generators;
 
-/// <summary>
-/// The class name of each creature of the game data, for <see cref="CreatureGenerator"/> and <see cref="DungeonGenerator"/>:
-/// the creature's name in Pascal case (letters and digits only, an apostrophe inside its word) and <c>GameCreature</c>. The
-/// creatures sharing a name, a creature without one and a name starting with a digit have the creature's ID after the name.
-/// </summary>
 internal static class CreatureClassNames
 {
-    /// <summary>Each creature's class name, by creature ID.</summary>
     public static Dictionary<int, string> Of(IEnumerable<(int Id, string Name)> creatures)
     {
         var all = creatures.ToList();
@@ -24,7 +18,6 @@ internal static class CreatureClassNames
         return names;
     }
 
-    /// <summary>The name's words, each starting upper case, with letters and digits only.</summary>
     public static string PascalCase(string name)
     {
         var result = new StringBuilder();
@@ -36,7 +29,6 @@ internal static class CreatureClassNames
                 result.Append(start ? char.ToUpperInvariant(c) : c);
                 start = false;
             }
-            // An apostrophe stays inside its word: Al'zerac is Alzerac.
             else if (c != '\'') start = true;
         }
         return result.ToString();

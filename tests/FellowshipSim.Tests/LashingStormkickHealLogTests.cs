@@ -6,14 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Lashing Stormkick's heal (1106) against the combat logs, over the Meiko slices of data/fights. A kick's hits straddle up
-/// to 3 ms, and its one heal on Meiko is at the last of them: of the 3,767 heals, 3,715 are 0.5 × the summed <c>amount</c>
-/// of the kick hits (1106 and 2310) in the 4 ms up to the heal within 1%, and 3,295 with the hits of the 2 ms up to it. The
-/// exact replay's heal waits for the kick's hits that land after the kick (<see cref="LashingStormkick.ReplayHealGatherSeconds"/>):
-/// 3,753 of its heals pair with a log heal, 11 have none, and 3,734 pairs are within 1% of the log's. Without the fights it
-/// does nothing.
-/// </summary>
 public class LashingStormkickHealLogTests(ITestOutputHelper output)
 {
     [Fact]

@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
 partial class Backdraft
 {
-    /// <summary>Backdraft, talent 617 of the game data.</summary>
     public const int TalentId = 617;
 
-    /// <summary>Game data: <c>name</c> of talent 617.</summary>
     public const string TalentName = "Backdraft";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 617.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Firemage_Dot_02_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 617.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>ExtendsInstantSingleTargetDot.DurationExtension, Firemage.CastedDotDetonate.Talent.ExtendsInstantSingleTargetDot.DurationExtension</c> of talent 617; Detonate (ability 1275).</summary>
         public const double ExtendsInstantSingleTargetDotDurationExtension = 1.5;
     }
 

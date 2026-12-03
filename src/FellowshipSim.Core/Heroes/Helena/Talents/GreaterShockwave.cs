@@ -2,12 +2,6 @@ using FellowshipSim.Core.Heroes.Helena.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Helena.Talents;
 
-/// <summary>
-/// Talent 643: "Your Shockwave grants an additional 10% Toughness and deals up to 30% increased damage based on how much
-/// Toughness you have." Effect 1272 talent IncreasedDamage DamageMultiplier 1.3; game data
-/// Warmaster.MeleeAoeSlow.Talent.IncreasedToughnessAndDamage.AdditionalToughnessBasedOnMax 0.1. The bonus is taken to grow
-/// in step with the share of the maximum Toughness, read at the cast.
-/// </summary>
 public partial class GreaterShockwave : Talent
 {
     public override string Name => TalentName;

@@ -4,28 +4,20 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class ExecutionersGrin
 {
-    /// <summary>Executioner's Grin, legendary power 423 of the game data.</summary>
     public const int PowerId = 423;
 
-    /// <summary>Stormlord Wraps, item 5900 of the game data.</summary>
     public const int LegsItemId = 5900;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5900.</summary>
     public const string LegsItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Ink_Beastslayer_Waist_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 423.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>AddedCritChance, Ink.LowHealthSingleTargetResourceDamage.Talent.AddedCritChance</c> of legendary power 423; ability 1556, CritChance Additive.</summary>
         public const double AddedCritChance = 0.5;
 
-        /// <summary>Game data: tuning <c>BuffDuration, Ink.LowHealthSingleTargetResourceDamage.Talent.BuffDuration</c> of legendary power 423; ability 1556.</summary>
         public const int BuffDuration = 8;
 
-        /// <summary>Game data: tuning <c>Chance, Ink.LowHealthSingleTargetResourceDamage.Talent.Chance</c> of legendary power 423; ability 1556.</summary>
         public const double Chance = 0.06;
 
-        /// <summary>Game data: tuning <c>ResourceAmountToDamage, Ink.LowHealthSingleTargetResourceDamage.Talent.ResourceAmountToDamage</c> of legendary power 423; ability 1556.</summary>
         public const double ResourceAmountToDamage = 0.3;
     }
 

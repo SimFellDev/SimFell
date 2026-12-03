@@ -4,25 +4,18 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Talents;
 
 partial class NurturedHaven
 {
-    /// <summary>Nurtured Haven, talent 197 of the game data.</summary>
     public const int TalentId = 197;
 
-    /// <summary>Game data: <c>name</c> of talent 197.</summary>
     public const string TalentName = "Nurtured Haven";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 197.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_LinkCD_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 197.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>ReducedCooldownDespawn.DurationalAoeHealPlacement.ReductionInSeconds, Mosse.PlacedAoeBuff.Talent.ReducedCooldownDespawn.DurationalAoeHealPlacement.ReductionInSeconds</c> of talent 197; Safe Haven (ability 1059).</summary>
         public const int ReducedCooldownDespawnDurationalAoeHealPlacementReductionInSeconds = 3;
 
-        /// <summary>Game data: tuning <c>ReducedCooldownDespawn.HealingAoeTotem.ReductionInSeconds, Mosse.PlacedAoeBuff.Talent.ReducedCooldownDespawn.HealingAoeTotem.ReductionInSeconds</c> of talent 197; Safe Haven (ability 1059).</summary>
         public const int ReducedCooldownDespawnHealingAoeTotemReductionInSeconds = 2;
 
-        /// <summary>Game data: tuning <c>ReducedCooldownDespawn.ProjectileTurret.ReductionInSeconds, Mosse.PlacedAoeBuff.Talent.ReducedCooldownDespawn.ProjectileTurret.ReductionInSeconds</c> of talent 197; Safe Haven (ability 1059).</summary>
         public const int ReducedCooldownDespawnProjectileTurretReductionInSeconds = 1;
     }
 

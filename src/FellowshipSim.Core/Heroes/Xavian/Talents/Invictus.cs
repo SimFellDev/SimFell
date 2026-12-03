@@ -2,23 +2,10 @@ using FellowshipSim.Core.Heroes.Xavian.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Xavian.Talents;
 
-/// <summary>
-/// Talent 604: "Your Solar Shield gains additional benefits from your secondary stats. Critical Strike Chance: When you
-/// activate Solar Shield you deal damage to all nearby enemies equal to 1% of the maximum absorb value for every 1%
-/// Critical Strike chance you have. Haste: While Solar Shield is active on anyone, your Cooldown Recovery is increased by
-/// 1% for every 3% Haste you have. Expertise: While Solar Shield is active, the target's Armor is increased by an amount
-/// equal to your Expertise %. Spirit: Your Solar Shield ability cooldown is reduced by 2 seconds each time you trigger a
-/// Spirit Refund." The damage is effect 2721 (targetCountFalloff threshold 1); effect 2551 Haste.HasteToCooldownRecoveryScaler
-/// 0.33334.
-/// </summary>
 public partial class Invictus : Talent
 {
     public const int DamageEffectId = 2721;
 
-    /// <summary>
-    /// Effect 2720: Armor while the shield's absorb holds; its modifier, × (1 + Expertise), is set as each shield goes up. The
-    /// engine-internal aura has the shield's 8 s: the log has no event of it.
-    /// </summary>
     public static readonly AuraDef Armor = AuraDef.Internal("Invictus: Armor", SolarShield.Constants.BuffDuration);
 
     public override string Name => TalentName;
@@ -29,8 +16,6 @@ public partial class Invictus : Talent
         var xavian = (Xavian)hero;
         var burst = new SolarBurst(xavian);
         xavian.SolarShield.Shielded += burst.Strike;
-        // Effect 2720: the shield's target's Armor × (Expertise + 1), MultiplyCompound, Xavian's Expertise as the shield goes
-        // up, linked to the absorb (CAA_Talent_Sune_Trait3).
         xavian.SolarShield.Shielded += (ctx, _) =>
         {
             var now = ctx.CurrentTime;
@@ -45,13 +30,6 @@ public partial class Invictus : Talent
             hero.ReduceCooldown<SolarShield>(SimTime.FromSeconds(Constants.SecondaryStatBoostsSpiritSpiritRefundCooldownReduction), ctx.CurrentTime);
     }
 
-    /// <summary>
-    /// The damage as a shield goes up, on every enemy, losing damage as sqrt(1/N) over N enemies. It has the calculation
-    /// preset FlatDamageHealingScaling (GE_Sune_Talent_SingleTargetAbsorb_AoeDamage_Damage; DT_EffectCalculationPresets:
-    /// CanCrit false, DefaultSpread 0, ApplySourceDamageHealingMultipliers and ApplySourceExpertiseMultiplier true), so
-    /// Expertise increases it once more after the absorb. Combat logs (16 Xavian players, 2,000+ casts): every enemy takes the
-    /// same amount, never a crit, sqrt(1/N) of it; log/engine 0.92-1.09 a fight.
-    /// </summary>
     private sealed class SolarBurst : Ability
     {
         private double _absorb;

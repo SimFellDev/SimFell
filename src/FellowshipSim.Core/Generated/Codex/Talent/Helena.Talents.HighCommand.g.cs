@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Heroes.Helena.Talents;
 
 partial class HighCommand
 {
-    /// <summary>High Command, talent 210 of the game data.</summary>
     public const int TalentId = 210;
 
-    /// <summary>Game data: <c>name</c> of talent 210.</summary>
     public const string TalentName = "High Command";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 210.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Fire_05_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 210.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>CooldownReductionInSeconds, Warmaster.DefenceBuff.Talent.MoveSpeedBuffCooldownReduction.CooldownReductionInSeconds</c> of talent 210; ability 1606.</summary>
         public const int CooldownReductionInSeconds = 6;
     }
 

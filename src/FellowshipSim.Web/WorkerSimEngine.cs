@@ -8,11 +8,6 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.Web;
 
-/// <summary>
-/// The browser app's engine. Heroes, the action-list grammar and checks run on the page (<see cref="LocalSimEngine"/>);
-/// sims, replays and fight imports run on the sim workers (<see cref="SimWorkerPool"/>), so the page stays free while they work. A sim
-/// gives the same result as <see cref="LocalSimEngine"/>'s, to the last bit.
-/// </summary>
 public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
 {
     private readonly LocalSimEngine _local = new();
@@ -54,7 +49,6 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
     public async Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null,
         CancellationToken ct = default)
     {
-        // An action list the engine cannot run is refused here, with its reason, before any worker starts.
         SimChunks.NewSimulator(profile);
         var chunks = new SimChunkProgress(settings);
         string json = await workers.SimulateAsync(JsonSerializer.Serialize(profile, SimChunks.Json),
@@ -73,7 +67,6 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
 
     public async Task<AplFightTrace> TraceFightAsync(SimcProfile profile, SimSettings settings, CancellationToken ct = default)
     {
-        // An action list the engine cannot run is refused here, with its reason, before a worker starts.
         SimChunks.CheckDungeon(settings);
         SimChunks.NewSimulator(profile);
         string json = await workers.TraceFightAsync(JsonSerializer.Serialize(profile, SimChunks.Json),

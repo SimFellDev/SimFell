@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Talents;
 
 partial class FlowerPower
 {
-    /// <summary>Flower Power, talent 31 of the game data.</summary>
     public const int TalentId = 31;
 
-    /// <summary>Game data: <c>name</c> of talent 31.</summary>
     public const string TalentName = "Flower Power";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 31.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Bigheal_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 31.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Charges.AccumulatedHealScaler, Mosse.DurationalAoeHealPlacement.Talent.Charges.AccumulatedHealScaler</c> of talent 31; Heart Bloom (ability 1075).</summary>
         public const double ChargesAccumulatedHealScaler = 0.08;
 
-        /// <summary>Game data: tuning <c>Charges.MaxCharges, Mosse.DurationalAoeHealPlacement.Talent.Charges.MaxCharges</c> of talent 31; Heart Bloom (ability 1075).</summary>
         public const int ChargesMaxCharges = 2;
     }
 

@@ -3,11 +3,6 @@ using System.Text.Json.Nodes;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// A value of a <see cref="JsonDocument"/> from a raw fight (a dungeon fight's document, a value of
-/// <see cref="RawFightHead"/>, a combatantinfo event), read in place. A missing property and JSON null are both none,
-/// and a property of none is none.
-/// </summary>
 internal readonly record struct RawFightValue(JsonElement Element)
 {
     public RawFightValue this[string name] =>
@@ -17,7 +12,6 @@ internal readonly record struct RawFightValue(JsonElement Element)
 
     public bool IsArray => Element.ValueKind == JsonValueKind.Array;
 
-    /// <summary>The array's items other than JSON null; none for a value that is no array.</summary>
     public IEnumerable<RawFightValue> Items => IsArray
         ? Element.EnumerateArray().Where(i => i.ValueKind != JsonValueKind.Null).Select(i => new RawFightValue(i))
         : [];
@@ -31,6 +25,5 @@ internal readonly record struct RawFightValue(JsonElement Element)
 
     public static bool True(RawFightValue v) => v.Element.ValueKind == JsonValueKind.True;
 
-    /// <summary>The value as a node of its own, with its text as the log has it; null for none.</summary>
     public static JsonNode? Copy(RawFightValue v) => v.IsNull ? null : JsonNode.Parse(v.Element.GetRawText());
 }

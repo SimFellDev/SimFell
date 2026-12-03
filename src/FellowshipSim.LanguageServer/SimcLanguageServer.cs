@@ -1,3 +1,4 @@
+using FellowshipSim.Engine.Simc;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using FellowshipSim.Core.APL;
@@ -7,27 +8,19 @@ using FellowshipSim.Engine;
 
 namespace FellowshipSim.LanguageServer;
 
-/// <summary>
-/// The language server of .simc files, over the action list and the profile lines: semantic tokens of each
-/// <see cref="AplTokenKind"/>, a diagnostic for each line that does not read and each name the hero does not have, and a
-/// completion list. Documents sync in full.
-/// </summary>
 public sealed partial class SimcLanguageServer(LspConnection connection)
 {
-    // The protocol's numbers (Language Server Protocol 3.17).
     private const int FullSync = 1;
     private const int ErrorSeverity = 1, WarningSeverity = 2;
     private const int InvokedTrigger = 1, CharacterTrigger = 2;
     private const int MethodNotFound = -32601;
 
-    // The characters a key or a name starts after, in an action line or a profile line.
     private static readonly string[] TriggerCharacters = [".", "=", "/", ",", ":"];
 
     private readonly SimcLanguage _language = new();
     private readonly Dictionary<string, string> _documents = [];
     private bool _shutDown;
 
-    /// <summary>Answers each message until <c>exit</c>; the exit code is 0 after <c>shutdown</c>, else 1.</summary>
     public async Task<int> RunAsync()
     {
         while (await connection.ReadAsync() is { } message)
@@ -46,7 +39,6 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
             }
             catch (Exception e)
             {
-                // A message the server cannot answer leaves the server running: a request gets an error, a notification none.
                 Console.Error.WriteLine($"{method}: {e}");
                 if (id != null) connection.Write(Error(id, -32603, e.Message));
             }
@@ -95,7 +87,7 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
             {
                 ["legend"] = new JsonObject
                 {
-                    ["tokenTypes"] = new JsonArray([.. SimcLanguage.TokenTypes.Select(t => JsonValue.Create(t))]),
+                    ["tokenTypes"] = new JsonArray([.. SemanticTokenTypes.All.Select(t => JsonValue.Create(t))]),
                     ["tokenModifiers"] = new JsonArray(),
                 },
                 ["full"] = true,
@@ -117,10 +109,6 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         ["params"] = new JsonObject { ["uri"] = uri, ["diagnostics"] = diagnostics },
     });
 
-    /// <summary>
-    /// The action list's parse error and each profile problem as an error, and each token's problem as a warning: the
-    /// editor's field error and warnings.
-    /// </summary>
     public static JsonArray Diagnostics(string text, SimcCheck? check)
     {
         var diagnostics = new JsonArray();
@@ -139,8 +127,6 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         return diagnostics;
     }
 
-    // A problem's range is the name it quotes, else the line's value. A problem of the whole dungeon is on the line of the
-    // pull it names, else the dungeon's first line.
     private static JsonObject ProfileDiagnostic(string text, LineMap lines, SimProfileProblem problem)
     {
         string[] all = text.Split('\n');
@@ -186,10 +172,6 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         return new JsonObject { ["data"] = new JsonArray([.. SemanticTokenData(text, _language.Check(PathOf(uri), text)).Select(n => JsonValue.Create(n))]) };
     }
 
-    /// <summary>
-    /// The protocol's relative encoding of the check's tokens: five numbers each, the line after the last token's, the
-    /// start (after the last token's start on the same line), the length, the type's index and no modifiers.
-    /// </summary>
     public static List<int> SemanticTokenData(string text, SimcCheck? check)
     {
         var data = new List<int>();
@@ -199,7 +181,7 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         foreach (var token in check.Tokens.Where(t => t.Length > 0).OrderBy(t => t.Start))
         {
             var (line, start) = lines.PositionOf(token.Start);
-            data.AddRange([line - lastLine, line == lastLine ? start - lastStart : start, token.Length, SimcLanguage.TokenIndex(token.Kind), 0]);
+            data.AddRange([line - lastLine, line == lastLine ? start - lastStart : start, token.Length, SemanticTokenTypes.IndexOf(token.Kind), 0]);
             (lastLine, lastStart) = (line, start);
         }
         return data;
@@ -216,7 +198,6 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         var range = Range(lines, list.From, list.To);
         var items = new JsonArray();
         for (int i = 0; i < list.Items.Count; i++) items.Add(Item(list.Items[i], range, i));
-        // Each part typed asks again: the list keeps the items containing the part, after those starting with it.
         return new JsonObject { ["isIncomplete"] = true, ["items"] = items };
     }
 
@@ -231,12 +212,10 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
             ["textEdit"] = new JsonObject { ["range"] = range.DeepClone(), ["newText"] = item.Written },
         };
         if (item.Node.Detail.Length > 0) json["detail"] = item.Node.Detail;
-        // A pick with parts after it opens the list again on them.
         if (item.OpensNext) json["command"] = new JsonObject { ["title"] = "Complete", ["command"] = "editor.action.triggerSuggest" };
         return json;
     }
 
-    // The protocol's CompletionItemKind for the icon of each token kind.
     private static int CompletionKind(AplTokenKind? kind) => kind switch
     {
         AplTokenKind.Function => 3,

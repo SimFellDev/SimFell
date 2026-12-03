@@ -4,31 +4,22 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class FrostwyrmsSpite
 {
-    /// <summary>Frostwyrm's Spite, legendary power 397 of the game data.</summary>
     public const int PowerId = 397;
 
-    /// <summary>Harbinger of Winter Helm, item 5899 of the game data.</summary>
     public const int HeadItemId = 5899;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5899.</summary>
     public const string HeadItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Rime_ArcticOwl_Head_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 397.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>StackBuffForInstantSingleDamage.AoeDamageMaxRange, Rime.ChanneledBeamSingleDamage.Talent.StackBuffForInstantSingleDamage.AoeDamageMaxRange</c> of legendary power 397; Frostwyrm's Spite (effect 2264).</summary>
         public const int StackBuffForInstantSingleDamageAoeDamageMaxRange = 800;
 
-        /// <summary>Game data: tuning <c>StackBuffForInstantSingleDamage.BuffDuration, Rime.ChanneledBeamSingleDamage.Talent.StackBuffForInstantSingleDamage.BuffDuration</c> of legendary power 397; Frostwyrm's Spite (effect 2264).</summary>
         public const int StackBuffForInstantSingleDamageBuffDuration = 15;
 
-        /// <summary>Game data: tuning <c>StackBuffForInstantSingleDamage.InstantSingleDamageDamagePerStack, Rime.ChanneledBeamSingleDamage.Talent.StackBuffForInstantSingleDamage.InstantSingleDamageDamagePerStack</c> of legendary power 397; Frostwyrm's Spite (effect 2264).</summary>
         public const double StackBuffForInstantSingleDamageInstantSingleDamageDamagePerStack = 0.3;
 
-        /// <summary>Game data: tuning <c>StackBuffForInstantSingleDamage.MaxNumStacks, Rime.ChanneledBeamSingleDamage.Talent.StackBuffForInstantSingleDamage.MaxNumStacks</c> of legendary power 397; Frostwyrm's Spite (effect 2264).</summary>
         public const int StackBuffForInstantSingleDamageMaxNumStacks = 30;
 
-        /// <summary>Game data: tuning <c>StackBuffForInstantSingleDamage.TargetCountThreshold, Rime.ChanneledBeamSingleDamage.Talent.StackBuffForInstantSingleDamage.TargetCountThreshold</c> of legendary power 397; Frostwyrm's Spite (effect 2264).</summary>
         public const int StackBuffForInstantSingleDamageTargetCountThreshold = 3;
     }
 

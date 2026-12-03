@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class HarmonizingRefractions
 {
-    /// <summary>Harmonizing Refractions, legendary power 395 of the game data.</summary>
     public const int PowerId = 395;
 
-    /// <summary>Lightshaper Vestments, item 5898 of the game data.</summary>
     public const int ChestItemId = 5898;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5898.</summary>
     public const string ChestItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Vigor_DrPlate_Chest_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 395.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Vigor.Talent.SpiritProcBuff.NextRuneSpenderIncreasedPower.Duration</c> of legendary power 395; Harmonizing Refractions (effect 2294).</summary>
         public const int TalentSpiritProcBuffNextRuneSpenderIncreasedPowerDuration = 18;
 
-        /// <summary>Game data: tuning <c>Vigor.Talent.SpiritProcBuff.NextRuneSpenderIncreasedPower.Multiplier</c> of legendary power 395; Harmonizing Refractions (effect 2294).</summary>
         public const double TalentSpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier = 1.5;
     }
 

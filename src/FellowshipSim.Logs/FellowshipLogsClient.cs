@@ -5,17 +5,11 @@ using System.Text.Json.Nodes;
 
 namespace FellowshipSim.Logs;
 
-/// <summary>
-/// Client for the FellowshipLogs GraphQL API (https://www.fellowshiplogs.com). Authenticates with an API client's ID and
-/// secret (client-credentials OAuth) and caches the access token until shortly before it expires; or, made with
-/// <see cref="ForUser"/>, as a signed-in user, whose requests spend their own points first.
-/// </summary>
 public sealed class FellowshipLogsClient
 {
     public const string TokenUrl = "https://www.fellowshiplogs.com/oauth/token";
     public const string ApiUrl = "https://www.fellowshiplogs.com/api/v2/client";
 
-    /// <summary>The API for a signed-in user's token.</summary>
     public const string UserApiUrl = "https://www.fellowshiplogs.com/api/v2/user";
 
     private readonly HttpClient _http;
@@ -32,7 +26,6 @@ public sealed class FellowshipLogsClient
         _clientSecret = clientSecret;
     }
 
-    /// <summary>A client that asks as the signed-in user whose token is <paramref name="accessToken"/>.</summary>
     public static FellowshipLogsClient ForUser(HttpClient http, string accessToken) => new(http, accessToken);
 
     private FellowshipLogsClient(HttpClient http, string accessToken)
@@ -44,14 +37,9 @@ public sealed class FellowshipLogsClient
         _apiUrl = UserApiUrl;
     }
 
-    /// <summary>Runs a GraphQL query and returns its <c>data</c> object; GraphQL errors are thrown.</summary>
     public async Task<JsonNode> QueryAsync(string query, object? variables = null, CancellationToken ct = default) =>
         JsonNode.Parse(await QueryUtf8Async(query, variables, ct))!["data"]!;
 
-    /// <summary>
-    /// Runs a GraphQL query and returns its whole answer as UTF-8 JSON, read in place by the caller. An answer that is no
-    /// success, has GraphQL errors or has no <c>data</c> is thrown.
-    /// </summary>
     public async Task<byte[]> QueryUtf8Async(string query, object? variables = null, CancellationToken ct = default)
     {
         var token = await GetTokenAsync(ct);
@@ -71,7 +59,6 @@ public sealed class FellowshipLogsClient
         return body;
     }
 
-    // An answer that is no JSON object, has GraphQL errors or has no data throws FellowshipLogsException.
     private static void CheckAnswer(ReadOnlySpan<byte> body)
     {
         var reader = new Utf8JsonReader(body);

@@ -5,10 +5,6 @@ using FellowshipSim.Core.Engine;
 
 namespace FellowshipSim.Benchmarks;
 
-/// <summary>
-/// Stage A: one full evaluation of the action list on a hero 60 s into a fight: every action's target selection,
-/// condition and CanCast, as one decision runs them when nothing is cast.
-/// </summary>
 [MemoryDiagnoser]
 public class AplDecisionBenchmarks
 {
@@ -38,11 +34,6 @@ public class AplDecisionBenchmarks
     }
 }
 
-/// <summary>
-/// Stage B: one aura applied and removed on a hero 60 s into a fight, with a stat read after each change, so each op
-/// includes the cooldown advance on every aura change and the stat folds rebuilt. The auras have no haste, so the hero's
-/// state is the same after each op.
-/// </summary>
 [MemoryDiagnoser]
 public class AuraBenchmarks
 {
@@ -58,7 +49,6 @@ public class AuraBenchmarks
     public void GlobalSetup()
     {
         (_hero, _ctx, _) = Fight.AtMidFight(1);
-        // The same hero with no cooldown states: an aura change advances no cooldown.
         (_noCooldowns, _noCooldownsCtx, _) = Fight.AtMidFight(1);
         _noCooldowns.Cooldowns.Clear();
     }
@@ -69,7 +59,6 @@ public class AuraBenchmarks
     [Benchmark]
     public double ApplyRemoveNoStatAura() => ApplyRemove(_hero, _ctx, NoStatAura);
 
-    /// <summary><see cref="ApplyRemoveNoStatAura"/> with no cooldowns; the difference is the cooldown advance of two changes.</summary>
     [Benchmark]
     public double ApplyRemoveNoStatAuraNoCooldowns() => ApplyRemove(_noCooldowns, _noCooldownsCtx, NoStatAura);
 
@@ -83,10 +72,6 @@ public class AuraBenchmarks
     }
 }
 
-/// <summary>
-/// Stage B with haste: as <see cref="AuraBenchmarks"/>, with every hasted timer updated on each change. An update
-/// reschedules the timer and leaves its old event cancelled in the queue, so each iteration starts from a new hero.
-/// </summary>
 [MemoryDiagnoser]
 public class HasteAuraBenchmarks
 {
@@ -104,12 +89,6 @@ public class HasteAuraBenchmarks
     public double ApplyRemoveHasteAura() => AuraBenchmarks.ApplyRemove(_hero, _ctx, HasteAura);
 }
 
-/// <summary>
-/// Stage C: one hit on a hero 60 s into a fight. <see cref="FrostBoltDealDamage"/> is the full path (base damage from
-/// stats, crit, the hit closures, OnDamageDealt to every subscriber); <see cref="ApplyDamageFixedNumbers"/> skips the stat
-/// reads; <see cref="DamageDealtFanOut"/> is the OnDamageDealt fan-out alone, and <see cref="DamageDealtFanOutNoTarget"/>
-/// its floor. Hits trigger procs, so each iteration starts from a new hero.
-/// </summary>
 [MemoryDiagnoser]
 public class HitBenchmarks
 {
@@ -145,18 +124,12 @@ public class HitBenchmarks
     public void DamageDealtFanOut() =>
         _hero.TriggerDamageDealt(new DamageContext(_hero, _target, _frostBolt.DamageLogId, _frostBolt.Name, 1000.0, false, _ctx.CurrentTime, _ctx));
 
-    /// <summary>The fan-out of a hit with no target and no damage: most subscribers return at their first check.</summary>
     [Benchmark]
     [InvocationCount(HitsPerIteration)]
     public void DamageDealtFanOutNoTarget() =>
         _hero.TriggerDamageDealt(new DamageContext(_hero, null, _frostBolt.DamageLogId, _frostBolt.Name, 0.0, false, _ctx.CurrentTime, _ctx));
 }
 
-/// <summary>
-/// Stage D: the event queue. <see cref="ScheduleCancelDequeue"/> schedules 128 events (one in four cancelled) and fires
-/// the rest, per event; <see cref="PeriodicEffectBeginStop"/> starts a 10 s effect ticking every second (all ticks
-/// scheduled at once) and stops it.
-/// </summary>
 [MemoryDiagnoser]
 public class EventQueueBenchmarks
 {
@@ -172,7 +145,6 @@ public class EventQueueBenchmarks
     public void GlobalSetup()
     {
         _kernel = new SimulationKernel();
-        // A context with no fight running: only the benchmark's events are queued.
         _ctx = new SimulationContext(Fight.NewHero());
         var rng = new Random(7);
         for (int i = 0; i < Events; i++) _times[i] = SimTime.FromSeconds(rng.NextDouble() * 30.0);
@@ -210,7 +182,6 @@ public class EventQueueBenchmarks
         var effect = PeriodicEffect.Begin(_ctx, "Benchmark", 10.0, 1.0, tickOnStart: false, partialFinalTick: true,
             onTick: static (_, _) => { });
         effect.Stop(_ctx);
-        // The cancelled ticks leave the queue as they reach its front.
         return _ctx.Kernel.PeekNextTime();
     }
 }

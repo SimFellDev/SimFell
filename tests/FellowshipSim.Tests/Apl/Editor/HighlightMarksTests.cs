@@ -3,7 +3,6 @@ using FellowshipSim.UI.Apl;
 
 namespace FellowshipSim.Tests.Apl.Editor;
 
-/// <summary>The token classes of a checked text for the editor (<see cref="HighlightMarks"/>).</summary>
 public class HighlightMarksTests
 {
     private static AplExpressionCheck Check(int? errorStart, params AplTokenSpan[] tokens) => new(tokens, errorStart == null ? null : "error", errorStart);

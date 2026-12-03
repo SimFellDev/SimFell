@@ -1,0 +1,89 @@
+@using FellowshipSim.Core.Import
+@inject FightLinkImport Imports
+<div class="modal-layer" @onclick="Close" @onkeydown="OnKeyDown">
+    <div class="modal small-dialog import-dialog" role="dialog" aria-modal="true" aria-labelledby="@_titleId" @onclick:stopPropagation="true">
+        <div class="modal-head">
+            <h2 id="@_titleId" class="title">@Title</h2>
+            <button type="button" class="icon-button" aria-label="Close" @onclick="Close">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+            </button>
+        </div>
+        <form class="dialog-body" @onsubmit="ImportAsync" @onsubmit:preventDefault="true">
+            <LogsSignInPrompt Purpose="@Purpose" />
+            <label class="name-field">
+                FellowshipLogs link
+                <input @ref="_linkInput" autocomplete="off" spellcheck="false" placeholder="https://www.fellowshiplogs.com/reports/code?fight=6&source=1"
+                       disabled="@_busy" @bind="_link" @bind:event="oninput" />
+            </label>
+            <p class="hint">@Hint The download is the whole party's events, tens of MB.</p>
+            @if (_status.Text.Length > 0)
+            {
+                <Message Kind="_status.Kind">@_status.Text</Message>
+            }
+            <div class="row dialog-actions">
+                <button type="button" class="secondary-button" disabled="@_busy" @onclick="Close">Cancel</button>
+                <button type="submit" disabled="@(_busy || _link.Trim().Length == 0)">Import</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Hint { get; set; } = "";
+
+    [Parameter] public string Purpose { get; set; } = "to import a fight from a log";
+
+    [Parameter, EditorRequired] public Func<ImportedProfile, Task<MessageState>> OnImported { get; set; } = null!;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly string _titleId = $"fight-import-{Guid.NewGuid():N}";
+    private bool _busy, _focus = true;
+    private string _link = "";
+    private MessageState _status = MessageState.None;
+    private ElementReference _linkInput;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focus) return;
+        _focus = false;
+        await _linkInput.FocusAsync();
+    }
+
+    private Task Close() => _busy ? Task.CompletedTask : OnClose.InvokeAsync();
+
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+
+    private async Task ImportAsync()
+    {
+        if (_busy || _link.Trim().Length == 0) return;
+        _busy = true;
+        _status = new MessageState("Getting the fight...");
+        var progress = new Progress<string>(m => { _status = new MessageState($"{m}..."); InvokeAsync(StateHasChanged); });
+        try
+        {
+            var settings = State.FightSettings(State.Iterations, Math.Clamp(State.Threads, 1, SimThreads.Available), State.FirstSeed);
+            var imported = await Imports.ImportAsync(_link, new SimcProfile(State.Build, ""), settings, progress);
+            var status = await OnImported(imported);
+            if (status.Kind == MessageKind.Error)
+            {
+                _status = status;
+                return;
+            }
+            _busy = false;
+            await OnClose.InvokeAsync();
+        }
+        catch (Exception e)
+        {
+            _status = MessageState.Error(e.Message);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

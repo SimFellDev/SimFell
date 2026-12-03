@@ -2,50 +2,36 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>Sanguine Echo, creature 316 of the game data.</summary>
 public partial class SanguineEchoGameCreature : GameCreature
 {
-    /// <summary>The creature's game ID: a FellowshipLogs NPC actor's gameID.</summary>
     public const int ID = 316;
 
     public const string NAME = "Sanguine Echo";
 
-    /// <summary>The creature's rank; null for a creature the export has no rank for.</summary>
     public static readonly CreatureRank? RANK = CreatureRank.Enemy;
 
-    /// <summary>The creature's health before the difficulty's scale.</summary>
     public const double BASE_HEALTH = 3871.709;
 
-    /// <summary>The Spirit Points the creature is worth.</summary>
     public const int SPIRIT_POINTS = 2;
 
     public const int KILL_SCORE = 2;
 
-    /// <summary>Game data: <c>strength</c> of the creature record; 0 where the record has none.</summary>
     public const double STRENGTH = 120;
 
-    /// <summary>Game data: <c>agility</c> of the creature record; 0 where the record has none.</summary>
     public const double AGILITY = 120;
 
-    /// <summary>Game data: <c>intellect</c> of the creature record; 0 where the record has none.</summary>
     public const double INTELLECT = 120;
 
-    /// <summary>Game data: <c>armor</c> of the creature record; 0 where the record has none.</summary>
     public const double ARMOR = 0;
 
-    /// <summary>Game data: <c>resist</c> of the creature record; 0 where the record has none.</summary>
     public const double RESIST = 0;
 
-    /// <summary>Game data: the effect IDs of the creature record's <c>passives</c>.</summary>
     public static IReadOnlyList<int> Passives { get; } = [155];
 
-    /// <summary>Game data: the ability IDs of the creature record's <c>passives</c>.</summary>
     public static IReadOnlyList<int> PassiveAbilities { get; } = [6];
 
-    /// <summary>Game data: the dungeon IDs of the creature record's <c>foundIn</c>; empty for a creature of no dungeon.</summary>
     public static IReadOnlyList<int> FoundIn { get; } = [12, 6, 29, 30, 31];
 
-    /// <summary>Game data: a slot for each entry of the creature record's <c>abilities[]</c> that names an ability.</summary>
     public static IReadOnlyList<CreatureAbilitySlot> Abilities => s_abilities.Value;
 
     private static readonly Lazy<IReadOnlyList<CreatureAbilitySlot>> s_abilities = new(() =>

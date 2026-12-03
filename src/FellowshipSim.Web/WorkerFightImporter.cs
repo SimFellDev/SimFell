@@ -6,11 +6,6 @@ using FellowshipSim.UI.Services;
 
 namespace FellowshipSim.Web;
 
-/// <summary>
-/// The browser app's fight imports: a sim worker downloads the fight's party file as the signed-in user (or with a
-/// developer's API client) and imports it, and only the profile's text comes back. The party file is 17 to 99 MB, read on
-/// the worker alone, as a replay's fight is (<see cref="WorkerFightReviewer"/>).
-/// </summary>
 public sealed class WorkerFightImporter(SimWorkerPool workers, LogsSettingsStore settings, LogsSignIn signIn) : IFightImporter
 {
     public async Task<ImportedProfile> ImportAsync(string reportCode, int fightId, int playerId, SimcProfile profile, SimSettings fightSettings,

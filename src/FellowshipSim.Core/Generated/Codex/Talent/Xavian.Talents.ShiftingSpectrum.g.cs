@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Heroes.Xavian.Talents;
 
 partial class ShiftingSpectrum
 {
-    /// <summary>Shifting Spectrum, talent 576 of the game data.</summary>
     public const int TalentId = 576;
 
-    /// <summary>Game data: <c>name</c> of talent 576.</summary>
     public const string TalentName = "Shifting Spectrum";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 576.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_ArcaneLightning__full.webp";
 
-    /// <summary>Game data: the tuning values of talent 576.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>HealthThreshold, Sune.Talent.LowHealthDamageReduction.HealthThreshold</c> of talent 576; ability 1910.</summary>
         public const double HealthThreshold = 0.4;
 
-        /// <summary>Game data: tuning <c>IncomingDamageMultiplier, Sune.Talent.LowHealthDamageReduction.IncomingDamageMultiplier</c> of talent 576; ability 1910, IncomingDamageMultiplier MultiplyCompound.</summary>
         public const double IncomingDamageMultiplier = 0.8;
     }
 

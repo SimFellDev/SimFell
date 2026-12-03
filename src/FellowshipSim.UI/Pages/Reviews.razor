@@ -22,7 +22,6 @@
         await LoadReviews();
     }
 
-    // A review that finishes adds a row.
     private void OnChanged(SimJob job)
     {
         if (job is not { Kind: SimJobKind.Review, Status: SimJobStatus.Done }) return;
@@ -42,7 +41,6 @@
         }
         catch (Exception)
         {
-            // The list keeps its rows; the next finished review reads the folder again.
         }
     }
 

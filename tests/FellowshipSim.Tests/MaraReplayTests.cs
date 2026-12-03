@@ -4,18 +4,12 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Replays every downloaded fight (data/fights) for its Mara players alone, and prints per damage ID how the engine's
-/// hits compare with the log's. With no such fight downloaded it does nothing.
-/// Run with: dotnet test --filter MaraReplayTests
-/// </summary>
 public class MaraReplayTests(ITestOutputHelper output)
 {
     [Fact]
     public async Task Mara_Fights_Replay()
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        // MARA_FIGHTS: the fights to replay, each <report>_fight<fight>_p<player>, comma separated (default: every one).
         var only = Environment.GetEnvironmentVariable("MARA_FIGHTS")?.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
@@ -29,18 +23,15 @@ public class MaraReplayTests(ITestOutputHelper output)
                 if (Environment.GetEnvironmentVariable("MARA_CHARACTER_FOLDER") is { } characterFolder)
                 {
                     File.WriteAllText(Path.Combine(characterFolder, $"character_{reportCode}_{fightId}.json"), System.Text.Json.JsonSerializer.Serialize(script.Character, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
-                    // A profile names the augmentations the engine has: the others are left out.
                     var build = System.Text.Json.JsonSerializer.Deserialize<FellowshipSim.Core.Import.CharacterBuild>(System.Text.Json.JsonSerializer.Serialize(script.Character))!;
                     build.Augmentations = build.Augmentations.Where(t => FellowshipSim.Core.Catalog.CreateAugmentation(t.Id, t.Rank) != null).ToList();
                     File.WriteAllText(Path.Combine(characterFolder, $"profile_{reportCode}_{fightId}.simc"), new FellowshipSim.Core.Import.SimcProfile(build, "").Format());
                 }
                 var hero = ReplayDriver.CreateHero(script);
-                // MARA_FREEDICE_SEED: one free-dice run with that seed in place of the exact replay.
                 var options = int.TryParse(Environment.GetEnvironmentVariable("MARA_FREEDICE_SEED"), out int seed)
                     ? new ReplayOptions { StopOnFirstFailure = false, FreeDiceSeed = seed, ForceCasts = true }
                     : new ReplayOptions { StopOnFirstFailure = false };
                 bool freeDice = options.FreeDiceSeed != null;
-                // A free-dice run: each damage ID's hits, crits and damage against the log's.
                 var tallies = new Dictionary<int, (string Name, int Hits, int Crits, double Damage)>();
                 if (freeDice)
                 {
@@ -65,7 +56,6 @@ public class MaraReplayTests(ITestOutputHelper output)
                 output.WriteLine($"{player.Name} {reportCode} fight {fightId}: {result.MatchedLogHits}/{result.LogHits} hits, " +
                                  $"damage {engineDamage / logDamage:P1} of log, {result.PassedSteps}/{result.Steps.Count} clean steps, " +
                                  $"{result.ForcedCasts.Count} forced casts");
-                // MARA_REVIEWS: write each Mara fight's review page and files to data/reviews.
                 if (Environment.GetEnvironmentVariable("MARA_REVIEWS") != null) library.Save(ReplayReview.Artifacts(result, script, scriptJson, player.Id));
                 Report(result, options);
                 ExactReplayAssertions.Hold(result);
@@ -101,7 +91,6 @@ public class MaraReplayTests(ITestOutputHelper output)
         foreach (var proc in result.ProcStats) output.WriteLine($"proc {proc.Key}: {proc.Procs}/{proc.Rolls} (expected {proc.ExpectedProcs:F1})");
         if (Environment.GetEnvironmentVariable("MARA_STEPS") is { } range)
         {
-            // Every step between two times, with its resources, auras that disagree and issues.
             var bounds = range.Split(',').Select(s => double.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
             foreach (var step in result.Steps.Where(s => s.Time >= bounds[0] && s.Time <= bounds[1]))
             {
@@ -110,7 +99,6 @@ public class MaraReplayTests(ITestOutputHelper output)
                 foreach (var issue in step.Issues) output.WriteLine($"    {issue.Message}");
             }
         }
-        // How far the engine's resources are from the log's before the steps, below the maximum.
         foreach (var g in result.Steps.SelectMany(s => s.Resources).Where(r => r.Resource != "Spirit" && r.Log < 195).GroupBy(r => r.Resource))
         {
             var diffs = g.Select(r => r.Engine - r.Log).OrderBy(d => d).ToList();
@@ -119,14 +107,11 @@ public class MaraReplayTests(ITestOutputHelper output)
         }
         if (Environment.GetEnvironmentVariable("MARA_BREAKDOWN") is { } ids)
         {
-            // The log/engine ratio of every matched hit, per minute of the fight.
             var all = result.AllHits.Where(h => h.Log != null && h.EngineAmount > 0 && h.Log.Overkill <= 0).ToList();
             foreach (var g in all.GroupBy(h => (int)(h.EngineTime / 60)).OrderBy(g => g.Key))
             {
                 output.WriteLine($"minute {g.Key}: {g.Count()} hits, ratio {g.Sum(h => h.Log!.UnblockedAmount) / g.Sum(h => h.EngineAmount):F3}");
             }
-            // For each damage ID asked for: the log/engine ratio of matched hits with and without each aura of the hero,
-            // and by the number of enemies.
             foreach (int id in ids.Split(',').Select(int.Parse))
             {
                 var matched = result.AllHits.Where(h => h.AbilityId == id && h.Log != null && h.EngineAmount > 0 && h.Log.Overkill <= 0).ToList();
@@ -152,7 +137,6 @@ public class MaraReplayTests(ITestOutputHelper output)
                 }
             }
         }
-        // Forced casts by reason, the time and amounts left out.
         foreach (var forced in result.ForcedCasts.GroupBy(f => System.Text.RegularExpressions.Regex.Replace(f[(f.IndexOf(' ') + 1)..], @"[0-9.]+", "#"))
                      .OrderByDescending(g => g.Count()).Take(15))
         {
@@ -162,9 +146,6 @@ public class MaraReplayTests(ITestOutputHelper output)
         if (folder == null) return;
         string dump = Path.Combine(folder, $"hits_{result.ReportCode}_{result.FightId}_{result.PlayerName}.csv");
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        // Columns: engine time, damage ID, enemy, engine amount, crit, log amount, log time, tick fraction, then from the engine's
-        // state at the hit: Haste, the enemy's aura log IDs and Mara's aura log IDs, each list joined by ';', then the hit's crit
-        // chance and the log hit's crit.
         File.WriteAllLines(dump, result.AllHits.Select(h => string.Format(inv, "{0:F3},{1},{2},{3:F1},{4},{5},{6},{7:F3},{8:F4},{9},{10},{11:F4},{12}",
             h.EngineTime, h.AbilityId, h.Target == null ? "" : $"{h.Target.Id}.{h.Target.Instance}", h.EngineAmount, h.Crit ? 1 : 0,
             h.Log == null ? "" : h.Log.UnblockedAmount.ToString("F0", inv), h.Log == null ? "" : h.Log.Time.ToString("F3", inv), h.TickFraction,

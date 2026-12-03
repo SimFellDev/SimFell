@@ -8,10 +8,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests.Apl;
 
-/// <summary>
-/// The SimulationCraft expressions and actions the old Rime action lists use: build parts, variables, fight values, and
-/// actions for abilities another build has.
-/// </summary>
 public class AplLanguageTests
 {
     [Theory]
@@ -52,7 +48,6 @@ public class AplLanguageTests
         Assert.Equal(expected, BoundExpression.Bind(expression, hero).EvaluateNumeric(ctx));
     }
 
-    /// <summary>A fight of Rime alone, at full health with no absorb and no hit: the health, party and member values.</summary>
     [Theory]
     [InlineData("health.pct", 100.0)]
     [InlineData("health.deficit", 0.0)]
@@ -137,7 +132,6 @@ public class AplLanguageTests
         var debuff = Core.Heroes.Rime.Abilities.BurstingIce.Debuff;
         ctx.Player.CurrentTarget.Auras.Apply(debuff, ctx.CurrentTime);
         Assert.False(refreshable.Evaluate(ctx));
-        // Refreshable once the remaining time falls under the refresh threshold.
         var expires = ctx.Player.CurrentTarget.Auras.FindActive("bursting_ice", ctx.CurrentTime)!.ExpiresAt;
         Assert.Equal(SimTime.FromMilliseconds(expires.Milliseconds - 899), refreshable.NextChange(ctx));
     }
@@ -160,7 +154,6 @@ public class AplLanguageTests
         var lists = AplParser.ParseScript("actions=frost_bolt,if=variable.go\nactions+=/variable,name=go,value=1,default=0");
         var (hero, ctx) = Fight([]);
         var program = lists.Bind(hero);
-        // The first decision sets the variable after the cast it guards; the second reads it.
         Assert.False(program.TryAct(ctx));
         Assert.True(program.TryAct(ctx));
 

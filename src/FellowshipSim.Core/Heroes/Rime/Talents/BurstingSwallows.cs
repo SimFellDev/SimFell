@@ -2,7 +2,6 @@ using FellowshipSim.Core.Heroes.Rime.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Rime.Talents;
 
-/// <summary>Talent 628: Frost Swallow hits have a chance to trigger a Bursting Ice pulse on the target.</summary>
 public partial class BurstingSwallows : Talent
 {
     public const double ProcChance = 0.12;
@@ -12,12 +11,10 @@ public partial class BurstingSwallows : Talent
 
     public const string ProcKey = "bursting_swallows";
 
-    /// <summary>Tooltip: Frost Swallow hits have a chance to trigger a pulse of Bursting Ice on the target.</summary>
     public override void Bind(Hero hero)
     {
         var burstingIce = hero.GetAbility<BurstingIce>();
         if (burstingIce == null) return;
-        // Every Frost Swallow hit, Flight of the Navir's too.
         var swallows = new FrostSwallows?[] { hero.GetAbility<FrostSwallows>(), hero.GetAbility<FlightOfTheNavir>()?.Swallows };
         foreach (var s in swallows.OfType<FrostSwallows>())
         {

@@ -2,11 +2,6 @@ using FellowshipSim.Core.Heroes.Helena.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Helena.Talents;
 
-/// <summary>
-/// Talent 209: "Your Power Strike has a 50% chance to instantly replenish 1 charge of Shield Slam and grant you Empowered
-/// Shield Slam for 12 seconds, causing your next Shield Slam to apply an absorb on you." UNVERIFIED: one log has the talent
-/// (D1fBhVPkwYKXWbpr fight 1).
-/// </summary>
 public class SwordAndBoard : Talent
 {
     public const int TalentId = 209;

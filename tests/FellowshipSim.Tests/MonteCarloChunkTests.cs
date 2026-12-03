@@ -8,10 +8,6 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A run split into chunks, each run by its own simulator and sent through JSON as the browser app's workers do, combines
-/// to the same result as the run on threads, to the last bit.
-/// </summary>
 public class MonteCarloChunkTests
 {
     private const string Apl = """
@@ -42,14 +38,12 @@ public class MonteCarloChunkTests
         var whole = new MonteCarloSimulator(build, AplParser.ParseScript(Apl))
             .Run(duration, iterations, targets, firstSeed: 5, degreeOfParallelism: 4, keepFightDamage: keepFightDamage, rollTypicalFight: true);
 
-        // Two "workers", each with its own simulator, take the chunks in turn.
         var workers = new[] { new MonteCarloSimulator(build, AplParser.ParseScript(Apl)), new MonteCarloSimulator(build, AplParser.ParseScript(Apl)) };
         var chunks = Enumerable.Range(0, MonteCarloSimulator.ChunkCount(iterations))
             .Select(i => workers[i % 2].RunChunk(i, duration, iterations, targets, firstSeed: 5, keepFightDamage: keepFightDamage))
             .Select(c => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(c, Json), Json)!)
             .ToList();
         var combined = MonteCarloSimulator.Combine(chunks, duration, iterations, keepFightDamage);
-        // A combined run's typical fight is rolled again, as SimChunks.Combine has it.
         var rolled = workers[1].RollFight(combined.TypicalFight!.Value, duration, targets, firstSeed: 5);
 
         Assert.Equal(JsonSerializer.Serialize(whole.Hits, Json), JsonSerializer.Serialize(rolled.Hits, Json));
@@ -73,7 +67,6 @@ public class MonteCarloChunkTests
     [InlineData(8)]
     public void Chunks_Of_A_Run_With_Incoming_Hits_And_Heals_Combine_To_The_Runs_Result(int chunkCount)
     {
-        // Under 200 fights a chunk is one fight.
         int iterations = chunkCount;
         Assert.Equal(chunkCount, MonteCarloSimulator.ChunkCount(iterations));
         var options = new FightOptions { Party = [new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700)] };
@@ -116,7 +109,6 @@ public class MonteCarloChunkTests
     public void Chunks_Of_A_Tanks_Run_Combine_To_The_Runs_External_Healing(int chunkCount)
     {
         int iterations = chunkCount;
-        // Restores 3 s after their hits: the hits of 3 s are more than the tank's health, so the fights have deaths.
         var options = TankFights.Options(3.0);
         var duration = SimTime.FromSeconds(60);
         const double max = 50_000;
@@ -160,12 +152,10 @@ public class MonteCarloChunkTests
             .Select(c => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(c, Json), Json)!)
             .ToList();
 
-        // The page merges the chunks' moments as they finish, the last first.
         var progress = new Engine.SimChunkProgress(new Engine.SimSettings(most, duration.TotalSeconds, FirstSeed: 3, TargetError: target));
         foreach (var chunk in chunks.AsEnumerable().Reverse()) progress.Add(chunk.Index, chunk.ErrorMoments);
         Assert.True(progress.ResultChunks < chunks.Count);
         Assert.Equal(whole.Iterations, chunks.Take(progress.ResultChunks).Sum(c => (int)c.Count));
-        // The run ended at external healing required's margin, not DPS's.
         var result = Engine.SimResult.From(whole);
         Assert.True(result.MarginPercent < target);
         Assert.NotEqual(Core.Engine.DpsMoments.MarginPercentOf(result.StandardDeviation, result.Iterations, result.MeanDps), result.MarginPercent);

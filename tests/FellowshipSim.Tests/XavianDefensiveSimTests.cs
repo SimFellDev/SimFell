@@ -9,40 +9,21 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Sims of three Xavian fights of the dungeons with a WP16 run (Cithrel's Fall, Empyrean Sands): the logged Xavian's
-/// character from his <c>combatantinfo</c>, his default action list, the fight's dungeon text, the log's party and the
-/// fight's own damage pattern (<see cref="PatternReader"/>), with
-/// <c>incoming_damage=true</c> at the default external healing interval, 500 fights at 4 threads. Each sim's numbers are
-/// against the log's (<c>data/research/tank-healer/wp14-xavian/scripts/logcheck.cs</c> computes the same from the file).
-/// Without the files it does nothing.
-/// </summary>
 public class XavianDefensiveSimTests(ITestOutputHelper output)
 {
     private const int Fights = 500;
 
-    /// <summary>The defensive abilities of the casts a minute check.</summary>
     private static readonly string[] Defensives = ["Solar Shield", "Decree of the Sun", "Shining Halo", "Brilliant Flash", "Brilliant Flare"];
 
-    /// <summary>
-    /// The log's numbers of one fight, each a second of the fight (a hit's health lost is 0 with an absorb pool left after
-    /// it, else max(amount − absorbed, 0); data/research/tank-healer/absorb-driver/answer.md):
-    /// L = Σ of that health lost over the enemy hits on Xavian, O and X = the damage his own and other players' absorbs took, H
-    /// = his own heals' amount on himself. <see cref="Dtps"/> is L + X, <see cref="Required"/> L + X − H,
-    /// <see cref="SelfHealingRaw"/> his heals' amount + overheal on himself, <see cref="OwnAbsorbed"/> O.
-    /// </summary>
     internal sealed record LogNumbers(double Seconds, double Dtps, double Required, double SelfHealingRaw, double OwnAbsorbed, double Dps,
         Dictionary<string, double> CastsPerMinute, double UnmitigatedDtps, Dictionary<string, double> DpsByAbility);
 
-    /// <summary>A sim's numbers of one fight file.</summary>
     internal sealed record SimNumbers(MonteCarloResult Result, double SelfHealingRaw, double OwnAbsorbed, Dictionary<string, double> CastsPerMinute);
 
     private static string FightPath(string file) => Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
 
-    /// <summary>The Xavian of <paramref name="raw"/>'s party.</summary>
     internal static FightPartyMember XavianOf(byte[] raw) => FightParty.Read(raw).Members.Single(m => m.Hero == nameof(Xavian));
 
-    /// <summary>The character of <paramref name="player"/> from his <c>combatantinfo</c> event.</summary>
     internal static CharacterBuild BuildOf(byte[] raw, FightPartyMember player)
     {
         var events = JsonNode.Parse(raw)!["events"]!.AsArray();
@@ -50,7 +31,6 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         return CharacterReader.FromCombatantInfo(info, player.Name, nameof(Xavian));
     }
 
-    /// <summary>The log's numbers of <paramref name="player"/> in whole-fight file <paramref name="raw"/>.</summary>
     internal static LogNumbers LogOf(byte[] raw, FightPartyMember player)
     {
         var root = JsonNode.Parse(raw)!;
@@ -69,7 +49,6 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
             if (type == "cast" && source == x) casts[names.GetValueOrDefault(ability, "")] = casts.GetValueOrDefault(names.GetValueOrDefault(ability, "")) + 1;
             else if (type == "damage" && target == x && !friendly.Contains(source))
             {
-                // H: 0 with an absorb pool left after the hit, else amount − absorbed (answer.md of absorb-driver).
                 double left = (double?)e["targetResources"]?["absorb"] ?? 0;
                 loss += left > 0 ? 0 : Math.Max(value - ((double?)e["absorbed"] ?? 0), 0);
                 unmitigated += (double?)e["unmitigatedAmount"] ?? 0;
@@ -96,10 +75,6 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
             byAbility.ToDictionary(p => p.Key, p => p.Value / seconds));
     }
 
-    /// <summary>
-    /// <see cref="Fights"/> sims of whole-fight file <paramref name="raw"/> with the logged Xavian and action list
-    /// <paramref name="actions"/> (the default list when null).
-    /// </summary>
     internal static SimNumbers Sim(byte[] raw, string? actions = null, int fights = Fights)
     {
         var player = XavianOf(raw);
@@ -111,7 +86,6 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         {
             IncomingDamage = true,
             Party = [.. PartyReader.FromFight(raw, player.ActorId).Select(l => l.Resolve(hero0.Stats.TotalStamina, hero0.Stats.Armor))],
-            // The fight's own damage pattern (PatternReader).
             Pattern = DamagePattern.Default with { Hits = PatternReader.FromFight(raw, player.ActorId) },
         };
         var lists = AplParser.ParseScript(actions ?? DefaultActionLists.Read(nameof(Xavian), DefaultActionLists.Names(nameof(Xavian))[0])!);
@@ -130,13 +104,8 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         return new SimNumbers(result, selfHealing / seconds, ownAbsorbed / seconds, casts.ToDictionary(p => p.Key, p => p.Value * 60.0 / seconds));
     }
 
-    /// <summary>The default list's lines of Xavian's defensive abilities (<see cref="Defensives"/> but Brilliant Flash, his damage).</summary>
     private static readonly string[] DefensiveLines = ["/solar_shield", "/decree_of_the_sun", "/shining_halo", "/brilliant_flare"];
 
-    /// <summary>
-    /// A training fight of 300 s against the default damage pattern, 500 fights, the logged Xavian of qrdKLXWa4yR81gHk fight 2: the default list casts each defensive ability, and external healing required
-    /// is lower than with their lines removed.
-    /// </summary>
     [Fact]
     public void A_Training_Fights_Defensive_Abilities_Lower_External_Healing_Required()
     {

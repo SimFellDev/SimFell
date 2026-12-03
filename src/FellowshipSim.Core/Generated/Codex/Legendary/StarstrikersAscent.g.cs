@@ -4,25 +4,18 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class StarstrikersAscent
 {
-    /// <summary>Starstriker's Ascent, legendary power 430 of the game data.</summary>
     public const int PowerId = 430;
 
-    /// <summary>Skystrider Hauberk, item 5898 of the game data.</summary>
     public const int ChestItemId = 5898;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5898.</summary>
     public const string ChestItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Bowguy_AngelicHawk_Chest_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 430.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Bowguy.ChanneledMultiProjectileDebuff.Talent.ResetCooldownAndBuff.AdditionalDamagePerProjectile</c> of legendary power 430; Impending Heartseeker (effect 2317).</summary>
         public const double ChanneledMultiProjectileDebuffTalentResetCooldownAndBuffAdditionalDamagePerProjectile = 0.1;
 
-        /// <summary>Game data: tuning <c>ResetCooldownAndBuff.BuffDuration, Bowguy.ChanneledMultiProjectileDebuff.Talent.ResetCooldownAndBuff.BuffDuration</c> of legendary power 430; Impending Heartseeker (effect 2317).</summary>
         public const int ResetCooldownAndBuffBuffDuration = 15;
 
-        /// <summary>Game data: tuning <c>SpiritProcResetAndBuff, Bowguy.ChanneledMultiProjectileDebuff.Talent.SpiritProcResetAndBuff</c> of legendary power 430; ability 1553.</summary>
         public const double SpiritProcResetAndBuff = 0.5;
     }
 

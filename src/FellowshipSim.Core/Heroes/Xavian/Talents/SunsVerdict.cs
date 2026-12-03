@@ -2,14 +2,6 @@ using FellowshipSim.Core.Heroes.Xavian.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Xavian.Talents;
 
-/// <summary>
-/// Talent 583: "Your Brilliant Flare and Brilliant Flash has a 15% chance to grant you Sun's Verdict for 12 seconds. Sun's
-/// Verdict: Your next Sun Strike resets the cooldown of your Blinding Slash ability and causes your target and all enemies
-/// near it to be hit by Sun Beams from above, dealing 124% Strength magic damage to each of them." Effect 2648 (12s, 2
-/// stacks); the beams are effect 2647, targetCountFalloff threshold 8 (ability 1845). The chance is the game data constant
-/// Sune.SingleTargetFillerMelee.Talent.AoeProcBuff.Proc.ProcChance 0.2, not the tooltip's 15%. UNVERIFIED: no combat log
-/// has this talent.
-/// </summary>
 public partial class SunsVerdict : Talent
 {
     public const string ProcKey = "suns_verdict";
@@ -40,7 +32,6 @@ public partial class SunsVerdict : Talent
         };
     }
 
-    /// <summary>The Sun Beams' damage.</summary>
     private sealed class SunBeams : Ability
     {
         public SunBeams(Xavian owner) : base(owner, LogIds.Effect(BeamEffectId), "Sun Beams")

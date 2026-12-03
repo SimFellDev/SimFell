@@ -3,19 +3,8 @@ using FellowshipSim.Core.Heroes.Elarion.Talents;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// How many hits Elarion's periodic abilities deal, and how many casts fit in a window, at each haste. Haste makes them tick faster
-/// without making them last longer, so the numbers go up in steps (breakpoints) rather than smoothly. Every test casts on a single
-/// enemy and counts against the formula in the test's description, written out in the test.
-/// </summary>
 public class ElarionHasteBreakpoints
 {
-    // ---- Starfall Volley
-
-    /// <summary>
-    /// Starfall Volley lasts 8 seconds and strikes every second, faster with haste: once when you cast it, then once per full hasted
-    /// second that fits in the 8 seconds, 1 + floor(8 x (1 + haste)).
-    /// </summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.1)]
@@ -24,48 +13,34 @@ public class ElarionHasteBreakpoints
     [InlineData(0.3)]
     [InlineData(0.4)]
     [InlineData(0.499)]
-    [InlineData(0.51)] // not 0.5: its 667 ms period rounds past the end of the volley
+    [InlineData(0.51)]
     public void Starfall_Volley_Strikes_On_Cast_And_Once_Per_Full_Hasted_Second_Of_8(double haste)
     {
         double tick = 1.0 / (1 + haste);
-        int hits = 1 + FullTicks(8.0, tick); // the strike on cast, then the full ticks
+        int hits = 1 + FullTicks(8.0, tick);
         var f = StepFights.Elarion(haste: haste);
 
         f.Cast<StarfallVolley>();
-        f.Wait(12.0); // the 8 second volley ends
+        f.Wait(12.0);
 
         Assert.Equal(hits, f.Damage<StarfallVolley>().Count);
     }
 
-    /// <summary>
-    /// A Starfall Volley keeps the haste you had when you cast it: if your haste drops during the volley, it still strikes as often as
-    /// it would have at that haste.
-    ///
-    /// 21% haste and Skystrider's Grace's 30% make 51% at the cast (not 50%: its 667 ms period rounds past the end of the volley); the
-    /// Grace runs out 4 seconds into the volley.
-    /// The rule is believed to be the game's.
-    /// </summary>
     [Fact]
     public void Starfall_Volley_Keeps_The_Haste_It_Was_Cast_With()
     {
         double tick = 1.0 / (1 + 0.21 + 0.3);
-        int hits = 1 + FullTicks(8.0, tick); // as at the cast's 51% haste
+        int hits = 1 + FullTicks(8.0, tick);
         var f = StepFights.Elarion(haste: 0.21);
 
         f.Cast<SkystridersGrace>();
-        f.WaitUntil(16.0); // 4 seconds of the Grace left
+        f.WaitUntil(16.0);
         f.Cast<StarfallVolley>();
-        f.Wait(12.0); // the Grace runs out, then the volley ends
+        f.Wait(12.0);
 
         Assert.Equal(hits, f.Damage<StarfallVolley>().Count);
     }
 
-    // ---- Heartseeker Barrage (Fusillade's critical strike chance is in ElarionTalents.cs)
-
-    /// <summary>
-    /// Heartseeker Barrage channels for 2 seconds, 2.5 with Fusillade, and fires an arrow every 0.2 seconds, faster with haste. It fires
-    /// one arrow per full tick that fits in the channel, floor(channel / 0.2 x (1 + haste)), and never a partial one.
-    /// </summary>
     [Theory]
     [InlineData(false, 0.0)]
     [InlineData(false, 0.1)]
@@ -96,20 +71,11 @@ public class ElarionHasteBreakpoints
         var f = StepFights.Elarion(haste: haste, talents: fusillade ? [Fusillade.TalentId] : []);
 
         f.Cast<HeartseekerBarrage>();
-        f.Wait(1.0); // the last arrow lands
+        f.Wait(1.0);
 
         Assert.Equal(arrows, f.Damage<HeartseekerBarrage>().Count);
     }
 
-    // ---- Skystrider's Supremacy (Fervent Supremacy's charges are in ElarionTalents.cs)
-
-    /// <summary>
-    /// Skystrider's Supremacy empowers the Multishots you start in the next 4 seconds, so how many fit depends on haste: the first at
-    /// once, then one per hasted 1.5 second global cooldown that fits in the 4 seconds, 1 + floor(4 / (1.5 / (1 + haste))): 3 at no
-    /// haste, 4 from 12.5%, 5 from 50%, 6 from 87.5%. Each fires 3 arrows at one enemy, and the next Multishot is not empowered.
-    ///
-    /// NB: in-game, there is some lag between pressing supremacy and starting to chain-cast MS.
-    /// </summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.10)]
@@ -121,7 +87,7 @@ public class ElarionHasteBreakpoints
     public void Skystriders_Supremacy_Empowers_The_Multishots_Started_In_4_Seconds(double haste)
     {
         double gcd = 1.5 / (1 + haste);
-        int empowered = 1 + FullTicks(4.0, gcd); // the first at once, then one per global cooldown
+        int empowered = 1 + FullTicks(4.0, gcd);
         var f = StepFights.Elarion(haste: haste);
 
         f.Cast<SkystridersSupremacy>();

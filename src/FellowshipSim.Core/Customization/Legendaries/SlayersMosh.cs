@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Tariq.Abilities;
 
 namespace FellowshipSim.Core.Customization.Legendaries;
 
-/// <summary>
-/// Legendary power 424: "Enemies that take damage from your Leap Smash ability take more damage from you." Effect 2250 on
-/// the enemy.
-/// </summary>
 public partial class SlayersMosh : Legendary
 {
     public const int DebuffEffectId = 2250;

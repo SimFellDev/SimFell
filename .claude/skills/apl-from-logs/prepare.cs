@@ -1,15 +1,3 @@
-// Prepares one logged player's fight for building an action list: the raw fight (data/fights, downloaded once), the
-// dungeon of the run (DungeonReader over FellowshipLogs' dungeon fight), and the player's character. Run once per fight;
-// each download spends FellowshipLogs points.
-//
-//     dotnet run .claude/skills/apl-from-logs/prepare.cs -- <report link> [<player id or name>] <out dir>
-//
-// The link names the fight (?fight=N) and may name the player (&source=N). Writes to <out dir>:
-//   fight.json        the report, fight, player, hero and the raw fight's path
-//   dungeon-fight.json FellowshipLogs' dungeon fight: enemy deaths and the first tank's contacts with each enemy
-//   dungeon.simc      the dungeon's lines
-//   character.simc    the character's lines, with no action list
-// Credentials are FELLOWSHIPLOGS_CLIENT_ID and FELLOWSHIPLOGS_CLIENT_SECRET, from the environment or the simfell user secrets.
 #:project ../../../src/FellowshipSim.Engine/FellowshipSim.Engine.csproj
 #:package Microsoft.Extensions.Configuration.EnvironmentVariables@10.0.13
 #:package Microsoft.Extensions.Configuration.UserSecrets@10.0.13

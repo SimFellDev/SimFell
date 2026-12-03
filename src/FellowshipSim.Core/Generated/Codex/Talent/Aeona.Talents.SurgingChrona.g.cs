@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
 partial class SurgingChrona
 {
-    /// <summary>Surging Chrona, talent 612 of the game data.</summary>
     public const int TalentId = 612;
 
-    /// <summary>Game data: <c>name</c> of talent 612.</summary>
     public const string TalentName = "Surging Chrona";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 612.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Shadow_56_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 612.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>FullResources.ResourceIncrease, Lisa.InstantSelfBuff.Talent.FullResources.ResourceIncrease</c> of talent 612; effect 2734, Resources Additive.</summary>
         public const int FullResourcesResourceIncrease = 30;
     }
 

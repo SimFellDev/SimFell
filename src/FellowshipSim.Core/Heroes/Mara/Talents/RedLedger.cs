@@ -1,10 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
-/// <summary>
-/// Talent 108: "When your Hemorrhaging Strike bleed is applied to an enemy you gain Critical Strike chance. You gain
-/// additional Critical Strike chance for every additional enemy that has your Hemorrhaging Strike bleed applied,
-/// up to a maximum total." UNVERIFIED: no combat log has this talent.
-/// </summary>
 public partial class RedLedger : Talent
 {
     public override string Name => TalentName;

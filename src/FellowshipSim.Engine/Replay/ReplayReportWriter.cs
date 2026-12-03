@@ -3,7 +3,6 @@ using System.Text;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>Renders a <see cref="ReplayResult"/> as a self-contained HTML review page and a short text summary.</summary>
 public static class ReplayReportWriter
 {
 
@@ -54,17 +53,11 @@ public static class ReplayReportWriter
 
     public static void Write(ReplayResult r, string path, string? navigation = null) => File.WriteAllText(path, Render(r, navigation));
 
-    /// <summary>
-    /// Engine and log damage totals of a replay: <see cref="ReplayResult.EngineTotalDamage"/> and the log hits' damage
-    /// before absorbs and blocks (what the replay deals).
-    /// </summary>
     public static (double Engine, double Log) DamageTotals(ReplayResult r) =>
         (r.EngineTotalDamage, r.LogDamage.Sum(d => d.UnblockedAmount));
 
-    /// <summary>True for an engine hit; false for a log hit no engine hit matched.</summary>
     private static bool IsEngineHit(HitPair h) => h.Log == null || h.LandedTime.HasValue;
 
-    /// <summary>An index page linking the review page of every replayed fight, with headline numbers.</summary>
     public static string RenderIndex(IReadOnlyList<(ReplayResult Result, string File)> fights)
     {
         var sb = new StringBuilder();
@@ -87,7 +80,6 @@ public static class ReplayReportWriter
 
     public sealed record CalibrationRow(string Name, int Id, (int N, double Mean) Normal, (int N, double Mean) Crit);
 
-    /// <summary>Per damage ID: mean log/engine ratio of matched hits, separately for normal hits and crits.</summary>
     public static IEnumerable<CalibrationRow> Calibration(ReplayResult r) =>
         r.AllHits.Where(h => h.Ratio.HasValue)
             .GroupBy(h => h.AbilityId)
@@ -175,7 +167,6 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
         var exampleSteps = FindingsSection.Render(sb, findings, r);
         if (r.HaltedAt != null) exampleSteps.Add(r.HaltedAt.Index);
 
-        // The steps of the findings' examples, collapsed (the halted step open); the examples and the "All steps" table link to them.
         var detailed = r.Steps.Where(s => exampleSteps.Contains(s.Index)).ToList();
         if (detailed.Count > 0)
         {
@@ -218,10 +209,6 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
         return sb.ToString();
     }
 
-    /// <summary>
-    /// The tables of <see cref="HealthMeasure"/>, in the layout of "Damage by ability": damage taken, outcomes, healing, absorbs
-    /// and health. A calibration off target on a row with 1% of its section's total or more is marked bad.
-    /// </summary>
     private static void RenderHealth(StringBuilder sb, HealthMeasure.Tables t)
     {
         if (t.Taken.Count == 0 && t.Healing.Count == 0 && t.Absorbs.Count == 0) return;
@@ -299,7 +286,6 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
 
     private const double DpsWindowSeconds = 10.0;
 
-    /// <summary>Damage over time and DPS charts (engine vs log), then a per-ability breakdown.</summary>
     private static void RenderDamageOverview(StringBuilder sb, ReplayResult r)
     {
         var engineHits = r.AllHits.Where(IsEngineHit).ToList();
@@ -475,7 +461,6 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
         sb.Append("</details>");
     }
 
-    /// <summary>The expected range, observed value and deviation of an issue with a numeric check, for a line of text.</summary>
     private static string RangeText(ReplayIssue i) =>
         i.Expected is { } e
             ? $" (expected {e}, observed {(i.Observed is { } o ? ExpectedRange.Format(o, e.Unit) : "none")}{(i.Deviation is { } d ? $", deviation {DeviationText(d, e.Unit)}" : "")})"

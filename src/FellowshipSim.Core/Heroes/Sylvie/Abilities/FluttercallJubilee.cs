@@ -1,12 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
-/// <summary>
-/// Ability 1055, Sylvie's Spirit ability: "Call upon Dream Flutterflies to protect up to 4 players by evenly distributing all
-/// health between them every 1.5 seconds over 12 sec. Upon arriving, the Dream Flutterflies cause 6 Prickly Vines to
-/// spontaneously spawn near you." Cast 1.5 s (hasted), 100 Spirit Points; it starts Spirit of Heroism. Each 1.5 s
-/// (<c>SyncInterval</c>) every living member's health becomes the party's health share times its max health (effect 1439 on
-/// each member; no heal event in the logs). UNVERIFIED: the evening rule.
-/// </summary>
 public partial class FluttercallJubilee : SylvieAbility
 {
     public const int BuffEffectId = 1439;
@@ -41,7 +34,6 @@ public partial class FluttercallJubilee : SylvieAbility
         for (int n = 1; n <= syncs; n++) ctx.Schedule(SimTime.FromSeconds(n * Constants.SyncInterval), Even, AbilityName);
     }
 
-    /// <summary>Each living member's health at the party's health share.</summary>
     public static void Even(SimulationContext ctx)
     {
         var party = ctx.Party;

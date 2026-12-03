@@ -6,11 +6,8 @@ using FellowshipSim.UI.Build;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>Gem power from the gear's sockets and bonuses, times the relics' multiplier (<see cref="GemItem"/>).</summary>
 public class GemSourcesTests
 {
-    // The gems and gem power bonuses of a logged player's gear (Cf7npHNzRmALFJQy fight 1, neteX), with Covetous Greed's
-    // Orb of Hidden Riches (5921), and the gem power the log gives for each colour.
     private const string Combatant = """
         {
           "intellect": 300,
@@ -52,11 +49,9 @@ public class GemSourcesTests
         var logged = new Dictionary<GemColor, double>(build.GemPower);
         var editor = new BuildEditor(build);
 
-        // Any change recounts the totals from the sources.
         editor.SetGearBonuses(GemColor.Sapphire, editor.GearBonuses(GemColor.Sapphire));
         Assert.Equal(logged, build.GemPower);
 
-        // Without the relic, no bonus.
         int relic = build.Relic1ItemId == 5921 ? 1 : 2;
         if (relic == 1) editor.Relic1 = null; else editor.Relic2 = null;
         Assert.Equal(1200, editor.Gem(GemColor.Amethyst));
@@ -72,7 +67,6 @@ public class GemSourcesTests
         Assert.Equal(GemItem.FlawlessPower + 3 * GemItem.GearBonusPower, editor.Gem(GemColor.Amethyst));
         Assert.Equal(GemItem.FlawlessPower, editor.Gem(GemColor.Sapphire));
 
-        // Which socket a gem is in does not matter: the third goes in the next one free.
         editor.SetSocket(3, 46);
         Assert.Equal(2 * GemItem.FlawlessPower, editor.Gem(GemColor.Sapphire));
         Assert.Equal(46, editor.Socket(2)?.Id);

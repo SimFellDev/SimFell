@@ -9,16 +9,6 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace FellowshipSim.Core.Generators;
 
-/// <summary>
-/// Writes the constructors <c>Catalog</c> uses: each hero class by its class name, and each talent, augmentation, glyph,
-/// legendary, weapon, relic passive and dungeon affix class with a public constructor without parameters as a constructor in
-/// <c>TalentConstructors</c>, <c>AugmentationConstructors</c> (from its rank), <c>GlyphConstructors</c> (from its rank),
-/// <c>LegendaryConstructors</c>, <c>WeaponConstructors</c>, <c>RelicPassiveConstructors</c> and <c>DungeonAffixConstructors</c>. FellowshipSim.Codex.Generators
-/// writes a talent's <c>TalentId</c>, an augmentation's <c>&lt;Type&gt;Id</c>, a glyph's <c>GlyphId</c> and
-/// <c>GlyphName</c>, a legendary's <c>HeroName</c> and <c>ItemIds</c>, the weapon ability IDs, and a relic passive's
-/// <c>RelicPassiveId</c> and <c>RelicPassiveItems</c>. A generator never reads another's output, so <c>Catalog</c> reads
-/// them from an instance.
-/// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class CatalogGenerator : IIncrementalGenerator
 {
@@ -36,8 +26,6 @@ public sealed class CatalogGenerator : IIncrementalGenerator
         ("FellowshipSim.Core.Dungeons.Affixes.DungeonAffix", Kind.DungeonAffix),
     ];
 
-    /// <summary>One catalog class: its kind, full name and short name.</summary>
-    /// <remarks>A class with value equality, so the generator's cache compares entries by value.</remarks>
     private sealed class Entry(Kind kind, string typeName, string shortName) : System.IEquatable<Entry>
     {
         public Kind Kind { get; } = kind;
@@ -127,10 +115,6 @@ public sealed class CatalogGenerator : IIncrementalGenerator
         spc.AddSource("Catalog.g.cs", SourceText.From(s.ToString(), Encoding.UTF8));
     }
 
-    /// <summary>
-    /// A list of each class's constructor: without parameters, or with one parameter of <paramref name="parameterType"/>
-    /// named <paramref name="parameter"/> for <paramref name="initializer"/> to read.
-    /// </summary>
     private static void Constructors(StringBuilder s, string property, string baseType, IEnumerable<Entry> classes,
         string? parameterType = null, string? parameter = null, string initializer = "")
     {

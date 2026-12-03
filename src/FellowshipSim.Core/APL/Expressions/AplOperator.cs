@@ -7,9 +7,7 @@ public enum BinaryOperator
     Add,
     Subtract,
     Multiply,
-    /// <summary>Written '%', as in SimulationCraft. Division by zero gives 0.</summary>
     Divide,
-    /// <summary>Written '%%', as in SimulationCraft. A zero divisor gives 0.</summary>
     Modulo,
     Equal,
     NotEqual,
@@ -21,9 +19,7 @@ public enum BinaryOperator
 
 public enum UnaryOperator
 {
-    /// <summary>Written '!': the negation, 1 where its operand is 0 and 0 elsewhere.</summary>
     Not,
-    /// <summary>Written '-' before one operand: its value with the opposite sign.</summary>
     Minus,
 }
 
@@ -54,7 +50,6 @@ public static class AplOperatorSymbols
         _ => throw new ArgumentOutOfRangeException(nameof(op), op, null)
     };
 
-    /// <summary>The operator's name and meaning in the condition reference.</summary>
     public static AplDoc Doc(this BinaryOperator op) => op switch
     {
         BinaryOperator.And => new("and", "1 if both sides are true. Otherwise 0. The word and has the same meaning."),
@@ -73,7 +68,6 @@ public static class AplOperatorSymbols
         _ => throw new ArgumentOutOfRangeException(nameof(op), op, null)
     };
 
-    /// <summary>The prefix operator's name and meaning in the condition reference.</summary>
     public static AplDoc Doc(this UnaryOperator op) => op switch
     {
         UnaryOperator.Not => new("not", "1 if the value is 0. Otherwise 0. The word not has the same meaning."),

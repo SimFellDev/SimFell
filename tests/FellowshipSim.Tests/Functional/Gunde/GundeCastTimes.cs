@@ -2,17 +2,8 @@ using FellowshipSim.Core.Heroes.Gunde.Abilities;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// How long each Gunde ability keeps you busy. His abilities are instant (Bloodbound Spirit lost its cast time in patch 0.4.5.0), so he is
-/// busy for the global cooldown: 1.5 seconds, shortened by haste. Some abilities can be used during the global cooldown and take no time.
-/// Every test casts at the start of the fight, so the fight clock when the cast returns is that time.
-/// </summary>
 public class GundeCastTimes
 {
-    /// <summary>
-    /// Double Strike, Reaver's Edge, Blood Arc, Heart Splitter, Grim Carve and Rupture take the 1.5 second global cooldown, shortened by
-    /// haste: 1.5 / (1 + haste).
-    /// </summary>
     [Theory]
     [InlineData("Double Strike", 0.0)]
     [InlineData("Double Strike", 0.2)]
@@ -41,12 +32,6 @@ public class GundeCastTimes
         AssertSeconds(1.5 / (1 + haste), f.Seconds());
     }
 
-    /// <summary>
-    /// Slaughter, Reign in Blood, Owed in Blood, Warbound, Butcher's Hook, Jawbreaker, Reckless Abandon and the auto attack can be used
-    /// during the global cooldown: they take no time.
-    ///
-    /// At 20% haste, so a hasted global cooldown would show.
-    /// </summary>
     [Theory]
     [InlineData("Slaughter")]
     [InlineData("Reign in Blood")]
@@ -59,7 +44,7 @@ public class GundeCastTimes
     public void Off_Global_Cooldown_Abilities_Take_No_Time(string ability)
     {
         var f = StepFights.Gunde(haste: 0.2);
-        f.Apply(OwedInBlood.Buff, stacks: 1); // enough to cast Owed in Blood
+        f.Apply(OwedInBlood.Buff, stacks: 1);
 
         f.Cast(ability);
 

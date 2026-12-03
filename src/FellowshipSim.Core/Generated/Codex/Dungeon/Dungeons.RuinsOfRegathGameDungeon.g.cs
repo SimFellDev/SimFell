@@ -2,43 +2,30 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>Ruins of Regath, dungeon 29 of the game data.</summary>
 public partial class RuinsOfRegathGameDungeon : GameDungeon
 {
-    /// <summary>Ruins of Regath, dungeon 29 of the game data: a FellowshipLogs fight's gameZone ID.</summary>
     public const int DungeonId = 29;
 
-    /// <summary>Game data: <c>name</c> of dungeon 29.</summary>
     public const string DungeonName = "Ruins of Regath";
 
-    /// <summary>Game data: <c>description</c> of dungeon 29.</summary>
     public const string DungeonDescription = "The outpost of Regath festers with decay. The land it stands upon is soaked with the blood of fallen warriors; betrayed by a Heskyr acolyte, slain in a forgotten battle, for an unholy cause. Now their restless spirits are bound to the land by the unnatural magics of the lost Blood Reliquary, hidden in the crypt beneath.\r\n\r\nHoping to extract the blood from within, the Heskyr have mounted an offensive on the keep's inner sanctum. They have stormed the crumbling walls with ease and now seek to unleash the dormant power, awaking the anger and hate of the unquiet dead.";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon 29.</summary>
     public const string DungeonIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Codex_Dungeon_MC_full.webp";
 
-    /// <summary>Game data: the full size image URL of <c>background</c> of dungeon 29.</summary>
     public const string DungeonBackground = "https://cdn.codex.fellowshipanalyzer.com/ui/LoadingScreen_MC_full.webp";
 
-    /// <summary>Game data: <c>maxPlayers</c> of dungeon 29.</summary>
     public const int DungeonMaxPlayers = 4;
 
-    /// <summary>Game data: <c>qualifierTime</c> of dungeon 29.</summary>
     public const int DungeonQualifierTime = 870;
 
-    /// <summary>Game data: <c>requiredScore</c> of dungeon 29.</summary>
     public const int DungeonRequiredScore = 152;
 
-    /// <summary>Game data: <c>levelType</c> of dungeon 29.</summary>
     public const string DungeonLevelType = "Adventure";
 
-    /// <summary>Game data: <c>availableForCasual</c> of dungeon 29.</summary>
     public const bool DungeonAvailableForCasual = true;
 
-    /// <summary>Game data: <c>difficulties</c> of dungeon 29.</summary>
     public static readonly int[] DungeonDifficulties = [21, 24, 28, 31, 34, 36, 40, 43, 46, 49, 51];
 
-    /// <summary>Game data: <c>placements</c> of dungeon 29, each creature by its class's ID and a factory of the class.</summary>
     public static readonly CodexPlacement[] DungeonPlacements =
     [
         new(XurathFistOfTheWardenGameCreature.ID, () => new XurathFistOfTheWardenGameCreature(), -18403.307, 7257.455, null),

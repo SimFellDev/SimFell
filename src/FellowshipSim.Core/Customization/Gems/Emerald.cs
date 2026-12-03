@@ -22,33 +22,31 @@ public class Emerald : Gem
         new(343, 10, "Blessing of the Commander - II", 1500, V(("CooldownReduction", 0.12))),
     ];
 
-    /// <summary>The engine-internal marker that an enemy has already triggered First Strike.</summary>
     public static readonly AuraDef FirstStrikeTriggered = AuraDef.Internal("first_strike_triggered", 0);
 
     public override GemColor Color => GemColor.Emerald;
     protected override IReadOnlyList<GemNode> NodeTable => AllNodes;
 
-    /// <summary>The First Strike aura of the unlocked rank, if any (Emerald Judgement also triggers it).</summary>
     public AuraDef? FirstStrike { get; private set; }
 
     protected override bool BindNode(Hero hero, GemNode node)
     {
         switch (node.Slot)
         {
-            case 1: // First Strike: Expertise for `FirstStrikeSeconds` when dealing damage to an enemy for the first time.
+            case 1:
                 BindFirstStrike(hero, node);
                 return true;
-            case 2: // Vanguard's Resolve: flat Stamina and Expertise rating.
+            case 2:
                 hero.Stats.ExpertiseRating += node.Value("ExpertiseBonus");
                 hero.Stats.Stamina += node.Value("StaminaBonus");
                 return true;
-            case 4: // Tactician's Accumen: Expertise.
+            case 4:
                 hero.Stats.BonusExpertise += node.Value("ExpertiseBonus");
                 return true;
-            case 5: // Blessing of the Commander: ability cooldown reduction.
+            case 5:
                 hero.Stats.CooldownReductionPct += node.Value("CooldownReduction");
                 return true;
-            case 3: // Sentinel's Bastion: an absorb of max health every 60 seconds.
+            case 3:
                 BindSentinelsBastion(hero);
                 return true;
             default:
@@ -56,30 +54,16 @@ public class Emerald : Gem
         }
     }
 
-    /// <summary>
-    /// Sentinel's Bastion's absorb effects: 1968 (rank I) and 1969 (rank II), <c>AbsorbMagnitude</c> coefficient 0.05 and 0.15 of
-    /// MaxHealth, duration 60. The tooltip of ability 136 says 40%: effect 1969, gem ability 347 and the node's ShieldPercent say 15%.
-    /// </summary>
     public const int SentinelsBastionEffectId = 1968, SentinelsBastionIIEffectId = 1969;
 
-    /// <summary>
-    /// Effects 1968 and 1969, modifier <c>AbsorbConsumptionScaler</c> 0.5: "Damage dealt to the shield is reduced by 50%".
-    /// </summary>
     public const double SentinelsBastionConsumptionScaler = 0.5;
 
     private bool _bastionBound;
 
-    /// <summary>
-    /// An absorb of the active rank on the hero's member at the fight's start and every <c>Cooldown</c> (60) seconds, replacing the
-    /// one before (<see cref="PartyMember.AddAbsorb"/>). An absorb nothing hits changes nothing, so the chain (<see cref="GridChain"/>)
-    /// starts at the first hit on the hero, with the absorb of the window that hit is in, for the rest of its 60 seconds.
-    /// UNVERIFIED: the first absorb at the fight's start.
-    /// </summary>
     private void BindSentinelsBastion(Hero hero)
     {
         if (_bastionBound) return;
         _bastionBound = true;
-        // Each rank's absorb has its gem ability as its source (346 and 347), so a result's row has the node's name.
         var abilities = AllNodes.Where(n => n.Slot == 3).ToDictionary(n => n, n => new GemAbility(hero, n.Id, n.Name));
         var chain = new GridChain(hero, 60.0, (ctx, elapsed) =>
         {
@@ -87,7 +71,6 @@ public class Emerald : Gem
             MaxHealthHeal.Absorb(ctx, hero, node.IsRankTwo ? SentinelsBastionIIEffectId : SentinelsBastionEffectId,
                 node.Value("ShieldPercent"), node.Value("ShieldDuration") - elapsed, SentinelsBastionConsumptionScaler, abilities[node]);
         }, "Sentinel's Bastion", runsAtWindowStart: true);
-        // A replay takes the absorbs from the log (Hero.FollowsLog).
         hero.OnIncomingHit += (_, ctx) =>
         {
             if (!hero.FollowsLog) chain.Start(ctx);
@@ -111,7 +94,6 @@ public class Emerald : Gem
         if (node.Slot == 3) BindSentinelsBastion(hero);
     }
 
-    /// <summary>First Strike's rank and Blessing of the Commander's cooldown reduction follow the active nodes.</summary>
     protected override void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now)
     {
         FirstStrike = NodeInSlot(1)?.Grants is { } strike ? hero.Register(strike) : null;

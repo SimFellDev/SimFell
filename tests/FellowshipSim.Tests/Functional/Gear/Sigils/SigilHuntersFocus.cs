@@ -6,13 +6,8 @@ using FellowshipSim.Core.Heroes.Rime.Talents;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Hunter's Focus (sigil 42): "Your targeted offensive abilities grant you 4 / 8 / 12 / 16 Haste rating for 8 seconds, stacking up to 5
-/// times. The Haste is lost if you use a targeted offensive ability on any other enemy" (ranks 1 to 4). A rating point is 0.16%.
-/// </summary>
 public class SigilHuntersFocus
 {
-    /// <summary>Your targeted offensive abilities give you 4 / 8 / 12 / 16 Haste rating.</summary>
     [Theory]
     [InlineData("Rime", "Frost Bolt", 1, 4)]
     [InlineData("Rime", "Frost Bolt", 2, 8)]
@@ -32,7 +27,6 @@ public class SigilHuntersFocus
         Assert.Equal(rating * 0.0016, f.Haste(), 1e-9);
     }
 
-    /// <summary>Hunter's Focus stacks up to 5 times: a 6th ability adds nothing.</summary>
     [Fact]
     public void Hunters_Focus_Stacks_Up_To_5_Times()
     {
@@ -43,7 +37,6 @@ public class SigilHuntersFocus
         Assert.Equal(5 * 4 * 0.0016, f.Haste(), 1e-9);
     }
 
-    /// <summary>Hunter's Focus lasts 8 seconds.</summary>
     [Fact]
     public void Hunters_Focus_Lasts_8_Seconds()
     {
@@ -58,7 +51,6 @@ public class SigilHuntersFocus
         Assert.Equal(0, f.Haste(), 1e-9);
     }
 
-    /// <summary>A targeted offensive ability on another enemy loses the stacks, and starts again from one.</summary>
     [Fact]
     public void Another_Enemy_Loses_The_Hunters_Focus_Stacks()
     {
@@ -71,17 +63,9 @@ public class SigilHuntersFocus
         Assert.Equal(4 * 0.0016, f.Haste(), 1e-9);
     }
 
-    /// <summary>Hunter's Focus's buff, by its name and effect ID (an aura's stacks are kept under both).</summary>
     private static readonly AuraDef FocusedHaste =
         AuraDef.Effect("Trait : Focused Haste", HuntersFocus.BuffEffectId, HuntersFocus.DurationSeconds, HuntersFocus.MaxStacks);
 
-    /// <summary>
-    /// Every ability of each hero, and whether it gives Hunter's Focus. Only a targeted offensive ability does: a hero ability cast on an
-    /// enemy you select. One cast on the ground (Fire Ball, Apocalypse, Leap Smash, Raging Tempest) does not, nor one with no target, a
-    /// Control ability, an interrupt, a movement ability (Stalker Step too), an auto-attack, or anything that is not an ability you cast
-    /// (Frost Swallows). The relic abilities, Mount, Making Camp and the weapon abilities, which every hero can have, are checked on Rime
-    /// alone.
-    /// </summary>
     [Theory]
     
     [InlineData("Ardeos", "Infernal Wave", true)]
@@ -173,7 +157,6 @@ public class SigilHuntersFocus
     [InlineData("Tariq", "Thunder Call", false)]
     [InlineData("Tariq", "Focused Wrath", false)]
 
-    // Neutral abilities
     [InlineData("Rime", "Revive", false)]
     [InlineData("Rime", "Major Dispel", false)]
     [InlineData("Rime", "Chickenize!", false)]
@@ -189,7 +172,6 @@ public class SigilHuntersFocus
     [InlineData("Rime", "Obsidian Skin", false)]
     [InlineData("Rime", "Sanctuary", false)]
 
-    // Weapon abilities
     [InlineData("Rime", "Al'zerac's Shackle", true)]
     [InlineData("Rime", "Fated Strike", true)]
     [InlineData("Rime", "Nature's Fury", true)]
@@ -204,7 +186,7 @@ public class SigilHuntersFocus
     {
         var f = StepFights.Of(hero, talents: TalentsFor(ability), weaponAbilityId: WeaponAbilities.GetValueOrDefault(ability),
             augmentations: [new(HuntersFocus.SigilId, 1)]);
-        f.FillResources(); // enough to cast it
+        f.FillResources();
         Prepare(f, ability);
         int before = f.Stacks(FocusedHaste);
 
@@ -213,12 +195,10 @@ public class SigilHuntersFocus
         Assert.Equal(gives ? before + 1 : before, f.Stacks(FocusedHaste));
     }
 
-    /// <summary>Every weapon ability, by name, with its ID.</summary>
     private static readonly Dictionary<string, int> WeaponAbilities = typeof(NaturesFury).Assembly.GetTypes()
         .Where(type => type.Namespace == typeof(NaturesFury).Namespace && typeof(FellowshipSim.Core.Domain.Ability).IsAssignableFrom(type) && !type.IsAbstract && !type.IsNested)
         .ToDictionary(type => (string)type.GetField("AbilityName")!.GetValue(null)!, type => (int)type.GetField("AbilityId")!.GetValue(null)!);
 
-    /// <summary>The talents an ability needs to be cast.</summary>
     private static int[]? TalentsFor(string ability) => ability switch
     {
         "Talon Strike" or "Rising Talons" => [IcyTalons.TalentId],
@@ -226,19 +206,17 @@ public class SigilHuntersFocus
         _ => null,
     };
 
-    /// <summary>What an ability needs before it can be cast.</summary>
     private static void Prepare(StepDriver f, string ability)
     {
         switch (ability)
         {
-            case "Detonate": f.Cast("Searing Blaze"); break; // Detonate only hits a burning enemy
-            case "Chain Lightning": f.Cast("Thunder Call"); break; // Chain Lightning needs Thunder Call
-            case "Culling Strike": f.SetHealth(0.3); break; // Culling Strike needs an enemy at 30% health or less
-            case "Stealth Backstab" or "Stealth Skittering Blades": f.Cast("Brooding Shadows"); break; // they need Stealth
+            case "Detonate": f.Cast("Searing Blaze"); break;
+            case "Chain Lightning": f.Cast("Thunder Call"); break;
+            case "Culling Strike": f.SetHealth(0.3); break;
+            case "Stealth Backstab" or "Stealth Skittering Blades": f.Cast("Brooding Shadows"); break;
         }
     }
 
-    /// <summary>The theory above lists every ability of "Ardeos", "Rime", "Elarion", "Gunde", "Mara", "Tariq", and every weapon ability.</summary>
     [Fact]
     public void Every_Ability_Is_Checked_For_Hunters_Focus()
     {
@@ -248,7 +226,6 @@ public class SigilHuntersFocus
         var missing = new[] { "Ardeos", "Rime", "Elarion", "Gunde", "Mara", "Tariq" }
             .SelectMany(hero => StepFights.Of(hero).Hero.Abilities.Select(ability => (hero, ability.Name)))
             .Concat(WeaponAbilities.Keys.Select(name => ("Rime", name)))
-            // abilities every hero has are listed on Rime, and on Xavian when they need Mana
             .Where(entry => !listed.Contains(entry) && !listed.Contains(("Rime", entry.Item2)) && !listed.Contains(("Xavian", entry.Item2)))
             .Distinct().ToList();
 

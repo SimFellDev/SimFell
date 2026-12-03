@@ -2,11 +2,6 @@ using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
-/// <summary>
-/// Talent 183 / effect 2302: Infernal Wave gains critical strike chance, and its critical strikes burn the target for a
-/// share of the damage they dealt. Ability 1568 has a different share in its text; the talent's share is used
-/// (<see cref="Constants.DamageDoneToDotDamageScaler"/>). UNVERIFIED: no combat log has this talent.
-/// </summary>
 public partial class CracklingInferno : Talent
 {
     public const int EffectId = 2302;
@@ -30,7 +25,6 @@ public partial class CracklingInferno : Talent
         };
     }
 
-    /// <summary>The burn of a critical Infernal Wave: the damage it adds, dealt over <see cref="Constants.DotDuration"/>.</summary>
     private sealed class Burn(Ardeos owner)
         : DamageOverTime(owner, EffectId, TalentName, Constants.TickPeriod, Constants.DotDuration, DotStacking.Accumulate);
 }

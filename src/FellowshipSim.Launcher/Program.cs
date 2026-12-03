@@ -6,19 +6,12 @@ using System.Windows.Forms;
 
 namespace FellowshipSim.Launcher;
 
-/// <summary>
-/// Starts SimFell in the Runtime folder beside this exe (the web app as one person's, <c>--Local=true</c>) with this exe's
-/// arguments, and exits. SimFell runs in its own console window and opens the browser on itself; closing that window stops it.
-/// </summary>
 internal static class Program
 {
-    /// <summary>The folder beside SimFell.exe that holds the published app.</summary>
     private const string RuntimeFolder = "Runtime";
 
-    /// <summary>The app's exe in <see cref="RuntimeFolder"/>.</summary>
     private const string AppExe = "FellowshipSim.Service.exe";
 
-    /// <summary>The app as one person's, on this machine (FellowshipSim.Service's ServiceApp.LocalKey).</summary>
     private const string AppArguments = "--Local=true";
 
     [STAThread]

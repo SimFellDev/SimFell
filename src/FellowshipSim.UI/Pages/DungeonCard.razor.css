@@ -36,7 +36,6 @@
   align-items: center;
 }
 
-/* Between the groups of icons, as the Hero tab's toolbar has them. */
 .divider {
   width: 1px;
   height: 24px;
@@ -44,13 +43,11 @@
   background: var(--border);
 }
 
-/* Delete: red, as the Hero tab's is. */
 .icons .delete:not(:disabled) {
   color: var(--bad);
   border-color: color-mix(in srgb, var(--bad) 55%, var(--border));
 }
 
-/* The dungeon's comment: muted italic, as tall as its lines. */
 .comment {
   display: block;
   width: 100%;
@@ -61,11 +58,9 @@
   font-style: italic;
   font-size: 13px;
   line-height: 1.4;
-  /* As tall as its wrapped lines; a WebView without field-sizing has a row per line. */
   field-sizing: content;
 }
 
-/* The time limit and the affixes, as the fields of the Fight card. */
 .fields {
   display: flex;
   flex-wrap: wrap;
@@ -82,23 +77,73 @@
   font-size: 12px;
 }
 
-.field input {
-  width: 140px;
-  text-align: right;
-}
-
-/* An affix: its name above its checkbox, as an enemy group's Priority. */
-.field.check input {
-  width: auto;
-  align-self: flex-start;
-  margin-top: 8px;
-}
-
+.field input,
 .field select {
   width: 140px;
+  height: 36px;
+  font-size: 14px;
 }
 
-/* The pulls in number order, as the actions of an action list. */
+.affixes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.affixes-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.affix-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.affix {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--input);
+  cursor: pointer;
+}
+
+.affix:hover {
+  border-color: var(--accent);
+}
+
+.affix:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.affix.taken {
+  background: var(--selected);
+  border-color: var(--accent);
+}
+
+.affix.taken .name {
+  color: var(--heading);
+}
+
+.affix input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.affix .name {
+  min-width: 0;
+  font-size: 14px;
+}
+
 .pulls {
   list-style: none;
   margin: 14px 0 0;
@@ -134,7 +179,6 @@
   border-color: var(--accent);
 }
 
-/* The dungeon's profile text from Export, with Copy, Download and Close under it, as the Hero tab's. */
 .export {
   display: grid;
   gap: 8px;
@@ -148,7 +192,6 @@
   resize: vertical;
 }
 
-/* The Import dialog: the log link, then the profile with its upload icon. */
 .import-dialog {
   max-width: 560px;
 }

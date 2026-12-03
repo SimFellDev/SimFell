@@ -1,8 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
-/// <summary>
-/// Talent 112: "Each time you deal Poison Damage to an enemy you have a chance to generate Energy" (game data).
-/// </summary>
 public partial class VenomousDelight : Talent
 {
     public const string ProcKey = "venomous_delight";

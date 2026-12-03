@@ -1,30 +1,3 @@
-// Measures TankMemberShares and PartyRevival.Seconds over the whole-fight files of data/fights
-// (<report>_fight<N>.raw.json, every party member's events).
-//
-//     dotnet run tools/measure-tank-shares.cs [-- <fights folder>]
-//
-// A tank's share of a damage class is (amount + other players' absorbs - own heals - absorb restores) / unmitigatedAmount
-// over the enemies' hits on the tank player in the hero's fights; the numerator is the healing its health needs from
-// outside itself:
-//   - amount: the hit's amount (after every absorb).
-//   - other players' absorbs: the absorbed events on the tank from another player's absorb, by the hit's ability
-//     (extraAbilityGameID).
-//   - own heals: the heal events of the tank on itself.
-//   - absorb restores: min(absorbed, amount) of each hit. The log's health falls by the amount at the damage event and
-//     rises by min(absorbed, amount) at the next event with no heal event, so a hit takes max(amount - absorbed, 0) of
-//     health. The restores count with the own heals.
-//   - unmitigatedAmount: a miss, dodge or parry has none, and counts the mean unmitigatedAmount of its ability's landed
-//     hits on the tank in the file, since the sim's tank member avoids no hit.
-//   The own heals and restores divide over the classes by each class's part of amount + other players' absorbs. A share
-//   under 0 is 0.
-// A hit's class (DamageTakenShares.ClassOf) is its ability's: the log's ability ID is a creature slot's AbilityId, or a
-// creature hit's EffectId + 1,000,000, and the hit's school and preset flags come from the generated creatures. An ability
-// of no creature takes the log's rule of IncomingHitTerms: type 1024 is Magic, an ability with a miss, dodge or parry in the
-// file is an auto attack, and any other ability is Physical.
-//
-// PartyRevival: in a file where every member is dead at one time, the seconds from the last death to the first resurrect
-// event after it. A dead member is alive again at a resurrect event on it, or at its first event as source with health
-// above 0 (a release and respawn has no resurrect event).
 #:project ../src/FellowshipSim.Engine/FellowshipSim.Engine.csproj
 #:property PublishAot=false
 using System.Text.Json;
@@ -36,7 +9,6 @@ string root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDi
 string folder = args.Length > 0 ? args[0] : Path.Combine(root, "data", "fights");
 var files = Directory.GetFiles(folder, "*_fight*.raw.json").Where(f => !Path.GetFileName(f).Contains("_p")).Order().ToList();
 
-// Each creature ability's hits by log ID: the slot's ability ID, and each hit's effect ID + 1,000,000.
 var classes = new Dictionary<int, DamageTakenClass>();
 foreach (var creature in GameCreatures.All)
 {
@@ -76,7 +48,6 @@ foreach (string file in files)
     var events = rootElement.GetProperty("events");
     string label = Path.GetFileName(file).Replace(".raw.json", "");
 
-    // Abilities with an avoided hit on any player of the file (the log's rule for an auto attack).
     var avoided = new HashSet<int>();
     foreach (var e in events.EnumerateArray())
     {
@@ -120,7 +91,6 @@ foreach (string file in files)
         else if (alive.TryGetValue(source, out bool living) && !living && type != "death"
             && e.TryGetProperty("sourceResources", out var res) && res.TryGetProperty("hitPoints", out var hp) && hp.GetDouble() > 0)
         {
-            // A dead member acting with health is alive, with no resurrect event.
             if (wipedAt is { } at)
             {
                 revivals.Add(($"{label} at {(at - start) / 1000:F1} s (first sign of life, {type})", (ts - at) / 1000));
@@ -144,8 +114,6 @@ foreach (string file in files)
             double amount = Num(e, "amount"), absorbed = Num(e, "absorbed");
             if (IsAvoided(Int(e, "hitType")))
             {
-                // A miss, dodge or parry has no unmitigatedAmount: its raw amount is the mean of the ability's landed
-                // hits on the tank in the file, added at the file's end.
                 var a = tally.Avoided.GetValueOrDefault(ability);
                 tally.Avoided[ability] = (a.Count + 1, c);
                 continue;
@@ -212,17 +180,14 @@ return 0;
 
 static string Str(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
 static double Num(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
-// A miss, dodge or parry (RawHitType: Miss 0, Dodge 7, Parry 8).
 static bool IsAvoided(int hitType) => hitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry;
 static int Int(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.Number ? (int)v.GetDouble() : -1;
 
-/// <summary>One tank's sums by class (physical auto attack, physical, magic) and its own heals.</summary>
 sealed class Tally
 {
     public readonly double[] Amount = new double[3], Unmitigated = new double[3], OtherAbsorbs = new double[3], Restores = new double[3];
     public double OwnHeals;
     public readonly List<string> Fights = [];
-    // In one file: each ability's landed hits (count, unmitigated) and its avoided hits (count, class).
     public readonly Dictionary<int, (int Count, double Unmitigated)> Landed = new();
     public readonly Dictionary<int, (int Count, DamageTakenClass Class)> Avoided = new();
 
@@ -243,7 +208,6 @@ sealed class Tally
         OwnHeals += t.OwnHeals;
     }
 
-    /// <summary>Each class's share, the own heals and restores divided by each class's part of amount + other absorbs.</summary>
     public double[] Shares()
     {
         double gross = Enumerable.Range(0, 3).Sum(i => Amount[i] + OtherAbsorbs[i]);
@@ -255,7 +219,6 @@ sealed class Tally
         })];
     }
 
-    /// <summary>Each class's share with its own hits' restores, the own heals alone divided by the parts.</summary>
     public double[] SharesWithRestoresByClass()
     {
         double gross = Enumerable.Range(0, 3).Sum(i => Amount[i] + OtherAbsorbs[i]);

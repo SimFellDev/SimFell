@@ -1,10 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Elarion.Abilities;
 
-/// <summary>
-/// Ability 1301: "Fire a magical arrow at target enemy, dealing magic damage to it." Instant, costs Focus. Celestial
-/// Impetus: Focused Shot hits have a chance to grant Celestial Impetus, which makes the next Celestial Shot Free and applies
-/// Lunarlight Mark stacks to the target. Effect 1867 holds the charges.
-/// </summary>
 public partial class CelestialShot : ElarionAbility
 {
     public const int ImpetusEffectId = 1867;
@@ -16,7 +11,6 @@ public partial class CelestialShot : ElarionAbility
 
     public static readonly AuraDef Impetus = AuraDef.Effect("Celestial Impetus", ImpetusEffectId, ImpetusSeconds, ImpetusMaxStacks);
 
-    /// <summary>A Celestial Shot used up Celestial Impetus (Impending Heartseeker).</summary>
     public event Action<SimulationContext, EnemyTarget>? ImpetusConsumed;
 
     private readonly RealPpm _impetus = new(ImpetusProcKey, ImpetusProcsPerMinute);

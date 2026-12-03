@@ -5,14 +5,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Natural Selection (effect 2731, Stamina × 1.25, removed on its Sylvie's death) against the combat logs, over the Helena,
-/// Meiko and Xavian slices of data/fights. Its first event on a player is a removal: it was up as the fight began, so the
-/// combatantinfo's max health has it in. In the spans from its removal to its return the log's maxHitPoints falls to 0.81
-/// of its value. Without the aura the exact replay kept the max health with it (1.23 of the log's in those spans,
-/// data/research/tank-healer/tank-residue/Helena-tr1.txt). With it, the replay's max health is within 1% of the log's at
-/// 344 of Helena's 356 readings in the spans, 36 of Meiko's 36 and 12 of Xavian's 12. Without the fights it does nothing.
-/// </summary>
 public class NaturalSelectionLogTests(ITestOutputHelper output)
 {
     [Theory]

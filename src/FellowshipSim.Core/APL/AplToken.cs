@@ -2,14 +2,13 @@ using Superpower.Display;
 
 namespace FellowshipSim.Core.APL;
 
-/// <summary>Kind of a lexical token in an APL action line.</summary>
 public enum AplToken
 {
     [Token(Example = "(")] LParen,
     [Token(Example = ")")] RParen,
-    [Token(Example = "&")] And, // also the word 'and'
-    [Token(Example = "|")] Or, // also the word 'or'
-    [Token(Example = "!")] Not, // also the word 'not'
+    [Token(Example = "&")] And,
+    [Token(Example = "|")] Or,
+    [Token(Example = "!")] Not,
     [Token(Example = "-")] Minus,
     [Token(Example = "+")] Plus,
     [Token(Example = "*")] Star,

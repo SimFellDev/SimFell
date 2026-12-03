@@ -8,12 +8,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A combatantinfo's <c>armor</c> has Stoic's Teachings' Armor (<see cref="Diamond.StoicsTeachingsArmorAt"/>) in it: in every
-/// player of every whole-fight file in data/fights, the logged armor is at least the sum of the gear's Armor attributes plus the
-/// node's Armor at the player's Diamond power, and in the players with no other Armor term it is that sum exactly. The build's
-/// <c>Armor</c> is the logged total, so a bound Stoic's Teachings adds none. With no files it does nothing.
-/// </summary>
 public class StoicsTeachingsLogTests(ITestOutputHelper output)
 {
     [Fact]

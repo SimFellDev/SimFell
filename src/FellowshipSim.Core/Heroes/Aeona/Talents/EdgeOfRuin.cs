@@ -1,13 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
-/// <summary>
-/// Talent 555: "Your Fleeting Hour causes all enemies with Echoes of Ruin to languish in ruin, instantly taking damage equal
-/// to a full duration of Echoes of Ruin. Damage is reduced beyond 3 targets." At each Fleeting Hour, a hit of effect 3152
-/// (preset HeroMagicalOT) on each enemy with Echoes of Ruin's damage over time: <c>Constants.IntellectCoefficient</c> ×
-/// <see cref="TalentDuration"/> / its period, times sqrt(3/N) beyond
-/// <c>Constants.InstantSelfBuffDetonateAllActiveDotsTargetCountDamageThreshold</c> enemies. UNVERIFIED: no slice has the
-/// talent, and its relay.
-/// </summary>
 public partial class EdgeOfRuin : Talent
 {
     public const int EffectId = 3152;

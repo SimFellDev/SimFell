@@ -1,13 +1,8 @@
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>
-/// A resource a hero has (Anima, Winter Orbs, Focus, Spirit...), declared in the hero's file. <see cref="AplName"/> is
-/// how action lists refer to it (e.g. "winter_orbs"), plus any <see cref="Aliases"/>.
-/// </summary>
 public sealed record ResourceDef(string Name, double Max, double Initial = 0)
 {
     public string AplName => AplNames.GetOrAdd(Name, n => n.ToLowerInvariant().Replace(' ', '_').Replace("'", ""));
-    // Not a field of the record (it would join its equality): action lists read it at every decision.
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> AplNames = new();
     public IReadOnlyList<string> Aliases { get; init; } = [];
 }
@@ -31,8 +26,6 @@ public class ResourceState
 public class ResourcePool
 {
     private readonly Dictionary<ResourceDef, ResourceState> _resources = new();
-    // Speed: a hero has a few resources, and callers pass the declared ResourceDef. It is found by reference before the
-    // dictionary, which hashes and compares a record's fields. Rebuilt whenever the dictionary changes.
     private (ResourceDef Type, ResourceState State)[] _byReference = [];
 
     private bool TryGet(ResourceDef type, out ResourceState state)

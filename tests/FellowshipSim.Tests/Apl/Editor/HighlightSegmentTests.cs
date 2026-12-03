@@ -3,7 +3,6 @@ using FellowshipSim.UI.Apl;
 
 namespace FellowshipSim.Tests.Apl.Editor;
 
-/// <summary>The coloured runs of a code field's text, with the character at a parse error marked.</summary>
 public class HighlightSegmentTests
 {
     private static AplExpressionCheck Check(int? errorStart, params AplTokenSpan[] tokens) => new(tokens, errorStart == null ? null : "error", errorStart);

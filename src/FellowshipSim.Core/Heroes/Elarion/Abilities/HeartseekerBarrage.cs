@@ -2,23 +2,12 @@ using FellowshipSim.Core.Heroes.Elarion.Talents;
 
 namespace FellowshipSim.Core.Heroes.Elarion.Abilities;
 
-/// <summary>
-/// Ability 1312: "Let loose a barrage of arrows in quick succession at your target, dealing physical damage" at a fixed
-/// period while channeling. Costs Focus and has a cooldown. Its salvos can erupt (<see cref="LunarlightSalvo"/>).
-/// A barrage cast with Impending Heartseeker (Impending Heartseeker, Starstriker's Ascent) uses it up, and each arrow deals
-/// more than the one before.
-/// </summary>
 public partial class HeartseekerBarrage : ElarionAbility
 {
-    /// <summary>Crit chance added to the arrows (Fusillade).</summary>
     public double ArrowCritChance { get; set; }
 
-    /// <summary>Arrows ricochet to one more enemy for this share of the arrow (Piercing Seekers; 0 = none).</summary>
     public double RicochetMultiplier { get; set; }
 
-    /// <summary>
-    /// One arrow's first hit dealt damage (Event Horizon). The ricochet carries the Bounce asset tag the manager excludes.
-    /// </summary>
     public event Action<SimulationContext>? ArrowLanded;
 
     public HeartseekerBarrage(Elarion owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -28,13 +17,9 @@ public partial class HeartseekerBarrage : ElarionAbility
         FocusCost = Constants.Cost;
         SetCooldown(AbilityCooldown);
         SetChannel(AbilityChannelTime, AbilityChannelTick);
-        // Per the user: an arrow per full tick, never a partial one. UNVERIFIED: a datamine is pending; the combat log
-        // pWmcV42K39GHTLQX fight 23 @ 81.335 read as one more arrow from the part of a tick left, which the user takes for an
-        // underestimated haste.
         ChannelPartialFinalTick = false;
     }
 
-    /// <summary>Fusillade: the channel lasts longer.</summary>
     public void ExtendChannel(double seconds) => ChannelDuration += SimTime.FromSeconds(seconds);
 
     private int _arrow;
@@ -44,8 +29,6 @@ public partial class HeartseekerBarrage : ElarionAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         var now = ctx.CurrentTime;
-        // Combat logs (pWmcV42K39GHTLQX fight 23 @ 15.192): Impending Heartseeker from this cast's own Spirit Refund
-        // (Starstriker's Ascent) is left for the next barrage.
         _impending = Owner.Auras.HasAura(ImpendingHeartseeker.Buff, now);
         if (_impending) Owner.Auras.Remove(ImpendingHeartseeker.Buff, now);
         TriggerCooldown(ctx);
@@ -58,7 +41,6 @@ public partial class HeartseekerBarrage : ElarionAbility
     {
         if (target is not { IsSleeping: false }) return;
         _arrow++;
-        // Impending Heartseeker: each arrow deals more than the one before. UNVERIFIED: the first arrow's increase.
         double multiplier = _cast.Damage * (_impending ? 1.0 + Constants.ResetCooldownAndBuffAdditionalDamagePerProjectile * _arrow : 1.0);
         double crit = _cast.Crit + ArrowCritChance;
         DealDamage(ctx, target, damageMultiplier: multiplier, extraCritChance: crit, onLanded: (c, dealt) =>

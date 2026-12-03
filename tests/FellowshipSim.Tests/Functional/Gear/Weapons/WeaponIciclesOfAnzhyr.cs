@@ -2,22 +2,8 @@ using FellowshipSim.Core.Customization.WeaponAbilities;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Icicles of An'zhyr (Frozen Staff of An'zhyr), over every hero that can have it (Rime, Ardeos, Elarion): "Conjure 3 waves of icicles to
-/// pelt the target area, dealing 144% Main Stat frost damage to all enemies in the area with each wave. Enemies hit by the final wave are
-/// afflicted by Curse of An'zhyr permanently, taking 38.4% Main Stat frost damage every 3 seconds. Enemies afflicted by Curse of An'zhyr
-/// take +200% increased direct damage from Icicles of An'zhyr. Can be cast during Global Cooldown."
-///
-/// Its cooldown, and casting it during the global cooldown, are in WeaponCooldowns.cs.
-/// </summary>
 public class WeaponIciclesOfAnzhyr
 {
-    // ---- Icicles of An'zhyr
-
-    /// <summary>
-    /// Each of the 3 waves of Icicles of An'zhyr deals 144% of your main stat, times your class's balancing aura (Rime 1.04, Ardeos 1.1,
-    /// Elarion 1.08).
-    /// </summary>
     [Theory]
     [InlineData("Rime", 1.04)]
     [InlineData("Ardeos", 1.1)]
@@ -27,7 +13,7 @@ public class WeaponIciclesOfAnzhyr
         var f = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
 
         f.Cast<IciclesOfAnzhyr>();
-        f.Wait(3); // the waves land
+        f.Wait(3);
 
         var waves = f.Damage<IciclesOfAnzhyr>();
 
@@ -36,9 +22,6 @@ public class WeaponIciclesOfAnzhyr
         foreach (var wave in waves) check.Ratio(1.44 * balancing, wave.Value / f.MainStat(), what: $"wave at {wave.Time.TotalSeconds:F3}s");
     }
 
-    /// <summary>
-    /// Each wave of Icicles of An'zhyr hits every enemy, and beyond 15 enemies each takes sqrt(15 / enemies) of it.
-    /// </summary>
     [Theory]
     [InlineData("Rime", 15)]
     [InlineData("Rime", 20)]
@@ -53,7 +36,7 @@ public class WeaponIciclesOfAnzhyr
             var f = StepFights.Of(hero, enemies: enemies, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
 
             f.Cast<IciclesOfAnzhyr>();
-            f.Wait(3); // the waves land
+            f.Wait(3);
 
             return f.FirstHitOnEachEnemy("Icicles of An'zhyr");
         }
@@ -66,9 +49,6 @@ public class WeaponIciclesOfAnzhyr
         foreach (double wave in crowdWaves) check.Ratio(Math.Min(1, Math.Sqrt(15.0 / enemies)), wave / aloneWave);
     }
 
-    // ---- Curse of An'zhyr
-
-    /// <summary>The final wave of Icicles of An'zhyr curses the enemies it hits for good; the waves before it do not.</summary>
     [Theory]
     [InlineData("Rime")]
     [InlineData("Ardeos")]
@@ -89,11 +69,6 @@ public class WeaponIciclesOfAnzhyr
         check.True(f.Has(IciclesOfAnzhyr.Curse, on: f.Enemy));
     }
 
-    /// <summary>
-    /// Curse of An'zhyr deals 38.4% of your main stat every 3 seconds shortened by haste, the first 3 hasted seconds after the final wave.
-    ///
-    /// Its damage is compared with a wave's 144%, before the enemy is cursed.
-    /// </summary>
     [Theory]
     [InlineData("Rime", 0.0)]
     [InlineData("Rime", 0.5)]
@@ -106,7 +81,7 @@ public class WeaponIciclesOfAnzhyr
         var f = StepFights.Of(hero, haste: haste, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
 
         f.Cast<IciclesOfAnzhyr>();
-        f.Wait(30); // the curse ticks
+        f.Wait(30);
 
         var waves = f.Damage<IciclesOfAnzhyr>();
         var ticks = f.Damage("Curse of An'zhyr");
@@ -122,7 +97,6 @@ public class WeaponIciclesOfAnzhyr
         }
     }
 
-    /// <summary>An enemy with Curse of An'zhyr takes 200% more damage from Icicles of An'zhyr: each wave deals 3 times as much.</summary>
     [Theory]
     [InlineData("Rime")]
     [InlineData("Ardeos")]
@@ -132,9 +106,9 @@ public class WeaponIciclesOfAnzhyr
         var f = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
 
         f.Cast<IciclesOfAnzhyr>();
-        f.Wait(40); // the cooldown
+        f.Wait(40);
         f.Cast<IciclesOfAnzhyr>();
-        f.Wait(3); // the waves land
+        f.Wait(3);
 
         var waves = f.Damage<IciclesOfAnzhyr>();
 
@@ -146,7 +120,6 @@ public class WeaponIciclesOfAnzhyr
         }
     }
 
-    /// <summary>Curse of An'zhyr leaves your other damage alone: your own abilities deal the same to a cursed enemy.</summary>
     [Theory]
     [InlineData("Rime", "Frost Bolt")]
     [InlineData("Ardeos", "Infernal Wave")]
@@ -156,16 +129,16 @@ public class WeaponIciclesOfAnzhyr
         double FirstHit(bool cursed)
         {
             var f = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
-            f.FillResources(); // enough to cast it
+            f.FillResources();
 
             if (cursed)
             {
                 f.Cast<IciclesOfAnzhyr>();
-                f.Wait(3); // the final wave curses the enemy
+                f.Wait(3);
             }
 
             f.Cast(ability);
-            f.Wait(1); // the hit lands
+            f.Wait(1);
 
             return f.Damage(ability)[0].Value;
         }

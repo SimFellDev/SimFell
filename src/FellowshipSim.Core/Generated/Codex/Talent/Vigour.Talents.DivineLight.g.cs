@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Heroes.Vigour.Talents;
 
 partial class DivineLight
 {
-    /// <summary>Divine Light, talent 650 of the game data.</summary>
     public const int TalentId = 650;
 
-    /// <summary>Game data: <c>name</c> of talent 650.</summary>
     public const string TalentName = "Divine Light";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 650.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Priest20_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 650.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>PowerMultiplier, Vigor.InstantFrontalConeDamageHeal.Talent.InstantAoeHeal.FreePowerProc.PowerMultiplier</c> of talent 650; ability 2219.</summary>
         public const int PowerMultiplier = 2;
 
-        /// <summary>Game data: tuning <c>StacksAtProc, Vigor.InstantFrontalConeDamageHeal.Talent.InstantAoeHeal.FreePowerProc.StacksAtProc</c> of talent 650; ability 2219.</summary>
         public const int StacksAtProc = 3;
     }
 

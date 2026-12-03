@@ -4,64 +4,44 @@ namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 
 partial class FlashRevision
 {
-    /// <summary>Flash Revision, ability 1927 of the game data.</summary>
     public const int AbilityId = 1927;
 
-    /// <summary>Game data: <c>name</c> of ability 1927.</summary>
     public const string AbilityName = "Flash Revision";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1927.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Lisa_TimeMend_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1927.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Core;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1927.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1927.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTime</c> of ability 1927; tuning <c>CastTime</c>.</summary>
     public const double AbilityCastTime = 1.5;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1927.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1927.</summary>
     public const int AbilityCost = 67;
 
-    /// <summary>Game data: <c>resource</c> of ability 1927.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: <c>range</c> of ability 1927.</summary>
     public const int AbilityRange = 3000;
 
-    /// <summary>Game data: the tuning values of ability 1927.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>AdditionalTarget.HealMultiplier</c> of ability 1927.</summary>
         public const int AdditionalTargetHealMultiplier = 1;
 
-        /// <summary>Game data: tuning <c>AdditionalTarget.Radius</c> of ability 1927.</summary>
         public const int AdditionalTargetRadius = 1500;
 
-        /// <summary>Game data: tuning <c>CastedHealFromPreviousDamageProc.MaxProcs</c> of ability 1927; ability 1919, talent Quickening (talent 540).</summary>
         public const int CastedHealFromPreviousDamageProcMaxProcs = 2;
 
-        /// <summary>Game data: tuning <c>Cost</c> of ability 1927.</summary>
         public const int Cost = 67;
 
-        /// <summary>Game data: tuning <c>HealToStaggerMultiplier</c> of ability 1927.</summary>
         public const double HealToStaggerMultiplier = 0.3;
 
-        /// <summary>Game data: tuning <c>IntellectCoefficient</c> of ability 1927.</summary>
         public const double IntellectCoefficient = 14.54;
 
-        /// <summary>Game data: tuning <c>ResourceGain</c> of ability 1927.</summary>
         public const int ResourceGain = 6;
 
-        /// <summary>Game data: tuning <c>ResourceGainCrit</c> of ability 1927.</summary>
         public const int ResourceGainCrit = 9;
     }
 }

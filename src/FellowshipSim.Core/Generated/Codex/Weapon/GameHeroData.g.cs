@@ -4,7 +4,6 @@ namespace FellowshipSim.Core.Import;
 
 public static partial class GameHeroData
 {
-    /// <summary>The name of each weapon ability (weapon category ability records), by ID.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponAbilityNames { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
         [152] = "Al'zerac's Shackle",

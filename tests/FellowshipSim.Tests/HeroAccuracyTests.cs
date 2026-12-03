@@ -6,16 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The engine's accuracy for one hero over every downloaded fight (data/fights) of the patch it models
-/// (<see cref="GamePatch.Current"/>): an exact replay and a free-dice run of each of the hero's players, then the totals,
-/// the calibration per damage ID, and the most common issues. ACCURACY_HERO names the hero; without it the test does
-/// nothing. The result is saved as data/accuracy/&lt;Hero&gt;/&lt;label&gt;.txt and .json, the label from ACCURACY_LABEL
-/// (default: the time). With a saved baseline.json beside it, the headline numbers print next to the baseline's.
-/// ACCURACY_FREEDICE_ITERATIONS sets the free-dice runs per fight (default 100, 0 for none), on ACCURACY_THREADS threads
-/// (default 8).
-/// Run with: ACCURACY_HERO=Rime ACCURACY_LABEL=baseline dotnet test -c Release --filter HeroAccuracyTests
-/// </summary>
 public class HeroAccuracyTests(ITestOutputHelper output)
 {
     public sealed record FightAccuracy(
@@ -57,7 +47,6 @@ public class HeroAccuracyTests(ITestOutputHelper output)
         var results = new List<ReplayResult>();
         var freeDice = new List<FreeDiceReplay.Result>();
         var health = new List<HealthMeasure.Tables>();
-        // ACCURACY_FIGHTS: a comma-separated list of <report>#<fight> to measure those fights alone.
         var only = Environment.GetEnvironmentVariable("ACCURACY_FIGHTS") is { Length: > 0 } list
             ? list.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal)
             : null;
@@ -187,10 +176,6 @@ public class HeroAccuracyTests(ITestOutputHelper output)
         return sb.ToString();
     }
 
-    /// <summary>
-    /// The sections of the damage the hero takes, its outcomes, the hero's heals and absorbs and its health
-    /// (<see cref="HealthMeasure"/>), after the damage sections. docs/REPLAY_ACCURACY.md has their columns and targets.
-    /// </summary>
     internal static void FormatHealth(StringBuilder sb, HealthMeasure.Tables t)
     {
         double takenTotal = t.Taken.Sum(r => r.LogAmount);
@@ -255,7 +240,6 @@ public class HeroAccuracyTests(ITestOutputHelper output)
                       $"mean max health engine/log {h.MeanMaxHealthRatio:F3}");
     }
 
-    /// <summary>A row's calibration, marked when the row has 1% of its section's total or more and is off 0.98 to 1.02.</summary>
     private static string Calibration(double calibration, double value, double total)
     {
         if (value <= 0) return "-";

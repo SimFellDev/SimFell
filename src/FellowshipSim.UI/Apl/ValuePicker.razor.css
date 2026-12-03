@@ -5,7 +5,6 @@
   max-width: 100%;
 }
 
-/* The look of the 13px selects beside it, as wide as its text and at most as wide as its row. */
 .value {
   width: auto;
   min-width: 0;
@@ -61,7 +60,6 @@
   color: var(--muted);
 }
 
-/* About 20 rows on a 900px-high window. */
 .popup > ul {
   max-height: min(60vh, 560px);
   overflow-y: auto;
@@ -74,7 +72,6 @@
   font: 13px/1.5 var(--code-font);
 }
 
-/* A kind's heading is sticky inside its own group, so the heading at the top names the kind of the names in view. */
 .kind-head {
   position: sticky;
   top: 0;
@@ -93,7 +90,6 @@
   cursor: pointer;
   white-space: nowrap;
   text-overflow: ellipsis;
-  /* An option scrolled into view clears the sticky heading. */
   scroll-margin-top: 24px;
 }
 
@@ -115,7 +111,6 @@
   font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-/* A dot in the kind's colour before its heading. */
 .swatch {
   display: inline-block;
   width: 8px;

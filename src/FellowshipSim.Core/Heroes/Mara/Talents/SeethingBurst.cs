@@ -2,12 +2,6 @@ using FellowshipSim.Core.Heroes.Mara.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
-/// <summary>
-/// Talent 668: "Each time your Seething Poison deals damage to an enemy, it has a chance to erupt, dealing
-/// Agility poison damage to nearby enemies." Creeping Death adds damage per Haste. Damage falls off with the target count
-/// beyond a threshold (ability 1131's targetCountFalloff, effect 3144). UNVERIFIED: no combat log has this talent; the
-/// damage is taken to be logged as effect 3144.
-/// </summary>
 public partial class SeethingBurst : Talent
 {
     public const int DamageEffectId = 3144;

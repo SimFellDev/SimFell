@@ -10,7 +10,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The cooldown rate: the Cooldown Recovery attribute, Haste on a charge effect, and time rates on one cooldown.</summary>
 public class CooldownRateTests
 {
     private static readonly AuraDef ThirtyHaste = AuraDef.Internal("test haste", 0, 1, StatModifier.Add(StatType.Haste, 0.3));
@@ -34,7 +33,6 @@ public class CooldownRateTests
         hero.Auras.Apply(EventHorizon.Buff, SimTime.Zero);
         hero.Auras.Apply(FatedStrike.GloriousPurpose, SimTime.Zero);
 
-        // The base rate and the aura rates add, and Haste multiplies the sum.
         Assert.Equal(10.0 * haste, hero.CooldownRate(hero.GetAbility<SkystridersGrace>()!, SimTime.Zero), 9);
     }
 

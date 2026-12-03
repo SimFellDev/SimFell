@@ -1,4 +1,3 @@
-/* Full width under the top bar, its tabs in line with the page. */
 .subtabs {
   display: flex;
   flex-wrap: wrap;

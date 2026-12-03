@@ -7,7 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- RawEventTests: the decoded event's members. -->
     <InternalsVisibleTo Include="FellowshipSim.Tests" />
   </ItemGroup>
 

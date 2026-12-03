@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Talents;
 
 partial class VerdantRestoration
 {
-    /// <summary>Verdant Restoration, talent 170 of the game data.</summary>
     public const int TalentId = 170;
 
-    /// <summary>Game data: <c>name</c> of talent 170.</summary>
     public const string TalentName = "Verdant Restoration";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 170.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Shadow_58_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 170.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Mosse.PinkButterfly.Double.Talent.IncreasedCriticalStrikeChance</c> of talent 170; Fluttercall: Restore Life (ability 1061), CritChance Additive.</summary>
         public const double PinkButterflyDoubleTalentIncreasedCriticalStrikeChance = 0.5;
     }
 

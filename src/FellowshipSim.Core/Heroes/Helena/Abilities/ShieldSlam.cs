@@ -1,30 +1,16 @@
 namespace FellowshipSim.Core.Heroes.Helena.Abilities;
 
-/// <summary>
-/// Ability 977: "Deals 601.496% of Strength physical damage to your target and 75.8% of Strength physical damage to other
-/// enemies near your target. Shield Slam gains Cooldown Acceleration equal to your Haste. Shield Slam generates 15%
-/// Toughness." Lingering Concussion (effect 2478) on the main target, "3% reduced damage to you for 12 seconds", up to 5
-/// stacks. "VETERAN OF WAR: Shield Slam reduces the cooldown of your Shockwave ability by 3.0 seconds." 2 charges, 7.5s
-/// each; the other enemies' hits lose damage as sqrt(8/N) beyond 8 enemies (effect 1264). Every hit is logged as 977.
-/// </summary>
 public partial class ShieldSlam : HelenaAbility
 {
-    /// <summary>
-    /// Toughness per cast, as a share of 770% of Strength (game data Warmaster.Toughness.MeleeCleave.StrengthScalerPerHit).
-    /// UNVERIFIED: the game data names it per hit; the engine gives it once per cast.
-    /// </summary>
     public const double ToughnessShare = 0.15;
     public const double ShockwaveReductionSeconds = 3.0;
     public const int LingeringConcussionEffectId = 2478;
 
-    /// <summary>Lingering Concussion on the main target, up to 5 stacks.</summary>
     public static readonly AuraDef LingeringConcussion = AuraDef.Effect("Lingering Concussion", LingeringConcussionEffectId,
         Constants.ReducedIncomingDamageFromTargetDuration, Constants.ReducedIncomingDamageFromTargetMaxStackCount);
 
-    /// <summary>Share of Armor (<see cref="Helena.Armor"/>) every hit adds to its damage (Gleaming Shield).</summary>
     public double ArmorDamageShare { get; set; }
 
-    /// <summary>Raised as the cast resolves, after its hits (Hold the Line's Empowered Shield Slam uses it up).</summary>
     public event Action<SimulationContext>? Slammed;
 
     public ShieldSlam(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -36,7 +22,6 @@ public partial class ShieldSlam : HelenaAbility
         VeteranOfWarReductions.Add((typeof(Shockwave), ShockwaveReductionSeconds));
     }
 
-    /// <summary>The main target's damage, with the flat Armor part (Gleaming Shield).</summary>
     public override double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0)
     {
         double damage = base.BaseDamage(ctx, target, damageMultiplier);
@@ -51,7 +36,6 @@ public partial class ShieldSlam : HelenaAbility
         var now = ctx.CurrentTime;
         var targets = ctx.Outcomes.SelectTargets(DamageLogId, Enemies(ctx, target), ctx);
         double falloff = targets.Count > Constants.TargetCountThreshold ? Math.Sqrt((double)Constants.TargetCountThreshold / targets.Count) : 1.0;
-        // Another enemy's hit is its 75.8% with the same flat Armor part as the main target's.
         double strength = Owner.PrimaryAttribute(now);
         double armorPart = ArmorDamageShare * Helena.Armor(now);
         double otherShare = (Constants.CleaveDamageStrengthCoefficient * strength + armorPart) / (Constants.StrengthCoefficient * strength + armorPart);

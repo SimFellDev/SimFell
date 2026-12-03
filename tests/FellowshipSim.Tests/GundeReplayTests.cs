@@ -4,14 +4,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Replays every downloaded fight (data/fights) for its Gunde players alone, and prints per damage ID how the engine's
-/// hits compare with the log's, and the replay's most common issues. With no such fight downloaded it does nothing.
-/// GUNDE_FIGHT (a report code, or report code and fight ID as "code_fight") limits it to one fight; GUNDE_CHARACTER_JSON
-/// writes the replayed character there, GUNDE_HITS_CSV every hit pair; GUNDE_FREEDICE (a number of runs) adds a free dice
-/// replay of each fight.
-/// Run with: dotnet test --filter GundeReplayTests
-/// </summary>
 public class GundeReplayTests(ITestOutputHelper output)
 {
     [Fact]

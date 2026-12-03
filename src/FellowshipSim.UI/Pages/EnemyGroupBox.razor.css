@@ -1,5 +1,3 @@
-/* A group is a tinted box, as a condition group of the action-list editor: its kind on the top-left edge, its duplicate
-   and delete buttons on the top-right edge. */
 .group {
   position: relative;
   margin: 14px 0 4px;
@@ -26,7 +24,6 @@
   right: 6px;
 }
 
-/* 22px controls, opaque so the border line is hidden behind them. */
 .group-start .kind,
 .group-end button {
   display: inline-flex;
@@ -47,7 +44,6 @@
   border-color: var(--accent);
 }
 
-/* The group's comment: muted italic below the values, as tall as its lines. */
 .comment {
   display: block;
   width: 100%;
@@ -58,11 +54,9 @@
   font-style: italic;
   font-size: 13px;
   line-height: 1.4;
-  /* As tall as its wrapped lines; a WebView without field-sizing has a row per line. */
   field-sizing: content;
 }
 
-/* The values fill the box's width: as many columns as fit, each at least 120px. */
 .values {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -85,10 +79,12 @@
 .value input:not([type="checkbox"]) {
   width: 100%;
   min-width: 0;
+  height: 36px;
+  font-size: 14px;
 }
 
-.value input[type="number"] {
-  text-align: right;
+.value .switch {
+  height: 36px;
 }
 
 .value input:disabled {
@@ -96,11 +92,6 @@
   background: transparent;
   border-style: dashed;
   cursor: not-allowed;
-}
-
-.value.check input {
-  align-self: flex-start;
-  margin-top: 8px;
 }
 
 @media (max-width: 600px) {

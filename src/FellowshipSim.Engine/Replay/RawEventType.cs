@@ -1,6 +1,5 @@
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>A raw fight event's <c>type</c>. The aura types are last, from <see cref="ApplyBuff"/>.</summary>
 internal enum RawEventType : byte
 {
     Other,

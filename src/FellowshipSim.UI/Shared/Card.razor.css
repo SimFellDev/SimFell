@@ -16,7 +16,6 @@
   color: var(--heading);
 }
 
-/* The title with a count on its right. */
 .head {
   display: flex;
   align-items: baseline;
@@ -40,8 +39,6 @@
   color: var(--bad);
 }
 
-/* A phone: a section edge to edge, past the page's 16px gutter, with no side borders or corners; sections are 8px apart.
-   A card inside a card keeps its frame, inside the outer one's padding. */
 @media (max-width: 600px) {
   .card {
     margin: 8px -16px;
@@ -61,7 +58,6 @@
     border-radius: 8px;
   }
 
-  /* In a dialog, a card is a section of the sheet: no frame, a line between one and the next. */
   .modal .card {
     margin: 0;
     padding: 0;
@@ -76,7 +72,6 @@
   }
 }
 
-/* A collapsible section's title: a button that folds the section to its title line. */
 .collapse {
   display: inline-flex;
   align-items: center;
@@ -113,7 +108,6 @@
   transform: rotate(-90deg);
 }
 
-/* A folded section is its title line alone. */
 .collapsed .title,
 .collapsed .head {
   margin: 0;

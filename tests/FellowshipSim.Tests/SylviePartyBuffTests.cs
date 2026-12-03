@@ -8,14 +8,12 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>Sylvie's auras on another player that change its damage taken, as buffs from another player in a replay.</summary>
 public class SylviePartyBuffTests
 {
     [Fact]
     public void Sylvies_Damage_Taken_Auras_Are_Party_Buffs()
     {
         var ids = PartyBuffs.All.Select(b => b.Aura.LogId).ToHashSet();
-        // Game data: effects 1484, 2468 and 1422, logged as 1001484, 1002468 and 1001422.
         Assert.Contains(1001484, ids);
         Assert.Contains(1002468, ids);
         Assert.Contains(1001422, ids);

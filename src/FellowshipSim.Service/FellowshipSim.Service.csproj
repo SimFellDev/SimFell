@@ -7,13 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The one-person app (Local) runs fights in this process: hot methods move to tier 1 without the call-counting delay,
-         as in the engine server. -->
     <RuntimeHostConfigurationOption Include="System.Runtime.TieredCompilation.CallCountingDelayMs" Value="0" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The release workflow's version (-p:SimFellVersion=0.1.0), which the one-person app compares with the latest release. -->
     <AssemblyMetadata Include="SimFellVersion" Value="$(SimFellVersion)" Condition="'$(SimFellVersion)' != ''" />
   </ItemGroup>
 
@@ -23,8 +20,6 @@
     <ProjectReference Include="..\FellowshipSim.ServiceDefaults\FellowshipSim.ServiceDefaults.csproj" />
   </ItemGroup>
 
-  <!-- A developer's FellowshipLogs API client: the repository's git-ignored settings.json, read as configuration. A
-       build without one (a release, the deploy) has no client. -->
   <ItemGroup>
     <None Include="..\..\settings.json" Link="settings.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\settings.json')" />
   </ItemGroup>

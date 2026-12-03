@@ -1,6 +1,5 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-// The engine refuses a request without this key. FellowshipSim.Service is the only other resource with it.
 var engineKey = builder.AddParameter("engine-key", new GenerateParameterDefault { MinLength = 32, Special = false }, secret: true);
 
 var engine = builder.AddProject<Projects.FellowshipSim_EngineServer>("engine")

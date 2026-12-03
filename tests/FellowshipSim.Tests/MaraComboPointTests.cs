@@ -6,7 +6,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>Maiden of Death's Combo Points come from a generator's hits, at the cast's state of the buff.</summary>
 public class MaraComboPointTests
 {
     [Fact]
@@ -34,7 +33,6 @@ public class MaraComboPointTests
         Assert.Equal(MaidenOfDeath.ComboPointsPerGenerator, hero.ComboPointsHeld);
     }
 
-    /// <summary>One Skittering Blades on one enemy at 0.1s, each hit landing 1ms later; with no strikes, on no enemy.</summary>
     private static (Mara Hero, SimulationContext Context) Cast(bool strikes, Action<Mara> beforeCast, Action<Mara>? afterCast = null)
     {
         var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
@@ -53,7 +51,6 @@ public class MaraComboPointTests
         return (hero, ctx);
     }
 
-    /// <summary>The random outcome source, with hits landing 1ms after their release, or no target for an area hit.</summary>
     private sealed class HitsLateOrNever(IOutcomeSource inner, bool strikes) : IOutcomeSource
     {
         public bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => inner.RollProc(procKey, chance, ctx, target);

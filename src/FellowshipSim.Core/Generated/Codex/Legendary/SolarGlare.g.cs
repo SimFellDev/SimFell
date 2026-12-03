@@ -4,28 +4,20 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class SolarGlare
 {
-    /// <summary>Solar Glare, legendary power 605 of the game data.</summary>
     public const int PowerId = 605;
 
-    /// <summary>Light of Azamir Breastplate, item 5898 of the game data.</summary>
     public const int ChestItemId = 5898;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5898.</summary>
     public const string ChestItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Sune_Prog01_Chest_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 605.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>DamageReduction.Duration, Sune.AtTargetInstantAoe.Talent.DamageReduction.Duration</c> of legendary power 605; Blinding Horizon (effect 2727).</summary>
         public const int DamageReductionDuration = 5;
 
-        /// <summary>Game data: tuning <c>DamageReduction.IncomingDamageMultiplier, Sune.AtTargetInstantAoe.Talent.DamageReduction.IncomingDamageMultiplier</c> of legendary power 605; Blinding Horizon (effect 2727), IncomingDamageMultiplier MultiplyCompound.</summary>
         public const double DamageReductionIncomingDamageMultiplier = 0.8;
 
-        /// <summary>Game data: tuning <c>GrievousCritChance.CritChanceIncrease, Sune.AtTargetInstantAoe.Talent.GrievousCritChance.CritChanceIncrease</c> of legendary power 605; Solar Blades (ability 1862).</summary>
         public const int GrievousCritChanceCritChanceIncrease = 1;
 
-        /// <summary>Game data: tuning <c>GrievousCritChance.ProcChance, Sune.AtTargetInstantAoe.Talent.GrievousCritChance.ProcChance</c> of legendary power 605; Solar Blades (ability 1862).</summary>
         public const double GrievousCritChanceProcChance = 0.3;
     }
 

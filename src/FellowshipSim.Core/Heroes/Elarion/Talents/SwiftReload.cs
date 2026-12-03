@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Elarion.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Elarion.Talents;
 
-/// <summary>
-/// Talent 682: The cooldown of Highwind Arrow is reduced each time it deals damage. Every hit counts,
-/// the ricochets too.
-/// </summary>
 public partial class SwiftReload : Talent
 {
     public override string Name => TalentName;

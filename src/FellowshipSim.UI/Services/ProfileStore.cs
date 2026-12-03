@@ -1,17 +1,11 @@
 namespace FellowshipSim.UI.Services;
 
-/// <summary>A saved character build: its hero and its name.</summary>
 public sealed record ProfileEntry(string Hero, string Name);
 
-/// <summary>
-/// A visitor's saved character builds, as <c>.simc</c> profiles: their <c>profiles/&lt;hero&gt;/&lt;name&gt;.simc</c> in the
-/// <see cref="IBlobStore"/>, which for the data folder's owner is the data folder's <c>profiles</c> folder.
-/// </summary>
 public sealed class ProfileStore(IBlobStore store)
 {
     private const string Extension = ".simc";
 
-    /// <summary>The visitor's saved builds of <paramref name="heroes"/>, by hero and name.</summary>
     public async Task<IReadOnlyList<ProfileEntry>> ListAsync(Visitor visitor, IEnumerable<string> heroes, CancellationToken ct = default)
     {
         var entries = new List<ProfileEntry>();
@@ -25,11 +19,9 @@ public sealed class ProfileStore(IBlobStore store)
         return entries.OrderBy(e => e.Hero).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    /// <summary>The profile text of a saved build, or null when there is none.</summary>
     public Task<string?> ReadAsync(Visitor visitor, ProfileEntry entry, CancellationToken ct = default) =>
         ActionListStore.IsStoredName(entry.Name) ? store.ReadAsync(KeyOf(visitor, entry), ct) : Task.FromResult<string?>(null);
 
-    /// <summary>Saves <paramref name="profile"/> as the visitor's build <paramref name="entry"/>; the name follows <see cref="ActionListStore.IsValidName"/>.</summary>
     public Task SaveAsync(Visitor visitor, ProfileEntry entry, string profile, CancellationToken ct = default)
     {
         if (!ActionListStore.IsValidName(entry.Name))

@@ -20,7 +20,6 @@ public class AplParserTests
     public void Expression_Precedence_And_Operators(string text, string expected) =>
         Assert.Equal(expected, AplParser.ParseExpression(text).ToString());
 
-    /// <summary>Each health, party and incoming damage value, and the member scope, parse as one path and format back.</summary>
     [Theory]
     [InlineData("health.pct<50", "health.pct", null, null, null)]
     [InlineData("health.deficit>health.max*0.2", "health.deficit", null, null, null)]
@@ -46,10 +45,6 @@ public class AplParserTests
         Assert.Equal(formatted, AplFormatter.Format(AplParser.ParseExpression(formatted)));
     }
 
-    /// <summary>
-    /// Every named value, every numbered value at its example number, every member value and every member aura property,
-    /// from the tables.
-    /// </summary>
     public static TheoryData<string> EveryNewPath()
     {
         var paths = new TheoryData<string>();
@@ -122,7 +117,6 @@ public class AplParserTests
     [InlineData("5%%0", 0.0)]
     [InlineData("2+2=4", 1.0)]
     public void Expression_Arithmetic_Evaluates(string text, double expected) =>
-        // Constant-only expressions never read the hero or the simulation.
         Assert.Equal(expected, AplParser.ParseExpression(text).EvaluateNumeric(null!, null!));
 
     [Theory]

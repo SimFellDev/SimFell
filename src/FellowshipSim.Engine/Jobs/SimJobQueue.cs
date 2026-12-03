@@ -2,12 +2,6 @@ using System.Diagnostics;
 
 namespace FellowshipSim.Engine.Jobs;
 
-/// <summary>
-/// Sims and reviews run in the background, <see cref="SimJobQueueOptions.MaxConcurrentJobs"/> at once in the order they
-/// were enqueued; the rest wait as <see cref="SimJobStatus.Queued"/>. Each running job's work runs on a thread-pool thread
-/// with its share of <see cref="SimJobQueueOptions.ThreadBudget"/>. Each job has an owner, such as one web visitor, and
-/// only that owner lists, reads, cancels or removes it. Every member is safe to call from any thread.
-/// </summary>
 public sealed class SimJobQueue
 {
     private readonly Lock _lock = new();
@@ -23,28 +17,12 @@ public sealed class SimJobQueue
 
     public SimJobQueueOptions Options { get; }
 
-    /// <summary>Threads each running job has: <c>max(1, ThreadBudget / MaxConcurrentJobs)</c>.</summary>
     public int JobDegreeOfParallelism => Math.Max(1, Options.ThreadBudget / Options.MaxConcurrentJobs);
 
-    /// <summary>
-    /// A job was enqueued, removed, or changed. A status change raises it at once; progress raises it at most once per
-    /// <see cref="SimJobQueueOptions.ProgressInterval"/> per job, and the latest progress always raises it. It is raised on
-    /// a job thread or the caller's thread: a Blazor component handles it through <c>InvokeAsync</c>. It is raised for every
-    /// owner's jobs, so a subscriber shows only the jobs of its own owner.
-    /// </summary>
     public event Action<SimJob>? Changed;
 
-    /// <summary>
-    /// A queued job started or was cancelled, so <see cref="JobsAhead"/> changed for the jobs queued after it. It is raised
-    /// on a job thread or the caller's thread.
-    /// </summary>
     public event Action? QueueMoved;
 
-    /// <summary>
-    /// Queues <paramref name="work"/> and returns its job. The work's result becomes <see cref="SimJob.Result"/>. An
-    /// exception makes the job <see cref="SimJobStatus.Failed"/>, and an <see cref="OperationCanceledException"/> of the
-    /// job's own token makes it <see cref="SimJobStatus.Cancelled"/>.
-    /// </summary>
     public SimJob Enqueue<T>(string owner, SimJobKind kind, string title, Func<SimJobContext, Task<T>> work, object? input = null)
     {
         var job = new SimJob(owner, kind, title, input, async context => await work(context));
@@ -58,22 +36,16 @@ public sealed class SimJobQueue
         return job;
     }
 
-    /// <summary><paramref name="owner"/>'s jobs not removed, oldest first.</summary>
     public IReadOnlyList<SimJob> List(string owner)
     {
         lock (_lock) return _jobs.Where(j => j.Owner == owner).ToList();
     }
 
-    /// <summary><paramref name="owner"/>'s job <paramref name="id"/>, or null when the owner has no such job.</summary>
     public SimJob? Get(string owner, string id)
     {
         lock (_lock) return Find(owner, id);
     }
 
-    /// <summary>
-    /// Jobs of every owner queued ahead of <paramref name="job"/>, or null when the job is not queued. It changes when
-    /// <see cref="QueueMoved"/> is raised.
-    /// </summary>
     public int? JobsAhead(SimJob job)
     {
         lock (_lock)
@@ -87,11 +59,6 @@ public sealed class SimJobQueue
         }
     }
 
-    /// <summary>
-    /// Cancels a queued or running job. A queued job is <see cref="SimJobStatus.Cancelled"/> at once. A running job's token
-    /// is cancelled: the job is cancelled when its work throws for the token, and work that ignores the token and ends
-    /// leaves the job done. False when no unfinished job has the id.
-    /// </summary>
     public bool Cancel(string owner, string id)
     {
         SimJob? job;
@@ -113,10 +80,6 @@ public sealed class SimJobQueue
         return true;
     }
 
-    /// <summary>
-    /// Removes <paramref name="owner"/>'s job from the list, cancelling it first when it is queued or running. False when
-    /// the owner has no job with the id.
-    /// </summary>
     public bool Remove(string owner, string id)
     {
         Cancel(owner, id);
@@ -235,7 +198,6 @@ public sealed class SimJobQueue
     {
         Volatile.Write(ref job.LastRaised, Stopwatch.GetTimestamp());
         if (Changed is not { } changed) return;
-        // A failing subscriber stops neither the job nor the other subscribers.
         foreach (var handler in changed.GetInvocationList().Cast<Action<SimJob>>())
         {
             try

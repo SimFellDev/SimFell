@@ -9,10 +9,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests.Apl;
 
-/// <summary>
-/// The SimulationCraft expressions the other heroes' lists use: dot (a debuff), active_dot (the enemies with a debuff),
-/// charges_fractional, and Ardeos's damage over time read as debuffs.
-/// </summary>
 public class AplSimcExpressionTests
 {
     [Fact]
@@ -44,11 +40,9 @@ public class AplSimcExpressionTests
     {
         var (hero, ctx) = Fight("Rime", enemies: 1);
         var coldSnap = hero.GetAbility<ColdSnap>()!;
-        // Game data: Cold Snap (ability 1020) has 2 charges.
         AssertReads(2, "cooldown.cold_snap.charges_fractional", hero, ctx);
         coldSnap.TriggerCooldown(ctx);
         AssertReads(1, "cooldown.cold_snap.charges_fractional", hero, ctx);
-        // Half a charge back halfway to the next charge.
         var nextCharge = hero.Cooldowns[coldSnap.Name].NextChargeAt;
         var half = BoundExpression.Bind(AplParser.ParseExpression("cooldown.cold_snap.charges_fractional>=1.5"), hero);
         long halfway = (ctx.CurrentTime.Milliseconds + nextCharge.Milliseconds) / 2;
@@ -66,12 +60,10 @@ public class AplSimcExpressionTests
         AssertReads(0.0, "dot.searing_blaze.ticking", hero, ctx);
         var dot = ardeos.Dots.Apply(ctx, searing, ctx.Player.CurrentTarget);
         AssertReads(1.0, "dot.searing_blaze.ticking", hero, ctx);
-        // The enemy's Searing Blaze debuff runs until the effect ends; the effect's own expiry is read.
         AssertReads(dot.RemainingSeconds(ctx.CurrentTime), "debuff.searing_blaze.remains", hero, ctx);
         AssertReads(0.0, "dot.searing_blaze.refreshable", hero, ctx);
         AssertReads(1.0, "active_dot.searing_blaze", hero, ctx);
 
-        // Engulfing Flames runs as copies side by side: each one is a stack.
         var engulfing = ardeos.GetAbility<EngulfingFlames>()!.Dot;
         ardeos.Dots.Apply(ctx, engulfing, ctx.Player.CurrentTarget);
         ardeos.Dots.Apply(ctx, engulfing, ctx.Player.CurrentTarget);

@@ -24,7 +24,7 @@ names `<Hero>` and states this. Every agent started for the work passes it on in
 Within a fight, only the events of `<Hero>`'s players are read. `dotnet test -c Release` passing is the check of a
 change in shared code, read as pass or fail.
 
-The session reads every report, message, commit, comment and file of the work. One that names, measures or reads a
+The session reads every report, message, commit and file of the work. One that names, measures or reads a
 hero other than `<Hero>`, however briefly, ends that agent's run at once:
 
 1. The session stops the agent (TaskStop).

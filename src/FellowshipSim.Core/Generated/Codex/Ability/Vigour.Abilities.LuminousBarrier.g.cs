@@ -4,91 +4,62 @@ namespace FellowshipSim.Core.Heroes.Vigour.Abilities;
 
 partial class LuminousBarrier
 {
-    /// <summary>Luminous Barrier, ability 996 of the game data.</summary>
     public const int AbilityId = 996;
 
-    /// <summary>Game data: <c>name</c> of ability 996.</summary>
     public const string AbilityName = "Luminous Barrier";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 996.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Vigor_Shield_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 996.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Power;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 996.</summary>
     public const int AbilityCooldown = 20;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 996.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 996.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTime</c> of ability 996.</summary>
     public const double AbilityCastTime = 1.2;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 996.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 996.</summary>
     public const int AbilityCost = 1;
 
-    /// <summary>Game data: <c>resource</c> of ability 996.</summary>
     public const string AbilityResource = "Radiant Rune";
 
-    /// <summary>Game data: <c>duration</c> of ability 996.</summary>
     public const int AbilityDuration = 12;
 
-    /// <summary>Game data: <c>range</c> of ability 996.</summary>
     public const int AbilityRange = 3000;
 
-    /// <summary>Game data: the tuning values of ability 996.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>AbsorbIntellectCoefficient</c> of ability 996.</summary>
         public const double AbsorbIntellectCoefficient = 12.128;
 
-        /// <summary>Game data: tuning <c>BaselineChargeCount</c> of ability 996.</summary>
         public const int BaselineChargeCount = 1;
 
-        /// <summary>Game data: tuning <c>ChargeUpMultiple.Cost</c> of ability 996; Rune of Renewal: Echo (effect 1328).</summary>
         public const int ChargeUpMultipleCost = 2;
 
-        /// <summary>Game data: tuning <c>ChargeUpMultiple.DamageMultiplier</c> of ability 996; Rune of Renewal: Echo (effect 1328).</summary>
         public const double ChargeUpMultipleDamageMultiplier = 0.6;
 
-        /// <summary>Game data: tuning <c>DotHotExtension.DoTHotCoefficientScaler</c> of ability 996; Radiant Blast (ability 109), talent Enlightened Soul (talent 56).</summary>
         public const double DotHotExtensionDoTHotCoefficientScaler = 1.25;
 
-        /// <summary>Game data: tuning <c>GMMC_Vigor_SingleTargetAbsorb_Duration_C</c> of ability 996.</summary>
         public const int GMMCVigorSingleTargetAbsorbDurationC = 12;
 
-        /// <summary>Game data: tuning <c>ReducedIncomingDamage.IncomingDamageMultiplier</c> of ability 996; Sacred Barrier (effect 1297), IncomingDamageMultiplier MultiplyCompound.</summary>
         public const double ReducedIncomingDamageIncomingDamageMultiplier = 0.9;
 
-        /// <summary>Game data: tuning <c>ResourceFractionCost</c> of ability 996; Resources Additive.</summary>
         public const int ResourceFractionCost = 1;
 
-        /// <summary>Game data: tuning <c>SingleTargetAbsorbCharges.MaxCharges</c> of ability 996; talent Sacred Barrier (talent 566).</summary>
         public const int SingleTargetAbsorbChargesMaxCharges = 2;
 
-        /// <summary>Game data: tuning <c>SpiritProcBuff.NextRuneSpenderIncreasedPower.Duration</c> of ability 996; Harmonizing Refractions (effect 2294), talent Harmonizing Refractions (legendary power 395).</summary>
         public const int SpiritProcBuffNextRuneSpenderIncreasedPowerDuration = 18;
 
-        /// <summary>Game data: tuning <c>SpiritProcBuff.NextRuneSpenderIncreasedPower.Multiplier</c> of ability 996; Harmonizing Refractions (effect 2294), talent Harmonizing Refractions (legendary power 395).</summary>
         public const double SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier = 1.5;
 
-        /// <summary>Game data: tuning <c>Vigor.Absorbs.DamageReduction.BaseValue</c> of ability 996.</summary>
         public const double AbsorbsDamageReductionBaseValue = 0.5;
 
-        /// <summary>Game data: tuning <c>Vigor.Absorbs.DamageReduction.ReferenceDamageReductionValue</c> of ability 996.</summary>
         public const int AbsorbsDamageReductionReferenceDamageReductionValue = 0;
 
-        /// <summary>Game data: tuning <c>Vigor.Absorbs.DamageReduction.ReferenceIntellectValue</c> of ability 996.</summary>
         public const int AbsorbsDamageReductionReferenceIntellectValue = 3000;
 
-        /// <summary>Game data: tuning <c>Vigor.Absorbs.DamageReduction.TotalIncomingDamageMultiplierLimit</c> of ability 996.</summary>
         public const double AbsorbsDamageReductionTotalIncomingDamageMultiplierLimit = 0.5;
     }
 }

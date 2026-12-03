@@ -6,18 +6,11 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The enemies' crits on players in the whole-fight files of data/fights: for each dungeon, creature and ability, the hits
-/// and crits, a crit's <c>unmitigatedAmount</c> over the median of the ability's normal hits, and the angle between each
-/// target's facing and the way to its attacker. ENEMYCRIT_DUNGEONS names the dungeons (comma-separated; all without it).
-/// ENEMYCRIT=1 runs it. The result is data/research/tank-healer/damage-taken-terms/enemy-crits.txt.
-/// </summary>
 public class EnemyCritLogTests(ITestOutputHelper output)
 {
     private sealed record Hit(string Dungeon, string Creature, int Ability, string AbilityName, bool Crit, double Unmitigated, double? Dot,
         string TargetHero, double[]? Dots = null);
 
-    /// <summary>The angle conventions tried for the logged facing (hundredths of a radian): a quarter-turn offset k and a mirror.</summary>
     private static readonly (int Quarter, bool Mirror)[] Conventions = [.. Enumerable.Range(0, 4).SelectMany(k => new[] { (k, false), (k, true) })];
 
     [Fact]
@@ -59,7 +52,7 @@ public class EnemyCritLogTests(ITestOutputHelper output)
                 if (actors.TryGetValue(source, out var src) && src.Type == "Player") continue;
                 if (!e.TryGetProperty("hitType", out var ht)) continue;
                 int hitType = ht.GetInt32();
-                if (hitType is ReplayScriptBuilder.HitTypeMiss or ReplayScriptBuilder.HitTypeDodge or 8 or 10) continue; // misses, dodges, parries, immune
+                if (hitType is ReplayScriptBuilder.HitTypeMiss or ReplayScriptBuilder.HitTypeDodge or 8 or 10) continue;
                 if (e.TryGetProperty("tick", out var tick) && tick.ValueKind == JsonValueKind.True) continue;
                 bool crit = hitType is ReplayScriptBuilder.HitTypeCrit or ReplayScriptBuilder.HitTypeGrievousCrit;
                 double unmitigated = e.TryGetProperty("unmitigatedAmount", out var u) ? u.GetDouble() : 0;
@@ -75,7 +68,6 @@ public class EnemyCritLogTests(ITestOutputHelper output)
                     maxFacing = Math.Max(maxFacing, facing);
                     double dx = sx.GetDouble() - tx.GetDouble(), dy = sr.GetProperty("y").GetDouble() - tr.GetProperty("y").GetDouble();
                     double len = Math.Sqrt(dx * dx + dy * dy);
-                    // Facing in hundredths of a radian.
                     double angle = facing / 100.0;
                     if (len > 0)
                     {
@@ -93,7 +85,6 @@ public class EnemyCritLogTests(ITestOutputHelper output)
 
         var sb = new StringBuilder();
         sb.AppendLine(CultureInfo.InvariantCulture, $"enemy hits on players (landed, no tick): {hits.Count}, crits {hits.Count(h => h.Crit)}; target facing from {minFacing} to {maxFacing}");
-        // A tank faces what it tanks: the convention under which the tanks' auto attacks pile up near +1 is the logged one.
         string[] tanks = ["Helena", "Meiko", "Xavian"];
         var tankAutos = hits.Where(h => tanks.Contains(h.TargetHero) && h.AbilityName == "Attack" && h.Dots != null).ToList();
         sb.AppendLine(CultureInfo.InvariantCulture, $"tanks' auto attacks with positions: {tankAutos.Count}, crits {tankAutos.Count(h => h.Crit)}; by angle convention (quarter turns, mirror):");
@@ -126,7 +117,6 @@ public class EnemyCritLogTests(ITestOutputHelper output)
         output.WriteLine(sb.ToString());
     }
 
-    /// <summary>The share of hits and of crits at each band of the dot of the target's facing with the way to the attacker.</summary>
     private static void Dots(StringBuilder sb, string label, List<Hit> hits)
     {
         double[] edges = [-1.01, -0.6428, 0.0, 0.6428, 1.01];

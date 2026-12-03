@@ -2,10 +2,6 @@ using System.Text.Json;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// An event's <c>sourceResources</c> or <c>targetResources</c>: the unit's health, maximum health and resources. A value
-/// missing or JSON null has its <c>Has</c> flag false, and a value that is no number reads as 0.
-/// </summary>
 internal struct RawUnitResources
 {
     public bool HasHitPoints;
@@ -13,16 +9,12 @@ internal struct RawUnitResources
     public bool HasMaxHitPoints;
     public double MaxHitPoints;
     public RawSlice MaxHitPointsText;
-    /// <summary>The unit's absorb pool (<c>absorb</c>, the sum of its absorbs' amounts after the event).</summary>
     public bool HasAbsorb;
     public double Absorb;
-    /// <summary>The unit's position, <c>x</c> and <c>y</c>; <c>HasPosition</c> is false unless both are numbers.</summary>
     public bool HasPosition;
     public double X, Y;
-    /// <summary>The <c>resources</c> array; none for a value that is no array.</summary>
     public RawSlice Resources;
 
-    /// <summary>The unit's resources at the reader's current value, at <paramref name="offset"/> in the raw fight's bytes.</summary>
     public static RawUnitResources Read(ref Utf8JsonReader reader, int offset)
     {
         var resources = default(RawUnitResources);

@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Heroes.Gunde.Talents;
 
 partial class DarkeningHearts
 {
-    /// <summary>Darkening Hearts, talent 757 of the game data.</summary>
     public const int TalentId = 757;
 
-    /// <summary>Game data: <c>name</c> of talent 757.</summary>
     public const string TalentName = "Darkening Hearts";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 757.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Gunde_Cleave_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 757.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>IncreasedDirectDamage.DamageScale, Gunde.HeavyMeleeDotBased.Talent.IncreasedDirectDamage.DamageScale</c> of talent 757; Heart Splitter (ability 2294), DamageScale MultiplyCompound.</summary>
         public const double IncreasedDirectDamageDamageScale = 1.1;
 
-        /// <summary>Game data: tuning <c>LowHealthTarget.AddedCriticalStrikeChance, Gunde.HeavyMeleeDotBased.Talent.LowHealthTarget.AddedCriticalStrikeChance</c> of talent 757; Darkening Hearts (effect 3214), CritChance Additive.</summary>
         public const int LowHealthTargetAddedCriticalStrikeChance = 1;
     }
 

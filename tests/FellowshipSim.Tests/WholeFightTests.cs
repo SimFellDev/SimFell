@@ -5,11 +5,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The dungeon of each whole-fight file in data/fights, from every party member's damage events
-/// (<see cref="WholeFight.ToDungeonFight"/>, then <see cref="DungeonReader.FromFight"/>), against the dungeon of a player's
-/// slice of the same fight. Without whole-fight files it does nothing.
-/// </summary>
 public class WholeFightTests(ITestOutputHelper output)
 {
     [Fact]
@@ -26,7 +21,6 @@ public class WholeFightTests(ITestOutputHelper output)
             int level = document.RootElement.GetProperty("fight").GetProperty("difficultyLevel").GetInt32();
             if (DifficultyScaling.WithDifficulty(level) == null)
             {
-                // The dungeonstart level of Wyrmheart and Empyrean Sands runs of 82 is no difficulty of the game's table.
                 notEternal.Add($"{name} (level {level})");
                 Assert.Throws<ArgumentException>(() => DungeonReader.FromFight(document.RootElement));
                 continue;
@@ -60,7 +54,6 @@ public class WholeFightTests(ITestOutputHelper output)
                 using var slice = WholeFight.ToDungeonFight(File.ReadAllBytes(slicePath));
                 if (ContactKeys(slice).Count == 0)
                 {
-                    // A slice of a player with no damage dealt or taken against an enemy: no dungeon.
                     noContact++;
                     continue;
                 }
@@ -78,11 +71,9 @@ public class WholeFightTests(ITestOutputHelper output)
         output.WriteLine($"{compared} slices compared with their whole fight, {noContact} slices with no enemy contact.");
     }
 
-    // Enemies of each creature in a dungeon text.
     private static Dictionary<string, int> Enemies(DungeonProfile dungeon) =>
         dungeon.Pulls.SelectMany(p => p.Groups).GroupBy(g => g.Name).ToDictionary(g => g.Key, g => g.Sum(x => x.Count));
 
-    // The enemy instances of a dungeon fight's contacts.
     private static HashSet<(int, int)> ContactKeys(JsonDocument fight) =>
         fight.RootElement.GetProperty("enemy_contacts").EnumerateArray().Select(c => (c.GetProperty("id").GetInt32(), c.GetProperty("instance").GetInt32())).ToHashSet();
 }

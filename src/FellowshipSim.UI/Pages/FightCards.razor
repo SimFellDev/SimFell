@@ -1,8 +1,4 @@
 @using System.Globalization
-@*
-    The fight of a sim or of the APL Debugger: training dummies or a dungeon (the Fight card), the dungeon's pulls, then
-    the fight's settings (the Fight settings card).
-*@
 <Card Title="Fight">
     <div class="choices" role="radiogroup" aria-label="Fight">
         <label class="choice @(State.Mode == SimMode.TrainingDummies ? "on" : "")">
@@ -69,21 +65,16 @@
 </Card>
 
 @code {
-    /// <summary>The fight's settings: the Sim page's, or the APL Debugger's own.</summary>
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
 
     [Parameter] public EventCallback OnChanged { get; set; }
 
-    /// <summary>Settings of the place the cards show, after the Fight settings card's own (the APL Debugger's seed).</summary>
     [Parameter] public RenderFragment? MoreSettings { get; set; }
 
-    /// <summary>False where a fight's log link imports on the Damage pattern card (<see cref="DungeonCard.LogLink"/>).</summary>
     [Parameter] public bool DungeonLogLink { get; set; } = true;
 
-    /// <summary>The most Spirit a fight can start with: a build with Ancestral Surge - II holds this much.</summary>
     public const double MaxStartingSpirit = 130;
 
-    // The radio group's name, its own in each place the cards show (the Sim page and the APL Debugger).
     private readonly string _group = $"mode-{Guid.NewGuid():N}";
 
     private static string N(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);

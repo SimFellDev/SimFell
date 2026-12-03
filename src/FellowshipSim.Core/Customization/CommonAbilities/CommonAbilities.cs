@@ -1,6 +1,5 @@
 namespace FellowshipSim.Core.Customization.CommonAbilities;
 
-/// <summary>The shared abilities: the relic abilities, the mount and the world's.</summary>
 public static class CommonAbilities
 {
     public static IEnumerable<Ability> For(Hero hero) =>

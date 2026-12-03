@@ -2,21 +2,13 @@ using System.Text.Json;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// One raw fight event, decoded once: the values the replay script reads, and the values it copies as the log has them
-/// (<see cref="RawSlice"/>). A missing value and JSON null are none. A value that is no number reads as 0, and an ID or
-/// instance that is a string or a boolean reads as 0.
-/// </summary>
 internal struct RawEvent
 {
-    /// <summary>The event's text in the raw fight's bytes.</summary>
     public int Start, Length;
     public RawEventType Type;
-    /// <summary>The <c>type</c> string; none for a type that is no string.</summary>
     public RawSlice TypeText;
     public double Timestamp;
     public int? SourceId, TargetId;
-    /// <summary>An <see cref="RawEventType.Absorbed"/> event's attacker (<c>attackerID</c>, with <c>attackerInstance</c>, 1 when missing).</summary>
     public int? AttackerId;
     public int SourceInstance, TargetInstance, AttackerInstance;
     public double AbilityGameId;
@@ -24,19 +16,13 @@ internal struct RawEvent
     public int? HitType;
     public RawSlice HitTypeText;
     public RawSlice Amount, UnmitigatedAmount, Mitigated, Absorbed, Blocked, Overkill, Stack, Duration, ExtraAbilityGameId, Affixes;
-    /// <summary>A <see cref="RawEventType.DungeonStart"/> event's <c>level</c>: the run's difficulty.</summary>
     public RawSlice Level;
-    /// <summary>A <see cref="RawEventType.Heal"/> event's <c>overheal</c>, and a shield buff's <c>absorb</c> (the damage it takes up).</summary>
     public RawSlice Overheal, Absorb;
     public bool Tick, Fake, Activation, Melee;
     public RawUnitResources SourceResources, TargetResources;
 
     public readonly bool IsAura => Type >= RawEventType.ApplyBuff;
 
-    /// <summary>
-    /// The event at the reader's <see cref="JsonTokenType.StartObject"/>, at <paramref name="offset"/> in the raw fight's
-    /// bytes. The reader ends at the event's <see cref="JsonTokenType.EndObject"/>.
-    /// </summary>
     public static RawEvent Read(ref Utf8JsonReader reader, int offset)
     {
         var e = new RawEvent { Start = offset + (int)reader.TokenStartIndex, SourceInstance = 1, TargetInstance = 1, AttackerInstance = 1 };
@@ -121,11 +107,9 @@ internal struct RawEvent
             : RawEventType.Other;
     }
 
-    /// <summary>The reader's number; 0 for a value that is no number.</summary>
     public static double Num(ref Utf8JsonReader reader) =>
         reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out double d) ? d : 0;
 
-    /// <summary>The reader's value as an ID: a number cast to int, 0 for a string or a boolean, null for anything else.</summary>
     public static int? Int(ref Utf8JsonReader reader) => reader.TokenType switch
     {
         JsonTokenType.Number => (int)Num(ref reader),

@@ -4,7 +4,6 @@ namespace FellowshipSim.Core.Import;
 
 public static partial class GameIcons
 {
-    /// <summary>Icon URLs of the game data's glyph records with no glyph class, by ID.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> Glyphs { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
     };

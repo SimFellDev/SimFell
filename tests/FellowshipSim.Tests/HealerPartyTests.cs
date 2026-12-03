@@ -8,12 +8,10 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The party in a healer's sim: a tank member's shares, the other members' formula, a pull's start and the party's revival.</summary>
 public class HealerPartyTests
 {
     private static readonly DamageTakenShares Shares = new(0.1, 0.2, 0.3);
 
-    // A context of a healer hero (Vigour) with a tank member of Shares and an Elarion member of Armor 539.
     private static (SimulationContext Ctx, EnemyTarget Enemy) HealerFight()
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }));
@@ -24,26 +22,23 @@ public class HealerPartyTests
     private static IncomingHit Hit(EnemyTarget enemy, EffectCalculationPreset preset, DamageSchool school, double amount) =>
         new(enemy, 5, "Strike", amount, school, preset.Flags);
 
-    // ------------------------------------------------------------------ the key
-
     [Fact]
     public void The_Damage_Taken_Key_Round_Trips_Through_Its_Text()
     {
         var line = PartyMemberLine.Parse("Gwen,role=tank,hero=Helena,damage_taken=0.05/0.125/0.3");
 
         Assert.Equal(new DamageTakenShares(0.05, 0.125, 0.3), line.DamageTaken);
-        Assert.Equal("party_member=Gwen,role=tank,hero=Helena,damage_taken=0.05/0.125/0.3", line.Format());
-        Assert.Equal(line, PartyMemberLine.Parse(line.Format()["party_member=".Length..]));
-        Assert.Equal([PartyMemberLine.DamageTakenKey, PartyMemberLine.SustainKey], SimProfile.PartyKeys.TakeLast(2));
+        Assert.Equal("party_member=Gwen\nrole=tank\nhero=Helena\ndamage_taken=0.05/0.125/0.3\n", line.Format());
+        Assert.Equal([PartyMemberLine.DamageTakenKey, PartyMemberLine.SustainKey], PartyMemberLine.Keys.TakeLast(2));
         var sustained = PartyMemberLine.Parse("Gwen,role=tank,sustain=0.5");
-        Assert.Equal("party_member=Gwen,role=tank,sustain=0.5", sustained.Format());
-        Assert.Equal(sustained, PartyMemberLine.Parse(sustained.Format()["party_member=".Length..]));
+        Assert.Equal("party_member=Gwen\nrole=tank\nsustain=0.5\n", sustained.Format());
 
-        string text = "rime=\"d\"\nincoming_damage=false\nparty_member=Gwen,hero=Xavian,damage_taken=0/0.5/1\n";
+        string text = "rime=\"d\"\nincoming_damage=false\nparty_member=Gwen\nhero=Xavian\ndamage_taken=0/0.5/1\n";
         Assert.Empty(SimProfile.Problems(text));
         var profile = SimProfile.Parse(text);
         Assert.Equal(new DamageTakenShares(0, 0.5, 1), profile.Settings.Party!.Single().DamageTaken);
-        Assert.Contains("party_member=Gwen,hero=Xavian,damage_taken=0/0.5/1", profile.Format());
+        Assert.Contains("party_member=Gwen\nhero=Xavian\ndamage_taken=0/0.5/1\n", profile.Format());
+        Assert.Equal(profile.Settings.Party, SimProfile.Parse(profile.Format()).Settings.Party);
     }
 
     [Fact]
@@ -54,9 +49,7 @@ public class HealerPartyTests
         Assert.Equal(TankMemberShares.Meiko, PartyMemberLine.Parse("T,hero=Meiko").Resolve(1000, 800).DamageTaken);
         Assert.Equal(Shares, PartyMemberLine.Parse("T,hero=Meiko,damage_taken=0.1/0.2/0.3").Resolve(1000, 800).DamageTaken);
         Assert.Null(PartyMemberLine.Parse("H,role=healer").Resolve(1000, 800).DamageTaken);
-        // Every tank record of the game data has its shares.
         Assert.All(GameHeroData.Heroes.Where(h => h.Role == Role.Tank), h => Assert.NotNull(TankMemberShares.For(h.Name)));
-        // The measured values (PartyTermMeasureTests, pattern-model/party-terms.txt).
         Assert.Equal(new DamageTakenShares(0.1006, 0.1405, 0.3328), TankMemberShares.Helena);
         Assert.Equal(new DamageTakenShares(0.0766, 0.1534, 0.2376), TankMemberShares.Meiko);
         Assert.Equal(new DamageTakenShares(0.0702, 0.1942, 0.2711), TankMemberShares.Xavian);
@@ -75,8 +68,6 @@ public class HealerPartyTests
         Assert.Contains(problem, Assert.Single(problems).Problem);
     }
 
-    // ------------------------------------------------------------------ hits
-
     [Fact]
     public void A_Tank_Members_Hit_Is_Its_Raw_Amount_Times_The_Share_Of_Its_Class()
     {
@@ -88,7 +79,6 @@ public class HealerPartyTests
         var area = ctx.DealDamageTo(tank, Hit(enemy, EffectCalculationPresets.EnemyPhysicalArea, DamageSchool.Physical, 1000));
         var magic = ctx.DealDamageTo(tank, Hit(enemy, EffectCalculationPresets.EnemyMagicalDirect, DamageSchool.Magic, 1000));
 
-        // No flag: no dodge, parry, block or armor; the share's part is mitigated.
         Assert.Equal([100.0, 200.0, 200.0, 300.0], new[] { auto, physical, area, magic }.Select(t => Math.Round(t.Amount, 9)));
         Assert.All(new[] { auto, physical, area, magic }, t => Assert.Equal((1000.0, IncomingHitOutcome.Hit), (t.Unmitigated, t.Outcome)));
         Assert.Equal(900, auto.Mitigated, 9);
@@ -108,11 +98,9 @@ public class HealerPartyTests
         var magic = ctx.DealDamageTo(archer, Hit(enemy, EffectCalculationPresets.EnemyMagicalDirect, DamageSchool.Magic, 1000));
 
         Assert.Null(archer.TankShares);
-        // Armor 539: × 0.708 (WP03's formula test).
         Assert.Equal(DamageTakenFormula.ArmorMultiplier(539) * 1000, area.Amount, 9);
         Assert.Equal(708, Math.Round(area.Amount));
         Assert.Equal(1000, magic.Amount, 9);
-        // A tank spec in a healer's sim with no shares takes the formula too, and the hero has no shares.
         Assert.Null(ctx.HeroMember.TankShares);
     }
 
@@ -127,15 +115,11 @@ public class HealerPartyTests
         ctx.ApplyAbsorb(tank, ctx.Player, 77, 100, 10, 1.0);
         var absorbed = ctx.DealDamageTo(tank, Hit(enemy, EffectCalculationPresets.EnemyMagicalDirect, DamageSchool.Magic, 1000));
 
-        // 1000 × 0.3 × Sanctuary's 0.85.
         Assert.Equal(255, reduced.Amount, 9);
         Assert.Equal((155.0, 100.0), (Math.Round(absorbed.Amount, 9), absorbed.Absorbed));
         Assert.Equal(1000, absorbed.Unmitigated, 9);
     }
 
-    // ------------------------------------------------------------------ pulls and deaths
-
-    // A healer's dungeon sim of one fight; the test's schedule runs at the fight's start with its context.
     private static MonteCarloResult HealerDungeon(string pulls, Action<SimulationContext> schedule, IReadOnlyList<PartyMemberSpec> party,
         double startingSpirit = 0, int iterations = 1)
     {
@@ -169,7 +153,6 @@ public class HealerPartyTests
                     c.Party[1].Health.Lose(c.Party[1].Health.Max / 2, c);
                     c.Kill(c.Party[2]);
                 });
-                // Pull 1: 0 to 30 s; downtime to 50 s; pull 2: 50 to 80 s; pull 3, chained: 80 to 110 s.
                 Hurt(10);
                 Look(49);
                 Look(51);
@@ -192,7 +175,6 @@ public class HealerPartyTests
                 {
                     foreach (var member in c.Party) c.Kill(member);
                 });
-                // The revival is at 28 s; the hero's Spirit Points rise with the enemy's health lost meanwhile.
                 foreach (double at in new[] { 27.999, 28.001 })
                 {
                     ctx.ScheduleAt(SimTime.FromSeconds(at), c => seen.Add((at, c.Party.All(m => !m.Health.IsDead),

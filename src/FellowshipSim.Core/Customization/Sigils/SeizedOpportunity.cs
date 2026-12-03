@@ -1,9 +1,5 @@
 namespace FellowshipSim.Core.Customization.Sigils;
 
-/// <summary>
-/// Sigil 4: "Every set number of Critical Strikes you gain Critical Strike rating for a time. You can not
-/// gain stacks while Seized Opportunity is active on you." (counter: effect 2111, buff: effect 2110)
-/// </summary>
 public partial class SeizedOpportunity : Sigil
 {
     public const int CounterEffectId = 2111;
@@ -11,7 +7,6 @@ public partial class SeizedOpportunity : Sigil
     public const int BuffEffectId = 2110;
     public const double DurationSeconds = 12.0;
 
-    // Combat logs: the counter and the buff stay through the hero's death (18 deaths, none removed it).
     public static readonly AuraDef Counter = AuraDef.Effect("Seized Opportunity", CounterEffectId, maxStacks: CritsNeeded) with { KeepsOnDeath = true };
 
     public override int Id => SigilId;
@@ -21,15 +16,23 @@ public partial class SeizedOpportunity : Sigil
     {
         var buff = hero.Register(AuraDef.Effect("Seized Opportunity", BuffEffectId, DurationSeconds,
             modifiers: StatModifier.Add(StatType.CritRating, ForRank(Constants.BuffAdditionalCritRatingByRank))) with { KeepsOnDeath = true });
-        hero.OnDamageDealt += (in dmg) =>
+        void Crit(SimTime now)
         {
-            if (!dmg.IsCrit || hero.Auras.HasAura(buff, dmg.Timestamp)) return;
-            var stacks = hero.Auras.Apply(Counter, dmg.Timestamp).Stacks;
+            if (hero.Auras.HasAura(buff, now)) return;
+            var stacks = hero.Auras.Apply(Counter, now).Stacks;
             if (stacks >= Counter.MaxStacks)
             {
-                hero.Auras.Remove(Counter, dmg.Timestamp);
-                hero.Auras.Apply(buff, dmg.Timestamp);
+                hero.Auras.Remove(Counter, now);
+                hero.Auras.Apply(buff, now);
             }
+        }
+        hero.OnDamageDealt += (in dmg) =>
+        {
+            if (dmg.IsCrit) Crit(dmg.Timestamp);
+        };
+        hero.OnHealingDone += (done, _, _, ctx) =>
+        {
+            if (done.IsCrit) Crit(ctx.CurrentTime);
         };
     }
 }

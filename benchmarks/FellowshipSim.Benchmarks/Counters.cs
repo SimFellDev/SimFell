@@ -5,10 +5,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Benchmarks;
 
-/// <summary>
-/// Work done in one fight, counted through public events and read by reflection: decisions, aura changes, hits and events.
-/// A stage's time per fight is its cost per op (the micro-benchmarks) times these counts.
-/// </summary>
 public static class Counters
 {
     private static readonly FieldInfo Sequence = typeof(SimulationKernel).GetField("_sequence", BindingFlags.NonPublic | BindingFlags.Instance)!;
@@ -44,10 +40,6 @@ public static class Counters
 
     private static readonly FieldInfo Timers = typeof(AuraContainer).GetField("_timers", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
-    /// <summary>
-    /// Fights one after another on one hero, as a Monte Carlo run has them, each with its time and work: a fight that
-    /// follows another should do the same work as the first.
-    /// </summary>
     public static void FightSequence(int targets)
     {
         var hero = Fight.NewHero();
@@ -57,7 +49,6 @@ public static class Counters
         hero.OnDamageDealt += (in _) => hits++;
         Console.WriteLine($"Fights on one hero, {Fight.Duration.TotalSeconds:F0} s, {targets} target(s)");
         Console.WriteLine("  fight      ms        damage  casts   hits  events  hasted timers");
-        // One thread: the simulator builds one hero, the one above.
         var simulator = new MonteCarloSimulator(() => hero, actions);
         for (int fight = 1; fight <= 12; fight++)
         {
@@ -111,7 +102,6 @@ public static class Counters
         {
             long events = (long)Sequence.GetValue(_ctx.Kernel)!;
             int queued = _ctx.Kernel.Count;
-            // The tally's own handler is not counted.
             int subscribers = ((System.Collections.ICollection)DamageDealt.GetValue(_hero)!).Count - 1;
             Console.WriteLine(title);
             Console.WriteLine($"  total damage            {_ctx.TotalDamage:N0}");

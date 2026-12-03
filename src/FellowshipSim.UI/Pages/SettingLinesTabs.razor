@@ -1,0 +1,64 @@
+@using FellowshipSim.Engine.Simc
+<div class="editor-bar">
+    <nav class="editor-tabs" role="tablist" aria-label="@($"{FieldsTitle} views")">
+        <button type="button" role="tab" class="editor-tab @(_text == null ? "selected" : "")" aria-selected="@(_text == null ? "true" : "false")"
+                @onclick="ShowFields">@FieldsTitle</button>
+        <button type="button" role="tab" class="editor-tab @(_text != null ? "selected" : "")" aria-selected="@(_text != null ? "true" : "false")"
+                data-tooltip="@($"The lines of {string.Join(", ", Keys)} in the sim's profile")" @onclick="ShowText">Text</button>
+    </nav>
+    @if (Actions != null)
+    {
+        <div class="row editor-actions">@Actions</div>
+    }
+</div>
+@if (_text is { } text)
+{
+    <ProfileLinesField Value="@text" Keys="Keys" Placeholder="@Placeholder" OnChange="TextChanged" />
+}
+else
+{
+    @ChildContent
+}
+
+@code {
+    [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<string> Keys { get; set; } = [];
+
+    [Parameter] public string FieldsTitle { get; set; } = "Fields";
+
+    [Parameter] public string Placeholder { get; set; } = "";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private string? _text;
+
+    private void ShowFields() => _text = null;
+
+    private void ShowText() => _text = State.LinesOf(Keys);
+
+    public void ShowFieldsTab()
+    {
+        _text = null;
+        StateHasChanged();
+    }
+
+    private async Task TextChanged((string Text, IReadOnlyList<SimProfileProblem> Problems) edit)
+    {
+        _text = edit.Text;
+        if (edit.Problems.Count > 0) return;
+        try
+        {
+            State.UseLines(edit.Text, Keys);
+        }
+        catch (FormatException)
+        {
+            return;
+        }
+        await OnChanged.InvokeAsync();
+    }
+}

@@ -4,31 +4,22 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class ResplendentDawn
 {
-    /// <summary>Resplendent Dawn, legendary power 394 of the game data.</summary>
     public const int PowerId = 394;
 
-    /// <summary>Lightshaper Leggings, item 5900 of the game data.</summary>
     public const int LegsItemId = 5900;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5900.</summary>
     public const string LegsItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Vigor_DrPlate_Waist_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 394.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>IncreasedDamage.DamageMultiplier, Vigor.CastedSingleTargetDamage.Talent.IncreasedDamage.DamageMultiplier</c> of legendary power 394; Dawnflare (ability 1004), DamageScale MultiplyCompound.</summary>
         public const double IncreasedDamageDamageMultiplier = 1.5;
 
-        /// <summary>Game data: tuning <c>ReducedCastTimeBuff.Duration, Vigor.CastedSingleTargetDamage.Talent.ReducedCastTimeBuff.Duration</c> of legendary power 394; Resplendent Dawn (effect 2295).</summary>
         public const int ReducedCastTimeBuffDuration = 9;
 
-        /// <summary>Game data: tuning <c>ReducedCastTimeBuff.ReducedCastTimeInSeconds, Vigor.CastedSingleTargetDamage.Talent.ReducedCastTimeBuff.ReducedCastTimeInSeconds</c> of legendary power 394; Resplendent Dawn (effect 2295).</summary>
         public const double ReducedCastTimeBuffReducedCastTimeInSeconds = 0.1;
 
-        /// <summary>Game data: tuning <c>Vigor.CastedSingleTargetDamage.IntellectDamageCoefficient</c> of legendary power 394; Dawnflare (ability 1004).</summary>
         public const double CastedSingleTargetDamageIntellectDamageCoefficient = 3.795;
 
-        /// <summary>Game data: tuning <c>Vigor.CastedSingleTargetDamage.Talent.SingleTargetChargedHot.HealAlly.DamageToHealFraction</c> of legendary power 394; Dawnflare (ability 1004).</summary>
         public const double CastedSingleTargetDamageTalentSingleTargetChargedHotHealAllyDamageToHealFraction = 0.5;
     }
 

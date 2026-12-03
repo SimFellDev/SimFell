@@ -2,20 +2,11 @@ using System.Diagnostics;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// One damage source in a free-dice run: the log's damage, hits and crits against the engine's average over the runs
-/// (with the spread of its damage).
-/// </summary>
 public sealed record FreeDiceAbility(
     int Id, string Name,
     double LogDamage, int LogHits, int LogCrits,
     double EngineMean, double Engine5, double Engine95, double EngineHits, double EngineCrits);
 
-/// <summary>
-/// "Replay with free dice": the logged fight (casts, enemies, situational auras) replayed many times while the engine
-/// rolls its own crits, procs and damage spread. The spread of the engine's totals shows whether the log's real damage is
-/// a plausible outcome of the engine's random model; a replay that follows the log's dice cannot show that.
-/// </summary>
 public static class FreeDiceReplay
 {
     public sealed record Result(
@@ -26,7 +17,6 @@ public static class FreeDiceReplay
         public double StdDev => Math.Sqrt(EngineTotals.Sum(t => (t - Mean) * (t - Mean)) / Math.Max(1, EngineTotals.Count - 1));
         public double Percentile(double p) => FreeDiceReplay.Percentile(EngineTotals, p);
 
-        /// <summary>The share of runs that dealt less than the log (0.5 = the log is the typical outcome).</summary>
         public double LogPercentile => EngineTotals.Count(t => t < LogDamage) / (double)EngineTotals.Count;
 
         public FreeDiceSummary ToSummary() =>
@@ -51,11 +41,6 @@ public static class FreeDiceReplay
         public int Crits;
     }
 
-    /// <summary>
-    /// Runs <paramref name="iterations"/> replays, in parallel across the CPU's cores (each run has its own hero and
-    /// engine; run i uses seed <paramref name="firstSeed"/> + i, so results do not depend on the thread count).
-    /// <paramref name="maxThreads"/> caps the threads (null: every core).
-    /// </summary>
     public static Result Run(ReplayScript script, int iterations, int firstSeed = 1, int? maxThreads = null)
     {
         var totals = new double[iterations];
@@ -63,7 +48,6 @@ public static class FreeDiceReplay
         var perRun = new Dictionary<int, Tally>[iterations];
         var outcomes = new IncomingOutcomes[iterations];
         var clock = Stopwatch.StartNew();
-        // Building one hero first sets up the shared class catalog before the threads start.
         _ = ReplayDriver.CreateHero(script);
         Parallel.For(0, iterations, new ParallelOptions { MaxDegreeOfParallelism = maxThreads ?? -1 }, i =>
         {
@@ -89,7 +73,6 @@ public static class FreeDiceReplay
             Abilities(script, perRun), outcomes.Aggregate(IncomingOutcomes.None, (sum, o) => sum.Add(o)).Scale(1.0 / Math.Max(1, iterations)));
     }
 
-    /// <summary>Every damage source in the log or the engine, the biggest (by log damage, then engine) first.</summary>
     private static List<FreeDiceAbility> Abilities(ReplayScript script, Dictionary<int, Tally>[] perRun)
     {
         var log = script.Observations.Damage.GroupBy(d => d.AbilityId).ToDictionary(g => g.Key, g => g.ToList());

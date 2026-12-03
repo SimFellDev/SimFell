@@ -2,11 +2,6 @@ using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
-/// <summary>
-/// Talent 157 / effect 2301: Detonate casts have a chance (a PPM rate) to grant a Fire Ball charge and give the next Fire
-/// Ball critical strike chance. Combat logs (1p7AXmHfwV9CYMxR fight 30, dBgbn8wD1RxL7Kma fight 9): the buff counts match
-/// the expected counts at the PPM rate over the Detonates cast. UNVERIFIED: the Fire Ball charge.
-/// </summary>
 public partial class ReignOfFire : Talent
 {
     public const int EffectId = 2301;

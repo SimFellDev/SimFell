@@ -6,26 +6,19 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// The Sinister (glyph 701): "Your Core abilities have 1% / 2% / 3% / 4% increased Critical Strike chance and 5% / 10% / 15% / 20%
-/// increased Critical Strike power" (ranks 1 to 4). Each rule runs on every hero's Core ability at rank 4, and on Rime's at the other
-/// ranks.
-/// </summary>
 public class GlyphSinister
 {
-    /// <summary>The first hit of <paramref name="ability"/>, with 20% crit, with or without the glyph.</summary>
     private static StepEvent FirstHit(string hero, string ability, int rank, bool? crit)
     {
         var f = StepFights.Of(hero, crit: 0.2, glyphs: StepFights.Ranked(TheSinister.GlyphId, rank)).WithoutDamageSpread();
-        f.FillResources(); // enough to cast it
+        f.FillResources();
 
         f.Cast(ability, crit: crit);
-        f.Wait(3); // the hits land
+        f.Wait(3);
 
         return f.Damage(ability)[0];
     }
 
-    /// <summary>Your Core abilities' hits have The Sinister's crit chance on top of yours: 1% / 2% / 3% / 4%.</summary>
     [Theory]
     [InlineData("Rime", "Freezing Torrent", 1, 0.01)]
     [InlineData("Rime", "Freezing Torrent", 2, 0.02)]
@@ -43,7 +36,6 @@ public class GlyphSinister
         Assert.Equal(0.2 + critChance, hit.CritChance, 1e-9);
     }
 
-    /// <summary>Your Core abilities' critical strikes are stronger by The Sinister's crit power: 5% / 10% / 15% / 20%.</summary>
     [Theory]
     [InlineData("Rime", "Freezing Torrent", 1, 0.05)]
     [InlineData("Rime", "Freezing Torrent", 2, 0.10)]
@@ -62,7 +54,6 @@ public class GlyphSinister
         AssertRatio(1 + critPower, sinisterCrit / plainCrit);
     }
 
-    /// <summary>The Sinister leaves your other abilities alone.</summary>
     [Theory]
     [InlineData("Frost Bolt")]
     [InlineData("Ice Comet")]
@@ -76,11 +67,6 @@ public class GlyphSinister
         check.Ratio(1.0, sinisterCrit.Value / plainCrit.Value);
     }
 
-    // ---- Core hits a talent triggers
-
-    /// <summary>
-    /// The Sinister reaches the Bursting Ice you cast, but not the Bursting Ice pulses or Bursting Swallows triggers.
-    /// </summary>
     [Theory]
     [InlineData(true, 0.24, Skip = "Per the user: whether The Sinister reaches Bursting Ice is not known")]
     [InlineData(false, 0.2)]
@@ -95,10 +81,10 @@ public class GlyphSinister
         }
         else
         {
-            f.FillResources(); // the bolt's Anima sends Frost Swallows
+            f.FillResources();
             f.Cast("Frost Bolt");
         }
-        f.Wait(3); // the pulses
+        f.Wait(3);
 
         var pulses = f.Damage("Bursting Ice");
 
@@ -107,9 +93,6 @@ public class GlyphSinister
         foreach (var pulse in pulses) check.Equal(critChance, pulse.CritChance, what: $"pulse at {pulse.Time.TotalSeconds:F3}s");
     }
 
-    /// <summary>
-    /// The Sinister reaches the frogs of the Fire Frogs you cast, but not the frogs Pyrophibian Frenzy spawns.
-    /// </summary>
     [Theory]
     [InlineData(true, 0.24, Skip = "Per the user: whether The Sinister reaches Fire Frogs is not known")]
     [InlineData(false, 0.2)]
@@ -119,9 +102,8 @@ public class GlyphSinister
         f.ForceProcs(key => key == PyrophibianFrenzy.ProcKey ? !cast : null);
 
         f.Cast(cast ? "Fire Frogs" : "Searing Blaze");
-        f.Wait(6); // the frogs attack
+        f.Wait(6);
 
-        // the frogs' attacks, logged under their effect, without the burn they leave, also named Fire Frogs
         var attacks = f.Ticks(FireFrogAttack.DamageEffectId);
 
         using var check = new Checks(f);

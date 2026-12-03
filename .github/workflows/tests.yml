@@ -1,6 +1,3 @@
-# Builds the solution's test project and runs every test, on each pull request to main. The replay and free-dice tests
-# have no fights here (data/ is not committed), so they pass without a fight to run. A second job checks the committed
-# Codex generated files against the Codex export (tools/check-codex-generated.sh).
 name: Tests
 
 on:
@@ -10,7 +7,6 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request cancels the run before it.
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
@@ -32,7 +28,6 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          # The counts from the run's results, at the top of the run's page.
           trx=TestResults/results.trx
           if [ ! -f "$trx" ]; then
             echo "No test results: the build failed." >> "$GITHUB_STEP_SUMMARY"
@@ -45,7 +40,6 @@ jobs:
             echo "| ---: | ---: | ---: |"
             echo "| $(count total) | $(count passed) | $(count failed) |"
           } >> "$GITHUB_STEP_SUMMARY"
-          # Each failed test by name.
           grep -o '<UnitTestResult [^>]*outcome="Failed"[^>]*>' "$trx" | grep -o 'testName="[^"]*"' \
             | sed 's/^testName="\(.*\)"$/- \1/' >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v7
@@ -65,7 +59,32 @@ jobs:
           dotnet-version: 10.0.x
       - name: Download the Codex export
         run: tools/download-codex-export.sh
-      # Fails when the generators write other files from the export the committed files are from; a newer export gives a
-      # warning.
       - name: Check the committed generated files
         run: tools/check-codex-generated.sh
+
+  comments:
+    name: Comments
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Check the comment baseline
+        run: dotnet run tools/comments.cs -- check
+
+  browser-debug:
+    name: Browser app, Debug build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        run: dotnet build src/FellowshipSim.Web -c Debug
+      - name: Run every static constructor
+        run: node tests/wasm/static-constructors.mjs src/FellowshipSim.Web/bin/Debug/net10.0

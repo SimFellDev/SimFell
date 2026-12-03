@@ -12,10 +12,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Runs normal (APL) sims with each Mara talent and legendary, checking it is imported and its effect shows up: its
-/// aura is gained or its damage is dealt. The character is the one from the Fc8v6yWxD14GQMnV fight 19 replay.
-/// </summary>
 public class MaraTalentSmokeTests(ITestOutputHelper output)
 {
     private const string Apl = """
@@ -37,7 +33,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         actions+=/backstab
         """;
 
-    /// <summary>The talents of the fight 19 Mara.</summary>
     private static readonly int[] BaseTalents =
     [
         SinnersPride.TalentId, AssassinsGuile.TalentId, FeedTheQueen.TalentId, Malevolence.TalentId, DeadlyScheme.TalentId,
@@ -65,13 +60,11 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
     {
         foreach (int targets in new[] { 1, 8 }.Where(t => t >= minTargets && t <= maxTargets))
         {
-            // The base leaves the talent out, so only the talent can show the evidence.
             int[] without = BaseTalents.Where(t => t != talentId).ToArray();
             var (result, hero, gained) = Run([.. without, talentId], targets);
             Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
             Assert.Contains(hero.Talents, t => t.Id == talentId);
             Assert.True(result.MeanDps > 0);
-            // "more:" evidence is there without the talent too: the talent must add to it.
             bool more = evidence.StartsWith("more:");
             string shown = more ? evidence["more:".Length..] : evidence;
             double amount = Amount(result, gained, shown);
@@ -86,12 +79,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>
-    /// A list that starves Mara of Energy: Brooding Shadows, then Backstab (its Stealth cast while Brooding Shadows is up), as often as they
-    /// come up. Energy then runs out, so the talent's Energy is never lost to the cap and the rotation does not change with it. (With the full
-    /// list the talent's extra Energy changes what is cast and the total Energy gained can fall.)
-    /// Plain Backstab cannot be used in Stealth, so a list of Brooding Shadows and Backstab alone casts nothing after the first Brooding Shadows.
-    /// </summary>
     private const string StarvingApl = """
         actions+=/brooding_shadows
         actions+=/stealth_backstab
@@ -112,7 +99,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         Assert.True(with > baseline, $"Venomous Delight: no more Energy on {targets} target(s) ({with:N0} against {baseline:N0})");
     }
 
-    /// <summary>A sim's enemies never fall to the health threshold of Maiden's Doom: it is checked on an enemy below it.</summary>
     [Fact]
     public void Maidens_Doom_Raises_Maiden_Of_Death_Against_Low_Enemies()
     {
@@ -120,7 +106,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         var maiden = hero.GetAbility<MaidenOfDeath>()!;
         var low = new EnemyTarget(1) { MaxHealth = 100, CurrentHealth = 20 };
         var healthy = new EnemyTarget(2) { MaxHealth = 100, CurrentHealth = 90 };
-        // Game data: Maiden's Doom multiplies damage by 1.4 at low health.
         Assert.Equal(1.4, maiden.DamageAgainst(low));
         Assert.Equal(MaidenOfDeath.BuffDamage, maiden.DamageAgainst(healthy));
     }
@@ -162,7 +147,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
     }
 
     [Theory]
-    // Game data: Shadow Ward lasts 4 s, with a cooldown of 30 s.
     [InlineData(false, 4.0)]
     [InlineData(true, 4.0 + TheTower.ShadowWardBonusSeconds)]
     public void Shadow_Ward_Lasts_Its_Duration_And_Waits_For_Its_Cooldown(bool theTower, double seconds)
@@ -204,7 +188,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
 
         Assert.True(casts.Count >= 2, $"Web Crack was cast {casts.Count} times");
         Assert.Equal(WebCrack.StunSeconds + AuraContainer.ExpiryLagSeconds, stunEnds[0] - casts[0], 2);
-        // Game data: Web Crack's cooldown is 24 s.
         double cooldown = 24.0 * (1.0 - hero.Stats.CooldownReductionPct);
         Assert.InRange(casts[1] - casts[0], cooldown / hero.CooldownRate(hero.GetAbility<WebCrack>()!, SimTime.Zero) - 0.01, cooldown + 1.5);
     }
@@ -221,7 +204,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         var stealth = hero.GetAbility<BroodingShadows>()!;
         Assert.NotEmpty(ctx.ActiveEnemies);
 
-        // Game data: Brooding Shadows has 2 charges.
         stealth.Execute(ctx, target);
         Assert.Equal(2, hero.CooldownOf(stealth).ChargesAt(ctx.CurrentTime));
 
@@ -263,7 +245,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         stealth.Execute(ctx, new EnemyTarget(1) { MaxHealth = 100, CurrentHealth = 100 });
 
         Assert.False(stealth.CanCast(ctx));
-        // Game data: Brooding Shadows' padding cooldown is 0.7 s.
         Assert.Equal(0.7 / (1.0 + hero.GetHaste(ctx.CurrentTime)), stealth.NextCastChange(ctx).TotalSeconds, 3);
     }
 
@@ -288,7 +269,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         Assert.Equal(2, cooldown.ChargesAt(ctx.CurrentTime));
     }
 
-    /// <summary>Talent 108: crit chance rises with each bleeding enemy, up to a cap.</summary>
     [Fact]
     public void Red_Ledger_Crit_Chance_Follows_The_Bleeding_Enemies()
     {
@@ -308,10 +288,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>
-    /// FellowSimc's Hemotoxin lines (apl/mara/mara.simc) have no bleed test: a stack is the line's condition, and each cast
-    /// uses one up. The single-target line reaches the burst.
-    /// </summary>
     [Fact]
     public void Hemotoxin_Bursts_On_The_Default_List()
     {
@@ -325,7 +301,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         Assert.True(bursts > 0, "No Hemotoxin burst");
     }
 
-    /// <summary>The default list's <c>buff.deadly_scheme_active</c> reads the crit proc: only that buff lets Widow's Bite cast here.</summary>
     [Fact]
     public void Deadly_Scheme_Active_Is_Readable_In_An_Action_List()
     {
@@ -342,7 +317,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         Assert.Equal(0, without.AbilityDpsBreakdown.GetValueOrDefault("Widow's Bite"));
     }
 
-    /// <summary>T2qLPpmMkrAtJ9B1 fight 18 @ 1062.844 and 1063.878: two casts one global cooldown apart.</summary>
     [Fact]
     public void Hemorrhaging_Strike_Has_No_Cooldown()
     {
@@ -383,12 +357,10 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         Assert.True(casts.Count >= 3, $"Stalker Step was cast {casts.Count} times");
         Assert.True(stealthKept, "Stalker Step ended Stealth");
         Assert.InRange(casts[1] - casts[0], 0, 0.5);
-        // Game data: Stalker Step's cooldown is 15 s.
         double recharge = 15.0 * (1.0 - hero.Stats.CooldownReductionPct);
         Assert.InRange(casts[2] - casts[0], recharge / hero.CooldownRate(hero.GetAbility<StalkerStep>()!, SimTime.Zero) - 0.01, recharge + 1.5);
     }
 
-    /// <summary>Gains of an "aura:" evidence, the DPS of a "damage:" one, or the Energy gained ("energy").</summary>
     private static double Amount(MonteCarloResult result, Dictionary<string, int> gained, string evidence)
     {
         string[] parts = evidence.Split(':', 2);
@@ -400,13 +372,11 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         };
     }
 
-    /// <summary>The key under which <see cref="Run"/> counts the Energy gained (not regenerated), past the cap included.</summary>
     private const string EnergyGained = "energy gained";
 
     private static (MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained) Run(IEnumerable<int> talentIds, int targets,
         int iterations = 10, int? legendaryItemId = null, string apl = Apl, Action<Hero>? watch = null)
     {
-        // The Mara from Fc8v6yWxD14GQMnV fight 19 (Culex), as the replay imported it.
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "mara_character.json")))!;
         build.Talents = talentIds.ToList();
@@ -419,12 +389,10 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         {
             if (resource == Mara.Energy) gained[EnergyGained] = gained.GetValueOrDefault(EnergyGained) + (int)amount;
         };
-        // Energy past the cap counts too: near the cap, a talent's Energy pushes other gains over it.
         hero.OnResourceOverflow += (resource, amount, _) =>
         {
             if (resource == Mara.Energy) gained[EnergyGained] = gained.GetValueOrDefault(EnergyGained) + (int)amount;
         };
-        // One thread: the simulator builds one hero, the one above.
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
         return (result, hero, gained);

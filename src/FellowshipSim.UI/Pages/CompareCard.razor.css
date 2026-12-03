@@ -6,7 +6,6 @@
   gap: 8px 12px;
 }
 
-/* Greyed out and not clickable while the other mode, or none, is on. */
 .body.off {
   opacity: 0.45;
 }

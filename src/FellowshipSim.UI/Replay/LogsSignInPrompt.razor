@@ -3,10 +3,6 @@
 @inject LogsSignIn LogsSignIn
 @inject LogsSettingsStore Settings
 @inject NavigationManager Navigation
-@*
-    Shown where the app needs FellowshipLogs and has no access: a sign-in, or, in an app without one (the hosted web app),
-    that it downloads no fights. Nothing shows once the app has access.
-*@
 @if (!Settings.HasAccess)
 {
     @if (LogsSignIn.CanSignIn)
@@ -24,7 +20,6 @@
 }
 
 @code {
-    /// <summary>What signing in is for, after "Sign in with your FellowshipLogs account" ("to import fights").</summary>
     [Parameter] public string Purpose { get; set; } = "to download fights";
 
     private bool _waiting;
@@ -34,7 +29,6 @@
 
     private void OnChanged() => _ = InvokeAsync(StateHasChanged);
 
-    // The browser app leaves for FellowshipLogs here; the desktop and local apps wait for the browser to come back.
     private async Task SignInAsync()
     {
         (_waiting, _error) = (true, null);

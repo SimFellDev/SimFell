@@ -2,41 +2,23 @@ using static System.FormattableString;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// Reads a <see cref="ReplayResult"/> as findings: one per damage ID, resource, aura, ability or proc, in the order of work
-/// of docs/REPLAY_ACCURACY.md and ranked within each group by the damage at stake. Grouping changes no check: every issue
-/// of the result is in exactly one finding.
-/// </summary>
 public static class ReplayFindings
 {
-    /// <summary>Calibration target: mean log/engine within this of 1 (docs/REPLAY_ACCURACY.md).</summary>
     public const double CalibrationTolerance = 0.02;
-    /// <summary>The calibration and hit count targets apply to a damage ID over this share of the log's damage.</summary>
     public const double TargetDamageShare = 0.01;
-    /// <summary>Hit count target: engine-only and missing hits, each at most this share of the ID's log hits.</summary>
     public const double HitCountTolerance = 0.02;
 
-    /// <summary>A mean this many standard errors from 1 is off; closer is the spread of a small sample.</summary>
     private const double CalibrationStandardErrors = 3.0;
-    /// <summary>Ratios this many times wider than the damage spread have a cause of their own, whatever their mean.</summary>
     private const double ScatterFactor = 1.5;
-    /// <summary>A split's means differ by at least this, and by this many standard errors: a review tries every aura on every ID.</summary>
     private const double SplitMinimumDifference = 0.02;
     private const double SplitStandardErrors = 5.0;
     private const double SplitMinimumShare = 0.03;
     private const int SplitMinimumHits = 8;
     private const int SplitsShown = 3;
-    /// <summary>A hit out of range counts as mispaired when this share of them fit another engine hit of their release.</summary>
     private const double PairingShare = 0.4;
-    /// <summary>The share of an ID's matched hits out of range before pairing is in question.</summary>
     private const double PairingOutOfRangeShare = 0.1;
-    /// <summary>
-    /// A swap between hits of one release keeps the release's total, so its ratios' scatter falls by at least this factor
-    /// in the totals. A wrong multiplier moves the totals with the hits.
-    /// </summary>
     private const double PairingScatterReduction = 3.0;
     private const int PairingMinimumReleases = 8;
-    /// <summary>Two state differences on adjacent steps cancel when their sum is within this share of the larger.</summary>
     private const double CancellingShare = 0.25;
     private const int DriftAbilitiesShown = 3;
 
@@ -70,12 +52,9 @@ public static class ReplayFindings
         return findings.OrderBy(f => f.Group).ThenByDescending(f => f.Impact ?? 0).ThenByDescending(f => f.Issues.Count).ToList();
     }
 
-    /// <summary>The issues of a replay: those reported before its first step too.</summary>
     public static IReadOnlyList<ReplayIssue> IssuesOf(ReplayResult r) => r.Issues.Count > 0 ? r.Issues : r.Steps.SelectMany(s => s.Issues).ToList();
 
 
-
-    // ------------------------------------------------------------------ damage IDs
 
     private static Finding? Damage(IssueEntity entity, List<HitPair> hits, List<LogDamage> logHits, List<ReplayIssue> issues, double logTotal, ReplayOptions options)
     {
@@ -155,7 +134,6 @@ public static class ReplayFindings
         }
         if (tickOffsets != null) facts.Add(TickFact(tickOffsets, options));
 
-        // A swap moves no damage, and it makes the single hits' ratios say nothing about the game.
         double pairedStake = logDamage * Math.Abs(1.0 - totalsMean) / Math.Max(1.0, logTotal);
         double impact = group switch
         {
@@ -193,12 +171,10 @@ public static class ReplayFindings
         return samples.Distinct().ToList();
     }
 
-    /// <summary>Log over engine damage of each release with several matched hits.</summary>
     private static List<double> ReleaseTotals(List<HitPair> matched) =>
         matched.GroupBy(h => h.EngineTime).Where(g => g.Count() >= 2)
             .Select(g => g.Sum(h => h.Log!.UnblockedAmount) / g.Sum(h => h.EngineAmount)).ToList();
 
-    /// <summary>The docs' <c>log damage x |1 - ratio|</c> of a set of matched hits.</summary>
     private static double Stake(List<HitPair> hits) =>
         hits.Count == 0 ? 0 : hits.Sum(h => h.Log!.UnblockedAmount) * Math.Abs(1.0 - hits.Average(h => h.Ratio!.Value));
 
@@ -210,10 +186,6 @@ public static class ReplayFindings
         return offset > CalibrationTolerance && offset > CalibrationStandardErrors * StandardDeviation(ratios) / Math.Sqrt(ratios.Count);
     }
 
-    /// <summary>
-    /// How many hits out of range have a log amount inside the range of another engine hit of their release: the log hit
-    /// belongs to that engine hit's target, or the same target's later release.
-    /// </summary>
     private static int ReleaseFits(List<HitPair> outOfRange, List<HitPair> hits, ReplayOptions options)
     {
         var releases = hits.Where(h => h.EngineAmount > 0).ToLookup(h => h.EngineTime);
@@ -242,7 +214,6 @@ public static class ReplayFindings
         return events;
     }
 
-    /// <summary>The conditions that divide <paramref name="matched"/> most cleanly and pass the gates above, tightest first.</summary>
     private static List<DamageSplit> Splits(List<HitPair> matched)
     {
         int minimum = Math.Max(SplitMinimumHits, (int)(matched.Count * SplitMinimumShare));
@@ -283,7 +254,6 @@ public static class ReplayFindings
             double within = Math.Sqrt((varianceWith * n + varianceWithout * rest) / matched.Count);
             splits.Add((new DamageSplit(condition, n, meanWith, rest, meanWithout), within));
         }
-        // Auras always up together divide the hits the same way, and one line of them says it all.
         return splits.OrderBy(s => s.Within)
             .DistinctBy(s => (s.Split.HitsWith, Math.Round(s.Split.RatioWith, 3)))
             .Take(SplitsShown).Select(s => s.Split).ToList();
@@ -301,13 +271,6 @@ public static class ReplayFindings
     private static string TickFact(TickOffsets ticks, ReplayOptions options) =>
         Invariant($"{ticks.Count:N0} log ticks outside the engine's tick time by {options.TickTimeToleranceSeconds * 1000:F0}ms or more: median offset {ticks.MedianSeconds * 1000:+0;-0;0}ms, {ticks.LateShare:0%} of them late.");
 
-    // ------------------------------------------------------------------ resources and auras
-
-    /// <summary>
-    /// The replay takes the log's state after every step's check (<see cref="ReplayDriver"/>), so each issue is one step's
-    /// difference and the differences add up. A difference on one step and its opposite on the next is one event logged on
-    /// the other side of the reading.
-    /// </summary>
     private static Finding Drift(IssueEntity entity, FindingGroup group, List<ReplayIssue> issues, ReplayResult r, int checks)
     {
         var offsets = issues.Select(i => (Issue: i, Offset: Offset(i))).ToList();
@@ -324,7 +287,6 @@ public static class ReplayFindings
 
         var facts = new List<string>();
         if (cancelling > 0) facts.Add(Invariant($"{cancelling:N0} of them cancel on adjacent steps."));
-        // A step's difference built up since the step before it.
         var abilities = offsets
             .Where(o => o.Issue.Step >= 2 && o.Issue.Step - 2 < r.Steps.Count)
             .GroupBy(o => r.Steps[o.Issue.Step - 2].AbilityName)
@@ -335,15 +297,12 @@ public static class ReplayFindings
             facts.Add("Log minus engine after each ability: " + string.Join(", ", abilities.Select(a => Invariant($"{a.Ability} {a.Net:+0.##;-0.##;0} ({a.Steps:N0} steps)"))) + ".");
         }
         string headline = Invariant($"{issues.Count:N0} of {checks:N0} checks differ · log minus engine net {net:+0.##;-0.##;0}, gross {gross:0.##}");
-        // A tracked aura's name ends in its log ID, and the finding shows the ID on its own.
         string name = entity.Id > 0 ? entity.Name.Replace($" ({entity.Id})", "") : entity.Name;
         return new Finding(entity, name, group, null, headline, facts, [], issues, Examples(issues))
         {
             Drift = new DriftMetrics(checks, net, gross, cancelling, abilities),
         };
     }
-
-    // ------------------------------------------------------------------ casts and procs
 
     private static Finding Plain(IssueEntity entity, FindingGroup group, List<ReplayIssue> issues) =>
         new(entity, entity.Name, group, null, Kinds(issues), [], [], issues, Examples(issues));
@@ -358,7 +317,6 @@ public static class ReplayFindings
     private static string Kinds(List<ReplayIssue> issues) =>
         string.Join(" · ", issues.GroupBy(i => Kind(i)).OrderByDescending(g => g.Count()).Select(g => Invariant($"{g.Count():N0} {g.Key}")));
 
-    /// <summary>The kind of an issue: its subject before the entity's name.</summary>
     public static string Kind(ReplayIssue issue)
     {
         string subject = issue.Subject ?? issue.Category.ToString();
@@ -366,13 +324,9 @@ public static class ReplayFindings
         return colon > 0 ? subject[..colon] : subject;
     }
 
-    // ------------------------------------------------------------------ shared
-
-    /// <summary>The log's value minus the middle of the engine's range.</summary>
     private static double Offset(ReplayIssue issue) =>
         issue.Observed is { } observed && issue.Expected is { } expected ? observed - (expected.Low + expected.High) / 2 : 0.0;
 
-    /// <summary>For each kind of issue its first, median and worst; with no numbers, its first, middle and last.</summary>
     private static List<ReplayIssue> Examples(List<ReplayIssue> issues)
     {
         var examples = new List<ReplayIssue>();

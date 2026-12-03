@@ -1,10 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Helena.Abilities;
 
-/// <summary>
-/// Effect 1276, Sweeping Strike's bleed: "Enemies hit by Sweeping Strike bleed for 60% of Strength physical damage every 1.5
-/// seconds for 12 seconds" (EffectType.Dot, EffectLogic.CarryOverDuration). One bleed on each enemy, ticking every hasted
-/// period, with a partial final tick. Sweeping Strike applies it.
-/// </summary>
 public class SweepingStrikeBleed : HelenaAbility
 {
     public const int EffectId = 1276;
@@ -13,7 +8,6 @@ public class SweepingStrikeBleed : HelenaAbility
     public const double PeriodSeconds = 1.5;
     public const double DurationSeconds = 12.0;
 
-    /// <summary>The bleed on the enemy. Action lists read it.</summary>
     public static readonly AuraDef Debuff = AuraDef.Effect("Sweeping Strike", EffectId, DurationSeconds);
 
     private readonly Dictionary<EnemyTarget, PeriodicEffect> _active = new();
@@ -37,17 +31,12 @@ public class SweepingStrikeBleed : HelenaAbility
         _fight = ctx;
     }
 
-    /// <summary>Whether the bleed is on <paramref name="target"/> (Sharpened Blade).</summary>
     public bool IsOn(EnemyTarget? target, SimulationContext ctx)
     {
         SameFight(ctx);
         return target != null && _active.TryGetValue(target, out var bleed) && bleed.IsActive;
     }
 
-    /// <summary>
-    /// Bleeds <paramref name="target"/> for the full duration. On an enemy already bleeding, the time left carries over
-    /// (EffectLogic.CarryOverDuration). UNVERIFIED: no log has been read for how much carries over.
-    /// </summary>
     public void ApplyTo(SimulationContext ctx, EnemyTarget target)
     {
         SameFight(ctx);
@@ -75,7 +64,6 @@ public class SweepingStrikeBleed : HelenaAbility
 
     public override void Execute(SimulationContext ctx, EnemyTarget target) { }
 
-    /// <summary>Sweeping Strike alone applies it.</summary>
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
     {
         reason = explain ? $"{Name} is applied by Sweeping Strike" : null;

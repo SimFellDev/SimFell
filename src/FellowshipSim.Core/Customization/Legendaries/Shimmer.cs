@@ -3,11 +3,6 @@ using FellowshipSim.Core.Heroes.Elarion.Abilities;
 
 namespace FellowshipSim.Core.Customization.Legendaries;
 
-/// <summary>
-/// Legendary power 429: "Enemies hit by your Highwind Arrow are afflicted by Shimmer, causing you to deal more damage to
-/// them. Shimmer stacks." Effect 2362 (IncomingDamageMultiplier per stack). UNVERIFIED: no combat log has this legendary;
-/// the engine adds the bonus per stack.
-/// </summary>
 public partial class Shimmer : Legendary
 {
     public const int DebuffEffectId = 2362;

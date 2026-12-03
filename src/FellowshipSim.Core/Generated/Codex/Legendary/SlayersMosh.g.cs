@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class SlayersMosh
 {
-    /// <summary>Slayer's Mosh, legendary power 424 of the game data.</summary>
     public const int PowerId = 424;
 
-    /// <summary>Stormlord Helm, item 5899 of the game data.</summary>
     public const int HeadItemId = 5899;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5899.</summary>
     public const string HeadItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Ink_Beastslayer_Head_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 424.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Ink.MoveToLocationAoeDamage.Talent.TargetExtraInkDamage.Duration</c> of legendary power 424; Slayer's Mosh (effect 2250).</summary>
         public const int MoveToLocationAoeDamageTalentTargetExtraInkDamageDuration = 6;
 
-        /// <summary>Game data: tuning <c>Ink.MoveToLocationAoeDamage.Talent.TargetExtraInkDamage.IncomingDamageScaler</c> of legendary power 424; Slayer's Mosh (effect 2250), IncomingDamageMultiplier MultiplyCompound.</summary>
         public const double MoveToLocationAoeDamageTalentTargetExtraInkDamageIncomingDamageScaler = 1.2;
     }
 

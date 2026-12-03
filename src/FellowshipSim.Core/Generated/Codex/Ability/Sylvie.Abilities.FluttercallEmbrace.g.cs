@@ -4,27 +4,19 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 partial class FluttercallEmbrace
 {
-    /// <summary>Fluttercall: Embrace, ability 1080 of the game data.</summary>
     public const int AbilityId = 1080;
 
-    /// <summary>Game data: <c>name</c> of ability 1080.</summary>
     public const string AbilityName = "Fluttercall: Embrace";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1080.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_BlueButterfly_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1080.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Utility;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1080.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1080.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1080.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>duration</c> of ability 1080.</summary>
     public const double AbilityDuration = 0.3;
 }

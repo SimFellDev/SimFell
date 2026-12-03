@@ -5,45 +5,23 @@ public class Sapphire : Gem
     public const int AncestralSurgeEffectId = 1919;
     public const int AncestralSurgeIIEffectId = 1920;
 
-    /// <summary>
-    /// Resonating Soul's effect <c>GE_GemBonus_IncomingHealMultiplierForMissingHealth_IncHealBuff</c>: effect 1929, IncomingDamageMultiplier
-    /// MultiplyCompound, its value set at runtime (the export's record has no magnitude). Despite the name it changes the damage the
-    /// hero takes alone (combat logs: kYCNMwGW6cRKngr2 fight 2 and 1p7AXmHfwV9CYMxR fight 30, 61 hits; WP03).
-    /// </summary>
     public const int ResonatingSoulEffectId = 1929;
 
-    /// <summary>
-    /// Resonating Soul's reduction for each step of missing health, node 3 (rank I). <c>CT_GemConstants</c> row
-    /// <c>GemBonus.IncomingHealMultiplierForMissingHealth.MultiplierPerMissingHealthPercentage.Small</c>, a point of missing health.
-    /// </summary>
     public const double ResonatingSoulSmallPerPercent = 0.001;
 
-    /// <summary>The same for node 8 (rank II): row <c>...MultiplierPerMissingHealthPercentage.Medium</c>.</summary>
     public const double ResonatingSoulMediumPerPercent = 0.003;
 
-    /// <summary>Resonating Soul's step of missing health, in points ("For every 10% Health you are missing"; node value HealthInterval 0.1).</summary>
     public const int ResonatingSoulStepPercent = 10;
 
-    /// <summary>
-    /// The number of steps of missing health at <paramref name="healthShare"/>: floor(round(100 × missing share) / 10), with no cap
-    /// (Blueprint <c>GA_GemBonus_IncomingHealMultiplierForMissingHealth_Base</c>, ubergraph offsets 1414 to 1933 and 329 to 1239;
-    /// WP03's research, <c>data/research/tank-healer/wp03/gda3</c>).
-    /// </summary>
     public static int ResonatingSoulSteps(double healthShare) =>
         (int)Math.Floor(Math.Round(100.0 * (1.0 - healthShare), MidpointRounding.AwayFromZero) / ResonatingSoulStepPercent);
 
-    /// <summary>
-    /// Resonating Soul's aura of a node (3 or 8) at <paramref name="healthShare"/>: IncomingDamageMultiplier ×
-    /// (1 − step percent × steps × the row's per-percent value); null with no missing step. The record's own values are the
-    /// node's DamageReduction (0.01 and 0.03 a step), which equal the step percent times the rows.
-    /// </summary>
     public static AuraDef? ResonatingSoulAura(GemNode node, double healthShare) =>
         ResonatingSoulSteps(healthShare) <= 0
             ? null
             : AuraDef.Effect(node.Name, ResonatingSoulEffectId, 0, 1,
                 StatModifier.More(StatType.IncomingDamageMultiplier, ResonatingSoulMultiplier(node, healthShare)));
 
-    /// <summary>Resonating Soul's IncomingDamageMultiplier of a node (3 or 8) at <paramref name="healthShare"/>; 1 with no missing step.</summary>
     public static double ResonatingSoulMultiplier(GemNode node, double healthShare)
     {
         int steps = ResonatingSoulSteps(healthShare);
@@ -71,30 +49,29 @@ public class Sapphire : Gem
     public override GemColor Color => GemColor.Sapphire;
     protected override IReadOnlyList<GemNode> NodeTable => AllNodes;
 
-    /// <summary>Blessing of the Prophet: seconds added to Spirit of Heroism.</summary>
     public double HeroismDurationBonus { get; private set; }
 
     protected override bool BindNode(Hero hero, GemNode node)
     {
         switch (node.Slot)
         {
-            case 1: // Ancestral Surge: more maximum Spirit Points, and Main Stat while Spirit of Heroism is active.
+            case 1:
                 hero.AddMaxSpiritPoints(node.Value("SpiritPointsBonus"));
                 hero.SpiritOfHeroismAuras.Add(hero.Register(node.Grants!));
                 return true;
-            case 2: // Mystic's Intuition: flat Stamina and Spirit rating.
+            case 2:
                 hero.Stats.SpiritRating += node.Value("SpiritBonus");
                 hero.Stats.Stamina += node.Value("StaminaBonus");
                 return true;
-            case 4: // Oracle's Foresight: Spirit.
+            case 4:
                 hero.Stats.BonusSpirit += node.Value("SpiritBonus");
                 return true;
-            case 5: // Blessing of the Prophet: a cheaper Spirit ability and a longer Spirit of Heroism.
+            case 5:
                 hero.SpiritAbilityCostReduction += node.Value("CostReduction");
                 HeroismDurationBonus = node.Value("DurationBonus");
                 hero.SpiritOfHeroismDurationBonus += HeroismDurationBonus;
                 return true;
-            case 3: // Resonating Soul: less damage taken for each step of missing health.
+            case 3:
                 BindResonatingSoul(hero);
                 return true;
             default:
@@ -104,13 +81,6 @@ public class Sapphire : Gem
 
     private bool _resonatingBound;
 
-    /// <summary>
-    /// The hero's aura of the active rank follows its health at every change (Blueprint: recomputed on every Health change). The
-    /// aura of the old step is replaced by the new one's, and removed with no step. No log has the aura's events, so a replay
-    /// (<see cref="Hero.FollowsLog"/>) gives no aura: each hit on the hero has the multiplier of its health then as a factor of
-    /// the hero's member (<see cref="PartyMember.IncomingDamageFactors"/>), and the hero's auras change at no replayed hit or
-    /// heal (an aura's change moves the order of the hero's events at one time).
-    /// </summary>
     private void BindResonatingSoul(Hero hero)
     {
         if (_resonatingBound) return;
@@ -125,7 +95,6 @@ public class Sapphire : Gem
         };
     }
 
-    /// <summary>A replay's Resonating Soul multiplier at the member's health.</summary>
     private double ReplayFactor(PartyMember member) =>
         NodeInSlot(3) is { } node ? ResonatingSoulMultiplier(node, member.Health.Share) : 1.0;
 
@@ -143,10 +112,6 @@ public class Sapphire : Gem
         if (node.Slot == 3) BindResonatingSoul(hero);
     }
 
-    /// <summary>
-    /// Ancestral Surge's Spirit Points and aura and Blessing of the Prophet's cost and duration follow the active nodes of slots 1 and 5
-    /// (a rank, or a node reached or lost in a fight, or back to the bound ones).
-    /// </summary>
     protected override void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now)
     {
         var oldSurge = before.FirstOrDefault(n => n.Slot == 1);

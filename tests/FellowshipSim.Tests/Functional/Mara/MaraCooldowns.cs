@@ -4,18 +4,8 @@ using FellowshipSim.Core.Heroes.Mara.Talents;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// How long Mara's cooldowns last: the base durations and charges, and what haste does to them (Widow's Bite, Brooding Shadows and the
-/// auto attack are shortened by it).
-///
-/// Every duration is checked on both sides of its end, 0.1s before and 0.1s after, measured from the cast (all of Mara's abilities are
-/// instant).
-/// </summary>
 public class MaraCooldowns
 {
-    // ---- Base durations and haste
-
-    /// <summary>The cooldowns of Maiden of Death (60 seconds) and Final Stratagem (180) are not shortened by haste.</summary>
     [Theory]
     [InlineData("Maiden of Death", 60, 0.0)]
     [InlineData("Maiden of Death", 60, 0.5)]
@@ -34,22 +24,14 @@ public class MaraCooldowns
         Assert.True(f.IsReady(ability));
     }
 
-    // ---- Hemorrhaging Strike
-
-    /// <summary>
-    /// Hemorrhaging Strike has no cooldown: only the 1 second global cooldown holds back a recast, so a second Hemorrhaging Strike goes
-    /// out as soon as the first one's global cooldown is over, 1 second after it.
-    ///
-    /// Game data: its cooldown row has no value, so the cooldown is 0; combat logs: two casts 1.034s apart (NOTES.md, Hemorrhaging Strike).
-    /// </summary>
     [Fact]
     public void Hemorrhaging_Strike_Has_No_Cooldown()
     {
         var f = StepFights.Mara();
-        f.Set(Mara.ComboPoints, 1); // enough to cast Hemorrhaging Strike
+        f.Set(Mara.ComboPoints, 1);
 
         f.Cast<HemorrhagingStrike>();
-        f.Set(Mara.ComboPoints, 1); // enough for the second
+        f.Set(Mara.ComboPoints, 1);
 
         Assert.True(f.IsReady<HemorrhagingStrike>());
         f.Cast<HemorrhagingStrike>();
@@ -57,17 +39,6 @@ public class MaraCooldowns
         AssertSeconds(1.0, (casts[1].Time - casts[0].Time).TotalSeconds);
     }
 
-    // ---- Widow's Bite
-
-    /// <summary>
-    /// Widow's Bite has 3 charges of 9 seconds, and haste speeds the recharge: a spent charge is back 9 / (1 + haste) seconds after the
-    /// cast.
-    ///
-    /// Haste is an acceleration: the charge keeps its 9 seconds and recharges 1 + haste times as fast (recovery rate 1 + haste).
-    ///
-    /// TODO: fails with haste: the charge comes back about 0.17s late, as Rime's Cold Snap and Ardeos's Fire Ball (the faster rate starts
-    /// after the first global cooldown).
-    /// </summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.2)]
@@ -86,15 +57,6 @@ public class MaraCooldowns
         Assert.Equal(3, f.Charges<WidowsBite>());
     }
 
-    // ---- Brooding Shadows
-
-    /// <summary>
-    /// Brooding Shadows has 2 charges of 15 seconds, and haste speeds the recharge. The cast spends no charge; the attack that ends Stealth
-    /// does, in combat: 2 charges after the cast, 1 after a Backstab from Stealth, and the charge back 15 / (1 + haste) seconds after it.
-    /// Haste is an acceleration: the charge keeps its 15 seconds and recharges 1 + haste times as fast (recovery rate 1 + haste).
-    ///
-    /// Game data: a manual cooldown commitment, the Stealth monitor commits the cooldown as Stealth ends (NOTES.md, Stealth).
-    /// </summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.2)]
@@ -105,7 +67,7 @@ public class MaraCooldowns
         f.Cast<BroodingShadows>();
         Assert.Equal(2, f.Charges<BroodingShadows>());
 
-        f.Cast<StealthBackstab>(); // ends Stealth
+        f.Cast<StealthBackstab>();
         double end = f.CompletedAt("Stealth Backstab") + 15 / (1 + haste);
 
         Assert.Equal(1 + haste, f.AccelerationRate<BroodingShadows>());
@@ -115,9 +77,6 @@ public class MaraCooldowns
         Assert.Equal(2, f.Charges<BroodingShadows>());
     }
 
-    /// <summary>
-    /// Casting Brooding Shadows again in Stealth ends Stealth and spends no charge: after the recast you are out of Stealth with 2 charges.
-    /// </summary>
     [Fact]
     public void A_Recast_Of_Brooding_Shadows_Ends_Stealth_And_Spends_No_Charge()
     {
@@ -125,7 +84,7 @@ public class MaraCooldowns
 
         f.Cast<BroodingShadows>();
         Assert.True(f.Has(BroodingShadows.Stealth));
-        f.Wait(1); // past the padding
+        f.Wait(1);
 
         f.Cast<BroodingShadows>();
 
@@ -134,9 +93,6 @@ public class MaraCooldowns
         check.Equal(2, f.Charges<BroodingShadows>());
     }
 
-    // ---- Macabre Stratagem
-
-    /// <summary>With the Macabre Stratagem talent, Macabre Stratagem has a 180 second cooldown.</summary>
     [Fact]
     public void Macabre_Stratagem_Has_A_180_Second_Cooldown()
     {
@@ -151,12 +107,6 @@ public class MaraCooldowns
         Assert.True(f.IsReady<MacabreStratagem>());
     }
 
-    // ---- Sinner's Pride
-
-    /// <summary>
-    /// With Sinner's Pride, each Combo Point you spend reduces the cooldown of Maiden of Death by 0.6 seconds: Maiden of Death, then a
-    /// Queen's Fang with 6 Combo Points, and Maiden of Death is ready 60 - 6 x 0.6 = 56.4 seconds after the first cast.
-    /// </summary>
     [Fact]
     public void Sinners_Pride_Reduces_Maiden_Of_Deaths_Cooldown_By_0_6_Seconds_Per_Combo_Point()
     {
@@ -173,9 +123,6 @@ public class MaraCooldowns
         Assert.True(f.IsReady<MaidenOfDeath>());
     }
 
-    // ---- Attack
-
-    /// <summary>Your auto attack swings every 1.5 seconds, shortened by haste: 1.5 / (1 + haste).</summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.2)]

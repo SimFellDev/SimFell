@@ -29,7 +29,7 @@ The whole suite runs in well under a second, since every fight is a few seconds 
 
 - **Normative.** The test states the game's rule. A failure means the engine is wrong or the rule changed. Never bend a test to match the
   engine. When the game is known to differ from its tooltip (from logs or game data), the test states what the game does. When the rule is
-  unverified, the test still runs, with a TODO (see Unverified rules).
+  unverified, the test still runs, and the hero's `NOTES.md` lists the rule under `Unverified` (see Unverified rules).
 - **One rule per test**, as one tooltip or one sentence of a tooltip states it. "Ice Blitz makes you deal 20% more damage for 20 seconds,
   and does not use the global cooldown" is one test. A cost and a buff, which would be stated separately, are two tests.
 - **Deterministic by intent.** The test forces every random outcome it reads, so nothing depends on the seed (see Dice).
@@ -97,10 +97,9 @@ Nothing outside the tests uses the harness. Its own tests are `Harness/StepDrive
 
 ## Where a test goes
 
-- **Inside a category file, one section per ability or talent** (`// ---- Icy Flow`). The section holds the rule of its own tooltip first,
-  then the rules where it meets other abilities or talents. An interaction goes in the section of the ability or talent whose tooltip
-  states it: Glacial Blast being instant during Wrath of Winter is in the Wrath of Winter section. A section's title names where the
-  subject's other rules are, when another file has them (`// ---- Burstbolter (its extra Anima is in RimeResourceEconomy.cs)`).
+- **Inside a category file, one section per ability or talent**: its tests next to each other. The section holds the rule of its own tooltip first, then the rules where it meets other abilities or talents. An
+  interaction goes in the section of the ability or talent whose tooltip states it: Glacial Blast being instant during Wrath of Winter is
+  in the Wrath of Winter section.
 - **Variants of one rule are one flat theory**, with the variant as parameters (`bool supreme, bool soulfrost, double haste`). Write every
   row out as an `[InlineData(...)]`, even for a cross product (4 variants x 4 hastes is 16 rows), so the reader sees each case. No
   `MemberData` generators, and no abstract base class with a nested class per variant.
@@ -116,7 +115,6 @@ Nothing outside the tests uses the harness. Its own tests are `Harness/StepDrive
 ## Anatomy
 
 ```csharp
-/// <summary>A Frost Bolt gives 3 Anima when its cast completes, not when it starts.</summary>
 [Fact]
 public void Frost_Bolt_Gives_3_Anima_When_The_Cast_Completes()
 {
@@ -132,12 +130,10 @@ public void Frost_Bolt_Gives_3_Anima_When_The_Cast_Completes()
 ```
 
 - **Name:** the rule in a few words, with its numbers when they are short: `Glacial_Blast_Costs_2_Winter_Orbs`, not `GlacialBlastCost`.
-  The name states a rule, not a topic. When the rule is a formula, the name gives its gist and the doc comment gives the formula.
-- **Doc comment:** first, the scenario as a player reads it, in game terms, in one sentence if possible and one paragraph at most. Then,
-  optionally and after a blank `///` line, at most one paragraph of details the code does not show: a tolerance, a choice of values, where
-  the rest of the rule is tested. Going over these limits is a smell: the test probably does too much.
-- **Comments** go at the end of the line they explain: set-up shortcuts (`// enough to cast it`), why a wait is that long
-  (`// the comet falls`), what is forced and why. Never restate the code.
+  The name states a rule, not a topic. When the rule is a formula, the name gives its gist and the body writes the formula out (see
+  Tolerances). A game data value's source is in the name or in the hero's `NOTES.md`.
+- **No comments.** The name is the scenario as a player reads it, in game terms. A wait's length or a set-up value has a named local
+  (`double cometFalls = 4.0`) when the call alone does not say what it is for.
 - **Body:** arrange, act and assert, separated by blank lines. The arrange part has two blocks:
   1. **Building the fight:** `StepFights`, talents, forcing, and set-up shortcuts such as `Set`, `Apply` or Winter Orbs.
   2. After a blank line, **the casts that set up the scenario** (Flight of the Navir before the torrent it changes). A shortcut that must
@@ -147,7 +143,7 @@ public void Frost_Bolt_Gives_3_Anima_When_The_Cast_Completes()
   var f = StepFights.Rime(haste: haste, talents: [.. talents]);
 
   f.Cast<FlightOfTheNavir>();
-  if (soulfrost) f.Apply(SoulfrostTorrent.Buff); // the empowered torrent
+  if (soulfrost) f.Apply(SoulfrostTorrent.Buff);
 
   f.Cast<FreezingTorrent>();
   ```
@@ -164,7 +160,7 @@ public void Frost_Bolt_Gives_3_Anima_When_The_Cast_Completes()
 - **The main stat is `mainStat`, never Intellect, Strength or Agility.** Every hero's main stat works the same way, and what the game calls
   it is cosmetic. Realistic values are around 100–200.
 - **Set-up shortcuts** for state are fine and expected: `f.Set(Hero.SpiritPoints, 100)`, `f.Apply(GlacialAssault.Buff, stacks: 4)`,
-  `f.RimeOf().WinterOrbs = 2`, `f.ResetCooldown<StarfallVolley>()`, `f.Remove(Chronoshift.Barrier)`. Say why in a comment on the line. Use the hero's own class (`f.RimeOf()`) only for the hero's own state.
+  `f.RimeOf().WinterOrbs = 2`, `f.ResetCooldown<StarfallVolley>()`, `f.Remove(Chronoshift.Barrier)`. Use the hero's own class (`f.RimeOf()`) only for the hero's own state.
   `f.Defeat(enemy)` kills an enemy, since the engine's enemies die on a schedule, never from damage. `f.SetHealth(0.26)` wounds one.
 - **Real sources, not engine values.** An effect comes from what gives it in the game: a talent, a gem's power
   (`gemPower: new() { [GemColor.Emerald] = 1500 }` for Blessing of the Commander - II), a weapon. Never set an engine stat
@@ -241,7 +237,7 @@ Assert.True(f.IsReady(ability));
 
 - This applies to buffs, debuffs, cooldowns and charges alike.
 - **Measure from what starts the effect.** Most effects start when the cast completes (`f.CompletedAt(...)`), not at 0.
-- `WaitUntil(t)` takes a time on the fight clock. Use `Wait(seconds)` only to let things land (`f.Wait(4.0); // the comet falls`).
+- `WaitUntil(t)` takes a time on the fight clock. Use `Wait(seconds)` only to let things land (`f.Wait(cometFalls)`).
 - Avoid hastes that land exactly on a breakpoint, unless the breakpoint is the point.
 - A channel's cast completes when the channel starts, so `LastCastDuration` is 0 for it. Its length is the time the cast returns
   (`f.Seconds()` after `f.Cast<FreezingTorrent>()` at 0s).
@@ -251,7 +247,7 @@ Assert.True(f.IsReady(ability));
 Precise timing is irrelevant almost all the time. Test how long a buff, debuff, cooldown or window lasts, as above: that decides what
 lands in it. Do not test when a hit lands within a cast (the spacing of spins within a cast, an extra strike's delay, a proc's or
 a summon's first attack, a travel time), unless the user asks for that test. A small time offset is out of the sim's current scope: it
-does not model flight time for most abilities. Waiting long enough for the hits to land (`f.Wait(4.0); // the comet falls`) is fine.
+does not model flight time for most abilities. Waiting long enough for the hits to land (`f.Wait(cometFalls)`) is fine.
 
 ## Damage
 
@@ -292,8 +288,8 @@ AssertRatio(1.2, blitzBoltDamage / plainBoltDamage);
   - a damage over time (a Dot or Hot effect) gives a partial tick when at least 0.1 seconds (3 server frames) are left:
     `PartialTick(duration, tick, 0.1)`;
   - another periodic effect, such as a channel whose hits are counted, gives one when at least a server frame (1/30 second) is left:
-    `PartialTick(duration, tick, PeriodicEffect.ServerFrameSeconds)`. This one is not fully confirmed in game; say so in the doc comment.
-- A wider tolerance needs a reason in the doc comment.
+    `PartialTick(duration, tick, PeriodicEffect.ServerFrameSeconds)`. No log has fully confirmed this threshold.
+- A wider tolerance has its reason in the test's name or in the hero's `NOTES.md`.
 
 ## Naming abilities
 
@@ -318,9 +314,9 @@ are read by their game name: `f.Damage("Frost Swallows")`.
 
 ## Unverified rules
 
-A test whose rule is not confirmed still runs. Its doc comment says where the engine's behaviour comes from (a log, "per the user", or
-nothing) and has a `TODO` saying what to confirm: "TODO: confirm in the game data whether the threshold counts the blast's own target"
-(Glacial Assault's explosion).
+A test whose rule is not confirmed still runs. The hero's `NOTES.md` lists the rule under its `Unverified` heading, with the source of
+the engine's behaviour (a log, "per the user", or none) and the fact to confirm: "the game data has not shown whether the threshold
+counts the blast's own target" (Glacial Assault's explosion).
 
 Skip a test only when the engine disagrees with a confirmed rule, with a reason naming what the engine does. A skipped test is still a
 written test, never a placeholder with `Assert.Fail`.

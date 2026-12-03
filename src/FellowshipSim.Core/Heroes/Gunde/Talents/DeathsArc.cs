@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Gunde.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Gunde.Talents;
 
-/// <summary>
-/// Talent 748 / effect 3208: "Each time you use Blood Arc, it has a chance to instantly reset its cooldown and
-/// cause your next Blood Arc to have increased Critical Strike chance." Crit chance beyond a guaranteed crit is a grievous crit.
-/// </summary>
 public partial class DeathsArc : Talent
 {
     public const int EffectId = 3208;
@@ -20,7 +16,6 @@ public partial class DeathsArc : Talent
     {
         var bloodArc = hero.GetAbility<BloodArc>();
         if (bloodArc == null) return;
-        // The Blood Arc cast with it crits; then each cast may reset the cooldown and grant the next one.
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability != bloodArc || !hero.Auras.HasAura(Buff, cast.Time)) return;

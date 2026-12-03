@@ -7,11 +7,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The pattern reader (<see cref="PatternReader"/>) over named whole-fight files of patch 0.5.1.0: the kinds it finds, their
-/// hits and casts, the pattern's base damage a second against the log's, and the default list over every file of the
-/// patch. Without the files a test does nothing.
-/// </summary>
 public class PatternReaderTests(ITestOutputHelper output)
 {
     private static string? Path(string fight)
@@ -20,7 +15,6 @@ public class PatternReaderTests(ITestOutputHelper output)
         return File.Exists(path) ? path : null;
     }
 
-    // The log's base amount a second over the fight's seconds in combat, and the pattern's.
     private static (double Log, double Pattern) Rates(PatternReading reading)
     {
         double seconds = reading.Seconds(IncomingHitPhase.Any);
@@ -45,7 +39,6 @@ public class PatternReaderTests(ITestOutputHelper output)
         output.WriteLine($"{fight}: boss {reading.BossSeconds:F1} s, trash {reading.TrashSeconds:F1} s; log {log:F2}, pattern {pattern:F2} ({pattern / log:F5})");
         foreach (var g in reading.Groups) output.WriteLine($"  {g.Phase} {g.Name} {g.Target} {g.Count}: {g.Hits} hits, {g.Casts} casts");
         foreach (var k in reading.Kinds()) output.WriteLine($"  {IncomingHitLine.Format(k)}");
-        // By the rate match: the residue is the amount's rounding to 0.1 and the interval's to 0.001.
         Assert.InRange(pattern / log, 0.98, 1.02);
     }
 
@@ -57,7 +50,6 @@ public class PatternReaderTests(ITestOutputHelper output)
         var kinds = reading.Kinds();
         output.WriteLine(string.Join("\n", kinds.Select(IncomingHitLine.Format)));
         foreach (var g in reading.Groups) output.WriteLine($"{g.Phase} {g.Name} {g.Target} {g.Count}: {g.Hits} hits, {g.Casts} casts");
-        // Its boss phase (Ruins of Regath) has no auto attack line; its trash phase has one.
         Assert.Contains(kinds, k => k is { Name: PatternReader.AutoAttack, Target: IncomingHitTarget.Tank, Phase: IncomingHitPhase.Trash });
         Assert.Contains(kinds, k => k is { Name: PatternReader.Aoe, Target: IncomingHitTarget.All, Phase: IncomingHitPhase.Boss });
         Assert.Contains(kinds, k => k is { Name: PatternReader.PhysicalHit, Target: IncomingHitTarget.Tank, Phase: IncomingHitPhase.Boss });
@@ -103,7 +95,6 @@ public class PatternReaderTests(ITestOutputHelper output)
         var kinds = reading.Kinds();
         foreach (var kind in kinds)
         {
-            // Each line's spread and interval sigma are those of its group's and its folded groups' landed hits and gaps.
             var host = reading.Folded().Keys.Single(g => g.Name == kind.Name && g.Target == kind.Target && g.Phase == kind.Phase
                 && (kind.Target is IncomingHitTarget.Tank or IncomingHitTarget.All || g.Count == kind.Count));
             var casts = hosts.Where(h => h.Value == host).SelectMany(h => h.Key.CastList).ToList();
@@ -111,7 +102,6 @@ public class PatternReaderTests(ITestOutputHelper output)
             var gaps = casts.Select(c => c.PhaseSeconds).Order().Zip(casts.Select(c => c.PhaseSeconds).Order().Skip(1), (a, b) => b - a).ToList();
             double cv = PatternReading.CoefficientOfVariation(gaps);
             output.WriteLine($"{IncomingHitLine.Format(kind)}: {landed.Count} landed, amounts CV {PatternReading.CoefficientOfVariation(landed):F3}, {gaps.Count} gaps, CV {cv:F3}");
-            // A damage over time with its duration as its interval has the amount of the logs' rate instead.
             if (!(kind.Periodic && kind.Interval == kind.Duration)) Assert.Equal(Math.Round(landed.Average(), 1), kind.Amount, 1);
             Assert.Equal(Math.Round(Math.Min(2, 2 * Math.Sqrt(3) * PatternReading.CoefficientOfVariation(landed)), 2), kind.Spread);
             Assert.Equal(gaps.Count >= 2 ? Math.Round(Math.Min(3, Math.Sqrt(Math.Log(1 + cv * cv))), 2) : null, kind.IntervalSigma);
@@ -151,7 +141,6 @@ public class PatternReaderTests(ITestOutputHelper output)
             readings.Add(PatternReader.Read(raw, fight: System.IO.Path.GetFileName(path)));
         }
         output.WriteLine($"{readings.Count} files of {GamePatch.Current.Name}");
-        // The 41 files of the default list's measure; a new file of the patch is a new measure.
         if (readings.Count != 41) return;
         var all = PatternReading.Combine(readings);
         Assert.Equal((14_570, 25_435), ((int)Math.Round(all.BossSeconds), (int)Math.Round(all.TrashSeconds)));

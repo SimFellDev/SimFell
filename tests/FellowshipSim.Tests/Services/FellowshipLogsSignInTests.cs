@@ -2,13 +2,11 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.Tests.Services;
 
-/// <summary>Signing in to FellowshipLogs with PKCE: the challenge as the standard computes it, and the sign-in page's address.</summary>
 public class FellowshipLogsSignInTests
 {
     [Fact]
     public void The_Challenge_Is_The_Verifiers_SHA256_In_Base64url()
     {
-        // As Python's hashlib computes it: base64url(sha256(verifier)), unpadded.
         Assert.Equal("WkTxhmINhW-bB_0mX6MFD8PVlfUilr6SNfg2-UUnN2M", FellowshipLogsSignIn.Challenge("dBjftJeZ4CVP-mJ92K1ZhOVt3n4GfTvfcatrDaSu_cc7"));
         Assert.Matches("^[A-Za-z0-9_-]{43}$", FellowshipLogsSignIn.NewVerifier());
     }

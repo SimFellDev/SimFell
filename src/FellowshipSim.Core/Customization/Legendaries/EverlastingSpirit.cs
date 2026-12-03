@@ -2,19 +2,10 @@ using FellowshipSim.Core.Heroes.Meiko.Abilities;
 
 namespace FellowshipSim.Core.Customization.Legendaries;
 
-/// <summary>
-/// Legendary power 447: "Your Serenity grants you Everlasting Spirit for 9 seconds, reducing all damage you take by 0.40%
-/// per stack of Serenity consumed. When Everlasting Spirit expires, you release a pulse of energy onto all enemies around
-/// you, dealing 35% Agility damage. An additional 10% Agility damage is added for each stack of Serenity that was
-/// consumed." Effect 1510 is the buff; the pulse is ability 1677, logged as effect 2450, with damage falloff beyond
-/// <see cref="Constants.DamageReductionLessHealAoeDamageTargetCountDamageScalingThreshold"/> targets. The game data's <see cref="Constants.DamageReductionLessHealAoeDamageAgilityCoefficientMultiplierPerStack"/>
-/// differs from the tooltip's 10% per stack; the engine takes the tooltip. UNVERIFIED: no combat log has the pulse.
-/// </summary>
 public partial class EverlastingSpirit : Legendary
 {
     public const int BuffEffectId = 1510;
     public const int PulseEffectId = 2450;
-    /// <summary>Tooltip: "An additional 10% Agility damage is added for each stack of Serenity that was consumed."</summary>
     public const double PulseCoefficientPerStack = 0.10;
 
     public static readonly AuraDef Buff = AuraDef.Effect("Everlasting Spirit", BuffEffectId, Constants.DamageReductionLessHealDuration);
@@ -31,7 +22,6 @@ public partial class EverlastingSpirit : Legendary
             var expiry = applied.ExpiresAt;
             ctx.ScheduleAt(expiry, c =>
             {
-                // A later Serenity refreshed the buff: its own expiry pulses.
                 if (hero.Auras.Get(Buff, c.CurrentTime) is { } aura && aura.ExpiresAt > expiry) return;
                 double coefficient = Constants.DamageReductionLessHealAoeDamageAgilityCoefficient + PulseCoefficientPerStack * stacksConsumed;
                 var enemies = c.Outcomes.SelectTargets(pulseId, c.ActiveEnemies, c);

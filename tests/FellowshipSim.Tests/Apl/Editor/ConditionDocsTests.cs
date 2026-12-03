@@ -4,7 +4,6 @@ using FellowshipSim.UI.Apl;
 
 namespace FellowshipSim.Tests.Apl.Editor;
 
-/// <summary>Every value, property, scope and operator a condition reads has a label and a meaning for the editor and the condition reference.</summary>
 public class ConditionDocsTests
 {
     private readonly AplVocabulary _v = EditorVocabulary.Create();

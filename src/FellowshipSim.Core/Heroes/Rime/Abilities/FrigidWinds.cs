@@ -1,9 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Rime.Abilities;
 
-/// <summary>
-/// Ability 1021: blasts enemies in front of you with arctic winds, knocking them back and slowing them. Can be used during
-/// Global Cooldown. Effect 1385 "Frigid Winds", a MoveSpeed multiplier (game data). No damage. The enemies in front are the target alone.
-/// </summary>
 public partial class FrigidWinds : RimeAbility
 {
     public const int DebuffEffectId = 1385;

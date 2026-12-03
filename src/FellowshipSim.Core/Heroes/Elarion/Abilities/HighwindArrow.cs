@@ -2,31 +2,18 @@ using FellowshipSim.Core.Heroes.Elarion.Talents;
 
 namespace FellowshipSim.Core.Heroes.Elarion.Abilities;
 
-/// <summary>
-/// Ability 1313: "Fire a Highwind Arrow, dealing physical damage to target enemy. Highwind Arrow Ricochets to
-/// additional enemies near your target, dealing physical damage to them. Highwind Arrow gains Cooldown Acceleration equal
-/// to your Haste." Has a cast time, costs Focus and recharges its charges (cooldownTimeRateScalesOff Haste).
-/// Combat logs (fXyzwGcQkTrLD34R fight 4): each ricochet strikes another enemy a few server frames after the hit before
-/// it, for a share of the first hit (<see cref="Constants.BounceDamageMultiplierAfterFirstHit"/>), with the cast's bonuses and
-/// crit chance (a Lethal Shots cast's ricochets are grievous crits too).
-/// </summary>
 public partial class HighwindArrow : ElarionAbility
 {
     public const int BaseRicochets = 2;
 
-    /// <summary>Talent 126 Resurgent Winds: the buffed Highwind Arrow deals more damage.</summary>
     public const double ResurgentWindsMultiplier = 1.5;
 
-    /// <summary>Resurgent Winds is taken: its buff makes the next Highwind Arrow instant, free and stronger.</summary>
     public bool HasResurgentWinds { get; set; }
 
-    /// <summary>Ricochets of the cast resolving now (Final Crescendo raises them for one cast); read once by the cast.</summary>
     public int CastRicochets { get; set; } = BaseRicochets;
 
-    /// <summary>A Highwind Arrow was cast (Rising Moon, Event Horizon).</summary>
     public event Action<SimulationContext>? Cast;
 
-    /// <summary>A cast's ricochets that found no enemy, once its last arrow is done (Striker's Aim).</summary>
     public event Action<SimulationContext, int>? RicochetsMissed;
 
     public HighwindArrow(Elarion owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -86,7 +73,6 @@ public partial class HighwindArrow : ElarionAbility
                 RicochetsMissed?.Invoke(c, 0);
                 return;
             }
-            // The ricochet leaves as the hit before it lands; a replay takes its flight from the log.
             Ricochet(c, left);
         }
 

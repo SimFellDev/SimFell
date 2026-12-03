@@ -1,12 +1,5 @@
 namespace FellowshipSim.Core.Customization.CommonAbilities;
 
-/// <summary>
-/// Ability 1504 (a relic ability): instant, with a 1.5s global cooldown of its own that Haste shortens, and a 120s cooldown
-/// (row `RelicPower.Portal.Cooldown`) times the relic cooldown gem factor.
-/// The cast applies no effect to the caster; Portal Sickness (effect 2176, 20s, no stat modifier) comes from using the portal
-/// (<see cref="RelicTeleport"/>). No damage. Game data (build 26320967). Its padding cooldown, row
-/// `Hero.AbilityPaddingCooldown.Default.Duration` (0.3s), ends inside its global cooldown.
-/// </summary>
 public class ConjurePortal : RelicPower
 {
     public const int AbilityId = 1504;

@@ -8,11 +8,6 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Helena's defensive abilities, talents and Toughness in a sim, each value a number, on scripted hits through
-/// <see cref="SimulationContext.DealDamageTo"/> (magic hits of no flag: no armor, no avoidance, no block unless scripted).
-/// The tank passive (× 0.9) is on every hit.
-/// </summary>
 public class HelenaDefensiveTests
 {
     private const double Passive = 0.9;
@@ -163,17 +158,13 @@ public class HelenaDefensiveTests
             var ctx = new SimulationContext(hero);
             hero.BeginFight(ctx);
             var buff = hero.Talents.OfType<GleamingShield>().Single().Buff;
-            // The base is the build's Armor, ÷ 1.25 with The Oak: 1705 or 1364.
             double baseArmor = oak ? 1364 : 1705;
             Assert.Equal(0.03 * baseArmor, buff.Modifiers.Single().Value, 9);
             for (int i = 0; i < 10; i++) hero.Auras.Apply(buff, ctx.CurrentTime);
-            // (base + 10 × 0.03 × base) × The Oak's 1.25: the build's Armor × 1.3 either way.
             Assert.Equal(1705 * 1.3, ctx.MemberStat(ctx.HeroMember, StatType.Armor), 6);
             Assert.Equal(1705 * 1.3, hero.Armor(ctx.CurrentTime), 6);
         }
 
-        // With Stoic's Teachings - II (Diamond 1000, Armor +120) the stacks are of the gear's Armor alone: a build's Armor of
-        // 1855 is (1364 + 120) × 1.25, and 10 stacks give (1364 + 409.2 + 120) × 1.25 (mThk4v1f8WGbBd7Q fight 1's build).
         var stoic = new CharacterBuild { Hero = "Helena", Stamina = 500, PrimaryStat = 200, Armor = 1855, Talents = [GleamingShield.TalentId] };
         stoic.Augmentations.Add(new BuildEntry(Core.Customization.ProtectiveEnchants.TheOak.ProtectiveEnchantId, 1, "The Oak"));
         stoic.GemPower[Core.Customization.Gems.GemColor.Diamond] = 1000;
@@ -192,7 +183,6 @@ public class HelenaDefensiveTests
     {
         var (ctx, hero, enemy, _) = Fight(SecondWind.TalentId);
         double max = ctx.HeroMember.Health.Max;
-        // At tier 4 each 1000 taken prevented 1000 × 0.35 / 0.65.
         double perHit = 1000 * Passive * 0.65 * 0.35 / 0.65;
         int needed = (int)Math.Ceiling(0.3 * max / perHit);
         for (int i = 0; i < needed - 1; i++)

@@ -1,8 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Tariq.Abilities;
 
-// Each ability lists its game values as constants at the top (IDs and numbers from the game data).
-
-/// <summary>Base for Tariq's abilities.</summary>
 public abstract class TariqAbility : Ability
 {
     protected TariqAbility(Tariq owner, int id, string name, AbilityCategory category = AbilityCategory.None)
@@ -10,7 +7,6 @@ public abstract class TariqAbility : Ability
 
     protected Tariq Tariq => (Tariq)Owner;
 
-    /// <summary>Needs <paramref name="cost"/> Fury, then the cooldown.</summary>
     protected bool CanPay(SimulationContext ctx, double cost, bool explain, out string? reason)
     {
         double fury = Owner.ResourceAmount(Tariq.Fury);
@@ -22,10 +18,6 @@ public abstract class TariqAbility : Ability
         return base.CanCast(ctx, explain, out reason);
     }
 
-    /// <summary>
-    /// One hit on each of <paramref name="struck"/> (enemies already selected), each losing damage as sqrt(T/N) beyond
-    /// <paramref name="threshold"/> enemies.
-    /// </summary>
     protected void DealToEach(SimulationContext ctx, IReadOnlyList<EnemyTarget> struck, double threshold, double damageMultiplier = 1.0,
         string? overrideName = null, int? overrideId = null, double extraCritChance = 0.0)
     {

@@ -8,10 +8,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests.Apl;
 
-/// <summary>
-/// An action list sees a proc's gain once the proc reaction time has passed. Until then it reads the proc as it was before
-/// the gain: down, its stacks then, and its time left then.
-/// </summary>
 public class ProcReactionTests
 {
     private static readonly AuraDef Proc = AuraDef.Internal("Test Proc", 10, maxStacks: 3) with { IsProc = true };
@@ -41,7 +37,6 @@ public class ProcReactionTests
         hero.Auras.Apply(Proc, ctx.CurrentTime);
 
         Assert.Equal(1.0, Read(hero, ctx, "buff.test_proc.stack"));
-        // The time left before the gain, counting down from the old expiry.
         Assert.Equal(3.0, Read(hero, ctx, "buff.test_proc.remains"), 1);
 
         ctx.RunUntil(SimTime.FromSeconds(7) + Reaction);
@@ -72,8 +67,6 @@ public class ProcReactionTests
     [Fact]
     public void A_Debugged_Decision_Refuses_The_Cast_Of_A_Proc_Inside_The_Reaction_Time()
     {
-        // Tariq's default list after a first line that reads the Executioner's Grin proc of the fixture build's legendary:
-        // in fight 16 of this run, decisions fall inside the proc reaction time of its gain (4 of them, so a small engine change keeps one).
         var build = JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "tariq_character.json")))!;
         var lists = AplParser.ParseScript("actions=culling_strike,if=buff.executioners_grin.up\n"

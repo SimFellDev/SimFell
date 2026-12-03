@@ -2,8 +2,6 @@
 @using FellowshipSim.Core.Import
 @inject SimPageState Sim
 @inject IAppViews Views
-@* A compare's or finder's runs: each against the first (the baseline), with Load and View report; or one run's report
-   (its way back to the runs is in ResultNav, over the card). *@
 @if (Report is { } shown)
 {
     <div class="report-head">
@@ -173,13 +171,10 @@ else
 @code {
     [CascadingParameter] private ToastProvider Toasts { get; set; } = null!;
 
-    /// <summary>The runs, the first the baseline.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<SimRun> Runs { get; set; } = [];
 
-    /// <summary>The run whose report shows in place of the runs; null for the runs.</summary>
     [Parameter] public SimRun? Report { get; set; }
 
-    /// <summary>The sim's settings, every run's; null for a sim saved before they were kept.</summary>
     [Parameter] public SimSettings? Settings { get; set; }
 
     [Parameter] public EventCallback<SimRun?> ReportChanged { get; set; }
@@ -188,32 +183,24 @@ else
 
     private SimRun Base => Runs[0];
 
-    // A finder's baseline is the current build; a compare's is its first row.
     private string BaseName => Base.Label == "Current build" ? "Current build" : "Baseline";
 
     private IReadOnlyList<SimRun> Others => Runs.Skip(1).ToList();
 
     private SimRun Best => Others.Where(r => Change(r) > 0).MaxBy(r => r.Result.MeanDps) ?? Base;
 
-    // A column for the first target's DPS when the runs had more than one target.
     private bool Primary => Runs.Any(r => r.Result.PrimaryTargetDps is { } p && p > 0 && p < r.Result.MeanDps * 0.999);
 
-    // A column for the DPS to bosses when the runs were dungeon fights (with trash besides their bosses).
     private bool Boss => Runs.Any(r => SimJobResult.HasBossDps(r.Result));
 
-    // The hero on each row when the runs have more than one.
     private bool Heroes => Runs.Select(r => r.Hero).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
 
-    /// <summary>The run's DPS change against the baseline, in percent.</summary>
     private double Change(SimRun run) => Base.Result.MeanDps > 0 ? (run.Result.MeanDps / Base.Result.MeanDps - 1) * 100 : 0;
 
-    /// <summary>The 95% margin of a run's mean DPS.</summary>
     private static double Margin(SimRun run) => run.Result.Margin;
 
-    /// <summary>The 95% margin of the difference between a run's mean DPS and the baseline's.</summary>
     private double DifferenceMargin(SimRun run) => Math.Sqrt(Margin(run) * Margin(run) + Margin(Base) * Margin(Base));
 
-    /// <summary>1 for a clear gain, -1 for a clear loss, 0 inside the margin.</summary>
     private int Verdict(SimRun run)
     {
         double difference = run.Result.MeanDps - Base.Result.MeanDps;
@@ -222,14 +209,12 @@ else
 
     private string VerdictText(SimRun run) => Verdict(run) switch { > 0 => "Better", < 0 => "Worse", _ => "Too close to call" };
 
-    // The verdict in plain words: the change against what chance alone could do over this many fights.
     private string VerdictTitle(SimRun run) =>
         $"{SignedN(run.Result.MeanDps - Base.Result.MeanDps)} DPS; chance alone could move it by up to {N(DifferenceMargin(run))} DPS " +
         $"over {N(run.Result.Iterations)} fights, so the change is {(Verdict(run) == 0 ? "no bigger than chance" : "bigger than chance (95% sure)")}.";
 
     private string Class(SimRun run) => run == Base ? "same" : Verdict(run) switch { > 0 => "gain", < 0 => "loss", _ => "same" };
 
-    // The chart's range in percent: every change and its whisker, and zero, with a little room.
     private (double Low, double High) Range()
     {
         double low = 0, high = 0;
@@ -259,7 +244,6 @@ else
 
     private static string Signed(double percent) => (percent >= 0 ? "+" : "−") + Math.Abs(percent).ToString("0.00", CultureInfo.CurrentCulture) + "%";
 
-    // Puts the run's build and action list in the Sim page and shows it.
     private void Load(SimRun run)
     {
         try

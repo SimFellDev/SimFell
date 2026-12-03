@@ -2,7 +2,6 @@ using FellowshipSim.Core.Heroes.Rime.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Rime.Talents;
 
-/// <summary>Talent 43: Freezing Torrent ticks reduce Bursting Ice's cooldown; Cold Snap reduces Freezing Torrent's.</summary>
 public partial class ChillingFinesse : Talent
 {
     public override string Name => TalentName;

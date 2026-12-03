@@ -1,35 +1,24 @@
-/* The page's colours, fonts and element defaults. Each component's own rules are in its X.razor.css; rules several components share are in design-system.css. */
-
-/* Cinzel for the name and section headings, Inter for the rest; without the network, the fallbacks below. */
 @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap");
 
-/* One dark theme: black and gold. */
 :root {
-  /* Native scrollbars and form controls are dark. */
   color-scheme: dark;
   --bg: #000000;
-  /* The top bar, and the bar under it. */
   --header: #0f0f11;
   --bar: #0a0a0c;
   --surface: #121215;
-  /* Inputs, and tiles not picked. */
   --input: #0a0a0c;
   --text: #ecedee;
   --muted: #a1a1aa;
   --border: #27272a;
   --accent: #b08e58;
   --accent-text: #0f0f11;
-  /* Headings, the active section and picked tiles' text. */
   --heading: #d4af6e;
-  /* The background of a picked tile. */
   --selected: #1c1810;
   --good: #5fd69a;
   --warn: #f5a524;
   --bad: #f87191;
   --row-hover: #18181c;
-  /* A legendary item's name and frame, as the game colours them. */
   --legendary: #ff8c42;
-  /* Tooltips: a step lighter than the cards, so a tooltip over a card stands out. */
   --popover: #1f1f24;
   --popover-border: #3f3f46;
   --heading-font: Cinzel, Georgia, serif;
@@ -45,10 +34,6 @@
   --tok-function: var(--tok-operator);
   --tok-list: #f2a65a;
   --tok-keyword: #9aa5ce;
-  /*
-    The colour of each kind of name in the condition builder's value picker, one per ConditionKind id (--kind-<id>). The
-    picker lists the kinds in this order, so each kind's hue is far from the hues of the kinds beside it.
-  */
   --kind-buff: var(--tok-buff);
   --kind-debuff: var(--tok-debuff);
   --kind-dot: oklch(0.78 0.14 60);
@@ -77,7 +62,6 @@
 
 html,
 body {
-  /* Bars that run the window's full width reach past the page's own width. */
   overflow-x: clip;
 }
 
@@ -105,8 +89,6 @@ textarea {
   font: inherit;
 }
 
-/* The hero menu's chevron in place of the browser's arrow, 10px from the edge and 8px from the text. An image cannot read
-   a custom property, so its stroke is --muted's value. */
 select {
   appearance: none;
   padding-right: 32px;
@@ -116,7 +98,19 @@ select {
   background-size: 14px;
 }
 
-/* Each page load focuses its first heading (FocusOnNavigate) for screen readers; it needs no ring. */
+input[type="number"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
 h1:focus,
 h2:focus {
   outline: none;
@@ -150,9 +144,6 @@ code {
   font-size: 13px;
 }
 
-/* The APL Editor and the APL Debugger are up to 1760px wide. Scoped CSS keeps class names, so the rule reaches
-   MainLayout's main and DesktopShell's content. Each selector has an element name, so its specificity is higher than the
-   scoped max-width rule. */
 main.main:has(.apl-editor),
 div.content:has(.apl-editor),
 main.main:has(.apl-debugger),

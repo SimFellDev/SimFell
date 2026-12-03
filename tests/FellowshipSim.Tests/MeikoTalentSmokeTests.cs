@@ -10,13 +10,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Runs normal (APL) sims with each Meiko talent and legendary, checking it is imported and its effect shows up: its aura
-/// is gained (on Meiko or an enemy she hits) or its damage is dealt. The character is the one from the 7Zmfx9gq6HjvThzc
-/// fight 2 replay. The tree test covers Resonance of Earth, Stone Guard, Debilitating Vortex, Slipstream, Earthbourne,
-/// Harmonic Residual, Shattering Obelisk and Peacefield. The list builds Earthfall and Stormfall in turn (Rising Earth
-/// while Shatter Earth's cooldown has more than 22 seconds left), so both paths run on any number of enemies.
-/// </summary>
 public class MeikoTalentSmokeTests(ITestOutputHelper output)
 {
     private const string Apl = """
@@ -44,7 +37,6 @@ public class MeikoTalentSmokeTests(ITestOutputHelper output)
         actions+=/wind_kick
         """;
 
-    /// <summary>A talent with no part in the other talents' evidence; its own test leaves it out.</summary>
     private static readonly int[] BaseTalents = [PerfectStorm.TalentId];
 
     [Theory]
@@ -62,13 +54,11 @@ public class MeikoTalentSmokeTests(ITestOutputHelper output)
     {
         foreach (int targets in new[] { 1, 8 })
         {
-            // The base leaves the talent out, so only the talent can show the evidence.
             int[] without = BaseTalents.Where(t => t != talentId).ToArray();
             var (result, hero, gained) = Run([.. without, talentId], targets);
             Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
             Assert.Contains(hero.Talents, t => t.Id == talentId);
             Assert.True(result.MeanDps > 0);
-            // "more:" evidence is there without the talent too: the talent must add to it.
             bool more = evidence.StartsWith("more:");
             string shown = more ? evidence["more:".Length..] : evidence;
             double amount = Amount(result, gained, shown);
@@ -109,7 +99,6 @@ public class MeikoTalentSmokeTests(ITestOutputHelper output)
         Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
     }
 
-    /// <summary>Gains of an "aura:" or "debuff:" evidence, or the DPS of a "damage:" one.</summary>
     private static double Amount(MonteCarloResult result, Dictionary<string, int> gained, string evidence)
     {
         string[] parts = evidence.Split(':', 2);
@@ -124,7 +113,6 @@ public class MeikoTalentSmokeTests(ITestOutputHelper output)
     private static (MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained) Run(IEnumerable<int> talentIds, int targets,
         int iterations = 10, int? legendaryItemId = null)
     {
-        // The Meiko from 7Zmfx9gq6HjvThzc fight 2 (Empyrean Sands), as the replay imported it.
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "meiko_character.json")))!;
         build.Talents = talentIds.ToList();
@@ -132,13 +120,11 @@ public class MeikoTalentSmokeTests(ITestOutputHelper output)
         var hero = HeroImporter.Import(build);
         var gained = new Dictionary<string, int>();
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
-        // An enemy's debuffs count as "debuff:<name>" for each hit on it while they hold.
         hero.OnDamageDealt += (in hit) =>
         {
             if (hit.Target == null) return;
             foreach (var aura in hit.Target.Auras.Active(hit.Timestamp)) gained[$"debuff:{aura.Def.Name}"] = gained.GetValueOrDefault($"debuff:{aura.Def.Name}") + 1;
         };
-        // One thread: the simulator builds one hero, the one above.
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
         return (result, hero, gained);

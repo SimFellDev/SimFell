@@ -1,5 +1,3 @@
-// The browser's copy of SimFell's data folder (BrowserDataFolder.cs): one IndexedDB object store, a file's path under the
-// folder to its text.
 const Database = 'simfell';
 const Files = 'files';
 let opened;
@@ -25,7 +23,6 @@ async function transact(mode, action) {
   });
 }
 
-/** Every file's path. */
 export function list() {
   return transact('readonly', store => store.getAllKeys());
 }

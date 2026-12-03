@@ -6,16 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Aeona's Stagger of her own hits against the combat logs, over the Aeona slices of data/fights. Her staggered part of a
-/// hit is an <c>absorbed</c> event of Aura of Deferred Fate (1002739) with Aeona as its source: a hook's part after the
-/// absorbs, outside the hit's <c>amount</c> (driver 0x1450DCF40, listener 0x1452C85F0). With no pool left the log's H before
-/// Stagger is <c>amount</c> − the absorbs' parts + the part, and the part is 0.3 of it. With Stagger alone the log's damage
-/// after mitigation is <c>amount</c> + the part: read as an absorb's part, the part was out of the log's T, and the engine's
-/// T over it read 1.43 (0.7 of the hit). A hit the absorbs take whole has no part, at 2,492 of the 2,494 hits with a pool
-/// left. The 2 others are 2FWA9pVC1MjLKTzv fight 3 at 445.478 s (ability 813, part 4,622, pool left 494) and
-/// B8djLF1Gp9qbyzNx fight 23 at 774.630 s (ability 2374, part 6,732, pool left 820). Without the fights it does nothing.
-/// </summary>
 public class AeonaOwnStaggerLogTests(ITestOutputHelper output)
 {
     [Fact]
@@ -33,7 +23,6 @@ public class AeonaOwnStaggerLogTests(ITestOutputHelper output)
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
                 if (script.FightDate is not { } date || !GamePatch.Current.Covers(date, null) || script.Character == null) continue;
-                // Her own parts of Aura of Deferred Fate, by the hit's attacker and ability.
                 var ownParts = script.Observations.Absorbed.Where(a => a.Target == playerId && a.Source == playerId && a.AbilityId == auraId)
                     .GroupBy(a => (a.Attacker, a.HitAbilityId ?? 0)).ToDictionary(g => g.Key, g => g.ToList());
                 double OwnPart(LogHitTaken hit)

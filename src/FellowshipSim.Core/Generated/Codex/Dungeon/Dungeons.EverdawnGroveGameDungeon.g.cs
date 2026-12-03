@@ -2,46 +2,32 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>Everdawn Grove, dungeon 11 of the game data.</summary>
 public partial class EverdawnGroveGameDungeon : GameDungeon
 {
-    /// <summary>Everdawn Grove, dungeon 11 of the game data: a FellowshipLogs fight's gameZone ID.</summary>
     public const int DungeonId = 11;
 
-    /// <summary>Game data: <c>name</c> of dungeon 11.</summary>
     public const string DungeonName = "Everdawn Grove";
 
-    /// <summary>Game data: <c>description</c> of dungeon 11.</summary>
     public const string DungeonDescription = "In the radiant heart of Farvalaan, the Everdawn Grove blooms with golden grass and violet petals that shimmer beneath eternal sunlight. Now, shadows creep among the roots. Malgut, chieftain of the beastmen, seeks salvation for his tribe and instead finds corruption. Whispering voices promise him power, and the bloodstone crystals that grow from the soil pulse in answer. These once noble changelings call to Akari, the Dawn Lord, a great spirit who presides over Farvalaan's sunlit groves.";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon 11.</summary>
     public const string DungeonIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Codex_Dungeon_MF_full.webp";
 
-    /// <summary>Game data: the full size image URL of <c>background</c> of dungeon 11.</summary>
     public const string DungeonBackground = "https://cdn.codex.fellowshipanalyzer.com/ui/Loadingscreen_MF_01_full.webp";
 
-    /// <summary>Game data: <c>maxPlayers</c> of dungeon 11.</summary>
     public const int DungeonMaxPlayers = 4;
 
-    /// <summary>Game data: <c>qualifierTime</c> of dungeon 11.</summary>
     public const int DungeonQualifierTime = 710;
 
-    /// <summary>Game data: <c>requiredScore</c> of dungeon 11.</summary>
     public const int DungeonRequiredScore = 125;
 
-    /// <summary>Game data: <c>minimumHeroRank</c> of dungeon 11.</summary>
     public const int DungeonMinimumHeroRank = 0;
 
-    /// <summary>Game data: <c>levelType</c> of dungeon 11.</summary>
     public const string DungeonLevelType = "Adventure";
 
-    /// <summary>Game data: <c>minimumDifficulty</c> of dungeon 11.</summary>
     public const int DungeonMinimumDifficulty = 0;
 
-    /// <summary>Game data: <c>enabledInGame</c> of dungeon 11.</summary>
     public const bool DungeonEnabledInGame = false;
 
-    /// <summary>Game data: <c>placements</c> of dungeon 11, each creature by its class's ID and a factory of the class.</summary>
     public static readonly CodexPlacement[] DungeonPlacements =
     [
         new(BlightedDawnbloomGameCreature.ID, () => new BlightedDawnbloomGameCreature(), -14697.714, 14099.37, null),

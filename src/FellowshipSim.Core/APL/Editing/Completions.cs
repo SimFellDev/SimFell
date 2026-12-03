@@ -3,19 +3,12 @@ using FellowshipSim.Core.APL.Expressions;
 
 namespace FellowshipSim.Core.APL.Editing;
 
-/// <summary>The completion list of the code fields: the parts a condition can read after the word at the caret.</summary>
 public static class Completions
 {
     private static readonly ConditionalWeakTable<AplVocabulary, CompletionNode> Trees = new();
 
     private static readonly string[] Operators = ["and", "or", "not"];
 
-    /// <summary>
-    /// Every path a condition can read, as a tree of its '.'-separated parts: scope, name, property; a resource, with or
-    /// without its prefix, and its deficit; a named value; the action's own values; each part of the build; the enemies
-    /// with a debuff; a previous action; each math function's name; and the words 'and', 'or' and 'not'. Each node has
-    /// the kind its text is coloured by. <see cref="For"/> adds the list's variables.
-    /// </summary>
     public static CompletionNode TreeOf(AplVocabulary v) => Trees.GetValue(v, Build);
 
     private static CompletionNode Build(AplVocabulary v)
@@ -95,10 +88,6 @@ public static class Completions
         return root;
     }
 
-    /// <summary>
-    /// The parts after <paramref name="word"/>'s last '.', starting with its text after that '.': those starting with it
-    /// first, then those containing it.
-    /// </summary>
     public static IReadOnlyList<Completion> For(AplVocabulary v, string word, IReadOnlyList<string>? variables = null)
     {
         string[] parts = word.ToLowerInvariant().Split('.');
@@ -115,14 +104,12 @@ public static class Completions
                 ? entries.Where(e => !e.Text.StartsWith(partial, StringComparison.Ordinal) && e.Text.Contains(partial, StringComparison.Ordinal))
                 : [])
             .ToList();
-        // A finished name has nothing to complete.
         if (found.Count == 1 && found[0].Text == partial && found[0].Node.Children.Count == 0) return [];
         return found;
     }
 
     private static string Detail(AplName name) => name.Name == name.Slug ? "" : name.Name;
 
-    // The vocabulary's tree with "variable.<name>" for each of the list's variables, before the previous actions.
     private static CompletionNode WithVariables(CompletionNode tree, IReadOnlyList<string> variables)
     {
         if (variables.Count == 0) return tree;

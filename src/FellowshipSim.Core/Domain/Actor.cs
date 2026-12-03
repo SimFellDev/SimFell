@@ -17,7 +17,6 @@ public abstract class Actor
     }
     private bool _isSleeping;
 
-    /// <summary>The simulation's list of active enemies is rebuilt when this fires.</summary>
     internal Action? SleepChanged;
 
     public ResourcePool Resources { get; } = new();

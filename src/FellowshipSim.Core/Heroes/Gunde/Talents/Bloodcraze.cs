@@ -2,13 +2,6 @@ using FellowshipSim.Core.Heroes.Gunde.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Gunde.Talents;
 
-/// <summary>
-/// Talent 761 / buff effect 3222, damage effect 3221: "Your Owed in Blood causes you to pulsate damage equal to a share of
-/// Strength in a radius around you at a regular interval for a time. The damage of Bloodcraze is increased per stack of
-/// Owed in Blood that was consumed. (Damage reduced beyond a target threshold)" The pulses come at
-/// <see cref="Constants.Period"/> intervals after the cast (<see cref="Pulses"/> of them).
-/// UNVERIFIED: no combat log has this talent.
-/// </summary>
 public partial class Bloodcraze : Talent
 {
     public const int BuffEffectId = 3222;
@@ -39,7 +32,6 @@ public partial class Bloodcraze : Talent
         };
     }
 
-    /// <summary>The pulse's damage: a share of Strength (<see cref="Constants.BaseStrengthCoefficient"/>), logged under effect 3221, falling off beyond <see cref="Constants.TargetThresholdScaling"/> targets.</summary>
     private sealed class Pulse : Ability
     {
         public Pulse(Gunde owner) : base(owner, LogIds.Effect(DamageEffectId), TalentName)

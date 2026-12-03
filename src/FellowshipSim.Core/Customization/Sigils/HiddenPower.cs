@@ -1,11 +1,5 @@
 namespace FellowshipSim.Core.Customization.Sigils;
 
-/// <summary>
-/// Sigil 1: "Your abilities have a chance to grant you a stack of Hidden Power for a time. At the maximum stacks,
-/// Hidden Power is consumed and Power Revealed is granted to you for a time, increasing your Main Stat by an amount
-/// per rank. You can not gain Hidden Power stacks while Power Revealed is active on you."
-/// (effects 2164 Hidden Power, 2165 Power Revealed)
-/// </summary>
 public partial class HiddenPower : Sigil
 {
     public const int StackEffectId = 2164;
@@ -15,8 +9,6 @@ public partial class HiddenPower : Sigil
     public const double BuffSeconds = 15.0;
     public const string ProcKey = "hidden_power";
 
-    // Combat logs: the stacks and Power Revealed stay through the hero's death (6 deaths with stacks, 4 with Power
-    // Revealed, none removed them; Fc8v6yWxD14GQMnV fight 19 @ 473.014).
     public static readonly AuraDef Stack = AuraDef.Effect("Hidden Power", StackEffectId, StackSeconds, StacksNeeded) with { KeepsOnDeath = true, IsProc = true };
 
     public override int Id => SigilId;

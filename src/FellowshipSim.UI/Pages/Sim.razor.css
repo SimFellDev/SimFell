@@ -1,5 +1,3 @@
-/* Full width under the top bar, its steps in line with the page; it stays in view under the top bar while the page
-   scrolls. The desktop app has no --header-height. */
 .steps {
   position: sticky;
   top: var(--header-height, 0px);
@@ -121,7 +119,6 @@
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-/* The Advanced settings card's fields, as the Fight settings card has them (FightCards.razor.css). */
 .fields {
   display: flex;
   flex-wrap: wrap;
@@ -142,18 +139,8 @@
   width: 90px;
   height: 36px;
   font-size: 14px;
-  text-align: right;
-  appearance: textfield;
-  -moz-appearance: textfield;
 }
 
-.field input::-webkit-outer-spin-button,
-.field input::-webkit-inner-spin-button {
-  margin: 0;
-  -webkit-appearance: none;
-}
-
-/* The Import dialog: the cards on the page's black, as the Import tab had them. */
 .import-dialog {
   max-width: 860px;
 }
@@ -166,7 +153,6 @@
   background: var(--bg);
 }
 
-/* Each card's own space would add to the gap: the body's padding and gap space them evenly. */
 .import-body ::deep .card {
   margin: 0;
 }
@@ -178,14 +164,11 @@
   gap: 8px;
 }
 
-/* The steps' short names and the summary line show on a phone alone. */
 .tab .short,
 .summary-line {
   display: none;
 }
 
-/* A phone: the steps and Run sim on one 48px line, the steps scrolling sideways when they do not fit; the summary moves
-   under the bar, as the page's first line. The bar moves up with the top bar (headerHeight.js). */
 @media (max-width: 600px) {
   .steps {
     flex-wrap: nowrap;
@@ -236,7 +219,6 @@
   }
 }
 
-/* A phone: the Import dialog's cards are sections of one sheet (Card.razor.css), on its surface. */
 @media (max-width: 600px) {
   .import-body {
     padding: 16px;

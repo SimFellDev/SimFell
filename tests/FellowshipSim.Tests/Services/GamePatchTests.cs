@@ -2,7 +2,6 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.Tests.Services;
 
-/// <summary>Telling a log from the patch the engine models apart from an older one.</summary>
 public class GamePatchTests
 {
     [Theory]

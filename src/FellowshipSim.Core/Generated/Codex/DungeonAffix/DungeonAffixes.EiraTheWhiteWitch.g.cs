@@ -4,27 +4,27 @@ namespace FellowshipSim.Core.Dungeons.Affixes;
 
 partial class EiraTheWhiteWitch
 {
-    /// <summary>Eira the White Witch, dungeon affix 22 of the game data.</summary>
     public const int AffixId = 22;
 
-    /// <summary>Game data: <c>name</c> of dungeon affix 22.</summary>
     public const string AffixName = "Eira the White Witch";
 
-    /// <summary>The White Witch's Boon: Shield, effect 2492 of the game data.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Modifier_WinterWitch_full.webp";
+
+    public const string AffixDescription = "Eira the White Witch is waiting for you somewhere in the dungeon. If you challenge her in combat and defeat her, she will assist you.\n\nBONUS\nDefeat Eira to gain The White Witch's Boon and gain back 90 seconds to the Dungeon Timer.\n\nThe White Witch's Boon\nEira will appear near you every 120 seconds and spawn a Winter Rune on the ground that persists for up to 30 seconds. When a player steps on the rune, they gain an absorb shield equal to 25% of their maximum health. While the shield is active, they take 50% reduced damage and are slowly healed.\n\nDamage taken by the shield is reduced by 50%.";
+
     public const int TheWhiteWitchsBoonShieldEffectId = 2492;
 
-    /// <summary>Game data: <c>duration</c> of effect 2492.</summary>
     public const int TheWhiteWitchsBoonShieldDuration = 60;
 
-    /// <summary>Game data: <c>maxStacks</c> of effect 2492.</summary>
     public const int TheWhiteWitchsBoonShieldMaxStacks = 1;
 
-    /// <summary>Game data: modifier <c>AbsorbConsumptionScaler</c> () of effect 2492.</summary>
     public const double TheWhiteWitchsBoonShieldAbsorbConsumptionScaler = 0.5;
 
-    /// <summary>The White Witch's Boon, effect 2493 of the game data.</summary>
     public const int TheWhiteWitchsBoonEffectId = 2493;
 
-    /// <summary>Game data: <c>maxStacks</c> of effect 2493.</summary>
     public const int TheWhiteWitchsBoonMaxStacks = 1;
+
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
 }

@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Tariq.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Tariq.Talents;
 
-/// <summary>
-/// Talent 79: "Each time you use Heavy Strike you gain a stack of Far Beyond Driven, increasing your
-/// Spirit. Far Beyond Driven stacks." Effect 1744.
-/// </summary>
 public partial class FarBeyondDriven : Talent
 {
     public const int EffectId = 1744;

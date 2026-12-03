@@ -5,7 +5,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>Topaz power from Anomalous Residue gives Essence of the Virtuoso on every activation of its node.</summary>
 public class TopazGemPowerTests
 {
     private const double ResiduePower = 480;

@@ -10,7 +10,6 @@ using FellowshipSim.UI.Services;
 
 namespace FellowshipSim.Tests.Services;
 
-/// <summary>The Sim page's build editor, its catalog of choices, and saved builds.</summary>
 public sealed class BuildEditorTests : IDisposable
 {
     private readonly string _data = Path.Combine(Path.GetTempPath(), $"simfell-profiles-{Guid.NewGuid():N}");
@@ -46,7 +45,6 @@ public sealed class BuildEditorTests : IDisposable
         var catalog = BuildCatalog.For("rime");
         Assert.Equal(18, catalog.Talents.Count);
         Assert.All(catalog.Talents, t => Assert.True(t.Talent.Modeled && t.Talent.IconUrl != null, t.Talent.Name));
-        // Rime's four weapons alone, by their abilities: Voidbringer's Touch, Nature's Fury, Chronoshift, Icicles of An'zhyr.
         Assert.Equal([155, 161, 1558, 1561], catalog.Weapons.Select(w => w.Id).Order());
         Assert.Contains(catalog.Legendaries, l => l.Name == "Frostwyrm's Spite");
         Assert.Contains(catalog.Legendaries, l => l.Name == "Skandi's Decree" && l.Modeled);
@@ -66,10 +64,6 @@ public sealed class BuildEditorTests : IDisposable
         }
     }
 
-    /// <summary>
-    /// Every legendary item game data gives an engine hero is one of the hero's legendaries, so an imported build keeps
-    /// it.
-    /// </summary>
     [Fact]
     public void Every_Legendary_Item_Of_An_Engine_Hero_Is_Its_Legendary()
     {
@@ -81,14 +75,12 @@ public sealed class BuildEditorTests : IDisposable
         }
     }
 
-    /// <summary>Every hero has the game's three legendaries, head, chest and legs, each with its legendary item's icon.</summary>
     [Fact]
     public void Every_Hero_Has_Its_Legendaries_With_Item_Icons()
     {
         foreach (string hero in BuildHeroes.Names)
         {
             var legendaries = BuildCatalog.For(hero).Legendaries;
-            // Head, chest, legs.
             Assert.Equal([5899, 5898, 5900], legendaries.Select(l => l.Id));
             Assert.All(legendaries, l => Assert.Equal(GameIcons.LegendaryItems[$"{hero}:{l.Id}"], l.IconUrl));
         }
@@ -109,10 +101,6 @@ public sealed class BuildEditorTests : IDisposable
         Assert.Equal(5898, BuildCatalog.For("Sylvie").LegendaryOption(5898));
     }
 
-    /// <summary>
-    /// A legendary worn on its item shows as picked: Lil Angst's Vexira's Venom is item 5900 (mfcJd8T6Mvw4zQqB fight 37), its
-    /// option.
-    /// </summary>
     [Fact]
     public void A_Legendary_On_Its_Item_Is_Its_Option()
     {
@@ -137,7 +125,6 @@ public sealed class BuildEditorTests : IDisposable
         Assert.True(editor.ToggleTalent(Of(IcyTalons.TalentId)));
         Assert.Equal(Hero.TalentPoints, editor.PointsLeft);
 
-        // Every talent of row 5 and two of row 1 use up all but one point: the last talent of row 1 is refused.
         foreach (var t in talents.Where(t => t.Slot.Row == 5).Concat(talents.Where(t => t.Slot.Row == 1).Take(2))) Assert.True(editor.ToggleTalent(t));
         Assert.Equal(1, editor.PointsLeft);
         Assert.False(editor.ToggleTalent(talents.Where(t => t.Slot.Row == 1).Last()));
@@ -162,12 +149,10 @@ public sealed class BuildEditorTests : IDisposable
         var editor = new BuildEditor(BuildEditor.NewBuild("Rime"));
         double crit = editor.Percent(RatedStat.Crit);
 
-        // Killer Instinct adds crit chance and Berserker's Zeal adds crit rating.
         editor.SetGem(GemColor.Amethyst, 300);
         Assert.Equal(crit + 0.02 + StatDiminishingReturns.FromRating(8), editor.Percent(RatedStat.Crit), 6);
         Assert.Equal(8, editor.TotalRating(RatedStat.Crit));
         editor.SetGem(GemColor.Amethyst, 1250);
-        // The sim reads the build through its profile.
         var simmed = HeroImporter.Import(SimcProfile.Parse(new SimcProfile(editor.Build, "").Format()).Build);
         Assert.Equal(simmed.Stats.CritPercent, editor.Percent(RatedStat.Crit), 9);
     }

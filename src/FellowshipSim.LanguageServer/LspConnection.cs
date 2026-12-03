@@ -3,15 +3,10 @@ using System.Text.Json.Nodes;
 
 namespace FellowshipSim.LanguageServer;
 
-/// <summary>
-/// The Language Server Protocol's base protocol over two streams: each message is a <c>Content-Length</c> header, a blank
-/// line and a UTF-8 JSON-RPC body.
-/// </summary>
 public sealed class LspConnection(Stream input, Stream output)
 {
     private readonly Lock _writing = new();
 
-    /// <summary>The next message, or null at the end of the input.</summary>
     public async Task<JsonObject?> ReadAsync(CancellationToken ct = default)
     {
         int length = -1;

@@ -3,7 +3,6 @@ using FellowshipSim.UI.Services;
 
 namespace FellowshipSim.Service;
 
-/// <summary>The one-person app's data folder, opened in the file manager of the computer it runs on.</summary>
 public sealed class FileManagerDataFolder(string path) : IDataFolder
 {
     public Task OpenAsync()

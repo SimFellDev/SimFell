@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class TectonicImpact
 {
-    /// <summary>Tectonic Impact, legendary power 416 of the game data.</summary>
     public const int PowerId = 416;
 
-    /// <summary>Twinsoul Tunic, item 5898 of the game data.</summary>
     public const int ChestItemId = 5898;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5898.</summary>
     public const string ChestItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Meiko_CmLeather_Chest_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 416.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>FinalHitSpendCharge.DamageMultiplier, Meiko.ChanneledHeavyDamage.Talent.FinalHitSpendCharge.DamageMultiplier</c> of legendary power 416; Earthfist Barrage (ability 1112).</summary>
         public const double FinalHitSpendChargeDamageMultiplier = 1.35;
     }
 

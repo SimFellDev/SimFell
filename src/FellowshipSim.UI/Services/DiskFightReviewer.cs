@@ -4,10 +4,6 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.UI.Services;
 
-/// <summary>
-/// The player's fight downloaded to the data folder (<see cref="ReplayLibrary"/>, a minute or more the first time; kept for the
-/// next review), then replayed by the engine.
-/// </summary>
 public sealed class DiskFightReviewer(ReplayLibrary library, LogsSettingsStore settings, ISimEngine engine) : IFightReviewer
 {
     public async Task<ReviewArtifacts> ReviewAsync(string reportCode, int fightId, int playerId, SimJobContext context)

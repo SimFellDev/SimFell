@@ -1,21 +1,3 @@
-# Releases one version of SimFell: the desktop app and its VS Code extension, the web app, or both, as the run's boxes pick.
-#
-# - Desktop app and VS Code extension: builds SimFell for Windows, macOS and Linux and the extension for each platform, and
-#   publishes them as one release on SimFellDev/SimFell-Releases, flagged as the latest release. The app compares its
-#   version with the latest release and shows a banner when a newer one is out.
-# - Web app: builds the browser app (src/FellowshipSim.Web) and publishes it to https://simfelldev.github.io, a static site
-#   on SimFellDev/simfelldev.github.io. Every sim and replay runs on the visitor's own computer, and their files stay in
-#   their browser.
-#
-# The tag v<version> on this repository names the run's commit, so `git log v0.0.12..v0.0.13` lists a version's commits.
-# A commit has one version: a run on a commit with a v<version> tag keeps that version, and a run on any other commit
-# raises the highest version of this repository's tags and SimFell-Releases' releases, the patch (0.0.X) at first, or
-# the minor (0.X.0) or major (X.0.0) when picked.
-#
-# Run it by hand: Actions > Release > Run workflow. It needs the secrets SIMFELL_RELEASE, a fine-grained token with
-# "Contents: Read and write" on SimFellDev/SimFell-Releases alone, and SIMFELL_PAGES, a fine-grained token with
-# "Contents: Read and write" on SimFellDev/simfelldev.github.io alone. That repository's Pages settings serve its main
-# branch, from the root.
 name: Release
 
 on:
@@ -97,8 +79,6 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          # Each on its own system: the Windows launcher builds on Windows, and a macOS or Linux zip made there keeps the
-          # files' run permission.
           - { rid: win-x64, os: windows-latest }
           - { rid: osx-arm64, os: macos-latest }
           - { rid: osx-x64, os: macos-latest }
@@ -112,7 +92,6 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      # The release has the committed game data (src/FellowshipSim.Core/Generated/Codex).
       - name: Package
         run: dotnet run tools/package.cs -- --rid ${{ matrix.rid }} --version ${{ needs.version.outputs.version }}
       - uses: actions/upload-artifact@v7
@@ -195,18 +174,18 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # Ahead-of-time compiled: sims run about three times as fast as interpreted, for a larger first download.
       - name: Install the WebAssembly tools
         run: dotnet workload install wasm-tools
 
-      # The site has the committed game data (src/FellowshipSim.Core/Generated/Codex).
       - name: Publish
         run: dotnet publish src/FellowshipSim.Web -c Release -p:RunAOTCompilation=true -o publish
+
+      - name: Bundle the runtime's files
+        run: dotnet run tools/bundle-browser-app.cs -- publish/wwwroot
 
       - name: Ready the site for GitHub Pages
         working-directory: publish/wwwroot
         run: |
-          # No Jekyll, which would leave out _framework and _content; and every address the app routes opens the app.
           touch .nojekyll
           cp index.html 404.html
 
@@ -216,7 +195,6 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/SimFellDev/simfelldev.github.io.git" site
-          # The site is the build alone: what the last deploy left goes, the repository's own git files stay.
           find site -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp -r publish/wwwroot/. site/
           cd site
@@ -229,7 +207,6 @@ jobs:
   tag:
     name: Tag v${{ needs.version.outputs.version }}
     needs: [version, release, web]
-    # After every picked part has published, on a commit with no version yet.
     if: >-
       always() && needs.version.result == 'success' && needs.version.outputs.tagged != 'true'
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')

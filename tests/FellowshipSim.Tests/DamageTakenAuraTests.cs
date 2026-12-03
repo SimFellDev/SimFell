@@ -6,16 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The auras on one hero at the hits it takes in exact replay, against the engine's damage after mitigation over the log's
-/// T (<see cref="HitTakenPair"/>), over every downloaded fight of the patch the engine models. DTAURA_HERO names the hero;
-/// without it the test does nothing. For each fight: the ratio and each aura on the hero by log ID, name and source with
-/// its share of the compared hits. For each aura on 200 compared hits or more: within each fight and ability, the engine
-/// over log ratio of the hits with the aura over that of the hits without it, combined as Σ E(with) ÷ Σ L(with) × r(without).
-/// The result is data/research/tank-healer/damage-taken-terms/&lt;Hero&gt;-&lt;label&gt;.txt (DTAURA_LABEL, default
-/// "auras"; DTAURA_FOLDER names another folder under data/research/tank-healer) and a .tsv of the hits, with the
-/// combatantinfo's Armor and the engine's Armor at each hit.
-/// </summary>
 public class DamageTakenAuraTests(ITestOutputHelper output)
 {
     private sealed record Hit(string Fight, double Time, int AbilityId, string AbilityName, string School, bool Crit, double Log, double Engine,
@@ -58,7 +48,6 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
                     return names.TryGetValue(source.Id, out var n) ? $"enemy {n}" : $"actor {source.Id}";
                 }
 
-                // Every aura event on the player: the others' (external_aura commands) and the player's own (observations).
                 var events = script.Commands.Where(c => c.Kind == CommandKind.ExternalAura && c.Target?.Id == player.Id)
                     .Select(c => (c.Time, Type: c.AuraEventType ?? "", c.AbilityId, c.AbilityName, Source: c.Source))
                     .Concat(script.Observations.Auras.Where(a => a.Target.Id == player.Id)
@@ -177,7 +166,6 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
 
     private static double Ratio(double a, double b) => b == 0 ? 0 : a / b;
 
-    /// <summary>A source with the player's name left out: "hero", "player (Hero)", "enemy Name" or "environment".</summary>
     private static string GenericSource(string source) => source.StartsWith("hero ", StringComparison.Ordinal) ? "hero"
         : source.StartsWith("player ", StringComparison.Ordinal) ? "player " + source[source.LastIndexOf('(')..]
         : source;

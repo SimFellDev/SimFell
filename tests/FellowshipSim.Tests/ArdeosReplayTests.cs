@@ -4,11 +4,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Replays every downloaded fight (data/fights) for its Ardeos players alone, and prints per damage ID how the engine's
-/// hits compare with the log's. With no such fight downloaded it does nothing.
-/// Run with: dotnet test --filter ArdeosReplayTests
-/// </summary>
 public class ArdeosReplayTests(ITestOutputHelper output)
 {
     [Fact]

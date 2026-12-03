@@ -1,10 +1,6 @@
 @using System.Globalization
 @using FellowshipSim.Core.Dungeons
 @using FellowshipSim.Core.Domain
-@*
-    One enemy group of a pull as a tinted box: its kind on the top-left edge, its duplicate and delete buttons on the
-    top-right edge, its values and its comment. First seen and Dies are empty for the pull's start and its duration.
-*@
 <div class="group">
     <div class="group-start">
         <span class="kind">@(Group.Boss ? "Boss" : "Enemy group")</span>
@@ -47,10 +43,12 @@
             Dies (s)
             <input type="number" min="0" step="any" placeholder="@PullSeconds.ToString("0.##", CultureInfo.InvariantCulture)" @bind:get="Group.DiesSeconds" @bind:set="SetDies" />
         </label>
-        <label class="value check">
-            Priority
-            <input type="checkbox" @bind:get="Group.Priority" @bind:set="SetPriority" />
-        </label>
+        <div class="value">
+            <span>Priority</span>
+            <label class="switch">
+                <input type="checkbox" aria-label="Priority of @Group.Name" @bind:get="Group.Priority" @bind:set="SetPriority" />
+            </label>
+        </div>
         <label class="value name">
             Interrupt ability
             <input spellcheck="false" autocomplete="off" placeholder="None" @bind:get="Group.Cast?.Ability ?? string.Empty" @bind:set="SetAbility" />
@@ -73,7 +71,6 @@
 @code {
     [Parameter, EditorRequired] public EnemyGroup Group { get; set; } = null!;
 
-    /// <summary>The duration of the group's pull, in seconds: its enemies die then unless the group has its own time.</summary>
     [Parameter, EditorRequired] public double PullSeconds { get; set; }
 
     [Parameter] public EventCallback<EnemyGroup> OnChange { get; set; }
@@ -82,10 +79,8 @@
 
     [Parameter] public EventCallback OnDelete { get; set; }
 
-    /// <summary>False for a pull's only group.</summary>
     [Parameter] public bool CanDelete { get; set; } = true;
 
-    /// <summary>The cooldown of a new interrupt ability, in seconds.</summary>
     private const double NewCooldownSeconds = 20;
 
     private int CommentRows => Math.Max(1, (Group.Comment ?? "").Split('\n').Length);
@@ -100,7 +95,6 @@
 
     private Task SetHitPoints(double? hitPoints) => OnChange.InvokeAsync(Group with { HitPoints = hitPoints is > 0 ? hitPoints : null });
 
-    // An empty box for the pull's start.
     private double? FirstSeen => Group.FirstSeenSeconds > 0 ? Group.FirstSeenSeconds : null;
 
     private Task SetFirstSeen(double? seconds) => OnChange.InvokeAsync(Group with { FirstSeenSeconds = seconds is > 0 ? seconds.Value : 0 });

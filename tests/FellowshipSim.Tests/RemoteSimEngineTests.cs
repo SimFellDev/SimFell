@@ -12,10 +12,6 @@ using Microsoft.Extensions.Configuration;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// <see cref="RemoteSimEngine"/> against the engine server's endpoints (<see cref="EngineApp"/> on a test server): each
-/// call has the result <see cref="LocalSimEngine"/> has, and each refusal throws the exception <see cref="ISimEngine"/> names.
-/// </summary>
 public sealed class RemoteSimEngineTests : IAsyncLifetime
 {
     private const string Key = "remote-sim-engine-tests";
@@ -112,7 +108,6 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
         Assert.Null(problem.Text);
         Assert.Equal(Json(await _local.ImportFightAsync("{}"u8.ToArray(), 1, profile, settings)), Json(problem));
 
-        // A whole-fight file of 50 MB as the request's form file.
         string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
         if (!File.Exists(path)) return;
         await using var fight = File.OpenRead(path);
@@ -139,8 +134,6 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
     public async Task A_Sim_Has_The_Engines_Result_And_Its_Progress()
     {
         var profile = SimcProfile.Parse(Profile);
-        // One thread: with several, the threads' totals merge in the order the threads finish, and the mean and standard
-        // deviation differ in their last digits from run to run.
         var settings = new SimSettings(Iterations: 20, DurationSeconds: 60, TargetCount: 2, DegreeOfParallelism: 1);
         var progress = new Collected();
 

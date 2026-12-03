@@ -5,7 +5,6 @@
 @inject IJSRuntime JS
 @inject FollowedReviews Followed
 @inject IAppViews Views
-@* The web app's frame: the name, the sections, the FellowshipLogs status (which opens the settings) and the sim results. *@
 <ToastProvider>
     <UpdateBanner />
     <header @ref="_header" class="top">
@@ -35,10 +34,8 @@
 <TooltipLayer />
 
 @code {
-    /// <summary>Name of the section each page fills with its line under the heading. The frame shows none.</summary>
     public const string SubtitleSection = "subtitle";
 
-    // A section's icon in the bottom bar a phone shows in place of the top bar's sections.
     private static string NavIcon(AppPage page) =>
         page == AppPage.Sim ? "M13 3L5 14h6l-1 7 8-11h-6z"
         : page == AppPage.LogReplay ? "M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2"
@@ -49,7 +46,6 @@
 
     protected override void OnInitialized() => Jobs.Changed += OnChanged;
 
-    // The bars pinned under the top bar read its height from --header-height.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
@@ -60,11 +56,9 @@
         }
         catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException)
         {
-            // The page closed.
         }
     }
 
-    // A review started from the Log Replay page opens when it is done, whichever page shows.
     private void OnChanged(SimJob job) => _ = InvokeAsync(() =>
     {
         if (Followed.TakeDone(job, out var review)) Views.ShowReview(review.HtmlFile, ReviewTitle.Replay(review));
@@ -85,7 +79,6 @@
         }
         catch (JSDisconnectedException)
         {
-            // The circuit is gone, and the page with it.
         }
     }
 }

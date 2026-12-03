@@ -1,6 +1,5 @@
 namespace FellowshipSim.Core.APL.Expressions;
 
-/// <summary>A call of a math function on its arguments: <c>floor(buff.x.remains)</c>, <c>max(a, b)</c>.</summary>
 public class FunctionExpression(AplFunction function, IReadOnlyList<IAplExpression> arguments) : IAplExpression
 {
     public AplFunction Function { get; } = function;

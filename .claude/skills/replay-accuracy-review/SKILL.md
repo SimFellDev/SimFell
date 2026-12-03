@@ -9,7 +9,8 @@ argument-hint: <hero>-accuracy-v<N>
 The argument is a branch, `<hero>-accuracy-v<N>`. The session runs on Fable 5.1 at xhigh effort, a model other than
 the implementation's. Its `game-data-authority` runs keep their definition's Opus 5.5 at high effort. This session takes each claim on the branch as false until evidence
 it gathers itself shows it true. A claim is every value the branch adds to the engine, every sentence it adds to a
-`NOTES.md`, every source a comment or commit message names, and every number in the pull request body.
+`NOTES.md` or ADR, every source a `NOTES.md` line, ADR or commit message names, and every number in the pull request
+body.
 
 The session changes no engine, replay or test code. Its output is `docs/accuracy/<branch>.review.md`.
 
@@ -46,8 +47,8 @@ each:
 - A fresh `game-data-authority` agent, started in the review's extractor worktree, gets `<Hero>` as the one hero, the
   subject and the question, with no value and no claimed source: "What is the coefficient of X in the game data, and where is it?" Its answer is compared
   with the diff's value. The agent sees neither.
-- A source named as a log pattern is recounted by this session from `data/fights`, over every fight the comment or
-  `NOTES.md` names.
+- A source named as a log pattern is recounted by this session from `data/fights`, over every fight the `NOTES.md` line
+  or ADR names.
 
 A value with no source in the game data and no log pattern this session recounts is a finding of kind
 **fitted constant**.

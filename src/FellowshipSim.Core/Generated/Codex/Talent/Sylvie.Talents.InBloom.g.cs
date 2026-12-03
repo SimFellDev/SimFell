@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Talents;
 
 partial class InBloom
 {
-    /// <summary>In Bloom, talent 663 of the game data.</summary>
     public const int TalentId = 663;
 
-    /// <summary>Game data: <c>name</c> of talent 663.</summary>
     public const string TalentName = "In Bloom";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 663.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_p_24_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 663.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>IncreasedEarlyPulses.HealScale, Mosse.DurationalAoeHealPlacement.Talent.IncreasedEarlyPulses.HealScale</c> of talent 663; Heart Bloom (ability 1075).</summary>
         public const double IncreasedEarlyPulsesHealScale = 1.5;
 
-        /// <summary>Game data: tuning <c>IncreasedEarlyPulses.NumberOfPulses, Mosse.DurationalAoeHealPlacement.Talent.IncreasedEarlyPulses.NumberOfPulses</c> of talent 663; Heart Bloom (ability 1075).</summary>
         public const int IncreasedEarlyPulsesNumberOfPulses = 4;
     }
 

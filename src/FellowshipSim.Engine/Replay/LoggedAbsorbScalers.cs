@@ -10,10 +10,6 @@ using FellowshipSim.Core.Heroes.Xavian.Abilities;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// The consumption scaler of each absorb the engine has a model of, by log ID, as its class applies it: the scaler of an
-/// absorb of another caster's on the hero, which the replay takes from the log (<see cref="AbsorbCritReading"/>).
-/// </summary>
 public static class LoggedAbsorbScalers
 {
     private static readonly Dictionary<int, double> ByLogId = new()
@@ -30,6 +26,5 @@ public static class LoggedAbsorbScalers
         [LogIds.Effect(Emerald.SentinelsBastionIIEffectId)] = Emerald.SentinelsBastionConsumptionScaler,
     };
 
-    /// <summary>The absorb's consumption scaler; null for an absorb the engine has no model of.</summary>
     public static double? Of(int logId) => ByLogId.TryGetValue(logId, out double scaler) ? scaler : null;
 }

@@ -2,7 +2,6 @@ using FellowshipSim.Core.Heroes.Helena.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Helena.Talents;
 
-/// <summary>Talent 210: "Your Hold the Line cooldown is reduced by 6 seconds each time you use Shields Up."</summary>
 public partial class HighCommand : Talent
 {
     public override string Name => TalentName;

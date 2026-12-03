@@ -10,41 +10,15 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The fidelity of an imported pattern (<see cref="PatternReader"/>), by level, over every whole-fight file of the patch
-/// with a slice of a tank or a healer player: a dungeon sim of the fight with that player (its <c>combatantinfo</c>
-/// character and its hero's default action list), the log's party (<see cref="PartyReader"/>), the fight's dungeon
-/// (<see cref="DungeonReader"/>), the fight's own pattern and <c>deaths=false</c>, beside the log's members
-/// (<see cref="PartyLevels"/>). Each member's levels a second, sim over log:
-/// <list type="number">
-/// <item>Unmitigated: an avoided hit at its hit's amount in the sim, at the mean of its ability's landed hits in the log
-/// (<see cref="LoggedHit.Counted"/>).</item>
-/// <item>After the member's mitigation, before every absorb and heal: the sim's <see cref="DamageTaken.Amount"/> +
-/// <see cref="DamageTaken.Absorbed"/> over the member's <see cref="PartyMember.Sustain"/>; the log's <c>amount</c> +
-/// <c>absorbed</c>.</item>
-/// <item>The damage the simulated hero's role answers: level 2 less the heals and absorbs of every source the sim has no cast
-/// of. In the sim a member's level 2 × its sustain, a tank hero's level 2 less its external healing required; in the log
-/// level 2 less the heals and absorbs of every player but the simulated one.</item>
-/// <item>Health lost (the log's <see cref="LoggedHit.HealthLost"/>), and deaths a fight: the log's <c>death</c> events, the
-/// sim's falls to 1 health (a member at 1 health falls again once it is above 1).</item>
-/// </list>
-/// The spike is the 95th percentile of a member's level 2 in a 5 s window starting each second, over its max health.
-/// <c>PATTERN_FIDELITY=1</c> runs it; <c>PATTERN_FIDELITY_FIGHTS</c> (default 50) sets the fights a slice,
-/// <c>PATTERN_FIDELITY_LABEL</c> names the text in data/research/tank-healer/pattern-spikes/.
-/// </summary>
 public class PatternFidelityTests(ITestOutputHelper output)
 {
-    /// <summary>A member's levels of one side: sums over its seconds, its deaths and its spike.</summary>
     internal sealed record Levels(double L1, double L2, double L3, double L4, double Deaths, double Spike)
     {
-        /// <summary>The level 2 spikes over max health: the 95th and 99th percentiles of 5 s, then of 2 s (<see cref="SpikeNames"/>).</summary>
         public double[] Spikes { get; init; } = [];
     }
 
-    /// <summary>The spikes of <see cref="Levels.Spikes"/>: window seconds and percentile.</summary>
     internal static readonly (int Seconds, double Quantile)[] SpikeNames = [(5, 0.95), (5, 0.99), (2, 0.95), (2, 0.99)];
 
-    /// <summary>One member of one slice: its fight, simulated hero, member hero and role, and both sides a second.</summary>
     internal sealed record Row(string Fight, string Simulated, string Hero, Role Role, bool IsHero, Levels Log, Levels Sim);
 
     private static readonly List<(string Hero, double[] Log, double[] Sim)> Classes = [];
@@ -88,11 +62,6 @@ public class PatternFidelityTests(ITestOutputHelper output)
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, $"fidelity-levels-{label}.txt"), text.ToString());
         if (only != null) return;
-        // The tolerances, each on the median over every slice's members of a role. Over the 41 files of 0.5.1.0 with the
-        // heroes' terms (pattern-model/fidelity-levels-hero-terms.txt): level 1 0.990 (tank members), 0.968 (DPS members),
-        // 0.975 (tank heroes), 0.974 (healer heroes); level 2 1.023 and 0.956, level 3 0.995 and 0.976 for the tank and
-        // DPS members. A hero's own level 2 (1.113 tank heroes, 1.206 healer heroes) is the hero's formula and action list,
-        // printed alone.
         double Pooled(Func<Row, bool> which, Func<Levels, double> level) =>
             Median([.. rows.Where(which).Select(r => Ratio(level(r.Sim), level(r.Log))).Where(double.IsFinite).Order()]);
         foreach (var role in new[] { Role.Tank, Role.Healer, Role.Dps })
@@ -108,16 +77,11 @@ public class PatternFidelityTests(ITestOutputHelper output)
                 if (isHero) continue;
                 Assert.InRange(Pooled(Which, l => l.L2), 0.90, 1.10);
                 Assert.InRange(Pooled(Which, l => l.L3), 0.85, 1.15);
-                // The spike of the members: with each line's spread and interval sigma from its log (PatternReading.Kinds), the
-                // 95th percentile of 5 s over max health is 0.897 (tank members) and 0.891 (DPS members) of the logs'
-                // (pattern-spikes/fidelity-levels-psp-after.txt); with the uniform spreads of 0.2 it was 0.665 and 0.624
-                // (fidelity-levels-psp-before.txt). The heroes' own spikes are their formulas and action lists, printed alone.
                 Assert.InRange(SpikeRatio(rows, role, isHero, 0), 0.80, 1.20);
             }
         }
     }
 
-    /// <summary>Each whole-fight file of the patch, with each of its players of a tank or healer hero that has a slice.</summary>
     internal static IEnumerable<(string Path, int Player, string Hero)> Slices()
     {
         foreach (string path in WholeFightFiles.All())
@@ -144,7 +108,6 @@ public class PatternFidelityTests(ITestOutputHelper output)
 
     private static double Ratio(double sim, double log) => log > 0 ? sim / log : double.NaN;
 
-    /// <summary>By simulated hero and member role: each level's ratio's median and range over the slices.</summary>
     internal static string Table(IReadOnlyList<Row> rows)
     {
         var text = new StringBuilder("simulated hero, member role: median [min, max] of sim over log, slices\n");
@@ -161,16 +124,13 @@ public class PatternFidelityTests(ITestOutputHelper output)
         return text.ToString();
     }
 
-    /// <summary>The members of a role, the simulated hero apart: tank, healer and DPS members, then the tank and healer heroes.</summary>
     internal static readonly (Role Role, bool IsHero, string Name)[] SpikeRoles =
         [(Role.Tank, false, "tank member"), (Role.Healer, false, "healer member"), (Role.Dps, false, "DPS member"), (Role.Tank, true, "tank hero"), (Role.Healer, true, "healer hero")];
 
-    /// <summary>The median over a role's members of sim over log of each spike of <see cref="SpikeNames"/>.</summary>
     internal static double SpikeRatio(IReadOnlyList<Row> rows, Role role, bool isHero, int spike) =>
         rows.Where(r => r.Role == role && r.IsHero == isHero).Select(r => Ratio(r.Sim.Spikes[spike], r.Log.Spikes[spike]))
             .Where(double.IsFinite).Order().ToList() is { Count: > 0 } ratios ? Median(ratios) : double.NaN;
 
-    /// <summary>By role: the median over its members of sim over log of each spike, with its range and the rows.</summary>
     internal static string SpikeTable(IReadOnlyList<Row> rows)
     {
         var text = new StringBuilder("spike at level 2 over max health, sim over log: median [min, max] over the role's members\n");
@@ -192,7 +152,6 @@ public class PatternFidelityTests(ITestOutputHelper output)
     internal static double Median(IReadOnlyList<double> sorted) =>
         sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
 
-    /// <summary>The members of one slice's sim beside the log.</summary>
     internal static List<Row> Compare(byte[] raw, string fight, int player, string hero, int fights)
     {
         var (members, seconds) = PartyLevels.Read(raw, player);
@@ -228,7 +187,6 @@ public class PatternFidelityTests(ITestOutputHelper output)
         return rows;
     }
 
-    // A member's level 2 in each window of `width` seconds starting each second, over its max health.
     private static IEnumerable<double> Windows(List<(double At, double Amount)> hits, double seconds, double maxHealth, int width = 5)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();
@@ -248,7 +206,6 @@ public class PatternFidelityTests(ITestOutputHelper output)
         return sorted.Count == 0 ? double.NaN : sorted[(int)Math.Min(sorted.Count - 1, q * sorted.Count)];
     }
 
-    /// <summary>One member of one sim fight: its name and its sums.</summary>
     internal sealed class SimMember(bool isHero, string actorName, double maxHealth)
     {
         public bool IsHero { get; } = isHero;
@@ -259,14 +216,11 @@ public class PatternFidelityTests(ITestOutputHelper output)
         public bool AtOne;
         public List<(double At, double Amount)> Hits { get; } = [];
 
-        /// <summary>Level 1 by class, then level 2 by class.</summary>
         public double[] ByClass { get; } = new double[6];
     }
 
-    /// <summary>The sim's members over its fights, and a tank hero's external healing required a second.</summary>
     internal sealed record SimRun(List<SimMember> Members, double? External);
 
-    // The player's combatantinfo event, parsed alone.
     private static JsonObject CombatantInfo(byte[] raw, int player)
     {
         var head = RawFightHead.Read(raw);

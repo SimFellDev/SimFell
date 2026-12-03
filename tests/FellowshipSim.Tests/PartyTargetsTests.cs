@@ -5,7 +5,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The living member with the least health share (<see cref="PartyTargets.LeastHealth"/>).</summary>
 public class PartyTargetsTests
 {
     private static SimulationContext Fight()

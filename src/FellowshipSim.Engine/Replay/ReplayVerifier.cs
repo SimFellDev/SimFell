@@ -1,18 +1,11 @@
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// Compares each logged value of an exact replay with the range the engine computes for it, and reports each value
-/// outside its range as a <see cref="ReplayIssue"/> with the range, the logged value and the <see cref="EngineState"/>.
-/// <see cref="LogOutcomeSource"/> and <see cref="ReplayDriver"/> pass it each engine value and its log counterpart; every
-/// comparison and every tolerance is here. The expected range comes from the engine and the observed value from the log.
-/// </summary>
 public sealed class ReplayVerifier
 {
     private readonly ReplayOptions _options;
     private readonly ReplayScript _script;
     private readonly Hero _hero;
     private readonly LogAuraTimeline? _logAuras;
-    /// <summary>When the engine last removed each aura (by log ID) and its stacks then.</summary>
     private readonly Dictionary<int, (SimTime Time, int Stacks)> _engineRemoved = new();
 
     public ReplayVerifier(ReplayScript script, ReplayOptions options, Hero hero, LogAuraTimeline? logAuras = null)
@@ -24,25 +17,14 @@ public sealed class ReplayVerifier
         if (logAuras != null) hero.Auras.OnRemoved += (aura, at) => { if (aura.LogId > 0 && IsOwn(aura)) _engineRemoved[aura.LogId] = (at, aura.Stacks); };
     }
 
-    /// <summary>Set by the driver: issues and hits are attributed to this step.</summary>
     public ReplayStep? CurrentStep { get; set; }
 
-    /// <summary>Issues since the driver last looked (<see cref="ReplayDriver"/> halts on them).</summary>
     public List<ReplayIssue> PendingIssues { get; } = new();
 
-    /// <summary>Every issue reported, in the order reported.</summary>
     public List<ReplayIssue> Issues { get; } = new();
 
-    /// <summary>Every engine hit and every log hit no engine hit matched, in the order checked.</summary>
     public List<HitPair> AllHits { get; } = new();
 
-    // ------------------------------------------------------------------ hits
-
-    /// <summary>
-    /// The damage range of a hit whose average roll is <paramref name="average"/>: the game's spread and the rounding
-    /// tolerance, widened for a partial tick (its fraction is known to about a server frame), and down to 0 for a hit with
-    /// overkill (the log's amount is cut at the enemy's health).
-    /// </summary>
     public ExpectedRange HitDamageRange(double average, double tickFraction = 1.0, bool overkill = false)
     {
         double low = average * (1.0 - _options.DamageSpread) - _options.DamageAbsoluteTolerance;
@@ -56,10 +38,6 @@ public sealed class ReplayVerifier
         return new ExpectedRange(overkill ? 0.0 : low, high, "damage");
     }
 
-    /// <summary>
-    /// An engine hit landed with its log hit: damage, crit on a hit that cannot crit, and a forced crit. The average roll
-    /// is <paramref name="landed"/>'s base damage (grievous overflow included), times its crit multiplier on a logged crit.
-    /// </summary>
     public HitPair CheckHit(SimulationContext ctx, in HitRequest landed, LogDamage log, double releasedAt)
     {
         double average = landed.BaseDamage * (log.Crit ? landed.CritMultiplier : 1.0);
@@ -100,10 +78,6 @@ public sealed class ReplayVerifier
         return pair;
     }
 
-    /// <summary>
-    /// An engine hit with no log hit: it deals nothing. Its range is from the base damage at release (times the crit
-    /// multiplier on a forced crit).
-    /// </summary>
     public HitPair EngineHitWithoutLogHit(SimulationContext ctx, in HitRequest released)
     {
         double average = released.BaseDamage * (released.ForcedCrit == true ? released.CritMultiplier : 1.0);
@@ -125,7 +99,6 @@ public sealed class ReplayVerifier
         return pair;
     }
 
-    /// <summary>A log hit no engine hit matched, dealt by the replay.</summary>
     public HitPair LogHitWithoutEngineHit(SimulationContext ctx, LogDamage log, EnemyTarget? target)
     {
         var state = EngineState.Capture(ctx, target);
@@ -142,9 +115,6 @@ public sealed class ReplayVerifier
         return pair;
     }
 
-    // ------------------------------------------------------------------ casts
-
-    /// <summary>The time a logged cast took (<c>complete_cast</c> minus <c>begin_cast</c>) against the engine's cast time at its start.</summary>
     public void CheckCastTime(SimulationContext ctx, Ability ability, double engineSeconds, double logSeconds)
     {
         var range = CastTimeRange(engineSeconds);
@@ -153,10 +123,6 @@ public sealed class ReplayVerifier
             $"cast time: {ability.Name}", range, logSeconds, EngineState.Capture(ctx, _hero.CurrentTarget, cast: ability));
     }
 
-    /// <summary>
-    /// A logged <c>cast</c> (no cast time) or <c>begin_cast</c> (<paramref name="logSeconds"/>; null when the log never
-    /// ends it, which leaves no numeric range) against the engine's cast time.
-    /// </summary>
     public void CheckInstantOrCast(SimulationContext ctx, Ability ability, double engineSeconds, double? logSeconds, string kind)
     {
         ExpectedRange? range = logSeconds.HasValue ? CastTimeRange(engineSeconds) : null;
@@ -172,7 +138,6 @@ public sealed class ReplayVerifier
     private ExpectedRange CastTimeRange(double engineSeconds) =>
         new(Math.Max(0.0, engineSeconds - _options.CastTimeToleranceSeconds), engineSeconds + _options.CastTimeToleranceSeconds, "s");
 
-    /// <summary>The engine is still casting when the log casts again: the next cast comes no sooner than the engine cast's end.</summary>
     public ReplayIssue? StillCasting(SimulationContext ctx, Ability next)
     {
         if (_hero.CurrentCast is not { } cast || next.IgnoresGcd) return null;
@@ -184,11 +149,6 @@ public sealed class ReplayVerifier
             $"still casting: {cast.Ability.Name}", range, now, EngineState.Capture(ctx, cast.Target, cast: cast.Ability));
     }
 
-    /// <summary>
-    /// Every reason the engine refuses <paramref name="ability"/> now: the global cooldown, the cooldown, and any other
-    /// <see cref="Ability.CanCast(SimulationContext, out string?)"/> refusal (resources, requirements). The issues are not
-    /// reported yet (<see cref="Report(ReplayIssue)"/>).
-    /// </summary>
     public List<ReplayIssue> CastRefusals(SimulationContext ctx, Ability ability)
     {
         var refusals = new List<ReplayIssue>();
@@ -225,9 +185,6 @@ public sealed class ReplayVerifier
         return refusals;
     }
 
-    // ------------------------------------------------------------------ periodic ticks
-
-    /// <summary>A log tick's time against the engine's predicted tick time.</summary>
     public void CheckTickTime(SimulationContext ctx, PeriodicEffect effect, SimTime predicted, double logTime)
     {
         double tolerance = _options.TickTimeToleranceSeconds;
@@ -237,7 +194,6 @@ public sealed class ReplayVerifier
             $"tick time: {effect.Name}", range, logTime, EngineState.Capture(ctx, effect.Target));
     }
 
-    /// <summary>The ticks an ended effect fired (full and partial) against the log ticks it reserved.</summary>
     public void CheckTickCount(SimulationContext ctx, PeriodicEffect effect, int reserved)
     {
         var range = new ExpectedRange(effect.TicksFired, effect.TicksFired, "ticks");
@@ -246,9 +202,6 @@ public sealed class ReplayVerifier
             $"tick count: {effect.Name}", range, reserved, EngineState.Capture(ctx, effect.Target));
     }
 
-    // ------------------------------------------------------------------ procs
-
-    /// <summary>A proc the log shows at a roll whose chance is zero in the engine.</summary>
     public void CheckProc(SimulationContext ctx, string procKey, double chance, bool procced, EnemyTarget? target)
     {
         if (!procced || chance > 0.0) return;
@@ -256,25 +209,16 @@ public sealed class ReplayVerifier
             $"proc with zero chance: {procKey}", new ExpectedRange(0, 0, "procs"), 1, EngineState.Capture(ctx, target));
     }
 
-    // ------------------------------------------------------------------ state before a cast
-
-    /// <summary>Whether the log marks ability activations on its cast events.</summary>
     private bool? _activationMarked;
 
-    /// <summary>Resources and tracked auras before the action match the log.</summary>
     public void CheckState(SimulationContext ctx, ReplayStep step, ReplayCommand cmd)
     {
-        // The cast's own activation event: a cast-time ability's completion at the same moment carries the resources
-        // before its own gains and spends (combat logs, the 15 Rime fights of patch 0.5.0.0: begincasts right after the
-        // same ability's completion, whose activation event has no resources, took that completion's reading, and many of
-        // them differed in Anima). A log without activation marks keeps the nearest reading of the ability.
         _activationMarked ??= _script.Observations.Resources.Any(r => r.Activation);
         var snapshot = _script.Observations.Resources.FirstOrDefault(r =>
             Math.Abs(r.Time - cmd.Time) <= _options.ResourceSnapshotWindowSeconds && r.AbilityId == cmd.AbilityId
             && (r.Activation || _activationMarked == false));
         if (snapshot != null)
         {
-            // Each of the hero's resources that combat logs report (LogResources).
             foreach (var logged in LogResources.All.Where(l => _hero.ResourceDefs.Contains(l.Resource)))
             {
                 if (!snapshot.Resources.TryGetValue(logged.LogResourceType.ToString(), out var value)) continue;
@@ -283,17 +227,11 @@ public sealed class ReplayVerifier
         }
 
         if (_logAuras == null) return;
-        // The log's state is the hero's own auras: another player's buff on the hero is an external aura command, not one of
-        // the script's auras (ReplayScriptBuilder). The engine can have two auras with one ID (the hero's own Inspired
-        // Allegiance and another player's, whose def has that player as its source), and the check reads the hero's own.
-        // Combat logs (CwmX2Tb8GA6hyc1v fight 8 @ 20.204 to 22.205: another player's Inspired Allegiance on the Mara player,
-        // and the Mara player's own from 22.205; the engine had 1 stack against the log's 0 at 496 of 995 checks over the fight).
         var engineState = _hero.Auras.Active(ctx.CurrentTime)
             .Where(a => _logAuras.IsTracked(a.LogId) && IsOwn(a))
             .GroupBy(a => a.LogId)
             .ToDictionary(g => g.Key, g => g.Max(a => a.Stacks));
 
-        // Each aura matches if the log shows the engine's stacks at some moment within the tolerance (server-frame timing).
         double tol = _options.AuraToleranceSeconds;
         var shown = _logAuras.TrackedStateAt(cmd.Time - 0.001);
         var window = _logAuras.ChangeTimesBetween(cmd.Time - tol, cmd.Time + tol)
@@ -302,7 +240,6 @@ public sealed class ReplayVerifier
         foreach (var id in engineState.Keys.Union(shown.Keys).OrderBy(id => _logAuras.NameOf(id)))
         {
             int engine = engineState.GetValueOrDefault(id);
-            // An aura the engine removed within the tolerance still counts (the game ends auras on its next server frame).
             if (engine == 0 && _engineRemoved.TryGetValue(id, out var removed)
                 && (ctx.CurrentTime - removed.Time).TotalSeconds <= tol && shown.GetValueOrDefault(id) == removed.Stacks)
             {
@@ -320,10 +257,8 @@ public sealed class ReplayVerifier
             .ToList();
     }
 
-    /// <summary>The hero's own aura: no other player's buff (an external aura's def has that player as its source).</summary>
     private static bool IsOwn(Aura aura) => aura.Def.SourceId == 0;
 
-    /// <summary>A pre-cast resource: the log reading against the engine amount within the resource's tolerance.</summary>
     public void CheckResource(SimulationContext ctx, ReplayStep step, string resource, double engine, double log, double tolerance)
     {
         var check = new ResourceCheck(resource, engine, log, tolerance);
@@ -334,7 +269,6 @@ public sealed class ReplayVerifier
             $"{resource} {(engine > log ? "too high" : "too low")}", range, log, EngineState.Capture(ctx, _hero.CurrentTarget));
     }
 
-    /// <summary>A pre-cast aura: the log's stacks within the aura tolerance against the engine's.</summary>
     public void CheckAura(SimulationContext ctx, ReplayStep step, string aura, int engine, int log, int logId = 0)
     {
         var check = new AuraCheck(aura, engine, log, logId);
@@ -345,9 +279,6 @@ public sealed class ReplayVerifier
             new ExpectedRange(engine, engine, "stacks"), log, EngineState.Capture(ctx, _hero.CurrentTarget));
     }
 
-    // ------------------------------------------------------------------ issues
-
-    /// <summary>Reports a disagreement with no numeric range (or one built by the caller).</summary>
     public ReplayIssue Report(SimulationContext ctx, IssueCategory category, IssueEntity entity, string message, string? subject = null,
         ExpectedRange? expected = null, double? observed = null, EngineState? state = null) =>
         Report(Issue(ctx, category, entity, message, subject, expected, observed, state ?? EngineState.Capture(ctx, _hero.CurrentTarget)));

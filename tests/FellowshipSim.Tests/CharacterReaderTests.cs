@@ -5,10 +5,8 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The relics in a combatantinfo event's gear (<see cref="CharacterReader"/>).</summary>
 public class CharacterReaderTests
 {
-    // Gear as FellowshipLogs gives it from build 0.5.0 on: two relics with no "set" field, each item ID naming a passive.
     private const string Combatant = """
         {
           "strength": 300,

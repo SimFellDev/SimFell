@@ -1,10 +1,5 @@
 namespace FellowshipSim.Core.Customization.Aspects;
 
-/// <summary>
-/// Aspect 48: "Your Weapon Ability's Critical Strike chance is increased by a percentage by rank. If your Weapon Ability
-/// deals a Critical Strike, its Cooldown is reduced by a percentage by rank." (of its default cooldown, once per cast).
-/// UNVERIFIED: the cooldown part is not yet checked against a log.
-/// </summary>
 public partial class BraveMachinations : Aspect
 {
 
@@ -16,10 +11,7 @@ public partial class BraveMachinations : Aspect
         if (hero.WeaponAbility is not { } weapon) return;
         weapon.CritChanceBonus += ForRank(Constants.BuffAddedWeaponCritChanceByRank);
         double reduction = ForRank(Constants.CooldownReductionPerWeaponCritByRank);
-        // Each completed cast of the weapon ability arms one cooldown reduction, and the first crit takes it. The cast resolving is its
-        // completion, before any of its hits (OnCastCompleted comes after an instant weapon ability's hits).
         bool armed = false;
-        // The fight the flag belongs to (each sim iteration and replay has its own, and the hero is reused).
         SimulationContext? fight = null;
         hero.OnCastResolving += cast =>
         {

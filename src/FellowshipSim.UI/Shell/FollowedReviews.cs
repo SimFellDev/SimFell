@@ -3,7 +3,6 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.UI.Shell;
 
-/// <summary>Review jobs whose review page opens by itself when the job is done, for one circuit or window.</summary>
 public sealed class FollowedReviews
 {
     private readonly HashSet<string> _jobIds = [];
@@ -14,10 +13,6 @@ public sealed class FollowedReviews
         lock (_lock) _jobIds.Add(job.Id);
     }
 
-    /// <summary>
-    /// True once for a followed job that is done with a review: the job leaves the set, so a second Done notice opens
-    /// nothing.
-    /// </summary>
     public bool TakeDone(SimJob job, out ReviewSummary review)
     {
         review = null!;
@@ -30,7 +25,6 @@ public sealed class FollowedReviews
         return true;
     }
 
-    /// <summary>Stops following a job that ended without a review.</summary>
     public void Forget(SimJob job)
     {
         if (!job.IsFinished) return;

@@ -4,9 +4,15 @@ namespace FellowshipSim.Core.Dungeons.Affixes;
 
 partial class AshasRegret
 {
-    /// <summary>Asha's Regret, dungeon affix 6 of the game data.</summary>
     public const int AffixId = 6;
 
-    /// <summary>Game data: <c>name</c> of dungeon affix 6.</summary>
     public const string AffixName = "Asha's Regret";
+
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_ArcaneMask_full.webp";
+
+    public const string AffixDescription = "Dungeons have a Time Limit.\n\nWhen the Time Limit expires:\n• Loot is reduced 1 Upgrade level.\n• Dungeon Score is reduced.";
+
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
 }

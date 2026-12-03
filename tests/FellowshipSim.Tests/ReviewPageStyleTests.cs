@@ -3,9 +3,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A review page has two stylesheets: its own for the saved file, and review.css in the app. Both show the app's colours.
-/// </summary>
 public class ReviewPageStyleTests
 {
     private static string Read(params string[] path) => File.ReadAllText(Path.Combine([TestPaths.RepositoryRoot, "src", "FellowshipSim.UI", "wwwroot", .. path]));

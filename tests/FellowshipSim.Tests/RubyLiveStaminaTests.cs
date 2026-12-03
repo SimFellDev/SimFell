@@ -5,11 +5,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A live Ruby power change (Anomalous Residue: Ruby) moves max health through Champion's Heart's Stamina and Titan's Blood's
-/// Stamina multiplier: a Xavian with no Ruby at 3 stacks (1,440) has Champion's Heart - II (+18 Stamina) and Titan's
-/// Blood - II (× 1.09).
-/// </summary>
 public class RubyLiveStaminaTests
 {
     [Fact]

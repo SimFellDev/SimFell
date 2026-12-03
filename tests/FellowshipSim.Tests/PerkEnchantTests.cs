@@ -7,10 +7,6 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The protective enchants The Viper and The Dragon on a Helena (her row of the "Hero To Data Map": Shields Up), each value a
-/// number, and no trigger for a hero with no row read.
-/// </summary>
 public class PerkEnchantTests
 {
     private static (SimulationContext Ctx, EnemyTarget Enemy) Fight(string hero, params int[] enchantIds)
@@ -48,7 +44,6 @@ public class PerkEnchantTests
         Assert.Equal(0.5, absorb.ConsumptionScaler);
         Assert.Equal(2074, absorb.Ability?.Id);
         Assert.Equal(12.0, (absorb.EndTime - ctx.CurrentTime).TotalSeconds, 1);
-        // A second cast replaces it.
         Cast(ctx, ctx.Player.GetAbility<ShieldsUp>()!, enemy);
         Assert.Single(ctx.HeroMember.Absorbs);
     }
@@ -62,7 +57,6 @@ public class PerkEnchantTests
         var heals = new List<HealingDone>();
         ctx.Player.OnHealingDone += (done, ability, _, _) => { if (ability?.Id == 1002860) heals.Add(done); };
 
-        // No buff: a hit heals nothing.
         ctx.ApplyDamage(ctx.Player, enemy, 1000, canCrit: false);
         Assert.Empty(heals);
         Cast(ctx, ctx.Player.GetAbility<ShieldsUp>()!, enemy);
@@ -73,7 +67,6 @@ public class PerkEnchantTests
         var heal = Assert.Single(heals);
         Assert.True(dealt > 0);
         Assert.Equal(0.3 * dealt, heal.Amount + heal.Overheal, 6);
-        // After the 8 s, none.
         ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(8.1));
         heals.Clear();
         ctx.ApplyDamage(ctx.Player, enemy, 1000, canCrit: false);
@@ -85,7 +78,6 @@ public class PerkEnchantTests
     {
         var (ctx, enemy) = Fight("Rime", TheDragon.ProtectiveEnchantId, TheViper.ProtectiveEnchantId);
         Assert.Null(ctx.Player.PerkRow);
-        // Frost Ward, the ability Rime's descriptions name.
         Cast(ctx, ctx.Player.Abilities.First(a => a.Category == AbilityCategory.Defensive), enemy);
         Assert.Empty(ctx.HeroMember.Absorbs);
         Assert.False(ctx.Player.Auras.HasAura(TheViper.Buff, ctx.CurrentTime));

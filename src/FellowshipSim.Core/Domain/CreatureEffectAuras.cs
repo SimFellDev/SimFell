@@ -2,16 +2,10 @@ using System.Collections.Concurrent;
 
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>The aura of a creature ability's effect on a player (<see cref="AuraOf"/>), one per effect ID.</summary>
 public static class CreatureEffectAuras
 {
     private static readonly ConcurrentDictionary<int, AuraDef?> Auras = new();
 
-    /// <summary>
-    /// The aura of <paramref name="effect"/>'s modifiers of a <see cref="StatType"/> attribute, per stack: game data op
-    /// <c>Multiplicitive</c> is <see cref="ModifierOp.MultiplyAdditive"/>, <c>MultiplyCompound</c> is
-    /// <see cref="ModifierOp.MultiplyCompound"/>, any other <see cref="ModifierOp.Additive"/>. Null for an effect with none.
-    /// </summary>
     public static AuraDef? AuraOf(CreatureAbilityEffect effect) => Auras.GetOrAdd(effect.Id, _ =>
     {
         var modifiers = new List<StatModifier>();

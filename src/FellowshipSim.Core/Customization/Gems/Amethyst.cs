@@ -2,21 +2,10 @@ namespace FellowshipSim.Core.Customization.Gems;
 
 public class Amethyst : Gem
 {
-    /// <summary>
-    /// Reaper's Reprieve: seconds between its heals. Game data: <c>period</c> 1.5 of effects 1930 and 1931 (<c>EffectType.Hot</c>,
-    /// duration 18). Each heal is a share of max health, rows <c>GemBonus.HoTOnTouchedTargetDeath.Small</c> and <c>.Medium.HealPercentagePerTick</c>
-    /// 0.01 and 0.03 (the node's HealPercent times the period over its Duration). UNVERIFIED: a period that Haste does not shorten,
-    /// a new effect that replaces the running one, and the death of any enemy of the hero's as "an enemy that you dealt damage to".
-    /// </summary>
     public const double ReapersReprieveSeconds = 1.5;
 
-    /// <summary>
-    /// Reaper's Reprieve's heal over time: game data effect 1930 (rank I), <c>EffectType.Hot</c>. A replay restores the log's heals
-    /// of it (log ID 1001930).
-    /// </summary>
     public const int ReapersReprieveEffectId = 1930;
 
-    /// <summary>Reaper's Reprieve - II's heal over time: game data effect 1931, <c>EffectType.Hot</c>.</summary>
     public const int ReapersReprieveIIEffectId = 1931;
 
     public static readonly GemNode[] AllNodes =
@@ -40,21 +29,21 @@ public class Amethyst : Gem
     {
         switch (node.Slot)
         {
-            case 1: // Sealed Fate: extra crit chance against characters above a health threshold.
+            case 1:
                 BindSealedFate(hero, node);
                 return true;
-            case 2: // Berserker's Zeal: flat Stamina and Crit rating.
+            case 2:
                 hero.Stats.CritRating += node.Value("CritBonus");
                 hero.Stats.Stamina += node.Value("StaminaBonus");
                 return true;
-            case 4: // Killer Instinct: crit chance.
+            case 4:
                 hero.Stats.BonusCritChance += node.Value("CritChanceBonus");
                 return true;
-            case 5: // Blessing of the Deathdealer: critical strikes do more damage.
+            case 5:
                 hero.PassiveAuras.Add(AuraDef.Internal(node.Name, 0, 1,
                     StatModifier.More(StatType.CritMultiplier, 1.0 + node.Value("CritPowerBonus"))));
                 return true;
-            case 3: // Reaper's Reprieve: each defeated enemy starts a heal over time of max health.
+            case 3:
                 BindReapersReprieve(hero);
                 return true;
             default:
@@ -67,11 +56,6 @@ public class Amethyst : Gem
     private double _reprieveTick, _reprieveSeconds;
     private readonly List<ScheduledEvent> _reprieveTicks = new();
 
-    /// <summary>
-    /// A defeated enemy starts the heal over time at that moment (a new one replaces the one running). The ticks of a hero at full
-    /// health restore nothing, and every event on the queue is a decision point of the hero's action list, so the ticks go on the
-    /// queue from the hero's first health change on, each at its time from the start.
-    /// </summary>
     private void BindReapersReprieve(Hero hero)
     {
         if (_reprieveBound) return;
@@ -94,7 +78,6 @@ public class Amethyst : Gem
         };
         hero.OnHealthChanged += (_, ctx) =>
         {
-            // A replay takes the heals from the log (Hero.FollowsLog).
             if (_healthInPlay || hero.FollowsLog) return;
             _healthInPlay = true;
             if (_reprieveStart != null) ScheduleReprieveTicks(hero, ctx);
@@ -113,7 +96,6 @@ public class Amethyst : Gem
         }
     }
 
-    // Sealed Fate of the active rank (none: no bonus).
     private double _sealedFateThreshold, _sealedFateBonus;
 
     private void BindSealedFate(Hero hero, GemNode node)

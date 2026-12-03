@@ -10,7 +10,6 @@ using Superpower;
 
 namespace FellowshipSim.Tests.Apl;
 
-/// <summary>Decimal numbers, math functions, <c>prev.&lt;ability&gt;</c>, and the oldest and newest application of a debuff.</summary>
 public class AplConditionTests
 {
     [Theory]
@@ -111,7 +110,6 @@ public class AplConditionTests
         var bound = BoundExpression.Bind(AplParser.ParseExpression(text), hero);
         Assert.False(bound.Evaluate(ctx));
 
-        // A step function breaks at each whole number its argument passes: a decision at each break, none past the change.
         var expected = SimTime.FromMilliseconds(expires.Milliseconds - msBeforeExpiry - offset);
         for (int decisions = 0; !bound.Evaluate(ctx); decisions++)
         {
@@ -156,7 +154,6 @@ public class AplConditionTests
         Assert.True(program.TryAct(ctx));
         Assert.True(prevGcd.Evaluate(ctx));
 
-        // Ice Blitz is off the global cooldown: prev reads it, prev_gcd still reads Frost Bolt.
         var iceBlitz = AplNames.FindAbility(hero, "ice_blitz")!;
         Assert.True(iceBlitz.IgnoresGcd);
         Assert.True(ctx.BeginCast(hero, iceBlitz, ctx.Player.CurrentTarget, force: true).Succeeded);
@@ -199,7 +196,6 @@ public class AplConditionTests
             Assert.Equal(expected, BoundExpression.Bind(expression, hero).EvaluateNumeric(ctx), 6);
         }
 
-        // The oldest application runs out first: the newest is the oldest from then on.
         var oldest = BoundExpression.Bind(AplParser.ParseExpression("debuff.engulfing_flames.oldest.remains > 4"), hero);
         Assert.True(oldest.Evaluate(ctx));
         Assert.Equal(SimTime.FromMilliseconds((long)Math.Round((first - 4.0 + 3.0) * 1000)), oldest.NextChange(ctx));
@@ -215,13 +211,10 @@ public class AplConditionTests
         var second = ctx.AddEnemy(101, 1, "Mob", maxHealth: 100_000);
         var bare = ctx.AddEnemy(102, 1, "Mob", maxHealth: 100_000);
 
-        // No application anywhere: min is a very large number, max is 0.
         AssertReads(hero, ctx, "min:dot.engulfing_flames.remains", double.MaxValue);
         AssertReads(hero, ctx, "max:dot.engulfing_flames.remains", 0.0);
         AssertReads(hero, ctx, "min:dot.engulfing_flames.remains<gcd", 0.0);
 
-        // The second enemy's copy is applied at 0 seconds, and the first enemy's copies at 2 and 3 seconds. The enemy without
-        // the dot is left out, and the current target leaves min and max as they are.
         ardeos.Dots.Apply(ctx, dot, second);
         ctx.RunUntil(SimTime.FromSeconds(2));
         ardeos.Dots.Apply(ctx, dot, first);
@@ -236,7 +229,6 @@ public class AplConditionTests
         AssertReads(hero, ctx, "max:dot.engulfing_flames.remains", latest);
         AssertReads(hero, ctx, "dot.engulfing_flames.remains", 0.0);
 
-        // The truth changes when the soonest copy falls under the threshold.
         var bound = BoundExpression.Bind(AplParser.ParseExpression("min:dot.engulfing_flames.remains < 4"), hero);
         Assert.False(bound.Evaluate(ctx));
         Assert.Equal(SimTime.FromMilliseconds((long)Math.Round((soonest - 4.0 + 3.0) * 1000) + 1), bound.NextChange(ctx));
@@ -270,7 +262,6 @@ public class AplConditionTests
             AssertReads(hero, ctx, text, 0.0);
         }
 
-        // target_if's min: is the target selection, and its expression can have an aggregate of its own.
         var targetIf = Assert.IsType<AplTargetIf>(AplParser.ParseActionSyntax("actions+=/incinerate,target_if=min:dot.engulfing_flames.remains").TargetIf);
         Assert.Equal(AplTargetSelection.Min, targetIf.Selection);
         Assert.Null(Assert.IsType<PropertyExpression>(targetIf.Expression).Aggregate);

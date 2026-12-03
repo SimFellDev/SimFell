@@ -4,13 +4,8 @@ using FellowshipSim.Core.Heroes.Elarion.Talents;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// How long each Elarion ability keeps you busy: from the start of the cast until you can act again (cast or channel over, and the
-/// global cooldown). Every test casts once at the start of the fight, so the fight clock when the cast returns is that time.
-/// </summary>
 public class ElarionCastTimes
 {
-    /// <summary>An ability with a cast time keeps you busy for that cast time, shortened by haste.</summary>
     [Theory]
     [InlineData("Focused Shot", 1.5, 0.0)]
     [InlineData("Focused Shot", 1.5, 0.2)]
@@ -27,7 +22,6 @@ public class ElarionCastTimes
         AssertSeconds(castTime / (1 + haste), f.Seconds());
     }
 
-    /// <summary>An instant ability keeps you busy for the 1.5 second global cooldown, shortened by haste.</summary>
     [Theory]
     [InlineData("Celestial Shot", 0.0)]
     [InlineData("Celestial Shot", 0.2)]
@@ -47,7 +41,6 @@ public class ElarionCastTimes
         AssertSeconds(1.5 / (1 + haste), f.Seconds());
     }
 
-    /// <summary>Lunarlight Mark, Skystrider's Grace and Skystrider's Supremacy are off the global cooldown: they take no time.</summary>
     [Theory]
     [InlineData("Lunarlight Mark")]
     [InlineData("Skystrider's Grace")]
@@ -61,10 +54,6 @@ public class ElarionCastTimes
         AssertSeconds(0.0, f.Seconds());
     }
 
-    /// <summary>
-    /// Heartseeker Barrage channels for 2 seconds, 2.5 with Fusillade, and haste does not shorten it: it only fits more arrows in
-    /// (ElarionHasteBreakpoints.cs).
-    /// </summary>
     [Theory]
     [InlineData(false, 0.0)]
     [InlineData(false, 0.2)]
@@ -81,10 +70,6 @@ public class ElarionCastTimes
         AssertSeconds(fusillade ? 2.5 : 2.0, f.Seconds());
     }
 
-    /// <summary>
-    /// Event Horizon takes 0.7 seconds to cast, shortened by haste, and its global cooldown is no longer than its cast: you can act
-    /// again as soon as the cast ends.
-    /// </summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.2)]
@@ -92,19 +77,13 @@ public class ElarionCastTimes
     public void Event_Horizon_Takes_0_7_Seconds_Over_1_Plus_Haste(double haste)
     {
         var f = StepFights.Elarion(haste: haste);
-        f.Set(Hero.SpiritPoints, 100); // enough to cast it
+        f.Set(Hero.SpiritPoints, 100);
 
         f.Cast<EventHorizon>();
 
         AssertSeconds(0.7 / (1 + haste), f.Seconds());
     }
 
-    // ---- Resurgent Winds (its damage is in ElarionTalents.cs)
-
-    /// <summary>
-    /// With Resurgent Winds up, your next Highwind Arrow is instant, so it takes the 1.5 second global cooldown, shortened by haste; the
-    /// one after it is back to its 2 second cast.
-    /// </summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.2)]
@@ -112,8 +91,8 @@ public class ElarionCastTimes
     public void Resurgent_Winds_Makes_The_Next_Highwind_Arrow_Instant(double haste)
     {
         var f = StepFights.Elarion(haste: haste, talents: [ResurgentWinds.TalentId]);
-        f.ForceProcs(key => key == ResurgentWinds.ProcKey ? false : null); // no new Resurgent Winds for the second arrow
-        f.Apply(ResurgentWinds.Buff); // as Lunarlight Mark would give it
+        f.ForceProcs(key => key == ResurgentWinds.ProcKey ? false : null);
+        f.Apply(ResurgentWinds.Buff);
 
         f.Cast<HighwindArrow>();
         double instantArrowEnd = f.Seconds();

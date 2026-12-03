@@ -12,10 +12,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Runs normal (APL) sims with each Helena talent and legendary, checking each is imported and its effect shows up: its aura
-/// is gained or its damage is dealt. The character is the one from the 1p7AXmHfwV9CYMxR fight 30 replay (Roots).
-/// </summary>
 public class HelenaTalentSmokeTests(ITestOutputHelper output)
 {
     private const string Apl = """
@@ -61,7 +57,6 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>A defensive proc's talent fires in a replay alone: a sim has 0 gains of its aura and 0 damage of its hit.</summary>
     [Theory]
     [InlineData(TheBestDefense.TalentId, "aura:The Best Defense")]
     [InlineData(PunishingStrikes.TalentId, "aura:Punishing Strikes")]
@@ -75,10 +70,6 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
         Assert.Equal(0.0, parts[0] == "aura" ? gained.GetValueOrDefault(parts[1]) : result.AbilityDpsBreakdown.GetValueOrDefault(parts[1]));
     }
 
-    /// <summary>
-    /// A replay fires each defensive proc talent at its proof in the log: The Best Defense resets Shield Throw and gives its
-    /// buff, Punishing Strikes gives 2 stacks, Second Wind its buff, and Unscarred Soul deals the logged reflect hit.
-    /// </summary>
     [Theory]
     [InlineData(TheBestDefense.TalentId)]
     [InlineData(PunishingStrikes.TalentId)]
@@ -139,7 +130,6 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>Lingering Rush: Blood Rally lasts 12 seconds and heals 4% of max health a second, against 6 seconds and 5%.</summary>
     [Fact]
     public void Lingering_Rush_Lengthens_Blood_Rally()
     {
@@ -151,7 +141,6 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
         Assert.Equal(0.04, with.BloodRallyHealShare);
     }
 
-    /// <summary>Sharpened Blade: Power Strike deals more to an enemy with Sweeping Strike's bleed than without the talent.</summary>
     [Fact]
     public void Sharpened_Blade_Raises_Power_Strike_Damage()
     {
@@ -189,7 +178,6 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
         Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
     }
 
-    /// <summary>The Helena from 1p7AXmHfwV9CYMxR fight 30 (Roots), as the replay imported it.</summary>
     private static CharacterBuild Character() => System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "helena_character.json")))!;
 
@@ -197,7 +185,6 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
     {
         var build = Character();
         build.Talents = talentIds.ToList();
-        // The fixture's legendary unless others are given.
         if (legendaryItemIds != null) build.LegendaryItemIds = [.. legendaryItemIds];
         return HeroImporter.Import(build);
     }
@@ -208,7 +195,6 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
         var hero = Import(talentIds, legendaryItemIds);
         var gained = new Dictionary<string, int>();
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
-        // One thread: the simulator builds one hero, the one above.
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
         return (result, hero, gained);

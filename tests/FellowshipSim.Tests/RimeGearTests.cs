@@ -9,7 +9,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>Skandi's Decree, Nature's Fury (Branch of the Everliving) and Voidbringer's Touch in a sim.</summary>
 public class RimeGearTests
 {
     [Fact]
@@ -18,10 +17,8 @@ public class RimeGearTests
         const string apl = "actions=bursting_ice\nactions+=/frost_bolt";
         int without = Hits(new CharacterBuild { Hero = "Rime", PrimaryStat = 1000 }, apl, h => h.GetAbility<BurstingIce>()!.DamageLogId);
         var build = new CharacterBuild { Hero = "Rime", PrimaryStat = 1000, LegendaryItemIds = [SkandisDecree.LegsItemId] };
-        // Game data: Skandi's Decree adds 2 s.
         Assert.Equal(2, HeroImporter.Import(build).GetAbility<BurstingIce>()!.BonusDurationSeconds);
 
-        // Pulses on a fixed period, so a longer debuff has proportionally more pulses.
         int with = Hits(build, apl, h => h.GetAbility<BurstingIce>()!.DamageLogId);
         Assert.InRange((double)with / without, 1.5, 1.8);
     }
@@ -38,7 +35,6 @@ public class RimeGearTests
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions=natures_fury\nactions+=/frost_bolt"))
             .Run(SimTime.FromSeconds(30), 1, NaturesFury.Hits, degreeOfParallelism: 1);
 
-        // One cast in the run, since the cooldown outlasts it: one hit on each enemy, a bounce period apart.
         Assert.Equal(NaturesFury.Hits, hits.Count);
         for (int i = 1; i < hits.Count; i++) Assert.Equal(NaturesFury.BounceSeconds, hits[i].Time - hits[i - 1].Time, 3);
     }
@@ -60,8 +56,6 @@ public class RimeGearTests
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions=voidbringers_touch,if=!debuff.voidbringers_touch.up\nactions+=/frost_bolt"))
             .Run(SimTime.FromSeconds(40), 1, 1, degreeOfParallelism: 1);
 
-        // Frost Bolts store far short of the cap, so the touch erupts when its duration runs out.
-        // Game data: Voidbringer's Touch lasts 15 s.
         Assert.Contains(bolts, b => b.Time < 15);
         Assert.Contains(bolts, b => b.Time > 15);
         Assert.All(bolts, b => Assert.Equal(b.Time < 15 ? 1 : 0, b.Stacks));

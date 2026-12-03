@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Heroes.Rime.Talents;
 
 partial class NavirsKeeper
 {
-    /// <summary>Navir's Keeper, talent 189 of the game data.</summary>
     public const int TalentId = 189;
 
-    /// <summary>Game data: <c>name</c> of talent 189.</summary>
     public const string TalentName = "Navir's Keeper";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 189.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Icon_Elements_74_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 189.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>GrantInstantSingleDamageCharge.NumCharges, Rime.TargetedPeriodicProjectileAoe.Talent.GrantInstantSingleDamageCharge.NumCharges</c> of talent 189; Flight of the Navir (ability 1009).</summary>
         public const int GrantInstantSingleDamageChargeNumCharges = 2;
     }
 

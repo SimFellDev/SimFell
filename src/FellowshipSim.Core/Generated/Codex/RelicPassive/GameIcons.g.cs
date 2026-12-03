@@ -4,7 +4,6 @@ namespace FellowshipSim.Core.Import;
 
 public static partial class GameIcons
 {
-    /// <summary>Icon URLs of the relic items granting no relic passive with a relic passive class, by ID.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> RelicItems { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
         [2913] = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_rune_12_b_full.webp",

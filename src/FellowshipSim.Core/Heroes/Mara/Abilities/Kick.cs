@@ -1,16 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
-/// <summary>
-/// Ability 1200: interrupts the target's spellcasting and prevents it from casting. It must interrupt a spell, or it
-/// has no effect. It can be used during Global Cooldown. Game data: no cost, no
-/// cast time, no global cooldown, no damage, no Combo Points, and no AbilityType.Skill.Secondary tag, so it keeps Stealth.
-/// The cooldown starts before the interrupt is tried in game data.
-/// Combat logs (23 Mara fights, 416 Kicks): consecutive Kicks are at least <see cref="AbilityCooldown"/> apart. Kicks with no
-/// interrupt trigger the cooldown too (WcTBrQNX46m9axqP fight 12 @ 462.034 and 478.331). The static cooldown effect has no
-/// Haste scaling: its magnitude calculation returns literal 1.
-/// <see cref="FinalStratagem"/> ends the cooldown: the cooldown reduction skips abilities with an ignored tag, Kick has
-/// none, and the reduction reaches its static cooldown effect.
-/// </summary>
 public partial class Kick : MaraAbility
 {
     public Kick(Mara owner) : base(owner, AbilityId, AbilityName, AbilityCategory)

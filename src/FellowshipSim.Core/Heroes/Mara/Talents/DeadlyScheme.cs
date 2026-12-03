@@ -2,16 +2,6 @@ using FellowshipSim.Core.Heroes.Mara.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
-/// <summary>
-/// Talent 110: "For every few Energy you spend you gain a stack of Deadly Scheme (effect 2434). At full stacks it activates
-/// (effect 2068), causing your next Queen's Fang or Arachnid Assault to have increased Critical Strike chance."
-/// Combat logs (Fc8v6yWxD14GQMnV fight 19): the stacks past <see cref="Constants.MaxStack"/> carry over; while it is active the
-/// stacks keep counting without the buff, and come back as the finisher uses it up (@ 25.692).
-/// Effect 2434 is off while Active is on (its ongoing tag requirements ignore `CustomGrantedTags.Mara.Talent.ResourceAttackSpenderCritChance.Proc`) and keeps its
-/// stack count: the count a spend set, or <see cref="Constants.MaxStack"/> with no spend during Active. The talent's ability
-/// sets the stack count, and no node runs as Active runs out (T2qLPpmMkrAtJ9B1 fight 18
-/// @ 544.776: the buff is back at full stacks, and the next spend shows the count).
-/// </summary>
 public partial class DeadlyScheme : Talent
 {
     public const int StackEffectId = 2434;
@@ -53,8 +43,6 @@ public partial class DeadlyScheme : Talent
             cast.CritChance += Constants.AdditionalCritChance;
             Show(hero, cast.Time);
         };
-        // The stacks counted go when something else takes the buffs off (combat logs, fight 19 @ 473.015: Mara's death
-        // removes them, and the count starts again after she is back). Deadly Scheme: Active running out keeps them.
         hero.Auras.OnRemoved += (aura, at) =>
         {
             if (_changing) return;
@@ -66,9 +54,6 @@ public partial class DeadlyScheme : Talent
                 _changing = false;
             }
         };
-        // The stack count is the count:
-        // stacks given from outside set it (combat logs, GXFz3pZ94aQr2chV fight 3 @ 1.036: the first spend shows the
-        // stacks held from before the fight plus the spend's).
         hero.Auras.OnGained += (aura, _, _) =>
         {
             if (_changing || aura.Def.Key != Stacks.Key) return;
@@ -77,16 +62,12 @@ public partial class DeadlyScheme : Talent
         };
     }
 
-    /// <summary>The talent itself is changing the buffs.</summary>
     private bool _changing;
 
-    /// <summary>A spend came during Deadly Scheme: Active.</summary>
     private bool _spentWhileActive;
 
-    /// <summary>Effect 2434's stack count as Active ends: <see cref="Constants.MaxStack"/> until a spend sets it to the count.</summary>
     private int HeldStacks => _spentWhileActive ? (int)(_energy / Constants.ResourcePerStack) : Constants.MaxStack;
 
-    /// <summary>Shows the stacks counted; at <see cref="Constants.MaxStack"/> they activate Deadly Scheme and the rest carry over.</summary>
     private void Show(Hero hero, SimTime now)
     {
         int stacks = (int)(_energy / Constants.ResourcePerStack);

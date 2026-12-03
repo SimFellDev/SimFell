@@ -4,31 +4,22 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class VanguardsAdvance
 {
-    /// <summary>Vanguard's Advance, legendary power 391 of the game data.</summary>
     public const int PowerId = 391;
 
-    /// <summary>Warmaster Greaves, item 5900 of the game data.</summary>
     public const int LegsItemId = 5900;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5900.</summary>
     public const string LegsItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Warmaster_FkPlate_Waist_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 391.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>ArrivalMeleeAoeSlow.TargetExtraHelenaDamage.Duration</c> of legendary power 391.</summary>
         public const int ArrivalMeleeAoeSlowTargetExtraHelenaDamageDuration = 5;
 
-        /// <summary>Game data: tuning <c>ArrivalMeleeAoeSlow.TargetExtraHelenaDamage.IncomingDamageScaler</c> of legendary power 391.</summary>
         public const double ArrivalMeleeAoeSlowTargetExtraHelenaDamageIncomingDamageScaler = 1.2;
 
-        /// <summary>Game data: tuning <c>Warmaster.MeleeAoeSlow.Talent.ReducedIncomingDamageFromTarget.Duration</c> of legendary power 391; Vanguard's Advance (effect 2429).</summary>
         public const int MeleeAoeSlowTalentReducedIncomingDamageFromTargetDuration = 5;
 
-        /// <summary>Game data: tuning <c>Warmaster.MoveToTargetStun.Talent.ArrivalMeleeAoeSlow.TargetExtraWarmasterDamage.Duration</c> of legendary power 391; Aftershock (effect 2428).</summary>
         public const int MoveToTargetStunTalentArrivalMeleeAoeSlowTargetExtraWarmasterDamageDuration = 5;
 
-        /// <summary>Game data: tuning <c>Warmaster.MoveToTargetStun.Talent.ArrivalMeleeAoeSlow.TargetExtraWarmasterDamage.IncomingDamageScaler</c> of legendary power 391; Aftershock (effect 2428), IncomingDamageMultiplier MultiplyCompound.</summary>
         public const double MoveToTargetStunTalentArrivalMeleeAoeSlowTargetExtraWarmasterDamageIncomingDamageScaler = 1.2;
     }
 

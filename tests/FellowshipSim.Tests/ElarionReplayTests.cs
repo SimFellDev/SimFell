@@ -4,11 +4,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Replays every downloaded fight (data/fights) for its Elarion players alone, and prints per damage ID how the engine's
-/// hits compare with the log's. With no such fight downloaded it does nothing.
-/// Run with: dotnet test --filter ElarionReplayTests
-/// </summary>
 public class ElarionReplayTests(ITestOutputHelper output)
 {
     [Fact]
@@ -30,7 +25,6 @@ public class ElarionReplayTests(ITestOutputHelper output)
                 var trace = new List<string>();
                 if (Environment.GetEnvironmentVariable("ELARION_TRACE") != null)
                 {
-                    // Each hit with the Lunarlight Mark stacks its enemy holds once the hit's salvo (if any) took its stack.
                     hero.OnDamageDealt += (in Core.Domain.DamageContext hit) => trace.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
                         "{0:F3},{1},{2}.{3},{4}", hit.Timestamp.TotalSeconds, hit.AbilityId, hit.Target?.Id, hit.Target?.InstanceId,
                         hit.Target?.Auras.GetStacks(Core.Heroes.Elarion.Abilities.LunarlightMark.Debuff, hit.Timestamp)));

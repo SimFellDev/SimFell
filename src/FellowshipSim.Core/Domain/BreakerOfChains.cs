@@ -1,10 +1,5 @@
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>
-/// Effect 2122, Urrak Markets: a Slavebind Totem's death (ability 293) gives every hero within
-/// range Breaker of Chains: a multiplicative CooldownRecovery bonus for a duration, both literals. A second totem refreshes it.
-/// The engine has no positions, so every totem's death reaches the hero.
-/// </summary>
 public static class BreakerOfChains
 {
     public const int EffectId = 2122;

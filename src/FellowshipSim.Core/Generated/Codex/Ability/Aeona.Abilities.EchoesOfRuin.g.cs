@@ -4,79 +4,54 @@ namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 
 partial class EchoesOfRuin
 {
-    /// <summary>Echoes of Ruin, ability 1887 of the game data.</summary>
     public const int AbilityId = 1887;
 
-    /// <summary>Game data: <c>name</c> of ability 1887.</summary>
     public const string AbilityName = "Echoes of Ruin";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1887.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Lisa_Burst_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1887.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Core;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1887.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1887.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTime</c> of ability 1887.</summary>
     public const int AbilityCastTime = 2;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1887.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1887.</summary>
     public const int AbilityCost = 9;
 
-    /// <summary>Game data: <c>resource</c> of ability 1887.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: <c>range</c> of ability 1887.</summary>
     public const int AbilityRange = 3000;
 
-    /// <summary>Game data: the tuning values of ability 1887.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>ChargeUpMultiple.Cost</c> of ability 1887; Mana AddFinal.</summary>
         public const int ChargeUpMultipleCost = 10;
 
-        /// <summary>Game data: tuning <c>ChargeUpMultiple.DurationMultiplier</c> of ability 1887.</summary>
         public const double ChargeUpMultipleDurationMultiplier = 0.8;
 
-        /// <summary>Game data: tuning <c>ChargeUpMultiple.RadiusAroundTarget</c> of ability 1887.</summary>
         public const int ChargeUpMultipleRadiusAroundTarget = 800;
 
-        /// <summary>Game data: tuning <c>ChargeUpMultiple.ResourceGainMultiplier</c> of ability 1887.</summary>
         public const double ChargeUpMultipleResourceGainMultiplier = 1.5;
 
-        /// <summary>Game data: tuning <c>Cost</c> of ability 1887.</summary>
         public const int Cost = 9;
 
-        /// <summary>Game data: tuning <c>Damage.IntellectCoefficient</c> of ability 1887; Echoes of Ruin (effect 2617).</summary>
         public const double DamageIntellectCoefficient = 0.562;
 
-        /// <summary>Game data: tuning <c>Dot.Duration</c> of ability 1887; Edge of Ruin (ability 2060).</summary>
         public const int DotDuration = 21;
 
-        /// <summary>Game data: tuning <c>Dot.IntellectCoefficient</c> of ability 1887; Edge of Ruin (ability 2060), talent Kind Rewind (talent 613).</summary>
         public const double DotIntellectCoefficient = 0.562;
 
-        /// <summary>Game data: tuning <c>Dot.ResourceGainPerCast</c> of ability 1887; Edge of Ruin (ability 2060).</summary>
         public const int DotResourceGainPerCast = 6;
 
-        /// <summary>Game data: tuning <c>Dot.ResourceGainPerCastCrit</c> of ability 1887; Edge of Ruin (ability 2060).</summary>
         public const int DotResourceGainPerCastCrit = 9;
 
-        /// <summary>Game data: tuning <c>Dot.ResourceGainPerTick</c> of ability 1887; Edge of Ruin (ability 2060).</summary>
         public const int DotResourceGainPerTick = 0;
 
-        /// <summary>Game data: tuning <c>Dot.ResourceGainPerTickCrit</c> of ability 1887; Edge of Ruin (ability 2060).</summary>
         public const int DotResourceGainPerTickCrit = 0;
 
-        /// <summary>Game data: tuning <c>Dot.TickInterval</c> of ability 1887; Edge of Ruin (ability 2060), talent Kind Rewind (talent 613).</summary>
         public const int DotTickInterval = 3;
     }
 }

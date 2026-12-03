@@ -1,9 +1,5 @@
 #:package Microsoft.Diagnostics.Tracing.TraceEvent@3.1.19
 
-// Summarises a dotnet-trace .nettrace file: allocations by type (GCAllocationTick samples, one per ~100 KB allocated)
-// and the share of CPU samples in each engine stage.
-// Run with: dotnet run benchmarks/TraceSummary.cs -- <trace.nettrace>
-
 using Microsoft.Diagnostics.Tracing;
 using Microsoft.Diagnostics.Tracing.Etlx;
 using Microsoft.Diagnostics.Tracing.Parsers.Clr;
@@ -15,11 +11,6 @@ if (args.Length < 1)
 }
 int top = args.Length > 1 ? int.Parse(args[1]) : 20;
 
-// Stage of a method, matched on its full name. Closures carry their method's name ("<ApplyDamage>g__Land"), so a
-// substring match counts them with their method. A sample belongs to the stage of the innermost frame that matches
-// one ("innermost"); "inclusive" counts every sample with a frame of the stage anywhere on its stack.
-// Casting is the action list's cast and the ability's own effects: the work a decision starts, not the decision. It
-// comes first, since AplAction.Execute is also in the action list's namespace.
 (string Stage, string[] Patterns)[] stages =
 [
     ("Casting", ["AplAction.Execute", "SimulationContext.BeginCast", "SimulationContext.FinishCast", "Ability.ResolveCast"]),
@@ -53,7 +44,6 @@ foreach (TraceEvent ev in log.Events)
         string type = tick.TypeName ?? "?";
         allocated[type] = allocated.GetValueOrDefault(type) + tick.AllocationAmount64;
         allocatedTotal += tick.AllocationAmount64;
-        // A closure's type name ("<>c__DisplayClass62_0") does not name its class, so the allocating engine method does.
         string? site = null;
         for (var frame = ev.CallStack(); frame != null && site == null; frame = frame.Caller)
         {
@@ -71,7 +61,6 @@ foreach (TraceEvent ev in log.Events)
     {
         frames.Add(frame.CodeAddress.FullMethodName ?? frame.CodeAddress.ModuleName ?? "?");
     }
-    // Only samples of the engine's own thread: a stack with an engine method on it.
     if (!frames.Any(f => f.Contains("FellowshipSim."))) continue;
     engineSamples++;
     leaf[frames[0]] = leaf.GetValueOrDefault(frames[0]) + 1;

@@ -2,29 +2,16 @@ using FellowshipSim.Core.Customization.Gems;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// The Diamond gem's nodes: Harmonious Soul (80 / 600 gem power), Stoic's Teachings (150 / 800) and Ancient's Wisdom (300 / 1250), rank I
-/// then rank II, which replaces rank I. A node is read at the gem power that unlocks it against the power just below, so the other nodes
-/// are the same in both fights.
-///
-/// Tranquil Resolve only reduces the damage you take, and the sim takes no damage. Blessing of the Artisan shortens your relics' cooldowns,
-/// and the sim's relics have none.
-/// </summary>
 public class GemDiamond
 {
-    /// <summary>A bare Rime with Diamond at <paramref name="power"/>.</summary>
     private static StepDriver Fight(double power, int enemies = 1) =>
         StepFights.Of("Rime", enemies: enemies, gemPower: new() { [GemColor.Diamond] = power });
 
-    /// <summary>Defeats the first <paramref name="count"/> enemies.</summary>
     private static void Defeat(StepDriver f, int count)
     {
         foreach (var enemy in f.Enemies().Take(count).ToList()) f.Defeat(enemy);
     }
 
-    /// <summary>
-    /// Each enemy defeated gives you a stack of Harmonious Soul: 0.6% crit chance, haste, Expertise and Spirit per stack.
-    /// </summary>
     [Fact]
     public void Harmonious_Soul_Gives_0_6_Percent_Crit_Haste_Expertise_And_Spirit_Per_Kill()
     {
@@ -41,7 +28,6 @@ public class GemDiamond
         check.Equal(3 * 0.006, f.Spirit() - spiritBefore);
     }
 
-    /// <summary>Harmonious Soul stacks up to 4 times (12 at rank II).</summary>
     [Theory]
     [InlineData(80, 4)]
     [InlineData(600, 12)]
@@ -55,7 +41,6 @@ public class GemDiamond
         Assert.Equal(maxStacks, f.Stacks(soul));
     }
 
-    /// <summary>When Harmonious Soul's 5 seconds run out you lose one stack, and the 5 seconds start again for the others.</summary>
     [Fact]
     public void Harmonious_Soul_Loses_One_Stack_Every_5_Seconds()
     {
@@ -73,7 +58,6 @@ public class GemDiamond
         }
     }
 
-    /// <summary>A kill restarts Harmonious Soul's 5 seconds for every stack.</summary>
     [Fact]
     public void A_Kill_Restarts_Harmonious_Souls_5_Seconds()
     {
@@ -89,7 +73,6 @@ public class GemDiamond
         Assert.Equal(1, f.Stacks(Diamond.HarmoniousSoulSmall));
     }
 
-    /// <summary>Stoic's Teachings gives you 4 main stat (12 at rank II), which Ancient's Wisdom raises like the rest.</summary>
     [Theory]
     [InlineData(150, 4)]
     [InlineData(800, 8 * 1.02)]
@@ -101,7 +84,6 @@ public class GemDiamond
         AssertRatio(extra, nodeScenario.MainStat() - belowScenario.MainStat());
     }
 
-    /// <summary>Ancient's Wisdom gives you 2% more main stat (6% at rank II).</summary>
     [Theory]
     [InlineData(300, 1.02)]
     [InlineData(1250, 1.06 / 1.02)]

@@ -1,11 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Vigour.Talents;
 
-/// <summary>
-/// Talent 448: "When your Circle of Light heals a player, they are healed for an additional 50% of the initial heal over 12
-/// seconds, accumulatively." Tuning <c>HealToHotScaler</c> 0.5, <c>HotDuration</c> 12 and <c>HotPeriod</c> 1.5: each heal adds
-/// half its <c>amount + overheal</c> to the member's heal over time, spread over its ticks. UNVERIFIED: no Vigour slice of the
-/// patch has the talent.
-/// </summary>
 public partial class EnduringLight : Talent
 {
     public override string Name => TalentName;

@@ -4,25 +4,18 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class RazorCrash
 {
-    /// <summary>Razor Crash, legendary power 389 of the game data.</summary>
     public const int PowerId = 389;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of legendary power 389.</summary>
     public const string PowerIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_SpellBook06_48_full.webp";
 
-    /// <summary>Warmaster Breastplate, item 5898 of the game data.</summary>
     public const int ChestItemId = 5898;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5898.</summary>
     public const string ChestItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Warmaster_FkPlate_Chest_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 389.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>DamageDivision, FirstHitAoeDamageDebuff.DamageDivision, Warmaster.BouncyProjectile.Talent.FirstHitAoeDamageDebuff.DamageDivision</c> of legendary power 389; Razor Crash (ability 1615).</summary>
         public const double DamageDivision = 1.2;
 
-        /// <summary>Game data: tuning <c>FirstHitAoeDamageDebuff.Duration, Warmaster.BouncyProjectile.Talent.FirstHitAoeDamageDebuff.Duration</c> of legendary power 389; Razor Crash (ability 1615).</summary>
         public const int FirstHitAoeDamageDebuffDuration = 5;
     }
 

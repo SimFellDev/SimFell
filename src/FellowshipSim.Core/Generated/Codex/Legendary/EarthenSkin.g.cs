@@ -4,28 +4,20 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class EarthenSkin
 {
-    /// <summary>Earthen Skin, legendary power 665 of the game data.</summary>
     public const int PowerId = 665;
 
-    /// <summary>Twinsoul Helm, item 5899 of the game data.</summary>
     public const int HeadItemId = 5899;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5899.</summary>
     public const string HeadItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Meiko_CmLeather_Head_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 665.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>BuffAfterDestroyed.AbilityDamageIncrease, Meiko.TauntTotem.Talent.BuffAfterDestroyed.AbilityDamageIncrease</c> of legendary power 665; Earthen Skin (effect 3139), DamageScale MultiplyCompound.</summary>
         public const double BuffAfterDestroyedAbilityDamageIncrease = 1.2;
 
-        /// <summary>Game data: tuning <c>BuffAfterDestroyed.ArmorMultiplier, Meiko.TauntTotem.Talent.BuffAfterDestroyed.ArmorMultiplier</c> of legendary power 665; Earthen Skin (effect 3139), Armor MultiplyCompound.</summary>
         public const double BuffAfterDestroyedArmorMultiplier = 1.8;
 
-        /// <summary>Game data: tuning <c>BuffAfterDestroyed.Duration, Meiko.TauntTotem.Talent.BuffAfterDestroyed.Duration</c> of legendary power 665; Earthen Skin (effect 3139).</summary>
         public const int BuffAfterDestroyedDuration = 60;
 
-        /// <summary>Game data: tuning <c>BuffAfterDestroyed.WindDamageIncrease, Meiko.TauntTotem.Talent.BuffAfterDestroyed.WindDamageIncrease</c> of legendary power 665; Earthen Skin (effect 3139).</summary>
         public const double BuffAfterDestroyedWindDamageIncrease = 1.2;
     }
 

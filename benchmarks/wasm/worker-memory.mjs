@@ -1,19 +1,3 @@
-// One sim worker's memory and time in Node: the published browser app's .NET runtime (its _framework), started as
-// sim/worker.js starts it, running SimWorker's calls. After the start and after each workload it prints the worker's
-// WebAssembly memory, the process's resident memory, the managed heap after a full collection, the collections so far and
-// the workload's time. A runtime's memory never shrinks, so each line's WebAssembly memory is the worker's peak so far.
-//
-//   node benchmarks/wasm/worker-memory.mjs <publish folder> <workload> [...]
-//
-// Workloads:
-//   sim:<fights>[:<targets>]      a Rime sim of 300 s fights, every chunk on this worker, then combined
-//   dungeon:<fights>              the same in the default dungeon
-//   review:<raw fight>:<player>   a replay of a fight the browser keeps (SimWorker.HoldFight, then SimWorker.Review)
-//   build:<raw fight>:<player>    the player's replay script built alone (WorkerMeasures.BuildScript)
-//   download:<raw fight>:<player> a first replay (SimWorker.ReviewFight): the fight downloaded from FellowshipLogs, whose
-//                                 answers come from the raw fight in pages of 10,000 events, then replayed
-//
-// MONO_GC_PARAMS in the environment reaches the worker's GC.
 import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { join, resolve } from 'node:path';
@@ -23,7 +7,6 @@ if (!publish) throw new Error('Usage: worker-memory.mjs <publish folder> <worklo
 const framework = join(resolve(publish), 'wwwroot', '_framework');
 const repo = resolve(import.meta.dirname, '..', '..');
 
-// dotnet.js has the build's fingerprint in its name (the page finds it through its import map).
 const dotnetJs = readdirSync(framework).find(f => /^dotnet(\.[a-z0-9]+)?\.js$/.test(f));
 const { dotnet } = await import(pathToFileURL(join(framework, dotnetJs)).href);
 const began = performance.now();
@@ -32,13 +15,11 @@ const runtime = await dotnet.create();
 runtime.setModuleImports('simWorker', {
   progress: () => { },
   bytes: bytes => bytes,
-  // As worker.js: the view is copied before the save.
   saveFight: async (reportCode, fightId, playerId, view) => {
     view.slice();
     view.dispose();
   },
 });
-// FellowshipLogs' answers for a first replay (serve).
 let fellowshipLogs;
 runtime.setModuleImports('workerMeasures', { answer: query => fellowshipLogs(JSON.parse(query)) });
 const exports = (await runtime.getAssemblyExports('FellowshipSim.Web')).FellowshipSim.Web;
@@ -59,9 +40,6 @@ const actionList = readFileSync(join(repo, 'benchmarks/FellowshipSim.Benchmarks/
 const profileJson = JSON.stringify({ build, actionList });
 let run = 0;
 
-// FellowshipLogs for one raw fight: its report and fight, and each events query's events from a time in pages of 10,000,
-// each page's next timestamp that of the event after it (so events at that time are in both pages, as FellowshipLogs has
-// them).
 function serve(raw) {
   const fight = JSON.parse(raw);
   const enemies = new Set(fight.master_data.actors.filter(a => a.type === 'NPC').map(a => a.id));
@@ -83,11 +61,6 @@ function serve(raw) {
   return { reportCode: fight.report_code, fightId: fight.fight.id };
 }
 
-// The events of a fight an events query with these variables returns (FellowshipLogsFromFight in the tests): with a
-// sourceID, the events with that actor as source or as target; Debuffs or Buffs of Enemies, those auras on enemies;
-// Deaths of Enemies, enemies' deaths; Casts of Enemies, enemies' casts and begincasts except their melee swings (the
-// ability Attack); a filterExpression of types (type = "a" or type = "b"), the events of those types;
-// and otherwise every event.
 function selects(enemies, attacks, { sourceID = 0, dataType = 'All', hostilityType = 'Friendlies', filterExpression = '' }) {
   const types = [...filterExpression.matchAll(/type = "([^"]+)"/g)].map(m => m[1]);
   return e => {
@@ -104,7 +77,6 @@ function selects(enemies, attacks, { sourceID = 0, dataType = 'All', hostilityTy
   };
 }
 
-// A replay's reply (ReviewReply.ToBytes): its head's JSON after the head's length. A refused replay throws its reason.
 function failed(reply) {
   const length = new DataView(reply.buffer, reply.byteOffset).getInt32(0, true);
   const head = JSON.parse(new TextDecoder().decode(reply.subarray(4, 4 + length)));
@@ -113,7 +85,6 @@ function failed(reply) {
 
 for (const workload of workloads) {
   const [kind, ...args] = workload.split(':');
-  // The player ID is after the path's last colon: a Windows path has a colon of its own.
   const path = args.slice(0, -1).join(':');
   const player = Number(args.at(-1));
   const started = performance.now();

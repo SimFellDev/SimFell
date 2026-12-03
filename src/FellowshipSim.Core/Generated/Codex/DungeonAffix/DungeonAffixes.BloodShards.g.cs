@@ -4,37 +4,34 @@ namespace FellowshipSim.Core.Dungeons.Affixes;
 
 partial class BloodShards
 {
-    /// <summary>Blood Shards, dungeon affix 8 of the game data.</summary>
     public const int AffixId = 8;
 
-    /// <summary>Game data: <c>name</c> of dungeon affix 8.</summary>
     public const string AffixName = "Blood Shards";
 
-    /// <summary>Game data: <c>grants</c> of dungeon affix 8, ability 148.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_BloodEye_full.webp";
+
+    public const string AffixDescription = "Blood Shards erupt from dying enemies, dealing 0.7% of their maximum health in damage to all heroes.\n\nBONUS\nHeroes hit by Blood Shards gain 1% Expertise for 30 seconds, stacking up to 15 times.";
+
     public const int AffixAbilityId = 148;
 
-    /// <summary>Imbued Blood, effect 55 of the game data.</summary>
     public const int ImbuedBloodEffectId = 55;
 
-    /// <summary>Game data: <c>duration</c> of effect 55.</summary>
     public const int ImbuedBloodDuration = 30;
 
-    /// <summary>Game data: <c>maxStacks</c> of effect 55.</summary>
     public const int ImbuedBloodMaxStacks = 15;
 
-    /// <summary>Game data: modifier <c>Expertise</c> (Additive) of effect 55.</summary>
     public const double ImbuedBloodExpertise = 0.01;
 
-    /// <summary>Blood Shards, effect 57 of the game data.</summary>
     public const int BloodShardsEffectId = 57;
 
-    /// <summary>Game data: the tuning values of dungeon affix 8's abilities.</summary>
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
+
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>DamageMaxHealthFactor</c> of ability 148.</summary>
         public const double DamageMaxHealthFactor = 0.007;
 
-        /// <summary>Game data: tuning <c>TargetingRange</c> of ability 148.</summary>
         public const int TargetingRange = 6000;
     }
 }

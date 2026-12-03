@@ -4,73 +4,50 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 partial class LifePetal
 {
-    /// <summary>Life Petal, ability 1072 of the game data.</summary>
     public const int AbilityId = 1072;
 
-    /// <summary>Game data: <c>name</c> of ability 1072.</summary>
     public const string AbilityName = "Life Petal";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1072.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Lifepetal_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1072.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Power;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 1072.</summary>
     public const int AbilityCooldown = 60;
 
-    /// <summary>Game data: <c>charges</c> of ability 1072.</summary>
     public const int AbilityCharges = 2;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1072.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1072.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1072.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1072.</summary>
     public const int AbilityCost = 79;
 
-    /// <summary>Game data: <c>resource</c> of ability 1072.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: the tuning values of ability 1072.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>BurstHealReduceExponentialPerTick</c> of ability 1072.</summary>
         public const double BurstHealReduceExponentialPerTick = 0.85;
 
-        /// <summary>Game data: tuning <c>Heal.HealPeriod</c> of ability 1072.</summary>
         public const int HealHealPeriod = 2;
 
-        /// <summary>Game data: tuning <c>Heal.IntellectCoefficient</c> of ability 1072.</summary>
         public const double HealIntellectCoefficient = 5.899;
 
-        /// <summary>Game data: tuning <c>Heal.Spread</c> of ability 1072.</summary>
         public const double HealSpread = 0.2;
 
-        /// <summary>Game data: tuning <c>HealRadius</c> of ability 1072.</summary>
         public const int HealRadius = 4000;
 
-        /// <summary>Game data: tuning <c>HealingTotem.IncreasedCritChance, Sylvie.PlacedAoeBuff.Talent.HealingTotem.IncreasedCritChance</c> of ability 1072; Safe Haven (ability 1059), talent Dryad's Haven (legendary power 526), CritChance Additive.</summary>
         public const double HealingTotemIncreasedCritChance = 0.3;
 
-        /// <summary>Game data: tuning <c>IncreasedHealOnLowHealthTarget.HealMultiplier, Sylvie.CastedSingleTargetHeal.Talent.IncreasedHealOnLowHealthTarget.HealMultiplier</c> of ability 1072; Heart Bloom (effect 1477), HealScale MultiplyCompound.</summary>
         public const double IncreasedHealOnLowHealthTargetHealMultiplier = 1.25;
 
-        /// <summary>Game data: tuning <c>LifeTime</c> of ability 1072.</summary>
         public const int LifeTime = 14;
 
-        /// <summary>Game data: tuning <c>LowestPossibleHealScale</c> of ability 1072.</summary>
         public const double LowestPossibleHealScale = 0.32;
 
-        /// <summary>Game data: tuning <c>ManaCost</c> of ability 1072.</summary>
         public const int ManaCost = 79;
 
-        /// <summary>Game data: tuning <c>MaxCharges</c> of ability 1072.</summary>
         public const int MaxCharges = 2;
     }
 }

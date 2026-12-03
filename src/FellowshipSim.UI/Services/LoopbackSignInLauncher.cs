@@ -5,14 +5,8 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.UI.Services;
 
-/// <summary>
-/// The desktop and local apps' sign-in: the browser opens FellowshipLogs (<paramref name="openBrowser"/>), which sends
-/// it back to <see cref="FellowshipLogsSignIn.LoopbackRedirect"/>, where this listens on this computer alone for the
-/// code. The page there says the user can close it.
-/// </summary>
 public sealed class LoopbackSignInLauncher(Func<string, Task> openBrowser) : ISignInLauncher
 {
-    /// <summary>How long a sign-in waits for the browser to come back.</summary>
     public static readonly TimeSpan Wait = TimeSpan.FromMinutes(5);
 
     public async Task<LogsUserToken?> SignInAsync(HttpClient http, string returnTo, CancellationToken ct)

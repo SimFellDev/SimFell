@@ -4,37 +4,26 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
 partial class ParadoxicalTwist
 {
-    /// <summary>Paradoxical Twist, talent 622 of the game data.</summary>
     public const int TalentId = 622;
 
-    /// <summary>Game data: <c>name</c> of talent 622.</summary>
     public const string TalentName = "Paradoxical Twist";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 622.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Lisa_Barrage_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 622.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Empowered.Cleave.DamageMultiplier, Lisa.ChanneledHealOrDamageProjectilesSpender.Talent.Empowered.Cleave.DamageMultiplier</c> of talent 622; Temporal Barrage (ability 1926).</summary>
         public const double EmpoweredCleaveDamageMultiplier = 0.5;
 
-        /// <summary>Game data: tuning <c>Empowered.Cleave.MaxAdditionalTargets, Lisa.ChanneledHealOrDamageProjectilesSpender.Talent.Empowered.Cleave.MaxAdditionalTargets</c> of talent 622; Temporal Barrage (ability 1926).</summary>
         public const int EmpoweredCleaveMaxAdditionalTargets = 2;
 
-        /// <summary>Game data: tuning <c>Empowered.Cleave.ProjectileSizeMultiplier, Lisa.ChanneledHealOrDamageProjectilesSpender.Talent.Empowered.Cleave.ProjectileSizeMultiplier</c> of talent 622; Temporal Barrage (ability 1926).</summary>
         public const double EmpoweredCleaveProjectileSizeMultiplier = 0.5;
 
-        /// <summary>Game data: tuning <c>Empowered.Cleave.Radius, Lisa.ChanneledHealOrDamageProjectilesSpender.Talent.Empowered.Cleave.Radius</c> of talent 622; Temporal Barrage (ability 1926).</summary>
         public const int EmpoweredCleaveRadius = 800;
 
-        /// <summary>Game data: tuning <c>Empowered.Cleave.ResourceGainPerAdditionalTarget, Lisa.ChanneledHealOrDamageProjectilesSpender.Talent.Empowered.Cleave.ResourceGainPerAdditionalTarget</c> of talent 622; Temporal Barrage (ability 1926).</summary>
         public const int EmpoweredCleaveResourceGainPerAdditionalTarget = 1;
 
-        /// <summary>Game data: tuning <c>Empowered.DamageMultiplier, Lisa.ChanneledHealOrDamageProjectilesSpender.Talent.Empowered.DamageMultiplier</c> of talent 622; Temporal Barrage (ability 1926).</summary>
         public const double EmpoweredDamageMultiplier = 1.8;
 
-        /// <summary>Game data: tuning <c>Empowered.StaggerRemovalInPercentage, Lisa.ChanneledHealOrDamageProjectilesSpender.Talent.Empowered.StaggerRemovalInPercentage</c> of talent 622; Temporal Barrage (ability 1926).</summary>
         public const double EmpoweredStaggerRemovalInPercentage = 0.03;
     }
 

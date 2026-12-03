@@ -6,11 +6,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The replay of damage taken and healing on a hand-made fight: a Sylvie player (1, Armor 539, health 20,000) and a Helena
-/// player (2), hit by enemy 27. Abilities 999900 and 999901 are of no creature, so the log's rule gives their terms: 999900 is of FellowshipLogs type 1 (Physical) and has a dodge, so it is the auto
-/// attack preset; ability 999901 is of type 1024 (Magic).
-/// </summary>
 public class HealthReplayTests
 {
     private const string Fight = """
@@ -54,10 +49,6 @@ public class HealthReplayTests
 
     private static ReplayScript Script() => ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(Fight), 1));
 
-    /// <summary>
-    /// The replay of <see cref="Fight"/> with a heal of the engine's own beside it: 500 of no ability
-    /// at 10 s. Sentinel's Bastion - II (1001969) is a gem absorb the replay takes from the log.
-    /// </summary>
     private static (ReplayResult Result, ReplayDriver Driver) Replay(ReplayOptions? options = null)
     {
         var script = Script();
@@ -108,25 +99,21 @@ public class HealthReplayTests
     {
         var (result, _) = Replay();
         Assert.Equal(6, result.HitsTaken.Count);
-        // Armor 539: 1 - 0.00052 x 539 / (0.7 + 0.00048 x 539) = 0.707652 of the hit.
         var first = result.HitsTaken[0];
         Assert.Equal(EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags, first.Flags);
         Assert.Equal(1000, first.Engine.Unmitigated, 6);
         Assert.Equal(292.348, first.Engine.Mitigated, 3);
         Assert.Equal(707.652, first.Engine.Amount, 3);
         Assert.Equal(IncomingHitOutcome.Dodge, result.HitsTaken[1].Engine.Outcome);
-        // The Magic hit: no armor, and the other caster's absorb takes the log's 300.
         var bolt = result.HitsTaken[2];
         Assert.Equal(DamageSchool.Magic, bolt.School);
         Assert.Equal(0, bolt.Engine.Mitigated, 6);
         Assert.Equal(300, bolt.Engine.Absorbed, 6);
         Assert.Equal(500, bolt.Engine.Amount, 6);
-        // The crit's unmitigated amount is the log's: 1,200 / 1.2 x 1.2.
         var crit = result.HitsTaken[3];
         Assert.Equal(IncomingHitOutcome.Crit, crit.Engine.Outcome);
         Assert.Equal(1200, crit.Engine.Unmitigated, 6);
         Assert.Equal(849.182, crit.Engine.Amount, 3);
-        // The hero's own absorb takes the hit of 400.
         Assert.Equal(400, result.HitsTaken[5].Engine.Absorbed, 6);
         Assert.Equal(0, result.HitsTaken[5].Engine.Amount, 6);
     }
@@ -135,17 +122,11 @@ public class HealthReplayTests
     public void A_Hit_Over_The_Heros_Health_Stops_It_At_1()
     {
         var (_, driver) = Replay();
-        // The hit of 100,000 at 9.5 s leaves 1, the heal of 500 at 10 s gives 501, and the log's Unyielding Vitality at 11 s
-        // (a gem heal the replay takes from the log) restores its 400 + 200.
         var health = driver.Context.HeroMember.Health;
         Assert.False(health.IsDead);
         Assert.Equal(1101, health.Current, 6);
     }
 
-    /// <summary>
-    /// A Sylvie player with Ruby at 1,000 (Unyielding Vitality - II) dies at 2 s and is resurrected at 4 s. The log has one heal
-    /// of Unyielding Vitality - II (1001933) after it, at 6 s: 300 and 0 overheal.
-    /// </summary>
     private const string ReviveFight = """
         { "report_code": "rf7qpV3tATCx86hN", "report_start_time": 1000,
           "fight": { "id": 7, "name": "Wraithtide Vault", "startTime": 100000, "endTime": 120000, "friendlyPlayers": [1] },
@@ -167,7 +148,6 @@ public class HealthReplayTests
         var driver = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false });
         var result = driver.Run();
 
-        // The revive's health and the log's 300; Unyielding Vitality's own heals every 2 s stay off.
         var health = driver.Context.HeroMember.Health;
         Assert.False(health.IsDead);
         Assert.Equal(Math.Max(1.0, Core.Customization.CommonAbilities.Revive.HealthShare * health.Max) + 300, health.Current, 6);
@@ -179,7 +159,6 @@ public class HealthReplayTests
     public void Another_Casters_Heal_And_Absorb_Are_The_Logs()
     {
         var (result, _) = Replay();
-        // Before the heal at 5 s: 20,000 - 707.652 - 500; the heal restores 1,000, and the log's 19,792 is within 5%.
         var readings = result.HealthReadings;
         Assert.Equal([1.0, 4.0, 5.0, 6.0], readings.Select(r => r.Time));
         Assert.Equal(19792.348, readings[2].EngineHp, 3);
@@ -193,21 +172,15 @@ public class HealthReplayTests
     public void A_Health_Further_Than_5_Percent_From_The_Logs_Is_Corrected()
     {
         var (result, driver) = Replay();
-        // At 6 s the engine has 19,792.348 - 849.182 = 18,943.166 and the log 10,000: more than 1,000 apart.
         var reading = result.HealthReadings[3];
         Assert.Equal(18943.166, reading.EngineHp, 3);
         Assert.True(reading.Corrected);
         Assert.Equal(1, result.HealthReadings.Count(r => r.Corrected));
-        // The member's health is the log's, and its death and return the log's.
         var member = driver.Context.Party[1];
         Assert.False(member.Health.IsDead);
         Assert.Equal(Math.Min(30000, member.Health.Max), member.Health.Current, 6);
     }
 
-    /// <summary>
-    /// With an absorb pool left after the hit the absorbs took the whole hit: H is 0 and the log's amount, absorbed − pool
-    /// left, is no health. With none left, H is amount − the absorbs' parts, and a hook's part (Stagger) is outside it.
-    /// </summary>
     [Fact]
     public void A_Logged_Hits_Health_Lost_Reads_The_Absorb_Pool_Left()
     {
@@ -217,7 +190,6 @@ public class HealthReplayTests
         var emptied = new HitTakenPair(new LogHitTaken { Unmitigated = 1000, Amount = 700, Absorbed = 400, AbsorbLeft = 0 }, default,
             DamageSchool.Magic, EffectCalculationFlags.None, default);
         Assert.Equal((300.0, 700.0), (emptied.LogHealthLoss, emptied.LogAfterMitigation));
-        // Absorbs' 300 and Stagger's 90 (a hook's part, outside the amount): H = 510 − 300 = 210, and T = 300 + 90 + 210.
         var staggered = new HitTakenPair(new LogHitTaken { Unmitigated = 1000, Amount = 510, Absorbed = 390, AbsorbLeft = 0 }, default,
             DamageSchool.Magic, EffectCalculationFlags.None, default, HookParts: 90);
         Assert.Equal((210.0, 600.0), (staggered.LogHealthLoss, staggered.LogAfterMitigation));
@@ -236,15 +208,11 @@ public class HealthReplayTests
         Assert.Equal(1557, attack.LogAmount);
         Assert.Equal(1556.834, attack.EngineAmount, 3);
         var bolt = t.Taken.Single(r => r.Id == 999901);
-        // The killing hit's log amount has its overkill: 18,000 + 82,000.
         Assert.Equal((3, 3, 0), (bolt.Hits, bolt.Compared, bolt.SumBroken));
         Assert.Equal(700, bolt.LogAbsorbed);
         Assert.Equal(700, bolt.EngineAbsorbed, 6);
-        // After mitigation, the log's T = absorbed + H with no pool left: 300 + 200, 100,000 and 400 + 0; the engine's is the
-        // magic hits' unmitigated 800, 100,000 and 400.
         Assert.Equal(100900, bolt.LogAmount);
         Assert.Equal(101200, bolt.EngineAmount, 6);
-        // Health lost, H = max(amount + overkill − absorbed, 0): 200, 100,000 and 0; the engine's 500, 100,000 and 0.
         Assert.Equal(100200, bolt.LogHealthLoss);
         Assert.Equal(100500, bolt.EngineHealthLoss, 6);
 
@@ -252,10 +220,8 @@ public class HealthReplayTests
         Assert.Equal(6, outcomes["Hits"].LogCount);
         Assert.Equal(1, outcomes["Dodges"].LogCount);
         Assert.Equal(1, outcomes["Crits"].LogCount);
-        // Three auto attacks, each with the miss chance 0.05 first.
         Assert.Equal(0.15, outcomes["Misses"].ExactExpected, 9);
 
-        // The engine's heal of no ability has no log heal; Unyielding Vitality is the log's own heal.
         var mine = Assert.Single(t.Healing, h => h.Id == 0);
         Assert.Equal((0, 1, 0), (mine.LogHeals, mine.EngineHeals, mine.Paired));
         var heal = Assert.Single(t.Healing, h => h.Id == 1001932);
@@ -278,16 +244,9 @@ public class HealthReplayTests
         HeroAccuracyTests.FormatHealth(text, HealthMeasure.Merge([t, t]));
         string formatted = text.ToString();
         Assert.Contains("damage taken:", formatted);
-        // The share has the current culture's percent format, as the measure's text has.
         Assert.Contains($"readings 8, corrections 2 ({2 / 12.0:P1} of 12 hits taken, off target)", formatted);
     }
 
-    /// <summary>
-    /// A hit of an effect on the Sylvie player (1, health 20,000): log ID 1999902, effect 999902's ID + 1,000,000, Magic. The
-    /// Helena player's (2) Luminous Barrier of 1,500 takes 1,500 of it, and its <c>absorbed</c> event names the hit by the
-    /// effect's game ID, 999902. No pool is left, so the log's <c>amount</c> is H + A: 2,500 + 1,500, and
-    /// <c>hitPoints</c> is 20,000 − 4,000.
-    /// </summary>
     private const string EffectHitFight = """
         { "report_code": "rf7qpV3tATCx86hN", "report_start_time": 1000,
           "fight": { "id": 8, "name": "Wraithtide Vault", "startTime": 100000, "endTime": 110000, "friendlyPlayers": [1, 2] },
@@ -325,15 +284,12 @@ public class HealthReplayTests
     [Fact]
     public void A_Health_Reading_At_A_Hit_Is_The_Logged_Health_With_The_Absorbed_Part_Back()
     {
-        // The logged 16,000 + 4,000 − H 2,500: 17,500, the engine's 20,000 − 2,500.
         var reading = Assert.Single(ReplayEffectHit().HealthReadings);
         Assert.Equal(17500, reading.LogHp, 6);
         Assert.Equal(17500, reading.EngineHp, 6);
         Assert.False(reading.Corrected);
-        // With a pool left the absorbs took the whole hit: H is 0, and the health is the logged one + amount.
         var pooled = new LogHitTaken { Unmitigated = 1500, Amount = 200, Absorbed = 1200, AbsorbLeft = 300 };
         Assert.Equal(17200, HitTakenPair.HealthAfter(pooled, 17000, 0), 6);
-        // A hook's part (Stagger) is outside the amount: H = 510 − 300, and the health is the logged one + 300.
         var staggered = new LogHitTaken { Unmitigated = 1000, Amount = 510, Absorbed = 390, AbsorbLeft = 0 };
         Assert.Equal(17300, HitTakenPair.HealthAfter(staggered, 17000, 90), 6);
     }
@@ -341,8 +297,6 @@ public class HealthReplayTests
     [Fact]
     public void A_Correction_Sets_The_Logs_Health_After_The_Event()
     {
-        // At 2 s a heal of 4,000 from the Helena player, with the log's health after it 12,000: the engine's 17,500 before
-        // the heal is nearer than its 20,000 after, 5,500 apart, so the reading is corrected and the health is the log's 12,000.
         string fight = EffectHitFight.Replace("\"extraAbilityGameID\": 999902 }",
             """
             "extraAbilityGameID": 999902 }, { "timestamp": 102000, "type": "heal", "sourceID": 2, "targetID": 1, "abilityGameID": 995,
@@ -359,7 +313,6 @@ public class HealthReplayTests
     [Fact]
     public void A_Defensive_Proc_With_A_Sim_Trigger_Fires_From_Its_Engine_Event_Alone()
     {
-        // Helena's Second Wind buff (effect 1215) gained at 2 s is the proof of the proc "second_wind".
         string fight = Fight.Replace("""{ "timestamp": 102000, "type": "damage",""",
             """{ "timestamp": 102000, "type": "applybuff", "sourceID": 1, "targetID": 1, "abilityGameID": 1001215, "duration": 14000 }, { "timestamp": 102000, "type": "damage",""");
         var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(fight), 1));

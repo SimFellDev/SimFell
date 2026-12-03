@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Elarion.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Elarion.Talents;
 
-/// <summary>
-/// Talent 124: Multishot reduces the cooldown of Starfall Volley. Empowered Multishot reduces the
-/// cooldown by more.
-/// </summary>
 public partial class RepeatingStars : Talent
 {
     public override string Name => TalentName;

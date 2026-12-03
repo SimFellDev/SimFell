@@ -4,33 +4,23 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 partial class FluttercallProtect
 {
-    /// <summary>Fluttercall: Protect, ability 1079 of the game data.</summary>
     public const int AbilityId = 1079;
 
-    /// <summary>Game data: <c>name</c> of ability 1079.</summary>
     public const string AbilityName = "Fluttercall: Protect";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1079.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_BlueButterfly_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1079.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Utility;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1079.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1079.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1079.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1079.</summary>
     public const int AbilityCost = 18;
 
-    /// <summary>Game data: <c>resource</c> of ability 1079.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: <c>range</c> of ability 1079.</summary>
     public const int AbilityRange = 3000;
 }

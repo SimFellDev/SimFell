@@ -2,7 +2,6 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>FellowshipLogs character pages (<see cref="CharacterLink"/>) and report links written back (<see cref="ReportLink.Url"/>).</summary>
 public class LogLinkTests
 {
     [Theory]

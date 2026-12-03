@@ -1,6 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
-/// <summary>Ability 1587: instant, applies Searing Blaze (<see cref="SearingBlazeDot"/>) to the target.</summary>
 public partial class SearingBlaze : ArdeosAbility
 {
     public SearingBlazeDot Dot { get; }

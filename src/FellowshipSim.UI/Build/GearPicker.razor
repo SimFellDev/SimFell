@@ -1,6 +1,5 @@
 @using System.Globalization
 @using FellowshipSim.Core.Import
-@* The items a hero can wear in one gear slot, at the slot's tempers: picking one wears it, and the dialog closes. *@
 <div class="modal-layer" @onclick="Close" @onkeydown="OnKeyDown">
     <div class="modal gear-picker" role="dialog" aria-modal="true" aria-labelledby="gear-picker-title" @onclick:stopPropagation="true">
         <div class="modal-head picker-bar">
@@ -79,12 +78,10 @@
 </div>
 
 @code {
-    /// <summary>The column a picker sorts by name with.</summary>
     public const string ItemColumn = "Item";
 
     private const string StaminaColumn = "Stam";
 
-    /// <summary>The stat columns: the main stat, the ratings in the game's order, Stamina last.</summary>
     private static readonly string[] StatColumns = ["Main", "Crit", "Exp", "Haste", "Spirit", StaminaColumn];
 
     private static readonly string[] Columns = [ItemColumn, .. StatColumns];
@@ -93,24 +90,20 @@
 
     [Parameter] public GearSlot Slot { get; set; }
 
-    /// <summary>The column the items are sorted by, highest first, or <see cref="ItemColumn"/> for by name.</summary>
     [Parameter] public string Sort { get; set; } = ItemColumn;
 
     [Parameter] public EventCallback<string> SortChanged { get; set; }
 
-    /// <summary>Called after the build's gear changes.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
 
     [Parameter] public EventCallback OnClose { get; set; }
 
     private int Tempers => Editor.Tempers(Slot);
 
-    /// <summary>What a temper adds to the slot's items: one to each stat, and the item's Stamina per temper to Stamina.</summary>
     private string TemperTooltip => Sorted().FirstOrDefault(i => i.MaxTempers > 0) is { } item
         ? $"Each temper adds {item.StaminaPerTemper} to an item's Stamina and {GearItem.StatPerTemper} to each of its other stats. Legendaries take none."
         : "Legendaries take no tempers.";
 
-    /// <summary>The icon URL of an empty <paramref name="slot"/>.</summary>
     public static string EmptyIconUrl(GearSlot slot) => GameGearData.EmptySlotIcons[GearSlots.Kind(slot)];
 
     private string Label(string column) => column == "Main" ? Editor.Catalog.MainStatShort : column;
@@ -129,7 +122,6 @@
         };
     }
 
-    // Legendaries first, whatever the sort; then by name, or by the column's stat highest first.
     private IEnumerable<GearItem> Sorted()
     {
         var items = Editor.ItemsFor(Slot).OrderByDescending(i => i.Legendary);

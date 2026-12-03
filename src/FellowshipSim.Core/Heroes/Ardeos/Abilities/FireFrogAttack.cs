@@ -1,9 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
-/// <summary>
-/// A Fire Frog's leap, logged under effect 1827: it deals Intellect fire damage and burns the target for an additional
-/// share of the initial damage (<see cref="FireFrogsDot"/>).
-/// </summary>
 public sealed class FireFrogAttack : Ability
 {
     public const int DamageEffectId = 1827;
@@ -13,7 +9,6 @@ public sealed class FireFrogAttack : Ability
 
     public FireFrogsDot Dot { get; }
 
-    /// <summary>Share of each hit added to its damage over time (Frog Squad raises it).</summary>
     public double DotFraction { get; set; } = DotFractionOfHit;
 
     public FireFrogAttack(Ardeos owner) : base(owner, LogIds.Effect(DamageEffectId), AttackName)

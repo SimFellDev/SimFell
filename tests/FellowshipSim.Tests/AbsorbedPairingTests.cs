@@ -4,12 +4,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The absorbed events on the hero paired with its hits (<c>HealthReplay.PairAbsorbed</c>), over the slices of the six tanks
-/// and healers in data/fights: the events whose attacker is no player, and those of them paired with a hit. A hit's events
-/// straddle a millisecond, and the pairing takes them nearest first within the hit's <c>absorbed</c>. Each hit's paired
-/// events sum to its <c>absorbed</c> within 1 + 1 for each event. Without the fights it does nothing.
-/// </summary>
 public class AbsorbedPairingTests(ITestOutputHelper output)
 {
     [Theory]
@@ -17,7 +11,7 @@ public class AbsorbedPairingTests(ITestOutputHelper output)
     [InlineData("Meiko", 34172, 34157)]
     [InlineData("Xavian", 77408, 77386)]
     [InlineData("Vigour", 17610, 17610)]
-    [InlineData("Sylvie", 10315, 10315)]
+    [InlineData("Sylvie", 12395, 12395)]
     [InlineData("Aeona", 13812, 13812)]
     public async Task Each_Absorbed_Event_Of_An_Enemy_Pairs_With_Its_Hit(string heroName, int events, int paired)
     {

@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Downloads the Codex's data export (entities.jsonl and settings.json, of the build the Codex reads) into codex-export/,
-# where FellowshipSim.Core's build reads it. Run it once after cloning, and again after a new datamine.
-#
-#     tools/download-codex-export.sh
 set -euo pipefail
 
 codex="https://codex.fellowshipanalyzer.com/api/export"

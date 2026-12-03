@@ -1,17 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
-/// <summary>
-/// Ability 1133: reduces the damage you take for a duration and can be used during Global Cooldown.
-/// Game data: no cost, no cast time, no global cooldown, no damage, no Spirit roll, and no
-/// AbilityType.Skill.Secondary tag, so it keeps Stealth (4 casts in Stealth in the 23 Mara fights of data/fights, each
-/// keeping it). The Tower adds to the buff's duration. <see cref="FinalStratagem"/> ends the cooldown:
-/// the cooldown reduction skips abilities with an ignored tag, and Shadow Ward has none.
-/// The cooldown has one charge. Cooldown Reduction shortens it at the cast, Cooldown Recovery sets its rate
-/// (EffectLogic.TimeRateInfluencedByCooldownRecovery), and Haste leaves it unchanged. Combat logs (23 Mara fights, 298
-/// casts): none on the engine's cooldown. The tightest gaps sit on the cooldown reduced by Emerald and Ultimatum and
-/// sped by Strand of Eternity (GXFz3pZ94aQr2chV fight 3 @ 645.307 and Prvc4XmbdHBaVRKy fight 12 @ 138.322).
-/// The buff is effect 1592, and Haste leaves its duration unchanged.
-/// </summary>
 public partial class ShadowWard : MaraAbility
 {
     public const int BuffEffectId = 1592;
@@ -19,7 +7,6 @@ public partial class ShadowWard : MaraAbility
     public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration,
         modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, Constants.IncomingDamageReduction));
 
-    /// <summary>Seconds added to the buff (The Tower).</summary>
     public double BonusDurationSeconds { get; set; }
 
     public ShadowWard(Mara owner) : base(owner, AbilityId, AbilityName, AbilityCategory)

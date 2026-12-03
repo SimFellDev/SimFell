@@ -4,25 +4,18 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
 partial class Quickening
 {
-    /// <summary>Quickening, talent 540 of the game data.</summary>
     public const int TalentId = 540;
 
-    /// <summary>Game data: <c>name</c> of talent 540.</summary>
     public const string TalentName = "Quickening";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 540.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Lisa_TimeMend_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 540.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>MaxProcs, Lisa.CastedSingleTargetProjectile.Talent.CastedHealFromPreviousDamageProc.MaxProcs</c> of talent 540; ability 1919.</summary>
         public const int MaxProcs = 2;
 
-        /// <summary>Game data: tuning <c>ProcChance, Lisa.CastedSingleTargetProjectile.Talent.CastedHealFromPreviousDamageProc.ProcChance</c> of talent 540; ability 1919.</summary>
         public const double ProcChance = 0.25;
 
-        /// <summary>Game data: tuning <c>ProcsPerHit, Lisa.CastedSingleTargetProjectile.Talent.CastedHealFromPreviousDamageProc.ProcsPerHit</c> of talent 540; ability 1919.</summary>
         public const int ProcsPerHit = 1;
     }
 

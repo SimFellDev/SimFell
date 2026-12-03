@@ -4,7 +4,6 @@
   display: inline-flex;
 }
 
-/* The look of the condition row's selects beside it, with their chevron, as wide as its text. */
 .value {
   width: auto;
   padding: 4px 26px 4px 8px;

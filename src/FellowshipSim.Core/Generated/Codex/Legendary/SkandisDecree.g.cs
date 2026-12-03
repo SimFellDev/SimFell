@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class SkandisDecree
 {
-    /// <summary>Skandi's Decree, legendary power 396 of the game data.</summary>
     public const int PowerId = 396;
 
-    /// <summary>Harbinger of Winter Leggings, item 5900 of the game data.</summary>
     public const int LegsItemId = 5900;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5900.</summary>
     public const string LegsItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Rime_ArcticOwl_Waist_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 396.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>IncreasedDuration.DurationInSeconds, Rime.CastedDebuffAoeDamage.Talent.IncreasedDuration.DurationInSeconds</c> of legendary power 396; Bursting Ice (ability 1031).</summary>
         public const int IncreasedDurationDurationInSeconds = 2;
     }
 

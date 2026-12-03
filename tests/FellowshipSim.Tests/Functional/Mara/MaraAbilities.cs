@@ -6,20 +6,8 @@ using FellowshipSim.Core.Heroes.Mara.Talents;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Mara's abilities, on a bare Mara (no talents unless the test is about one): who each ability hits, how the finishers grow with Combo
-/// Points, Hemorrhaging Strike's bleed, Stealth and the poisons it brings, Maiden of Death, Final Stratagem's reset, Macabre Stratagem,
-/// and Matriarch Macabre with its shadowy clones. Resource gains and costs, cast times and cooldowns have their own files, and her
-/// legendaries Specific/MaraLegendaries.cs.
-///
-/// Damage has no spread, so two hits' ratio is exact; the tests compare fights that differ only by what is tested, and never check an
-/// absolute damage value. No haste, so Creeping Death (0.5% more poison and bleed damage per 1% haste) is out of the way.
-/// </summary>
 public class MaraAbilities
 {
-    // ---- Damage and targeting
-
-    /// <summary>Queen's Fang, Arachnid Assault, Hemorrhaging Strike, Widow's Bite, Skittering Blades and Backstab all deal damage.</summary>
     [Theory]
     [InlineData("Queen's Fang")]
     [InlineData("Arachnid Assault")]
@@ -30,7 +18,7 @@ public class MaraAbilities
     public void Damaging_Abilities_Deal_Damage(string ability)
     {
         var f = StepFights.Mara();
-        f.Set(Mara.ComboPoints, 3); // enough for a finisher
+        f.Set(Mara.ComboPoints, 3);
 
         f.Cast(ability);
 
@@ -38,7 +26,6 @@ public class MaraAbilities
         Assert.All(f.Damage(ability), hit => Assert.True(hit.Value > 0));
     }
 
-    /// <summary>Queen's Fang, Hemorrhaging Strike, Widow's Bite and Backstab hit only the enemy you target.</summary>
     [Theory]
     [InlineData("Queen's Fang")]
     [InlineData("Hemorrhaging Strike")]
@@ -47,8 +34,8 @@ public class MaraAbilities
     public void Single_Target_Abilities_Hit_Only_The_Chosen_Enemy(string ability)
     {
         var f = StepFights.Mara(enemies: 2);
-        f.Set(Mara.ComboPoints, 3); // enough for a finisher
-        var second = f.Enemies()[1]; // not the default target, so hitting the default target would show
+        f.Set(Mara.ComboPoints, 3);
+        var second = f.Enemies()[1];
 
         f.Cast(ability, target: second);
 
@@ -56,24 +43,19 @@ public class MaraAbilities
         Assert.All(f.Damage(ability), hit => Assert.Equal(second.Name, hit.Target));
     }
 
-    /// <summary>Skittering Blades and Arachnid Assault hit every enemy in the fight, not only the one you target.</summary>
     [Theory]
     [InlineData("Skittering Blades")]
     [InlineData("Arachnid Assault")]
     public void Area_Abilities_Hit_Every_Enemy(string ability)
     {
         var f = StepFights.Mara(enemies: 3);
-        f.Set(Mara.ComboPoints, 3); // enough to cast Arachnid Assault
+        f.Set(Mara.ComboPoints, 3);
 
         f.Cast(ability);
 
         Assert.Equal(3, f.Damage(ability).Select(hit => hit.Target).Distinct().Count());
     }
 
-    /// <summary>
-    /// Beyond 8 enemies, each hit of Skittering Blades and Arachnid Assault is weaker: multiplied by sqrt(8 / enemies). Each hit at 12
-    /// enemies over a hit at 8 is sqrt(8 / 12), and 8 enemies or fewer take no reduction (2 enemies hit as hard as 8).
-    /// </summary>
     [Theory]
     [InlineData("Skittering Blades")]
     [InlineData("Arachnid Assault")]
@@ -82,7 +64,7 @@ public class MaraAbilities
         List<StepEvent> Hits(int enemies)
         {
             var f = StepFights.Mara(enemies: enemies).WithoutDamageSpread();
-            f.Set(Mara.ComboPoints, 3); // enough to cast Arachnid Assault
+            f.Set(Mara.ComboPoints, 3);
             f.Cast(ability);
             return f.Damage(ability);
         }
@@ -98,9 +80,6 @@ public class MaraAbilities
         check.Ratio(Math.Sqrt(8.0 / 12.0), twelveEnemyHits[0].Value / eightEnemyHits[0].Value);
     }
 
-    // ---- Widow's Bite
-
-    /// <summary>Widow's Bite strikes twice, the right hand then the left, which hits for less.</summary>
     [Fact]
     public void Widows_Bite_Strikes_Twice_Right_Hand_Then_Left()
     {
@@ -113,12 +92,6 @@ public class MaraAbilities
         Assert.True(hits[1].Value < hits[0].Value);
     }
 
-    // ---- Finishers
-
-    /// <summary>
-    /// Queen's Fang and Arachnid Assault grow with the Combo Points spent: +20% for each, so +120% with 6. A finisher's hit over the
-    /// same finisher's hit at 1 Combo Point is (1 + 0.2 x points) / 1.2.
-    /// </summary>
     [Theory]
     [InlineData("Queen's Fang", 2)]
     [InlineData("Queen's Fang", 3)]
@@ -139,7 +112,6 @@ public class MaraAbilities
         AssertRatio((1 + 0.2 * points) / 1.2, Hit(points) / Hit(1));
     }
 
-    /// <summary>A finisher spends every Combo Point you have.</summary>
     [Theory]
     [InlineData("Queen's Fang")]
     [InlineData("Arachnid Assault")]
@@ -153,12 +125,6 @@ public class MaraAbilities
         Assert.Equal(0, f.Amount(Mara.ComboPoints), 0.01);
     }
 
-    // ---- Hemorrhaging Strike
-
-    /// <summary>
-    /// Only the bleed of Hemorrhaging Strike grows with the Combo Points spent (in duration); its hit does not: the hit at 1 and at 6
-    /// Combo Points is the same.
-    /// </summary>
     [Fact]
     public void Hemorrhaging_Strikes_Hit_Does_Not_Grow_With_Combo_Points()
     {
@@ -173,11 +139,6 @@ public class MaraAbilities
         Assert.Equal(Hit(1), Hit(6), 1e-6);
     }
 
-    /// <summary>
-    /// Hemorrhaging Strike's bleed lasts 12 seconds, and 3 seconds more for each Combo Point spent (30 seconds at 6).
-    ///
-    /// The bleed is up 0.1 seconds before its end, counted from the cast's completion, and gone 0.1 seconds after.
-    /// </summary>
     [Theory]
     [InlineData(1, 15)]
     [InlineData(3, 21)]
@@ -196,7 +157,6 @@ public class MaraAbilities
         Assert.False(f.HasDebuff("Hemorrhage"));
     }
 
-    /// <summary>Hemorrhaging Strike's bleed ticks every 3 seconds, the first 3 seconds after the strike.</summary>
     [Fact]
     public void The_Bleed_Ticks_Every_3_Seconds()
     {
@@ -205,7 +165,7 @@ public class MaraAbilities
 
         f.Cast<HemorrhagingStrike>();
         double start = f.CompletedAt("Hemorrhaging Strike");
-        f.Wait(7); // two ticks
+        f.Wait(7);
         var ticks = f.Damage("Hemorrhage");
 
         using var check = new Checks(f);
@@ -214,12 +174,6 @@ public class MaraAbilities
         check.Seconds(3, (ticks[1].Time - ticks[0].Time).TotalSeconds);
     }
 
-    /// <summary>
-    /// A Hemorrhaging Strike on a bleeding enemy gives the bleed its new duration plus the time it had left, up to 30% of the new duration
-    /// (130% at most): 12 + 3 seconds per Combo Point, plus min(time left, 0.3 x that). A short strike on a long bleed shortens it.
-    ///
-    /// Checked in game by the user. The rows: the cap reached, the time left under the cap, and a 1 Combo Point strike on a 30 second bleed.
-    /// </summary>
     [Theory]
     [InlineData(6, 5.0, 6)]
     [InlineData(1, 12.0, 6)]
@@ -244,19 +198,15 @@ public class MaraAbilities
         Assert.False(f.HasDebuff("Hemorrhage"));
     }
 
-    /// <summary>
-    /// A Hemorrhaging Strike on a bleeding enemy refreshes the bleed and keeps its ticks on time: recast on every global cooldown for 12
-    /// seconds, the bleed still ticks every 3 seconds from the first strike.
-    /// </summary>
     [Fact]
     public void Recasting_Hemorrhaging_Strike_Keeps_The_Bleeds_Ticks_On_Time()
     {
         var f = StepFights.Mara();
 
-        f.FillResources(); // Energy and Combo Points for the strike
+        f.FillResources();
         f.Cast<HemorrhagingStrike>();
         double first = f.CompletedAt("Hemorrhaging Strike");
-        while (f.Seconds() < first + 12) // a recast on every global cooldown
+        while (f.Seconds() < first + 12)
         {
             f.FillResources();
             f.Cast<HemorrhagingStrike>();
@@ -268,9 +218,6 @@ public class MaraAbilities
         for (int i = 0; i < ticks.Count; i++) check.Seconds(first + 3 * (i + 1), ticks[i].Time.TotalSeconds, what: $"tick {i + 1}");
     }
 
-    // ---- Stealth
-
-    /// <summary>Brooding Shadows puts you in Stealth, and your next Backstab, Widow's Bite or Skittering Blades ends it.</summary>
     [Theory]
     [InlineData("Stealth Backstab")]
     [InlineData("Widow's Bite")]
@@ -286,10 +233,6 @@ public class MaraAbilities
         Assert.False(f.Has(BroodingShadows.Stealth));
     }
 
-    /// <summary>
-    /// In Stealth, Backstab and Skittering Blades are replaced by their Stealth versions, which only work in Stealth, and your auto attack
-    /// does not swing: the Stealth versions are refused outside Stealth, and Backstab, Skittering Blades and the auto attack in it.
-    /// </summary>
     [Fact]
     public void Stealth_Replaces_Backstab_And_Skittering_Blades_And_Stops_The_Auto_Attack()
     {
@@ -306,9 +249,6 @@ public class MaraAbilities
         check.False(f.TryCast<Attack>().Succeeded);
     }
 
-    /// <summary>
-    /// Backstab from Stealth applies Caustic Poison, a hit that always crits, and generates 6 Combo Points.
-    /// </summary>
     [Fact]
     public void Stealth_Backstab_Applies_Caustic_Poison()
     {
@@ -323,19 +263,15 @@ public class MaraAbilities
         check.Equal(6, f.Amount(Mara.ComboPoints), 0.01);
     }
 
-    /// <summary>
-    /// Widow's Bite from Stealth applies Seething Poison, which ticks every 2 seconds, the first 2 seconds after the bite, and lasts 60
-    /// seconds.
-    /// </summary>
     [Fact]
     public void Widows_Bite_From_Stealth_Applies_Seething_Poison()
     {
         var f = StepFights.Mara();
 
-        f.Cast<BroodingShadows>(); // into Stealth
+        f.Cast<BroodingShadows>();
         f.Cast<WidowsBite>();
         double start = f.CompletedAt("Widow's Bite");
-        f.Wait(5); // two ticks
+        f.Wait(5);
         var ticks = f.Damage("Seething Poison");
 
         using var check = new Checks(f);
@@ -348,10 +284,6 @@ public class MaraAbilities
         check.False(f.HasDebuff("Seething Poison"), "gone after 60 seconds");
     }
 
-    /// <summary>
-    /// Seething Poison can only be on one enemy at a time: putting it on another takes it off the first. With 2 enemies, a Widow's Bite
-    /// from Stealth on each; afterwards the poison ticks only on the second.
-    /// </summary>
     [Fact]
     public void Seething_Poison_Is_On_One_Enemy_At_A_Time()
     {
@@ -359,7 +291,7 @@ public class MaraAbilities
         var first = f.Enemies()[0];
         var second = f.Enemies()[1];
 
-        f.Cast<BroodingShadows>(); // into Stealth
+        f.Cast<BroodingShadows>();
         f.Cast<WidowsBite>(first);
         f.Cast<BroodingShadows>();
         f.Cast<WidowsBite>(second);
@@ -371,27 +303,23 @@ public class MaraAbilities
         check.False(ticks.Any(tick => tick.Time > f.Now - SimTime.FromSeconds(8) && tick.Target == first.Name));
     }
 
-    /// <summary>
-    /// Putting Seething Poison back on an enemy that has it restarts its ticks: Brooding Shadows and Widow's Bite chained on one enemy, a
-    /// Widow's Bite on every global cooldown for 10 seconds, deal no tick, and the first tick comes 2 seconds after the last Widow's Bite.
-    /// </summary>
     [Fact]
     public void Renewing_Seething_Poison_Restarts_Its_Ticks()
     {
         var f = StepFights.Mara();
 
-        f.Cast<BroodingShadows>(); // into Stealth
+        f.Cast<BroodingShadows>();
         f.Cast<WidowsBite>();
         double first = f.CompletedAt("Widow's Bite");
-        while (f.Seconds() < first + 10) // a Widow's Bite from Stealth on every global cooldown
+        while (f.Seconds() < first + 10)
         {
-            f.ResetCooldown<BroodingShadows>(); // past its 2 charges
-            f.ResetCooldown<WidowsBite>(); // past its 3 charges
+            f.ResetCooldown<BroodingShadows>();
+            f.ResetCooldown<WidowsBite>();
             f.Cast<BroodingShadows>();
             f.Cast<WidowsBite>();
         }
         double last = f.CompletedAt("Widow's Bite");
-        f.WaitUntil(last + 3); // the first tick, and not the second
+        f.WaitUntil(last + 3);
 
         var ticks = f.Damage("Seething Poison");
         using var check = new Checks(f);
@@ -399,10 +327,6 @@ public class MaraAbilities
         check.Seconds(last + 2, ticks[0].Time.TotalSeconds);
     }
 
-    /// <summary>
-    /// An enemy with Seething Poison on it takes 20% more damage from Hemorrhaging Strike's bleed: the bleed's first tick is 1.2 times
-    /// as strong as on an enemy without the poison.
-    /// </summary>
     [Fact]
     public void Seething_Poison_Raises_The_Bleeds_Damage_By_20_Percent()
     {
@@ -410,32 +334,29 @@ public class MaraAbilities
         plainScenario.Set(Mara.ComboPoints, 1);
 
         plainScenario.Cast<HemorrhagingStrike>();
-        plainScenario.Wait(4); // the first tick
+        plainScenario.Wait(4);
         double plainBleedDamage = plainScenario.Damage("Hemorrhage").First().Value;
 
         var poisonedScenario = StepFights.Mara().WithoutDamageSpread();
 
-        poisonedScenario.Cast<BroodingShadows>(); // into Stealth
-        poisonedScenario.Cast<WidowsBite>(); // Seething Poison
+        poisonedScenario.Cast<BroodingShadows>();
+        poisonedScenario.Cast<WidowsBite>();
         poisonedScenario.Set(Mara.ComboPoints, 1);
         poisonedScenario.Cast<HemorrhagingStrike>();
-        poisonedScenario.Wait(4); // the first tick
+        poisonedScenario.Wait(4);
         double poisonedBleedDamage = poisonedScenario.Damage("Hemorrhage").First().Value;
 
         AssertRatio(1.2, poisonedBleedDamage / plainBleedDamage);
     }
 
-    /// <summary>
-    /// Skittering Blades from Stealth applies Volatile Poison to every enemy hit: each ticks, and erupts at the end for 4 times a tick.
-    /// </summary>
     [Fact]
     public void Skittering_Blades_From_Stealth_Applies_Volatile_Poison_To_Every_Enemy_Hit()
     {
         var f = StepFights.Mara(enemies: 2).WithoutDamageSpread();
 
-        f.Cast<BroodingShadows>(); // into Stealth
+        f.Cast<BroodingShadows>();
         f.Cast<StealthSkitteringBlades>();
-        f.Wait(10); // the poison is over and has erupted
+        f.Wait(10);
         var ticks = f.Ticks(VolatilePoison.EffectId);
         var eruptions = f.Ticks(VolatilePoison.EruptionEffectId);
 
@@ -446,12 +367,6 @@ public class MaraAbilities
             check.Ratio(4.0, eruption.Value / ticks.First(tick => tick.Target == eruption.Target).Value, what: "an eruption over a tick");
     }
 
-    // ---- Maiden of Death
-
-    /// <summary>
-    /// Maiden of Death makes you deal 20% more damage for 10 seconds: a Skittering Blades hit just after it is 1.2 times one before it,
-    /// the buff is up until 10 seconds after the cast and gone after, and a hit then is back to 1.0 times.
-    /// </summary>
     [Fact]
     public void Maiden_Of_Death_Deals_20_Percent_More_Damage_For_10_Seconds()
     {
@@ -476,8 +391,6 @@ public class MaraAbilities
         check.Ratio(1.0, afterDamage / beforeDamage);
     }
 
-    /// <summary>While Maiden of Death is active every Combo Point generator generates 6 Combo Points: Backstab, Skittering Blades and
-    /// Widow's Bite.</summary>
     [Theory]
     [InlineData("Backstab")]
     [InlineData("Skittering Blades")]
@@ -493,13 +406,6 @@ public class MaraAbilities
         Assert.Equal(6, f.Amount(Mara.ComboPoints), 0.01);
     }
 
-    // ---- Final Stratagem
-
-    /// <summary>
-    /// Final Stratagem refills your Energy (200) and Combo Points (6), and resets the cooldowns of your abilities, except its own: Widow's
-    /// Bite and Brooding Shadows have all their charges back, Maiden of Death is ready, and Final Stratagem is still on cooldown 100
-    /// seconds later.
-    /// </summary>
     [Fact]
     public void Final_Stratagem_Refills_Resources_And_Resets_Cooldowns()
     {
@@ -521,12 +427,6 @@ public class MaraAbilities
         check.True(f.IsReady<MaidenOfDeath>());
     }
 
-    // ---- Macabre Stratagem (its cooldown is in MaraCooldowns.cs)
-
-    /// <summary>
-    /// Macabre Stratagem replaces Final Stratagem when you have the talent, and cannot be used without it: without the talent Macabre
-    /// Stratagem is refused; with it Final Stratagem is.
-    /// </summary>
     [Fact]
     public void Macabre_Stratagem_Replaces_Final_Stratagem()
     {
@@ -539,10 +439,6 @@ public class MaraAbilities
         check.True(talentScenario.TryCast<MacabreStratagem>().Succeeded);
     }
 
-    /// <summary>
-    /// Macabre Stratagem gives 10 seconds of Matriarch Macabre, and no extra haste; used again while it is active it extends it by 10
-    /// seconds. The buff is up after the cast and until 10 seconds after it, and gone then.
-    /// </summary>
     [Fact]
     public void Macabre_Stratagem_Gives_10_Seconds_Of_Matriarch_Macabre()
     {
@@ -560,15 +456,11 @@ public class MaraAbilities
         check.False(f.Has(MatriarchMacabre.Buff));
     }
 
-    /// <summary>
-    /// Macabre Stratagem used while Matriarch Macabre is active extends it by 10 seconds: Matriarch Macabre's 20 seconds become 30, from
-    /// the cast of Matriarch Macabre.
-    /// </summary>
     [Fact]
     public void Macabre_Stratagem_Extends_Matriarch_Macabre_To_30_Seconds()
     {
         var f = StepFights.Mara(talents: [MacabreStratagemTalent.TalentId]);
-        f.Set(Hero.SpiritPoints, 100); // enough to cast Matriarch Macabre
+        f.Set(Hero.SpiritPoints, 100);
 
         f.Cast<MatriarchMacabre>();
         double end = f.CompletedAt("Matriarch Macabre") + 30;
@@ -580,13 +472,6 @@ public class MaraAbilities
         Assert.False(f.Has(MatriarchMacabre.Buff));
     }
 
-    // ---- Matriarch Macabre (what every ultimate shares is in Generic/Ultimate.cs)
-
-    /// <summary>
-    /// Matriarch Macabre, your Spirit ability, needs Spirit Points. It gives Spirit of Heroism (+30% haste) and makes you deal 20% more
-    /// damage for 20 seconds: refused without Spirit Points; with them, the haste is 30% higher and a Skittering Blades hit is 1.2 times
-    /// as strong, and after 20 seconds both are gone.
-    /// </summary>
     [Fact]
     public void Matriarch_Macabre_Gives_30_Percent_Haste_And_20_Percent_Damage_For_20_Seconds()
     {
@@ -597,7 +482,7 @@ public class MaraAbilities
 
         f.Cast<SkitteringBlades>();
         double beforeDamage = f.Damage<SkitteringBlades>()[0].Value;
-        f.Set(Hero.SpiritPoints, 100); // enough to cast it
+        f.Set(Hero.SpiritPoints, 100);
         f.Cast<MatriarchMacabre>();
         double end = f.CompletedAt("Matriarch Macabre") + 20;
         f.Cast<SkitteringBlades>();
@@ -616,21 +501,17 @@ public class MaraAbilities
         check.Ratio(1.0, afterDamage / beforeDamage);
     }
 
-    /// <summary>
-    /// During Matriarch Macabre your Queen's Fang summons two shadowy clones that each repeat it for 50% of its damage: 2 clone hits, each
-    /// half of the cast's own hit.
-    /// </summary>
     [Fact]
     public void Queens_Fang_Summons_Two_Clones_At_50_Percent()
     {
         var f = StepFights.Mara().WithoutDamageSpread();
-        f.Set(Hero.SpiritPoints, 100); // enough to cast Matriarch Macabre
+        f.Set(Hero.SpiritPoints, 100);
 
         f.Cast<MatriarchMacabre>();
         f.Set(Mara.ComboPoints, 3);
 
         f.Cast<QueensFang>();
-        f.Wait(2); // the clones strike
+        f.Wait(2);
         var ownHits = f.Damage<QueensFang>();
         var cloneHits = f.Damage("Queen's Fang (shadowy clone)");
 
@@ -640,23 +521,19 @@ public class MaraAbilities
         foreach (var clone in cloneHits) check.Ratio(0.5, clone.Value / ownHits[0].Value, what: "a clone hit over the cast's own");
     }
 
-    /// <summary>
-    /// The clones of an Arachnid Assault each hit every enemy the cast hit, at 50% of the damage and with the cast's area falloff, sqrt(8 /
-    /// enemies) beyond 8: at 10 enemies, 20 clone hits, each 0.5 x sqrt(8 / 10) times a cast's hit on 8 enemies.
-    /// </summary>
     [Fact]
     public void Arachnid_Assaults_Clones_Hit_Every_Enemy_At_50_Percent_With_The_Falloff()
     {
         StepDriver Assault(int enemies)
         {
             var f = StepFights.Mara(enemies: enemies).WithoutDamageSpread();
-            f.Set(Hero.SpiritPoints, 100); // enough to cast Matriarch Macabre
+            f.Set(Hero.SpiritPoints, 100);
 
             f.Cast<MatriarchMacabre>();
             f.Set(Mara.ComboPoints, 3);
 
             f.Cast<ArachnidAssault>();
-            f.Wait(2); // the clones strike
+            f.Wait(2);
             return f;
         }
 
@@ -671,11 +548,6 @@ public class MaraAbilities
             check.Ratio(0.5 * Math.Sqrt(8.0 / 10.0), clone.Value / eightEnemyHit, what: "a clone hit over a cast's hit on 8 enemies");
     }
 
-    // ---- Creeping Death
-
-    /// <summary>
-    /// The first hit or tick of <paramref name="effect"/> in a fight at <paramref name="haste"/>, with the casts that bring it about.
-    /// </summary>
     private static double FirstDamageOf(string effect, double haste)
     {
         var talents = effect switch
@@ -690,27 +562,27 @@ public class MaraAbilities
         switch (effect)
         {
             case "Hemorrhage":
-                f.Set(Mara.ComboPoints, 1); // enough to cast Hemorrhaging Strike
+                f.Set(Mara.ComboPoints, 1);
                 f.Cast<HemorrhagingStrike>();
                 break;
             case "Caustic Poison":
-                f.Cast<BroodingShadows>(); // into Stealth
+                f.Cast<BroodingShadows>();
                 f.Cast<StealthBackstab>();
                 break;
             case "Seething Poison" or "Seething Burst":
-                f.Cast<BroodingShadows>(); // into Stealth
+                f.Cast<BroodingShadows>();
                 f.Cast<WidowsBite>();
                 break;
             case "Volatile Poison" or "Volatile Poison eruption":
-                f.Cast<BroodingShadows>(); // into Stealth
+                f.Cast<BroodingShadows>();
                 f.Cast<StealthSkitteringBlades>();
                 break;
             case "Corrosive Spill":
-                f.Set(Mara.ComboPoints, 3); // enough to cast Queen's Fang
+                f.Set(Mara.ComboPoints, 3);
                 f.Cast<QueensFang>();
                 break;
         }
-        f.Wait(10); // the first ticks, and the eruption
+        f.Wait(10);
 
         return effect switch
         {
@@ -721,11 +593,6 @@ public class MaraAbilities
         };
     }
 
-    /// <summary>
-    /// Creeping Death makes your poisons and bleeds deal 0.5% more damage for every 1% haste: Hemorrhaging Strike's bleed, Caustic
-    /// Poison, Seething Poison, Volatile Poison and its eruption, and the talents' Corrosive Spill and Seething Burst. Each at 20% and
-    /// 40% haste is 1 + 0.5 x haste times the same one at no haste.
-    /// </summary>
     [Theory]
     [InlineData("Hemorrhage", 0.2)]
     [InlineData("Hemorrhage", 0.4)]
@@ -746,7 +613,6 @@ public class MaraAbilities
         AssertRatio(1 + 0.5 * haste, FirstDamageOf(effect, haste) / FirstDamageOf(effect, 0));
     }
 
-    /// <summary>Creeping Death leaves your direct hits alone: Queen's Fang and Skittering Blades deal the same at 40% haste.</summary>
     [Theory]
     [InlineData("Queen's Fang")]
     [InlineData("Skittering Blades")]
@@ -755,7 +621,7 @@ public class MaraAbilities
         double Hit(double haste)
         {
             var f = StepFights.Mara(haste: haste).WithoutDamageSpread();
-            f.Set(Mara.ComboPoints, 3); // enough to cast Queen's Fang
+            f.Set(Mara.ComboPoints, 3);
             f.Cast(ability);
             return f.Damage(ability).First().Value;
         }

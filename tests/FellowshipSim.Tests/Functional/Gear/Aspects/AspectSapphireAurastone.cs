@@ -2,38 +2,23 @@ using FellowshipSim.Core.Customization.Aspects;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Sapphire Aurastone (aspect 32): "Your Spirit Ability causes you to conjure a Sapphire Aurastone. It lasts as long as the Spirit of
-/// Heroism effect from your Spirit Ability is active on you. While active, 3.4% / 6.3% / 9.1% / 12% of all damage you deal is accumulated
-/// into the Sapphire Aurastone and released in a pulse of damage, evenly split between nearby enemies every 3 seconds" (ranks 1 to 4). The
-/// first pulse comes 6 seconds after the stone appears, from combat logs.
-/// </summary>
 public class AspectSapphireAurastone
 {
     private const string Pulse = "Sapphire Aurastone Damage";
 
-    /// <summary>
-    /// Casts <paramref name="ultimate"/>, then <paramref name="ability"/> until <paramref name="seconds"/> after the stone appears; returns
-    /// when it appeared.
-    /// </summary>
     private static double UltimateThenHits(StepDriver f, string ultimate, string ability, double seconds)
     {
-        f.FillResources(); // enough to cast it
+        f.FillResources();
         f.Cast(ultimate);
         double start = f.CompletedAt(ultimate);
         while (f.Seconds() < start + seconds)
         {
-            f.FillResources(); // enough to cast it
+            f.FillResources();
             f.CastWhenReady(ability);
         }
         return start;
     }
 
-    /// <summary>
-    /// A pulse deals 3.4% / 6.3% / 9.1% / 12% of the damage you dealt since the pulse before.
-    ///
-    /// The second pulse, with the hits timed between the two pulses: no hit lands at a pulse's instant, which could go to either pulse.
-    /// </summary>
     [Theory]
     [InlineData("Rime", "Wrath of Winter", "Frost Bolt", 1, 0.034)]
     [InlineData("Rime", "Wrath of Winter", "Frost Bolt", 2, 0.063)]
@@ -48,16 +33,16 @@ public class AspectSapphireAurastone
         double share)
     {
         var f = StepFights.Of(hero, augmentations: [new(SapphireAurastone.AspectId, rank)]).WithoutDamageSpread();
-        f.FillResources(); // enough to cast it
+        f.FillResources();
 
         f.Cast(ultimate);
         double start = f.CompletedAt(ultimate);
-        f.FillResources(); // enough to cast it
-        f.Cast(ability); // damage for the first pulse
-        f.WaitUntil(start + 6.5); // after the first pulse
-        f.FillResources(); // enough to cast it
+        f.FillResources();
         f.Cast(ability);
-        f.WaitUntil(start + 9.5); // the second pulse
+        f.WaitUntil(start + 6.5);
+        f.FillResources();
+        f.Cast(ability);
+        f.WaitUntil(start + 9.5);
 
         var pulses = f.Damage(Pulse);
         double dealtBetween = f.DamageBetween(pulses[0].Time, pulses[1].Time, except: Pulse).Sum(hit => hit.Value);
@@ -69,11 +54,6 @@ public class AspectSapphireAurastone
         check.Ratio(share, pulses[1].Value / dealtBetween);
     }
 
-    /// <summary>
-    /// The stone pulses 6 seconds after it appears, then every 3 seconds while Spirit of Heroism lasts: 5 pulses in its 20 seconds.
-    ///
-    /// Times are checked within 0.05 seconds: an effect ends on its server frame.
-    /// </summary>
     [Fact]
     public void The_Sapphire_Aurastone_Pulses_At_6_Seconds_Then_Every_3_While_Spirit_Of_Heroism_Lasts()
     {
@@ -89,7 +69,6 @@ public class AspectSapphireAurastone
         for (int i = 0; i < pulses.Count; i++) check.Equal(start + 6 + 3 * i, pulses[i].Time.TotalSeconds, 0.05, what: $"pulse {i + 1}");
     }
 
-    /// <summary>A pulse is split evenly between the enemies.</summary>
     [Fact]
     public void A_Sapphire_Aurastone_Pulse_Is_Split_Evenly()
     {
@@ -104,7 +83,6 @@ public class AspectSapphireAurastone
         foreach (double pulse in pulses) check.Ratio(1.0, pulse / pulses[0]);
     }
 
-    /// <summary>A pulse never crits.</summary>
     [Fact]
     public void A_Sapphire_Aurastone_Pulse_Never_Crits()
     {

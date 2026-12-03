@@ -4,42 +4,37 @@ namespace FellowshipSim.Core.Dungeons.Affixes;
 
 partial class EmpoweredMinions
 {
-    /// <summary>Empowered Minions, dungeon affix 12 of the game data.</summary>
     public const int AffixId = 12;
 
-    /// <summary>Game data: <c>name</c> of dungeon affix 12.</summary>
     public const string AffixName = "Empowered Minions";
 
-    /// <summary>Game data: <c>grants</c> of dungeon affix 12, ability 146.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Gold_01_full.webp";
+
+    public const string AffixDescription = "Several enemies in each dungeon are empowered, gaining +100% Health and +150% Power.\n\nBONUS\nEmpowered Minions award triple Kill Score, and upon defeating an Empowered Minion heroes gain +20% Haste and +20% Movement Speed for 40 seconds.";
+
     public const int AffixAbilityId = 146;
 
-    /// <summary>Empowered Minion, effect 46 of the game data.</summary>
     public const int EmpoweredMinionEffectId = 46;
 
-    /// <summary>Game data: modifier <c>Agility</c> (Multiplicitive) of effect 46.</summary>
     public const double EmpoweredMinionAgility = 1.5;
 
-    /// <summary>Game data: modifier <c>Intellect</c> (Multiplicitive) of effect 46.</summary>
     public const double EmpoweredMinionIntellect = 1.5;
 
-    /// <summary>Game data: modifier <c>SizeScale</c> (Multiplicitive) of effect 46.</summary>
     public const double EmpoweredMinionSizeScale = 1.2;
 
-    /// <summary>Game data: modifier <c>KillScore</c> (MultiplyCompound) of effect 46.</summary>
     public const int EmpoweredMinionKillScore = 3;
 
-    /// <summary>Empowered Minion: Victory Rush, effect 44 of the game data.</summary>
     public const int EmpoweredMinionVictoryRushEffectId = 44;
 
-    /// <summary>Game data: <c>duration</c> of effect 44.</summary>
     public const int EmpoweredMinionVictoryRushDuration = 40;
 
-    /// <summary>Game data: <c>maxStacks</c> of effect 44.</summary>
     public const int EmpoweredMinionVictoryRushMaxStacks = 1;
 
-    /// <summary>Game data: modifier <c>Haste</c> (Additive) of effect 44.</summary>
     public const double EmpoweredMinionVictoryRushHaste = 0.2;
 
-    /// <summary>Game data: modifier <c>PassiveMoveSpeed</c> (Additive) of effect 44.</summary>
     public const double EmpoweredMinionVictoryRushPassiveMoveSpeed = 0.2;
+
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
 }

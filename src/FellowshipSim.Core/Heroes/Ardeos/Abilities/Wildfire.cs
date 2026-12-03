@@ -1,9 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
-/// <summary>
-/// Ability 1267 / effect 1825: all damage over time effects from the hero's abilities tick faster for a duration. Can be
-/// used during Global Cooldown.
-/// </summary>
 public partial class Wildfire : ArdeosAbility
 {
     public const int BuffEffectId = 1825;

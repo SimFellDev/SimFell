@@ -4,61 +4,42 @@ namespace FellowshipSim.Core.Heroes.Vigour.Abilities;
 
 partial class AvatarOfLight
 {
-    /// <summary>Avatar of Light, ability 1000 of the game data.</summary>
     public const int AbilityId = 1000;
 
-    /// <summary>Game data: <c>name</c> of ability 1000.</summary>
     public const string AbilityName = "Avatar of Light";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1000.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Vigor_Spirit_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1000.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Spirit;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1000.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1000.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTime</c> of ability 1000.</summary>
     public const double AbilityCastTime = 1.5;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1000.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1000.</summary>
     public const int AbilityCost = 100;
 
-    /// <summary>Game data: <c>resource</c> of ability 1000.</summary>
     public const string AbilityResource = "Spirit";
 
-    /// <summary>Game data: <c>range</c> of ability 1000.</summary>
     public const int AbilityRange = 6000;
 
-    /// <summary>Game data: the tuning values of ability 1000.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>DamageMultiplier</c> of ability 1000; DamageScale MultiplyCompound.</summary>
         public const double DamageMultiplier = 1.5;
 
-        /// <summary>Game data: tuning <c>HealCostMultiplier</c> of ability 1000.</summary>
         public const double HealCostMultiplier = 0.5;
 
-        /// <summary>Game data: tuning <c>HealIntellectCoefficient</c> of ability 1000.</summary>
         public const double HealIntellectCoefficient = 4.22;
 
-        /// <summary>Game data: tuning <c>SelfBuffDuration</c> of ability 1000.</summary>
         public const int SelfBuffDuration = 9;
 
-        /// <summary>Game data: tuning <c>SpiritAbilityBuffHasteAdded</c> of ability 1000.</summary>
         public const double SpiritAbilityBuffHasteAdded = 0.3;
 
-        /// <summary>Game data: tuning <c>SpiritAbilityBuffHasteDuration</c> of ability 1000.</summary>
         public const int SpiritAbilityBuffHasteDuration = 20;
 
-        /// <summary>Game data: tuning <c>SpiritPointCost</c> of ability 1000.</summary>
         public const int SpiritPointCost = 100;
     }
 }

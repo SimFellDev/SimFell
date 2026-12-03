@@ -2,9 +2,6 @@ using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
-/// <summary>
-/// Talent 184: each time Searing Blaze deals damage to an enemy, Fire Ball's cooldown is reduced. UNVERIFIED: no combat log has this talent.
-/// </summary>
 public partial class CrashAndBurn : Talent
 {
     public override string Name => TalentName;

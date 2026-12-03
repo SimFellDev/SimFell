@@ -5,7 +5,6 @@ using FellowshipSim.UI.Shared;
 
 namespace FellowshipSim.Tests.Apl.Editor;
 
-/// <summary>The editor's changes to its lists: adding, moving, duplicating, renaming and removing.</summary>
 public class ActionListEditorTests
 {
     private readonly AplVocabulary _v = EditorVocabulary.Create();
@@ -35,7 +34,6 @@ public class ActionListEditorTests
         Assert.Contains(before[2].Key, editor.Open);
         Assert.Equal(1, changes);
 
-        // A text that changes no action leaves the lists as they are.
         var lists = editor.Lists;
         editor.Replace([new("frost_bolt"), new("ice_comet", "worb >= 4"), new("frost_bolt", Comment: "filler")]);
         Assert.Same(lists, editor.Lists);

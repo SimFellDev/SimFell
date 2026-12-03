@@ -2,11 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace FellowshipSim.Core.APL.Editing;
 
-/// <summary>
-/// The completion list of the action-list text at its caret. The line's part at the caret picks the items: a list prefix,
-/// an action's name after <c>+=/</c>, an argument's key after a ',', a list or variable after <c>name=</c>, a variable op
-/// after <c>op=</c>, and the paths of <see cref="Completions"/> in an <c>if</c>, <c>target_if</c> or <c>value</c> expression.
-/// </summary>
 public static partial class ListEdits
 {
     [GeneratedRegex(@"^\s*[A-Za-z0-9_.]*\z")]
@@ -24,7 +19,6 @@ public static partial class ListEdits
     [GeneratedRegex(@"^\s*([A-Za-z0-9_]+)\s*=(.*)\z", RegexOptions.Singleline)]
     private static partial Regex Argument();
 
-    // A line of a named list ("actions.aoe+="), and a variable action's name ("variable,name=orbs").
     private static readonly Regex ListLine = new(
         $@"^\s*{Regex.Escape(AplActionLine.ListPrefix)}\.([A-Za-z0-9_]+)\s*\+?=", RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
@@ -32,10 +26,6 @@ public static partial class ListEdits
         $@"\b{Regex.Escape(AplVariable.ActionName)}\s*,(?:[^\n]*?,)?\s*{Regex.Escape(AplVariable.NameKey)}\s*=\s*([A-Za-z0-9_]+)",
         RegexOptions.CultureInvariant);
 
-    /// <summary>
-    /// The completion list for the part before <paramref name="at"/>, or null when it is in a comment or a number, nothing
-    /// completes the part, or the part is empty and <paramref name="always"/> (Ctrl+Space) is false.
-    /// </summary>
     public static CompletionList? Open(AplVocabulary v, string text, int at, bool always)
     {
         at = Math.Min(at, text.Length);
@@ -43,8 +33,6 @@ public static partial class ListEdits
         string before = text[lineStart..at];
         if (before.TrimStart().StartsWith('#')) return null;
 
-        // The lists and variables are those of the other lines: the line at the caret is still being written. Only a
-        // list or variable name reads them.
         int lineEnd = text.IndexOf('\n', at) is var end and >= 0 ? end : text.Length;
         var items = Items(v, () => text[..lineStart] + text[lineEnd..], before, always);
         if (items == null || items.Count == 0) return null;
@@ -100,7 +88,6 @@ public static partial class ListEdits
         }
     }
 
-    // The last ',' outside parentheses: the start of the argument at the caret.
     private static int LastTopLevelComma(string line)
     {
         int depth = 0, comma = -1;
@@ -132,6 +119,7 @@ public static partial class ListEdits
         else if (action == AplSwitchTarget.ActionName) keys.Add(AplActionLine.TargetIfKey);
         else keys.AddRange([AplActionLine.TargetIfKey, AplActionLine.UseOffGcdKey, AplActionLine.UseWhileCastingKey]);
         if (v.Channels.Any(c => c.Slug == action)) keys.AddRange([AplActionLine.InterruptIfKey, AplActionLine.InterruptImmediateKey]);
+        if (v.AllyTargets.Contains(action)) keys.Add(AplActionLine.TargetAllyKey);
         return keys.Select(k => Item(k, AplTokenKind.Keyword)).ToList();
     }
 
@@ -143,7 +131,6 @@ public static partial class ListEdits
     private static Completion Item(string text, AplTokenKind kind, string detail = "") =>
         new(text, new CompletionNode(kind) { Leaf = true, Detail = detail });
 
-    // Items starting with the part first, then those containing it; none for a finished name, or for an empty part unless always.
     public static List<Completion>? Filter(IReadOnlyList<Completion> items, string partial, bool always)
     {
         if (partial.Length == 0 && !always) return null;

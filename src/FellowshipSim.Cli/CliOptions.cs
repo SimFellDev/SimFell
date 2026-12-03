@@ -8,25 +8,9 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Cli;
 
-/// <summary>
-/// The <c>simfell</c> command line: the profile file, the sim's fights and the output format. Each sim option is a
-/// profile line (<see cref="Lines"/>), added at the end of the profile so it replaces the profile's own line.
-/// <see cref="ImportFightPath"/> is a whole-fight file whose dungeon, party and damage pattern replace the profile's, with
-/// the hero as <see cref="Player"/> (<see cref="ImportAsync"/>). <see cref="PrintProfile"/> writes the profile in place of a
-/// sim.
-/// </summary>
 public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines, CliOutputFormat Format, string? ImportFightPath = null,
     string? Player = null, bool PrintProfile = false)
 {
-    /// <summary>
-    /// The sim of <paramref name="profileText"/> (<see cref="Read"/>), with the dungeon, party and damage pattern of
-    /// <see cref="ImportFightPath"/>'s fight as <see cref="Player"/> when the command line names one
-    /// (<see cref="LocalSimEngine.ImportFightAsync(ReadOnlyMemory{byte}, int, SimcProfile, SimSettings, CancellationToken)"/>),
-    /// and <c>CurrentPatch</c>: true for a fight of the patch the engine models, and true without an import.
-    /// </summary>
-    /// <exception cref="FormatException">The profile does not parse.</exception>
-    /// <exception cref="CliUsageException">The fight has no player <see cref="Player"/>.</exception>
-    /// <exception cref="SimEngineException">The fight's import has a problem.</exception>
     public async Task<(SimProfile Sim, bool CurrentPatch)> ImportAsync(string profileText, LocalSimEngine engine, CancellationToken ct = default)
     {
         var sim = Read(profileText);
@@ -36,12 +20,6 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
         return imported.Text is { } text ? (SimProfile.Parse(text), imported.CurrentPatch ?? true) : throw new SimEngineException(imported.Problem ?? "The fight gave no profile.");
     }
 
-    /// <summary>
-    /// The actor ID of <paramref name="player"/> in a whole-fight file's UTF-8 JSON: a member's actor ID, or a member's name
-    /// in any case (the first, for a name two members have).
-    /// </summary>
-    /// <exception cref="CliUsageException">No member of the fight has that ID or name.</exception>
-    /// <exception cref="SimEngineException">The file has no party to read.</exception>
     public static int PlayerId(ReadOnlyMemory<byte> wholeFight, string player)
     {
         IReadOnlyList<FightPartyMember> members;
@@ -60,26 +38,15 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
             $"--player is a player of the fight, not '{player}' ({string.Join(", ", members.Select(m => $"{m.ActorId} {m.Name} the {m.Hero}"))}).");
     }
 
-    /// <summary>
-    /// The sim of <paramref name="profileText"/> with <see cref="Lines"/> at its end. Iterations and a training dummy
-    /// fight's length that neither sets are <see cref="DefaultSettings"/>', and a sim to a target error with no iterations
-    /// has <see cref="SimProfile.DefaultTargetErrorIterations"/> as its most fights.
-    /// </summary>
-    /// <exception cref="FormatException">The profile does not parse.</exception>
     public SimProfile Read(string profileText)
     {
         var sim = SimProfile.Parse(string.Join('\n', [profileText, .. Lines]));
         var settings = sim.Settings;
-        // A sim to a target error with no iterations has the profile's most fights.
         if (!sim.SettingKeys.Contains(SimProfile.Iterations) && settings.TargetError <= 0) settings = settings with { Iterations = DefaultSettings.Iterations };
         if (!sim.SettingKeys.Contains(SimProfile.Duration) && settings.Dungeon == null) settings = settings with { DurationSeconds = DefaultSettings.DurationSeconds };
         return sim with { Settings = settings };
     }
 
-    /// <summary>
-    /// Settings of a command line naming none. Iterations are <see cref="MonteCarloSimulator.Run"/>'s default and the
-    /// duration is the benchmarks' Monte Carlo fight; targets, seed and threads are <see cref="SimSettings"/>'s defaults.
-    /// </summary>
     public static readonly SimSettings DefaultSettings = new(Iterations: 100, DurationSeconds: 300);
 
     public static string Usage => $"""
@@ -119,8 +86,6 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
         Progress is on stderr. Ctrl+C cancels the sim (exit code 130).
         """;
 
-    /// <summary>The options in <paramref name="args"/>, or null for <c>--help</c>.</summary>
-    /// <exception cref="CliUsageException">An unknown option, a missing or malformed value, or no <c>--profile</c>.</exception>
     public static CliOptions? Parse(IReadOnlyList<string> args)
     {
         string? profile = null, importFight = null, player = null;
@@ -190,7 +155,6 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
 
     private static string Line(string key, double value) => $"{key}={value.ToString(CultureInfo.InvariantCulture)}";
 
-    // The built-in dungeon of that name, or the dungeon in that file.
     private static DungeonProfile Dungeon(string value)
     {
         try

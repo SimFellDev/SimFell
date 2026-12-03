@@ -3,17 +3,8 @@ using FellowshipSim.Core.Customization.WeaponAbilities;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Martial Initiative (aspect 51): "Your Weapon Ability grants you 10% increased Main Stat and 15% Damage Reduction for a duration equal to
-/// 10% / 18% / 25% / 32% of your Weapon Ability's default cooldown" (ranks 1 to 4). The Damage Reduction is not tested: the sim takes no
-/// damage.
-/// </summary>
 public class AspectMartialInitiative
 {
-    /// <summary>
-    /// Your weapon ability gives you 10% more main stat, for 10% / 18% / 25% / 32% of its default cooldown: 4 seconds of Icicles of
-    /// An'zhyr's 40 at rank 1.
-    /// </summary>
     [Theory]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 1, 0.10)]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 2, 0.18)]
@@ -41,7 +32,6 @@ public class AspectMartialInitiative
         check.False(f.Has(MartialInitiative.Buff));
     }
 
-    /// <summary>Only your weapon ability gives Martial Initiative.</summary>
     [Theory]
     [InlineData("Frost Bolt")]
     [InlineData("Ice Blitz")]
@@ -49,7 +39,7 @@ public class AspectMartialInitiative
     public void Only_The_Weapon_Ability_Gives_Martial_Initiative(string ability)
     {
         var f = StepFights.Of("Rime", weaponAbilityId: IciclesOfAnzhyr.AbilityId, augmentations: [new(MartialInitiative.AspectId, 4)]);
-        f.FillResources(); // enough to cast it
+        f.FillResources();
 
         f.Cast(ability);
 

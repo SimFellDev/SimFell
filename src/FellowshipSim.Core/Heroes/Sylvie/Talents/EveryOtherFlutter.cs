@@ -2,11 +2,6 @@ using FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Sylvie.Talents;
 
-/// <summary>
-/// Talent 662: "Your Fluttercall: Heal, Nettlebolt, Prickly Vine, Shroomsplosion, Life Petal, and Heart Bloom casts grant you
-/// Every Other Flutter for 8 seconds. Every Other Flutter causes your next cast of Fluttercall: Restore Life to have 25%
-/// reduced Mana cost." Effect 3131.
-/// </summary>
 public partial class EveryOtherFlutter : Talent
 {
     public const int BuffEffectId = 3131;

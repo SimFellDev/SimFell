@@ -1,9 +1,4 @@
 @using FellowshipSim.Core.APL
-@*
-    One action of a list: its head (grip, number, title and comment, move, duplicate and delete buttons), the summary of its condition and
-    target, and its details while it is open. An action moves within its own list. Dropping on an action puts the dragged
-    one in its place: above it when dragged up, below it when dragged down.
-*@
 <li class="@ClassName"
     @ondragenter="DragEnter" @ondragenter:preventDefault="CanDrop"
     @ondragover:preventDefault="CanDrop"
@@ -70,7 +65,6 @@
     [Parameter] public DragFrom? DragFrom { get; set; }
 
     private bool _dragging;
-    // Drag enters and leaves of the item and its children: the item is under the drag while more have entered than left.
     private int _entered;
 
     private string CommentText
@@ -79,7 +73,6 @@
         set => Editor.ChangeAction(Action.Key, a => a with { Comment = value });
     }
 
-    // The comment's lines on the closed head, one after another.
     private string CommentLine => string.Join(" ", (Action.Comment ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
     private int CommentRows => Math.Max(1, CommentText.Split('\n').Length);
@@ -90,9 +83,6 @@
 
     private string ClassName => string.Join(" ", new[] { "action", Open ? "open" : null, _dragging ? "dragging" : null, DropClass }.OfType<string>());
 
-    // What the item last drew from its parameters. A list from the text renders every item again; an item whose action,
-    // place, state and lists read are as they were skips it. The lists matter to an open action's details and to a list
-    // action's warning.
     private (EditorAction Action, int Index, bool Open, DragFrom? DragFrom, int Count, IReadOnlyList<ActionList>? Lists, AplVocabulary Vocabulary)? _drawn;
     private bool _fromParent;
 

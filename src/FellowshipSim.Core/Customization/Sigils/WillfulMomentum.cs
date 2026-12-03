@@ -1,9 +1,5 @@
 namespace FellowshipSim.Core.Customization.Sigils;
 
-/// <summary>
-/// Sigil 39: "Your Spirit Rating is increased. Whenever you trigger a Spirit Refund your Main Stat is
-/// increased for a time." (effect 2078)
-/// </summary>
 public partial class WillfulMomentum : Sigil
 {
     public const int BuffEffectId = 2078;

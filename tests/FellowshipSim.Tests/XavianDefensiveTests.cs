@@ -8,7 +8,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>Smoke tests of Xavian's defensive abilities and talents (WP14), each value a number.</summary>
 public class XavianDefensiveTests
 {
     private static SimulationContext Fight(params int[] talents)
@@ -31,7 +30,6 @@ public class XavianDefensiveTests
         ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(runSeconds));
     }
 
-    /// <summary>Fortress in the Sands (legendary power 579): effect 3367, IncomingDamageMultiplier × 0.8 with Solar Shield.</summary>
     [Fact]
     public void Fortress_In_The_Sands_Takes_20_Percent_Off_Each_Hit_Under_Solar_Shield()
     {
@@ -60,7 +58,6 @@ public class XavianDefensiveTests
         Cast(ctx, xavian.BrilliantFlash);
         var (done, member) = Assert.Single(healed);
         Assert.Same(ctx.HeroMember, member);
-        // 7.52 × 300 Strength, within the spread of 0.2, a crit times the crit multiplier.
         double raw = done.Amount + done.Overheal;
         double crit = done.IsCrit ? xavian.CritMultiplier(SimTime.Zero) : 1.0;
         Assert.InRange(raw, 2256 * 0.9 * crit - 1e-6, 2256 * 1.1 * crit + 1e-6);
@@ -87,7 +84,6 @@ public class XavianDefensiveTests
         var applied = new List<double>();
         xavian.OnAbsorbApplied += (a, _, _) => applied.Add(a.Amount);
         Cast(ctx, xavian.SolarShield);
-        // Applied at 6899.4, then × 1.10 for 10 stacks, which the shield consumes.
         Assert.Equal(22.998 * 300, Assert.Single(applied), 6);
         Assert.Equal(22.998 * 300 * 1.10, ctx.HeroMember.Absorbs.Single().Amount, 6);
         Assert.Equal(0, xavian.Auras.GetStacks(HallowedShield.Buff, ctx.CurrentTime));
@@ -127,7 +123,6 @@ public class XavianDefensiveTests
         Assert.Equal(0.5, Stat(ctx, StatType.IncomingDamageMultiplier), 9);
         ctx.RunUntil(SimTime.FromSeconds(8.5));
         Assert.Equal(1.0, Stat(ctx, StatType.IncomingDamageMultiplier), 9);
-        // A pulse a second for 8 seconds on both members: 16 heals of 1.54 × 300 Strength within the spread.
         Assert.Equal(16, heals.Count);
         Assert.Equal(8, heals.Count(h => h.Member.IsHero));
         foreach (var (_, _, done) in heals)
@@ -168,7 +163,6 @@ public class XavianDefensiveTests
         var outcomes = new ScriptedOutcome(ctx.Outcomes, IncomingHitOutcome.Parry);
         ctx.Outcomes = outcomes;
         ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Attack", 1000, DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags));
-        // The hit's outcome rolls after the aura follows the attacker's 2 stacks: 0.05 + 2 × 0.2 at the roll.
         Assert.Equal(0.45, outcomes.ParryChance, 9);
         Assert.Equal(1, enemy.Auras.GetStacks(BlindingSlash.Blinded, ctx.CurrentTime));
         ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Attack", 1000, DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags));
@@ -214,9 +208,7 @@ public class XavianDefensiveTests
         enemy.Auras.Apply(sunburn, ctx.CurrentTime);
         enemy.Auras.Apply(SolarGlare.Debuff, ctx.CurrentTime);
         var hit = new IncomingHit(enemy, 1, "Bolt", 1000, DamageSchool.Magic, TestFlags.NoRoll);
-        // 1000 × 0.9 (Sunburn) × 0.8 (Blinding Horizon) × 0.9 (the tank passive).
         Assert.Equal(1000 * 0.9 * 0.8 * 0.9, ctx.DealDamageTo(ctx.HeroMember, hit).Amount, 6);
-        // The other enemy has neither: 1000 × 0.9.
         Assert.Equal(900, ctx.DealDamageTo(ctx.HeroMember, hit with { Enemy = other }).Amount, 6);
     }
 
@@ -256,7 +248,6 @@ public class XavianDefensiveTests
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
     }
 
-    /// <summary>An outcome source with one outcome for every hit, which keeps the parry chance it was asked with.</summary>
     private sealed class ScriptedOutcome(IOutcomeSource inner, IncomingHitOutcome outcome) : Functional.OutcomeSourceDecorator(inner)
     {
         public double ParryChance { get; private set; }

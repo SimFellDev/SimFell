@@ -1,11 +1,5 @@
 namespace FellowshipSim.Core.APL.Expressions;
 
-/// <summary>
-/// A math function bound to its arguments. Between events it breaks where an argument's curve ends, and where its value
-/// jumps or takes another curve: <c>floor</c>, <c>ceil</c> and <c>round</c> where the argument passes a whole number (or a
-/// half for <c>round</c>), <c>abs</c> where the argument passes 0, and <c>min</c> and <c>max</c> where the argument they
-/// read passes another.
-/// </summary>
 internal sealed class BoundFunction(AplFunction function, BoundExpression[] arguments) : BoundNumeric
 {
     public override double EvaluateNumeric(SimulationContext ctx)
@@ -24,7 +18,6 @@ internal sealed class BoundFunction(AplFunction function, BoundExpression[] argu
 
     private bool IsStep => function is AplFunction.Floor or AplFunction.Ceil or AplFunction.Round;
 
-    // The argument min or max reads now: the first with the smallest or largest value.
     private int Picked(SimulationContext ctx)
     {
         int picked = 0;
@@ -37,7 +30,6 @@ internal sealed class BoundFunction(AplFunction function, BoundExpression[] argu
         return picked;
     }
 
-    // A step function holds its value until it breaks; abs, min and max follow the argument they read.
     internal override bool IsLevel(SimulationContext ctx) => function switch
     {
         _ when IsStep => true,
@@ -65,7 +57,6 @@ internal sealed class BoundFunction(AplFunction function, BoundExpression[] argu
 
         var roots = new List<double>();
         double span = Crossing.Later(ctx.CurrentTime, until).Milliseconds - (double)ctx.CurrentTime.Milliseconds;
-        // From a millisecond before now: a boundary the argument sits on now is left in the next millisecond.
         void Crossings(TimeCurve curve, double value)
         {
             Polynomial.Roots(curve.NumeratorLess(value), -1.0, span, roots);
@@ -81,7 +72,6 @@ internal sealed class BoundFunction(AplFunction function, BoundExpression[] argu
                 var curve = arguments[0].Curve(ctx);
                 double value = arguments[0].EvaluateNumeric(ctx);
                 double whole = function == AplFunction.Round ? Math.Round(value, MidpointRounding.AwayFromZero) : Math.Floor(value);
-                // The value changes where the argument reaches the whole numbers (halves for round) on either side.
                 double low = function == AplFunction.Round ? whole - 0.5 : function == AplFunction.Ceil ? Math.Ceiling(value) - 1.0 : whole;
                 double high = function == AplFunction.Round ? whole + 0.5 : function == AplFunction.Ceil ? Math.Ceiling(value) : whole + 1.0;
                 Crossings(curve, low);
@@ -100,7 +90,6 @@ internal sealed class BoundFunction(AplFunction function, BoundExpression[] argu
         var now = ctx.CurrentTime;
         if (IsStep)
         {
-            // A step function's value jumps: the first millisecond around a crossing that reads another value.
             roots.Sort();
             double current = EvaluateNumeric(ctx);
             var limit = Crossing.Later(now, until);

@@ -1,0 +1,230 @@
+@using System.Globalization
+@using FellowshipSim.Core.Domain
+@using FellowshipSim.Core.Engine
+<li class="edit-row @(Open ? "open" : "")">
+    <div class="edit-head">
+        <button type="button" class="edit-toggle" aria-expanded="@(Open ? "true" : "false")" data-tooltip="@(Open ? "Collapse" : "Expand")" @onclick="OnToggle">
+            <Icon Shape="IconShape.Chevron" Class="chevron" />
+            <span class="edit-name">@Kind.Name</span>
+            <span class="edit-tag" data-tooltip="@PhaseTip">@PhaseLabel</span>
+            <span class="edit-summary">@Summary</span>
+        </button>
+        @if (!ReadOnly)
+        {
+            <button type="button" class="icon-button" data-tooltip="Move up" aria-label="Move @Kind.Name up" disabled="@(Index == 0)"
+                    @onclick="() => OnMove.InvokeAsync((Index, Index - 1))">
+                <Icon Shape="IconShape.Up" />
+            </button>
+            <button type="button" class="icon-button" data-tooltip="Move down" aria-label="Move @Kind.Name down" disabled="@(Index == Count - 1)"
+                    @onclick="() => OnMove.InvokeAsync((Index, Index + 1))">
+                <Icon Shape="IconShape.Down" />
+            </button>
+            <button type="button" class="icon-button danger-button" data-tooltip="Delete hit" aria-label="Delete hit @Kind.Name" @onclick="OnDelete">
+                <Icon Shape="IconShape.Bin" />
+            </button>
+        }
+    </div>
+    @if (Open)
+    {
+        <fieldset class="edit-detail" disabled="@ReadOnly">
+            <span class="edit-group">Hit</span>
+            <div class="edit-fields">
+                <label class="edit-field" data-tooltip="The kind's row in the result's damage taken.">
+                    Name
+                    <input spellcheck="false" autocomplete="off" @bind:get="Kind.Name" @bind:set="v => Set(Kind with { Name = v })" />
+                </label>
+                <label class="edit-field" data-tooltip="@PhasesTip">
+                    Phase
+                    <select @bind:get="Word(IncomingHitLine.PhaseNames, Kind.Phase)"
+                            @bind:set="v => Set(Kind with { Phase = Enum.GetValues<IncomingHitPhase>()[At(IncomingHitLine.PhaseNames, v)] })">
+                        @foreach (string phase in IncomingHitLine.PhaseNames)
+                        {
+                            <option @key="phase" value="@phase">@phase</option>
+                        }
+                    </select>
+                </label>
+                <label class="edit-field" data-tooltip="@TargetTip">
+                    Target
+                    <select @bind:get="Word(IncomingHitLine.TargetNames, Kind.Target)" @bind:set="SetTarget">
+                        @foreach (string target in IncomingHitLine.TargetNames)
+                        {
+                            <option @key="target" value="@target">@target</option>
+                        }
+                    </select>
+                </label>
+                <label class="edit-field" data-tooltip="The members of a random or not_tank cast, 1 or more.">
+                    Count
+                    <input type="number" min="1" step="1" disabled="@(!CountShown)" @bind:get="Kind.Count" @bind:set="v => Set(Kind with { Count = v })" />
+                </label>
+            </div>
+
+            <span class="edit-group">Damage</span>
+            <div class="edit-fields">
+                <label class="edit-field" data-tooltip="The hit's school.">
+                    School
+                    <select @bind:get="Word(IncomingHitLine.SchoolNames, Kind.School)"
+                            @bind:set="v => Set(Kind with { School = Enum.GetValues<DamageSchool>()[At(IncomingHitLine.SchoolNames, v)] })">
+                        @foreach (string school in IncomingHitLine.SchoolNames)
+                        {
+                            <option @key="school" value="@school">@school</option>
+                        }
+                    </select>
+                </label>
+                <label class="edit-field wide" data-tooltip="The row of the game's EffectCalculationPresets with the flags of each member's damage-taken terms.">
+                    Preset
+                    <select @bind:get="Kind.Preset" @bind:set="v => Set(Kind with { Preset = v })">
+                        @foreach (string preset in IncomingHitLine.PresetNames)
+                        {
+                            <option @key="preset" value="@preset">@preset</option>
+                        }
+                    </select>
+                </label>
+                <label class="edit-field" data-tooltip="The base amount, before the difficulty's damage scale, the pattern's scale and the hit member's mitigation.">
+                    Amount
+                    <input type="number" min="0" step="any" @bind:get="Kind.Amount" @bind:set="v => Set(Kind with { Amount = v })" />
+                </label>
+            </div>
+
+            <span class="edit-group">Timing</span>
+            <div class="edit-fields">
+                <label class="edit-field" data-tooltip="The seconds between the kind's events, above 0.">
+                    Interval (s)
+                    <input type="number" min="0" step="any" @bind:get="Kind.Interval" @bind:set="v => Set(Kind with { Interval = v })" />
+                </label>
+                <label class="edit-field" data-tooltip="The seconds of the kind's phase to its first event; empty is one interval.">
+                    First (s)
+                    <input type="number" min="0" step="any" placeholder="Interval" @bind:get="Kind.First" @bind:set="v => Set(Kind with { First = v })" />
+                </label>
+            </div>
+
+            <details class="edit-more" open="@MoreOpen">
+                <summary><Icon Shape="IconShape.Chevron" Class="chevron" />Bursts, damage over time and spreads</summary>
+                <div class="edit-detail">
+                    <span class="edit-group">Burst</span>
+                    <div class="edit-fields">
+                        <label class="edit-field" data-tooltip="The casts of each event; empty is 1.">
+                            Casts
+                            <input type="number" min="1" step="1" placeholder="1"
+                                   @bind:get="Kind.Burst == 1 ? (int?)null : Kind.Burst" @bind:set="v => Set(Kind with { Burst = v ?? 1 })" />
+                        </label>
+                        <label class="edit-field" data-tooltip="The seconds between the casts of an event; empty is 0.">
+                            Gap (s)
+                            <input type="number" min="0" step="any" placeholder="0" @bind:get="Zero(Kind.BurstGap)" @bind:set="v => Set(Kind with { BurstGap = v ?? 0 })" />
+                        </label>
+                    </div>
+
+                    <span class="edit-group" data-tooltip="A damage over time ticks the amount every period seconds for duration seconds on each member a cast hits, and a cast on a member with it refreshes it. Empty is no damage over time.">Damage over time</span>
+                    <div class="edit-fields">
+                        <label class="edit-field">
+                            Period (s)
+                            <input type="number" min="0" step="any" placeholder="None" @bind:get="Zero(Kind.Period)" @bind:set="v => Set(Kind with { Period = v ?? 0 })" />
+                        </label>
+                        <label class="edit-field">
+                            Duration (s)
+                            <input type="number" min="0" step="any" placeholder="None" @bind:get="Zero(Kind.Duration)" @bind:set="v => Set(Kind with { Duration = v ?? 0 })" />
+                        </label>
+                    </div>
+
+                    <span class="edit-group">Spread</span>
+                    <div class="edit-fields">
+                        <label class="edit-field" data-tooltip="The kind's hit spread, from 0 to 2; empty is the pattern's Hit spread.">
+                            Hit
+                            <input type="number" min="0" max="2" step="any" placeholder="@N(PatternSpread)" @bind:get="Kind.Spread" @bind:set="v => Set(Kind with { Spread = v })" />
+                        </label>
+                        <label class="edit-field" data-tooltip="The kind's interval spread, from 0 to 2; empty is the pattern's Interval spread.">
+                            Interval
+                            <input type="number" min="0" max="2" step="any" placeholder="@N(PatternIntervalSpread)" @bind:get="Kind.IntervalSpread" @bind:set="v => Set(Kind with { IntervalSpread = v })" />
+                        </label>
+                        <label class="edit-field" data-tooltip="The log-normal sigma of the kind's intervals, from 0 to 3: casts that come in clusters, with the interval as their mean gap. A line has this or an interval spread; empty is the interval spread.">
+                            Interval sigma
+                            <input type="number" min="0" max="3" step="any" placeholder="None" @bind:get="Kind.IntervalSigma" @bind:set="v => Set(Kind with { IntervalSigma = v })" />
+                        </label>
+                    </div>
+                </div>
+            </details>
+
+            @if (!ReadOnly && SimPageState.HitProblem(Kind) is { } problem)
+            {
+                <p class="field-error">@problem</p>
+            }
+        </fieldset>
+    }
+</li>
+
+@code {
+    [Parameter, EditorRequired] public IncomingHitKind Kind { get; set; } = null!;
+
+    [Parameter] public int Index { get; set; }
+
+    [Parameter] public int Count { get; set; }
+
+    [Parameter] public bool Open { get; set; }
+
+    [Parameter] public double PatternSpread { get; set; } = DamagePattern.DefaultSpread;
+
+    [Parameter] public double PatternIntervalSpread { get; set; } = DamagePattern.DefaultSpread;
+
+    [Parameter] public bool ReadOnly { get; set; }
+
+    [Parameter] public EventCallback OnToggle { get; set; }
+
+    [Parameter] public EventCallback<IncomingHitKind> OnChange { get; set; }
+
+    [Parameter] public EventCallback<(int From, int To)> OnMove { get; set; }
+
+    [Parameter] public EventCallback OnDelete { get; set; }
+
+    private const string TargetTip = "The members a cast hits: tank (the tank), all (every living member), random (count random living members) "
+        + "or not_tank (count random living members of another role).";
+
+    private const string PhasesTip = "The phase the kind hits in: any, boss (a boss in combat; a training fight) or trash (enemies and no boss in combat).";
+
+    private bool CountShown => Kind.Target is IncomingHitTarget.Random or IncomingHitTarget.NotTank;
+
+    private bool MoreOpen => Kind.Burst != 1 || Kind.BurstGap != 0 || Kind.Period != 0 || Kind.Duration != 0
+        || Kind.Spread != null || Kind.IntervalSpread != null || Kind.IntervalSigma != null;
+
+    private string Summary
+    {
+        get
+        {
+            string target = Word(IncomingHitLine.TargetNames, Kind.Target) + (CountShown && Kind.Count > 1 ? $" ×{Kind.Count}" : "");
+            string school = Word(IncomingHitLine.SchoolNames, Kind.School);
+            string dot = Kind.Period > 0 ? $" · ticks every {N(Kind.Period)} s for {N(Kind.Duration)} s" : "";
+            string burst = Kind.Burst > 1 ? $" · bursts of {Kind.Burst}" : "";
+            return $"{target} · {school} · {Amount(Kind.Amount)} every {N(Kind.Interval)} s{burst}{dot}";
+        }
+    }
+
+    private string PhaseLabel => Kind.Phase switch
+    {
+        IncomingHitPhase.Boss => "Boss",
+        IncomingHitPhase.Trash => "Trash",
+        _ => "Any phase",
+    };
+
+    private string PhaseTip => Kind.Phase switch
+    {
+        IncomingHitPhase.Boss => "Hits while a boss is in combat; a training fight is a boss fight.",
+        IncomingHitPhase.Trash => "Hits while enemies and no boss are in combat in a dungeon fight.",
+        _ => "Hits while any enemy is in combat.",
+    };
+
+    private Task Set(IncomingHitKind kind) => OnChange.InvokeAsync(kind);
+
+    private Task SetTarget(string word)
+    {
+        var target = Enum.GetValues<IncomingHitTarget>()[At(IncomingHitLine.TargetNames, word)];
+        return Set(Kind with { Target = target, Count = target is IncomingHitTarget.Random or IncomingHitTarget.NotTank ? Kind.Count : 1 });
+    }
+
+    private static string Word<T>(IReadOnlyList<string> words, T value) where T : struct, Enum => words[Array.IndexOf(Enum.GetValues<T>(), value)];
+
+    private static int At(IReadOnlyList<string> words, string word) => Math.Max(0, words.ToList().IndexOf(word));
+
+    private static double? Zero(double value) => value == 0 ? null : value;
+
+    private static string N(double value) => value.ToString("0.###", CultureInfo.CurrentCulture);
+
+    private static string Amount(double value) => value.ToString("#,0", CultureInfo.CurrentCulture);
+}

@@ -1,10 +1,5 @@
 namespace FellowshipSim.Core.Customization.Aspects;
 
-/// <summary>
-/// Aspect 47: "Your Weapon Ability's Cooldown is reduced by a percentage by rank when you activate your Spirit Ability."
-/// (a fraction of its default cooldown), and "Your Weapon Ability generates Spirit Points multiplied by a value equal to
-/// your Weapon Ability's default cooldown, divided by a constant" (<see cref="SpiritPointsPer30sOfCooldown"/>).
-/// </summary>
 public partial class VisionsOfGrandeur : Aspect
 {
     public const double SpiritPointsPer30sOfCooldown = 2.5;

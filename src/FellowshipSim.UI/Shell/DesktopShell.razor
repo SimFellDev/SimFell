@@ -4,11 +4,6 @@
 @inject VisitorJobs Jobs
 @inject FollowedReviews Followed
 @inject IJSRuntime JS
-@*
-    The desktop app's frame: a tab for each menu page, then a strip of closable tabs for the jobs and review pages
-    opened, with arrows when they overflow and a list of them all, then the Results button. Each tab's content stays
-    rendered once shown, and only the selected tab's content is visible.
-*@
 <ToastProvider>
     <div class="shell">
         <header class="bar" role="tablist">
@@ -132,7 +127,6 @@
                 _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/FellowshipSim.UI/shell/resultTabs.js");
                 _scrolling = await _module.InvokeAsync<IJSObjectReference>("attach", _resultTabs);
             }
-            // A result tab opened or picked from the list comes into view.
             if (_module != null && Tabs.Selected != _revealed)
             {
                 _revealed = Tabs.Selected;
@@ -141,13 +135,11 @@
         }
         catch (JSDisconnectedException)
         {
-            // The window closed.
         }
     }
 
     private void OnTabsChanged() => StateHasChanged();
 
-    // A review started from the Import tab opens as a tab when it is done.
     private void OnChanged(SimJob job) => _ = InvokeAsync(() =>
     {
         if (Followed.TakeDone(job, out var review)) Tabs.ShowReview(review.HtmlFile, ReviewTitle.Replay(review));
@@ -186,7 +178,6 @@
         }
         catch (JSDisconnectedException)
         {
-            // The window is gone, and the listeners with it.
         }
     }
 }

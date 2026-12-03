@@ -4,9 +4,7 @@ namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
 partial class StealthSkitteringBlades : global::FellowshipSim.Core.Heroes.Mara.Abilities.SkitteringBlades
 {
-    /// <summary>Skittering Blades, ability 2309 of the game data; <c>replaces</c> ability 1213.</summary>
     public new const int AbilityId = 2309;
 
-    /// <summary>Game data: <c>category</c> of ability 2309.</summary>
     public new const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Core;
 }

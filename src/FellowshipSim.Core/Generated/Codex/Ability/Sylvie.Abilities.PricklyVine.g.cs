@@ -4,55 +4,38 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 partial class PricklyVine
 {
-    /// <summary>Prickly Vine, ability 1057 of the game data.</summary>
     public const int AbilityId = 1057;
 
-    /// <summary>Game data: <c>name</c> of ability 1057.</summary>
     public const string AbilityName = "Prickly Vine";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1057.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Vine_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1057.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Core;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 1057.</summary>
     public const int AbilityCooldown = 9;
 
-    /// <summary>Game data: <c>charges</c> of ability 1057.</summary>
     public const int AbilityCharges = 2;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1057.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1057.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1057.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1057.</summary>
     public const int AbilityCost = 18;
 
-    /// <summary>Game data: <c>resource</c> of ability 1057.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: <c>range</c> of ability 1057.</summary>
     public const int AbilityRange = 4000;
 
-    /// <summary>Game data: the tuning values of ability 1057.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>ManaCost</c> of ability 1057.</summary>
         public const int ManaCost = 18;
 
-        /// <summary>Game data: tuning <c>MaxCharges</c> of ability 1057.</summary>
         public const int MaxCharges = 2;
 
-        /// <summary>Game data: tuning <c>NumTurrets</c> of ability 1057.</summary>
         public const int NumTurrets = 1;
 
-        /// <summary>Game data: tuning <c>Sylvie.ProjectileTurret.DamageIntellectCoefficient</c> of ability 1057; Prickly Vine (effect 1440).</summary>
         public const double ProjectileTurretDamageIntellectCoefficient = 0.759;
     }
 }

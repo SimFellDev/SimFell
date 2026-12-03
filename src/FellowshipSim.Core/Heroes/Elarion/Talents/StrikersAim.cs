@@ -2,16 +2,9 @@ using FellowshipSim.Core.Heroes.Elarion.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Elarion.Talents;
 
-/// <summary>
-/// Talent 680: Highwind Arrow grants a stack of Striker's Aim for every Ricochet that does not find its target,
-/// granting Expertise per stack. Periodically a stack of Striker's Aim is removed. Striker's Aim is only
-/// reapplied if missing Ricochets exceed the current effect stack count. Effect 3179 (Expertise, a decay period, capped
-/// stacks). UNVERIFIED: no combat log has this talent.
-/// </summary>
 public partial class StrikersAim : Talent
 {
     public const int BuffEffectId = 3179;
-    /// <summary>Final Crescendo's arrow ricochets 8 times, and each ricochet that finds no enemy gives a stack (per the user).</summary>
     public const int MaxStacks = 8;
 
     public static readonly AuraDef Buff = AuraDef.Effect("Striker's Aim", BuffEffectId, Constants.NoBounceBuffBuffDuration, MaxStacks,
@@ -31,7 +24,6 @@ public partial class StrikersAim : Talent
             Decay(ctx, hero.Auras.Get(Buff, ctx.CurrentTime)!);
         };
 
-        // One stack every `BuffDuration`: the aura runs out at the last stack, and each earlier stack goes as the period passes.
         void Decay(SimulationContext ctx, Aura aura)
         {
             var at = aura.ExpiresAt;

@@ -2,12 +2,6 @@ using FellowshipSim.Core.Heroes.Elarion.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Elarion.Talents;
 
-/// <summary>
-/// Talent 167: Focused Shot has a chance to grant a charge of Empowered Multishot. All Empowered
-/// Multishots deal more damage. Effect 2271; effect 2010 talent AoeProjectileDamageEmpowered
-/// DamageBonus. Combat logs (fXyzwGcQkTrLD34R fight 4): the charge comes as the cast
-/// completes, before the arrow lands.
-/// </summary>
 public partial class FocusedExpanse : Talent
 {
     public const int BuffEffectId = 2271;

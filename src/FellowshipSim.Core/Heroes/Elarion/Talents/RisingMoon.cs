@@ -2,7 +2,6 @@ using FellowshipSim.Core.Heroes.Elarion.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Elarion.Talents;
 
-/// <summary>Talent 681: Each Highwind Arrow cast reduces the cooldown of Lunarlight Mark.</summary>
 public partial class RisingMoon : Talent
 {
     public override string Name => TalentName;

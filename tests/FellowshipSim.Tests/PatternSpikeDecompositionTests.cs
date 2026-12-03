@@ -8,25 +8,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The parts of the gap between a pattern's spikes and a log's, at level 1 (the unmitigated base amount), over every
-/// whole-fight file of the patch with a slice of a tank or a healer (<see cref="PatternFidelityTests.Slices"/>). Each file's
-/// own lines (<see cref="PatternReader"/>) run in a generator of the pattern's process alone (no hero, no member term) on
-/// the log's boss and trash windows, in variants that each change one part:
-/// <list type="bullet">
-/// <item><c>today</c>: the reader's lines with each interval a uniform roll of their interval spread (the pattern's 0.2
-/// for none), with no interval sigma: before the reader measured the spreads, the median amount and both spreads of 0.2.</item>
-/// <item><c>mean</c>: the amount at the mean of the line's landed hits, the interval rate-matched to it.</item>
-/// <item><c>amounts</c>: each hit's amount drawn from the line's landed hits, crits among them; <c>no crit</c> without them.</item>
-/// <item><c>gaps</c>: <c>amounts</c>, and each interval drawn from the line's gaps between casts in its phase's time.</item>
-/// <item><c>log times</c>: the log's own casts, members and times, each hit's amount drawn from its line's landed hits.</item>
-/// <item><c>log times, mean</c>: the log's own casts at the line's mean amount.</item>
-/// <item><c>log, no crit</c>: the log with each crit at its line's mean landed amount without crits.</item>
-/// </list>
-/// The spike is the 95th percentile of a member's 5 s sum, a window starting each second, over its max health, sim over log;
-/// the median over the members of a role. <c>PATTERN_SPIKES=1</c> runs it; <c>PATTERN_SPIKES_RUNS</c> (default 40) sets the
-/// runs a file.
-/// </summary>
 public class PatternSpikeDecompositionTests(ITestOutputHelper output)
 {
     private sealed record MemberHit(double At, double Amount, int Line);
@@ -40,8 +21,6 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
     private static readonly string[] Variants = ["today", "mean", "uniform at CV", "amounts", "no crit", "gaps", "gaps, today's amounts", "gaps, uniform at CV",
         "bursts 1 s, uniform at CV", "bursts 2 s, uniform at CV", "bursts 1 s, amounts", "bursts 2 s, amounts", "log-normal gaps, today's amounts", "log-normal gaps, uniform at CV", "log times", "log times, mean", "log, no crit"];
 
-    // A line's casts in clusters: consecutive casts of one fight within `within` seconds of phase time. The mean casts of a
-    // cluster, the median gap inside one, and the CV of the gaps from one cluster's start to the next's.
     private static (double Size, double Gap, double StartCv) Clusters(LineData line, double within)
     {
         var sizes = new List<double>();
@@ -82,7 +61,6 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         }
         int runs = int.TryParse(Environment.GetEnvironmentVariable("PATTERN_SPIKES_RUNS"), out int n) ? n : 40;
         var text = new StringBuilder();
-        // (role, variant, window, quantile) -> each member's ratio
         var ratios = new Dictionary<(Role, string, int, double), List<double>>();
         var cooccur = new Dictionary<(Role, string), List<(double Two, double Lines)>>();
         var named = new StringBuilder();
@@ -189,7 +167,6 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         File.WriteAllText(Path.Combine(dir, $"decomposition-{Environment.GetEnvironmentVariable("PATTERN_SPIKES_LABEL") ?? "run"}.txt"), text.ToString());
     }
 
-    /// <summary>Three tank slices and three healer slices, the first of each hero in <see cref="PatternFidelityTests.Slices"/>.</summary>
     internal static HashSet<string> NamedSlices()
     {
         var picked = new HashSet<string>();
@@ -202,7 +179,6 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         return picked;
     }
 
-    // Each line of a reading with its host group's and folded groups' casts, the landed amounts and the gaps in phase time.
     private static List<LineData> Lines(PatternReading reading)
     {
         var kinds = reading.Kinds();
@@ -248,7 +224,6 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
     private static Dictionary<int, List<MemberHit>> LogSeries(List<LineData> lines, Func<PatternCastHit, double> amount, IReadOnlyList<FightPartyMember> party) =>
         LogSeries(lines, (_, h) => amount(h), party);
 
-    // One run of a variant of the pattern's process on the log's windows.
     private static Dictionary<int, List<MemberHit>> Generate(string variant, List<LineData> lines, IReadOnlyList<FightPartyMember> party, int? tank,
         IReadOnlyList<(double Start, double End)> boss, IReadOnlyList<(double Start, double End)> trash, Random rng)
     {
@@ -349,7 +324,6 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         return series;
     }
 
-    // A log-normal draw of mean `mean` and log sigma `sigma` (Box-Muller).
     private static Func<double> LogNormal(double mean, double sigma, Random rng) => () =>
     {
         double z = Math.Sqrt(-2 * Math.Log(1 - rng.NextDouble())) * Math.Cos(2 * Math.PI * rng.NextDouble());
@@ -375,7 +349,6 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         }
     }
 
-    // The real time of an active time of a phase's windows.
     private static double Map(IReadOnlyList<(double Start, double End)> windows, double active)
     {
         foreach (var (start, end) in windows)
@@ -422,7 +395,6 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         }
     }
 
-    // The share of 5 s windows with a hit that have hits of two lines or more, and their mean lines with a hit.
     private static (double Two, double Lines) Cooccurrence(List<MemberHit> hits, double seconds)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();
@@ -451,7 +423,6 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         return sorted.Count == 0 ? double.NaN : sorted[(int)Math.Min(sorted.Count - 1, q * sorted.Count)];
     }
 
-    // The amounts and the gaps of each line of the files together (the default list's lines when the files are the patch's 41).
     private static string DefaultListShapes()
     {
         static bool OfPatch(byte[] raw)
@@ -465,7 +436,6 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         return Shapes(all, $"Lines of the patch's files together ({all.FightCount} files)");
     }
 
-    // Each line's amounts and gaps against the pattern's.
     private static string Shapes(PatternReading all, string title)
     {
         var text = new StringBuilder($"{title}: amounts over the line's median landed amount, gaps in phase time over their mean\n");

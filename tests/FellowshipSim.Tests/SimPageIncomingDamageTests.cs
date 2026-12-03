@@ -8,7 +8,6 @@ using FellowshipSim.UI.Pages;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The Sim page's fields of incoming damage, the party, a training fight's pattern difficulty, the external healing interval and the damage pattern.</summary>
 public class SimPageIncomingDamageTests
 {
     private const string ActionList = "actions=auto_attack\n";
@@ -46,7 +45,6 @@ public class SimPageIncomingDamageTests
             Assert.DoesNotContain(Lines(Text(state)), l => l.StartsWith("incoming_damage"));
         }
 
-        // A DPS hero's page has no switch, and its profile has no line even with the setting held from a tank's page.
         var dps = Page("Rime");
         Assert.False(dps.HasIncomingDamageFields);
         Assert.False(dps.IncomingDamageOn);
@@ -141,7 +139,6 @@ public class SimPageIncomingDamageTests
         var state = Page("Vigour");
         Assert.Equal(DamagePatternDefaults.Hits, state.Pattern.Kinds);
         Assert.DoesNotContain(Lines(Text(state)), l => l.StartsWith("incoming_hit"));
-        // incoming_hit=none is a pattern of no hit, and the page keeps it.
         var none = Reload(Text(state) + "incoming_hit=none\n");
         Assert.Empty(none.Pattern.Kinds);
         Assert.Contains("incoming_hit=none", Lines(Text(none)));
@@ -161,7 +158,6 @@ public class SimPageIncomingDamageTests
     public void A_Party_Writes_A_Line_For_Each_Member_And_Reads_Them_Back()
     {
         var state = Page("Helena");
-        // The standard party of a tank: a healer and two DPS heroes.
         Assert.Equal(StandardParty.For(Role.Tank, "Helena"), state.PartyMembers);
         Assert.DoesNotContain(Lines(Text(state)), l => l.StartsWith("party_member"));
 
@@ -171,7 +167,7 @@ public class SimPageIncomingDamageTests
         state.SetMember(3, state.PartyMembers[3] with { Role = Role.Tank, Hero = "Xavian" });
         string text = Text(state);
         Assert.Equal(4, Lines(text).Count(l => l.StartsWith("party_member=")));
-        Assert.Contains("party_member=Mender,role=healer,hero=Vigour,stamina=1200,armor=800", Lines(text));
+        Assert.Contains("party_member=Mender\nrole=healer\nhero=Vigour\nstamina=1200\narmor=800\n", text.ReplaceLineEndings("\n"));
         var back = Reload(text);
         Assert.Equal(state.PartyMembers, back.PartyMembers);
         Assert.Equal(text, Text(back));
@@ -182,7 +178,6 @@ public class SimPageIncomingDamageTests
     {
         var state = Page("Vigour");
         state.UseStandardParty();
-        // Vigour's standard party has the tank Helena, whose default shares are her hero's.
         var tank = state.PartyMembers[0];
         Assert.Equal(Role.Tank, SimPageState.MemberRole(tank));
         Assert.Equal(TankMemberShares.Helena, SimPageState.MemberShares(tank));
@@ -190,10 +185,9 @@ public class SimPageIncomingDamageTests
         var shares = new DamageTakenShares(0.1, 0.2, 0.3);
         state.SetMember(0, tank with { DamageTaken = shares });
         string text = Text(state);
-        Assert.Contains($"party_member={tank.Name},role=tank,hero=Helena,damage_taken=0.1/0.2/0.3", Lines(text));
+        Assert.Contains($"party_member={tank.Name}\nrole=tank\nhero=Helena\ndamage_taken=0.1/0.2/0.3\n", text.ReplaceLineEndings("\n"));
         Assert.Equal(shares, Reload(text).PartyMembers[0].DamageTaken);
 
-        // A member that is no tank has no shares, and its line has no problem.
         state.SetMember(0, state.PartyMembers[0] with { Role = Role.Dps });
         Assert.Null(state.PartyMembers[0].DamageTaken);
         Assert.Empty(SimProfile.Problems(Text(state)));
@@ -221,7 +215,6 @@ public class SimPageIncomingDamageTests
     [Fact]
     public void A_Setting_The_Page_Has_No_Field_For_Stays_In_The_Text()
     {
-        // A DPS hero's page has no field of any incoming damage setting; the spreads have a field on no page.
         string source = Text(Page("Rime", incomingDamage: false))
             + "enemy_difficulty=35\nexternal_healing_interval=0.5\ndamage_spread=0.5\ndamage_interval_spread=0.1\nparty_member=Tom,role=healer\n";
         var state = Reload(source);
@@ -230,9 +223,8 @@ public class SimPageIncomingDamageTests
         Assert.Contains("external_healing_interval=0.5", lines);
         Assert.Contains("damage_spread=0.5", lines);
         Assert.Contains("damage_interval_spread=0.1", lines);
-        Assert.Contains("party_member=Tom,role=healer", lines);
+        Assert.Contains("party_member=Tom\nrole=healer\n", Text(state).ReplaceLineEndings("\n"));
 
-        // The spreads of a tank's and a healer's page too.
         foreach (string hero in new[] { "Helena", "Vigour" })
         {
             var page = Page(hero);

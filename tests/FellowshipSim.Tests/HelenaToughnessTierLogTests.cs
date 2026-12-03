@@ -6,16 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The Toughness tier of a hit on Helena against the combat logs, over the Helena slices of data/fights. A hit's event has
-/// her Toughness (resource type 3) in its <c>targetResources</c>, and her event before it has the reading before. Where the
-/// two readings are of different tiers, the hit's reduction is the higher tier's: the exact replay's damage after mitigation
-/// over the log's is 1.000 at the median, with the hit taking the higher reading (<see cref="LogHitTaken.ResourceShare"/>),
-/// on the 463 hits whose reading at the hit is the higher and on the 1,457 whose reading before it is (21,490 have one
-/// tier). Before the replay took the readings at hits, its tier came from the Toughness of her latest cast less her hits
-/// since, and the hits of a tier below the log's read 1.10 to 1.33
-/// (data/research/tank-healer/tank-residue/Helena-mit-before.txt). Without the fights it does nothing.
-/// </summary>
 public class HelenaToughnessTierLogTests(ITestOutputHelper output)
 {
     [Fact]

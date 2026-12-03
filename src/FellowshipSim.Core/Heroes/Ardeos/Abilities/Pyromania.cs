@@ -1,16 +1,7 @@
 namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
-/// <summary>
-/// Ability 1623: instantly adds an Engulfing Flames effect on the target, and applies it to other nearby enemies. Enemies
-/// without an already active Engulfing Flames and with the highest amount of health have the highest priority. Can be
-/// used during Global Cooldown.
-/// </summary>
 public partial class Pyromania : ArdeosAbility
 {
-    /// <summary>
-    /// The choice of each other enemy, in the order of priority: certain in a sim; a replay takes the enemies the log shows
-    /// gaining Engulfing Flames at the cast.
-    /// </summary>
     public const string TargetProcKey = "pyromania_target";
 
     public Pyromania(Ardeos owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -30,7 +21,6 @@ public partial class Pyromania : ArdeosAbility
         if (_dot == null) return;
         var dots = Ardeos.Dots;
         if (target != null) dots.Apply(ctx, _dot, target);
-        // Enemies without the effect first, then the most health first; enemies alike keep their order.
         _others.Clear();
         foreach (var enemy in ctx.ActiveEnemiesExcept(target))
         {
@@ -48,7 +38,6 @@ public partial class Pyromania : ArdeosAbility
         }
     }
 
-    // Speed: the other enemies at the cast in their order of priority, in a list kept between casts.
     private readonly List<EnemyTarget> _others = new();
 
     private bool Before(DotTracker dots, EnemyTarget a, EnemyTarget b)

@@ -1,14 +1,7 @@
 namespace FellowshipSim.Core.APL.Expressions;
 
-/// <summary>
-/// An aura on the party member <c>member.*</c> reads (<c>member.buff.&lt;aura&gt;.up</c>, or with <paramref name="remains"/>
-/// <c>.remains</c>), found as <see cref="PropertyExpression.MemberAura"/> finds it. Its remaining time falls a second per
-/// second to its expiry; another aura of the name appears only in an event, or as the action lists see a proc's gain on the
-/// hero.
-/// </summary>
 internal sealed class BoundMemberAura(string slug, bool remains) : BoundNumeric
 {
-    // Speed: the aura of the name is searched for again only once its container's auras change, or the member changes.
     private AuraSearch _search;
 
     private TargetEffect? Find(SimulationContext ctx, SimTime now, out SimTime seenGainAt)

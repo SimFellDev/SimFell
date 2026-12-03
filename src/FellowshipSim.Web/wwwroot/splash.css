@@ -1,0 +1,104 @@
+.splash {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px;
+  background: var(--bg);
+}
+
+.splash-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.splash-name {
+  margin: 0;
+  font-family: var(--heading-font);
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  color: var(--heading);
+}
+
+.splash-name .white {
+  color: #fff;
+}
+
+.splash-tagline {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.splash-bar {
+  width: min(360px, 70vw);
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.splash-bar-fill {
+  width: var(--splash-progress, var(--blazor-load-percentage, 0%));
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width 180ms ease-out;
+}
+
+.splash-status {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.splash-error[hidden] {
+  display: none;
+}
+
+.splash-error-title {
+  margin: 0;
+  font-family: var(--heading-font);
+  font-size: 18px;
+  color: var(--heading);
+}
+
+.splash-error p {
+  margin: 0;
+}
+
+.splash-error-details summary {
+  width: fit-content;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.splash-error-detail {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  max-height: 160px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--input);
+  color: var(--muted);
+  font: 12px/1.5 var(--code-font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.splash-error .dialog-actions {
+  margin-top: 6px;
+}

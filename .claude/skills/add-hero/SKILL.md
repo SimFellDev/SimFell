@@ -85,8 +85,8 @@ other teammate's name, followed by its brief from this file.
 
 - Read `CLAUDE.md`, `docs/ADDING_A_HERO.md`, `docs/REPLAY_ACCURACY.md`, the pattern hero's `Heroes/<Pattern>/**`, its
   smoke tests and replay tests, and its entries in `src/FellowshipSim.Engine/Replay/{LogResources,ProcEvidence,ClassTuningHistory}.cs`.
-  Read `C:\Users\Sean\.claude\CLAUDE.md` and `C:\Users\Sean\.claude\output-grammer.md`; they apply to every comment,
-  `NOTES.md` line and commit message.
+  Read `C:\Users\Sean\.claude\CLAUDE.md` and `C:\Users\Sean\.claude\output-grammer.md`; they apply to every
+  `NOTES.md` line, ADR and commit message. Code has no comments (`dotnet run tools/comments.cs -- check`).
 - Build the hero in `src/FellowshipSim.Core/Heroes/<Hero>/`, in the pattern hero's style: abilities, talents,
   resources, the hero's legendaries, weapons and traits, `ActionLists/Default.simc`, a `NOTES.md` of the mechanics the
   logs showed, a default profile in `data/profiles/<Hero>/`, smoke tests for every talent and legendary, a replay test
@@ -96,7 +96,8 @@ other teammate's name, followed by its brief from this file.
 - Game data comes from the codex: ToolSearch
   `select:mcp__fellowship-codex__find_entity,mcp__fellowship-codex__get_entity,mcp__fellowship-codex__list_types`.
   `find_entity` matches name prefixes only, so search ability and talent names; `get_entity` takes a `hero` argument.
-  Each constant's comment names its source. `UNVERIFIED` marks a value no log has confirmed.
+  The hero's `NOTES.md` names each constant's source, and lists a value no log has confirmed under its `Unverified`
+  heading.
 - A new `partial` hero, ability or talent class has no generated half until `tools/regenerate-codex.sh` runs. Run it
   after adding or renaming one, and commit `src/FellowshipSim.Core/Generated/Codex/` with the class
   (`docs/ADDING_A_HERO.md`, "Regenerating the game data").
@@ -106,7 +107,7 @@ other teammate's name, followed by its brief from this file.
   explicit pathspecs. A shared-file change is small, additive and its own commit.
 - Before the final report, run the full suite, `dotnet test -c Release`, with every test passing.
 - Final report, under 300 words: commits, files outside `Heroes/<Hero>` and the hero's tests, replay numbers per fight
-  (hits matched and damage of the log, plus the role's other comparison), what is `UNVERIFIED`, known gaps.
+  (hits matched and damage of the log, plus the role's other comparison), the `Unverified` values, known gaps.
 
 ### Reviewer brief
 
@@ -114,7 +115,7 @@ other teammate's name, followed by its brief from this file.
   legendaries and their coefficients from the codex. Save it to `.artifacts/review-<hero>-data.md` in the worktree and end the turn
   with one line.
 - Stage 2, on the session's message: review the commit range. Check every constant against the codex list, every hook
-  against the pattern hero and `ADDING_A_HERO.md`, every comment against the output grammar, and that shared-file
+  against the pattern hero and `ADDING_A_HERO.md`, every `NOTES.md` line against the output grammar, every constant's source in `NOTES.md`, and that shared-file
   changes keep every other hero's tests passing.
 - Re-run the validation on a fresh `git archive <hero>` copy with its own data junction, and run the full suite there.
   Remove the junction with `cmd /c rmdir` afterwards.
@@ -127,7 +128,7 @@ other teammate's name, followed by its brief from this file.
 1. The implementer rebases the branch onto `upstream/main` and re-runs the full suite.
 2. The session removes the data junction, pushes the branch to `origin` and opens a pull request on `SimFellDev/SimFell`
    against `main`. The body has what the hero has, the shared engine and replay changes, the full-suite count, a table
-   of the replay numbers per fight, and the `UNVERIFIED` values and known gaps.
+   of the replay numbers per fight, and the `Unverified` values and known gaps.
 3. The session reports the pull request link and the replay numbers to the user, with `/replay-accuracy <Hero>` as the
    next stage.
 

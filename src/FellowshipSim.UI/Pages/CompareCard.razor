@@ -2,7 +2,6 @@
 @inject SimPageState State
 @inject ProfileStore Profiles
 @inject Visitor Visitor
-@* Compare on the Modes tab: its switch, then a row per run (a build and its action list), the first the baseline. *@
 <Card>
     <div class="head">
         <label class="switch">
@@ -61,10 +60,8 @@
 </Card>
 
 @code {
-    /// <summary>Every hero the engine has, for the saved builds.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<string> Heroes { get; set; } = [];
 
-    /// <summary>Every action list the visitor can pick, of every hero.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<ActionListEntry> Lists { get; set; } = [];
 
     [Parameter] public EventCallback OnChanged { get; set; }
@@ -89,7 +86,6 @@
         }
     }
 
-    /// <summary>"Run" or "runs" with the count.</summary>
     public static string Runs(int count) => $"{count} {(count == 1 ? "run" : "runs")}";
 
     private string HeroOf(CompareRow row) => row.Saved?.Hero ?? State.Build.Hero;
@@ -112,7 +108,6 @@
     {
         string before = HeroOf(row);
         row.Saved = _saved.FirstOrDefault(s => BuildValue(s) == value);
-        // A build of another hero takes that hero's default list.
         if (!HeroOf(row).Equals(before, StringComparison.OrdinalIgnoreCase)) row.ListValue = DefaultList(HeroOf(row));
     }
 

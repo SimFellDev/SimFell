@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Customization.ProtectiveEnchants;
 
 partial class TheTower
 {
-    /// <summary>The Tower, protective enchant 59 of the game data.</summary>
     public const int ProtectiveEnchantId = 59;
 
-    /// <summary>Game data: <c>name</c> of protective enchant 59.</summary>
     public const string ProtectiveEnchantName = "The Tower";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of protective enchant 59.</summary>
     public const string ProtectiveEnchantIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_mage_tower_full.webp";
 
-    /// <summary>Game data: <c>maxRank</c> of protective enchant 59.</summary>
     public const int ProtectiveEnchantMaxRank = 1;
 
-    /// <summary>Game data: <c>randomChance</c> of protective enchant 59.</summary>
     public const int ProtectiveEnchantRandomChance = 0;
 
     public override string? Icon => ProtectiveEnchantIcon;

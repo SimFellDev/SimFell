@@ -2,13 +2,11 @@ using System.Text.RegularExpressions;
 
 namespace FellowshipSim.UI.Services;
 
-/// <summary>An <see cref="IBlobStore"/> in the folder <paramref name="root"/>: each key is a file path under it.</summary>
 public sealed partial class DiskBlobStore(string root) : IBlobStore
 {
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,127}$")]
     private static partial Regex SegmentPattern();
 
-    /// <summary>True when <paramref name="segment"/> can be one segment of a key.</summary>
     public static bool IsSegment(string segment) => SegmentPattern().IsMatch(segment) && !segment.Contains("..");
 
     public async Task<string?> ReadAsync(string key, CancellationToken ct = default)

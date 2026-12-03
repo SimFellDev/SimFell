@@ -43,7 +43,16 @@ someone regenerates. Two branches regenerated from one export merge without a co
 one file. After such a merge, regenerate and commit the folder.
 
 A test that checks a game data value has the value as a number. A new export with a different value fails that test,
-and the test's new number is part of the commit.
+and the test's new number is part of the commit. The value's game data source is in the test's name or in the hero's
+`NOTES.md`.
+
+Code has no comments. CI's Tests workflow checks every file's comment lines (`dotnet run tools/comments.cs -- check`):
+a file must have at most the comment lines `tools/comment-baseline.tsv` lists for it. The baseline only goes down. After
+you delete comments, lower it and commit it with the deletion:
+
+```
+dotnet run tools/comments.cs -- check --update
+```
 
 On Windows the solution builds the desktop app for Windows; on macOS it builds it for Mac Catalyst.
 
@@ -127,7 +136,10 @@ dotnet run --project src/FellowshipSim.Web
 
 The **Release** workflow (Actions, run by hand) with **Web app** checked publishes it ahead-of-time compiled to
 https://simfelldev.github.io, from the public SimFellDev/simfelldev.github.io. It needs the secret `SIMFELL_PAGES`, a
-fine-grained token with "Contents: Read and write" on that repository alone. **Desktop app and VS Code extension**
+fine-grained token with "Contents: Read and write" on that repository alone. The site has the .NET runtime's files as
+one bundle, `_framework/simfell.<SHA-256>.tar.gz` (`tools/bundle-browser-app.cs`), named in `index.html`. The loading
+page downloads it, checks its hash and starts the app from it, and each sim worker starts from the browser's copy. A
+start that fails shows a dialog with Reload and Reset cache, or Install update when the site has a newer version. **Desktop app and VS Code extension**
 publishes the release zips and extensions on SimFellDev/SimFell-Releases. A run tags its commit `v<version>`, and a
 second run on that commit has the same version.
 
@@ -166,6 +178,18 @@ dotnet test -c Release
 ```
 
 Runs the engine tests and replays every downloaded fight, rewriting its review page.
+
+The browser app's Debug build has a check of its own, in headless Chrome or Edge (`CHROME_PATH` names another browser):
+
+```
+dotnet build src/FellowshipSim.Web -c Debug
+node tests/wasm/static-constructors.mjs src/FellowshipSim.Web/bin/Debug/net10.0
+```
+
+It runs every static constructor of the app's own assemblies on the Debug build's runtime with its debugging on, as the
+dev server's page has it. That interpreter refuses a method with 64 KB of locals ("locals size too big"), so a generated
+initializer of that size fails the check. The Release build and a Debug build in Node run such a method. CI's Tests
+workflow runs the check on each pull request.
 
 ## Where things are
 

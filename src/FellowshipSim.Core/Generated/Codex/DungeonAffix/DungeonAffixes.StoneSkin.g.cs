@@ -4,25 +4,26 @@ namespace FellowshipSim.Core.Dungeons.Affixes;
 
 partial class StoneSkin
 {
-    /// <summary>Stone Skin, dungeon affix 15 of the game data.</summary>
     public const int AffixId = 15;
 
-    /// <summary>Game data: <c>name</c> of dungeon affix 15.</summary>
     public const string AffixName = "Stone Skin";
 
-    /// <summary>Game data: <c>grants</c> of dungeon affix 15, ability 142.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_EarthWall_full.webp";
+
+    public const string AffixDescription = "Non-boss enemies have 30% increased Maximum Health\n\nBONUS\nNon-boss enemies explode on death, dealing 15% of their maximum health as physical damage over 6 seconds to all other enemies and bosses in an area around them. This effect does not stack. The highest damage Stoneskin effect overwrites existing ones.";
+
     public const int AffixAbilityId = 142;
 
-    /// <summary>Game data: the tuning values of dungeon affix 15's abilities.</summary>
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
+
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Dot.Duration</c> of ability 142, Stone Skin (effect 2114).</summary>
         public const int DotDuration = 6;
 
-        /// <summary>Game data: tuning <c>Dot.MaxHealthAsTickDamage</c> of ability 142, Stone Skin (effect 2114).</summary>
         public const double DotMaxHealthAsTickDamage = 0.025;
 
-        /// <summary>Game data: tuning <c>Dot.Period</c> of ability 142, Stone Skin (effect 2114).</summary>
         public const int DotPeriod = 1;
     }
 }

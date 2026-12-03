@@ -2,14 +2,8 @@ using System.Text.Json;
 
 namespace FellowshipSim.Logs;
 
-/// <summary>
-/// One page of a FellowshipLogs events query, read in place in the answer's UTF-8 JSON: the place of its
-/// <c>reportData.report.events.data</c> array, and its <c>nextPageTimestamp</c>. Each event is copied as the answer has
-/// it, with no event parsed.
-/// </summary>
 internal readonly record struct EventsPage(int DataStart, int DataLength, double? NextPageTimestamp)
 {
-    /// <summary>The page of an events query's answer; null for an answer without an events array.</summary>
     public static EventsPage? Read(ReadOnlySpan<byte> answer)
     {
         var reader = new Utf8JsonReader(answer);
@@ -37,7 +31,6 @@ internal readonly record struct EventsPage(int DataStart, int DataLength, double
         return dataStart < 0 ? null : new EventsPage(dataStart, dataLength, next);
     }
 
-    /// <summary>Each event of the page in the answer's order: its place in the answer, time, source and target.</summary>
     public List<PageEvent> Events(ReadOnlySpan<byte> answer)
     {
         var data = answer.Slice(DataStart, DataLength);
@@ -55,13 +48,8 @@ internal readonly record struct EventsPage(int DataStart, int DataLength, double
         return events;
     }
 
-    /// <summary>
-    /// Writes one event to <paramref name="writer"/> as the answer has it. An event with line breaks between its tokens
-    /// (an answer formatted for reading) is written compact.
-    /// </summary>
     public static void WriteEvent(ReadOnlySpan<byte> value, Utf8JsonWriter writer)
     {
-        // JSON strings have no raw line breaks, so a line break in the event is between tokens.
         if (value.IndexOfAny((byte)'\n', (byte)'\r') < 0) writer.WriteRawValue(value, skipInputValidation: true);
         else
         {
@@ -70,7 +58,6 @@ internal readonly record struct EventsPage(int DataStart, int DataLength, double
         }
     }
 
-    // An event's timestamp, sourceID and targetID; null for each one the event lacks.
     private static (double? Timestamp, int? Source, int? Target) Actors(ReadOnlySpan<byte> value)
     {
         var reader = new Utf8JsonReader(value);
@@ -93,8 +80,6 @@ internal readonly record struct EventsPage(int DataStart, int DataLength, double
         return (timestamp, source, target);
     }
 
-    // Moves the reader from an object's start to the start of its property's value; false when the property is missing
-    // or its value is no object.
     private static bool Into(ref Utf8JsonReader reader, ReadOnlySpan<byte> name)
     {
         if (reader.TokenType != JsonTokenType.StartObject) return false;

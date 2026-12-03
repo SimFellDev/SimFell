@@ -4,30 +4,20 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// The Mystic (glyph 706): "Your Power abilities gain 0.3% / 0.5% / 0.8% / 1.2% increased power for every 3% Spirit you have, up to 50%
-/// Spirit" (ranks 1 to 4).
-/// 
-/// A hit with the glyph is compared with the same hit without it, at the same Spirit.
-/// </summary>
 public class GlyphMystic
 {
-    /// <summary>The first hit of <paramref name="ability"/>, with <paramref name="spirit"/>, with or without the glyph.</summary>
     private static double FirstHit(string hero, string ability, int rank, double spirit)
     {
         var f = StepFights.Of(hero, spirit: spirit, glyphs: StepFights.Ranked(TheMystic.GlyphId, rank)).WithoutDamageSpread();
-        f.FillResources(); // enough to cast it
+        f.FillResources();
 
-        if (ability == "Detonate") f.Cast("Searing Blaze"); // Detonate only hits a burning enemy
+        if (ability == "Detonate") f.Cast("Searing Blaze");
         f.Cast(ability);
-        f.Wait(3); // the hits land
+        f.Wait(3);
 
         return f.Damage(ability)[0].Value;
     }
 
-    /// <summary>
-    /// Your Power abilities deal more by The Mystic's power for every 3% Spirit you have, up to 50% Spirit: x (1 + power x Spirit / 3%).
-    /// </summary>
     [Theory]
     [InlineData("Rime", "Ice Comet", 1, 0.003, 0.3)]
     [InlineData("Rime", "Ice Comet", 2, 0.005, 0.3)]
@@ -50,7 +40,6 @@ public class GlyphMystic
         AssertRatio(1 + powerPerStep * Math.Min(spirit, 0.5) * 100 / 3, mysticHit / plainHit);
     }
 
-    /// <summary>The Mystic leaves your other abilities alone.</summary>
     [Theory]
     [InlineData("Frost Bolt")]
     [InlineData("Bursting Ice")]

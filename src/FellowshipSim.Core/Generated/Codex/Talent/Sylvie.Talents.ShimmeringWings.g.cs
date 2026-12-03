@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Talents;
 
 partial class ShimmeringWings
 {
-    /// <summary>Shimmering Wings, talent 660 of the game data.</summary>
     public const int TalentId = 660;
 
-    /// <summary>Game data: <c>name</c> of talent 660.</summary>
     public const string TalentName = "Shimmering Wings";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 660.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_wing_b_02_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 660.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>IncreaseHealingToSimplePinkFlutterfly.HealScaler, Mosse.PinkButterfly.Double.Talent.IncreaseHealingToSimplePinkFlutterfly.HealScaler</c> of talent 660; effect 3132, IncomingHealMultiplier Multiplicitive.</summary>
         public const double IncreaseHealingToSimplePinkFlutterflyHealScaler = 1.25;
     }
 

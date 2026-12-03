@@ -8,10 +8,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A traced fight (<see cref="MonteCarloSimulator.TraceFight"/>) is the fight the sim fights: the same casts as the same
-/// fight rolled, each one the cast of a decision, and each step's values the values the decision read.
-/// </summary>
 public class AplFightTraceTests
 {
     private static CharacterBuild Fixture(string hero) => JsonSerializer.Deserialize<CharacterBuild>(
@@ -20,7 +16,6 @@ public class AplFightTraceTests
     private static AplActionLists DefaultList(string hero) =>
         AplParser.ParseScript(DefaultActionLists.Read(hero, DefaultActionLists.Names(hero)[0])!);
 
-    /// <summary>Each hero of the engine with a fixture build, against one and three training dummies.</summary>
     public static TheoryData<string, int> HeroFights()
     {
         var fights = new TheoryData<string, int>();
@@ -59,10 +54,6 @@ public class AplFightTraceTests
         AssertCastsAsRolled(new MonteCarloSimulator(Fixture("Rime"), DefaultList("Rime")), SimTime.FromSeconds(dungeon.TimeLimitSeconds), 1, options);
     }
 
-    /// <summary>
-    /// Xavian's default list with Brilliant Flare at the party member with the least health, read through the health and
-    /// party values, in a fight with a party of three more members.
-    /// </summary>
     [Fact]
     public void A_Traced_Fight_With_Party_Targets_Casts_As_The_Rolled_Fight_And_Logs_Each_Member()
     {
@@ -91,7 +82,6 @@ public class AplFightTraceTests
             Assert.Equal(4, step.TargetIf!.Candidates.Count);
             Assert.Equal(["Tanky", "Leafy", "Frosty"], step.TargetIf.Candidates.Skip(1).Select(c => c.Enemy));
             Assert.All(step.TargetIf.Candidates, c => Assert.Equal(100, c.Value.Value, 6));
-            // Every member is at full health, so min picks the first: the hero.
             Assert.Equal(step.TargetIf.Candidates[0].Enemy, step.TargetIf.Picked);
         });
         var state = trace.Decisions[0].State;
@@ -113,7 +103,6 @@ public class AplFightTraceTests
         Assert.NotEmpty(trace.Decisions);
         var decided = trace.Decisions.Where(d => d.Cast != null).Select(d => (d.Time, d.Cast)).ToList();
         var cast = trace.Casts.Select(c => (c.Time, (string?)c.Name)).ToList();
-        // A cast still running as the fight ends is not in the fight's casts, which list a cast once it finishes.
         Assert.Equal(cast, decided.Take(cast.Count));
         Assert.InRange(decided.Count - cast.Count, 0, 1);
     }
@@ -136,8 +125,6 @@ public class AplFightTraceTests
     [Fact]
     public void A_Cast_Refused_During_The_Global_Cooldown_Has_The_Reason_And_The_Global_Cooldown_Left()
     {
-        // Ardeos casts Incinerate during the global cooldown (use_off_gcd=1), so a decision runs while it lasts and Engulfing
-        // Flames, use_off_gcd=1 too, ready and higher in the list, is refused.
         const string profile = """
             ardeos="Zig_3_1_test-haste_crit"
             primary_stat=161
@@ -208,7 +195,6 @@ public class AplFightTraceTests
         Assert.Equal(0, frostBolt.Condition!.Value);
         Assert.Equal("variable.count >= 3", frostBolt.Condition.Operands[0].Text);
         Assert.Equal(1, frostBolt.Condition.Operands[0].Operands[0].Value);
-        // '&' never read its right side after a false left side.
         Assert.True(frostBolt.Condition.Operands[1].Skipped);
 
         var third = trace.Decisions[2];
@@ -237,7 +223,6 @@ public class AplFightTraceTests
     [Fact]
     public void A_Line_Of_Another_Build_Is_Out_Of_The_Build()
     {
-        // The fixture's weapon is Asha's Chronoshift Spire; Voidbringer's Touch is another weapon's ability.
         const string apl = """
             actions+=/voidbringers_touch
             actions+=/frost_bolt

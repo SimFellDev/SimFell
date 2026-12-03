@@ -5,31 +5,8 @@ using static FellowshipSim.Engine.Replay.RawFightValue;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// Turns a raw fight (every log event of one fight, see <see cref="FellowshipLogsReports.DownloadFightAsync"/>) into a
-/// hero-agnostic replay script for one player:
-/// <list type="bullet">
-/// <item><c>commands</c>: what the engine is told to do, in time order (begin_cast, complete_cast, cancel_cast, cast,
-/// stop_channel, enemy_arise, enemy_demise, enemy_health, player_death, player_revive, external_aura: buffs and
-/// debuffs other actors put on the player or on enemies, which the engine cannot produce itself, and member_health,
-/// member_death and member_revive of the other players).</item>
-/// <item><c>observations</c>: what actually happened, used only to check the engine (the player's damage to enemies,
-/// the player's own auras, resource snapshots, channel markers), and what the replay gives the engine on the log's terms
-/// and compares (the hits the player takes, the heals of the player's and on the player, the absorbs with the player as
-/// caster or target and what they absorbed).</item>
-/// </list>
-/// Abilities are identified by their log IDs; nothing here is specific to a hero.
-/// <para>
-/// The script is built in one pass over the raw fight's UTF-8 bytes: each event is decoded once (<see cref="RawEvent"/>),
-/// and the script is written as UTF-8. Its memory is the script's own size plus a fixed amount.
-/// </para>
-/// </summary>
 public static class ReplayScriptBuilder
 {
-    /// <summary>
-    /// Combat log hit types (FellowshipAnalyzer HitType): 0 a miss, 1 a normal hit, 2 a critical strike, 7 a dodge, 22 a
-    /// grievous critical strike (crit chance beyond 100%). A miss and a dodge deal no damage.
-    /// </summary>
     public const int HitTypeMiss = 0;
     public const int HitTypeDodge = 7;
     public const int HitTypeCrit = 2;
@@ -37,22 +14,16 @@ public static class ReplayScriptBuilder
 
     public const string Schema = FellowshipSim.Engine.Replay.ReplayScript.SchemaVersion;
 
-    /// <summary>Smallest change in an enemy's health fraction between two health samples.</summary>
     private const double HealthSampleStep = 0.01;
 
-    /// <summary>A cast event this soon before a begincast of the same ability is a press that did not go through (ms).</summary>
     private const double LoneCastBeforeBeginCastMs = 500;
 
-    /// <summary>Player actions after a cast event that the lone-cast check reads.</summary>
     private const int LoneCastLookahead = 5;
 
-    /// <summary>Longest a begincast can stay open before it is taken as abandoned (ms).</summary>
     private const double MaxCastWindowMs = 6000;
 
-    /// <summary>An enemy last seen this long before the fight's end is demised (ms).</summary>
     private const double LastSeenBeforeEndMs = 2000;
 
-    /// <summary>The players of a raw fight's UTF-8 JSON (actor ID, name, hero), from its head alone.</summary>
     public static IReadOnlyList<ReportPlayer> Players(ReadOnlySpan<byte> rawFight) => Players(RawFightHead.Read(rawFight));
 
     private static List<ReportPlayer> Players(RawFightHead raw)
@@ -64,35 +35,20 @@ public static class ReplayScriptBuilder
             .ToList();
     }
 
-    /// <summary>
-    /// The replay script of player <paramref name="playerId"/> in a raw fight's UTF-8 JSON, as UTF-8 JSON. Throws
-    /// <see cref="ArgumentException"/> for a raw fight without the player's events, and for events out of time order.
-    /// </summary>
     public static byte[] Build(ReadOnlyMemory<byte> rawFight, int playerId) => new Builder(rawFight, playerId).Build();
 
-    /// <summary>
-    /// <see cref="Build(ReadOnlyMemory{byte}, int)"/> for the raw fight in <paramref name="rawFight"/>, which the build
-    /// empties: once the script is built, nothing keeps the raw fight.
-    /// </summary>
     public static byte[] Build(RawFightHolder rawFight, int playerId) => Build(rawFight.Take(), playerId);
 
-    /// <summary>Order of commands at the same moment.</summary>
     private enum KindOrder
     {
         EnemyArise = 0, EnemyHealth = 1, ExternalAura = 1, PlayerRevive = 1, MemberHealth = 1, MemberRevive = 1, CancelCast = 2, StopChannel = 3,
         BeginCast = 4, CompleteCast = 4, Cast = 4, PlayerDeath = 8, MemberDeath = 8, EnemyDemise = 9,
     }
 
-    /// <summary>
-    /// The builder's sections, in the order they add commands. Commands at one time and of one order keep their section's
-    /// order, then the order the section added them in.
-    /// </summary>
     private enum Section { EnemyLifetimes, EnemyHealth, PlayerDeaths, PlayerActions, Auras, Members }
 
-    /// <summary>A command's place in the script, and its UTF-8 JSON in the commands buffer.</summary>
     private readonly record struct CommandEntry(double T, KindOrder Order, Section Section, int Sequence, long Start, int Length);
 
-    /// <summary>An enemy's lifetime: when it was first and last seen, its death, its largest maximum health, and its name.</summary>
     private sealed class EnemyLifetime(double firstSeen)
     {
         public double FirstSeen = firstSeen, LastSeen = firstSeen, MaxHp;
@@ -106,42 +62,34 @@ public static class ReplayScriptBuilder
         private readonly RawFightHead _head;
         private double _f0, _fightEnd;
 
-        // The actors by ID, and each enemy's encoded name.
         private readonly Dictionary<int, RawFightValue> _actors = new();
         private readonly Dictionary<int, JsonEncodedText> _enemyNames = new();
         private readonly Dictionary<long, JsonEncodedText> _abilityNames = new();
 
-        // Commands, written as they are found and sorted at the end.
         private readonly ScriptBuffer _commandBytes = new(1 << 16);
         private readonly List<CommandEntry> _commands = new();
         private readonly Utf8JsonWriter _command;
         private int _sequence;
 
-        // Observations, written as they are found.
         private readonly ScriptBuffer _damageBytes = new(1 << 16), _auraBytes = new(1 << 16), _resourceBytes = new(1 << 16);
         private readonly ScriptBuffer _channelBytes = new(), _ignoredBytes = new();
         private readonly Utf8JsonWriter _damage, _auras, _resources, _channels, _ignored;
         private readonly ScriptBuffer _takenBytes = new(1 << 16), _healBytes = new(1 << 16), _absorbBytes = new(), _absorbedBytes = new(1 << 16);
         private readonly Utf8JsonWriter _taken, _heals, _absorbs, _absorbed;
 
-        // The fight's players, and each ability's FellowshipLogs type (master_data.abilities[].type).
         private readonly HashSet<int> _players = new();
         private readonly HashSet<long> _memberAuraIds = new();
-        // The player's hero's member effect IDs (Hero.MemberEffectLogIds): each member's damage on itself of them is kept.
         private readonly HashSet<long> _memberEffectIds = new();
         private readonly ScriptBuffer _selfDamageBytes = new();
         private Utf8JsonWriter? _selfDamage;
         private readonly Dictionary<long, int> _abilityTypes = new();
 
-        // The other players' health: each one's last sampled fraction, and whether they are dead.
         private readonly Dictionary<int, double> _memberFraction = new();
         private readonly HashSet<int> _deadMembers = new();
 
-        // Enemy lifetimes, in the order enemies were first seen.
         private readonly List<(int Id, int Instance)> _enemyOrder = new();
         private readonly Dictionary<(int, int), EnemyLifetime> _lifetimes = new();
 
-        // Enemy health: each enemy's last sampled fraction.
         private readonly Dictionary<(int, int), double> _lastFraction = new();
 
         private static readonly HashSet<long> DamageTakenReductionLogIds = PartyBuffs.All
@@ -150,21 +98,16 @@ public static class ReplayScriptBuilder
             .ToHashSet();
         private readonly HashSet<(int, int)> _damageTakenReduced = new();
 
-        // Player deaths.
         private bool _dead;
 
-        // Player actions: begincast, cast, beginchannel and endchannel events of the player.
         private readonly List<RawEvent> _playerActions = new();
 
-        // The combatantinfo events, and the first dungeonstart's affixes.
         private readonly List<JsonDocument> _combatantInfos = new();
         private bool _dungeonStarted;
         private RawSlice _affixes;
-        // The first dungeonstart's level, written for a hero that reads an enemy's difficulty (Hero.ReplayReadsDifficulty).
         private RawSlice _level;
         private bool _writesDifficulty;
 
-        // A resource snapshot's resources by type: the first position of a type, its last values.
         private readonly List<(int Type, RawSlice Amount, RawSlice Max)> _snapshot = new();
 
         public Builder(ReadOnlyMemory<byte> raw, int playerId)
@@ -208,11 +151,9 @@ public static class ReplayScriptBuilder
             foreach (var a in _head["master_data"]["abilities"].Items)
             {
                 _abilityNames[(long)Num(a["gameID"])] = JsonEncodedText.Encode(Str(a["name"]));
-                // The type is a string of digits ("1", "1024").
                 if (int.TryParse(Str(a["type"]), NumberStyles.Integer, CultureInfo.InvariantCulture, out int type)) _abilityTypes[(long)Num(a["gameID"])] = type;
             }
             foreach (var p in fight["friendlyPlayers"].Items) _players.Add((int)Num(p));
-            // The player's hero's auras on other party members whose presence follows the log (Hero.MemberAuras).
             if (_actors.TryGetValue(_playerId, out var playerActor) && !playerActor["subType"].IsNull
                 && Core.Catalog.HasHero(Str(playerActor["subType"])))
             {
@@ -221,7 +162,6 @@ public static class ReplayScriptBuilder
                 foreach (int id in playerHero.MemberEffectLogIds) _memberEffectIds.Add(id);
                 _writesDifficulty = playerHero.ReplayReadsDifficulty;
             }
-            // A hero's resources come with its Initialize, so every hero's hits have the types; the replay reads its hero's.
             foreach (var logged in LogResources.All.Where(l => l.AtHitsTaken)) _hitResourceTypes.Add(logged.LogResourceType);
             if (_memberEffectIds.Count > 0)
             {
@@ -241,7 +181,6 @@ public static class ReplayScriptBuilder
             _absorbed.WriteStartArray();
             ReadEvents();
 
-            // The character comes from the player's combatantinfo event, which a fight downloaded in part can lack.
             var combatantEvent = _combatantInfos.FirstOrDefault(c => Int(new RawFightValue(c.RootElement)["sourceID"]) == _playerId)
                 ?? throw new ArgumentException($"Fight {Num(fight["id"])} has no character information (combatantinfo) for player {_playerId}.");
             var combatant = (JsonObject)JsonNode.Parse(combatantEvent.RootElement.GetRawText())!;
@@ -266,9 +205,6 @@ public static class ReplayScriptBuilder
             return Script(head);
         }
 
-        // ---- The events ---------------------------------------------------------------------
-        // FellowshipLogs' pages are in time order and overlap at their boundary timestamp, so a duplicate event has the
-        // timestamp of the one it repeats. An event equal to one before it at its timestamp is dropped.
         private void ReadEvents()
         {
             int offset = _head.EventsStart;
@@ -329,7 +265,6 @@ public static class ReplayScriptBuilder
             AddAuraDamageResources(in e);
         }
 
-        // ---- Enemy lifetimes ---------------------------------------------------------------
         private void SeeEnemies(in RawEvent e)
         {
             See(e.SourceId, e.SourceInstance, e.Timestamp, in e.SourceResources);
@@ -382,7 +317,6 @@ public static class ReplayScriptBuilder
                 c.WriteString("name"u8, name);
                 c.WriteNumber("max_hp"u8, lifetime.MaxHp);
                 EndCommand(Rel(lifetime.FirstSeen), KindOrder.EnemyArise, Section.EnemyLifetimes);
-                // An enemy still alive at the end of the fight is not demised.
                 if (died || endT < _fightEnd - LastSeenBeforeEndMs)
                 {
                     c = BeginCommand();
@@ -396,7 +330,6 @@ public static class ReplayScriptBuilder
             w.WriteEndArray();
         }
 
-        // ---- Enemy health (from each event with an enemy as source or target; health-dependent effects need it) -------
         private void SampleEnemyHealth(in RawEvent e)
         {
             SampleEnemyHealth(e.SourceId, e.SourceInstance, e.Timestamp, in e.SourceResources);
@@ -408,8 +341,6 @@ public static class ReplayScriptBuilder
             if (!IsEnemy(id)) return;
             if (!res.HasHitPoints || !res.HasMaxHitPoints || res.MaxHitPoints == 0) return;
             double hp = res.HitPoints, maxNow = res.MaxHitPoints;
-            // A killing blow logs the health below 0 as an unsigned 32-bit number (1p7AXmHfwV9CYMxR fight 30 @ 157.097:
-            // 4294950962 of 726971).
             if (hp > maxNow) hp = 0;
             var key = (id!.Value, instance);
             double fraction = hp / maxNow;
@@ -426,9 +357,6 @@ public static class ReplayScriptBuilder
             EndCommand(t, KindOrder.EnemyHealth, Section.EnemyHealth);
         }
 
-        // ---- Player deaths -------------------------------------------------------------------
-        // A dead player's events log their health below 0 as an unsigned 32-bit number (above their maximum). Many returns
-        // log no resurrect event (a release, or a wipe): the player is back at their first event with health in range.
         private static bool Alive(in RawUnitResources r) =>
             r.HasHitPoints && r.HasMaxHitPoints && r.HitPoints > 0 && r.HitPoints <= r.MaxHitPoints;
 
@@ -457,9 +385,6 @@ public static class ReplayScriptBuilder
             EndCommand(t, order, Section.PlayerDeaths);
         }
 
-        // ---- The other players: health, deaths and returns -------------------------------------
-        // Each other player's health is sampled from every event with them as source or target, at the step of an enemy's
-        // health. A death and a return follow the player's own rule (FollowPlayerDeath).
         private bool IsMember(int? id) => id is { } i && i != _playerId && _players.Contains(i);
 
         private void FollowMembers(in RawEvent e)
@@ -508,9 +433,6 @@ public static class ReplayScriptBuilder
             EndCommand(t, order, Section.Members);
         }
 
-        // ---- Damage taken, heals and absorbs -------------------------------------------------------
-        // Each hit on the player from an actor that is no player; each heal of the player's, and each heal on the player; each
-        // absorb's application, refresh and removal with the player as caster or target, and each absorbed event of them.
         private void AddHealthEvents(in RawEvent e)
         {
             int? src = e.SourceId, tgt = e.TargetId;
@@ -519,8 +441,6 @@ public static class ReplayScriptBuilder
             FollowPlayerAbsorb(in e, onPlayer);
         }
 
-        // The player's absorb pool at the latest event with the player's resources before the one being read: the pool
-        // before a hit (absorb_before).
         private double? _playerAbsorb, _playerAbsorbBefore;
 
         private void FollowPlayerAbsorb(in RawEvent e, bool onPlayer)
@@ -534,15 +454,11 @@ public static class ReplayScriptBuilder
                 ReadShares(in resources, _hitResourceSharesNow);
             }
             WriteHealthEvent(in e, onPlayer);
-            // An enemy's cast event on the player comes after its hit's absorbed events and has the player's resources after
-            // the hit (1cAfr4DvZKzMqV76 fight 10 at 20,476,117: absorb 0 and the hit's hitPoints).
             if (e.Type == RawEventType.Cast && e.SourceId is { } caster && !_players.Contains(caster)) return;
             if (resources.HasAbsorb) _playerAbsorb = resources.Absorb;
             foreach (var (type, share) in _hitResourceSharesNow) _hitResourceShares[type] = share;
         }
 
-        // The log resource types the replay sets at each hit taken (LogResources.LogResource.AtHitsTaken): each one's share of
-        // its maximum at the event being read, at the latest event with the player's resources before it, and at the latest.
         private readonly HashSet<int> _hitResourceTypes = new();
         private readonly Dictionary<int, double> _hitResourceSharesNow = new(), _hitResourceSharesBefore = new(), _hitResourceShares = new();
 
@@ -589,8 +505,6 @@ public static class ReplayScriptBuilder
                 case RawEventType.Damage when onPlayer && src is { } source && !_players.Contains(source):
                     WriteHitTaken(in e);
                     break;
-                // A player's damage on the player (another hero's Stagger ticks, Aura of Solace's transfer, a dungeon's): a
-                // hit from a player, but of the hero's own member effects, which its replay measures (Hero.MemberEffectLogIds).
                 case RawEventType.Damage when onPlayer && src is { } source && !_memberEffectIds.Contains((int)e.AbilityGameId):
                     WriteHitTaken(in e, fromPlayer: true);
                     break;
@@ -606,7 +520,6 @@ public static class ReplayScriptBuilder
             }
         }
 
-        // The log IDs of the absorbs with an absorb amount at an application (a refresh logs none).
         private readonly HashSet<(long Id, int? Source, int? Target)> _absorbAuras = new();
 
         private bool IsAbsorbAura(in RawEvent e) => _absorbAuras.Contains(((long)e.AbilityGameId, e.SourceId, e.TargetId));
@@ -679,7 +592,6 @@ public static class ReplayScriptBuilder
             w.WriteEndObject();
         }
 
-        // A member's damage on itself of one of the hero's member effect IDs: its amount, its absorbed part and the pool left.
         private void AddSelfDamage(in RawEvent e)
         {
             if (e.Type != RawEventType.Damage || e.SourceId is not { } src || src != e.TargetId) return;
@@ -715,8 +627,6 @@ public static class ReplayScriptBuilder
             w.WriteEndObject();
         }
 
-        // A unit's health as the log has it, or JSON null for none. A dead unit's health below 0 is logged as an unsigned
-        // 32-bit number above its maximum: it reads as 0.
         private static void WriteHealth(Utf8JsonWriter w, in RawUnitResources r)
         {
             if (r.HasHitPoints && r.HasMaxHitPoints && r.MaxHitPoints > 0)
@@ -729,10 +639,6 @@ public static class ReplayScriptBuilder
             w.WriteNull("max_hp"u8);
         }
 
-        // ---- Player actions ------------------------------------------------------------------
-        // The log has no cancel event: a begincast that never completes was cancelled. The exact moment is unknown, so it
-        // is placed at the player's first action after the cast began (actions used while casting without breaking it,
-        // e.g. off-GCD spells, are only known to be such once the cast completes).
         private void AddPlayerActions()
         {
             RawEvent? openCast = null;
@@ -769,7 +675,7 @@ public static class ReplayScriptBuilder
                         break;
 
                     case RawEventType.Cast:
-                        if (e.Fake) break; // duplicate activation marker emitted alongside begincast
+                        if (e.Fake) break;
                         if (openCast != null && (long)openCast.Value.AbilityGameId == gid)
                         {
                             Add(in e, t, "complete_cast"u8, KindOrder.CompleteCast);
@@ -782,8 +688,6 @@ public static class ReplayScriptBuilder
                             openCast = null;
                         }
                         if (openCast != null) firstActionSinceOpen ??= t;
-                        // A lone cast event right before the same ability's begincast is not a real activation (the game logs
-                        // it when a press does not go through; e.g. Chronoshift @ 124.882 then begincast @ 125.047).
                         if (IsLoneCast(i, gid, e.Timestamp))
                         {
                             _ignored.WriteStartObject();
@@ -792,7 +696,6 @@ public static class ReplayScriptBuilder
                             _ignored.WriteEndObject();
                             break;
                         }
-                        // Instant cast. If a cast is open, the engine decides whether this ability may be used while casting.
                         Add(in e, t, "cast"u8, KindOrder.Cast);
                         break;
 
@@ -834,13 +737,11 @@ public static class ReplayScriptBuilder
             WriteUnit(w, "target"u8, e.TargetId ?? -1, e.TargetInstance);
         }
 
-        // ---- Auras, damage, resources --------------------------------------------------------
         private void AddAuraDamageResources(in RawEvent e)
         {
             int? src = e.SourceId, tgt = e.TargetId;
             if (e.IsAura)
             {
-                // Buffs from others on the player, and debuffs from others on enemies: engine inputs.
                 if (tgt == _playerId && src == _playerId) WriteAura(_auras, in e);
                 else if (tgt == _playerId || (IsEnemy(tgt) && src != _playerId))
                 {
@@ -861,7 +762,6 @@ public static class ReplayScriptBuilder
             }
             else if (e.Type == RawEventType.Damage && src == _playerId && IsEnemy(tgt))
             {
-                // Only damage to enemies: party mechanics logged as the player hurting themselves (Xavian's Stagger) are not ours.
                 long gid = (long)e.AbilityGameId;
                 var w = _damage;
                 w.WriteStartObject();
@@ -912,7 +812,6 @@ public static class ReplayScriptBuilder
             e.ExtraAbilityGameId.WriteTo(w, Raw);
         }
 
-        // A resource snapshot of the player's resources at one of their events, by resource type.
         private void WriteResources(in RawEvent e)
         {
             var slice = e.SourceResources.Resources;
@@ -970,7 +869,6 @@ public static class ReplayScriptBuilder
             w.WriteEndObject();
         }
 
-        // ---- Writing ---------------------------------------------------------------------------
         private long _commandStart;
 
         private Utf8JsonWriter BeginCommand()
@@ -1004,7 +902,6 @@ public static class ReplayScriptBuilder
             else value.WriteTo(w, Raw);
         }
 
-        // The script's values before its commands: the fight, the player, the characters and the enemies.
         private ScriptBuffer Head(JsonObject combatant, ScriptBuffer enemies)
         {
             var fight = _head["fight"];
@@ -1043,7 +940,6 @@ public static class ReplayScriptBuilder
             combatant.WriteTo(w);
             w.WritePropertyName("players"u8);
             PlayersNode().WriteTo(w);
-            // The character as it was in this fight (its combatantinfo event).
             w.WritePropertyName("character"u8);
             JsonSerializer.Serialize(w, CharacterReader.FromCombatantInfo(combatant, playerName ?? "player", hero ?? ""));
             w.WritePropertyName("enemies"u8);
@@ -1062,7 +958,6 @@ public static class ReplayScriptBuilder
             else value.WriteTo(w);
         }
 
-        // Every player's augmentation ranks (buffs other players give scale with the giver's rank).
         private JsonObject PlayersNode()
         {
             var players = new JsonObject();
@@ -1086,22 +981,18 @@ public static class ReplayScriptBuilder
                 players[sid.ToString()] = new JsonObject
                 {
                     ["name"] = _actors.TryGetValue(sid, out var who) ? Copy(who["name"]) : null,
-                    // The player's hero, and the combatantinfo's totals a party member has: Stamina, Armor and maximum health.
                     ["hero"] = _actors.TryGetValue(sid, out var actor) ? Copy(actor["subType"]) : null,
                     ["stamina"] = Num(e["stamina"]),
                     ["armor"] = Num(e["armor"]),
                     ["max_health"] = Num(e["health"]),
                     ["gear_traits"] = new JsonObject(gearTraits.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
-                    // weapon-tree augmentation IDs are 3,000,000 + game augmentation ID
                     ["weapon_traits"] = weaponTraits,
-                    // talent IDs (the combatantinfo's 2,000,000 + game talent ID)
                     ["talents"] = talents,
                 };
             }
             return players;
         }
 
-        /// <summary>When the fight was logged (UTC, ISO 8601), or null if the raw fight has no report start time.</summary>
         private string? FightDate()
         {
             if (_head["report_start_time"] is not { IsNull: false } start) return null;
@@ -1109,7 +1000,6 @@ public static class ReplayScriptBuilder
             return DateTimeOffset.FromUnixTimeMilliseconds((long)ms).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
         }
 
-        // The whole script: its head, its commands in time order, its ignored casts and its observations.
         private byte[] Script(ScriptBuffer head)
         {
             _commands.Sort(static (a, b) =>

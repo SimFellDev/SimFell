@@ -1,3 +1,4 @@
+using FellowshipSim.Engine.Simc;
 using System.Text.Json.Nodes;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Editing;
@@ -9,7 +10,6 @@ using FellowshipSim.LanguageServer;
 
 namespace FellowshipSim.Tests.Simc;
 
-/// <summary>The .simc language server: its hero, its action list, its tokens, diagnostics and completion list.</summary>
 public class SimcLanguageServerTests
 {
     private const string Profile = """
@@ -161,14 +161,17 @@ public class SimcLanguageServerTests
     {
         Assert.Contains("party_member", Items(Hero + "party_member=A\npart|"));
         Assert.Equal(["none"], Items(Hero + "party_member=|"));
-        Assert.Equal(SimProfile.PartyKeys, Items(Hero + "party_member=A,|"));
-        Assert.Equal(["hero", "stamina", "armor", "damage_taken", "sustain"], Items(Hero + "party_member=A,role=tank,|"));
-        Assert.Equal("role", Items(Hero + "party_member=A,ro|").First());
-        Assert.Equal(["stamina"], Items(Hero + "party_member=A,stam|"));
-        Assert.Equal(["tank", "healer", "dps"], Items(Hero + "party_member=A,role=|"));
-        Assert.Equal(GameHeroData.Heroes.Select(h => h.Name).Order(), Items(Hero + "party_member=A,hero=|").Order());
-        Assert.Equal(["Helena"], Items(Hero + "party_member=A,hero=Hel|"));
-        Assert.Empty(Items(Hero + "party_member=A,stamina=|"));
+        Assert.Empty(Items(Hero + "party_member=A,|"));
+        Assert.Equal([.. PartyMemberLine.Keys.Where(k => k != "role"), "party_member"],
+            Items(Hero + "party_member=A\nrole=tank\n|").Where(i => PartyMemberLine.Keys.Contains(i) || i == "party_member"));
+        Assert.DoesNotContain("talents", Items(Hero + "party_member=A\n|"));
+        Assert.Equal("role", Items(Hero + "party_member=A\nro|").First());
+        Assert.Equal(["stamina"], Items(Hero + "party_member=A\nstam|"));
+        Assert.Contains("role", Items(Hero + "party_member=A\nrole=tank\nparty_member=B\n|"));
+        Assert.Equal(["tank", "healer", "dps"], Items(Hero + "party_member=A\nrole=|"));
+        Assert.Equal(GameHeroData.Heroes.Select(h => h.Name).Order(), Items(Hero + "party_member=A\nhero=|").Order());
+        Assert.Equal(["Helena"], Items(Hero + "party_member=A\nhero=Hel|"));
+        Assert.Empty(Items(Hero + "party_member=A\nstamina=|"));
         Assert.Equal("party_member=", Pick("rime=\"x\"\nparty_m|", "party_member").Written);
     }
 
@@ -194,7 +197,6 @@ public class SimcLanguageServerTests
         Assert.Equal("https://example.com/a?b=1", text.Substring(token.Start, token.Length));
     }
 
-    // The items at the end of the text's '|'.
     private static IEnumerable<string> Items(string text, bool always = true)
     {
         int at = text.IndexOf('|');
@@ -218,7 +220,6 @@ public class SimcLanguageServerTests
         Assert.DoesNotContain("iterations", keys);
         Assert.DoesNotContain("frost_bolt", keys);
         Assert.Contains("actions", keys);
-        // The list has at most CodeEdits.MaxItems items, and "dungeon" and "pull" are past them.
         Assert.Contains("dungeon", Items(Hero + "dun|"));
         Assert.Contains("pull", Items(Hero + "pu|"));
         Assert.Contains(SimProfile.Seed, Items(Hero + "se|"));
@@ -330,7 +331,6 @@ public class SimcLanguageServerTests
         Assert.Equal(2, keywords.Count(k => k == AplSwitchTarget.ActionName));
         Assert.Contains(AplActionLine.TargetIfKey, keywords);
 
-        // The line without target_if is the file's one problem.
         var diagnostic = SimcLanguageServer.Diagnostics(text, check).Single()!;
         Assert.Contains("`switch_target` needs `target_if=<expression>`", (string)diagnostic["message"]!);
         Assert.Equal(2, (int)diagnostic["range"]!["start"]!["line"]!);

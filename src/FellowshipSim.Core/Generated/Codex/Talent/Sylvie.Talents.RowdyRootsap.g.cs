@@ -4,25 +4,18 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Talents;
 
 partial class RowdyRootsap
 {
-    /// <summary>Rowdy Rootsap, talent 196 of the game data.</summary>
     public const int TalentId = 196;
 
-    /// <summary>Game data: <c>name</c> of talent 196.</summary>
     public const string TalentName = "Rowdy Rootsap";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 196.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Rootheal_full.webp";
 
-    /// <summary>Game data: <c>radius</c> of talent 196; tuning <c>Mosse.TurretChannelHeal.Talent.ReducedSpeedAoeDebuff.Radius</c>, <c>ReducedSpeedAoeDebuff.Radius</c>.</summary>
     public const int TalentRadius = 700;
 
-    /// <summary>Game data: the tuning values of talent 196.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>AttackSpeedDivider, ReducedSpeedAoeDebuff.AttackSpeedDivider, Mosse.TurretChannelHeal.Talent.ReducedSpeedAoeDebuff.AttackSpeedDivider</c> of talent 196; ability 2056, AttackSpeed Division.</summary>
         public const int AttackSpeedDivider = 2;
 
-        /// <summary>Game data: tuning <c>MovementSpeedDivider, ReducedSpeedAoeDebuff.MovementSpeedDivider, Mosse.TurretChannelHeal.Talent.ReducedSpeedAoeDebuff.MovementSpeedDivider</c> of talent 196; ability 2056, MoveSpeed Division.</summary>
         public const int MovementSpeedDivider = 2;
     }
 

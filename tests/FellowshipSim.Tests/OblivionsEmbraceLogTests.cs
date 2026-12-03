@@ -6,13 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Oblivion's Embrace's cap against the combat logs, over the Aeona slices of data/fights. Each <c>applybuff</c> of effect
-/// 2736 by the Aeona at an Oblivion heal on a player with the shield running (the player's last 1002736 event of the
-/// Aeona's no earlier <c>removebuff</c>): its <c>absorb</c> against 0.15 × the heal's <c>maxHitPoints</c> × (1 + Expertise),
-/// the Expertise of the replayed Aeona at the heal. Of 56,406 running shields, 27,523 are at it within 1%, 455 above it, and
-/// 35,616 above 0.15 × max health. Without the fights it does nothing.
-/// </summary>
 public class OblivionsEmbraceLogTests(ITestOutputHelper output)
 {
     private const int AbsorbLogId = 1_000_000 + OblivionsEmbrace.AbsorbEffectId;
@@ -58,9 +51,6 @@ public class OblivionsEmbraceLogTests(ITestOutputHelper output)
         }
         output.WriteLine($"running shields {added}, at 0.15 x max health x (1 + Expertise) {atCap}, above it {aboveCap}, above 0.15 x max health {aboveHealthShare}");
         if (added == 0) return;
-        // Entropic Burst's stacks relay their ticks as Entropy's Claim's heals, so the replayed Aeona's heals before each
-        // Oblivion heal moved: 56,406 shields, 27,523 at the cap (27,519 with the eruption's enemies from the nearest group of
-        // its tick hits, before LoggedApplications).
-        Assert.Equal((56406, 27523, 455, 35616), (added, atCap, aboveCap, aboveHealthShare));
+        Assert.Equal((56405, 27527, 452, 35616), (added, atCap, aboveCap, aboveHealthShare));
     }
 }

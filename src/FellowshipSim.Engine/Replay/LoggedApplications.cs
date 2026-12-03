@@ -1,13 +1,5 @@
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// The player's application lines of one effect on enemies (<c>applydebuff</c>, <c>applydebuffstack</c>,
-/// <c>refreshdebuff</c>), for an application on several enemies at once whose enemies the log names
-/// (<see cref="IOutcomeSource.SelectApplicationTargets"/>). One application takes the unclaimed lines of the cluster
-/// nearest the engine's moment within <see cref="ReplayOptions.AuraToleranceSeconds"/>: the lines within
-/// <see cref="ReplayOptions.SameTickSeconds"/> of that line, one for each enemy. Combat logs (<c>EntropicBurstLogTests</c>, six
-/// Aeona slices): Entropic Burst's eruption logs one line on each enemy it reaches, within a few milliseconds.
-/// </summary>
 public sealed class LoggedApplications
 {
     private readonly List<LogAura> _lines;
@@ -22,7 +14,6 @@ public sealed class LoggedApplications
             .ToList();
     }
 
-    /// <summary>The engine's enemies of the application now (<see cref="Claim"/>).</summary>
     public IReadOnlyList<EnemyTarget> Enemies(SimulationContext ctx, ReplayOptions options)
     {
         var units = Claim(ctx.CurrentTime.TotalSeconds, options);
@@ -34,7 +25,6 @@ public sealed class LoggedApplications
         return enemies;
     }
 
-    /// <summary>The enemies of the application at <paramref name="now"/>; none when the log has no lines then.</summary>
     public IReadOnlyList<UnitRef> Claim(double now, ReplayOptions options)
     {
         LogAura? first = null;

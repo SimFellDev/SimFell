@@ -46,6 +46,10 @@ expression and the action's `if` read the member through `member.*`:
   is none
 - no `target_if`: the hero
 
+An ability that damages an enemy or heals an ally (Twilight Skybolt) heals a party member with `target_ally=1`, and picks
+the member as above (`twilight_skybolt,target_ally=1,target_if=min:member.health.pct,if=party.health.pct.min<70`).
+Without `target_ally=1`, it damages an enemy. The action list text marks `target_ally=1` on an ability that heals no ally.
+
 An ability that targets a dead member has the dead members as its candidates, and with no `target_if` it targets the first
 dead member. Its action is ready only while a member is dead. Outside such an action, `member.*` reads the hero. The
 **Target** of such an action in the editor lists the party member picks. The values of `member.*` are:
@@ -54,6 +58,8 @@ dead member. Its action is ready only while a member is dead. Outside such an ac
 - `member.absorb`: the sum of the amounts left on the member's absorbs
 - `member.role.tank`, `member.role.healer`, `member.role.dps` and `member.is_hero`: 1 or 0
 - `member.buff.<aura>.up` and `member.buff.<aura>.remains`: an aura on the member
+- `member.incoming_damage_<n>s`, `member.incoming_hits_<n>s` and their `.pct` forms: the member's values of
+  `incoming_damage_<n>s` and `incoming_hits_<n>s` below, in percent of the member's max health for `.pct`
 
 These values read the hero's health and the party:
 
@@ -73,6 +79,8 @@ These values read the hero's health and the party:
 - `party.below.<n>`: the living members under n% health (`party.below.50>=2`)
 - `party.deficit`: the sum of the living members' missing health
 - `tank.health.pct` and `healer.health.pct`: the health in percent of the first living member of that role, 100 with none
+- `tank.incoming_damage_<n>s`, `tank.incoming_hits_<n>s` and their `.pct` forms: the values of `incoming_damage_<n>s` and
+  `incoming_hits_<n>s` for the first living member with the tank role, 0 with none (`tank.incoming_damage_3s.pct>40`)
 
 The hero's target is one enemy until that enemy dies, and then the first enemy in combat. `switch_target` (**Switch
 target** as the action's **Type**) sets the target to its `target_if` pick among the enemies in combat, and casts nothing:

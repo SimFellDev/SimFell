@@ -2,7 +2,6 @@
 @implements IDisposable
 @inject LogsSignIn LogsSignIn
 @inject NavigationManager Navigation
-@* The FellowshipLogs account in the top bar: sign in, or who is signed in and sign out. Nothing in an app without a sign-in. *@
 @if (LogsSignIn.CanSignIn)
 {
     @if (LogsSignIn.SignedIn)

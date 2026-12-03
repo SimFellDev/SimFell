@@ -2,10 +2,6 @@
 @using FellowshipSim.Core.APL.Expressions
 @using FellowshipSim.Core.Domain
 @using System.Globalization
-@*
-    The fields of an open action: its type, ability, list or variable, condition, target and other arguments. A Switch
-    target action has the condition and the target alone, and its target is always a selection.
-*@
 <div class="detail">
     <label for="@($"{Id}-type")">Type</label>
     <select id="@($"{Id}-type")" value="@(ListAction || VariableAction || SwitchAction ? Action.Ability : "")" @onchange="e => ChangeType((string?)e.Value ?? string.Empty)">
@@ -167,7 +163,6 @@
 
     [Parameter, EditorRequired] public EditorAction Action { get; set; } = null!;
 
-    // The field for other arguments shows when the action had them as its details opened.
     private bool _hasArguments;
 
     private string Id => $"apl-{Action.Key}";
@@ -184,10 +179,8 @@
 
     private bool SwitchAction => ActionListModel.IsSwitchTargetAction(Action);
 
-    // The party member target of the action's ability; null for an ability with none.
     private AbilityTargetKind? MemberTarget => Vocabulary.MemberTargets.TryGetValue(Action.Ability, out var kind) ? kind : null;
 
-    // A Switch target action's target is a selection: the first enemy where, unless the action has another.
     private AplTargetSelection? Selection => Action.TargetSelection ?? (SwitchAction ? AplTargetSelection.First : null);
 
     private AplDocumentVariable Variable => Action.Variable ?? new AplDocumentVariable("");
@@ -198,7 +191,6 @@
         set => ChangeVariable(v => v with { Name = value });
     }
 
-    // The names the other variable actions set, for the name field's suggestions.
     private IReadOnlyList<string> OtherVariables =>
         ConditionBuilder.Variables(Lists.Select(l => l with { Actions = l.Actions.Where(a => a.Key != Action.Key).ToList() }));
 
@@ -207,16 +199,13 @@
 
     private bool KnownAbility => Vocabulary.Abilities.Any(a => a.Slug == Action.Ability);
 
-    // A channeled ability's action has Interrupt if, and its ticks when the channel has them.
     private bool Channel => Vocabulary.Channels.Any(c => c.Slug == Action.Ability);
 
     private bool TickingChannel => Vocabulary.TickingChannels.Contains(Action.Ability);
 
-    // The condition reference's meaning of interrupt_if.
     private static string? InterruptIfTip =>
         AplActionOptions.All.FirstOrDefault(o => o.Syntax.StartsWith($"{AplActionLine.InterruptIfKey}=", StringComparison.Ordinal)).Doc?.Description;
 
-    // An ability that does not channel drops the interrupt.
     private void ChangeAbility(string ability) => Change(a => Vocabulary.Channels.Any(c => c.Slug == ability)
         ? a with { Ability = ability }
         : a with { Ability = ability, InterruptIf = null, InterruptImmediate = false });
@@ -229,7 +218,6 @@
 
     protected override void OnInitialized() => _hasArguments = !string.IsNullOrEmpty(Action.Arguments);
 
-    // The condition reference's meaning of an action option ("use_off_gcd=1").
     private static string? OptionTip(string key) => AplActionOptions.All.FirstOrDefault(o => o.Syntax == $"{key}=1").Doc?.Description;
 
     private void Change(Func<EditorAction, EditorAction> change) => Editor.ChangeAction(Action.Key, change);
@@ -243,7 +231,6 @@
         string? firstOther = OtherLists.FirstOrDefault()?.Name;
         Change(a => type switch
         {
-            // A Switch target action with no expression yet has no target to keep.
             "" => a with
             {
                 Ability = "", ActionList = null, Variable = null,
@@ -254,7 +241,6 @@
                 Ability = type, ActionList = null, TargetSelection = null, TargetExpression = null, Variable = a.Variable ?? new AplDocumentVariable(""),
                 UseOffGcd = false, UseWhileCasting = false, InterruptIf = null, InterruptImmediate = false,
             },
-            // The action keeps an ability action's target.
             AplSwitchTarget.ActionName => a with
             {
                 Ability = type, ActionList = null, TargetSelection = a.TargetSelection ?? AplTargetSelection.First, Variable = null,

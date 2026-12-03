@@ -8,10 +8,6 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace FellowshipSim.Core.Generators;
 
-/// <summary>
-/// Writes the table <c>AuraDef.DeclaredOn</c> reads: for each class, its <c>public static</c> fields of type
-/// <c>AuraDef</c> and then those of its base classes, in declaration order.
-/// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class DeclaredAurasGenerator : IIncrementalGenerator
 {
@@ -27,7 +23,6 @@ public sealed class DeclaredAurasGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(classes, static (spc, list) => Emit(spc, list!));
     }
 
-    /// <summary>"type|field,field" for a class whose hierarchy declares public static AuraDef fields, or null.</summary>
     private static string? ClassOf(GeneratorSyntaxContext ctx, System.Threading.CancellationToken ct)
     {
         if (ctx.SemanticModel.GetDeclaredSymbol(ctx.Node, ct) is not INamedTypeSymbol type) return null;

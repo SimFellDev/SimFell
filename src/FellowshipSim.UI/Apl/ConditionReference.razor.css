@@ -1,4 +1,3 @@
-/* At most 1000px wide and 85% of the window high, with a 16px margin at phone width. The body scrolls under the head. */
 .reference {
   width: min(1000px, calc(100vw - 32px));
   max-width: none;
@@ -76,7 +75,6 @@ h3 {
   background: var(--row-hover);
 }
 
-/* What is written and its name stay on one line; the meaning takes the rest of the row and wraps. */
 .syntax,
 .label {
   width: 1%;

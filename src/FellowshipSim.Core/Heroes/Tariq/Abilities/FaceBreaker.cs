@@ -1,18 +1,11 @@
 namespace FellowshipSim.Core.Heroes.Tariq.Abilities;
 
-/// <summary>
-/// Ability 2239: "Instantly attack target enemy dealing physical damage to the target. Face Breaker deals part of its
-/// damage to enemies near your target. Generates Fury."
-/// </summary>
 public partial class FaceBreaker : TariqAbility
 {
-    /// <summary>Game data: a share of maximum Fury.</summary>
     public const double FuryGain = 7.0;
 
-    /// <summary>Ability 2241 ("Face Breaker"): the damage on enemies near the target.</summary>
     public const int SplashId = 2241;
     public const double SplashFraction = 0.5;
-    /// <summary>Game data targetCountFalloff of ability 2241: effect 3162, with a threshold.</summary>
     public const double SplashTargetThreshold = 12;
 
     public FaceBreaker(Tariq owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -29,10 +22,6 @@ public partial class FaceBreaker : TariqAbility
         DealDamage(ctx, target, onLanded: (c, dealt) => Splash(c, target, dealt));
     }
 
-    /// <summary>
-    /// Combat logs (3 Tariq fights, 464 splashes): each nearby enemy takes <see cref="SplashFraction"/> of the hit dealt to the target, crit
-    /// included; the splash never crits itself and loses damage beyond <see cref="SplashTargetThreshold"/> enemies.
-    /// </summary>
     private void Splash(SimulationContext ctx, EnemyTarget target, double dealt)
     {
         if (dealt <= 0.0) return;

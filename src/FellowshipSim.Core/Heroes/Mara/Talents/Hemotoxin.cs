@@ -2,16 +2,6 @@ using FellowshipSim.Core.Heroes.Mara.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
-/// <summary>
-/// Talent 205: "Your Backstab, Widow's Bite, and Auto Attacks have a chance to apply a stack of Hemotoxin to the
-/// target. causing it to take Agility poison damage periodically. Using Hemorrhaging Strike on a
-/// target afflicted with Hemotoxin consumes a stack, instantly dealing a share of Hemorrhaging Strike's bleed damage to the
-/// target and a share of Hemorrhaging Strike's bleed damage to other nearby targets as poison damage. The damage is affected
-/// by the amount of combo points spent on the Hemorrhaging Strike that triggers Hemotoxin. Hemotoxin's area damage is
-/// reduced beyond a target count." Effect 2337 is the poison; the burst is logged as effect 2338.
-/// UNVERIFIED: no combat log has this talent; "bleed damage" is taken as the bleed's damage over the duration the
-/// Combo Points give it.
-/// </summary>
 public partial class Hemotoxin : Talent
 {
     public const int PoisonEffectId = 2337;
@@ -52,20 +42,16 @@ public partial class Hemotoxin : Talent
         };
     }
 
-    /// <summary>The poison: <see cref="Constants.ExplosivePoisonPoisonAgilityCoefficient"/> of Agility every <see cref="Constants.ExplosivePoisonPoisonTickInterval"/> for <see cref="Constants.ExplosivePoisonPoisonDuration"/> per stack, up to <see cref="MaxStacks"/>.</summary>
     private sealed class Poison : MaraDot
     {
         public Poison(Mara owner) : base(owner, PoisonEffectId, TalentName, Constants.ExplosivePoisonPoisonAgilityCoefficient, Constants.ExplosivePoisonPoisonTickInterval, Constants.ExplosivePoisonPoisonDuration)
         {
-            // Game data (build 26320967), `GE_Mara_Talent_BleedAttackSpender_ExplosivePoison_Poison` class defaults: asset tag
-            // `EffectType.Dot`, with no Haste or partial tick exemption.
             DamageOverTime = true;
         }
 
         public void AddStack(SimulationContext ctx, EnemyTarget target) => ApplyStack(ctx, target, MaxStacks);
     }
 
-    /// <summary>The burst: a share of the bleed's damage as poison damage, logged as effect 2338.</summary>
     private sealed class Burst : MaraAbility
     {
         public Burst(Mara owner) : base(owner, LogIds.Effect(BurstEffectId), TalentName) { }

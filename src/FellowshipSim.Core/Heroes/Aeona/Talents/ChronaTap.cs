@@ -1,12 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
-/// <summary>
-/// Talent 539: "Each time you use Chrona you gain 1 stack of Chrona Tap for 9 seconds, up to 10 stacks. Chrona Tap replenishes
-/// 1.3% of your Maximum Mana per stack when it expires. The duration is not refreshed when stacks are added." Effect 2588:
-/// <c>Constants.SpendersToManaRegenDuration</c> s from its first stack, <c>Constants.SpendersToManaRegenMaxStacks</c> stacks, and
-/// at its end <c>Constants.TalentSpendersToManaRegenManaRegenMultiplier</c> of max Mana a stack. Combat logs
-/// (PFtrX9RZJxmv1QfT fight 2): 107 applications, 424 stack gains and 107 removals of 1002588.
-/// </summary>
 public partial class ChronaTap : Talent
 {
     public const int BuffEffectId = 2588;

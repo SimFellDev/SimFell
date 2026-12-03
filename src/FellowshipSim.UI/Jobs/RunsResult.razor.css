@@ -1,4 +1,3 @@
-/* A compare's or finder's runs: tiles, then the runs table with a change bar per run. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -136,7 +135,6 @@ tr.base td {
   background: var(--selected);
 }
 
-/* The change column takes the table's spare width, and its track fills it. */
 td.change {
   width: 100%;
   min-width: 160px;
@@ -256,7 +254,6 @@ td.same {
   margin-top: 12px;
 }
 
-/* A figure with a smaller line under it: DPS and the main target's, or the change in percent and in DPS. */
 td.two strong {
   display: block;
   font-size: 14px;

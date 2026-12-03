@@ -1,12 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
-/// <summary>
-/// Ability 1073: "Command all mature Boomshrooms to attack causing them to leap at target enemy and explode, dealing (394.77%
-/// of Intellect) magic damage to the target and nearby enemies. Each time one of your plants expire, budding Boomshrooms start
-/// growing in that location. After 3 seconds, the Boomshroom has reached full maturity." Each explosion is effect 1474
-/// (<c>HeroMagicalArea</c>, radius 700, damage falling as sqrt(8/N) beyond <c>TargetCountDamageScalingThreshold</c> 8
-/// enemies), logged as 1001474, the Boomshrooms leaving <c>SendOutDelayBetweenMinion</c> 0.1 s apart.
-/// </summary>
 public partial class Shroomsplosion : SylvieAbility
 {
     public const int ExplosionEffectId = 1474;
@@ -19,19 +12,12 @@ public partial class Shroomsplosion : SylvieAbility
         DamageLogId = LogIds.Effect(ExplosionEffectId);
     }
 
-    /// <summary>Raised for each Boomshroom sent, with its target (Bloomin' Boomshrooms).</summary>
     public event Action<SimulationContext, EnemyTarget>? Exploded;
 
-    /// <summary>
-    /// The share of <c>GrowthDuration</c> a Boomshroom takes to mature: game data (Boomshroom minion Blueprint,
-    /// game-data-authority) grows it in 0.5 × 3 = 1.5 s.
-    /// </summary>
     public const double GrowthScale = 0.5;
 
-    /// <summary>The mature Boomshrooms as stacks, for action lists (<c>buff.boomshrooms.stack</c>); the logs show none.</summary>
     public static readonly AuraDef Mature = AuraDef.Internal("Boomshrooms", 0, maxStacks: 999);
 
-    /// <summary><paramref name="count"/> Boomshrooms budding now.</summary>
     public void Bud(SimulationContext ctx, int count)
     {
         Sylvie.Garden.AddBoomshrooms(ctx.CurrentTime, count, Constants.GrowthDuration * GrowthScale, Constants.LifeTime);

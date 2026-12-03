@@ -4,61 +4,42 @@ namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 
 partial class EpochBreak
 {
-    /// <summary>Epoch Break, ability 1881 of the game data.</summary>
     public const int AbilityId = 1881;
 
-    /// <summary>Game data: <c>name</c> of ability 1881.</summary>
     public const string AbilityName = "Epoch Break";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1881.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Lisa_Spirit_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1881.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Spirit;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1881.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1881.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTime</c> of ability 1881.</summary>
     public const double AbilityCastTime = 1.5;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1881.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1881.</summary>
     public const int AbilityCost = 100;
 
-    /// <summary>Game data: <c>resource</c> of ability 1881.</summary>
     public const string AbilityResource = "Spirit";
 
-    /// <summary>Game data: <c>duration</c> of ability 1881; tuning <c>Duration</c>.</summary>
     public const int AbilityDuration = 6;
 
-    /// <summary>Game data: <c>range</c> of ability 1881.</summary>
     public const int AbilityRange = 3000;
 
-    /// <summary>Game data: the tuning values of ability 1881.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>CooldownRecoveryMultiplier</c> of ability 1881; CooldownRecovery MultiplyCompound.</summary>
         public const int CooldownRecoveryMultiplier = 1;
 
-        /// <summary>Game data: tuning <c>CooldownReductionMultiplier</c> of ability 1881.</summary>
         public const int CooldownReductionMultiplier = 6;
 
-        /// <summary>Game data: tuning <c>Cost</c> of ability 1881.</summary>
         public const int Cost = 100;
 
-        /// <summary>Game data: tuning <c>GatheredHealingToOutgoingHealingMultiplier</c> of ability 1881.</summary>
         public const int GatheredHealingToOutgoingHealingMultiplier = 1;
 
-        /// <summary>Game data: tuning <c>NewDamageStaggerAdditionFactor</c> of ability 1881.</summary>
         public const double NewDamageStaggerAdditionFactor = 0.5;
 
-        /// <summary>Game data: tuning <c>OutgoingHealingRadius</c> of ability 1881.</summary>
         public const int OutgoingHealingRadius = 1500;
     }
 }

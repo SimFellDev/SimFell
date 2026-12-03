@@ -4,10 +4,6 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.UI.Services;
 
-/// <summary>
-/// The fight's party file downloaded to the data folder (<see cref="ReplayLibrary.GetPartyFightFileAsync"/>, kept for the
-/// next import), then imported by the engine.
-/// </summary>
 public sealed class DiskFightImporter(ReplayLibrary library, LogsSettingsStore settings, ISimEngine engine) : IFightImporter
 {
     public async Task<ImportedProfile> ImportAsync(string reportCode, int fightId, int playerId, SimcProfile profile, SimSettings fightSettings,

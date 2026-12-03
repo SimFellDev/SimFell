@@ -2,26 +2,16 @@ using FellowshipSim.Core.Heroes.Rime.Talents;
 
 namespace FellowshipSim.Core.Heroes.Rime.Abilities;
 
-/// <summary>Ability 1028. Costs Winter Orbs. Talon Strike (Icy Talons) is built on it.</summary>
 public partial class GlacialBlast : RimeAbility
 {
-    /// <summary>Talent 38 Glacial Assault: the cast deals more damage at full stacks.</summary>
     public const double GlacialAssaultMultiplier = 1.40;
-    /// <summary>Talent 38: the explosion deals a fraction of the initial damage to nearby enemies (ability 2023's text gives a different fraction).</summary>
     public const double GlacialAssaultExplosionFraction = 0.30;
     public const int GlacialAssaultExplosionId = 2023;
-    /// <summary>
-    /// Combat logs: the explosion is a fraction of the hit actually dealt (crit included), never crits itself, and loses
-    /// damage as a square-root falloff beyond this many targets (yMAZVJL9hTpFjqbC fight 7 @ 31.8s).
-    /// </summary>
     public const double GlacialAssaultExplosionTargetThreshold = 12;
-    /// <summary>Ability 2023 maxTargets.</summary>
     public const int GlacialAssaultExplosionMaxTargets = 40;
 
-    /// <summary>Seconds added to the cast time (Greater Glacial Blast).</summary>
     public double ExtraCastTimeSeconds { get; set; }
 
-    /// <summary>Haste added to the cast while casting (Icy Flow); read when the cast starts.</summary>
     public List<Func<SimTime, double>> CastHasteBonuses { get; } = new();
 
     public GlacialBlast(Rime owner) : this(owner, AbilityId, AbilityName)
@@ -30,7 +20,6 @@ public partial class GlacialBlast : RimeAbility
         CastTime = SimTime.FromSeconds(AbilityCastTime);
     }
 
-    /// <summary>For abilities built on Glacial Blast (Talon Strike), which set their own values.</summary>
     protected GlacialBlast(Rime owner, int id, string name) : base(owner, id, name, AbilityCategory)
     {
         TargetedOffensive = true;
@@ -40,7 +29,6 @@ public partial class GlacialBlast : RimeAbility
 
     public override SimTime GetAdjustedCastTime(SimTime now = default)
     {
-        // Instant with full Glacial Assault stacks or during Wrath of Winter.
         if (GlacialAssaultReady || Rime.Auras.HasAura(WrathOfWinter.Buff, now)) return SimTime.Zero;
         double seconds = CastTime.TotalSeconds + ExtraCastTimeSeconds;
         double castHaste = CastHasteBonuses.Sum(bonus => bonus(now));
@@ -50,7 +38,6 @@ public partial class GlacialBlast : RimeAbility
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason) =>
         MeetsRequirements(explain, out reason) && base.CanCast(ctx, explain, out reason);
 
-    /// <summary>Talent and Winter Orb requirements, checked before the cooldown.</summary>
     protected virtual bool MeetsRequirements(bool explain, out string? reason)
     {
         if (Rime.HasIcyTalons)
@@ -78,14 +65,12 @@ public partial class GlacialBlast : RimeAbility
         DealDamage(ctx, target, damageMultiplier: multiplier, onLanded: assault ? (c, dealt) => Explode(c, target, dealt) : null);
     }
 
-    /// <summary>Removes the Glacial Assault stacks; returns the damage multiplier they give.</summary>
     protected double ConsumeGlacialAssault(SimulationContext ctx)
     {
         Rime.Auras.Remove(GlacialAssault.Buff, ctx.CurrentTime);
         return GlacialAssaultMultiplier;
     }
 
-    /// <summary>Called when a Glacial Assault hit on <paramref name="target"/> lands, with the damage it dealt.</summary>
     protected void Explode(SimulationContext ctx, EnemyTarget target, double initialDamage)
     {
         if (initialDamage <= 0.0) return;

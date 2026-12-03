@@ -8,10 +8,6 @@ using Superpower;
 
 namespace FellowshipSim.Engine;
 
-/// <summary>
-/// The engine in this process. Replays and sims run on thread-pool threads; a sim's fights use up to
-/// <see cref="SimSettings.DegreeOfParallelism"/> threads.
-/// </summary>
 public sealed class LocalSimEngine : ISimEngine
 {
     private readonly Vocabularies _vocabularies = new();
@@ -58,10 +54,6 @@ public sealed class LocalSimEngine : ISimEngine
         return await ReviewAsync(bytes.GetBuffer().AsMemory(0, (int)bytes.Length), playerId, progress, ct);
     }
 
-    /// <summary>
-    /// The review of player <paramref name="playerId"/> in a raw fight's UTF-8 JSON, read in one pass over its bytes
-    /// (<see cref="ReplayScriptBuilder"/>).
-    /// </summary>
     public async Task<ReviewArtifacts> ReviewAsync(ReadOnlyMemory<byte> rawFight, int playerId, IProgress<string>? progress = null,
         CancellationToken ct = default)
     {
@@ -83,7 +75,6 @@ public sealed class LocalSimEngine : ISimEngine
         return await ImportFightAsync(bytes.GetBuffer().AsMemory(0, (int)bytes.Length), playerId, profile, settings, ct);
     }
 
-    /// <summary>The import of player <paramref name="playerId"/> in a whole-fight file's UTF-8 JSON (<see cref="FightImport"/>).</summary>
     public Task<ImportedProfile> ImportFightAsync(ReadOnlyMemory<byte> wholeFight, int playerId, SimcProfile profile, SimSettings settings,
         CancellationToken ct = default) =>
         Task.Run(() => FightImport.Run(wholeFight, playerId, profile, settings), ct);
@@ -94,8 +85,6 @@ public sealed class LocalSimEngine : ISimEngine
         {
             SimChunks.CheckDungeon(settings);
             var simulator = SimChunks.NewSimulator(profile);
-            // The error of the fights merged so far, for the progress of a sim to a target error. A boxed value is
-            // written and read whole across threads.
             object? error = null;
             var result = simulator.Run(SimTime.FromSeconds(settings.DurationSeconds), settings.Iterations, settings.TargetCount,
                 settings.FirstSeed, settings.DegreeOfParallelism, rollTypicalFight: true,

@@ -1,13 +1,3 @@
-// The logged player's play in one prepared fight, per ability: casts a minute, the hero's resources at each cast, enemies
-// alive and enemies hit, boss or trash, target health, the player's buffs at the cast against their uptime, the player's
-// debuffs on the target, and the cast that follows. Reads the out dir of prepare.cs.
-//
-//     dotnet run .claude/skills/apl-from-logs/log-tables.cs -- <out dir>
-//
-// Writes to <out dir>:
-//   log-tables.txt  the tables
-//   log-casts.txt   every cast in order, with its resources, enemies alive and hit, target health and target
-//   log.json        each damage ID's damage, hits and crits, and each ability's casts, for compare.cs
 #:project ../../../src/FellowshipSim.Engine/FellowshipSim.Engine.csproj
 #:property PublishAot=false
 #:property JsonSerializerIsReflectionEnabledByDefault=true
@@ -35,9 +25,7 @@ string hero = (string)meta["hero"]!;
 var vocabulary = (await new LocalSimEngine().GetVocabularyAsync(hero))!;
 var auraSlugs = vocabulary.Auras.Select(a => a.Slug).ToHashSet();
 var resourceSlugs = vocabulary.Resources.Select(r => r.Slug).ToHashSet();
-// The hero's resources in the log: each LogResources entry whose resource is in the hero's vocabulary.
 var resources = LogResources.All.Where(r => resourceSlugs.Contains(r.Resource.AplName)).ToList();
-// Abilities off the global cooldown (auto attacks): the next-cast table passes over them.
 var heroModel = Catalog.CreateHero(hero);
 heroModel.Initialize();
 var offGcd = heroModel.Abilities.Where(a => a.IgnoresGcd).Select(a => a.Id).ToHashSet();
@@ -59,8 +47,6 @@ foreach (var a in root.GetProperty("master_data").GetProperty("actors").Enumerat
     if (a.TryGetProperty("petOwner", out var o) && o.ValueKind == JsonValueKind.Number) petOwner[a.GetProperty("id").GetInt32()] = o.GetInt32();
 bool Mine(int source) => source == player || petOwner.GetValueOrDefault(source) == player;
 
-// Each enemy instance is in combat from its first contact with the run's first tank or the player to its death, or to its
-// last contact without one.
 var dungeonFight = JsonNode.Parse(File.ReadAllText(Path.Combine(outDir, "dungeon-fight.json")))!;
 var spans = new Dictionary<(int, int), (double From, double To)>();
 foreach (var c in dungeonFight["enemy_contacts"]!.AsArray())
@@ -83,11 +69,9 @@ var combat = spans.Select(kv => (Key: kv.Key, From: kv.Value.From, To: deaths.Tr
 int Alive(double t) => combat.Count(c => c.From <= t && c.To > t);
 bool BossUp(double t) => combat.Any(c => c.Boss && c.From <= t && c.To > t);
 
-// One pass: the player's buffs and their uptime, enemy health, the player's hits and casts.
 var buffs = new Dictionary<int, double>();
 var uptime = new Dictionary<int, double>();
 var health = new Dictionary<(int, int), double>();
-// The player's debuffs on each enemy instance.
 var debuffs = new HashSet<(int Target, int Instance, int Ability)>();
 var casts = new List<Cast>();
 var hits = new List<(double T, int Ability, int Target, int Instance, double Amount, bool Crit)>();
@@ -110,7 +94,6 @@ foreach (var e in events)
     if (type == "damage" && Mine(source) && creatureOf.ContainsKey(target))
         hits.Add((t, ability, target, targetInstance, e.GetProperty("amount").GetDouble(),
             Int(e, "hitType", 0) is ReplayScriptBuilder.HitTypeCrit or ReplayScriptBuilder.HitTypeGrievousCrit));
-    // The log repeats some casts with "fake": true.
     if (type != "cast" || source != player || e.TryGetProperty("fake", out var fake) && fake.ValueKind == JsonValueKind.True) continue;
     var amounts = new Dictionary<string, double>();
     if (e.TryGetProperty("sourceResources", out var sr) && sr.TryGetProperty("resources", out var list))
@@ -127,7 +110,6 @@ foreach (var e in events)
 }
 foreach (var (ability, since) in buffs) uptime[ability] = uptime.GetValueOrDefault(ability) + fightSeconds - since;
 
-// Enemies hit: distinct enemies hit by the cast's ability ID from 0.05 s before the cast to 0.3 s after it.
 var hitsByAbility = hits.GroupBy(h => h.Ability).ToDictionary(g => g.Key, g => g.OrderBy(h => h.T).ToList());
 int EnemiesHit(Cast c) => hitsByAbility.TryGetValue(c.Ability, out var l)
     ? l.Where(h => h.T >= c.T - 0.05 && h.T <= c.T + 0.3).Select(h => (h.Target, h.Instance)).Distinct().Count() : 0;
@@ -195,7 +177,6 @@ sb.AppendLine("An action-list name in [brackets] is not in the hero's vocabulary
 foreach (var g in casts.GroupBy(c => c.Name).OrderByDescending(g => g.Count()))
 {
     var l = g.ToList();
-    // The rows with the largest gap between the share at cast and the uptime come first: the buffs the player waits for or spends.
     var rows = l.SelectMany(c => c.Buffs).GroupBy(b => b).Where(b => b.Count() >= 0.1 * l.Count)
         .OrderByDescending(b => Math.Abs((double)b.Count() / l.Count - uptime.GetValueOrDefault(b.Key) / fightSeconds)).ToList();
     if (rows.Count == 0) continue;

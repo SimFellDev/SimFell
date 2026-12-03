@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Heroes.Tariq.Talents;
 
 partial class TheMotherload
 {
-    /// <summary>The Motherload, talent 672 of the game data.</summary>
     public const int TalentId = 672;
 
-    /// <summary>Game data: <c>name</c> of talent 672.</summary>
     public const string TalentName = "The Motherload";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 672.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_SoulGrave_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 672.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>DamagePerUniqueTarget.Scaler, Ink.BouncyProjectile.Talent.DamagePerUniqueTarget.Scaler</c> of talent 672; Chain Lightning (ability 1237).</summary>
         public const double DamagePerUniqueTargetScaler = 0.5;
 
-        /// <summary>Game data: tuning <c>IncreasedDamage.DamageMultiplier, Ink.BouncyProjectile.Talent.IncreasedDamage.DamageMultiplier</c> of talent 672; Chain Lightning (ability 1237), DamageScale MultiplyCompound.</summary>
         public const int IncreasedDamageDamageMultiplier = 1;
     }
 

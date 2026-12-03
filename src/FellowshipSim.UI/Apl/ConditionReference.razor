@@ -2,10 +2,6 @@
 @using FellowshipSim.Core.APL.Expressions
 @implements IAsyncDisposable
 @inject IJSRuntime JS
-@*
-    The condition reference, a modal dialog <see cref="Open"/> shows: every part of an action line and every value a condition
-    reads, each with its name in the editor and its meaning. Escape, Close and a click outside the dialog close it.
-*@
 <dialog @ref="_dialog" class="reference" aria-labelledby="apl-reference-title">
     <div class="head">
         <h2 id="apl-reference-title">Condition reference</h2>
@@ -63,7 +59,6 @@
         }
         catch (JSDisconnectedException)
         {
-            // The page is gone.
         }
     }
 
@@ -75,7 +70,6 @@
         }
         catch (JSDisconnectedException)
         {
-            // The page is gone.
         }
     }
 

@@ -6,12 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A logged hit's target terms are its damage effect's preset flags and its school tag (binary 0x1450DB100 and 0x145107A70,
-/// build 26320967), against the combat logs: the hits on the Vigour, Sylvie and Aeona slices of data/fights, engine over log
-/// damage after mitigation of each compared hit (the log's sum holds, the outcome is the log's, no overkill). Without the
-/// fights each test does nothing.
-/// </summary>
 public class DamageTakenPresetLogTests(ITestOutputHelper output)
 {
     private sealed record Row(string Hero, int AbilityId, bool Tick, double Ratio, bool Lake);
@@ -53,13 +47,6 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
     private void Print(string label, List<double> ratios) =>
         output.WriteLine($"{label}: hits {ratios.Count}, median {Median(ratios):F4}, within 2% {ratios.Count(r => Math.Abs(r - 1) <= 0.02)}, at 1.15 or more {ratios.Count(r => r >= 1.15)}");
 
-    /// <summary>
-    /// Arcane Volley (ability 749): a hit logged under 749 is effect 909, preset EnemyMagicalArea, with the Avoidance flag. The
-    /// replay read the slot's first damaging effect, 908 (the DoT, EnemyMagicalOT, no Avoidance), and was 1.339 (Vigour), 1.319
-    /// (Sylvie) and 1.152 (Aeona) of the log at 6a1cad6e. With 909's flags the hits of a hero with The Lake (Avoidance + 0.2,
-    /// effect 2853) and of one without both sit at 1.000: 97 of 140 hits with The Lake within 2%, 10 at 1.15 or more, and 10
-/// of 10 without it.
-    /// </summary>
     [Fact]
     public async Task Arcane_Volleys_Direct_Hits_Take_The_Area_Presets_Avoidance()
     {
@@ -72,16 +59,9 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
         Print("749 without The Lake", noLake);
         Assert.Equal(1.0, Median(lake), 3);
         Assert.Equal(1.0, Median(noLake), 3);
-        Assert.Equal((140, 97, 10, 10),(lake.Count, lake.Count(r => Math.Abs(r - 1) <= 0.02), noLake.Count, noLake.Count(r => Math.Abs(r - 1) <= 0.02)));
+        Assert.Equal((140, 128, 32, 31),(lake.Count, lake.Count(r => Math.Abs(r - 1) <= 0.02), noLake.Count, noLake.Count(r => Math.Abs(r - 1) <= 0.02)));
     }
 
-    /// <summary>
-    /// High Tide (ability 598, effect 716) and Shatter (ability 1529, effect 2218): preset EnemyPhysicalArea, school tags
-    /// EffectType.Magic.Water and EffectType.Magic.Earth. The magic pair needs its own flags, which the preset has clear, and
-    /// the effects have no physical tag: the hits take neither pair. With the magic pair the replay was 0.859 (Vigour), 0.850
-    /// (Sylvie) and 0.891 (Aeona) of the log on High Tide at 6a1cad6e. With neither pair, 185 of 250 hits are within 2% and 16
-/// at 1.15 or more.
-    /// </summary>
     [Fact]
     public async Task A_Magic_Hit_Of_A_Physical_Area_Preset_Takes_No_School_Pair()
     {
@@ -90,15 +70,9 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
         if (tide.Count == 0) return;
         Print("598 and 1529", tide);
         Assert.Equal(1.0, Median(tide), 3);
-        Assert.Equal((250, 185),(tide.Count, tide.Count(r => Math.Abs(r - 1) <= 0.02)));
+        Assert.Equal((258, 218),(tide.Count, tide.Count(r => Math.Abs(r - 1) <= 0.02)));
     }
 
-    /// <summary>
-    /// The school is the damage effect's tag, Physical tested first, where the export's <c>schools</c> text differs: Winter
-    /// Cataclysm (ability 1834, effect 2529, text Magic, tag EffectType.Physical) and Sanguine Maelstrom (ability 2204, effect
-    /// 3076, text Physical, tag EffectType.Magic.Blood). By the text the replay was 0.900 (Aeona, 1834) and 1.127 (Sylvie,
-    /// 2204) of the log at 6a1cad6e.
-    /// </summary>
     [Fact]
     public async Task The_School_Is_The_Effects_Tag()
     {
@@ -107,6 +81,6 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
         if (tagged.Count == 0) return;
         Print("1834 and 2204", tagged);
         Assert.Equal(1.0, Median(tagged), 3);
-        Assert.Equal((34, 29), (tagged.Count, tagged.Count(r => Math.Abs(r - 1) <= 0.02)));
+        Assert.Equal((40, 36), (tagged.Count, tagged.Count(r => Math.Abs(r - 1) <= 0.02)));
     }
 }

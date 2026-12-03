@@ -6,25 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Xavian's heal and absorb against the combat logs, for each Xavian of a whole-fight file of data/fights. The Strength is
-/// the player's <c>combatantinfo</c> <c>strength</c>, and the Expertise is its <c>expertise</c> rating's
-/// (<see cref="StatDiminishingReturns.FromRating"/>) and the Emerald node Tactician's Accumen of its <c>emerald</c> power
-/// (<see cref="Emerald.AllNodes"/>; the rating leaves it out). An event is compared when no aura on Xavian is of an effect
-/// with a modifier of a source attribute of the heal or absorb (Strength, PrimaryAttribute, PrimaryAttributeMultiplier,
-/// PrimaryAttributeFlatBonus, Expertise, ExpertiseRating, HealScale, OutgoingAbsorptionMultiplier; by the aura's log ID,
-/// the effects of codex-export/entities.jsonl; Solar Shield's own effect 2551 aside) and no aura on the target is of an
-/// effect with a modifier of IncomingHealMultiplier, IncomingHealSign or IncomingAbsorptionMultiplier.
-/// <list type="bullet">
-/// <item>Brilliant Flare (ability 1860): each non-crit heal's <c>amount</c> + <c>overheal</c> is within the spread, ±10%, of
-/// 7.52 × Strength × (1 + Expertise).</item>
-/// <item>Solar Shield (effect 2551, log ID 1002551): each <c>applybuff</c>'s <c>absorb</c> is within 1% of 22.998 ×
-/// Strength × (1 + Expertise).</item>
-/// </list>
-/// Each file's counts are the test's: the 20 files with a Xavian. Two Solar Shields are out of 1% and not yet explained:
-/// 1.045 of the expected absorb in b649dhNptyW132Tm fight 5 (the build of qrdKLXWa4yR81gHk fight 2, whose 3 are within) and
-/// 1.023 in Fc8v6yWxD14GQMnV fight 19. Without the files or the export it does nothing.
-/// </summary>
 public class BrilliantFlareLogTests(ITestOutputHelper output)
 {
     private static readonly string[] SourceAttributes =
@@ -36,10 +17,8 @@ public class BrilliantFlareLogTests(ITestOutputHelper output)
     private static readonly string[] TargetAttributes =
         [nameof(StatType.IncomingHealMultiplier), "IncomingHealSign", nameof(StatType.IncomingAbsorptionMultiplier)];
 
-    /// <summary>Game data: <c>Sune.CastedSingleTargetHeal.HealStrengthCoefficient</c> of effect 2573.</summary>
     private const double FlareCoefficient = 7.52;
 
-    /// <summary>Game data: <c>Sune.SingleTargetAbsorb.AbsorbStrengthCoefficient</c> of <c>GE_Sune_SingleTargetAbsorb_Absorb</c>.</summary>
     private const double ShieldCoefficient = 22.998;
 
     private const int FlareId = 1860, ShieldLogId = 1_002_551;
@@ -116,10 +95,6 @@ public class BrilliantFlareLogTests(ITestOutputHelper output)
         Assert.Equal((flares, flaresWithin, shields, shieldsWithin), (flareCount, flareWithin, shieldCount, shieldWithin));
     }
 
-    /// <summary>
-    /// The player's Expertise: its <c>combatantinfo</c> rating's, and the Tactician's Accumen node of the highest rank its
-    /// <c>emerald</c> power reaches.
-    /// </summary>
     private static double Expertise(JsonElement combatantInfo)
     {
         double emerald = Num(combatantInfo, "emerald");
@@ -127,7 +102,6 @@ public class BrilliantFlareLogTests(ITestOutputHelper output)
         return StatDiminishingReturns.FromRating(Num(combatantInfo, "expertise")) + (node?.Value("ExpertiseBonus") ?? 0);
     }
 
-    /// <summary>The log IDs (effect ID + 1,000,000) of the export's effects with a modifier of a source and of a target attribute.</summary>
     private static (HashSet<int> Source, HashSet<int> Target) EffectLogIds(string export)
     {
         var source = new HashSet<int>();

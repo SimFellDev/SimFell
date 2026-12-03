@@ -1,6 +1,6 @@
 # Gunde: what the logs showed
 
-The mechanics below are from the combat logs, beyond the tooltips. Each point is also in a comment beside its code. Measured on 5 Gunde logs (Apostate Veras, Urrak Markets, Empyrean Sands and Wyrmheart, July to September 2026)
+The mechanics below are from the combat logs, beyond the tooltips. Measured on 5 Gunde logs (Apostate Veras, Urrak Markets, Empyrean Sands and Wyrmheart, July to September 2026)
 unless noted. Only the two Y4wpb2f3gc8LqJDX fights (22 September 2026) are from after patch 0.4.5.0.
 
 ## Rend
@@ -45,12 +45,14 @@ unless noted. Only the two Y4wpb2f3gc8LqJDX fights (22 September 2026) are from 
 
 ## Heart Splitter
 
-- **Exsanguinate:** 30% of the Rend still to deal on the target, after the strike's own Rend. The Rend already dealt
-  is not in it. It never crits and takes no damage multipliers, its target's included: on an enemy taking 4 times the
+- **Exsanguinate:** 30% of the Rend still to deal on the target, after the strike's own Rend. It comes with the hit
+  (n7zxK8harZT2wjDB fight 9 @ 16.404, Bloodfang#2). The Rend already dealt is not in it: with it, Exsanguinate is above
+  the log's, and without it much nearer (Y4wpb2f3gc8LqJDX fight 25, 1375 hits). It never crits and takes no damage multipliers, its target's included: on an enemy taking 4 times the
   damage, the strike's own Exsanguinate is 1.000 of the exact replay's (medians; 67qwcRKCWYFzyxPA fight 6, 24 hits;
   8vb2pTAhFQRcktaD fight 2, 16 hits; DYL3Ph6Fkgp8jVbw fight 1, 13 hits; 77 hits in 8 fights), and the explosion's hit on
   such an enemy equals its hit on another enemy of the pulse (Ab1yCxVcNBHPz6t8 fight 7, 77 hits). Game data (build
-  26320967): effect 3239 and the explosion have the preset Empty of DT_EffectCalculationPresets.
+  26320967): effect 3239 (GE_Gunde_HeavyMeleeDotBased_DotBonusDamage) and the explosion have the preset Empty of
+  DT_EffectCalculationPresets, with ApplyTargetIncomingDamageHealingMultipliers off.
 - **Oathshatter's explosion:** each other enemy takes 50% of Exsanguinate x sqrt(10/N) beyond 10 other enemies
   (Blueprint row Gunde.HeavyMeleeDotBased.Talent.CritToAoe.TargetThresholdScaling, build 26320967). The explosion's hit
   over the strike's own Exsanguinate is 0.5000 on 9 and on 10 others, 0.4767 on 11 and 0.4082 on 15 (Ab1yCxVcNBHPz6t8
@@ -69,26 +71,47 @@ unless noted. Only the two Y4wpb2f3gc8LqJDX fights (22 September 2026) are from 
   and 0x145107B15). The log's tick over the exact
   replay's tick without the multiplier is 4.000 on an enemy taking 4 times the damage (medians; CwmX2Tb8GA6hyc1v fight
   8, 124 ticks; Ab1yCxVcNBHPz6t8 fight 7, 69 ticks; 67qwcRKCWYFzyxPA fight 6, 32 ticks; 250 ticks in 6 fights), 1.100
-  and 1.300 at 1.1 and 1.3 times (DrabZB8wYcQ4fx6m fight 33, 67 and 46 ticks) and 0.996 on the other enemies (13,976
-  ticks). The replay's Slaughter calibration goes from 1.066 to 0.999 with it.
+  and 1.300 at 1.1 and 1.3 times (DrabZB8wYcQ4fx6m fight 33, 67 and 46 ticks), 0.199 at 0.2 times (CwmX2Tb8GA6hyc1v
+  fight 8, 3 ticks) and 0.996 on the other enemies (13,976 ticks). The replay's Slaughter calibration goes from 1.066 to
+  0.999 with it.
 - **Rend after Slaughter:** Slaughter takes every Rend stack (1,557 enemies in the 20 fights of patch 0.5.0.0: 86
   stacks each before, 0.1 after). The Rend grows back to 8.5 stacks 3s later, 16.8 at 6s, 24.2 at 10s and 29.5 at 20s.
   The exact replay's Rend on the same enemies is 0.991, 0.976, 0.988 and 0.966 of it. Blueprint GA_Gunde_InstantAoeDot
   (build 26320967) zeroes every bucket of each enemy's Rend and removes it; the next hit with a share starts a new Rend.
-- **Grim Carve:** spins land 0.17-0.24s, 0.64-0.71s and 1.14-1.21s after the cast, not hasted. Serrated Edge is used up
-  as Grim Carve is cast, and every spin gets it.
-- **Crimson Strikes:** the next cast that applies Rend gets +15% on all its hits. A Grim Carve spin after a Blood Arc uses it up without the bonus if the Grim Carve was cast first. Bleeding Hearts' extra strike has no share of it.
-- **Serrated Edge:** lasts 8s (the tooltip says 10). The next Heart Splitter, Rupture, Reaver's Edge or Grim Carve uses it
-  up; Owed in Blood, Reign in Blood, Slaughter, Fated Strike, Warbound and Jawbreaker leave it.
-- **Bloodbound Spirit:** 5 pulses, 0.035s after the cast and then every 1.5s, each with the damage of the first (Drakheim's Absolution's Main Stat from the cast included). It has no cast time since patch 0.4.5.0.
+- **Grim Carve:** spins land 0.17-0.24s, 0.64-0.71s and 1.14-1.21s after the cast, not hasted (Y4wpb2f3gc8LqJDX fight
+  25, 40 casts). Each spin hits the enemies present as it lands. Serrated Edge is used up as Grim Carve is cast, and
+  every spin gets it (n7zxK8harZT2wjDB fight 9, Chains#3 @ 108.0).
+- **Crimson Strikes:** the next cast that applies Rend gets +15% on all its hits. A Grim Carve spin after a Blood Arc uses it up without the bonus if the Grim Carve was cast first (Y4wpb2f3gc8LqJDX fight 25 @ 32.297-32.560: the fight's 330 such spins are well below the engine's with the bonus, and the other spins are close to it). Bleeding Hearts' extra strike has no share of it (Y4wpb2f3gc8LqJDX fight 25, 6 casts with both strikes crit).
+- **Serrated Edge:** lasts 8s, the duration of effect 3232 (the tooltip says 10). The next Heart Splitter, Rupture,
+  Reaver's Edge or Grim Carve uses it up; Owed in Blood, Reign in Blood, Slaughter, Fated Strike, Warbound and
+  Jawbreaker leave it (Y4wpb2f3gc8LqJDX fight 25, 157 Serrated Edges).
+- **Bloodbound Spirit:** 5 pulses, 0.035s after the cast and then every 1.5s, not hasted (Y4wpb2f3gc8LqJDX fight 25, 5
+  casts). Each pulse has the damage, crit chance and crit power of the first: with the Strength at each pulse the
+  engine is above the log without Rising Spirit, and further above with its stacks (fight 25). The first pulse has the
+  Main Stat of Drakheim's Absolution, granted as the cast completes (by the relic passive Accursed Trophy since build
+  0.5.0, by a set bonus before it): without it every pulse is above the engine's (gpfHLmTBrqcd3Zn4 fight 37,
+  n7zxK8harZT2wjDB fight 9). It has no cast time since patch 0.4.5.0 (16 September 2026), and the game data still has
+  one.
+- **Double Strike:** in melee both hits land with the cast; at range each lands after it at its own delay
+  (Y4wpb2f3gc8LqJDX fight 25).
+- **Reaver's Edge:** crits, though the game data lists no Critical Strike for it.
+- **Jawbreaker:** 180 intervals, none shorter than the game data's 16s cooldown.
+- **Cooldowns:** Haste shortens the cooldowns of Reaver's Edge, Blood Arc, Heart Splitter and Grim Carve once at the
+  cast: the length over 1 + Haste, then a recovery rate of 1. Rupture's and Slaughter's cooldowns are not hasted.
+- **Global cooldown:** Reign in Blood (69 logs), Slaughter and Owed in Blood take none (Gunde guide corpus).
+- **Bloodbath:** the buff comes as Grim Carve is cast, and stays through a death (1 death).
+- **Harvester's Toll:** the buff comes with the Rupture, before its hit (Y4wpb2f3gc8LqJDX fight 25 @ 26.616). Effect
+  3218's text gives a value different from talent 767's, and the talent's is the one used.
 - **Fated Strike:** the cleave hits are logged as Fated Strike too; each is 2.874 / 7.39 x sqrt(3/N) of the hit on the
   target.
-- **Attack:** a 1.5s swing shortened by Haste (1.27-1.30s apart at about 15% Haste).
+- **Attack:** a 1.5s swing shortened by Haste (1.27-1.30s apart at about 15% Haste; n7zxK8harZT2wjDB fight 9). Every
+  swing is logged as a cast.
 
 ## Resources
 
 - Gunde has no resource of his own: the logs report none for him.
-- **Spirit Refund:** Rising Spirit comes as the first hit of an ability that applies Rend lands, and 5 Blood Feathers
+- **Spirit Refund:** hero 9's Spirit text: "whenever you use an ability that applies Rend, causing Blood Feathers to be
+  created on the ground near you", with Rising Spirit and a Spirit Point (game data ability 1522). Rising Spirit comes as the first hit of an ability that applies Rend lands, and 5 Blood Feathers
   come with it; their Owed in Blood stacks follow about 0.5s later (Y4wpb2f3gc8LqJDX fight 25 @ 24.978).
 - **Owed in Blood:** stacks last 90s (45s before patch 0.4.5.0). A pickup at 150 stacks is logged as a refresh with no
   stacks. A replay follows the log's stacks; a sim picks up every feather 0.5s after it appears.
@@ -101,12 +124,17 @@ unless noted. Only the two Y4wpb2f3gc8LqJDX fights (22 September 2026) are from 
   of the log's with it, 0.866 without), and swaps 3256 for effect 3257 with a stack per Blood Feather to drop, a third
   of the stacks consumed (84 -> 28, 51 -> 17, 80 -> 27). It drops 10 at once and 10 more every 2s.
 
-## Not yet checked against a log
+## Unverified
 
 - Ancestral Instinct, Murder of Crows, Raven's Precision, Bloodcraze, Sundered Flesh and Massacre are built from their
-  tooltips and the game data (marked `UNVERIFIED` in their files).
+  tooltips and the game data. No log has confirmed them.
 - The chance of a Blood Feather per Rend tick has no game data; 0.15 is an estimate from fight 25.
 - Bloody Mess's extra spins come as far apart as the first three.
+- Carnage's reduction of Rupture's and Heart Splitter's cooldowns is in cooldown seconds. With Bloody Mess's cooldown
+  recovery of 1.1, each cooldown ends (length - reduction) / 1.1 seconds after its cast.
+- **Sundered Flesh:** the instant hit is logged as Rend (Blueprint GA_Gunde_Passive_Talent_InstantDeathFromDot). Its
+  check runs after each Rend or Slaughter tick and at no other time, so a Reaver's Edge hit does not set it off. The
+  bleed stays on the enemy and ticks on, and an enemy with no health left takes no more Sundered Flesh hits.
 
 ## Not yet explained
 

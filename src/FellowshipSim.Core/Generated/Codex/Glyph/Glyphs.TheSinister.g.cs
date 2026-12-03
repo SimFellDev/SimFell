@@ -4,28 +4,20 @@ namespace FellowshipSim.Core.Customization.Glyphs;
 
 partial class TheSinister
 {
-    /// <summary>The Sinister, glyph 701 of the game data.</summary>
     public const int GlyphId = 701;
 
-    /// <summary>Game data: <c>name</c> of glyph 701.</summary>
     public const string GlyphName = "The Sinister";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of glyph 701.</summary>
     public const string GlyphIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Icons_BlessingRuneIcon_Unallocated_05_full.webp";
 
-    /// <summary>Game data: <c>maxRank</c> of glyph 701.</summary>
     public const int GlyphMaxRank = 4;
 
-    /// <summary>Game data: <c>abilityRank</c> of glyph 701.</summary>
     public const int GlyphAbilityRank = 185;
 
-    /// <summary>Game data: the tuning values of glyph 701.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>AdditionalCritChance</c> of glyph 701; Finesse E (effect 3182), CritChance Additive, by rank.</summary>
         public static readonly double[] AdditionalCritChanceByRank = [0.01, 0.02, 0.03, 0.04];
 
-        /// <summary>Game data: tuning <c>CritPowerMultiplier</c> of glyph 701; Finesse E (effect 3182), CritMultiplier Multiplicitive, by rank.</summary>
         public static readonly double[] CritPowerMultiplierByRank = [1.05, 1.1, 1.15, 1.2];
     }
 

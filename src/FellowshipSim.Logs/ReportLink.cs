@@ -2,10 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace FellowshipSim.Logs;
 
-/// <summary>A FellowshipLogs report, optionally narrowed to a fight and a player (from a pasted link or a bare code).</summary>
 public sealed record ReportLink(string ReportCode, int? FightId, int? PlayerId)
 {
-    /// <summary>The report's FellowshipLogs page, with its fight and player when set.</summary>
     public string Url
     {
         get
@@ -15,9 +13,6 @@ public sealed record ReportLink(string ReportCode, int? FightId, int? PlayerId)
         }
     }
 
-    /// <summary>
-    /// Reads "https://www.fellowshiplogs.com/reports/CODE?fight=7&amp;source=1" or just "CODE".
-    /// </summary>
     public static ReportLink Parse(string linkOrCode)
     {
         if (string.IsNullOrWhiteSpace(linkOrCode)) throw new ArgumentException("Paste a FellowshipLogs report link or code.");

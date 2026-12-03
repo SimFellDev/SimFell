@@ -2,23 +2,8 @@ using FellowshipSim.Core.Heroes.Gunde.Abilities;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// How long Gunde's cooldowns last: the base durations and charges, and what haste does to them (Reaver's Edge, Blood Arc, Heart
-/// Splitter, Grim Carve and the auto attack are shortened by it, at the cast). The talents that shorten them are in GundeTalents.cs.
-///
-/// Every duration is checked by the ability being not ready 0.1s before its end and ready 0.1s after.
-/// </summary>
 public class GundeCooldowns
 {
-    // ---- Base durations and haste
-
-    /// <summary>
-    /// Reaver's Edge has a 5 second cooldown, Blood Arc 9, Heart Splitter 12 and Grim Carve 15, and haste shortens them:
-    /// base / (1 + haste).
-    ///
-    /// Haste is a cooldown reduction here, applied once at the cast (the length is divided by 1 + haste): the cooldown then runs in real
-    /// time, with no acceleration (recovery rate 1). Charge cooldowns are different: their haste is an acceleration.
-    /// </summary>
     [Theory]
     [InlineData("Reaver's Edge", 5, 0.0)]
     [InlineData("Reaver's Edge", 5, 0.2)]
@@ -35,17 +20,13 @@ public class GundeCooldowns
         f.Cast(ability);
         double end = f.CompletedAt(ability) + cooldown / (1 + haste);
 
-        Assert.Equal(1.0, f.AccelerationRate(ability)); // a reduction at the cast, not an acceleration
+        Assert.Equal(1.0, f.AccelerationRate(ability));
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(ability));
         f.WaitUntil(end + 0.1);
         Assert.True(f.IsReady(ability));
     }
 
-    /// <summary>
-    /// The cooldowns of Rupture (60 seconds), Slaughter (30), Reign in Blood (90), Owed in Blood (3), Butcher's Hook (30), Jawbreaker (16)
-    /// and Reckless Abandon (30) are not shortened by haste.
-    /// </summary>
     [Theory]
     [InlineData("Rupture", 60, 0.0)]
     [InlineData("Rupture", 60, 0.5)]
@@ -64,7 +45,7 @@ public class GundeCooldowns
     public void Fixed_Cooldowns_Ignore_Haste(string ability, double cooldown, double haste)
     {
         var f = StepFights.Gunde(haste: haste);
-        f.Apply(OwedInBlood.Buff, stacks: 1); // enough to cast Owed in Blood
+        f.Apply(OwedInBlood.Buff, stacks: 1);
 
         f.Cast(ability);
         double end = f.CompletedAt(ability) + cooldown;
@@ -75,12 +56,6 @@ public class GundeCooldowns
         Assert.True(f.IsReady(ability));
     }
 
-    // ---- Warbound
-
-    /// <summary>
-    /// Warbound has 2 charges of 8 seconds, and haste does not shorten them: two casts in a row, a third refused, and the first charge
-    /// back 8 seconds after the first cast, at 50% haste.
-    /// </summary>
     [Fact]
     public void Warbound_Has_2_Charges_Of_8_Seconds_Ignoring_Haste()
     {
@@ -99,9 +74,6 @@ public class GundeCooldowns
         check.True(f.IsReady<Warbound>());
     }
 
-    // ---- Attack
-
-    /// <summary>Your auto attack swings every 1.5 seconds, shortened by haste: 1.5 / (1 + haste).</summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.2)]

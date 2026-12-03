@@ -1,11 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
-/// <summary>
-/// Ability 1270 (Spirit ability): a cast, then a channel in which a jet of fire deals Intellect fire damage on a period to
-/// all enemies in a cone in front of the hero. Each hit extends the duration of the hero's active damage over time effects
-/// on the targets and applies a stacking damage over time to them (<see cref="IncinerateDot"/>). Grants Spirit of
-/// Heroism. Damage falls off with the target count (game data targetCountFalloff, effect 1830).
-/// </summary>
 public partial class Incinerate : ArdeosAbility
 {
     public IncinerateDot Dot { get; }
@@ -15,10 +9,8 @@ public partial class Incinerate : ArdeosAbility
         BaseCoefficient = Constants.IntellectCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         GlobalCooldownSeconds = AbilityGlobalCooldown;
-        // UNVERIFIED: castable while the global cooldown runs (in-game play); the game data record has no flag for it.
         UsableDuringGcd = true;
         SetChannel(AbilityChannelTime, AbilityChannelTick);
-        // Combat logs: the first hits come one server frame after the channel starts (yMAZVJL9hTpFjqbC fight 7).
         ChannelTicksOnStart = true;
         ChannelPartialFinalTick = true;
         AoeTargetThreshold = Constants.TargetCountDamageScalingThreshold;
@@ -27,8 +19,6 @@ public partial class Incinerate : ArdeosAbility
         {
             if (hit.Target == null || hit.SimContext is not { } ctx) return;
             var dots = owner.Dots;
-            // Combat logs (yMAZVJL9hTpFjqbC fight 7, Fire Ball on 19.4 @ 42.08-47.45s): the hits leave the effect its
-            // full duration after the last one; an effect never has more than its full duration left.
             foreach (var dot in dots.On(hit.Target).Where(d => d.Effect != Dot).ToList())
             {
                 dots.Extend(ctx, dot, Constants.DotDurationIncrease, maxRemainingSeconds: dot.FullDurationSeconds);
@@ -37,7 +27,6 @@ public partial class Incinerate : ArdeosAbility
         };
     }
 
-    /// <summary>Ardeos's Spirit ability: it needs and spends the Spirit ability's cost in Spirit Points.</summary>
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
     {
         double points = Owner.ResourceAmount(Hero.SpiritPoints);

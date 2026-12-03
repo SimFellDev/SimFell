@@ -1,7 +1,3 @@
-// Shows a review page in the app page itself: its markup in a shadow root, styled by review.css with the app's colours
-// in place of the page's own stylesheet. A step link scrolls to its step; a link to another review page opens it in the
-// app. The page's file is fetched from the review address when the app shares its origin (the web app), else read
-// through .NET (the desktop app's review host is another origin).
 let sheet = null;
 
 async function styles() {
@@ -17,13 +13,10 @@ async function read(url, dotnet) {
     const response = await fetch(url, { credentials: 'same-origin' });
     if (response.ok) return await response.text();
   } catch {
-    // Another origin: read through .NET.
   }
   return await dotnet.invokeMethodAsync('Read');
 }
 
-// A script parsed by DOMParser never runs, so the page's own script goes in afresh, reading its markup from
-// window.reviewRoot: its row toggles and engine states work here as they do in the saved file.
 function runPageScript(page) {
   window.reviewRoot = page;
   for (const parsed of page.querySelectorAll('script:not([type])')) {
@@ -65,7 +58,6 @@ export async function show(host, url, dotnet) {
   return !!html;
 }
 
-// Saves the review page shown as its own HTML file, with its own stylesheet.
 export function save(host, fileName) {
   if (!host.reviewHtml) return;
   const link = document.createElement('a');

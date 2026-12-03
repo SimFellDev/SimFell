@@ -1,7 +1,3 @@
-// Packages the extension: `npm run package -- [<target>|all] [--version <x.y.z>]` (win32-x64 when no target is given;
-// package.json's version when none is given). Each target's language server is published self-contained for its runtime
-// into server/, so the extension needs no .NET install and no network. Each package has the repository's LICENSE as
-// LICENSE.txt.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, rmSync } from "node:fs";
 import { parseArgs } from "node:util";

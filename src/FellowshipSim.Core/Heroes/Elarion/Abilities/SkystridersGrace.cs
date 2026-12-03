@@ -1,9 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Elarion.Abilities;
 
-/// <summary>
-/// Ability 1304: "You are granted Haste. Can be used during Global Cooldown and while Casting or
-/// Channeling." Has a cooldown; effect 1869 (Haste).
-/// </summary>
 public partial class SkystridersGrace : ElarionAbility
 {
     public const int BuffEffectId = 1869;

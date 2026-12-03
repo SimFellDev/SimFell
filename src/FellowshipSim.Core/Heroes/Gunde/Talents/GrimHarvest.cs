@@ -2,11 +2,6 @@ using FellowshipSim.Core.Heroes.Gunde.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Gunde.Talents;
 
-/// <summary>
-/// Talent 766 / effect 3206: "Your Reaver's Edge, Blood Arc, Heart Splitter, and Rupture have a chance to reset
-/// the cooldown of Grim Carve and grant you Grim Harvest for a time, causing your next Grim Carve to have increased
-/// Critical Strike chance." Rolled once per cast. Crit chance beyond a guaranteed crit is a grievous crit.
-/// </summary>
 public partial class GrimHarvest : Talent
 {
     public const int EffectId = 3206;

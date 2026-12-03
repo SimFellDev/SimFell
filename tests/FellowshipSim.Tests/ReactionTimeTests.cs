@@ -8,17 +8,8 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// How long players take to cast once they can, for one hero over every downloaded fight (data/fights) of the patch the
-/// engine models. An exact replay casts at the log's times, so at each cast on the global cooldown the engine knows what
-/// held the hero last: the global cooldown, a cast time, a channel or the ability's own cooldown. The delay is the log's
-/// cast time less the end of that hold. REACTION_HERO names the hero; without it the test does nothing. The result is
-/// saved as data/accuracy/&lt;Hero&gt;/reaction.txt.
-/// Run with: REACTION_HERO=Rime dotnet test -c Release --filter ReactionTimeTests
-/// </summary>
 public class ReactionTimeTests(ITestOutputHelper output)
 {
-    /// <summary>A delay longer than this is the player doing something else (moving, waiting), not reacting.</summary>
     private const double IdleSeconds = 1.0;
 
     private sealed record Delay(string Hold, string Ability, double Seconds, string Fight, double At);
@@ -40,7 +31,6 @@ public class ReactionTimeTests(ITestOutputHelper output)
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals(heroName, StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
-                // A fight without the player's character (no combatantinfo) has no hero to replay.
                 if (script.FightDate is not { } date || !GamePatch.Current.Covers(date, null) || script.Character == null) continue;
                 var hero = ReplayDriver.CreateHero(script);
                 var driver = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false });
@@ -63,7 +53,6 @@ public class ReactionTimeTests(ITestOutputHelper output)
         Assert.NotEmpty(delays);
     }
 
-    /// <summary>Records, at each cast on the global cooldown, the delay after whatever held the hero last.</summary>
     private static void Watch(Hero hero, string fight, List<Delay> delays)
     {
         SimTime gcdEnd = SimTime.FromSeconds(-1), castEnd = SimTime.FromSeconds(-1), channelEnd = SimTime.FromSeconds(-1);
@@ -74,7 +63,6 @@ public class ReactionTimeTests(ITestOutputHelper output)
             var holds = new List<(string Hold, SimTime End)> { ("global cooldown", gcdEnd), ("cast time", castEnd), ("channel", channelEnd) };
             if (readyAt.TryGetValue(ability.Name, out var ready)) holds.Add(("cooldown", ready));
             var last = holds.MaxBy(h => h.End);
-            // The global cooldown this cast starts, for the next one.
             gcdEnd = hero.GlobalCooldownEndTime;
             if (last.End.TotalSeconds < 0) return;
             delays.Add(new Delay(last.Hold, ability.Name, (now - last.End).TotalSeconds, fight, now.TotalSeconds));

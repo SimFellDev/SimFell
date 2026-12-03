@@ -3,7 +3,6 @@ using FellowshipSim.UI.Services;
 
 namespace FellowshipSim.Tests.Services;
 
-/// <summary>Reviews each visitor ran: a web visitor has only their own; the data folder's owner has every review in the folder.</summary>
 public sealed class VisitorReviewsTests : IDisposable
 {
     private readonly string _data = Path.Combine(Path.GetTempPath(), $"simfell-reviews-{Guid.NewGuid():N}");

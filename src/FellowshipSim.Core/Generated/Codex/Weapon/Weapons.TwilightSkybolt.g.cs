@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Customization.Weapons;
 
 partial class TwilightSkybolt
 {
-    /// <summary>Twilight Skybolt, weapon power 350 of the game data.</summary>
     public const int WeaponPowerId = 350;
 
-    /// <summary>Game data: <c>name</c> of weapon power 350.</summary>
     public const string WeaponPowerName = "Twilight Skybolt";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of weapon power 350.</summary>
     public const string WeaponPowerIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Weapon_Skybolt_full.webp";
 
-    /// <summary>Twilight Skybolt, ability 156 of the game data, in <c>grants</c> of weapon power 350.</summary>
     public const int WeaponPowerAbilityId = 156;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 156.</summary>
     public const string WeaponPowerAbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Weapon_Skybolt_full.webp";
 
     public override string? Icon => WeaponPowerAbilityIcon;

@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
-/// <summary>
-/// Talent 617: each Detonate cast extends the duration of the hero's active Searing Blaze effects, up to the maximum
-/// duration. UNVERIFIED: no combat log has this talent.
-/// </summary>
 public partial class Backdraft : Talent
 {
     public override string Name => TalentName;

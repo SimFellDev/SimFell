@@ -4,7 +4,6 @@ namespace FellowshipSim.Core.Import;
 
 public static partial class GameHeroData
 {
-    /// <summary>The name of each talent in a talent tree with no talent class, by ID.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> TalentNames { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
         [8] = "Macabre Stratagem",

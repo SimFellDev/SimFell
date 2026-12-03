@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Heroes.Tariq.Talents;
 
 partial class KillingInTheName
 {
-    /// <summary>Killing in the Name, talent 82 of the game data.</summary>
     public const int TalentId = 82;
 
-    /// <summary>Game data: <c>name</c> of talent 82.</summary>
     public const string TalentName = "Killing in the Name";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 82.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Ink_Cullingstrike_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 82.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Ink.LowHealthSingleTargetResourceDamage.Talent.AddedCritChance</c> of talent 82; ability 1556, CritChance Additive.</summary>
         public const double LowHealthSingleTargetResourceDamageTalentAddedCritChance = 0.5;
     }
 

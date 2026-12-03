@@ -1,32 +1,18 @@
 namespace FellowshipSim.Core.Heroes.Tariq.Abilities;
 
-/// <summary>
-/// Ability 1237: "Conjure an arc of lightning onto target enemy that chains between you and other enemies until it has
-/// dealt damage a total number of times. Chain Lightning does not deal damage to you. Thunder Call: You can only cast Chain
-/// Lightning while Thunder Call is active. Generates Fury per hit." Its hits are effect 1774.
-/// </summary>
 public partial class ChainLightning : TariqAbility
 {
-    /// <summary>Game data: a share of maximum Fury per hit.</summary>
     public const double FuryPerHit = 1.2;
     public const int DamageEffectId = 1774;
 
-    /// <summary>
-    /// Combat logs (fXyzwGcQkTrLD34R fight 4, 58 casts): the first hit follows the cast by <see cref="FirstHitSeconds"/>, then a hit
-    /// follows every <see cref="Constants.TimeBetweenTargets"/> (the log rounds each to server frames).
-    /// </summary>
     public const double FirstHitSeconds = 0.30;
 
-    /// <summary>Hits added to each cast (Thunderstruck).</summary>
     public int ExtraHits { get; internal set; }
 
-    /// <summary>Multiplier on the Fury each hit generates (Thundering Vortex).</summary>
     public double FuryMultiplier { get; internal set; } = 1.0;
 
-    /// <summary>Damage added for each unique enemy other than the target the cast has hit (The Motherload).</summary>
     public double DamagePerOtherEnemy { get; internal set; }
 
-    /// <summary>The arc bounced to its next hit (Thundering Vortex).</summary>
     public event Action<SimulationContext>? Bounced;
 
     public ChainLightning(Tariq owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -37,7 +23,6 @@ public partial class ChainLightning : TariqAbility
         DamageLogId = LogIds.Effect(DamageEffectId);
     }
 
-    /// <summary>Ace of Spades: "Your Chain Lightning now has charges" (they recharge with haste, as native charges do).</summary>
     internal void SetCharges(int charges) => SetCooldown(AbilityCooldown, charges, scalesWithHaste: true);
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
@@ -56,11 +41,9 @@ public partial class ChainLightning : TariqAbility
         Launch(ctx, target);
     }
 
-    /// <summary>A free Chain Lightning at <paramref name="target"/> from a talent's proc (<paramref name="source"/>): no cooldown.</summary>
     public void FreeCast(SimulationContext ctx, EnemyTarget target, object source) =>
         ResolveCast(ctx, target, source, () => Launch(ctx, target));
 
-    /// <summary>Releases the arc: its hits keep the damage bonuses and crit the cast had.</summary>
     private void Launch(SimulationContext ctx, EnemyTarget target)
     {
         var hero = Tariq;
@@ -86,10 +69,6 @@ public partial class ChainLightning : TariqAbility
         }
     }
 
-    /// <summary>
-    /// The enemy the arc hits next: the target first, then one it has not hit yet, else any but the last (with one enemy
-    /// the arc hits it again, from Tariq). A replay follows the log.
-    /// </summary>
     private EnemyTarget? NextTarget(SimulationContext ctx, EnemyTarget target, bool first, EnemyTarget? last, HashSet<EnemyTarget> hitSoFar)
     {
         var enemies = ctx.ActiveEnemies;

@@ -2,17 +2,10 @@ using System.Collections.Concurrent;
 
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>
-/// A proc with bad luck protection: its chance is a step times the rolls since it last procced (the first roll after a
-/// proc has one step), so it procs at the latest once the chance reaches certainty. <see cref="Hero.RollBadLuckProc"/> rolls it.
-/// Combat logs (Tariq's Schism, 17 fights): the rate after each miss in a row rises by one step, the step whose average
-/// chance is the tooltip's.
-/// </summary>
 public static class BadLuckProtection
 {
     private static readonly ConcurrentDictionary<double, double> Steps = new();
 
-    /// <summary>The step whose average chance per roll is <paramref name="averageChance"/>.</summary>
     public static double StepFor(double averageChance) => Steps.GetOrAdd(averageChance, average =>
     {
         double low = 0.0, high = 1.0;
@@ -25,7 +18,6 @@ public static class BadLuckProtection
         return (low + high) / 2;
     });
 
-    /// <summary>The average chance per roll of a proc whose chance is <paramref name="step"/> times the rolls since it procced.</summary>
     public static double AverageChance(double step)
     {
         double none = 1.0, rollsPerProc = 0.0;

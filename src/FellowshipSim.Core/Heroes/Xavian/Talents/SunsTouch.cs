@@ -2,11 +2,6 @@ using FellowshipSim.Core.Heroes.Xavian.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Xavian.Talents;
 
-/// <summary>
-/// Talent 607: "Your Brilliant Flash applies Sun's Touch to the target, causing an additional 30% of the damage or 30% of
-/// the healing to be dealt over 12 seconds. Additional Brilliant Flash damage or healing is accumulated into any already
-/// existing Sun's Touch on the target." Effect 2725 (damage, 12s, period 1.5). UNVERIFIED: no combat log has this talent.
-/// </summary>
 public partial class SunsTouch : Talent
 {
     public const int DotEffectId = 2725;
@@ -23,12 +18,6 @@ public partial class SunsTouch : Talent
         xavian.BrilliantFlash.SelfHealed += (ctx, done) => AddHeal(ctx, xavian, done.Amount * Constants.DotHotDirectValueToPeriodicValueScaler);
     }
 
-    /// <summary>
-    /// The heal over time on Xavian (effect 2724, <c>EffectType.Hot</c>, preset <c>Empty</c>): each Brilliant Flash heal adds
-    /// its health change × the scaler to it (<c>CrAddToAndRecalculatePeriodicEffect</c>, Flash ubergraph 6236 to 6545), and the
-    /// duration restarts. A tick every hasted period heals the amount left over the ticks left. UNVERIFIED: how the game spreads
-    /// an added amount over the effect.
-    /// </summary>
     private void AddHeal(SimulationContext ctx, Xavian xavian, double amount)
     {
         if (amount <= 0) return;

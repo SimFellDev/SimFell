@@ -6,14 +6,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Benchmarks;
 
-/// <summary>
-/// One 300 s Monte Carlo fight, three ways. <see cref="MonteCarloFight"/> is one fight on a new hero.
-/// <see cref="TenFightsNewHeroes"/> is ten fights, each on its own new hero, and its time is per fight.
-/// <see cref="TenFightsOneHero"/> is ten fights on one hero, as a Monte Carlo run has them. Before 02e1759 a fight that
-/// followed another on the same hero started from the earlier fight's state and dealt less than half the damage, so only
-/// the first two compare commits before and after it. These three run on one thread. <see cref="EightyFightsEightThreads"/>
-/// is eighty fights on eight threads, one hero each, and its time is per fight. Heroes are built before the measurement.
-/// </summary>
 [MemoryDiagnoser]
 public class MonteCarloBenchmarks
 {
@@ -33,7 +25,6 @@ public class MonteCarloBenchmarks
     {
         _actions = Fight.Actions();
         _parallel = new MonteCarloSimulator(Fight.NewHero, _actions);
-        // Builds the simulator's eight heroes.
         _parallel.Run(Fight.Duration, ParallelFights, Targets, degreeOfParallelism: Threads);
     }
 
@@ -71,10 +62,6 @@ public class MonteCarloBenchmarks
         _parallel.Run(Fight.Duration, ParallelFights, Targets, degreeOfParallelism: Threads).TotalMeanDamage;
 }
 
-/// <summary>
-/// Ten 300 s Monte Carlo fights on one hero and one thread, as <see cref="MonteCarloBenchmarks.TenFightsOneHero"/>, with
-/// the action list that idles (<see cref="Fight.IdleAplText"/>). Time is per fight.
-/// </summary>
 [MemoryDiagnoser]
 public class IdleMonteCarloBenchmarks
 {
@@ -93,9 +80,6 @@ public class IdleMonteCarloBenchmarks
         _simulator.Run(Fight.Duration, iterations: Fights, targetCount: Targets, degreeOfParallelism: 1).TotalMeanDamage;
 }
 
-/// <summary>
-/// One hero imported from the fixture's build: its class, talents, gear and abilities. Monte Carlo builds one per thread.
-/// </summary>
 [MemoryDiagnoser]
 public class HeroBenchmarks
 {
@@ -103,14 +87,9 @@ public class HeroBenchmarks
     public Hero ImportHero() => Fight.NewHero();
 }
 
-/// <summary>
-/// One free-dice run of a replay script (the path in <see cref="ScriptVariable"/>), on one thread: a new hero, then the
-/// replay with the engine's own dice.
-/// </summary>
 [MemoryDiagnoser]
 public class FreeDiceBenchmarks
 {
-    /// <summary>The environment variable with the path of a .replay.json script.</summary>
     public const string ScriptVariable = "SIMFELL_BENCH_REPLAY";
 
     public static string? ScriptPath =>
@@ -122,7 +101,6 @@ public class FreeDiceBenchmarks
     public void GlobalSetup()
     {
         _script = ReplayScript.Load(ScriptPath ?? throw new InvalidOperationException($"{ScriptVariable} names no file"));
-        // The first hero sets up the shared class catalog.
         _ = ReplayDriver.CreateHero(_script);
     }
 

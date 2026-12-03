@@ -1,20 +1,3 @@
-// Packages SimFell to share, as the release workflow does, in bin/package:
-//
-//     SimFell/
-//       SimFell.exe       Windows: the launcher (src/FellowshipSim.Launcher)
-//       SimFell.command   macOS: a start script to double-click (it opens in Terminal)
-//       simfell.sh        Linux: a start script
-//       LICENSE.txt       the repository's LICENSE
-//       Runtime/          the web app with the engine in-process, self-contained (.NET inside, nothing to install)
-//     SimFell-<rid>.zip
-//
-// Each starts Runtime/FellowshipSim.Service --Local=true: the web app as one person's, in a console window that opens the
-// browser; closing it stops SimFell.
-//
-//     dotnet run tools/package.cs -- [--rid win-x64|osx-arm64|osx-x64|linux-x64] [--version 0.1.0]
-//
-// The default is win-x64 with no version (a build with no version shows no out-of-date banner). The Windows launcher
-// builds on Windows; package macOS and Linux on macOS or Linux, so the zip keeps the files' run permission.
 using System.Diagnostics;
 using System.IO.Compression;
 
@@ -54,7 +37,6 @@ if (windows)
 }
 else
 {
-    // The start script runs the app from its own folder; the window it runs in is the console that stops it.
     string script = "#!/bin/sh\n# Starts SimFell: it opens in your browser; close this window to stop it.\n" +
                     "cd \"$(dirname \"$0\")/Runtime\" && exec ./FellowshipSim.Service --Local=true \"$@\"\n";
     string name = rid.StartsWith("osx", StringComparison.Ordinal) ? "SimFell.command" : "simfell.sh";
@@ -66,10 +48,8 @@ else
     }
 }
 
-// The GNU Affero General Public License's text is in every copy of the app.
 File.Copy(Path.Combine(root, "LICENSE"), Path.Combine(app, "LICENSE.txt"));
 
-// Only the app: no debug symbols.
 foreach (string pdb in Directory.EnumerateFiles(runtime, "*.pdb")) File.Delete(pdb);
 
 if (File.Exists(zip)) File.Delete(zip);
@@ -81,7 +61,6 @@ void Run(params string[] args)
 {
     var start = new ProcessStartInfo("dotnet") { WorkingDirectory = root };
     foreach (string arg in args) start.ArgumentList.Add(arg);
-    // Every core: MSBuild builds the projects side by side.
     start.ArgumentList.Add($"-maxcpucount:{Environment.ProcessorCount}");
     using var process = Process.Start(start)!;
     process.WaitForExit();

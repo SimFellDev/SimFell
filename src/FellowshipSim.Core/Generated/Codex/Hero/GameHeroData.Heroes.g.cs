@@ -4,7 +4,6 @@ namespace FellowshipSim.Core.Import;
 
 public static partial class GameHeroData
 {
-    /// <summary>Every hero record of the game data, by ID.</summary>
     public static global::System.Collections.Generic.IReadOnlyList<global::FellowshipSim.Core.Domain.GameHeroRecord> Heroes { get; } =
     [
         new(Id: 2, Name: "Elarion", Role: global::FellowshipSim.Core.Domain.Role.Dps, MainStat: global::FellowshipSim.Core.Domain.MainStat.Agility, BaseHealth: 1687, StaminaToMaxHealthMultiplier: 51.857, DodgeChance: 0.05, ParryChance: 0, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1),

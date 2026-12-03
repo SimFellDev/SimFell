@@ -1,29 +1,3 @@
-/* The hint and the Import icon, as the Dungeon card's toolbar (DungeonCard.razor.css). */
-.toolbar {
-  align-items: center;
-  justify-content: space-between;
-}
-
-.toolbar .hint {
-  flex: 1 1 260px;
-  margin: 0;
-}
-
-.icons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.icons .icon-button {
-  width: 36px;
-  height: 36px;
-  justify-content: center;
-  align-items: center;
-}
-
-/* The three lists side by side, the picked one gold, as the Fight card's kinds of fight (FightCards.razor.css). */
 .choices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -57,7 +31,6 @@
   background: var(--selected);
 }
 
-/* The add buttons, as the party's and the dungeon's (DungeonCard.razor.css). */
 .adds {
   display: flex;
   flex-wrap: wrap;
@@ -80,7 +53,6 @@
   border-color: var(--accent);
 }
 
-/* The scale and the spreads, as the fields of the Fight settings card. */
 .fields {
   display: flex;
   flex-wrap: wrap;
@@ -101,21 +73,6 @@
   width: 120px;
   height: 36px;
   font-size: 14px;
-  text-align: right;
-  /* Typed in, no spin arrows. */
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.field input::-webkit-outer-spin-button,
-.field input::-webkit-inner-spin-button {
-  margin: 0;
-  -webkit-appearance: none;
-}
-
-/* The Import dialog, as the Dungeon card's. */
-.import-dialog {
-  max-width: 560px;
 }
 
 @media (max-width: 640px) {

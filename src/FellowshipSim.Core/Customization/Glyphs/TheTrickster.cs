@@ -1,6 +1,5 @@
 namespace FellowshipSim.Core.Customization.Glyphs;
 
-/// <summary>Glyph 700: "Your [POWER] abilities grant you increased Critical Strike chance by rank for a duration."</summary>
 public partial class TheTrickster : Glyph
 {
     public const int BuffEffectId = 3181;

@@ -1,6 +1,6 @@
 # Elarion: what the logs showed
 
-How Elarion's mechanics were pinned down, beyond the tooltips. Each point is also a comment next to the code it shapes.
+How Elarion's mechanics were pinned down, beyond the tooltips.
 Measured on 2 Elarion logs of 2026-10-23 (fXyzwGcQkTrLD34R fight 4 Stormwatch, pWmcV42K39GHTLQX fight 23 Wraithtide
 Vault) unless noted. Game values are from game data build 26136736.
 
@@ -29,7 +29,9 @@ Vault) unless noted. Game values are from game data build 26136736.
 - **Starfall Volley:** each hit deals the same damage on every enemy. With Astronomer's Hail the volley's own target
   takes twice what the other enemies take.
 - **Multishot:** one arrow on each enemy around the target. An Empowered Multishot fires at least 3 arrows: with 1 or 2
-  enemies around it strikes them again (67 casts: 3 hits on 1 enemy; 12 casts: 3 hits on 2 enemies).
+  enemies around it strikes them again (67 casts: 3 hits on 1 enemy; 12 casts: 3 hits on 2 enemies). The tooltip has a
+  Multishot charge for a Highwind Arrow ricochet to enough enemies. No log of the 496 casts has that charge (effect 1898),
+  and every Multishot is cast with none.
 
 ## Timing
 
@@ -49,9 +51,11 @@ Vault) unless noted. Game values are from game data build 26136736.
 ## Resources
 
 - **Focus:** resource type 2, in hundredths; 100 at most, full at the start. It regenerates at 5 per second raised by
-  Haste (fight 23: within 1 Focus of the log over the first 40s). Focused Shot's 20 Focus comes as the cast completes.
+  Haste (fight 23: within 1 Focus of the log over the first 40s). The game data has the runtime formula
+  `Bowguy.ResourceGainPerInterval` for the rate and no value. Focused Shot's 20 Focus comes as the cast completes.
 - **Spirit Refund:** gives back the Focus spent, adds 5 stacks of Lunarlight Mark to the target and 2 to up to two
-  nearby enemies, and 1 Spirit Point. With two spends in one frame (fight 23 @ 39.10: Highwind Arrow, then an Empowered
+  nearby enemies, and 1 Spirit Point (ability 1448). The marks are hero 2's Spirit text: "Each time you trigger the
+  Spirit Refund you ... apply stacks of Lunarlight Mark to the target, plus stacks to additional nearby enemies." With two spends in one frame (fight 23 @ 39.10: Highwind Arrow, then an Empowered
   Multishot) the refund is the later spend's (10 Focus); the replay gives it to the first, so Focus runs 20 high until
   it caps.
 
@@ -64,7 +68,8 @@ Vault) unless noted. Game values are from game data build 26136736.
 - **Focused Expanse:** the charge comes as Focused Shot's cast completes, before the arrow lands.
 - **Fervent Supremacy:** the cast applies Skystrider's Supremacy at 4 stacks; each Multishot takes one.
 - **Final Crescendo:** the first and second Highwind Arrows add a stack; the third uses both and strikes 9 enemies at
-  most, the target and 8 ricochets (fight 4: 8 casts with 9 hits, none with more).
+  most, the target and 8 ricochets (fight 4: 8 casts with 9 hits, none with more). The game data's maximum bounces, 9,
+  counts the first hit.
 - **Impending Heartseeker:** Starstriker's Ascent's buff from a barrage's own Spirit Refund is left for the next barrage
   (fight 23 @ 15.192). Its arrows rise from about 1.05 to 2.8 times a plain arrow over 18 arrows.
 - **Skylit Grace:** effect 2316 is not in the logs; the engine's aura is internal.
@@ -82,8 +87,12 @@ Fight 23 runs low on 466 Starfall Volley arrows (an enemy takes up to 2-3 arrows
 435 salvos the engine does not trigger, most from hits the engine lands at other moments (Amethyst Splinters,
 Heartseeker Barrage, Starfall Volley).
 
-## Not yet checked against a log
+## Unverified
 
 Deadly Focus, Skyward Munitions, Striker's Aim, the Impending Heartseeker talent and Shimmer are built from their
-tooltips and the game data (marked `UNVERIFIED` in their files). Which casts count as Resurgent Winds' Offensive
-Abilities, and the first Impending Heartseeker arrow's bonus, are also `UNVERIFIED`.
+tooltips and the game data. No log has confirmed them, the casts counting as Resurgent Winds' Offensive Abilities, or
+the first Impending Heartseeker arrow's bonus.
+
+- **Striker's Aim:** a stack for every Highwind Arrow ricochet that finds no enemy, with no lower cap, and 8 stacks at
+  most (per the user). Final Crescendo's arrow on a lone enemy has 8 ricochets and gives 8 stacks, +16% Expertise.
+- **Swift Reload:** every Highwind Arrow hit takes time off Highwind Arrow's cooldown, the ricochets included.

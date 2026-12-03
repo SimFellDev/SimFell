@@ -1,12 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
-/// <summary>
-/// Ability 1047: "Command one of your Prickly Vines to Enfeeble target enemy, reducing all damage that enemy deals by 20% for
-/// 10 seconds. Can be used during Global Cooldown. The Prickly Vine withers upon completing it's cast of Enfeebling Rootsap."
-/// 45 s, 77 Mana. The debuff is effect 2232 (DamageScale MultiplyCompound 0.8, 10 s). The vine casts it for
-/// <c>TurretChannelDuration</c> 10 s with no throw, and withers at the end of the cast (<see cref="PricklyVine.Command"/>).
-/// Combat logs: the debuff 1002232 is 10.03 s (xkGbdm8aNDwTcgjF fight 17, applied at 64.540 and removed at 74.565).
-/// </summary>
 public partial class EnfeeblingRootsap : SylvieAbility
 {
     public const int DebuffEffectId = 2232;

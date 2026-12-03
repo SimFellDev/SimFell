@@ -1,6 +1,5 @@
 namespace FellowshipSim.Core.APL.Debugging;
 
-/// <summary>The trace of a sim's decision: it reads nothing.</summary>
 internal readonly struct NoDecisionTrace : IAplDecisionTrace
 {
     public void Variable(BoundAplVariable step, SimulationContext ctx, bool holds) { }

@@ -2,12 +2,6 @@ using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
-/// <summary>
-/// Talent 676 / effect 3177: each Detonate cast gains a stack. With enough stacks the next Infernal Wave is instant, gains
-/// critical strike chance and generates more Cinders. Combat logs (1p7AXmHfwV9CYMxR fight 30, dBgbn8wD1RxL7Kma fight 9):
-/// each Detonate adds a stack and each instant Infernal Wave takes the stacks it needs. UNVERIFIED: the wave's crit chance
-/// and Cinders.
-/// </summary>
 public partial class CascadingInferno : Talent
 {
     public const int EffectId = 3177;
@@ -27,7 +21,6 @@ public partial class CascadingInferno : Talent
         {
             if (ability is Detonate) hero.Auras.Apply(Buff, now);
         };
-        // The empowered wave is decided as it resolves: the cast consumes the stacks.
         bool empowered = false;
         hero.OnCastResolving += cast =>
         {

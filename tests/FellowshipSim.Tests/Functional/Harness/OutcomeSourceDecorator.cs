@@ -3,18 +3,6 @@ using FellowshipSim.Core.Engine;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// A base class for the test decorators that change a fight's random outcomes. It forwards every call to the wrapped outcome source (<see
-/// cref="Inner"/>); a subclass overrides only the calls it controls.
-///
-/// The engine never rolls dice itself: every random outcome (procs, crits, travel times, damage spread, targets) is a call on <see
-/// cref="SimulationContext.Outcomes"/>. A sim sets it to <see cref="RandomOutcomeSource"/>, a replay to the combat log's answers. A test
-/// replaces it with a decorator around the current source, which changes one fight's outcomes through the engine's own API, with no engine
-/// code changed.
-///
-/// Decorators stack, the last one installed outermost: <c>NoDamageSpread(ForcedCrits(ForcedProcs(RandomOutcomeSource)))</c>. Tests install
-/// them through <see cref="StepForcing"/> and never build one directly.
-/// </summary>
 public abstract class OutcomeSourceDecorator(IOutcomeSource inner) : IOutcomeSource
 {
     protected IOutcomeSource Inner { get; } = inner;

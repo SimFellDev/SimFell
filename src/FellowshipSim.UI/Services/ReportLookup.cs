@@ -3,13 +3,8 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.UI.Services;
 
-/// <summary>A FellowshipLogs report's fights and players. Each player is marked by whether the engine can replay its hero.</summary>
 public sealed class ReportLookup(ReplayLibrary library, LogsSettingsStore settings, ISimEngine engine)
 {
-    /// <summary>
-    /// The report of a FellowshipLogs link or report code. Throws <see cref="ArgumentException"/> for text that is no link
-    /// or code, and <see cref="FellowshipLogsException"/> when no credentials are set or FellowshipLogs refuses the request.
-    /// </summary>
     public async Task<Report> FindAsync(string link, CancellationToken ct = default)
     {
         var parsed = ReportLink.Parse(link);

@@ -6,13 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// With <c>HELENA_HIT_DIAG</c> set to a comma-separated list of <c>&lt;report&gt;#&lt;fight&gt;</c>: each Helena hit taken of
-/// those fights' exact replays, the log's share after mitigation (<see cref="HitTakenPair.LogAfterMitigation"/> /
-/// unmitigated) beside the engine's (health lost plus absorbed, over unmitigated), by enemy ability, written to <c>data/research/tank-healer/wp14-helena/hit-diagnostics.txt</c> with a summary of each row: the
-/// median of the engine's share over the log's, its spread, and the medians of the fight's first and second halves and of
-/// the blocked and unblocked hits. Without it the test does nothing.
-/// </summary>
 public class HelenaHitDiagnostics(ITestOutputHelper output)
 {
     [Fact]

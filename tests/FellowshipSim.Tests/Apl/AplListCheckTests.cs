@@ -2,7 +2,6 @@ using FellowshipSim.Core.APL;
 
 namespace FellowshipSim.Tests.Apl;
 
-/// <summary>The check of a whole action list's text (<see cref="AplListCheck"/>).</summary>
 public class AplListCheckTests
 {
     private static readonly AplVocabulary Rime = AplVocabulary.For("Rime");

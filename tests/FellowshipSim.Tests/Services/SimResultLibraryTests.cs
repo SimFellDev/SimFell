@@ -3,7 +3,6 @@ using FellowshipSim.UI.Services;
 
 namespace FellowshipSim.Tests.Services;
 
-/// <summary>Finished sims in the blob store: read back by ID, listed newest first, and each visitor's apart from the others'.</summary>
 public sealed class SimResultLibraryTests : IDisposable
 {
     private readonly string _data = Path.Combine(Path.GetTempPath(), $"simfell-results-{Guid.NewGuid():N}");

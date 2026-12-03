@@ -4,11 +4,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Replays every fight downloaded into the data folder (data/fights, e.g. through the web page) for each player whose
-/// hero the engine supports, and writes their review pages to data/reviews. With no fights downloaded it does nothing.
-/// Run with: dotnet test --filter AllDownloadedFights
-/// </summary>
 public class CombatLogReplayTests(ITestOutputHelper output)
 {
     [Fact]
@@ -63,7 +58,6 @@ public class CombatLogReplayTests(ITestOutputHelper output)
 
 internal static class TestPaths
 {
-    /// <summary>The folder holding FellowshipSim.slnx.</summary>
     public static string RepositoryRoot { get; } = Find();
 
     private static string Find()

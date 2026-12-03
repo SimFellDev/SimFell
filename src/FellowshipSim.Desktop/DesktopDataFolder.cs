@@ -2,7 +2,6 @@ using FellowshipSim.UI.Services;
 
 namespace FellowshipSim.Desktop;
 
-/// <summary>The desktop app's data folder, opened in File Explorer or the Finder.</summary>
 public sealed class DesktopDataFolder(string path) : IDataFolder
 {
     public async Task OpenAsync()

@@ -1,22 +1,12 @@
 namespace FellowshipSim.Core.Engine;
 
-/// <summary>
-/// A proc-per-minute roll, as the game's RollProcPerMinute rolls it. With R the hasted rate, the chance is the drought
-/// factor (<see cref="DroughtSlope"/>, <see cref="DroughtOffset"/> and <see cref="LongestDroughtSeconds"/> on the time since
-/// the last proc) times the time since the last roll per minute times R, and at least R over
-/// <see cref="FirstProcFloorDivisor"/> until the stream's first proc. The stream's times start at the dungeon's start, and
-/// nothing clears them or the first proc within a run.
-/// </summary>
 public class RealPpm
 {
-    /// <summary>Slope and offset of the drought factor, on R × seconds.</summary>
     public const double DroughtSlope = 0.05;
     public const double DroughtOffset = 3.5;
 
-    /// <summary>The longest drought the factor counts.</summary>
     public const double LongestDroughtSeconds = 1000.0;
 
-    /// <summary>FirstProcChanceFloorPPMDivisor, at its default.</summary>
     public const double FirstProcFloorDivisor = 8.0;
 
     public double BasePpm { get; }
@@ -29,8 +19,6 @@ public class RealPpm
     private SimTime _lastProc = SimTime.Zero;
     private bool _procced;
 
-    /// <param name="usesHaste">Whether the roll uses haste: the game data's scalesWithHaste.</param>
-    /// <param name="rateScale">An ability's own factor on the rate at each roll (the game data's formula).</param>
     public RealPpm(string procKey, double basePpm, bool usesHaste = true, Func<SimTime, double>? rateScale = null)
     {
         ProcKey = procKey;
@@ -39,7 +27,6 @@ public class RealPpm
         _rateScale = rateScale;
     }
 
-    /// <summary>The fight of the last attempt (each sim iteration and replay has its own). A new fight starts at time 0.</summary>
     private SimulationContext? _fight;
 
     public bool Roll(Hero hero, SimulationContext ctx, EnemyTarget? target = null)

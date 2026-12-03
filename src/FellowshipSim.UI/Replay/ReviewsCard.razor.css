@@ -43,7 +43,6 @@
   color: var(--bad);
 }
 
-/* A review of a fight logged before the patch the engine models. */
 .old-patch {
   display: inline-block;
   margin-left: 6px;

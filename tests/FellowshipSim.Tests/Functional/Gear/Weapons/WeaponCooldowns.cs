@@ -3,18 +3,8 @@ using FellowshipSim.Core.Customization.WeaponAbilities;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// The cooldowns of the weapon abilities, and which can be cast during the global cooldown, over every hero that can have each weapon: Rime, Ardeos and Elarion have Chronoshift, Icicles
-/// of An'zhyr, Voidbringer's Touch and Nature's Fury; Gunde, Mara and Tariq have Fated Strike, Sahril's Wrath and Voidbringer's Touch.
-///
-/// What each weapon ability does is in its own file (WeaponChronoshift.cs...).
-/// </summary>
 public class WeaponCooldowns
 {
-    /// <summary>
-    /// A weapon ability's cooldown is fixed: haste does not shorten it, and neither does the weapon's own cooldown recovery
-    /// (Chronoshift's barrier, Fated Strike's Glorious Purpose), which speeds up your other cooldowns only.
-    /// </summary>
     [Theory]
     [InlineData("Rime", Chronoshift.AbilityId, "Chronoshift", 180.0)]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0)]
@@ -51,11 +41,6 @@ public class WeaponCooldowns
         Assert.True(f.IsReady(weapon));
     }
 
-    /// <summary>
-    /// Blessing of the Commander shortens your weapon ability's cooldown too: by 12% at 1500 Emerald gem power.
-    ///
-    /// Each weapon ability is read once, on one of its heroes. How much it shortens at each gem power is the gem's own rule, in GemEmerald.cs.
-    /// </summary>
     [Theory]
     [InlineData("Rime", Chronoshift.AbilityId, "Chronoshift", 180.0)]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0)]
@@ -76,12 +61,6 @@ public class WeaponCooldowns
         Assert.True(f.IsReady(weapon));
     }
 
-    /// <summary>
-    /// Icicles of An'zhyr, Voidbringer's Touch and Sahril's Wrath can be cast during the global cooldown ("Can be cast during Global
-    /// Cooldown").
-    ///
-    /// Each hero's instant ability starts the global cooldown.
-    /// </summary>
     [Theory]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", "Ice Comet")]
     [InlineData("Ardeos", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", "Searing Blaze")]
@@ -98,9 +77,8 @@ public class WeaponCooldowns
     public void A_Weapon_Ability_Can_Be_Cast_During_The_Global_Cooldown(string hero, int weaponId, string weapon, string instant)
     {
         var f = StepFights.Of(hero, weaponAbilityId: weaponId);
-        f.FillResources(); // enough to cast it
+        f.FillResources();
 
-        // returns at once, with the global cooldown running
         f.StartCast(f.Ability(instant));
 
         using var check = new Checks(f);

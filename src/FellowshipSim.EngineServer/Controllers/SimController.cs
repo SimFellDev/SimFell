@@ -5,18 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FellowshipSim.EngineServer.Controllers;
 
-/// <summary>Monte Carlo sims of a profile, with their progress.</summary>
 [ApiController]
 public sealed class SimController(ISimEngine engine, ILogger<SimController> log) : ControllerBase
 {
-    /// <summary>The fewest milliseconds between two progress lines.</summary>
     private const int ProgressIntervalMs = 100;
 
-    /// <summary>
-    /// Runs a sim of the request's profile and streams <see cref="SimStreamLine"/>s: progress lines, then the result or
-    /// the error. A request with no fights, no duration or a target error below 0 is refused (400) before the stream starts. Closing the
-    /// connection cancels the sim.
-    /// </summary>
     [HttpPost("sims")]
     public async Task Simulate([FromBody] SimRequest request)
     {
@@ -30,7 +23,6 @@ public sealed class SimController(ISimEngine engine, ILogger<SimController> log)
         }
 
         Response.ContentType = SimStreamLine.ContentType;
-        // Fights report on their own threads. The channel keeps the latest report, and this request's thread writes it.
         var reports = Channel.CreateBounded<SimProgress>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest });
         var sim = engine.SimulateAsync(request.Profile, request.Settings, new ChannelProgress(reports.Writer), ct);
         _ = sim.ContinueWith(_ => reports.Writer.TryComplete(), TaskScheduler.Default);
@@ -58,10 +50,6 @@ public sealed class SimController(ISimEngine engine, ILogger<SimController> log)
         await WriteLine(last, ct);
     }
 
-    /// <summary>
-    /// The first fight of a sim of the request's profile with every decision of its action list, as JSON in
-    /// <see cref="SimChunks.Json"/>. A request with no duration, or an action list the engine cannot run, is refused (400).
-    /// </summary>
     [HttpPost("sims/trace")]
     public async Task<IActionResult> Trace([FromBody] SimRequest request, CancellationToken ct)
     {

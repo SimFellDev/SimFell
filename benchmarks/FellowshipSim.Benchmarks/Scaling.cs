@@ -5,20 +5,10 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Benchmarks;
 
-/// <summary>
-/// Many iterations through the public entry points (<see cref="MonteCarloSimulator.Run"/>, <see cref="FreeDiceReplay.Run"/>)
-/// at fixed core counts. Each core count runs in its own process: the process is pinned to those logical processors,
-/// and the runtime's processor count and server GC heap count equal the core count. Code that sizes its parallelism from
-/// <see cref="Environment.ProcessorCount"/> therefore runs at that degree of parallelism.
-/// </summary>
 public static class Scaling
 {
     private const string RunMode = "scale-run";
 
-    /// <summary>
-    /// <c>scale &lt;mc|mc8|mc-idle|mc8-idle|freedice&gt; [iterations] [core counts]</c>: one process per core count (default 1, 2, 4 and 8),
-    /// then a table.
-    /// </summary>
     public static void Run(string[] args)
     {
         string workload = args.ElementAtOrDefault(1) ?? "mc";
@@ -51,7 +41,6 @@ public static class Scaling
             while (!child.WaitForExit(1000))
             {
                 child.Refresh();
-                // The child can exit between the wait and the read.
                 try { peak = Math.Max(peak, child.WorkingSet64); }
                 catch (InvalidOperationException) { break; }
                 if (peak <= WorkingSetLimitBytes) continue;
@@ -69,10 +58,8 @@ public static class Scaling
         }
     }
 
-    /// <summary>A run whose working set passes this is stopped (a fight that leaks state into the next grows without bound).</summary>
     private const long WorkingSetLimitBytes = 8_000_000_000;
 
-    /// <summary>The child process: pins itself, runs the workload once and prints one line of measurements.</summary>
     public static void RunChild(string[] args)
     {
         string workload = args[1];
@@ -108,7 +95,6 @@ public static class Scaling
         Console.WriteLine(m.ToString());
     }
 
-    /// <summary>One Monte Carlo run of <paramref name="iterations"/> fights on <paramref name="cores"/> threads.</summary>
     private static Action MonteCarlo(int iterations, int targets, bool idle, int cores)
     {
         var simulator = new MonteCarloSimulator(Fight.NewHero, Fight.Actions(idle));
@@ -135,10 +121,6 @@ public static class Scaling
         }
     }
 
-    /// <summary>
-    /// Logical processors in the order core counts take them: one logical processor of each performance core, then one of
-    /// each efficiency core, then the second logical processor of each core (Windows CPU sets; other systems: 0, 1, 2...).
-    /// </summary>
     private static List<int> ProcessorOrder()
     {
         if (!OperatingSystem.IsWindows()) return Enumerable.Range(0, Environment.ProcessorCount).ToList();
@@ -151,7 +133,6 @@ public static class Scaling
             for (int offset = 0; offset < length;)
             {
                 int size = Marshal.ReadInt32(buffer, offset);
-                // SYSTEM_CPU_SET_INFORMATION: LogicalProcessorIndex at 14, CoreIndex at 15, EfficiencyClass at 18.
                 sets.Add((Marshal.ReadByte(buffer, offset + 14), Marshal.ReadByte(buffer, offset + 15), Marshal.ReadByte(buffer, offset + 18)));
                 offset += size;
             }
@@ -165,7 +146,6 @@ public static class Scaling
         finally { Marshal.FreeHGlobal(buffer); }
     }
 
-    /// <summary>"0,2,4,6" as "0-6 step 2"; every logical processor as "all"; any other set as its list.</summary>
     private static string Ranges(List<int> processors)
     {
         if (processors.Count == Environment.ProcessorCount && processors.Count > 2) return $"all {processors.Count}";

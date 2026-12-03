@@ -1,6 +1,6 @@
 # Rime: what the logs showed
 
-How Rime's mechanics were pinned down, beyond the tooltips. Each point is also a comment next to the code it shapes.
+How Rime's mechanics were pinned down, beyond the tooltips.
 Measured on 10 Rime logs (fights on Wyrmheart and Apostate Veras, July to October 2026) unless noted.
 
 ## Damage
@@ -13,7 +13,10 @@ Measured on 10 Rime logs (fights on Wyrmheart and Apostate Veras, July to Octobe
 - **Rising Talons:** one wave of spikes per Winter Orb; the first 0.30s after the cast, then every 4 server frames.
   Every wave keeps the damage and target falloff of the cast, but hits the enemies present when it erupts.
 - **Glacial Assault's explosion:** 30% of the hit actually dealt (crit included); it never crits itself.
-- **Burstbolter:** the pulse comes when the Frost Bolt lands.
+- **Burstbolter:** the pulse comes when the Frost Bolt lands (yMAZVJL9hTpFjqbC #7: cast 57.569, hit and pulse 57.906).
+- **Frostwyrm's Spite** (legendary power 397, effect 2265): each extra Cold Snap hit deals what Cold Snap deals its target,
+  bonus included, up to 3 extra enemies, and sqrt(3/N) of it beyond, N being the extra enemies hit; Cold Snap's own hit
+  is not reduced (tooltip: "Frostwyrm's Spite damage is reduced beyond 3 targets"; PCaMVTFbZzNLrfx3 #5, 21 casts).
 - **Coalescing Frost** (10 fights of patch 0.5.0.0, 300 eruptions): the eruption strikes its own enemy for the full
   damage and the enemies around it with sqrt(5/M) beyond 5 of them, M being their number. The erupting enemy's hit over
   the others' is sqrt((N - 1) / 5) with N enemies struck: 1.20 at N = 8, 1.33 at 10, 1.53 at 12, 1.80 at 16, 1.89 at 19,
@@ -30,7 +33,7 @@ Measured on 10 Rime logs (fights on Wyrmheart and Apostate Veras, July to Octobe
   173 crits start it with 1 and no normal hit with 2. The replay reads the pair as one gain of 2: the engine's stacks at
   GWChJ8P7tn6fHgV3 #22's 45 eruptions on their own enemy went from 631 to 646 (the log's 654), and calibration from
   1.060 / 1.061 to 1.025 / 1.024.
-- **Harrowing Ice** (fight g6zBdpvJCmh2HfrD #31): a pulse deals damage with the stacks held before it, then adds its own;
+- **Harrowing Ice** (talent 627, effect 2839; fight g6zBdpvJCmh2HfrD #31, 1,056 pulses): a pulse deals damage with the stacks held before it, then adds its own;
   stacks reach 31 (the tooltip says 30) and are consumed at once.
 
 - **Grievous crits:** crit chance above 100% gives base x (crit multiplier + overflow) (UCRDamageCalculationBase
@@ -113,9 +116,15 @@ Measured on 10 Rime logs (fights on Wyrmheart and Apostate Veras, July to Octobe
   one server frame after the channel starts. The final tick comes even when less than a frame of a period is left, 0-3ms
   after the regular tick at the end: 67 channels in the 15 fights (GWChJ8P7tn6fHgV3 #22 @ 116.838 and 116.839, both
   full with Supreme Torrent; NhBnFXmy3bJg9Cav #33 @ 127.877 for 817 and 127.878 for 105 without it). Freezing Torrent
-  hits matched went from 7,419 to 7,474 of 7,502 and Anima mismatches before casts from 5,163 to 4,919.
-- **Wrath of Winter:** the first Winter Orb comes on activation; then one every 4s hasted by the haste when the previous
-  orb came. Usable during the global cooldown.
+  hits matched went from 7,419 to 7,474 of 7,502 and Anima mismatches before casts from 5,163 to 4,919. With Supreme
+  Torrent every final tick is as big as the ticks before it, even close behind the previous one (PCaMVTFbZzNLrfx3 #5, 16
+  channels); without it the final tick is partial (10 earlier logs).
+- **Wrath of Winter:** the first Winter Orb comes on activation, a fact the description omits (every log;
+  yMAZVJL9hTpFjqbC #7 @ 709.809); then one every 4s hasted by the haste when the previous orb came (game data
+  scalesWithHaste; #7 has orbs at about 40.2 and 42.5 though The Philosopher lapsed 38.44 to 39.17 in between). Usable
+  during the global cooldown: #7 has it cast inside a Cold Snap's global cooldown @ 27.284.
+- **Winter's Blessing** (ability 1026, effects 1389 and 2299): effect 2299 has the Spirit bonus, and the logs show effect
+  1389 alone.
 - **Ice Blitz:** not hasted.
 - **Icy Flow's haste** is the hero's while the Glacial Blast that uses it casts: Bursting Ice pulses during such a cast
   come at 0.48-0.54 more haste than before it (Xaxina, GWChJ8P7tn6fHgV3 #20 @ 696.477 and 805.680, #22 @ 165.985 and
@@ -358,8 +367,8 @@ Numbers from the 15 fights of patch 0.5.0.0 (`docs/accuracy/rime-accuracy-v1.md`
   ends with no bolt and no Anima (game-data-authority, GA_Rime_CastedProjectileDamageFiller 3586-3782). Which of the
   two the 12 casts are is not yet found.
 
-## Not yet checked against a log
+## Unverified
 
-Icy Flow's crit bonus (+20% in the talent, +25% on the buff), whether Frostweaver's Wrath's 20% rolls per Winter Orb or
-per gain (155 stacks for 848 orbs in 685 rises in D1fBhVPkwYKXWbpr #1 and ZPTw4tmBJnK7hCb1 #4) and Soulfrost Torrent's
-1.2 procs per minute are `UNVERIFIED`.
+No log has confirmed Icy Flow's crit bonus (+20% in the talent, +25% on the buff), the unit of Frostweaver's Wrath's 20%
+roll (per Winter Orb or per gain: 155 stacks for 848 orbs in 685 rises in D1fBhVPkwYKXWbpr #1 and ZPTw4tmBJnK7hCb1 #4) or
+Soulfrost Torrent's 1.2 procs per minute.

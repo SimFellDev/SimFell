@@ -2,10 +2,6 @@ using FellowshipSim.Core.APL.Expressions;
 
 namespace FellowshipSim.Core.APL.Debugging;
 
-/// <summary>
-/// An expression of a traced action line, bound on its own with the program's variables, and each of its operands. It
-/// reads the values a decision read (<see cref="Trace"/>).
-/// </summary>
 internal sealed class AplProbe
 {
     private readonly string _text;
@@ -46,7 +42,6 @@ internal sealed class AplProbe
             operands.Select(o => Of(o, hero, variables)).ToArray(), logical, truth);
     }
 
-    /// <summary>The values at the hero's current target. <paramref name="skipped"/> marks this expression as one the decision never read.</summary>
     public AplNodeTrace Trace(SimulationContext ctx, bool skipped = false)
     {
         double value = _truth ? (_bound.Evaluate(ctx) ? 1.0 : 0.0) : _bound.EvaluateNumeric(ctx);
@@ -56,7 +51,6 @@ internal sealed class AplProbe
             bool skip = skipped;
             if (i == 1 && _logical is { } op)
             {
-                // '&' reads its right side only after a true left side, '|' only after a false one.
                 bool left = _operands[0]._bound.Evaluate(ctx);
                 skip |= op == BinaryOperator.And ? !left : left;
             }

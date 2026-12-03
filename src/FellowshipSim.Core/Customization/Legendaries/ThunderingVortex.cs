@@ -2,11 +2,6 @@ using FellowshipSim.Core.Heroes.Tariq.Abilities;
 
 namespace FellowshipSim.Core.Customization.Legendaries;
 
-/// <summary>
-/// Legendary power 86: "Your Chain Lightning generates more Fury and each time your Chain Lightning bounces you gain a
-/// stack of Thundering Vortex. Once you have enough stacks your next Chain Lightning deals more damage." Effect 2754 (its
-/// own text differs from the power's in stack count and bonus). UNVERIFIED: no combat log has this legendary.
-/// </summary>
 public partial class ThunderingVortex : Legendary
 {
     public const int BuffEffectId = 2754;

@@ -4,46 +4,40 @@ namespace FellowshipSim.Core.Dungeons.Affixes;
 
 partial class BindingIce
 {
-    /// <summary>Binding Ice, dungeon affix 11 of the game data.</summary>
     public const int AffixId = 11;
 
-    /// <summary>Game data: <c>name</c> of dungeon affix 11.</summary>
     public const string AffixName = "Binding Ice";
 
-    /// <summary>Game data: <c>grants</c> of dungeon affix 11, ability 9.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_FrozenStep_full.webp";
+
+    public const string AffixDescription = "Periodically, one hero is afflicted by an icy curse. After 5 seconds the curse erupts, dealing magic damage to all heroes within the radius and rooting them for 3 seconds.\n\nBONUS\nEnemies hit by Binding Ice are stunned for 2 seconds. Binding Ice deals 100% increased damage against enemies.";
+
     public const int AffixAbilityId = 9;
 
-    /// <summary>Binding Ice: Freeze, effect 48 of the game data.</summary>
     public const int BindingIceFreezeEffectId = 48;
 
-    /// <summary>Game data: <c>duration</c> of effect 48.</summary>
     public const int BindingIceFreezeDuration = 2;
 
-    /// <summary>Game data: the tuning values of dungeon affix 11's abilities.</summary>
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
+
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>EnemyDamageScaler</c> of ability 9, DamageScale MultiplyCompound.</summary>
         public const int EnemyDamageScaler = 2;
 
-        /// <summary>Game data: tuning <c>ExplosionDelay</c> of ability 9.</summary>
         public const int ExplosionDelay = 2;
 
-        /// <summary>Game data: tuning <c>FlatDamage</c> of ability 9.</summary>
         public const int FlatDamage = 180;
 
-        /// <summary>Game data: tuning <c>RootDuration</c> of ability 9.</summary>
         public const int RootDuration = 3;
 
-        /// <summary>Game data: tuning <c>SpawnPeriodMax</c> of ability 9.</summary>
         public const int SpawnPeriodMax = 50;
 
-        /// <summary>Game data: tuning <c>SpawnPeriodMin</c> of ability 9.</summary>
         public const int SpawnPeriodMin = 35;
 
-        /// <summary>Game data: tuning <c>StunDuration</c> of ability 9.</summary>
         public const int StunDuration = 2;
 
-        /// <summary>Game data: tuning <c>WindupDuration</c> of ability 9.</summary>
         public const int WindupDuration = 3;
     }
 }

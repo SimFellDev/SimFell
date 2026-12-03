@@ -1,14 +1,11 @@
 namespace FellowshipSim.Core.Customization.Gems;
 
-/// <summary>The Topaz gem tree. Node values are from the game data (gem-ability records).</summary>
 public class Topaz : Gem
 {
     public const double AdrenalineRushSeconds = 10.0;
 
-    /// <summary>Rogue's Resurgence's heal: game data effect 1966 (rank I).</summary>
     public const int RoguesResurgenceEffectId = 1966;
 
-    /// <summary>Rogue's Resurgence - II's heal: game data effect 1967.</summary>
     public const int RoguesResurgenceIIEffectId = 1967;
 
     public static readonly GemNode[] AllNodes =
@@ -36,21 +33,21 @@ public class Topaz : Gem
     {
         switch (node.Slot)
         {
-            case 1: // Adrenaline Rush: Haste for `AdrenalineRushSeconds` each time you deal damage to an enemy at or below a health threshold.
+            case 1:
                 BindAdrenalineRush(hero, node);
                 return true;
-            case 4: // Feline Grace: Haste.
+            case 4:
                 hero.Stats.BonusHaste += node.Value("HasteBonus");
                 return true;
-            case 2: // Thief's Alacrity: flat Stamina and Haste rating.
+            case 2:
                 hero.Stats.HasteRating += node.Value("HasteBonus");
                 hero.Stats.Stamina += node.Value("StaminaBonus");
                 return true;
-            case 5: // Blessing of the Virtuoso: "You retain X Haste from Spirit of Heroism while it is not active."
+            case 5:
                 hero.PassiveAuras.Add(node.Grants!);
                 BindVirtuoso(hero, node);
                 return true;
-            case 3: // Rogue's Resurgence: a heal when the health falls below a threshold.
+            case 3:
                 BindRogues(hero);
                 return true;
             default:
@@ -58,27 +55,16 @@ public class Topaz : Gem
         }
     }
 
-    /// <summary>
-    /// The marker of Rogue's Resurgence's lockout, on the hero from the heal. Gem ability 344 and 345: "This effect can only occur
-    /// once every 20 seconds" (node value Cooldown).
-    /// </summary>
     public static readonly AuraDef RoguesResurgenceCooldown = AuraDef.Internal("Rogue's Resurgence cooldown", 20.0);
 
     private bool _roguesBound;
 
-    /// <summary>
-    /// "When you are below 50% health you are instantly healed for 8% (24%) of your Maximum Health": effects 1966 and 1967, a heal of
-    /// the target's MaxHealth with <c>HealthPercentageHeal.Small</c> and <c>.Medium</c> 0.08 and 0.24 (node HealPercent). It
-    /// fires at a loss that leaves the health under the threshold, with the lockout off. UNVERIFIED: the trigger as a state below the
-    /// threshold at a loss (not a crossing), and the 20 s from the heal.
-    /// </summary>
     private void BindRogues(Hero hero)
     {
         if (_roguesBound) return;
         _roguesBound = true;
         hero.OnHealthChanged += (before, ctx) =>
         {
-            // A replay takes the heal from the log (Hero.FollowsLog).
             if (hero.FollowsLog || NodeInSlot(3) is not { } node) return;
             var health = ctx.HeroMember.Health;
             if (health.IsDead || health.Current >= before || health.Current / health.Max >= node.Value("HealthThreshold")) return;
@@ -96,7 +82,6 @@ public class Topaz : Gem
         if (node.Slot == 5) BindVirtuoso(hero, node);
     }
 
-    // Adrenaline Rush and Essence of the Virtuoso of the active ranks (null: none).
     private AuraDef? _rush, _essence;
     private double _rushThreshold;
 
@@ -105,9 +90,19 @@ public class Topaz : Gem
         SetRanks();
         hero.OnDamageDealt += (in dmg) =>
         {
-            if (_rush != null && dmg.Target is { } target && target.HealthFraction <= _rushThreshold) hero.Auras.Apply(_rush, dmg.Timestamp);
+            if (_rush == null || dmg.IsCrit || hero.DotDamageIds.Contains(dmg.AbilityId)) return;
+            if (dmg.Target is { } target && target.MaxHealth > 0 && HealthBefore(target, dmg.Amount) <= _rushThreshold)
+                hero.Auras.Apply(_rush, dmg.Timestamp);
+        };
+        hero.OnHealingDone += (done, _, member, ctx) =>
+        {
+            if (_rush == null || done.IsCrit || done.IsPeriodic || member.Health.Max <= 0) return;
+            if ((member.Health.Current - done.Amount) / member.Health.Max <= _rushThreshold) hero.Auras.Apply(_rush, ctx.CurrentTime);
         };
     }
+
+    private static double HealthBefore(EnemyTarget target, double amount) =>
+        target.DiesAt == SimTime.Infinite ? Math.Min(1.0, (target.CurrentHealth + amount) / target.MaxHealth) : target.HealthFraction;
 
     private void BindVirtuoso(Hero hero, GemNode node)
     {
@@ -129,13 +124,6 @@ public class Topaz : Gem
         _essence = NodeInSlot(5)?.Grants;
     }
 
-    /// <summary>
-    /// Each activation of slot 5 gives the Essence unless Spirit of Heroism is running. The node's augmentation
-    /// holds effect 1937, Infinite, with
-    /// OngoingTagRequirements IgnoreTags CharacterStatus.SpiritBuffed. The game grants a node's augmentation at every rise past its RequiredGemPower and removes it at every fall
-    /// below, with no first-activation state. Every Anomalous Residue: Topaz window of T2qLPpmMkrAtJ9B1 fight 18 (383.829,
-    /// 530.946, 1400.233) and Fc8v6yWxD14GQMnV fight 19 (809.379, 958.352, 1120.143) has effect 1937 in the Residue's frame.
-    /// </summary>
     protected override void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now)
     {
         SetRanks();

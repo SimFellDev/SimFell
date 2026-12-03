@@ -9,17 +9,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// <see cref="SimulationContext.DealDamageTo"/> against the combat logs. For one DPS hero in each of two whole-fight files
-/// of data/fights: each enemy hit of the auto attack preset (an ability with a miss, a dodge or a parry in the file) on
-/// the player, landed and neither blocked nor absorbed, with no aura on the player of an effect with a modifier of a
-/// formula attribute (by the aura's log ID: the effects of codex-export/entities.jsonl, and Storm Shield) and with a
-/// health reading at or under the player's max. The logged
-/// <c>unmitigatedAmount</c> goes through <see cref="SimulationContext.DealDamageTo"/> with the player's Armor of
-/// <c>combatantinfo</c> and the player's Resonating Soul - II at the health before the hit, and the result's
-/// <see cref="DamageTaken.Mitigated"/> is within 1% of the log's <c>mitigated</c>. Without the files or the export it does
-/// nothing.
-/// </summary>
 public class DamageTakenLogTests(ITestOutputHelper output)
 {
     private static readonly string[] FormulaAttributes =
@@ -30,7 +19,6 @@ public class DamageTakenLogTests(ITestOutputHelper output)
     ];
 
     [Theory]
-    // Elarion with Sapphire power 1500, Tariq with 1625 (combatantinfo): both have Resonating Soul - II (Sapphire node 8, 1000 power).
     [InlineData("kYCNMwGW6cRKngr2_fight2.raw.json", 1, 53)]
     [InlineData("1p7AXmHfwV9CYMxR_fight30.raw.json", 2, 8)]
     public void Mitigated_Of_A_Physical_Hit_Is_The_Logs(string file, int player, int hits)
@@ -50,7 +38,6 @@ public class DamageTakenLogTests(ITestOutputHelper output)
             .First(a => a.GetProperty("id").GetInt32() == player).GetProperty("subType").GetString()!;
         var events = root.GetProperty("events").EnumerateArray().ToList();
 
-        // The auto attack preset's abilities: those with a miss, a dodge or a parry in the file.
         var autoAttacks = events.Where(e => Str(e, "type") == "damage" && Int(e, "hitType") is 0 or 7 or 8 && !players.Contains(Int(e, "sourceID") ?? 0))
             .Select(e => Int(e, "abilityGameID")).ToHashSet();
         double armor = events.Where(e => Str(e, "type") == "combatantinfo" && Int(e, "sourceID") == player).Select(e => Num(e, "armor")).First();
@@ -65,26 +52,20 @@ public class DamageTakenLogTests(ITestOutputHelper output)
             string type = Str(e, "type");
             int ability = Int(e, "abilityGameID") ?? 0;
             if (Int(e, "targetID") != player) continue;
-            // Storm Shield (effect 2700) halves the hits on the player while it holds: the affix's tuning
-            // ShieldBuff.IncomingDamageMultiplier 0.5 (ability 1946), which the export has on no effect's modifiers. The affix's
-            // package has its modifier.
             bool defensive = formulaEffects.Contains(ability) || ability == StormShield.Shield.LogId;
             if (type is "applybuff" or "applydebuff" && defensive) onPlayer.Add(ability);
             else if (type is "removebuff" or "removedebuff") onPlayer.Remove(ability);
             else if (type == "damage" && !players.Contains(Int(e, "sourceID") ?? 0) && autoAttacks.Contains(ability)
                      && Int(e, "hitType") is 1 or 2 && Num(e, "absorbed") == 0 && Num(e, "blocked") == 0 && Num(e, "unmitigatedAmount") > 0
                      && onPlayer.Count == 0 && e.TryGetProperty("targetResources", out var resources)
-                     // A hit with the player's health over its max has no health reading for the gem's term.
                      && Num(resources, "hitPoints") <= Num(resources, "maxHitPoints"))
             {
                 double unmitigated = Num(e, "unmitigatedAmount"), mitigated = Num(e, "mitigated");
-                // The health before the hit: the log's health after it and the hit's amount.
                 double max = Num(resources, "maxHitPoints");
                 double before = (Num(resources, "hitPoints") + Num(e, "amount")) / max;
                 var resonatingSoul = Sapphire.ResonatingSoulAura(Sapphire.AllNodes[7], before);
                 ctx.Player.Auras.Remove(Sapphire.ResonatingSoulAura(Sapphire.AllNodes[7], 0.5)!, SimTime.Zero);
                 if (resonatingSoul != null) ctx.Player.Auras.Apply(resonatingSoul, SimTime.Zero);
-                // The logged unmitigated amount has the crit in it: the hit goes through as a hit.
                 var taken = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, ability, "Attack", unmitigated, DamageSchool.Physical,
                     EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags));
                 compared++;
@@ -98,7 +79,6 @@ public class DamageTakenLogTests(ITestOutputHelper output)
         Assert.Equal(compared, within);
     }
 
-    /// <summary>The log IDs (effect ID + 1,000,000) of the export's effects with a modifier of a formula attribute.</summary>
     private static HashSet<int> FormulaEffectLogIds(string export)
     {
         var ids = new HashSet<int>();

@@ -14,7 +14,7 @@ error of the mean DPS at 95% confidence is below that percent of the mean, check
 is the most fights (1,000,000 without an `iterations` line). In a tank's sim with `incoming_damage=true` it reads
 external healing required in place of DPS. A dungeon fight has a dungeon's lines in place of `duration` and `targets`. The lines are in any
 order. The last line of a setting is the setting, and a `dungeon=` line starts a dungeon that replaces the one before. Each
-`party_member=` line adds a member to the party ([The party](#the-party)), and each `incoming_hit=` line a kind of hit to
+`party_member=` line starts a member's block in the party ([The party](#the-party)), and each `incoming_hit=` line a kind of hit to
 the damage pattern.
 Every option of the **Sim** page is a line of this text, and a sim's job is the text alone.
 
@@ -24,34 +24,72 @@ standard deviation, the margin of error, the fights by DPS, and DPS for each abi
 end, has the sim's profile. **Load** puts its build, action list and settings in the Sim page, as a compare run's
 **Load** does.
 
+Each section of the result folds to its title line, and the outline beside the sections (above them in a narrow window)
+links to each section the result has. A healer's result has the healing sections in the layout of the damage
+sections: **HPS** over the fight, **HPS distribution** (the fights by HPS) and **Healing by ability** (amount, casts,
+average cast, heals, average heal, crit share, HPS and overheal share). A tank's result has **Damage taken** over the
+fight beside **Damage taken by ability**, and its self-sustain: **Self-sustain** over the fight (the damage its mitigation
+took and its heals and absorbs on itself), **Mitigation by ability** and **Self healing by ability**.
+
 ## The party
 
-A `party_member=<name>` line adds a member of the hero's party, with the keys of a dungeon's enemy group line after the
-name:
+A `party_member=<name>` line starts the block of a member of the hero's party. Each line of a member's key under it is
+that member's, up to the next `party_member` line:
 
 ```
-party_member=Gwen,role=tank,hero=Helena,stamina=1200,armor=900
-party_member=Tom,role=healer
-party_member=Ada,hero=Ardeos
+party_member=Gwen
+role=tank
+hero=Helena
+primary_stat=1450
+stamina=1200
+armor=900
+crit_rating=410
+haste_rating=520
+expertise_rating=300
+spirit_rating=260
+
+party_member=Tom
+role=healer
+
+party_member=Ada
+hero=Ardeos
 ```
 
 | Key | Value | Default |
 | --- | --- | --- |
 | `role` | `tank`, `healer` or `dps` | the role of the member's hero; `dps` for a member with no `hero` either |
 | `hero` | the name of a hero record | the role's default hero: Helena (tank), Vigour (healer), Elarion (DPS) |
-| `stamina` | the member's Stamina, 0 or more | the simulated hero's Stamina |
+| `primary_stat` | the member's total main stat, 0 or more | the simulated hero's |
+| `stamina` | the Stamina at which the member's hero record has the member's max health, 0 or more | the simulated hero's Stamina |
 | `armor` | the member's Armor, 0 or more | the simulated hero's Armor |
+| `crit_rating`, `haste_rating`, `expertise_rating`, `spirit_rating` | the member's total rating, 0 or more | the simulated hero's |
 | `damage_taken` | a tank member's mitigation shares of the enemies' hits, `<physical auto attack>/<physical>/<magic>`, each 0 or more | the shares of the member's hero (`TankMemberShares`) |
 | `sustain` | the share of each hit the member leaves to the hero after the heals and absorbs of every player but the simulated hero, 0 or more | its hero's (`TankMemberShares.SustainFor`, `DpsMemberDamageTaken.SustainFor`); 1 for a healer |
 
-The lines name every member other than the hero, of any roles and any count from 0 to 4: two tanks and no healer, or four
-DPS heroes. A name with a comma is quoted. The lines are a third family beside the settings and the dungeon's lines, in
-any order among them, and every hero's profile reads and writes them. `party_member=none` is a party of the hero alone.
+A member's stats have the hero's keys, each the member's total, as its character sheet shows it: every bonus of its gear,
+gems and talents is counted in. The members do not cast, and each member's stats are on its actor (`PartyActor.Stats`).
+A block's keys are each given once.
+
+The blocks name every member other than the hero, of any roles and any count from 0 to 4: two tanks and no healer, or four
+DPS heroes. A name with a comma is quoted. The hero's lines go above the first `party_member` line: a line of the hero's
+under one is a problem, and so is `role`, `hero`, `damage_taken` or `sustain` above the first. The settings, the dungeon's
+lines and the `incoming_hit` lines go anywhere, and every hero's profile reads and writes the blocks.
+`party_member=none` is a party of the hero alone. A `party_member` line also reads the keys after the name, split by
+commas (`party_member=Tom,role=healer`), the form of a profile saved before the blocks.
 
 With `incoming_damage=true` and no `party_member` line, the party is the game's standard one: a tank (Helena), a healer
 (Vigour) and two DPS heroes (Elarion and Mara), with the simulated hero in the place of its role.
 
 `damage_taken` is a key of a member with role `tank` alone; on another member it is a problem of its line.
+
+The **Party** card on the Sim page's **Modes** tab has a row for each member, with incoming damage on. A row's head has
+the member's portrait, name, role, hero and the values its block has, and the row opens to the name, the hero, its stats
+and sustain, and a tank member's damage taken shares. **Import** takes a FellowshipLogs link with its fight and
+player and puts the fight's other players in the party, with the rest of the page as it was. The **Text** tab has the
+card's `party_member` blocks, coloured and completed as a `.simc` file's: a text with no problem is the party at each
+edit. The **Incoming damage** card and the **Damage pattern** card have a **Text** tab of their own lines too:
+`incoming_damage`, `deaths`, `external_healing_interval` and `enemy_difficulty`; and `incoming_hit`, `damage_scale`,
+`damage_spread` and `damage_interval_spread`.
 
 ### The party in a healer's sim
 
@@ -96,9 +134,9 @@ In a sim of a hero with role healer, every member has health and takes the hits 
   chained to the one before it starts with each member's health and deaths at that pull's end. The hero's Revive
   revives a dead member in combat. With every member dead the pull's times go on, and every member is alive at full health `PartyRevival.Seconds` (8) later; a revived hero keeps 0.75 of its Spirit Points.
 
-A dungeon import from a whole-fight file writes the dungeon's text, one `party_member` line for each other player of
-the fight, and for a tank or a healer hero the fight's `incoming_hit` lines ([The pattern reader](#the-pattern-reader)). A player's line has its name, role and hero, the Stamina at which the hero's record gives the health of its
-`combatantinfo` event, and that event's Armor (`Engine/Replay/PartyReader`). It has the player's own terms from the
+A dungeon import from a whole-fight file writes the dungeon's text, a `party_member` block for each other player of
+the fight, and for a tank or a healer hero the fight's `incoming_hit` lines ([The pattern reader](#the-pattern-reader)). A player's block has its name, role and hero, the Stamina at which the hero's record gives the health of its
+`combatantinfo` event, and that event's Armor, ratings and primary stat, the highest of its strength, agility and intellect (`Engine/Replay/PartyReader`). It has the player's own terms from the
 fight: a tank's `damage_taken` class share where the class has 200 landed hits outside the auras above, and every
 player's `sustain` where it has 200 hits; the hero's value stands for a class or a player with fewer. The event's own Stamina is the gear's alone,
 without the base Stamina, the gem power overcap and Blood of the Undying. A player with no `combatantinfo` event
@@ -222,7 +260,7 @@ is an `ImportedProfile`: `Text`, the profile's text; `Problem`, the problem of a
 `CurrentPatch`, true for a fight of the patch the engine models.
 
 - **Dungeon.** The fight's dungeon lines replace the profile's dungeon.
-- **Party.** A `party_member` line for each other player of the fight replaces the profile's party.
+- **Party.** A `party_member` block for each other player of the fight replaces the profile's party.
 - **Pattern.** A tank or a healer hero has the party's `incoming_hit` lines in place of the profile's, with
   `incoming_damage=true`. The profile's `damage_spread`, `damage_interval_spread` and `damage_scale` stay. Each imported
   line has its own `spread`, and each with two gaps or more its own `interval_sigma`, so `damage_spread` acts on no
@@ -238,9 +276,12 @@ The **Damage pattern** card on the Sim page's **Modes** tab has a tank's or a he
 - **Lists.** **Default list** is the built-in default list: the profile has no `incoming_hit` line, and its rows are
   read-only. **Edit the list** copies them into the profile as `incoming_hit` lines. **Custom list** is the profile's
   own lines, and **None** is `incoming_hit=none`.
-- **Rows.** Each line is a row with a field for each key: name, target, count (for `random` and `not_tank`), school,
-  preset, amount, interval, first, burst, burst gap, period, duration, phase, spread, interval spread and interval sigma. An empty
-  optional field is the key's default. Each row moves up and down and has a delete button. **+ tank hit**, **+ all hit**,
+- **Rows.** Each line is a row, as a dungeon's pull: its head has the name, the phase and the target, school, amount and
+  interval, and the row opens to a field for each key, by group: **Hit** (name, phase, target and count, for `random`
+  and `not_tank`), **Damage** (school, preset and amount) and **Timing** (interval and first), then under **Bursts,
+  damage over time and spreads** **Burst** (casts and gap), **Damage over time** (period and duration) and **Spread**
+  (hit, interval and interval sigma), open when one of them has a value. An empty optional
+  field is the key's default. Each row moves up and down and has a delete button. **+ tank hit**, **+ all hit**,
   **+ random hit** and **+ not_tank hit** add a row with the values of the default list's first line of the target; a
   `random` row has those of its first `not_tank` line. A row's problem is its line's, under its fields.
 - **Settings.** **Scale**, **Hit spread** and **Interval spread** are `damage_scale`, `damage_spread` and
@@ -276,7 +317,8 @@ default, as SimulationCraft's player `reaction_mean`. Until it passes, `buff.<pr
 down for a new proc, the stacks before a new stack, and the time left before a refresh. 0 shows each gain at once. The
 command line's `--proc-reaction <ms>` is the same setting.
 
-The **Dungeon** card has a comment, the time limit, the difficulty and the pulls. Each pull has a
+The **Dungeon** card has a comment, the time limit, the difficulty, the affixes and the pulls. Each affix is a tile with its
+game icon and name, gold while the run has it, and its game description as its tooltip. Each pull has a
 comment and a name in its head, and opens to its name, its start (after downtime, or chained to another pull's end), its
 duration, the final boss, another pull it takes in with that pull's trigger, and its enemy groups. A group has a
 comment, a count (trash), a name, Spirit Points, hit points, priority, and an interrupt ability with its cooldown and cast
@@ -418,7 +460,11 @@ with none of them has each of them null.
 - **Healing.** HPS (`MeanHps`) is the hero's healing amount and the amount its absorbs took, a second. `MeanRawHps` adds
   the overhealing and counts each absorb's whole amount. `OverhealShare` is overhealing over healing with overhealing.
   `Healing` has a row for each ability: casts, heals, crits, amount and overhealing, on the hero and on the other
-  members, and the ability's absorbs, their amount applied and the amount they took.
+  members, and the ability's absorbs, their amount applied and the amount they took, and of it the amount on the hero
+  (`HeroAbsorbed`). `HpsDistribution` is the fights by HPS.
+- **Over the fight.** `HeroSeries` has the hero's values at each second, the mean over the fights going then: its
+  healing and the damage its absorbs took, its damage taken, the damage armor, avoidance and blocks took from it, and its
+  heals and absorbs on itself.
 - **Deaths.** `Deaths` has the hero's deaths a fight, the share of fights with one, the mean time of the first, the
   seconds dead a fight (to a revive or the fight's end), and the deaths by the enemy ability whose hit killed the hero.
   `PartyDeaths` has each other member's deaths a fight, and the share of fights with every member dead at one time.

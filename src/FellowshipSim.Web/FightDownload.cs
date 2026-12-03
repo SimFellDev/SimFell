@@ -1,10 +1,5 @@
 namespace FellowshipSim.Web;
 
-/// <summary>
-/// A downloaded fight's UTF-8 JSON as it arrives, in chunks of 1 MB. A <see cref="MemoryStream"/> doubles its buffer as it
-/// grows, copying each one into the next and ending with up to twice the fight's size. These chunks are copied once, into
-/// an array of the fight's exact size (<see cref="ToArray"/>).
-/// </summary>
 internal sealed class FightDownload : Stream
 {
     private const int ChunkSize = 1 << 20;
@@ -55,7 +50,6 @@ internal sealed class FightDownload : Stream
         return Task.CompletedTask;
     }
 
-    /// <summary>The fight's bytes in one array, and the chunks released.</summary>
     public byte[] ToArray()
     {
         var bytes = new byte[_length];

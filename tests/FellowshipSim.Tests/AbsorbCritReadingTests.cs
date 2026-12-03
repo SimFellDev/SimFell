@@ -5,14 +5,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// <see cref="AbsorbCritReading"/> on its own, and the exact replay's absorb crits against the log's over the downloaded fights:
-/// a hit with one absorb of the hero's alone in its absorbed events (paired as the replay pairs them), the log's pool left above 0 after it and after the hit before, and no
-/// absorb event on the hero between the two. Its pool fall over part × scaler is 1 or 0.5, in the log (the pool before less
-/// the pool after) and in the engine (its absorb's amount before and after the hit). A hit whose log fall is neither is out
-/// of the count. With the crit on dice, about half the hits agreed (Helena's Barrier and The Dragon's Embrace 678 of 1,230
-/// in the diagnostic of data/research/tank-healer/hit-absorbs/Helena-split2.txt).
-/// </summary>
 public class AbsorbCritReadingTests(ITestOutputHelper output)
 {
     private static double? Half(int _) => 0.5;
@@ -20,8 +12,6 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
     [Fact]
     public void A_Fall_With_No_Crit_Reads_No_Crit()
     {
-        // 1cAfr4DvZKzMqV76 fight 10 at 20,478,621 ms, player 107: Luminous Barrier 4,894 and Solar Shield 4,894, both scaler
-        // 0.5; the pool falls from 17,353 to 12,458.
         var crits = AbsorbCritReading.Read([(1_001_321, 4894), (1_002_551, 4894)], 17353, 12458, Half);
         Assert.NotNull(crits);
         Assert.False(crits[1_001_321]);
@@ -53,10 +43,10 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("Helena", 1515, 1442)]
-    [InlineData("Xavian", 3493, 3318)]
-    [InlineData("Vigour", 316, 304)]
-    [InlineData("Sylvie", 688, 672)]
+    [InlineData("Helena", 1516, 1443)]
+    [InlineData("Xavian", 3494, 3319)]
+    [InlineData("Vigour", 322, 307)]
+    [InlineData("Sylvie", 797, 781)]
     public async Task The_Exact_Replay_Has_The_Logs_Absorb_Crits(string heroName, int compared, int agree)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));

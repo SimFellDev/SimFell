@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class FortressInTheSands
 {
-    /// <summary>Fortress in the Sands, legendary power 579 of the game data.</summary>
     public const int PowerId = 579;
 
-    /// <summary>Light of Azamir Greaves, item 5900 of the game data.</summary>
     public const int LegsItemId = 5900;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5900.</summary>
     public const string LegsItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Sune_Prog01_Waist_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 579.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>DamageReduction.IncomingDamageMultiplier, Sune.SingleTargetAbsorb.Talent.DamageReduction.IncomingDamageMultiplier</c> of legendary power 579; Solar Shield (ability 1848).</summary>
         public const double DamageReductionIncomingDamageMultiplier = 0.3;
 
-        /// <summary>Game data: tuning <c>DeathPrevention.Cooldown, Sune.Talent.DeathPrevention.Cooldown</c> of legendary power 579; Fortress in the Sands: Exhausted (effect 2658).</summary>
         public const int DeathPreventionCooldown = 30;
     }
 

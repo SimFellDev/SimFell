@@ -3,10 +3,6 @@ using FellowshipSim.Engine;
 
 namespace FellowshipSim.Cli;
 
-/// <summary>
-/// One stderr line of completed fights, rewritten in place at most once per <see cref="Interval"/>. Reports are written
-/// on the reporting thread, so no line is written after <see cref="Clear"/>.
-/// </summary>
 public sealed class ProgressLine(TextWriter writer) : IProgress<SimProgress>
 {
     public static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(250);
@@ -31,7 +27,6 @@ public sealed class ProgressLine(TextWriter writer) : IProgress<SimProgress>
         }
     }
 
-    /// <summary>Blanks the line and stops further reports.</summary>
     public void Clear()
     {
         lock (_lock)

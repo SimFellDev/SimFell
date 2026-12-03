@@ -10,13 +10,8 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A Helena tank's numbers a second in a logged fight and in a sim of that fight: the fight's dungeon and party
-/// (<see cref="SimProfile.FromFight"/>), Helena's <c>combatantinfo</c> build, <c>incoming_damage=true</c>.
-/// </summary>
 public static class HelenaTankFights
 {
-    /// <summary>The defensive abilities whose casts a minute the check compares, by ability ID.</summary>
     public static readonly IReadOnlyDictionary<int, string> Defensives = new Dictionary<int, string>
     {
         [ShieldsUp.AbilityId] = ShieldsUp.AbilityName,
@@ -29,7 +24,6 @@ public static class HelenaTankFights
         [Bash.AbilityId] = Bash.AbilityName,
     };
 
-    /// <summary>The damage abilities whose casts a minute a DPS difference is read against, by ability ID.</summary>
     public static readonly IReadOnlyDictionary<int, string> DamageAbilities = new Dictionary<int, string>
     {
         [ShieldSlam.AbilityId] = ShieldSlam.AbilityName,
@@ -39,18 +33,10 @@ public static class HelenaTankFights
         [MeasuredStrike.AbilityId] = MeasuredStrike.AbilityName,
     };
 
-    /// <summary>The landed hits of the last sims by Helena's Toughness tier at the hit; cleared by the caller.</summary>
     public static readonly Dictionary<int, long> HitsByTier = new();
 
     private static bool Tracked(int id) => Defensives.ContainsKey(id) || DamageAbilities.ContainsKey(id);
 
-    /// <summary>
-    /// A tank's rates a second and its casts a minute by ability ID. <see cref="Dtps"/> is L + X (the log's health loss Σ
-    /// max(amount − absorbed, 0), or Σ amount with <c>amountIsHealth</c>, and the part other players' absorbs took), <see cref="NetDamage"/> L + X − H (H the hero's
-    /// own heals' amount), <see cref="RawSelfHealing"/> the own heals' amount + overheal, and <see cref="OwnAbsorbed"/> O, the
-    /// part the hero's own absorbs took. In a sim X is 0, <see cref="Dtps"/> is <c>MeanDtps</c> and
-    /// <see cref="NetDamage"/> external healing required.
-    /// </summary>
     public sealed record Rates(double Seconds, double Dps, double Dtps, double NetDamage, double SelfHealing, double RawSelfHealing,
         double OwnAbsorbed, double OtherAbsorbed, IReadOnlyDictionary<int, double> CastsAMinute)
     {
@@ -60,7 +46,6 @@ public static class HelenaTankFights
             string.Join(", ", Defensives.Concat(DamageAbilities).Select(d => $"{d.Value} {CastsAMinute.GetValueOrDefault(d.Key):F2}"));
     }
 
-    /// <summary>The log's rates (<see cref="Rates"/>) of player <paramref name="player"/> in a slice file.</summary>
     public static Rates Log(string slicePath, int player, bool amountIsHealth = false)
     {
         using var stream = File.OpenRead(slicePath);
@@ -83,8 +68,6 @@ public static class HelenaTankFights
                     damage += e.GetProperty("amount").GetDouble();
                     break;
                 case "damage" when target == player && !players.Contains(source):
-                    // L: health settles at before − max(amount − absorbed, 0), the absorb restoring min(absorbed, amount);
-                    // with amountIsHealth, Σ amount.
                     double hit = e.GetProperty("amount").GetDouble();
                     double absorbedPart = e.TryGetProperty("absorbed", out var ab) ? ab.GetDouble() : 0.0;
                     loss += amountIsHealth ? hit : Math.Max(hit - absorbedPart, 0.0);
@@ -107,10 +90,6 @@ public static class HelenaTankFights
             rawHeals / seconds, own / seconds, other / seconds, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0));
     }
 
-    /// <summary>
-    /// The log's unmitigated damage taken a second of player <paramref name="player"/>: each enemy hit's
-    /// <c>unmitigatedAmount</c>, and an avoided hit (no <c>unmitigatedAmount</c>) at its ability's mean (WP20's rule).
-    /// </summary>
     public static double LogUnmitigatedDtps(string slicePath, int player)
     {
         using var stream = File.OpenRead(slicePath);
@@ -135,11 +114,6 @@ public static class HelenaTankFights
         return total / seconds;
     }
 
-    /// <summary>
-    /// A sim of the whole-fight file <paramref name="wholeFightPath"/> with player <paramref name="player"/>'s build as the hero,
-    /// casting <paramref name="actions"/>, <paramref name="iterations"/> fights at <paramref name="threads"/> threads, and its
-    /// rates (<see cref="Rates"/>).
-    /// </summary>
     public static (Rates Rates, MonteCarloResult Result) Sim(string wholeFightPath, int player, string actions, int iterations, int threads)
     {
         byte[] raw = File.ReadAllBytes(wholeFightPath);
@@ -153,10 +127,6 @@ public static class HelenaTankFights
         return (RatesOf(result, casts), result);
     }
 
-    /// <summary>
-    /// A training fight of 300 s of player <paramref name="player"/>'s build in <paramref name="wholeFightPath"/> with
-    /// <c>incoming_damage=true</c>, the default damage pattern; its rates.
-    /// </summary>
     public static Rates Training(string wholeFightPath, int player, string actions, int iterations, int threads)
     {
         var build = Build(File.ReadAllBytes(wholeFightPath), player);
@@ -165,7 +135,6 @@ public static class HelenaTankFights
         return RatesOf(simulator.Run(SimTime.FromSeconds(300), iterations, 1, 1, threads, fight: options), casts);
     }
 
-    /// <summary>Player <paramref name="player"/>'s build from its <c>combatantinfo</c>.</summary>
     public static CharacterBuild Build(byte[] raw, int player) => CharacterReader.FromCombatantInfo(CombatantInfo(raw, player), "Helena", "Helena");
 
     private static (MonteCarloSimulator Simulator, Dictionary<int, long> Casts) Simulator(CharacterBuild build, string actions)
@@ -202,7 +171,6 @@ public static class HelenaTankFights
             healing.Sum(h => h.Absorbed) / result.DurationSeconds, 0, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0));
     }
 
-    /// <summary>The <c>combatantinfo</c> event of the player with actor ID <paramref name="actorId"/>.</summary>
     private static JsonObject CombatantInfo(byte[] raw, int actorId)
     {
         JsonObject? info = null;

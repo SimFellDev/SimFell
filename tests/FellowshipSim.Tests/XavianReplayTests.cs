@@ -4,12 +4,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Replays every downloaded fight (data/fights) for its Xavian players alone, and prints per damage ID how the engine's
-/// hits compare with the log's, and the replay's most common issues. With no such fight downloaded it does nothing.
-/// XAVIAN_FIGHT (a report code, or report code and fight ID as "code_fight") limits it to one fight.
-/// Run with: dotnet test --filter XavianReplayTests
-/// </summary>
 public class XavianReplayTests(ITestOutputHelper output)
 {
     [Fact]
@@ -24,20 +18,16 @@ public class XavianReplayTests(ITestOutputHelper output)
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero == "Xavian"))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
-                // p8VJDcBdxa7ghqG3 fight 121 has no character information for its Xavian: there is no build to replay.
                 if (script.Character == null)
                 {
                     output.WriteLine($"{player.Name} {reportCode} fight {fightId}: no character information");
                     continue;
                 }
-                // XAVIAN_CHARACTER_JSON writes the imported character (the smoke tests' fixture is XyGpcHjNaAzgk7mW fight 20's).
                 if (Environment.GetEnvironmentVariable("XAVIAN_CHARACTER_JSON") is { } characterFile)
                 {
                     File.WriteAllText(characterFile, System.Text.Json.JsonSerializer.Serialize(script.Character,
                         new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
                 }
-                // XAVIAN_PROFILE writes it as a .simc profile, less the augmentations and glyphs the catalog does not have
-                // (data/profiles/Xavian is XyGpcHjNaAzgk7mW fight 20's).
                 if (Environment.GetEnvironmentVariable("XAVIAN_PROFILE") is { } profileFile)
                 {
                     var build = script.Character!;
@@ -76,7 +66,6 @@ public class XavianReplayTests(ITestOutputHelper output)
         {
             output.WriteLine($"{group.Count(),5} [{group.Key.Category}] {group.Key.Subject}: {group.First().Message}");
         }
-        // XAVIAN_ISSUE prints the first issues whose subject contains it, with their times.
         if (Environment.GetEnvironmentVariable("XAVIAN_ISSUE") is { } subject)
         {
             foreach (var issue in result.Steps.SelectMany(s => s.Issues).Where(i => i.Subject?.Contains(subject) == true).Take(15))
@@ -92,7 +81,6 @@ public class XavianReplayTests(ITestOutputHelper output)
             output.WriteLine($"forced {forced.Count()}: {forced.First()}");
         }
         output.WriteLine("");
-        // XAVIAN_STEPS writes each step's time, ability, Mana (engine and log), the engine's haste and Spirit (engine and log).
         if (Environment.GetEnvironmentVariable("XAVIAN_STEPS") is { } steps)
         {
             File.WriteAllLines(steps, result.Steps.Select(s =>

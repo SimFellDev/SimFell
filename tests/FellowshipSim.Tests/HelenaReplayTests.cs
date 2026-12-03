@@ -4,14 +4,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Replays every downloaded fight (data/fights) for its Helena players alone, and prints per damage ID how the engine's
-/// hits compare with the log's, and the replay's most common issues. With no such fight downloaded it does nothing.
-/// HELENA_FIGHT (a report code, or report code and fight ID as "code_fight") limits it to one fight; HELENA_CHARACTER_JSON
-/// writes the replayed character there, HELENA_HITS_CSV every hit pair; HELENA_FREEDICE (a number of runs) adds a free dice
-/// replay of each fight.
-/// Run with: dotnet test --filter HelenaReplayTests
-/// </summary>
 public class HelenaReplayTests(ITestOutputHelper output)
 {
     [Fact]
@@ -26,7 +18,6 @@ public class HelenaReplayTests(ITestOutputHelper output)
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero == "Helena"))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
-                // A log whose player has no combatant info gives no build to replay (7Q1wTztGbqpCm9ga fight 8).
                 if (script.Character == null) continue;
                 if (Environment.GetEnvironmentVariable("HELENA_CHARACTER_JSON") is { } characterFile)
                 {

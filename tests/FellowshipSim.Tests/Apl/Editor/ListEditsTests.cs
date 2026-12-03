@@ -3,7 +3,6 @@ using FellowshipSim.Core.APL.Editing;
 
 namespace FellowshipSim.Tests.Apl.Editor;
 
-/// <summary>The completion list of the action-list text at its caret (<see cref="ListEdits"/>).</summary>
 public class ListEditsTests
 {
     private readonly AplVocabulary _v = EditorVocabulary.Create();

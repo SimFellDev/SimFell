@@ -1,7 +1,3 @@
-/* Rules several components share, as classes. Colours and fonts are custom properties in app.css, with a dark value for
-   each colour. A component puts the class on its element: <div class="row">. */
-
-/* Controls on one line that wrap. Text inputs have the width the other controls leave. */
 .row {
   display: flex;
   gap: 8px;
@@ -12,19 +8,16 @@
   flex: 1 1 260px;
 }
 
-/* Muted text about the controls below it. */
 .hint {
   color: var(--muted);
   margin: 0 0 10px;
 }
 
-/* Muted small text beside a name: a report code, a duration. */
 .meta {
   color: var(--muted);
   font-size: 13px;
 }
 
-/* A button of lesser weight than the accent button next to it. */
 .secondary-button {
   background: transparent;
   color: var(--text);
@@ -35,7 +28,6 @@
   border-color: var(--accent);
 }
 
-/* A button with one icon. */
 .icon-button {
   display: inline-flex;
   padding: 5px 7px;
@@ -44,7 +36,6 @@
   border-color: var(--border);
 }
 
-/* A file picker that reads as a button: a label around its InputFile, which is hidden but keeps the keyboard focus. */
 .file-button {
   position: relative;
   display: inline-flex;
@@ -76,13 +67,11 @@
   overflow: hidden;
 }
 
-/* An icon button that removes something: red on hover. */
 .danger-button:hover:not(:disabled) {
   color: var(--bad);
   border-color: var(--bad);
 }
 
-/* A line under a field: its error or its warning. */
 .field-error,
 .field-warning {
   font-size: 13px;
@@ -97,7 +86,6 @@
   color: var(--warn);
 }
 
-/* A button that reads as a link: it shows a page, a job or a review inside the app. */
 .link-button {
   display: inline;
   padding: 0;
@@ -113,7 +101,6 @@
   text-decoration: underline;
 }
 
-/* A checkbox drawn as a switch, before the card's title. */
 .switch {
   display: inline-flex;
   align-items: center;
@@ -166,8 +153,6 @@
   text-transform: uppercase;
 }
 
-/* The tooltip bubble (TooltipLayer, tooltip.js), fixed to the window above every other layer. data-side is the side of
-   its element it is on, and --arrow the arrow's offset along that side. */
 .tooltip {
   position: fixed;
   z-index: 100;
@@ -229,8 +214,6 @@
   transform: translate(50%, -50%) rotate(135deg);
 }
 
-/* The colour of a token of an action list or expression: tok-<kind>, the AplTokenKind value in lower case (TokenText and
-   Highlight). tok-error marks the part of the text at a parse error. */
 .tok-operator {
   color: var(--tok-operator);
 }
@@ -286,7 +269,6 @@
   background: color-mix(in srgb, var(--bad) 25%, transparent);
 }
 
-/* The way back from a view, over its first card: a sim result to the editor, the APL Debugger to its opener. */
 .result-nav {
   display: flex;
   flex-wrap: wrap;
@@ -294,7 +276,6 @@
   margin: 16px 0 12px;
 }
 
-/* A dialog over the page: the layer dims the page and closes the dialog when clicked outside it. */
 .modal-layer {
   position: fixed;
   inset: 0;
@@ -307,7 +288,6 @@
   background: rgb(0 0 0 / 0.72);
 }
 
-/* Centred in the window; one taller than the window starts at its top and scrolls. */
 .modal {
   margin: auto;
   width: 100%;
@@ -335,7 +315,6 @@
   margin: 0;
 }
 
-/* A dialog of one field or a few choices: a name to save under, a hero to start a build with. */
 .small-dialog {
   max-width: 460px;
 }
@@ -363,8 +342,6 @@
   justify-content: flex-end;
 }
 
-/* A phone: a dialog is a sheet up from the window's bottom, the window's full width, its head pinned while its body
-   scrolls (clip, not hidden, so the head can stick), and its buttons 44px. */
 @media (max-width: 600px) {
   .modal-layer {
     padding: 24px 0 0;
@@ -406,4 +383,355 @@
   .dialog-actions button {
     min-height: 44px;
   }
+}
+
+.code-field {
+  width: 100%;
+  min-width: 0;
+}
+
+body .code-field .cm-editor {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.5 var(--code-font);
+}
+
+body .code-field .cm-editor.cm-focused {
+  outline: none;
+  border-color: var(--accent);
+}
+
+body .code-field.invalid .cm-editor {
+  border-color: var(--bad);
+}
+
+body .code-field .cm-editor .cm-scroller {
+  font: inherit;
+  line-height: inherit;
+}
+
+body .code-field .cm-editor .cm-content {
+  min-height: calc(1.5em + 16px);
+  padding: 8px 10px;
+  caret-color: var(--text);
+}
+
+body .code-field.lines .cm-editor .cm-content {
+  min-height: calc(10 * 1.5em + 16px);
+}
+
+body .code-field .cm-editor .cm-line {
+  padding: 0;
+}
+
+body .code-field .cm-editor .cm-cursor {
+  border-left-color: var(--text);
+}
+
+body .code-field .cm-editor .cm-placeholder {
+  color: var(--muted);
+}
+
+body .code-field .cm-editor .cm-tooltip.cm-tooltip-autocomplete {
+  z-index: 10;
+  min-width: 200px;
+  max-width: 420px;
+  padding: 4px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  font: 13px/1.5 var(--code-font);
+}
+
+body .code-field .cm-editor .cm-tooltip-autocomplete > ul {
+  max-height: 240px;
+  font: inherit;
+}
+
+body .code-field .cm-editor .cm-tooltip-autocomplete > ul > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+body .code-field .cm-editor .cm-tooltip-autocomplete > ul > li:hover {
+  background: var(--row-hover);
+}
+
+body .code-field .cm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: inherit;
+}
+
+body .code-field .cm-editor .cm-completionDetail {
+  margin: 0;
+  color: var(--muted);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body .code-field.profile-lines .cm-editor .cm-content {
+  min-height: calc(4 * 1.5em + 16px);
+}
+
+.editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 16px 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.editor-tabs {
+  display: flex;
+}
+
+.editor-tab {
+  padding: 10px 14px;
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.editor-tab:hover {
+  color: var(--text);
+}
+
+.editor-tab.selected {
+  color: var(--heading);
+  border-bottom-color: var(--heading);
+}
+
+.editor-actions {
+  align-items: center;
+  padding-bottom: 6px;
+}
+
+.editor-actions .icon-button {
+  width: 34px;
+  height: 34px;
+  justify-content: center;
+  align-items: center;
+}
+
+.edit-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.edit-row {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.edit-row.open {
+  border-color: var(--accent);
+}
+
+.edit-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+.edit-head:hover {
+  background: var(--row-hover);
+}
+
+.edit-toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.edit-toggle .chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+.edit-row.open .edit-toggle .chevron {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+
+.edit-name {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.edit-tag {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--muted);
+  font: 12px/20px var(--code-font);
+}
+
+.edit-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.edit-head .icon-button:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.edit-detail {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.edit-group {
+  color: var(--heading);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.edit-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 150px);
+  gap: 12px 14px;
+  align-items: end;
+}
+
+.edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.edit-field.wide {
+  grid-column: span 2;
+}
+
+.edit-field input,
+.edit-field select,
+.edit-fields > button {
+  width: 100%;
+  height: 36px;
+  font-size: 14px;
+}
+
+.edit-detail .field-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.edit-more {
+  grid-column: 1 / -1;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.edit-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--heading);
+  font-size: 13px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.edit-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.edit-more > summary .chevron {
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+.edit-more[open] > summary .chevron {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+
+.edit-more > .edit-detail {
+  margin-top: 14px;
+  padding: 0;
+  border-top: 0;
+}
+
+.edit-detail input:disabled,
+.edit-detail select:disabled {
+  color: var(--muted);
+  background: transparent;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .edit-detail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .edit-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+fieldset.edit-detail {
+  min-width: 0;
+  margin: 0;
+  border-width: 1px 0 0;
+  border-style: solid;
+  border-color: var(--border);
+}
+
+fieldset.edit-detail:disabled input:disabled,
+fieldset.edit-detail:disabled select:disabled {
+  color: var(--text);
+  background: var(--input);
+  border-style: solid;
+  cursor: default;
+  opacity: 1;
 }

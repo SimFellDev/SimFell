@@ -1,12 +1,7 @@
 namespace FellowshipSim.Core.Import;
 
-/// <summary>The stats an item lists: Stamina, the hero's primary stat and the four ratings.</summary>
 public readonly record struct GearStats(int Stamina, int Primary, int Crit, int Expertise, int Haste, int Spirit)
 {
-    /// <summary>
-    /// These stats with <paramref name="stamina"/> added to Stamina and <paramref name="amount"/> to each other stat the item
-    /// has (a stat it has none of stays 0).
-    /// </summary>
     public GearStats Raised(int amount, int stamina)
     {
         static int Up(int stat, int by) => stat == 0 ? 0 : stat + by;

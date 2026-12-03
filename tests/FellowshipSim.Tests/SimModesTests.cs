@@ -7,7 +7,6 @@ using FellowshipSim.UI.Build;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The Modes tab's fight settings (<see cref="FightOptions"/>) and finders (<see cref="BuildFinders"/>).</summary>
 public class SimModesTests
 {
     private const int Seconds = 60;
@@ -53,7 +52,6 @@ public class SimModesTests
         Assert.Equal(100, enemy.HealthPercent, 6);
         ctx.RunUntil(SimTime.FromSeconds(45));
         Assert.Equal(25, enemy.HealthPercent, 6);
-        // Damage leaves it alone.
         enemy.CurrentHealth = 1;
         Assert.Equal(25, enemy.HealthPercent, 6);
     }
@@ -71,9 +69,7 @@ public class SimModesTests
             new MonteCarloSimulator(build, AplParser.ParseScript(DefaultActionLists.Read("Rime", DefaultActionLists.DefaultName)!))
                 .Run(SimTime.FromSeconds(Seconds), Fights, degreeOfParallelism: 2, fight: new FightOptions(StartingSpirit: spirit)).MeanDps;
 
-        // Without Ancestral Surge the most is 100, so 130 starts the same as 100.
         Assert.Equal(Dps(Rime(), 100), Dps(Rime(), 130));
-        // Ancestral Surge - II (600 Sapphire) holds 130, and the extra 30 starts the fight.
         var sapphire = Rime();
         sapphire.GemPower[GemColor.Sapphire] = 600;
         Assert.Equal(130, HeroImporter.Import(sapphire).Resources.Get(FellowshipSim.Core.Domain.Hero.SpiritPoints).Max);
@@ -99,7 +95,6 @@ public class SimModesTests
         Assert.All(variants, v => Assert.Single(v.Build.Talents));
         Assert.Empty(build.Talents);
 
-        // With every point spent, nothing fits.
         var full = new BuildEditor(Rime());
         foreach (var talent in catalog.Talents) full.ToggleTalent(talent);
         Assert.All(BuildFinders.Variants(full.Build, FinderKind.Talents, FinderRanks.NextRank),
@@ -141,13 +136,11 @@ public class SimModesTests
         double next = Gem.Create(GemColor.Amethyst).Tree.Where(n => n.RequiredPower > 100).Min(n => n.RequiredPower);
         Assert.Equal(next, amethyst.Build.GemPower[GemColor.Amethyst]);
 
-        // Every node: each node above the power, a run each, in order.
         var every = BuildFinders.Variants(build, FinderKind.Gems, FinderRanks.EveryRank)
             .Where(v => v.Label.StartsWith("Amethyst", StringComparison.Ordinal)).Select(v => v.Build.GemPower[GemColor.Amethyst]).ToList();
         Assert.Equal(Gem.Create(GemColor.Amethyst).Tree.Where(n => n.RequiredPower > 100).Select(n => n.RequiredPower).Order(), every);
         Assert.True(every.Count > 1);
 
-        // Covetous Greed's bonus counts toward the node.
         build.Relic1ItemId = CovetousGreed.RelicItemId;
         var greedy = BuildFinders.Variants(build, FinderKind.Gems, FinderRanks.NextRank)
             .Single(v => v.Label.StartsWith("Amethyst", StringComparison.Ordinal));

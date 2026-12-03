@@ -4,10 +4,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Monte Carlo fights on several threads: fight i has the same total at every degree of parallelism, a worker's reused
-/// hero fights as a fresh hero, and the merged totals equal the totals of the fights.
-/// </summary>
 public class MonteCarloParallelTests
 {
     private const string Apl = """
@@ -38,8 +34,6 @@ public class MonteCarloParallelTests
             mostHeroes = Math.Max(mostHeroes, heroes);
             Assert.Equal(single.IterationDamage, result.IterationDamage);
         }
-        // A run may use fewer threads than it allows: on a busy machine the first can fight every chunk before another
-        // starts. One of the runs used several, so the comparison covers fights spread over threads.
         Assert.True(mostHeroes > 1, $"Every run built {mostHeroes} hero");
     }
 

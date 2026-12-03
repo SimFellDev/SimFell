@@ -4,28 +4,20 @@ namespace FellowshipSim.Core.Heroes.Vigour.Talents;
 
 partial class CeremonyOfLight
 {
-    /// <summary>Ceremony of Light, talent 393 of the game data.</summary>
     public const int TalentId = 393;
 
-    /// <summary>Game data: <c>name</c> of talent 393.</summary>
     public const string TalentName = "Ceremony of Light";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 393.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_SpellBook06_23_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 393.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>DamageReduction.AoeDuration, Vigor.InstantAoeHeal.Talent.DamageReduction.AoeDuration</c> of talent 393; Ceremony of Light (effect 2278).</summary>
         public const int DamageReductionAoeDuration = 5;
 
-        /// <summary>Game data: tuning <c>DamageReduction.ReductionMultiplier, Vigor.InstantAoeHeal.Talent.DamageReduction.ReductionMultiplier</c> of talent 393; Ceremony of Light (effect 2278), IncomingDamageMultiplier MultiplyCompound.</summary>
         public const double DamageReductionReductionMultiplier = 0.9;
 
-        /// <summary>Game data: tuning <c>DamageReduction.SecondPulseHealingMultiplier, Vigor.InstantAoeHeal.Talent.DamageReduction.SecondPulseHealingMultiplier</c> of talent 393; Ceremony of Light (effect 2278).</summary>
         public const double DamageReductionSecondPulseHealingMultiplier = 0.5;
 
-        /// <summary>Game data: tuning <c>Vigor.InstantFrontalConeDamageHeal.Talent.InstantAoeHeal.FreePowerProc.PowerMultiplier</c> of talent 393; ability 2219.</summary>
         public const int InstantFrontalConeDamageHealTalentInstantAoeHealFreePowerProcPowerMultiplier = 2;
     }
 

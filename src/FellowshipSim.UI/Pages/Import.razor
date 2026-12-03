@@ -45,7 +45,6 @@
 
 @code {
 
-    /// <summary>True while the review started here runs: the player buttons are disabled.</summary>
     private bool Busy => State.ReviewJob is { IsFinished: false };
 
     protected override void OnInitialized()

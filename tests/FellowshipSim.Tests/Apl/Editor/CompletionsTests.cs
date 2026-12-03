@@ -5,12 +5,10 @@ using FellowshipSim.UI.Apl;
 
 namespace FellowshipSim.Tests.Apl.Editor;
 
-/// <summary>The completion list of the editor's code fields, and a pick written in place of the part at the caret.</summary>
 public class CompletionsTests
 {
     private readonly AplVocabulary _v = EditorVocabulary.Create();
 
-    // The text with a pick written in place of the part at the caret, and the caret after it.
     private static (string Text, int Caret) Accept(string text, int at, Completion item)
     {
         var (from, to) = CodeEdits.PartAt(text, at);
@@ -54,7 +52,6 @@ public class CompletionsTests
                 var properties = kind.Properties is { Count: > 0 } p ? p : [null];
                 foreach (string? property in properties)
                 {
-                    // A code field completes the path after an aggregate's ':' ("min:dot.chill.remains").
                     string path = ConditionBuilder.JoinPath(_v, new PathParts(kind.Id, name.Slug, property));
                     path = path[(path.IndexOf(':') + 1)..];
                     int dot = path.LastIndexOf('.');

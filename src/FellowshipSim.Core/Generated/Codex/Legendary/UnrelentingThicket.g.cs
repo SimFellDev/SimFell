@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class UnrelentingThicket
 {
-    /// <summary>Unrelenting Thicket, legendary power 609 of the game data.</summary>
     public const int PowerId = 609;
 
-    /// <summary>Daughter of the Forest Helm, item 5899 of the game data.</summary>
     public const int HeadItemId = 5899;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5899.</summary>
     public const string HeadItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Mosse_PetalMetal_Head_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 609.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>MaxCharges, Mosse.SingleTargetCastedDamageReduction.Talent.AddCharges.MaxCharges</c> of legendary power 609; ability 2058.</summary>
         public const int MaxCharges = 2;
 
-        /// <summary>Game data: tuning <c>NumberTurretsSpawned, Mosse.SingleTargetCastedDamageReduction.Talent.AddCharges.NumberTurretsSpawned</c> of legendary power 609; ability 2058.</summary>
         public const int NumberTurretsSpawned = 4;
     }
 

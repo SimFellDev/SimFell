@@ -4,24 +4,8 @@ using static FellowshipSim.Engine.Replay.RawFightValue;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>A whole-fight file: every party member's events of one fight (<see cref="FightParty"/>).</summary>
 public static class WholeFight
 {
-    /// <summary>
-    /// The document <see cref="DungeonReader.FromFight"/> reads, from a whole-fight file's UTF-8 JSON: its members are those
-    /// of <c>FellowshipLogsReports.GetDungeonFightAsync</c>'s document, and <c>contact_player</c> is JSON null (the contacts
-    /// are every party member's).
-    /// <list type="bullet">
-    /// <item><c>enemy_contacts</c>: each enemy instance's first damage event with any party member, dealt or taken, with the
-    /// enemy's <c>x</c> and <c>y</c> there, and its last such event. An event with no enemy position starts no contact.</item>
-    /// <item><c>enemy_deaths</c>: each <c>death</c> event on an enemy of the fight's <c>enemyNPCs</c>.</item>
-    /// <item><c>fight.difficultyLevel</c> and <c>fight.gameZone</c>: the file's, or in a file with neither the
-    /// <c>dungeonstart</c> event's <c>level</c> and its <c>encounterID</c> with its <c>name</c>. The <c>encounterID</c> is the
-    /// dungeon's game data ID, the ID of a <c>gameZone</c> (Cithrel's Fall: 7 in both).</item>
-    /// <item><c>affixes</c>: the <c>dungeonstart</c> event's.</item>
-    /// </list>
-    /// A file with no fight, actors or events, or with no difficulty level or zone, throws <see cref="ArgumentException"/>.
-    /// </summary>
     public static JsonDocument ToDungeonFight(ReadOnlyMemory<byte> wholeFight)
     {
         var head = RawFightHead.Read(wholeFight.Span);

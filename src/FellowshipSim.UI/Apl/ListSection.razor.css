@@ -3,7 +3,6 @@
   border-top: 1px solid var(--border);
 }
 
-/* The heading of the default list, or of ListName. */
 .list ::deep h3 {
   margin: 0;
   font-size: 14px;

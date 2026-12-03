@@ -4,9 +4,7 @@ namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
 partial class StealthBackstab : global::FellowshipSim.Core.Heroes.Mara.Abilities.Backstab
 {
-    /// <summary>Backstab, ability 2308 of the game data; <c>replaces</c> ability 1129.</summary>
     public new const int AbilityId = 2308;
 
-    /// <summary>Game data: <c>category</c> of ability 2308.</summary>
     public new const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Core;
 }

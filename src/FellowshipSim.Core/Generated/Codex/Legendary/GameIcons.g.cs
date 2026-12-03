@@ -4,12 +4,10 @@ namespace FellowshipSim.Core.Import;
 
 public static partial class GameIcons
 {
-    /// <summary>Icon URLs of the game data's legendary power records with no legendary class, by ID.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> LegendaryPowers { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
     };
 
-    /// <summary>Icon URLs of the legendary items, by hero and item ID ("Rime:5899").</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, string> LegendaryItems { get; } = new global::System.Collections.Generic.Dictionary<string, string>(global::System.StringComparer.OrdinalIgnoreCase)
     {
         ["Aeona:5898"] = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Lisa_Prog01_Chest_R2_T0-legendary_full.webp",

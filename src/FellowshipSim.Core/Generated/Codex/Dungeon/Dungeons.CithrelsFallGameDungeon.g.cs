@@ -2,46 +2,32 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>Cithrel's Fall, dungeon 7 of the game data.</summary>
 public partial class CithrelsFallGameDungeon : GameDungeon
 {
-    /// <summary>Cithrel's Fall, dungeon 7 of the game data: a FellowshipLogs fight's gameZone ID.</summary>
     public const int DungeonId = 7;
 
-    /// <summary>Game data: <c>name</c> of dungeon 7.</summary>
     public const string DungeonName = "Cithrel's Fall";
 
-    /// <summary>Game data: <c>description</c> of dungeon 7.</summary>
     public const string DungeonDescription = "To the frozen south, high atop the Ael'deth Mountain, lies the hidden prison of Al’zerac, an ancient frost wyrm. For centuries, the Eldrin have guarded the vault, but time wears down both vigilance and faith. Cithrel now walks the outer wards, her power cracking ancient seals that once bound the Great Wyrm. When the final lock breaks, Al’zerac will rise again, not as a god to be worshiped but as a weapon to restore the Eldrin’s ancient dominion.";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon 7.</summary>
     public const string DungeonIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Codex_CapDungeon_FK_full.webp";
 
-    /// <summary>Game data: the full size image URL of <c>background</c> of dungeon 7.</summary>
     public const string DungeonBackground = "https://cdn.codex.fellowshipanalyzer.com/ui/LoadingScreen_FK_full.webp";
 
-    /// <summary>Game data: <c>maxPlayers</c> of dungeon 7.</summary>
     public const int DungeonMaxPlayers = 4;
 
-    /// <summary>Game data: <c>qualifierTime</c> of dungeon 7.</summary>
     public const int DungeonQualifierTime = 1620;
 
-    /// <summary>Game data: <c>requiredScore</c> of dungeon 7.</summary>
     public const int DungeonRequiredScore = 188;
 
-    /// <summary>Game data: <c>minimumHeroRank</c> of dungeon 7.</summary>
     public const int DungeonMinimumHeroRank = 0;
 
-    /// <summary>Game data: <c>levelType</c> of dungeon 7.</summary>
     public const string DungeonLevelType = "Dungeon";
 
-    /// <summary>Game data: <c>minimumDifficulty</c> of dungeon 7.</summary>
     public const int DungeonMinimumDifficulty = 0;
 
-    /// <summary>Game data: <c>difficulties</c> of dungeon 7.</summary>
     public static readonly int[] DungeonDifficulties = [23, 26, 29, 32, 35, 38, 41, 44, 47, 50];
 
-    /// <summary>Game data: <c>placements</c> of dungeon 7, each creature by its class's ID and a factory of the class.</summary>
     public static readonly CodexPlacement[] DungeonPlacements =
     [
         new(CithrelGameCreature.ID, () => new CithrelGameCreature(), 26880, 7053.225, null),

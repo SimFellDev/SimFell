@@ -2,46 +2,32 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>Sailor's Abyss, dungeon 15 of the game data.</summary>
 public partial class SailorsAbyssGameDungeon : GameDungeon
 {
-    /// <summary>Sailor's Abyss, dungeon 15 of the game data: a FellowshipLogs fight's gameZone ID.</summary>
     public const int DungeonId = 15;
 
-    /// <summary>Game data: <c>name</c> of dungeon 15.</summary>
     public const string DungeonName = "Sailor's Abyss";
 
-    /// <summary>Game data: <c>description</c> of dungeon 15.</summary>
     public const string DungeonDescription = "Across the endless sea lies an island shaped like a wound upon the world. Its cliffs rise in a hollow ring, surrounding a chasm that descends into endless black. From within, a haunting song drifts across the waters, luring sailors to their doom.\r\n\r\nBeneath the waves, the Sea Witch Sinthara stirs. Her voice binds the dead, her wings blot the sky, and her call grows stronger with every ship that shatters on the rocks. Soon, her song will reach beyond the horizon, calling all who sail into her grasp.";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon 15.</summary>
     public const string DungeonIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Codex_Dungeon_SG_full.webp";
 
-    /// <summary>Game data: the full size image URL of <c>background</c> of dungeon 15.</summary>
     public const string DungeonBackground = "https://cdn.codex.fellowshipanalyzer.com/ui/LoadingScreen_SG_full.webp";
 
-    /// <summary>Game data: <c>maxPlayers</c> of dungeon 15.</summary>
     public const int DungeonMaxPlayers = 4;
 
-    /// <summary>Game data: <c>qualifierTime</c> of dungeon 15.</summary>
     public const int DungeonQualifierTime = 715;
 
-    /// <summary>Game data: <c>requiredScore</c> of dungeon 15.</summary>
     public const int DungeonRequiredScore = 131;
 
-    /// <summary>Game data: <c>minimumHeroRank</c> of dungeon 15.</summary>
     public const int DungeonMinimumHeroRank = 0;
 
-    /// <summary>Game data: <c>levelType</c> of dungeon 15.</summary>
     public const string DungeonLevelType = "Adventure";
 
-    /// <summary>Game data: <c>minimumDifficulty</c> of dungeon 15.</summary>
     public const int DungeonMinimumDifficulty = 0;
 
-    /// <summary>Game data: <c>enabledInGame</c> of dungeon 15.</summary>
     public const bool DungeonEnabledInGame = false;
 
-    /// <summary>Game data: <c>placements</c> of dungeon 15, each creature by its class's ID and a factory of the class.</summary>
     public static readonly CodexPlacement[] DungeonPlacements =
     [
         new(SintharaGameCreature.ID, () => new SintharaGameCreature(), -4120.863, 4451.02, null),

@@ -1,7 +1,5 @@
 using FellowshipSim.LanguageServer;
 
-// `--contributes <package.json> <css folder>` writes the extension's token types and colours; with no arguments, the
-// language server runs on stdin and stdout.
 if (args is ["--contributes", var packageJson, var cssFolder])
 {
     ExtensionContributes.Write(packageJson, cssFolder);

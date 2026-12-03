@@ -10,10 +10,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Runs normal (APL) sims with each Ardeos talent that no recorded combat log uses, checking the talent is imported and
-/// its effect shows up: its aura is gained or its damage is dealt. The character is the one from the fight 7 replay.
-/// </summary>
 public class ArdeosTalentSmokeTests(ITestOutputHelper output)
 {
     private const string Apl = """
@@ -29,7 +25,6 @@ public class ArdeosTalentSmokeTests(ITestOutputHelper output)
         actions+=/infernal_wave
         """;
 
-    /// <summary>The talents of the Ardeos in yMAZVJL9hTpFjqbC fight 7.</summary>
     private static readonly int[] BaseTalents =
     [
         SlowBurn.TalentId, FrogSquad.TalentId, ApocalypticSurge.TalentId, UndyingFlame.TalentId, RollingFlames.TalentId,
@@ -84,10 +79,6 @@ public class ArdeosTalentSmokeTests(ITestOutputHelper output)
         Assert.True(gained.GetValueOrDefault("Apocalyptic Surge") > 0);
     }
 
-    /// <summary>
-    /// Fire Toad (Pyromancer Helm) turns frogs into toads: Fire Frogs deal more, on one target and on many, than with
-    /// Explosivo (Pyromancer Robe), which leaves frogs alone; both legendaries bring the same legendary stats.
-    /// </summary>
     [Fact]
     public void Fire_Toad_Raises_Fire_Frogs_Damage()
     {
@@ -106,16 +97,13 @@ public class ArdeosTalentSmokeTests(ITestOutputHelper output)
     private static (MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained) Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
         int[]? legendaryItemIds = null)
     {
-        // The Ardeos from yMAZVJL9hTpFjqbC fight 7, as the replay imported it.
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ardeos_character.json")))!;
         build.Talents = talentIds.ToList();
-        // The fixture's legendary unless others are given.
         if (legendaryItemIds != null) build.LegendaryItemIds = [.. legendaryItemIds];
         var hero = HeroImporter.Import(build);
         var gained = new Dictionary<string, int>();
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
-        // One thread: the simulator builds one hero, the one above.
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
         return (result, hero, gained);

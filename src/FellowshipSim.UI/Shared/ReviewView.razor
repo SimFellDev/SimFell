@@ -6,11 +6,6 @@
 @inject VisitorReviews VisitorReviews
 @inject Visitor Visitor
 @inject IAppViews Views
-@*
-    A review page from the reviews folder, shown in the app page itself (reviewView.js), so the app page's scroll bar
-    scrolls it. Save keeps it as its own HTML file. Findings JSON reads the review's findings file in .NET, so it works in
-    the web, desktop and browser apps alike.
-*@
 <div class="review-bar">
     <div class="leading">@Leading</div>
     <div class="downloads">
@@ -33,7 +28,6 @@
 
     [Parameter, EditorRequired] public string HtmlFile { get; set; } = "";
 
-    /// <summary>Shown left of the save button, such as the way back.</summary>
     [Parameter] public RenderFragment? Leading { get; set; }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -47,17 +41,14 @@
             _loaded = false;
             _hasFindings = false;
             _loaded = await _module.InvokeAsync<bool>("show", _host, ReviewPages.Url(HtmlFile), _self);
-            // A free-dice page and a review from before the file existed have none.
             _hasFindings = _loaded && File.Exists(FindingsPath);
             StateHasChanged();
         }
         catch (JSDisconnectedException)
         {
-            // The page closed before the review showed.
         }
     }
 
-    /// <summary>The review page's file, when the visitor ran the review; for the desktop app, whose review host is another origin.</summary>
     [JSInvokable]
     public Task<string?> Read() => ReadFileAsync(Path.Combine(Library.ReviewsDirectory, Path.GetFileName(HtmlFile)));
 
@@ -77,7 +68,6 @@
         if (await ReadFileAsync(FindingsPath) is { } text) await FileDownloads.SaveAsync(JS, FindingsName, ".json", text);
     }
 
-    /// <summary>Opens another review page a link of this one names (the free-dice page links its replay review).</summary>
     [JSInvokable]
     public void Open(string htmlFile) => _ = InvokeAsync(() => Views.ShowReview(Path.GetFileName(htmlFile), "Review"));
 
@@ -98,7 +88,6 @@
         }
         catch (JSDisconnectedException)
         {
-            // The circuit is gone, and the page with it.
         }
         _self?.Dispose();
     }

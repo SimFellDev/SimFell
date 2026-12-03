@@ -4,13 +4,10 @@ namespace FellowshipSim.Core.Heroes.Vigour.Talents;
 
 partial class GrandProliferation
 {
-    /// <summary>Grand Proliferation, talent 653 of the game data.</summary>
     public const int TalentId = 653;
 
-    /// <summary>Game data: <c>name</c> of talent 653.</summary>
     public const string TalentName = "Grand Proliferation";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 653.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Vigor_HealRune_full.webp";
 
     public override string? Icon => TalentIcon;

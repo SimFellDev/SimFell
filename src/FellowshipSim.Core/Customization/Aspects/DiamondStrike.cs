@@ -2,13 +2,6 @@ using FellowshipSim.Core.Customization.Gems;
 
 namespace FellowshipSim.Core.Customization.Aspects;
 
-/// <summary>
-/// Aspect 33: "Your Damage has a chance to conjure a Spectral Beam from above, dealing Main Stat damage by rank
-/// to them. ... Diamond Strike applies an amplifying effect on targets it strikes,
-/// increasing its Damage ... to that target, stacking. Diamond Strike gains additional
-/// increased Damage ... for every stack of Harmonious Soul you have active (Diamond Gem Power)." (damage effect 96,
-/// debuff 95). UNVERIFIED: no log has this aspect; the beam strikes at once and amplifies the strikes after it.
-/// </summary>
 public partial class DiamondStrike : Aspect
 {
     public const int DamageEffectId = 96;

@@ -28,7 +28,6 @@ else if (_loaded)
     private SavedSim? _saved;
     private bool _loaded;
 
-    /// <summary>Address of the page of the job or saved sim <paramref name="id"/>.</summary>
     public static string Href(string id) => $"jobs/{Uri.EscapeDataString(id)}";
 
     protected override async Task OnParametersSetAsync()

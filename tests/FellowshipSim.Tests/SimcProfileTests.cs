@@ -5,7 +5,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>Reading and writing simc-style character profiles (<see cref="SimcProfile"/>).</summary>
 public class SimcProfileTests
 {
     private const string Profile = """
@@ -65,7 +64,6 @@ public class SimcProfileTests
     [Fact]
     public void An_Old_Percentage_Profile_Reads_As_It_Is_And_Is_Marked()
     {
-        // Each percentage reads as the rating that gives it; the Main Stat as the gear's.
         var profile = SimcProfile.Parse("rime=\"x\"\nprimary_stat=300\ncrit=30%\nhaste=24%");
         Assert.True(profile.Build.StatsFromOldProfile);
         var hero = HeroImporter.Import(profile.Build);
@@ -73,7 +71,6 @@ public class SimcProfileTests
         Assert.Equal(0.30, hero.Stats.CritPercent, 6);
         Assert.Equal(300 + StatBlock.BasePrimaryStat, hero.Stats.PrimaryStat);
 
-        // It is written as ratings, still marked.
         var written = profile.Format();
         Assert.DoesNotContain("%", written);
         Assert.Contains("stats_from_old_profile=true", written);

@@ -7,22 +7,13 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// External healing required in a tank's sim (<see cref="ExternalHealing"/>): the restore after a hit, the death rule, the
-/// number and <c>target_error</c>, on fights of scripted hits and heals, each value as a number.
-/// </summary>
 public class ExternalHealingTests
 {
     private const double Max = 50_000;
     private static readonly SimTime Duration = SimTime.FromSeconds(10);
 
-    /// <summary>The hero's health and restore due at a time of the fight.</summary>
     private sealed record Probe(double At, double Health, double? RestoreDue);
 
-    /// <summary>
-    /// One fight of a tank of <paramref name="maxHealth"/> with <paramref name="script"/>'s hits, heals and absorbs, and the
-    /// hero's health and restore due read at each of <paramref name="probes"/>.
-    /// </summary>
     private static (MonteCarloResult Result, List<Probe> Probes) Fight(Action<SimulationContext, IncomingFights.TestHeal, ScriptedIncomingHits?> script,
         double[] probes, double interval = 1.0, double maxHealth = Max, bool deaths = true)
     {
@@ -58,17 +49,14 @@ public class ExternalHealingTests
         Assert.Equal(new Probe(2.3, Max - 1000, 3.2), probes[1]);
         Assert.Equal(new Probe(3.1, Max - 6000, 3.2), probes[2]);
         Assert.Equal(new Probe(3.3, Max, null), probes[3]);
-        // 6000 over the fight's 10 s.
         Assert.Equal(600, result.MeanExternalHealingRequired!.Value, 9);
         Assert.Equal(600 / Max, result.MeanExternalHealingRequiredShare!.Value, 12);
         Assert.Equal(1.0, result.ExternalHealingInterval);
         Assert.Equal(["Strike"], result.DamageTaken!.Select(r => r.Name));
         Assert.Equal(6000, result.DamageTaken![0].Amount, 9);
-        // The restore is no heal of the hero's, and the health timeline has it.
         Assert.Null(result.Healing);
         Assert.Equal((Max - 6000) / Max, result.HealthTimeline!.Mean[3], 12);
         Assert.Equal(1.0, result.HealthTimeline.Mean[4], 12);
-        // The timeline has each hit at its second.
         Assert.Equal([0, 0, 6000, 0, 0, 0, 0, 0, 0, 0], result.ExternalHealingTimeline!);
     }
 
@@ -97,7 +85,6 @@ public class ExternalHealingTests
         }, [2.6]);
 
         Assert.Equal(new Probe(2.6, Max - 2000, 3.0), probes[0]);
-        // 3000 taken less the 1000 restored.
         Assert.Equal(200, result.MeanExternalHealingRequired!.Value, 9);
         var row = result.Healing!.Single();
         Assert.Equal((1000.0, 0.0), (row.HeroAmount, row.HeroOverheal));
@@ -111,7 +98,6 @@ public class ExternalHealingTests
         {
             At(ctx, 1.0, c => heal.HealAmount(c, c.HeroMember, 1000));
             Hit(ctx, 2.0, 3000);
-            // After the restore at 3 s.
             At(ctx, 3.5, c => heal.HealAmount(c, c.HeroMember, 1000));
         }, []);
 
@@ -135,8 +121,6 @@ public class ExternalHealingTests
     }
 
     [Theory]
-    // Hit 5000 at 1 s, a self-heal of 2000 at 2.5 s, hit 1000 at 3.5 s. At 1 s the restore at 2 s comes first and the heal is
-    // overhealing: 6000. At 3 s the heal restores 2000 before the restore at 4 s: 5000 - 2000 + 1000.
     [InlineData(1.0, 6000)]
     [InlineData(3.0, 4000)]
     public void The_Interval_Decides_The_Missing_Health_A_Self_Heal_Restores(double interval, double external)
@@ -153,8 +137,6 @@ public class ExternalHealingTests
     }
 
     [Theory]
-    // Two hits of 39,000 inside one interval: the second is more than the 1000 a hero of 40,000 has left, and more than the
-    // 21,000 a hero of 60,000 has left; a hero of 80,000 keeps 2000. Every hit counts whole.
     [InlineData(40_000, 1)]
     [InlineData(60_000, 1)]
     [InlineData(80_000, 0)]
@@ -171,7 +153,6 @@ public class ExternalHealingTests
         Assert.Equal(0, result.Deaths.SecondsDead);
         if (deaths == 1)
         {
-            // Full again at once, and the restore due is gone.
             Assert.Equal(new Probe(2.6, maxHealth, null), probes[0]);
             Assert.Equal(2.5, result.Deaths.FirstDeathTime!.Value, 9);
             Assert.Equal([("Blast", 12, 1.0)], result.Deaths.ByAbility.Select(c => (c.Name, c.Id, c.Deaths)));
@@ -263,7 +244,6 @@ public class ExternalHealingTests
         var none = SimProfile.Parse("helena=\"x\"\nincoming_damage=true\n");
         Assert.Equal(ExternalHealing.DefaultInterval, none.Settings.ExternalHealingInterval);
         Assert.DoesNotContain(SimProfile.ExternalHealingInterval, none.Format());
-        // Combat logs: the median of six tank slices (tools/measure-external-healing-interval.cs).
         Assert.Equal(0.171, ExternalHealing.DefaultInterval);
 
         Assert.Single(SimProfile.Problems("helena=\"x\"\nexternal_healing_interval=0\n"));
@@ -272,7 +252,6 @@ public class ExternalHealingTests
     [Fact]
     public void A_Tanks_Sim_To_A_Target_Error_Of_1_Ends_With_A_Margin_Of_1_Percent_Or_Less()
     {
-        // A Helena of geared stats with her default list, against the default damage pattern.
         string text = "helena=\"Tank\"\nprimary_stat=150\nstamina=356\narmor=1855\ncrit_rating=51\nhaste_rating=191\nexpertise_rating=92\n"
             + "incoming_damage=true\ntarget_error=1\nthreads=4\nduration=120\n"
             + DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0]);
@@ -282,7 +261,6 @@ public class ExternalHealingTests
         Assert.NotNull(result.MeanExternalHealingRequired);
         Assert.True(result.Iterations < SimProfile.DefaultTargetErrorIterations);
         Assert.True(result.MarginPercent <= 1, $"margin {result.MarginPercent}");
-        // The margin is of external healing required: 1.96 standard errors over its mean.
         double margin = 1.96 * result.ExternalHealingRequiredStandardDeviation!.Value / Math.Sqrt(result.Iterations)
             / Math.Max(result.MeanExternalHealingRequired!.Value, 0.01 * result.MeanUnmitigatedDtps!.Value) * 100;
         Assert.Equal(margin, result.MarginPercent, 9);
@@ -306,11 +284,9 @@ public class ExternalHealingTests
     [Fact]
     public void Target_Error_Moments_Have_A_Floor_Of_1_Percent_Of_The_Unmitigated_Damage_Taken()
     {
-        // 100 fights of mean 0 and standard deviation 10, 50,000 unmitigated over 1000 s: a floor of 0.5 a second.
         var moments = new TargetErrorMoments(new DpsMoments(100, 0, 100 * 100), 50_000, 1000);
         Assert.Equal(0.5, moments.MarginFloor, 12);
         Assert.Equal(1.96 * 10 / 10 / 0.5 * 100, moments.MarginPercent, 9);
-        // DPS has no floor: the margin of DpsMoments.
         var dps = new DpsMoments(100, 400, 100 * 400);
         Assert.Equal(dps.MarginPercent, ((TargetErrorMoments)dps).MarginPercent);
         var merged = moments.Merge(new TargetErrorMoments(new DpsMoments(100, 0, 100 * 100), 50_000, 1000));

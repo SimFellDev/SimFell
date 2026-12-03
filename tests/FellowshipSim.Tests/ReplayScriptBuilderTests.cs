@@ -5,10 +5,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A raw fight the replay cannot be built from (a download cut short): a review of it is refused with the reason, never a
-/// NullReferenceException.
-/// </summary>
 public class ReplayScriptBuilderTests
 {
     private static string Fight(string events) => $$"""

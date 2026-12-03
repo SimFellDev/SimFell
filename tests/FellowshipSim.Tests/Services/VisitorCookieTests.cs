@@ -12,11 +12,6 @@ using Microsoft.Extensions.Options;
 
 namespace FellowshipSim.Tests.Services;
 
-/// <summary>
-/// The web app (<see cref="ServiceApp"/> on a test server): the first request gives the browser a visitor cookie, the
-/// cookie keeps that visitor on later requests (and outlives the browser), and a review's files are found only for the
-/// visitor who ran it.
-/// </summary>
 public sealed class VisitorCookieTests : IAsyncLifetime
 {
     private readonly string _data = Path.Combine(Path.GetTempPath(), $"simfell-service-{Guid.NewGuid():N}");
@@ -85,13 +80,11 @@ public sealed class VisitorCookieTests : IAsyncLifetime
         using (var none = await GetAsync($"/reviews/{summary.HtmlFile}", null)) Assert.Equal(HttpStatusCode.NotFound, none.StatusCode);
     }
 
-    /// <summary>The visitor cookie a request without one is given, as a Cookie header value.</summary>
     private async Task<string> NewVisitorCookieAsync()
     {
         using var response = await GetAsync("/reviews/none.html", null);
         string setCookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(VisitorIdentity.CookieName + "="));
         Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
-        // A cookie without an expiry ends with the browser, and the next visit would be a new visitor without their saves.
         string expires = Assert.Single(setCookie.Split(';').Select(p => p.Trim()), p => p.StartsWith("expires=", StringComparison.OrdinalIgnoreCase));
         Assert.True(DateTimeOffset.Parse(expires["expires=".Length..]) > DateTimeOffset.UtcNow.AddDays(399));
         return setCookie.Split(';')[0];
@@ -104,7 +97,6 @@ public sealed class VisitorCookieTests : IAsyncLifetime
         return await _http.SendAsync(request);
     }
 
-    /// <summary>The visitor ID in a visitor cookie, read with the app's own cookie keys.</summary>
     private string VisitorId(string cookie)
     {
         var options = _app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(CookieAuthenticationDefaults.AuthenticationScheme);

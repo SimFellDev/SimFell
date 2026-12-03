@@ -8,7 +8,6 @@ using FellowshipSim.UI.Shared;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>A build of another hero in the Sim page puts in that hero's action list.</summary>
 public class SimPageStateTests
 {
     [Fact]
@@ -26,12 +25,10 @@ public class SimPageStateTests
         Assert.Equal(DefaultActionLists.DefaultName, state.ActionListName);
         Assert.Null(state.ActionListText);
 
-        // Back to Rime: the list last picked for Rime.
         state.Editor = new BuildEditor(BuildEditor.NewBuild("Rime"));
         Assert.Equal("own/Rime/Mine", state.ActionListValue);
         Assert.Equal("actions=frost_bolt", state.ActionListText);
 
-        // Another build of the same hero keeps the list.
         state.Editor = new BuildEditor(BuildEditor.NewBuild("Rime"));
         Assert.Equal("own/Rime/Mine", state.ActionListValue);
     }
@@ -47,7 +44,6 @@ public class SimPageStateTests
         state.SetTargetError(0);
         Assert.Equal(SimProfile.DefaultIterations, state.Iterations);
 
-        // Iterations of the user's own stay.
         state.Iterations = 5000;
         state.SetTargetError(0.1);
         Assert.Equal(5000, state.Iterations);
@@ -55,7 +51,6 @@ public class SimPageStateTests
         Assert.Equal(5000, state.Iterations);
     }
 
-    // A page with every option off its default, the build unsaved and the action list its own.
     private static SimPageState Edited(bool dungeon)
     {
         var build = BuildEditor.NewBuild("Ardeos");

@@ -3,20 +3,11 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace FellowshipSim.Codex.Generators;
 
-/// <summary>
-/// The tuning keys' first segments naming a hero. Each hero's name is one. An internal name (<c>Firemage</c>, <c>Bowguy</c>,
-/// <c>Warmaster</c>) is another: a first segment equal, in any case, to a part of one hero's portrait alone between its
-/// underscores (<c>hero_portrait_Firemage_default</c>). Its hero is the hero whose records (their <c>heroes</c> and hero
-/// <c>origins</c>) have the most tuning keys starting with it, and a segment of a portrait part whose hero there is another
-/// hero names no hero.
-/// </summary>
 internal static class HeroSegments
 {
-    /// <summary>The first segments naming a hero, from the game data's hero records and tuning keys.</summary>
     public static EquatableArray<HeroSegment> Of(SourceText? entities, CancellationToken ct)
     {
         var portraits = new Dictionary<string, string>(StringComparer.Ordinal);
-        // The count of tuning keys starting with each first segment, by the hero of their records.
         var counts = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
         if (entities == null) return new([]);
         foreach (var line in entities.Lines)
@@ -55,7 +46,6 @@ internal static class HeroSegments
             }
         }
 
-        // Each portrait part of one hero's portrait alone, and that hero.
         var parts = portraits
             .SelectMany(p => p.Value.Split('_').Distinct(StringComparer.OrdinalIgnoreCase).Select(part => (Part: part, Hero: p.Key)))
             .GroupBy(p => p.Part, StringComparer.OrdinalIgnoreCase)
@@ -71,7 +61,6 @@ internal static class HeroSegments
         return new([.. segments.OrderBy(s => s.Segment, StringComparer.Ordinal)]);
     }
 
-    /// <summary>The record's <c>heroes</c> and the names of its hero <c>origins</c>.</summary>
     private static HashSet<string> HeroesOf(JsonElement record)
     {
         var heroes = new HashSet<string>(StringComparer.Ordinal);

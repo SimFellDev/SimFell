@@ -4,25 +4,18 @@ namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
 partial class FeedTheQueen
 {
-    /// <summary>Feed the Queen, talent 121 of the game data.</summary>
     public const int TalentId = 121;
 
-    /// <summary>Game data: <c>name</c> of talent 121.</summary>
     public const string TalentName = "Feed the Queen";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 121.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Shadow_41_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 121.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>HeavyAttackSpenderDamageIncrease.Duration, Mara.AoeAttackBuilder.Talent.HeavyAttackSpenderDamageIncrease.Duration</c> of talent 121; Feed the Queen (effect 2195).</summary>
         public const int HeavyAttackSpenderDamageIncreaseDuration = 12;
 
-        /// <summary>Game data: tuning <c>HeavyAttackSpenderDamageIncrease.MaxStacks, Mara.AoeAttackBuilder.Talent.HeavyAttackSpenderDamageIncrease.MaxStacks</c> of talent 121; Feed the Queen (effect 2195).</summary>
         public const int HeavyAttackSpenderDamageIncreaseMaxStacks = 6;
 
-        /// <summary>Game data: tuning <c>Mara.AoeAttackBuilder.Talent.HeavyAttackSpenderDamageIncrease.DamageMultiplierPerStack</c> of talent 121; Feed the Queen (effect 2195).</summary>
         public const double AoeAttackBuilderTalentHeavyAttackSpenderDamageIncreaseDamageMultiplierPerStack = 0.12;
     }
 

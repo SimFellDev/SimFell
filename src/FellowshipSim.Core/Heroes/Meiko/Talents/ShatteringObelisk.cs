@@ -2,29 +2,11 @@ using FellowshipSim.Core.Heroes.Meiko.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Meiko.Talents;
 
-/// <summary>
-/// Talent 415: "The Sibling of Earth created by your Twin Souls: Bulwark ability has 50% increased health and duration. The
-/// Sibling of Earth accumulates 15% of all damage it takes and pulses it out to nearby enemies up to 3 times, when reaching
-/// 65% Health, 30% Health, and finally upon being destroyed. If Sibling of Earth expires due to its duration, it deals 15% of
-/// any remaining health it has. ... Damage is reduced beyond 1 targets." The pulse is the Sibling of Earth's ability 1551,
-/// effect 2261 (Magic.Wind).
-/// <para>
-/// In a sim the Sibling's max health and duration are × <see cref="Constants.TauntTotemTalentIncreasedHealthAndDurationMaxHealthMultiplier"/>
-/// and × <see cref="Constants.TauntTotemTalentIncreasedHealthAndDurationDurationMultiplier"/>, it gathers
-/// <see cref="Constants.IncomingDamageToDamagePercentageOfDamageTaken"/> of each hit it takes, and a pulse deals what it
-/// gathered on every enemy, × sqrt(<see cref="Constants.IncomingDamageToDamageTargetCountDamageScalingThreshold"/> / N) beyond
-/// it, with no crit: at 1 − <see cref="Constants.IncomingDamageToDamageHealthThresholdDifference"/> (65%) and 1 − 2 × it (30%)
-/// of its health, and at its destruction; at its duration's end, the same share of the health it has left. In a replay the
-/// pulse is a defensive proc at the log's pulses, each hit the log's amount (Hero.DealDefensiveProcHit).
-/// UNVERIFIED: no combat log has the talent, so the pulse's log ID (effect 2261) and the sim's pulses are unconfirmed.
-/// </para>
-/// </summary>
 public partial class ShatteringObelisk : Talent
 {
     public const string ProcKey = "shattering_obelisk";
     public const int PulseEffectId = 2261;
 
-    /// <summary>The pulse's damage ID in the combat logs. UNVERIFIED.</summary>
     public static int PulseLogId => LogIds.Effect(PulseEffectId);
 
     public override string Name => TalentName;
@@ -67,10 +49,8 @@ public partial class ShatteringObelisk : Talent
         };
     }
 
-    /// <summary>A pulse of a sim, with the amount the Sibling gathered for it.</summary>
     public event Action<SimulationContext, double>? Pulsed;
 
-    // A pulse of amount on every enemy in combat, with the falloff beyond the threshold and no crit.
     private void Pulse(Hero hero, SimulationContext ctx, double amount)
     {
         if (amount <= 0) return;

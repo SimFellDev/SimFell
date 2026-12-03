@@ -2,10 +2,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The enemies of an application on several enemies, from the log's application lines of its effect
-/// (<see cref="LoggedApplications"/>): the cluster nearest the engine's moment, one line for each enemy, each line taken once.
-/// </summary>
 public class LoggedApplicationsTests
 {
     private const int Player = 5, Effect = 1002819;
@@ -30,9 +26,7 @@ public class LoggedApplicationsTests
             Line(10.060, "applydebuffstack", 7));
         var options = new ReplayOptions();
 
-        // 30 ms after the first line: the cluster at 10.000 to 10.003, not the line at 10.060.
         Assert.Equal([7, 8, 9], lines.Claim(10.030, options).Select(u => u.Id));
-        // A second application in the same moment takes the next cluster; then none is left.
         Assert.Equal([7], lines.Claim(10.030, options).Select(u => u.Id));
         Assert.Empty(lines.Claim(10.030, options));
     }

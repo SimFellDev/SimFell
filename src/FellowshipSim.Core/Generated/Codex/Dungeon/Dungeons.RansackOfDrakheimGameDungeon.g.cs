@@ -2,46 +2,32 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>Ransack of Drakheim, dungeon 23 of the game data.</summary>
 public partial class RansackOfDrakheimGameDungeon : GameDungeon
 {
-    /// <summary>Ransack of Drakheim, dungeon 23 of the game data: a FellowshipLogs fight's gameZone ID.</summary>
     public const int DungeonId = 23;
 
-    /// <summary>Game data: <c>name</c> of dungeon 23.</summary>
     public const string DungeonName = "Ransack of Drakheim";
 
-    /// <summary>Game data: <c>description</c> of dungeon 23.</summary>
     public const string DungeonDescription = "Far in the frostbitten north, the port of Drakheim howls with warcries. Bleakfrost Orcs surge across its frozen shores, enslaving the weak and spilling blood in the name of their drowned god. What was once a peaceful harbor shared by eldrin and humans now serves as a sacrificial altar to the abyss.\r\n\r\nDark omens gather above the sea. The tide rises red with sacrifice, and the chants of the Bleakfrost echo through ruined streets. If the ritual completes, the depths will awaken, and the god beneath the waves will claim the coast in hunger and ice.";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon 23.</summary>
     public const string DungeonIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Codex_CapDungeon_VV_full.webp";
 
-    /// <summary>Game data: the full size image URL of <c>background</c> of dungeon 23.</summary>
     public const string DungeonBackground = "https://cdn.codex.fellowshipanalyzer.com/ui/LoadingScreen_VV_01_full.webp";
 
-    /// <summary>Game data: <c>maxPlayers</c> of dungeon 23.</summary>
     public const int DungeonMaxPlayers = 4;
 
-    /// <summary>Game data: <c>qualifierTime</c> of dungeon 23.</summary>
     public const int DungeonQualifierTime = 1740;
 
-    /// <summary>Game data: <c>requiredScore</c> of dungeon 23.</summary>
     public const int DungeonRequiredScore = 260;
 
-    /// <summary>Game data: <c>minimumHeroRank</c> of dungeon 23.</summary>
     public const int DungeonMinimumHeroRank = 0;
 
-    /// <summary>Game data: <c>levelType</c> of dungeon 23.</summary>
     public const string DungeonLevelType = "Dungeon";
 
-    /// <summary>Game data: <c>minimumDifficulty</c> of dungeon 23.</summary>
     public const int DungeonMinimumDifficulty = 14;
 
-    /// <summary>Game data: <c>enabledInGame</c> of dungeon 23.</summary>
     public const bool DungeonEnabledInGame = false;
 
-    /// <summary>Game data: <c>placements</c> of dungeon 23, each creature by its class's ID and a factory of the class.</summary>
     public static readonly CodexPlacement[] DungeonPlacements =
     [
         new(ChilgarTheDrownedGameCreature.ID, () => new ChilgarTheDrownedGameCreature(), -23719.402, 7109.191, null),

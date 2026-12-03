@@ -4,10 +4,6 @@ using FellowshipSim.UI.Shared;
 
 namespace FellowshipSim.UI.Apl;
 
-/// <summary>
-/// The action-list editor's state: the hero's vocabulary, the lists, the open actions, the action being dragged and the
-/// status line. Each change raises <see cref="Changed"/>; <see cref="ActionListsCard"/> re-renders on it.
-/// </summary>
 public sealed class ActionListEditor(ISimEngine engine)
 {
     public const string BuilderMode = "builder";
@@ -19,14 +15,12 @@ public sealed class ActionListEditor(ISimEngine engine)
     public DragFrom? DragFrom { get; private set; }
     public MessageState Status { get; private set; } = MessageState.None;
     public ExpressionChecks Checks { get; } = new(engine);
-    /// <summary>The condition editor a newly opened action shows: <see cref="BuilderMode"/> or <see cref="TextMode"/>.</summary>
     public string ConditionMode { get; set; } = BuilderMode;
 
     private readonly HashSet<int> _open = [];
 
     public event Action? Changed;
 
-    /// <summary>Raised when a condition field's Builder or Text button sets <see cref="ConditionMode"/>.</summary>
     public event Action<string>? ConditionModePicked;
 
     public void PickConditionMode(string mode)
@@ -49,7 +43,6 @@ public sealed class ActionListEditor(ISimEngine engine)
         Changed?.Invoke();
     }
 
-    /// <summary>Shows <paramref name="actions"/> as lists with every action closed.</summary>
     public void Load(AplVocabulary vocabulary, IReadOnlyList<AplDocumentAction> actions)
     {
         Vocabulary = vocabulary;
@@ -58,11 +51,6 @@ public sealed class ActionListEditor(ISimEngine engine)
         Changed?.Invoke();
     }
 
-    /// <summary>
-    /// Shows <paramref name="actions"/> as lists, keeping the actions at the start and end of each list that are as they
-    /// were, open or closed, so an edit of the text re-renders only the actions it changed. A text that changes no action
-    /// raises no <see cref="Changed"/>.
-    /// </summary>
     public void Replace(IReadOnlyList<AplDocumentAction> actions)
     {
         var lists = ActionListModel.ListsOf(V, actions).Select(list =>
@@ -73,8 +61,6 @@ public sealed class ActionListEditor(ISimEngine engine)
         Changed?.Invoke();
     }
 
-    // The new list, with the old list's actions where the start and end of the two lists have the same fields; the old
-    // list when every action is as it was.
     private static ActionList Kept(ActionList old, ActionList list)
     {
         static bool Same(EditorAction a, EditorAction b) => a with { Key = 0 } == b with { Key = 0 };
@@ -107,7 +93,6 @@ public sealed class ActionListEditor(ISimEngine engine)
         Changed?.Invoke();
     }
 
-    /// <summary>Shows the details of every action in the list, or hides them all.</summary>
     public void ToggleAll(string listName, bool show)
     {
         foreach (var action in Lists.First(l => l.Name == listName).Actions)
@@ -140,7 +125,6 @@ public sealed class ActionListEditor(ISimEngine engine)
         Changed?.Invoke();
     }
 
-    /// <summary>Inserts a copy of the action after it. The copy is open when the action is open.</summary>
     public void DuplicateAction(string listName, int index)
     {
         var action = Lists.First(l => l.Name == listName).Actions[index];
@@ -164,7 +148,6 @@ public sealed class ActionListEditor(ISimEngine engine)
         Changed?.Invoke();
     }
 
-    /// <summary>Renames the list and the actions that name it; false, with the problem in <see cref="Status"/>, when the name is refused.</summary>
     public bool RenameList(string listName, string renamed)
     {
         var v = V;
@@ -196,7 +179,6 @@ public sealed class ActionListEditor(ISimEngine engine)
         Changed?.Invoke();
     }
 
-    /// <summary>Adds a list with one open action; false, with the problem in <see cref="Status"/>, when the name is refused.</summary>
     public bool AddList(string listName)
     {
         if (ActionListModel.ListNameProblem(Lists, listName) is { } problem)

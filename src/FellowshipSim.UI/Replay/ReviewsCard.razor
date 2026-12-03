@@ -72,10 +72,8 @@
 </Card>
 
 @code {
-    /// <summary>File name of the free-dice page of <paramref name="review"/>.</summary>
     private static string FreeDiceFile(ReviewSummary review) => $"{review.Id}.freedice.html";
 
-    /// <summary>Reviews run so far, newest first.</summary>
     [Parameter] public IReadOnlyList<ReviewSummary> Reviews { get; set; } = [];
 
     private static string Percent(double ratio) => (ratio * 100).ToString("F1", CultureInfo.InvariantCulture) + "%";
@@ -86,7 +84,6 @@
         return off <= good ? "good" : off <= warn ? "warn" : "bad";
     }
 
-    // Place of the log among the free-dice runs: near 50% is a typical run, near 0% or 100% means the engine is off.
     private static string PlaceClass(double place) =>
         place is >= 0.1 and <= 0.9 ? "good" : place is >= 0.03 and <= 0.97 ? "warn" : "bad";
 }

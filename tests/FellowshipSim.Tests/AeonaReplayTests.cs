@@ -4,12 +4,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Replays every downloaded fight (data/fights) for its Aeona players alone, and prints per damage ID how the engine's hits
-/// compare with the log's, and the replay's most common issues. With no such fight downloaded it does nothing. AEONA_FIGHT (a
-/// report code, or report code and fight ID as "code_fight") limits it to one fight.
-/// Run with: dotnet test --filter AeonaReplayTests
-/// </summary>
 public class AeonaReplayTests(ITestOutputHelper output)
 {
     [Fact]
@@ -29,8 +23,6 @@ public class AeonaReplayTests(ITestOutputHelper output)
                     output.WriteLine($"{player.Name} {reportCode} fight {fightId}: no character information");
                     continue;
                 }
-                // AEONA_PROFILE writes the imported character's .simc profile, less the augmentations and glyphs the catalog
-                // does not have (data/profiles/Aeona is PFtrX9RZJxmv1QfT fight 2's).
                 if (Environment.GetEnvironmentVariable("AEONA_PROFILE") is { } profileFile && only != null)
                 {
                     var build = script.Character!;
@@ -38,7 +30,6 @@ public class AeonaReplayTests(ITestOutputHelper output)
                     build.Glyphs = build.Glyphs.Where(b => FellowshipSim.Core.Catalog.CreateGlyph(b.Id, b.Rank) != null).ToList();
                     File.WriteAllText(profileFile, new FellowshipSim.Core.Import.SimcProfile(build, "").Format());
                 }
-                // AEONA_CHARACTER writes the imported character as JSON (Fixtures/aeona_character.json is PFtrX9RZJxmv1QfT fight 2's).
                 if (Environment.GetEnvironmentVariable("AEONA_CHARACTER") is { } characterFile && only != null)
                 {
                     File.WriteAllText(characterFile, System.Text.Json.JsonSerializer.Serialize(script.Character,
@@ -46,7 +37,6 @@ public class AeonaReplayTests(ITestOutputHelper output)
                 }
                 var options = new ReplayOptions { StopOnFirstFailure = false };
                 var hero = ReplayDriver.CreateHero(script);
-                // AEONA_EFFECTS writes each staggered part and Stagger tick on Aeona's own member (time, log ID, amount).
                 var effects = new List<string>();
                 if (Environment.GetEnvironmentVariable("AEONA_EFFECTS") is { } effectsFile)
                 {
@@ -65,7 +55,6 @@ public class AeonaReplayTests(ITestOutputHelper output)
                 {
                     output.WriteLine($"{group.Count(),5} [{group.Key.Category}] {group.Key.Subject}: {group.First().Message}");
                 }
-                // Each cast's Mana and Chrona against the log's: the casts more than 5% of the maximum apart, and the largest gap.
                 foreach (var resource in new[] { FellowshipSim.Core.Heroes.Aeona.Aeona.Mana, FellowshipSim.Core.Heroes.Aeona.Aeona.Chrona })
                 {
                     var gaps = result.Steps.SelectMany(s => s.Resources.Where(r => r.Resource == resource.Name)

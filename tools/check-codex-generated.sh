@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Checks that the committed src/FellowshipSim.Core/Generated/Codex/ is what the Codex generators write. It writes the folder
-# again from codex-export/ (tools/regenerate-codex.sh) and fails when git shows a change to the folder. A Codex export other
-# than the one in the folder's codex-export.sha256 gives other files, so then the check gives a warning and passes.
-#
-#     tools/download-codex-export.sh && tools/check-codex-generated.sh
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -22,7 +17,6 @@ summary() {
   fi
 }
 
-# The export's hash, in the form of codex-export.sha256.
 exported=$(for file in entities.jsonl settings.json; do
   echo "$(sha256sum < "codex-export/$file" | cut -d' ' -f1)  $file"
 done)

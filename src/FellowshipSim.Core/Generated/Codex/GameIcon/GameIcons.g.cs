@@ -2,13 +2,8 @@
 #nullable enable
 namespace FellowshipSim.Core.Import;
 
-/// <summary>
-/// Game icons from the game data, each its full size image URL on the Codex CDN, for display alone: the engine never
-/// reads them. An entity with an engine class has its icon in its generated half; these tables have the rest.
-/// </summary>
 public static partial class GameIcons
 {
-    /// <summary>Icon URLs of the game data's ability records, by ID: a sim report's damage sources.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> Abilities { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
         [9] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_FrozenStep_full.webp",
@@ -1219,7 +1214,6 @@ public static partial class GameIcons
         [2386] = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_blue_30_full.webp",
     };
 
-    /// <summary>Icon URLs of the game data's effect records, by ID: a sim report's auras.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> Effects { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
         [1] = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_horse-breeding_full.webp",
@@ -3188,7 +3182,6 @@ public static partial class GameIcons
         [3368] = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_red_16_full.webp",
     };
 
-    /// <summary>Icon URLs by name, from the first ability, effect, talent or gear record of that name with an icon.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, string> Names { get; } = new global::System.Collections.Generic.Dictionary<string, string>(global::System.StringComparer.OrdinalIgnoreCase)
     {
         ["(CUT) Backhand"] = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_hand_full.webp",
@@ -4747,7 +4740,6 @@ public static partial class GameIcons
         ["Zeraleth's Hunger"] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Weapon_Vampiric_full.webp",
     };
 
-    /// <summary>Icon URLs of the game data's enchant records, by ID.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> StatEnchants { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
         [65] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Gold_16_full.webp",
@@ -4758,7 +4750,6 @@ public static partial class GameIcons
         [70] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_Poison_full.webp",
     };
 
-    /// <summary>Icon URLs of the game data's gem records, by ID: each gem of each size ("Splendid Amethyst").</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> GemItems { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
         [22] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Icons_Gems_Amethyst1_full.webp",
@@ -4787,7 +4778,6 @@ public static partial class GameIcons
         [51] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Icons_Gems_Topaz4_full.webp",
     };
 
-    /// <summary>Icon URLs of the gem colours, by name ("Sapphire"): the first gem record of each colour.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, string> Gems { get; } = new global::System.Collections.Generic.Dictionary<string, string>()
     {
         ["Amethyst"] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Icons_Gems_Amethyst1_full.webp",
@@ -4798,7 +4788,6 @@ public static partial class GameIcons
         ["Topaz"] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Icons_Gems_Topaz1_full.webp",
     };
 
-    /// <summary>Hero portrait URLs, by hero name.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, string> Heroes { get; } = new global::System.Collections.Generic.Dictionary<string, string>(global::System.StringComparer.OrdinalIgnoreCase)
     {
         ["Aeona"] = "https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Lisa_default_full.webp",
@@ -4815,7 +4804,6 @@ public static partial class GameIcons
         ["Xavian"] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_HeroPortrait_Sune_full.webp",
     };
 
-    /// <summary>The heroes of each weapon ability's weapon, by ability ID.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string[]> WeaponHeroes { get; } = new global::System.Collections.Generic.Dictionary<int, string[]>()
     {
         [152] = ["Helena", "Meiko", "Xavian"],
@@ -4832,7 +4820,6 @@ public static partial class GameIcons
         [1561] = ["Ardeos", "Elarion", "Rime"],
     };
 
-    /// <summary>The highest rank of each aspect, sigil and protective enchant, by ID.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, int> AugmentationMaxRanks { get; } = new global::System.Collections.Generic.Dictionary<int, int>()
     {
         [1] = 4,
@@ -4864,7 +4851,6 @@ public static partial class GameIcons
         [63] = 1,
     };
 
-    /// <summary>The highest rank of each glyph, by ID.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, int> GlyphMaxRanks { get; } = new global::System.Collections.Generic.Dictionary<int, int>()
     {
         [700] = 4,

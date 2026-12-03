@@ -4,11 +4,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The first downloaded fight in data/fights downloaded again for its player from FellowshipLogs' answers
-/// (<see cref="FellowshipLogsFromFight"/>): the player's replay script from it equals the script from the fight as it was.
-/// Without fights it does nothing.
-/// </summary>
 public class FightRedownloadTests(ITestOutputHelper output)
 {
     [Fact]

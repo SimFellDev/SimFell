@@ -3,17 +3,6 @@ using FellowshipSim.Core.Engine;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// A decorator to explicitly control when crits occur during a test. Tests use it through <see cref="StepForcing"/>:
-/// <c>f.Cast&lt;FrostBolt&gt;(crit: true)</c> makes every hit of that cast crit; <c>crit: false</c> makes none crit.
-///
-/// It calls the wrapped <see cref="ResolveHit"/> first, so the dice roll as usual, then overwrites <see cref="HitOutcome.IsCrit"/>. It
-/// leaves alone missed hits, hits that cannot crit, and crits the engine forces itself (<see cref="HitRequest.ForcedCrit"/>).
-///
-/// A cast's hits can land after <c>Cast</c> returns (a falling comet, a channel's ticks), so a cast's override is stored by ability name:
-/// <see cref="SetNext"/> arms it, the hero's <c>OnCastStarted</c> for that ability activates it, and it stays active until that ability's
-/// next cast.
-/// </summary>
 public sealed class ForcedCrits : OutcomeSourceDecorator
 {
     private readonly Dictionary<string, bool> _byAbility = new();
@@ -28,7 +17,6 @@ public sealed class ForcedCrits : OutcomeSourceDecorator
         };
     }
 
-    /// <summary>Arms an override for the next cast of <paramref name="ability"/>.</summary>
     public void SetNext(Ability ability, bool crit) => _next = (ability.Name, crit);
 
     public void ClearNext() => _next = null;

@@ -5,7 +5,6 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>An area heal's members: the draw on <see cref="SimulationContext.PartyRng"/>, and a heal on each member drawn.</summary>
 public class AreaHealTests
 {
     private sealed class TestHeal(Hero owner) : Ability(owner, 7, "Test Area Heal")
@@ -13,7 +12,6 @@ public class AreaHealTests
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
     }
 
-    /// <summary>Xavian and three members: a tank, a healer and a DPS hero.</summary>
     private static SimulationContext Fight()
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Xavian", PrimaryStat = 200, Stamina = 500 })) { Deaths = true };
@@ -37,7 +35,6 @@ public class AreaHealTests
             Assert.Equal(2, drawn.Distinct().Count());
             foreach (var m in drawn) counts[m]++;
         }
-        // Each of the 4 members in half the draws: 2000 each, within 5%.
         Assert.All(counts.Values, c => Assert.InRange(c, 1900, 2100));
     }
 
@@ -47,7 +44,6 @@ public class AreaHealTests
         var ctx = Fight();
         int total = 0;
         for (int i = 0; i < 4000; i++) total += MemberRolls.Select(ctx.PartyRng, ctx.Party, 2.25).Count;
-        // A mean of 2.25 members, within 2%.
         Assert.InRange(total / 4000.0, 2.205, 2.295);
     }
 
@@ -62,7 +58,6 @@ public class AreaHealTests
         var drawn = MemberRolls.Select(ctx.PartyRng, ctx.Party, 3.5);
         Assert.Equal([ctx.Party[0], ctx.Party[1], ctx.Party[2]], drawn);
         Assert.Empty(MemberRolls.Select(ctx.PartyRng, ctx.Party, 0.0));
-        // No roll: the next number is the next of a fight's dice that rolled nothing.
         Assert.Equal(copy.NextDouble(), ctx.PartyRng.NextDouble());
     }
 
@@ -79,7 +74,6 @@ public class AreaHealTests
         var healed = heal.HealArea(ctx, 1.0, 3.0);
 
         Assert.Equal(3, healed.Count);
-        // 1 x 300 Strength each, on the drawn members alone.
         Assert.All(healed, m => Assert.Equal(m.Health.Max - 10000 + 300, m.Health.Current, 6));
         Assert.Single(ctx.Party, m => !healed.Contains(m) && m.Health.Current == m.Health.Max - 10000);
         Assert.Equal(3, script.Requests.Count);

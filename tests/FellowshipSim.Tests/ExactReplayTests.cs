@@ -6,10 +6,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Exact replay over small replay scripts built here with the fixture Rime character: every outcome and every damage
-/// amount comes from the log, and periodic ticks with a damage log ID fire at the log ticks they reserve.
-/// </summary>
 public class ExactReplayTests
 {
     private static readonly UnitRef Dummy = new(100, 1);
@@ -37,7 +33,6 @@ public class ExactReplayTests
     private static LogDamage Hit(double time, int id, double amount, bool crit = false) =>
         new() { Time = time, AbilityId = id, AbilityName = id.ToString(), Target = Dummy, Amount = amount, Crit = crit };
 
-    /// <summary>A begin_cast of Frost Bolt at 1s and its complete_cast after the engine's cast time.</summary>
     private static (List<ReplayCommand> Commands, int DamageId, double Completed) FrostBoltCast(ReplayScript probe)
     {
         var bolt = ReplayDriver.CreateHero(probe).GetAbility(FrostBolt.AbilityName)!;
@@ -48,7 +43,6 @@ public class ExactReplayTests
         ], bolt.DamageLogId, completed);
     }
 
-    /// <summary>Passes every call to the log's outcome source and keeps each <see cref="HitOutcome"/>.</summary>
     private sealed class Recording(IOutcomeSource inner) : IOutcomeSource
     {
         public List<HitOutcome> Outcomes { get; } = new();
@@ -90,7 +84,6 @@ public class ExactReplayTests
         Assert.NotEmpty(recording.Outcomes);
         Assert.All(recording.Outcomes, o => Assert.Equal(1.0, o.Spread));
         Assert.Equal(script.Observations.Damage.Sum(d => d.DealtAmount), driver.Context.TotalDamage, 6);
-        // Every log hit is dealt once: the Frost Bolt by its engine hit, the unmodeled one by the replay.
         Assert.Equal(2, result.LogHits);
         Assert.Equal(1, result.MatchedLogHits);
         Assert.Equal(1, result.LoggedHitsDealt);
@@ -108,7 +101,6 @@ public class ExactReplayTests
     {
         var (commands, boltId, _) = FrostBoltCast(Script([], []));
         var script = Script(commands, []);
-        // Frost Bolt is one of the damage IDs whose unmatched hits hit nothing by default.
         var options = new ReplayOptions { StopOnFirstFailure = false, UnmatchedHitsMissIds = [] };
         var driver = new ReplayDriver(ReplayDriver.CreateHero(script), script, options);
 
@@ -127,9 +119,6 @@ public class ExactReplayTests
         Assert.Equal(0, driver.Context.TotalDamage);
     }
 
-    // ------------------------------------------------------------------ periodic ticks
-
-    /// <summary>A fight with the log's tick hits and nothing else: the hero, the dummy and the log's outcome source.</summary>
     private sealed class TickFight
     {
         public TickFight(params double[] logTicks) : this(logTicks.Select(t => Hit(t, TickId, 100))) { }
@@ -155,9 +144,7 @@ public class ExactReplayTests
         public EnemyTarget Enemy { get; }
         public HitLedger Ledger { get; }
         public ReplayVerifier Verifier { get; }
-        /// <summary>When each tick hit landed (a matched hit lands at its log hit's time).</summary>
         public List<double> TickTimes { get; } = new();
-        /// <summary>When each tick fired (a tick's hit is released as it fires).</summary>
         public List<double> Fired { get; } = new();
 
         public PeriodicEffect Dot(double seconds, double period = 1.0) =>
@@ -189,7 +176,6 @@ public class ExactReplayTests
     [Fact]
     public void A_Hasted_Tick_Fires_At_Its_Reserved_Log_Tick()
     {
-        // Each tick is due one hasted period after the one before; the log has each 20ms later.
         var probe = new TickFight();
         double period = 1.0 / (1.0 + probe.Hero.GetHaste(SimTime.Zero));
         var log = new List<double>();
@@ -200,7 +186,6 @@ public class ExactReplayTests
             log.Add(Math.Round(t, 3));
         }
         var fight = new TickFight(log.ToArray());
-        // The effect ends half a period after the last log tick, before another tick is due.
         PeriodicEffect.BeginHasted(fight.Ctx, fight.Hero, "Test Dot", log[^1] + period / 2, 1.0, tickOnStart: false, partialFinalTick: false,
             onTick: (c, _) => fight.Tick(c), damageLogId: TickId, target: fight.Enemy);
 
@@ -208,15 +193,12 @@ public class ExactReplayTests
 
         Assert.Equal(log, fight.Fired);
         Assert.Equal(log.Count, fight.Ledger.MatchedHits);
-        // 20ms from the prediction is within the tick time tolerance (a server frame).
         Assert.Empty(fight.Verifier.Issues);
     }
 
     [Fact]
     public void A_Damage_Over_Time_Tick_Fires_At_Its_Reserved_Log_Tick()
     {
-        // The period timer's next period runs from the moved tick: each tick is due one hasted period after the log tick
-        // before it, and the log has each 20ms later.
         var probe = new TickFight();
         double period = 1.0 / (1.0 + probe.Hero.GetHaste(SimTime.Zero));
         var log = new List<double>();
@@ -240,8 +222,6 @@ public class ExactReplayTests
     [Fact]
     public void A_Partial_Pulse_Fires_At_Its_Log_Tick_On_The_Logged_Enemies()
     {
-        // Two full pulses on both enemies, then a partial pulse (0.7 of a period left) on the first alone. The pulse after
-        // the second is due past the end, so it never fires; the partial pulse takes the log tick it reserved.
         var probe = new TickFight();
         double period = 1.0 / (1.0 + probe.Hero.GetHaste(SimTime.Zero));
         var second = new UnitRef(101, 1);
@@ -283,13 +263,11 @@ public class ExactReplayTests
 
         fight.Ctx.RunUntil(SimTime.FromSeconds(6));
 
-        // The second tick has no log tick in its window and fires on the engine's schedule; the third still takes its own.
         Assert.Equal([1.020, 2.0, 3.030, 4.010], fight.Fired);
         Assert.Equal(3, fight.Ledger.MatchedHits);
         var extra = Assert.Single(fight.Verifier.AllHits, h => h.Log == null);
         Assert.Equal(2.0, extra.EngineTime);
         Assert.Single(fight.Verifier.Issues, i => i.Category == IssueCategory.Hits && i.Observed == 0);
-        // Four engine ticks, three log ticks.
         var count = Assert.Single(fight.Verifier.Issues, i => i.Category == IssueCategory.Ticks);
         Assert.Equal(4, count.Expected!.Low);
         Assert.Equal(3, count.Observed);
@@ -298,8 +276,6 @@ public class ExactReplayTests
     [Fact]
     public void A_Clipped_Effect_Releases_Its_Reservation()
     {
-        // The first effect reserves the 2.02 log tick when its first tick fires, then stops at 1.5. The effect that replaces
-        // it is due at 2.5 and takes that log tick.
         var fight = new TickFight(1.020, 2.020);
         var first = fight.Dot(4.0);
         PeriodicEffect? second = null;

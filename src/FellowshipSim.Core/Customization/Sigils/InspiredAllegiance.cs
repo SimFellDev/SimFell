@@ -1,18 +1,11 @@
 namespace FellowshipSim.Core.Customization.Sigils;
 
-/// <summary>
-/// Sigil 2: "Your abilities have a chance to reduce the Cooldown of your Weapon Ability and
-/// grant you and allies Haste rating for a time." (effect 2112). The same buff
-/// from other players is a party buff (Replay/PartyBuffs.cs). UNVERIFIED: the hero's own procs are not yet checked
-/// against a log.
-/// </summary>
 public partial class InspiredAllegiance : Sigil
 {
     public const int BuffEffectId = 2112;
     public const double BuffSeconds = 8.0;
     public const string ProcKey = "inspired_allegiance";
 
-    // Combat logs: the buff stays through the hero's death (4 deaths, none removed it).
     public static readonly AuraDef Buff = AuraDef.Effect(SigilName, BuffEffectId, BuffSeconds) with { KeepsOnDeath = true, IsProc = true };
 
     public override int Id => SigilId;

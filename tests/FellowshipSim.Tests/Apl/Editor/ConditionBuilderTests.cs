@@ -6,7 +6,6 @@ using FellowshipSim.UI.Apl;
 
 namespace FellowshipSim.Tests.Apl.Editor;
 
-/// <summary>The condition builder's rows: read from text, written back as text, and their paths in parts.</summary>
 public class ConditionBuilderTests
 {
     private readonly AplVocabulary _v = EditorVocabulary.Create();
@@ -33,7 +32,6 @@ public class ConditionBuilderTests
         Assert.Equal(text, ConditionBuilder.Text(rows));
     }
 
-    /// <summary>Every condition and target expression of every hero's built-in action lists has rows that write it as it reads.</summary>
     [Fact]
     public void Every_built_in_expression_has_rows_that_write_its_text()
     {
@@ -43,10 +41,6 @@ public class ConditionBuilderTests
         Assert.All(expressions, text => Assert.Equal(text, ConditionBuilder.Text(ConditionRow.From(AplCondition.Rows(AplParser.ParseExpression(text))))));
     }
 
-    /// <summary>
-    /// Random expressions over the whole grammar (names, numbers, parentheses, '!' and '-', arithmetic, chained comparisons,
-    /// and 'and' and 'or' inside arithmetic) have rows that write the text the formatter writes.
-    /// </summary>
     [Fact]
     public void Every_expression_of_the_grammar_has_rows_that_write_its_text()
     {
@@ -80,10 +74,6 @@ public class ConditionBuilderTests
         };
     }
 
-    /// <summary>
-    /// Every name in every built-in condition and target expression is a name of the hero and in its kind's names: the
-    /// builder lists it for picking.
-    /// </summary>
     [Fact]
     public void Every_name_in_a_built_in_expression_is_in_its_kind()
     {
@@ -110,10 +100,6 @@ public class ConditionBuilderTests
         Assert.True(missing.Count == 0, string.Join(Environment.NewLine, missing));
     }
 
-    /// <summary>
-    /// Every path the code fields complete, and each debuff's min: and max: remains, is a value the builder offers: its
-    /// kind lists its name and its property.
-    /// </summary>
     [Fact]
     public void Every_path_the_text_completes_is_a_value_of_the_builder()
     {
@@ -206,6 +192,7 @@ public class ConditionBuilderTests
         Assert.Equal(new PathParts(ConditionBuilder.NamedKind, "min:buff.chill.remains"), ConditionBuilder.SplitPath(_v, "min:buff.chill.remains"));
         Assert.Equal("min:dot.chill.remains", ConditionBuilder.JoinPath(_v, new PathParts("dot", "chill", "min:remains")));
         Assert.Equal("max:debuff.chill.remains", ConditionBuilder.JoinPath(_v, new PathParts("debuff", "chill", "max:remains")));
+        Assert.Equal(new PathParts(ConditionBuilder.NamedKind, "member.incoming_damage_5s"), ConditionBuilder.SplitPath(_v, "member.incoming_damage_5s"));
 
         Assert.Equal("cooldown.ice_comet.ready", ConditionBuilder.JoinPath(_v, new PathParts("cooldown", "ice_comet", "ready")));
         Assert.Equal("worb", ConditionBuilder.JoinPath(_v, new PathParts(ConditionBuilder.ResourceKind, "worb", ConditionBuilder.CurrentProperty)));
@@ -214,7 +201,6 @@ public class ConditionBuilderTests
         Assert.Equal("charges", ConditionBuilder.JoinPath(_v, new PathParts(ConditionBuilder.ActionValueKind, "charges")));
     }
 
-    /// <summary>A numbered value with any number is a fight value, and a member's value and buff are kinds of their own.</summary>
     [Fact]
     public void Numbered_and_member_paths_are_values_of_the_builder()
     {
@@ -270,7 +256,6 @@ public class ConditionBuilderTests
         Assert.Equal(["a", "b"], ConditionBuilder.Variables([new ActionList("default", actions.Select(EditorAction.From).ToList())]));
     }
 
-    /// <summary>The value picker colours each kind with --kind-&lt;id&gt;; app.css defines one for every kind, each a different value.</summary>
     [Fact]
     public void Every_kind_has_its_own_colour()
     {
@@ -295,7 +280,6 @@ public class ConditionBuilderTests
         Assert.Equal("Chill", ConditionBuilder.NameLabel(buff, buff.Names.First()));
     }
 
-    /// <summary>A group, a condition in parentheses on a row's line and one on lines of its own write their text, open or closed.</summary>
     [Theory]
     [InlineData("(worb >= 3 or buff.chill.up) and not (a and (b or c))")]
     [InlineData("(active_enemies - active_dot.chill) >= 1")]
@@ -321,7 +305,6 @@ public class ConditionBuilderTests
         Assert.Equal(["a or (b and c)", "b and c", "g or h"], ConditionBuilder.Groups(rows).Select(g => ConditionBuilder.Text(g.Items!)));
     }
 
-    /// <summary>Each kind's names are coloured as the text colours them.</summary>
     [Fact]
     public void Each_kind_has_the_token_kind_of_its_names()
     {
@@ -376,7 +359,6 @@ public class ConditionBuilderTests
         }
         Assert.DoesNotContain("min:remains", kinds.Single(k => k.Id == PropertyExpression.BuffScope).Properties!);
 
-        // A name picked in the same kind keeps the term's aggregate; another kind takes its first property.
         var term = new ConditionTerm { Path = "min:dot.chill.remains" };
         ConditionBuilder.Apply(term, new ValuePick(PropertyExpression.DotScope, "glacial_assault"), _v, kinds);
         Assert.Equal("min:dot.glacial_assault.remains", term.Path);
@@ -414,7 +396,6 @@ public class ConditionBuilderTests
         Assert.Equal(("*", "-", "floor", null), (term.Operator, term.Prefix, term.Function, term.Path));
         Assert.Equal("a * -floor(worb)", ConditionBuilder.Text(side));
 
-        // A function of two or more arguments adds 0 for each it lacks; one of one argument keeps the first.
         ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.FunctionKind, "max"), _v, kinds);
         Assert.Equal("a * -max(worb, 0)", ConditionBuilder.Text(side));
         ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.FunctionKind, "abs"), _v, kinds);

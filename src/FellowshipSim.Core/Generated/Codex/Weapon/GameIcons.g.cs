@@ -4,7 +4,6 @@ namespace FellowshipSim.Core.Import;
 
 public static partial class GameIcons
 {
-    /// <summary>Icon URLs of the game data's weapon category ability records with no weapon class, by ID.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponAbilities { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
         [155] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Weapon_VoidTouch_full.webp",

@@ -7,10 +7,6 @@ using Microsoft.Web.WebView2.Core;
 
 namespace FellowshipSim.Desktop;
 
-/// <summary>
-/// The window's page: <see cref="DesktopShell"/> in a BlazorWebView. The web view also serves the reviews folder at the
-/// <see cref="ReviewPages"/> addresses.
-/// </summary>
 public sealed class MainPage : ContentPage
 {
     private readonly ReviewPages _reviews;
@@ -33,9 +29,6 @@ public sealed class MainPage : ContentPage
         Content = view;
     }
 
-    // Review addresses in the web view. On Windows this event sees only the top frame, so an iframe loads without it and a
-    // link opens the file itself: the system browser has no route to the virtual host. On Mac Catalyst the event also sees
-    // each iframe, and only the web view has the URL scheme, so every review address stays in the web view.
     private void OnUrlLoading(object? sender, UrlLoadingEventArgs e)
     {
         if (_reviews.File(e.Url) is not { } path)

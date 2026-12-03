@@ -1,4 +1,3 @@
-# One finding of a downloaded findings document, for one replay-finding-fixer run. Prints the path of the slice.
 param(
     [Parameter(Mandatory)][string]$Findings,
     [Parameter(Mandatory)][string]$Key,

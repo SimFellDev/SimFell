@@ -4,16 +4,10 @@ using FellowshipSim.Engine;
 
 namespace FellowshipSim.EngineServer;
 
-/// <summary>
-/// The simulation engine service. Its endpoints are private to FellowshipSim.Service: the engine refuses a request without the
-/// shared key ("EngineKey" in configuration) as its bearer token.
-/// </summary>
 public static class EngineApp
 {
-    /// <summary>The engine app, with <paramref name="configure"/> applied to its builder before it is built.</summary>
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? configure = null)
     {
-        // The application name picks the assembly whose controllers are mapped, also when another program hosts this app.
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             Args = args,
@@ -27,7 +21,6 @@ public static class EngineApp
         builder.AddServiceDefaults();
         builder.Services.AddControllers();
         builder.Services.AddSingleton<ISimEngine, LocalSimEngine>();
-        // A raw fight is the body of a review request, and one fight's events can be over 60 MB.
         builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = null);
 
         var app = builder.Build();

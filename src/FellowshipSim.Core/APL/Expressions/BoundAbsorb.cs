@@ -1,10 +1,5 @@
 namespace FellowshipSim.Core.APL.Expressions;
 
-/// <summary>
-/// The sum of the amounts left on a party member's absorbs: the hero's (<c>absorb</c>), or with <paramref name="member"/>
-/// the member <c>member.*</c> reads (<c>member.absorb</c>). A hit or a new absorb changes it in an event, and an absorb
-/// ends at its end time with no event, so the value breaks at the first end of an active absorb.
-/// </summary>
 internal sealed class BoundAbsorb(bool member) : BoundNumeric
 {
     private PartyMember Of(SimulationContext ctx) => member ? PropertyExpression.MemberOf(ctx) : ctx.HeroMember;

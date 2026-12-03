@@ -1,6 +1,6 @@
 # Meiko: what the logs showed
 
-Meiko's mechanics as the combat logs showed them, beyond the tooltips. Each point is also a comment next to its code.
+Meiko's mechanics as the combat logs showed them, beyond the tooltips.
 Measured on the 16 Meiko players of patch 0.5.0.0 in the 15 fights `tools/fetch-fights.cs --hero Meiko` downloaded
 (October 2026) unless noted. Game values are from game data build 26320967.
 
@@ -10,7 +10,8 @@ Measured on the 16 Meiko players of patch 0.5.0.0 in the 15 fights `tools/fetch-
   finishers after 2 builders (the 27 downloaded fights with a Meiko): Wind Kick then Earth Fist is Lashing Stormkick
   (2,095), Wind Kick then Spirit Palm Rising Storm (856), Earth Fist then Wind Kick Earthfist Barrage (898), Earth Fist
   then Spirit Palm Rising Earth (397), Spirit Palm then Wind Kick Double Palm Strike (552), Spirit Palm then Earth Fist
-  Spirited Vortex (511). After 3 builders in a row, the last two count.
+  Spirited Vortex (511). After 3 builders in a row, the last two count (Wind Kick, Wind Kick, Earth Fist: Lashing
+  Stormkick 49 times).
 - **Stone Stomp** is cast on its 60 second cooldown alone: 54 of its 111 casts have no builder before them.
 - **Combo Builders** are cast on the global cooldown alone, with no resource cost: the logs have them every global
   cooldown in runs of up to 46.
@@ -45,7 +46,13 @@ Measured on the 16 Meiko players of patch 0.5.0.0 in the 15 fights `tools/fetch-
 - **Shatter Earth:** the slam is 0.27-0.37s after the cast; the quake ticks every hasted second from there.
 - **Twin Souls: Army of One:** the Sibling of Wind strikes one enemy at the cast and every 0.25s after, not hasted, for
   20s: 80 strikes, not the tooltip's 40 (7,649 strikes in 98 casts).
-- **Auto attacks:** a 1.9s swing shortened by Haste.
+- **Auto attacks:** a 1.9s swing shortened by Haste. The logs record every swing as a cast of ability 1118, 1.37-1.47s
+  apart in 7Zmfx9gq6HjvThzc fight 2. Each swing adds a Serenity stack.
+- **Shatter Earth's quake** (effect 1556, logged as such) ticks first one hasted period after the slam: 0.77s at 30% Haste
+  (7Zmfx9gq6HjvThzc fight 2 @ 17.331). The tooltip's quake lasts 6 seconds, and ability 1115's duration is 5.3. The game
+  data gives the quake no target falloff.
+- **Serenity:** a 10 second cooldown whose duration scales with Haste (game data `cooldownDurationScalesOff` Haste). The
+  stacks it consumes count for Everlasting Spirit.
 
 ## Spirit Refunds
 
@@ -53,6 +60,11 @@ Measured on the 16 Meiko players of patch 0.5.0.0 in the 15 fights `tools/fetch-
   the Stormfall back 0.2s later; the engine's Spirit / (1 + Spirit) expects 552. Earthfist Barrage consumes Earthfall at
   the cast, and its refund is at the channel's end: 189 of 937 Earthfall consumptions had Rising Spirit 1.0s after the
   cast and the Earthfall back at 1.2s.
+- The charge comes back 0.2s after the refund: in 7Zmfx9gq6HjvThzc fight 2 @ 25.479 Lashing Stormkick consumes the last
+  Stormfall, and Stormfall returns at 25.681.
+- A Spirit Refund gives 2 Spirit Points (game data `Meiko.SpiritProc.ResourceRefund.FlatSpiritPointGain` 2).
+- **Stormfall** (effect 1530) and **Earthfall** (effect 1532) have maxStacks 2 and no duration. Each Rising Storm and
+  Rising Earth cast applies its charge at 2 stacks.
 
 ## Defensives
 
@@ -81,19 +93,56 @@ unless noted.
   casts.
 - **Spirit Armor** (effect 2420, Armor × 1.2 for 12 s) comes with each Spirit Refund: 38 events of it against 38 of Rising
   Spirit.
-- **The Dragon** puts its absorb up at each Stone Shield cast: 37 absorbs of 1002854, each 2,718, 0.06 of max health.
-- **Enfeebled** (2487) is on every enemy the vortex hits: 107 applications and 3,079 refreshes. A damage pattern's hit
-  takes its enemy's DamageScale, Enfeebled's included.
+- **The Dragon** puts its absorb up at each Stone Shield cast: 37 absorbs of 1002854, each 2,718, 0.0600 of her 45,307 max
+  health, at 37 Stone Shield casts. The share is row `Perk.MaxHealthBasedAbsorb.Tanks.MaxHealthPercentage` 0.06 of her
+  `CharacterID.Hero.Meiko` entry of `GA_Perk_Passive_MaxHealthBasedAbsorb`'s Hero To Data Map. Her entry of the protective
+  enchants' Hero To Data Map (`GA_Perk_Passive_DamageToHeal` offset 721, `GA_Perk_Passive_MaxHealthBasedAbsorb` offset 997)
+  has the tag `CustomAssetTags.Meiko.DamageSoakBuff.Ability`, and Stone Shield alone has that tag.
+- **Enfeebled** (2487) is on every enemy the vortex hits: 107 applications and 3,079 refreshes, each 5 s, all from ability
+  1120. It multiplies the enemy's DamageScale by tuning `Enfeeble.TargetDamageScaleMultiplier` of ability 1120
+  (MultiplyCompound) for `Enfeeble.Duration`. A damage pattern's hit takes its enemy's DamageScale, Enfeebled's included.
+- **Spirited Vortex's buff** is effect 1570 on Meiko for the vortex's time: DodgeChance + 0.15 (Additive) for 30 s (game
+  data `GE_Meiko_DurationalAoeDamageBuff_BuffIcon`, SetByCaller.DodgeChance, row
+  `Meiko.DurationalAoeDamageBuff.DodgeChanceIncrease`). The vortex's hits are logged under 1120.
+- **Spirited Strikes** (effect 1534, from Double Palm Strike, ability 1105): incoming magical damage × 0.75
+  (row `Meiko.MeleeDamageImmediateSelfBuff.Buff.IncomingMagicDamageMultiplier`, compounding) and parry chance + 0.05 (row
+  `Meiko.MeleeDamageImmediateSelfBuff.Buff.ParryChanceIncrease`, additive) for 30 s (row
+  `Meiko.MeleeDamageImmediateSelfBuff.Buff.Duration`). The tooltip's 25% matches the row. 14 applications and 7 refreshes
+  of 1001534, each 30 s, from ability 1105.
+- **Resonance of Earth** (talent 90) puts effect 1512 on Meiko at a Stone Shield cast: IncomingDamageMultiplier ×
+  `Constants.IncomingDamageMultiplierDamageMultiplier` (MultiplyCompound) for 8 s. 35 applications of 1001512 of 8 s from
+  ability 1122, one at each of the 37 Stone Shield casts but two refreshes.
+- **Stagger** (ability 1116) has all of Meiko's interrupts: 10 in this fight (Frenzy 2039 among them) and 13 in
+  GXFz3pZ94aQr2chV fight 3 (Sinnari's Wrath 1618 among them).
+- **Warden of the Temple's** 2447 goes at the Palm finisher it enhances (@ 38.902).
 - **Serenity** is cast at full health at the median cast in the three fights, 8 to 13 auto attacks apart.
 - **Serenity's stacks** at a cast are in Earthwell's 2449, at 0.1 s a stack. They are the heal's own: its log heal over
   2.2 × Agility × (1 + 0.4 × stacks) is 1 at the median. Under 50 stacks they are the auto attacks + 5 a kick + 1 an
-  Earthfist Barrage hit (+ 25 of a Warden-enhanced Double Palm Strike) at 79 of 96 casts in the three fights. A kick is
+  Earthfist Barrage hit (+ 25 of a Warden-enhanced Double Palm Strike) at 79 of 96 casts in the three fights
+  (7Zmfx9gq6HjvThzc fight 2, GXFz3pZ94aQr2chV fight 3, Hzc78X3TFPvMVnhb fight 3). A kick is
   Lashing Stormkick's own or Perfect Storm's (2310), and each hits 5 enemies or more there (Whipping Apex's cap).
 - **Spirited Vortex's dodge,** over the 16 fights: 23.4% of the dodgeable hits under a plain vortex (2,882 hits, 20.0%
   expected), 29.8% under a Warden-enhanced one (20,587 hits, 35.0% expected), 5.1% under none (1,785 hits, 5.0%). Warden's
   1002447 goes at the cast of 449 of 555 vortexes and 399 of 583 Double Palm Strikes.
 - **Double Palm Strike** is cast about as often as Spirited Vortex (583 against 555 over the 16 fights), 21 to 33 s apart in
   the three fights: Spirited Strikes runs 30 s.
+
+## Game values
+
+Each hand-written coefficient is a game data placeholder of the ability's tooltip, as a share of Agility.
+
+| Ability | Placeholder | Coefficient |
+|---|---|---|
+| Double Palm Strike | DoublePalmDmg | 12.532 |
+| Rising Earth | RisingEarthDmg | 4.8544 |
+| Rising Storm | RisingStrmDmg | 2.4256 |
+| Shatter Earth's slam (effect 1557, logged under 1115) | ShatterEarthAoeDmg | 7.46 |
+| Shatter Earth's quake (effect 1556) | ShatterEarthTickDmg (Dot.AgilityCoefficient) | 1.42 |
+| Sibling of Wind | ArmyOneDmg (`Meiko.DurationalMultipleTeleportDamage.AgilityCoefficient`) | 1.316 |
+
+- **Rising Storm's** damage falls off beyond 5 enemies (game data targetCountFalloff of effect 1531).
+- **Twin Souls: Army of One** (ability 1110) costs 100 Spirit Points and grants Spirit of Heroism (+30% Haste). Its buff is
+  effect 1547.
 
 ## Replay matches
 
@@ -128,8 +177,11 @@ unless noted.
 - **Shattering Obelisk:** its pulses come from damage the Sibling of Earth takes, so they are a defensive proc. The proc
   fires in a replay only, at the log's pulses, with the log's amount. No log has the talent.
 
-## Not yet checked against a log
+## Unverified
 
-Will of Stone and Everlasting Spirit are built from their tooltips and the game data (marked `UNVERIFIED` in their
-files). Forbidden Technique and Tectonic Impact are in 3M2vWr8taxVfTQFY fight 53 alone. There, a Double Palm Strike
-while Forbidden Technique is active erupts the active one at once (33 times), and 545 of its 549 eruption hits match.
+Will of Stone and Everlasting Spirit are built from their tooltips and the game data. No log has confirmed them. Will
+of Stone's Shatter Earth applies Spirited Strikes and a vortex (game data
+`GA_Meiko_Passive_Talent_MoveToLocationAoeDamage_ApplyBuffs` 659 to 1939).
+Forbidden Technique and Tectonic Impact are in 3M2vWr8taxVfTQFY fight 53 alone. There, a Double Palm Strike
+while Forbidden Technique is active erupts the active one at once (33 times within 0.05s of the strike), so the mark is
+on one target at a time, and 545 of its 549 eruption hits match.

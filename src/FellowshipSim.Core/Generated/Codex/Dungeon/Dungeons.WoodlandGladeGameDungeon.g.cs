@@ -2,31 +2,22 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>Woodland Glade, dungeon 28 of the game data.</summary>
 public partial class WoodlandGladeGameDungeon : GameDungeon
 {
-    /// <summary>Woodland Glade, dungeon 28 of the game data: a FellowshipLogs fight's gameZone ID.</summary>
     public const int DungeonId = 28;
 
-    /// <summary>Game data: <c>name</c> of dungeon 28.</summary>
     public const string DungeonName = "Woodland Glade";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon 28.</summary>
     public const string DungeonIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Loadingscreen_FM_full.webp";
 
-    /// <summary>Game data: the full size image URL of <c>background</c> of dungeon 28.</summary>
     public const string DungeonBackground = "https://cdn.codex.fellowshipanalyzer.com/ui/Loadingscreen_FM_full.webp";
 
-    /// <summary>Game data: <c>maxPlayers</c> of dungeon 28.</summary>
     public const int DungeonMaxPlayers = 8;
 
-    /// <summary>Game data: <c>requiredScore</c> of dungeon 28.</summary>
     public const int DungeonRequiredScore = 999999;
 
-    /// <summary>Game data: <c>levelType</c> of dungeon 28.</summary>
     public const string DungeonLevelType = "Zone";
 
-    /// <summary>Game data: <c>placements</c> of dungeon 28, each creature by its class's ID and a factory of the class.</summary>
     public static readonly CodexPlacement[] DungeonPlacements =
     [
         new(KnifeProdderGameCreature.ID, () => new KnifeProdderGameCreature(), 6137.519, -17561.963, null),

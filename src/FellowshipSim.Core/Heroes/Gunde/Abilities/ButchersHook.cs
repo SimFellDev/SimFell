@@ -1,10 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Gunde.Abilities;
 
-/// <summary>
-/// Ability 2284: "Throw a chained axe at target enemy, dealing damage and pulling them to you. Can be used during
-/// Global Cooldown." UNVERIFIED: the game data's text has a Rend share placeholder, but no log shows it applying
-/// Rend.
-/// </summary>
 public partial class ButchersHook : GundeAbility
 {
 

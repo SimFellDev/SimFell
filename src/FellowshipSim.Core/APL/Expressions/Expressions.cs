@@ -15,21 +15,12 @@ public class ConstantExpression : IAplExpression
     public override string ToString() => Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
-/// <summary>
-/// A value read from the hero or the fight, written as a path: a name in <see cref="Named"/>, a resource ("winter_orbs",
-/// or "resource.winter_orbs") or the room left in one ("spirit.deficit"), "&lt;scope&gt;.&lt;name&gt;.&lt;property&gt;" with
-/// a scope and property in <see cref="Scopes"/> ("dot" is "debuff"), "&lt;scope&gt;.&lt;name&gt;" with a scope in
-/// <see cref="BuildScopes"/> (1 when the build has it), "active_dot.&lt;name&gt;" (the enemies in combat with that debuff),
-/// "variable.&lt;name&gt;", a path of <see cref="Numbered"/> ("incoming_damage_5s"), or a party member's value
-/// "member.&lt;value&gt;" (<see cref="MemberValues"/>) or aura "member.buff.&lt;aura&gt;.&lt;property&gt;".
-/// </summary>
 public class PropertyExpression : IAplExpression
 {
     public const string ResourcePrefix = "resource.";
     public const string DeficitSuffix = ".deficit";
     public const string BuffScope = "buff";
     public const string DebuffScope = "debuff";
-    /// <summary>SimulationCraft's name for a damage over time effect: the same as <see cref="DebuffScope"/>.</summary>
     public const string DotScope = "dot";
     public const string ActiveDotScope = "active_dot";
     public const string CooldownScope = "cooldown";
@@ -43,33 +34,21 @@ public class PropertyExpression : IAplExpression
     public const string VariableScope = "variable";
     public const string PrevScope = "prev";
     public const string PrevGcdScope = "prev_gcd";
-    /// <summary>A party member's values, <c>member.&lt;value&gt;</c> (<see cref="MemberValues"/>): the member of <see cref="SimulationContext.AplMember"/>.</summary>
     public const string MemberScope = "member";
-    /// <summary>An aura on a party member, <c>member.buff.&lt;aura&gt;.&lt;property&gt;</c> (<see cref="MemberAuraProperties"/>).</summary>
     public const string MemberBuffScope = MemberScope + "." + BuffScope;
 
-    /// <summary>The application of a debuff applied first: <c>debuff.&lt;name&gt;.oldest.&lt;property&gt;</c>.</summary>
     public const string OldestPick = "oldest";
-    /// <summary>The application of a debuff applied last: <c>debuff.&lt;name&gt;.newest.&lt;property&gt;</c>.</summary>
     public const string NewestPick = "newest";
 
-    /// <summary>The properties one application of a debuff has, after <see cref="OldestPick"/> or <see cref="NewestPick"/>.</summary>
     private static readonly string[] PickedProperties = ["remains", "refreshable"];
 
-    /// <summary>A debuff's properties: each aura property, then each picked application's ("oldest.remains").</summary>
     private static IReadOnlyCollection<string> DebuffProperties =>
         [.. AuraProperties.Keys, .. new[] { OldestPick, NewestPick }.SelectMany(pick => PickedProperties.Select(p => $"{pick}.{p}"))];
 
-    /// <summary>SimulationCraft's pandemic window: an aura is refreshable in the last part of its duration.</summary>
     public const double RefreshableFraction = 0.3;
 
-    /// <summary>A countdown's value when its time never comes: no such pull follows, or the fight has no set end.</summary>
     public const double NeverIn = 10_000.0;
 
-    /// <summary>
-    /// Named values that count the seconds down to a time (<see cref="SecondsUntil"/>), by their path: they fall by a second
-    /// per second between events.
-    /// </summary>
     public static IReadOnlyDictionary<string, Func<SimulationContext, SimTime>> Countdowns { get; } =
         new Dictionary<string, Func<SimulationContext, SimTime>>
         {
@@ -80,15 +59,12 @@ public class PropertyExpression : IAplExpression
             ["dungeon_event.boss.in"] = ctx => ctx.NextBossAt,
         };
 
-    /// <summary>The seconds from now until <paramref name="end"/>; <see cref="NeverIn"/> when it never comes.</summary>
     public static double SecondsUntil(SimulationContext ctx, SimTime end) =>
         end == SimTime.Infinite ? NeverIn : (end - ctx.CurrentTime).TotalSeconds;
 
-    /// <summary>The seconds from <paramref name="time"/> until the end of the current target's cast; 0 when it is not casting.</summary>
     public static double CastRemains(SimulationContext ctx, SimTime time) =>
         ctx.Player.CurrentTarget is { IsCasting: true } target ? Math.Max(0.0, (target.CastEnd - time).TotalSeconds) : 0.0;
 
-    /// <summary>The enemies in combat that are bosses (or are not).</summary>
     private static int CountActive(SimulationContext ctx, bool boss)
     {
         int count = 0;
@@ -99,7 +75,6 @@ public class PropertyExpression : IAplExpression
         return count;
     }
 
-    /// <summary>Values named by their whole path.</summary>
     public static IReadOnlyDictionary<string, AplDescribed<Func<Hero, SimulationContext, double>>> Named { get; } =
         new Dictionary<string, AplDescribed<Func<Hero, SimulationContext, double>>>
         {
@@ -171,16 +146,12 @@ public class PropertyExpression : IAplExpression
                 (_, ctx) => RoleHealthPercent(ctx, Role.Healer)),
         };
 
-    /// <summary>The hero's absorbs (<see cref="Named"/>): an absorb ends at its end time with no event, so its bound value breaks there.</summary>
     public const string AbsorbValue = "absorb";
 
-    /// <summary><paramref name="member"/>'s health share, times 100.</summary>
     public static double HealthPercent(PartyMember member) => member.Health.Share * 100.0;
 
-    /// <summary><paramref name="member"/>'s max health less its health.</summary>
     public static double Deficit(PartyMember member) => member.Health.Max - member.Health.Current;
 
-    // The party by index: a foreach over the list interface allocates its enumerator.
     private static int CountMembers(SimulationContext ctx, bool dead)
     {
         var party = ctx.Party;
@@ -230,7 +201,6 @@ public class PropertyExpression : IAplExpression
         return 100.0;
     }
 
-    /// <summary>The living party members under <paramref name="percent"/>% health.</summary>
     private static int CountBelow(SimulationContext ctx, int percent)
     {
         var party = ctx.Party;
@@ -242,47 +212,83 @@ public class PropertyExpression : IAplExpression
         return count;
     }
 
-    /// <summary><c>incoming_damage_&lt;n&gt;s</c>: the health the hero lost to hits in the last n seconds.</summary>
-    public static AplNumberedValue IncomingDamage { get; } = new("incoming_damage_", "s", 5,
-        new($"Damage taken in the last {AplNumberedValue.Number} s",
-            $"The health the hero lost to enemy hits in the last {AplNumberedValue.Number} seconds, after mitigation and absorbs. {AplNumberedValue.Number} is a whole number of seconds. A hit leaves the value {AplNumberedValue.Number} seconds after it lands."),
-        (_, ctx, n) => ctx.HeroMember.DamageHistory.Taken(ctx.CurrentTime, SimTime.FromSeconds(n)));
-
-    /// <summary><c>incoming_damage_&lt;n&gt;s.pct</c>: <see cref="IncomingDamage"/> as a share of the hero's max health, times 100.</summary>
-    public static AplNumberedValue IncomingDamagePercent { get; } = new("incoming_damage_", "s.pct", 5,
-        new($"Damage taken in the last {AplNumberedValue.Number} s %",
-            $"The health the hero lost to enemy hits in the last {AplNumberedValue.Number} seconds, in percent of its maximum health. {AplNumberedValue.Number} is a whole number of seconds."),
-        (_, ctx, n) => IncomingDamageShare(ctx, ctx.HeroMember.DamageHistory.Taken(ctx.CurrentTime, SimTime.FromSeconds(n))));
-
-    /// <summary><c>incoming_hits_&lt;n&gt;s</c>: the damage of the enemy hits on the hero in the last n seconds before its absorbs.</summary>
-    public static AplNumberedValue IncomingHits { get; } = new("incoming_hits_", "s", 5,
-        new($"Hits taken in the last {AplNumberedValue.Number} s",
-            $"The damage of the enemy hits on the hero in the last {AplNumberedValue.Number} seconds, after mitigation and before absorbs: the health lost and the absorbed part. {AplNumberedValue.Number} is a whole number of seconds. A hit leaves the value {AplNumberedValue.Number} seconds after it lands."),
-        (_, ctx, n) => ctx.HeroMember.HitHistory.Taken(ctx.CurrentTime, SimTime.FromSeconds(n)));
-
-    /// <summary><c>incoming_hits_&lt;n&gt;s.pct</c>: <see cref="IncomingHits"/> as a share of the hero's max health, times 100.</summary>
-    public static AplNumberedValue IncomingHitsPercent { get; } = new("incoming_hits_", "s.pct", 5,
-        new($"Hits taken in the last {AplNumberedValue.Number} s %",
-            $"The damage of the enemy hits on the hero in the last {AplNumberedValue.Number} seconds before absorbs, in percent of its maximum health. {AplNumberedValue.Number} is a whole number of seconds."),
-        (_, ctx, n) => IncomingDamageShare(ctx, ctx.HeroMember.HitHistory.Taken(ctx.CurrentTime, SimTime.FromSeconds(n))));
-
-    /// <summary><paramref name="taken"/> in percent of the hero's max health; 0 for a max health of 0.</summary>
-    internal static double IncomingDamageShare(SimulationContext ctx, double taken)
+    public sealed record IncomingDamageValue(AplNumberedValue Value, Func<SimulationContext, PartyMember?> Member, bool BeforeAbsorbs, bool Percent)
     {
-        double max = ctx.HeroMember.Health.Max;
-        return max > 0 ? 100.0 * taken / max : 0.0;
+        public double At(SimulationContext ctx, SimTime time, SimTime window) => Read(Member(ctx), BeforeAbsorbs, Percent, time, window);
+
+        public SimTime Leaves(SimulationContext ctx, SimTime window) =>
+            Member(ctx) is { } member ? History(member, BeforeAbsorbs).Leaves(ctx.CurrentTime, window) : SimTime.Infinite;
+
+        internal static double Read(PartyMember? member, bool beforeAbsorbs, bool percent, SimTime time, SimTime window)
+        {
+            if (member == null) return 0.0;
+            double taken = History(member, beforeAbsorbs).Taken(time, window);
+            if (!percent) return taken;
+            double max = member.Health.Max;
+            return max > 0 ? 100.0 * taken / max : 0.0;
+        }
+
+        private static DamageTakenHistory History(PartyMember member, bool beforeAbsorbs) => beforeAbsorbs ? member.HitHistory : member.DamageHistory;
     }
 
-    /// <summary><c>party.below.&lt;n&gt;</c>: the living members under n% health.</summary>
+    public static PartyMember? LivingTank(SimulationContext ctx)
+    {
+        var party = ctx.Party;
+        for (int i = 0; i < party.Count; i++)
+        {
+            if (!party[i].Health.IsDead && party[i].Spec.Role == Role.Tank) return party[i];
+        }
+        return null;
+    }
+
+    public static IReadOnlyList<IncomingDamageValue> IncomingDamageValues { get; } = BuildIncomingDamageValues();
+
+    private static List<IncomingDamageValue> BuildIncomingDamageValues()
+    {
+        (string Prefix, string Label, string Whose, Func<SimulationContext, PartyMember?> Member)[] members =
+        [
+            ("", "", "the hero", ctx => ctx.HeroMember),
+            (MemberScope + ".", "Member ", "the party member", MemberOf),
+            ("tank.", "Tank ", "the first living party member with the tank role", LivingTank),
+        ];
+        string n = AplNumberedValue.Number;
+        var values = new List<IncomingDamageValue>();
+        foreach (var (prefix, label, whose, member) in members)
+        {
+            string none = prefix == "tank." ? " 0 if no tank is alive." : "";
+            void Add(string name, string suffix, string title, string description, bool beforeAbsorbs, bool percent)
+            {
+                string capitalized = label.Length == 0 ? title : label + char.ToLowerInvariant(title[0]) + title[1..];
+                values.Add(new(new(prefix + name, suffix, 5, new(capitalized, description + none),
+                    (_, ctx, s) => IncomingDamageValue.Read(member(ctx), beforeAbsorbs, percent, ctx.CurrentTime, SimTime.FromSeconds(s))),
+                    member, beforeAbsorbs, percent));
+            }
+            Add("incoming_damage_", "s", $"Damage taken in the last {n} s",
+                $"The health {whose} lost to enemy hits in the last {n} seconds, after mitigation and absorbs. {n} is a whole number of seconds. A hit leaves the value {n} seconds after it lands.",
+                beforeAbsorbs: false, percent: false);
+            Add("incoming_damage_", "s.pct", $"Damage taken in the last {n} s %",
+                $"The health {whose} lost to enemy hits in the last {n} seconds, in percent of its maximum health. {n} is a whole number of seconds.",
+                beforeAbsorbs: false, percent: true);
+            Add("incoming_hits_", "s", $"Hits taken in the last {n} s",
+                $"The damage of the enemy hits on {whose} in the last {n} seconds, after mitigation and before absorbs: the health lost and the absorbed part. {n} is a whole number of seconds. A hit leaves the value {n} seconds after it lands.",
+                beforeAbsorbs: true, percent: false);
+            Add("incoming_hits_", "s.pct", $"Hits taken in the last {n} s %",
+                $"The damage of the enemy hits on {whose} in the last {n} seconds before absorbs, in percent of its maximum health. {n} is a whole number of seconds.",
+                beforeAbsorbs: true, percent: true);
+        }
+        return values;
+    }
+
+    public static IncomingDamageValue? IncomingDamageOf(AplNumberedValue value) =>
+        IncomingDamageValues.FirstOrDefault(v => ReferenceEquals(v.Value, value));
+
     public static AplNumberedValue PartyBelow { get; } = new("party.below.", "", 50,
         new($"Party members under {AplNumberedValue.Number}% health",
             $"The number of living party members, the hero included, with health under {AplNumberedValue.Number}% of their maximum health. {AplNumberedValue.Number} is a whole number."),
         (_, ctx, n) => CountBelow(ctx, n));
 
-    /// <summary>Values whose path holds a whole number (<c>incoming_damage_5s</c>).</summary>
-    public static IReadOnlyList<AplNumberedValue> Numbered { get; } = [IncomingDamage, IncomingDamagePercent, IncomingHits, IncomingHitsPercent, PartyBelow];
+    public static IReadOnlyList<AplNumberedValue> Numbered { get; } = [.. IncomingDamageValues.Select(v => v.Value), PartyBelow];
 
-    /// <summary>The value of <see cref="Numbered"/> <paramref name="path"/> names, and its n; null for a path of no such value.</summary>
     public static (AplNumberedValue Value, int N)? NumberedOf(string path)
     {
         foreach (var value in Numbered)
@@ -292,14 +298,11 @@ public class PropertyExpression : IAplExpression
         return null;
     }
 
-    /// <summary>The doc of a <see cref="Named"/> path or a <see cref="Numbered"/> path; null for any other path.</summary>
     public static AplDoc? NamedDoc(string path) =>
         Named.TryGetValue(path, out var named) ? named.Doc : NumberedOf(path) is { } numbered ? numbered.Value.DocOf(numbered.N) : null;
 
-    /// <summary>The member <c>member.*</c> reads: <see cref="SimulationContext.AplMember"/>, or the hero's member outside a <c>target_if</c> over the party.</summary>
     public static PartyMember MemberOf(SimulationContext ctx) => ctx.AplMember ?? ctx.HeroMember;
 
-    /// <summary>A party member's values, <c>member.&lt;value&gt;</c>, by the path after <see cref="MemberScope"/>.</summary>
     public static IReadOnlyDictionary<string, AplDescribed<Func<PartyMember, SimulationContext, double>>> MemberValues { get; } =
         new Dictionary<string, AplDescribed<Func<PartyMember, SimulationContext, double>>>
         {
@@ -319,13 +322,8 @@ public class PropertyExpression : IAplExpression
                 (member, _) => member.IsHero ? 1.0 : 0.0),
         };
 
-    /// <summary>The properties of an aura on a party member (<see cref="MemberBuffScope"/>); a property not in it reads as "up".</summary>
     public static IReadOnlyList<string> MemberAuraProperties { get; } = ["up", "remains"];
 
-    /// <summary>
-    /// The aura <paramref name="slug"/> on <paramref name="member"/>'s actor, null when it is not up: for the hero, as
-    /// <see cref="BuffScope"/> sees it (a proc's gain after the proc reaction time).
-    /// </summary>
     internal static TargetEffect? MemberAura(PartyMember member, string slug, SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
@@ -333,18 +331,14 @@ public class PropertyExpression : IAplExpression
         return member.Actor.Auras.FindActive(slug, now) is { } aura ? TargetEffect.Of(aura) : null;
     }
 
-    /// <summary>The hasted global cooldown, as <see cref="SimulationContext.BeginCast"/> sets it.</summary>
     public static double Gcd(Hero hero, SimTime now) => hero.GlobalCooldownSeconds / (1.0 + hero.GetHaste(now));
 
-    /// <summary>Properties of an aura on the hero (buff) or an effect on the current target (debuff); null when it is not up.</summary>
     private static readonly Dictionary<string, AplDescribed<Func<TargetEffect?, SimTime, double>>> AuraProperties = new()
     {
         ["up"] = new(new("Up", "1 if the aura is up. Otherwise 0."), (aura, _) => aura != null ? 1.0 : 0.0),
-        // SimulationCraft's word for a damage over time effect that is up.
         ["ticking"] = new(new("Ticking", "The same value as up: 1 if the aura is up. Otherwise 0."), (aura, _) => aura != null ? 1.0 : 0.0),
         ["down"] = new(new("Down", "1 if the aura is down. Otherwise 0."), (aura, _) => aura == null ? 1.0 : 0.0),
         ["stack"] = new(new("Stacks", "The number of stacks of the aura. 0 if the aura is down."), (aura, _) => aura?.Stacks ?? 0),
-        // SimulationCraft's react is the stacks the player has seen; the sim reacts at once.
         ["react"] = new(new("Stacks (react)", "The same value as stack: the number of stacks of the aura. 0 if the aura is down."), (aura, _) => aura?.Stacks ?? 0),
         ["at_max_stacks"] = new(new("At max stacks", "1 if the aura has its maximum number of stacks. Otherwise 0."),
             (aura, _) => aura is { } a && a.Stacks >= a.MaxStacks ? 1.0 : 0.0),
@@ -354,11 +348,9 @@ public class PropertyExpression : IAplExpression
             (aura, now) => IsRefreshable(aura, now) ? 1.0 : 0.0),
     };
 
-    /// <summary>True when <paramref name="aura"/> is down or in the last <see cref="RefreshableFraction"/> of its duration.</summary>
     public static bool IsRefreshable(TargetEffect? aura, SimTime now) =>
         aura is not { } a || (a.ExpiresAt != SimTime.Infinite && (a.ExpiresAt - now).TotalSeconds < RefreshableFraction * a.Duration.TotalSeconds);
 
-    /// <summary>Properties of an ability's cooldown, by the ability's name.</summary>
     private static readonly Dictionary<string, AplDescribed<Func<Hero, Ability?, string, SimTime, double>>> CooldownProperties = new()
     {
         ["ready"] = new(new("Ready", "1 if the ability has a charge ready. Otherwise 0."),
@@ -376,14 +368,10 @@ public class PropertyExpression : IAplExpression
             (hero, ability, name, now) => hero.Cooldowns.TryGetValue(name, out var state) ? FullRechargeTime(state, ability, now) : 0.0),
         ["charges_fractional"] = new(new("Charges (fractional)",
                 "The number of charges that are ready, plus the recharged part of the next charge. Example: 1.25 is a ready charge and a quarter of the next charge. If all charges are ready, the value is equal to charges."),
-            // The charges held and the part of the next one recharged so far (2.25: two, and a quarter of the third).
             (hero, ability, name, now) =>
                 hero.Cooldowns.TryGetValue(name, out var state) ? state.ChargesAt(now) + state.RechargedPart(now, now) : ability?.MaxCharges ?? 1),
     };
 
-    /// <summary>
-    /// Seconds until every charge is back: the charge recharging now, then a full cooldown for each other missing charge.
-    /// </summary>
     public static double FullRechargeTime(CooldownState state, Ability? ability, SimTime now)
     {
         int missing = state.MaxCharges - state.ChargesAt(now);
@@ -391,25 +379,16 @@ public class PropertyExpression : IAplExpression
         return Math.Max(0.0, (state.NextChargeAt - now).TotalSeconds) + (missing - 1) * (ability?.Cooldown.TotalSeconds ?? 0.0);
     }
 
-    /// <summary>Properties of an action's ability, by the ability's name.</summary>
     private static readonly Dictionary<string, AplDescribed<Func<Ability?, SimTime, double>>> ActionProperties = new()
     {
-        // An instant cast takes the global cooldown.
         ["execute_time"] = new(new("Cast time", "The hasted cast time, in seconds. For an instant ability, the value is the hasted global cooldown."),
             (ability, now) => ability == null ? 0.0 : ability.IsInstant ? Gcd(ability.Owner, now) : ability.GetAdjustedCastTime(now).TotalSeconds),
     };
 
-    /// <summary>Ticks of a channel: <c>channel.&lt;ability&gt;.ticks</c>.</summary>
     public const string ChannelTicksProperty = "ticks";
-    /// <summary>Seconds since a channel started: <c>channel.&lt;ability&gt;.after_sec</c>.</summary>
     public const string ChannelSecondsProperty = "after_sec";
-    /// <summary>Part of a channel's duration gone, in percent: <c>channel.&lt;ability&gt;.after_pct</c>.</summary>
     public const string ChannelPercentProperty = "after_pct";
 
-    /// <summary>
-    /// Properties of the hero's running channel, by its ability's name, at a time: each reads 0 when no channel of that
-    /// ability runs.
-    /// </summary>
     private static readonly Dictionary<string, AplDescribed<Func<ActiveChannel, SimTime, double>>> ChannelProperties = new()
     {
         [ChannelTicksProperty] = new(new("Channel ticks", "The number of ticks of the channel so far. 0 if the channel of the ability does not run."),
@@ -420,19 +399,15 @@ public class PropertyExpression : IAplExpression
             (channel, time) => ChannelPercent(channel, time)),
     };
 
-    /// <summary>The part of <paramref name="channel"/>'s duration gone at <paramref name="time"/>, in percent.</summary>
     public static double ChannelPercent(ActiveChannel channel, SimTime time) =>
         100.0 * (time - channel.Ticks.Start).TotalSeconds / (channel.Ticks.End - channel.Ticks.Start).TotalSeconds;
 
-    /// <summary>The hero's running channel when it is <paramref name="ability"/>'s; else null.</summary>
     public static ActiveChannel? ChannelOf(Hero hero, Ability? ability) =>
         ability != null && hero.CurrentChannel is { } channel && channel.Ability == ability ? channel : null;
 
-    /// <summary>The value of a channel property ("ticks") at <paramref name="time"/>; 0 when no channel of <paramref name="ability"/> runs, or for a property channels lack.</summary>
     public static double ChannelProperty(Hero hero, Ability? ability, string property, SimTime time) =>
         ChannelOf(hero, ability) is { } channel && ChannelProperties.TryGetValue(property, out var read) ? read.Value(channel, time) : 0.0;
 
-    /// <summary>The scopes of "&lt;scope&gt;.&lt;name&gt;.&lt;property&gt;" paths and the properties each one has.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> Scopes { get; } =
         new Dictionary<string, IReadOnlyCollection<string>>
         {
@@ -444,11 +419,6 @@ public class PropertyExpression : IAplExpression
             [ChannelScope] = ChannelProperties.Keys,
         };
 
-    /// <summary>
-    /// The scopes of "&lt;scope&gt;.&lt;name&gt;" paths that read the hero's build: 1 when the hero has a talent, blessing,
-    /// legendary or weapon trait of that name, or a weapon (or weapon ability) whose name starts with it. They do not change
-    /// during a fight.
-    /// </summary>
     public static IReadOnlyDictionary<string, AplDescribed<Func<Hero, string, bool>>> BuildScopes { get; } =
         new Dictionary<string, AplDescribed<Func<Hero, string, bool>>>
         {
@@ -466,7 +436,6 @@ public class PropertyExpression : IAplExpression
                     || (hero.WeaponAbility != null && AplNames.Slug(hero.WeaponAbility.Name).StartsWith(name, StringComparison.Ordinal))),
         };
 
-    /// <summary>Each scope of <see cref="Scopes"/>, <see cref="ActiveDotScope"/> and <see cref="VariableScope"/>, with what its paths read.</summary>
     public static IReadOnlyDictionary<string, AplDoc> ScopeDocs { get; } = new Dictionary<string, AplDoc>
     {
         [BuffScope] = new("Buff", "An aura on the hero."),
@@ -483,13 +452,10 @@ public class PropertyExpression : IAplExpression
         [MemberBuffScope] = new("Buff on party member", "An aura on a party member: the member that member.* reads."),
     };
 
-    /// <summary>A resource's current amount, written as its name alone ("winter_orbs") or after <see cref="ResourcePrefix"/>.</summary>
     public static AplDoc ResourceCurrent { get; } = new("Current", "The current amount of the resource.");
 
-    /// <summary>The room left in a resource, written with <see cref="DeficitSuffix"/>.</summary>
     public static AplDoc ResourceDeficit { get; } = new("Deficit", "The maximum amount of the resource minus its current amount.");
 
-    /// <summary>The property's doc in a scope of <see cref="Scopes"/>; null for a scope or property not in it.</summary>
     public static AplDoc? PropertyDoc(string scope, string property) => scope switch
     {
         BuffScope => AuraProperties.GetValueOrDefault(property)?.Doc,
@@ -502,7 +468,6 @@ public class PropertyExpression : IAplExpression
         _ => null,
     };
 
-    /// <summary>The doc of a picked application's property ("oldest.remains"); null for any other property.</summary>
     private static AplDoc? PickedDoc(string property)
     {
         var parts = property.Split('.');
@@ -514,7 +479,6 @@ public class PropertyExpression : IAplExpression
             $"{doc.Description} The value reads the application applied {applied}, for a debuff whose every application runs on its own (Engulfing Flames). For any other debuff, the same value as {parts[1]}.");
     }
 
-    /// <summary>The application <paramref name="word"/> picks ("oldest"); null for any other word.</summary>
     public static TargetEffectPick? PickOf(string word) => word switch
     {
         OldestPick => TargetEffectPick.Oldest,
@@ -522,10 +486,6 @@ public class PropertyExpression : IAplExpression
         _ => null,
     };
 
-    /// <summary>
-    /// The doc of an action's own value in <see cref="ActionValues"/>: the label of the property it stands for, and that
-    /// property's meaning on the action's ability. Null for any other path.
-    /// </summary>
     public static AplDoc? ActionValueDoc(string path)
     {
         if (OfAction(path, ActionAbility) is not { } scoped) return null;
@@ -533,30 +493,16 @@ public class PropertyExpression : IAplExpression
         return PropertyDoc(parts.Scope!, parts.Property!) is { } doc ? new AplDoc(doc.Label, $"The same value as {scoped}. {doc.Description}") : null;
     }
 
-    /// <summary>The ability's name in <see cref="ActionValueDoc"/>: the action's own.</summary>
     private const string ActionAbility = "<this action>";
 
     public string PropertyPath { get; }
 
-    /// <summary>
-    /// The scope of a "&lt;scope&gt;.&lt;name&gt;.&lt;property&gt;" path, of a "&lt;scope&gt;.&lt;name&gt;" path in
-    /// <see cref="BuildScopes"/>, or <see cref="VariableScope"/>; else null.
-    /// </summary>
     public string? Scope { get; }
-    /// <summary>The aura, ability, build part or variable a scoped path names ("glacial_assault").</summary>
     public string? Name { get; }
-    /// <summary>The property a scoped path reads ("stack"); null for a build part or a variable. A property its scope lacks reads as "up" or "ready".</summary>
     public string? Property { get; }
-    /// <summary>The application a debuff path reads (<see cref="OldestPick"/>, <see cref="NewestPick"/>); every application as one when not written.</summary>
     public TargetEffectPick Pick { get; }
-    /// <summary>
-    /// The aggregate over every enemy in combat written before the path and a ':' (<c>min:dot.engulfing_flames.remains</c>);
-    /// null for a path that reads the current target. It reads a debuff's <see cref="AplEnemyAggregates.Property"/> alone
-    /// (<see cref="IsEnemyAggregate"/>).
-    /// </summary>
     public AplEnemyAggregate? Aggregate { get; }
 
-    /// <summary>True for an <see cref="Aggregate"/> of a debuff's remaining time with no oldest or newest pick.</summary>
     public bool IsEnemyAggregate => Aggregate != null && Scope == DebuffScope && Property == AplEnemyAggregates.Property && Pick == TargetEffectPick.All;
 
     public PropertyExpression(string propertyPath)
@@ -597,7 +543,6 @@ public class PropertyExpression : IAplExpression
         }
     }
 
-    /// <summary>The resource name of an unscoped path ("winter_orbs" for "resource.winter_orbs" and "winter_orbs.deficit").</summary>
     public string ResourceName
     {
         get
@@ -607,7 +552,6 @@ public class PropertyExpression : IAplExpression
         }
     }
 
-    /// <summary>True for a path that reads the room left in a resource ("spirit.deficit").</summary>
     public bool IsDeficit => PropertyPath.EndsWith(DeficitSuffix, StringComparison.Ordinal);
 
     public bool Evaluate(Hero hero, SimulationContext ctx)
@@ -615,7 +559,6 @@ public class PropertyExpression : IAplExpression
         return EvaluateNumeric(hero, ctx) != 0.0;
     }
 
-    /// <remarks>A variable reads 0 here: only a bound program (<see cref="AplProgram"/>) runs variable actions.</remarks>
     public double EvaluateNumeric(Hero hero, SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
@@ -651,7 +594,6 @@ public class PropertyExpression : IAplExpression
                 return ctx.ActiveEnemies.Count(enemy => AuraLookup.On(hero, enemy, Name!, now) != null);
 
             case CooldownScope:
-                // Cooldowns are kept under the ability's own name ("Cold Snap"), not its action-list name.
                 var ability = AplNames.FindAbility(hero, Name!);
                 var cooldown = CooldownProperty(Property!);
                 return cooldown(hero, ability, ability?.Name ?? Name!, now);
@@ -675,14 +617,9 @@ public class PropertyExpression : IAplExpression
         return 0.0;
     }
 
-    /// <summary>
-    /// <paramref name="aggregate"/> of the remaining time of debuff <paramref name="slug"/> over every application on every
-    /// enemy in combat; <see cref="AplEnemyAggregate"/> has the value when no enemy has it.
-    /// </summary>
     internal static double AcrossEnemies(Hero hero, SimulationContext ctx, string slug, AplEnemyAggregate aggregate) =>
         RemainsAcross(AuraLookup.ExpiryAcross(hero, ctx, slug, aggregate, ctx.CurrentTime), aggregate, ctx.CurrentTime);
 
-    /// <summary>The value of an aggregate whose application expires at <paramref name="expiresAt"/>, null for none.</summary>
     internal static double RemainsAcross(SimTime? expiresAt, AplEnemyAggregate aggregate, SimTime time) => expiresAt switch
     {
         null => aggregate == AplEnemyAggregate.Min ? double.MaxValue : 0.0,
@@ -690,22 +627,15 @@ public class PropertyExpression : IAplExpression
         { } e => (e - time).TotalSeconds,
     };
 
-    /// <summary>The value of an action property ("execute_time"); a property actions lack reads as 0.</summary>
     public static Func<Ability?, SimTime, double> ActionProperty(string property) =>
         ActionProperties.GetValueOrDefault(property)?.Value ?? ((_, _) => 0.0);
 
-    /// <summary>The value of a cooldown property; a property cooldowns lack reads as "ready".</summary>
     public static Func<Hero, Ability?, string, SimTime, double> CooldownProperty(string property) =>
         CooldownProperties.GetValueOrDefault(property)?.Value ?? CooldownProperties["ready"].Value;
 
-    /// <summary>
-    /// Paths an action reads about its own ability, unscoped ("refreshable", "full_recharge_time"), as the scoped path
-    /// they stand for on the action's ability <paramref name="ability"/>; null for any other path.
-    /// </summary>
     public static string? OfAction(string path, string ability) =>
         ActionValues.TryGetValue(path, out var scoped) ? scoped(ability) : null;
 
-    /// <summary>Paths an action reads about its own ability, with the scoped path each stands for on an ability.</summary>
     public static IReadOnlyDictionary<string, Func<string, string>> ActionValues { get; } = new Dictionary<string, Func<string, string>>
     {
         ["refreshable"] = ability => $"{DebuffScope}.{ability}.refreshable",
@@ -760,7 +690,6 @@ public class UnaryOpExpression : IAplExpression
     public override string ToString() => $"{Operator.Symbol()}({Operand})";
 }
 
-/// <summary>An expression written in parentheses. <see cref="AplFormatter"/> writes the parentheses back.</summary>
 public class GroupExpression(IAplExpression inner) : IAplExpression
 {
     public IAplExpression Inner { get; } = inner;
@@ -828,27 +757,16 @@ public class BinaryOpExpression : IAplExpression
 
 internal static class AuraLookup
 {
-    /// <summary>An active aura whose name, as an APL slug ("glacial_assault"), matches <paramref name="slug"/>.</summary>
     public static Aura? Find(AuraContainer auras, string slug, SimTime now) => auras.FindActive(slug, now);
 
-    /// <summary>
-    /// The effect <paramref name="slug"/> <paramref name="hero"/> keeps on <paramref name="enemy"/>
-    /// (<see cref="ITargetEffects"/>: its own expiry, where the enemy's debuff that shows it has none), or else the aura of
-    /// that name on it; null when neither is on it. An aura has one application, so <paramref name="pick"/> reads it the same.
-    /// </summary>
     public static TargetEffect? On(Hero hero, EnemyTarget enemy, string slug, SimTime now, TargetEffectPick pick = TargetEffectPick.All) =>
         hero is ITargetEffects effects && effects.FindOn(enemy, slug, now, pick) is { } effect ? effect
         : enemy.Auras.FindActive(slug, now) is { } aura ? TargetEffect.Of(aura) : null;
 
-    /// <summary><see cref="On(Hero, EnemyTarget, string, SimTime, TargetEffectPick)"/>, with the enemy's auras searched by <paramref name="search"/>.</summary>
     public static TargetEffect? On(Hero hero, EnemyTarget enemy, string slug, SimTime now, TargetEffectPick pick, ref AuraSearch search) =>
         hero is ITargetEffects effects && effects.FindOn(enemy, slug, now, pick) is { } effect ? effect
         : search.Find(enemy.Auras, slug, now) is { } aura ? TargetEffect.Of(aura) : null;
 
-    /// <summary>
-    /// The expiry of the application of <paramref name="slug"/> that runs out first (<see cref="AplEnemyAggregate.Min"/>) or
-    /// last (<see cref="AplEnemyAggregate.Max"/>) over every enemy in combat; null when no enemy has it.
-    /// </summary>
     public static SimTime? ExpiryAcross(Hero hero, SimulationContext ctx, string slug, AplEnemyAggregate aggregate, SimTime now)
     {
         var pick = aggregate == AplEnemyAggregate.Min ? TargetEffectPick.ExpiresFirst : TargetEffectPick.All;

@@ -4,10 +4,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The decoded members of a raw fight event: the party's events (<c>heal</c>, <c>absorbed</c>, a shield's <c>absorb</c>, an enemy's
-/// <c>melee</c> cast) as fields the three files of the event inventory (1cAfr4DvZKzMqV76 fight 10 and two more) have.
-/// </summary>
 public class RawEventTests
 {
     private static RawEvent Read(string json)

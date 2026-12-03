@@ -2,17 +2,8 @@ using FellowshipSim.Core.Domain;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// The Spirit Points every hero regains on their own in combat. Each test runs over every hero.
-///
-/// What spends them is in Generic/Ultimate.cs, and what a Spirit Refund gives in Generic/SpiritRefund.cs.
-/// </summary>
 public class SpiritPoints
 {
-    /// <summary>
-    /// You regain 1 Spirit Point every 3 seconds in combat, whatever your Spirit: the stat raises the chance of a Spirit Refund, not
-    /// this.
-    /// </summary>
     [Theory]
     [InlineData("Rime", 0.0)]
     [InlineData("Rime", 0.3)]
@@ -29,7 +20,7 @@ public class SpiritPoints
     public void Spirit_Points_Come_Back_1_Every_3_Seconds_Whatever_The_Spirit(string hero, double spirit)
     {
         var f = StepFights.Of(hero, spirit: spirit);
-        f.Set(Hero.SpiritPoints, 50); // room to regain
+        f.Set(Hero.SpiritPoints, 50);
 
         using var check = new Checks(f);
         f.WaitUntil(3 - 0.1);
@@ -40,7 +31,6 @@ public class SpiritPoints
         check.Equal(54, f.Amount(Hero.SpiritPoints));
     }
 
-    /// <summary>The Spirit Points you regain stop at 100.</summary>
     [Theory]
     [InlineData("Rime")]
     [InlineData("Ardeos")]
@@ -53,7 +43,7 @@ public class SpiritPoints
         var f = StepFights.Of(hero);
         f.Set(Hero.SpiritPoints, 100);
 
-        f.Wait(7); // two regenerations
+        f.Wait(7);
 
         Assert.Equal(100, f.Amount(Hero.SpiritPoints));
     }

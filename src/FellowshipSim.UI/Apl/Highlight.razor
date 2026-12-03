@@ -1,5 +1,4 @@
 @using FellowshipSim.Core.APL
-@* The text with each token coloured by its kind. The character at a parse error is marked. *@
 @((MarkupString)Html)
 
 @code {
@@ -7,7 +6,6 @@
 
     [Parameter] public AplExpressionCheck? Check { get; set; }
 
-    // The HTML of the last text and check: a render with the same ones writes the same string.
     private (string Text, AplExpressionCheck? Check, string Html)? _last;
 
     private string Html => _last is { } last && last.Text == Text && ReferenceEquals(last.Check, Check)

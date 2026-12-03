@@ -6,7 +6,6 @@ using FellowshipSim.UI.Pages;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The Sim page's damage pattern editor: its three lists, its rows of incoming_hit lines and each row's problem.</summary>
 public class SimPagePatternEditorTests
 {
     private const string ActionList = "actions=auto_attack\n";
@@ -57,7 +56,6 @@ public class SimPagePatternEditorTests
         Assert.Equal(PatternList.Default, state.PatternList);
         Assert.Empty(HitLines(Text(state)));
 
-        // Edit copies the default list into the profile as its lines.
         state.SetPatternList(PatternList.Custom);
         Assert.Equal(PatternList.Custom, state.PatternList);
         Assert.Equal(DamagePattern.DefaultHits.Select(IncomingHitLine.Format), HitLines(Text(state)));
@@ -86,7 +84,6 @@ public class SimPagePatternEditorTests
         var state = Reload(Text(Page("Vigour")) + $"{Swing}\n");
         state.AddHit(IncomingHitTarget.All);
         state.AddHit(IncomingHitTarget.NotTank);
-        // The default list has no random line: a random hit has the values of its first not_tank line.
         state.AddHit(IncomingHitTarget.Random);
         var kinds = state.Pattern.Kinds;
         Assert.Equal(4, kinds.Count);
@@ -138,7 +135,6 @@ public class SimPagePatternEditorTests
         Assert.Equal(state.Pattern, Reload(Text(state)).Pattern);
         Assert.Equal(IncomingHitLine.IntervalShapeProblem, SimPageState.HitProblem(state.Pattern.Kinds[0] with { IntervalSpread = 0.5 }));
         Assert.Equal("'4' is not an interval sigma from 0 to 3", SimPageState.HitProblem(state.Pattern.Kinds[0] with { IntervalSigma = 4 }));
-        // The default list's rows carry the reader's interval sigmas.
         var edited = Page("Vigour");
         edited.SetPatternList(PatternList.Custom);
         Assert.Equal(DamagePattern.DefaultHits.Select(k => k.IntervalSigma), edited.Pattern.Kinds.Select(k => k.IntervalSigma));
@@ -159,7 +155,6 @@ public class SimPagePatternEditorTests
         Assert.NotNull(SimPageState.HitProblem(swing with { Name = "a,b" }));
         Assert.NotNull(SimPageState.HitProblem(swing with { Name = "a=b" }));
 
-        // The page's profile has the same problem on the row's line, and a sim's run refuses it.
         var state = Reload(Text(Page("Vigour")) + $"{Swing}\n");
         state.SetHit(0, swing with { Interval = 0 });
         string text = Text(state);
@@ -171,7 +166,6 @@ public class SimPagePatternEditorTests
     [Fact]
     public void A_Target_Of_Tank_Or_All_Has_A_Count_Of_One()
     {
-        // The row's target select sets the count to 1 for tank and all; a count above 1 there is the line's problem.
         var volley = IncomingHitLine.Parse(Volley[(SimProfile.IncomingHit.Length + 1)..]);
         Assert.Equal(2, volley.Count);
         Assert.Equal(IncomingHitLine.CountTargetProblem, SimPageState.HitProblem(volley with { Target = IncomingHitTarget.All }));
@@ -182,8 +176,6 @@ public class SimPagePatternEditorTests
     public void A_Dps_Heros_Page_Has_No_Pattern_Editor_And_No_Fight_Import()
     {
         var dps = Page("Rime");
-        // IncomingDamageCards, with the Damage pattern card and its import, show for HasIncomingDamageFields alone, and the
-        // Dungeon card keeps its log link while IncomingDamageOn is false (ModesTab).
         Assert.False(dps.HasIncomingDamageFields);
         Assert.False(dps.IncomingDamageOn);
         dps.SetPatternList(PatternList.Custom);

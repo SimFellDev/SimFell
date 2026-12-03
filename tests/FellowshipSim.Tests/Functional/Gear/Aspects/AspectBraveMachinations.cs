@@ -3,14 +3,8 @@ using FellowshipSim.Core.Customization.WeaponAbilities;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Brave Machinations (aspect 48): "Your Weapon Ability's Critical Strike chance is increased by 9.5% / 17% / 24% / 32%. If your Weapon
-/// Ability deals a Critical Strike, its Cooldown is reduced by 15% / 20% / 25% / 30%" (ranks 1 to 4), of its default cooldown, once per
-/// cast. The bare hero has no crit chance.
-/// </summary>
 public class AspectBraveMachinations
 {
-    /// <summary>Brave Machinations raises your weapon ability's crit chance by 9.5% / 17% / 24% / 32%.</summary>
     [Theory]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 1, 0.095)]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 2, 0.17)]
@@ -27,15 +21,11 @@ public class AspectBraveMachinations
         var f = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: [new(BraveMachinations.AspectId, rank)]);
 
         f.Cast(weapon, crit: false);
-        f.Wait(3); // the hits land
+        f.Wait(3);
 
         Assert.Equal(critChance, f.Damage(weapon)[0].CritChance, 1e-9);
     }
 
-    /// <summary>
-    /// A critical strike of your weapon ability takes 15% / 20% / 25% / 30% of its default cooldown off it; a weapon cast that does not
-    /// crit takes nothing off.
-    /// </summary>
     [Theory]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 1, 0.15, true)]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 2, 0.20, true)]
@@ -61,9 +51,6 @@ public class AspectBraveMachinations
         Assert.True(f.IsReady(weapon));
     }
 
-    /// <summary>
-    /// The cooldown comes off once per cast, however many hits crit: Icicles of An'zhyr's crits on 3 enemies take 30% off, once.
-    /// </summary>
     [Fact]
     public void Brave_Machinations_Takes_The_Cooldown_Off_Once_Per_Cast()
     {
@@ -81,16 +68,13 @@ public class AspectBraveMachinations
         check.True(f.IsReady("Icicles of An'zhyr"));
     }
 
-    /// <summary>
-    /// Voidbringer's Touch always crits, so with Brave Machinations its eruption always takes 15% / 20% / 25% / 30% of its cooldown off.
-    /// </summary>
     [Fact]
     public void Voidbringers_Touch_Always_Takes_Brave_Machinations_Cooldown_Off()
     {
         var f = StepFights.Of("Rime", weaponAbilityId: VoidbringersTouch.AbilityId, augmentations: [new(BraveMachinations.AspectId, 4)]);
 
         f.Cast<VoidbringersTouch>();
-        f.Cast("Frost Bolt"); // damage to store
+        f.Cast("Frost Bolt");
         double end = f.CompletedAt("Voidbringer's Touch") + 90 * (1 - 0.30);
 
         f.WaitUntil(end - 0.1);
@@ -99,9 +83,6 @@ public class AspectBraveMachinations
         Assert.True(f.IsReady("Voidbringer's Touch"));
     }
 
-    /// <summary>
-    /// A critical strike of Icicles of An'zhyr's curse, its damage over time, takes nothing off the cooldown.
-    /// </summary>
     [Fact]
     public void A_Critical_Strike_Of_The_Icicles_Curse_Takes_Nothing_Off()
     {

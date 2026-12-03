@@ -3,15 +3,12 @@ using System.Text.Json.Nodes;
 
 namespace FellowshipSim.Logs;
 
-/// <summary>A report's fights and who played in each, and its combat-log format version (<see cref="GamePatch.LogVersion"/>).</summary>
 public sealed record ReportSummary(string Code, string Title, long StartTime, IReadOnlyList<FightSummary> Fights, int? LogVersion = null);
 
 public sealed record FightSummary(int Id, string Name, bool Kill, double DurationSeconds, IReadOnlyList<ReportPlayer> Players);
 
-/// <summary>A player in a report: <see cref="Id"/> is the report's actor ID (the "source" in a FellowshipLogs link).</summary>
 public sealed record ReportPlayer(int Id, string Name, string Hero);
 
-/// <summary>Report queries: the fight list of a report, and the events of one fight that a player's replay reads.</summary>
 public static class FellowshipLogsReports
 {
     private const string SummaryQuery = """
@@ -44,8 +41,6 @@ public static class FellowshipLogsReports
         }
         """;
 
-    // The party download's fight: the dungeon's difficulty and zone beside the pulls, and the report's player details (the
-    // party's roles).
     private const string PartyFightMetaQuery = """
         query($code: String!, $fightIDs: [Int]!) {
           reportData {
@@ -65,8 +60,6 @@ public static class FellowshipLogsReports
         }
         """;
 
-    // sourceID 0 is every source, and an empty filterExpression is every event. With a player's sourceID, the events are
-    // those with the player as source or as target.
     private const string EventsQuery = """
         query($code: String!, $fightIDs: [Int]!, $startTime: Float!, $endTime: Float!, $sourceID: Int!, $dataType: EventDataType!,
               $hostilityType: HostilityType!, $filterExpression: String!) {
@@ -81,9 +74,6 @@ public static class FellowshipLogsReports
         }
         """;
 
-    // The events of a fight a player's replay reads besides the player's own: buffs and debuffs on enemies (external auras,
-    // and each enemy's health and lifetime), enemies' deaths, enemies' casts (each enemy's arrival), the dungeon start
-    // (the affixes) and every player's combatantinfo (a buff another player gives scales with the giver's ranks).
     private static readonly EventStream[] FightStreams =
     [
         new(0, "Debuffs", "Enemies", ""),
@@ -140,10 +130,6 @@ public static class FellowshipLogsReports
         }
         """;
 
-    /// <summary>
-    /// The <c>combatantinfo</c> event of player <paramref name="playerId"/> in one fight (stats, talents and gear), or null
-    /// when the fight has none for the player: one small query instead of the fight's every event.
-    /// </summary>
     public static async Task<JsonObject?> GetCombatantInfoAsync(this FellowshipLogsClient client, string reportCode, int fightId,
         int playerId, CancellationToken ct = default)
     {
@@ -162,17 +148,6 @@ public static class FellowshipLogsReports
             ?.DeepClone().AsObject();
     }
 
-    /// <summary>
-    /// One dungeon fight, with one player's damage events in place of its every event: <c>report_code</c>;
-    /// <c>report_start_time</c> and <c>log_version</c>, the report's start and combat-log format version (null when
-    /// FellowshipLogs returns none); <c>fight</c> (id, name, startTime, endTime, difficultyLevel, gameZone with its id and
-    /// name, and enemyNPCs with their id and gameID); <c>affixes</c>, the dungeon affix IDs of the fight's
-    /// <c>dungeonstart</c> event (empty when it has none); <c>enemy_deaths</c>, each enemy death's actor <c>id</c>,
-    /// <c>instance</c>, <c>gameID</c>, <c>name</c> and <c>timestamp</c>; <c>contact_player</c>, the player whose damage
-    /// events are read (<see cref="ContactPlayer"/>); and <c>enemy_contacts</c>, each enemy instance that player hit or was
-    /// hit by: actor <c>id</c>, <c>instance</c>, the <c>first</c> such event's timestamp with the enemy's <c>x</c> and
-    /// <c>y</c> there, and the <c>last</c> event's timestamp.
-    /// </summary>
     public static async Task<JsonObject> GetDungeonFightAsync(this FellowshipLogsClient client, string reportCode, int fightId,
         CancellationToken ct = default)
     {
@@ -182,7 +157,6 @@ public static class FellowshipLogsReports
         var fight = report["fights"]!.AsArray()[0]!;
         var entries = report["table"]?["data"]?["entries"] as JsonArray
             ?? throw new FellowshipLogsException($"FellowshipLogs returned no enemy deaths for fight {fightId} of report '{reportCode}'.");
-        // Each death's actor, instance, creature, name and time alone: an entry also has the damage and events before the death.
         var deaths = new JsonArray(entries
             .Where(e => e?["id"] is JsonValue)
             .Select(e => (JsonNode)new JsonObject
@@ -214,11 +188,6 @@ public static class FellowshipLogsReports
         };
     }
 
-    /// <summary>
-    /// The player whose damage events show each enemy's first contact: the fight's first tank, who reaches each pack first;
-    /// with no tank, its first damage dealer, then its first healer. <paramref name="details"/> is FellowshipLogs'
-    /// <c>playerDetails</c> (<c>tanks</c>, <c>healers</c> and <c>dps</c>). Null for a fight without players.
-    /// </summary>
     public static ReportPlayer? ContactPlayer(JsonNode? details) =>
         new[] { "tanks", "dps", "healers" }
             .SelectMany(role => details?[role]?.AsArray() ?? [])
@@ -226,7 +195,6 @@ public static class FellowshipLogsReports
             .Select(p => new ReportPlayer(p!["id"]!.GetValue<int>(), p["name"]?.GetValue<string>() ?? "?", p["type"]?.GetValue<string>() ?? ""))
             .FirstOrDefault();
 
-    // The affixes of the fight's first dungeonstart event; an empty array when it has none.
     private static async Task<JsonArray> DungeonAffixesAsync(FellowshipLogsClient client, string reportCode, int fightId,
         double start, double end, CancellationToken ct)
     {
@@ -245,8 +213,6 @@ public static class FellowshipLogsReports
         return dungeonStart?["affixes"] is JsonArray affixes ? (JsonArray)affixes.DeepClone() : [];
     }
 
-    // Each enemy instance's first and last damage event with player playerId, dealt or taken, and the enemy's position at
-    // the first.
     private static async Task<JsonArray> EnemyContactsAsync(FellowshipLogsClient client, string reportCode, int fightId, int playerId,
         double start, double end, HashSet<int> enemies, CancellationToken ct)
     {
@@ -332,14 +298,6 @@ public static class FellowshipLogsReports
             report["startTime"]?.GetValue<long>() ?? 0, fights, report["masterData"]?["logVersion"]?.GetValue<int?>());
     }
 
-    /// <summary>
-    /// Downloads the events of one fight that player <paramref name="playerId"/>'s replay reads, with the report's actors
-    /// and abilities, as a raw fight (the input of the engine's <c>ReplayScriptBuilder</c>), and writes it to
-    /// <paramref name="output"/> as UTF-8 JSON. The events are the player's (as source or as target), then every buff and
-    /// debuff on an enemy, every enemy's death and cast, the dungeon start and every player's combatantinfo, in time order;
-    /// the player's events come first at one time. Each page of the player's events is written as it arrives: a long fight's events as one tree are over a GB,
-    /// more than the browser app's worker has.
-    /// </summary>
     public static async Task DownloadFightAsync(this FellowshipLogsClient client, string reportCode, int fightId, int playerId,
         Stream output, IProgress<string>? progress = null, CancellationToken ct = default)
     {
@@ -349,8 +307,6 @@ public static class FellowshipLogsReports
         var fight = report["fights"]!.AsArray()[0]!;
         double start = fight["startTime"]!.GetValue<double>(), end = fight["endTime"]!.GetValue<double>();
 
-        // The other streams' events without the player's, which the player's stream has: held until the player's events
-        // reach their time.
         var held = new List<(double Timestamp, byte[] Value)>();
         foreach (var stream in FightStreams)
         {
@@ -397,15 +353,6 @@ public static class FellowshipLogsReports
         await writer.FlushAsync(ct);
     }
 
-    /// <summary>
-    /// Downloads the fight's whole party: every event of the fight (<c>dataType: All</c> with resources, no
-    /// <c>sourceID</c>), each page written as it arrives, with the report's actors and abilities, and writes it to
-    /// <paramref name="output"/> as UTF-8 JSON, the whole-fight file <c>&lt;report&gt;_fight&lt;N&gt;.raw.json</c>. The
-    /// <c>fight</c> has its <c>difficultyLevel</c>, <c>gameZone</c> and <c>dungeonPulls</c>, and <c>playerDetails</c> is
-    /// the report's (<c>tanks</c>, <c>healers</c> and <c>dps</c>). An event a page repeats from the page before is
-    /// written once. UNVERIFIED: that FellowshipLogs' <c>Friendlies</c> hostility with no <c>sourceID</c> returns the enemies'
-    /// events (a player's slice has them), which the first real party download confirms.
-    /// </summary>
     public static async Task DownloadFightAsync(this FellowshipLogsClient client, string reportCode, int fightId, Stream output,
         IProgress<string>? progress = null, CancellationToken ct = default)
     {
@@ -438,8 +385,6 @@ public static class FellowshipLogsReports
         await writer.FlushAsync(ct);
     }
 
-    // Each page of a stream's events from the fight's start to its end, in turn. A page starts at the previous page's
-    // nextPageTimestamp, so it repeats the previous page's last events at that time; with dropRepeatedTail they are left out.
     private static async Task ReadEventsAsync(FellowshipLogsClient client, string reportCode, int fightId, EventStream stream,
         double start, double end, Func<byte[], List<PageEvent>, Task> page, CancellationToken ct, bool dropRepeatedTail = false)
     {
@@ -472,7 +417,6 @@ public static class FellowshipLogsReports
         }
     }
 
-    // A property with a node's value, or JSON null for none.
     private static void Write(Utf8JsonWriter writer, string name, JsonNode? value)
     {
         writer.WritePropertyName(name);
@@ -480,10 +424,6 @@ public static class FellowshipLogsReports
         else value.WriteTo(writer);
     }
 
-    /// <summary>
-    /// The part of a report query's <c>report</c> that <paramref name="part"/> picks. An answer with no report, or a report
-    /// without the part, throws <see cref="FellowshipLogsException"/>: "FellowshipLogs returned no <paramref name="what"/>."
-    /// </summary>
     private static async Task<JsonNode> ReportPartAsync(FellowshipLogsClient client, string query, object variables,
         Func<JsonNode, JsonNode?> part, string what, CancellationToken ct)
     {

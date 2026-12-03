@@ -3,10 +3,6 @@ using FellowshipSim.UI.Services;
 
 namespace FellowshipSim.Tests.Services;
 
-/// <summary>
-/// The job queue as one visitor sees it: every tab of one visitor has the same jobs, another visitor's jobs never show,
-/// and a queued job hears when another visitor's job moves the queue.
-/// </summary>
 public sealed class VisitorJobsTests
 {
     private static readonly Visitor A = new("a1b2", OwnsDataFolder: false);

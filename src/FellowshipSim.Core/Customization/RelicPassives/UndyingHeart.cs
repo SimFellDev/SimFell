@@ -1,12 +1,5 @@
 namespace FellowshipSim.Core.Customization.RelicPassives;
 
-/// <summary>
-/// Relic passive 779 (Orb of Gathering Storms): "Your abilities have a chance to increase your Haste for a
-/// time." (ability 2327, effect 3270 Dark Prophecy) Rolled on every ability used. The game data's cooldown
-/// does not hold between procs: 12 procs come before it has passed after the one before on the same hero
-/// (1p7AXmHfwV9CYMxR fight 30, dBgbn8wD1RxL7Kma fight 9, Fc8v6yWxD14GQMnV fight 19, fXyzwGcQkTrLD34R fight 4,
-/// pWmcV42K39GHTLQX fight 23). The roll has Haste off (game data, row ArmorSetBonus.HasteBuffOnAbilityUse.PPM).
-/// </summary>
 public partial class UndyingHeart : RelicPassive
 {
     public const int EffectId = 3270;

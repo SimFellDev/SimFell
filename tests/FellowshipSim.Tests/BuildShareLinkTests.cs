@@ -2,7 +2,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>Builds as share links and back (<see cref="BuildShareLink"/>).</summary>
 public class BuildShareLinkTests
 {
     private const string Site = "https://simfelldev.github.io/";
@@ -35,7 +34,6 @@ public class BuildShareLinkTests
 
     private static CharacterBuild Build() => SimcProfile.Parse(Profile).Build;
 
-    /// <summary>The build's profile with every list in ID order: a link keeps a build's lists sorted.</summary>
     private static string Text(CharacterBuild build)
     {
         var b = SimcProfile.Parse(new SimcProfile(build, "").Format()).Build;
@@ -59,7 +57,6 @@ public class BuildShareLinkTests
 
         Assert.StartsWith($"{Site}build#elarion.", link);
         Assert.EndsWith(".TTV%20TheSpryFrog", link);
-        // The code, between the hero and the name, is short.
         Assert.InRange(link.Split('#')[1].Split('.')[1].Length, 1, 80);
         var read = BuildShareLink.TryRead(link)!;
         Assert.Equal(Text(build), Text(read));

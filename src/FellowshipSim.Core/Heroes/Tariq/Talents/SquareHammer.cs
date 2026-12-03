@@ -2,12 +2,6 @@ using FellowshipSim.Core.Heroes.Tariq.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Tariq.Talents;
 
-/// <summary>
-/// Talent 673: "Your Heavy Strike grants you a stack of Square Hammer, stacking. Your next
-/// Skull Crusher or Hammer Storm consumes all stacks, reducing the cooldown of your Thunder Call per stack.
-/// Each time you consume Square Hammer you are granted Expertise." Effects 3158 (the stacks) and 3159
-/// (the Expertise).
-/// </summary>
 public partial class SquareHammer : Talent
 {
     public const int StackEffectId = 3158;
@@ -26,7 +20,6 @@ public partial class SquareHammer : Talent
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<HeavyStrike>() is { } heavyStrike) heavyStrike.Struck += (ctx, _) => hero.Auras.Apply(Stacks, ctx.CurrentTime);
-        // Consumed as the spender resolves, so its own hits have the Expertise.
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability is not (SkullCrusher or HammerStorm)) return;

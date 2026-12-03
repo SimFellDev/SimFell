@@ -2,10 +2,6 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>
-/// One creature of the game data: the static values of its <c>&lt;Name&gt;GameCreature</c> class. <see cref="Abilities"/> is
-/// the class's slots, made on the first read.
-/// </summary>
 public sealed record CodexCreature(int Id, string Name, CreatureRank? Rank, double BaseHealth, int SpiritPoints, int KillScore,
     double Strength, double Agility, double Intellect, double Armor, double Resist, IReadOnlyList<int> Passives,
     IReadOnlyList<int> PassiveAbilities, IReadOnlyList<int> FoundIn, Func<IReadOnlyList<CreatureAbilitySlot>> AbilitySource)
@@ -13,10 +9,8 @@ public sealed record CodexCreature(int Id, string Name, CreatureRank? Rank, doub
     public IReadOnlyList<CreatureAbilitySlot> Abilities => AbilitySource();
 }
 
-/// <summary>Every creature of the game data.</summary>
 public static partial class GameCreatures
 {
-    /// <summary>Every creature, by ID.</summary>
     public static IReadOnlyList<CodexCreature> All { get; } =
     [
         new(MalevolentShadeGameCreature.ID, MalevolentShadeGameCreature.NAME, MalevolentShadeGameCreature.RANK, MalevolentShadeGameCreature.BASE_HEALTH, MalevolentShadeGameCreature.SPIRIT_POINTS, MalevolentShadeGameCreature.KILL_SCORE, MalevolentShadeGameCreature.STRENGTH, MalevolentShadeGameCreature.AGILITY, MalevolentShadeGameCreature.INTELLECT, MalevolentShadeGameCreature.ARMOR, MalevolentShadeGameCreature.RESIST, MalevolentShadeGameCreature.Passives, MalevolentShadeGameCreature.PassiveAbilities, MalevolentShadeGameCreature.FoundIn, () => MalevolentShadeGameCreature.Abilities),
@@ -270,12 +264,9 @@ public static partial class GameCreatures
     private static readonly Dictionary<string, CodexCreature[]> _byName = All.GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
         .ToDictionary(g => g.Key, g => g.ToArray(), StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The creature with game ID <paramref name="id"/> (a FellowshipLogs NPC actor's gameID); null when there is none.</summary>
     public static CodexCreature? ById(int id) => _byId.GetValueOrDefault(id);
 
-    /// <summary>The one creature named <paramref name="name"/>; null when none or several have the name.</summary>
     public static CodexCreature? ByName(string name) => Named(name) is [var one] ? one : null;
 
-    /// <summary>Every creature named <paramref name="name"/>, by ID.</summary>
     public static IReadOnlyList<CodexCreature> Named(string name) => _byName.GetValueOrDefault(name.Trim()) ?? [];
 }

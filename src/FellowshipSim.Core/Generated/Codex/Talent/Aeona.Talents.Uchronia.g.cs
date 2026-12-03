@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
 partial class Uchronia
 {
-    /// <summary>Uchronia, talent 554 of the game data.</summary>
     public const int TalentId = 554;
 
-    /// <summary>Game data: <c>name</c> of talent 554.</summary>
     public const string TalentName = "Uchronia";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 554.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_ArcanePotion_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 554.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>ResourceToFreeSpender.ResourceThreshold, Lisa.Talent.ResourceToFreeSpender.ResourceThreshold</c> of talent 554; Uchronia (effect 2593).</summary>
         public const int ResourceToFreeSpenderResourceThreshold = 3;
     }
 

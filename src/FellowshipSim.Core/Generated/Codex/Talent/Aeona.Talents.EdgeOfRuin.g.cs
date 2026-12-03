@@ -4,37 +4,26 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
 partial class EdgeOfRuin
 {
-    /// <summary>Edge of Ruin, talent 555 of the game data.</summary>
     public const int TalentId = 555;
 
-    /// <summary>Game data: <c>name</c> of talent 555.</summary>
     public const string TalentName = "Edge of Ruin";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 555.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Lisa_Burst_full.webp";
 
-    /// <summary>Game data: <c>duration</c> of talent 555.</summary>
     public const int TalentDuration = 21;
 
-    /// <summary>Game data: the tuning values of talent 555.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>InstantSelfBuff.DetonateAllActiveDots.TargetCountDamageThreshold, Lisa.InstantSingleTargetDamageAndDot.Talent.InstantSelfBuff.DetonateAllActiveDots.TargetCountDamageThreshold</c> of talent 555; Echoes of Ruin (ability 1887).</summary>
         public const int InstantSelfBuffDetonateAllActiveDotsTargetCountDamageThreshold = 3;
 
-        /// <summary>Game data: tuning <c>IntellectCoefficient</c> of talent 555; Edge of Ruin (ability 2060).</summary>
         public const double IntellectCoefficient = 0.562;
 
-        /// <summary>Game data: tuning <c>ResourceGainPerCast</c> of talent 555; Edge of Ruin (ability 2060).</summary>
         public const int ResourceGainPerCast = 6;
 
-        /// <summary>Game data: tuning <c>ResourceGainPerCastCrit</c> of talent 555; Edge of Ruin (ability 2060).</summary>
         public const int ResourceGainPerCastCrit = 9;
 
-        /// <summary>Game data: tuning <c>ResourceGainPerTick</c> of talent 555; Edge of Ruin (ability 2060).</summary>
         public const int ResourceGainPerTick = 0;
 
-        /// <summary>Game data: tuning <c>ResourceGainPerTickCrit</c> of talent 555; Edge of Ruin (ability 2060).</summary>
         public const int ResourceGainPerTickCrit = 0;
     }
 

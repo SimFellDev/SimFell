@@ -6,10 +6,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Incinerate starts while the global cooldown of an instant runs; an ability on the global cooldown does not. A sim casts
-/// it then for an action with <c>use_off_gcd=1</c> alone.
-/// </summary>
 public class ArdeosGlobalCooldownTests
 {
     [Fact]
@@ -49,7 +45,6 @@ public class ArdeosGlobalCooldownTests
         Assert.True(casts[1].Time > 0.0);
     }
 
-    // The first two casts of a 10 s fight of the fixture build with 100 Spirit.
     private static List<(string Name, double Time)> FirstCasts(string apl)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(

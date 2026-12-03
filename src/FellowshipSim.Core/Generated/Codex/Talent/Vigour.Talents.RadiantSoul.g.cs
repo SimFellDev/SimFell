@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Heroes.Vigour.Talents;
 
 partial class RadiantSoul
 {
-    /// <summary>Radiant Soul, talent 654 of the game data.</summary>
     public const int TalentId = 654;
 
-    /// <summary>Game data: <c>name</c> of talent 654.</summary>
     public const string TalentName = "Radiant Soul";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 654.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_RuneOfGold_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 654.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Vigor.InstantFrontalConeDamageHeal.Talent.DotHotExtension.DoTHotCoefficientScaler</c> of talent 654; Radiant Blast (ability 109).</summary>
         public const double InstantFrontalConeDamageHealTalentDotHotExtensionDoTHotCoefficientScaler = 1.25;
     }
 

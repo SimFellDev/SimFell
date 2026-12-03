@@ -5,17 +5,10 @@ using System.Text.Json;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// The review page's Findings section: a table per <see cref="FindingGroup"/> with one row for each finding, ranked as
-/// <see cref="ReplayFindings"/> ranks them. A row opens to the finding's numbers, its timeline and its example issues, each
-/// with its <see cref="EngineState"/> expandable below it. The states are one JSON block with each aura's name, log ID and
-/// modifiers listed once, drawn by the page's script when a row opens.
-/// </summary>
 internal static class FindingsSection
 {
     private const int TimelineBins = 120;
 
-    /// <summary>Renders the section and returns the steps its examples link to.</summary>
     public static HashSet<int> Render(StringBuilder sb, IReadOnlyList<Finding> findings, ReplayResult r)
     {
         var linkedSteps = new HashSet<int>();
@@ -134,7 +127,6 @@ internal static class FindingsSection
         sb.Append("</td></tr>");
     }
 
-    /// <summary>A strip of the fight with a bar for each stretch holding issues: steady issues fill it, a pack's stand out.</summary>
     private static void Timeline(StringBuilder sb, IReadOnlyList<ReplayIssue> issues, double duration)
     {
         const double Height = 24;
@@ -152,10 +144,6 @@ internal static class FindingsSection
         sb.Append($"</svg><div class=\"timeline-axis muted\"><span>0:00</span><span>{(int)seconds / 60}:{(int)seconds % 60:00}</span></div>");
     }
 
-    /// <summary>
-    /// <c>{"a": [[name, logId, [modifier, ...]], ...], "s": [state, ...]}</c>. Each state is
-    /// <c>[time, message, hero, target, hit, cast]</c>, and each aura in it <c>[aura index, stacks, seconds left]</c>.
-    /// </summary>
     private static string StatesJson(List<(ReplayIssue Issue, EngineState State)> states)
     {
         var auraIndex = new Dictionary<(string Name, int LogId, IReadOnlyList<StatModifier> Modifiers), int>();
@@ -268,11 +256,9 @@ internal static class FindingsSection
             w.WriteEndArray();
             w.WriteEndObject();
         }
-        // The default encoder escapes '<', so the block cannot close its script element early.
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    /// <summary>Opens a finding's row and an example's engine state below it, closes them again, and opens a linked step.</summary>
     private const string Script = """
 (()=>{const root=window.reviewRoot??document,d=JSON.parse(root.querySelector('#engine-states').textContent),A=d.a;
 const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

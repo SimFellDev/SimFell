@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
-  <!-- Each OS builds its own target: Windows on Windows, Mac Catalyst on macOS. -->
   <PropertyGroup>
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">net10.0-windows10.0.19041.0</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">net10.0-maccatalyst</TargetFrameworks>
@@ -11,7 +10,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>FellowshipSim</AssemblyName>
     <RootNamespace>FellowshipSim.Desktop</RootNamespace>
-    <!-- Blazor handles the CSS, not MAUI. -->
     <EnableDefaultCssItems>false</EnableDefaultCssItems>
 
     <ApplicationTitle>SimFell</ApplicationTitle>
@@ -25,15 +23,12 @@
     <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
   </PropertyGroup>
 
-  <!-- .NET for Mac Catalyst has no server GC and refuses the property. -->
   <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
     <ServerGarbageCollection>true</ServerGarbageCollection>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Hot methods move to tier 1 without the call-counting delay. A fight's rarely run code keeps compiling new methods,
-         and each compilation postponed the tier-up of the fight loop: 2,000 fights took 6 s on one core, against 2.4 s. -->
     <RuntimeHostConfigurationOption Include="System.Runtime.TieredCompilation.CallCountingDelayMs" Value="0" />
   </ItemGroup>
 
@@ -49,8 +44,6 @@
     <ProjectReference Include="..\FellowshipSim.UI\FellowshipSim.UI.csproj" />
   </ItemGroup>
 
-  <!-- A developer's FellowshipLogs API client: the repository's git-ignored settings.json, read as configuration. A
-       build without one (a release, the deploy) has no client. -->
   <ItemGroup>
     <None Include="..\..\settings.json" Link="settings.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\settings.json')" />
   </ItemGroup>

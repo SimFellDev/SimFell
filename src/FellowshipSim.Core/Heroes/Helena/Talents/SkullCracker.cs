@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Helena.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Helena.Talents;
 
-/// <summary>
-/// Talent 214: "Your Shield Throw has +20% additional critical strike chance and deals 100% increased damage to the first
-/// target it hits."
-/// </summary>
 public partial class SkullCracker : Talent
 {
     public override string Name => TalentName;

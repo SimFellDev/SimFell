@@ -5,7 +5,6 @@ using FellowshipSim.UI.Shell;
 
 namespace FellowshipSim.Tests.Shell;
 
-/// <summary>The desktop app's tabs: a fixed tab per page, one closable tab per job or review page.</summary>
 public class DesktopTabsTests
 {
     [Fact]

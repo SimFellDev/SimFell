@@ -2,12 +2,6 @@ using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
-/// <summary>
-/// Talent 159 / damage effect 1810: Infernal Wave hits cause all enemies near the target with Searing Blaze active to
-/// flare up, taking a share of the damage Infernal Wave dealt to the initial target. Damage falls off with the target
-/// count (game data targetCountFalloff). Ability 1257 has a different share in its text; the talent's share is used.
-/// UNVERIFIED: no combat log has this talent.
-/// </summary>
 public partial class FlareUp : Talent
 {
     public const int DamageEffectId = 1810;

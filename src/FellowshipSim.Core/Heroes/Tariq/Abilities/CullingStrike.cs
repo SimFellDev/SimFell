@@ -1,27 +1,13 @@
 namespace FellowshipSim.Core.Heroes.Tariq.Abilities;
 
-/// <summary>
-/// Ability 1228: "Instantly deal physical damage to target enemy. Culling Strike spends up to a maximum of Fury, increasing the
-/// damage it deals. The more Fury it consumes, the higher the damage it deals. Execution: Can only be used
-/// against enemies that have low health."
-/// </summary>
 public partial class CullingStrike : TariqAbility
 {
     public const double MaxFurySpent = 10.0;
-    /// <summary>
-    /// The tooltip's bonus at <see cref="MaxFurySpent"/> Fury is a share of damage per Fury spent. Combat logs
-    /// (fXyzwGcQkTrLD34R fight 4): damage grows with the Fury spent, up to the cap.
-    /// </summary>
     public const double DamagePerFury = 0.40;
     public const double ExecuteHealthFraction = 0.30;
 
-    /// <summary>A Culling Strike was cast (Pneuma).</summary>
     public event Action<SimulationContext>? Struck;
 
-    /// <summary>
-    /// While this buff holds, the next Culling Strike works on any target, costs nothing and deals damage as if it spent
-    /// <see cref="FreeStrikeFury"/> Fury, using up a stack (Executioner's Grin).
-    /// </summary>
     public AuraDef? FreeStrike { get; internal set; }
     public double FreeStrikeFury { get; internal set; }
 
@@ -30,8 +16,6 @@ public partial class CullingStrike : TariqAbility
         TargetedOffensive = true;
         BaseCoefficient = Constants.StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        // Game data: no global cooldown effect. Combat logs (3 Tariq fights):
-        // casts right after other casts.
         IgnoresGcd = true;
     }
 

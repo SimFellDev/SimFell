@@ -4,115 +4,78 @@ namespace FellowshipSim.Core.Heroes.Vigour.Abilities;
 
 partial class RadiantBlast
 {
-    /// <summary>Radiant Blast, ability 109 of the game data.</summary>
     public const int AbilityId = 109;
 
-    /// <summary>Game data: <c>name</c> of ability 109.</summary>
     public const string AbilityName = "Radiant Blast";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 109.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Vigor_Cone_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 109.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Core;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 109.</summary>
     public const int AbilityCooldown = 10;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 109.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 109.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 109.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 109.</summary>
     public const int AbilityCost = 37;
 
-    /// <summary>Game data: <c>resource</c> of ability 109.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: <c>radius</c> of ability 109.</summary>
     public const int AbilityRadius = 3000;
 
-    /// <summary>Game data: the tuning values of ability 109.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>BonusProcSelfBuff.DamageHealingScalePerStack</c> of ability 109.</summary>
         public const double BonusProcSelfBuffDamageHealingScalePerStack = 0.05;
 
-        /// <summary>Game data: tuning <c>BonusProcSelfBuff.MaxStacks</c> of ability 109.</summary>
         public const int BonusProcSelfBuffMaxStacks = 5;
 
-        /// <summary>Game data: tuning <c>ChargeUpMultiple.DamageMultiplier</c> of ability 109; Rune of Renewal: Echo (effect 1328).</summary>
         public const double ChargeUpMultipleDamageMultiplier = 0.6;
 
-        /// <summary>Game data: tuning <c>ConeAngleWidth</c> of ability 109.</summary>
         public const int ConeAngleWidth = 70;
 
-        /// <summary>Game data: tuning <c>DamageIntellectCoefficient</c> of ability 109.</summary>
         public const double DamageIntellectCoefficient = 2.931;
 
-        /// <summary>Game data: tuning <c>DotHotExtension.DoTHotCoefficientScaler</c> of ability 109; talent Enlightened Soul (talent 56).</summary>
         public const double DotHotExtensionDoTHotCoefficientScaler = 1.25;
 
-        /// <summary>Game data: tuning <c>DotProc.ProcChance</c> of ability 109; ability 989, talent Beacon in the Dark (talent 65).</summary>
         public const double DotProcProcChance = 0.15;
 
-        /// <summary>Game data: tuning <c>GMMC_Vigor_SingleTargetAbsorb_Duration_C</c> of ability 109.</summary>
         public const int GMMCVigorSingleTargetAbsorbDurationC = 12;
 
-        /// <summary>Game data: tuning <c>GMMC_Vigor_SingleTargetChargedHot_Duration_C</c> of ability 109.</summary>
         public const int GMMCVigorSingleTargetChargedHotDurationC = 30;
 
-        /// <summary>Game data: tuning <c>GMMC_Vigor_SingleTargetDot_Duration_C</c> of ability 109.</summary>
         public const int GMMCVigorSingleTargetDotDurationC = 24;
 
-        /// <summary>Game data: tuning <c>HealIntellectCoefficient</c> of ability 109.</summary>
         public const double HealIntellectCoefficient = 2.931;
 
-        /// <summary>Game data: tuning <c>HealerVamp.SanguineMark.Cooldown</c> of ability 109.</summary>
         public const int HealerVampSanguineMarkCooldown = 15;
 
-        /// <summary>Game data: tuning <c>HealerVamp.SanguineMark.Duration</c> of ability 109.</summary>
         public const int HealerVampSanguineMarkDuration = 8;
 
-        /// <summary>Game data: tuning <c>HealerVamp.SanguineMark.IntellectCoefficient</c> of ability 109.</summary>
         public const int HealerVampSanguineMarkIntellectCoefficient = 3;
 
-        /// <summary>Game data: tuning <c>HealerVamp.SanguineMark.LifeSteal</c> of ability 109.</summary>
         public const double HealerVampSanguineMarkLifeSteal = 0.4;
 
-        /// <summary>Game data: tuning <c>HealerVamp.SanguineMark.ReflectHealing</c> of ability 109.</summary>
         public const double HealerVampSanguineMarkReflectHealing = 0.2;
 
-        /// <summary>Game data: tuning <c>HealerVamp.SanguineMark.Spread</c> of ability 109.</summary>
         public const double HealerVampSanguineMarkSpread = 0.4;
 
-        /// <summary>Game data: tuning <c>HotExtension.DurationIncrease</c> of ability 109.</summary>
         public const int HotExtensionDurationIncrease = 3;
 
-        /// <summary>Game data: tuning <c>ManaCost</c> of ability 109.</summary>
         public const int ManaCost = 37;
 
-        /// <summary>Game data: tuning <c>RuneResourceGeneration</c> of ability 109.</summary>
         public const double RuneResourceGeneration = 0.3;
 
-        /// <summary>Game data: tuning <c>SpiritProcBuff.NextRuneSpenderIncreasedPower.Multiplier</c> of ability 109; Harmonizing Refractions (effect 2294), talent Harmonizing Refractions (legendary power 395).</summary>
         public const double SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier = 1.5;
 
-        /// <summary>Game data: tuning <c>Talent.DotProc.CritChanceOverride</c> of ability 109; ability 989, talent Beacon in the Dark (talent 65), CritChance Additive.</summary>
         public const double TalentDotProcCritChanceOverride = 0.5;
 
-        /// <summary>Game data: tuning <c>Talent.IncreasedHealandDamage.Multiplier</c> of ability 109.</summary>
         public const double TalentIncreasedHealandDamageMultiplier = 1.2;
 
-        /// <summary>Game data: tuning <c>TargetCountThreshold</c> of ability 109.</summary>
         public const int TargetCountThreshold = 5;
 
-        /// <summary>Game data: tuning <c>Vigour.PartyHealAndSelfBuff.DamageMultiplier</c> of ability 109; Avatar of Light (ability 1000), DamageScale MultiplyCompound.</summary>
         public const double PartyHealAndSelfBuffDamageMultiplier = 1.5;
     }
 }

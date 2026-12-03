@@ -1,14 +1,6 @@
 @using FellowshipSim.Core.APL
 @implements IAsyncDisposable
 @inject IJSRuntime JS
-@*
-    A code editor (CodeMirror, in codeField.js) with its text coloured by the engine's check, and the completion list at
-    its caret. Typing a name or a '.', or Ctrl+Space, opens the list; Enter or Tab writes the pick in place of the part at
-    the caret. A pick with parts after it is written with its '.', and the list opens on those parts.
-    The editor's text belongs to codeField.js: the component sends it a new value and receives each edit.
-    With Lines, the text is a whole action list: Enter starts a new line, and the list's check colours it and ListEdits
-    completes it.
-*@
 <div>
     <div @ref="_field" class="code-field @(Lines ? "lines" : null) @(Check?.Error != null ? "invalid" : null)" hidden="@Hidden"></div>
     <div>
@@ -37,28 +29,22 @@
 
     [Parameter] public EventCallback<string> OnChange { get; set; }
 
-    /// <summary>Hides the input; its messages still show.</summary>
     [Parameter] public bool Hidden { get; set; }
 
-    /// <summary>True when the text is a whole action list, not one expression.</summary>
     [Parameter] public bool Lines { get; set; }
 
     private ElementReference _field;
     private IJSObjectReference? _module, _handle;
     private DotNetObjectReference<CodeField>? _self;
     private DebouncedCheck _checked = null!;
-    /// <summary>The editor's text, as codeField.js last reported or was sent it.</summary>
     private string _editorText = "";
     private bool _push;
-    /// <summary>The check whose colours the editor has.</summary>
     private CheckedText? _shown;
 
-    // The editor's text has "\n" line breaks alone, and the check's token offsets count them.
     private string Text => (Value ?? "").ReplaceLineEndings("\n");
 
     private AplExpressionCheck? Check => string.IsNullOrWhiteSpace(Text) ? null : _checked.Result?.Check;
 
-    // The problems of the last check: a long list's check has thousands of tokens.
     private (AplExpressionCheck? Check, IReadOnlyList<string> Problems)? _problems;
 
     private IReadOnlyList<string> Problems => _problems is { } last && ReferenceEquals(last.Check, Check)
@@ -114,14 +100,12 @@
         await OnChange.InvokeAsync(value);
     }
 
-    /// <summary>The completion list at <paramref name="at"/> in <paramref name="text"/>; <paramref name="always"/> for Ctrl+Space.</summary>
     [JSInvokable]
     public CompletionReply? Complete(string text, int at, bool always) =>
         (Lines ? ListEdits.Open(Vocabulary, text, at, always) : CodeEdits.Open(Vocabulary, text, at, always, ConditionBuilder.Variables(Editor.Lists))) is { } list
             ? CompletionReply.Of(list)
             : null;
 
-    // The editor writes 'and', 'or' and 'not': on leaving the field, '&', '|' and '!' become their words.
     [JSInvokable]
     public async Task Blur()
     {
@@ -148,7 +132,6 @@
         }
         catch (JSDisconnectedException)
         {
-            // The page is gone, and the editor with it.
         }
         _self?.Dispose();
     }

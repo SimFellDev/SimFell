@@ -3,10 +3,6 @@ using FellowshipSim.Engine.Jobs;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The sim job queue: jobs run in order up to the concurrency limit, share the thread budget, report throttled progress,
-/// and end done, failed or cancelled.
-/// </summary>
 public class SimJobQueueTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
@@ -115,7 +111,6 @@ public class SimJobQueueTests
         var queue = new SimJobQueue();
         var refused = queue.Enqueue<int>("a", SimJobKind.Review, "review", _ => throw new SimEngineException("Player 3 did not take part."));
         var broken = queue.Enqueue<int>("a", SimJobKind.Review, "review", _ => throw new InvalidOperationException("broken"));
-        // An OperationCanceledException of another token (such as a timeout) is a failure, not a cancellation.
         var timedOut = queue.Enqueue<int>("a", SimJobKind.Review, "review", _ => throw new OperationCanceledException(new CancellationToken(true)));
         foreach (var job in new[] { refused, broken, timedOut }) await Until(queue, job, j => j.IsFinished);
 
@@ -222,7 +217,6 @@ public class SimJobQueueTests
         Assert.Null(queue.JobsAhead(second));
     }
 
-    /// <summary>Waits for <paramref name="condition"/> on the job, checked at each change of the queue.</summary>
     private static async Task Until(SimJobQueue queue, SimJob job, Func<SimJob, bool> condition)
     {
         var met = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

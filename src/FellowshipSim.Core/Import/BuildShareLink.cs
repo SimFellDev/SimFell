@@ -2,52 +2,20 @@ using FellowshipSim.Core.Customization.Gems;
 
 namespace FellowshipSim.Core.Import;
 
-/// <summary>
-/// A build as a share link: <c>{site}build#{hero}.{code}.{name}</c>, e.g.
-/// <c>https://simfelldev.github.io/build#elarion.YSFs…llqw.Iunno</c>. The hero is its name in lower case, the code holds the
-/// rest of the build, and the name is the build's, escaped as URL data (optional: a link without one takes the hero's
-/// name). The code keeps game IDs, never positions in lists of the engine's, so a link keeps working as content is added.
-/// <para>
-/// Code version 1 is bits written as URL-safe base 64, 0 bits to the last character. Numbers are Exp-Golomb (EG, of the
-/// order given; a list's count is order 0):
-/// <list type="bullet">
-/// <item>EG0 the version; 3 bits: values in thousandths, stats from an old profile, max health given.</item>
-/// <item>The primary stat, stamina, armor and the crit, haste, expertise and spirit ratings, EG7 (EG17 in thousandths);
-/// then max health when given, EG14 (EG24).</item>
-/// <item>Lists sorted by game ID, each its count, then each item's ID as its gap from the one before (the first's from 0),
-/// then what the item holds: talents; augmentations and glyphs, each with its rank less 1 (EG0); gem power by colour,
-/// each with its power (EG9, EG19); socketed gems; gear gem bonuses by colour, each with its count (EG0); stat enchants,
-/// each with its rating (EG3) and its count (EG0), 0 for none.</item>
-/// <item>Relic 1 and relic 2, then (after its count) each legendary, then the weapon ability: 0 for none, else 1 + the
-/// zigzag of its ID less <see cref="RelicBase"/>, <see cref="LegendaryBase"/> or <see cref="WeaponBase"/> (EG1;
-/// a legendary is never none, so it has no 1 +).</item>
-/// <item>Version 2 on: the gear worn, its count, then each piece in slot order: its slot (<see cref="GearSlot"/>, EG0),
-/// the zigzag of its item ID less <see cref="GearBase"/> (EG6) and its tempers (EG2).</item>
-/// </list>
-/// Close IDs cost a few bits each, so most of a build is its stats and gem power. A build with no gear worn writes as
-/// version 1, which has no gear list, so a link made before gear makes the same link again.
-/// </para>
-/// </summary>
 public static class BuildShareLink
 {
     public const int Version = 2;
 
-    /// <summary>The first version with the gear worn.</summary>
     private const int GearVersion = 2;
 
-    /// <summary>What a link has between the site's address and the build.</summary>
     public const string Marker = "build#";
 
-    // The IDs the usual relics, legendaries and weapons are near (Orb of Hidden Riches, Elarion's leggings, Asha's
-    // Chronoshift): any ID is written, these only make the usual ones short.
     public const int RelicBase = 5921;
     public const int LegendaryBase = 5898;
     public const int WeaponBase = 1558;
 
-    /// <summary>The ID the dungeon items are near (Harbinger of Winter's Furs, 5898, of items 5800 to 6010).</summary>
     public const int GearBase = 5900;
 
-    // Exp-Golomb orders: each fits the size of what it holds.
     private const int StatOrder = 7, HealthOrder = 14, GemPowerOrder = 9, ThousandthsExtraOrder = 10;
     private const int GearItemOrder = 6, TempersOrder = 2;
     private const int TalentFirstOrder = 7, TalentGapOrder = 2;
@@ -55,27 +23,20 @@ public static class BuildShareLink
     private const int GlyphFirstOrder = 8, GlyphGapOrder = 1;
     private const int GemFirstOrder = 4, EnchantFirstOrder = 6, EnchantRatingOrder = 3, OffsetOrder = 1;
 
-    /// <summary>Most items a list in a code can have (a longer one is not a build).</summary>
     private const int MaxListItems = 64;
 
     private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
-    /// <summary>The share link of <paramref name="build"/> on the site at <paramref name="siteAddress"/> (ending in '/').</summary>
     public static string Create(string siteAddress, CharacterBuild build)
     {
         string link = $"{siteAddress}{Marker}{build.Hero.ToLowerInvariant()}.{Code(build)}";
         string name = build.Name.Trim();
         if (name.Length == 0 || name.Equals(build.Hero, StringComparison.OrdinalIgnoreCase)) return link;
         string escaped = Uri.EscapeDataString(name);
-        // Chat apps leave a final dot out of a link: escape it.
         if (escaped.EndsWith('.')) escaped = escaped[..^1] + "%2E";
         return $"{link}.{escaped}";
     }
 
-    /// <summary>
-    /// The build of the share link in <paramref name="text"/> (a whole link, or text holding one), or null when it holds
-    /// none. Throws <see cref="FormatException"/> for a link that is not a build.
-    /// </summary>
     public static CharacterBuild? TryRead(string text)
     {
         int at = text.IndexOf(Marker, StringComparison.OrdinalIgnoreCase);
@@ -93,11 +54,9 @@ public static class BuildShareLink
         return build;
     }
 
-    /// <summary>The code of <paramref name="build"/>: everything but its hero and name.</summary>
     public static string Code(CharacterBuild b)
     {
         var w = new BitWriter();
-        // A build with no gear worn writes as version 1, so a link made before gear makes the same link again.
         int version = b.Gear.Count > 0 ? GearVersion : 1;
         w.EG(version, 0);
         double[] stats = Stats(b);
@@ -115,7 +74,6 @@ public static class BuildShareLink
         WriteSorted(w, b.GemPower.ToList(), g => (int)g.Key, 0, 0, g => w.EG(Number(g.Value, thousandths), GemPowerOrder + extra));
         WriteSorted(w, b.SocketedGemIds, id => id, GemFirstOrder, 0, _ => { });
         WriteSorted(w, b.GearGemBonuses.ToList(), g => (int)g.Key, 0, 0, g => w.EG(Whole(g.Value), 0));
-        // One list of every stat enchant, with its rating and its count.
         var enchants = b.StatEnchants.Select(e => e.Id).Union(b.StatEnchantCounts.Keys).ToList();
         WriteSorted(w, enchants, id => id, EnchantFirstOrder, 0, id =>
         {
@@ -142,7 +100,6 @@ public static class BuildShareLink
         return w.Text();
     }
 
-    /// <summary>The build of <paramref name="code"/>, with no hero or name. Throws <see cref="FormatException"/> for a code that is not one.</summary>
     public static CharacterBuild FromCode(string code)
     {
         var r = new BitReader(code);
@@ -196,7 +153,6 @@ public static class BuildShareLink
     private static double[] Stats(CharacterBuild b) =>
         [b.PrimaryStat, b.Stamina, b.Armor, b.CritRating, b.HasteRating, b.ExpertiseRating, b.SpiritRating];
 
-    // A sorted list: its count, then each item's ID as its gap from the one before (the first's from 0), then what it holds.
     private static void WriteSorted<T>(BitWriter w, IEnumerable<T> items, Func<T, int> id, int firstOrder, int gapOrder, Action<T> rest)
     {
         var list = items.OrderBy(id).ToList();
@@ -223,7 +179,6 @@ public static class BuildShareLink
         }
     }
 
-    // 0 for none, else 1 + the zigzag of the ID less the base.
     private static void WriteOptional(BitWriter w, int id, int baseId) => w.EG(id == 0 ? 0 : Zigzag(Whole(id) - baseId) + 1, OffsetOrder);
 
     private static int ReadOptional(BitReader r, int baseId)
@@ -255,7 +210,6 @@ public static class BuildShareLink
 
         public void Bit(bool bit) => _bits.Add(bit);
 
-        /// <summary>Exp-Golomb of order <paramref name="order"/>: v + 2^order in binary, after as many 0s as it has bits beyond order + 1.</summary>
         public void EG(long v, int order)
         {
             ulong x = (ulong)v + (1UL << order);
@@ -312,7 +266,6 @@ public static class BuildShareLink
             return v <= int.MaxValue ? (int)v : throw Broken();
         }
 
-        /// <summary>Only the 0 bits that fill the last character are left.</summary>
         public void End()
         {
             if (_bits.Count - _at >= 6 || _bits.Skip(_at).Any(b => b)) throw Broken();

@@ -4,10 +4,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Monte Carlo progress and cancellation: completed-fight counts rise to the fight count, a cancelled run stops early, and
-/// a simulator fights as before after a cancelled run.
-/// </summary>
 public class MonteCarloProgressTests
 {
     private const string Apl = """

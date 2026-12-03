@@ -4,10 +4,6 @@ namespace FellowshipSim.Core.Dungeons;
 
 public static partial class DifficultyScaling
 {
-    /// <summary>
-    /// Every difficulty of the game data, by difficulty number: Base (1) and Eternal 1 to 32 (21 to 52). Game data: <c>difficultyScaling</c>
-    /// of the settings, the creature health and damage scale of each difficulty.
-    /// </summary>
     public static readonly IReadOnlyList<DifficultyLevel> Levels =
     [
         new(0, 1, "Base", 1.31, 1.31),

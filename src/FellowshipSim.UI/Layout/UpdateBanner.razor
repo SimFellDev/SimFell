@@ -1,6 +1,5 @@
 @using Microsoft.Extensions.DependencyInjection
 @inject IServiceProvider Services
-@* Over the frame of the packaged app: a line when a newer build is published, with its download. *@
 @if (_newer is { } newer)
 {
     <div class="update" role="status">
@@ -16,7 +15,6 @@
 
     protected override async Task OnInitializedAsync()
     {
-        // Only the packaged app registers its updates; the website and the desktop app show no banner.
         _updates = Services.GetService<AppUpdates>();
         if (_updates != null) _newer = await _updates.NewerAsync();
     }

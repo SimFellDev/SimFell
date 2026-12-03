@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Rime.Talents;
 
 namespace FellowshipSim.Core.Heroes.Rime.Abilities;
 
-/// <summary>
-/// Ability 1026 / effects 1389 + 2299: increases Spirit. Usable during the global cooldown. Effect 2299 has the Spirit
-/// bonus; combat logs show effect 1389 alone.
-/// </summary>
 public partial class WintersBlessing : RimeAbility
 {
     public const int BuffEffectId = 1389;

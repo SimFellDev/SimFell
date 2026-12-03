@@ -12,11 +12,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Rend and the mechanics that read it, from the Blueprint bytecode of build 26320967: the debuff's stacks, Massacre's
-/// stacks, Bloodbound Spirit's share, Sundered Flesh and Owed in Blood's saved damage. The character is the one from the
-/// Y4wpb2f3gc8LqJDX fight 25 replay.
-/// </summary>
 public class GundeRendTests
 {
     private const double Health = 1_000_000_000;
@@ -36,7 +31,6 @@ public class GundeRendTests
 
             Assert.Equal(stacks, enemy.Auras.GetStacks(Rend.Debuff, ctx.CurrentTime));
             Assert.Equal(strengths * strength, hero.Rend.RawTotal(enemy), 6);
-            // Game data: tuning ReducedTickSpeed.PeriodFrequencyIncrease of Deep Rend (talent 751) is 1.1.
             double tickRate = deepRend ? 1.1 : 1.0;
             Assert.Equal(strengths * strength * tickRate, hero.Rend.Remaining(enemy), 6);
         }
@@ -66,7 +60,6 @@ public class GundeRendTests
         Assert.Equal(7, stacks.EvaluateNumeric(hero, ctx));
         Assert.Equal(7, bound.EvaluateNumeric(ctx));
 
-        // Slaughter takes every stack.
         hero.GetAbility<Slaughter>()!.Execute(ctx, enemy);
         Assert.Equal(0, stacks.EvaluateNumeric(hero, ctx));
         Assert.Equal(0, bound.EvaluateNumeric(ctx));
@@ -85,8 +78,6 @@ public class GundeRendTests
         slaughter.Execute(ctx, first);
         Assert.Equal(8, hero.Auras.GetStacks(Massacre.Buff, ctx.CurrentTime));
 
-        // A second Slaughter adds its stacks, up to the maximum.
-        // Game data: tuning StacksToHaste.MaxStacks of Massacre (talent 772) is 100.
         const int maxStacks = 100;
         hero.Rend.Apply(ctx, first, 2 * maxStacks * strength);
         slaughter.Execute(ctx, first);
@@ -109,8 +100,6 @@ public class GundeRendTests
         hero.GetAbility<BloodboundSpirit>()!.Execute(ctx, enemy);
         ctx.RunUntil(SimTime.FromSeconds(BloodboundSpirit.FirstPulseSeconds));
 
-        // Game data: tunings Gunde.PerTargetAccumulatedBleed.DamageToDotScaler (0.5) and DotScaler (2) of Bloodbound Spirit
-        // (ability 2296), and BonusDotDamage (0.3) of Reign in Blood (ability 2295).
         double share = (0.5 + (reignInBlood ? 0.3 : 0.0)) * 2;
         Assert.True(dealt > 0.0);
         Assert.Equal(dealt * share, hero.Rend.RawTotal(enemy), 6);
@@ -152,7 +141,6 @@ public class GundeRendTests
     {
         const double rend = 50_000, health = 10_000;
         var (hero, ctx, enemy) = Fight([SunderedFlesh.TalentId], health: health);
-        // Each Rend hit with the enemy's health before it (the fixture's gear procs deal damage of their own on a hit).
         var hits = new List<(double Amount, double HealthBefore)>();
         double healthBefore = health;
         hero.OnDamageDealt += (in DamageContext hit) =>
@@ -163,7 +151,6 @@ public class GundeRendTests
         hero.Rend.Apply(ctx, enemy, rend);
         ctx.RunUntil(SimTime.FromSeconds(Rend.TickSeconds));
 
-        // The tick deals its bucket; the enemy then holds less health than the Rend left and takes its health plus one.
         Assert.Equal(2, hits.Count);
         Assert.Equal(rend / Rend.TicksPerApplication, hits[0].Amount, 6);
         Assert.Equal(hits[1].HealthBefore + 1.0, hits[1].Amount, 6);
@@ -191,7 +178,6 @@ public class GundeRendTests
     {
         var (hero, ctx, enemy) = Fight(deepRend ? [DeepRend.TalentId] : []);
         double strength = hero.PrimaryAttribute(ctx.CurrentTime);
-        // The fight starts with stacks picked up before it; their removal empties the saved damage.
         hero.Auras.Remove(OwedInBlood.Buff, ctx.CurrentTime);
         for (int i = 0; i < 3; i++) hero.Auras.Apply(OwedInBlood.Buff, ctx.CurrentTime);
 
@@ -206,11 +192,9 @@ public class GundeRendTests
     public void Owed_In_Blood_Saves_At_Most_Its_Maximum_Stacks_Of_Strength()
     {
         const double strength = 1_000;
-        // Game data: tuning MaxStacks of Owed in Blood (ability 2298) is 150.
         const int maxStacks = 150;
         Assert.Equal(strength, OwedInBlood.SavedAfterPickup(0.0, 1, strength));
         Assert.Equal(maxStacks * strength, OwedInBlood.SavedAfterPickup((maxStacks - 1) * strength, 5, strength));
-        // A pickup at a higher Strength raises the cap with it.
         Assert.Equal((maxStacks + 2) * strength, OwedInBlood.SavedAfterPickup(maxStacks * strength, 1, 2 * strength), 6);
     }
 

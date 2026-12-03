@@ -43,5 +43,5 @@ Each change is committed on the worktree's branch, with no Co-Authored-By or oth
 - The fact, in one sentence.
 - Its source: an export field with its entity type and ID, an asset path with the property, a Blueprint function with
   the bytecode offset, or a binary address with the instructions.
-- The value as SimFell writes it: the constant, its unit, and the comment naming the source.
+- The value as SimFell writes it: the constant, its unit, and the hero's `NOTES.md` line naming the source.
 - Each commit made in the worktree, with what it extracts.

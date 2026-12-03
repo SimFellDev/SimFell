@@ -1,9 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Gunde.Abilities;
 
-/// <summary>
-/// Ability 2300 / effect 3247: "You take reduced damage for a time. Can be used during Global Cooldown." It has no
-/// effect on damage dealt.
-/// </summary>
 public partial class RecklessAbandon : GundeAbility
 {
     public const int BuffEffectId = 3247;

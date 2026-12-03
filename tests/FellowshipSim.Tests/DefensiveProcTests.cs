@@ -10,13 +10,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A defensive proc (<see cref="Hero.AddDefensiveProc"/>) never fires in a sim, and fires in a replay at each proof of it
-/// in the log, of each kind a proc roll reads: a hit (Ruby Storm's), an aura on the player (Hidden Power's), a debuff
-/// applied to an enemy (Kindling's), a stack gained on an enemy (Hemotoxin's) and a resource jump (Venomous Delight's).
-/// A defensive proc's hit deals the log's amount (<see cref="Hero.DealDefensiveProcHit"/>). The hero is the fixture Rime;
-/// a replay with no casts rolls none of its own procs.
-/// </summary>
 public class DefensiveProcTests
 {
     private static readonly UnitRef Dummy = new(100, 1);
@@ -56,7 +49,6 @@ public class DefensiveProcTests
 
     private static readonly UnitRef Player = new(1, 1);
 
-    /// <summary>Replays <paramref name="script"/> with a defensive proc on <paramref name="procKey"/>, and returns its firings.</summary>
     private static List<(double Time, int? Enemy)> Fired(ReplayScript script, string procKey)
     {
         var hero = ReplayDriver.CreateHero(script);
@@ -69,7 +61,6 @@ public class DefensiveProcTests
     [Fact]
     public void A_Replay_Fires_A_Defensive_Proc_At_Each_Hit_Proof()
     {
-        // Two procs: one hitting two enemies in one server frame, then one on the other enemy.
         var script = Script(new ReplayObservations { Damage = [Hit(5.0, Dummy), Hit(5.01, Other), Hit(8.0, Other)] });
         Assert.Equal(0.0, ProcEvidence.For(RubyStorm.ProcKey)!.MinDelaySeconds);
         Assert.DoesNotContain(script.Character!.Augmentations, a => a.Id == RubyStorm.AspectId);
@@ -79,7 +70,6 @@ public class DefensiveProcTests
     [Fact]
     public void A_Replay_Fires_A_Defensive_Proc_At_Each_Aura_Proof()
     {
-        // Hidden Power's evidence: its stack aura on the player, from the player.
         var script = Script(new ReplayObservations { Auras = [Aura(5.0, "applybuff", HiddenPower.Stack.LogId, Player), Aura(7.0, "applybuffstack", HiddenPower.Stack.LogId, Player, 2)] });
         Assert.Equal([5.0, 7.0], Fired(script, HiddenPower.ProcKey).Select(f => f.Time));
     }
@@ -87,7 +77,6 @@ public class DefensiveProcTests
     [Fact]
     public void A_Replay_Fires_A_Defensive_Proc_At_Each_Enemy_Debuff_Proof()
     {
-        // Kindling's evidence: its burn applied or refreshed on an enemy, at most a server frame before the roll.
         int burn = LogIds.Effect(Kindling.DamageEffectId);
         var script = Script(new ReplayObservations { Auras = [Aura(5.0, "applydebuff", burn, Dummy), Aura(8.0, "refreshdebuff", burn, Other)] });
         double frame = Math.Round(PeriodicEffect.ServerFrameSeconds, 3);
@@ -97,7 +86,6 @@ public class DefensiveProcTests
     [Fact]
     public void A_Replay_Fires_A_Defensive_Proc_At_Each_Stack_Jump_Proof()
     {
-        // Hemotoxin's evidence: its poison on an enemy gaining a stack.
         int poison = LogIds.Effect(Hemotoxin.PoisonEffectId);
         var script = Script(new ReplayObservations
         {
@@ -109,7 +97,6 @@ public class DefensiveProcTests
     [Fact]
     public void A_Replay_Fires_A_Defensive_Proc_At_Each_Resource_Proof()
     {
-        // Venomous Delight's evidence: 10 Energy at once (a log reading of 1 Energy is 100), beyond 25 per second regenerated.
         LogResourceSnapshot Energy(double time, double energy) => new()
         {
             Time = time, Event = "damage",
@@ -138,7 +125,6 @@ public class DefensiveProcTests
     [Fact]
     public void A_Logged_Pulse_Fires_At_Each_Group_Of_Its_Log_Hits_And_Only_In_A_Replay()
     {
-        // Two pulses: one hitting both enemies in one server frame, then one on the first.
         var script = Script(new ReplayObservations { Damage = [Hit(2.0, Dummy), Hit(2.001, Other), Hit(3.5, Dummy)] });
         var hero = ReplayDriver.CreateHero(script);
         var pulses = new List<double>();
@@ -159,7 +145,6 @@ public class DefensiveProcTests
     [Fact]
     public void With_Each_Hit_Proves_Every_Hit_In_A_Server_Frame_Is_A_Proof()
     {
-        // Hits on two enemies in one server frame: one proof as a group, two with EachHitProves.
         var script = Script(new ReplayObservations { Damage = [Hit(5.0, Dummy), Hit(5.01, Other), Hit(8.0, Other)] });
         var grouped = new ProcEvidence.Evidence("test", ProofId);
         var each = grouped with { EachHitProves = true };

@@ -2,49 +2,34 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>Stormwatch, dungeon 12 of the game data.</summary>
 public partial class StormwatchGameDungeon : GameDungeon
 {
-    /// <summary>Stormwatch, dungeon 12 of the game data: a FellowshipLogs fight's gameZone ID.</summary>
     public const int DungeonId = 12;
 
-    /// <summary>Game data: <c>name</c> of dungeon 12.</summary>
     public const string DungeonName = "Stormwatch";
 
-    /// <summary>Game data: <c>description</c> of dungeon 12.</summary>
     public const string DungeonDescription = "A dark storm churns above the cliffs beyond Stronghold, where the arrogant orc Warlord Brogg channels thunder and fury. His raiders gather like wolves at the gate, ready to tear down the walls and claim the fort for themselves. Brogg must be made an example to prove to all other would-be bandits and raiders that the Stronghold will not be easily taken.";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon 12.</summary>
     public const string DungeonIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Codex_Dungeon_NP_full.webp";
 
-    /// <summary>Game data: the full size image URL of <c>background</c> of dungeon 12.</summary>
     public const string DungeonBackground = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Loadingscreen_NP_full.webp";
 
-    /// <summary>Game data: <c>maxPlayers</c> of dungeon 12.</summary>
     public const int DungeonMaxPlayers = 4;
 
-    /// <summary>Game data: <c>qualifierTime</c> of dungeon 12.</summary>
     public const int DungeonQualifierTime = 840;
 
-    /// <summary>Game data: <c>requiredScore</c> of dungeon 12.</summary>
     public const int DungeonRequiredScore = 155;
 
-    /// <summary>Game data: <c>minimumHeroRank</c> of dungeon 12.</summary>
     public const int DungeonMinimumHeroRank = 0;
 
-    /// <summary>Game data: <c>levelType</c> of dungeon 12.</summary>
     public const string DungeonLevelType = "Adventure";
 
-    /// <summary>Game data: <c>availableForCasual</c> of dungeon 12.</summary>
     public const bool DungeonAvailableForCasual = true;
 
-    /// <summary>Game data: <c>minimumDifficulty</c> of dungeon 12.</summary>
     public const int DungeonMinimumDifficulty = 0;
 
-    /// <summary>Game data: <c>difficulties</c> of dungeon 12.</summary>
     public static readonly int[] DungeonDifficulties = [22, 24, 28, 31, 33, 37, 39, 43, 45, 48, 52];
 
-    /// <summary>Game data: <c>placements</c> of dungeon 12, each creature by its class's ID and a factory of the class.</summary>
     public static readonly CodexPlacement[] DungeonPlacements =
     [
         new(BloodfangPantherGameCreature.ID, () => new BloodfangPantherGameCreature(), 3477.268, 24425.695, null),

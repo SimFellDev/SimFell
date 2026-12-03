@@ -1,9 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
-/// <summary>
-/// Talent 677: each Dungeon starts with Burning Embers. Combat logs (yMAZVJL9hTpFjqbC fight 7): the first resource
-/// value is the Embers' Cinders, at the first cast.
-/// </summary>
 public partial class BurningInitiative : Talent
 {
     public override string Name => TalentName;

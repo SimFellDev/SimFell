@@ -2,7 +2,6 @@ using FellowshipSim.Core.Heroes.Mara.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
-/// <summary>Talent 586: "Each Combo Point you spend reduces the cooldown of your Maiden of Death ability."</summary>
 public partial class SinnersPride : Talent
 {
     public const double SecondsPerComboPoint = 0.6;

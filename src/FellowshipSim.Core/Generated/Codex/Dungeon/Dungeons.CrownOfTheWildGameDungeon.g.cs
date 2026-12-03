@@ -2,43 +2,30 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>Crown of the Wild, dungeon 36 of the game data.</summary>
 public partial class CrownOfTheWildGameDungeon : GameDungeon
 {
-    /// <summary>Crown of the Wild, dungeon 36 of the game data: a FellowshipLogs fight's gameZone ID.</summary>
     public const int DungeonId = 36;
 
-    /// <summary>Game data: <c>name</c> of dungeon 36.</summary>
     public const string DungeonName = "Crown of the Wild";
 
-    /// <summary>Game data: <c>description</c> of dungeon 36.</summary>
     public const string DungeonDescription = "Deep within the boreal wilderness of the Rootlands, towering pines conceal the treetop stronghold of a savage druidic order. Here, the primal druids perform soul-siphoning rituals, train their savage combat techniques, and tame the beasts of the wild. Atop the eldest tree stands the Crown of the Wild, an ancient arena where the strongest druids battle for dominion over the village. \r\n\r\nNow, under the rule of Scrofa, the Wild Incarnate, allies of the Stronghold have been brought to the Crown to fuel the order’s vile rituals. You must ascend the great tree, face Scrofa in the arena, and free the prisoners before they are sacrificed to the untamed powers of the Rootlands.";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon 36.</summary>
     public const string DungeonIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Codex_Treevillage_full.webp";
 
-    /// <summary>Game data: the full size image URL of <c>background</c> of dungeon 36.</summary>
     public const string DungeonBackground = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Loadingscreen_TV_full.webp";
 
-    /// <summary>Game data: <c>maxPlayers</c> of dungeon 36.</summary>
     public const int DungeonMaxPlayers = 4;
 
-    /// <summary>Game data: <c>qualifierTime</c> of dungeon 36.</summary>
     public const int DungeonQualifierTime = 920;
 
-    /// <summary>Game data: <c>requiredScore</c> of dungeon 36.</summary>
     public const int DungeonRequiredScore = 135;
 
-    /// <summary>Game data: <c>levelType</c> of dungeon 36.</summary>
     public const string DungeonLevelType = "Adventure";
 
-    /// <summary>Game data: <c>availableForCasual</c> of dungeon 36.</summary>
     public const bool DungeonAvailableForCasual = true;
 
-    /// <summary>Game data: <c>difficulties</c> of dungeon 36.</summary>
     public static readonly int[] DungeonDifficulties = [22, 24, 27, 30, 34, 37, 40, 42, 46, 49, 52];
 
-    /// <summary>Game data: <c>placements</c> of dungeon 36, each creature by its class's ID and a factory of the class.</summary>
     public static readonly CodexPlacement[] DungeonPlacements =
     [
         new(ScrofaWildIncarnateGameCreature.ID, () => new ScrofaWildIncarnateGameCreature(), 8612.694, -17552.141, null),

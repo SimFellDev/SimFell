@@ -10,36 +10,17 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace FellowshipSim.Codex.Generators;
 
-/// <summary>
-/// Writes <c>FellowshipSim.Core.Import.GameIcons</c>'s tables over every record of a type, each icon its full size image
-/// URL. A record's row is the first record of its ID with an icon, in ID order.
-/// <list type="bullet">
-/// <item><c>Abilities</c>, <c>Effects</c>, <c>StatEnchants</c> (enchant records) and <c>GemItems</c> (gem records): icons
-/// by ID.</item>
-/// <item><c>Names</c>: icons by name, from the first ability, effect, talent, aspect, sigil, protective enchant, glyph,
-/// weapon power or legendary power record of that name with an icon, in that order of types.</item>
-/// <item><c>Gems</c>: the icon of the first gem record of each colour, the last word of its name.</item>
-/// <item><c>Heroes</c>: each hero's portrait, by hero name.</item>
-/// <item><c>WeaponHeroes</c>: the heroes of each weapon category ability, by ID.</item>
-/// <item><c>AugmentationMaxRanks</c> and <c>GlyphMaxRanks</c>: each aspect, sigil, protective enchant and glyph's
-/// <c>maxRank</c> other than 0, by ID.</item>
-/// </list>
-/// The game data is the AdditionalFiles <c>entities.jsonl</c> and <c>settings.json</c>, read through
-/// FellowshipAnalyzer.Codex.SDK; <see cref="CreatureGenerator"/> reports missing game data.
-/// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class GameIconGenerator : IIncrementalGenerator
 {
     private const string EntitiesName = "entities.jsonl";
     private const string SettingsName = "settings.json";
-    /// <summary>The record types of <c>Names</c>, in the order a name takes its icon from.</summary>
     private static readonly EntityType[] NameTypes =
     [
         EntityType.Ability, EntityType.Effect, EntityType.Talent, EntityType.Aspect, EntityType.Sigil, EntityType.ProtectiveEnchant,
         EntityType.Glyph, EntityType.WeaponPower, EntityType.LegendaryPower,
     ];
 
-    /// <summary>The record types the tables read, each with its document's icon (a hero's portrait) and <c>maxRank</c>.</summary>
     private static readonly IReadOnlyDictionary<EntityType, Func<EntityDocument, (string? Icon, int MaxRank)>> Types =
         new Dictionary<EntityType, Func<EntityDocument, (string? Icon, int MaxRank)>>
         {
@@ -57,13 +38,10 @@ public sealed class GameIconGenerator : IIncrementalGenerator
             [EntityType.Hero] = d => (((HeroDocument)d).Portrait, 0),
         };
 
-    /// <summary>The <c>$type</c> property of each of <see cref="Types"/>'s lines, by the SDK's slug of the type.</summary>
     private static readonly string[] Markers = [.. Types.Keys.Select(t => $"\"{EntityDocuments.Discriminator}\":\"{EntityTypes.Slug(t)}\"")];
 
-    /// <summary>A record: its type, ID, name, icon (empty for none), whether it is a weapon category ability, its heroes and its <c>maxRank</c>.</summary>
     private sealed record Record(EntityType Type, int Id, string Name, string Icon, bool Weapon, EquatableArray<string> Heroes, int MaxRank);
 
-    /// <summary>The game data's tables and its build date.</summary>
     private sealed record Export(EquatableArray<GameTable> Tables, string? BuildDate);
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -75,10 +53,7 @@ public sealed class GameIconGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(export, (spc, e) =>
         {
             if (e == null) return;
-            spc.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
-                "Game icons from the game data, each its full size image URL on the Codex CDN, for display alone: the engine never\n" +
-                "reads them. An entity with an engine class has its icon in its generated half; these tables have the rest.",
-                e.Tables, e.BuildDate), Encoding.UTF8));
+            spc.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons", e.Tables, e.BuildDate), Encoding.UTF8));
         });
     }
 
@@ -100,7 +75,6 @@ public sealed class GameIconGenerator : IIncrementalGenerator
         {
             ct.ThrowIfCancellationRequested();
             string text = line.ToString();
-            // Only the lines of the tables' types are read in full.
             if (!Markers.Any(text.Contains)) continue;
             EntityDocument? document;
             try
@@ -114,12 +88,11 @@ public sealed class GameIconGenerator : IIncrementalGenerator
             if (RecordOf(document) is { } record) records.Add(record);
         }
 
-        // Each type's records by ID; the order of the game data among records of one ID.
         var byId = records.OrderBy(r => r.Id).ToList();
         IEnumerable<Record> Of(EntityType type) => byId.Where(r => r.Type == type);
         IEnumerable<Record> WithIcon(EntityType type) => Of(type).Where(r => r.Icon.Length > 0);
-        GameTable ById(string name, string summary, IEnumerable<Record> rows) =>
-            new(name, summary, "int", "string", false, new([.. rows.Select(r => new TableEntry(Int(r.Id), Url(r.Icon)))]));
+        GameTable ById(string name, IEnumerable<Record> rows) =>
+            new(name, "int", "string", false, new([.. rows.Select(r => new TableEntry(Int(r.Id), Url(r.Icon)))]));
 
         var colours = new List<TableEntry>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -131,33 +104,32 @@ public sealed class GameIconGenerator : IIncrementalGenerator
 
         var tables = new List<GameTable>
         {
-            ById("Abilities", "Icon URLs of the game data's ability records, by ID: a sim report's damage sources.", WithIcon(EntityType.Ability)),
-            ById("Effects", "Icon URLs of the game data's effect records, by ID: a sim report's auras.", WithIcon(EntityType.Effect)),
-            new("Names", "Icon URLs by name, from the first ability, effect, talent or gear record of that name with an icon.", "string", "string", true,
+            ById("Abilities", WithIcon(EntityType.Ability)),
+            ById("Effects", WithIcon(EntityType.Effect)),
+            new("Names", "string", "string", true,
                 new([.. NameTypes.SelectMany(WithIcon)
                     .Where(r => r.Name.Trim().Length > 0)
                     .GroupBy(r => r.Name.ToLowerInvariant()).Select(g => g.First())
                     .OrderBy(r => r.Name, StringComparer.Ordinal)
                     .Select(r => new TableEntry(GameTables.Literal(r.Name), Url(r.Icon)))])),
-            ById("StatEnchants", "Icon URLs of the game data's enchant records, by ID.", WithIcon(EntityType.Enchant)),
-            ById("GemItems", "Icon URLs of the game data's gem records, by ID: each gem of each size (\"Splendid Amethyst\").", WithIcon(EntityType.Gem)),
-            new("Gems", "Icon URLs of the gem colours, by name (\"Sapphire\"): the first gem record of each colour.", "string", "string", false,
+            ById("StatEnchants", WithIcon(EntityType.Enchant)),
+            ById("GemItems", WithIcon(EntityType.Gem)),
+            new("Gems", "string", "string", false,
                 new([.. colours.OrderBy(c => c.Key, StringComparer.Ordinal)])),
-            new("Heroes", "Hero portrait URLs, by hero name.", "string", "string", true,
+            new("Heroes", "string", "string", true,
                 new([.. WithIcon(EntityType.Hero).OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new TableEntry(GameTables.Literal(r.Name), Url(r.Icon)))])),
-            new("WeaponHeroes", "The heroes of each weapon ability's weapon, by ability ID.", "int", "string[]", false,
+            new("WeaponHeroes", "int", "string[]", false,
                 new([.. Of(EntityType.Ability).Where(r => r.Weapon)
                     .Select(r => new TableEntry(Int(r.Id), "[" + string.Join(", ", r.Heroes.Select(GameTables.Literal)) + "]"))])),
-            new("AugmentationMaxRanks", "The highest rank of each aspect, sigil and protective enchant, by ID.", "int", "int", false,
+            new("AugmentationMaxRanks", "int", "int", false,
                 new([.. new[] { EntityType.Aspect, EntityType.Sigil, EntityType.ProtectiveEnchant }.SelectMany(Of).OrderBy(r => r.Id)
                     .Where(r => r.MaxRank != 0).Select(r => new TableEntry(Int(r.Id), Int(r.MaxRank)))])),
-            new("GlyphMaxRanks", "The highest rank of each glyph, by ID.", "int", "int", false,
+            new("GlyphMaxRanks", "int", "int", false,
                 new([.. Of(EntityType.Glyph).Where(r => r.MaxRank != 0).Select(r => new TableEntry(Int(r.Id), Int(r.MaxRank)))])),
         };
         return new Export(new([.. tables]), buildDate);
     }
 
-    /// <summary>The document as a <see cref="Record"/>; a hero's icon is its portrait. Null for a document of no table's type.</summary>
     private static Record? RecordOf(EntityDocument? document)
     {
         if (document == null || !Types.TryGetValue(EntityTypes.TypeOf(document), out var read)) return null;

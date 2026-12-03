@@ -11,7 +11,6 @@ using Superpower;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The formatter, target selection, and the document and vocabulary the visual action-list editor reads.</summary>
 public class AplEditorTests
 {
     [Theory]
@@ -144,7 +143,6 @@ public class AplEditorTests
     public void Cooldown_Reads_The_Ability_By_Its_Action_List_Name()
     {
         var (hero, ctx) = Fight(100);
-        // Game data: Cold Snap (ability 1020) has 2 charges.
         var charges = AplParser.ParseExpression("cooldown.cold_snap.charges");
         Assert.Equal(2, charges.EvaluateNumeric(hero, ctx));
         Assert.True(AplParser.ParseActionLine("cold_snap")!.Execute(hero, ctx));
@@ -187,7 +185,6 @@ public class AplEditorTests
             ],
             actions);
 
-        // Each list's lines are together, the default list first.
         var (written, errors) = AplDocument.Write(actions);
         Assert.Empty(errors);
         Assert.Equal("""
@@ -220,7 +217,6 @@ public class AplEditorTests
         var actions = AplDocument.Parse(text);
         Assert.Equal(new AplDocumentAction("ice_blitz", "buff.chill.up", Arguments: "line_cd=5", UseOffGcd: true, UseWhileCasting: true), actions[0]);
         Assert.Equal(new AplDocumentAction("frost_bolt"), actions[1]);
-        // A list action keeps the argument as written: only an ability action reads it.
         Assert.Equal((false, "use_off_gcd=1"), (actions[2].UseOffGcd, actions[2].Arguments));
 
         var (written, errors) = AplDocument.Write(actions);
@@ -257,7 +253,6 @@ public class AplEditorTests
             ],
             actions);
 
-        // The op is written when it is not set, and the default when it is not 0.
         var (written, errors) = AplDocument.Write(actions);
         Assert.Empty(errors);
         Assert.Equal("""
@@ -332,8 +327,6 @@ public class AplEditorTests
         Assert.Equal("APL: Rime has no ability named `no_such_ability`.", error.Message);
     }
 
-    // The action a decision casts with one enemy at full health, or null when nothing is cast. Frost Bolt has a cast
-    // time; Cold Snap is instant and spends a charge.
     private static string? CastBy(string script)
     {
         var (hero, ctx) = Fight(100);
@@ -346,16 +339,11 @@ public class AplEditorTests
     }
 
     [Theory]
-    // run_action_list runs the named list.
     [InlineData("actions+=/run_action_list,name=st\nactions+=/frost_bolt\nactions.st+=/cold_snap", "cold_snap")]
-    // A false condition skips the list action.
     [InlineData("actions+=/run_action_list,name=st,if=target.health.pct<50\nactions+=/frost_bolt\nactions.st+=/cold_snap", "frost_bolt")]
-    // The actions after run_action_list do not run, even when nothing in the list is cast.
     [InlineData("actions+=/run_action_list,name=st\nactions+=/frost_bolt\nactions.st+=/cold_snap,if=target.health.pct<50", null)]
-    // The action after call_action_list runs when nothing in the list is cast.
     [InlineData("actions+=/call_action_list,name=st\nactions+=/frost_bolt\nactions.st+=/cold_snap,if=target.health.pct<50", "frost_bolt")]
     [InlineData("actions+=/call_action_list,name=st\nactions+=/frost_bolt\nactions.st+=/cold_snap", "cold_snap")]
-    // Lists that name each other end.
     [InlineData("actions+=/call_action_list,name=a\nactions+=/frost_bolt\nactions.a+=/call_action_list,name=b\nactions.b+=/run_action_list,name=a", "frost_bolt")]
     public void List_Actions_Move_The_Decision(string script, string? cast) =>
         Assert.Equal(cast, CastBy(script));
@@ -405,7 +393,6 @@ public class AplEditorTests
             Assert.Contains(name, vocabulary.Abilities);
             Assert.Equal(ability.Name, new AplAction { AbilityName = name.Slug }.ResolveAbility(hero)?.Name);
         }
-        // Every weapon ability, whichever weapon the hero has.
         foreach (var weapon in Catalog.AllWeapons)
         {
             weapon.Equip(Catalog.CreateHero("Rime"));
@@ -418,7 +405,6 @@ public class AplEditorTests
 
         foreach (var resource in vocabulary.Resources) Assert.NotNull(hero.FindResource(resource.Slug));
 
-        // Every aura is found by its slug once it is up.
         Assert.Contains(new AplName("glacial_assault", "Glacial Assault"), vocabulary.Auras);
         var aura = AuraDef.Internal("Frost's Edge Test", 10);
         hero.Auras.Apply(aura, ctx.CurrentTime);

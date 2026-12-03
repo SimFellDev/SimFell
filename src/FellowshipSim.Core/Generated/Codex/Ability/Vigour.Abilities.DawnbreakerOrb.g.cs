@@ -4,79 +4,54 @@ namespace FellowshipSim.Core.Heroes.Vigour.Abilities;
 
 partial class DawnbreakerOrb
 {
-    /// <summary>Dawnbreaker Orb, ability 992 of the game data.</summary>
     public const int AbilityId = 992;
 
-    /// <summary>Game data: <c>name</c> of ability 992.</summary>
     public const string AbilityName = "Dawnbreaker Orb";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 992.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Vigor_DawnSphere_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 992.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Power;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 992.</summary>
     public const int AbilityCooldown = 10;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 992.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 992.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 992.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 992.</summary>
     public const int AbilityCost = 2;
 
-    /// <summary>Game data: <c>resource</c> of ability 992.</summary>
     public const string AbilityResource = "Radiant Rune";
 
-    /// <summary>Game data: the tuning values of ability 992.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Damage.IntellectCoefficient</c> of ability 992; Dawnbreaker Orb (effect 1311).</summary>
         public const double DamageIntellectCoefficient = 5.328;
 
-        /// <summary>Game data: tuning <c>Heal.IntellectCoefficient</c> of ability 992; effect 1310.</summary>
         public const double HealIntellectCoefficient = 7.225;
 
-        /// <summary>Game data: tuning <c>HealAppliesAbsorb.AbsorbDuration</c> of ability 992; Meticulous Runesmith (ability 1563).</summary>
         public const int HealAppliesAbsorbAbsorbDuration = 12;
 
-        /// <summary>Game data: tuning <c>ManaCost</c> of ability 992.</summary>
         public const int ManaCost = 128;
 
-        /// <summary>Game data: tuning <c>Orb.Lifetime</c> of ability 992.</summary>
         public const int OrbLifetime = 5;
 
-        /// <summary>Game data: tuning <c>Orb.Radius</c> of ability 992.</summary>
         public const int OrbRadius = 500;
 
-        /// <summary>Game data: tuning <c>Orb.TravelSpeed</c> of ability 992.</summary>
         public const int OrbTravelSpeed = 2200;
 
-        /// <summary>Game data: tuning <c>ResourceCost</c> of ability 992.</summary>
         public const int ResourceCost = 2;
 
-        /// <summary>Game data: tuning <c>ResourceFractionGainPerHit</c> of ability 992.</summary>
         public const double ResourceFractionGainPerHit = 0.08;
 
-        /// <summary>Game data: tuning <c>SpiritProcBuff.NextRuneSpenderIncreasedPower.Duration</c> of ability 992; Harmonizing Refractions (effect 2294), talent Harmonizing Refractions (legendary power 395).</summary>
         public const int SpiritProcBuffNextRuneSpenderIncreasedPowerDuration = 18;
 
-        /// <summary>Game data: tuning <c>SpiritProcBuff.NextRuneSpenderIncreasedPower.Multiplier, Vigour.Talent.SpiritProcBuff.NextRuneSpenderIncreasedPower.Multiplier</c> of ability 992; Harmonizing Refractions (effect 2294), talent Harmonizing Refractions (legendary power 395).</summary>
         public const double SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier = 1.5;
 
-        /// <summary>Game data: tuning <c>Talent.IncreasedCriticalStrikeChance</c> of ability 992; talent Meticulous Runesmith (talent 179), CritChance Additive.</summary>
         public const double TalentIncreasedCriticalStrikeChance = 0.25;
 
-        /// <summary>Game data: tuning <c>Talent.PingPong.PassiveDamageAndHealScaler</c> of ability 992; talent Light's Reverence (legendary power 565).</summary>
         public const double TalentPingPongPassiveDamageAndHealScaler = 1.25;
 
-        /// <summary>Game data: tuning <c>Vigour.InstantResourceGain.Buff.RuneAbilityEnhancementMultiplier</c> of ability 992; Runic Proliferation (effect 1334).</summary>
         public const double InstantResourceGainBuffRuneAbilityEnhancementMultiplier = 1.2;
     }
 }

@@ -14,14 +14,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Where and why the party dies in a healer hero's sim of a logged dungeon fight, beside the log's same statistics. For
-/// each healer's fight: each member's max health, damage a second and healing a second by source (the healer hero, the
-/// member itself, other players), absorbs by source, the five-second damage bursts as shares of max health, and each
-/// death with its 10 s before: health, damage, healing, absorbs and the healer's casts. HEALER_DEATHS=&lt;hero&gt; or all
-/// runs it (HEALER_DEATHS_FIGHTS sim fights, default 100, 4 threads, deaths on and off); the text goes to
-/// data/research/tank-healer/healer-sim-deaths/measure-&lt;label&gt;.txt (HEALER_DEATHS_LABEL, default "measure").
-/// </summary>
 public class HealerDeathMeasureTests(ITestOutputHelper output)
 {
     private const int Threads = 4;
@@ -74,14 +66,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
 
     private static readonly object FileLock = new();
 
-    /// <summary>
-    /// A DPS player's own mitigation and own healing, over every whole-fight file, by hero. For each enemy hit on the player
-    /// outside Storm Shield, Martial Command and Grand Melee: the damage before the absorbs (the health loss amount −
-    /// min(absorbed, amount), plus absorbed) over the damage-taken formula's (the unmitigated amount × ArmorMultiplier of the
-    /// player's combatantinfo Armor for a hit with the Armor flag of its creature slot's preset). Then the player's own heals
-    /// and own absorbs over the damage before the absorbs of all its hits. HEALER_DPS_SELF=1 runs it; the text goes to
-    /// healer-sim-deaths/dps-self.txt.
-    /// </summary>
     [Fact]
     public void A_Dps_Players_Own_Mitigation_And_Healing()
     {
@@ -100,7 +84,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                 }
             }
         }
-        // Per hero: pre and formula outside the modelled auras, pre of all hits, own heals, own absorbs, hits of no slot.
         var byHero = new Dictionary<string, double[]>();
         var perFight = new List<(string Hero, string Fight, double[] Sums)>();
         foreach (string path in WholeFightFiles.All())
@@ -180,15 +163,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         File.WriteAllText(Path.Combine(dir, "dps-self.txt"), text.ToString());
     }
 
-    /// <summary>
-    /// The stops and the members hit of creature abilities over a dungeon's whole-fight files. HEALER_STOPS names the
-    /// abilities by ID (comma separated) and HEALER_STOPS_DUNGEON the dungeon (default Cithrel's Fall). For each ability and
-    /// file: begun casts, the casts the tank, the DPS heroes and the healer interrupt (an <c>interrupt</c> naming the ability)
-    /// with their median seconds into the cast, the casts stopped with no interrupt (the instance's next <c>begincast</c> or
-    /// its death before a <c>cast</c>), and of the completed casts the picked member's hits (the cast's target when it is a
-    /// member, else the tank) and the other members' hits, within the ability's cast end plus its channel and 1 s. The text
-    /// goes to healer-sim-deaths/stops.txt.
-    /// </summary>
     [Fact]
     public void Stops_And_Members_Hit_Of_Creature_Abilities()
     {
@@ -220,11 +194,10 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                 var slot = slots[ability];
                 var logIds = slot.Hits.Select(h => LogIds.Effect(h.EffectId)).Append(ability).ToHashSet();
                 double window = slot.ChannelTime + 1.0;
-                // Per instance: the begun cast's time; per completed cast: its time, picked member and members hit.
                 var begun = new Dictionary<(int, int), double>();
                 var debuffed = new Dictionary<(int, int), double>();
                 var casts = new List<(double T, int Picked, HashSet<int> Hit)>();
-                long[] c = new long[8]; // begun, tank stops, dps stops, healer stops, other stops, completed, picked hits, other hits
+                long[] c = new long[8];
                 foreach (var e in events.EnumerateArray())
                 {
                     string type = e.GetProperty("type").GetString()!;
@@ -246,7 +219,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                             if (begun.Remove((source, instance)))
                             {
                                 c[4]++;
-                                // The stop's time: the first debuff of a player's on the instance in the cast.
                                 if (debuffed.TryGetValue((source, instance), out double into)) ccSeconds[ability].Add(into);
                             }
                             debuffed.Remove((source, instance));
@@ -312,8 +284,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
 
     private readonly Dictionary<int, long> _otherChances = [];
 
-    // The enemies' unmitigated damage a second on the members other than the tank, by ability: the log's against the sim's
-    // with no deaths (its first 100 fights' series), each a second of the member's fight.
     private static void WriteAbilities(StringBuilder text, LogFight log, SimFight sim)
     {
         var logBy = log.Members.Where(m => m.Role != Role.Tank).SelectMany(m => m.Hits)
@@ -338,23 +308,14 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         }
     }
 
-    // Storm Shield, Martial Command and Grand Melee: the auras a party member's damage taken has from other sources.
-    // With them, every aura of the replay's party buffs and every aura of a healer hero's classes (its abilities, talents and
-    // legendaries) that changes the damage a member takes: the sim's healer puts those on a member itself.
     private static readonly IReadOnlySet<int> ModelledAuras = MemberDamageTakenAuras.All;
 
     private static int LogIdOf(AuraDef aura) => aura.LogId;
 
-    /// <summary>
-    /// The tank's auras on the other players at the enemies' hits, over every whole-fight file: for each tank hero, each
-    /// aura the tank gives another player on 1% or more of those players' unmitigated damage, its share, by fight.
-    /// HEALER_TANK_AURAS=1 runs it; the text goes to healer-sim-deaths/tank-auras.txt.
-    /// </summary>
     [Fact]
     public void A_Tanks_Auras_On_The_Other_Players()
     {
         if (Environment.GetEnvironmentVariable("HEALER_TANK_AURAS") != "1") return;
-        // Per tank hero: allies' unmitigated, and per aura the part under it; per fight the same.
         var total = new Dictionary<string, double>();
         var under = new Dictionary<(string Hero, int Aura), double>();
         var fights = new Dictionary<string, List<string>>();
@@ -421,11 +382,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         File.WriteAllText(Path.Combine(dir, "tank-auras.txt"), text.ToString());
     }
 
-    /// <summary>
-    /// The auras on each member at the enemies' hits of a healer's fight: for each aura on 2% or more of a role's
-    /// unmitigated damage, its share, and the damage before the absorbs over the unmitigated amount under it and without it.
-    /// The amount before the absorbs is the health loss (amount − min(absorbed, amount)) + absorbed. HEALER_AURAS=1 runs it; the text goes to healer-sim-deaths/auras.txt.
-    /// </summary>
     [Theory]
     [MemberData(nameof(Fights))]
     public void Auras_On_The_Members_At_The_Enemies_Hits(string heroName, string file, int healerId)
@@ -441,7 +397,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         var abilities = root.GetProperty("master_data").GetProperty("abilities").EnumerateArray()
             .GroupBy(a => a.GetProperty("gameID").GetInt32()).ToDictionary(g => g.Key, g => (Name: g.First().GetProperty("name").GetString() ?? "", Type: g.First().GetProperty("type").GetString() ?? ""));
         var active = roles.Keys.ToDictionary(k => k, _ => new HashSet<int>());
-        // Per role: unmitigated and before-absorb sums overall, by school type, and under each aura.
         var total = new Dictionary<string, (double U, double P)>();
         var byType = new Dictionary<(string Role, string Type), (double U, double P)>();
         var under = new Dictionary<(string Role, int Aura), (double U, double P)>();
@@ -470,7 +425,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                     double unmit = u.GetDouble();
                     double amount = e.TryGetProperty("amount", out var am) ? am.GetDouble() : 0;
                     double absorbed = e.TryGetProperty("absorbed", out var ab) ? ab.GetDouble() : 0;
-                    // The health loss (WP20) and the absorbed part.
                     double pre = amount - Math.Min(absorbed, amount) + absorbed;
                     void Add<TKey>(Dictionary<TKey, (double U, double P)> d, TKey key) where TKey : notnull
                     {
@@ -479,7 +433,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                     }
                     Add(total, role);
                     Add(byType, (role, abilities.GetValueOrDefault(ability).Type ?? "?"));
-                    // A hit no absorb took: its amount is the damage after mitigation, with no reading of the absorbs.
                     if (absorbed == 0)
                     {
                         Add(byType, (role + " no absorb", abilities.GetValueOrDefault(ability).Type ?? "?"));
@@ -512,10 +465,8 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         lock (FileLock) File.AppendAllText(Path.Combine(dir, "auras.txt"), text.ToString());
     }
 
-    /// <summary>The healing source of a heal or an absorb on a member.</summary>
     private enum Source { Healer, Self, Other }
 
-    /// <summary>One member's side of a fight: its totals and its time series.</summary>
     private sealed class Member(string name, Role role, string hero, bool isHealer)
     {
         public readonly string Name = name;
@@ -550,7 +501,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         return health;
     }
 
-    // The window's statistics of one death, each a share of the member's max health.
     private static (double Loss, double Healer, double Self, double Other, double Absorbed, double H10, double H5, double H2) WindowOf(Member m, double t)
     {
         double from = t - Window;
@@ -563,8 +513,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             HealthAt(m, from) / max, HealthAt(m, t - 5) / max, HealthAt(m, t - 2) / max);
     }
 
-    // The five-second losses of a member at each second it was alive, as shares of max health: 90th and 99th percentile,
-    // and the share above 0.5 and above 1.
     private static (double P90, double P99, double Over50, double Over100) Bursts(IEnumerable<Member> members, double seconds)
     {
         var all = new List<double>();
@@ -632,7 +580,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>The log's side of a fight.</summary>
     private sealed class LogFight
     {
         public string Name = "";
@@ -674,7 +621,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                 int target = e.TryGetProperty("targetID", out var tg) ? tg.GetInt32() : -1;
                 double Num(string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
                 string Ability() => abilities.GetValueOrDefault(e.TryGetProperty("abilityGameID", out var a) ? a.GetInt32() : 0, "?");
-                // A dead member is back at its next event as a source.
                 if (byId.ContainsKey(source) && type is "cast" or "damage" or "heal" or "begincast" && deadSince.Remove(source, out double since))
                     byId[source].DeadSeconds += t - since;
                 if (byId.TryGetValue(target, out var member) && e.TryGetProperty("targetResources", out var tr) && tr.ValueKind == JsonValueKind.Object
@@ -749,7 +695,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
     private static string Casts(IEnumerable<(double T, string Ability)> casts, double t) =>
         string.Join(" ", casts.Where(c => c.T > t - Window && c.T <= t).GroupBy(c => c.Ability).Select(g => $"{g.Key}×{g.Count()}"));
 
-    /// <summary>The sim's side of a fight: every sim fight's members, over the run.</summary>
     private sealed class SimFight
     {
         public bool DeathsOn;
@@ -771,7 +716,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             var sim = new MonteCarloSimulator(() =>
             {
                 var hero = HeroImporter.Import(build);
-                // The hero is the worker's for every fight: its casts go to the fight in progress.
                 List<(double, string)>? current = null;
                 hero.OnCastCompleted += (ability, _, at) => current?.Add((at.TotalSeconds, ability.Name));
                 var members = new Dictionary<PartyMember, Member>();
@@ -781,7 +725,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                     string name = absorb.Ability?.Name ?? $"effect {absorb.EffectId}";
                     m.AbsorbByName[name] = m.AbsorbByName.GetValueOrDefault(name) + amount;
                 };
-                // The party is made after the fight begins: the members are read at its first event.
                 hero.FightBegun += ctx => ctx.Schedule(SimTime.Zero, c => current = Attach(hero, c, all, members), "Measure");
                 return hero;
             }, AplParser.ParseScript(actions));
@@ -792,7 +735,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                 DeathsOn = deaths, Fights = result.Iterations, Seconds = result.DurationSeconds, Hps = result.MeanHps ?? 0,
                 RawHps = result.MeanRawHps ?? 0, Dps = result.MeanDps,
             };
-            // The members of every fight merged by name; deaths keep their fight's casts.
             var merged = new Dictionary<string, Member>();
             int fight = 0;
             foreach (var (members, casts, wipes) in all)
@@ -815,7 +757,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                         into.Overheal[i] += m.Overheal[i];
                         into.Absorb[i] += m.Absorb[i];
                     }
-                    // The series of the first 100 fights: the bursts and the death windows read them.
                     if (fight < 100)
                     {
                         var copy = new Member(m.Name + "#" + fight, m.Role, m.Hero, m.IsHealer) { MaxHealth = m.MaxHealth };
@@ -870,7 +811,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                         m.Absorbs.Add((t, taken.Absorbed, Source.Healer));
                     }
                     m.Samples.Add((t, member.Health.Current));
-                    // The killing hit raises its result after the death.
                     if (member.Health.IsDead && m.Deaths.Count > 0 && m.Deaths[^1] is { Ability: "" } d && d.T == t)
                         m.Deaths[^1] = d with { Ability = hit.AbilityName };
                 };
@@ -907,7 +847,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             text.AppendLine($"sim, deaths {(DeathsOn ? "on" : "off")}: {Fights} fights of {Seconds:F0} s, MeanHps {Hps:F0} MeanRawHps {RawHps:F0} DPS {Dps:F0},"
                 + $" deaths {Members.Sum(m => m.Deaths.Count) / (double)Fights:F2} a fight, wipes {Wipes / (double)Fights:F2} a fight");
             WriteMembers(text, Members, Seconds, Fights);
-            // The bursts over the first 100 fights' series.
             foreach (var role in new[] { Role.Tank, Role.Healer, Role.Dps })
             {
                 var b = Bursts(Owners.Where(o => o.Member.Role == role).Select(o => o.Member), Seconds);
@@ -917,7 +856,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             int sampled = Math.Min(100, Fights);
             var series = Owners.Select(o => o.Member).ToList();
             var castsOf = Owners.ToDictionary(o => o.Member, o => o.Casts);
-            // Chains of deaths: a death within 10 s of the one before is of its chain. The first death's role and killing hit.
             var chains = new Dictionary<string, int>();
             var sizes = new List<int>();
             foreach (var fight in series.GroupBy(m => m.Name[(m.Name.LastIndexOf('#') + 1)..]))
@@ -941,7 +879,6 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                     .Select(g => $"{g.Key} {g.Count() / (double)sampled:F2}");
                 text.AppendLine($"  {role} killed by: {string.Join(", ", killers)}");
             }
-            // The deaths of the first fight in detail.
             WriteDeaths(text, series, sampled, (m, t) => Casts(castsOf[m], t), 60, m => m.Name.EndsWith("#0"));
         }
     }

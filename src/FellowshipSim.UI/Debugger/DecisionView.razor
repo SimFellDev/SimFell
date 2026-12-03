@@ -1,5 +1,4 @@
 @inject AplDebuggerState State
-@* The decision on show: the controls to step through the fight, the action lines it read and the hero at its time. *@
 @if (State.Trace is { } trace && State.Decision is { } decision)
 {
     <Card Title="Decisions" Count="@($"{State.Index + 1} / {trace.Decisions.Count}")" CountTitle="Decision on show, of the fight's decisions">
@@ -53,7 +52,6 @@
 @code {
     private string _time = "";
 
-    // Seconds ("138", "138.5") or minutes and seconds ("2:18").
     private static double? Seconds(string text)
     {
         var parts = text.Trim().Split(':');

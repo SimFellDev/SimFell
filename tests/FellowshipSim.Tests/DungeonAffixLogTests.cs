@@ -6,10 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Dungeon affixes against the whole-fight files in data/fights: each file's <c>dungeonstart</c> affixes have a class and the
-/// import writes them. Without whole-fight files it does nothing.
-/// </summary>
 public class DungeonAffixLogTests(ITestOutputHelper output)
 {
     private static IEnumerable<int> AffixesOf(JsonElement dungeonFight) => dungeonFight.GetProperty("affixes").EnumerateArray().Select(a => a.GetInt32());
@@ -32,7 +28,6 @@ public class DungeonAffixLogTests(ITestOutputHelper output)
             }
             string zone = document.RootElement.GetProperty("fight").GetProperty("gameZone").GetProperty("name").GetString()!;
             dungeons.Add(zone);
-            // A run of level 82 is no difficulty of the game's table and the import refuses it.
             int level = document.RootElement.GetProperty("fight").GetProperty("difficultyLevel").GetInt32();
             if (DifficultyScaling.WithDifficulty(level) == null) continue;
             var dungeon = DungeonReader.FromFight(document.RootElement);

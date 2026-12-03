@@ -3,11 +3,6 @@ using FellowshipSim.Core.Heroes.Helena.Abilities;
 
 namespace FellowshipSim.Core.Customization.Legendaries;
 
-/// <summary>
-/// Legendary power 391: "Your Charge ability triggers a free Shockwave upon impact. Additionally, enemies that take damage
-/// from your Shockwave deal 5% reduced physical damage to you for 5 seconds." The debuff is effect 2429. UNVERIFIED: no log
-/// has it; the free Shockwave is taken to deal Shockwave's hits.
-/// </summary>
 public partial class VanguardsAdvance : Legendary
 {
     public override void Bind(Hero hero)

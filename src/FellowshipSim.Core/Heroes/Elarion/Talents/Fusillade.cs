@@ -2,9 +2,6 @@ using FellowshipSim.Core.Heroes.Elarion.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Elarion.Talents;
 
-/// <summary>
-/// Talent 128: Heartseeker Barrage's channel time and critical strike chance are increased.
-/// </summary>
 public partial class Fusillade : Talent
 {
     public const double CritChance = 0.2;

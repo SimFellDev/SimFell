@@ -4,12 +4,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Replays every downloaded fight (data/fights) for its Tariq players alone, and prints per damage ID how the engine's
-/// hits compare with the log's, and the replay's most common issues. With no such fight downloaded it does nothing.
-/// TARIQ_FIGHT (a report code, or report code and fight ID as "code_fight") limits it to one fight.
-/// Run with: dotnet test --filter TariqReplayTests
-/// </summary>
 public class TariqReplayTests(ITestOutputHelper output)
 {
     [Fact]
@@ -24,14 +18,11 @@ public class TariqReplayTests(ITestOutputHelper output)
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero == "Tariq"))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
-                // TARIQ_CHARACTER_JSON writes the imported character (the smoke tests' fixture comes from fight 4's).
                 if (Environment.GetEnvironmentVariable("TARIQ_CHARACTER_JSON") is { } characterFile)
                 {
                     File.WriteAllText(characterFile, System.Text.Json.JsonSerializer.Serialize(script.Character,
                         new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
                 }
-                // TARIQ_PROFILE writes it as a .simc profile, less the augmentations and glyphs the catalog does not have
-                // (data/profiles/Tariq comes from fight 4's).
                 if (Environment.GetEnvironmentVariable("TARIQ_PROFILE") is { } profileFile)
                 {
                     var build = script.Character!;
@@ -70,7 +61,6 @@ public class TariqReplayTests(ITestOutputHelper output)
         {
             output.WriteLine($"{group.Count(),5} [{group.Key.Category}] {group.Key.Subject}: {group.First().Message}");
         }
-        // TARIQ_ISSUE prints the first issues whose subject contains it, with their times.
         if (Environment.GetEnvironmentVariable("TARIQ_ISSUE") is { } subject)
         {
             foreach (var issue in result.Steps.SelectMany(s => s.Issues).Where(i => i.Subject?.Contains(subject) == true).Take(15))
@@ -86,7 +76,6 @@ public class TariqReplayTests(ITestOutputHelper output)
             output.WriteLine($"forced {forced.Count()}: {forced.First()}");
         }
         output.WriteLine("");
-        // TARIQ_STEPS writes each step's time, ability, Fury (engine and log), the engine's haste and Spirit (engine and log).
         if (Environment.GetEnvironmentVariable("TARIQ_STEPS") is { } steps)
         {
             File.WriteAllLines(steps, result.Steps.Select(s =>

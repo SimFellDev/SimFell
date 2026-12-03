@@ -5,14 +5,8 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A fight's party download (<see cref="FellowshipLogsReports.DownloadFightAsync(FellowshipLogsClient, string, int, Stream, IProgress{string}?, CancellationToken)"/>):
-/// its events query, its fight and its pages, over <see cref="FellowshipLogsFromFight"/> answering from a whole-fight file.
-/// No test calls a network address.
-/// </summary>
 public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
 {
-    // A whole-fight file of five events, three at the time 200, with a fight as the party download's query returns it.
     private const string Fight = """
         {"report_code":"rf7qpV3tATCx86hN","report_start_time":1000,
          "fight":{"id":6,"startTime":100,"endTime":400,"name":"Cithrel's Fall","difficultyLevel":50,"gameZone":{"id":7,"name":"Cithrel's Fall"},
@@ -25,7 +19,6 @@ public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
                    {"timestamp":300,"type":"death","targetID":9}]}
         """;
 
-    // The requests of the client, in turn, then forwarded.
     private sealed class Recorded(HttpMessageHandler inner) : DelegatingHandler(inner)
     {
         public readonly List<JsonElement> Queries = [];
@@ -90,7 +83,6 @@ public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
     [Fact]
     public async Task A_Party_Download_Equals_The_Whole_Fight_File_It_Reads_Event_For_Event()
     {
-        // The smallest whole-fight file, at a page size that cuts it between events of one time many times over.
         string? path = WholeFightFiles.All().OrderBy(p => new FileInfo(p).Length).FirstOrDefault();
         if (path == null)
         {

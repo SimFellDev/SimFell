@@ -4,61 +4,42 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 partial class Nettlebolt
 {
-    /// <summary>Nettlebolt, ability 1076 of the game data.</summary>
     public const int AbilityId = 1076;
 
-    /// <summary>Game data: <c>name</c> of ability 1076.</summary>
     public const string AbilityName = "Nettlebolt";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1076.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Sylvie_AbilityIcon_02_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1076.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Basic;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1076.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1076.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTime</c> of ability 1076; tuning <c>CastTime</c>.</summary>
     public const double AbilityCastTime = 1.5;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1076.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1076.</summary>
     public const int AbilityCost = 5;
 
-    /// <summary>Game data: <c>resource</c> of ability 1076.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: <c>range</c> of ability 1076.</summary>
     public const int AbilityRange = 3000;
 
-    /// <summary>Game data: the tuning values of ability 1076.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>ButterflyHealProc.AdditionalProjectiles</c> of ability 1076; ability 1049, talent Sprouting Nettles (talent 659).</summary>
         public const int ButterflyHealProcAdditionalProjectiles = 2;
 
-        /// <summary>Game data: tuning <c>ButterflyHealProc.CritChanceAdder</c> of ability 1076; ability 1049, talent Sprouting Nettles (talent 659).</summary>
         public const int ButterflyHealProcCritChanceAdder = 4;
 
-        /// <summary>Game data: tuning <c>ButterflyHealProc.DelayBetweenProjectiles</c> of ability 1076; ability 1049, talent Sprouting Nettles (talent 659).</summary>
         public const double ButterflyHealProcDelayBetweenProjectiles = 0.03;
 
-        /// <summary>Game data: tuning <c>IntellectCoefficient</c> of ability 1076.</summary>
         public const double IntellectCoefficient = 2.244;
 
-        /// <summary>Game data: tuning <c>ManaCost</c> of ability 1076.</summary>
         public const int ManaCost = 5;
 
-        /// <summary>Game data: tuning <c>Spread</c> of ability 1076.</summary>
         public const double Spread = 0.1;
 
-        /// <summary>Game data: tuning <c>Talent.ButterflyHealProc.AdditionalCrit</c> of ability 1076; ability 1049, talent Sprouting Nettles (talent 659), CritChance Additive.</summary>
         public const double TalentButterflyHealProcAdditionalCrit = 0.2;
     }
 }

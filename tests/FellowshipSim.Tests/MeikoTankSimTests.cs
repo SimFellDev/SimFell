@@ -10,19 +10,12 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Meiko's tank sims of three imported fights with a Meiko tank, in the dungeons of a merged WP16 run (Empyrean Sands
-/// 7Zmfx9gq6HjvThzc fight 2 and GXFz3pZ94aQr2chV fight 3, Cithrel's Fall Hzc78X3TFPvMVnhb fight 3): the log's character,
-/// dungeon and party, Meiko's default action list, <c>incoming_damage=true</c>, 500 fights at 4 threads, against the log's
-/// numbers a second of the fight. MEIKO_SIM=1 runs the sims and writes them beside the logs' numbers. Without the files the tests do nothing.
-/// </summary>
 public class MeikoTankSimTests(ITestOutputHelper output)
 {
     private const int Fights = 500;
     private const int Threads = 4;
 
 
-    /// <summary>The defensive abilities whose casts a minute the sim and the log compare.</summary>
     private static readonly (int Id, string Name)[] Defensives =
     [
         (StoneShield.AbilityId, StoneShield.AbilityName),
@@ -32,23 +25,11 @@ public class MeikoTankSimTests(ITestOutputHelper output)
         (DoublePalmStrike.AbilityId, DoublePalmStrike.AbilityName),
     ];
 
-    /// <summary>
-    /// A tank's numbers a second of a fight, the log's or the sim's. <see cref="CastsPerMinute"/> has every ability the hero
-    /// cast, by ability ID.
-    /// </summary>
-    /// <summary>Name of each ability a sim's Meiko cast, by ability ID.</summary>
     private static readonly ConcurrentDictionary<int, string> AbilityNames = new();
 
     public sealed record TankNumbers(double Seconds, double Dtps, double NetDamage, double SelfHealing, double SelfAbsorbed, double Dps,
         IReadOnlyDictionary<int, double> CastsPerMinute);
 
-    /// <summary>
-    /// The log's numbers of <paramref name="player"/> (data/research/tank-healer/absorb-driver/answer.md). L is Σ
-    /// <see cref="HitTakenPair.LogHealthLoss"/> over the hits of the slice's exact replay, X the parts of other players'
-    /// <c>absorbed</c> events on the hero's enemy hits, O the parts of its own, and H the hero's heals on itself. DTPS is L + X,
-    /// the net damage L + X − H, self-healing the hero's heals on itself with their overheal, self-absorbed O. DPS is the damage
-    /// of the hero and its pets on enemies, absorbed parts included.
-    /// </summary>
     public static TankNumbers LogNumbers(byte[] raw, int player)
     {
         var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player));
@@ -98,10 +79,6 @@ public class MeikoTankSimTests(ITestOutputHelper output)
             damage / seconds, casts.ToDictionary(c => c.Key, c => c.Value / (seconds / 60)));
     }
 
-    /// <summary>
-    /// The sim of <paramref name="raw"/> with its player <paramref name="player"/> as the hero: the log's character, dungeon and
-    /// party, <paramref name="actions"/> (Meiko's default list by default), <c>incoming_damage=true</c>.
-    /// </summary>
     public static (MonteCarloResult Result, TankNumbers Numbers) Sim(byte[] raw, int player, string? actions = null, int fights = Fights)
     {
         actions ??= DefaultActionLists.Read("Meiko", DefaultActionLists.DefaultName)!;
@@ -139,10 +116,6 @@ public class MeikoTankSimTests(ITestOutputHelper output)
         ["Hzc78X3TFPvMVnhb_fight3", 31],
     ];
 
-    /// <summary>
-    /// The exact replay of a fight's Meiko: the damage taken section's engine amount over the log's, over every row and over
-    /// the auto attacks (the rows of an ability named Attack).
-    /// </summary>
     [Theory]
     [MemberData(nameof(Cases))]
     public void A_Replays_Damage_Taken_Calibration(string fight, int player)
@@ -185,10 +158,6 @@ public class MeikoTankSimTests(ITestOutputHelper output)
             output.WriteLine($"  {AbilityNames.GetValueOrDefault(id, id.ToString()),-28} casts a minute log {log.CastsPerMinute.GetValueOrDefault(id),6:F2}  sim {sim.CastsPerMinute.GetValueOrDefault(id),6:F2}");
     }
 
-    /// <summary>
-    /// Training fights of the 7Zmfx9gq6HjvThzc fight 2 Meiko against the default damage pattern, 500 fights of 300 s at 4 threads: the default list casts each defensive ability, and external healing required is lower than the
-    /// same fight's with the defensive abilities' lines out of the list.
-    /// </summary>
     [Fact]
     public void A_Training_Fight_Casts_The_Defensives_And_Needs_Less_External_Healing()
     {

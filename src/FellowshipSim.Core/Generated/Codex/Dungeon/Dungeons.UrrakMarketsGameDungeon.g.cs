@@ -2,49 +2,34 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>Urrak Markets, dungeon 21 of the game data.</summary>
 public partial class UrrakMarketsGameDungeon : GameDungeon
 {
-    /// <summary>Urrak Markets, dungeon 21 of the game data: a FellowshipLogs fight's gameZone ID.</summary>
     public const int DungeonId = 21;
 
-    /// <summary>Game data: <c>name</c> of dungeon 21.</summary>
     public const string DungeonName = "Urrak Markets";
 
-    /// <summary>Game data: <c>description</c> of dungeon 21.</summary>
     public const string DungeonDescription = "In the heart of the Urrak Markets, the goatmen barter lives for orcish promises of enchanted steel and dark sorcery. Beneath the noise of trade, something far grimmer moves. The orc clans prepare their captives for sacrifice, their rituals meant to rouse the demon god Baphumos from his slumber within the forsaken Demonbrand Ruins.";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon 21.</summary>
     public const string DungeonIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Codex_Dungeon_UM_full.webp";
 
-    /// <summary>Game data: the full size image URL of <c>background</c> of dungeon 21.</summary>
     public const string DungeonBackground = "https://cdn.codex.fellowshipanalyzer.com/ui/LoadingScreen_UM_01_full.webp";
 
-    /// <summary>Game data: <c>maxPlayers</c> of dungeon 21.</summary>
     public const int DungeonMaxPlayers = 4;
 
-    /// <summary>Game data: <c>qualifierTime</c> of dungeon 21.</summary>
     public const int DungeonQualifierTime = 815;
 
-    /// <summary>Game data: <c>requiredScore</c> of dungeon 21.</summary>
     public const int DungeonRequiredScore = 160;
 
-    /// <summary>Game data: <c>minimumHeroRank</c> of dungeon 21.</summary>
     public const int DungeonMinimumHeroRank = 0;
 
-    /// <summary>Game data: <c>levelType</c> of dungeon 21.</summary>
     public const string DungeonLevelType = "Adventure";
 
-    /// <summary>Game data: <c>availableForCasual</c> of dungeon 21.</summary>
     public const bool DungeonAvailableForCasual = true;
 
-    /// <summary>Game data: <c>minimumDifficulty</c> of dungeon 21.</summary>
     public const int DungeonMinimumDifficulty = 0;
 
-    /// <summary>Game data: <c>difficulties</c> of dungeon 21.</summary>
     public static readonly int[] DungeonDifficulties = [22, 25, 27, 31, 34, 36, 39, 43, 45, 48, 52];
 
-    /// <summary>Game data: <c>placements</c> of dungeon 21, each creature by its class's ID and a factory of the class.</summary>
     public static readonly CodexPlacement[] DungeonPlacements =
     [
         new(RagingRazorbackGameCreature.ID, () => new RagingRazorbackGameCreature(), -5561.233, -686.018, null),

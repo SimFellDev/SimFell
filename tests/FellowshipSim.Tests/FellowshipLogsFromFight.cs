@@ -6,16 +6,6 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// FellowshipLogs for one raw fight: its report and fight, and each events query's events from a time in pages of
-/// <paramref name="pageSize"/>, each page's next timestamp that of the event after it (so events at that time are in both
-/// pages, as FellowshipLogs has them). An events query's events are those FellowshipLogs returns for its variables: with a
-/// <c>sourceID</c>, the events with that actor as source or as target; <c>Debuffs</c> or <c>Buffs</c> of
-/// <c>Enemies</c>, those auras on enemies; <c>Deaths</c> of <c>Enemies</c>, enemies' deaths; <c>Casts</c> of
-/// <c>Enemies</c>, enemies' casts and begincasts except their melee swings (the ability <c>Attack</c>); a <c>filterExpression</c> of
-/// types (<c>type = "a" or type = "b"</c>), the events of those types; and otherwise every event, which is the party
-/// download's query (no <c>sourceID</c>). A file's <c>playerDetails</c> is the answer's.
-/// </summary>
 internal sealed class FellowshipLogsFromFight(byte[] fight, int pageSize = 10000) : HttpMessageHandler
 {
     private readonly JsonDocument _fight = JsonDocument.Parse(fight);
@@ -49,12 +39,10 @@ internal sealed class FellowshipLogsFromFight(byte[] fight, int pageSize = 10000
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
     }
 
-    // The events of the fight an events query with these variables returns.
     private static Func<JsonElement, bool> Selects(JsonElement root, JsonElement variables)
     {
         var enemies = root.GetProperty("master_data").GetProperty("actors").EnumerateArray()
             .Where(a => a.GetProperty("type").GetString() == "NPC").Select(a => a.GetProperty("id").GetInt32()).ToHashSet();
-        // FellowshipLogs' casts leave out the melee swings (T2qLPpmMkrAtJ9B1 fight 18: 1,845 enemy casts of 4,586).
         var attacks = root.GetProperty("master_data").GetProperty("abilities").EnumerateArray()
             .Where(a => a.GetProperty("name").GetString() == "Attack").Select(a => a.GetProperty("gameID").GetInt64()).ToHashSet();
         int source = variables.TryGetProperty("sourceID", out var s) ? s.GetInt32() : 0;

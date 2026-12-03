@@ -3,10 +3,6 @@ using FellowshipSim.Core.APL;
 
 namespace FellowshipSim.UI.Apl;
 
-/// <summary>
-/// Names, titles, warnings and checks of the editor's action lists. The engine parses and writes the action-list text, so
-/// the editor and the engine read the same grammar.
-/// </summary>
 public static partial class ActionListModel
 {
     [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]*\z")]
@@ -15,7 +11,6 @@ public static partial class ActionListModel
     [GeneratedRegex(@"^(and|or|not)\z", RegexOptions.IgnoreCase)]
     private static partial Regex OperatorPattern();
 
-    /// <summary>The distinct problems of the tokens of <paramref name="check"/>, in token order.</summary>
     public static IReadOnlyList<string> ProblemsOf(AplExpressionCheck? check) =>
         (check?.Tokens ?? []).Select(t => t.Problem).OfType<string>().Where(p => p.Length > 0).Distinct().ToList();
 
@@ -24,16 +19,12 @@ public static partial class ActionListModel
     public static AplTargetSelectionName? SelectionName(AplVocabulary v, AplTargetSelection selection) =>
         v.TargetSelections.FirstOrDefault(s => s.Selection == selection);
 
-    /// <summary>run_action_list and call_action_list run another list.</summary>
     public static bool IsListAction(AplVocabulary v, EditorAction action) => v.ListActions.Contains(action.Ability);
 
-    /// <summary>variable changes a variable and casts nothing.</summary>
     public static bool IsVariableAction(EditorAction action) => action.Ability == AplVariable.ActionName;
 
-    /// <summary>switch_target sets the hero's current target and casts nothing.</summary>
     public static bool IsSwitchTargetAction(EditorAction action) => action.Ability == AplSwitchTarget.ActionName;
 
-    /// <summary>The op's words in an action's title: "Set", "Add to", "Subtract from" or "Reset".</summary>
     public static string VariableOpName(AplVariableOp op) => op switch
     {
         AplVariableOp.Set => "Set",
@@ -43,7 +34,6 @@ public static partial class ActionListModel
         _ => throw new ArgumentOutOfRangeException(nameof(op), op, null)
     };
 
-    /// <summary>"run_action_list" -> "Run action list".</summary>
     public static string ListActionName(string name)
     {
         string words = name.Replace('_', ' ');
@@ -69,10 +59,6 @@ public static partial class ActionListModel
 
     public static bool IsRunAction(AplVocabulary v, EditorAction action) => action.Ability == v.ListActions[0];
 
-    /// <summary>
-    /// True when the list casts on every decision: it has a repeatable ability with no condition or target selection, or a
-    /// run_action_list with no condition naming a list that casts on every decision.
-    /// </summary>
     private static bool AlwaysCasts(AplVocabulary v, IReadOnlyList<ActionList> lists, string? name, HashSet<string> seen)
     {
         var list = lists.FirstOrDefault(l => l.Name == name);
@@ -85,7 +71,6 @@ public static partial class ActionListModel
         });
     }
 
-    /// <summary>The warning for a list a run_action_list names, when the list can cast nothing.</summary>
     public static string? RunWarning(AplVocabulary v, IReadOnlyList<ActionList> lists, string? name)
     {
         if (string.IsNullOrEmpty(name) || AlwaysCasts(v, lists, name, [])) return null;
@@ -93,7 +78,6 @@ public static partial class ActionListModel
                $"End {name} with an action that is always ready{Example(v)}.";
     }
 
-    /// <summary>The warning for a list named by a run_action_list that can cast nothing.</summary>
     public static string? ListWarning(AplVocabulary v, IReadOnlyList<ActionList> lists, ActionList list)
     {
         bool runBy = lists.Any(l => l.Actions.Any(a => IsRunAction(v, a) && a.ActionList == list.Name));
@@ -105,7 +89,6 @@ public static partial class ActionListModel
     private static string Example(AplVocabulary v) =>
         v.RepeatableAbilities.Count > 0 ? $", such as {AbilityName(v, v.RepeatableAbilities[0])} with no condition" : "";
 
-    /// <summary>A list name is one identifier: letters, digits and '_', and none of the words 'and', 'or' and 'not'.</summary>
     public static string? ListNameProblem(IReadOnlyList<ActionList> lists, string name, string? current = null)
     {
         if (!ListNamePattern().IsMatch(name)) return "Name the list with letters, digits and '_', starting with a letter.";
@@ -114,7 +97,6 @@ public static partial class ActionListModel
         return null;
     }
 
-    /// <summary>A variable name is one identifier: letters, digits and '_', and none of the words 'and', 'or' and 'not'.</summary>
     public static string? VariableNameProblem(string name)
     {
         if (!ListNamePattern().IsMatch(name)) return "Name the variable with letters, digits and '_', starting with a letter.";
@@ -122,7 +104,6 @@ public static partial class ActionListModel
         return null;
     }
 
-    /// <summary>Every action in list order, with its list's name.</summary>
     public static IReadOnlyList<AplDocumentAction> DocumentActions(IReadOnlyList<ActionList> lists) =>
         lists.SelectMany(list => list.Actions.Select(a => new AplDocumentAction(
             a.Ability, a.Condition, a.TargetSelection, a.TargetExpression, a.Comment, list.Name, a.Arguments, a.ActionList, a.Variable,
@@ -134,7 +115,6 @@ public static partial class ActionListModel
         return string.Join(" ", errors.Select(e => $"{(e.Action >= 0 && e.Action < labels.Count ? labels[e.Action] : "undefined")}: {e.Message}"));
     }
 
-    /// <summary>The default list first, then the other lists in order of their first action.</summary>
     public static IReadOnlyList<ActionList> ListsOf(AplVocabulary v, IReadOnlyList<AplDocumentAction> actions)
     {
         var names = new List<string> { v.DefaultList };

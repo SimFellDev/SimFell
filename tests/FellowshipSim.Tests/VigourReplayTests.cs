@@ -4,12 +4,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Replays every downloaded fight (data/fights) for its Vigour players alone, and prints per damage ID how the engine's
-/// hits compare with the log's, and the replay's most common issues. With no such fight downloaded it does nothing.
-/// VIGOUR_FIGHT (a report code, or report code and fight ID as "code_fight") limits it to one fight.
-/// Run with: dotnet test --filter VigourReplayTests
-/// </summary>
 public class VigourReplayTests(ITestOutputHelper output)
 {
     [Fact]
@@ -24,20 +18,16 @@ public class VigourReplayTests(ITestOutputHelper output)
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero == "Vigour"))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
-                // A fight with no character information for its Vigour has no build to replay.
                 if (script.Character == null)
                 {
                     output.WriteLine($"{player.Name} {reportCode} fight {fightId}: no character information");
                     continue;
                 }
-                // VIGOUR_CHARACTER_JSON writes the imported character (the smoke tests' fixture is 1cAfr4DvZKzMqV76 fight 10's).
                 if (Environment.GetEnvironmentVariable("VIGOUR_CHARACTER_JSON") is { } characterFile)
                 {
                     File.WriteAllText(characterFile, System.Text.Json.JsonSerializer.Serialize(script.Character,
                         new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
                 }
-                // VIGOUR_PROFILE writes it as a .simc profile, less the augmentations and glyphs the catalog does not have
-                // (data/profiles/Vigour is 1cAfr4DvZKzMqV76 fight 10's).
                 if (Environment.GetEnvironmentVariable("VIGOUR_PROFILE") is { } profileFile)
                 {
                     var build = script.Character!;
@@ -57,7 +47,6 @@ public class VigourReplayTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>The exact replay of the Vigour slice of <paramref name="reportCode"/> fight <paramref name="fightId"/>; null when it is not downloaded.</summary>
     private static async Task<ReplayResult?> Replay(string reportCode, int fightId)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
@@ -72,11 +61,6 @@ public class VigourReplayTests(ITestOutputHelper output)
         return null;
     }
 
-    /// <summary>
-    /// Each Dawnbreaker Orb hit of the log proves a touch's hit on its own enemy (<c>StrikesProofEnemy</c>). Before it, a hit
-    /// went to the enemy drawn: D1fBhVPkwYKXWbpr fight 1 left 181 of 1,231 log hits without an engine hit, and
-    /// XyGpcHjNaAzgk7mW fight 22 576 of 2,064.
-    /// </summary>
     [Theory]
     [InlineData("D1fBhVPkwYKXWbpr", 1, 1231, 11)]
     [InlineData("XyGpcHjNaAzgk7mW", 22, 2064, 7)]
@@ -109,7 +93,6 @@ public class VigourReplayTests(ITestOutputHelper output)
         {
             output.WriteLine($"{group.Count(),5} [{group.Key.Category}] {group.Key.Subject}: {group.First().Message}");
         }
-        // VIGOUR_ISSUE prints the first issues whose subject contains it, with their times.
         if (Environment.GetEnvironmentVariable("VIGOUR_ISSUE") is { } subject)
         {
             foreach (var issue in result.Steps.SelectMany(s => s.Issues).Where(i => i.Subject?.Contains(subject) == true).Take(15))
@@ -125,7 +108,6 @@ public class VigourReplayTests(ITestOutputHelper output)
             output.WriteLine($"forced {forced.Count()}: {forced.First()}");
         }
         output.WriteLine("");
-        // VIGOUR_STEPS writes each step's time, ability, Mana (engine and log), the engine's haste and Spirit (engine and log).
         if (Environment.GetEnvironmentVariable("VIGOUR_STEPS") is { } steps)
         {
             File.WriteAllLines(steps, result.Steps.Select(s =>
@@ -145,10 +127,6 @@ public class VigourReplayTests(ITestOutputHelper output)
             h.TargetHealthFraction)));
     }
 
-    /// <summary>
-    /// VIGOUR_ORB: Dawnbreaker Orb's log hits no engine hit matched, by their seconds after the orb's last cast, with the
-    /// log's hits and the engine's matched hits of their touch (0.1 s).
-    /// </summary>
     private void ReportOrb(ReplayResult result)
     {
         int orb = FellowshipSim.Core.Heroes.Vigour.Abilities.DawnbreakerOrb.AbilityId;

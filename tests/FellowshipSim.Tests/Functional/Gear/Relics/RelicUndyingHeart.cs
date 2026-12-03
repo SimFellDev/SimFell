@@ -2,14 +2,8 @@ using FellowshipSim.Core.Customization.RelicPassives;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Undying Heart, a relic's passive. Worn by a bare hero. The effect runs over every hero, since a relic works through what the hero casts,
-/// not through named abilities; its details run on Rime. Every resource is filled before a cast, so any ability can be cast. Procs are
-/// forced.
-/// </summary>
 public class RelicUndyingHeart
 {
-    /// <summary>With Undying Heart, your abilities can give you Dark Prophecy: 25% haste for 20 seconds.</summary>
     [Theory]
     [InlineData("Rime", "Frost Bolt")]
     [InlineData("Ardeos", "Infernal Wave")]
@@ -21,7 +15,7 @@ public class RelicUndyingHeart
     {
         var f = StepFights.Of(hero, relics: [UndyingHeart.RelicItemId]);
         f.ForceProcs(key => key == UndyingHeart.ProcKey ? true : null);
-        f.FillResources(); // enough to cast it
+        f.FillResources();
 
         f.Cast(ability);
         double start = f.CompletedAt(ability);

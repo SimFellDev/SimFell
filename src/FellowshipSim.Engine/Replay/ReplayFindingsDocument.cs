@@ -5,14 +5,8 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// The JSON of a review's findings, the file a person downloads from the review and hands to /replay-fix
-/// (docs/REPLAY_ACCURACY.md has the fields): each finding's numbers, examples, hits and engine states. It is unindented,
-/// since a reader takes one finding from it. Written with <see cref="Utf8JsonWriter"/>, since a browser worker runs it.
-/// </summary>
 public static class ReplayFindingsDocument
 {
-    /// <summary>The document's format. A change to a field's name or meaning moves it.</summary>
     public const int Schema = 1;
 
     private const int RatioDigits = 4;
@@ -20,7 +14,6 @@ public static class ReplayFindingsDocument
     private const int AmountDigits = 1;
     private const int ImpactDigits = 6;
 
-    /// <summary>One fight's document.</summary>
     public static string ForFight(ReviewedFight fight)
     {
         var findings = ReplayFindings.From(fight.Result);
@@ -44,10 +37,6 @@ public static class ReplayFindingsDocument
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    /// <summary>
-    /// The rows of <see cref="HealthMeasure"/> outside a target: damage taken, healing and the hero's absorbs with 1% of their
-    /// section's total or more and a calibration off 0.98 to 1.02, and the health corrections against their target.
-    /// </summary>
     private static void Health(Utf8JsonWriter w, HealthMeasure.Tables t)
     {
         w.WriteStartObject("health");
@@ -210,7 +199,6 @@ public static class ReplayFindingsDocument
         {
             Splits(w, f.Splits);
             w.WriteStartArray("examples");
-            // A kind's first example has the engine state: every state in a finding is a page of auras.
             var kinds = new HashSet<string>();
             foreach (var example in f.Examples) Example(w, example, r, kinds.Add(ReplayFindings.Kind(example)));
             w.WriteEndArray();
@@ -415,7 +403,6 @@ public static class ReplayFindingsDocument
         w.WriteEndArray();
     }
 
-    /// <summary><c>{name} ({log ID}) x{stacks} {seconds left}s: {type} {op} {value}, ...</c>.</summary>
     private static string AuraText(EngineAura aura)
     {
         var text = new StringBuilder(aura.Name);
@@ -429,7 +416,6 @@ public static class ReplayFindingsDocument
         return text.ToString();
     }
 
-    /// <summary>Omits a null value, and an infinite bound of a one-sided range.</summary>
     private static void Number(Utf8JsonWriter w, string name, double? value, int digits)
     {
         if (value is { } number && double.IsFinite(number)) w.WriteNumber(name, Math.Round(number, digits));

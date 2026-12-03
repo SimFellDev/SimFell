@@ -12,24 +12,13 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.Service.Services;
 
-/// <summary>
-/// The engine server (FellowshipSim.EngineServer) over HTTP. Its address is the service "engine" (from service discovery,
-/// "services:engine:http:0" in configuration) unless the client already has a base address. Each request has the shared
-/// key ("EngineKey") as its bearer token. A 400 reply throws <see cref="SimEngineException"/> with the server's
-/// <c>error</c>; any other failure throws <see cref="HttpRequestException"/>.
-/// </summary>
 public sealed class RemoteSimEngine : ISimEngine
 {
-    /// <summary>
-    /// Longest wait for a reply to any request but a sim. A review of a long fight takes minutes. A sim has no limit: it
-    /// runs until its result or until its caller cancels it.
-    /// </summary>
     public static readonly TimeSpan RequestTimeout = TimeSpan.FromMinutes(10);
 
     private static readonly JsonSerializerOptions Json = JsonSerializerOptions.Web;
     private readonly HttpClient _http;
 
-    /// <param name="http">A client with no timeout (<see cref="Timeout.InfiniteTimeSpan"/>), so a sim can run for hours.</param>
     public RemoteSimEngine(HttpClient http, IConfiguration configuration)
     {
         _http = http;
@@ -59,10 +48,6 @@ public sealed class RemoteSimEngine : ISimEngine
         (await SendAsync<AplDocumentText>(HttpMethod.Post, "apl/write",
             JsonContent.Create(new AplDocumentActions(actions), options: Json), ct))!;
 
-    /// <summary>
-    /// Sends <paramref name="rawFight"/> as the request body. The endpoint reports no progress, so
-    /// <paramref name="progress"/> receives nothing.
-    /// </summary>
     public async Task<ReviewArtifacts> ReviewAsync(Stream rawFight, int playerId, IProgress<string>? progress = null,
         CancellationToken ct = default)
     {
@@ -71,10 +56,6 @@ public sealed class RemoteSimEngine : ISimEngine
         return (await SendAsync<ReviewArtifacts>(HttpMethod.Post, $"reviews?playerId={playerId}", content, ct))!;
     }
 
-    /// <summary>
-    /// Sends <paramref name="wholeFight"/> as the form file <c>fight</c> and the profile with its settings as the form value
-    /// <c>request</c> (a <see cref="SimRequest"/>'s JSON).
-    /// </summary>
     public async Task<ImportedProfile> ImportFightAsync(Stream wholeFight, int playerId, SimcProfile profile, SimSettings settings,
         CancellationToken ct = default)
     {
@@ -88,10 +69,6 @@ public sealed class RemoteSimEngine : ISimEngine
         return (await SendAsync<ImportedProfile>(HttpMethod.Post, $"imports?playerId={playerId}", content, ct))!;
     }
 
-    /// <summary>
-    /// Reads the <c>POST sims</c> stream one <see cref="SimStreamLine"/> at a time. Cancelling <paramref name="ct"/>
-    /// closes the connection, and the server stops the sim.
-    /// </summary>
     public async Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null,
         CancellationToken ct = default)
     {
@@ -117,7 +94,6 @@ public sealed class RemoteSimEngine : ISimEngine
         }
         catch (Exception e) when (ct.IsCancellationRequested && e is not OperationCanceledException)
         {
-            // A read that the closed connection broke, not a failure of the sim.
             throw new OperationCanceledException(null, e, ct);
         }
     }
@@ -126,17 +102,11 @@ public sealed class RemoteSimEngine : ISimEngine
         (await SendAsync<AplFightTrace>(HttpMethod.Post, "sims/trace",
             JsonContent.Create(new SimRequest(profile, settings), options: Json), ct, replyJson: SimChunks.Json))!;
 
-    /// <summary>
-    /// The reply's JSON body as <typeparamref name="T"/>, read with <paramref name="replyJson"/> (the web defaults when
-    /// null); null for a 404 when <paramref name="notFoundIsNull"/>. The wait
-    /// ends after <see cref="RequestTimeout"/> with a <see cref="TimeoutException"/>.
-    /// </summary>
     private async Task<T?> SendAsync<T>(HttpMethod method, string path, HttpContent? content, CancellationToken ct,
         bool notFoundIsNull = false, JsonSerializerOptions? replyJson = null) where T : class
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(RequestTimeout);
-        // The request is not disposed. Disposing it disposes a review's fight stream, and the caller owns that stream.
         var request = new HttpRequestMessage(method, path) { Content = content };
         try
         {
@@ -152,7 +122,6 @@ public sealed class RemoteSimEngine : ISimEngine
         }
     }
 
-    /// <summary>Throws for a reply other than success: <see cref="SimEngineException"/> for a 400, otherwise <see cref="HttpRequestException"/>.</summary>
     private static async Task EnsureAcceptedAsync(HttpResponseMessage response, CancellationToken ct)
     {
         if (response.IsSuccessStatusCode) return;
@@ -162,7 +131,6 @@ public sealed class RemoteSimEngine : ISimEngine
             null, response.StatusCode);
     }
 
-    /// <summary>The <c>error</c> member of a reply's JSON body, or null when the body has none.</summary>
     private static async Task<string?> ErrorOfAsync(HttpResponseMessage response, CancellationToken ct)
     {
         string text = await response.Content.ReadAsStringAsync(ct);

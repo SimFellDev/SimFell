@@ -4,85 +4,58 @@ namespace FellowshipSim.Core.Heroes.Vigour.Abilities;
 
 partial class Dawnflare
 {
-    /// <summary>Dawnflare, ability 1004 of the game data.</summary>
     public const int AbilityId = 1004;
 
-    /// <summary>Game data: <c>name</c> of ability 1004.</summary>
     public const string AbilityName = "Dawnflare";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1004.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Vigor_Bolt_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1004.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Basic;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1004.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1004.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTime</c> of ability 1004; tuning <c>CastDuration</c>.</summary>
     public const double AbilityCastTime = 1.5;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1004.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1004.</summary>
     public const int AbilityCost = 1;
 
-    /// <summary>Game data: <c>resource</c> of ability 1004.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: <c>range</c> of ability 1004.</summary>
     public const int AbilityRange = 3000;
 
-    /// <summary>Game data: the tuning values of ability 1004.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>GMMC_Vigor_SingleTargetChargedHot_Duration_C</c> of ability 1004.</summary>
         public const int GMMCVigorSingleTargetChargedHotDurationC = 30;
 
-        /// <summary>Game data: tuning <c>HotDurationExtension</c> of ability 1004.</summary>
         public const int HotDurationExtension = 2;
 
-        /// <summary>Game data: tuning <c>IntellectDamageCoefficient</c> of ability 1004; talent Resplendent Dawn (legendary power 394).</summary>
         public const double IntellectDamageCoefficient = 3.795;
 
-        /// <summary>Game data: tuning <c>ManaCost</c> of ability 1004.</summary>
         public const int ManaCost = 1;
 
-        /// <summary>Game data: tuning <c>ManaRegenBuff.Duration</c> of ability 1004; Expansive Mind (effect 1292), talent Expansive Mind (talent 61).</summary>
         public const int ManaRegenBuffDuration = 12;
 
-        /// <summary>Game data: tuning <c>ManaRegenBuff.ManaRegenPerTickInPercentage</c> of ability 1004; Expansive Mind (effect 1292), talent Expansive Mind (talent 61).</summary>
         public const double ManaRegenBuffManaRegenPerTickInPercentage = 0.02;
 
-        /// <summary>Game data: tuning <c>ManaRegenBuff.PPM</c> of ability 1004; Expansive Mind (effect 1292), talent Expansive Mind (talent 61).</summary>
         public const double ManaRegenBuffPPM = 1.2;
 
-        /// <summary>Game data: tuning <c>ManaRegenBuff.StatBonusIncrease</c> of ability 1004; Expansive Mind (effect 1292), talent Expansive Mind (talent 61), Spirit Additive.</summary>
         public const double ManaRegenBuffStatBonusIncrease = 0.2;
 
-        /// <summary>Game data: tuning <c>ManaRegenBuff.TickInterval</c> of ability 1004; Expansive Mind (effect 1292), talent Expansive Mind (talent 61).</summary>
         public const int ManaRegenBuffTickInterval = 3;
 
-        /// <summary>Game data: tuning <c>ReducedCastTimeBuff.Duration</c> of ability 1004; Resplendent Dawn (effect 2295), talent Resplendent Dawn (legendary power 394).</summary>
         public const int ReducedCastTimeBuffDuration = 9;
 
-        /// <summary>Game data: tuning <c>SingleTargetChargedHot.HealAlly.DamageToHealFraction</c> of ability 1004; talent Resplendent Dawn (legendary power 394).</summary>
         public const double SingleTargetChargedHotHealAllyDamageToHealFraction = 0.5;
 
-        /// <summary>Game data: tuning <c>Spread</c> of ability 1004.</summary>
         public const double Spread = 0.1;
 
-        /// <summary>Game data: tuning <c>Talent.IncreasedDamage.DamageMultiplier</c> of ability 1004; talent Resplendent Dawn (legendary power 394), DamageScale MultiplyCompound.</summary>
         public const double TalentIncreasedDamageDamageMultiplier = 1.5;
 
-        /// <summary>Game data: tuning <c>Tier2.CastTimeDurationPerStack</c> of ability 1004.</summary>
         public const double Tier2CastTimeDurationPerStack = 0.1;
 
-        /// <summary>Game data: tuning <c>Vigor.MetaResource.CastedSingleTargetDamage.ResourceFractionGainPerHit</c> of ability 1004.</summary>
         public const double MetaResourceCastedSingleTargetDamageResourceFractionGainPerHit = 0.2;
     }
 }

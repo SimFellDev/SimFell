@@ -1,4 +1,3 @@
-@* A section of the page, with its title when the section is one of several. A collapsible one folds to its title line. *@
 <section class="card @(Collapsed ? "collapsed" : "")" hidden="@Hidden">
     @if (Title != null && (Count != null || CountContent != null))
     {
@@ -27,27 +26,20 @@
 </section>
 
 @code {
-    /// <summary>Heading of the section; none when the section is the whole page and the menu names it.</summary>
     [Parameter] public string? Title { get; set; }
 
     [Parameter] public bool Hidden { get; set; }
 
-    /// <summary>A count shown beside the title ("4 / 12"), or none.</summary>
     [Parameter] public string? Count { get; set; }
 
-    /// <summary>A count with more than text in it, in place of <see cref="Count"/>.</summary>
     [Parameter] public RenderFragment? CountContent { get; set; }
 
-    /// <summary>What <see cref="Count"/> counts, on hover.</summary>
     [Parameter] public string? CountTitle { get; set; }
 
-    /// <summary>True when the count is over its limit: it shows in the warning colour.</summary>
     [Parameter] public bool Over { get; set; }
 
-    /// <summary>True when clicking the title folds the section to its title line, and opens it again.</summary>
     [Parameter] public bool Collapsible { get; set; }
 
-    /// <summary>True while a collapsible section is folded. Its owner keeps it, through <see cref="CollapsedChanged"/>.</summary>
     [Parameter] public bool Collapsed { get; set; }
 
     [Parameter] public EventCallback<bool> CollapsedChanged { get; set; }

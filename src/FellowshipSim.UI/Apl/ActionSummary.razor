@@ -1,10 +1,6 @@
 @using FellowshipSim.Core.APL
 @using Microsoft.AspNetCore.Components.Rendering
 @implements IDisposable
-@*
-    The action's target, variable value and condition, coloured, once each has stayed the same for 300 ms; its
-    use_off_gcd and use_while_casting; its interrupt_if; and a run_action_list's warning.
-*@
 <div class="summary">@if (!string.IsNullOrWhiteSpace(_target.Text))
     {
         RenderClause(__builder, "target",
@@ -69,7 +65,6 @@
         _interrupt.Set(Vocabulary.Hero, Action.InterruptIf ?? "");
     }
 
-    // A clause with no check is its keyword and label alone: a variable's reset.
     private void RenderClause(RenderTreeBuilder __builder, string keyword, string? label, DebouncedCheck? clause)
     {
         string text = clause?.Text ?? "";

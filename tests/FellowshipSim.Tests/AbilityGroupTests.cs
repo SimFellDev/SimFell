@@ -6,7 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>A sim's damage sources under another name than the ability dealing them are part of that ability.</summary>
 public class AbilityGroupTests(ITestOutputHelper output)
 {
     [Fact]

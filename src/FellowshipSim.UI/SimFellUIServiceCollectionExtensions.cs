@@ -12,15 +12,6 @@ namespace FellowshipSim.UI;
 
 public static class SimFellUIServiceCollectionExtensions
 {
-    /// <summary>
-    /// The app services the pages inject: the data folder at <paramref name="dataDirectory"/> (<see cref="ReplayLibrary"/>),
-    /// <see cref="LogsSettingsStore"/>, <see cref="ActionListStore"/>, the <see cref="SimJobQueue"/> with
-    /// <paramref name="jobs"/>, <see cref="ReviewJobs"/>, <see cref="ReportLookup"/>, <see cref="SimResultLibrary"/>,
-    /// <see cref="VisitorReviews"/>, a <see cref="DiskBlobStore"/> in the data folder when the host registered no
-    /// <see cref="IBlobStore"/> (and a <see cref="SimResultLibrary"/> keeping its default when it registered none), and for one circuit or window the <see cref="VisitorJobs"/> and each page's state. The host
-    /// registers the <see cref="Engine.ISimEngine"/>, the <see cref="IReviewPages"/>, the <see cref="Visitor"/> and its
-    /// shell with <see cref="AddSimFellWebShell"/> or <see cref="AddSimFellDesktopShell"/>.
-    /// </summary>
     public static IServiceCollection AddSimFellUI(this IServiceCollection services, string dataDirectory, SimJobQueueOptions? jobs = null)
     {
         var library = new ReplayLibrary(dataDirectory);
@@ -53,14 +44,9 @@ public static class SimFellUIServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>The web app's views: <see cref="Routes"/> as the root, each page and result at its own address.</summary>
     public static IServiceCollection AddSimFellWebShell(this IServiceCollection services) =>
         services.AddScoped<IAppViews, WebViews>();
 
-    /// <summary>
-    /// The desktop app's views: <see cref="DesktopShell"/> as the root, each page and result in a tab. Its user is
-    /// <see cref="Visitor.DataFolderOwner"/>.
-    /// </summary>
     public static IServiceCollection AddSimFellDesktopShell(this IServiceCollection services) =>
         services.AddSingleton(Visitor.DataFolderOwner)
             .AddScoped<DesktopTabs>().AddScoped<IAppViews>(s => s.GetRequiredService<DesktopTabs>());

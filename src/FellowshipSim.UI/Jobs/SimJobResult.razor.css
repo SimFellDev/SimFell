@@ -1,9 +1,124 @@
-/* A sim's report: tiles, the charts over the fight, then the damage and buff tables. */
 .report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  align-items: start;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.report-body {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+}
+
+.outline {
+  position: sticky;
+  top: calc(var(--header-height, 0px) + 12px);
+  max-height: calc(100vh - var(--header-height, 0px) - 24px);
+  overflow: auto;
+  padding: 14px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.outline-title {
+  display: block;
+  padding: 0 8px;
+  color: var(--heading);
+  font-family: var(--heading-font);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.outline ol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outline a {
+  display: block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.outline a:hover {
+  background: var(--row-hover);
+  color: var(--text);
+}
+
+@media (max-width: 1100px) {
+  .report {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .outline {
+    position: static;
+    order: -1;
+    max-height: none;
+  }
+
+  .outline ol {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+details.section,
+.tiles,
+.advanced {
+  scroll-margin-top: calc(var(--header-height, 0px) + 12px);
+}
+
+details.section {
+  display: block;
+}
+
+details.section > * + * {
   margin-top: 12px;
+}
+
+details.section > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+details.section > summary::-webkit-details-marker {
+  display: none;
+}
+
+.section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title ::deep .chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+details.section[open] > summary .section-title ::deep .chevron {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+
+.card-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 16px;
 }
 
 .save-bar {
@@ -13,7 +128,6 @@
   gap: 8px;
 }
 
-/* As a compare run's Load. */
 .save-bar .load {
   border-color: var(--accent);
   color: var(--heading);
@@ -37,7 +151,6 @@
   position: relative;
 }
 
-/* A tile with a tooltip: an i in its top right corner, and its title clear of it. */
 .tile.tipped > span {
   padding-right: 18px;
 }
@@ -153,7 +266,6 @@
   border-top: 1px dashed #8ea2ff;
 }
 
-/* The health chart's 10th percentile. */
 .legend i.low {
   height: 2px;
   border-radius: 1px;
@@ -168,12 +280,10 @@
   vector-effect: non-scaling-stroke;
 }
 
-/* A wide table scrolls inside its card. */
 .table-wrap {
   overflow-x: auto;
 }
 
-/* A damage taken row's creature, quieter than its ability. */
 .report-table td.creature {
   color: var(--muted);
 }
@@ -182,7 +292,6 @@
   text-align: left;
 }
 
-/* The typical fight's list: an enemy hit in the damage colour, a heal in the healing colour, a death in bold. */
 .cast-table .taken-row td.hits .hit:not(.crit) {
   color: var(--bad);
 }
@@ -196,7 +305,6 @@
   font-weight: 700;
 }
 
-/* A chart: the value axis left, the drawing, the time axis under it. */
 .chart {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr);
@@ -204,7 +312,6 @@
   column-gap: 8px;
 }
 
-/* Each value label centred on its grid line: the five quarters from the top to the bottom. */
 .chart .y {
   position: relative;
 }
@@ -221,7 +328,6 @@
 .chart .y span:nth-child(4) { top: 75%; }
 .chart .y span:nth-child(5) { top: 100%; }
 
-/* Each time label centred on its second (left set inline); the first starts at the left edge. */
 .chart .x {
   grid-column: 2;
   position: relative;
@@ -276,7 +382,6 @@
   vector-effect: non-scaling-stroke;
 }
 
-/* A dungeon's party DPS, on the DPS chart. */
 .chart .party {
   fill: none;
   stroke: var(--good);
@@ -292,8 +397,6 @@
   vector-effect: non-scaling-stroke;
 }
 
-/* The DPS distribution: a bar per bin of fights, the bin of the mean DPS darker. A bin's whole column shows its
-   tooltip. */
 .legend i.bin {
   height: 10px;
   border-radius: 2px;
@@ -320,13 +423,11 @@
   fill: var(--row-hover);
 }
 
-/* The max label ends at the right edge. */
 .chart .x span.end {
   left: 100%;
   transform: translateX(-100%);
 }
 
-/* The report's tables: small capital headings, quiet rows, figures right-aligned, the name with its icon on the left. */
 .report-table {
   width: 100%;
   border-collapse: collapse;
@@ -362,13 +463,11 @@
   color: var(--text);
 }
 
-/* The icon sits inline before the name, so the cell stays a table cell. */
 .report-table td.name ::deep .icon {
   vertical-align: middle;
   margin-right: 8px;
 }
 
-/* An ability with sources under other names: the whole name opens its sources, which show indented under it. */
 .group-toggle {
   display: inline-flex;
   align-items: center;
@@ -423,8 +522,6 @@
   font-weight: 700;
 }
 
-/* An ability's amount as FellowshipLogs shows it, on one line: its share, a bar, then its damage. The column takes the
-   table's spare width and the bar fills it. */
 .report-table .amount-cell {
   width: 100%;
 }
@@ -453,8 +550,6 @@
   text-align: right;
 }
 
-/* A buff's timeline: thin bars where it was up, across the column. It has no width of its own (its 1000-wide view box
-   would otherwise make it 1000px wide and the table with it): it takes what the column leaves. The bars take its colour. */
 .amount .spans {
   flex: 1 1 0;
   width: 0;
@@ -473,7 +568,6 @@
   font-size: 11px;
 }
 
-/* A buff's uptime: the share itself, at full size. */
 .report-table td > .share:only-child {
   color: var(--text);
   font-size: 13px;
@@ -494,7 +588,6 @@
   background: var(--accent);
 }
 
-/* The cast sequence: a row per 30 seconds, its start time, then each cast's icon with its time under it. */
 .casts {
   display: flex;
   flex-direction: column;
@@ -545,7 +638,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The cast sequence's switches: list mode, and the buffs and debuffs in it. */
 .sequence-switches {
   display: flex;
   flex-wrap: wrap;
@@ -558,7 +650,6 @@
   gap: 8px;
 }
 
-/* List mode: the whole fight as lines of text, scrolling under its heading. */
 .cast-table {
   max-height: 560px;
   overflow-y: auto;
@@ -583,13 +674,11 @@
   color: var(--muted);
 }
 
-/* A line's hits: each one's damage, a critical hit in bold and the warning colour. One line high, for the list's virtualization. */
 .cast-table td.hits {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-/* With the space between amounts, about 10px apart. */
 .cast-table .hit + .hit {
   margin-left: 6px;
 }
@@ -604,7 +693,6 @@
   font-weight: 700;
 }
 
-/* The profile the sim ran, collapsed under Advanced at the report's end. */
 .advanced summary {
   cursor: pointer;
   font-family: var(--heading-font);

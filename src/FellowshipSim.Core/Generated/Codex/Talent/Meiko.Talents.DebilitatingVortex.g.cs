@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Heroes.Meiko.Talents;
 
 partial class DebilitatingVortex
 {
-    /// <summary>Debilitating Vortex, talent 97 of the game data.</summary>
     public const int TalentId = 97;
 
-    /// <summary>Game data: <c>name</c> of talent 97.</summary>
     public const string TalentName = "Debilitating Vortex";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 97.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Meiko_AbilityIcon_07_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 97.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>ReducedAttackSpeed.AttackSpeedMultiplier, Meiko.DurationalAoeDamageBuff.Talent.ReducedAttackSpeed.AttackSpeedMultiplier</c> of talent 97; Harsh Winds (effect 1511), AttackSpeed MultiplyCompound.</summary>
         public const double ReducedAttackSpeedAttackSpeedMultiplier = 0.8;
 
-        /// <summary>Game data: tuning <c>ReducedAttackSpeed.Duration, Meiko.DurationalAoeDamageBuff.Talent.ReducedAttackSpeed.Duration</c> of talent 97; Harsh Winds (effect 1511).</summary>
         public const int ReducedAttackSpeedDuration = 5;
     }
 

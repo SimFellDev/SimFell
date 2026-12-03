@@ -2,10 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace FellowshipSim.Core.APL.Editing;
 
-/// <summary>The completion list of a code field at its caret, and the part at the caret a pick is written in place of.</summary>
 public static partial class CodeEdits
 {
-    /// <summary>The most items the completion list shows.</summary>
     public const int MaxItems = 50;
 
     [GeneratedRegex(@"[A-Za-z0-9_.]*\z")]
@@ -16,10 +14,6 @@ public static partial class CodeEdits
 
     [GeneratedRegex("^[A-Za-z0-9_]*")]
     private static partial Regex PartAfter();
-    /// <summary>
-    /// The completion list for the path before <paramref name="at"/>, or null when the path is a number, nothing completes
-    /// it, or it is empty and <paramref name="always"/> (Ctrl+Space) is false.
-    /// </summary>
     public static CompletionList? Open(AplVocabulary v, string text, int at, bool always, IReadOnlyList<string>? variables = null)
     {
         at = Math.Min(at, text.Length);
@@ -31,7 +25,6 @@ public static partial class CodeEdits
         return new CompletionList(items, from, to);
     }
 
-    /// <summary>The part at <paramref name="at"/> a pick is written in place of: the name characters either side of it.</summary>
     public static (int From, int To) PartAt(string text, int at)
     {
         at = Math.Min(at, text.Length);

@@ -4,7 +4,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>A bad luck protected proc: its step from the tooltip's average, and a count of misses for each proc key.</summary>
 public class BadLuckProtectionTests
 {
     [Fact]
@@ -28,7 +27,6 @@ public class BadLuckProtectionTests
         const int Rolls = 20000;
         for (int i = 0; i < Rolls; i++)
         {
-            // "b" rolls twice for each roll of "a": a shared count would give them the same rate.
             foreach (string key in i % 3 == 0 ? new[] { "a" } : new[] { "b" })
             {
                 if (hero.RollBadLuckProc(ctx, key, step))

@@ -13,9 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Each hero's default action lists (DefaultActionLists). -->
     <EmbeddedResource Include="Heroes\*\ActionLists\*.simc" />
-    <!-- The built-in dungeons (DefaultDungeons). -->
     <EmbeddedResource Include="Dungeons\*.simc" />
   </ItemGroup>
 
@@ -23,13 +21,6 @@
     <ProjectReference Include="..\FellowshipSim.Core.Generators\FellowshipSim.Core.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
-  <!--
-    Game data from FellowshipSim.Codex.Generators: each creature's, dungeon's, hero's, ability's, talent's, legendary's,
-    augmentation's, glyph's, weapon's and relic passive's class, and every hero's gear (GameGearData). Its files are
-    committed in Generated/Codex/<generator>/, and a build compiles them, so a build needs no Codex export. With
-    RegenerateCodex=true (tools/regenerate-codex.sh) the generators run over codex-export/ instead, and their files replace
-    Generated/Codex/ with codex-export.sha256, the hash of the export they are from.
-  -->
   <PropertyGroup>
     <RegenerateCodex Condition="'$(RegenerateCodex)' == ''">false</RegenerateCodex>
     <CodexExportFolder>$(MSBuildThisFileDirectory)../../codex-export/</CodexExportFolder>
@@ -47,7 +38,6 @@
     <AdditionalFiles Include="$(CodexExportFolder)settings.json" />
   </ItemGroup>
 
-  <!-- The compiler writes every generator's files to <output>/<generator assembly>/<generator type>/. -->
   <PropertyGroup Condition="'$(RegenerateCodex)' == 'true'">
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <CompilerGeneratedFilesOutputPath>$(BaseIntermediateOutputPath)codex-generated</CompilerGeneratedFilesOutputPath>
@@ -59,10 +49,6 @@
     <RemoveDir Directories="$(CompilerGeneratedFilesOutputPath)" />
   </Target>
 
-  <!--
-    Generated/Codex/ has a folder per generator, named after its type without its namespace and Generator
-    (FellowshipSim.Codex.Generators.AbilityGenerator is Ability/), so a tracked path stays short.
-  -->
   <Target Name="CopyCodexGenerated" AfterTargets="CoreCompile" Condition="'$(RegenerateCodex)' == 'true' And '$(DesignTimeBuild)' != 'true'">
     <ItemGroup>
       <CodexGenerated Include="$(CompilerGeneratedFilesOutputPath)/FellowshipSim.Codex.Generators/**/*.cs" />

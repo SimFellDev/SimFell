@@ -6,11 +6,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Patient Soul in a replay: a Sylvie player (1) with the sigil, whose combatantinfo health 21,000 has Patient Soul's × 1.05
-/// in it (effect 2150 up as the fight begins: its first event is its removal, at 1 s). Heals of the Helena player (2) at
-/// 0.5 s and 2 s are the readings, with the log's max health 21,000 and 20,000.
-/// </summary>
 public class PatientSoulReplayTests
 {
     private const string Fight = """

@@ -6,12 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Every downloaded player's fight (data/fights) against the replay scripts built from it at commit 080bdfb (the JsonNode builder):
-/// data/script-baseline/scripts.tsv has, for each player of each fight, the report code, fight ID and player ID, then the
-/// script's UTF-8 length and SHA-256, or <c>error</c> and the exception's type and message. Without fights or the file
-/// the tests do nothing.
-/// </summary>
 public class ReplayScriptBaselineTests(ITestOutputHelper output)
 {
     private static readonly string Baseline = Path.Combine(TestPaths.RepositoryRoot, "data", "script-baseline", "scripts.tsv");
@@ -51,7 +45,6 @@ public class ReplayScriptBaselineTests(ITestOutputHelper output)
         }
         output.WriteLine($"{compared} scripts compared.");
         Assert.Empty(differences);
-        // A baseline player of a downloaded fight that Players no longer finds.
         var fights = library.ListDownloadedFights().ToHashSet();
         Assert.Empty(expected.Keys.Where(fights.Contains));
     }
@@ -69,7 +62,6 @@ public class ReplayScriptBaselineTests(ITestOutputHelper output)
         Assert.Empty(outOfOrder);
     }
 
-    // The timestamp of the first event earlier than the one before it.
     private static double? FirstOutOfOrder(byte[] raw)
     {
         var reader = new Utf8JsonReader(raw);

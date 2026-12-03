@@ -3,10 +3,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The <c>hitType</c> values of enemy-to-player damage in the whole-fight files of data/fights, each with a
-/// <see cref="RawHitType"/> name. Without whole-fight files it does nothing.
-/// </summary>
 public class RawHitTypeTests(ITestOutputHelper output)
 {
     [Fact]

@@ -6,7 +6,6 @@ public class EnemyTarget : Actor
 {
     public double MaxHealth { get; set; } = 1_000_000;
 
-    /// <summary>Health left: taken down by damage, or by the fight's time once <see cref="FollowTime"/> is called.</summary>
     public double CurrentHealth
     {
         get => _clock == null ? field
@@ -18,42 +17,22 @@ public class EnemyTarget : Actor
     private double _healthStart, _healthSeconds;
     private SimTime _diesAt = SimTime.Infinite;
 
-    /// <summary>
-    /// The time the enemy's health reaches 0: the end of <see cref="FollowTime"/>. <see cref="SimTime.Infinite"/> for an
-    /// enemy whose health follows damage.
-    /// </summary>
     public SimTime DiesAt => _diesAt;
 
-    /// <summary>The hero's damage to the enemy so far.</summary>
     public double HeroDamage { get; internal set; }
 
-    /// <summary>True once the enemy has died, until it arises.</summary>
     public bool HasDied { get; internal set; }
 
-    /// <summary>True for a boss.</summary>
     public bool IsBoss { get; set; }
 
-    /// <summary>
-    /// The enemy's crit chance on a party member (<see cref="SimulationContext.DealDamageTo"/>), at first
-    /// <see cref="DamageTakenFormula.EnemyCritChance"/>.
-    /// </summary>
     public double CritChance { get; set; } = DamageTakenFormula.EnemyCritChance;
 
-    /// <summary>
-    /// The enemy's crit multiplier on a party member, at first <see cref="DamageTakenFormula.EnemyCritMultiplier"/>.
-    /// </summary>
     public double CritMultiplier { get; set; } = DamageTakenFormula.EnemyCritMultiplier;
 
-    /// <summary>True for a priority target of a trash pull.</summary>
     public bool IsPriority { get; set; }
 
-    /// <summary>True for a training dummy (the game's <c>ActorTypeTags.TrainingDummy</c>).</summary>
     public bool IsTrainingDummy { get; set; }
 
-    /// <summary>
-    /// From now on the health falls with <paramref name="ctx"/>'s time, from full at <paramref name="start"/> to none at
-    /// <paramref name="end"/>.
-    /// </summary>
     public void FollowTime(SimulationContext ctx, SimTime start, SimTime end)
     {
         _clock = ctx;
@@ -62,51 +41,31 @@ public class EnemyTarget : Actor
         _diesAt = end;
     }
 
-    /// <summary>True once <see cref="FollowTime"/> is called.</summary>
     public bool HealthFollowsTime => _clock != null;
 
     public double HealthPercent => HealthFraction * 100.0;
     public double HealthFraction => MaxHealth > 0 ? CurrentHealth / MaxHealth : 0.0;
 
-    /// <summary>The Spirit Point value of this enemy (<see cref="Hero.EarnSpiritPoints"/>).</summary>
     public double SpiritPointValue { get; set; }
 
-    /// <summary>
-    /// The health fraction <see cref="Hero.EarnSpiritPoints"/> has counted down to. One loss reaches a replay twice, from the hit and from
-    /// the log's health, so a fraction above this one gives no Spirit Points until a heal (<see cref="HealedTo"/>).
-    /// </summary>
     public double SpiritHealthFraction { get; set; } = 1.0;
 
-    /// <summary>A heal took the enemy to <paramref name="healthFraction"/>: the health lost again earns Spirit Points again.</summary>
     public void HealedTo(double healthFraction) => SpiritHealthFraction = Math.Max(SpiritHealthFraction, healthFraction);
 
-    /// <summary>The ability the enemy is casting; null when it is not casting.</summary>
     public string? CastAbility { get; private set; }
 
-    /// <summary>The start of the enemy's cast.</summary>
     public SimTime CastStart { get; private set; }
 
-    /// <summary>The end of the enemy's cast.</summary>
     public SimTime CastEnd { get; private set; }
 
-    /// <summary>True while the enemy is casting.</summary>
     public bool IsCasting => CastAbility != null;
 
-    /// <summary>
-    /// The difficulty of the run the enemy is in, in a replay of a hero that reads it (<see cref="Hero.ReplayReadsDifficulty"/>);
-    /// null elsewhere.
-    /// </summary>
     public DifficultyLevel? Difficulty { get; set; }
 
-    /// <summary>The enemy's damage scale at <paramref name="now"/>: its auras of <see cref="StatType.DamageScale"/>.</summary>
     public double DamageScale(SimTime now) => Auras.Fold(StatType.DamageScale, 1.0, now);
 
     private ScheduledEvent? _nextCast, _castEnd;
 
-    /// <summary>
-    /// The enemy casts <paramref name="cast"/> on its cooldown, the first cast one cooldown from now. A cast completes with
-    /// no effect.
-    /// </summary>
     public void CastOnCooldown(SimulationContext ctx, EnemyCast cast)
     {
         var cooldown = SimTime.FromSeconds(cast.CooldownSeconds);
@@ -121,10 +80,6 @@ public class EnemyTarget : Actor
         _nextCast = ctx.Schedule(cooldown, Begin, cast.Ability);
     }
 
-    /// <summary>
-    /// The enemy begins casting <paramref name="ability"/> now, <paramref name="seconds"/> long. At its end
-    /// <paramref name="completed"/> runs, unless the cast stopped first.
-    /// </summary>
     public void BeginCast(SimulationContext ctx, string ability, double seconds, Action<SimulationContext>? completed = null)
     {
         StopCast();
@@ -141,13 +96,10 @@ public class EnemyTarget : Actor
         }, ability);
     }
 
-    /// <summary>Raised as the enemy begins a cast of <see cref="BeginCast"/> and as the cast ends, completed or stopped.</summary>
     public event Action<SimulationContext, EnemyTarget>? CastChanged;
 
-    /// <summary>Raised as the hero interrupts the enemy's cast (<see cref="SimulationContext.Interrupt"/>).</summary>
     public event Action<SimulationContext, EnemyTarget>? Interrupted;
 
-    /// <summary>Another party member stops the enemy's cast now. Returns false when it was not casting.</summary>
     public bool StopCastByParty(SimulationContext ctx)
     {
         if (!StopCast()) return false;
@@ -161,7 +113,6 @@ public class EnemyTarget : Actor
         Interrupted?.Invoke(ctx, this);
     }
 
-    /// <summary>Ends the enemy's cast now with no effect. Returns false when it was not casting.</summary>
     internal bool StopCast()
     {
         if (CastAbility == null) return false;

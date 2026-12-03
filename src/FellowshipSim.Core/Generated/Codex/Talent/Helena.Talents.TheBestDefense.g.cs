@@ -4,25 +4,18 @@ namespace FellowshipSim.Core.Heroes.Helena.Talents;
 
 partial class TheBestDefense
 {
-    /// <summary>The Best Defense, talent 207 of the game data.</summary>
     public const int TalentId = 207;
 
-    /// <summary>Game data: <c>name</c> of talent 207.</summary>
     public const string TalentName = "The Best Defense";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 207.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/warmaster_shield_throw_3_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 207.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>DamageCooldownReset.DamageMultiplier, Warmaster.BouncyProjectile.Talent.DamageCooldownReset.DamageMultiplier</c> of talent 207; The Best Defense (effect 1231), DamageScale MultiplyCompound.</summary>
         public const double DamageCooldownResetDamageMultiplier = 1.2;
 
-        /// <summary>Game data: tuning <c>DamageCooldownReset.Duration, Warmaster.BouncyProjectile.Talent.DamageCooldownReset.Duration</c> of talent 207; The Best Defense (effect 1231).</summary>
         public const int DamageCooldownResetDuration = 12;
 
-        /// <summary>Game data: tuning <c>DamageCooldownReset.PPM, Warmaster.BouncyProjectile.Talent.DamageCooldownReset.PPM</c> of talent 207; The Best Defense (effect 1231).</summary>
         public const int DamageCooldownResetPPM = 2;
     }
 

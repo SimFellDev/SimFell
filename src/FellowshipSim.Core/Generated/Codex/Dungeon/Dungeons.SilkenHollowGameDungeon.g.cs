@@ -2,49 +2,34 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>Silken Hollow, dungeon 24 of the game data.</summary>
 public partial class SilkenHollowGameDungeon : GameDungeon
 {
-    /// <summary>Silken Hollow, dungeon 24 of the game data: a FellowshipLogs fight's gameZone ID.</summary>
     public const int DungeonId = 24;
 
-    /// <summary>Game data: <c>name</c> of dungeon 24.</summary>
     public const string DungeonName = "Silken Hollow";
 
-    /// <summary>Game data: <c>description</c> of dungeon 24.</summary>
     public const string DungeonDescription = "The eastern road connecting the Vidahlian capital to the Stronghold falls silent as merchants vanish without trace. Wagons lie overturned and their goods rot in the rain. The search for bandits leads to the edge of the forest where a simple band of goblins seems, at first glance, to be the cause of the disappearances.";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon 24.</summary>
     public const string DungeonIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Codex_Dungeon_SH_full.webp";
 
-    /// <summary>Game data: the full size image URL of <c>background</c> of dungeon 24.</summary>
     public const string DungeonBackground = "https://cdn.codex.fellowshipanalyzer.com/ui/LoadingScreen_SF_01_full.webp";
 
-    /// <summary>Game data: <c>maxPlayers</c> of dungeon 24.</summary>
     public const int DungeonMaxPlayers = 4;
 
-    /// <summary>Game data: <c>qualifierTime</c> of dungeon 24.</summary>
     public const int DungeonQualifierTime = 820;
 
-    /// <summary>Game data: <c>requiredScore</c> of dungeon 24.</summary>
     public const int DungeonRequiredScore = 168;
 
-    /// <summary>Game data: <c>minimumHeroRank</c> of dungeon 24.</summary>
     public const int DungeonMinimumHeroRank = 0;
 
-    /// <summary>Game data: <c>levelType</c> of dungeon 24.</summary>
     public const string DungeonLevelType = "Adventure";
 
-    /// <summary>Game data: <c>availableForCasual</c> of dungeon 24.</summary>
     public const bool DungeonAvailableForCasual = true;
 
-    /// <summary>Game data: <c>minimumDifficulty</c> of dungeon 24.</summary>
     public const int DungeonMinimumDifficulty = 0;
 
-    /// <summary>Game data: <c>difficulties</c> of dungeon 24.</summary>
     public static readonly int[] DungeonDifficulties = [21, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51];
 
-    /// <summary>Game data: <c>placements</c> of dungeon 24, each creature by its class's ID and a factory of the class.</summary>
     public static readonly CodexPlacement[] DungeonPlacements =
     [
         new(AnguishedMagisterGameCreature.ID, () => new AnguishedMagisterGameCreature(), 9361.353, -11873.12, null),

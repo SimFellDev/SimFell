@@ -13,7 +13,6 @@
   font-size: 13px;
 }
 
-/* The condition spans the full width of the action, under its label. */
 .detail > .wide {
   grid-column: 1 / -1;
 }

@@ -1,10 +1,5 @@
 @using System.Globalization
 @using FellowshipSim.Core.Dungeons
-@*
-    One pull of a dungeon, built as an action of the action-list editor: its head (grip, name, comment and summary, move,
-    duplicate and delete buttons), and its details while it is open: the name, the start, the pull duration, the final boss, the pull
-    it takes in, and its enemy groups. Dropping on a pull puts the dragged one in its place.
-*@
 <li class="@ClassName"
     @ondragenter="DragEnter" @ondragenter:preventDefault="CanDrop"
     @ondragover:preventDefault="CanDrop"
@@ -92,7 +87,9 @@
             @if (Pull.IsBoss)
             {
                 <label for="@($"{Id}-final")">Final boss</label>
-                <input id="@($"{Id}-final")" type="checkbox" class="check" @bind:get="Pull.Final" @bind:set="v => Set(Pull with { Final = v })" />
+                <span class="switch">
+                    <input id="@($"{Id}-final")" type="checkbox" @bind:get="Pull.Final" @bind:set="v => Set(Pull with { Final = v })" />
+                </span>
             }
 
             <label for="@($"{Id}-with")">Pull with</label>
@@ -150,33 +147,24 @@
 
     [Parameter] public bool Open { get; set; }
 
-    /// <summary>The place of the pull being dragged; null when none is.</summary>
     [Parameter] public int? DragFrom { get; set; }
 
     [Parameter] public EventCallback<DungeonPull> OnChange { get; set; }
 
     [Parameter] public EventCallback OnToggle { get; set; }
 
-    /// <summary>Moves a pull from a place to another.</summary>
     [Parameter] public EventCallback<(int From, int To)> OnMove { get; set; }
 
     [Parameter] public EventCallback OnDuplicate { get; set; }
 
     [Parameter] public EventCallback OnDelete { get; set; }
 
-    /// <summary>Sets the place of the pull being dragged; null when the drag ends.</summary>
     [Parameter] public EventCallback<int?> OnDrag { get; set; }
 
-    /// <summary>Renames the pull to a valid name no other pull has.</summary>
     [Parameter] public EventCallback<string> OnRename { get; set; }
 
-    /// <summary>
-    /// The trash group of a new pull, and the one "+ Enemy group" adds: five Coldbrine Fiends, with their game data health and
-    /// Spirit Points.
-    /// </summary>
     public static readonly EnemyGroup NewTrash = new(5, "Coldbrine Fiend");
 
-    /// <summary>The boss of a new boss pull, and the one "+ Boss" adds: Ancient Koros, with its game data health and Spirit Points.</summary>
     public static readonly EnemyGroup NewBoss = new(1, "Ancient Koros", Boss: true);
 
     private const string DowntimeStart = "downtime";
@@ -196,11 +184,9 @@
         set => OnChange.InvokeAsync(Pull with { Comment = string.IsNullOrWhiteSpace(value) ? null : value });
     }
 
-    // The comment's lines on the closed head, one after another.
     private string CommentLine => string.Join(" ", (Pull.Comment ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
     private int CommentRows => Math.Max(1, CommentText.Split('\n').Length);
-    // Drag enters and leaves of the item and its children: the item is under the drag while more have entered than left.
     private int _entered;
 
     private string Id => $"pull-{Pull.Name}";
@@ -208,7 +194,6 @@
     private IReadOnlyList<DungeonPull> Others => Pulls.Where(p => p.Name != Pull.Name).ToList();
 
 
-    /// <summary>The groups on one line: "Imp ×5, Ogre Captain".</summary>
     private string Summary => string.Join(", ", Pull.Groups.Select(g => g.Count > 1 ? $"{g.Name} ×{g.Count}" : g.Name));
 
     private bool CanDrop => DragFrom is { } from && from != Index;

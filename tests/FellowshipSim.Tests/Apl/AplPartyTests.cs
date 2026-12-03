@@ -8,13 +8,8 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests.Apl;
 
-/// <summary>
-/// The action lists' health and party values, the window of <c>incoming_damage_&lt;n&gt;s</c>, and an action with a party
-/// member target picking its member with <c>target_if</c>.
-/// </summary>
 public class AplPartyTests
 {
-    /// <summary>An instant ability with a party member target that records the member each cast targets.</summary>
     private sealed class MemberCast : Ability
     {
         public MemberCast(Hero owner, string name, AbilityTargetKind kind) : base(owner, 9000 + name.Length, name) => TargetKind = kind;
@@ -24,11 +19,6 @@ public class AplPartyTests
         public override void Execute(SimulationContext ctx, EnemyTarget target) => Targets.Add(CastTargetMember(ctx));
     }
 
-    /// <summary>
-    /// Xavian (a tank) with 500 gear Stamina, then Tanky (Helena, Stamina 600), Leafy (Vigour, healer, Stamina 500) and
-    /// Frosty (Rime, Stamina 400), one enemy, the hits scripted to land, and the test abilities Test Heal (a living member)
-    /// and Test Raise (a dead member).
-    /// </summary>
     private static (SimulationContext Ctx, MemberCast Heal, MemberCast Raise) Fight()
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Xavian", PrimaryStat = 200, Stamina = 500 });
@@ -48,12 +38,10 @@ public class AplPartyTests
         return (ctx, heal, raise);
     }
 
-    /// <summary>The fixture's Xavian's max health: BaseHealth 2556 + 600 Stamina (100 base and 500 gear) × 73.173, 46459.8.</summary>
     private const double XavianMaxHealth = 2556 + 600 * 73.173;
 
     private static PartyMember Member(SimulationContext ctx, string name) => ctx.Party.Single(m => m.Spec.Name == name);
 
-    // The value of a path, interpreted and bound: the two give the same number.
     private static double Read(SimulationContext ctx, string text)
     {
         var expression = AplParser.ParseExpression(text);
@@ -71,7 +59,6 @@ public class AplPartyTests
     {
         var (ctx, _, _) = Fight();
         var hero = ctx.HeroMember;
-        // Max health: (BaseHealth + Stamina x StaminaToMaxHealthMultiplier) of each record.
         Assert.Equal(XavianMaxHealth, hero.Health.Max, 6);
         Assert.Equal(2556 + 600 * 76.9365, Member(ctx, "Tanky").Health.Max, 6);
         Assert.Equal(1692 + 500 * 52.158, Member(ctx, "Leafy").Health.Max, 6);
@@ -100,11 +87,9 @@ public class AplPartyTests
         Assert.Equal(2, Read(ctx, "party.below.80"));
         Assert.Equal(3, Read(ctx, "party.below.100"));
         Assert.Equal(0.25 * heroMax + 0.5 * (2556 + 600 * 76.9365) + 0.1 * (1692 + 500 * 52.158), Read(ctx, "party.deficit"), 6);
-        // The hero is the first living tank.
         Assert.Equal(75, Read(ctx, "tank.health.pct"), 6);
         Assert.Equal(90, Read(ctx, "healer.health.pct"), 6);
 
-        // member.* reads the hero outside a target_if, and the member of AplMember inside one.
         Assert.Equal(75, Read(ctx, "member.health.pct"), 6);
         Assert.Equal(1, Read(ctx, "member.is_hero"));
         Assert.Equal(1, Read(ctx, "member.role.tank"));
@@ -158,7 +143,6 @@ public class AplPartyTests
         ctx.AplMember = tanky;
         Assert.Equal(1, Read(ctx, "member.buff.test_ward.up"));
         Assert.Equal((expires - SimTime.FromSeconds(3)).TotalSeconds, Read(ctx, "member.buff.test_ward.remains"), 6);
-        // Under 2 s left from the first millisecond after the expiry less 2 s.
         var falls = BoundExpression.Bind(AplParser.ParseExpression("member.buff.test_ward.remains<2"), ctx.Player);
         Assert.Equal(expires.Milliseconds - 2000 + 1, falls.NextChange(ctx).Milliseconds);
         ctx.AplMember = null;
@@ -177,7 +161,6 @@ public class AplPartyTests
         Assert.Equal(SimTime.Infinite, window.NextChange(ctx));
         Assert.Equal(1000, Hit(ctx, hero, 1000).Amount, 6);
 
-        // Inside the window, from the hit's time to 3 s after it.
         Assert.Equal(1000, Read(ctx, "incoming_damage_3s"), 6);
         Assert.Equal(100.0 * 1000 / hero.Health.Max, Read(ctx, "incoming_damage_3s.pct"), 9);
         Assert.Equal(SimTime.FromSeconds(4), window.NextChange(ctx));
@@ -189,7 +172,6 @@ public class AplPartyTests
         ctx.RunUntil(SimTime.FromMilliseconds(3999));
         Assert.Equal(1500, Read(ctx, "incoming_damage_3s"), 6);
 
-        // The first hit leaves at 4 s and the second at 5 s; after both, nothing.
         ctx.RunUntil(SimTime.FromSeconds(4));
         Assert.Equal(500, Read(ctx, "incoming_damage_3s"), 6);
         Assert.Equal(SimTime.FromSeconds(5), window.NextChange(ctx));
@@ -197,7 +179,6 @@ public class AplPartyTests
         Assert.Equal(0, Read(ctx, "incoming_damage_3s"));
         Assert.Equal(1500, Read(ctx, "incoming_damage_5s"), 6);
         Assert.Equal(SimTime.Infinite, window.NextChange(ctx));
-        // Another member's hits are not the hero's.
         Hit(ctx, Member(ctx, "Tanky"), 700);
         Assert.Equal(0, Read(ctx, "incoming_damage_3s"));
     }
@@ -216,7 +197,6 @@ public class AplPartyTests
         Assert.Equal(1000, Read(ctx, "incoming_hits_3s"), 6);
         Assert.Equal(100.0 * 1000 / hero.Health.Max, Read(ctx, "incoming_hits_3s.pct"), 9);
         Assert.Equal(SimTime.FromSeconds(4), window.NextChange(ctx));
-        // A hit the absorb takes whole is in the value, and not in incoming_damage.
         ctx.ApplyAbsorb(hero, ctx.Player, 999902, 500, 30, 1.0, null);
         Assert.Equal(0, Hit(ctx, hero, 500).Amount, 6);
         Assert.Equal(400, Read(ctx, "incoming_damage_3s"), 6);
@@ -224,6 +204,75 @@ public class AplPartyTests
         ctx.RunUntil(SimTime.FromSeconds(4));
         Assert.Equal(0, Read(ctx, "incoming_hits_3s"));
         Assert.Equal(1500, Read(ctx, "incoming_hits_5s"), 6);
+    }
+
+    [Fact]
+    public void Member_And_Tank_Incoming_Damage_Have_That_Members_Hits()
+    {
+        var (ctx, heal, _) = Fight();
+        var tanky = Member(ctx, "Tanky");
+        var tank = BoundExpression.Bind(AplParser.ParseExpression("tank.incoming_damage_3s"), ctx.Player);
+        ctx.RunUntil(SimTime.FromSeconds(1));
+        Assert.Equal(400, Hit(ctx, tanky, 400).Amount, 6);
+        Hit(ctx, Member(ctx, "Frosty"), 200);
+
+        Assert.Equal(0, Read(ctx, "tank.incoming_damage_3s"));
+        ctx.Kill(ctx.HeroMember);
+        Assert.Equal(400, Read(ctx, "tank.incoming_damage_3s"), 6);
+        Assert.Equal(100.0 * 400 / tanky.Health.Max, Read(ctx, "tank.incoming_damage_3s.pct"), 9);
+        ctx.ApplyAbsorb(tanky, ctx.Player, 999903, 300, 30, 1.0, null);
+        Assert.Equal(700, Hit(ctx, tanky, 1000).Amount, 6);
+        Assert.Equal(1100, Read(ctx, "tank.incoming_damage_3s"), 6);
+        Assert.Equal(1400, Read(ctx, "tank.incoming_hits_3s"), 6);
+        Assert.Equal(100.0 * 1400 / tanky.Health.Max, Read(ctx, "tank.incoming_hits_3s.pct"), 9);
+        Assert.Equal(0, Read(ctx, "incoming_damage_3s"));
+        Assert.Equal(SimTime.FromSeconds(4), tank.NextChange(ctx));
+
+        Assert.Equal(0, Read(ctx, "member.incoming_damage_3s"));
+        ctx.AplMember = Member(ctx, "Frosty");
+        Assert.Equal(200, Read(ctx, "member.incoming_damage_3s"), 6);
+        Assert.Equal(200, Read(ctx, "member.incoming_hits_3s"), 6);
+        ctx.AplMember = null;
+        Assert.Equal("Tanky", CastAt(Fight, c => { c.RunUntil(SimTime.FromSeconds(1)); Hit(c, Member(c, "Tanky"), 1000); Hit(c, Member(c, "Frosty"), 200); },
+            "actions=test_heal,target_if=max:member.incoming_damage_3s")!.Spec.Name);
+
+        ctx.RunUntil(SimTime.FromSeconds(4));
+        Assert.Equal(0, Read(ctx, "tank.incoming_damage_3s"));
+        Assert.Equal(1100, Read(ctx, "tank.incoming_damage_5s"), 6);
+        ctx.Kill(tanky);
+        Assert.Equal(0, Read(ctx, "tank.incoming_damage_5s"));
+        Assert.Equal(SimTime.Infinite, tank.NextChange(ctx));
+        Assert.Empty(heal.Targets);
+    }
+
+    [Fact]
+    public void Target_Ally_Heals_The_Member_Target_If_Picks()
+    {
+        PartyMember? Healed(string list)
+        {
+            var (ctx, _, _) = Fight();
+            var weapon = new Core.Customization.Weapons.TwilightSkybolt();
+            weapon.Equip(ctx.Player);
+            Wounded(ctx);
+            var before = ctx.Party.ToDictionary(m => m, m => m.Health.Current);
+            var enemy = ctx.Player.CurrentTarget!;
+            double enemyHealth = enemy.CurrentHealth;
+            Assert.True(AplParser.ParseScript(list).Bind(ctx.Player).TryAct(ctx));
+            var healed = ctx.Party.Where(m => m.Health.Current > before[m]).ToList();
+            if (healed.Count == 0) Assert.True(enemy.CurrentHealth < enemyHealth);
+            return healed.SingleOrDefault();
+        }
+
+        Assert.Equal("Leafy", Healed("actions=twilight_skybolt,target_ally=1,target_if=min:member.health.pct")!.Spec.Name);
+        Assert.Equal("Tanky", Healed("actions=twilight_skybolt,target_ally=1,target_if=member.role.tank&!member.is_hero,if=member.health.pct<60")!.Spec.Name);
+        Assert.Equal("Leafy", Healed("actions=twilight_skybolt,target_ally=1,target_if=min:member.health.pct,use_off_gcd=1,if=party.health.pct.min<70")!.Spec.Name);
+        Assert.Null(Healed("actions=twilight_skybolt"));
+
+        var vocabulary = AplVocabulary.For("Xavian");
+        Assert.Contains("twilight_skybolt", vocabulary.AllyTargets);
+        Assert.DoesNotContain("brilliant_flare", vocabulary.AllyTargets);
+        var check = vocabulary.CheckList("actions=twilight_skybolt,target_ally=1,target_if=min:member.health.pct\nactions+=/sun_strike,target_ally=1");
+        Assert.Equal(["Line 2: `sun_strike` heals no ally; `target_ally` has no effect."], check.Tokens.Where(t => t.Problem != null).Select(t => t.Problem));
     }
 
     [Fact]
@@ -255,7 +304,6 @@ public class AplPartyTests
         Assert.False(bound.Evaluate(ctx));
     }
 
-    /// <summary>The list's action, bound and interpreted, casts at the same member, or neither casts.</summary>
     private static PartyMember? CastAt(Func<(SimulationContext Ctx, MemberCast Heal, MemberCast Raise)> fight, Action<SimulationContext> health, string list)
     {
         PartyMember? Run(bool bound)
@@ -286,9 +334,7 @@ public class AplPartyTests
     {
         Assert.Equal("Leafy", CastAt(Fight, Wounded, "actions=test_heal,target_if=min:member.health.pct")!.Spec.Name);
         Assert.Equal("Tanky", CastAt(Fight, Wounded, "actions=test_heal,target_if=max:member.health.deficit")!.Spec.Name);
-        // No target_if: the hero.
         Assert.True(CastAt(Fight, Wounded, "actions=test_heal")!.IsHero);
-        // The if reads the member picked.
         Assert.Equal("Leafy", CastAt(Fight, Wounded, "actions=test_heal,target_if=min:member.health.pct,if=member.role.healer&member.health.pct<31")!.Spec.Name);
         Assert.Null(CastAt(Fight, Wounded, "actions=test_heal,target_if=min:member.health.pct,if=member.role.tank"));
     }
@@ -299,7 +345,6 @@ public class AplPartyTests
         Assert.Equal("Tanky", CastAt(Fight, Wounded, "actions=test_heal,target_if=first:member.health.pct<60")!.Spec.Name);
         Assert.Equal("Frosty", CastAt(Fight, Wounded, "actions=test_heal,target_if=member.role.dps")!.Spec.Name);
         Assert.True(CastAt(Fight, Wounded, "actions=test_heal,target_if=first:member.health.pct>90")!.IsHero);
-        // No living member matches: the action is skipped.
         Assert.Null(CastAt(Fight, Wounded, "actions=test_heal,target_if=first:member.health.pct<10"));
     }
 

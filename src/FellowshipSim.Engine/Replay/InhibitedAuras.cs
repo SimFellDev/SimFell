@@ -2,22 +2,10 @@ using FellowshipSim.Core.Heroes.Mara.Talents;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// The log's events of an effect the game switches off while another effect is on. The first effect keeps its stack count,
-/// and the log shows its switch as `removebuff` and `applybuff`. A spend under Deadly Scheme: Active logs `refreshbuff` with
-/// no number when the count falls and `applybuffstack` when it rises, and the `applybuff` at the end has no number when a
-/// spend came during Active (effect 2068 carries the switching tag; combat logs,
-/// T2qLPpmMkrAtJ9B1 fight 18 @ 35.812 to 38.916: stacks off, a number-less refresh, a lower count, a number-less apply, a higher count).
-/// </summary>
 public static class InhibitedAuras
 {
-    /// <summary>The stack of an `applybuff` the log gives no number for.</summary>
     public const int StackNotLogged = -1;
 
-    /// <summary>
-    /// Seconds between the effect's switch and the other effect's event, in either order. Combat logs, the 23 Mara fights of
-    /// `data/fights`: within a millisecond at nearly every Deadly Scheme switch (T2qLPpmMkrAtJ9B1 fight 18, CwmX2Tb8GA6hyc1v fight 8).
-    /// </summary>
     private const double SwitchSeconds = 0.002;
 
     private static readonly Dictionary<int, int> InhibitorByLogId = new()
@@ -25,11 +13,6 @@ public static class InhibitedAuras
         [DeadlyScheme.Stacks.LogId] = DeadlyScheme.Active.LogId,
     };
 
-    /// <summary>
-    /// <paramref name="events"/> in time order, with the events of an effect while it is off left out, and its return
-    /// holding the last stack logged while it was off. A number-less `refreshbuff` after that stack, or none, leaves
-    /// <see cref="StackNotLogged"/>.
-    /// </summary>
     public static List<LogAura> Read(List<LogAura> events)
     {
         var read = events;
@@ -86,7 +69,6 @@ public static class InhibitedAuras
         return read;
     }
 
-    /// <summary>Each span of the inhibiting effect; one with no logged end lasts to the end of the fight.</summary>
     private static List<(double From, double To)> InhibitedSpans(List<LogAura> events, int inhibitor)
     {
         var spans = new List<(double From, double To)>();

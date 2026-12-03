@@ -4,58 +4,48 @@ namespace FellowshipSim.Core.Dungeons.Affixes;
 
 partial class MeteorRain
 {
-    /// <summary>Meteor Rain, dungeon affix 14 of the game data.</summary>
     public const int AffixId = 14;
 
-    /// <summary>Game data: <c>name</c> of dungeon affix 14.</summary>
     public const string AffixName = "Meteor Rain";
 
-    /// <summary>Game data: <c>grants</c> of dungeon affix 14, ability 143.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Fire_36_full.webp";
+
+    public const string AffixDescription = "Periodically, burning meteors crash down on heroes, splitting up into fragments that damage and stun on impact.\n\nBONUS\nEach time a meteor strikes the ground, heroes generate 2 Spirit towards their Spirit Ability.";
+
     public const int AffixAbilityId = 143;
 
-    /// <summary>Meteor Rain, effect 32 of the game data.</summary>
     public const int MeteorRainEffectId = 32;
 
-    /// <summary>Meteor Rain: Fragment, effect 36 of the game data.</summary>
     public const int MeteorRainFragmentEffectId = 36;
 
-    /// <summary>Meteor Rain: Meteor, effect 1351 of the game data.</summary>
     public const int MeteorRainMeteorEffectId = 1351;
 
-    /// <summary>Game data: the tuning values of dungeon affix 14's abilities.</summary>
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
+
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Fragment.FlatDamage</c> of ability 143, Stunned (effect 35).</summary>
         public const int FragmentFlatDamage = 240;
 
-        /// <summary>Game data: tuning <c>Fragment.LifeTime</c> of ability 143, Stunned (effect 35).</summary>
         public const int FragmentLifeTime = 10;
 
-        /// <summary>Game data: tuning <c>Fragment.Radius</c> of ability 143, Stunned (effect 35).</summary>
         public const int FragmentRadius = 72;
 
-        /// <summary>Game data: tuning <c>Fragment.Speed</c> of ability 143, Stunned (effect 35).</summary>
         public const int FragmentSpeed = 1500;
 
-        /// <summary>Game data: tuning <c>HeroGainSpiritPointsPerMeteorImpact</c> of ability 143.</summary>
         public const int HeroGainSpiritPointsPerMeteorImpact = 2;
 
-        /// <summary>Game data: tuning <c>IndicatorDuration</c> of ability 143.</summary>
         public const int IndicatorDuration = 3;
 
-        /// <summary>Game data: tuning <c>Meteor.FlatDamage</c> of ability 143, Stunned (effect 31).</summary>
         public const int MeteorFlatDamage = 650;
 
-        /// <summary>Game data: tuning <c>Meteor.Radius</c> of ability 143, Stunned (effect 31).</summary>
         public const int MeteorRadius = 100;
 
-        /// <summary>Game data: tuning <c>PlacementMaxRadius</c> of ability 143.</summary>
         public const int PlacementMaxRadius = 500;
 
-        /// <summary>Game data: tuning <c>SpawnPeriodMax</c> of ability 143.</summary>
         public const int SpawnPeriodMax = 55;
 
-        /// <summary>Game data: tuning <c>SpawnPeriodMin</c> of ability 143.</summary>
         public const int SpawnPeriodMin = 40;
     }
 }

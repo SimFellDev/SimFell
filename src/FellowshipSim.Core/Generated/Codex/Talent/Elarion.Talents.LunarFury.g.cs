@@ -4,28 +4,20 @@ namespace FellowshipSim.Core.Heroes.Elarion.Talents;
 
 partial class LunarFury
 {
-    /// <summary>Lunar Fury, talent 130 of the game data.</summary>
     public const int TalentId = 130;
 
-    /// <summary>Game data: <c>name</c> of talent 130.</summary>
     public const string TalentName = "Lunar Fury";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 130.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Bowguy_Mark_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 130.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>IncreasedDamage.DamageScale, Bowguy.InstantMarkTarget.Talent.IncreasedDamage.DamageScale</c> of talent 130; Lunarlight Mark (ability 1310).</summary>
         public const double IncreasedDamageDamageScale = 1.3;
 
-        /// <summary>Game data: tuning <c>Bowguy.InstantMarkTarget.Talent.IncreasedInstantMarkTriggerChance.ChanceMultiplier</c> of talent 130; Lunarlight Mark (ability 1310).</summary>
         public const int InstantMarkTargetTalentIncreasedInstantMarkTriggerChanceChanceMultiplier = 2;
 
-        /// <summary>Game data: tuning <c>ChanceMultiply, Bowguy.SingleProjectileDamage.Talent.ChanceInstantMarkTarget.ChanceMultiply</c> of talent 130; ability 1438.</summary>
         public const int ChanceMultiply = 1;
 
-        /// <summary>Game data: tuning <c>CooldownReductionInSeconds, Bowguy.SingleProjectileDamage.Talent.ChanceInstantMarkTarget.CooldownReductionInSeconds</c> of talent 130; ability 1438.</summary>
         public const int CooldownReductionInSeconds = 0;
     }
 

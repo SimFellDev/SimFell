@@ -6,21 +6,10 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.Web;
 
-/// <summary>
-/// A replay's answer from a worker: its review, or the reason the engine refused it. It crosses from the worker to the page
-/// as bytes (<see cref="ToBytes"/>): the review's script, page, summary text, hits and findings are tens of MB, and as JSON string
-/// values each one's escaping rents buffers several times its size. The shared array pool keeps those buffers for the
-/// worker's life.
-/// </summary>
 public sealed record ReviewReply(ReviewArtifacts? Review, string? Error)
 {
-    // The head: the summary or the error, as JSON.
     private sealed record Head(ReviewSummary? Summary, string? Error);
 
-    /// <summary>
-    /// The reply as bytes: the head's UTF-8 JSON, then the review's script, page, summary text, hits and findings as UTF-8, each after
-    /// its length as a 32-bit little-endian integer.
-    /// </summary>
     public byte[] ToBytes()
     {
         byte[] head = JsonSerializer.SerializeToUtf8Bytes(new Head(Review?.Summary, Error), SimChunks.Json);
@@ -33,7 +22,6 @@ public sealed record ReviewReply(ReviewArtifacts? Review, string? Error)
         rest = rest[(4 + head.Length)..];
         if (Review is not null)
         {
-            // The script is UTF-8 already.
             BinaryPrimitives.WriteInt32LittleEndian(rest, script.Length);
             script.CopyTo(rest[4..]);
             rest = rest[(4 + script.Length)..];
@@ -47,7 +35,6 @@ public sealed record ReviewReply(ReviewArtifacts? Review, string? Error)
         return bytes;
     }
 
-    /// <summary>The reply that <see cref="ToBytes"/> wrote.</summary>
     public static ReviewReply FromBytes(ReadOnlySpan<byte> bytes)
     {
         var head = JsonSerializer.Deserialize<Head>(Next(ref bytes), SimChunks.Json)!;
@@ -59,7 +46,6 @@ public sealed record ReviewReply(ReviewArtifacts? Review, string? Error)
         return new ReviewReply(new ReviewArtifacts(summary, scriptJson, html, summaryText, hitsCsv, findingsJson), head.Error);
     }
 
-    // The next length-prefixed part, and the bytes after it.
     private static ReadOnlySpan<byte> Next(ref ReadOnlySpan<byte> bytes)
     {
         int length = BinaryPrimitives.ReadInt32LittleEndian(bytes);

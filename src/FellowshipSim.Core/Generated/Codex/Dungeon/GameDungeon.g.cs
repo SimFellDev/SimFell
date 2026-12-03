@@ -4,7 +4,6 @@ namespace FellowshipSim.Core.Domain;
 
 partial class GameDungeon
 {
-    /// <summary>Every dungeon of the game data, by ID.</summary>
     public static IReadOnlyList<GameDungeon> All { get; } =
     [
         new TheHeartOfTuzariGameDungeon(),
@@ -31,6 +30,5 @@ partial class GameDungeon
 
     private static readonly Dictionary<int, GameDungeon> _byId = All.ToDictionary(d => d.Id);
 
-    /// <summary>The dungeon with ID <paramref name="id"/> (a FellowshipLogs fight's gameZone ID); null when there is none.</summary>
     public static GameDungeon? ById(int id) => _byId.GetValueOrDefault(id);
 }

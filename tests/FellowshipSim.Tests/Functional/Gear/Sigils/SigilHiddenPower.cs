@@ -2,16 +2,8 @@ using FellowshipSim.Core.Customization.Sigils;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Hidden Power (sigil 1): "Your abilities have a chance to grant you 1 stack of Hidden Power for 60 seconds. When you have 5 stacks,
-/// Hidden Power is consumed and Power Revealed is granted to you for 15 seconds, increasing your Main Stat by 7.2% / 12.8% / 18.4% / 24%.
-/// You can not gain Hidden Power stacks while Power Revealed is active on you" (ranks 1 to 4). The chance is forced.
-/// </summary>
 public class SigilHiddenPower
 {
-    /// <summary>
-    /// Five Hidden Power stacks are consumed and give you Power Revealed for 15 seconds: 7.2% / 12.8% / 18.4% / 24% more main stat.
-    /// </summary>
     [Theory]
     [InlineData("Rime", "Frost Bolt", 1, 0.072)]
     [InlineData("Rime", "Frost Bolt", 2, 0.128)]
@@ -40,13 +32,12 @@ public class SigilHiddenPower
         check.Ratio(1.0, f.MainStat() / plainMainStat);
     }
 
-    /// <summary>A Hidden Power stack lasts 60 seconds.</summary>
     [Fact]
     public void A_Hidden_Power_Stack_Lasts_60_Seconds()
     {
         var f = StepFights.Of("Rime", augmentations: [new(HiddenPower.SigilId, 1)]);
         int rolls = 0;
-        f.ForceProcs(key => key == HiddenPower.ProcKey ? rolls++ == 0 : null); // the first roll only
+        f.ForceProcs(key => key == HiddenPower.ProcKey ? rolls++ == 0 : null);
 
         f.Cast("Frost Bolt");
         double start = f.CompletedAt("Frost Bolt");
@@ -57,7 +48,6 @@ public class SigilHiddenPower
         Assert.Equal(0, f.Stacks(HiddenPower.Stack));
     }
 
-    /// <summary>Any ability can give a Hidden Power stack, not only those that deal damage.</summary>
     [Theory]
     [InlineData("Ice Blitz")]
     [InlineData("Frigid Winds")]
@@ -71,7 +61,6 @@ public class SigilHiddenPower
         Assert.Equal(1, f.Stacks(HiddenPower.Stack));
     }
 
-    /// <summary>You gain no Hidden Power stack while Power Revealed is on you, and gain them again once it ends.</summary>
     [Fact]
     public void No_Hidden_Power_Stack_While_Power_Revealed_Is_Up()
     {
@@ -88,10 +77,6 @@ public class SigilHiddenPower
         Assert.Equal(1, f.Stacks(HiddenPower.Stack));
     }
 
-    /// <summary>
-    /// The casts during Power Revealed roll nothing, so the first cast after it rolls for the whole time since the roll that gave Power
-    /// Revealed: 2.6 procs per minute times that many seconds, not the chance of one cast's worth of time.
-    /// </summary>
     [Fact]
     public void The_First_Roll_After_Power_Revealed_Counts_The_Time_Since_The_Roll_That_Gave_It()
     {
@@ -100,7 +85,7 @@ public class SigilHiddenPower
 
         for (int cast = 0; cast < 5; cast++) f.Cast("Frost Bolt");
         double lastRoll = f.CompletedAt("Frost Bolt");
-        do f.Cast("Frost Bolt"); // the casts during Power Revealed, then the first one after it
+        do f.Cast("Frost Bolt");
         while (f.Seconds() < lastRoll + 15 + 0.1);
         double firstAfter = f.CompletedAt("Frost Bolt");
 

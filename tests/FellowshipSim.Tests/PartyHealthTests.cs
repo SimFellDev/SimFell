@@ -9,7 +9,6 @@ using FellowshipSim.Engine;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The hero records, a fight's party, and each member's health and death.</summary>
 public class PartyHealthTests
 {
     [Fact]
@@ -17,7 +16,6 @@ public class PartyHealthTests
     {
         var helena = GameHeroData.ByName("helena")!;
 
-        // Game data: hero 22 and its baseAttributes, build 26320967.
         Assert.Equal(22, helena.Id);
         Assert.Equal("Helena", helena.Name);
         Assert.Equal(Role.Tank, helena.Role);
@@ -39,7 +37,6 @@ public class PartyHealthTests
     {
         var vigour = GameHeroData.ByName("Vigour")!;
 
-        // Game data: hero 20 and its baseAttributes, build 26320967.
         Assert.Equal(20, vigour.Id);
         Assert.Equal("Vigour", vigour.Name);
         Assert.Equal(Role.Healer, vigour.Role);
@@ -59,7 +56,6 @@ public class PartyHealthTests
     [Fact]
     public void Every_Hero_Record_Is_In_The_Table()
     {
-        // Game data: 12 hero records, the engine's nine heroes and the healers Sylvie, Vigour and Aeona.
         Assert.Equal(12, GameHeroData.Heroes.Count);
         Assert.All(Catalog.Heroes.Keys, h => Assert.NotNull(GameHeroData.ByName(h)));
         Assert.Equal(3, GameHeroData.Heroes.Count(h => h.Role == Role.Healer));
@@ -69,7 +65,6 @@ public class PartyHealthTests
     [Fact]
     public void A_Tanks_Max_Health_Comes_From_Stamina()
     {
-        // 500 gear Stamina and the base 100. Game data: Helena 2556 + 600 x 76.9365.
         var helena = HeroImporter.Import(new CharacterBuild { Hero = "Helena", Stamina = 500 });
 
         Assert.Equal(48717.9, helena.Stats.MaxHealth, 6);
@@ -79,8 +74,6 @@ public class PartyHealthTests
     [Fact]
     public void A_Dps_Heroes_Max_Health_Comes_From_Stamina_And_A_Legendary_Item()
     {
-        // Combat logs: 1cAfr4DvZKzMqV76 fight 10, Rime with Stamina 426 and a legendary item has 26765 max health.
-        // Game data: Rime 1711 + 426 x 53.101 = 24332.026; Blood of the Undying x 1.1.
         var plain = HeroImporter.Import(new CharacterBuild { Hero = "Rime", Stamina = 326 });
         var legendary = HeroImporter.Import(new CharacterBuild
         {
@@ -90,7 +83,6 @@ public class PartyHealthTests
         });
 
         Assert.Equal(24332.026, plain.Stats.MaxHealth, 6);
-        // Blood of the Undying is an aura's MaxHealth modifier on the whole value.
         Assert.Equal(24332.026, legendary.Stats.MaxHealth, 6);
         legendary.ResetForIteration();
         Assert.Equal(26765.2286, legendary.MaxHealth(SimTime.Zero), 4);
@@ -104,7 +96,6 @@ public class PartyHealthTests
 
         Assert.Equal(50000, helena.Stats.MaxHealth);
 
-        // A legendary build's max health has Blood of the Undying in it: the aura gives it back once.
         var legendary = HeroImporter.Import(new CharacterBuild
         {
             Hero = "Helena",
@@ -119,7 +110,6 @@ public class PartyHealthTests
     [Fact]
     public void A_Dps_Heroes_Build_Max_Health_Leaves_The_Formula()
     {
-        // Game data: Rime 1711 + 426 x 53.101 = 24332.026, whatever the build's max health.
         var rime = HeroImporter.Import(new CharacterBuild { Hero = "Rime", Stamina = 326, MaxHealth = 26765 });
 
         Assert.Null(rime.Stats.LoggedMaxHealth);
@@ -152,7 +142,6 @@ public class PartyHealthTests
         Assert.Equal(1, heroDied);
         Assert.False(hero.Auras.HasAura(buff, ctx.CurrentTime));
         Assert.True(hero.Auras.HasAura(kept, ctx.CurrentTime));
-        // A dead member takes no damage and no heal.
         Assert.Equal(0, member.Health.Lose(100, ctx));
         Assert.Equal(0, member.Health.Restore(100, ctx));
         Assert.Equal(1, died);
@@ -340,7 +329,6 @@ public class PartyHealthTests
         Assert.Same(hero, ctx.Party[0].Actor);
         Assert.Equal([Role.Dps, Role.Tank, Role.Tank, Role.Dps, Role.Dps], ctx.Party.Select(m => m.Record.Role));
         Assert.All(ctx.Party.Skip(1), m => Assert.IsType<PartyActor>(m.Actor));
-        // Game data: Helena 2556 + 600 x 76.9365, Xavian 2556 + 500 x 73.173, Elarion 1687 + 450 x 51.857, Mara 1724 + 400 x 53.499.
         Assert.Equal([48717.9, 39142.5, 25022.65, 23123.6], ctx.Party.Skip(1).Select(m => Math.Round(m.Health.Max, 6)));
         Assert.All(ctx.Party, m => Assert.Equal(m.Health.Max, m.Health.Current));
         Assert.Equal(700, ctx.Party[1].Actor.Stats.Armor);
@@ -409,7 +397,6 @@ public class PartyHealthTests
         Assert.Equal(alone.MeanDps, withParty.MeanDps);
     }
 
-    /// <summary>A fight of <paramref name="hero"/> against one training dummy.</summary>
     private static (SimulationContext Ctx, Hero Hero) Fight(string hero)
     {
         var h = HeroImporter.Import(new CharacterBuild { Hero = hero, Stamina = 400, PrimaryStat = 500 });

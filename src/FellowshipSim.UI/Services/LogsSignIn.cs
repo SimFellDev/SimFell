@@ -4,12 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FellowshipSim.UI.Services;
 
-/// <summary>
-/// The user signed in to FellowshipLogs (<see cref="FellowshipLogsSignIn"/>): their token, in <c>signin.json</c> in the
-/// data folder (in the browser app, the browser's storage), renewed from its refresh token as it expires. Their requests
-/// spend their own FellowshipLogs points first. The host's <see cref="ISignInLauncher"/> runs the sign-in itself; without
-/// one, there is none (<see cref="CanSignIn"/>).
-/// </summary>
 public sealed class LogsSignIn(ReplayLibrary library, IHttpClientFactory httpClients, IServiceProvider services)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerOptions.Web) { WriteIndented = true };
@@ -20,29 +14,18 @@ public sealed class LogsSignIn(ReplayLibrary library, IHttpClientFactory httpCli
 
     private string TokenPath => Path.Combine(library.DataDirectory, "signin.json");
 
-    /// <summary>True when the host can sign a user in.</summary>
     public bool CanSignIn => Launcher != null;
 
-    /// <summary>True while a user is signed in (their token may have to be renewed before use).</summary>
     public bool SignedIn => Load() != null;
 
-    /// <summary>Raised when a user signs in or out.</summary>
     public event Action? Changed;
 
-    /// <summary>
-    /// Signs a user in from the page at <paramref name="returnTo"/>. In the browser app the page leaves for FellowshipLogs
-    /// and the sign-in completes on its way back (<see cref="CompleteAsync"/>).
-    /// </summary>
     public async Task SignInAsync(string returnTo, CancellationToken ct = default)
     {
         var launcher = Launcher ?? throw new InvalidOperationException("This app has no FellowshipLogs sign-in.");
         if (await launcher.SignInAsync(Http, returnTo, ct) is { } token) Save(token);
     }
 
-    /// <summary>
-    /// Completes the sign-in FellowshipLogs sent the page back from, at <paramref name="uri"/> (its code and state); returns
-    /// the page to go back to.
-    /// </summary>
     public async Task<string> CompleteAsync(Uri uri, CancellationToken ct = default)
     {
         var query = Query(uri.Query);
@@ -56,7 +39,6 @@ public sealed class LogsSignIn(ReplayLibrary library, IHttpClientFactory httpCli
         return pending.ReturnTo;
     }
 
-    /// <summary>The signed-in user's access token, renewed when it has expired; null when no one is signed in (or the renewal fails).</summary>
     public async Task<string?> AccessTokenAsync(CancellationToken ct = default)
     {
         if (Load() is not { } token) return null;
@@ -71,7 +53,6 @@ public sealed class LogsSignIn(ReplayLibrary library, IHttpClientFactory httpCli
             }
             catch (FellowshipLogsException)
             {
-                // The refresh token no longer works either: the user signs in again.
             }
         }
         SignOut();
@@ -102,7 +83,6 @@ public sealed class LogsSignIn(ReplayLibrary library, IHttpClientFactory httpCli
         Changed?.Invoke();
     }
 
-    /// <summary>A query string's values by name ("?code=a&amp;state=b").</summary>
     internal static Dictionary<string, string> Query(string query) =>
         query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
             .Select(pair => pair.Split('=', 2))

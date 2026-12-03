@@ -2,10 +2,6 @@ using FellowshipSim.Core.APL;
 
 namespace FellowshipSim.UI.Apl;
 
-/// <summary>
-/// The token classes of a checked text for codeField.js: each mark is three numbers in <see cref="Marks"/>, its start, its
-/// length and its index in <see cref="Classes"/>. <see cref="ErrorAtEnd"/> is true for a parse error at the end of the text.
-/// </summary>
 public sealed record HighlightMarks(string Text, IReadOnlyList<string> Classes, IReadOnlyList<int> Marks, bool ErrorAtEnd)
 {
     public static HighlightMarks Of(string text, AplExpressionCheck? check)

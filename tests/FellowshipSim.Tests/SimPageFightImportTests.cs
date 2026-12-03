@@ -13,10 +13,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The Sim page's import of a logged fight from its link: the party file from the data folder, the engine's import with the
-/// page's character and settings, and the profile's text in the page. The engine and the party file are fakes.
-/// </summary>
 public sealed class SimPageFightImportTests : IDisposable
 {
     private const string Report = "aBcD1234";
@@ -51,7 +47,6 @@ public sealed class SimPageFightImportTests : IDisposable
         return state;
     }
 
-    // The engine's text of a fight's import: the page's character with a dungeon, a party member and a pattern line.
     private static string ImportedText(SimPageState page)
     {
         var dungeon = DefaultDungeons.Default with { Name = "Cithrel's Fall: 12" };
@@ -79,7 +74,6 @@ public sealed class SimPageFightImportTests : IDisposable
             new SyncProgress(progress));
         var status = page.UseImportedFight(imported);
 
-        // The engine read the party file as the link's player, with the page's character and settings.
         Assert.Equal("{\"events\":[]}", _engine.FightText);
         Assert.Equal(Player, _engine.PlayerId);
         Assert.Equal(page.Build.Hero, _engine.Profile!.Build.Hero);
@@ -88,7 +82,6 @@ public sealed class SimPageFightImportTests : IDisposable
 
         Assert.Equal(MessageState.None, status);
         Assert.Equal(SimMode.Dungeon, page.Mode);
-        // A saved dungeon's name is a file name.
         Assert.Equal("Cithrels Fall 12", page.Dungeon.Name);
         Assert.Equal(["Mender"], page.PartyMembers.Select(m => m.Name));
         Assert.Equal(["swing"], page.Pattern.Kinds.Select(k => k.Name));
@@ -147,7 +140,6 @@ public sealed class SimPageFightImportTests : IDisposable
         public void Report(string value) => lines.Add(value);
     }
 
-    /// <summary>An engine whose import reads the fight's text and returns <see cref="Reply"/>; every other call is the local engine's.</summary>
     private sealed class FakeEngine : ISimEngine
     {
         private readonly LocalSimEngine _local = new();

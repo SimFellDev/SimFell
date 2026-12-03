@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
 partial class AgonizingBlaze
 {
-    /// <summary>Agonizing Blaze, talent 145 of the game data.</summary>
     public const int TalentId = 145;
 
-    /// <summary>Game data: <c>name</c> of talent 145.</summary>
     public const string TalentName = "Agonizing Blaze";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 145.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Fire_30_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 145.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>StackingBoost.PerStackDamageIncrease, Firemage.InstantSingleTargetDot.Talent.StackingBoost.PerStackDamageIncrease</c> of talent 145; Searing Blaze (ability 1587).</summary>
         public const double StackingBoostPerStackDamageIncrease = 0.04;
 
-        /// <summary>Game data: tuning <c>StackingBoost.StackGainPeriod, Firemage.InstantSingleTargetDot.Talent.StackingBoost.StackGainPeriod</c> of talent 145; Searing Blaze (ability 1587).</summary>
         public const int StackingBoostStackGainPeriod = 1;
     }
 

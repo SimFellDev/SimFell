@@ -2,24 +2,16 @@
 #nullable enable
 namespace FellowshipSim.Core.Import;
 
-/// <summary>
-/// The heroes of the game data: <see cref="Heroes"/> has every hero record, and <see cref="MainStats"/>, <see cref="TalentTrees"/>
-/// and <see cref="Weapons"/> each hero with no hero class. <see cref="BuildHeroes"/> takes those for a hero the engine does
-/// not have yet; a hero class has its own in its generated half.
-/// </summary>
 public static partial class GameHeroData
 {
-    /// <summary>Each hero's main stat, by hero name.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, global::FellowshipSim.Core.Domain.MainStat> MainStats { get; } = new global::System.Collections.Generic.Dictionary<string, global::FellowshipSim.Core.Domain.MainStat>(global::System.StringComparer.OrdinalIgnoreCase)
     {
     };
 
-    /// <summary>Each hero's talent tree, row by row and column by column, by hero name.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, global::FellowshipSim.Core.Domain.TalentSlot[]> TalentTrees { get; } = new global::System.Collections.Generic.Dictionary<string, global::FellowshipSim.Core.Domain.TalentSlot[]>(global::System.StringComparer.OrdinalIgnoreCase)
     {
     };
 
-    /// <summary>Each hero's weapons: each weapon item's name by the ability its weapon power grants, by hero name.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyDictionary<int, string>> Weapons { get; } = new global::System.Collections.Generic.Dictionary<string, global::System.Collections.Generic.IReadOnlyDictionary<int, string>>(global::System.StringComparer.OrdinalIgnoreCase)
     {
     };

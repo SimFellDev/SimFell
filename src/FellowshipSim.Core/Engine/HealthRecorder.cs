@@ -2,48 +2,39 @@ using FellowshipSim.Core.Domain;
 
 namespace FellowshipSim.Core.Engine;
 
-/// <summary>
-/// The health part of a <see cref="FightRecorder"/>: it listens to the hero's heals and absorbs, and to each fight's party
-/// members' hits taken, heals taken, deaths and revives, and adds each fight to a <see cref="HealthTally"/>. A sampled
-/// fight keeps the hero's health share at the start of each second, and a kept fight its hits taken, heals and deaths.
-/// </summary>
 internal sealed class HealthRecorder
 {
     private HealthTally? _tally;
     private SimulationContext? _ctx;
     private int _seconds;
     private bool _sampled, _keep;
-    // The handlers each fight's new members take, made once.
     private readonly Action<PartyMember, DamageTaken, IncomingHit, SimulationContext> _onDamageTaken;
     private readonly Action<PartyMember, SimulationContext> _onDied, _onRevived;
     private readonly Action<PartyMember, HealingDone, Hero, Ability?, SimulationContext> _onHeroHealed;
 
-    // Speed: hits of one enemy ability come in runs, so the last ability's rows are kept.
     private int _lastId = -1;
     private string? _lastName, _lastCreature;
     private string? _lastKey;
     private HealthTally.TakenTally? _lastHeroRow, _lastPartyRow;
 
     private bool _healthChanged;
-    /// <summary>This sampled fight's health share at the start of each second, filled up to <see cref="_healthFilled"/>; null until it changes.</summary>
     private double[]? _health;
     private int _healthFilled;
     private double _lastShare;
 
     private bool _heroDeathThisFight, _everyMemberDeadThisFight;
     private double? _heroDeadSince;
-    /// <summary>The member whose death waits for its killing hit's event (raised after the death), and its place in <see cref="_deaths"/>.</summary>
     private PartyMember? _pendingDeath;
     private int _pendingIndex = -1;
-    /// <summary>True when <see cref="_pendingDeath"/> is a death of a tank's sim, the hero alive with full health.</summary>
     private bool _pendingAlive;
 
-    /// <summary>The fight's external healing rule; null for a fight of no tank's sim.</summary>
     private ExternalHealing? _external;
     private readonly Action<PartyMember, SimulationContext> _onExternalDied, _onRestored;
-    /// <summary>This fight's external healing at each second: its hits on the hero, less the health the hero's own heals restore.</summary>
     private double[] _externalSeconds = [];
     private double _maxHealth;
+
+    private double[] _healingSeconds = [], _takenSeconds = [], _mitigatedSeconds = [], _selfSeconds = [];
+    private bool _seriesUsed;
 
     private List<HitTakenReport>? _hitsTaken;
     private List<HealReport>? _heals;
@@ -63,22 +54,23 @@ internal sealed class HealthRecorder
         _onRestored = (member, ctx) => HealthChanged(member, ctx.CurrentTime);
         hero.OnHealingDone += OnHealingDone;
         hero.OnAbsorbApplied += OnAbsorbApplied;
-        hero.OnAbsorbed += (absorb, _, amount, _) =>
+        hero.OnAbsorbed += (absorb, member, amount, ctx) =>
         {
-            if (_tally != null) Row(absorb).Absorbed += amount;
+            if (_tally == null) return;
+            Row(absorb).Absorbed += amount;
+            AddSeries(_healingSeconds, ctx.CurrentTime, amount);
+            if (!member.IsHero) return;
+            Row(absorb).HeroAbsorbed += amount;
+            AddSeries(_selfSeconds, ctx.CurrentTime, amount);
         };
     }
 
-    /// <summary>The last kept fight's hits on the hero, in order; null for none.</summary>
     public List<HitTakenReport>? HitsTaken => _hitsTaken is { Count: > 0 } ? _hitsTaken.ToList() : null;
 
-    /// <summary>The last kept fight's heals and absorbs, in order; null for none.</summary>
     public List<HealReport>? Heals => _heals is { Count: > 0 } ? _heals.ToList() : null;
 
-    /// <summary>The last kept fight's deaths, in order; null for none.</summary>
     public List<DeathReport>? Deaths => _deaths is { Count: > 0 } ? _deaths.ToList() : null;
 
-    /// <summary>Starts a fight <paramref name="seconds"/> long, added to <paramref name="tally"/>.</summary>
     public void Begin(int seconds, HealthTally tally, bool sampled, bool keep)
     {
         _tally = tally;
@@ -102,9 +94,26 @@ internal sealed class HealthRecorder
         _hitsTaken = keep ? new() : null;
         _heals = keep ? new() : null;
         _deaths = keep ? new() : null;
+        _seriesUsed = false;
+        Clear(ref _healingSeconds);
+        Clear(ref _takenSeconds);
+        Clear(ref _mitigatedSeconds);
+        Clear(ref _selfSeconds);
     }
 
-    /// <summary>Listens to the fight's party members (<see cref="SimulationContext.Party"/>, made by now).</summary>
+    private void Clear(ref double[] series)
+    {
+        if (series.Length == _seconds) Array.Clear(series);
+        else series = new double[_seconds];
+    }
+
+    private void AddSeries(double[] series, SimTime now, double amount)
+    {
+        if (series.Length == 0) return;
+        _seriesUsed = true;
+        series[Math.Clamp((int)now.TotalSeconds, 0, series.Length - 1)] += amount;
+    }
+
     public void Watch(SimulationContext ctx)
     {
         _ctx = ctx;
@@ -124,17 +133,12 @@ internal sealed class HealthRecorder
         else _externalSeconds = new double[_seconds];
     }
 
-    /// <summary>External healing of <paramref name="amount"/> at <paramref name="now"/>: a hit on the hero, or less a heal of its own.</summary>
     private void AddExternal(SimTime now, double amount)
     {
         if (_tally == null || _externalSeconds.Length == 0) return;
         _externalSeconds[Math.Clamp((int)now.TotalSeconds, 0, _externalSeconds.Length - 1)] += amount;
     }
 
-    /// <summary>
-    /// Ends the fight at <paramref name="duration"/>; returns a sampled fight's health share at the start of each second up
-    /// to it, or null for a fight not sampled or at full health throughout.
-    /// </summary>
     public double[]? End(SimTime duration)
     {
         var tally = _tally!;
@@ -145,6 +149,11 @@ internal sealed class HealthRecorder
         {
             int fightSeconds = Math.Min(_externalSeconds.Length, (int)Math.Ceiling(duration.TotalSeconds));
             tally.AddExternal(_externalSeconds, fightSeconds, Math.Max(1.0, duration.TotalSeconds), _maxHealth, _external.IntervalSeconds);
+        }
+        if (_seriesUsed)
+        {
+            int fightSeconds = Math.Min(_seconds, (int)Math.Ceiling(duration.TotalSeconds));
+            tally.AddSeries(_healingSeconds, _takenSeconds, _mitigatedSeconds, _selfSeconds, fightSeconds, Math.Max(1.0, duration.TotalSeconds));
         }
         _tally = null;
         if (_health == null) return null;
@@ -174,6 +183,8 @@ internal sealed class HealthRecorder
             _hitsTaken?.Add(new HitTakenReport(ctx.CurrentTime.TotalSeconds, hit.AbilityName, hit.AbilityId, creature, taken.Unmitigated,
                 taken.Mitigated, taken.Absorbed, taken.Amount, taken.Outcome));
             if (_external != null) AddExternal(ctx.CurrentTime, taken.Amount);
+            AddSeries(_takenSeconds, ctx.CurrentTime, taken.Amount);
+            AddSeries(_mitigatedSeconds, ctx.CurrentTime, taken.Mitigated);
             HealthChanged(member, ctx.CurrentTime);
         }
         else
@@ -181,7 +192,6 @@ internal sealed class HealthRecorder
             tally.OtherMemberHits++;
             tally.MemberDeaths.TryAdd(name, 0);
         }
-        // The hit that killed the member: its death came first, inside the hit (SimulationContext.DealDamageTo).
         if (ReferenceEquals(member, _pendingDeath) && (member.Health.IsDead || _pendingAlive))
         {
             if (member.IsHero) tally.AddCause(hit.AbilityName, hit.AbilityId);
@@ -239,7 +249,6 @@ internal sealed class HealthRecorder
         HealthChanged(member, ctx.CurrentTime);
     }
 
-    /// <summary>A death no hit's event followed: a death with no hit (<see cref="DeathCauseReport.NoHitName"/>).</summary>
     private void ResolvePendingDeath()
     {
         if (_pendingDeath == null) return;
@@ -249,10 +258,6 @@ internal sealed class HealthRecorder
         _pendingAlive = false;
     }
 
-    /// <summary>
-    /// A death of a tank's sim (<see cref="ExternalHealing"/>): a death of the fight's count, with no time dead, the hero at
-    /// full health; its ability is the killing hit's, whose event follows.
-    /// </summary>
     private void OnExternalDied(PartyMember member, SimulationContext ctx)
     {
         var tally = _tally;
@@ -291,7 +296,9 @@ internal sealed class HealthRecorder
             row.HeroHeals++;
             row.HeroAmount += heal.Amount;
             row.HeroOverheal += heal.Overheal;
+            AddSeries(_selfSeconds, ctx.CurrentTime, heal.Amount);
         }
+        AddSeries(_healingSeconds, ctx.CurrentTime, heal.Amount);
         _heals?.Add(new HealReport(ctx.CurrentTime.TotalSeconds, name, id, Name(member), heal.Amount, heal.Overheal, heal.IsCrit, false));
     }
 
@@ -304,12 +311,10 @@ internal sealed class HealthRecorder
         _heals?.Add(new HealReport(ctx.CurrentTime.TotalSeconds, row.Name, row.Id, Name(member), absorb.Amount, 0, false, true));
     }
 
-    /// <summary>An absorb's row: its ability's, or for an absorb of no ability <c>Effect</c> and its effect ID, with the effect's log ID.</summary>
     private HealthTally.HealTally Row(Absorb absorb) => absorb.Ability is { } ability
         ? _tally!.HealRow(ability.Name, ability.Id)
         : _tally!.HealRow($"Effect {absorb.EffectId}", LogIds.Effect(absorb.EffectId));
 
-    /// <summary>The hero's health changed at <paramref name="now"/>: each second that started before then had the share before the change.</summary>
     private void HealthChanged(PartyMember member, SimTime now)
     {
         if (_tally == null || !member.IsHero) return;
@@ -325,6 +330,5 @@ internal sealed class HealthRecorder
         for (; _healthFilled < upTo; _healthFilled++) _health![_healthFilled] = _lastShare;
     }
 
-    /// <summary>A member's row name: its spec's name, or its hero's for a member of no name (an imported hero has none).</summary>
     private static string Name(PartyMember member) => string.IsNullOrEmpty(member.Spec.Name) ? member.Spec.Hero : member.Spec.Name;
 }

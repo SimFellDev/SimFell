@@ -6,14 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Epoch Break's pause (1002613, a Health Override snapshot) against the combat logs, over the Aeona slices of data/fights.
-/// While it is on the player, the health holds: a hit's <c>hitPoints</c> is the held health less the hit's <c>amount</c>, so
-/// <c>hitPoints + amount</c> is the health the heal before it in the span reads (114 of 169 hits within 1% of max health),
-/// and that health less H is it at none of them. The replay reads
-/// a hit under the pause as <c>hitPoints + amount</c>, and Aeona's corrections go from 375 to 324. Without the fights it does
-/// nothing.
-/// </summary>
 public class EpochBreakPauseLogTests(ITestOutputHelper output)
 {
     [Fact]
@@ -37,7 +29,6 @@ public class EpochBreakPauseLogTests(ITestOutputHelper output)
                     double from = events[i].Time, to = events.Skip(i + 1).FirstOrDefault(a => a.IsLoss)?.Time ?? from + EpochBreak.AbilityDuration;
                     foreach (var hit in script.Observations.HitsTaken.Where(h => h.Time > from && h.Time < to && h.Hp != null && h.HealthAmount > 0 && h.Overkill <= 0))
                     {
-                        // The heal before the hit in the span, with no hit between them.
                         var heal = heals.LastOrDefault(h => h.Time > from && h.Time < hit.Time);
                         if (heal == null || script.Observations.HitsTaken.Any(h => h.Time > heal.Time && h.Time < hit.Time)) continue;
                         hits++;

@@ -111,7 +111,6 @@
 
     private static string SavedValue(ProfileEntry saved) => $"saved/{saved.Name}";
 
-    // The Sim page's build is the action list's hero's.
     private bool SimPageHasHero => SimPage.Build.Hero.Equals(State.Hero, StringComparison.OrdinalIgnoreCase);
 
     protected override async Task OnInitializedAsync()
@@ -120,7 +119,6 @@
         await TakeOpenedAsync();
     }
 
-    // The desktop app keeps this page in its tab: a fight given to it while it shows is taken at once.
     private void OnOpened() => _ = InvokeAsync(async () =>
     {
         await TakeOpenedAsync();
@@ -129,7 +127,6 @@
 
     public void Dispose() => State.Opened -= OnOpened;
 
-    // The saved builds and the build to pick for an action list; a sim's typical fight is traced.
     private async Task TakeOpenedAsync()
     {
         if (State.Source == AplDebuggerSource.ActionList)
@@ -159,7 +156,6 @@
     {
         if (!_focusDecisions || State.Trace == null) return;
         _focusDecisions = false;
-        // Focus scrolls the decisions into view under the settings.
         await _decisions.FocusAsync();
     }
 
@@ -189,7 +185,6 @@
         }
     }
 
-    /// <summary>The picked build: the Sim page's as it is now, a saved one, or a new build of the hero.</summary>
     private CharacterBuild? Build() => State.BuildValue switch
     {
         SimValue when SimPageHasHero => SimPage.Build,
@@ -197,7 +192,6 @@
         _ => State.SavedBuild,
     };
 
-    // Any int32, from a generator seeded with the current Unix time in milliseconds.
     private void RandomiseSeed() =>
         State.Seed = (int)new Random(unchecked((int)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())).NextInt64(int.MinValue, (long)int.MaxValue + 1);
 
@@ -222,7 +216,6 @@
         ? RunAsync(profile, settings, State.SimResult)
         : Task.CompletedTask;
 
-    // Traces one fight; a sim's typical fight checks its casts against the sim's.
     private async Task RunAsync(SimcProfile profile, SimSettings settings, SimResult? sim)
     {
         _running = true;

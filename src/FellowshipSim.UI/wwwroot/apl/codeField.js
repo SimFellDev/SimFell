@@ -1,5 +1,3 @@
-// The CodeMirror editor of a CodeField. The editor's text is set here only: C# sends a new value with setValue, and each
-// edit goes to C# as one Input call. C# sends the colours of each check with highlight, and completes the part at the caret.
 import {
   Annotation,
   ChangeSet,
@@ -21,13 +19,10 @@ import {
   startCompletion,
 } from "../lib/codemirror/codemirror.js";
 
-// A change from C#, which C# does not need back as Input.
 const fromComponent = Annotation.define();
 
 const setColours = StateEffect.define();
 
-// The token colours. Each edit moves them with the text: the text before and after the edit keeps its colours until the
-// next check replaces them.
 const colours = StateField.define({
   create: () => Decoration.none,
   update(value, transaction) {
@@ -38,7 +33,6 @@ const colours = StateField.define({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-// A parse error at the end of the text: a marked space after it.
 class ErrorAtEnd extends WidgetType {
   eq() {
     return true;
@@ -51,7 +45,6 @@ class ErrorAtEnd extends WidgetType {
   }
 }
 
-// The one change from `from` to `to`: the text between their common start and common end.
 const changeBetween = (from, to) => {
   const most = Math.min(from.length, to.length);
   let start = 0;
@@ -61,17 +54,12 @@ const changeBetween = (from, to) => {
   return { from: start, to: from.length - end, insert: to.slice(start, to.length - end) };
 };
 
-// Opens the completion list when a name character or a '.' is before the caret.
 const completeAtPart = (view) => {
   const { from, empty } = view.state.selection.main;
   if (!empty || from === 0 || !/[A-Za-z0-9_.]/.test(view.state.sliceDoc(from - 1, from))) return false;
   return startCompletion(view);
 };
 
-/**
- * Puts the editor of a CodeField in `field`. With `lines`, the text is a whole action list and Enter starts a new line;
- * otherwise Enter does nothing outside the completion list.
- */
 export function attach(field, component, text, lines, placeholderText) {
   const complete = async (context) => {
     const reply = await component.invokeMethodAsync("Complete", context.state.doc.toString(), context.pos, context.explicit);
@@ -105,11 +93,8 @@ export function attach(field, component, text, lines, placeholderText) {
       extensions: [
         history(),
         colours,
-        // A whole action list keeps each line on one row and scrolls sideways; one expression wraps.
         lines ? [] : EditorView.lineWrapping,
         autocompletion({ override: [complete], icons: false, optionClass: (completion) => completion.className }),
-        // Tab writes the picked item of an open list, and opens the list on a part before the caret. With neither, it
-        // moves the focus on.
         Prec.highest(keymap.of([{ key: "Tab", run: (view) => acceptCompletion(view) || completeAtPart(view) }])),
         lines ? [] : keymap.of([{ key: "Enter", run: () => true }]),
         keymap.of([...defaultKeymap, ...historyKeymap]),
@@ -137,10 +122,6 @@ export function attach(field, component, text, lines, placeholderText) {
   };
 
   return {
-    /**
-     * Writes the text as one change, so the caret and the colours outside it stay. Undo takes back the user's edits
-     * alone: a text from C#, such as the builder's, is not in the history.
-     */
     setValue(value) {
       const current = view.state.doc.toString();
       if (value === current) return;
@@ -149,7 +130,6 @@ export function attach(field, component, text, lines, placeholderText) {
         annotations: [fromComponent.of(true), Transaction.addToHistory.of(false)],
       });
     },
-    /** The colours of a check (HighlightMarks, or null for none), moved to the text typed since it was made. */
     highlight(checked) {
       if (!checked) {
         view.dispatch({ effects: setColours.of(Decoration.none) });

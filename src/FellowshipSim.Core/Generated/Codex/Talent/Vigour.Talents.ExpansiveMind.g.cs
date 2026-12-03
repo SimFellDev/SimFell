@@ -4,34 +4,24 @@ namespace FellowshipSim.Core.Heroes.Vigour.Talents;
 
 partial class ExpansiveMind
 {
-    /// <summary>Expansive Mind, talent 61 of the game data.</summary>
     public const int TalentId = 61;
 
-    /// <summary>Game data: <c>name</c> of talent 61.</summary>
     public const string TalentName = "Expansive Mind";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 61.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_ManaTome_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 61.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>ManaRegenBuff.Duration, Vigor.CastedSingleTargetDamage.Talent.ManaRegenBuff.Duration</c> of talent 61; Expansive Mind (effect 1292).</summary>
         public const int ManaRegenBuffDuration = 12;
 
-        /// <summary>Game data: tuning <c>ManaRegenBuff.ManaRegenMultiplier, Vigor.CastedSingleTargetDamage.Talent.ManaRegenBuff.ManaRegenMultiplier</c> of talent 61; Expansive Mind (effect 1292).</summary>
         public const double ManaRegenBuffManaRegenMultiplier = 1.25;
 
-        /// <summary>Game data: tuning <c>ManaRegenBuff.ManaRegenPerTickInPercentage, Vigor.CastedSingleTargetDamage.Talent.ManaRegenBuff.ManaRegenPerTickInPercentage</c> of talent 61; Expansive Mind (effect 1292).</summary>
         public const double ManaRegenBuffManaRegenPerTickInPercentage = 0.02;
 
-        /// <summary>Game data: tuning <c>ManaRegenBuff.PPM, Vigor.CastedSingleTargetDamage.Talent.ManaRegenBuff.PPM</c> of talent 61; Expansive Mind (effect 1292).</summary>
         public const double ManaRegenBuffPPM = 1.2;
 
-        /// <summary>Game data: tuning <c>ManaRegenBuff.StatBonusIncrease, Vigor.CastedSingleTargetDamage.Talent.ManaRegenBuff.StatBonusIncrease</c> of talent 61; Expansive Mind (effect 1292), Spirit Additive.</summary>
         public const double ManaRegenBuffStatBonusIncrease = 0.2;
 
-        /// <summary>Game data: tuning <c>ManaRegenBuff.TickInterval, Vigor.CastedSingleTargetDamage.Talent.ManaRegenBuff.TickInterval</c> of talent 61; Expansive Mind (effect 1292).</summary>
         public const int ManaRegenBuffTickInterval = 3;
     }
 

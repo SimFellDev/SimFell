@@ -5,13 +5,8 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The party of each whole-fight file in data/fights: four players with the hero of their actor and the totals of their
-/// <c>combatantinfo</c>. Without whole-fight files it does nothing.
-/// </summary>
 public class FightPartyTests(ITestOutputHelper output)
 {
-    /// <summary>The one whole-fight file with a member of no <c>combatantinfo</c>: Faeyurae the Mara, 228 hits taken.</summary>
     private const string NoCombatantInfoFile = "2FWA9pVC1MjLKTzv_fight3.raw.json";
 
     [Fact]
@@ -25,7 +20,6 @@ public class FightPartyTests(ITestOutputHelper output)
             var party = FightParty.Read(raw);
 
             Assert.True(party.Members.Count == 4, $"{Path.GetFileName(path)} has {party.Members.Count} players.");
-            // Each member has its combatantinfo, but the one of NoCombatantInfoFile.
             Assert.Equal(Path.GetFileName(path) == NoCombatantInfoFile ? 1 : 0, party.Members.Count(m => !m.HasCombatantInfo));
             Assert.Equal(party.Members.Select(m => m.ActorId).Order(), party.Members.Select(m => m.ActorId));
             var head = RawFightHead.Read(raw);
@@ -46,8 +40,6 @@ public class FightPartyTests(ITestOutputHelper output)
     [Fact]
     public void A_Player_With_No_Combatantinfo_Is_A_Member_With_The_Health_Of_Its_Hits()
     {
-        // 2FWA9pVC1MjLKTzv fight 3 (Stormwatch): friendlyPlayers 5, 4, 2 and 1; combatantinfo of 2, 4 and 5 alone. Player 1,
-        // Faeyurae the Mara, takes 228 hits.
         string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", NoCombatantInfoFile);
         if (!File.Exists(path))
         {
@@ -63,7 +55,6 @@ public class FightPartyTests(ITestOutputHelper output)
         output.WriteLine($"Faeyurae's health {mara.MaxHealth}");
         Assert.True(mara.MaxHealth > GameHeroData.ByName("Mara")!.BaseHealth);
 
-        // The party lines: three, Faeyurae's with the Stamina of its health and no armor key; the profile has no problem.
         int meiko = party.Members.Single(m => m.Hero == "Meiko").ActorId;
         var lines = PartyReader.FromFight(raw, meiko);
         Assert.Equal(3, lines.Count);
@@ -81,7 +72,6 @@ public class FightPartyTests(ITestOutputHelper output)
     [Fact]
     public void A_Player_Of_The_Hero_Unknown_Without_Combatantinfo_Is_No_Member()
     {
-        // The fifth friendly player of b649dhNptyW132Tm fight 5 is Shadowelit as the hero Unknown, besides Shadowelit the Xavian.
         string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "b649dhNptyW132Tm_fight5.raw.json");
         if (!File.Exists(path))
         {

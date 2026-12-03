@@ -2,15 +2,6 @@ using FellowshipSim.Core.Heroes.Meiko.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Meiko.Talents;
 
-/// <summary>
-/// Talent 98: "Your Spirited Vortex deals 20% more damage. Each time you perform a finisher ability while Spirited Vortex is
-/// active it grants you +20% dodge chance, stacking up to 3 times. All stacks of the bonus dodge are consumed upon
-/// successfully dodging an attack" (Meiko.DurationalAoeDamageBuff.Talent.IncreasedDamage.DamageMultiplier 1.2 on ability
-/// 1120 and effect 1569). The dodge is effect 2454: DodgeChance + <see cref="Constants.FinisherIncreasedDodgeChanceAdditionalDodgeChance"/>
-/// (Additive) a stack, <see cref="MaxStacks"/> stacks, <see cref="BuffSeconds"/> s, every stack removed at a dodge (game data:
-/// <c>..._FinisherIncreasedDodgeChance_Manager</c> 552 to 766). UNVERIFIED: one combat log has the talent
-/// (PrW4639VM7hYFD2g fight 13).
-/// </summary>
 public partial class HarshWinds : Talent
 {
     public const int BuffEffectId = 2454;

@@ -1,20 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 
-/// <summary>
-/// Ability 1881 (Spirit ability): "Invoke the strands of time to reshape a pivotal moment. Time stops for the next 6 seconds,
-/// pausing all allies' health bars. Any Damage and Healing dealt during Epoch Break is stored to be dealt all at once when
-/// Epoch Break expires. During Epoch Break, your abilities have no Mana or Chrona costs." Cast 1.5 s (hasted), 100 Spirit
-/// Points; grants the healers' Spirit of Heroism. Effect 2612 on Aeona (<see cref="Buff"/>) waives the costs, and effect
-/// 2613 goes on every member. Aeona's healing on all members during the 6 s (amount and overhealing) is gathered, and at the
-/// end each member with effect 2613 is healed for the whole of it, times row <c>GatheredHealingToOutgoingHealingMultiplier</c>,
-/// as effect 2614 under the ability's ID (preset Empty: no crit, no spread). A hit on a member staggers row
-/// <c>NewDamageStaggerAdditionFactor</c> of its health amount. Combat logs: at each of the 6 casts of PFtrX9RZJxmv1QfT fight 2
-/// and the 10 of 3ZFzwxmn4JaYqR12 fight 1, each member healed 6.01 s after 1002613 takes one equal heal of 1881, 0.98 to 1.0 of
-/// Aeona's heals in the 6 s (160,024 each to two members at 231.1 s, of 162,607). Each member's health holds for the 6 s
-/// (effect 2613, a Health Override snapshot of row <c>Lisa.PauseResourcesAndPartyHealth.Duration</c>): the health amount of each
-/// hit on it waits, and at the end the member loses it before the release heal. UNVERIFIED: the order of the held damage and
-/// the release heal (the log's 1881 heals are 98.6% overhealing, 20,870,433 of 21,175,825), and the heals of others in the 6 s.
-/// </summary>
 public partial class EpochBreak : AeonaAbility
 {
     public const int BuffEffectId = 2612;
@@ -86,7 +71,6 @@ public partial class EpochBreak : AeonaAbility
             {
                 if (c == _bound && _gathering && source == Owner && ability != this) _gathered += done.Raw;
             };
-            // The member's health holds: the health amount of a hit (after its Stagger) waits for the release.
             member.HitReductions += (m, amount, c) =>
             {
                 if (c != _bound || !_gathering || !_paused.Contains(m)) return 0.0;

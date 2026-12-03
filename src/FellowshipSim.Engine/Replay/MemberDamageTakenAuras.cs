@@ -7,12 +7,6 @@ using MartialCommand = FellowshipSim.Core.Heroes.Helena.Talents.MartialCommand;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// The log IDs of the auras a healer's sim puts on a party member from a source of its own, so a member's measured terms
-/// leave out the hits under them: Storm Shield, Martial Command's party buff and Grand Melee's friendly aura (the tank
-/// member's effects and the affix), every party buff of <see cref="PartyBuffs"/> that changes the damage a member takes, and
-/// every aura of a healer hero's classes and of the legendaries that does.
-/// </summary>
 internal static class MemberDamageTakenAuras
 {
     public static IReadOnlySet<int> All { get; } = Build();

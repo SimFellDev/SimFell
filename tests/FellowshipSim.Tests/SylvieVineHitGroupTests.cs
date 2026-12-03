@@ -2,10 +2,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Prickly Vine's log hits (1001440) are a group each: two vines' throws landing in one server frame on two enemies are two
-/// groups, where an ID of multi-target hits has them in one.
-/// </summary>
 public class SylvieVineHitGroupTests
 {
     private static LogDamage Hit(int id, double time, int target) => new() { Time = time, AbilityId = id, Target = new UnitRef(target, 1), Amount = 800 };

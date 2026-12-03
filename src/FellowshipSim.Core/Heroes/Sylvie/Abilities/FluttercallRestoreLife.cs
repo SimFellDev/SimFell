@@ -1,33 +1,21 @@
 namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
-/// <summary>
-/// Ability 1061: "Beckon two Pink Flutterflies to dance around target ally. After 2 seconds, the target is instantly healed
-/// for (355.6% of Intellect) plus an additional (91% of Intellect) every 1.5 seconds for 15 seconds. All healing done by
-/// Fluttercall: Restore Life counts as Flutterfly Healing." 61 Mana. The wait is effect 1450 "Restore Life - Pollinating"
-/// (hasted, <c>ChargeUpDuration</c> 2); the direct heal (effect 1449, <c>HeroMagicalDirect</c>) logs as 1061, and the heal
-/// over time is effect 1448 (<c>HeroMagicalOT</c>), logged as 1001448.
-/// </summary>
 public partial class FluttercallRestoreLife : SylvieAbility
 {
     public const int PollinatingEffectId = 1450;
     public const int HotEffectId = 1448;
 
-    /// <summary>The ability text: "Beckon two Pink Flutterflies" (<see cref="FluttercallHeal.Beckon"/>).</summary>
     public const int PinkFlutterfliesBeckoned = 2;
 
     public static readonly AuraDef Pollinating = AuraDef.Effect("Fluttercall: Restore Life - Pollinating", PollinatingEffectId, Constants.ChargeUpDuration);
-    /// <summary>Effect 1448's duration, 15 s (talent 172's <c>Mosse.PinkButterfly.Double.Hot.Duration</c>).</summary>
     public const double HotSecondsBase = Talents.TrailingRestoration.Constants.PinkButterflyDoubleHotDuration;
 
     public static readonly AuraDef Hot = AuraDef.Effect(AbilityName, HotEffectId, HotSecondsBase);
 
-    /// <summary>The heal over time's seconds (Trailing Restoration adds 9).</summary>
     public double HotSeconds { get; set; } = HotSecondsBase;
 
-    /// <summary>Crit chance added to the direct heal (Verdant Restoration).</summary>
     public double DirectCritChance { get; set; }
 
-    /// <summary>Factors of the heal over time's ticks on a member (Saving Grace).</summary>
     public List<Func<PartyMember, SimTime, double>> HotMultipliers { get; } = new();
 
     private readonly Dictionary<PartyMember, PeriodicEffect> _hots = new();
@@ -38,7 +26,6 @@ public partial class FluttercallRestoreLife : SylvieAbility
         TargetKind = AbilityTargetKind.LivingMember;
     }
 
-    /// <summary>True while <paramref name="member"/> has this heal over time (Shimmering Wings).</summary>
     public bool HasHot(PartyMember member) => _hots.TryGetValue(member, out var hot) && hot.IsActive;
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {

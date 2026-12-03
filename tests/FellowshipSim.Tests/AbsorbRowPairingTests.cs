@@ -5,11 +5,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The measure's absorbs row of Helena's barrier (effect 2229) over the Helena slices of data/fights: the engine's applied
-/// amount counts its applications at the log's <c>applybuff</c>s alone, since a <c>refreshbuff</c> logs no amount, and its
-/// calibration is within the target 0.98 to 1.02. Without the fights it does nothing.
-/// </summary>
 public class AbsorbRowPairingTests(ITestOutputHelper output)
 {
     [Fact]

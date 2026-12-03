@@ -10,7 +10,6 @@
     <SupportedPlatform Include="browser" />
   </ItemGroup>
 
-  <!-- Packages, not the ASP.NET Core framework: the MAUI desktop app hosts this library too. -->
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.13" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.13" />
@@ -21,8 +20,6 @@
     <ProjectReference Include="..\FellowshipSim.Logs\FellowshipSim.Logs.csproj" />
   </ItemGroup>
 
-  <!-- The code editor's CodeMirror bundle (tools/codemirror), built with npm before the build. Each step runs only when its
-       inputs are newer than its output. -->
   <PropertyGroup>
     <CodeMirrorDir>$(MSBuildThisFileDirectory)..\..\tools\codemirror\</CodeMirrorDir>
     <CodeMirrorBundle>$(MSBuildThisFileDirectory)wwwroot\lib\codemirror\codemirror.js</CodeMirrorBundle>
@@ -38,7 +35,6 @@
     <Exec Command="npm run build" WorkingDirectory="$(CodeMirrorDir)" />
   </Target>
 
-  <!-- A clean checkout has no bundle when the project's items are read, so the build adds it to the static web assets. -->
   <Target Name="AddCodeMirrorBundle" AfterTargets="BundleCodeMirror">
     <ItemGroup>
       <Content Include="wwwroot\lib\codemirror\codemirror.js" Exclude="@(Content)" />

@@ -4,7 +4,6 @@ using FellowshipSim.UI.Services;
 
 namespace FellowshipSim.Tests.Services;
 
-/// <summary>The packaged app's update check: the latest release of SimFellDev/SimFell-Releases against its own version.</summary>
 public class AppUpdatesTests
 {
     private sealed class Answer(HttpStatusCode status, string body) : HttpMessageHandler

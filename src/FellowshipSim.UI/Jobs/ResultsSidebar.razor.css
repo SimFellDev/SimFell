@@ -27,7 +27,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Covers the page, review iframes included, so a click outside the sidebar closes it. */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -201,8 +200,6 @@ h3 {
   font-weight: 600;
 }
 
-/* A phone: the button is the last place of the bar pinned to the window's bottom (MainLayout.razor.css), and the sidebar
-   leaves a strip of the page showing, which closes it. */
 @media (max-width: 600px) {
   .results .toggle {
     position: fixed;
@@ -244,7 +241,6 @@ h3 {
     width: min(360px, calc(100vw - 40px));
   }
 
-  /* The value and the date each on one line; the date goes under the value when both do not fit. */
   .item-meta {
     flex-wrap: wrap;
     justify-content: flex-start;

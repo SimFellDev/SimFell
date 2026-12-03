@@ -1,16 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
-/// <summary>
-/// Talent 536: "When your Deferred Fate: Relay or Deferred Fate: Mass Relay overheals, you gain stacks of Resonant Fate
-/// relative to the amount of overhealing. Once you reach 100 stacks of Resonant Fate, your next Amend Fate that removes Stagger
-/// on a player also grants that player 12% Damage Reduction for 15 seconds. Resonant Fate cannot gain stacks for 20 seconds
-/// after it has been consumed." Effect 2584 (100 stacks), a stack for each 1% of
-/// <c>Constants.MaxIntellectCoefficient</c> × Intellect of relay overhealing; at 100 stacks the next Amend Fate that cleanses
-/// gives its member effect 3259 (IncomingDamageMultiplier MultiplyCompound
-/// <c>Constants.OverhealToDamageReductionIncomingDamageMultiplier</c>, <c>Constants.OverhealToDamageReductionDuration</c> s), and
-/// Aeona effect 2586 for <see cref="TalentCooldown"/> s, when no stack comes. Combat logs (PFtrX9RZJxmv1QfT fight 2): 18
-/// applications of 1003259 on members and 19 of 1002586. UNVERIFIED: the overhealing a stack takes.
-/// </summary>
 public partial class ResonantFate : Talent
 {
     public const int StacksEffectId = 2584;

@@ -2,7 +2,6 @@ using FellowshipSim.UI.Services;
 
 namespace FellowshipSim.Tests.Services;
 
-/// <summary>Text files by key in a folder: written, read, listed at any depth, and never outside the folder.</summary>
 public sealed class DiskBlobStoreTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"simfell-blobs-{Guid.NewGuid():N}");

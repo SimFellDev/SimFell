@@ -1,11 +1,3 @@
-// Checks an action list against the hero's vocabulary, sims it with the logged character on the logged run's dungeon,
-// and prints the sim against the log: hero DPS, then each damage ID's DPS, hits, average hit and crit, and each
-// ability's casts a minute. Reads the out dir of prepare.cs and log-tables.cs.
-//
-//     dotnet run .claude/skills/apl-from-logs/compare.cs -- <out dir> <action list file> [<iterations>=200] [<threads>=8]
-//
-// Writes <out dir>/runs/<list name>.simc (the whole profile, for the CLI or the app), .json (the SimResult) and .txt (the
-// table). The fights have no length variance.
 #:project ../../../src/FellowshipSim.Engine/FellowshipSim.Engine.csproj
 #:property PublishAot=false
 #:property JsonSerializerIsReflectionEnabledByDefault=true
@@ -60,13 +52,11 @@ File.WriteAllText(Path.Combine(runs, $"{label}.json"), JsonSerializer.Serialize(
 double logSeconds = (double)log["fightSeconds"]!, simSeconds = result.DurationSeconds;
 var sb = new StringBuilder();
 sb.AppendLine($"{label}: {iterations} iterations, {simSeconds:F0} s fights against the log's {logSeconds:F0} s.");
-// A sim with more enemies alive than the run has more hits of every area ability, whatever the action list.
 double simAlive = (profile.Settings.Dungeon?.Pulls.Sum(p => p.EnemySeconds) ?? 0) / simSeconds;
 sb.AppendLine($"Mean enemies alive: sim {simAlive:F1}, log {(double)log["meanAlive"]!:F1}.");
 sb.AppendLine($"Hero DPS: sim {result.MeanDps:N0} ± {result.Margin:N0}, log {(double)log["heroDamage"]! / logSeconds:N0} ({result.MeanDps / ((double)log["heroDamage"]! / logSeconds) - 1:+0.0%;-0.0%}).");
 sb.AppendLine();
 
-// Damage by damage ID: the sim's sources of one ID (a Stealth cast, a clone's hits) are one row, as in the log.
 var logDamage = log["damage"]!.AsArray().ToDictionary(d => (int)d!["id"]!, d => d!);
 var simDamage = (result.Abilities ?? []).GroupBy(a => a.Id).ToDictionary(g => g.Key, g => g.ToList());
 sb.AppendLine($"{"Damage",-34}{"ID",9}{"sim DPS",10}{"log DPS",10}{"sim hits/m",12}{"log hits/m",12}{"sim avg",10}{"log avg",10}{"sim crit",10}{"log crit",10}");
@@ -82,7 +72,6 @@ foreach (int id in simDamage.Keys.Union(logDamage.Keys)
                   $"{(simHits > 0 ? s.Sum(a => a.Damage) / simHits : 0),10:N0}{(logHits > 0 ? (double)l!["damage"]! / logHits : 0),10:N0}" +
                   $"{(simHits > 0 ? s.Sum(a => a.CritChance * a.Hits) / simHits : 0),10:P0}{(logHits > 0 ? (double)l!["crits"]! / logHits : 0),10:P0}");
 }
-// A name with damage under more than one ID (one in the sim, two in the log): its total, sim against log.
 var byName = simDamage.Values.SelectMany(s => s).Select(a => (logDamage.TryGetValue(a.Id, out var l) ? (string)l["name"]! : a.Name, a.Id, Sim: a.Dps, Log: 0.0))
     .Concat(logDamage.Values.Select(l => ((string)l["name"]!, (int)l["id"]!, Sim: 0.0, Log: (double)l["damage"]! / logSeconds)))
     .GroupBy(r => r.Item1).Where(g => g.Select(r => r.Item2).Distinct().Count() > 1).ToList();
@@ -94,7 +83,6 @@ if (byName.Count > 0)
 }
 sb.AppendLine();
 
-// Casts a minute: the sim's from its typical fight's cast list (every cast, with or without damage), the log's from the player's casts.
 var logCasts = log["casts"]!.AsArray().ToDictionary(c => (int)c!["id"]!, c => c!);
 var simCasts = (result.Casts ?? []).GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.ToList());
 sb.AppendLine($"Casts a minute (the sim's typical fight, {result.Casts?.Count ?? 0} casts):");

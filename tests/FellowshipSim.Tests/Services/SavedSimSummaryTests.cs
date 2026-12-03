@@ -9,10 +9,6 @@ using FellowshipSim.UI.Services;
 
 namespace FellowshipSim.Tests.Services;
 
-/// <summary>
-/// What the results sidebar shows of a saved sim: external healing required, DTPS, HPS and deaths a fight beside DPS for a
-/// result that has them, and DPS alone for a result of <c>main</c>.
-/// </summary>
 public sealed class SavedSimSummaryTests : IDisposable
 {
     private static readonly JsonSerializerOptions Web = JsonSerializerOptions.Web;
@@ -56,7 +52,6 @@ public sealed class SavedSimSummaryTests : IDisposable
     [Fact]
     public void A_Result_Of_Main_Has_Its_DPS_Alone()
     {
-        // A result of the CLI at main's commit bb7f56de.
         string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "main_sim_result.json"));
         var summary = SavedSimSummary.Of(Saved(JsonSerializer.Deserialize<SimResult>(json, Web)!));
 
@@ -82,7 +77,6 @@ public sealed class SavedSimSummaryTests : IDisposable
         Assert.Equal(SavedSimSummary.Of(tank), listed);
         Assert.DoesNotContain("\"values\"", await store.ReadAsync(visitor.Key("results/s1.summary.json")), StringComparison.OrdinalIgnoreCase);
 
-        // A summary file of main has none of the new keys.
         await store.WriteAsync(visitor.Key("results/s1.summary.json"),
             $$"""{"id":"s1","title":"sim","hero":"Helena","meanDps":5000,"createdAt":"{{Day.ToString("O", CultureInfo.InvariantCulture)}}","favorite":false}""");
         var fromMain = Assert.Single(await library.ListAsync(visitor));
@@ -123,7 +117,6 @@ public sealed class SavedSimSummaryTests : IDisposable
         Assert.Equal(result.Deaths!.Deaths, summary.DeathsAFight);
         Assert.NotNull(summary.Values);
 
-        // The result page's file, for the page's screenshots: WP12_SAVE_DIR names its folder.
         if (Environment.GetEnvironmentVariable("WP12_SAVE_DIR") is { Length: > 0 } folder)
         {
             Directory.CreateDirectory(folder);
@@ -131,10 +124,6 @@ public sealed class SavedSimSummaryTests : IDisposable
         }
     }
 
-    /// <summary>
-    /// A 60 s fight of Rime with a Helena and a Vigour member: Strike on every member each 2 s, Blast on the hero and the
-    /// Helena member each 6 s, a heal of the hero each 5 s, an absorb each 15 s and the Vigour member's death at 40 s.
-    /// </summary>
     private static MonteCarloResult ScriptedFight()
     {
         var options = new FightOptions

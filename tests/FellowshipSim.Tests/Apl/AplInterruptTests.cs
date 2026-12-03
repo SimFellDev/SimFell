@@ -6,15 +6,8 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests.Apl;
 
-/// <summary>
-/// <c>interrupt_if=&lt;expr&gt;</c> stops the channel its action started: right after a tick once the global cooldown has
-/// ended, or with <c>interrupt_immediate=1</c> the moment the expression is true. The expression reads the channel's
-/// <c>ticks</c>, <c>after_sec</c> and <c>after_pct</c>. As in SimulationCraft, the channel stops only for a ready action
-/// above its line.
-/// </summary>
 public class AplInterruptTests
 {
-    // Frost Bolt above the channel, ready once the channel's cast has started.
     private const string Above = "actions=frost_bolt,if=prev.freezing_torrent\n";
     private const string Rest = "\nactions+=/frost_bolt";
 
@@ -73,7 +66,6 @@ public class AplInterruptTests
         var ticks = Ticks(fight);
         double frostBolt = FirstFrostBolt(fight);
         Assert.InRange(ticks.Count, 2, Ticks(full).Count - 1);
-        // The cast after the channel starts at its last tick, with no reaction to the channel's end.
         Assert.Equal(ticks[^1], frostBolt, 3);
         Assert.True(frostBolt < FirstFrostBolt(full));
     }
@@ -88,7 +80,6 @@ public class AplInterruptTests
         var ticks = Ticks(fight);
         Assert.True(ticks.Count < Ticks(full).Count);
         Assert.Equal(ticks[^1], FirstFrostBolt(fight), 3);
-        // Without the interrupt, the cast waits for the channel's end and a reaction after it.
         Assert.True(FirstFrostBolt(full) > Ticks(full)[^1]);
     }
 
@@ -109,7 +100,6 @@ public class AplInterruptTests
         var full = Fight(Above + "actions+=/freezing_torrent" + Rest);
         var fight = Fight(Above + "actions+=/freezing_torrent,interrupt_if=after_pct>=50,interrupt_immediate=1" + Rest);
 
-        // The full channel's last tick comes at its end.
         double half = Ticks(full)[^1] / 2;
         Assert.Contains(Ticks(full), t => t > half);
         Assert.All(Ticks(fight), t => Assert.True(t <= half + 1e-3));
@@ -187,7 +177,6 @@ public class AplInterruptTests
         Assert.Equal("actions+=/freezing_torrent,line_cd=5,interrupt_if=ticks >= 2 & !buff.chill.up,interrupt_immediate=1\n", text);
     }
 
-    // A 5 s fight of the Rime fixture build.
     private static RolledFight Fight(string apl, FightOptions? options = null)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
@@ -195,7 +184,6 @@ public class AplInterruptTests
         return new MonteCarloSimulator(build, AplParser.ParseScript(apl)).RollFight(0, SimTime.FromSeconds(5), options: options);
     }
 
-    // The times of the first channel's Freezing Torrent hits.
     private static List<double> Ticks(RolledFight fight) =>
         fight.Hits.Where(h => h.Name == FreezingTorrent.AbilityName && h.Time < FirstFrostBolt(fight) + 1e-9).Select(h => h.Time).ToList();
 

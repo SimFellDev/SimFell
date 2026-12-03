@@ -3,7 +3,6 @@ using FellowshipSim.UI.Apl;
 
 namespace FellowshipSim.Tests.Apl.Editor;
 
-/// <summary>Titles, names, warnings and text of the editor's action lists.</summary>
 public class ActionListModelTests
 {
     private readonly AplVocabulary _v = EditorVocabulary.Create();

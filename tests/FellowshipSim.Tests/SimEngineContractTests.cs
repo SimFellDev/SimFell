@@ -11,10 +11,6 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// <see cref="ISimEngine"/> through <see cref="LocalSimEngine"/>: each result reads back from its JSON unchanged, so an
-/// engine server can send it, and a refused request throws <see cref="SimEngineException"/>.
-/// </summary>
 public class SimEngineContractTests
 {
     private const string Profile = """
@@ -100,8 +96,6 @@ public class SimEngineContractTests
     [Fact]
     public async Task A_Sim_Request_From_Json_Has_The_Result_Of_The_Request()
     {
-        // One thread: with several, the threads' totals merge in the order the threads finish, and the mean and standard
-        // deviation differ in their last digits from run to run.
         var request = new SimRequest(SimcProfile.Parse(Profile), new SimSettings(Iterations: 20, DurationSeconds: 60, TargetCount: 2, DegreeOfParallelism: 1));
         var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
         var progress = new Collected();
@@ -154,7 +148,6 @@ public class SimEngineContractTests
     [Fact]
     public void A_Saved_Result_Of_Main_Opens_With_Each_New_Member_Null()
     {
-        // A result of the CLI at main's commit bb7f56de.
         string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "main_sim_result.json"));
         var result = JsonSerializer.Deserialize<SimResult>(json, Web)!;
 
@@ -220,7 +213,6 @@ public class SimEngineContractTests
         var sent = JsonSerializer.Deserialize<SimSettings>(JsonSerializer.Serialize(settings, Web), Web)!;
 
         Assert.Equal(settings.Dungeon!.Format(), sent.Dungeon!.Format());
-        // A dungeon's affixes round-trip through JSON.
         var affixed = settings with { Dungeon = settings.Dungeon with { Affixes = ["anomalous_orbs", "storm_shield"] } };
         Assert.Equal(["anomalous_orbs", "storm_shield"],
             JsonSerializer.Deserialize<SimSettings>(JsonSerializer.Serialize(affixed, Web), Web)!.Dungeon!.Affixes);
@@ -316,7 +308,6 @@ public class SimEngineContractTests
         var request = new SimRequest(character, settings);
         var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
 
-        // A fight the readers cannot read: its problem, with no text and no patch.
         using var empty = new MemoryStream("{}"u8.ToArray());
         var problem = await _engine.ImportFightAsync(empty, 1, sent.Profile, sent.Settings);
         Assert.Equal((null, false, null), (problem.Text, string.IsNullOrEmpty(problem.Problem), problem.CurrentPatch));
@@ -325,7 +316,6 @@ public class SimEngineContractTests
         AssertRoundTrip(new ImportedProfile(new SimProfile(character, settings).Format(), null, true));
         AssertRoundTrip(new ImportedProfile(new SimProfile(character, settings).Format(), null, true), SimChunks.Json);
 
-        // A whole-fight file: the stream's import is the bytes'.
         string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
         if (!File.Exists(path)) return;
         await using var fight = File.OpenRead(path);
@@ -373,7 +363,6 @@ public class SimEngineContractTests
     [Fact]
     public async Task A_Traced_Fight_With_A_Target_Switch_Reads_Back_From_Its_Json()
     {
-        // Gunde on a pull whose boss enters combat 5 s after its trash.
         var build = JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "gunde_character.json")))!;
         var dungeon = new DungeonProfile("Test", 600, [new DungeonPull("1",

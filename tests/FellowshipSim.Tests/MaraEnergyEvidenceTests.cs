@@ -8,10 +8,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A Venomous Delight proc is proved by the log's Energy above regeneration between neighbouring readings, with a cast's
-/// cost counted back. The hero has no buff and no Haste here, so regeneration is <see cref="Mara.EnergyPerSecond"/>.
-/// </summary>
 public class MaraEnergyEvidenceTests
 {
     private static LogResourceSnapshot Reading(double time, double energy, string kind = "damage", int? abilityId = null) => new()
@@ -37,8 +33,6 @@ public class MaraEnergyEvidenceTests
 
     private static bool Roll(LogOutcomeSource log, SimulationContext ctx) => log.RollProc(VenomousDelight.ProcKey, VenomousDelight.Constants.Chance, ctx);
 
-    // Game data: Venomous Delight adds 10 Energy, Queen's Fang costs 40, Widow's Bite gains 30, Mara's maximum is 200
-    // Energy and Maiden of Death multiplies Energy gained by 1.2.
     private static double Regenerated(double seconds) => Mara.EnergyPerSecond * seconds;
 
     [Fact]
@@ -135,7 +129,6 @@ public class MaraEnergyEvidenceTests
         Assert.Equal(100 + hero.EnergyRate(ctx.CurrentTime) * 0.25, hero.ResourceAmount(Mara.Energy), 6);
     }
 
-    /// <summary>Energy 0.5s after <paramref name="change"/> runs, from 100 Energy.</summary>
     private static (double Energy, double Rate) EnergyAfter(Action<Mara, SimulationContext> change)
     {
         var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });

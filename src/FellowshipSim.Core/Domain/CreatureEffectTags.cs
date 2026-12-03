@@ -1,6 +1,5 @@
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>The <c>EffectType</c> tags of an effect an ability applies.</summary>
 [Flags]
 public enum CreatureEffectTags
 {

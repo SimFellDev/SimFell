@@ -7,7 +7,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The setting <c>enemy_difficulty</c>, and a dungeon group's <c>creature</c> key.</summary>
 public class EnemySettingsTests(ITestOutputHelper output)
 {
     private const string Character = "helena=\"t\"\nprimary_stat=200\nstamina=500\n";
@@ -58,7 +57,6 @@ public class EnemySettingsTests(ITestOutputHelper output)
         var dungeon = DungeonProfile.Parse(text);
         Assert.Equal(161, dungeon.Pulls[0].Groups[0].CreatureId);
         Assert.Equal(161, dungeon.Pulls[0].Groups[0].Creature!.Id);
-        // Ice Shardling is the name of creatures 152 and 161: with no key the group has no creature.
         Assert.Null((dungeon.Pulls[0].Groups[0] with { CreatureId = null }).Creature);
         Assert.Null(dungeon.Pulls[0].Groups[1].CreatureId);
         Assert.Equal(128, dungeon.Pulls[0].Groups[1].Creature!.Id);

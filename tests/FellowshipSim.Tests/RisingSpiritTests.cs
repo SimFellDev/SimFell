@@ -3,7 +3,6 @@ using FellowshipSim.Core.Engine;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>Rising Spirit's duration over re-applications, at the times of two buffs in T2qLPpmMkrAtJ9B1 fight 18.</summary>
 public class RisingSpiritTests
 {
     private static Aura ApplyAt(params double[] seconds)

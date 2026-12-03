@@ -10,11 +10,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Runs normal (APL) sims with each Gunde talent that no recorded combat log uses, checking the talent is imported and
-/// its effect shows up: its aura is gained or its damage is dealt. The character is the one from the Y4wpb2f3gc8LqJDX
-/// fight 25 replay.
-/// </summary>
 public class GundeTalentSmokeTests(ITestOutputHelper output)
 {
     private const string Apl = """
@@ -70,10 +65,6 @@ public class GundeTalentSmokeTests(ITestOutputHelper output)
         Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
     }
 
-    /// <summary>
-    /// Carrion Onslaught (Northlander's Wraps): Owed in Blood's casts grant it and Blood Arc deals more than with Bloody
-    /// Mess (Northlander's Helm), which leaves Blood Arc alone; both bring the same legendary stats.
-    /// </summary>
     [Fact]
     public void Carrion_Onslaught_Raises_Blood_Arc_Damage()
     {
@@ -89,11 +80,9 @@ public class GundeTalentSmokeTests(ITestOutputHelper output)
 
     private static Hero Import(IEnumerable<int> talentIds, int[]? legendaryItemIds = null)
     {
-        // The Gunde from Y4wpb2f3gc8LqJDX fight 25 (Culex), as the replay imported it.
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "gunde_character.json")))!;
         build.Talents = talentIds.ToList();
-        // The fixture's legendary unless others are given.
         if (legendaryItemIds != null) build.LegendaryItemIds = [.. legendaryItemIds];
         return HeroImporter.Import(build);
     }
@@ -104,7 +93,6 @@ public class GundeTalentSmokeTests(ITestOutputHelper output)
         var hero = Import(talentIds, legendaryItemIds);
         var gained = new Dictionary<string, int>();
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
-        // One thread: the simulator builds one hero, the one above.
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
         return (result, hero, gained);

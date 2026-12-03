@@ -1,7 +1,6 @@
 @using FellowshipSim.Logs
 @implements IDisposable
 @inject VisitorJobs Jobs
-@* One job: its progress while it runs, then its result: a sim's DPS, a review's page, or the error. *@
 @if (Job.Kind == SimJobKind.Sim)
 {
     <ResultNav ShowAllRuns="_report != null" OnAllRuns="() => _report = null" />

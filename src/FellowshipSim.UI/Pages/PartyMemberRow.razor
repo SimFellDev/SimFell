@@ -1,0 +1,155 @@
+@using System.Globalization
+@using FellowshipSim.Core.Import
+@using FellowshipSim.Core.Domain
+@using FellowshipSim.UI.Build
+<li class="edit-row @(Open ? "open" : "")">
+    <div class="edit-head">
+        <button type="button" class="edit-toggle" aria-expanded="@(Open ? "true" : "false")" data-tooltip="@(Open ? "Collapse" : "Expand")" @onclick="OnToggle">
+            <Icon Shape="IconShape.Chevron" Class="chevron" />
+            <GameIcon Url="@BuildCatalog.PortraitUrl(Hero)" Size="24" />
+            <span class="edit-name">@Member.Name</span>
+            <span class="edit-tag">@RoleLabel(Role)</span>
+            <span class="edit-summary">@Summary</span>
+        </button>
+        <button type="button" class="icon-button danger-button" data-tooltip="Remove member" aria-label="Remove member @Member.Name" @onclick="OnRemove">
+            <Icon Shape="IconShape.Bin" />
+        </button>
+    </div>
+    @if (Open)
+    {
+        <div class="edit-detail">
+            <span class="edit-group">Member</span>
+            <div class="edit-fields">
+                <label class="edit-field">
+                    Name
+                    <input spellcheck="false" autocomplete="off" @bind:get="Member.Name" @bind:set="SetName" />
+                </label>
+                <label class="edit-field">
+                    Hero
+                    <select @bind:get="Hero" @bind:set="SetHero">
+                        @foreach (var role in Enum.GetValues<Role>())
+                        {
+                            <optgroup @key="role" label="@RoleLabel(role)">
+                                @foreach (var hero in GameHeroData.Heroes.Where(h => h.Role == role))
+                                {
+                                    <option @key="hero.Name" value="@hero.Name">@hero.Name</option>
+                                }
+                            </optgroup>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            <span class="edit-group">Character</span>
+            <div class="edit-fields">
+                <label class="edit-field" data-tooltip="The member's total main stat, as its character sheet shows it. Empty is the simulated hero's.">
+                    Main stat
+                    <input type="number" min="0" step="any" placeholder="Hero's" @bind:get="Member.PrimaryStat" @bind:set="v => SetStat(v, (m, s) => m with { PrimaryStat = s })" />
+                </label>
+                <label class="edit-field" data-tooltip="The Stamina at which the member's hero has its max health. Empty is the simulated hero's.">
+                    Stamina
+                    <input type="number" min="0" step="any" placeholder="Hero's" @bind:get="Member.Stamina" @bind:set="v => SetStat(v, (m, s) => m with { Stamina = s })" />
+                </label>
+                <label class="edit-field" data-tooltip="The member's Armor. Empty is the simulated hero's.">
+                    Armor
+                    <input type="number" min="0" step="any" placeholder="Hero's" @bind:get="Member.Armor" @bind:set="v => SetStat(v, (m, s) => m with { Armor = s })" />
+                </label>
+                <label class="edit-field" data-tooltip="The member's total Critical Strike rating. Empty is the simulated hero's.">
+                    Crit rating
+                    <input type="number" min="0" step="any" placeholder="Hero's" @bind:get="Member.CritRating" @bind:set="v => SetStat(v, (m, s) => m with { CritRating = s })" />
+                </label>
+                <label class="edit-field" data-tooltip="The member's total Haste rating. Empty is the simulated hero's.">
+                    Haste rating
+                    <input type="number" min="0" step="any" placeholder="Hero's" @bind:get="Member.HasteRating" @bind:set="v => SetStat(v, (m, s) => m with { HasteRating = s })" />
+                </label>
+                <label class="edit-field" data-tooltip="The member's total Expertise rating. Empty is the simulated hero's.">
+                    Expertise rating
+                    <input type="number" min="0" step="any" placeholder="Hero's" @bind:get="Member.ExpertiseRating" @bind:set="v => SetStat(v, (m, s) => m with { ExpertiseRating = s })" />
+                </label>
+                <label class="edit-field" data-tooltip="The member's total Spirit rating. Empty is the simulated hero's.">
+                    Spirit rating
+                    <input type="number" min="0" step="any" placeholder="Hero's" @bind:get="Member.SpiritRating" @bind:set="v => SetStat(v, (m, s) => m with { SpiritRating = s })" />
+                </label>
+                <label class="edit-field" data-tooltip="The share of each hit the member leaves to a healer hero after the heals and absorbs of every other player. Empty is its hero's.">
+                    Sustain
+                    <input type="number" min="0" step="any" placeholder="Hero's" @bind:get="Member.Sustain" @bind:set="SetSustain" />
+                </label>
+            </div>
+
+            @if (Tank)
+            {
+                <span class="edit-group" data-tooltip="@SharesTip">Damage taken shares</span>
+                <div class="edit-fields">
+                    <label class="edit-field">
+                        Auto attack
+                        <input type="number" min="0" step="any" aria-label="Auto attack share of @Member.Name" @bind:get="Shares?.PhysicalAutoAttack" @bind:set="v => SetShares(s => s with { PhysicalAutoAttack = v ?? 0 })" />
+                    </label>
+                    <label class="edit-field">
+                        Physical
+                        <input type="number" min="0" step="any" aria-label="Physical share of @Member.Name" @bind:get="Shares?.Physical" @bind:set="v => SetShares(s => s with { Physical = v ?? 0 })" />
+                    </label>
+                    <label class="edit-field">
+                        Magic
+                        <input type="number" min="0" step="any" aria-label="Magic share of @Member.Name" @bind:get="Shares?.Magic" @bind:set="v => SetShares(s => s with { Magic = v ?? 0 })" />
+                    </label>
+                    <button type="button" class="secondary-button" disabled="@(Member.DamageTaken == null)"
+                            data-tooltip="Back to the shares of the member's hero" @onclick="ResetShares">Hero's shares</button>
+                </div>
+            }
+        </div>
+    }
+</li>
+
+@code {
+    [Parameter, EditorRequired] public PartyMemberLine Member { get; set; } = null!;
+
+    [Parameter] public int Index { get; set; }
+
+    [Parameter] public bool Open { get; set; }
+
+    [Parameter] public EventCallback OnToggle { get; set; }
+
+    [Parameter] public EventCallback<PartyMemberLine> OnChange { get; set; }
+
+    [Parameter] public EventCallback OnRemove { get; set; }
+
+    private const string SharesTip = "The member takes each enemy hit as its unmitigated amount times the share of the hit's class: physical auto attack, "
+        + "other physical, or magic. Empty is the member's hero having none: the hit goes through the damage-taken formula.";
+
+
+    private Role Role => SimPageState.MemberRole(Member);
+
+    private string Hero => SimPageState.MemberHero(Member);
+
+    private bool Tank => Role == Role.Tank;
+
+    private DamageTakenShares? Shares => SimPageState.MemberShares(Member);
+
+    private static string RoleLabel(Role role) => role == Role.Dps ? "DPS" : role.ToString();
+
+    private string Summary => string.Join(" · ", new[]
+    {
+        Hero == Member.Name ? null : Hero,
+        Member.Stamina is { } s ? $"{N(s)} Stamina" : null,
+        Member.Armor is { } a ? $"{N(a)} Armor" : null,
+        Member.Sustain is { } u ? $"{N(u)} sustain" : null,
+        Member.DamageTaken is { } d ? $"shares {PartyMemberLine.FormatShares(d)}" : null,
+    }.OfType<string>());
+
+    private static string N(double value) => value.ToString("#,0.###", CultureInfo.CurrentCulture);
+
+    private Task SetName(string name) =>
+        string.IsNullOrWhiteSpace(name) ? Task.CompletedTask : OnChange.InvokeAsync(Member with { Name = name.Trim() });
+
+    private Task SetHero(string hero) => OnChange.InvokeAsync(Member with { Hero = hero, Role = null });
+
+    private Task SetStat(double? value, Func<PartyMemberLine, double?, PartyMemberLine> with) =>
+        OnChange.InvokeAsync(with(Member, value is { } v ? Math.Max(0, v) : null));
+
+    private Task SetShares(Func<DamageTakenShares, DamageTakenShares> change) =>
+        OnChange.InvokeAsync(Member with { DamageTaken = change(Shares ?? new DamageTakenShares(0, 0, 0)) });
+
+    private Task SetSustain(double? sustain) => OnChange.InvokeAsync(Member with { Sustain = sustain is { } s ? Math.Max(0, s) : null });
+
+    private Task ResetShares() => OnChange.InvokeAsync(Member with { DamageTaken = null });
+}

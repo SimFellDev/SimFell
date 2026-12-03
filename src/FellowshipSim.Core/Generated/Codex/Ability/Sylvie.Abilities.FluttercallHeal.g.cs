@@ -4,70 +4,48 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 partial class FluttercallHeal
 {
-    /// <summary>Fluttercall: Heal, ability 1060 of the game data.</summary>
     public const int AbilityId = 1060;
 
-    /// <summary>Game data: <c>name</c> of ability 1060.</summary>
     public const string AbilityName = "Fluttercall: Heal";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1060.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Sylvie_AbilityIcon_03_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1060.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Core;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1060.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1060.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTime</c> of ability 1060.</summary>
     public const double AbilityCastTime = 1.2;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1060.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1060.</summary>
     public const int AbilityCost = 39;
 
-    /// <summary>Game data: <c>resource</c> of ability 1060.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: <c>range</c> of ability 1060.</summary>
     public const int AbilityRange = 3000;
 
-    /// <summary>Game data: the tuning values of ability 1060.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>ButterflyHealLowHealth.Buff.HotScaler, Sylvie.Talent.ButterflyHealLowHealth.Buff.HotScaler</c> of ability 1060; ability 2059, talent Saving Grace (talent 664), HealScale MultiplyCompound.</summary>
         public const int ButterflyHealLowHealthBuffHotScaler = 2;
 
-        /// <summary>Game data: tuning <c>CastedMulti.ManaMultiplier</c> of ability 1060; talent Synchronized Fluttering (talent 20).</summary>
         public const int CastedMultiManaMultiplier = 2;
 
-        /// <summary>Game data: tuning <c>CastedMulti.Radius</c> of ability 1060; talent Synchronized Fluttering (talent 20).</summary>
         public const int CastedMultiRadius = 4000;
 
-        /// <summary>Game data: tuning <c>HotIntellectCoefficientPerTick</c> of ability 1060.</summary>
         public const double HotIntellectCoefficientPerTick = 1.815;
 
-        /// <summary>Game data: tuning <c>HotTickPeriod</c> of ability 1060.</summary>
         public const int HotTickPeriod = 3;
 
-        /// <summary>Game data: tuning <c>IncreasedHealOnLowHealthTarget.HealMultiplier, Sylvie.CastedSingleTargetHeal.Talent.IncreasedHealOnLowHealthTarget.HealMultiplier</c> of ability 1060; Heart Bloom (effect 1477), HealScale MultiplyCompound.</summary>
         public const double IncreasedHealOnLowHealthTargetHealMultiplier = 1.25;
 
-        /// <summary>Game data: tuning <c>ManaCost</c> of ability 1060.</summary>
         public const int ManaCost = 39;
 
-        /// <summary>Game data: tuning <c>MoveToLowestHealth.IncreasedCriticalChance, Sylvie.YellowButterflies.Talent.MoveToLowestHealth.IncreasedCriticalChance</c> of ability 1060; ability 1064, CritChance Additive.</summary>
         public const double MoveToLowestHealthIncreasedCriticalChance = 0.2;
 
-        /// <summary>Game data: tuning <c>Spread</c> of ability 1060.</summary>
         public const double Spread = 0.2;
 
-        /// <summary>Game data: tuning <c>Talent.HealingBonusToPinkSimple</c> of ability 1060; HealScale MultiplyCompound.</summary>
         public const double TalentHealingBonusToPinkSimple = 1.5;
     }
 }

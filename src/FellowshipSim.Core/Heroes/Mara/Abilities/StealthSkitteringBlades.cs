@@ -1,9 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
-/// <summary>
-/// Ability 2309: Skittering Blades used from Stealth. It hits as Skittering Blades does, and applies Volatile Poison
-/// (<see cref="VolatilePoison"/>) to every enemy hit.
-/// </summary>
 [Ability(2309)]
 public partial class StealthSkitteringBlades
 {

@@ -6,17 +6,8 @@ using static FellowshipSim.Engine.Replay.RawFightValue;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// Each party member's enemy hits of a whole-fight file by level (<see cref="MemberLevels"/>), beside a sim of one of its
-/// players: the hits <see cref="PatternReader.Hits"/> counts, the heals and the absorbs on each member by their source (an
-/// absorb of a counted hit alone), and the members' deaths.
-/// </summary>
 internal static class PartyLevels
 {
-    /// <summary>
-    /// The members of <paramref name="wholeFight"/> with <paramref name="simulatedPlayer"/> as the simulated one, and the
-    /// fight's seconds. <paramref name="excludedAuras"/> are the log IDs of the auras whose hits the class sums outside leave out.
-    /// </summary>
     public static (IReadOnlyList<MemberLevels> Members, double Seconds) Read(ReadOnlyMemory<byte> wholeFight, int simulatedPlayer,
         IReadOnlySet<int>? excludedAuras = null)
     {
@@ -29,7 +20,6 @@ internal static class PartyLevels
         var hits = PatternReader.Hits(wholeFight);
         var counted = hits.Select(h => (h.Target, Math.Round(h.Time * 1000))).ToHashSet();
 
-        // The excluded auras' windows on each member, and the heals, absorbs and deaths.
         var windows = members.Keys.ToDictionary(k => k, _ => new List<(double Start, double End)>());
         var open = members.Keys.ToDictionary(k => k, _ => new Dictionary<int, double>());
         RawEvents.ForEach(wholeFight, head.EventsStart, (in RawEvent e) =>
@@ -66,7 +56,6 @@ internal static class PartyLevels
             }
         });
         foreach (var (id, auras) in open) foreach (var (_, at) in auras) windows[id].Add((at, end));
-        // Each member's windows merged in time order, walked once with the hits (which come in time order).
         var merged = windows.ToDictionary(w => w.Key, w => Merge(w.Value));
         var next = members.Keys.ToDictionary(k => k, _ => 0);
 

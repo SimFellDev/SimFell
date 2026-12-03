@@ -3,11 +3,6 @@
 @inject VisitorJobs Jobs
 @inject SimResultLibrary Results
 @inject IAppViews Views
-@*
-    The Sim results button counts the running sims and opens a sidebar over the page from the right: the sims still in
-    the queue with their live progress, then the saved sims, newest first. Picking one shows it; each can be favorited (kept
-    when the oldest are dropped), renamed or deleted. Replays and their reviews are on the Log Replay page.
-*@
 <div class="results" @onkeydown="OnKeyDown">
     <button type="button" class="toggle" aria-haspopup="true" aria-expanded="@(_open ? "true" : "false")" @onclick="Open">
         <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -75,14 +70,12 @@
 </div>
 
 @code {
-    /// <summary>Most recent results the sidebar lists.</summary>
     private const int RecentCount = 50;
 
     private bool _open;
     private IReadOnlyList<RecentResult> _recent = [];
     private IReadOnlyList<RecentResult> _favorites = [];
 
-    // A list of saved sims, each with its favorite, rename and delete.
     private RenderFragment ResultItems(IReadOnlyList<RecentResult> results) => __builder =>
     {
         <ul class="items">
@@ -132,7 +125,6 @@
     };
 
 
-    /// <summary>The ID of the saved sim whose name is being edited, and the name so far.</summary>
     private string? _renaming;
     private string _newTitle = "";
     private ElementReference _renameInput;
@@ -144,7 +136,6 @@
 
     [CascadingParameter] private ToastProvider Toasts { get; set; } = null!;
 
-    // The failed replays shown as a toast, each once.
     private readonly HashSet<string> _toasted = [];
 
     private void OnChanged(SimJob job) => _ = InvokeAsync(async () =>
@@ -174,7 +165,6 @@
     {
         try
         {
-            // The favorites stay at the top, every one of them; the other sims follow, newest first.
             var results = (await Results.ListAsync(Jobs.Visitor)).Select(RecentResult.Of)
                 .OrderByDescending(r => r.CreatedAt)
                 .ToList();
@@ -183,7 +173,6 @@
         }
         catch (IOException)
         {
-            // The list keeps its rows; the next opening reads the folder again.
         }
     }
 
@@ -203,7 +192,6 @@
         else if (e.Key == "Escape") _renaming = null;
     }
 
-    /// <summary>Takes the new name; an empty or unchanged one leaves the sim as it was.</summary>
     private async Task Rename(RecentResult result)
     {
         if (_renaming != result.Sim.Id) return;
@@ -223,7 +211,6 @@
         }
         catch (IOException)
         {
-            // The sim stays as it was; the list below shows the folder as it is.
         }
         await LoadRecent();
     }
@@ -241,7 +228,6 @@
         Views.ShowJob(job);
     }
 
-    /// <summary>Reads the sim and shows it; one gone from the folder leaves the list open, read again.</summary>
     private async Task Show(RecentResult result)
     {
         SavedSim? sim = null;

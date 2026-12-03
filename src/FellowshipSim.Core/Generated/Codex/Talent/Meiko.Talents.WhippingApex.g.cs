@@ -4,25 +4,18 @@ namespace FellowshipSim.Core.Heroes.Meiko.Talents;
 
 partial class WhippingApex
 {
-    /// <summary>Whipping Apex, talent 626 of the game data.</summary>
     public const int TalentId = 626;
 
-    /// <summary>Game data: <c>name</c> of talent 626.</summary>
     public const string TalentName = "Whipping Apex";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 626.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Tech_26_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 626.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Firemage.SelfDefenceBuff.Duration</c> of talent 626; Flame Ward (ability 1258).</summary>
         public const int ArdeosSelfDefenceBuffDuration = 4;
 
-        /// <summary>Game data: tuning <c>InstantSelfDefensive.MaxStacks, Meiko.HighDamageCleave.Talent.InstantSelfDefensive.MaxStacks</c> of talent 626; Lashing Stormkick (ability 1106).</summary>
         public const int InstantSelfDefensiveMaxStacks = 5;
 
-        /// <summary>Game data: tuning <c>Meiko.InstantSelfDefensive.Heal.MaxStacks</c> of talent 626; Serenity (ability 1119).</summary>
         public const int InstantSelfDefensiveHealMaxStacks = 50;
     }
 

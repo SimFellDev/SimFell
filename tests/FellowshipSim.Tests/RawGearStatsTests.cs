@@ -5,13 +5,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A character read from a log holds the gear's raw stats; the engine adds the base stats, stat enchants, gem nodes,
-/// sigils and relics. What it starts a fight with must be what the log's combatantinfo totals say, so a bonus changed in
-/// its own class (a gem node's rating, say) shows here when it no longer matches the game. Fixture: four players of
-/// patch 0.5.0.0 with no party buff on their Stamina (c6QH41C2dYq7P3zb fight 13, RCKJm2rFjYMkyLAv fight 10,
-/// Rzg1nQNHpm2fhYtB fight 19, jHDC613ZzbTYR8wW fight 21).
-/// </summary>
 public class RawGearStatsTests
 {
     public static TheoryData<int> Players() => new(Enumerable.Range(0, Fixture().Count));
@@ -33,8 +26,6 @@ public class RawGearStatsTests
         double logMain = new[] { "strength", "agility", "intellect" }.Max(k => combatant[k] is { } v ? (double)v : 0.0);
         Assert.True(Math.Abs(logMain - hero.PrimaryAttribute(now)) < 1.0, $"{fight}: Main Stat {hero.PrimaryAttribute(now):F1}, log {logMain}");
         Assert.True(Math.Abs(Log("stamina") - hero.Stats.TotalStamina) < 1.0, $"{fight}: Stamina {hero.Stats.TotalStamina:F1}, log {Log("stamina")}");
-        // Health: BaseHealth + Stamina x the hero's multiplier, times the auras' MaxHealth modifiers (Blood of the Undying, Patient
-        // Soul). The log rounds it, and its Stamina too.
         Assert.True(Math.Abs(Log("health") - hero.MaxHealth(now)) < 2.0, $"{fight}: health {hero.MaxHealth(now):F1}, log {Log("health")}");
         Assert.Equal((fight, Log("crit")), (fight, Rating(StatType.CritRating, hero.Stats.CritRating)));
         Assert.Equal((fight, Log("haste")), (fight, Rating(StatType.HasteRating, hero.Stats.HasteRating)));
@@ -47,7 +38,6 @@ public class RawGearStatsTests
     {
         var entry = Fixture()[0]!;
         var build = CharacterReader.FromCombatantInfo(entry["combatant"]!.AsObject(), "CJ", (string)entry["hero"]!);
-        // CJ's crit: the gear's 89, before Berserker's Zeal II (24) and Banshee's Cunning (6) make the log's 119.
         Assert.Equal(89, build.CritRating);
 
         string text = new SimcProfile(build, "").Format();

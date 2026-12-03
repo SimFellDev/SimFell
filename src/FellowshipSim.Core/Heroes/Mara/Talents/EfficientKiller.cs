@@ -1,9 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
-/// <summary>
-/// Talent 113: "Each Combo Point you spend causes you to generate Energy" (game data),
-/// so Maiden of Death multiplies it. UNVERIFIED: no combat log has this talent.
-/// </summary>
 public partial class EfficientKiller : Talent
 {
     public override string Name => TalentName;

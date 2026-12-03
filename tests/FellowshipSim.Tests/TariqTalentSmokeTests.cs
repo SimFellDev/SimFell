@@ -10,12 +10,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Runs normal (APL) sims with each Tariq talent and legendary, checking it is imported and its effect shows up: its
-/// aura is gained (on Tariq or an enemy he hits) or its damage is dealt. The character is the one from the
-/// fXyzwGcQkTrLD34R fight 4 replay. The talent sims have Executioner's Grin: a sim's enemies never fall to its health threshold, and
-/// Culling Strike needs it otherwise.
-/// </summary>
 public class TariqTalentSmokeTests(ITestOutputHelper output)
 {
     private const string Apl = """
@@ -32,7 +26,6 @@ public class TariqTalentSmokeTests(ITestOutputHelper output)
         actions+=/wild_swing
         """;
 
-    /// <summary>The talents of the fight 4 Tariq, less the row 5 and row 6 picks the tests swap in.</summary>
     private static readonly int[] BaseTalents =
     [
         HighRoad.TalentId, SquareHammer.TalentId, Sledgehammer.TalentId, MouthForWar.TalentId, Bloodline.TalentId,
@@ -60,13 +53,11 @@ public class TariqTalentSmokeTests(ITestOutputHelper output)
     {
         foreach (int targets in new[] { 1, 8 }.Where(t => t >= minTargets))
         {
-            // The base leaves the talent out, so only the talent can show the evidence.
             int[] without = BaseTalents.Where(t => t != talentId).ToArray();
             var (result, hero, gained) = Run([.. without, talentId], targets, legendaryItemId: ExecutionersGrin.LegsItemId);
             Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
             Assert.Contains(hero.Talents, t => t.Id == talentId);
             Assert.True(result.MeanDps > 0);
-            // "more:" evidence is there without the talent too (Focused Wrath's own cast): the talent must add to it.
             bool more = evidence.StartsWith("more:");
             string shown = more ? evidence["more:".Length..] : evidence;
             double amount = Amount(result, gained, shown);
@@ -104,7 +95,6 @@ public class TariqTalentSmokeTests(ITestOutputHelper output)
         Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
     }
 
-    /// <summary>Gains of an "aura:" or "debuff:" evidence, or the DPS of a "damage:" one.</summary>
     private static double Amount(MonteCarloResult result, Dictionary<string, int> gained, string evidence)
     {
         string[] parts = evidence.Split(':', 2);
@@ -119,7 +109,6 @@ public class TariqTalentSmokeTests(ITestOutputHelper output)
     private static (MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained) Run(IEnumerable<int> talentIds, int targets,
         int iterations = 10, int? legendaryItemId = null)
     {
-        // The Tariq from fXyzwGcQkTrLD34R fight 4 (Stormwatch), as the replay imported it.
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "tariq_character.json")))!;
         build.Talents = talentIds.ToList();
@@ -127,13 +116,11 @@ public class TariqTalentSmokeTests(ITestOutputHelper output)
         var hero = HeroImporter.Import(build);
         var gained = new Dictionary<string, int>();
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
-        // An enemy's debuffs count as "debuff:<name>" for each hit on it while they hold.
         hero.OnDamageDealt += (in hit) =>
         {
             if (hit.Target == null) return;
             foreach (var aura in hit.Target.Auras.Active(hit.Timestamp)) gained[$"debuff:{aura.Def.Name}"] = gained.GetValueOrDefault($"debuff:{aura.Def.Name}") + 1;
         };
-        // One thread: the simulator builds one hero, the one above.
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
         return (result, hero, gained);

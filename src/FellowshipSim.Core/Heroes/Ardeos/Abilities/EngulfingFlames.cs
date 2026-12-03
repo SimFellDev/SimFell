@@ -1,10 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
-/// <summary>
-/// Ability 1586: a cast with charges (cooldown recovery, not haste) that applies an instance of Engulfing Flames
-/// (<see cref="EngulfingFlamesDot"/>). REKINDLED FLAME: each stack of Engulfing Flames active on an enemy as it dies
-/// reduces the cooldown of Engulfing Flames.
-/// </summary>
 public partial class EngulfingFlames : ArdeosAbility
 {
     public EngulfingFlamesDot Dot { get; }

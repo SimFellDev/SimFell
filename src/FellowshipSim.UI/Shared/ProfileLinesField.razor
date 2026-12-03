@@ -1,0 +1,106 @@
+@using Microsoft.JSInterop
+@using FellowshipSim.Engine.Simc
+@using FellowshipSim.UI.Apl
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+<div>
+    <div @ref="_field" class="code-field lines profile-lines @(Problems.Count > 0 ? "invalid" : null)"></div>
+    @foreach (var problem in Problems)
+    {
+        <p @key="problem" class="field-error">@(problem.Line is { } line ? $"Line {line}: {problem.Problem}" : problem.Problem)</p>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyCollection<string> Keys { get; set; } = [];
+
+    [Parameter] public string Placeholder { get; set; } = "";
+
+    [Parameter] public EventCallback<(string Text, IReadOnlyList<SimProfileProblem> Problems)> OnChange { get; set; }
+
+    private ElementReference _field;
+    private IJSObjectReference? _module, _handle;
+    private DotNetObjectReference<ProfileLinesField>? _self;
+    private string _editorText = "";
+    private bool _push;
+    private SimcCheck? _check;
+    private string? _checkedText, _shownText;
+
+    private static string Lines(string? text) => (text ?? "").ReplaceLineEndings("\n");
+
+    private IReadOnlyList<SimProfileProblem> Problems => _check?.Problems ?? [];
+
+    protected override void OnParametersSet()
+    {
+        string text = Lines(Value);
+        if (text != _editorText)
+        {
+            _editorText = text;
+            _push = _handle != null;
+        }
+        Check(_editorText);
+    }
+
+    private void Check(string text)
+    {
+        if (text == _checkedText) return;
+        _checkedText = text;
+        _check = SimcLanguage.CheckLines(text, Keys);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/FellowshipSim.UI/apl/codeField.js");
+            _handle = await _module.InvokeAsync<IJSObjectReference>("attach", _field, _self, _editorText, true, Placeholder);
+        }
+        if (_handle == null) return;
+        if (_push)
+        {
+            _push = false;
+            await _handle.InvokeVoidAsync("setValue", _editorText);
+        }
+        if (_checkedText != _shownText)
+        {
+            _shownText = _checkedText;
+            var marks = _check == null ? null : HighlightMarks.Of(_checkedText!, new(_check.Tokens.OrderBy(t => t.Start).ToList(), null, null));
+            await _handle.InvokeVoidAsync("highlight", marks);
+        }
+    }
+
+    [JSInvokable]
+    public async Task Input(string value)
+    {
+        _editorText = value;
+        Check(value);
+        await OnChange.InvokeAsync((value, Problems));
+    }
+
+    [JSInvokable]
+    public CompletionReply? Complete(string text, int at, bool always) =>
+        SimcLanguage.CompleteLines(text, at, always, Keys) is { } list ? CompletionReply.Of(list) : null;
+
+    [JSInvokable]
+    public Task Blur() => Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_handle != null)
+            {
+                await _handle.InvokeVoidAsync("dispose");
+                await _handle.DisposeAsync();
+            }
+            if (_module != null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        _self?.Dispose();
+    }
+}

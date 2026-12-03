@@ -4,25 +4,18 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class Shimmer
 {
-    /// <summary>Shimmer, legendary power 429 of the game data.</summary>
     public const int PowerId = 429;
 
-    /// <summary>Skystrider Helm, item 5899 of the game data.</summary>
     public const int HeadItemId = 5899;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5899.</summary>
     public const string HeadItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Bowguy_AngelicHawk_Head_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 429.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>IncreasedIncomingDamageDebuff.Duration, Bowguy.CastedProjectileHeavyDamage.Talent.IncreasedIncomingDamageDebuff.Duration</c> of legendary power 429; Shimmer (effect 2362).</summary>
         public const int IncreasedIncomingDamageDebuffDuration = 9;
 
-        /// <summary>Game data: tuning <c>IncreasedIncomingDamageDebuff.IncomingDamageMultiplier, Bowguy.CastedProjectileHeavyDamage.Talent.IncreasedIncomingDamageDebuff.IncomingDamageMultiplier</c> of legendary power 429; Shimmer (effect 2362).</summary>
         public const double IncreasedIncomingDamageDebuffIncomingDamageMultiplier = 1.08;
 
-        /// <summary>Game data: tuning <c>IncreasedIncomingDamageDebuff.MaxStacks, Bowguy.CastedProjectileHeavyDamage.Talent.IncreasedIncomingDamageDebuff.MaxStacks</c> of legendary power 429; Shimmer (effect 2362).</summary>
         public const int IncreasedIncomingDamageDebuffMaxStacks = 3;
     }
 

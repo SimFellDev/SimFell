@@ -14,20 +14,6 @@ using static FellowshipSim.Engine.Replay.RawFightValue;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The default list's spike against each whole-fight file of the patch, at level 1 (the unmitigated amount over max health),
-/// by member role and phase. A generator of the pattern alone (no hero, no member term) runs the default list's boss lines
-/// in each file's boss windows and its trash lines in its trash windows, at the file's difficulty, so only the lines differ
-/// from the log. The spike is a percentile of a member's sum over windows inside the phase, a window starting each second;
-/// each file's member has sim over log, and a role's value is the median over the files' members.
-/// <para>
-/// The candidates differ in each line's <c>spread</c> and <c>interval_sigma</c> alone: <c>pooled</c> is the reader's
-/// combined statistic (<see cref="PatternReading.Kinds"/>), <c>median</c> the median over the fights of each fight's own
-/// line, <c>equal</c> a pool with each fight's hits and gaps of equal weight a fight.
-/// </para>
-/// <c>PATTERN_DEFAULT_FIT=1</c> runs it (<c>PATTERN_DEFAULT_FIT_RUNS</c>, default 40 runs a file);
-/// <c>PATTERN_DEFAULT_FIT_TRAINING=1</c> also runs each candidate's healer training fights (500 fights of 300 s).
-/// </summary>
 public class DefaultListFitTests(ITestOutputHelper output)
 {
     private sealed record MemberHit(double At, double Amount);
@@ -36,7 +22,6 @@ public class DefaultListFitTests(ITestOutputHelper output)
 
     private static readonly Role[] Roles = [Role.Tank, Role.Healer, Role.Dps];
 
-    // Boss windows, trash windows, and every window in combat (Any).
     private static readonly IncomingHitPhase[] Phases = [IncomingHitPhase.Boss, IncomingHitPhase.Trash, IncomingHitPhase.Any];
 
     [Fact]
@@ -58,7 +43,6 @@ public class DefaultListFitTests(ITestOutputHelper output)
             text.AppendLine($"  {name,-7} " + string.Join("; ", kinds.Select(k => $"{k.Phase} {k.Name} {k.Target} {k.Spread}/{k.IntervalSigma}")));
         text.AppendLine();
 
-        // (role, phase, spike) -> the log's spike of each file's member; (candidate, role, phase, spike) -> sim over log.
         var logs = new Dictionary<(Role, IncomingHitPhase, int), List<double>>();
         var ratios = new Dictionary<(string, Role, IncomingHitPhase, int), List<double>>();
         foreach (var (path, raw) in files)
@@ -127,15 +111,11 @@ public class DefaultListFitTests(ITestOutputHelper output)
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, $"default-list-fit-{Environment.GetEnvironmentVariable("PATTERN_DEFAULT_FIT_LABEL") ?? "run"}.txt"), text.ToString());
 
-        // The default list against the logs: each role's median over the files' members of the p95 of 5 s over every window
-        // in combat. Over the 41 files of 0.5.1.0 (pattern-spikes/default-list-fit.txt) it is within the band below; the
-        // phases apart are printed.
         if (files.Count != 41) return;
         Assert.Equal(DamagePatternDefaults.Hits, candidates.Single(c => c.Name == "equal").Kinds);
         foreach (var role in Roles) Assert.InRange(Median(ratios[("equal", role, IncomingHitPhase.Any, 0)]), 0.80, 1.20);
     }
 
-    /// <summary>The whole-fight files of the patch.</summary>
     internal static List<(string Path, byte[] Raw)> PatchFiles()
     {
         var files = new List<(string, byte[])>();
@@ -149,7 +129,6 @@ public class DefaultListFitTests(ITestOutputHelper output)
         return files;
     }
 
-    // The candidates: the reader's lines over the files, with each line's spread and sigma by each statistic.
     private static List<(string Name, IReadOnlyList<IncomingHitKind> Kinds)> Candidates(List<(string Path, byte[] Raw)> files)
     {
         var readings = files.Select(f => PatternReader.Read(f.Raw, fight: Path.GetFileName(f.Path))).ToList();
@@ -158,7 +137,6 @@ public class DefaultListFitTests(ITestOutputHelper output)
         string Key(IncomingHitKind k) => $"{k.Phase} {k.Name} {k.Target} {k.Count}";
         var perFight = readings.SelectMany(r => r.Kinds()).GroupBy(Key).ToDictionary(g => g.Key, g => g.ToList());
         var hosts = all.Hosts();
-        // A line's spread and sigma with each landed hit and gap of weight `weight(count of the fight's)`.
         IncomingHitKind Pool(IncomingHitKind k, Func<int, double> weight)
         {
             var host = all.Folded().Keys.Single(g => g.Name == k.Name && g.Target == k.Target && g.Phase == k.Phase
@@ -183,7 +161,6 @@ public class DefaultListFitTests(ITestOutputHelper output)
         }
         var pooled = lines.Select(k => Pool(k, _ => 1)).ToList();
         var equal = lines.Select(k => Pool(k, count => 1.0 / count)).ToList();
-        // The reader's combined statistic is the equal weight a fight's.
         Assert.Equal(equal, lines);
         var median = lines.Select(k =>
         {
@@ -199,7 +176,6 @@ public class DefaultListFitTests(ITestOutputHelper output)
         return [("pooled", pooled), ("median", median), ("equal", equal)];
     }
 
-    // One candidate's training fights of a healer: the gated test's settings with the candidate's lines.
     private static string Training(string hero, string profileName, IReadOnlyList<IncomingHitKind> kinds)
     {
         string path = Path.Combine(TestPaths.RepositoryRoot, "data", "profiles", hero, $"{profileName}.simc");
@@ -227,7 +203,6 @@ public class DefaultListFitTests(ITestOutputHelper output)
         return $"no death in {share:P1}, deaths a fight {(result.Deaths?.Deaths ?? 0) + (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0):F2}";
     }
 
-    /// <summary>A file's party, its boss and trash windows in seconds from its start, its damage scale and its counted hits.</summary>
     private sealed record Fight(IReadOnlyList<FightPartyMember> Party, int? Tank, List<(double Start, double End)> Boss, List<(double Start, double End)> Trash,
         List<(double Start, double End)> Combat, double Damage, double Start)
     {
@@ -242,7 +217,6 @@ public class DefaultListFitTests(ITestOutputHelper output)
                 DifficultyScaling.WithDifficulty(level)!.Damage, Num(head["fight"]["startTime"]));
         }
 
-        /// <summary>Each member's counted hits in base amounts (the hit's amount over the damage scale), seconds from the start.</summary>
         public Dictionary<int, List<MemberHit>> LogSeries(byte[] raw)
         {
             var series = Party.ToDictionary(m => m.ActorId, _ => new List<MemberHit>());
@@ -251,7 +225,6 @@ public class DefaultListFitTests(ITestOutputHelper output)
             return series;
         }
 
-        /// <summary>One run of <paramref name="kinds"/> on the file's windows: each member's hits in base amounts.</summary>
         public Dictionary<int, List<MemberHit>> Generate(IReadOnlyList<IncomingHitKind> kinds, Random rng)
         {
             var series = Party.ToDictionary(m => m.ActorId, _ => new List<MemberHit>());
@@ -351,7 +324,6 @@ public class DefaultListFitTests(ITestOutputHelper output)
         return result;
     }
 
-    // A member's sum in each window of `width` seconds inside one of `windows`, a window starting each second.
     private static IEnumerable<double> Sums(List<MemberHit> hits, List<(double Start, double End)> windows, int width)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();

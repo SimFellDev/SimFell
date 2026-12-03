@@ -4,7 +4,6 @@ using FellowshipSim.UI.Shell;
 
 namespace FellowshipSim.Tests.Shell;
 
-/// <summary>A review started from the Import page opens once when its job is done, and never after it fails.</summary>
 public class FollowedReviewsTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);

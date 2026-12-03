@@ -1,44 +1,27 @@
 namespace FellowshipSim.Core.Engine;
 
-/// <summary>
-/// What a sim thread's fights did, for the run's report (<see cref="SimTimeline"/>, <see cref="AbilityReport"/>,
-/// <see cref="BuffReport"/>). It listens to one hero's hits, casts and auras, and to each fight's targets' auras, and adds
-/// each fight to a <see cref="Tally"/> (one per thread, merged when the run ends).
-/// </summary>
 internal sealed class FightRecorder
 {
-    /// <summary>The fights (the run's first, by seed) whose damage per second is kept for the 5-95% band.</summary>
     public const int BandFights = 1000;
-    /// <summary>The window of the DPS timeline's rolling average.</summary>
-    public const double RollingSeconds = 10.0;
-    /// <summary>The fights (the run's first, by seed) whose aura spans are kept, for one typical fight's timeline.</summary>
+    public const double RollingSeconds = SimTimeline.WindowSeconds;
     public const int SpanFights = 100;
 
     private Tally? _tally;
     private int _fight;
     private double[] _damage = [];
-    // Speed: hits of one ability come in runs, so the last source is kept; active auras are found by the aura itself.
     private string? _lastName;
     private SourceTally? _lastSource;
     private readonly Dictionary<Aura, AuraState> _active = new(ReferenceEqualityComparer.Instance);
-    // Speed: each watched container's aura keys this fight, found by the key alone (a tuple key runs in the browser
-    // build's interpreter).
     private int _generation;
-    /// <summary>This fight's aura spans (start and end seconds in turn), by name and side; null for a fight not sampled.</summary>
     private Dictionary<(string Name, bool OnTarget), List<double>>? _spans;
-    /// <summary>This fight's casts in the order they started; null for a fight not sampled.</summary>
     private List<CastReport>? _casts;
-    /// <summary>When each cast still going started: a cast is listed at its start, once it completes.</summary>
     private readonly Dictionary<Ability, double> _castStarts = new(ReferenceEqualityComparer.Instance);
-    /// <summary>This fight's hits in order, while <see cref="KeepFight"/> holds; null otherwise.</summary>
     private List<HitReport>? _hits;
     private readonly Hero _hero;
-    /// <summary>This fight's Spirit Points at the start of each second, filled up to <see cref="_spiritFilled"/>.</summary>
     private double[] _spirit = [];
     private int _spiritFilled;
     private double _lastSpirit;
     private double _spiritMax;
-    /// <summary>The fights' damage taken, healing, absorbs, deaths and the hero's health.</summary>
     private readonly HealthRecorder _health;
 
     public FightRecorder(Hero hero)
@@ -64,14 +47,11 @@ internal sealed class FightRecorder
             _tally.Source(ability.Name).Casts++;
             if (_casts != null)
             {
-                // At its start, so a cast with a cast time comes before what was used as it finished (an off-GCD
-                // ability, a channel beginning).
                 double start = _castStarts.Remove(ability, out double started) ? started : now.TotalSeconds;
                 int at = _casts.Count;
                 while (at > 0 && _casts[at - 1].Time > start) at--;
                 _casts.Insert(at, new CastReport(start, ability.Name, ability.Id));
             }
-            // A Spirit ability takes its Spirit Points from the pool with no event of its own.
             if (_hero.ResourceAmount(Hero.SpiritPoints) != _lastSpirit) SpiritChanged(now);
         };
         hero.SpiritOfHeroismStarted += ctx =>
@@ -81,16 +61,10 @@ internal sealed class FightRecorder
         Watch(hero.Auras, onTarget: false);
     }
 
-    /// <summary>True when the fights begun from now keep their casts and hits (<see cref="Fight"/>).</summary>
     public bool KeepFight { get; set; }
 
-    /// <summary>
-    /// The last fight's casts and hits in order, with its hits on the hero, heals and absorbs, and deaths, when
-    /// <see cref="KeepFight"/> held as it began.
-    /// </summary>
     public RolledFight Fight => new(_casts?.ToList() ?? [], _hits?.ToList() ?? [], _health.HitsTaken, _health.Heals, _health.Deaths);
 
-    /// <summary>Starts fight <paramref name="fight"/> (its index in the run), <paramref name="seconds"/> long, added to <paramref name="tally"/>.</summary>
     public void Begin(int fight, int seconds, Tally tally)
     {
         _tally = tally;
@@ -112,10 +86,6 @@ internal sealed class FightRecorder
         _health.Begin(seconds, tally.Health, sampled: _spans != null, keep: KeepFight);
     }
 
-    /// <summary>
-    /// Spirit changed at <paramref name="now"/>: each second that started before then had the amount before the change (a
-    /// second starting at that moment has the new one).
-    /// </summary>
     private void SpiritChanged(SimTime now)
     {
         if (_tally == null) return;
@@ -128,10 +98,6 @@ internal sealed class FightRecorder
         for (; _spiritFilled < upTo; _spiritFilled++) _spirit[_spiritFilled] = _lastSpirit;
     }
 
-    /// <summary>
-    /// Listens to the debuffs on the fight's targets: those in it now, and each one entering it from now on. The first of
-    /// those in it now is the main target. Listens to the party's members too (<see cref="HealthRecorder.Watch"/>).
-    /// </summary>
     public void WatchTargets(SimulationContext ctx)
     {
         _ctx = ctx;
@@ -141,18 +107,10 @@ internal sealed class FightRecorder
         ctx.EnemySpawned += enemy => Watch(enemy.Auras, onTarget: true);
     }
 
-    /// <summary>The fight's main target, whose damage is also added up on its own; null for a dungeon.</summary>
     private EnemyTarget? _primary;
 
-    /// <summary>The fight's context, for its boss state at each hit.</summary>
     private SimulationContext? _ctx;
 
-    /// <summary>
-    /// Ends the fight at <paramref name="duration"/>: the auras still up count until then (or their expiry).
-    /// <paramref name="targetSeconds"/> is the seconds each enemy was in combat, summed, and <paramref name="bossSeconds"/>
-    /// the seconds of boss fighting. <paramref name="party"/> is a dungeon fight's enemies, for the party's damage: the health
-    /// each lost each second up to <paramref name="duration"/>, and the hero's damage to each up to that health.
-    /// </summary>
     public void End(SimTime duration, double targetSeconds, double bossSeconds, IReadOnlyList<PartyEnemy>? party = null)
     {
         var tally = _tally!;
@@ -186,7 +144,6 @@ internal sealed class FightRecorder
         _hits?.Add(new HitReport(hit.Timestamp.TotalSeconds, hit.AbilityName, hit.AbilityId, hit.Amount, hit.IsCrit));
         var source = _lastSource!;
         if (source.Id == 0) source.Id = hit.AbilityId;
-        // A hit under another name than its ability's is part of that ability.
         if (source.Group == null && hit.AbilityGroup is { } group && group != hit.AbilityName) source.Group = group;
         source.Damage += hit.Amount;
         source.Hits++;
@@ -213,10 +170,6 @@ internal sealed class FightRecorder
         };
     }
 
-    /// <summary>
-    /// The active aura's state. An aura re-applied with other values is a new <see cref="Aura"/> of the same key: its
-    /// state carries over to it.
-    /// </summary>
     private AuraState? Active(AuraWatch watch, Aura aura)
     {
         if (!KeysOf(watch).TryGetValue(aura.Key, out var key) || key.Active is not { } state) return null;
@@ -256,7 +209,6 @@ internal sealed class FightRecorder
             tally.Gaps++;
             tally.GapSeconds += (now - key.LastEnd).TotalSeconds;
         }
-        // The key is inactive here, so its state from an earlier application is free.
         var applied = key.State ??= new AuraState(key, watch.OnTarget);
         (applied.Aura, applied.Tally, applied.Start, applied.Changed, applied.Stacks) = (aura, tally, now, now, aura.Stacks);
         key.Active = applied;
@@ -280,7 +232,6 @@ internal sealed class FightRecorder
         spans.Add(end.TotalSeconds);
     }
 
-    /// <summary>Adds the stacks held since the last change, up to <paramref name="now"/>.</summary>
     private static void Advance(AuraState state, SimTime now)
     {
         double seconds = (now - state.Changed).TotalSeconds;
@@ -291,7 +242,6 @@ internal sealed class FightRecorder
 
     private static SimTime Earlier(SimTime a, SimTime b) => a < b ? a : b;
 
-    /// <summary><paramref name="watch"/>'s aura keys this fight (a key from an earlier fight is gone).</summary>
     private Dictionary<string, AuraKeyState> KeysOf(AuraWatch watch)
     {
         if (watch.Generation != _generation)
@@ -302,24 +252,19 @@ internal sealed class FightRecorder
         return watch.Keys;
     }
 
-    /// <summary>One watched aura container: the hero's (<see cref="OnTarget"/> false) or an enemy's.</summary>
     private sealed class AuraWatch(bool onTarget)
     {
         public bool OnTarget { get; } = onTarget;
-        /// <summary>The fight <see cref="Keys"/> is of.</summary>
         public int Generation = -1;
         public readonly Dictionary<string, AuraKeyState> Keys = new(StringComparer.Ordinal);
     }
 
-    /// <summary>One aura key of a watched container this fight: its active state, its last end and its tally.</summary>
     private sealed class AuraKeyState
     {
         public AuraState? Active;
-        /// <summary>The state of every application of the key, <see cref="Active"/> while one is up.</summary>
         public AuraState? State;
         public bool HasEnded;
         public SimTime LastEnd;
-        /// <summary>The tally of <see cref="TallyName"/> in <see cref="TallyOf"/>.</summary>
         public AuraTally? Tally;
         public Tally? TallyOf;
         public string? TallyName;
@@ -336,15 +281,11 @@ internal sealed class FightRecorder
         public int Stacks;
     }
 
-    /// <summary>One damage source's totals over a thread's fights.</summary>
     internal sealed class SourceTally
     {
-        /// <summary>Crits counted by each hit's chance to crit.</summary>
         public double Damage, Crits;
         public long Casts, Hits;
-        /// <summary>The damage log ID of the first hit.</summary>
         public int Id;
-        /// <summary>The ability this source is part of, when its hits have another name than the ability (Thunder Call: Hammer Storm of Hammer Storm).</summary>
         public string? Group;
 
         public void Add(SourceTally other)
@@ -358,7 +299,6 @@ internal sealed class FightRecorder
         }
     }
 
-    /// <summary>One buff's (or debuff's) totals over a thread's fights.</summary>
     internal sealed class AuraTally
     {
         public double UpSeconds, StackSeconds, AtMaxSeconds, GapSeconds;
@@ -380,25 +320,17 @@ internal sealed class FightRecorder
         }
     }
 
-    /// <summary>A thread's fights: damage per second (summed, and each of the band's fights), each source and each aura.</summary>
     internal sealed class Tally
     {
         public int Fights;
         public double[] DamageSum = [];
         public readonly List<(int Fight, float[] Damage)> Band = [];
-        /// <summary>
-        /// The sampled fights' total damage, aura spans, casts, Spirit Points and the hero's health share at each second (null
-        /// for a fight at full health throughout).
-        /// </summary>
         public readonly List<(int Fight, double Damage, Dictionary<(string Name, bool OnTarget), List<double>> Spans, List<CastReport> Casts, double[] Spirit, double[]? Health)> Samples = [];
-        /// <summary>The fights' damage taken, healing, absorbs and deaths.</summary>
         public HealthTally Health = new();
-        /// <summary>Spirit Points at the start of each second, added up over the fights still going then, and their count.</summary>
         public double[] SpiritSum = [];
         public int[] SpiritFights = [];
         public double SpiritMax;
 
-        /// <summary>Adds a fight's Spirit Points for its first <paramref name="seconds"/> seconds.</summary>
         public void AddSpirit(double[] spirit, int seconds, double max)
         {
             Grow(spirit.Length);
@@ -417,7 +349,6 @@ internal sealed class FightRecorder
             Array.Resize(ref SpiritFights, seconds);
         }
 
-        /// <summary>The run's Spirit Points over the fight: the mean, and the typical fight's.</summary>
         public SpiritTimeline Spirit()
         {
             int seconds = SpiritFights.Count(n => n > 0);
@@ -426,30 +357,14 @@ internal sealed class FightRecorder
         }
         public readonly Dictionary<string, SourceTally> Sources = new(StringComparer.Ordinal);
         public readonly Dictionary<(string Name, bool OnTarget), AuraTally> Auras = new();
-        /// <summary>The damage to each fight's first target, added up.</summary>
         public double PrimaryDamage;
-        /// <summary>
-        /// The damage to bosses, the damage to every enemy while a boss is in combat, and the seconds a boss is in combat,
-        /// each added up over the fights.
-        /// </summary>
         public double BossDamage, BossFightDamage, BossSeconds;
-        /// <summary>The seconds each enemy was in combat, added up over the fights and enemies.</summary>
         public double TargetSeconds;
-        /// <summary>The whole seconds of the longest fight: the timeline ends there.</summary>
         public int LongestSeconds;
-        /// <summary>
-        /// A dungeon's party damage each second (the health its enemies lost), added up over the fights; empty for training
-        /// dummies.
-        /// </summary>
         public double[] PartyDamageSum = [];
-        /// <summary>
-        /// The party's damage, and the hero's damage to each enemy up to the health it lost, each added up over the fights.
-        /// </summary>
         public double PartyDamage, HeroPartyDamage;
-        /// <summary><see cref="PartyDamage"/> and <see cref="HeroPartyDamage"/> of the boss fights' enemies (<see cref="PartyEnemy.BossFight"/>).</summary>
         public double PartyBossFightDamage, HeroPartyBossFightDamage;
 
-        /// <summary>Adds a dungeon fight's party damage up to <paramref name="end"/>.</summary>
         public void AddParty(IReadOnlyList<PartyEnemy> enemies, SimTime end)
         {
             int seconds = (int)Math.Ceiling(end.TotalSeconds);
@@ -487,10 +402,6 @@ internal sealed class FightRecorder
             return aura;
         }
 
-        /// <summary>
-        /// Adds a fight's damage each second, <paramref name="seconds"/> of them up to its end; the band keeps those seconds
-        /// alone.
-        /// </summary>
         public void AddFight(int fight, double[] damage, int seconds, Dictionary<(string Name, bool OnTarget), List<double>>? spans,
             List<CastReport>? casts, double[]? spirit, double[]? health)
         {
@@ -533,10 +444,6 @@ internal sealed class FightRecorder
             Health.Merge(other.Health);
         }
 
-        /// <summary>
-        /// These totals in a chunk's form (<see cref="MonteCarloChunk.Report"/>). The seconds after the longest fight's end
-        /// are all 0 and stay behind, so a dungeon's chunk is the length of its fights, not of its time limit.
-        /// </summary>
         public MonteCarloChunk.ReportTotals ToTotals() => new()
         {
             Fights = Fights,
@@ -568,7 +475,6 @@ internal sealed class FightRecorder
         private T[] UpToLongest<T>(T[] perSecond) =>
             LongestSeconds > 0 && LongestSeconds < perSecond.Length ? perSecond[..LongestSeconds] : perSecond;
 
-        /// <summary>The totals of a chunk's form.</summary>
         public static Tally From(MonteCarloChunk.ReportTotals totals)
         {
             var tally = new Tally
@@ -610,10 +516,8 @@ internal sealed class FightRecorder
             return tally;
         }
 
-        /// <summary>The run's damage over time: the mean of every fight, and the band's 5th and 95th percentiles.</summary>
         public SimTimeline Timeline()
         {
-            // The seconds up to the longest fight's end: a dungeon's fights end before its time limit.
             int seconds = LongestSeconds > 0 ? Math.Min(LongestSeconds, DamageSum.Length) : DamageSum.Length;
             double[] mean = DamageSum.Take(seconds).Select(d => Fights == 0 ? 0 : d / Fights).ToArray();
             var cumulative = Cumulative(mean);
@@ -626,10 +530,6 @@ internal sealed class FightRecorder
                 rolling, Percentile(bandRolling, seconds, 0.05), Percentile(bandRolling, seconds, 0.95), RollingSeconds, partyDps);
         }
 
-        /// <summary>
-        /// Each damage source, most damage first; values are means per fight. An ability whose hits all have other names
-        /// is there with its casts and no damage, for the sources that are part of it.
-        /// </summary>
         public List<AbilityReport> Abilities(double seconds)
         {
             var groups = Sources.Where(s => s.Value.Damage > 0 && s.Value.Group != null).Select(s => s.Value.Group!).ToHashSet();
@@ -646,10 +546,6 @@ internal sealed class FightRecorder
                 .ToList();
         }
 
-        /// <summary>
-        /// Each buff and debuff, buffs first, longest up first. An aura up the whole of every fight from its single
-        /// application (a passive) is left out, and so is an engine-internal one (no log ID, such as a marker on a target).
-        /// </summary>
         public List<BuffReport> Buffs(double seconds)
         {
             var typical = Typical()?.Spans;
@@ -660,7 +556,6 @@ internal sealed class FightRecorder
                 var (name, onTarget) = a.Key;
                 var t = a.Value;
                 double fights = Math.Max(1, Fights);
-                // A debuff's uptime is over the time each enemy was in combat.
                 double span = onTarget && TargetSeconds > 0 ? TargetSeconds : fights * seconds;
                 return new BuffReport(name, onTarget, t.UpSeconds / span, t.Applications / fights, t.Refreshes / fights,
                     t.Applications > 0 ? t.UpSeconds / t.Applications : 0, t.UpSeconds > 0 ? t.StackSeconds / t.UpSeconds : 0,
@@ -673,11 +568,6 @@ internal sealed class FightRecorder
             .ToList();
         }
 
-        /// <summary>
-        /// The hero's health share at the start of each second over the sampled fights still going then (a sample's length is
-        /// its Spirit's): the mean and the 10th percentile. A fight at full health throughout has 1 at each second. Null for
-        /// fights in which the hero's health never changed.
-        /// </summary>
         public HealthTimeline? HealthTimeline()
         {
             if (Health.HealthChangedFights == 0 || Samples.Count == 0) return null;
@@ -701,16 +591,12 @@ internal sealed class FightRecorder
             return new HealthTimeline(mean, percentile);
         }
 
-        /// <summary>The low percentile of <see cref="HealthTimeline()"/>.</summary>
         public const double HealthPercentile = 0.1;
 
-        /// <summary>The typical fight's index in the run, or null for a run of no sampled fight.</summary>
         public int? TypicalFight() => Typical()?.Fight;
 
-        /// <summary>The typical fight's casts, in order.</summary>
         public List<CastReport> Casts() => Typical()?.Casts ?? [];
 
-        /// <summary>The typical fight: the sampled one whose damage is nearest the mean (the first such by seed).</summary>
         private (int Fight, double Damage, Dictionary<(string Name, bool OnTarget), List<double>> Spans, List<CastReport> Casts, double[] Spirit, double[]? Health)? Typical()
         {
             if (Samples.Count == 0) return null;
@@ -718,7 +604,6 @@ internal sealed class FightRecorder
             return Samples.OrderBy(s => Math.Abs(s.Damage - mean)).ThenBy(s => s.Fight).First();
         }
 
-        /// <summary>Spans (start and end in turn) merged where they overlap or touch, in time order: a debuff on several targets.</summary>
         private static List<double> Union(List<double> spans)
         {
             var ordered = Enumerable.Range(0, spans.Count / 2).Select(i => (Start: spans[2 * i], End: spans[2 * i + 1])).OrderBy(s => s.Start);
@@ -735,7 +620,6 @@ internal sealed class FightRecorder
             return merged;
         }
 
-        // A band fight's damage over the first seconds; it has none after its end.
         private static double[] Seconds(float[] damage, int seconds)
         {
             var result = new double[seconds];

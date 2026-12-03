@@ -6,7 +6,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>An Emerald Judgement spike lands with the hit that rolled it, so a log spike proves a roll within a server frame of it.</summary>
 public class EmeraldJudgementEvidenceTests
 {
     private static LogDamage Spike(double time, EnemyTarget enemy) => new()

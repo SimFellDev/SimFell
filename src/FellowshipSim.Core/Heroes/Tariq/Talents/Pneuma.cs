@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Tariq.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Tariq.Talents;
 
-/// <summary>
-/// Talent 81: "Your Culling Strike generates a Spirit Point." (Culling Strike generates SpiritPoints.)
-/// UNVERIFIED: no combat log has this talent.
-/// </summary>
 public partial class Pneuma : Talent
 {
     public const double SpiritPoints = 1.0;

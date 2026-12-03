@@ -2,16 +2,8 @@ using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// How long Ardeos's cooldowns last, and how haste affects them.
-///
-/// Every duration is checked by the ability being not ready (or short of a charge) 0.1s before its end and ready 0.1s after.
-/// </summary>
 public class ArdeosCooldowns
 {
-    // ---- Base cooldowns
-
-    /// <summary>Fire Frogs and Wildfire have a 45 second cooldown, counted from the cast.</summary>
     [Theory]
     [InlineData("Fire Frogs")]
     [InlineData("Wildfire")]
@@ -28,9 +20,6 @@ public class ArdeosCooldowns
         Assert.True(f.IsReady(ability));
     }
 
-    // ---- Engulfing Flames' charges
-
-    /// <summary>Engulfing Flames has 2 charges of 20 seconds, which haste does not shorten.</summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.2)]
@@ -48,13 +37,6 @@ public class ArdeosCooldowns
         Assert.Equal(2, f.Charges<EngulfingFlames>());
     }
 
-    // ---- Fire Ball's charges
-
-    /// <summary>
-    /// Fire Ball has 2 charges of 30 seconds, and haste speeds the recharge: a charge comes back in 30 / (1 + haste) seconds.
-    ///
-    /// Haste is an acceleration: the charge keeps its 30 seconds and recharges 1 + haste times as fast (recovery rate 1 + haste).
-    /// </summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.2)]

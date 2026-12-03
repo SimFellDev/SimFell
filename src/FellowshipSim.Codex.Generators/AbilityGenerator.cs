@@ -12,28 +12,6 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace FellowshipSim.Codex.Generators;
 
-/// <summary>
-/// Writes the game data's half of each hero ability class: for each <c>partial</c> class deriving from
-/// <c>FellowshipSim.Core.Domain.Ability</c> in a namespace <c>FellowshipSim.Core.Heroes.&lt;Hero&gt;</c> or one inside it, a
-/// <c>partial</c> of the same class with the values of its ability record. The record is the ability of that hero whose
-/// name in Pascal case (letters and digits only, an apostrophe inside its word) is the class name; of several, the one with
-/// a category. The constants are <c>AbilityId</c>, <c>AbilityName</c>, <c>AbilityIcon</c> (the full size image URL of the
-/// record's icon), one per scalar field of the record under
-/// <c>Ability</c> and the field's name (<c>AbilityCategory</c>, <c>AbilityCooldown</c>, <c>AbilityCastTime</c>...), and
-/// the record's tuning values in a nested <c>Constants</c> under their <see cref="TuningNames"/> names
-/// (<c>Constants.MaxCharges</c>), with the hero of the class's namespace as the record's hero. A tuning key with a field's
-/// value (<see cref="FieldTuning"/>) has no constant in <c>Constants</c>, and the field's summary names it. A class deriving from another
-/// ability class declares its <c>Constants</c> with <c>new</c>. The class's own part has the ability's behaviour. A member
-/// of the class or a base class with a constant's name, or the name <c>Constants</c>, is CODEX009. A record listed in
-/// another record's <c>additionalAbilities</c>, or with <c>replaces</c>, <c>subcastOf</c> or <c>triggeredBy</c>, is no
-/// class's record by its name. A class with <c>[Ability(id)]</c> (<c>FellowshipSim.Core.Domain.AbilityAttribute</c>) has
-/// the record of that ID and hero, with or without a base class of its own part; no such record is CODEX046. When the
-/// record names a base ability, the half derives from that ability's class (no such class is CODEX047) and has
-/// <c>AbilityId</c>, the constants with another value than the base record's, and the tuning values the base record has
-/// no key of with that value. A constant of the class's own part replaces the generated one, except <c>AbilityId</c>. The game data is the AdditionalFiles
-/// <c>entities.jsonl</c> and <c>settings.json</c>, read through FellowshipAnalyzer.Codex.SDK; <see cref="CreatureGenerator"/>
-/// reports missing game data.
-/// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class AbilityGenerator : IIncrementalGenerator
 {
@@ -65,29 +43,16 @@ public sealed class AbilityGenerator : IIncrementalGenerator
 
     private const string AbilityAttributeType = "FellowshipSim.Core.Domain.AbilityAttribute";
 
-    /// <summary>A constant of an ability record: its name, C# type and literal, its summary, and the record's field it has.</summary>
-    private sealed record Constant(string Name, string Type, string Literal, string Summary, string? Field = null);
+    private sealed record Constant(string Name, string Type, string Literal, string? Field = null);
 
-    /// <summary>A tuning key of an ability record: the key, its entry's name, its owner's ability ID, and its value's literal.</summary>
     private sealed record TuningKey(string Key, string Name, int? OwnerAbility, string Literal);
 
-    /// <summary>
-    /// An ability record: its ID, name, class name, heroes, whether it has a category, its field constants, its tuning
-    /// values and keys, the ability it is a version of (<c>replaces</c>, <c>subcastOf</c> or <c>triggeredBy</c>) with that
-    /// field's name, and its <c>additionalAbilities</c>.
-    /// </summary>
     private sealed record Record(int Id, string Name, string ClassName, EquatableArray<string> Heroes, bool HasCategory,
         EquatableArray<Constant> Fields, EquatableArray<TuningEntry> Tunings, EquatableArray<TuningKey> Keys,
         int? BaseAbility, string? BaseField, EquatableArray<int> Additional);
 
-    /// <summary>The game data's ability records, the tuning keys' first segments naming a hero, and its build date.</summary>
     private sealed record Export(EquatableArray<Record> Records, EquatableArray<HeroSegment> Segments, string? BuildDate);
 
-    /// <summary>
-    /// A partial ability class: its namespace, name and hero, the member names of the class and its base classes, the
-    /// member names of the class alone, the class's constants and static readonly fields, the full names of its base
-    /// classes (nearest first), the ID of its <c>[Ability]</c> attribute, and where it is declared.
-    /// </summary>
     private sealed record Declared(string Namespace, string Name, string Hero, EquatableArray<string> Members, EquatableArray<string> Own,
         EquatableArray<string> Fields, EquatableArray<string> Bases, int? RecordId, Location? Location)
     {
@@ -124,11 +89,6 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         return null;
     }
 
-    /// <summary>
-    /// The partial class as a <see cref="Declared"/>, or null for a class with no <c>[Ability]</c> attribute and not deriving
-    /// from <c>Ability</c>. The generated half of a class with the attribute has its base class, so the class's own half
-    /// can have none.
-    /// </summary>
     private static Declared? DeclaredOf(GeneratorSyntaxContext ctx, CancellationToken ct)
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
@@ -150,7 +110,6 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         string ns = NamespaceOf(node)!;
         string hero = ns.Substring(HeroesNamespace.Length).Split('.')[0];
         var own = type.GetMembers().Where(m => !m.IsImplicitlyDeclared).Select(m => m.Name).Distinct().OrderBy(m => m, StringComparer.Ordinal);
-        // A class with the attribute and no base class of its own half has System.Object as its base.
         if (type.BaseType?.SpecialType == SpecialType.System_Object) bases.Clear();
         return new Declared(ns, type.Name, hero, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. own]),
             new([.. TuningNames.FieldsOf(type)]), new([.. bases]), recordId, node.Identifier.GetLocation());
@@ -175,7 +134,6 @@ public sealed class AbilityGenerator : IIncrementalGenerator
             {
                 ct.ThrowIfCancellationRequested();
                 string text = line.ToString();
-                // Only ability lines are read in full.
                 if (!text.Contains("\"$type\":\"ability\"")) continue;
                 AbilityDocument? ability;
                 try
@@ -204,7 +162,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
                     : ability.TriggeredBy is { } trigger ? (trigger, "triggeredBy")
                     : ((EntityReference?)null, (string?)null);
                 records.Add(new Record(ability.Id, name, PascalCase(name), new([.. heroes]), ability.Category != null,
-                    new([.. fields.Select(f => f.Field != null && keys.TryGetValue(f.Field, out var k) ? f with { Summary = FieldTuning.Summary(f.Summary, k) } : f)]),
+                    new([.. fields]),
                     new([.. tunings]), new([.. tuningKeys]), baseAbility?.Id, baseField,
                     new([.. (ability.AdditionalAbilities ?? []).Select(a => a.Id)])));
             }
@@ -212,59 +170,54 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         return new Export(new([.. records.OrderBy(r => r.Id)]), HeroSegments.Of(entities, ct), buildDate);
     }
 
-    /// <summary>The record's scalar fields, each under <c>Ability</c> and the field's name.</summary>
     private static List<Constant> FieldsOf(AbilityDocument a)
     {
         var fields = new List<Constant>();
         if (a.Icon is { Length: > 0 } icon)
         {
-            fields.Add(new Constant("AbilityIcon", "string", Literal(Textures.Url(icon)), $"Game data: the full size image URL of <c>icon</c> of ability {a.Id}."));
+            fields.Add(new Constant("AbilityIcon", "string", Literal(Textures.Url(icon))));
         }
         if (a.Category is { } category)
         {
             fields.Add(new Constant("AbilityCategory", "global::FellowshipSim.Core.Domain.AbilityCategory",
-                "global::FellowshipSim.Core.Domain.AbilityCategory." + category, Field("category", a.Id)));
+                "global::FellowshipSim.Core.Domain.AbilityCategory." + category));
         }
-        AddNumber(fields, "Cooldown", "cooldown", a.Cooldown, a.Id);
-        AddNumber(fields, "Charges", "charges", a.Charges, a.Id);
-        AddNumber(fields, "GlobalCooldown", "globalCooldown", a.GlobalCooldown, a.Id);
-        AddBool(fields, "GlobalCooldownScalesWithHaste", "globalCooldownScalesWithHaste", a.GlobalCooldownScalesWithHaste, a.Id);
-        AddNumber(fields, "CastTime", "castTime", a.CastTime, a.Id);
-        AddBool(fields, "CastTimeScalesWithHaste", "castTimeScalesWithHaste", a.CastTimeScalesWithHaste, a.Id);
-        AddNumber(fields, "ChannelTime", "channelTime", a.ChannelTime, a.Id);
-        AddNumber(fields, "ChannelTick", "channelTick", a.ChannelTick, a.Id);
-        AddNumber(fields, "Cost", "cost", a.Cost, a.Id);
-        if (a.Resource is { Length: > 0 } resource) fields.Add(new Constant("AbilityResource", "string", Literal(resource), Field("resource", a.Id)));
-        AddNumber(fields, "Duration", "duration", a.Duration, a.Id);
-        AddNumber(fields, "Period", "period", a.Period, a.Id);
-        AddNumber(fields, "Range", "range", a.Range, a.Id);
-        AddNumber(fields, "MinRange", "minRange", a.MinRange, a.Id);
-        AddNumber(fields, "Radius", "radius", a.Radius, a.Id);
-        AddNumber(fields, "MaxTargets", "maxTargets", a.MaxTargets, a.Id);
+        AddNumber(fields, "Cooldown", "cooldown", a.Cooldown);
+        AddNumber(fields, "Charges", "charges", a.Charges);
+        AddNumber(fields, "GlobalCooldown", "globalCooldown", a.GlobalCooldown);
+        AddBool(fields, "GlobalCooldownScalesWithHaste", "globalCooldownScalesWithHaste", a.GlobalCooldownScalesWithHaste);
+        AddNumber(fields, "CastTime", "castTime", a.CastTime);
+        AddBool(fields, "CastTimeScalesWithHaste", "castTimeScalesWithHaste", a.CastTimeScalesWithHaste);
+        AddNumber(fields, "ChannelTime", "channelTime", a.ChannelTime);
+        AddNumber(fields, "ChannelTick", "channelTick", a.ChannelTick);
+        AddNumber(fields, "Cost", "cost", a.Cost);
+        if (a.Resource is { Length: > 0 } resource) fields.Add(new Constant("AbilityResource", "string", Literal(resource)));
+        AddNumber(fields, "Duration", "duration", a.Duration);
+        AddNumber(fields, "Period", "period", a.Period);
+        AddNumber(fields, "Range", "range", a.Range);
+        AddNumber(fields, "MinRange", "minRange", a.MinRange);
+        AddNumber(fields, "Radius", "radius", a.Radius);
+        AddNumber(fields, "MaxTargets", "maxTargets", a.MaxTargets);
         return fields;
     }
 
-    private static string Field(string field, int id) => $"Game data: <c>{field}</c> of ability {id}.";
-
-    private static void AddNumber(List<Constant> fields, string name, string field, double? value, int id)
+    private static void AddNumber(List<Constant> fields, string name, string field, double? value)
     {
         if (value is not { } v) return;
         bool whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
         fields.Add(new Constant("Ability" + name, whole ? "int" : "double",
-            whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), Field(field, id), field));
+            whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), field));
     }
 
-    private static void AddBool(List<Constant> fields, string name, string field, bool? value, int id)
+    private static void AddBool(List<Constant> fields, string name, string field, bool? value)
     {
         if (value is not { } v) return;
-        fields.Add(new Constant("Ability" + name, "bool", v ? "true" : "false", Field(field, id), field));
+        fields.Add(new Constant("Ability" + name, "bool", v ? "true" : "false", field));
     }
 
-    /// <summary>The record's tuning keys, in the order of the game data.</summary>
     private static List<TuningEntry> TuningsOf(AbilityDocument ability) =>
-        TuningNames.Entries(ability.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null, SourceOf);
+        TuningNames.Entries(ability.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
 
-    /// <summary>The C# type and literal of a tuning value; null for a value of no constant type.</summary>
     private static (string Type, string Literal)? ValueOf(object? value)
     {
         if (value is not JsonElement element) return null;
@@ -284,48 +237,16 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         }
     }
 
-    /// <summary>The tuning value's owner, the talent changing it, and its attribute and operation where it has them.</summary>
-    private static string SourceOf(TuningReference tuning)
-    {
-        var parts = new List<string>();
-        if (tuning.Owner is { } owner) parts.Add(ReferenceOf(owner));
-        if (tuning.Talent is { } talent) parts.Add("talent " + ReferenceOf(talent));
-        if (tuning.Attribute is { Length: > 0 } attribute) parts.Add(tuning.Op is { Length: > 0 } op ? $"{attribute} {op}" : attribute);
-        return string.Join(", ", parts);
-    }
-
-    private static string ReferenceOf(EntityReference reference)
-    {
-        string type = Words(reference.Type.ToString());
-        return reference.Name is { Length: > 0 } name ? $"{name} ({type} {reference.Id})" : $"{type} {reference.Id}";
-    }
-
-    /// <summary>A Pascal case type name as lower case words: <c>LegendaryPower</c> is <c>legendary power</c>.</summary>
-    private static string Words(string pascal)
-    {
-        var result = new StringBuilder();
-        foreach (char c in pascal)
-        {
-            if (char.IsUpper(c) && result.Length > 0) result.Append(' ');
-            result.Append(char.ToLowerInvariant(c));
-        }
-        return result.ToString();
-    }
-
     private static void Write(SourceProductionContext context, Export export, ImmutableArray<Declared> declared)
     {
-        // A version of another ability is no class's record by its name: a class has it through [Ability].
         var versions = new HashSet<int>(export.Records.SelectMany(r => r.Additional));
         versions.UnionWith(export.Records.Where(r => r.BaseAbility != null).Select(r => r.Id));
         var byClass = export.Records.Where(r => !versions.Contains(r.Id)).ToLookup(r => r.ClassName);
         var byId = export.Records.ToLookup(r => r.Id);
-        // Every constant name each class has (written, inherited), so a class deriving from another declares its own with
-        // new, and the class of each record and hero.
         var written = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var classOf = new Dictionary<(int Id, string Hero), (Declared Class, Record Record)>();
         var classes = declared.GroupBy(d => (d.Namespace, d.Name)).Select(g => g.First()).ToList();
 
-        // The classes of a name's record, a base class before the classes deriving from it.
         foreach (var d in classes.Where(d => d.RecordId == null)
                      .OrderBy(d => d.Bases.Count()).ThenBy(d => d.Namespace, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal))
         {
@@ -345,7 +266,6 @@ public sealed class AbilityGenerator : IIncrementalGenerator
             classOf[(picked[0].Id, d.Hero)] = (d, picked[0]);
         }
 
-        // The classes of an [Ability] record, the class of a base ability before the class of its version.
         var pending = new List<(Declared Class, Record Record)>();
         foreach (var d in classes.Where(d => d.RecordId != null).OrderBy(d => d.Namespace, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal))
         {
@@ -373,25 +293,17 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         }
     }
 
-    /// <summary>The ID, name and field constants of an ability record.</summary>
     private static List<Constant> ConstantsOf(Record record)
     {
-        string summary = $"{Escape(record.Name)}, ability {record.Id} of the game data"
-            + (record.BaseAbility is { } b ? $"; <c>{record.BaseField}</c> ability {b}." : ".");
         var constants = new List<Constant>
         {
-            new("AbilityId", "int", record.Id.ToString(CultureInfo.InvariantCulture), summary),
-            new("AbilityName", "string", Literal(record.Name), $"Game data: <c>name</c> of ability {record.Id}."),
+            new("AbilityId", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
+            new("AbilityName", "string", Literal(record.Name)),
         };
         constants.AddRange(record.Fields);
         return constants;
     }
 
-    /// <summary>
-    /// Writes the class's half of its record. With a base ability's class and record (<paramref name="baseClass"/>), the half derives
-    /// from that class and has <c>AbilityId</c>, the constants with another value than the base ability's, and the tuning
-    /// values the base ability has no key of with that value; a constant of the class's own half is its own.
-    /// </summary>
     private static void WriteClass(SourceProductionContext context, Export export, Declared d, Record record,
         Declared? baseClass, Record? baseRecord, Dictionary<string, HashSet<string>> written)
     {
@@ -405,8 +317,6 @@ public sealed class AbilityGenerator : IIncrementalGenerator
             var baseConstants = ConstantsOf(baseRecord).ToDictionary(c => c.Name, StringComparer.Ordinal);
             constants = [.. constants.Where(c => c.Name == "AbilityId"
                 || (!own.Contains(c.Name) && !(baseConstants.TryGetValue(c.Name, out var b) && b.Type == c.Type && b.Literal == c.Literal)))];
-            // A tuning key of the base ability with the version's value: the key itself, or for a key the base ability owns,
-            // its entry's name.
             var inheritedKeys = new HashSet<string>(record.Keys.Where(k => baseRecord.Keys.Any(b => b.Literal == k.Literal
                 && (b.Key == k.Key || (k.OwnerAbility == baseRecord.Id && b.Key == k.Name)))).Select(k => k.Key), StringComparer.Ordinal);
             tuningEntries = [.. tuningEntries.Where(t => !inheritedKeys.Contains(t.Key))];
@@ -421,7 +331,6 @@ public sealed class AbilityGenerator : IIncrementalGenerator
             .Append("#nullable enable\n")
             .Append("namespace ").Append(d.Namespace).Append(";\n\n")
             .Append("partial class ").Append(d.Name);
-        // The class's own half names its base class, or this half does.
         if (baseClass != null && !d.Bases.Any()) source.Append(" : global::").Append(baseClass.FullName);
         source.Append("\n{\n");
         var inherited = new HashSet<string>(d.Bases.Where(written.ContainsKey).SelectMany(b => written[b]), StringComparer.Ordinal);
@@ -436,8 +345,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
             }
             if (names.Count > 0) source.Append('\n');
             names.Add(constant.Name);
-            source.Append("    /// <summary>").Append(constant.Summary).Append("</summary>\n")
-                .Append("    public ").Append(inherited.Contains(constant.Name) ? "new " : "").Append("const ").Append(constant.Type).Append(' ')
+            source.Append("    public ").Append(inherited.Contains(constant.Name) ? "new " : "").Append("const ").Append(constant.Type).Append(' ')
                 .Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n");
         }
         if (tunings.Count > 0)
@@ -448,9 +356,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
             }
             else
             {
-                TuningNames.Write(source, $"Game data: the tuning values of ability {record.Id}.",
-                    tunings.Select(t => (t, $"Game data: tuning <c>{Escape(t.Keys)}</c> of ability {record.Id}{(t.Source.Length > 0 ? "; " + Escape(t.Source) : "")}.")),
-                    inherited.Contains("Constants"), names.Count > 0);
+                TuningNames.Write(source, tunings, inherited.Contains("Constants"), names.Count > 0);
                 names.Add("Constants");
             }
         }
@@ -460,7 +366,6 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         context.AddSource($"{d.Namespace.Substring(HeroesNamespace.Length)}.{d.Name}.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
     }
 
-    /// <summary>The name's words, each starting upper case, with letters and digits only.</summary>
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
@@ -472,7 +377,6 @@ public sealed class AbilityGenerator : IIncrementalGenerator
                 result.Append(start ? char.ToUpperInvariant(c) : c);
                 start = false;
             }
-            // An apostrophe stays inside its word: Widow's is Widows.
             else if (c != '\'') start = true;
         }
         return result.ToString();
@@ -481,6 +385,4 @@ public sealed class AbilityGenerator : IIncrementalGenerator
     private static string Literal(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
     private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
-
-    private static string Escape(string value) => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 }

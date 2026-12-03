@@ -1,10 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
-/// <summary>
-/// Ability 2308: Backstab used from Stealth. "Backstab - Caustic Poison": instant poison damage, Combo Point generation
-/// and a Critical Strike chance bonus on Caustic Poison (Brooding Shadows' text). The Backstab
-/// hit itself still lands; the poison is logged as effect 1585 (<see cref="CausticPoison"/>).
-/// </summary>
 [Ability(2308)]
 public partial class StealthBackstab
 {

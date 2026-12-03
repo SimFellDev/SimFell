@@ -8,21 +8,12 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// <see cref="ISimEngine.ImportFightAsync"/> through <see cref="LocalSimEngine"/> over whole-fight files of data/fights of the
-/// patch the engine models: a tank's and a healer's import has the fight's dungeon, party and <c>incoming_hit</c> lines with
-/// <c>incoming_damage=true</c>, parses with no problem and sims with damage taken rows of the pattern's kinds; a DPS hero's
-/// import is <see cref="SimProfile.FromFight"/>'s. Without the files the tests over them do nothing.
-/// </summary>
 public class FightImportTests(ITestOutputHelper output)
 {
-    /// <summary>A Xavian tank's fight (Xurath, Fist of the Warden).</summary>
     private const string TankFight = "1cAfr4DvZKzMqV76_fight10.raw.json";
 
-    /// <summary>A Sylvie healer's fight.</summary>
     private const string HealerFight = "HrNZ6wQfFKGxybDR_fight1.raw.json";
 
-    /// <summary>The fight of Faeyurae the Mara (actor 1), the party member with no <c>combatantinfo</c>, and an Aeona healer.</summary>
     private const string NoCombatantInfoFight = "2FWA9pVC1MjLKTzv_fight3.raw.json";
 
     private readonly LocalSimEngine _engine = new();
@@ -64,7 +55,6 @@ public class FightImportTests(ITestOutputHelper output)
     [Fact]
     public async Task The_Member_With_No_Combatantinfo_Imports_As_A_Dps_Hero_With_No_Incoming_Hit_Line()
     {
-        // Faeyurae the Mara, actor 1: no combatantinfo, so a character of the profile's own.
         if (Raw(NoCombatantInfoFight) is not { } raw) return;
         var character = new SimcProfile(new CharacterBuild { Hero = "Mara", Name = "Faeyurae", PrimaryStat = 200, Stamina = 500 },
             DefaultActionLists.Read("Mara", DefaultActionLists.DefaultName)!);
@@ -94,7 +84,6 @@ public class FightImportTests(ITestOutputHelper output)
         var profile = SimProfile.Parse(imported.Text!);
         Assert.Equal(PartyReader.FromFight(raw, xavian.ActorId), profile.Settings.Party);
         Assert.Equal(PatternReader.FromFight(raw, xavian.ActorId), profile.Settings.Pattern!.Hits);
-        // The pattern's settings stay the profile's.
         Assert.Equal(1.5, profile.Settings.Pattern.Scale);
     }
 
@@ -120,7 +109,6 @@ public class FightImportTests(ITestOutputHelper output)
     [Fact]
     public async Task A_Players_Slice_Of_A_Fight_Has_A_Problem()
     {
-        // The slice's FightParty has the four players of their combatantinfo, and its damage events are the player's alone.
         string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", TankFight);
         if (!File.Exists(path))
         {
@@ -142,7 +130,6 @@ public class FightImportTests(ITestOutputHelper output)
             Assert.Equal(FightImport.OnePlayersEventsProblem, imported.Problem);
         }
 
-        // A DPS hero's import of a slice is SimProfile.FromFight's: its dungeon and party, and no pattern.
         var rime = new SimcProfile(new CharacterBuild { Hero = "Rime", Name = "r", PrimaryStat = 200, Stamina = 500 }, "actions=frost_bolt\n");
         byte[] first = File.ReadAllBytes(slices[0]);
         int id = int.Parse(Path.GetFileName(slices[0]).Split("_p")[1].Split('.')[0]);
@@ -154,7 +141,6 @@ public class FightImportTests(ITestOutputHelper output)
     [Fact]
     public void The_Whole_Fight_Files_Of_The_Patch_Are_The_Readers_41()
     {
-        // pattern-model: 41 whole-fight files of 0.5.1.0 and 35 of earlier days, by GamePatch.Current.Covers of the report's start.
         var files = WholeFightFiles.All();
         if (files.Count != 76)
         {

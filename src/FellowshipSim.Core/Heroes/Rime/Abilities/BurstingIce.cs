@@ -2,26 +2,19 @@ using FellowshipSim.Core.Heroes.Rime.Talents;
 
 namespace FellowshipSim.Core.Heroes.Rime.Abilities;
 
-/// <summary>
-/// Ability 1031. Applies debuff effect 1395 (pulsing on a hasted period) whose pulses deal damage effect 1396
-/// to the target and nearby enemies and generate Anima. While it is active Rime has Winter's Embrace (effect 2303).
-/// </summary>
 public partial class BurstingIce : RimeAbility
 {
     public const int DebuffEffectId = 1395;
     public const int PulseEffectId = 1396;
     public const int WintersEmbraceEffectId = 2303;
 
-    /// <summary>The debuff on the enemy. Action lists read it; the pulses run on their own timer.</summary>
     public static readonly AuraDef Debuff = AuraDef.Effect("Bursting Ice", DebuffEffectId, Constants.AoeDuration);
 
-    /// <summary>"While Bursting Ice is active on an enemy you gain Winter's Embrace, causing you to deal more damage."</summary>
     public static readonly AuraDef WintersEmbrace = AuraDef.Effect("Winter's Embrace", WintersEmbraceEffectId,
         modifiers: StatModifier.More(StatType.DamageScale, Constants.BuffWhileActiveDamageScaleOtherAbilities));
 
     private int _activeDebuffs;
 
-    /// <summary>Seconds added to the debuff's duration (Skandi's Decree).</summary>
     public double BonusDurationSeconds
     {
         get;
@@ -32,15 +25,12 @@ public partial class BurstingIce : RimeAbility
         }
     }
 
-    /// <summary>The debuff's duration with its bonus.</summary>
     public double Duration => Constants.AoeDuration + BonusDurationSeconds;
 
     private AuraDef _debuff = Debuff;
 
-    /// <summary>Multipliers on each pulse's damage, read as the pulse goes off (Harrowing Ice).</summary>
     public List<Func<SimulationContext, double>> PulseDamageMultipliers { get; } = new();
 
-    /// <summary>Raised after each pulse has dealt its damage (Harrowing Ice).</summary>
     public event Action<SimulationContext>? Pulsed;
 
     public BurstingIce(Rime owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -49,12 +39,10 @@ public partial class BurstingIce : RimeAbility
         BaseCoefficient = Constants.AoeDamageIntellectCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         SetCooldown(AbilityCooldown);
-        // Combat logs: pulses lose damage as a square-root falloff beyond this many targets.
         AoeTargetThreshold = Constants.DamageScalingTargetCountThreshold;
         DamageLogId = LogIds.Effect(PulseEffectId);
     }
 
-    /// <summary>One pulse around <paramref name="target"/>; <paramref name="fraction"/> scales a partial final pulse.</summary>
     public void DealPulse(SimulationContext ctx, EnemyTarget? target, double fraction = 1.0)
     {
         var hero = Rime;
@@ -63,13 +51,10 @@ public partial class BurstingIce : RimeAbility
         double multiplier = fraction;
         foreach (var pulseMultiplier in PulseDamageMultipliers) multiplier *= pulseMultiplier(ctx);
         double dealt = DealAoeDamage(ctx, enemies, damageMultiplier: multiplier);
-        // The Anima comes after the damage, for an enemy whose 1396 application succeeded: a pulse that strikes no enemy
-        // gives none.
         if (dealt > 0) hero.AddAnima(Constants.ResourceGainPerHit, ctx, target);
         Pulsed?.Invoke(ctx);
     }
 
-    /// <summary>"Winter's Embrace does not affect Bursting Ice."</summary>
     protected override double DamageScaleFor(SimulationContext ctx)
     {
         double scale = Owner.DamageScale(ctx.CurrentTime);
@@ -97,9 +82,6 @@ public partial class BurstingIce : RimeAbility
             hero.TriggerHarmfulEffectApplied(ctx, target);
         }
 
-        // The debuff goes with its enemy (effect 1395, EffectLogic.RemoveOnDeath), pulsing no more: combat logs (Rime's 15
-        // fights of patch 0.5.0.0) end debuffs early, nearly all with no pulse at the removal, and Winter's Embrace goes
-        // with them (GWChJ8P7tn6fHgV3 fight 20 @ 352.564).
         PeriodicEffect? debuff = null;
         Action<SimulationContext, EnemyTarget>? demise = null;
         if (target != null)
@@ -110,14 +92,10 @@ public partial class BurstingIce : RimeAbility
             };
             ctx.EnemyDemising += demise;
         }
-        // Effect 1395 is tagged EffectType.Dot: a haste change inside a pulse repeats it a server frame later.
         debuff = PeriodicEffect.BeginHasted(ctx, hero, Name, Duration, Constants.AoePulsePeriod, tickOnStart: false, partialFinalTick: true,
-            // Combat logs (10 Rime logs, 526 debuffs): the final pulse deals the fraction of a pulse period left when the
-            // debuff runs out.
             onTick: (c, fraction) =>
             {
                 DealPulse(c, target, fraction);
-                // The pulse's Anima comes through ability 1033, which ends inside the pulse.
                 if (debuff?.PeriodTimer is { IsActive: true } timer) hero.QueueFlushingTick = (DamageLogId, timer);
             },
             onEnd: (c, _) =>

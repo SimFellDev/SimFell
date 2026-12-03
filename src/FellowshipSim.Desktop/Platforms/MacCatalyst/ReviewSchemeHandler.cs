@@ -3,10 +3,6 @@ using WebKit;
 
 namespace FellowshipSim.Desktop;
 
-/// <summary>
-/// The <see cref="ReviewPages.Scheme"/> URL scheme in the web view: each address answers with its review page from the
-/// reviews folder.
-/// </summary>
 internal sealed class ReviewSchemeHandler(ReviewPages reviews) : NSObject, IWKUrlSchemeHandler
 {
     [Export("webView:startURLSchemeTask:")]

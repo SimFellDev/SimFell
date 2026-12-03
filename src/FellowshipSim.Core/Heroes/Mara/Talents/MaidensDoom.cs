@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Mara.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
-/// <summary>
-/// Talent 442: "When you deal damage to enemies with low health, the damage bonus of Maiden of Death is increased"
-/// (effect 2194's third DamageScale modifier). UNVERIFIED: no combat log has this talent.
-/// </summary>
 public partial class MaidensDoom : Talent
 {
     public const double HealthThreshold = 0.30;

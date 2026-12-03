@@ -1,10 +1,5 @@
 namespace FellowshipSim.Core.Customization.Sigils;
 
-/// <summary>
-/// Sigil 5: "Your critical strikes have a chance to increase your Main Stat for a time.
-/// If you are below a health threshold when Vengeful Soul triggers, you are also healed ..." (effect 2163; the heal
-/// does not affect damage)
-/// </summary>
 public partial class VengefulSoul : Sigil
 {
     public const int BuffEffectId = 2163;
@@ -23,6 +18,10 @@ public partial class VengefulSoul : Sigil
         hero.OnDamageDealt += (in dmg) =>
         {
             if (dmg.IsCrit && dmg.SimContext is { } ctx && rppm.Roll(hero, ctx)) hero.Auras.Apply(buff, ctx.CurrentTime);
+        };
+        hero.OnHealingDone += (done, _, _, ctx) =>
+        {
+            if (done.IsCrit && rppm.Roll(hero, ctx)) hero.Auras.Apply(buff, ctx.CurrentTime);
         };
     }
 }

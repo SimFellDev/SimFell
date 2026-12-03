@@ -2,7 +2,6 @@ using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
-/// <summary>Talent 150: Engulfing Flames lasts longer.</summary>
 public partial class UndyingFlame : Talent
 {
     public override string Name => TalentName;

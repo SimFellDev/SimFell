@@ -3,11 +3,6 @@ using FellowshipSim.Core.Engine;
 
 namespace FellowshipSim.Core.APL.Debugging;
 
-/// <summary>
-/// The decisions of one traced fight (<see cref="MonteCarloSimulator.TraceFight"/>). A decision of a program bound with a
-/// log (<see cref="AplProgram.BindTraced"/>) records, before its cast, the hero and enemies, then each step it reads
-/// with the values of its expressions.
-/// </summary>
 internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> lines, BoundVariables variables)
 {
     private readonly List<AplDecision> _decisions = [];
@@ -33,7 +28,6 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
         _decisions.Add(new AplDecision(_time, _state!, _steps, cast?.Line, _cast, cast?.Target));
     }
 
-    /// <summary>The fight's trace, <paramref name="fightSeconds"/> long, with its casts.</summary>
     public AplFightTrace Trace(double fightSeconds, IReadOnlyList<CastReport> casts) =>
         new(hero.GetType().Name, fightSeconds, lines, _decisions, casts);
 
@@ -63,7 +57,6 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
         _steps.Add(new AplStepTrace(step.Line, _depth, outcome, condition, targetIf, pick == null ? null : Label(ctx, pick)));
     }
 
-    // The step's target_if value at each enemy in combat, with the enemy picked; null with no enemy in combat.
     private static AplTargetIfTrace? TargetIf(BoundAplStep step, SimulationContext ctx, AplTargetSelection selection, EnemyTarget? picked)
     {
         if (step.TargetIfProbe is not { } probe || ctx.ActiveEnemies.Count == 0) return null;
@@ -91,7 +84,6 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
         _steps.Add(new AplStepTrace(step.Line, _depth, outcome, condition, targetIf, target == null ? null : Label(ctx, target), Refusal: procRefusal));
     }
 
-    // An action with a party member target: its target_if value at each candidate member, and its condition at the member picked.
     private void MemberAction(BoundAplAction step, SimulationContext ctx, bool canExecute)
     {
         bool found = step.TrySelectMember(ctx, out var member);
@@ -125,11 +117,6 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
         }
     }
 
-    /// <summary>
-    /// The reason for an action refused only because a proc's gain is inside the proc reaction time
-    /// (<see cref="SimulationContext.ProcReactionTime"/>): the action could go if the action lists saw every gain at once.
-    /// Null for any other action.
-    /// </summary>
     private string? ProcReactionRefusal(BoundAplAction step, SimulationContext ctx)
     {
         var reaction = ctx.ProcReactionTime;
@@ -148,14 +135,12 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
             ctx.ProcReactionTime = reaction;
         }
         if (!seenAtOnce) return null;
-        // The procs the action waits on alone; every unseen proc when it waits on none alone.
         var blocking = unseen.Where(aura => CanExecuteSeeing(step, ctx, aura, reaction)).ToList();
         if (blocking.Count == 0) blocking = unseen;
         return string.Join("; ", blocking.Select(aura =>
             $"{aura.Name} was gained {(now - aura.GainedAt).TotalSeconds:F3}s ago, less than the {reaction.TotalSeconds:F3}s proc reaction time"));
     }
 
-    // CanExecute with the gain of `proc` alone seen at once, then the gain time restored.
     private static bool CanExecuteSeeing(BoundAplAction step, SimulationContext ctx, Aura proc, SimTime reaction)
     {
         var gainedAt = proc.GainedAt;
@@ -191,7 +176,6 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
         }
     }
 
-    // An enemy's name, with its instance where another enemy of the fight has the same name.
     private static string Label(SimulationContext ctx, EnemyTarget enemy) =>
         ctx.AllEnemies.Any(other => other != enemy && other.Name == enemy.Name) ? $"{enemy.Name} #{enemy.InstanceId}" : enemy.Name;
 
@@ -224,7 +208,6 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
     private static List<AplAuraValue> Auras(IEnumerable<Aura> auras, SimTime now) =>
         auras.Select(aura => new AplAuraValue(aura.Name, aura.Stacks, Remains(aura.ExpiresAt, now))).OrderBy(a => a.Name).ToList();
 
-    // The enemy's auras, and the effects the hero keeps on it (ITargetEffects).
     private List<AplAuraValue> Debuffs(SimulationContext ctx, EnemyTarget enemy, SimTime now)
     {
         var debuffs = Auras(enemy.Auras.Active(now), now);

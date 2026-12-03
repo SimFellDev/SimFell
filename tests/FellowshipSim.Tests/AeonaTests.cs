@@ -10,11 +10,6 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Aeona's resources, abilities, Stagger, talents and legendaries, each value as a number: an Aeona of 200 Intellect of gear,
-/// no Expertise, Haste or crit rating, with a Helena tank and two DPS members at 10% health, heals scripted to no crit and
-/// spread 1, damage with no spread.
-/// </summary>
 public class AeonaTests
 {
     private static (SimulationContext Ctx, Aeona Hero, EnemyTarget Enemy) Fight(int[]? talents = null, int[]? legendaries = null)
@@ -25,7 +20,6 @@ public class AeonaTests
         });
         var ctx = new SimulationContext(hero) { Deaths = true };
         ctx.MakeParty([
-            // Xavian: a Helena member's auras would scale the other members' hits (TankMemberEffect.AllyDamageTaken).
             new PartyMemberSpec("Tanky", Role.Tank, "Xavian", 600, 700),
             new PartyMemberSpec("Frosty", Role.Dps, "Rime", 500, 300),
             new PartyMemberSpec("Sparky", Role.Dps, "Ardeos", 500, 300)]);
@@ -69,7 +63,6 @@ public class AeonaTests
         Assert.Equal(1440, Aeona.Mana.Max);
         Assert.Equal(100, Aeona.Chrona.Max);
         Assert.Equal(0, hero.ChronaHeld);
-        // 1440 x 0.0005 / 0.1 in combat.
         Assert.Equal(7.2, hero.ManaRegen.PerSecond(ctx), 9);
         Assert.Equal(18, hero.TalentTreeSlots.Count);
         Assert.Equal(1, hero.TimeShard.ManaCost);
@@ -96,7 +89,6 @@ public class AeonaTests
         hero.TimeShard.Execute(ctx, enemy);
 
         var hit = Assert.Single(hits, h => h.Id == TimeShard.AbilityId);
-        // 2.28 x Intellect, x 1.1 (BalancingDamageAura), x 2 on a crit.
         Assert.Equal(2.28 * Int(hero) * 1.1 * (hit.Crit ? 2 : 1), hit.Amount, 6);
         var heal = Assert.Single(heals);
         Assert.Same(tank, heal.Member);
@@ -132,7 +124,6 @@ public class AeonaTests
 
         var taken = ctx.DealDamageTo(member, Hit(enemy, 1000));
 
-        // 300 of 1000 is staggered (counted as absorbed); the next tick is a whole period away, so 300 / 5 each.
         Assert.Equal(700, taken.Amount, 6);
         Assert.Equal(300, taken.Absorbed, 6);
         Assert.Equal(300, hero.DeferredFate.StaggerOf(member), 6);
@@ -153,7 +144,6 @@ public class AeonaTests
         ctx.DealDamageTo(member, Hit(enemy, 1000));
         RunTo(ctx, 16);
 
-        // 300 / 4.5 = 66.667 a tick, the first a half of it.
         Assert.Equal([33.333333, 66.666667, 66.666667, 66.666667, 66.666667], ticks.Select(t => Math.Round(t, 6)));
     }
 
@@ -165,7 +155,6 @@ public class AeonaTests
         double max = member.Health.Max;
         var absorbed = new List<double>();
 
-        // Three hits of 90% of max health, each with full health before it: 27% each staggered, the third past the cap.
         for (int i = 0; i < 3; i++)
         {
             member.Health.Set(member.Health.Max, ctx);
@@ -192,11 +181,8 @@ public class AeonaTests
 
         hero.AmendFate.Execute(ctx, enemy);
 
-        // Chronomatic Shell's x 0.9 leaves 900 of the hit, 270 staggered. 7.875 x Intellect is past the 270: all of it goes,
-        // healed x 2.
         Assert.Equal(0, hero.DeferredFate.StaggerOf(self), 6);
         Assert.Equal(540, Assert.Single(heals).Raw, 6);
-        // 0.32 x 1440 x 270 / max health.
         Assert.Equal(mana + 0.32 * 1440 * 270 / self.Health.Max, hero.ManaHeld, 6);
     }
 
@@ -294,11 +280,9 @@ public class AeonaTests
         splinters.Apply(ctx, enemy);
         RunTo(ctx, 5);
         splinters.Apply(ctx, enemy);
-        // 16 s left: 6.3 s of it carries over.
         Assert.Equal(27.3, splinters.Remaining(enemy, ctx), 6);
         RunTo(ctx, 28.3);
         splinters.Apply(ctx, enemy);
-        // 4 s left: all of it.
         Assert.Equal(25.0, splinters.Remaining(enemy, ctx), 6);
     }
 
@@ -316,7 +300,6 @@ public class AeonaTests
         Assert.Equal([0.0], times);
         RunTo(ctx, 7);
 
-        // The last tick lands in the server frame of the 6 s end.
         Assert.Equal([0.0, 1.5, 3.0, 4.5, 6.0], times.Select(t => Math.Round(t, 1)));
     }
 
@@ -410,7 +393,6 @@ public class AeonaTests
         hero.Resources.Consume(Aeona.Mana, 500);
         double mana = hero.ManaHeld;
         RunTo(ctx, 9.05);
-        // 2 stacks x 0.013 x 1440, with 9 s of regeneration at 7.2 a second.
         Assert.Equal(mana + 2 * 0.013 * 1440 + 9.0 * 7.2, hero.ManaHeld, 0);
     }
 
@@ -498,7 +480,6 @@ public class AeonaTests
 
         RunTo(ctx, 5);
 
-        // 4 cleanses of 0.025 x Aeona's max health, one a second; the Stagger's own ticks aside.
         Assert.Equal(4 * 0.025 * hero.Stats.MaxHealth, after - hero.DeferredFate.StaggerOf(self) - ticked, 6);
     }
 
@@ -511,7 +492,6 @@ public class AeonaTests
 
         hero.FleetingHour.Execute(ctx, enemy);
 
-        // 21 s / 3 s = 7 ticks of 0.562 x Intellect.
         var ruin = Assert.Single(hits, h => h.Id == LogIds.Effect(EdgeOfRuin.EffectId));
         Assert.Equal(7 * 0.562 * Int(hero) * 1.1 * (ruin.Crit ? 2 : 1), ruin.Amount, 6);
     }
@@ -544,7 +524,6 @@ public class AeonaTests
         return ticks;
     }
 
-    // 0.41 x Intellect x 1.1 (BalancingDamageAura) per stack, x 2 on a crit.
     private static double BurstTick(Aeona hero, int stacks, bool crit, double scale = 1.0) =>
         0.41 * Int(hero) * 1.1 * stacks * scale * (crit ? 2 : 1);
 
@@ -565,7 +544,6 @@ public class AeonaTests
         }
         Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10], counts);
         Assert.Equal(10, enemy.Auras.GetStacks(burst.Debuff, ctx.CurrentTime));
-        // Each application, 0.5 s after the one before, restarts the 1.5 s period: the first tick is 1.5 s after the last, at 7 s.
         Assert.Empty(ticks);
 
         RunTo(ctx, 7.1);
@@ -583,11 +561,9 @@ public class AeonaTests
         burst.Apply(ctx, enemy);
         RunTo(ctx, 1.0);
         burst.Apply(ctx, enemy);
-        // 9 s from the second application, none of the first's 8 s left added.
         Assert.Equal(9.0, burst.Remaining(enemy, ctx), 6);
         RunTo(ctx, 12);
 
-        // One full period after the second application, then every 1.5 s to its 9 s end at 10 s; no tick at 1.5 s.
         Assert.Equal([2.5, 4.0, 5.5, 7.0, 8.5, 10.0], ticks.Select(t => Math.Round(t.Time, 2)));
         Assert.All(ticks, t => Assert.Equal(BurstTick(hero, 2, t.Crit), t.Amount, 6));
         Assert.Equal(0, burst.StacksOn(enemy, ctx));
@@ -606,14 +582,12 @@ public class AeonaTests
         RunTo(ctx, 0.5);
         hero.Auras.Apply(halved, ctx.CurrentTime);
         RunTo(ctx, 1.6);
-        // The tick at 1.5 s has the DamageScale of the application at 0 s.
         Assert.Equal(BurstTick(hero, 1, ticks[0].Crit), ticks[0].Amount, 6);
 
         burst.Apply(ctx, enemy, multiplier: 0.8);
         RunTo(ctx, 2.0);
         hero.Auras.Remove(halved, ctx.CurrentTime);
         RunTo(ctx, 4.7);
-        // Both stacks at 3.1 and 4.6 s: the DamageScale of 0.5 and the falloff of 0.8 of the application at 1.6 s.
         Assert.Equal([1.5, 3.1, 4.6], ticks.Select(t => Math.Round(t.Time, 2)));
         Assert.All(ticks.Skip(1), t => Assert.Equal(BurstTick(hero, 2, t.Crit, 0.5 * 0.8), t.Amount, 6));
     }
@@ -636,14 +610,12 @@ public class AeonaTests
         RunTo(ctx, 0.5);
         hero.Auras.Apply(sharper, ctx.CurrentTime);
         RunTo(ctx, 1.6);
-        // The tick at 1.5 s has the application's Expertise of 0 and crit chance.
         var first = Assert.Single(ticks);
         Assert.Equal(crit, first.CritChance, 9);
         Assert.Equal(BurstTick(hero, 1, first.Crit), first.Amount, 6);
 
         burst.Apply(ctx, enemy);
         RunTo(ctx, 3.2);
-        // The application at 1.6 s took the buff: both stacks x 1.5 (Expertise), and 0.3 more crit chance.
         var second = ticks[1];
         Assert.Equal(crit + 0.3, second.CritChance, 9);
         Assert.Equal(BurstTick(hero, 2, second.Crit, 1.5), second.Amount, 6);
@@ -684,14 +656,12 @@ public class AeonaTests
         Assert.Equal(2, claim.Erosion.InstancesOn(enemy, ctx));
         Assert.Equal(8.0, claim.Erosion.Remaining(enemy, ctx), 6);
         RunTo(ctx, 8.5);
-        // The first ends at 8 s and erupts; the second runs on.
         Assert.Equal(1, burst.StacksOn(enemy, ctx));
         Assert.True(claim.Erosion.IsOn(enemy, ctx));
         RunTo(ctx, 9.5);
         Assert.Equal(2, burst.StacksOn(enemy, ctx));
         Assert.False(claim.Erosion.IsOn(enemy, ctx));
 
-        // Each 8 s: a tick at application, then every 1.5 s, the last in the frame of the end.
         Assert.Equal([0.0, 1.0, 1.5, 2.5, 3.0, 4.0, 4.5, 5.5, 6.0, 7.0, 7.5, 8.0, 8.5, 9.0], times.Select(t => Math.Round(t, 1)));
     }
 
@@ -715,8 +685,6 @@ public class AeonaTests
         RunTo(ctx, 12);
 
         var ticks = hits.Where(h => h.Id == Erasure.DamageLogId).Select(h => h.Amount).ToList();
-        // 0.2 x the hit over 8 s / 2 s = 4 ticks. The second hit at 3 s: 5 s left, 1 s to the next tick, so 2 whole periods and
-        // 1 more for the share of 0 after it; over 4 + (7 mod 2) / 2 ticks. On the clock of the first, to 8 s after it.
         double refreshed = (3 * 0.05 * first + 0.2 * second) / 4.5;
         Assert.Equal([2.0, 4.0, 6.0, 8.0, 10.0, 11.0], times.Select(t => Math.Round(t, 1)));
         Assert.Equal(0.05 * first, ticks[0], 6);
@@ -725,7 +693,6 @@ public class AeonaTests
     }
 
     [Theory]
-    // 3ZFzwxmn4JaYqR12 fight 1, enemy 13.1: the tick before, the hit, the seconds to the end and to the next tick, the log's tick after.
     [InlineData(263, 13477, 4.403, 0.876, 751)]
     [InlineData(751, 14760, 4.995, 0.070, 1118)]
     [InlineData(1118, 13922, 6.195, 0.403, 1489)]
@@ -839,7 +806,6 @@ public class AeonaTests
         ctx.BeginCast(hero, hero.TemporalBarrage, enemy);
         RunTo(ctx, 3);
 
-        // 5 bolts.
         Assert.Equal(end + 5 * 0.3, buff.ExpiresAt.TotalSeconds, 6);
         RunTo(ctx, 20);
         double cooldown = hero.GetCooldownRemains(hero.FleetingHour.Name, ctx.CurrentTime);
@@ -902,8 +868,6 @@ public class AeonaTests
         hero.UnfoldingDoom.Execute(ctx, enemy);
         RunTo(ctx, 22);
 
-        // 2 s of the 3 s period left at 1 s: 2/3 of 2.4 s. Then 2.4 s apart to the debuff's end at 16 s, with 1 s of a 2.4 s
-        // period to go: 1/2.4 of 3 s. The last tick is the partial one in the server frame of the 21 s end.
         Assert.Equal([2.6, 5.0, 7.4, 9.8, 12.2, 14.6, 17.25, 20.25, 21.02], times.Select(t => Math.Round(t, 2)));
     }
 
@@ -934,7 +898,6 @@ public class AeonaTests
         Assert.Equal(8.0, hero.EntropysClaim.Erosion.Remaining(enemy, ctx), 6);
         RunTo(ctx, 9);
 
-        // 8 s: a tick at application, then every 1.5 s, the last in the frame of the end.
         Assert.Equal([0.0, 1.5, 3.0, 4.5, 6.0, 7.5, 8.0], times.Select(t => Math.Round(t, 1)));
     }
 }

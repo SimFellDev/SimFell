@@ -2,18 +2,13 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>The AI settings of the game data (<c>aiGlobals</c> of the settings), each with its source in its comment.</summary>
 public static partial class AiGlobals
 {
-    /// <summary>Game data: <c>aiGlobals.defaultCCCooldown</c> of the settings, Global.DefaultCCCooldown.</summary>
     public const double DefaultCCCooldown = 9;
 
-    /// <summary>Game data: <c>aiGlobals.cCAbilityPadding</c> of the settings, Global.AbilityPadding.CC.</summary>
     public const double CCAbilityPadding = 2;
 
-    /// <summary>Game data: <c>aiGlobals.interruptAbilityPadding</c> of the settings, Global.AbilityPadding.Interrupt.</summary>
     public const double InterruptAbilityPadding = 2;
 
-    /// <summary>Game data: <c>aiGlobals.defaultAILockoutDurationForCCInterrupts</c> of the settings, DefaultAILockoutDurationForCCInterrupts.</summary>
     public const double DefaultAILockoutDurationForCCInterrupts = 4;
 }

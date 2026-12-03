@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class DryadsHaven
 {
-    /// <summary>Dryad's Haven, legendary power 526 of the game data.</summary>
     public const int PowerId = 526;
 
-    /// <summary>Daughter of the Forest Leggings, item 5900 of the game data.</summary>
     public const int LegsItemId = 5900;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5900.</summary>
     public const string LegsItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Mosse_PetalMetal_Waist_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 526.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>IncreasedDamageReduction.DamageReductionMultiplier, Mosse.PlacedAoeBuff.Talent.IncreasedDamageReduction.DamageReductionMultiplier</c> of legendary power 526; effect 2468.</summary>
         public const double IncreasedDamageReductionDamageReductionMultiplier = 0.1;
 
-        /// <summary>Game data: tuning <c>Mosse.PlacedAoeBuff.Talent.HealingTotem.IncreasedCritChance</c> of legendary power 526; Safe Haven (ability 1059), CritChance Additive.</summary>
         public const double PlacedAoeBuffTalentHealingTotemIncreasedCritChance = 0.3;
     }
 

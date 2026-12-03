@@ -15,11 +15,12 @@ the `.claude/` folder has the project's agents and skills. Every contributor can
 
 ## Game values and mechanics
 
-An AI model's answer is no source for a game value. Every constant, multiplier, period, chance and cap names its source
-in its comment: a game data record, a tooltip, or a combat log pattern with its fights.
+An AI model's answer is no source for a game value. Every constant, multiplier, period, chance and cap has a source:
+a game data record, a tooltip, or a combat log pattern with its fights. A hero mechanic's source is in the hero's
+`NOTES.md`. The source of an engine, replay, UI or tooling decision is in an ADR under `docs/adr/`.
 
 - Check each value an AI tool gives against that source before you commit it.
-- Mark a value no log has confirmed with `UNVERIFIED`.
+- List a value no log has confirmed under the `Unverified` heading of the hero's `NOTES.md`.
 - Give an accuracy claim its numbers: the `HeroAccuracyTests` result before and after the change.
 
 For the rules of evidence, see [Replay accuracy](docs/REPLAY_ACCURACY.md#evidence).
@@ -35,7 +36,7 @@ For the rules of evidence, see [Replay accuracy](docs/REPLAY_ACCURACY.md#evidenc
 - You have the right to submit the contribution under the [GNU Affero General Public License v3.0](LICENSE).
 - Code an AI tool reproduces from another project keeps that project's license. Submit it only under a license
   compatible with the GNU Affero General Public License v3.0, and name the project in the pull request.
-- Code ported from SimulationCraft names the SimulationCraft file it is from.
+- The pull request of code ported from SimulationCraft names the SimulationCraft file.
 
 ## Credentials and private data
 

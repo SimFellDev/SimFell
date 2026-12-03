@@ -4,43 +4,30 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
 partial class ContinuumShift
 {
-    /// <summary>Continuum Shift, talent 621 of the game data.</summary>
     public const int TalentId = 621;
 
-    /// <summary>Game data: <c>name</c> of talent 621.</summary>
     public const string TalentName = "Continuum Shift";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 621.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_SpellBook06_59_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 621.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Lisa.CastedProjectileDamageIncreaseDebuff.Talent.DamageAbilityBuff.CastedSingleTargetProjectile.DamageMultiplier</c> of talent 621; Unfolding Doom (ability 1890).</summary>
         public const int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier = 10;
 
-        /// <summary>Game data: tuning <c>Lisa.CastedProjectileDamageIncreaseDebuff.Talent.DamageAbilityBuff.CastedSingleTargetProjectile.DurationMultiplier</c> of talent 621; Unfolding Doom (ability 1890).</summary>
         public const int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDurationMultiplier = 2;
 
-        /// <summary>Game data: tuning <c>Lisa.CastedProjectileDamageIncreaseDebuff.Talent.DamageAbilityBuff.CastedSingleTargetProjectile.ProjectileVFXScale</c> of talent 621; Unfolding Doom (ability 1890).</summary>
         public const int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileProjectileVFXScale = 2;
 
-        /// <summary>Game data: tuning <c>Lisa.CastedProjectileDamageIncreaseDebuff.Talent.DamageAbilityBuff.CastedSingleTargetProjectile.ResourceMultiplier</c> of talent 621; Unfolding Doom (ability 1890).</summary>
         public const int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier = 10;
 
-        /// <summary>Game data: tuning <c>Lisa.CastedProjectileDamageIncreaseDebuff.Talent.DamageAbilityBuff.InstantSingleTargetDamageAndDot.MaxTargets</c> of talent 621; Unfolding Doom (ability 1890).</summary>
         public const int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffInstantSingleTargetDamageAndDotMaxTargets = 20;
 
-        /// <summary>Game data: tuning <c>Lisa.CastedSingleTargetProjectile.CastTime</c> of talent 621; Time Shard (ability 1889).</summary>
         public const double CastedSingleTargetProjectileCastTime = 1.5;
 
-        /// <summary>Game data: tuning <c>Lisa.CastedSingleTargetProjectile.ResourceGain</c> of talent 621; Time Shard (ability 1889).</summary>
         public const int CastedSingleTargetProjectileResourceGain = 6;
 
-        /// <summary>Game data: tuning <c>Lisa.CastedSingleTargetProjectile.ResourceGainCrit</c> of talent 621; Time Shard (ability 1889).</summary>
         public const int CastedSingleTargetProjectileResourceGainCrit = 9;
 
-        /// <summary>Game data: tuning <c>StunAndDamageIncrease.DamageScaler, Lisa.SingleTargetDot.Talent.StunAndDamageIncrease.DamageScaler</c> of talent 621; Entropy's Claim (ability 1876), DamageScale MultiplyCompound.</summary>
         public const double StunAndDamageIncreaseDamageScaler = 1.25;
     }
 

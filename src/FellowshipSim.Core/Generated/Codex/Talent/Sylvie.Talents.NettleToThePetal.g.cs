@@ -4,13 +4,10 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Talents;
 
 partial class NettleToThePetal
 {
-    /// <summary>Nettle to the Petal, talent 176 of the game data.</summary>
     public const int TalentId = 176;
 
-    /// <summary>Game data: <c>name</c> of talent 176.</summary>
     public const string TalentName = "Nettle to the Petal";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 176.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Lifepetal_full.webp";
 
     public override string? Icon => TalentIcon;

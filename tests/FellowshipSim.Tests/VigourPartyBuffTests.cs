@@ -5,11 +5,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Vigour's auras on a followed tank in a replay: Lightshaper's Ward, Ceremony of Light and Residual Luminosity come from the
-/// catalogue of other players' auras. Prvc4XmbdHBaVRKy fight 12 (Cithrel's Fall) is a Helena fight with a Vigour healer whose
-/// auras are on her.
-/// </summary>
 public class VigourPartyBuffTests
 {
     [Theory]

@@ -6,10 +6,6 @@ using Microsoft.JSInterop;
 
 namespace FellowshipSim.Web;
 
-/// <summary>
-/// The browser app's sign-in: the page goes to FellowshipLogs, which sends it back to /signin on this site (or on a local
-/// build at 127.0.0.1:5000). The sign-in under way waits in the tab's session storage meanwhile.
-/// </summary>
 public sealed class BrowserSignInLauncher(IJSRuntime js, NavigationManager navigation) : ISignInLauncher
 {
     private const string Key = "simfell.signin";

@@ -3,15 +3,8 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Sims of three imported Helena fights of dungeons with a merged WP16 run (Cithrel's Fall, Empyrean Sands), each with the
-/// log's party, against the log's rates. With <c>HELENA_TANK_REPORT</c> set, it writes the rates to
-/// <c>data/research/tank-healer/wp14-helena/&lt;label&gt;.txt</c> (<c>HELENA_TANK_REPORT</c> is the label). Without the
-/// files it does nothing.
-/// </summary>
 public class HelenaTankFightTests(ITestOutputHelper output)
 {
-    /// <summary>The fights: the whole-fight file, Helena's actor ID, the dungeon.</summary>
     public static readonly (string Fight, int Player, string Dungeon)[] Fights =
     [
         ("Prvc4XmbdHBaVRKy_fight12", 2, "Cithrel's Fall"),
@@ -59,14 +52,8 @@ public class HelenaTankFightTests(ITestOutputHelper output)
         File.WriteAllLines(Path.Combine(folder, label + ".txt"), lines);
     }
 
-    /// <summary>The defensive abilities whose lines the training check takes out of the default list.</summary>
     private static readonly string[] DefensiveLines = ["shields_up", "iron_wall", "grand_melee", "hold_the_line"];
 
-    /// <summary>
-    /// Training fights of 300 s of the Helena of Prvc4XmbdHBaVRKy fight 12 (its <c>combatantinfo</c> build), 500 fights at 4
-    /// threads, against the default damage pattern: the default list casts Shields Up, Hold the Line, Iron Wall and Grand Melee,
-    /// and its external healing required is lower than the same fights' with the defensive abilities' lines taken out.
-    /// </summary>
     [Fact]
     public void A_Training_Fight_Casts_The_Defensive_Abilities_And_Needs_Less_External_Healing()
     {

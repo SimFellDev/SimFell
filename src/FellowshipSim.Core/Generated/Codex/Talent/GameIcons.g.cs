@@ -4,7 +4,6 @@ namespace FellowshipSim.Core.Import;
 
 public static partial class GameIcons
 {
-    /// <summary>Icon URLs of the game data's talent records with no talent class, by ID.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<int, string> Talents { get; } = new global::System.Collections.Generic.Dictionary<int, string>()
     {
         [8] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Shadow_16_full.webp",

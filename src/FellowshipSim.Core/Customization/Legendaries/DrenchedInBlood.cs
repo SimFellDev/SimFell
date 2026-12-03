@@ -1,9 +1,5 @@
 namespace FellowshipSim.Core.Customization.Legendaries;
 
-/// <summary>
-/// Legendary power 421: each Spirit Refund you trigger grants Drenched in Blood, which increases your Expertise (effect
-/// 2262). Combat logs (Fc8v6yWxD14GQMnV fight 19, 82 buffs): it comes with Rising Spirit.
-/// </summary>
 public partial class DrenchedInBlood : Legendary
 {
     public const int BuffEffectId = 2262;

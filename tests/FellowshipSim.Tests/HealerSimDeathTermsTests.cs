@@ -6,15 +6,10 @@ using FellowshipSim.Engine;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The terms of a healer's sim that the party's deaths measure found (healer-sim-deaths): a DPS member's own mitigation and
-/// healing, Storm Shield's damage taken on a member, and a Helena member's auras on the others. The values are numbers.
-/// </summary>
 public class HealerSimDeathTermsTests
 {
     private static readonly DamageTakenShares Shares = new(0.1, 0.2, 0.3);
 
-    // A healer hero (Vigour) with a tank member of tankHero and an Elarion member of Armor 539.
     private static (SimulationContext Ctx, EnemyTarget Enemy) HealerFight(string tankHero = "Xavian")
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }));
@@ -39,7 +34,6 @@ public class HealerSimDeathTermsTests
         Assert.Equal([0.8424, 0.8835, 0.8769, 0.8608, 0.8470, 0.8923],
             new[] { "Ardeos", "Elarion", "Gunde", "Mara", "Rime", "Tariq" }.Select(DpsMemberDamageTaken.SustainFor));
         Assert.Equal([0.6245, 0.7611, 0.4279], new[] { "Helena", "Meiko", "Xavian" }.Select(TankMemberShares.SustainFor));
-        // A party line's DPS member has its hero's mitigation and sustain; a tank member its hero's sustain; a healer member none.
         Assert.Equal(DpsMemberDamageTaken.For("Elarion"), PartyMemberLine.Parse("A,hero=Elarion").Resolve(500, 500).OwnDamageTaken);
         Assert.Equal(0.8835, PartyMemberLine.Parse("A,hero=Elarion").Resolve(500, 500).Sustain);
         Assert.Equal(0.6245, PartyMemberLine.Parse("T,hero=Helena").Resolve(500, 500).Sustain);
@@ -47,7 +41,6 @@ public class HealerSimDeathTermsTests
         Assert.Equal(1.0, PartyMemberLine.Parse("H,role=healer").Resolve(500, 500).Sustain);
         Assert.Equal(1.0, PartyMemberLine.Parse("T,hero=Helena").Resolve(500, 500).OwnDamageTaken);
         Assert.Equal(1.0, PartyMemberLine.Parse("H,role=healer").Resolve(500, 500).OwnDamageTaken);
-        // Every DPS record of the game data has its share.
         Assert.All(GameHeroData.Heroes.Where(h => h.Role == Role.Dps), h => Assert.NotEqual(1, DpsMemberDamageTaken.For(h.Name)));
     }
 
@@ -62,11 +55,9 @@ public class HealerSimDeathTermsTests
         var hero = ctx.DealDamageTo(ctx.HeroMember, Magic(enemy));
         var tank = ctx.DealDamageTo(ctx.Party[1], Magic(enemy));
 
-        // Elarion's mitigation 0.6069 of 1000, and of 1000 × ArmorMultiplier(539) 707.66.
         Assert.Equal(606.90, Math.Round(magic.Amount, 2));
         Assert.Equal(429.47, Math.Round(physical.Amount, 2));
         Assert.Equal(1000, magic.Unmitigated, 9);
-        // The hero and a tank member take none of it.
         Assert.Equal(1.0, ctx.HeroMember.OwnDamageTaken);
         Assert.Equal(1000, hero.Amount, 9);
         Assert.Equal(300, tank.Amount, 9);
@@ -91,7 +82,6 @@ public class HealerSimDeathTermsTests
         archer.Actor.Auras.Apply(StormShield.Shield, ctx.CurrentTime);
         var shielded = ctx.DealDamageTo(archer, Magic(enemy));
 
-        // × 0.5 (row StormShield.ShieldBuff.IncomingDamageMultiplier) × Elarion's 0.6069.
         Assert.Equal(0.5, StormShield.Constants.ShieldBuffIncomingDamageMultiplier);
         Assert.Equal(303.45, Math.Round(shielded.Amount, 2));
     }
@@ -100,7 +90,6 @@ public class HealerSimDeathTermsTests
     public void A_Helena_Members_Auras_Scale_The_Other_Members_Hits_While_It_Lives()
     {
         var effect = TankMemberEffects.For("Helena")!;
-        // 1 − 0.175 × 0.3751 and 1 − 0.2 × 0.0563.
         Assert.Equal(0.93436, effect.AllyDamageTaken, 5);
         Assert.Equal(0.98874, effect.AllyMagicDamageTaken, 5);
         Assert.Equal((1.0, 1.0), (TankMemberEffects.For("Meiko")!.AllyDamageTaken, TankMemberEffects.For("Xavian")!.AllyMagicDamageTaken));
@@ -115,7 +104,6 @@ public class HealerSimDeathTermsTests
 
         Assert.Equal(934.36, Math.Round(physical.Amount, 2));
         Assert.Equal(923.84, Math.Round(magic.Amount, 2));
-        // The tank member's shares have its own auras; the DPS member has its own share too.
         Assert.Equal(300, tank.Amount, 9);
         Assert.Equal(560.68, Math.Round(dps.Amount, 2));
         Assert.Equal(1000, alone.Amount, 9);
@@ -133,8 +121,6 @@ public class HealerSimDeathTermsTests
     [Fact]
     public void A_Training_Dummys_Pattern_Hit_Takes_Each_Member_Term_Once()
     {
-        // A pattern's amount is unmitigated, so a training dummy's hit takes the DPS member's own share and the Helena
-        // member's auras as any enemy's hit does: the numbers of A_Helena_Members_Auras_Scale_The_Other_Members_Hits_While_It_Lives.
         var (ctx, _) = HealerFight("Helena");
         var dummy = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 1_000_000);
         dummy.IsTrainingDummy = true;

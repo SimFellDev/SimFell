@@ -4,31 +4,22 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
 partial class OblivionsEmbrace
 {
-    /// <summary>Oblivion's Embrace, talent 611 of the game data.</summary>
     public const int TalentId = 611;
 
-    /// <summary>Game data: <c>name</c> of talent 611.</summary>
     public const string TalentName = "Oblivion's Embrace";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 611.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_ArcaneLoad_full.webp";
 
-    /// <summary>Game data: <c>duration</c> of talent 611; tuning <c>Duration</c>, <c>Lisa.InstantDamageSpender.Talent.Absorb.Duration</c>.</summary>
     public const int TalentDuration = 8;
 
-    /// <summary>Game data: the tuning values of talent 611.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>AbsorbConsumptionScaler, Lisa.InstantDamageSpender.Talent.Absorb.AbsorbConsumptionScaler</c> of talent 611; ability 1959.</summary>
         public const double AbsorbConsumptionScaler = 0.5;
 
-        /// <summary>Game data: tuning <c>CritPowerBonus.AdditiveMultiplier, Lisa.InstantDamageSpender.Talent.CritPowerBonus.AdditiveMultiplier</c> of talent 611; Oblivion (ability 1970), CritMultiplier Multiplicitive.</summary>
         public const double CritPowerBonusAdditiveMultiplier = 1.2;
 
-        /// <summary>Game data: tuning <c>MaxHealthBasedAbsorbLimit, Lisa.InstantDamageSpender.Talent.Absorb.MaxHealthBasedAbsorbLimit</c> of talent 611; ability 1959.</summary>
         public const double MaxHealthBasedAbsorbLimit = 0.15;
 
-        /// <summary>Game data: tuning <c>OverhealToAbsorbMultiplier, Lisa.InstantDamageSpender.Talent.Absorb.OverhealToAbsorbMultiplier</c> of talent 611; ability 1959.</summary>
         public const double OverhealToAbsorbMultiplier = 0.25;
     }
 

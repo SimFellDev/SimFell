@@ -1,5 +1,4 @@
 @inject SimPageState State
-@* Finder on the Modes tab: its switch, then the finders, each a set of variations of the current build. *@
 <Card>
     <div class="head">
         <label class="switch">
@@ -43,7 +42,6 @@
 
     private bool On => State.Extra == SimExtra.Finder;
 
-    /// <summary>The finder's choices of how far it goes, with their labels; none for a finder without.</summary>
     public static IReadOnlyList<(FinderRanks Ranks, string Label)> Choices(FinderKind kind) => kind switch
     {
         FinderKind.Aspects or FinderKind.Sigils or FinderKind.Glyphs => [(FinderRanks.NextRank, "+1 rank"), (FinderRanks.MaxRank, "Max rank")],
@@ -67,7 +65,6 @@
         _ => $"Each talent you can add with your free points ({State.Editor.PointsLeft} left).",
     };
 
-    // The runs a finder makes: its variations and the build as it is.
     private int Count(FinderKind kind)
     {
         try

@@ -41,7 +41,6 @@
   margin-top: 8px;
 }
 
-/* A player: name, then hero, on a dark chip. */
 .player {
   display: inline-flex;
   align-items: baseline;
@@ -66,7 +65,6 @@
   font-size: 12px;
 }
 
-/* The player picked to import (the link's at first). */
 .player.picked {
   background: var(--selected);
   border-color: var(--accent);
@@ -77,7 +75,6 @@
   color: var(--heading);
 }
 
-/* The pick, and the button that imports it. */
 .import-bar {
   display: flex;
   flex-wrap: wrap;
@@ -103,7 +100,6 @@
   text-transform: uppercase;
 }
 
-/* A hero the engine does not have yet. */
 .player.unsupported {
   background: transparent;
   color: var(--muted);

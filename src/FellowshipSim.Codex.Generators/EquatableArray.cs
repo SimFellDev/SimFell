@@ -3,7 +3,6 @@ using System.Collections.Immutable;
 
 namespace FellowshipSim.Codex.Generators;
 
-/// <summary>An immutable array compared by its items, so the generator's cache compares a model by value.</summary>
 internal readonly struct EquatableArray<T>(ImmutableArray<T> items) : IEquatable<EquatableArray<T>>, IEnumerable<T>
     where T : IEquatable<T>
 {

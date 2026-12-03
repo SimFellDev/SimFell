@@ -1,0 +1,67 @@
+# Sylvie in a dungeon, from OneTooMany's Cithrel's Fall run at Eternal 30 (FellowshipLogs T2qLPpmMkrAtJ9B1 fight 18).
+# Build: Synchronized Fluttering, Nurtured Haven, Blue's Gambit, Natural Protector, Flutterswift, Flower Power, In Bloom; Unyielding Bloom.
+# 73% of OneTooMany's 1,423 globals were damage (71% with a boss up, 75% on trash), so the heals come in tiers, each entered
+# by the health of the role it saves, and every global the tiers leave goes to damage.
+actions.precombat=snapshot_stats
+# Twilight Skybolt heals the member of the least health under 80%, off the global cooldown: 60 of 134 casts healed, at a
+# median lowest party health of 63% and a p75 of 79% (the party's events).
+actions=twilight_skybolt,target_ally=1,target_if=min:member.health.pct,use_off_gcd=1,if=party.health.pct.min<80
+# The tank first, under 85%: Ironleaf Ward on the tank had a median tank health of 91% and a p25 of 77% (12 casts), and
+# Restore Life on the tank a median of 73% (21 casts).
+actions+=/call_action_list,name=tank,if=tank.health.pct<85
+# The healer next, under 80%: Restore Life on OneTooMany had a p10 of 76% (23 casts).
+actions+=/call_action_list,name=healer,if=health.pct<80
+# Then the DPS, under 80%: Ironleaf Ward on a DPS had a median of 75% and a p75 of 86% (6 casts).
+actions+=/call_action_list,name=dps,if=party.health.pct.min<80
+# The heals cast on their cadence, at any health: 92% of the log's healing overhealed.
+actions+=/call_action_list,name=upkeep
+actions+=/call_action_list,name=damage
+
+# Ironleaf Ward on the tank: 12 of 23 casts.
+actions.tank=ironleaf_ward,target_if=first:member.role.tank
+# Life Petal heals the member of the least health.
+actions.tank+=/life_petal
+# Restore Life on the tank under 45%: its p25 was 46%. Each cast calls two Pink Flutterflies away.
+actions.tank+=/fluttercall_restore_life,target_if=first:member.role.tank&!member.buff.fluttercall_restore_life.up,if=tank.health.pct<45
+
+# Hidden Trail's absorb of 10% of max health on OneTooMany (The Dragon's Embrace): 21 casts.
+actions.healer=hidden_trail
+# Ironleaf Ward on OneTooMany under 50%: 5 casts, p10 17%.
+actions.healer+=/ironleaf_ward,target_if=first:member.is_hero,if=health.pct<50
+actions.healer+=/life_petal
+
+# Ironleaf Ward on a DPS under 70%: 6 casts, at a median health of 75%.
+actions.dps=ironleaf_ward,target_if=first:member.role.dps&member.health.pct<70
+actions.dps+=/life_petal
+# Restore Life on a DPS under 45%: 2 of 52 casts on a DPS were under 50%.
+actions.dps+=/fluttercall_restore_life,target_if=first:member.role.dps&member.health.pct<45&!member.buff.fluttercall_restore_life.up
+
+# Fluttercall: Jubilee at 100 Spirit, for Spirit of Heroism and its six vines: 10 casts at 90 to 130 Spirit, at a median party health of 100%.
+actions.upkeep=fluttercall_jubilee
+# Safe Haven on cooldown for Natural Protector's shields: 19 casts, at a median party health of 100%.
+actions.upkeep+=/safe_haven
+# Hidden Trail on cooldown in a boss fight for The Dragon's Embrace on OneTooMany: 13 of 21 casts with a boss up.
+actions.upkeep+=/hidden_trail,if=dungeon_event.boss.exists
+# Ironleaf Ward on the member of the least health in a boss fight: 23 casts, 0.89 a minute, near its 60 s cooldown.
+actions.upkeep+=/ironleaf_ward,target_if=min:member.health.pct,if=dungeon_event.boss.exists
+# The ramp to Heart Bloom in a boss fight: Restore Life on each DPS without it (63 of 96 casts with a boss up; chains of 2.7, mostly DPS, DPS, healer).
+actions.upkeep+=/fluttercall_restore_life,target_if=first:member.role.dps&!member.buff.fluttercall_restore_life.up,if=dungeon_event.boss.exists&!buff.flutterswift.up&cooldown.heart_bloom.charges>=1
+# Then Restore Life on OneTooMany: the log's chains (35, 2.7 casts) mostly go DPS, DPS, healer; 23 of 96 casts were on the healer.
+actions.upkeep+=/fluttercall_restore_life,target_if=first:member.is_hero&!member.buff.fluttercall_restore_life.up,if=dungeon_event.boss.exists&!buff.flutterswift.up&cooldown.heart_bloom.charges>=1
+# Fluttercall: Heal again once the fast ticks of the last cast end: 78 casts, 3.01 a minute.
+actions.upkeep+=/fluttercall_heal,if=!buff.flutterswift.up
+# Heart Bloom inside Flutterswift's fast ticks, or before a charge is lost: 49 of 78 Fluttercall: Heals were followed by Heart Bloom, 2.59 a minute.
+actions.upkeep+=/heart_bloom,if=buff.flutterswift.up|cooldown.heart_bloom.charges_fractional>=1.8
+# Life Petal on cooldown: 2.82 a minute, at a median party health of 100%.
+actions.upkeep+=/life_petal
+
+# Prickly Vine on cooldown: 8.06 a minute, the Flutterfly Healing +3% a vine.
+actions.damage=prickly_vine
+# Enfeebling Rootsap on a boss: 11 of 13 casts.
+actions.damage+=/enfeebling_rootsap,if=target.is_boss
+# Shroomsplosion on a pack: 47 casts at 8.6 enemies alive, 142 hits a cast (about 16 Boomshrooms).
+actions.damage+=/shroomsplosion,if=buff.boomshrooms.stack>=16|buff.boomshrooms.stack>=6&active_enemies<=2
+# Twilight Skybolt on an enemy before a charge is lost, the other charge kept for heals: 74 of 134 casts hit an enemy, at a p10 lowest party health of 92%.
+actions.damage+=/twilight_skybolt,if=cooldown.twilight_skybolt.charges_fractional>=1.8
+# Nettlebolt fills every other global: 651 casts, 25.1 a minute.
+actions.damage+=/nettlebolt

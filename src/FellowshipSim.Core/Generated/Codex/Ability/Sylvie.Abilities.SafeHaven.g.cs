@@ -4,61 +4,42 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 partial class SafeHaven
 {
-    /// <summary>Safe Haven, ability 1059 of the game data.</summary>
     public const int AbilityId = 1059;
 
-    /// <summary>Game data: <c>name</c> of ability 1059.</summary>
     public const string AbilityName = "Safe Haven";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1059.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_LinkCD_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1059.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Major;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 1059.</summary>
     public const int AbilityCooldown = 120;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1059.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1059.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1059.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1059.</summary>
     public const int AbilityCost = 117;
 
-    /// <summary>Game data: <c>resource</c> of ability 1059.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: <c>duration</c> of ability 1059.</summary>
     public const int AbilityDuration = 15;
 
-    /// <summary>Game data: <c>range</c> of ability 1059.</summary>
     public const int AbilityRange = 3000;
 
-    /// <summary>Game data: <c>radius</c> of ability 1059.</summary>
     public const int AbilityRadius = 800;
 
-    /// <summary>Game data: the tuning values of ability 1059.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Buff.IncomingHealMultiplier</c> of ability 1059; Safe Haven (effect 2269), IncomingHealMultiplier MultiplyCompound.</summary>
         public const double BuffIncomingHealMultiplier = 1.4;
 
-        /// <summary>Game data: tuning <c>ManaCost</c> of ability 1059.</summary>
         public const int ManaCost = 117;
 
-        /// <summary>Game data: tuning <c>MaxRangeDown</c> of ability 1059.</summary>
         public const int MaxRangeDown = 2000;
 
-        /// <summary>Game data: tuning <c>MaxRangeUp</c> of ability 1059.</summary>
         public const int MaxRangeUp = 1500;
 
-        /// <summary>Game data: tuning <c>TargetAbsorb.Duration</c> of ability 1059; Natural Protector (effect 2240), talent Natural Protector (talent 173).</summary>
         public const int TargetAbsorbDuration = 18;
     }
 }

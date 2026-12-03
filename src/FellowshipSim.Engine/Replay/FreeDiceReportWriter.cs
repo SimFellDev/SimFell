@@ -4,10 +4,6 @@ using System.Text;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// The page of a free-dice run (&lt;review&gt;.freedice.html): the engine's damage over all runs against the log's, its
-/// spread, and the same per damage source.
-/// </summary>
 public static class FreeDiceReportWriter
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -67,7 +63,6 @@ public static class FreeDiceReportWriter
         sb.Append($"<div><div class=\"muted\">{label}</div><div style=\"font-size:18px;font-weight:600\">{value}</div>" +
                   (note.Length > 0 ? $"<div class=\"muted\">{note}</div>" : "") + "</div>");
 
-    /// <summary>The engine's totals as bars, with the log's damage as a line.</summary>
     private static string Histogram(IReadOnlyList<double> totals, double log)
     {
         const int bins = 40, width = 1000, height = 180, pad = 24;

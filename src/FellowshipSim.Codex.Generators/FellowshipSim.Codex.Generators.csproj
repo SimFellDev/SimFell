@@ -1,10 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!--
-    Generators over the Codex's data export (codex-export/, from tools/download-codex-export.sh), read as AdditionalFiles
-    through FellowshipAnalyzer.Codex.SDK. The SDK is a net10.0 library, so this generator is net10.0 too: it runs in the
-    .NET SDK's compiler, which is .NET.
-  -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -13,7 +8,6 @@
     <IsRoslynComponent>true</IsRoslynComponent>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <IncludeBuildOutput>false</IncludeBuildOutput>
-    <!-- RS1041: a compiler extension for .NET Framework hosts targets netstandard2.0; this one needs the net10.0 SDK. -->
     <NoWarn>$(NoWarn);RS1041</NoWarn>
   </PropertyGroup>
 
@@ -28,7 +22,6 @@
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
   </ItemGroup>
 
-  <!-- The compiler loads the SDK beside the generator: a project referencing this one as an Analyzer gets both. -->
   <PropertyGroup>
     <GetTargetPathDependsOn>$(GetTargetPathDependsOn);AddCodexSdkToAnalyzer</GetTargetPathDependsOn>
   </PropertyGroup>

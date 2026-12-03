@@ -2,11 +2,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The log's casts of Temporal Barrage (1926) and Twilight Skybolt (156) with target -1, each told apart by its ability's
-/// first event: a heal alone heals, a hit (with Temporal Barrage's Relay heal in its frame) damages. The events are
-/// PFtrX9RZJxmv1QfT fight 2's (player 22).
-/// </summary>
 public class LoggedHealCastsTests
 {
     private static ReplayCommand Cast(double time, int abilityId) =>
@@ -31,7 +26,6 @@ public class LoggedHealCastsTests
         var damaging = Cast(16.001, 1926);
         var healing = Cast(247.286, 1926);
         var script = Script([damaging, healing],
-            // 16.270: the Relay heal of 767 in the frame of the 697 hit.
             [Hit(16.270, 1926), Hit(16.704, 1926)],
             [Heal(16.270, 1926, 5), Heal(16.704, 1926, 5), Heal(247.700, 1926, 4), Heal(248.000, 1926, 4)]);
 

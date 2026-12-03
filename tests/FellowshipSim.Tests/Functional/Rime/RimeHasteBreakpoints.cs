@@ -3,19 +3,8 @@ using FellowshipSim.Core.Heroes.Rime.Talents;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// How many hits Rime's damage over time and channel deal at each haste. Haste makes them tick faster without making them last
-/// longer, so the number of hits goes up in steps (breakpoints) rather than smoothly. Every test casts once on a single enemy and
-/// counts the hits against the formula in the test's description, written out in the test.
-/// </summary>
 public class RimeHasteBreakpoints
 {
-    /// <summary>
-    /// Bursting Ice ticks every 0.5 seconds for 3 seconds, faster with haste. It hits once per full tick that fits in the 3 seconds,
-    /// floor(3 / 0.5 x (1 + haste)), plus a last partial hit when at least 0.1 seconds are left after the last full tick.
-    ///
-    /// The 0.1 seconds (3 server frames) is the engine's value, fitted to combat logs.
-    /// </summary>
     [Theory]
     [InlineData(0.00)]
     [InlineData(0.05)]
@@ -35,21 +24,11 @@ public class RimeHasteBreakpoints
         var f = StepFights.Rime(haste: haste);
 
         f.Cast<BurstingIce>();
-        f.Wait(4.0); // the 3 second debuff runs out
+        f.Wait(4.0);
 
         Assert.Equal(hits, f.Damage<BurstingIce>().Count);
     }
 
-    /// <summary>
-    /// Freezing Torrent ticks every 0.4 seconds, faster with haste, and once more as soon as you start channelling. It hits once per
-    /// full tick that fits in the channel, plus that first tick, plus a last partial tick whenever any time is left after the last full
-    /// tick, even less than one server frame (1/30 second). Supreme Torrent makes the channel 2.8 seconds instead of 2; Soulfrost
-    /// Torrent makes it tick 1.4 times faster.
-    ///
-    /// The partial tick under one server frame is from combat logs: 67 channels in 15 fights end with two ticks 0-3ms apart
-    /// (FreezingTorrent.cs).
-    /// TODO: confirm in the game data that the channel's final tick has no minimum.
-    /// </summary>
     [Theory]
     [InlineData(false, false, 0.00)]
     [InlineData(false, false, 0.05)]
@@ -108,15 +87,15 @@ public class RimeHasteBreakpoints
     {
         double channel = supreme ? 2.8 : 2.0;
         double tick = 0.4 / (soulfrost ? 1.4 : 1.0) / (1 + haste);
-        int hits = 1 + FullTicks(channel, tick) + PartialTick(channel, tick, 1e-6); // the tick on cast, the full ticks, a partial one
+        int hits = 1 + FullTicks(channel, tick) + PartialTick(channel, tick, 1e-6);
         var talents = new List<int>();
         if (supreme) talents.Add(SupremeTorrent.TalentId);
         if (soulfrost) talents.Add(SoulfrostTorrent.TalentId);
         var f = StepFights.Rime(haste: haste, talents: [.. talents]);
-        if (soulfrost) f.Apply(SoulfrostTorrent.Buff); // the faster torrent, without waiting for it to trigger
+        if (soulfrost) f.Apply(SoulfrostTorrent.Buff);
 
         f.Cast<FreezingTorrent>();
-        f.Wait(1.0); // the last tick lands
+        f.Wait(1.0);
 
         Assert.Equal(hits, f.Damage<FreezingTorrent>().Count);
     }

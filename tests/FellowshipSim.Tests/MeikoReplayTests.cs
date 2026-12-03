@@ -4,12 +4,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Replays every downloaded fight (data/fights) for its Meiko players alone, and prints per damage ID how the engine's
-/// hits compare with the log's, and the replay's most common issues. With no such fight downloaded it does nothing.
-/// MEIKO_FIGHT (a report code, or report code and fight ID as "code_fight") limits it to one fight.
-/// Run with: dotnet test --filter MeikoReplayTests
-/// </summary>
 public class MeikoReplayTests(ITestOutputHelper output)
 {
     [Fact]
@@ -24,14 +18,11 @@ public class MeikoReplayTests(ITestOutputHelper output)
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero == "Meiko"))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
-                // MEIKO_CHARACTER_JSON writes the imported character (the smoke tests' fixture comes from 7Zmfx9gq6HjvThzc fight 2's).
                 if (Environment.GetEnvironmentVariable("MEIKO_CHARACTER_JSON") is { } characterFile)
                 {
                     File.WriteAllText(characterFile, System.Text.Json.JsonSerializer.Serialize(script.Character,
                         new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
                 }
-                // MEIKO_PROFILE writes it as a .simc profile, less the augmentations and glyphs the catalog does not have
-                // (data/profiles/Meiko comes from 7Zmfx9gq6HjvThzc fight 2's).
                 if (Environment.GetEnvironmentVariable("MEIKO_PROFILE") is { } profileFile)
                 {
                     var build = script.Character!;
@@ -70,7 +61,6 @@ public class MeikoReplayTests(ITestOutputHelper output)
         {
             output.WriteLine($"{group.Count(),5} [{group.Key.Category}] {group.Key.Subject}: {group.First().Message}");
         }
-        // MEIKO_ISSUE prints the first issues whose subject contains it, with their times.
         if (Environment.GetEnvironmentVariable("MEIKO_ISSUE") is { } subject)
         {
             foreach (var issue in result.Steps.SelectMany(s => s.Issues).Where(i => i.Subject?.Contains(subject) == true).Take(15))
@@ -86,7 +76,6 @@ public class MeikoReplayTests(ITestOutputHelper output)
             output.WriteLine($"forced {forced.Count()}: {forced.First()}");
         }
         output.WriteLine("");
-        // MEIKO_STEPS writes each step's time, ability, Combo Points (engine and log), the engine's haste and Spirit (engine and log).
         if (Environment.GetEnvironmentVariable("MEIKO_STEPS") is { } steps)
         {
             File.WriteAllLines(steps, result.Steps.Select(s =>

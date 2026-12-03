@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
-/// <summary>
-/// Talent 678 / effect 3176: Apocalypse has a reduced cast time and grants stacks of Apocalyptic Surge. The next Detonate
-/// consumes a stack and is free.
-/// </summary>
 public partial class ApocalypticSurge : Talent
 {
     public const int EffectId = 3176;

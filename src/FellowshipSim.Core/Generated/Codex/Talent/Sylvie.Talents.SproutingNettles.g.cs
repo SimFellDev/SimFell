@@ -4,31 +4,22 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Talents;
 
 partial class SproutingNettles
 {
-    /// <summary>Sprouting Nettles, talent 659 of the game data.</summary>
     public const int TalentId = 659;
 
-    /// <summary>Game data: <c>name</c> of talent 659.</summary>
     public const string TalentName = "Sprouting Nettles";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 659.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Sylvie_AbilityIcon_02_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 659.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>AdditionalCrit, Mosse.CastedSingleTargetProjectile.Talent.ButterflyHealProc.AdditionalCrit</c> of talent 659; ability 1049, CritChance Additive.</summary>
         public const double AdditionalCrit = 0.2;
 
-        /// <summary>Game data: tuning <c>AdditionalProjectiles, Mosse.CastedSingleTargetProjectile.Talent.ButterflyHealProc.AdditionalProjectiles</c> of talent 659; ability 1049.</summary>
         public const int AdditionalProjectiles = 2;
 
-        /// <summary>Game data: tuning <c>CritChanceAdder, Mosse.CastedSingleTargetProjectile.Talent.ButterflyHealProc.CritChanceAdder</c> of talent 659; ability 1049.</summary>
         public const int CritChanceAdder = 4;
 
-        /// <summary>Game data: tuning <c>DelayBetweenProjectiles, Mosse.CastedSingleTargetProjectile.Talent.ButterflyHealProc.DelayBetweenProjectiles</c> of talent 659; ability 1049.</summary>
         public const double DelayBetweenProjectiles = 0.03;
 
-        /// <summary>Game data: tuning <c>PPM, Mosse.CastedSingleTargetProjectile.Talent.ButterflyHealProc.PPM</c> of talent 659; ability 1049.</summary>
         public const int PPM = 2;
     }
 

@@ -1,14 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
-/// <summary>
-/// Talent 622: "While Fleeting Hour is active on you, Temporal Barrage is empowered. When targeting an enemy, Temporal Barrage
-/// deals 80% more damage to your primary target and causes additional bolts to hit up to 2 enemies near the target for 50% of
-/// the power. When targeting an ally, each bolt of Temporal Barrage cleanses the target of 3% Stagger." During Fleeting Hour:
-/// a bolt on the target times <c>Constants.EmpoweredDamageMultiplier</c>, up to <c>Constants.EmpoweredCleaveMaxAdditionalTargets</c>
-/// enemies near it at <c>Constants.EmpoweredCleaveDamageMultiplier</c> with <c>Constants.EmpoweredCleaveResourceGainPerAdditionalTarget</c>
-/// Chrona each, and a heal bolt cleanses <c>Constants.EmpoweredStaggerRemovalInPercentage</c> of the member's Stagger.
-/// UNVERIFIED: no slice has the talent.
-/// </summary>
 public partial class ParadoxicalTwist : Talent
 {
     public override string Name => TalentName;

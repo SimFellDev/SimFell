@@ -6,11 +6,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Aeona's auras on a followed tank in a replay: Resonant Fate's reduction comes from the catalogue of other players' auras.
-/// PFtrX9RZJxmv1QfT fight 2 (Cithrel's Fall) is a tank fight with an Aeona healer: her 18 applications of 1003259 are on
-/// the party, the tank among them.
-/// </summary>
 public class AeonaPartyBuffTests
 {
     [Fact]

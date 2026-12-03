@@ -3,14 +3,8 @@ using FellowshipSim.Core.Customization.WeaponAbilities;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Inspired Allegiance (sigil 2): "Your abilities have a chance to reduce the Cooldown of your Weapon Ability by 1.5 / 4 / 6 / 8 seconds
-/// and grant you and 1 / 2 / 3 / 3 allies 6 / 10 / 13 / 17 Haste rating for 8 seconds" (ranks 1 to 4). A rating point is 0.16%. The chance
-/// is forced. The allies' share is not tested: the sim has no allies.
-/// </summary>
 public class SigilInspiredAllegiance
 {
-    /// <summary>Inspired Allegiance gives you 6 / 10 / 13 / 17 Haste rating for 8 seconds.</summary>
     [Theory]
     [InlineData("Rime", "Frost Bolt", 1, 6)]
     [InlineData("Rime", "Frost Bolt", 2, 10)]
@@ -37,7 +31,6 @@ public class SigilInspiredAllegiance
         check.False(f.Has(InspiredAllegiance.Buff));
     }
 
-    /// <summary>Inspired Allegiance takes 1.5 / 4 / 6 / 8 seconds off your weapon ability's cooldown.</summary>
     [Theory]
     [InlineData("Rime", "Frost Bolt", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 1, 1.5)]
     [InlineData("Rime", "Frost Bolt", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 2, 4.0)]
@@ -53,8 +46,8 @@ public class SigilInspiredAllegiance
     {
         var f = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: [new(InspiredAllegiance.SigilId, rank)]);
         bool armed = false;
-        f.ForceProcs(key => key == InspiredAllegiance.ProcKey ? armed : null); // only the ability after the weapon procs
-        f.FillResources(); // enough to cast them
+        f.ForceProcs(key => key == InspiredAllegiance.ProcKey ? armed : null);
+        f.FillResources();
 
         f.Cast(weapon);
         armed = true;

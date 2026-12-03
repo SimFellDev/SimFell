@@ -4,26 +4,16 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A sim's damage taken, healing, absorbs, deaths and health (<see cref="MonteCarloResult"/>), from one fight of scripted
-/// incoming hits, heals and an absorb: each value as a number.
-/// </summary>
 public class HealthResultTests
 {
     private static readonly SimTime Duration = SimTime.FromSeconds(10);
 
-    /// <summary>The hero's max health in the fights: Rime's at the build's Stamina.</summary>
     private static double MaxHealth()
     {
         var ctx = new SimulationContext(Core.Import.HeroImporter.Import(IncomingFights.Build));
         return ctx.HeroMember.Health.Max;
     }
 
-    /// <summary>
-    /// One 10 s fight: Strike 1000 at 0.5 s, Strike 2000 crit at 1.5 s, Blast 500 dodged at 2.5 s, an absorb of 300 at
-    /// 3.2 s, Blast 800 at 3.5 s, heals of 1500 at 4.5 s and 5000 at 5.5 s, Blast 700 blocked at 5.8 s, and Strike 100,000
-    /// at 6.5 s, the hero's death.
-    /// </summary>
     private static MonteCarloResult HeroFight() => IncomingFights.Simulator((ctx, heal, hits) =>
     {
         void At(double seconds, Action<SimulationContext> act) => ctx.Schedule(SimTime.FromSeconds(seconds), act);
@@ -62,12 +52,9 @@ public class HealthResultTests
         var result = HeroFight();
         var rows = result.DamageTaken!;
 
-        // Rime's Armor 0 and block chance 0 take nothing off a magic hit with no flag; a block takes
-        // max(700 x BlockDamageReductionMultiplier 0.8 - 0, 1) = 560 (game data: GE_HeroAttributesBase).
         var strike = rows.Single(r => r.Name == "Strike");
         Assert.Equal((11, "Training Dummy 1"), (strike.Id, strike.Creature));
         Assert.Equal(3, strike.Hits);
-        // 1000, 2000 x the enemy crit multiplier 1.2, and 100,000.
         Assert.Equal(103_400, strike.Unmitigated, 6);
         Assert.Equal(103_400, strike.Amount, 6);
         Assert.Equal((0, 0.0, 1.0), (strike.Mitigated, strike.Absorbed, strike.Crits));
@@ -87,7 +74,6 @@ public class HealthResultTests
         Assert.Equal(103_400 / 104_460.0, strike.Share, 9);
         Assert.Equal(1, rows.Sum(r => r.Share), 9);
 
-        // Over the fight's 10 s.
         Assert.Equal(10_446, result.MeanDtps!.Value, 6);
         Assert.Equal(10_490, result.MeanUnmitigatedDtps!.Value, 6);
     }
@@ -99,7 +85,6 @@ public class HealthResultTests
         double max = MaxHealth();
         var row = result.Healing!.Single();
 
-        // 1000 + 2400 + 500 lost before the first heal restores 1500 of it; the second restores the 2400 left and overheals 2600.
         Assert.True(max > 3900);
         Assert.Equal(("Test Heal", 901), (row.Name, row.Id));
         Assert.Equal((2.0, 0.0, 0.0), (row.Heals, row.Crits, row.Casts));
@@ -109,7 +94,6 @@ public class HealthResultTests
         Assert.Equal((0.0, 0.0, 0.0), (row.OtherHeals, row.OtherAmount, row.OtherOverheal));
         Assert.Equal((1.0, 300.0, 300.0), (row.AbsorbApplications, row.AbsorbApplied, row.Absorbed));
 
-        // (3900 healed + 300 absorbed) / 10 s; (3900 + 2600 + 300 applied) / 10 s; 2600 / 6500.
         Assert.Equal(420, result.MeanHps!.Value, 6);
         Assert.Equal(680, result.MeanRawHps!.Value, 6);
         Assert.Equal(0.4, result.OverhealShare!.Value, 9);
@@ -123,7 +107,6 @@ public class HealthResultTests
 
         Assert.Equal((1.0, 1.0), (deaths.Deaths, deaths.FightsWithDeath));
         Assert.Equal(6.5, deaths.FirstDeathTime!.Value, 9);
-        // Dead from 6.5 s to the fight's end at 10 s.
         Assert.Equal(3.5, deaths.SecondsDead, 9);
         var cause = Assert.Single(deaths.ByAbility);
         Assert.Equal(("Strike", 11, 1.0), (cause.Name, cause.Id, cause.Deaths));
@@ -131,7 +114,6 @@ public class HealthResultTests
         Assert.Null(result.PartyDamageTaken);
         Assert.Null(result.MeanPartyDtps);
 
-        // The typical fight's events.
         var death = Assert.Single(result.DeathEvents!);
         Assert.Equal((6.5, "Strike", 11), (death.Time, death.Name, death.Id));
         var hitsTaken = result.HitsTaken!;
@@ -152,11 +134,9 @@ public class HealthResultTests
 
         Assert.Equal(10, health.Mean.Count);
         Assert.Equal(1.0, health.Mean[0]);
-        // 1 s: after Strike 1000 at 0.5 s. 4 s: after Blast's 500 at 3.5 s, 3900 lost. 7 s: dead since 6.5 s.
         Assert.Equal((max - 1000) / max, health.Mean[1], 9);
         Assert.Equal((max - 3900) / max, health.Mean[4], 9);
         Assert.Equal(0, health.Mean[7]);
-        // One sampled fight: its 10th percentile is the fight.
         Assert.Equal(health.Mean, health.Percentile10);
     }
 
@@ -179,7 +159,6 @@ public class HealthResultTests
                 IncomingFights.Hit(c, party[1], 12, "Blast", 200);
                 IncomingFights.Hit(c, party[2], 12, "Blast", 300);
             });
-            // Each member dies at 3 s: every member dead at one time.
             ctx.Schedule(SimTime.FromSeconds(3), c =>
             {
                 foreach (var member in party) IncomingFights.Hit(c, member, 13, "Wipe", 1_000_000);
@@ -199,7 +178,6 @@ public class HealthResultTests
         Assert.Equal([1_000_100, 1_000_300, 1_000_400], partyTaken.ByMember.Select(r => r.Amount));
         Assert.Equal(3_000_800 / 10.0, result.MeanPartyDtps!.Value, 6);
 
-        // The hero's own rows have its hits alone.
         Assert.Equal(1_000_100 / 10.0, result.MeanDtps!.Value, 6);
         var deaths = result.PartyDeaths!;
         Assert.Equal([("Tanky", 1.0), ("Healy", 1.0)], deaths.Members.Select(m => (m.Name, m.Deaths)));
@@ -250,5 +228,29 @@ public class HealthResultTests
         Assert.Null(result.HitsTaken);
         Assert.Null(result.Heals);
         Assert.Null(result.DeathEvents);
+        Assert.Null(result.HeroSeries);
+        Assert.Null(result.HpsDistribution);
     }
+
+    [Fact]
+    public void The_Hero_Series_Have_Each_Seconds_Healing_Damage_Taken_Mitigation_And_Self_Healing()
+    {
+        var result = HeroFight();
+        var series = result.HeroSeries!;
+
+        Assert.Equal([0, 0, 0, 300, 1500, 2400, 0, 0, 0, 0], Rounded(series.Healing));
+        Assert.Equal(Rounded(series.Healing), Rounded(series.SelfHealing));
+        Assert.Equal([1000, 2400, 0, 500, 0, 560, 100_000, 0, 0, 0], Rounded(series.Taken));
+        Assert.Equal([0, 0, 0, 0, 0, 140, 0, 0, 0, 0], Rounded(series.Mitigated));
+        Assert.Equal(result.MeanHps!.Value * 10, series.Healing.Sum(), 6);
+
+        var distribution = result.HpsDistribution!;
+        Assert.Equal([1], distribution.Counts);
+        Assert.Equal((420.0, 420.0), (distribution.Min, distribution.Max));
+
+        var row = result.Healing!.Single();
+        Assert.Equal(300, row.HeroAbsorbed, 6);
+    }
+
+    private static double[] Rounded(IEnumerable<double> values) => [.. values.Select(v => Math.Round(v, 6))];
 }

@@ -4,61 +4,42 @@ namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 
 partial class RestoreContinuity
 {
-    /// <summary>Restore Continuity, ability 1973 of the game data.</summary>
     public const int AbilityId = 1973;
 
-    /// <summary>Game data: <c>name</c> of ability 1973.</summary>
     public const string AbilityName = "Restore Continuity";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1973.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Lisa_ChronaWave_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1973.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Power;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1973.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1973.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1973.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1973.</summary>
     public const int AbilityCost = 50;
 
-    /// <summary>Game data: <c>resource</c> of ability 1973.</summary>
     public const string AbilityResource = "Chrona";
 
-    /// <summary>Game data: the tuning values of ability 1973.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Cost</c> of ability 1973.</summary>
         public const int Cost = 0;
 
-        /// <summary>Game data: tuning <c>ResourceCostInPercentage</c> of ability 1973.</summary>
         public const double ResourceCostInPercentage = 0.5;
 
-        /// <summary>Game data: tuning <c>StaggerRemovalIntCoefficient</c> of ability 1973.</summary>
         public const double StaggerRemovalIntCoefficient = 5.727;
 
-        /// <summary>Game data: tuning <c>StaggerRemovalPercentage</c> of ability 1973.</summary>
         public const double StaggerRemovalPercentage = 0.08;
 
-        /// <summary>Game data: tuning <c>StaggerRemovalPercentageToManaGained.ManaFactor</c> of ability 1973.</summary>
         public const double StaggerRemovalPercentageToManaGainedManaFactor = 0.32;
 
-        /// <summary>Game data: tuning <c>StaggerRemovalSpreadMax</c> of ability 1973.</summary>
         public const double StaggerRemovalSpreadMax = 1.1;
 
-        /// <summary>Game data: tuning <c>StaggerRemovalSpreadMin</c> of ability 1973.</summary>
         public const double StaggerRemovalSpreadMin = 0.9;
 
-        /// <summary>Game data: tuning <c>StaggerThreshold.MaxHealthMultiplier</c> of ability 1973.</summary>
         public const double StaggerThresholdMaxHealthMultiplier = 0.3;
 
-        /// <summary>Game data: tuning <c>StaggerToHealMultiplier</c> of ability 1973.</summary>
         public const double StaggerToHealMultiplier = 2.75;
     }
 }

@@ -1,10 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
-/// <summary>
-/// Ability 2233 (talent Macabre Stratagem): gains Matriarch Macabre. If used while Matriarch Macabre
-/// is already active, its duration is extended. It grants no Spirit of Heroism.
-/// Combat logs (Fc8v6yWxD14GQMnV fight 19 @ 28.015): Matriarch Macabre (effect 2039) applies at the cast.
-/// </summary>
 public partial class MacabreStratagem : MaraAbility
 {
     public MacabreStratagem(Mara owner) : base(owner, AbilityId, AbilityName, AbilityCategory)

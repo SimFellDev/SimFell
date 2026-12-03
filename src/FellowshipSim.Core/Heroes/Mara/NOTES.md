@@ -1,6 +1,6 @@
 # Mara: what the logs showed
 
-How Mara's mechanics were pinned down, beyond the tooltips. Each point is also a comment next to the code it shapes.
+How Mara's mechanics were pinned down, beyond the tooltips.
 Measured on 3 Mara logs (Fc8v6yWxD14GQMnV fight 19, dBgbn8wD1RxL7Kma fight 9, pWmcV42K39GHTLQX fight 23, October
 2026) unless noted. All three players took Sinner's Pride, Assassin's Guile, Feed the Queen, Malevolence, Deadly Scheme,
 Venomous Delight and Macabre Stratagem, and wore Sahril's Wrath.
@@ -33,9 +33,14 @@ Venomous Delight and Macabre Stratagem, and wore Sahril's Wrath.
   re-snapshotting in the cast's frame (0x144A6F7D0). `CRAgilityDamageCalculation` (0x1450D73F0) has source attributes as
   snapshots and target attributes read at the strike, and each application rolls its own crit (`Execute_Implementation`
   0x1450DCF40, roll 0x14510C4D0).
-- **Volatile Poison:** each tick deals the 31.2% of Agility the tooltip gives for the whole poison; the eruption deals
-  124.8%.
-- **Caustic Poison:** every hit is a grievous crit (its +100% crit chance on top of Mara's).
+- **Finishers:** Queen's Fang, Arachnid Assault and Hemorrhaging Strike deal 20% more damage per Combo Point spent (tooltip
+  text).
+- **Creeping Death:** 0.5% more damage per 1% Haste on Caustic Poison, Seething Poison, Volatile Poison, Hemorrhaging Strike's
+  bleed, Corrosive Spill and Seething Burst (their tooltips).
+- **Volatile Poison:** each tick deals the 31.2% of Agility the tooltip gives for the whole poison (Fc8v6yWxD14GQMnV fight 19,
+  3,687 ticks); the eruption deals 124.8%.
+- **Caustic Poison:** every hit is a grievous crit (its +100% crit chance on top of Mara's; all 37 hits in Fc8v6yWxD14GQMnV
+  fight 19). A Backstab from Stealth (ability 2308) lands its own hit, and the poison is logged as effect 1585.
 - **Vexira's Venom:** the first crit gives ticks of 28% of it / 3. Crits and grievous crits count (`HitTypeIsCritical` exe
   0x14523BFF0), and the shadowy clones' crits add none: `GA_Mara_Passive_Talent_AoeAttackSpender_DamageToPoisonDot` offsets 251
   to 507 reject `CustomAssetTags.Mara.CopyCharacterDamage.Damage`, a dynamic asset tag in the event's `EffectAssetTags` (exe
@@ -65,17 +70,19 @@ Venomous Delight and Macabre Stratagem, and wore Sahril's Wrath.
 
 ## Timing
 
-- **Global cooldown:** 1s, not hasted (casts 1.032s apart at the least, during Spirit of Heroism too). A mount waits
+- **Global cooldown:** 1s, not hasted (casts 1.032s apart at the least over 999 casts in a row in Fc8v6yWxD14GQMnV fight 19,
+  during Spirit of Heroism too). A mount waits
   for none: `GA_Mount_MountUp_Base` has no `GlobalCooldownGameplayEffectClass`, and its begincast comes inside the global
   cooldown of Arachnid Assault (`GE_GlobalCooldownStatic`): 3M2vWr8taxVfTQFY fight 53 @ 109.634, 0.43s after it;
   dBgbn8wD1RxL7Kma fight 9 @ 145.358, 0.40s after it, and @ 275.670, 0.30s after it; X82J6bGRNBracxLg fight 7 @ 994.128,
-  0.60s after it. The replay at fix-16 refused 37 of the 122 mount begincasts in the 23 Mara fights this way. That a mount
-  applies none is UNVERIFIED: the native default on `CRGameplayAbilityMounting` is unread, and its 1.5s cast covers a global
+  0.60s after it. The replay at fix-16 refused 37 of the 122 mount begincasts in the 23 Mara fights this way. No log has
+  confirmed that a mount applies none: the native default on `CRGameplayAbilityMounting` is unread, and its 1.5s cast covers a global
   cooldown in the logs.
 - **Auto attacks:** a 1.5s swing shortened by Haste (1.30s apart at 13% Haste, 1.035s during Spirit of Heroism); none
   in Stealth.
-- **Stealth** (Brooding Shadows): ends with the next Backstab, Widow's Bite or Skittering Blades, 0.67s after it starts
-  at the median; Kick and Stalker Step keep it. The cast spends no charge (`CooldownCommitmentPolicy` CCP_Manual:
+- **Stealth** (Brooding Shadows, ability 1130, effect 1591): ends with the next Backstab, Widow's Bite or Skittering Blades,
+  0.67s after it starts at the median; Kick and Stalker Step keep it (Fc8v6yWxD14GQMnV fight 19, 125 Stealths). Brooding
+  Shadows gains Cooldown Acceleration equal to Haste (tooltip text): its 2 charges of 15s recharge at 1 + Haste. The cast spends no charge (`CooldownCommitmentPolicy` CCP_Manual:
   `CommitExecute` 0x1450DCB70 applies cost alone). `GA_Mara_Passive_StealthMonitor` `Remove Stealth Effect` spends it when
   it ends Stealth (offset 231, `K2_CommitAbilityCooldown(false, true)`, 0x1449DEE10): outgoing damage and incoming damage
   after a 2s window always, a Secondary skill in combat alone. A recast in Stealth ends it and spends no charge
@@ -88,9 +95,15 @@ Venomous Delight and Macabre Stratagem, and wore Sahril's Wrath.
 - **Kick:** a 16s cooldown Haste leaves unchanged, usable during the Global Cooldown, with no Energy cost, over 416 Kicks
   in the 23 Mara fights of `data/fights`: 16.062s apart at the least, 384 under 1s after another cast and 390 under 1s
   before the next. The 53 Kicks with no interrupt trigger the cooldown too (WcTBrQNX46m9axqP fight 12 @ 462.034 and
-  478.331: the next Kick 16.297s and 16.062s later).
-- **Shadow Ward:** usable during the Global Cooldown, with no Energy cost, and it keeps Stealth (4 casts in Stealth, each
-  keeping it). Haste leaves its cooldown unchanged. None of the 298 casts in the 23 Mara fights of `data/fights` is on the
+  478.331: the next Kick 16.297s and 16.062s later). In the game data, Kick (ability 1200) has no cost, cast time, global
+  cooldown, damage or Combo Points and no `AbilityType.Skill.Secondary` tag, so it keeps Stealth. The cooldown starts before
+  the interrupt is tried, and the static cooldown effect's magnitude calculation returns literal 1, so Haste leaves it
+  unchanged.
+- **Shadow Ward** (ability 1133, buff effect 1592): usable during the Global Cooldown, with no Energy cost, and it keeps Stealth
+  (4 casts in Stealth, each keeping it). In the game data it has no cost, cast time, global cooldown, damage or Spirit roll and
+  no `AbilityType.Skill.Secondary` tag. Its cooldown has one charge: Cooldown Reduction shortens it at the cast, Cooldown
+  Recovery sets its rate (`EffectLogic.TimeRateInfluencedByCooldownRecovery`), and Haste leaves it and the buff's duration
+  unchanged. None of the 298 casts in the 23 Mara fights of `data/fights` is on the
   engine's cooldown, 30s shortened by Emerald's Blessing of the Commander and Ultimatum and sped up by Strand of Eternity:
   the shortest gap, 21.309s (GXFz3pZ94aQr2chV fight 3 @ 645.307, Prvc4XmbdHBaVRKy fight 12 @ 138.322), sits on 30s x 0.78 /
   1.1 = 21.27s. It lasts 4s, 8s with The Tower: the 6 fights with The Tower have it up 8.00s to 8.04s and the 17 without it
@@ -103,7 +116,12 @@ Venomous Delight and Macabre Stratagem, and wore Sahril's Wrath.
   (v8rhNxVc3PwDqzBA fight 4 @ 440.448) and 17.235s (GXFz3pZ94aQr2chV fight 3 @ 156.206), on 24s x 0.78 / 1.1 = 17.02s. The
   stun lasts 4s, 4.011s at the median of 202, and 18 of the 20 under 3.9s end as the enemy dies. A cast rolls Hidden Power:
   4 gains fall on a Web Crack with no other cast of Mara's within 60ms (pWmcV42K39GHTLQX fight 23 @ 586.597 and 876.178,
-  T2qLPpmMkrAtJ9B1 fight 18 @ 147.822 and 813.535). No enemy begins a cast under a stun, over 202 stuns.
+  T2qLPpmMkrAtJ9B1 fight 18 @ 147.822 and 813.535). No enemy begins a cast under a stun, over 202 stuns. In the game data,
+  Web Crack (ability 1128) has no cost, cast time, damage or Combo Points, no `AbilityType.Skill.Secondary` tag and no global
+  cooldown effect, so it applies no global cooldown and none blocks it. The cooldown starts before the stun is tried. Its
+  cooldown has one charge: Cooldown Reduction shortens it at the cast, Cooldown Recovery sets its rate, and Haste leaves it
+  unchanged. The stun, effect 1583, has a literal duration of 4s with no Haste, and the Base Duration and combo point rows
+  are unread.
 - **Web Crack on an enemy's cast:** the stun's effect 136 runs `CRCancelAbilitiesBlockedByThisEffectsParentExecution`, which
   calls `CancelAbility` on an active ability with `AbilityType.Skill`, without `AbilityLogic.AtomicExecution`, and with an
   `ActivationBlockedTag` the stun grants (exe 0x1451085F0 -> 0x1452D21A0). This path has no interrupt and no lockout. Of 16
@@ -113,7 +131,10 @@ Venomous Delight and Macabre Stratagem, and wore Sahril's Wrath.
   WcTBrQNX46m9axqP fight 7 @ 166.835 and 547.561): `GA_SJ_DruidSpiritualist_InstantAoEBuff` sets no `AbilityTags` and no
   `ActivationBlockedTags`, so the test leaves it running. The export has neither field. The engine leaves an enemy's cast
   running under the stun.
-- **Stalker Step:** usable during the Global Cooldown, with no Energy cost, over 248 casts in the 23 Mara fights of
+- **Stalker Step** (ability 1205, effect 2190; `AbilityType.Skill` without `AbilityType.Skill.Secondary` in the game data, so it
+  keeps Stealth and rolls Hidden Power; Cooldown Recovery sets its recharge rate,
+  `EffectLogic.TimeRateInfluencedByCooldownRecovery`, and Haste leaves it unchanged): usable during the Global Cooldown, with no
+  Energy cost, over 248 casts in the 23 Mara fights of
   `data/fights`: 119 under 1s after another cast and 211 under 1s before the next. It keeps Stealth (30 casts in Stealth, each
   keeping it; the Stealth removal 0.1s after gd6ByNrf81jc9aWw fight 3 @ 155.090 is the Skittering Blades). Its 2 charges fit a
   15s recharge: the tightest three casts span 10.687s (GXFz3pZ94aQr2chV fight 3 @ 580.585) and 10.691s (@ 641.600), on 15s x
@@ -175,7 +196,7 @@ Venomous Delight and Macabre Stratagem, and wore Sahril's Wrath.
   and gets it again on its own application. Each passive registers its listener in its own activation with no latent node (1517
   offsets 15 to 286, 1589 offsets 2164 to 2435). Exact replay of fight 26: hits matched 13,741 to 13,752 of 14,211, damage 98.1% to
   98.4% of the log, Hemorrhage matched 2,493 to 2,504 of 2,614 and engine-only 374 to 416.
-- **Seething Poison:** ticks every 2s shortened by Haste; its 60s are not hasted.
+- **Seething Poison:** ticks every 2s shortened by Haste; its 60s are not hasted (Fc8v6yWxD14GQMnV fight 19, 21 poisons).
 - **Volatile Poison:** each application and refresh rolls a duration of 6 to 8 seconds, the ticks are a sixth of it apart, shortened
   by Haste, and the poison ends with a partial tick. In the game data (build 26320967), `GMMC_Mara_AoeAttackBuilder_Poison_DurationManager`
   rolls `MinRandomDuration` to `MaxRandomDuration`, and `GA_Mara_Passive_Stealth_Poison_Manager` offsets 354 to 552 set the tick period
@@ -326,7 +347,12 @@ Venomous Delight and Macabre Stratagem, and wore Sahril's Wrath.
   With no spend during Active, the run-out brings it back at 40 (12 of 20, fight 18 @ 544.776), and the next spend shows the count.
   The stacks given to the hero set the count: GXFz3pZ94aQr2chV fight 3 starts with 7 stacks held, its first spend showing 14 for a 35
   Energy cost, and a replay's sync brings the count level. Over the 23 fights `Deadly Scheme` goes from 4,972 issues to 1, that fight's
-  first check.
+  first check. Mara's death removes the stacks, and the count starts again after she is back (Fc8v6yWxD14GQMnV fight 19 @
+  473.015); Active running out keeps them.
+- **Feed the Queen** (talent 121, effect 2195): a stack per enemy Skittering Blades hits, and the next Queen's Fang uses up every
+  stack (Fc8v6yWxD14GQMnV fight 19).
+- **Maiden of Death** (ability 1206): every cast applies effect 2194, and effect 1714 never appears (1,174 casts, 45 logs in the
+  FellowshipAnalyzer Mara corpus).
 - **Venomous Delight:** a proc is a 10 Energy jump right after a poison hit (172 jumps of 8 to 12 in fight 19). A proc
   at full Energy shows nothing. With the rate above, the jumps between neighbouring readings up to 1.5s apart in the 23 Mara fights
   of `data/fights` are 5,940 of 8 to 12 with the talent and none without it, and 216 of 18 to 22 (13 without it), two procs in
@@ -337,7 +363,8 @@ Venomous Delight and Macabre Stratagem, and wore Sahril's Wrath.
   `EffectType.Poison` or `EffectType.Magic.Poison`, Vexira's Venom too, with no internal cooldown and no delay. The roll is
   `ControlledRandomBool` (0x1452C6800), one sequence per stream: A = A x T[10] 0.984358 at each roll, reset at a success, so the k-th
   roll after a success has 1 - 0.984358^k and the rolls per success average 10. The engine's sims roll a plain 10%.
-- **Malevolence:** a finisher uses one stack of its own buff, then grants the other.
+- **Malevolence** (talent 443, effects 2430 Queen's Fang and 2431 Arachnid Assault): a finisher uses one stack of its own buff,
+  then grants the other (Fc8v6yWxD14GQMnV fight 19 @ 28.487, 32.006).
 - **Rising Spirit:** each further stack adds 2s, and the buff ends 20s after its application at the most. Over the 1,303 buffs in the 23
   Mara fights of `data/fights`, the buffs running out are 10s + 2s per further stack, 18.013s at the median at 5 stacks and 20.011s at 6,
   and none is over 20.1s: the 22 at 7 and 8 stacks run 19.970s to 20.041s. T2qLPpmMkrAtJ9B1 fight 18: applied 95.261, 7 stacks by 114.065,
@@ -364,6 +391,11 @@ Venomous Delight and Macabre Stratagem, and wore Sahril's Wrath.
   to 30.223. The replay's check reads Mara's own instance against the log: with both counted, the 2 Mara fights of `data/fights` with
   the sigil had 678 `Inspired Allegiance extra in engine` issues (496 in CwmX2Tb8GA6hyc1v fight 8, 182 in w7khnMKAa4TxXrmC fight 23),
   and with Mara's own alone they have none.
+- **Assassin's Guile** (talent 422, effect 2245): the buff comes with the attack that ends Stealth, and it stays through Mara's
+  death (Fc8v6yWxD14GQMnV fight 19).
+- **Macabre Stratagem:** the game data names the talent 8, and combat logs name it talent 2010000 (talent 10000). Every log with
+  it casts Macabre Stratagem (ability 2233; FellowshipAnalyzer Mara corpus, 43 logs). Matriarch Macabre (effect 2039) applies at
+  the cast (Fc8v6yWxD14GQMnV fight 19 @ 28.015).
 
 ## Not yet explained
 
@@ -488,12 +520,20 @@ Venomous Delight and Macabre Stratagem, and wore Sahril's Wrath.
   enemies or with a target of its own choosing, and a defensive proc's hit (`FreeDiceOutcomeSource`), and no roll a logged cast depends
   on. Sources checked: `FreeDiceOutcomeSource` and `FreeDiceReplay`.
 
-## Not yet checked against a log
+## Unverified
 
 Red Ledger, Corrosive Spill, Efficient Killer, Maiden's Doom, Seething Burst, Hemotoxin,
 Arachnid Onslaught, Caustic Wounds, Puncture, Final Stratagem and From the Shadows are built from their tooltips and the
-game data (marked `UNVERIFIED` in their files). A log of a build with them would settle: the damage ID of Seething Burst,
+game data. No log has confirmed them. A log of a build with them would settle: the damage ID of Seething Burst,
 what Hemotoxin's "bleed damage" counts, and how From the Shadows' clone is logged.
+
+Final Stratagem (ability 1468): in the game data its cooldown reduction for all abilities skips an ability with
+`AbilityType.Skill.Secondary`, `AbilityType.Weapon`, `CustomAssetTags.Mara.ResetCooldownRefillResources`, `AbilityType.SetBonus`
+or `AbilityType.Trait` in its `AbilityTags` or `ParentTags`, and leaves the global cooldown alone. Kick, Shadow Ward, Web Crack
+and Stalker Step have none of these tags, so it ends their cooldowns; the reduction reaches Kick's static cooldown effect.
+
+Seething Poison applied again to the enemy that has it starts again, ticks included, with no refresh. The user checked this in
+the game; no log has confirmed it.
 
 Diamond node 10 (Blessing of the Artisan - II, gem power 1500, `CooldownReduction` 0.24) replaces node 5 in slot 5, so a relic
 cooldown is 1 - 0.24 from 1500. In the game data (build 26320967) `CalculateBaseMagnitude` tests the Small effect before the

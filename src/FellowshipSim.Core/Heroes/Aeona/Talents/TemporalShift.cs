@@ -1,10 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
-/// <summary>
-/// Talent 590: "While channeling Temporal Barrage, each tick grants a benefit to Fleeting Hour. While Fleeting Hour is
-/// active, its duration is extended by 0.3 seconds. While Fleeting Hour is on cooldown, its cooldown is reduced by 0.3
-/// seconds." UNVERIFIED: no slice has the talent.
-/// </summary>
 public partial class TemporalShift : Talent
 {
     public override string Name => TalentName;

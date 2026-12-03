@@ -5,10 +5,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Free dice's members of an area heal (<see cref="FreeDiceOutcomeSource.SelectMembers"/>): the members the log's heals of
-/// the ID name within <see cref="ReplayOptions.HealMatchSeconds"/>, and a sim's draw with no log heal of the ID then.
-/// </summary>
 public class FreeDiceMemberTests
 {
     private const int PlayerId = 1;
@@ -26,7 +22,6 @@ public class FreeDiceMemberTests
         script.Observations.Heals.AddRange(heals);
         var dice = new FreeDiceOutcomeSource(script, new SimulationRng(1), new ReplayOptions())
         {
-            // Actor IDs 1 to 4: the hero, then the three members.
             MemberIds = ctx.Party.Select((m, i) => (Member: m, Id: PlayerId + i))
                 .ToDictionary(p => p.Member, p => p.Id, (IEqualityComparer<PartyMember>)ReferenceEqualityComparer.Instance),
         };

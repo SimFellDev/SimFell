@@ -5,11 +5,6 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A player's fight download: its six events queries and their merge in time order, a page formatted for reading, and
-/// FellowshipLogs answering an events query with no events, as it answered report rf7qpV3tATCx86hN fight 6 once (one
-/// query, and an error naming what is missing).
-/// </summary>
 public class FellowshipLogsDownloadTests
 {
     private const string Meta = """
@@ -24,18 +19,14 @@ public class FellowshipLogsDownloadTests
         { "data": { "reportData": { "report": { "events": { "data": [ { "timestamp": 100, "type": "dungeonstart" }, { "timestamp": 150, "type": "death" } ], "nextPageTimestamp": null } } } } }
         """;
 
-    // An events answer of one page with these events.
     private static string Page(string events) => """{"data":{"reportData":{"report":{"events":{"data":""" + events + ""","nextPageTimestamp":null}}}}}""";
 
-    // True for the events query of the player's own events.
     private static bool PlayerStream(JsonElement variables) => variables.GetProperty("sourceID").GetInt32() != 0;
 
-    // FellowshipLogs: the token, the fight's actors and pulls, and each events query's answer from its variables.
     private sealed class FellowshipLogs(Func<JsonElement, string> events) : HttpMessageHandler
     {
         public readonly List<JsonElement> EventsQueries = [];
 
-        // Each answer to an events query in turn, the last one again for any query after it.
         public FellowshipLogs(params string[] eventsAnswers) : this(InTurn(eventsAnswers)) { }
 
         private static Func<JsonElement, string> InTurn(string[] answers)
@@ -44,7 +35,6 @@ public class FellowshipLogsDownloadTests
             return _ => queue.Count > 1 ? queue.Dequeue() : queue.Peek();
         }
 
-        /// <summary>The answer to every query that is no events query.</summary>
         public string Answer = Meta;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
@@ -104,7 +94,6 @@ public class FellowshipLogsDownloadTests
         Assert.Equal(6, fight.GetProperty("fight").GetProperty("id").GetInt32());
         Assert.Equal(JsonValueKind.Array, fight.GetProperty("master_data").GetProperty("actors").ValueKind);
         Assert.Equal(JsonValueKind.Null, fight.GetProperty("character").ValueKind);
-        // The player's events come first at one time, and the player's debuff comes from the player's events alone.
         Assert.Equal(
             [(100, "dungeonstart", 0), (110, "applydebuff", 2), (120, "cast", 1), (120, "applydebuff", 2), (150, "death", 2), (160, "damage", 9)],
             fight.GetProperty("events").EnumerateArray().Select(e => (e.GetProperty("timestamp").GetInt32(), e.GetProperty("type").GetString(),
@@ -114,14 +103,12 @@ public class FellowshipLogsDownloadTests
     [Fact]
     public async Task A_Dungeon_Fight_Without_Its_Deaths_Table_Is_A_FellowshipLogs_Error()
     {
-        // The fight's answer has its pulls and no table.
         var client = new FellowshipLogsClient(new HttpClient(new FellowshipLogs(Events)), "id", "secret");
 
         var e = await Assert.ThrowsAsync<FellowshipLogsException>(() => client.GetDungeonFightAsync("rf7qpV3tATCx86hN", 6));
         Assert.Equal("FellowshipLogs returned no enemy deaths for fight 6 of report 'rf7qpV3tATCx86hN'.", e.Message);
     }
 
-    // A dungeon fight with enemy 5 and its deaths table; Arck (3) is its tank and sbt (2) a damage dealer.
     private const string DungeonFight = """
         { "data": { "reportData": { "report": { "startTime": 1000, "masterData": { "logVersion": 4 },
           "fights": [ { "id": 6, "startTime": 100, "endTime": 900, "name": "Cithrel's Fall", "difficultyLevel": 50,
@@ -131,7 +118,6 @@ public class FellowshipLogsDownloadTests
             "dps": [ { "id": 2, "name": "sbt", "type": "Mara" } ], "tanks": [ { "id": 3, "name": "Arck", "type": "Xavian" } ] } } } } } } }
         """;
 
-    // The tank's damage done: enemy 5 hit at 300 and 500; its damage taken: enemy 5 hits it at 200, and party member 4 at 250.
     private const string TankDamageDone = """
         { "data": { "reportData": { "report": { "events": { "data": [
           { "timestamp": 300, "type": "damage", "sourceID": 3, "targetID": 5, "targetInstance": 1, "targetResources": { "x": 10, "y": 20 } },
@@ -146,7 +132,6 @@ public class FellowshipLogsDownloadTests
           "nextPageTimestamp": null } } } } }
         """;
 
-    // The fight's dungeonstart event, with its affixes.
     private const string DungeonStart = """
         { "data": { "reportData": { "report": { "events": { "data": [
           { "timestamp": 100, "type": "dungeonstart", "affixes": [4, 6, 24, 25, 22] } ],
@@ -164,7 +149,6 @@ public class FellowshipLogsDownloadTests
         Assert.Equal([4, 6, 24, 25, 22], fight["affixes"]!.AsArray().Select(a => a!.GetValue<int>()));
         Assert.Equal(3, fight["contact_player"]!["id"]!.GetValue<int>());
         var contact = Assert.Single(fight["enemy_contacts"]!.AsArray())!;
-        // The first contact is enemy 5 hitting the tank at 200, where it stood at (-7, -8); the last is the tank's hit at 500.
         Assert.Equal((5, 1, 200.0, -7.0, -8.0, 500.0), (contact["id"]!.GetValue<int>(), contact["instance"]!.GetValue<int>(),
             contact["first"]!.GetValue<double>(), contact["x"]!.GetValue<double>(), contact["y"]!.GetValue<double>(), contact["last"]!.GetValue<double>()));
         Assert.Equal(800, Assert.Single(fight["enemy_deaths"]!.AsArray())!["timestamp"]!.GetValue<double>());

@@ -2,7 +2,6 @@ using FellowshipSim.Core.Heroes.Tariq.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Tariq.Talents;
 
-/// <summary>Talent 89: "Your Chain Lightning bounces additional times." Combat logs: the longer chains (q3y7pWgXrjN2dftw fight 12).</summary>
 public partial class Thunderstruck : Talent
 {
     public const int ExtraBounces = 3;

@@ -11,17 +11,11 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Sims of Sylvie with her default action list against the logs (WP15's Checks): three imported fights of the dungeons with
-/// a measured enemy run, each with its log's character, party and dungeon, 500 fights at 4 threads; and a training fight with
-/// the default damage pattern. SYLVIE_SIM=1 runs them; the rows go to data/research/tank-healer/wp15-sylvie/sims.txt.
-/// </summary>
 public class SylvieSimTests(ITestOutputHelper output)
 {
     private const int Fights = 500;
     private const int Threads = 4;
 
-    /// <summary>Sylvie's whole-fight files in Cithrel's Fall and Empyrean Sands, with her actor ID.</summary>
     public static TheoryData<string, int> ImportedFights => new()
     {
         { "p8VJDcBdxa7ghqG3_fight124.raw.json", 5 },
@@ -43,7 +37,6 @@ public class SylvieSimTests(ITestOutputHelper output)
         var log = LogSide.Read(raw, sylvie);
         var build = CharacterReader.FromCombatantInfo(log.Combatant, log.Name, "Sylvie");
         string actions = DefaultActionLists.Read("Sylvie", DefaultActionLists.DefaultName)!;
-        // SYLVIE_SIM_DEATHS=0 runs the fights with no deaths, as the enemy measure does.
         bool deaths = Environment.GetEnvironmentVariable("SYLVIE_SIM_DEATHS") != "0";
         var settings = new SimSettings(Fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: deaths);
         var profile = SimProfile.FromFight(new SimcProfile(build, actions), settings, raw, sylvie);
@@ -99,7 +92,6 @@ public class SylvieSimTests(ITestOutputHelper output)
             hero.FightBegun += ctx =>
             {
                 var fight = new object();
-                // The party is made after the fight begins: every member is there at the fight's first event.
                 ctx.Schedule(SimTime.Zero, c =>
                 {
                     foreach (var member in c.Party) member.Died += (_, _) => fightsWithDeath.TryAdd(fight, 0);
@@ -112,11 +104,8 @@ public class SylvieSimTests(ITestOutputHelper output)
         var line = $"training fight, default damage pattern: {result.Iterations} fights, no death in {share:P1}, deaths a fight {(result.Deaths?.Deaths ?? 0) + (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0):F2}, MeanHps {result.MeanHps:N0}, DPS {result.MeanDps:N0}";
         output.WriteLine(line);
         File.AppendAllLines(Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp15-sylvie", "sims.txt"), [line]);
-        // A printed comparison: with the damage pattern of generic hits at difficulty 47 and each member's own terms, a fight
-        // with no death is no rule of the default list (Aeona and Vigour 0.2%, Sylvie 6.2% of 500 fights).
     }
 
-    /// <summary>The log's numbers of Sylvie and her party over the fight's seconds.</summary>
     private sealed record LogSide(JsonObject Combatant, string Name, Dictionary<string, double> RawHealPerSecond, double Seconds, double Hps, double RawHps, double Dps, double Deaths,
         Dictionary<string, double> CastsPerMinute, Dictionary<string, double> UnmitigatedTakenPerSecond)
     {

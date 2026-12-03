@@ -14,7 +14,6 @@
 @inject CharacterImport Characters
 @inject LogPlayerLookup LogPlayers
 @implements IDisposable
-@* The Hero tab: the build's saved copies, hero, talents, stats and gear. *@
 
 <Card>
     <div class="toolbar @(_toolsOpen ? "tools-open" : "")">
@@ -88,14 +87,11 @@
             <button type="button" class="icon-button danger-button delete" aria-label="Delete" data-tooltip="@(State.SavedName.Length == 0 ? "The build is not saved" : "Delete")"
                     disabled="@(State.SavedName.Length == 0)" @onclick="DeleteAsync"><Icon Shape="IconShape.Bin" /></button>
         </div>
-        @* The accent button, as Run sim is: sharing a build is a feature to notice. At the toolbar's end, apart from the rest.
-           Its classes say nothing of sharing: ad blockers' social lists hide .share-button and the like. *@
         <button type="button" class="build-link-button" aria-expanded="@(_shareOpen ? "true" : "false")"
                 aria-label="Share build" data-tooltip="Copy a link that opens this build in SimFell, for anyone you send it to" @onclick="ShareAsync">
             <Icon Shape="IconShape.Link" />
             <span class="label">Share build</span>
         </button>
-        @* On a phone New build and the icon buttons fold behind this one. *@
         <button type="button" class="icon-button more-tools" aria-label="Build actions" aria-expanded="@(_toolsOpen ? "true" : "false")"
                 @onclick="() => _toolsOpen = !_toolsOpen">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
@@ -111,7 +107,6 @@
     }
     @if (_exportOpen)
     {
-        @* The build as a profile, the text Import reads; it follows the build while it shows. *@
         <div class="export">
             <textarea aria-label="Build profile" readonly spellcheck="false" rows="8">@ExportText</textarea>
             <div class="row">
@@ -123,7 +118,6 @@
     }
     @if (_shareOpen)
     {
-        @* The build's share link; it follows the build while it shows. *@
         <div class="export">
             <p class="hint">Anyone who opens this link gets this build in SimFell, ready to sim. Pasting it into Import works too.</p>
             <input class="build-link-field"aria-label="Share link" readonly spellcheck="false" value="@ShareLink" />
@@ -138,14 +132,12 @@
 <div class="editor">
     <aside class="sidebar" aria-label="Hero and character sheet">
         <Card Title="Hero">
-                @* Every hero's portrait, loaded with the page, so the hero menu opens with its portraits drawn. *@
                 <div hidden>
                     @foreach (string hero in BuildCatalog.GameHeroes)
                     {
                         <GameIcon @key="hero" Url="@BuildCatalog.PortraitUrl(hero)" Size="36" />
                     }
                 </div>
-                @* Another hero is a new build of that hero; a saved build stays saved. *@
                 <div class="hero-select" @onkeydown="OnHeroKeyDown">
                     <button type="button" class="hero-current @(_heroMenuOpen ? "open" : "")" aria-haspopup="listbox" aria-expanded="@(_heroMenuOpen ? "true" : "false")"
                             @onclick="() => _heroMenuOpen = !_heroMenuOpen">
@@ -209,7 +201,6 @@
             {
                 <p class="field-warning">These stats come from a profile saved before an update and are likely incorrect: they may count bonuses twice. Import the character again, or pick the gear.</p>
             }
-            @* Gear: the stats of the gear worn (a log's, or the items picked summed). Total: what a sim starts with (the base stats, stat enchants, gem nodes, sigils). *@
             <div class="ratings">
                 <div class="stat-group">
                     <span>Primary</span>
@@ -295,7 +286,6 @@
 
         <Card Title="Gear" Count="@($"{Editor.GearWorn} / {GearSlots.All.Count}")" CountTitle="Slots with an item worn"
               Collapsible="true" Collapsed='@Folded("Gear")' CollapsedChanged='v => Fold("Gear", v)'>
-            @* The armor down the left, the neck, wrists, rings, relics and weapon down the right. *@
             <div class="gear-slots">
                 @foreach (var slot in GearSlots.All)
                 {
@@ -329,8 +319,6 @@
             <GearPicker Editor="Editor" Slot="pickerSlot" @bind-Sort="_gearSort" OnChanged="Changed" OnClose="() => _pickerSlot = null" />
         }
 
-        @* Two columns, each card under the one above it: a folded card lets the next move up. A narrow window shows
-           them in one column, row by row as the cards pair. *@
         <div class="loadout-columns">
             <div class="loadout-column">
                 <div class="loadout-card" style="order: 1">
@@ -460,7 +448,6 @@
 
 @if (State.HasBuildEdits)
 {
-    @* Over the bottom of the window while the build has changes not saved; a step waiting on them asks first. *@
     <div class="unsaved-space"></div>
     <div class="unsaved" role="@(_pending != null ? "alertdialog" : "status")" aria-label="Unsaved changes">
         <span>
@@ -477,7 +464,6 @@
 
 @if (_newOpen)
 {
-    @* New build: its hero first. Clicking outside the dialog closes it. *@
     <div class="modal-layer" @onclick="() => _newOpen = false" @onkeydown="OnDialogKeyDown">
         <div class="modal small-dialog" role="dialog" aria-modal="true" aria-labelledby="new-build-title" @onclick:stopPropagation="true">
             <div class="modal-head">
@@ -514,7 +500,6 @@
 
 @if (_nameDialog is { } naming)
 {
-    @* Save names a build not saved yet; Rename names a saved one anew. *@
     <div class="modal-layer" @onclick="CloseNameDialog" @onkeydown="OnDialogKeyDown">
         <div class="modal small-dialog" role="dialog" aria-modal="true" aria-labelledby="build-name-title" @onclick:stopPropagation="true">
             <div class="modal-head">
@@ -547,7 +532,6 @@
 
 @if (_refreshOpen)
 {
-    @* Refresh: the build again from a fight or a character's page, as changes not saved. Clicking outside it closes it. *@
     <div class="modal-layer" @onclick="CloseRefresh" @onkeydown="OnRefreshKeyDown">
         <div class="modal small-dialog refresh-dialog" role="dialog" aria-modal="true" aria-labelledby="refresh-title" @onclick:stopPropagation="true">
             <div class="modal-head">
@@ -593,13 +577,10 @@
 @code {
     [CascadingParameter] private ToastProvider Toasts { get; set; } = null!;
 
-    /// <summary>Called after every change to the build.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
 
-    /// <summary>Opens the Import dialog; the toolbar has an Import button when set.</summary>
     [Parameter] public EventCallback OnImport { get; set; }
 
-    // The gear slot whose item picker shows, and the column every picker sorts by.
     private GearSlot? _pickerSlot;
     private string _gearSort = GearPicker.ItemColumn;
 
@@ -611,17 +592,14 @@
         else State.CollapsedCards.Remove(card);
     }
 
-    // An item's stats under its slot: the main stat, the ratings in the game's order, Stamina last; none it lacks.
     private IEnumerable<(string Name, int Value)> SlotStats(GearStats stats) =>
         new (string, int)[] { (Catalog.MainStatShort, stats.Primary), ("Crit", stats.Crit), ("Exp", stats.Expertise), ("Haste", stats.Haste), ("Spirit", stats.Spirit), ("Stam", stats.Stamina) }
             .Where(s => s.Item2 > 0);
 
     private IReadOnlyList<string> _heroes = [];
-    // Every hero's saved builds, by hero then name, once listed.
     private IReadOnlyList<ProfileEntry> _saved = [];
     private bool _savedListed;
 
-    // The Refresh dialog: its link, the players to pick from a report with several, its status and focus.
     private bool _refreshOpen;
     private string _refreshLink = "";
     private IReadOnlyList<PickedPlayer>? _refreshChoices;
@@ -630,29 +608,23 @@
     private ElementReference _refreshInput;
     private bool _focusRefresh;
 
-    // The saved-build menu, its search, and a focus on the search once the menu draws.
     private bool _buildMenuOpen;
 
-    // True while a phone shows New build and the build's icon buttons (the ⋯ button).
     private bool _toolsOpen;
     private string _buildSearch = "";
     private ElementReference _buildSearchInput;
     private bool _focusSearch;
 
-    // The New build dialog, and the name dialog with its field and its error.
     private bool _newOpen;
     private BuildNaming? _nameDialog;
     private string _nameText = "";
     private string _nameError = "";
-    // The taken name the name dialog asked to overwrite, null before it asks.
     private string? _overwrite;
     private ElementReference _nameInput;
     private bool _focusName;
 
-    /// <summary>The browser's storage key of the last saved build open, as hero/name.</summary>
     public const string LastBuildKey = "sim-build";
 
-    // The step waiting on the unsaved changes: open another hero, build or a new one.
     private (string What, Func<Task> Then)? _pending;
 
     private BuildEditor Editor => State.Editor;
@@ -661,8 +633,6 @@
 
     protected override async Task OnInitializedAsync()
     {
-        // A build loaded from a sim's result swaps State.Editor while this editor shows: its parameters stay the same, so
-        // it redraws on the state's word.
         State.Changed += OnStateChanged;
         try
         {
@@ -676,7 +646,6 @@
         }
     }
 
-    // A build the Import dialog put in saves here.
     private void OnStateChanged() => _ = InvokeAsync(async () =>
     {
         await SaveImportedAsync();
@@ -706,7 +675,6 @@
 
     private static string EnchantLabel(StatEnchantOption e) => $"{e.Name} count";
 
-    // A card's count against its limit ("4 / 12"), what it counts, and whether it is over.
     private string SlotCount(EnchantSlot slot) => $"{Editor.Used(slot)} / {Editor.Limit(slot)}";
 
     private string SlotTitle(EnchantSlot slot) => $"{EnchantSlots.Name(slot)} worn, of {Editor.Limit(slot)}" +
@@ -714,7 +682,6 @@
 
     private bool SlotOver(EnchantSlot slot) => Editor.Used(slot) > Editor.Limit(slot);
 
-    // A gear kind's count: on the armor (or all gear) against its most, the room left, and the weapon's tree on a line of its own.
     private RenderFragment GearCount(EnchantSlot slot) => __builder =>
     {
         int room = Editor.Room(slot);
@@ -736,7 +703,6 @@
 
     private bool GearOver(EnchantSlot slot) => Editor.GearUsed(slot) > GearFit.GearLimit(slot) || !Editor.FitsGear;
 
-    // Why a + is off: this kind is at its most, or no slot that takes it is left.
     private string FullText(EnchantSlot slot) => (slot == EnchantSlot.Protective || Editor.Used(slot) >= Editor.Limit(slot)
         ? $"At the limit of {Editor.Limit(slot)} {EnchantSlots.Name(slot)}"
         : slot is EnchantSlot.StatEnchants or EnchantSlot.Gems
@@ -752,8 +718,6 @@
 
     private Task Changed() => OnChanged.InvokeAsync();
 
-    // A child's change (RankedChoices calls back through a Func, not an EventCallback) redraws only the child, so this
-    // editor redraws itself too: its counts and every stepper's room change with it.
     private Task Set(Action change)
     {
         change();
@@ -785,7 +749,6 @@
         return AskFirst($"opening {hero}", () => PickHero(hero));
     }
 
-    // A new build of the hero, not saved yet.
     private Task PickHero(string hero)
     {
         State.Editor = new BuildEditor(BuildEditor.NewBuild(hero));
@@ -795,7 +758,6 @@
         return Changed();
     }
 
-    /// <summary>Runs <paramref name="then"/> now, or after asking to save when the build has changes not saved.</summary>
     private Task AskFirst(string what, Func<Task> then)
     {
         if (!State.HasBuildEdits) return then();
@@ -803,7 +765,6 @@
         return Task.CompletedTask;
     }
 
-    // A build not saved yet takes its name first: the name dialog's Save goes on to the step waiting.
     private async Task SaveThenContinue()
     {
         if (State.SavedName.Length == 0)
@@ -812,13 +773,11 @@
             return;
         }
         await SaveAsync(State.SavedName);
-        // A save that failed keeps the question, with the reason in the status.
         if (State.HasBuildEdits || _pending is not { } pending) return;
         _pending = null;
         await pending.Then();
     }
 
-    // With no step waiting, the build goes back to how it was last loaded, saved or started anew.
     private async Task DiscardThenContinue()
     {
         if (_pending is not { } pending)
@@ -838,7 +797,6 @@
 
     private string ExportText => new SimcProfile(Build, "").Format();
 
-    // Shows the build's profile and copies it: the text Import takes, to share or to keep.
     private async Task ExportAsync()
     {
         _exportOpen = true;
@@ -846,12 +804,10 @@
         await CopyExportAsync();
     }
 
-    /// <summary>Where a share link made outside a public site (the desktop app, a local server) opens: the browser app.</summary>
     private const string PublicSite = "https://simfelldev.github.io/";
 
     private bool _shareOpen;
 
-    // The site's own address when others can open it, the browser app's otherwise.
     private string ShareSite()
     {
         var site = new Uri(Navigation.BaseUri);
@@ -861,7 +817,6 @@
 
     private string ShareLink => BuildShareLink.Create(ShareSite(), Build);
 
-    // Shows the build's share link and copies it.
     private async Task ShareAsync()
     {
         _shareOpen = true;
@@ -899,17 +854,14 @@
         }
     }
 
-    // A new build of the hero picked in the New build dialog.
     private Task NewAsked(string hero)
     {
         _newOpen = false;
         return AskFirst($"starting a new {hero} build", () => PickHero(hero));
     }
 
-    // The rating's percentage is the log's character sheet until the rating changes.
     private static string StatName(RatedStat stat) => stat == RatedStat.Crit ? "Critical strike" : stat.ToString();
 
-    // A copy of the build, not saved yet, named after it.
     private Task Duplicate()
     {
         var copy = SimcProfile.Parse(new SimcProfile(Build, "").Format()).Build;
@@ -930,8 +882,6 @@
     private bool IsOpen(ProfileEntry saved) =>
         saved.Name == State.SavedName && saved.Hero.Equals(Build.Hero, StringComparison.OrdinalIgnoreCase);
 
-    // The saved builds whose name or hero has the search text: the open build's hero first, then the other heroes, each
-    // hero's builds by name.
     private IEnumerable<ProfileEntry> FoundBuilds()
     {
         string search = _buildSearch.Trim();
@@ -982,7 +932,6 @@
         }
     }
 
-    // The browser keeps the saved build open. The Sim page opens it next time.
     private async Task RememberAsync()
     {
         try
@@ -991,11 +940,9 @@
         }
         catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException)
         {
-            // The page opens the first new build next time.
         }
     }
 
-    // A saved build saves under its name; a build not saved yet asks its name.
     private Task SaveAsked()
     {
         if (State.SavedName.Length > 0) return SaveAsync(State.SavedName);
@@ -1017,7 +964,6 @@
         _focusName = true;
     }
 
-    // Cancelling the name dialog cancels the step waiting on the save too.
     private void CloseNameDialog()
     {
         _nameDialog = null;
@@ -1043,7 +989,6 @@
             return;
         }
         string old = State.SavedName;
-        // A name another saved build has asks once; the second Save, now Overwrite, replaces that build.
         if (TakenBy(name) is { } taken)
         {
             if (!overwriting)
@@ -1078,23 +1023,17 @@
         await Changed();
     }
 
-    // Another saved build of the build's hero with the name, null when the name is free.
     private ProfileEntry? TakenBy(string name) => _saved.FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && s.Hero.Equals(Build.Hero, StringComparison.OrdinalIgnoreCase)
                                                                           && !s.Name.Equals(State.SavedName, StringComparison.OrdinalIgnoreCase));
 
     private bool Taken(string name) => TakenBy(name) != null;
 
-    // The name dialog asked about overwriting the build with the name in its field.
     private bool Overwriting => _overwrite is { } overwrite && overwrite.Equals(_nameText.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private string TakenText(string name) => $"{name} is a saved {Build.Hero} build. Overwrite replaces it with this build.";
 
     private const string NameRule = "Name the build with letters, digits, spaces, '_' and '-' (up to 64 characters).";
 
-    /// <summary>
-    /// Saves the build as <paramref name="name"/> and opens that saved build, with a toast when <paramref name="announce"/>;
-    /// false, with the reason in the status, when it fails. A save clears an error in the status and keeps a warning.
-    /// </summary>
     private async Task<bool> SaveAsync(string name, bool announce = true)
     {
         try
@@ -1117,8 +1056,6 @@
         }
     }
 
-    // The Import dialog's build: saved under its own name when that is free, else the save dialog asks for one. It waits
-    // for the saved builds to be listed.
     private async Task SaveImportedAsync()
     {
         if (!State.ImportedBuildToSave || !_savedListed) return;
@@ -1155,8 +1092,6 @@
         if (e.Key == "Escape") CloseRefresh();
     }
 
-    // The link's player of the build's hero: a character page's latest fight, a report link's one player, or a pick among
-    // the report's players.
     private async Task FindRefreshAsync()
     {
         if (_refreshBusy || _refreshLink.Trim().Length == 0) return;
@@ -1186,8 +1121,6 @@
         await RefreshFromAsync(found.Players, found.Character);
     }
 
-    // The build of the first of the players with character information: a character's fight without it gives way to the
-    // fight before. The build loads as changes to the build open, with its name.
     private async Task RefreshFromAsync(IReadOnlyList<PickedPlayer> players, CharacterLink? character)
     {
         _refreshBusy = true;

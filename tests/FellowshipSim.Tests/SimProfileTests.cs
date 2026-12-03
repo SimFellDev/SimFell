@@ -5,7 +5,6 @@ using FellowshipSim.UI.Build;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>A sim's whole profile (<see cref="SimProfile"/>): the character, the sim settings, a dungeon and the action list.</summary>
 public class SimProfileTests
 {
     private const string ActionList = """

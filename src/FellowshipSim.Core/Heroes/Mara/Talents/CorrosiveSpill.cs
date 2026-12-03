@@ -2,12 +2,6 @@ using FellowshipSim.Core.Heroes.Mara.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
-/// <summary>
-/// Talent 206: "Each Combo Point you spend has a chance to cause you to coat the ground in front of you with a
-/// Corrosive Spill. Enemies that stand in Corrosive Spill take Agility poison damage periodically."
-/// Creeping Death adds damage per Haste. The damage is logged as effect 2310. UNVERIFIED: no combat log has
-/// this talent; a sim puts every enemy in the spill and ticks it every <see cref="Constants.DebuffTickInterval"/> shortened by Haste.
-/// </summary>
 public partial class CorrosiveSpill : Talent
 {
     public const int DamageEffectId = 2310;
@@ -33,7 +27,6 @@ public partial class CorrosiveSpill : Talent
         };
     }
 
-    /// <summary>The spill's damage: <see cref="Constants.DebuffAgilityCoefficient"/> of Agility per tick on every enemy in it.</summary>
     private sealed class Spill : MaraAbility
     {
         public Spill(Mara owner) : base(owner, LogIds.Effect(DamageEffectId), TalentName)

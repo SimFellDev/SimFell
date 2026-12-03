@@ -19,8 +19,8 @@ auras, its classes and its `NOTES.md`. The spec and the answer name that hero al
 
 - `docs/REPLAY_ACCURACY.md`: the targets, the measure, the order of work and the rules of evidence.
 - The baseline `.txt` and `.json`.
-- `src/FellowshipSim.Core/Heroes/<Hero>/NOTES.md` and the hero's classes, for what is modeled and what is marked
-  `UNVERIFIED`.
+- `src/FellowshipSim.Core/Heroes/<Hero>/NOTES.md` and the hero's classes, for what is modeled. The `Unverified`
+  heading of `NOTES.md` lists the values no log has confirmed.
 - `~/.claude/output-grammer.md`: every sentence of the spec follows it.
 
 ## The spec

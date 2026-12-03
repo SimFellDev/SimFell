@@ -6,10 +6,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests.Apl;
 
-/// <summary>
-/// <c>use_off_gcd=1</c> makes an action a candidate while the global cooldown runs, and <c>use_while_casting=1</c> while a
-/// cast runs. Without them, the action waits for the hold to end.
-/// </summary>
 public class AplOffGcdTests
 {
     [Theory]
@@ -31,7 +27,6 @@ public class AplOffGcdTests
     {
         var casts = Casts("actions=ice_blitz,use_while_casting=1,if=prev.frost_bolt\nactions+=/frost_bolt");
 
-        // A fight's casts are listed as they finish: Ice Blitz, instant, before the Frost Bolt it went during.
         Assert.Equal([(IceBlitz.AbilityName, 0.0), (FrostBolt.AbilityName, 0.0)], casts.Take(2));
     }
 
@@ -64,7 +59,6 @@ public class AplOffGcdTests
         Assert.IsType<FrostBolt>(hero.CurrentCast?.Ability);
     }
 
-    // The casts of a 5 s fight of the Rime fixture build.
     private static List<(string Name, double Time)> Casts(string apl)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(

@@ -2,11 +2,6 @@ using FellowshipSim.Core.APL.Expressions;
 
 namespace FellowshipSim.Core.APL;
 
-/// <summary>
-/// One row of a condition in the editor's builder: its join to the row before it (<c>and</c> or <c>or</c>, null on the first
-/// row of a group), its <c>not</c>, and either a value (<see cref="Left"/>, compared in turn to each side in
-/// <see cref="Comparisons"/>) or a parenthesised group of rows (<see cref="Items"/>).
-/// </summary>
 public sealed record AplConditionItem(
     string? Join,
     bool Not,
@@ -14,14 +9,8 @@ public sealed record AplConditionItem(
     IReadOnlyList<AplComparison>? Comparisons = null,
     IReadOnlyList<AplConditionItem>? Items = null);
 
-/// <summary>
-/// The rows of a condition, as the builder shows them. Rows joined by <c>and</c> and <c>or</c> without parentheses stay in
-/// one group, terms joined by arithmetic without parentheses stay in one side, and comparisons without parentheses stay
-/// on one row, so writing them back with their joins and operators reads the same as the text.
-/// </summary>
 public static class AplCondition
 {
-    /// <summary>The rows of <paramref name="expression"/>.</summary>
     public static IReadOnlyList<AplConditionItem> Rows(IAplExpression expression)
     {
         var rows = new List<AplConditionItem>();
@@ -47,7 +36,6 @@ public static class AplCondition
             case BinaryOpExpression comparison when IsComparison(comparison.Operator):
                 var comparisons = new List<AplComparison>();
                 return new AplConditionItem(join, false, Compared(comparison, comparisons), comparisons);
-            // 'not' binds to one value, so a negated comparison or sum is written in parentheses: not (worb >= 5).
             case UnaryOpExpression { Operator: UnaryOperator.Not, Operand: GroupExpression { Inner: BinaryOpExpression inner } }
                 when IsComparison(inner.Operator) || IsArithmetic(inner.Operator):
                 return Row(inner, join) with { Not = true };
@@ -62,7 +50,6 @@ public static class AplCondition
         }
     }
 
-    // Comparisons chain to the left: "a < b < c" is (a < b) < c. The terms of the first side, with each comparison after it.
     private static IReadOnlyList<AplTerm> Compared(IAplExpression expression, List<AplComparison> comparisons)
     {
         if (expression is not BinaryOpExpression comparison || !IsComparison(comparison.Operator)) return Terms(expression);
@@ -71,7 +58,6 @@ public static class AplCondition
         return left;
     }
 
-    /// <summary>The terms of one side of a row, in the order written.</summary>
     private static IReadOnlyList<AplTerm> Terms(IAplExpression expression)
     {
         var terms = new List<AplTerm>();
@@ -79,8 +65,6 @@ public static class AplCondition
         return terms;
     }
 
-    // The parser chains each level to the left and writes a looser operator under a tighter one only in parentheses, so
-    // the terms in written order, with each group's parentheses, read back as the same expression.
     private static void AddTerms(IAplExpression expression, string? op, List<AplTerm> terms)
     {
         if (expression is BinaryOpExpression arithmetic && IsArithmetic(arithmetic.Operator))
@@ -92,7 +76,6 @@ public static class AplCondition
         terms.Add(Term(expression, op));
     }
 
-    // A prefix operator binds to one primary: a value, a number, a group or another prefix operator.
     private static AplTerm Term(IAplExpression expression, string? op) => expression switch
     {
         _ when Number(expression) is { } value => new AplTerm(op, Number: value),

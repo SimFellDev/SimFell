@@ -4,52 +4,36 @@ namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 
 partial class Oblivion
 {
-    /// <summary>Oblivion, ability 1970 of the game data.</summary>
     public const int AbilityId = 1970;
 
-    /// <summary>Game data: <c>name</c> of ability 1970.</summary>
     public const string AbilityName = "Oblivion";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1970.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Lisa_ChronaBlast_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1970.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Power;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1970.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1970.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1970.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1970.</summary>
     public const int AbilityCost = 30;
 
-    /// <summary>Game data: <c>resource</c> of ability 1970.</summary>
     public const string AbilityResource = "Chrona";
 
-    /// <summary>Game data: <c>range</c> of ability 1970.</summary>
     public const int AbilityRange = 3000;
 
-    /// <summary>Game data: the tuning values of ability 1970.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Cost</c> of ability 1970.</summary>
         public const int Cost = 0;
 
-        /// <summary>Game data: tuning <c>DamageToHealModifier</c> of ability 1970.</summary>
         public const double DamageToHealModifier = 0.5;
 
-        /// <summary>Game data: tuning <c>IntellectCoefficient</c> of ability 1970.</summary>
         public const double IntellectCoefficient = 7.896;
 
-        /// <summary>Game data: tuning <c>ResourceCostInPercentage</c> of ability 1970.</summary>
         public const double ResourceCostInPercentage = 0.3;
 
-        /// <summary>Game data: tuning <c>Talent.CritPowerBonus.AdditiveMultiplier</c> of ability 1970; talent Oblivion's Embrace (talent 611), CritMultiplier Multiplicitive.</summary>
         public const double TalentCritPowerBonusAdditiveMultiplier = 1.2;
     }
 }

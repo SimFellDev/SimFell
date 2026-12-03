@@ -2,7 +2,6 @@ using FellowshipSim.Core.APL.Expressions;
 
 namespace FellowshipSim.Core.APL;
 
-/// <summary>The parts of an action line, each as written and with its <see cref="AplDoc"/>, for the condition reference.</summary>
 public static class AplActionOptions
 {
     public static IReadOnlyList<(string Syntax, AplDoc Doc)> All { get; } =
@@ -21,6 +20,8 @@ public static class AplActionOptions
             $"For a channeled ability: the channel this action started stops when the expression is true and an action above this one is ready to cast. The check runs right after each tick of the channel, once the global cooldown has ended. The expression reads {PropertyExpression.ChannelTicksProperty} (the ticks so far), {PropertyExpression.ChannelSecondsProperty} (seconds since the channel started) and {PropertyExpression.ChannelPercentProperty} (the part of the channel duration gone, in percent).")),
         ($"{AplActionLine.InterruptImmediateKey}=1", new("Interrupt immediately",
             $"With {AplActionLine.InterruptIfKey}: the channel stops the moment the expression is true, with no wait for a tick or the global cooldown.")),
+        ($"{AplActionLine.TargetAllyKey}=1", new("Target an ally",
+            $"For an ability that damages an enemy or heals an ally (Twilight Skybolt): the cast heals a party member. {AplActionLine.TargetIfKey}=min:{PropertyExpression.MemberScope}.<value> picks the member, and {PropertyExpression.MemberScope}.* in the condition reads it. Without {AplActionLine.TargetIfKey}, the cast heals the hero.")),
         ($"{AplSwitchTarget.ActionName},{AplActionLine.TargetIfKey}=<expression>", new(AplSwitchTarget.Label, AplSwitchTarget.Description)),
         .. Enum.GetValues<AplListAction>().Select(a =>
             ($"{a.Name()},{AplActionLine.ListNameKey}=<list>", new AplDoc(a == AplListAction.Run ? "Run action list" : "Call action list", a.Description()))),

@@ -1,17 +1,3 @@
-// Measures ExternalHealing.DefaultInterval from the tank slices in data/fights: the median seconds from a hit on the tank
-// with a health loss above 0 to the next heal on it from another player with `amount` above 0, over every such hit of the
-// slices. A hit is a `damage` event on the tank from a source that is no player of the fight; its health loss is
-// max(`amount` - `absorbed`, 0), since the logged `amount` has the shield-absorbed part in it (WP20: damage driver
-// 0x1450DCF40, health falls by max(round(T x DamageMitigationScale) - A, 0) at 0x1450DD3E9). A heal is a `heal` event on
-// the tank whose source is another player of the fight. A hit with no heal after it is left out. --by-amount takes a hit
-// with `amount` above 0 in place of a health loss above 0.
-//
-//     dotnet run tools/measure-external-healing-interval.cs -- [--per-hero 2] [<slice.raw.json> ...]
-//
-// With no slice named, the slices are the first --per-hero (file name order) of each hero with role Tank: player slices
-// (<report>_fight<N>_p<player>.raw.json) of the patch the engine models (GamePatch.Current), the slice's player being of that
-// hero. The script prints each slice's hits and median, each other tank slice's median beside them, and the median over
-// the slices.
 #:project ../src/FellowshipSim.Core/FellowshipSim.Core.csproj
 #:project ../src/FellowshipSim.Logs/FellowshipSim.Logs.csproj
 #:property PublishAot=false
@@ -82,7 +68,6 @@ static double Median(List<double> values)
     return sorted.Count % 2 == 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-// The seconds from each hit on the slice's tank to the next heal on it from another player, in event order.
 static List<double> Gaps(string path)
 {
     var match = Regex.Match(Path.GetFileName(path), @"_p(\d+)\.raw\.json$");
@@ -115,7 +100,6 @@ static int? Id(JsonElement e, string name) =>
 static double Number(JsonElement e, string name) =>
     e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
 
-// The file's events, each an object of its "events" array, in order.
 static IEnumerable<JsonElement> Events(string path)
 {
     var bytes = File.ReadAllBytes(path);
@@ -141,7 +125,6 @@ static IEnumerable<JsonElement> Events(string path)
     return list;
 }
 
-// The file's report start, the fight's players with each one's hero, and its dungeonstart level, read up to its events.
 static (long ReportStart, HashSet<int> Players, Dictionary<int, string> Heroes, int? Level) Head(string path)
 {
     using var stream = File.OpenRead(path);
@@ -159,7 +142,6 @@ static (long ReportStart, HashSet<int> Players, Dictionary<int, string> Heroes, 
         reader.Read();
         if (name == "events")
         {
-            // The dungeonstart event comes first among the events.
             while (reader.Read() && reader.TokenType == JsonTokenType.StartObject)
             {
                 if (!JsonDocument.TryParseValue(ref reader, out var document)) break;
@@ -193,7 +175,6 @@ static (long ReportStart, HashSet<int> Players, Dictionary<int, string> Heroes, 
     return (start, players, heroes, level);
 }
 
-/// <summary>True with --by-amount: a hit counts by its logged `amount` in place of its health loss.</summary>
 partial class Program
 {
     static bool ByAmount;

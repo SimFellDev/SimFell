@@ -49,7 +49,8 @@ SendMessage is a deferred tool: ToolSearch `select:SendMessage` loads it before 
    coefficient, period, chance, cap, formula or interaction that would give the pattern. Every game value comes from its
    answer. Replay pairing and log reading need no game value: their source is the log pattern with its fights.
 5. **Change.** Make the smallest change that gives the mechanic, in the place the table in `docs/REPLAY_ACCURACY.md` names.
-   A value is a constant at the top of its class, its comment naming the source.
+   A value is a constant at the top of its class, and code has no comments. The value's source is in the hero's
+   `NOTES.md`, and that of a replay or engine decision is in an ADR, `docs/adr/NNNN-<slug>.md`.
 6. **Measure.**
 
    ```
@@ -67,7 +68,8 @@ SendMessage is a deferred tool: ToolSearch `select:SendMessage` loads it before 
 
 - The engine has no constant chosen to make a number match. A multiplier equal to the finding's ratio is such a constant
   unless the authority's answer gives that value.
-- A tolerance in `ReplayOptions` changes only with log evidence for the new value, in its comment.
+- A tolerance in `ReplayOptions` changes only with log evidence for the new value, in the tolerance's ADR under
+  `docs/adr/`.
 - A check in `ReplayVerifier` or a threshold in `ReplayFindings` stays as it is: a finding moves by changing the engine or
   the replay.
 - The engine models `GamePatch.Current` alone.

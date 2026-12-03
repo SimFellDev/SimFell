@@ -4,14 +4,8 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// The Monarch (glyph 705): "Your Major abilities gain 3% / 5% / 8% / 12% Cooldown Acceleration. The bonus is increased by +0.1% for
-/// every 1% Haste you have, up to a maximum of 5%" (ranks 1 to 4). A cooldown's recovery rate with the glyph is compared with the same
-/// cooldown's without it, at the same haste.
-/// </summary>
 public class GlyphMonarch
 {
-    /// <summary>How fast <paramref name="ability"/>'s cooldown accelerates, with or without the glyph.</summary>
     private static double AccelerationRate(string hero, string ability, int rank, double haste, int weaponId = 0)
     {
         var f = StepFights.Of(hero, haste: haste, weaponAbilityId: weaponId, glyphs: StepFights.Ranked(TheMonarch.GlyphId, rank));
@@ -19,9 +13,6 @@ public class GlyphMonarch
         return f.AccelerationRate(ability);
     }
 
-    /// <summary>
-    /// Your Major abilities recover faster by The Monarch's acceleration, 3% / 5% / 8% / 12%, plus 0.1% for every 1% haste, up to 5%.
-    /// </summary>
     [Theory]
     [InlineData("Rime", "Ice Blitz", 1, 0.03, 0.0)]
     [InlineData("Rime", "Ice Blitz", 2, 0.05, 0.0)]
@@ -43,7 +34,6 @@ public class GlyphMonarch
         AssertRatio(1 + acceleration + Math.Min(0.05, 0.001 * haste * 100), monarchRate / plainRate);
     }
 
-    /// <summary>The Monarch leaves your other cooldowns alone, a weapon ability's included.</summary>
     [Theory]
     [InlineData("Bursting Ice", 0)]
     [InlineData("Frigid Winds", 0)]

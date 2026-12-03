@@ -1,7 +1,3 @@
-// Scrolling work of the desktop app's result tabs that C# cannot do: whether the tabs overflow their strip, the arrows
-// and the mouse wheel that scroll it, and bringing the selected tab into view.
-
-/** Marks the strip's wrapper with data-overflow, data-at-start and data-at-end, and wires its arrows and wheel. */
 export function attach(wrapper) {
   const strip = wrapper.querySelector("[data-strip]");
   const update = () => {
@@ -15,7 +11,6 @@ export function attach(wrapper) {
     if (!arrow || !wrapper.contains(arrow)) return;
     strip.scrollBy({ left: Number(arrow.dataset.scroll) * strip.clientWidth * 0.8, behavior: "smooth" });
   };
-  // A vertical wheel turn scrolls the strip sideways.
   const onWheel = (event) => {
     if (Math.abs(event.deltaY) <= Math.abs(event.deltaX) || strip.scrollWidth <= strip.clientWidth) return;
     strip.scrollLeft += event.deltaY;
@@ -40,7 +35,6 @@ export function attach(wrapper) {
   };
 }
 
-/** Scrolls the selected result tab into view. */
 export function reveal(wrapper) {
   wrapper.querySelector("[data-strip] .selected")?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }

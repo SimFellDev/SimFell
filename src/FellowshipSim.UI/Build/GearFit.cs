@@ -1,31 +1,13 @@
 namespace FellowshipSim.UI.Build;
 
-/// <summary>
-/// Whether a build's enchants can be worn on its gear, and how many more of one kind would still fit (per the user;
-/// combat logs, 89 players of patch 0.5.0.0: no item holds more than <see cref="EnchantSlots.MostOfAKindPerPiece"/> of a kind, aspects, sigils and glyphs only on
-/// head, shoulders, chest, back, hands, waist and feet, one of which the legendary takes). Every piece holds
-/// <see cref="EnchantSlots.SlotsPerPiece"/> enchants, at most <see cref="EnchantSlots.MostOfAKindPerPiece"/> of one kind:
-/// <list type="bullet">
-/// <item>the <see cref="EnchantSlots.ArmorPieces"/> armor pieces take any kind;</item>
-/// <item>the <see cref="EnchantSlots.OtherPieces"/> other pieces take stat enchants and gem power bonuses alone, so
-/// those fill them first and only the rest goes on armor;</item>
-/// <item>a weapon's tree takes aspects, sigils and stat enchants (<see cref="EnchantSlots.WeaponAspects"/>, <see cref="EnchantSlots.WeaponSigils"/> and <see cref="EnchantSlots.WeaponStatEnchants"/>), never two of the same one (per the user): no
-/// more of a kind than the build has different ones of it.</item>
-/// </list>
-/// Protective enchants are apart. A fit is a flow from each kind's count to the pieces that take it. Without the
-/// different ones of each kind given, the weapon takes any.
-/// </summary>
 public static class GearFit
 {
-    /// <summary>The kinds that go on gear, in the order the flow numbers them.</summary>
     public static IReadOnlyList<EnchantSlot> Kinds { get; } =
         [EnchantSlot.Aspects, EnchantSlot.Sigils, EnchantSlot.Glyphs, EnchantSlot.StatEnchants, EnchantSlot.Gems];
 
-    /// <summary>The most of <paramref name="kind"/> the armor and other pieces hold, without the weapon's tree.</summary>
     public static int GearLimit(EnchantSlot kind) =>
         EnchantSlots.MostOfAKindPerPiece * (TakesOtherPieces(kind) ? EnchantSlots.ArmorPieces + EnchantSlots.OtherPieces : EnchantSlots.ArmorPieces);
 
-    /// <summary>The most of <paramref name="kind"/> a weapon's tree holds; 0 without a weapon.</summary>
     public static int WeaponLimit(EnchantSlot kind, bool weapon) => !weapon ? 0 : kind switch
     {
         EnchantSlot.Aspects => EnchantSlots.WeaponAspects,
@@ -34,17 +16,9 @@ public static class GearFit
         _ => 0,
     };
 
-    /// <summary>
-    /// True when the build's counts can all be worn. <paramref name="distinct"/> is how many different ones of each kind
-    /// the build has: the most of it the weapon's tree takes.
-    /// </summary>
     public static bool Fits(Func<EnchantSlot, int> used, bool weapon, Func<EnchantSlot, int>? distinct = null) =>
         Fits(Kinds.Select(used).ToArray(), weapon, Distinct(distinct));
 
-    /// <summary>
-    /// How many more of <paramref name="kind"/> fit with the rest of the build as it is; 0 when it does not fit. They are
-    /// all of one: one the build has none of yet when <paramref name="another"/>, else one it has.
-    /// </summary>
     public static int Room(EnchantSlot kind, Func<EnchantSlot, int> used, bool weapon, Func<EnchantSlot, int>? distinct = null, bool another = true)
     {
         var counts = Kinds.Select(used).ToArray();
@@ -62,7 +36,6 @@ public static class GearFit
         return room;
     }
 
-    // How many different ones of each kind, in Kinds' order; as many as the weapon takes when not given.
     private static int[] Distinct(Func<EnchantSlot, int>? distinct) =>
         Kinds.Select(k => distinct?.Invoke(k) ?? int.MaxValue / 2).ToArray();
 
@@ -77,7 +50,6 @@ public static class GearFit
         throw new ArgumentOutOfRangeException(nameof(kind), kind, "Protective enchants are not on gear.");
     }
 
-    // Nodes: the source, one per kind, the armor, the other pieces, the weapon's tree, the sink.
     private const int Source = 0, Armor = 6, Other = 7, Tree = 8, Sink = 9, Nodes = 10;
 
     private static bool Fits(int[] counts, bool weapon, int[] distinct)
@@ -90,7 +62,6 @@ public static class GearFit
             capacity[Source, 1 + i] = counts[i];
             capacity[1 + i, Armor] = per * EnchantSlots.ArmorPieces;
             if (TakesOtherPieces(kind)) capacity[1 + i, Other] = per * EnchantSlots.OtherPieces;
-            // The weapon's tree holds one of each different one at most.
             capacity[1 + i, Tree] = Math.Min(WeaponLimit(kind, weapon), distinct[i]);
         }
         capacity[Armor, Sink] = EnchantSlots.SlotsPerPiece * EnchantSlots.ArmorPieces;
@@ -99,7 +70,6 @@ public static class GearFit
         return MaxFlow(capacity) == counts.Sum();
     }
 
-    // Edmonds-Karp on the ten nodes.
     private static int MaxFlow(int[,] capacity)
     {
         int flow = 0;

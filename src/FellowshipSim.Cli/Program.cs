@@ -3,9 +3,6 @@ using FellowshipSim.Cli;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 
-// simfell --profile <file.simc> [options]: one Monte Carlo sim in this process, or with --print-profile the profile it
-// runs. The result or the profile is the only stdout output; progress and errors are on stderr. Exit codes: 0 done, 1 refused profile or sim, 2 usage error, 130 cancelled.
-
 CliOptions? options;
 try
 {

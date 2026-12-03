@@ -4,7 +4,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>A hero's auras on party members (<see cref="Hero.MemberAuras"/>): applied by the ability in a sim, by the log in a replay.</summary>
 public class MemberAuraTests
 {
     private static readonly AuraDef Haven = AuraDef.Effect("Test Haven", 2269, 15.0, modifiers: StatModifier.More(StatType.IncomingHealMultiplier, 1.4));

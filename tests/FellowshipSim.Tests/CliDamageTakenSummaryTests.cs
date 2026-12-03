@@ -3,7 +3,6 @@ using FellowshipSim.Engine;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The command line's text summary of damage taken: a damage pattern kind's rows of several enemies are one row of its name.</summary>
 public class CliDamageTakenSummaryTests
 {
     private static DamageTakenReport Row(string name, int id, string creature, double amount) =>

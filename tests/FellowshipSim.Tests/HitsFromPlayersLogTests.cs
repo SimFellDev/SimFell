@@ -4,15 +4,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The hits on a tank from players in data/fights (<see cref="ReplayObservations.HitsFromPlayers"/>), which the replay deals
-/// from the log: Aeona's Stagger ticks (1002696, on the tank as their source), Xavian's Aura of Solace transfers (1002666,
-/// his own), the tank's own ability IDs on itself in two Wraithtide Vault fights (3ZFzwxmn4JaYqR12 fight 1,
-/// CwmX2Tb8GA6hyc1v fight 8), a Sylvie's or a Vigour's on the tank (WnrgRFNvqPAhGVLD fight 7), and the tank's effect
-/// 1002942 on itself in Xul, The Blood Monolith fights (qfDZWM96TFN4tpca fight 5). Each hit's <c>absorbed</c> events pair with it as an enemy hit's do. The events left unpaired
-/// are those of a hit the log has no damage event of, of a hit whose <c>absorbed</c> field is missing, and of a transfer
-/// whose events another transfer of the same millisecond took. Without the fights it does nothing.
-/// </summary>
 public class HitsFromPlayersLogTests(ITestOutputHelper output)
 {
     [Theory]

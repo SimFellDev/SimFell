@@ -2,7 +2,6 @@ using FellowshipSim.Core.Heroes.Rime.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Rime.Talents;
 
-/// <summary>Talent 49: Ice Blitz, Flight of the Navir and Winter's Blessing cooldowns are reduced per Winter Orb spent or overflowed.</summary>
 public partial class WisdomOfTheNorth : Talent
 {
     public override string Name => TalentName;
@@ -19,7 +18,6 @@ public partial class WisdomOfTheNorth : Talent
                 if (ability != null) hero.ReduceCooldown(ability.Name, amount, now);
             }
         }
-        // "...for each Winters Orb you spend or that overflows your maximum."
         hero.OnResourceSpent += (resource, amount, now) =>
         {
             if (resource == Rime.WinterOrbsResource) ReduceCooldowns((int)amount, now);

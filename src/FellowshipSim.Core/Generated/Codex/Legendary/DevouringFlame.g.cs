@@ -4,19 +4,14 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 partial class DevouringFlame
 {
-    /// <summary>Devouring Flame, legendary power 616 of the game data.</summary>
     public const int PowerId = 616;
 
-    /// <summary>Pyromancer Codpiece, item 5900 of the game data.</summary>
     public const int LegsItemId = 5900;
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of item 5900.</summary>
     public const string LegsItemIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Icon_Firemage_FmCloth_Waist_R2_T0-legendary_full.webp";
 
-    /// <summary>Game data: the tuning values of legendary power 616.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>BoostsIncomingDamage.DamageMultiplier, Firemage.CastedSingleHeavyDot.Talent.BoostsIncomingDamage.DamageMultiplier</c> of legendary power 616; effect 3174.</summary>
         public const double BoostsIncomingDamageDamageMultiplier = 1.07;
     }
 

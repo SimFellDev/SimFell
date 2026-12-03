@@ -1,0 +1,32 @@
+# 0184. Raw fight fields keep the combat log's own meanings and numbers
+
+Status: Accepted
+
+## Context
+
+- A DungeonStart event's `level` is the run's difficulty.
+- A Heal event's `overheal` is its overheal. A shield buff's `absorb` is the damage the shield takes up.
+- A unit's `absorb` is the sum of the unit's absorbs' amounts after the event.
+- The combat log re-encodes the game's `EHitType`. The game's ordinals differ: Miss 1, Parry 2, Dodge 7, Block 8.
+  Counts of enemy-to-player damage in the 56 whole-fight files: Hit 132,275; Critical 1,316; Miss 5,099; Block 18,997;
+  Dodge 10,879; Parry 21,804.
+- Miss is amount 0 on enemy melee Attacks on a tank: 5,099 hits, 1,582 of Helena's 32,092 melee Attacks (4.9%).
+- Dodge (7) is amount 0. In 20 Helena fights 7 is on 1,486 of 32,092 melee Attacks (4.6%) against 0.05 dodge. In 16
+  Meiko fights 7 is on 6,463 of 24,161 (26.7%) against dodge 0.20 (base 0.05, Spirited Vortex +0.15; Meiko's parry is
+  0.10), with 8 on 8.7%.
+- A raw fight's top-level values other than its events are small.
+
+## Decision
+
+- `RawEvent.Level` has a DungeonStart event's level, the run's difficulty.
+- `RawEvent.Overheal` has a Heal event's overheal, and `RawEvent.Absorb` a shield buff's absorb.
+- `RawUnitResources.Absorb` has the log's absorb.
+- `RawHitType` numbers are the combat log's own: `Miss` 0, `Hit` 1, `Critical` 2, `Block` 4, `Dodge` 7, `Parry` 8.
+- `RawFightHead` keeps each head value as its own `JsonDocument` and leaves the documents undisposed.
+
+## Code
+
+- `src/FellowshipSim.Engine/Replay/RawEvent.cs`: `RawEvent.Level`, `RawEvent.Overheal`, `RawEvent.Absorb`
+- `src/FellowshipSim.Engine/Replay/RawUnitResources.cs`: `RawUnitResources.Absorb`
+- `src/FellowshipSim.Engine/Replay/RawHitType.cs`: `RawHitType`
+- `src/FellowshipSim.Engine/Replay/RawFightHead.cs`: `RawFightHead`

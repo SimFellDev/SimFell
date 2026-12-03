@@ -7,7 +7,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>Effect 2434 is off under Deadly Scheme: Active with its stack count kept, and the log reads so.</summary>
 public class MaraDeadlySchemeTests
 {
     private static readonly int StacksId = DeadlyScheme.Stacks.LogId;
@@ -17,7 +16,7 @@ public class MaraDeadlySchemeTests
     public void Active_Running_Out_With_No_Spend_Brings_The_Stacks_Back_At_40_Then_A_Spend_Shows_The_Count()
     {
         var (hero, ctx) = Mara();
-        Spend(hero, 240, 1); // Stacks past the Active threshold.
+        Spend(hero, 240, 1);
         Assert.False(hero.Auras.HasAura(DeadlyScheme.Stacks, SimTime.FromSeconds(1)));
 
         ctx.RunUntil(SimTime.FromSeconds(14));

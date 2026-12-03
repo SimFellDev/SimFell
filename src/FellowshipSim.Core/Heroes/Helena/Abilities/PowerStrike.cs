@@ -1,18 +1,11 @@
 namespace FellowshipSim.Core.Heroes.Helena.Abilities;
 
-/// <summary>
-/// Ability 982: "Perform a heavy strike, dealing 403.4% of Strength physical damage to target. VETERAN OF WAR: Power Strike
-/// reduces the cooldown of your Shield Slam and Shield Throw abilities by 2 seconds." Cooldown 6s, shortened by Haste at
-/// the cast.
-/// </summary>
 public partial class PowerStrike : HelenaAbility
 {
     public const double ReductionSeconds = 2.0;
 
-    /// <summary>Multipliers on the hit against its enemy (Sharpened Blade).</summary>
     public List<Func<SimulationContext, EnemyTarget, double>> TargetMultipliers { get; } = new();
 
-    /// <summary>Raised as the cast resolves (Sword &amp; Board).</summary>
     public event Action<SimulationContext>? Struck;
 
     public PowerStrike(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)

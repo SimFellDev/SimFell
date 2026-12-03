@@ -1,4 +1,3 @@
-/* Over every layer but the tooltip, bottom centre of the window; the clicks between toasts reach the page. */
 .toasts {
   position: fixed;
   bottom: 20px;

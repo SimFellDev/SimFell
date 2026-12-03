@@ -2,20 +2,8 @@ using FellowshipSim.Core.Customization.WeaponAbilities;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Sahril's Wrath (Sahril's Arms), over every hero that can have it (Gunde, Mara, Tariq): "Instantly deal 2109% fire damage to all
-/// enemies within a 1000 radius. You gain 1 stack of Sundering Wrath for each enemy hit up to a maximum of 5 stacks, granting you +6%
-/// additional critical strike chance per stack for 20 seconds. Can be cast during Global Cooldown."
-///
-/// Its cooldown, and casting it during the global cooldown, are in WeaponCooldowns.cs.
-/// </summary>
 public class WeaponSahrilsWrath
 {
-    // ---- Sahril's Wrath
-
-    /// <summary>
-    /// Sahril's Wrath deals 2109% of your main stat, times your class's balancing aura (Gunde 1.0, Mara 1.04, Tariq 1.0).
-    /// </summary>
     [Theory]
     [InlineData("Gunde", 1.0)]
     [InlineData("Mara", 1.04)]
@@ -29,11 +17,6 @@ public class WeaponSahrilsWrath
         AssertRatio(21.09 * balancing, f.Damage<SahrilsWrath>().Single().Value / f.MainStat());
     }
 
-    /// <summary>
-    /// Sahril's Wrath hits every enemy, and beyond 1 enemy each takes sqrt(1 / enemies) of it.
-    ///
-    /// From the game data (a threshold of 1 enemy).
-    /// </summary>
     [Theory]
     [InlineData("Gunde", 2)]
     [InlineData("Gunde", 5)]
@@ -60,11 +43,6 @@ public class WeaponSahrilsWrath
         foreach (double hit in crowdHits) check.Ratio(Math.Sqrt(1.0 / enemies), hit / aloneHit);
     }
 
-    // ---- Sundering Wrath
-
-    /// <summary>
-    /// Sahril's Wrath gives a stack of Sundering Wrath for each enemy hit, up to 5, and each stack gives 6% crit chance.
-    /// </summary>
     [Theory]
     [InlineData("Gunde", 1)]
     [InlineData("Gunde", 3)]
@@ -91,7 +69,6 @@ public class WeaponSahrilsWrath
         check.Equal(0.06 * stacks, f.CritChance());
     }
 
-    /// <summary>Sundering Wrath lasts 20 seconds.</summary>
     [Theory]
     [InlineData("Gunde")]
     [InlineData("Mara")]

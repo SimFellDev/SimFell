@@ -8,10 +8,6 @@ using FellowshipSim.UI.Build;
 
 namespace FellowshipSim.Tests.Services;
 
-/// <summary>
-/// The build editor's augmentation kinds and stat enchants: a build's ratings are without its enchants, the enchants add
-/// their rating to both their stats, and a log's character sheet already counts them.
-/// </summary>
 public class StatEnchantTests
 {
     private static StatEnchant CritSpirit => StatEnchant.Find(67)!;
@@ -67,7 +63,6 @@ public class StatEnchantTests
     [Fact]
     public void A_Logs_Enchants_Become_Stat_Enchants_And_Its_Ratings_Are_The_Gears()
     {
-        // As a log has it: two items enchanted with Banshee's Cunning (enchant 67, Crit + Spirit), 12 and 6 rating.
         var combatant = JsonNode.Parse("""
             {
               "intellect": 300, "stamina": 400, "crit": 150, "haste": 100, "expertise": 80, "spirit": 90,
@@ -81,11 +76,9 @@ public class StatEnchantTests
             }
             """)!.AsObject();
 
-        // The weapon tree's enchant nodes add 6 rating (one slot) per point.
         var build = CharacterReader.FromCombatantInfo(combatant, "player", "Rime");
         Assert.Equal([new BuildEntry(67, 24, "Banshee's Cunning"), new BuildEntry(65, 6)], build.StatEnchants);
         Assert.DoesNotContain(build.Augmentations, a => a.Id is 65 or 67 or 69);
-        // The stats are the gear's own (its items' attributes), not the log's totals.
         Assert.Equal(120, build.PrimaryStat);
         Assert.Equal(200, build.Stamina);
         Assert.Equal(70, build.CritRating);

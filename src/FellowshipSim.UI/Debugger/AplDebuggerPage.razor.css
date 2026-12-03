@@ -31,7 +31,6 @@
   font-size: 13px;
 }
 
-/* The seed in the Fight settings card, laid out as that card's fields (FightCards.razor.css). */
 .seed {
   display: flex;
   align-items: flex-end;
@@ -50,15 +49,6 @@
   width: 130px;
   height: 36px;
   font-size: 14px;
-  text-align: right;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.seed input::-webkit-outer-spin-button,
-.seed input::-webkit-inner-spin-button {
-  margin: 0;
-  -webkit-appearance: none;
 }
 
 .seed button {
@@ -94,7 +84,6 @@
   white-space: pre;
 }
 
-/* Run fight scrolls the decisions to the top, under the web app's pinned top bar. */
 .decisions {
   scroll-margin-top: calc(var(--header-height, 0px) + 12px);
 }

@@ -1,7 +1,3 @@
-/*
-  A review page shown in the app (reviewView.js): the review generator's stylesheet with the app's colours and fonts.
-  The page's own stylesheet stays in the file for when it is saved and opened on its own.
-*/
 :host {
   display: block;
   --panel: var(--surface);

@@ -1,5 +1,8 @@
 {
   "appHost": {
     "path": "src/FellowshipSim.AppHost/FellowshipSim.AppHost.csproj"
+  },
+  "sdk": {
+    "version": "17.0.0"
   }
 }

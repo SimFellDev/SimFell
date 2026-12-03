@@ -1,10 +1,5 @@
 namespace FellowshipSim.UI.Apl;
 
-/// <summary>
-/// A component's text once it has stayed the same for a delay (<see cref="Text"/>), and the engine's check of that text
-/// (<see cref="Result"/>). The first text is settled at once. <paramref name="dispatch"/> runs each change on the
-/// component's renderer and re-renders it. With <paramref name="list"/>, the text is a whole action list.
-/// </summary>
 public sealed class DebouncedCheck(ExpressionChecks checks, TimeSpan delay, Func<Action, Task> dispatch, bool list = false) : IDisposable
 {
     private string? _hero;
@@ -14,13 +9,10 @@ public sealed class DebouncedCheck(ExpressionChecks checks, TimeSpan delay, Func
     private CancellationTokenSource? _timer;
     private bool _disposed;
 
-    /// <summary>The text, once it has stayed the same for the delay.</summary>
     public string Text { get; private set; } = "";
 
-    /// <summary>The check of <see cref="Text"/> or of an earlier text while it loads; null while <see cref="Text"/> is blank.</summary>
     public CheckedText? Result => string.IsNullOrWhiteSpace(Text) ? null : _result;
 
-    /// <summary>Takes the component's hero and text. Call it from <c>OnParametersSet</c>.</summary>
     public void Set(string hero, string text)
     {
         if (_latest == null)

@@ -1,14 +1,3 @@
-// Measures the built-in default list of the damage pattern (FellowshipSim.Core.Engine.DamagePatternDefaults) with the
-// pattern reader (FellowshipSim.Engine.Replay.PatternReader) over the whole-fight files in data/fights
-// (<report>_fight<N>.raw.json, every party member's events) of the current patch (GamePatch.Current.Covers of the report's
-// start).
-//
-//     dotnet run tools/measure-damage-pattern.cs [-- <fights folder>]
-//
-// It prints the files read and refused, the dungeons, the boss and trash seconds, each line's group (hits, casts, fights,
-// the median base amount, the logs' base amount a second, presets and schools, bursts, a damage over time's periods and
-// durations), the incoming_hit lines of every file together, the distributions behind the tank buster threshold and the
-// burst gap, and each file's pattern rate against its log's.
 #:project ../src/FellowshipSim.Engine/FellowshipSim.Engine.csproj
 #:property PublishAot=false
 using System.Globalization;
@@ -90,7 +79,6 @@ double simAll = all.Kinds().Sum(k => all.PatternRate(k) * all.Seconds(k.Phase)) 
 Console.WriteLine($"Base amount a second, every file: log {logAll:F2}, pattern {simAll:F2} ({simAll / logAll:F5})");
 Console.WriteLine();
 
-// The tank buster threshold: the base amounts of the casts on the tank alone that are no auto attack and no damage over time.
 var onTank = all.Groups.Where(g => g.Target == IncomingHitTarget.Tank && g.Name is PatternReader.TankBuster or PatternReader.PhysicalHit or PatternReader.Spell)
     .SelectMany(g => g.Amounts).Order().ToList();
 var auto = all.Groups.Where(g => g.Name == PatternReader.AutoAttack).SelectMany(g => g.Amounts).Order().ToList();

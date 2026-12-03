@@ -7,11 +7,6 @@
 @inject Visitor Visitor
 @inject IJSRuntime JS
 @inject DungeonImport Dungeons
-@*
-    The dungeon of a dungeon fight (FightCards): its name and the saved dungeons, its comment, time limit and affixes,
-    then its pulls in the order they run, each built as an action of the action-list editor. Import reads a fight's dungeon from
-    its log link, or a dungeon profile from a file or pasted; Export shows the profile text.
-*@
 <Card Title="Dungeon">
     <div class="row toolbar">
         <input aria-label="Dungeon name" placeholder="Dungeon name" autocomplete="off"
@@ -43,7 +38,6 @@
     </div>
     @if (_exportOpen)
     {
-        @* The dungeon as a profile, the text Import reads; it follows the dungeon while it shows. *@
         <div class="export">
             <textarea aria-label="Dungeon profile" readonly spellcheck="false" rows="8">@State.Dungeon.Format()</textarea>
             <div class="row">
@@ -71,14 +65,6 @@
             Time limit (s)
             <input type="number" min="1" step="any" @bind:get="State.Dungeon.TimeLimitSeconds" @bind:set="v => Change(State.Dungeon with { TimeLimitSeconds = v })" />
         </label>
-        @foreach (var affix in DungeonAffix.All)
-        {
-            string key = affix.Key;
-            <label @key="key" class="field check" data-tooltip="The run's dungeon affix @affix.Name">
-                @affix.Name
-                <input type="checkbox" @bind:get="State.Dungeon.Affixes.Contains(key)" @bind:set="on => SetAffix(key, on)" />
-            </label>
-        }
         @if (DifficultyShown)
         {
             <label class="field">
@@ -91,6 +77,22 @@
                 </select>
             </label>
         }
+    </div>
+
+    <div class="affixes" role="group" aria-label="Dungeon affixes">
+        <span class="affixes-label">Affixes</span>
+        <div class="affix-grid">
+            @foreach (var affix in DungeonAffix.All)
+            {
+                string key = affix.Key;
+                bool on = State.Dungeon.Affixes.Contains(key);
+                <label @key="key" class="affix @(on ? "taken" : "")" data-tooltip="@affix.Description">
+                    <input type="checkbox" @bind:get="on" @bind:set="v => SetAffix(key, v)" />
+                    <GameIcon Url="@affix.Icon" Size="28" />
+                    <span class="name">@affix.Name</span>
+                </label>
+            }
+        </div>
     </div>
 
     <ol class="pulls">
@@ -120,7 +122,6 @@
 
 @if (_importOpen)
 {
-    @* Import: a fight's dungeon from its log link, or a dungeon profile from a file or pasted. Clicking outside it closes it. *@
     <div class="modal-layer" @onclick="CloseImport" @onkeydown="OnImportKeyDown">
         <div class="modal small-dialog import-dialog" role="dialog" aria-modal="true" aria-labelledby="dungeon-import-title" @onclick:stopPropagation="true">
             <div class="modal-head">
@@ -169,31 +170,22 @@
 @code {
     [CascadingParameter] private ToastProvider Toasts { get; set; } = null!;
 
-    /// <summary>The fight's settings: the Sim page's, or the APL Debugger's own.</summary>
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
 
     [Parameter] public EventCallback OnChanged { get; set; }
 
-    /// <summary>
-    /// False where a fight's log link imports on the Damage pattern card (a tank's or a healer's Sim page with incoming
-    /// damage): the dialog takes a dungeon profile alone.
-    /// </summary>
     [Parameter] public bool LogLink { get; set; } = true;
 
-    // The Difficulty field shows once the engine models each enemy.
     private static readonly bool DifficultyShown = false;
 
-    /// <summary>Largest dungeon file the card reads.</summary>
     private const long MaxDungeonBytes = 1024 * 1024;
 
     private IReadOnlyList<DungeonEntry> _saved = [];
     private MessageState _status = MessageState.None;
     private int _pickerKey;
-    // The step waiting on the unsaved changes (open another dungeon).
     private (string What, Func<Task> Then)? _pending;
     private bool _exportOpen;
 
-    // The Import dialog: its link, its profile text, status and focus.
     private bool _importOpen, _importBusy, _focusLink;
     private string _importLink = "", _importText = "";
     private MessageState _importStatus = MessageState.None;
@@ -214,12 +206,10 @@
 
     private bool CanRevert => Picked != null && State.HasDungeonEdits;
 
-    /// <summary>"Pull" or "pulls" with the count.</summary>
     private static string PullsText(int count) => $"{count} {(count == 1 ? "pull" : "pulls")}";
 
     private int CommentRows => Math.Max(1, (State.Dungeon.Comment ?? "").Split('\n').Length);
 
-    // The dungeon's affixes with or without one, in the order of DungeonAffix.All.
     private Task SetAffix(string key, bool on) => Change(State.Dungeon with
     {
         Affixes = DungeonAffix.All.Select(a => a.Key).Where(k => k == key ? on : State.Dungeon.Affixes.Contains(k)).ToList(),
@@ -227,9 +217,6 @@
 
     private Task SetComment(string comment) => Change(State.Dungeon with { Comment = string.IsNullOrWhiteSpace(comment) ? null : comment });
 
-    /// <summary>
-    /// A new pull of one group with a default duration and downtime; <see cref="DungeonEditor.Insert"/> names it.
-    /// </summary>
     private static DungeonPull NewPull(EnemyGroup group) => new("", [group], DurationSeconds: 60, DowntimeSeconds: 20);
 
     protected override async Task OnInitializedAsync()
@@ -282,7 +269,6 @@
         }
         catch (Exception e) when (e is FormatException or KeyNotFoundException)
         {
-            // The editor keeps its dungeon; the picker keeps the one that did not open, so it can be deleted.
             State.DungeonValue = ValueOf(entry);
             _status = MessageState.Error(entry.BuiltIn ? e.Message : $"{e.Message} Delete it, or fix its file.");
         }
@@ -407,10 +393,8 @@
         if (e.Key == "Escape") CloseImport();
     }
 
-    // The link's fight when the link has text, else the pasted profile.
     private Task ImportAsync() => LogLink && _importLink.Trim().Length > 0 ? FindFightAsync() : ImportTextAsync();
 
-    // The link's fight: its pulls, enemies and pull durations. A failure shows as a toast, and the dialog stays open.
     private async Task FindFightAsync()
     {
         if (_importBusy) return;
@@ -419,7 +403,6 @@
         try
         {
             var (dungeon, currentPatch) = await Dungeons.ReadAsync(_importLink);
-            // A saved dungeon's name is a file name.
             await UseImported(dungeon with { Name = ActionListStore.ValidName(dungeon.Name, "Imported dungeon") });
             if (!currentPatch)
             {
@@ -450,7 +433,6 @@
         }
     }
 
-    /// <summary>Puts the file's text in the profile field and imports it.</summary>
     private async Task LoadFileAsync(InputFileChangeEventArgs e)
     {
         try
@@ -466,7 +448,6 @@
         await ImportTextAsync();
     }
 
-    // The imported dungeon in the editor, as changes not saved; the dialog closes.
     private Task UseImported(DungeonProfile dungeon)
     {
         Editor.CloseAll();

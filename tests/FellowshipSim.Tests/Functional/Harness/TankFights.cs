@@ -5,38 +5,22 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Monte Carlo sims of a tank (Helena, role <see cref="Role.Tank"/>) casting Shield Slam with <c>incoming_damage=true</c>:
-/// the fight's external healing rule (<see cref="ExternalHealing"/>) is on, and a test schedules the hits, heals and absorbs at
-/// each fight's start (the first cast), as <see cref="IncomingFights"/> does. The fight's damage pattern is <see cref="NoHits"/>,
-/// so the fight's hits are the test's alone.
-/// </summary>
 public static class TankFights
 {
     public const string Actions = "actions=shield_slam";
 
-    /// <summary>A damage pattern of no hit: <c>incoming_hit=none</c>.</summary>
     public static readonly DamagePattern NoHits = DamagePattern.None;
 
-    /// <summary>A Helena build of <paramref name="maxHealth"/> max health (<see cref="CharacterBuild.MaxHealth"/>).</summary>
     public static CharacterBuild Build(double maxHealth) => new() { Hero = "Helena", Stamina = 500, PrimaryStat = 200, MaxHealth = maxHealth };
 
-    /// <summary>The fight of a tank's sim: incoming damage, no pattern hit, restores <paramref name="interval"/> seconds after their hits.</summary>
     public static FightOptions Options(double interval = ExternalHealing.DefaultInterval, bool deaths = true) =>
         new() { IncomingDamage = true, Pattern = NoHits, ExternalHealingInterval = interval, Deaths = deaths };
 
-    /// <summary>
-    /// A simulator of a tank of <paramref name="maxHealth"/> whose fights call <paramref name="schedule"/> at their start with
-    /// the fight's context and its test ability. With <paramref name="scripted"/>, the fight's incoming hits and heals have
-    /// the outcomes of a <see cref="ScriptedIncomingHits"/> and a <see cref="ScriptedHeals"/>; without, they roll.
-    /// </summary>
     public static MonteCarloSimulator Simulator(double maxHealth, Action<SimulationContext, IncomingFights.TestHeal, ScriptedIncomingHits?> schedule,
         bool scripted = true) =>
         new(() =>
         {
             var hero = HeroImporter.Import(Build(maxHealth));
-            // The hits are the test's alone, whole: the tank's own passive, Toughness's reduction and Shield Slam's Lingering
-            // Concussion are off.
             hero.FightBegun += _ => hero.Auras.Remove(TankReducedIncomingDamage.Aura, SimTime.Zero);
             hero.OnCastCompleted += (_, _, now) =>
             {
@@ -61,10 +45,6 @@ public static class TankFights
             return hero;
         }, AplParser.ParseScript(Actions));
 
-    /// <summary>
-    /// A schedule of rolled hits and heals on the tank: Strike each second and Blast each 3 s, each of a share of
-    /// <paramref name="maxHealth"/> with a spread, and a heal each 4 s.
-    /// </summary>
     public static Action<SimulationContext, IncomingFights.TestHeal, ScriptedIncomingHits?> Rolled(double maxHealth) => (ctx, heal, _) =>
     {
         for (int i = 0; i < 60; i++)

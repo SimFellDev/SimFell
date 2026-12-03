@@ -2,46 +2,28 @@ using Microsoft.JSInterop;
 
 namespace FellowshipSim.Web;
 
-/// <summary>
-/// The browser app's data folder. Its files are in the browser runtime's in-memory file system at <see cref="Root"/>, so
-/// every store that reads and writes the folder (reviews, settings, builds, action lists, sims) runs as it does on a
-/// computer; storage.js keeps a copy of each file in the browser's IndexedDB. The copies come back at start
-/// (<see cref="RestoreAsync"/>), and a changed or removed file is copied every couple of seconds (<see cref="KeepSaving"/>).
-/// The browser keeps the newest <see cref="FellowshipSim.UI.Services.SimResultLibrary.DefaultKeep"/> sims besides the
-/// favorites, as every app does, and <see cref="KeptReviews"/> reviews. It keeps no downloaded fight and no replay script here (<see cref="NotKept"/>): a
-/// fight is hundreds of MB once read, so a sim worker downloads and replays it (<see cref="WorkerFightReviewer"/>), and
-/// keeps the newest fights in a store of its own that the page never loads (sim/fights.js).
-/// </summary>
 public sealed class BrowserDataFolder(IJSRuntime js)
 {
     public const string Root = "/simfell";
 
-    /// <summary>Reviews kept: each page is several MB, all of it in the page's memory.</summary>
     public const int KeptReviews = 10;
 
-    /// <summary>
-    /// What the browser keeps nothing of: raw fights, replay scripts, and an API client a visitor saved before the app
-    /// stopped taking one.
-    /// </summary>
     private static readonly string[] NotKept = ["fights/", "scripts/", "settings.json"];
 
     private static readonly TimeSpan SaveEvery = TimeSpan.FromSeconds(2);
 
-    // Each file copied, by its path under Root: its length and when it was written, as copied.
     private readonly Dictionary<string, (long Length, DateTime Written)> _copied = new(StringComparer.Ordinal);
     private IJSObjectReference? _storage;
 
     private async Task<IJSObjectReference> StorageAsync() =>
         _storage ??= await js.InvokeAsync<IJSObjectReference>("import", "./storage.js");
 
-    /// <summary>Writes every file the browser keeps into the data folder.</summary>
     public async Task RestoreAsync()
     {
         Directory.CreateDirectory(Root);
         var storage = await StorageAsync();
         foreach (string key in await storage.InvokeAsync<string[]>("list"))
         {
-            // An earlier version kept fights: they go without being read.
             if (NotKept.Any(key.StartsWith))
             {
                 await storage.InvokeVoidAsync("remove", key);
@@ -54,7 +36,6 @@ public sealed class BrowserDataFolder(IJSRuntime js)
         }
     }
 
-    /// <summary>Copies the folder's changes to the browser's storage from now on, every <see cref="SaveEvery"/>.</summary>
     public void KeepSaving() => _ = SaveLoopAsync();
 
     private async Task SaveLoopAsync()
@@ -73,7 +54,6 @@ public sealed class BrowserDataFolder(IJSRuntime js)
         }
     }
 
-    /// <summary>Drops what the browser does not keep, then copies each new or changed file and forgets each removed one.</summary>
     public async Task SaveAsync()
     {
         Prune();
@@ -95,7 +75,6 @@ public sealed class BrowserDataFolder(IJSRuntime js)
         }
     }
 
-    // No fight or replay script stays (a review writes its script); the newest reviews stay, the rest go.
     private static void Prune()
     {
         foreach (string path in NotKept.Select(p => Path.Combine(Root, p)))
@@ -118,7 +97,6 @@ public sealed class BrowserDataFolder(IJSRuntime js)
         return (file.Length, file.LastWriteTimeUtc);
     }
 
-    // A storage key as a path under Root; null for one that would leave it.
     private static string? PathOf(string key)
     {
         string path = Path.GetFullPath(Path.Combine(Root, key));

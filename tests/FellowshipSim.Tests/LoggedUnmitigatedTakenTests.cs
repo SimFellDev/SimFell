@@ -1,6 +1,5 @@
 namespace FellowshipSim.Tests;
 
-/// <summary>The log's unmitigated damage of each member (<see cref="LoggedUnmitigatedTaken"/>), as numbers.</summary>
 public class LoggedUnmitigatedTakenTests
 {
     [Fact]

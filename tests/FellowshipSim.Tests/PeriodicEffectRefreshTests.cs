@@ -4,10 +4,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// <see cref="PeriodicEffect.Refresh"/> restarts a hasted effect's duration and keeps its period timer: the tick after the
-/// refresh comes when it was due.
-/// </summary>
 public class PeriodicEffectRefreshTests
 {
     [Theory]
@@ -29,7 +25,6 @@ public class PeriodicEffectRefreshTests
         var effect = PeriodicEffect.BeginHasted(ctx, hero, "Test Dot", 2.6 * period, 1.0, tickOnStart: false, partialFinalTick: false,
             onTick: (c, _) => ticks.Add(c.CurrentTime.TotalSeconds), onEnd: (c, _) => ended = c.CurrentTime.TotalSeconds,
             damageLogId: 1_999_003, target: enemy, damageOverTime: damageOverTime);
-        // Halfway between the first and second ticks, the duration restarts at 2.6 periods: it now runs out at 4.1 periods.
         bool refreshed = false;
         ctx.Schedule(SimTime.FromSeconds(1.5 * period), c => refreshed = effect.Refresh(c, 2.6 * period), "refresh");
 

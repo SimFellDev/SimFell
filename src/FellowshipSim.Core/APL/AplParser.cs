@@ -7,20 +7,14 @@ using Superpower.Tokenizers;
 
 namespace FellowshipSim.Core.APL;
 
-/// <summary>
-/// Parses SimulationCraft-style action lists: one action per line, written <c>actions+=/name,if=expr</c>,
-/// <c>actions=name</c> or <c>name,if=expr</c>. Lines starting with '#' are comments.
-/// </summary>
 public static class AplParser
 {
-    // Actions that control the list rather than cast an ability.
     internal static readonly HashSet<string> SkippedActions = ["snapshot_stats"];
 
     private static readonly TextParser<TextSpan> Word = Span.WithAll(c => char.IsLetterOrDigit(c) || c is '_' or '.');
 
     private static bool IsNumber(string text) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
 
-    // The words 'and', 'or' and 'not' are the operators '&', '|' and '!'.
     private static TextParser<TextSpan> Keyword(string keyword) =>
         Word.Where(w => w.ToStringValue().Equals(keyword, StringComparison.OrdinalIgnoreCase), keyword);
 
@@ -82,7 +76,6 @@ public static class AplParser
     private static IAplExpression Binary(BinaryOperator op, IAplExpression left, IAplExpression right) =>
         new BinaryOpExpression(left, op, right);
 
-    /// <summary>A left-associative precedence level over <paramref name="operand"/> for the given operators.</summary>
     private static TokenListParser<AplToken, IAplExpression> Level(TokenListParser<AplToken, IAplExpression> operand, params BinaryOperator[] operators) =>
         Parse.Chain(
             Token.Matching<AplToken>(kind => InfixOperator(kind) is { } op && operators.Contains(op), string.Join(" or ", operators.Select(o => $"`{o.Symbol()}`")))
@@ -94,7 +87,6 @@ public static class AplParser
         Token.EqualTo(AplToken.Number)
             .Select(t => (IAplExpression)new ConstantExpression(double.Parse(t.ToStringValue(), NumberStyles.Float, CultureInfo.InvariantCulture)));
 
-    // An aggregate over every enemy in combat: 'min' or 'max', then ':', before a path.
     private static readonly TokenListParser<AplToken, string?> Aggregate =
         (from name in Token.EqualTo(AplToken.Identifier).Where(t => AplEnemyAggregates.ByPrefix.ContainsKey(t.ToStringValue()), "`min` or `max`")
          from colon in Token.EqualTo(AplToken.Colon)
@@ -109,7 +101,6 @@ public static class AplParser
         Parse.Ref(() => Expression!).Between(Token.EqualTo(AplToken.LParen), Token.EqualTo(AplToken.RParen))
             .Select(inner => (IAplExpression)new GroupExpression(inner));
 
-    // Call: a function's name, then its arguments in parentheses, separated by ','.
     private static readonly TokenListParser<AplToken, IAplExpression> Call =
         (from name in Token.EqualTo(AplToken.Identifier).Where(t => AplFunctions.ByName.ContainsKey(t.ToStringValue()), "function")
          from open in Token.EqualTo(AplToken.LParen)
@@ -126,43 +117,34 @@ public static class AplParser
         from operand in Parse.Ref(() => Primary!)
         select (IAplExpression)new UnaryOpExpression(op, operand);
 
-    // Primary: '!' Primary, '-' Primary, '(' Expression ')', Number, Call, Property
     private static readonly TokenListParser<AplToken, IAplExpression> Primary =
         Prefixed.Or(Group).Or(Constant).Or(Call).Or(Property);
 
-    // Product: '*', '%' (divide), '%%' (remainder)
     private static readonly TokenListParser<AplToken, IAplExpression> Product =
         Level(Primary, BinaryOperator.Multiply, BinaryOperator.Divide, BinaryOperator.Modulo);
 
-    // Sum: '+', '-'
     private static readonly TokenListParser<AplToken, IAplExpression> Sum =
         Level(Product, BinaryOperator.Add, BinaryOperator.Subtract);
 
-    // Comparison: '=', '==', '!=', '<', '<=', '>', '>='
     private static readonly TokenListParser<AplToken, IAplExpression> Comparison = Level(Sum,
         BinaryOperator.Equal, BinaryOperator.NotEqual, BinaryOperator.Less, BinaryOperator.LessEqual, BinaryOperator.Greater, BinaryOperator.GreaterEqual);
 
-    // Logical AND: '&'
     private static readonly TokenListParser<AplToken, IAplExpression> Conjunction = Level(Comparison, BinaryOperator.And);
 
-    // Logical OR: '|'
     private static readonly TokenListParser<AplToken, IAplExpression> Expression = Level(Conjunction, BinaryOperator.Or);
 
-    // List prefix: 'actions' or 'actions.<list>', then '=' or '+=', then an optional '/'. Returns the list's name.
     private static readonly TokenListParser<AplToken, string> ListPrefix =
         (from list in Token.EqualTo(AplToken.Identifier).Where(t => AplActionLine.ListOf(t.ToStringValue()) != null, "`actions` or `actions.<list>`")
          from assign in Token.EqualTo(AplToken.Equal).Or(Token.EqualTo(AplToken.PlusEqual))
          from slash in Token.EqualTo(AplToken.Slash).OptionalOrDefault()
          select AplActionLine.ListOf(list.ToStringValue())!).Try();
 
-    // Target selection: 'first', 'min' or 'max', then ':'.
     private static readonly TokenListParser<AplToken, AplTargetSelection> Selection =
         (from name in Token.Matching<AplToken>(kind => kind == AplToken.Identifier, "target selection")
              .Where(t => Enum.TryParse<AplTargetSelection>(t.ToStringValue(), ignoreCase: true, out _), "`first`, `min` or `max`")
          from colon in Token.EqualTo(AplToken.Colon)
          select Enum.Parse<AplTargetSelection>(name.ToStringValue(), ignoreCase: true)).Try();
 
-    // Argument: ',' key '=' Expression, or ',' 'target_if' '=' [Selection] Expression. Only 'if' and 'target_if' have an effect.
     private static readonly TokenListParser<AplToken, (string Key, AplTargetSelection? Selection, IAplExpression Value)> Argument =
         from comma in Token.EqualTo(AplToken.Comma)
         from key in Token.EqualTo(AplToken.Identifier)
@@ -189,7 +171,6 @@ public static class AplParser
                  .Select(a => new AplArgument(a.Key, a.Value))
                  .ToList())).AtEnd();
 
-    /// <summary>The script's action lists. A list named by <c>run_action_list</c> or <c>call_action_list</c> has a line of its own.</summary>
     public static AplActionLists ParseScript(string script)
     {
         var lists = new Dictionary<string, List<AplAction>>();
@@ -237,7 +218,6 @@ public static class AplParser
         return new AplActionLists(lists);
     }
 
-    /// <summary>The action on one line, or null for an action in <see cref="SkippedActions"/>.</summary>
     public static AplAction? ParseActionLine(string line) => ToAction(ParseActionSyntax(line), line);
 
     private static AplAction? ToAction(AplActionLine syntax, string line)
@@ -278,6 +258,7 @@ public static class AplParser
             UseWhileCasting = listAction == null && syntax.Flag(AplActionLine.UseWhileCastingKey),
             InterruptIf = listAction == null ? OfAction(syntax.Argument(AplActionLine.InterruptIfKey), syntax.Name) : null,
             InterruptImmediate = listAction == null && syntax.Flag(AplActionLine.InterruptImmediateKey),
+            TargetAlly = listAction == null && syntax.Flag(AplActionLine.TargetAllyKey),
             RawLine = line
         };
     }
@@ -306,10 +287,6 @@ public static class AplParser
         return new AplVariable(name.PropertyPath, op, value, @default);
     }
 
-    /// <summary>
-    /// <paramref name="expression"/> with the paths an action reads about its own ability ("refreshable") written as the
-    /// scoped paths they stand for (<see cref="PropertyExpression.OfAction"/>).
-    /// </summary>
     private static IAplExpression? OfAction(IAplExpression? expression, string ability) => expression switch
     {
         PropertyExpression p when PropertyExpression.OfAction(p.PropertyPath, ability) is { } path => new PropertyExpression(path),
@@ -320,11 +297,9 @@ public static class AplParser
         _ => expression,
     };
 
-    /// <summary>One action line as written, including the list name and the actions that control the list.</summary>
     public static AplActionLine ParseActionSyntax(string line) => ActionLine.Parse(Tokenizer.Tokenize(line));
 
     public static IAplExpression ParseExpression(string text) => Expression.AtEnd().Parse(Tokenizer.Tokenize(text));
 
-    /// <summary>The tokens of <paramref name="text"/>, or the tokenizer's error (the text has a character no token starts with).</summary>
     public static Result<TokenList<AplToken>> Tokenize(string text) => Tokenizer.TryTokenize(text);
 }

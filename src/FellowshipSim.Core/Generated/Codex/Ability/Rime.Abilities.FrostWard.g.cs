@@ -4,34 +4,24 @@ namespace FellowshipSim.Core.Heroes.Rime.Abilities;
 
 partial class FrostWard
 {
-    /// <summary>Frost Ward, ability 1015 of the game data.</summary>
     public const int AbilityId = 1015;
 
-    /// <summary>Game data: <c>name</c> of ability 1015.</summary>
     public const string AbilityName = "Frost Ward";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1015.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Rime_SelfDefenceBuff_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1015.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Defensive;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 1015.</summary>
     public const int AbilityCooldown = 30;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1015.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>duration</c> of ability 1015.</summary>
     public const int AbilityDuration = 4;
 
-    /// <summary>Game data: the tuning values of ability 1015.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>GMMC_Rime_SelfDefenceBuff_Duration_C</c> of ability 1015.</summary>
         public const int GMMCRimeSelfDefenceBuffDurationC = 4;
 
-        /// <summary>Game data: tuning <c>IncomingDamageScaler</c> of ability 1015; IncomingDamageMultiplier MultiplyCompound.</summary>
         public const double IncomingDamageScaler = 0.6;
     }
 }

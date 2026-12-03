@@ -4,40 +4,28 @@ namespace FellowshipSim.Core.Heroes.Vigour.Talents;
 
 partial class MeticulousRunesmith
 {
-    /// <summary>Meticulous Runesmith, talent 179 of the game data.</summary>
     public const int TalentId = 179;
 
-    /// <summary>Game data: <c>name</c> of talent 179.</summary>
     public const string TalentName = "Meticulous Runesmith";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 179.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_LightPortal_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 179.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>AbsorbConsumptionScaler, Vigor.SkillshotAoeProjectile.Talent.HealAppliesAbsorb.AbsorbConsumptionScaler</c> of talent 179; Meticulous Runesmith (ability 1563).</summary>
         public const double AbsorbConsumptionScaler = 0.5;
 
-        /// <summary>Game data: tuning <c>AbsorbDuration, Vigor.SkillshotAoeProjectile.Talent.HealAppliesAbsorb.AbsorbDuration</c> of talent 179; Meticulous Runesmith (ability 1563).</summary>
         public const int AbsorbDuration = 12;
 
-        /// <summary>Game data: tuning <c>AbsorbValueIntellectLimit, Vigor.SkillshotAoeProjectile.Talent.HealAppliesAbsorb.AbsorbValueIntellectLimit</c> of talent 179; Meticulous Runesmith (ability 1563).</summary>
         public const int AbsorbValueIntellectLimit = 9;
 
-        /// <summary>Game data: tuning <c>HealToAbsorbScaler, Vigor.SkillshotAoeProjectile.Talent.HealAppliesAbsorb.HealToAbsorbScaler</c> of talent 179; Meticulous Runesmith (ability 1563).</summary>
         public const double HealToAbsorbScaler = 0.5;
 
-        /// <summary>Game data: tuning <c>PingPong.PassiveDamageAndHealScaler, Vigor.SkillshotAoeProjectile.Talent.PingPong.PassiveDamageAndHealScaler</c> of talent 179; Dawnbreaker Orb (ability 992).</summary>
         public const double PingPongPassiveDamageAndHealScaler = 1.25;
 
-        /// <summary>Game data: tuning <c>ReducedIncomingDamage.IncomingDamageMultiplier, Vigor.SingleTargetAbsorb.Talent.ReducedIncomingDamage.IncomingDamageMultiplier</c> of talent 179; Sacred Barrier (effect 1297), IncomingDamageMultiplier MultiplyCompound.</summary>
         public const double ReducedIncomingDamageIncomingDamageMultiplier = 0.9;
 
-        /// <summary>Game data: tuning <c>SpiritProcBuff.NextRuneSpenderIncreasedPower.Multiplier, Vigor.Talent.SpiritProcBuff.NextRuneSpenderIncreasedPower.Multiplier</c> of talent 179; Harmonizing Refractions (effect 2294).</summary>
         public const double SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier = 1.5;
 
-        /// <summary>Game data: tuning <c>Vigor.SkillshotAoeProjectile.Talent.IncreasedCriticalStrikeChance</c> of talent 179; Dawnbreaker Orb (ability 992), CritChance Additive.</summary>
         public const double SkillshotAoeProjectileTalentIncreasedCriticalStrikeChance = 0.25;
     }
 

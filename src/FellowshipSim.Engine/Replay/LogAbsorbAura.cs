@@ -2,11 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// An absorb's <c>applybuff</c>, <c>refreshbuff</c> or <c>removebuff</c> with the player as caster or target: its log ID, its
-/// caster and target (actor IDs), its <c>absorb</c> (the amount at an application, the amount left at a removal, none at a
-/// refresh) and its duration.
-/// </summary>
 public class LogAbsorbAura
 {
     [JsonPropertyName("t")] public double Time { get; set; }

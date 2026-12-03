@@ -10,20 +10,13 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Dungeon affixes in a dungeon fight: the affixes key of the dungeon's text, Anomalous Orbs (an orb's priority flag,
-/// Detonate, the party's stops and the hero's interrupts, the damage it takes, its death and Anomalous Residue, the orbs by
-/// rule), Storm Shield (its timer and Storm's Fury) and Ultimatum (its cooldown reduction in sims and replays).
-/// </summary>
 public class DungeonAffixTests
 {
     private static CharacterBuild Build(string hero) => JsonSerializer.Deserialize<CharacterBuild>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"{hero.ToLowerInvariant()}_character.json")))!;
 
-    /// <summary>One hit of a fight: its time, target, ability, whether the target was casting, and the target's incoming damage multiplier.</summary>
     private sealed record Hit(double Time, EnemyTarget Target, int AbilityId, bool Casting, double Incoming);
 
-    /// <summary>One fight's hits, each enemy cast change (time, enemy, casting), the hero's interrupts, the hero, and its residue power changes.</summary>
     private sealed record FightLog(List<Hit> Hits, List<(double Time, EnemyTarget Enemy, bool Casting)> Casts, List<double> Interrupts, List<EnemyTarget> Deaths,
         List<(double Time, double CritChance, int Fury, int Shield, int Residue, int ResidueMax)> Auras, Hero Hero);
 
@@ -67,7 +60,6 @@ public class DungeonAffixTests
     private static DungeonProfile Dungeon(string pulls, string affixes = "anomalous_orbs") =>
         DungeonProfile.Parse($"dungeon=Test\ndifficulty=0\ntime_limit=600\naffixes={affixes}\n{pulls}");
 
-    // A trash pull with one orb in it from the start, dying at 'dies'.
     private static string OrbPull(double dies = 30) =>
         $"pull.1=/duration=60\npull.1+=/count=2,name=Trash Mob,hit_points=100000\npull.1+=/count=1,name={AnomalousOrbs.OrbName},dies={dies}";
 
@@ -94,7 +86,6 @@ public class DungeonAffixTests
     [Fact]
     public void The_Affix_Values_Are_The_Game_Data()
     {
-        // Game data, build 26320967: dungeon affix 24's ability 1949, creature 286 and its abilities 1903 and 1902.
         Assert.Equal(24, AnomalousOrbs.AffixId);
         Assert.Equal((128, 148, 3, 3), (AnomalousOrbs.Constants.SpawnTimeMin, AnomalousOrbs.Constants.SpawnTimeMax,
             AnomalousOrbs.Constants.NumOfOrbs, AnomalousOrbs.Constants.OrbRandomMaxDelayBetweenIndividualOrbSpawn));
@@ -104,7 +95,6 @@ public class DungeonAffixTests
         Assert.Equal((480, 3, 60), (AnomalousOrbs.Constants.AnomalousResidueAdditionalGemPowerPerStack,
             AnomalousOrbs.Constants.AnomalousResidueMaxStacks, AnomalousOrbs.Constants.AnomalousResidueDuration));
         Assert.Equal(3727.757, AnomalousOrbGameCreature.BASE_HEALTH, 3);
-        // Dungeon affix 25's ability 1946 and effect 2699.
         Assert.Equal(25, StormShield.AffixId);
         Assert.Equal((59, 72, 8), (StormShield.Constants.SpawnPeriodMin, StormShield.Constants.SpawnPeriodMax, StormShield.Constants.CountdownTimer));
         Assert.Equal((0.2, 20), (StormShield.StormsFuryCritChance, StormShield.StormsFuryDuration));
@@ -118,9 +108,7 @@ public class DungeonAffixTests
         Assert.True(orb.IsPriority);
         Assert.Equal(0, orb.SpiritPointValue);
         Assert.Equal(3727.757 * DifficultyScaling.Base.Health, orb.MaxHealth, 2);
-        // switch_target,target_if=target.is_priority: the hero's hits go to the orb while it is in combat.
         Assert.All(log.Hits.Where(h => h.AbilityId == 1249 && h.Time is > 1 and < 29), h => Assert.Same(orb, h.Target));
-        // Without the affix the line is an enemy like any other.
         var plain = Fight(DungeonProfile.Parse($"dungeon=Test\ndifficulty=0\ntime_limit=600\n{OrbPull()}"), "actions=attack");
         Assert.DoesNotContain(plain.Hits, h => h.Target.IsPriority);
         Assert.All(plain.Hits, h => Assert.False(h.Target.IsCasting));
@@ -131,7 +119,6 @@ public class DungeonAffixTests
     {
         var log = Fight(Dungeon(OrbPull()), Attacks);
         var changes = log.Casts.Where(c => c.Enemy.Name == AnomalousOrbs.OrbName).ToList();
-        // Cast at once, stopped 2.15 s later; recast 9 s after the stop, stopped 2.15 s after it begins; and so on to its death.
         double stop = AnomalousOrbs.PartyFirstStopSeconds, recast = AnomalousOrbs.DetonateCcCooldown, again = AnomalousOrbs.PartyRecastStopSeconds;
         var expected = new List<(double, bool)> { (0, true), (stop, false) };
         for (double t = stop + recast; t < 30; t += again + recast) expected.AddRange([(t, true), (t + again, false)]);
@@ -188,17 +175,11 @@ public class DungeonAffixTests
         double without = hero.DamageMultiplierAgainst(orb, now, incoming: false);
         orb.Auras.Apply(AnomalousOrbs.Instability, now);
         Assert.Equal(4 * without, hero.DamageMultiplierAgainst(orb, now), 9);
-        // A hit of an effect whose preset has ApplyTargetIncomingDamageHealingMultipliers off takes none of it.
         Assert.Equal(without, hero.DamageMultiplierAgainst(orb, now, incoming: false), 9);
         orb.Auras.Remove(AnomalousOrbs.Instability, now);
         Assert.Equal(without, hero.DamageMultiplierAgainst(orb, now), 9);
     }
 
-    /// <summary>
-    /// A stack of Residue on a gem at the overcap's 1,500 raises Stamina × (1 + 0.00005 × 480) = 1.024, and the Stamina part
-    /// of max health with it. Combat logs: Xavian's max health steps × 1.0224 at Residue: Sapphire or Emerald with both at
-    /// 1,500 in 1cAfr4DvZKzMqV76 fight 10 (41,446 at the start).
-    /// </summary>
     [Fact]
     public void Residue_Over_The_Gem_Power_Cap_Raises_Max_Health_Through_Stamina()
     {
@@ -234,7 +215,6 @@ public class DungeonAffixTests
         AnomalousOrbs.SetResidue(hero, GemColor.Ruby, 0, ctx.CurrentTime);
         Assert.Equal(before == 0 ? gem.BasePower : before, gem.Power, 6);
 
-        // Twelve orbs die at 10 s: six colours, so a colour reaches more than three stacks only through its cap.
         var many = Dungeon($"pull.1=/duration=100\npull.1+=/count=2,name=Trash Mob,hit_points=100000\npull.1+=/count=12,name={AnomalousOrbs.OrbName},dies=10");
         foreach (int seed in new[] { 1, 2, 3 })
         {
@@ -253,17 +233,14 @@ public class DungeonAffixTests
         var dungeon = Dungeon("pull.1=/duration=400\npull.1+=/count=3,name=Trash Mob,hit_points=1000000");
         var log = Fight(dungeon, Attacks);
         var orbs = log.Deaths.Where(t => t.Name == AnomalousOrbs.OrbName).ToList();
-        // 400 s of combat: two spawns of three (128 to 148 s each).
         Assert.Equal(6, orbs.Count);
         Assert.All(orbs, o => Assert.True(o.IsPriority));
         Assert.All(orbs, o => Assert.Equal(0, o.SpiritPointValue));
         var first = orbs.Min(o => o.DiesAt.TotalSeconds) - AnomalousOrbs.RuleOrbSeconds;
         Assert.InRange(first, AnomalousOrbs.Constants.SpawnTimeMin, AnomalousOrbs.Constants.SpawnTimeMax + AnomalousOrbs.Constants.OrbRandomMaxDelayBetweenIndividualOrbSpawn);
-        // The second spawn 128 to 148 s after the first, each orb within 3 s of its spawn.
         var second = orbs.Max(o => o.DiesAt.TotalSeconds) - AnomalousOrbs.RuleOrbSeconds;
         Assert.InRange(second - first, AnomalousOrbs.Constants.SpawnTimeMin - 3, AnomalousOrbs.Constants.SpawnTimeMax + 3);
 
-        // A text with an orb line has those orbs alone.
         var lined = Fight(Dungeon(OrbPull()), Attacks);
         Assert.Single(lined.Deaths, t => t.Name == AnomalousOrbs.OrbName);
     }
@@ -271,7 +248,6 @@ public class DungeonAffixTests
     [Fact]
     public void The_Spawn_Timer_Runs_In_Combat_Alone()
     {
-        // 100 s of combat, 200 s of downtime, then 100 s more: the first spawn 28 to 48 s into the second pull.
         var dungeon = Dungeon("pull.1=/duration=100\npull.1+=/count=3,name=Trash Mob,hit_points=1000000\n" +
                               "pull.2=/duration=100,downtime=200\npull.2+=/count=3,name=Trash Mob,hit_points=1000000");
         var orbs = Fight(dungeon, Attacks).Deaths.Where(t => t.Name == AnomalousOrbs.OrbName).ToList();
@@ -286,14 +262,11 @@ public class DungeonAffixTests
         var log = Fight(dungeon, "actions=attack");
         var fury = log.Auras.Where(a => a.Fury > 0).Select(a => a.Time).ToList();
         Assert.NotEmpty(fury);
-        // The first charge 59 to 72 s in, the bolt 8 s after it.
         Assert.InRange(fury[0], 59 + 8, 72 + 8 + 2);
         Assert.All(log.Auras, a => Assert.InRange(a.Fury, 0, 1));
-        // Storm's Fury adds 20% crit chance.
         var on = log.Auras.First(a => a.Fury > 0);
         var off = log.Auras.Last(a => a.Fury == 0 && a.Time < on.Time);
         Assert.Equal(off.CritChance + StormShield.StormsFuryCritChance, on.CritChance, 6);
-        // It lasts 20 s from the bolt, and the next bolt refreshes it: on for at most 20 s past each bolt.
         var dungeonWithout = DungeonProfile.Parse("dungeon=Test\ndifficulty=0\ntime_limit=600\npull.1=/duration=300\npull.1+=/count=1,name=Trash Mob,hit_points=1000000");
         Assert.All(Fight(dungeonWithout, "actions=attack").Auras, a => Assert.Equal(0, a.Fury));
     }
@@ -315,7 +288,6 @@ public class DungeonAffixTests
     [Fact]
     public void Exsanguinate_Takes_None_Of_An_Orbs_Four_Times()
     {
-        // Exsanguinate's preset is Empty: on an orb with Anomalous Instability on, its hit is its damage, as on any enemy, not 4 times it.
         var exsanguinated = new List<(double Damage, EnemyTarget Target)>();
         var hits = new List<(double Amount, EnemyTarget Target, double Incoming)>();
         var simulator = new MonteCarloSimulator(() =>
@@ -333,21 +305,17 @@ public class DungeonAffixTests
             fight: new FightOptions(Dungeon: Dungeon(OrbPull(dies: 50))));
         var onOrb = hits.Where(h => h.Target.Name == AnomalousOrbs.OrbName && h.Incoming == 4.0).ToList();
         Assert.NotEmpty(onOrb);
-        // The hit is its damage within the hit's spread, never 4 times it.
         Assert.All(onOrb, h => Assert.Contains(exsanguinated, e => ReferenceEquals(e.Target, h.Target) && h.Amount / e.Damage is > 0.8 and < 1.25));
     }
 
     [Fact]
     public void A_Charge_Due_In_A_Boss_Fight_Waits_For_The_Bosss_Window_And_A_Bosss_End_Drops_It()
     {
-        // Logs: the boss window's wait, 12.4 s (Storm Shield charge gaps in boss fights).
         const double BossWindowWait = 12.4;
-        // A boss from the start: the first charge 59 to 72 s in, then the window's wait, then the bolt.
         var boss = Dungeon("pull.1=/duration=300,final=1\npull.1+=/boss.1,name=Boss,hit_points=1000000", "storm_shield");
         double first = Fight(boss, "actions=attack").Auras.First(a => a.Fury > 0).Time;
         Assert.InRange(first, 59 + BossWindowWait + 8, 72 + BossWindowWait + 8 + 2);
 
-        // A boss dying 70 s in, then trash: a charge due in the boss fight waits past the boss's end, which drops it: the next comes 59 to 72 s after the end.
         var ends = Dungeon("pull.1=/duration=70\npull.1+=/boss.1,name=Boss,hit_points=1000000\n" +
                            "pull.2=/duration=300,chain_with=1\npull.2+=/count=1,name=Trash Mob,hit_points=1000000", "storm_shield");
         foreach (int seed in new[] { 1, 2, 3, 4 })
@@ -357,10 +325,6 @@ public class DungeonAffixTests
         }
     }
 
-    /// <summary>
-    /// <paramref name="iterations"/> fights of <paramref name="dungeon"/> on one hero: each cast's fight, ability, cooldown
-    /// reduction and the cooldown it started, and the hero.
-    /// </summary>
     private static (List<(int Fight, string Ability, double Reduction, double Cooldown)> Casts, Hero Hero) Casts(DungeonProfile dungeon, int iterations)
     {
         var casts = new List<(int, string, double, double)>();

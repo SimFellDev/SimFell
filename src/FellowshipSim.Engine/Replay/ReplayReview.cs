@@ -1,27 +1,15 @@
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>A replay review of one player in a raw fight: the replay script, the replay, and the review's files.</summary>
 public static class ReplayReview
 {
-    /// <summary>
-    /// Builds the player's replay script from a raw fight's UTF-8 JSON, replays it and renders the review.
-    /// <paramref name="cancellationToken"/> stops it between steps with an <see cref="OperationCanceledException"/>. A raw
-    /// fight that is not a JSON object throws <see cref="ArgumentException"/>.
-    /// </summary>
     public static ReviewArtifacts Run(ReadOnlyMemory<byte> rawFight, int playerId, ReplayOptions? options = null,
         IProgress<string>? progress = null, CancellationToken cancellationToken = default) =>
         Run(new RawFightHolder(rawFight), playerId, options, progress, cancellationToken);
 
-    /// <summary>
-    /// <see cref="Run(ReadOnlyMemory{byte}, int, ReplayOptions?, IProgress{string}?, CancellationToken)"/> for the raw fight
-    /// in <paramref name="rawFight"/>, which the script's build empties: nothing keeps the raw fight through the replay.
-    /// </summary>
     public static ReviewArtifacts Run(RawFightHolder rawFight, int playerId, ReplayOptions? options = null,
         IProgress<string>? progress = null, CancellationToken cancellationToken = default) =>
         Replay(ScriptJson(rawFight, playerId, progress), playerId, options, progress, cancellationToken);
 
-    // The replay script's UTF-8 JSON. The raw fight is held by this method's frame alone, so it is free once the script is
-    // built.
     private static byte[] ScriptJson(RawFightHolder rawFight, int playerId, IProgress<string>? progress)
     {
         var raw = rawFight.Take();
@@ -45,7 +33,6 @@ public static class ReplayReview
         return Run(ReplayScript.FromJson(scriptJson), scriptJson, playerId, options, cancellationToken);
     }
 
-    /// <summary>Replays a script and renders its review.</summary>
     public static ReviewArtifacts Run(ReplayScript script, byte[] scriptJson, int playerId, ReplayOptions? options = null,
         CancellationToken cancellationToken = default)
     {
@@ -55,7 +42,6 @@ public static class ReplayReview
         return Artifacts(result, script, scriptJson, playerId);
     }
 
-    /// <summary>The review's files for a finished replay of <paramref name="script"/>, whose UTF-8 JSON is <paramref name="scriptJson"/>.</summary>
     public static ReviewArtifacts Artifacts(ReplayResult result, ReplayScript script, byte[] scriptJson, int playerId)
     {
         string id = ReplayLibrary.ReviewId(script.ReportCode, script.FightId, playerId);
@@ -86,7 +72,6 @@ public static class ReplayReview
         return sb.ToString();
     }
 
-    /// <summary>The engine's auras at the hit: log IDs, then engine-only auras by name.</summary>
     private static string AuraColumn(IReadOnlyList<EngineAura>? auras) => auras == null ? "" : string.Join(" ",
         auras.Where(a => a.LogId > 0).Select(a => a.LogId.ToString(System.Globalization.CultureInfo.InvariantCulture))
             .Concat(auras.Where(a => a.LogId <= 0).Select(a => a.Name.Replace(' ', '_').Replace(',', '_'))));

@@ -1,17 +1,3 @@
-// Downloads FellowshipLogs fights of one hero, from the patch the engine models (GamePatch.Current), into data/fights.
-//
-// The fights come from the hero's ranking lists in the latest zone, from rank 1 down, one encounter after another, so the
-// set spans the zone's dungeons. A run is taken when it started on or after the patch's release day, its report has the
-// patch's log format, and its fight has a player of the hero. The download is the ranked player's events of the fight (one
-// raw fight per player); a player's fight already in data/fights counts and is not downloaded again.
-//
-//     dotnet run tools/fetch-fights.cs -- --hero Rime [--count 12] [--max-per-player 2] [--pages 10] [--party] [--dungeon <name>]
-//
-// --party makes each download the fight's whole party (every member's events, <report>_fight<N>.raw.json) in place of the
-// ranked player's. --dungeon takes the runs of the encounter of that name alone.
-//
-// Credentials are FELLOWSHIPLOGS_CLIENT_ID and FELLOWSHIPLOGS_CLIENT_SECRET, from the environment or the simfell user
-// secrets (dotnet user-secrets set FELLOWSHIPLOGS_CLIENT_ID <id> --id simfell).
 #:project ../src/FellowshipSim.Logs/FellowshipSim.Logs.csproj
 #:package Microsoft.Extensions.Configuration.EnvironmentVariables@10.0.13
 #:package Microsoft.Extensions.Configuration.UserSecrets@10.0.13
@@ -131,7 +117,6 @@ async Task<string?> Reject(JsonNode run)
     var fight = report.Fights.FirstOrDefault(f => f.Id == fightId);
     var heroes = fight?.Players.Where(p => p.Hero.Equals(spec.Name, StringComparison.OrdinalIgnoreCase)).ToList() ?? [];
     if (heroes.Count == 0) return "hero not in the fight";
-    // The ranked player, or the fight's first player of the hero when no name matches.
     var logged = heroes.FirstOrDefault(p => p.Name.Trim().Equals(player, StringComparison.OrdinalIgnoreCase)) ?? heroes[0];
 
     await WaitForPointsAsync();
@@ -147,7 +132,6 @@ async Task<string?> Reject(JsonNode run)
     return null;
 }
 
-// A fight's events cost FellowshipLogs points. Below this many left in the hour, the download waits for the reset.
 async Task WaitForPointsAsync()
 {
     const int Reserve = 600;
@@ -159,7 +143,6 @@ async Task WaitForPointsAsync()
     await Task.Delay(TimeSpan.FromSeconds(wait));
 }
 
-// A refusal for the rate limit or a server error stops the run; it says nothing about the report.
 static bool Throttled(FellowshipLogsException e) =>
     e.Message.Contains("returned 429") || System.Text.RegularExpressions.Regex.IsMatch(e.Message, @"returned 5\d\d");
 
@@ -173,7 +156,6 @@ static (string Id, string Secret)? Credentials()
     string? secret = configuration["FELLOWSHIPLOGS_CLIENT_SECRET"];
     return !string.IsNullOrWhiteSpace(id) && !string.IsNullOrWhiteSpace(secret) ? (id, secret) : null;
 }
-/// <summary>One encounter's ranking list of the hero, read a page at a time from rank 1.</summary>
 sealed class RankingQueue(int encounterId, string name)
 {
     private readonly Queue<JsonNode> _runs = new();

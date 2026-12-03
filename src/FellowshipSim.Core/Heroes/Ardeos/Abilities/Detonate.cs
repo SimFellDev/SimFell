@@ -1,29 +1,14 @@
 namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
-/// <summary>
-/// Ability 1275: costs a Burning Ember (<see cref="CinderCost"/>). Instantly detonates all active fire damage over time
-/// effects from Ardeos abilities on enemies, dealing damage equal to <see cref="Constants.DotDamageSampleDuration"/> of average ticking
-/// damage to each enemy.
-/// Combat logs (yMAZVJL9hTpFjqbC fight 7): the cast is instant; each enemy with an effect takes <see cref="Constants.NumHitsPerTarget"/>
-/// hits, spaced by <see cref="Constants.BetweenHitDelay"/>, each the damage its effects deal per second at the cast (the hits that
-/// land later keep it); the hits crit on their own; the effects keep ticking. On many enemies the hits queue up and land
-/// late.
-/// </summary>
 public partial class Detonate : ArdeosAbility
 {
     public const double CinderCost = Ardeos.CindersPerBurningEmber;
     public const double FirstHitSeconds = 0.1;
 
-    /// <summary>Buffs that make the next Detonate free, a stack each (Apocalyptic Surge).</summary>
     public List<AuraDef> FreeCastBuffs { get; } = new();
 
-    /// <summary>
-    /// Detonate's global cooldown, not hasted: in server frames, longer without a legendary item than with one (combat logs;
-    /// see <see cref="UseLegendaryGlobalCooldown"/>). The other instants take the hero's global cooldown, hasted.
-    /// </summary>
     public const double GlobalCooldown = 31.0 / 30.0;
 
-    /// <summary>The global cooldown with a legendary item worn, in server frames.</summary>
     public const double GlobalCooldownWithLegendary = 29.0 / 30.0;
 
     public Detonate(Ardeos owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -32,7 +17,6 @@ public partial class Detonate : ArdeosAbility
         GlobalCooldownScalesWithHaste = AbilityGlobalCooldownScalesWithHaste;
     }
 
-    // Speed: the enemies with an effect at the cast, in a list kept between casts.
     private readonly List<EnemyTarget> _targets = new();
 
     private AuraDef? FreeCastBuff(SimTime now)
@@ -44,10 +28,6 @@ public partial class Detonate : ArdeosAbility
         return null;
     }
 
-    /// <summary>
-    /// A legendary item's cooldown recovery (Strand of Eternity) shortens Detonate's global cooldown from <see cref="GlobalCooldown"/> to
-    /// <see cref="GlobalCooldownWithLegendary"/>. Called once when the hero is built (<see cref="Hero.FinalizeBuild"/>).
-    /// </summary>
     public void ModifyGlobalCooldownFromStrandOfEternity() => GlobalCooldownSeconds = GlobalCooldownWithLegendary;
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)

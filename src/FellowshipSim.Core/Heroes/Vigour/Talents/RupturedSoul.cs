@@ -1,18 +1,11 @@
 namespace FellowshipSim.Core.Heroes.Vigour.Talents;
 
-/// <summary>
-/// Talent 62: "When an enemy dies while Soulbrand is active on them you instantly gain 50% of the Radiant Rune power it would
-/// have generated in the time that was remaining and trigger an explosion dealing 16% of the damage that was remaining to all
-/// nearby enemies." Tuning <c>DamageToAoe.ResourceGainMultiplier</c> 0.5 and <c>RemainingDamageMultiplier</c> 0.16.
-/// UNVERIFIED: no Vigour slice of the patch has the talent; the explosion's damage ID.
-/// </summary>
 public partial class RupturedSoul : Talent
 {
     private sealed class Explosion(Vigour owner) : Ability(owner, TalentId, TalentName)
     {
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
 
-        /// <summary>The explosion on the enemies nearby: every enemy in combat but the one dying.</summary>
         public void Deal(SimulationContext ctx, EnemyTarget dying, double amount)
         {
             var nearby = ctx.ActiveEnemies.Where(e => e != dying).ToList();

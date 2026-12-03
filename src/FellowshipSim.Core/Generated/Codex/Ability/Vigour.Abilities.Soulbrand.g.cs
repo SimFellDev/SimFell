@@ -4,94 +4,64 @@ namespace FellowshipSim.Core.Heroes.Vigour.Abilities;
 
 partial class Soulbrand
 {
-    /// <summary>Soulbrand, ability 994 of the game data.</summary>
     public const int AbilityId = 994;
 
-    /// <summary>Game data: <c>name</c> of ability 994.</summary>
     public const string AbilityName = "Soulbrand";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 994.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Vigor_Soulbrand_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 994.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Power;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 994.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 994.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTime</c> of ability 994.</summary>
     public const double AbilityCastTime = 1.2;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 994.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 994.</summary>
     public const int AbilityCost = 1;
 
-    /// <summary>Game data: <c>resource</c> of ability 994.</summary>
     public const string AbilityResource = "Radiant Rune";
 
-    /// <summary>Game data: <c>duration</c> of ability 994.</summary>
     public const int AbilityDuration = 24;
 
-    /// <summary>Game data: <c>period</c> of ability 994; tuning <c>TickInterval</c>.</summary>
     public const int AbilityPeriod = 3;
 
-    /// <summary>Game data: <c>range</c> of ability 994.</summary>
     public const int AbilityRange = 3000;
 
-    /// <summary>Game data: the tuning values of ability 994.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>BuffActiveAdditionalDirectDamage.DamageHealsAlly.MaxRange</c> of ability 994.</summary>
         public const int BuffActiveAdditionalDirectDamageDamageHealsAllyMaxRange = 3000;
 
-        /// <summary>Game data: tuning <c>BuffActiveAdditionalDirectDamage.NumberOfTicks</c> of ability 994; Soulbrand: Remnant (effect 2432).</summary>
         public const int BuffActiveAdditionalDirectDamageNumberOfTicks = 3;
 
-        /// <summary>Game data: tuning <c>ChargeUpMultiple.Cost</c> of ability 994; Rune of Renewal: Echo (effect 1328).</summary>
         public const int ChargeUpMultipleCost = 2;
 
-        /// <summary>Game data: tuning <c>ChargeUpMultiple.DamageMultiplier, Vigour.Runes.Talent.ChargeUpMultiple.DamageMultiplier</c> of ability 994; Rune of Renewal: Echo (effect 1328).</summary>
         public const double ChargeUpMultipleDamageMultiplier = 0.6;
 
-        /// <summary>Game data: tuning <c>DamageToAoe.Radius</c> of ability 994; ability 987, talent Ruptured Soul (talent 62).</summary>
         public const int DamageToAoeRadius = 1500;
 
-        /// <summary>Game data: tuning <c>DamageToAoe.RadiusForTargetsOutOfCombat</c> of ability 994; ability 987, talent Ruptured Soul (talent 62).</summary>
         public const int DamageToAoeRadiusForTargetsOutOfCombat = 250;
 
-        /// <summary>Game data: tuning <c>DotHotExtension.DoTHotCoefficientScaler, Vigour.InstantFrontalConeDamageHeal.Talent.DotHotExtension.DoTHotCoefficientScaler</c> of ability 994; Radiant Blast (ability 109), talent Enlightened Soul (talent 56).</summary>
         public const double DotHotExtensionDoTHotCoefficientScaler = 1.25;
 
-        /// <summary>Game data: tuning <c>GMMC_Vigor_SingleTargetDot_Duration_C</c> of ability 994.</summary>
         public const int GMMCVigorSingleTargetDotDurationC = 24;
 
-        /// <summary>Game data: tuning <c>IntellectDamageCoefficient</c> of ability 994.</summary>
         public const double IntellectDamageCoefficient = 3.019;
 
-        /// <summary>Game data: tuning <c>ManaGainPerTick</c> of ability 994.</summary>
         public const double ManaGainPerTick = 0.00125;
 
-        /// <summary>Game data: tuning <c>ResourceFractionCost</c> of ability 994; Resources Additive.</summary>
         public const int ResourceFractionCost = 1;
 
-        /// <summary>Game data: tuning <c>ResourceFractionGainPerTick</c> of ability 994.</summary>
         public const double ResourceFractionGainPerTick = 0.0375;
 
-        /// <summary>Game data: tuning <c>SpiritProcBuff.NextRuneSpenderIncreasedPower.Duration</c> of ability 994; Harmonizing Refractions (effect 2294), talent Harmonizing Refractions (legendary power 395).</summary>
         public const int SpiritProcBuffNextRuneSpenderIncreasedPowerDuration = 18;
 
-        /// <summary>Game data: tuning <c>SpiritProcBuff.NextRuneSpenderIncreasedPower.Multiplier, Vigour.Talent.SpiritProcBuff.NextRuneSpenderIncreasedPower.Multiplier</c> of ability 994; Harmonizing Refractions (effect 2294), talent Harmonizing Refractions (legendary power 395).</summary>
         public const double SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier = 1.5;
 
-        /// <summary>Game data: tuning <c>Spread</c> of ability 994.</summary>
         public const double Spread = 0.1;
 
-        /// <summary>Game data: tuning <c>Vigour.InstantResourceGain.Buff.RuneAbilityEnhancementMultiplier</c> of ability 994; Runic Proliferation (effect 1334).</summary>
         public const double InstantResourceGainBuffRuneAbilityEnhancementMultiplier = 1.2;
     }
 }

@@ -4,49 +4,34 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 partial class FluttercallJubilee
 {
-    /// <summary>Fluttercall: Jubilee, ability 1055 of the game data.</summary>
     public const int AbilityId = 1055;
 
-    /// <summary>Game data: <c>name</c> of ability 1055.</summary>
     public const string AbilityName = "Fluttercall: Jubilee";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1055.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Ultimate_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1055.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Spirit;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1055.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1055.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTime</c> of ability 1055.</summary>
     public const double AbilityCastTime = 1.5;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1055.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1055.</summary>
     public const int AbilityCost = 100;
 
-    /// <summary>Game data: <c>resource</c> of ability 1055.</summary>
     public const string AbilityResource = "Spirit";
 
-    /// <summary>Game data: <c>duration</c> of ability 1055; tuning <c>Duration</c>.</summary>
     public const int AbilityDuration = 12;
 
-    /// <summary>Game data: the tuning values of ability 1055.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>NumOfTurrets</c> of ability 1055.</summary>
         public const int NumOfTurrets = 6;
 
-        /// <summary>Game data: tuning <c>SpiritCost</c> of ability 1055.</summary>
         public const int SpiritCost = 100;
 
-        /// <summary>Game data: tuning <c>SyncInterval</c> of ability 1055.</summary>
         public const double SyncInterval = 1.5;
     }
 }

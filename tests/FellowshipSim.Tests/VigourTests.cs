@@ -9,10 +9,6 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Vigour's abilities, talents and legendary, each value as a number: a Vigour of 200 Intellect of gear, no Expertise, Haste
-/// or crit rating, with a Helena tank and two DPS members at 10% health, heals scripted to no crit and spread 1.
-/// </summary>
 public class VigourTests
 {
     private static (SimulationContext Ctx, Vigour Hero, ScriptedHeals Script) Fight(params int[] talents) => Fight(talents, []);
@@ -60,7 +56,6 @@ public class VigourTests
         return hits;
     }
 
-    /// <summary>A hit's damage over its coefficient, for hits of no crit: the same for every ability of the hero.</summary>
     private static double PerCoefficient(List<(int Id, double Amount, bool Crit)> hits, int id, double coefficient) =>
         hits.Where(h => h.Id == id && !h.Crit).Select(h => h.Amount / coefficient).DefaultIfEmpty(double.NaN).Average();
 
@@ -70,7 +65,6 @@ public class VigourTests
         var (ctx, hero, _) = Fight();
         Assert.Equal(1440, Vigour.Mana.Max);
         Assert.Equal(1440, hero.ManaHeld);
-        // 1440 x 0.0005 / 0.1 in combat.
         Assert.Equal(7.2, hero.ManaRegeneration.PerSecond(ctx), 9);
         Assert.Equal(6, Vigour.RadiantRunes.Max);
         Assert.Equal(3, hero.RunesHeld);
@@ -115,7 +109,6 @@ public class VigourTests
         Assert.InRange(heals.Count, 3, 4);
         Assert.All(heals, h => Assert.Equal(2.931 * Int(hero), h.Raw, 6));
         Assert.Single(hits, h => h.Id == RadiantBlast.AbilityId);
-        // +0.3 rune for the hit.
         Assert.Equal(3.3, hero.RunesHeld, 6);
         Assert.Equal(10, hero.GetCooldownRemains(hero.RadiantBlast.Name, ctx.CurrentTime), 3);
     }
@@ -128,12 +121,10 @@ public class VigourTests
         hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
         RunTo(ctx, 0.01);
         double rune = 8.971 * Int(hero);
-        // The rune's first heal lands before the rune: no echo (the logs' echo count is the engine's, 40,869 and 40,954).
         Assert.Equal(rune, heals.Single(h => h.Id == RuneOfRenewal.AbilityId).Raw, 6);
         Assert.DoesNotContain(heals, h => h.Id == RuneOfRenewal.EchoLogId);
         Assert.Equal(2, hero.RunesHeld, 6);
         Assert.True(hero.RuneOfRenewal.HasRune(ctx.HeroMember, ctx.CurrentTime));
-        // A Greater Heal on the rune's member echoes too.
         hero.GreaterHeal.Execute(ctx, ctx.ActiveEnemies[0]);
         RunTo(ctx, 0.02);
         Assert.Equal(16.524 * Int(hero) * 0.35, heals.Where(h => h.Id == RuneOfRenewal.EchoLogId).Last().Raw, 6);
@@ -158,7 +149,6 @@ public class VigourTests
         Assert.Equal(0, hero.RuneOfRenewal.GetAdjustedCastTime().TotalSeconds, 9);
         Assert.Equal(0, hero.Soulbrand.GetAdjustedCastTime().TotalSeconds, 9);
         Assert.Equal(0, hero.LuminousBarrier.GetAdjustedCastTime().TotalSeconds, 9);
-        // Held: the record's 1.2 s cast, 2 runes, 0.6 power on each of up to 4 members.
         hero.LuminousBarrier.Held = true;
         Assert.Equal(1.2, hero.LuminousBarrier.GetAdjustedCastTime().TotalSeconds, 9);
         Assert.Equal(2, hero.LuminousBarrier.RuneCostNow(ctx));
@@ -166,7 +156,6 @@ public class VigourTests
         Assert.Equal(1, hero.RunesHeld, 6);
         Assert.Equal(4, ctx.Party.Count(m => m.AbsorbAmount(ctx.CurrentTime) > 0));
         Assert.All(ctx.Party, m => Assert.Equal(12.128 * Int(hero) * 0.6, m.AbsorbAmount(ctx.CurrentTime), 6));
-        // With 1 rune a held press is a tap.
         hero.RuneOfRenewal.Held = true;
         Assert.Equal(0, hero.RuneOfRenewal.GetAdjustedCastTime().TotalSeconds, 9);
         Assert.Equal(1, hero.RuneOfRenewal.RuneCostNow(ctx));
@@ -176,18 +165,15 @@ public class VigourTests
     public void Dawnbreaker_Orbs_Scale_By_The_Target()
     {
         var (ctx, hero, _) = Fight();
-        // A tank's health multiplier over Vigour's, from 0.5 to 2.
         double tank = DawnbreakerOrb.HealScale(ctx.Party[1]);
         Assert.Equal(Math.Clamp(ctx.Party[1].Record.StaminaToMaxHealthMultiplier / Vigour.HeroStaminaToMaxHealthMultiplier, 0.5, 2.0), tank, 9);
         Assert.Equal(1.0, DawnbreakerOrb.HealScale(ctx.HeroMember), 9);
-        // An enemy of 100,000,000 health at difficulty 1: the most, 2.5.
         Assert.Equal(2.5, DawnbreakerOrb.DamageScale(ctx.ActiveEnemies[0]), 9);
         Assert.Equal(7.225, DawnbreakerOrb.Constants.HealIntellectCoefficient, 9);
         Assert.Equal(5.328, DawnbreakerOrb.Constants.DamageIntellectCoefficient, 9);
         Assert.Equal(0.08, DawnbreakerOrb.Constants.ResourceFractionGainPerHit, 9);
         var heals = Heals(hero);
         hero.DawnbreakerOrb.Execute(ctx, ctx.ActiveEnemies[0]);
-        // 3 - 2 runes, and 0.08 a touch at the cast.
         Assert.InRange(hero.RunesHeld, 1.0, 1.0 + 4 * 0.08 + 1e-9);
         Assert.True(hero.DawnbreakerOrb.IsActive(ctx.CurrentTime));
         RunTo(ctx, 6);
@@ -205,7 +191,6 @@ public class VigourTests
         Assert.Equal(4, heals.Count(h => h.Id == AvatarOfLight.AbilityId));
         Assert.All(heals.Where(h => h.Id == AvatarOfLight.AbilityId), h => Assert.Equal(4.22 * Int(hero), h.Raw, 6));
         Assert.True(hero.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime));
-        // Spirit of Heroism: +30% Haste.
         Assert.True(hero.Auras.HasAura(Vigour.SpiritOfHeroismBuff, ctx.CurrentTime));
     }
 
@@ -249,7 +234,6 @@ public class VigourTests
         hero.Soulbrand.Execute(ctx, ctx.ActiveEnemies[0]);
         RunTo(ctx, 30);
         double dawnflare = PerCoefficient(hits, Dawnflare.AbilityId, 3.795);
-        // Soulbrand's Remnant: 3 ticks of 3.019 at once; its ticks 3.019 each 3 s for 24 s.
         Assert.Equal(dawnflare, PerCoefficient(hits, Soulbrand.RemnantLogId, 3 * 3.019), 6);
         Assert.Equal(dawnflare, PerCoefficient(hits, Soulbrand.DotLogId, 3.019), 6);
         Assert.Equal(8, hits.Count(h => h.Id == Soulbrand.DotLogId));
@@ -264,11 +248,9 @@ public class VigourTests
         RunTo(ctx, 0.01);
         double rune = 8.971 * Int(hero) * 1.25;
         Assert.Equal(rune, heals.Single(h => h.Id == RuneOfRenewal.AbilityId).Raw, 6);
-        // A Greater Heal on the rune's member echoes 0.35 x 1.25 = 0.4375 of its raw heal.
         hero.GreaterHeal.Execute(ctx, ctx.ActiveEnemies[0]);
         RunTo(ctx, 0.02);
         Assert.Equal(16.524 * Int(hero) * 0.4375, heals.Single(h => h.Id == RuneOfRenewal.EchoLogId).Raw, 6);
-        // The barrier's x1.25 is Enlightened Soul's, not Radiant Soul's.
         hero.LuminousBarrier.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(12.128 * Int(hero), ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
         var (enlightenedCtx, enlightened, _) = Fight(EnlightenedSoul.TalentId);
@@ -342,7 +324,6 @@ public class VigourTests
     [Fact]
     public void Ruptured_Soul_Takes_Every_Tick_Left_Of_A_Brand()
     {
-        // Runic Revelations: a brand of 30 s, 10 ticks of 3 s.
         var (ctx, hero, _) = Fight(RupturedSoul.TalentId, RunicRevelations.TalentId);
         var other = ctx.AddEnemy(2, 1, "Other", maxHealth: 100_000_000);
         var hits = Hits(hero);
@@ -350,12 +331,10 @@ public class VigourTests
         hero.Soulbrand.Execute(ctx, branded);
         double runes = hero.RunesHeld;
         ctx.RemoveEnemy(branded, defeated: true, died: true);
-        // 0.5 of the 10 ticks (hasted: 30 s over 3 s / (1 + Haste)) of 0.0375 rune.
         double ticks = 10 * (1 + hero.GetHaste(ctx.CurrentTime));
         Assert.Equal(runes + 0.5 * ticks * 0.0375, hero.RunesHeld, 5);
         double tick = 3.019 * PerCoefficient(hits, Soulbrand.RemnantLogId, 3 * 3.019);
         var explosion = hits.Single(h => h.Id == RupturedSoul.TalentId);
-        // The brand's end is on the millisecond: within 1e-4 of the whole ticks.
         Assert.Equal(0.16 * ticks * tick, explosion.Amount, 1e-4 * explosion.Amount);
         Assert.DoesNotContain(branded, ctx.ActiveEnemies);
         Assert.Contains(other, ctx.ActiveEnemies);
@@ -368,11 +347,9 @@ public class VigourTests
         hero.GainRunes(3, ctx);
         var heals = Heals(hero);
         hero.DawnbreakerOrb.Execute(ctx, ctx.ActiveEnemies[0]);
-        // The orb's 2 runes: 2 free Greater Heals of 25%.
         var free = heals.Where(h => h.Id == GreaterHeal.AbilityId).ToList();
         Assert.Equal(2, free.Count);
         Assert.All(free, h => Assert.Equal(16.524 * Int(hero) * 0.25, h.Raw, 6));
-        // A rune spent while it is out: one more.
         hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(3, heals.Count(h => h.Id == GreaterHeal.AbilityId));
         RunTo(ctx, 8);
@@ -391,7 +368,6 @@ public class VigourTests
         Assert.Equal(15, absorb.EndTime.TotalSeconds, 6);
         RunTo(ctx, 6);
         hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
-        // 9 s left + 3, at most 12.
         Assert.Equal(18, absorb.EndTime.TotalSeconds, 6);
         RunTo(ctx, 15);
         Assert.True(absorb.IsActive(ctx.CurrentTime));
@@ -426,7 +402,6 @@ public class VigourTests
         var heals = Heals(hero);
         hero.GainRunes(0.5, ctx);
         Assert.DoesNotContain(heals, h => h.Id == GreaterHeal.AbilityId);
-        // 3.5 + 1.5 = 5: two runes made whole.
         hero.GainRunes(1.5, ctx);
         var free = heals.Where(h => h.Id == GreaterHeal.AbilityId).ToList();
         Assert.Equal(2, free.Count);
@@ -444,7 +419,6 @@ public class VigourTests
         foreach (var heal in circle)
         {
             var ticks = heals.Where(h => h.Member == heal.Member && h.Id == CircleOfLight.AbilityId && h.Time > 0).ToList();
-            // 12 s / 1.5 s: 8 ticks of 0.5 / 8 of the heal.
             Assert.Equal(8, ticks.Count);
             Assert.All(ticks, t => Assert.Equal(heal.Raw * 0.5 / 8, t.Raw, 6));
         }
@@ -495,7 +469,6 @@ public class VigourTests
         Assert.Equal([0.15], procs.ChancesOf(BeaconInTheDark.ProcKey));
         Assert.True(hero.Auras.HasAura(BeaconInTheDark.Buff, ctx.CurrentTime));
         ctx.BeginCast(hero, hero.RadiantBlast, ctx.ActiveEnemies[0]);
-        // The cast spends the buff. The blast rolls the proc again, and the proc resets its cooldown.
         Assert.Equal(2, procs.ChancesOf(BeaconInTheDark.ProcKey).Count);
         Assert.Equal(0, hero.GetCooldownRemains(hero.RadiantBlast.Name, ctx.CurrentTime), 9);
         Assert.Equal(0.5, BeaconInTheDark.Constants.CritChanceOverride, 9);
@@ -510,7 +483,6 @@ public class VigourTests
         var member = heals.First(h => h.Id == CircleOfLight.AbilityId).Member;
         Assert.Equal(0.9, ctx.MemberStat(member, StatType.IncomingDamageMultiplier), 9);
         RunTo(ctx, 5.2);
-        // The second pulse at 5 s, at half the heal.
         Assert.Contains(heals, h => h.Id == CircleOfLight.AbilityId && h.Time > 4.9 && Math.Abs(h.Raw - 11.466 * Int(hero) * 0.5) < 1e-6);
     }
 
@@ -547,7 +519,6 @@ public class VigourTests
         var potion = new FellowshipSim.Core.Customization.CommonAbilities.RestoreMana(hero);
         Assert.True(potion.CanCast(ctx));
         potion.Execute(ctx, ctx.ActiveEnemies[0]);
-        // 1440 - 82 - 800 + 0.4 x 1440.
         Assert.Equal(1440 - 82 - 800 + 576, hero.ManaHeld, 6);
     }
 
@@ -559,7 +530,6 @@ public class VigourTests
         hero.LuminousBarrier.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(12.128 * Int(hero) * 1.5, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
         Assert.Equal(1, hero.Auras.GetStacks(HarmonizingRefractions.Buff, ctx.CurrentTime));
-        // A cast of no rune spender keeps the stack.
         hero.GreaterHeal.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(1, hero.Auras.GetStacks(HarmonizingRefractions.Buff, ctx.CurrentTime));
         Assert.Equal(18, HarmonizingRefractions.Buff.Duration.TotalSeconds, 9);
@@ -576,7 +546,6 @@ public class VigourTests
         var plainHits = Hits(plain);
         double maxBefore = ctx.HeroMember.Health.Max;
         hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
-        // The rune's member: 5% more max health.
         Assert.Equal(maxBefore * 1.05, ctx.HeroMember.Health.Max, 6);
         heals.Clear();
         hero.Dawnflare.Execute(ctx, ctx.ActiveEnemies[0]);
@@ -584,13 +553,10 @@ public class VigourTests
         var hit = hits.Single(h => h.Id == Dawnflare.AbilityId);
         var plainHit = plainHits.Single(h => h.Id == Dawnflare.AbilityId);
         Assert.True(hit.Crit == plainHit.Crit, $"{hit} {plainHit}");
-        // Per point of Intellect: the legendary item has stats of its own.
         Assert.Equal(1.5, hit.Amount / Int(hero) / (plainHit.Amount / Int(plain)), 6);
-        // Half the damage heals the member with the rune, and no other.
         var heal = heals.Single(h => h.Id == Dawnflare.AbilityId);
         Assert.Equal(ctx.HeroMember, heal.Member);
         Assert.Equal(hit.Amount * 0.5, heal.Raw, 6);
-        // 0.1 s off the 1.5 s cast for each cast in 9 s, 0.5 s at most.
         for (int i = 0; i < 6; i++) hero.Dawnflare.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(1.0, hero.Dawnflare.GetAdjustedCastTime(ctx.CurrentTime).TotalSeconds, 6);
         Assert.Equal(1.5, plain.Dawnflare.GetAdjustedCastTime(plainCtx.CurrentTime).TotalSeconds, 6);

@@ -4,55 +4,38 @@ namespace FellowshipSim.Core.Customization.WeaponAbilities;
 
 partial class TwilightSkybolt
 {
-    /// <summary>Twilight Skybolt, weapon power 350 of the game data.</summary>
     public const int WeaponPowerId = 350;
 
-    /// <summary>Game data: <c>name</c> of weapon power 350.</summary>
     public const string WeaponPowerName = "Twilight Skybolt";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of weapon power 350.</summary>
     public const string WeaponPowerIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Weapon_Skybolt_full.webp";
 
-    /// <summary>Twilight Skybolt, ability 156 of the game data, in <c>grants</c> of weapon power 350.</summary>
     public const int AbilityId = 156;
 
-    /// <summary>Game data: <c>name</c> of ability 156.</summary>
     public const string AbilityName = "Twilight Skybolt";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 156.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Weapon_Skybolt_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 156.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Weapon;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 156.</summary>
     public const int AbilityCooldown = 20;
 
-    /// <summary>Game data: <c>charges</c> of ability 156.</summary>
     public const int AbilityCharges = 2;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 156.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>range</c> of ability 156.</summary>
     public const int AbilityRange = 3000;
 
-    /// <summary>Game data: the tuning values of weapon power 350.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Charges</c> of weapon power 350; Twilight Skybolt (ability 156).</summary>
         public const int Charges = 2;
 
-        /// <summary>Game data: tuning <c>Damage.PrimaryAttributeCoefficient</c> of weapon power 350; Twilight Skybolt (effect 72).</summary>
         public const double DamagePrimaryAttributeCoefficient = 9.552;
 
-        /// <summary>Game data: tuning <c>Heal.PrimaryAttributeCoefficient</c> of weapon power 350; Twilight Skybolt (effect 71).</summary>
         public const double HealPrimaryAttributeCoefficient = 19.104;
 
-        /// <summary>Game data: tuning <c>PowerCharge.BonusPerStack</c> of weapon power 350; Twilight Skybolt: Eclipse (effect 70).</summary>
         public const double PowerChargeBonusPerStack = 0.3;
 
-        /// <summary>Game data: tuning <c>PowerCharge.MaxCharges</c> of weapon power 350; Twilight Skybolt: Eclipse (effect 70).</summary>
         public const int PowerChargeMaxCharges = 2;
     }
 }

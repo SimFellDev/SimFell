@@ -15,6 +15,10 @@ game content.
 tools/download-codex-export.sh
 tools/regenerate-codex.sh
 
+# the comment lint (CI's check), then the baseline tools/comment-baseline.tsv lowered after comments are deleted
+dotnet run tools/comments.cs -- check
+dotnet run tools/comments.cs -- check --update
+
 # the solution (the desktop app needs the maui workload)
 dotnet build -c Release
 
@@ -23,6 +27,10 @@ aspire run
 
 # the browser app (a static site; sims and replays on the visitor's web workers)
 dotnet run --project src/FellowshipSim.Web
+
+# the browser app as the site has it: a publish, then the runtime's files as one bundle (the Release workflow's steps)
+dotnet publish src/FellowshipSim.Web -c Release -p:RunAOTCompilation=true -o publish
+dotnet run tools/bundle-browser-app.cs -- publish/wwwroot
 
 # the desktop app on Windows
 dotnet run --project src/FellowshipSim.Desktop -c Release -f net10.0-windows10.0.19041.0
@@ -51,6 +59,10 @@ ACCURACY_HERO=Rime ACCURACY_LABEL=baseline dotnet test tests/FellowshipSim.Tests
 
 # one browser worker's memory and time in Node, from an AOT publish (benchmarks/README.md)
 node benchmarks/wasm/worker-memory.mjs publish sim:1000 review:data/fights/<fight>_p<player>.raw.json:<player>
+
+# every static constructor on the browser app's Debug runtime in headless Chrome (docs/DEVELOPMENT.md, Tests)
+dotnet build src/FellowshipSim.Web -c Debug
+node tests/wasm/static-constructors.mjs src/FellowshipSim.Web/bin/Debug/net10.0
 
 # free dice over downloaded fights (FREEDICE_REVIEW=all or one review ID; FREEDICE_SEED, default 1)
 FREEDICE_REVIEW=all FREEDICE_ITERATIONS=1000 dotnet test tests/FellowshipSim.Tests -c Release --filter FreeDice
@@ -139,7 +151,15 @@ or the desktop app).
   fight stops once its calls are done (`simPool.js`), and the review comes back as bytes (`ReviewReply.ToBytes`). A kept
   fight comes in a call of its own (`SimWorker.HoldFight`), and the script's build empties its `RawFightHolder`, so the
   replay runs without the raw fight. The data folder is in the runtime's in-memory file system,
-  copied to IndexedDB (`BrowserDataFolder`).
+  copied to IndexedDB (`BrowserDataFolder`). `index.html` has the loading page and `wwwroot/splash.js` starts Blazor from
+  it (plain HTML and script, with no file of the build): a start that fails shows a dialog with Reload and Reset cache,
+  the error's text closed under them. Reset cache downloads every file of the app again and leaves the data folder. A
+  file the page names missing from the site is a new version: the dialog's one button, Install update, is Reset cache. The site has the
+  runtime's files (the assemblies, the native runtime, the ICU data) as one bundle, `_framework/simfell.<SHA-256>.tar.gz`,
+  from `tools/bundle-browser-app.cs` in the Release workflow, named in `index.html`'s `simfell-bundle` meta.
+  `wwwroot/bundle.js` downloads it, checks its hash and unpacks it for the page's runtime and each worker's
+  (`loadBootResource`); a worker takes the browser's copy. With the meta empty (the dev server, a plain publish) the
+  runtime downloads each file itself.
 - **FellowshipSim.Cli** is `simfell`: one `LocalSimEngine.SimulateAsync` of a `.simc` profile, result on stdout,
   progress on stderr. `--import-fight` and `--player` import a whole-fight file's dungeon, party and pattern into the
   profile first, and `--print-profile` writes the profile in place of the sim.
@@ -150,7 +170,9 @@ or the desktop app).
   `SimcProfileTokens`, `SimcProfileEdits` and the engine's own parsers: `SimProfile.Problems` reads the text through
   `SimProfile.Parse`, one problem per bad line (`SimcLineException`). Their keys are `SimcProfile.Keys`,
   `SimProfile.SettingNames` and `DungeonProfile`'s `Keys`, `GroupKeys` and `PullKeys`. `SimcFile` splits a file into its
-  action list and profile and finds the hero. The extension's token types and colours in `package.json` come from `AplTokenKind` and the `.tok-<kind>`
+  action list and profile and finds the hero. These and `SimcLanguage` are in FellowshipSim.Engine's `Simc/`, so the
+  Sim page's incoming damage cards colour and complete their text the same way (`Shared/ProfileLinesField`,
+  `SimcLanguage.CheckLines` and `CompleteLines`). The extension's token types and colours in `package.json` come from `AplTokenKind` and the `.tok-<kind>`
   rules of FellowshipSim.UI's CSS (`ExtensionContributes`, written by `npm run package`; `SimcLanguageServerTests` checks
   them).
 - **FellowshipSim.Logs** is the FellowshipLogs client and the data folder's fights and reviews. It has no reference to
@@ -203,7 +225,8 @@ member's name). Its `DungeonGenerator`
   fields as `RelicPassive<Field>` (`RelicPassiveCooldown`, `RelicPassiveProcsPerMinute`), the tuning values, each
   granting item's `RelicItemId` and `RelicItemName`, and `RelicPassiveItems`. `Catalog` reads a relic passive's ID and
   items from an instance. Its `DungeonAffixGenerator` writes the game data's half of each `partial` dungeon affix class
-  in `Dungeons/Affixes` named after a dungeon affix record: `AffixId`, `AffixName`, `AffixAbilityId`, the cast and
+  in `Dungeons/Affixes` named after a dungeon affix record: `AffixId`, `AffixName`, `AffixIcon`, `AffixDescription` (without
+  its markup) with the `DungeonAffix` overrides `Icon` and `Description`, `AffixAbilityId`, the cast and
   cooldowns of the affix creature's abilities (`DetonateCastTime`, `DetonateInterruptCooldown`...), each effect's
   `<Effect>EffectId`, duration, stacks and modifiers, and the abilities' tuning values. A dungeon's `affixes=` names the
   affixes a dungeon fight runs (`AffixRun`). Its `HeroGenerator` writes the game data's half of each `partial` hero class in `Heroes/<Hero>`
@@ -216,7 +239,7 @@ Every icon and texture field
   is its texture's full size image URL (`https://cdn.codex.fellowshipanalyzer.com/ui/<name>_full.webp`): `AbilityIcon`,
   `TalentIcon`, `<Type>Icon`, `GlyphIcon`, a legendary's `PowerIcon` and `<Slot>ItemIcon`, a weapon's `WeaponPowerIcon`
   and `WeaponPowerAbilityIcon`, `RelicPassiveIcon` and each `RelicItem`'s `Icon`, `HeroPortrait`, `HeroRoleIcon`,
-  `DungeonIcon` and `DungeonBackground`. `Talent`, `Augmentation`, `Glyph`, `Legendary` and `Weapon` have their icon in
+  `DungeonIcon`, `DungeonBackground` and `AffixIcon`. `Talent`, `Augmentation`, `Glyph`, `Legendary` and `Weapon` have their icon in
   `Icon`. Its `ItemGenerator` writes `GameGearData`: each hero's gear items with their stats untempered at the drop item
   level, their most tempers, the Stamina a temper adds, their dungeons, weapon ability and icon URL, and each gear kind's
   empty slot icon. `GameIcons` and `GameHeroData` (`Core/Import`) have the icon URLs and hero data of the records with no
@@ -237,8 +260,15 @@ and for the web app `visitors/` and `keys/` (the visitor cookie keys).
 ## Conventions
 
 - One class per file, named after the class.
-- Game values are public constants at the top of the class. Nothing reads game data at runtime. Each value's comment
-  names its source (tooltip text, game data record or combat logs); `UNVERIFIED` marks a value no log has confirmed.
+- Code has no comments. CI runs `dotnet run tools/comments.cs -- check` and fails when a file has more comment lines
+  than `tools/comment-baseline.tsv` lists for it. The baseline only goes down: after a deletion,
+  `dotnet run tools/comments.cs -- check --update` lowers it. The `/delete-comment` skill
+  (`.claude/skills/delete-comment/SKILL.md`) has the steps of a deletion.
+- Game values are public constants at the top of the class. Nothing reads game data at runtime. A hero mechanic's
+  source (tooltip text, game data record, or combat logs with their fights) is in the hero's `Heroes/<Hero>/NOTES.md`,
+  and a value no log has confirmed is under its `Unverified` heading. The source of an engine, replay, UI or tooling
+  decision is in an ADR, `docs/adr/NNNN-<slug>.md`, and `docs/adr/README.md` indexes the ADRs.
+- A test checks a game data value as a number. The value's game data source is in the test's name or in `NOTES.md`.
 - Combat log IDs are game IDs plus an offset: effects + 1,000,000, talents + 2,000,000, traits + 3,000,000
   (`Domain/LogIds.cs`). Logs match blessings by name.
 - Each hero's `Heroes/<Hero>/NOTES.md` lists the mechanics the combat logs showed for that hero.

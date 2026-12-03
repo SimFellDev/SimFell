@@ -1,10 +1,6 @@
 @using FellowshipSim.Core.APL
 @implements IAsyncDisposable
 @inject IJSRuntime JS
-@*
-    Button with a builder term's property by its label. While open, a list of the kind's properties by label, each with its
-    path and meaning as its tooltip. valuePicker.js moves the list's selection; a pick runs here.
-*@
 <span class="picker">
     <button @ref="_button" type="button" class="value" aria-haspopup="listbox" aria-expanded="@(_open ? "true" : "false")"
             data-tooltip="@Describe(Value)" @onclick="Toggle">
@@ -33,7 +29,6 @@
 
     [Parameter] public string? Value { get; set; }
 
-    /// <summary>The doc of a property, or null for one the condition reference does not describe.</summary>
     [Parameter, EditorRequired] public Func<string, AplDoc?> Doc { get; set; } = null!;
 
     [Parameter] public EventCallback<string> OnPick { get; set; }
@@ -67,7 +62,6 @@
         await OnPick.InvokeAsync(property);
     }
 
-    /// <summary>Closes the list. <paramref name="focusButton"/> focuses the button: on Escape, and on a click outside every control.</summary>
     [JSInvokable]
     public async Task Close(bool focusButton)
     {
@@ -97,7 +91,6 @@
         }
         catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException)
         {
-            // The page closed, or the button left it.
         }
     }
 
@@ -112,7 +105,6 @@
         }
         catch (JSDisconnectedException)
         {
-            // The page is gone, and the listeners with it.
         }
     }
 
@@ -125,7 +117,6 @@
         }
         catch (JSDisconnectedException)
         {
-            // The page is gone.
         }
         _self?.Dispose();
     }

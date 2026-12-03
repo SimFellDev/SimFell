@@ -5,10 +5,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A node is granted at every rise of the power to its requirement and removed at every fall below it, for all six colours.
-/// Each colour's first node goes on, off and on again here. <see cref="TopazGemPowerTests"/> covers Topaz's Essence of the Virtuoso.
-/// </summary>
 public class GemNodeActivationTests
 {
     private const double FirstNodePower = 80;
@@ -75,7 +71,6 @@ public class GemNodeActivationTests
         Assert.Equal([true, false, true], Crossings(gem, _ => ((Diamond)gem).HarmoniousSoul != null));
     }
 
-    /// <summary>Every modeled number of a colour's rank I nodes comes and goes with the power, and the second rise matches the first.</summary>
     [Theory]
     [InlineData(GemColor.Ruby)]
     [InlineData(GemColor.Amethyst)]
@@ -112,7 +107,6 @@ public class GemNodeActivationTests
         public int GetHashCode(double value) => 0;
     }
 
-    /// <summary>A second rise of the power adds no second handler: Sealed Fate's bonus counts once.</summary>
     [Fact]
     public void A_Second_Rise_Binds_No_Second_Handler()
     {

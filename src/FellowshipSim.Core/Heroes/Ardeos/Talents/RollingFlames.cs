@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
-/// <summary>
-/// Talent 226: Engulfing Flames' cooldown is reduced each time Searing Blaze deals damage to an enemy and each time
-/// Infernal Wave is cast.
-/// </summary>
 public partial class RollingFlames : Talent
 {
     public override string Name => TalentName;

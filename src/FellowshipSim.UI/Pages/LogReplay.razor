@@ -1,7 +1,6 @@
 @page "/replay"
 @inject LogReplayState State
 @inject NavigationManager Navigation
-@* Log Replay: import a logged fight and replay it, or read the reviews of the fights replayed so far, each in this tab. *@
 
 <PageTitle>Log Replay - SimFell</PageTitle>
 
@@ -30,15 +29,12 @@ else
 }
 
 @code {
-    /// <summary>File name of the review page shown in the Reviews tab, or null for the tab's list.</summary>
     [SupplyParameterFromQuery(Name = "review")] public string? Review { get; set; }
 
-    /// <summary>Address of this page showing the review page <paramref name="htmlFile"/>.</summary>
     public static string Href(string htmlFile) => $"replay?review={Uri.EscapeDataString(htmlFile)}";
 
     private LogReplayTab Shown => string.IsNullOrEmpty(Review) ? State.Tab : LogReplayTab.Reviews;
 
-    // A review shows in the Reviews tab, so the list is there after it.
     protected override void OnParametersSet()
     {
         if (!string.IsNullOrEmpty(Review)) State.Tab = LogReplayTab.Reviews;

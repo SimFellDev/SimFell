@@ -4,40 +4,28 @@ namespace FellowshipSim.Core.Heroes.Vigour.Abilities;
 
 partial class RunicProliferation
 {
-    /// <summary>Runic Proliferation, ability 1001 of the game data.</summary>
     public const int AbilityId = 1001;
 
-    /// <summary>Game data: <c>name</c> of ability 1001.</summary>
     public const string AbilityName = "Runic Proliferation";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1001.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Vigor_HealRune_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1001.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Major;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 1001.</summary>
     public const int AbilityCooldown = 60;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1001.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1001.</summary>
     public const int AbilityCost = 96;
 
-    /// <summary>Game data: <c>resource</c> of ability 1001.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: the tuning values of ability 1001.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>GMMC_Vigor_InstantResourceGain_Buff_Duration_C</c> of ability 1001.</summary>
         public const int GMMCVigorInstantResourceGainBuffDurationC = 8;
 
-        /// <summary>Game data: tuning <c>ManaCost</c> of ability 1001; Mana Additive.</summary>
         public const int ManaCost = 96;
 
-        /// <summary>Game data: tuning <c>ResourceGain</c> of ability 1001; Resources Additive.</summary>
         public const int ResourceGain = 3;
     }
 }

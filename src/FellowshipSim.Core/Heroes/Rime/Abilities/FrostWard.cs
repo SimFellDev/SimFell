@@ -1,9 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Rime.Abilities;
 
-/// <summary>
-/// Ability 1015: reduces damage you take. Can be used during Global Cooldown. Effect
-/// 1379 "Frost Ward", an IncomingDamageMultiplier (game data). No damage.
-/// </summary>
 public partial class FrostWard : RimeAbility
 {
     public const int BuffEffectId = 1379;

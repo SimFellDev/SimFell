@@ -1,5 +1,4 @@
 @using System.Globalization
-@* The number a comparison reads; the condition takes it on leaving the field or on Enter. *@
 <input type="number" step="any" class="value" aria-label="Value" @bind="_draft" @bind:event="oninput" @onblur="Commit" @onkeydown="Key" />
 
 @code {

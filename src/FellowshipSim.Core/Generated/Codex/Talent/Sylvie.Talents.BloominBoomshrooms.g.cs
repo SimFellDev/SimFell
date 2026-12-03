@@ -4,25 +4,18 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Talents;
 
 partial class BloominBoomshrooms
 {
-    /// <summary>Bloomin' Boomshrooms, talent 32 of the game data.</summary>
     public const int TalentId = 32;
 
-    /// <summary>Game data: <c>name</c> of talent 32.</summary>
     public const string TalentName = "Bloomin' Boomshrooms";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 32.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Boomshroom_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 32.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>AllyTargetHeal.Heal.IntellectCoefficient, Mosse.ExplosiveMinion.Talent.AllyTargetHeal.Heal.IntellectCoefficient</c> of talent 32; Shroomsplosion (ability 1073).</summary>
         public const double AllyTargetHealHealIntellectCoefficient = 2.31;
 
-        /// <summary>Game data: tuning <c>AllyTargetHeal.MaxNumOfMinionsToAlly, Mosse.ExplosiveMinion.Talent.AllyTargetHeal.MaxNumOfMinionsToAlly</c> of talent 32; Shroomsplosion (ability 1073).</summary>
         public const int AllyTargetHealMaxNumOfMinionsToAlly = 5;
 
-        /// <summary>Game data: tuning <c>Mosse.CastedSingleTargetHeal.Talent.IncreasedHealOnLowHealthTarget.HealMultiplier</c> of talent 32; Heart Bloom (effect 1477), HealScale MultiplyCompound.</summary>
         public const double CastedSingleTargetHealTalentIncreasedHealOnLowHealthTargetHealMultiplier = 1.25;
     }
 

@@ -4,7 +4,6 @@ namespace FellowshipSim.Core.Import;
 
 public static partial class GameHeroData
 {
-    /// <summary>Each hero's legendaries: the name of what each legendary item grants, by item ID, by hero name.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyDictionary<int, string>> Legendaries { get; } = new global::System.Collections.Generic.Dictionary<string, global::System.Collections.Generic.IReadOnlyDictionary<int, string>>(global::System.StringComparer.OrdinalIgnoreCase)
     {
         ["Aeona"] = new global::System.Collections.Generic.Dictionary<int, string>

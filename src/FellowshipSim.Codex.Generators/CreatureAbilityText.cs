@@ -7,13 +7,6 @@ using Fellowship.SDK.Models;
 
 namespace FellowshipSim.Codex.Generators;
 
-/// <summary>
-/// The C# source of a creature ability slot's initializer: <see cref="CreatureGenerator"/> writes one for each entry of a
-/// creature's <c>abilities[]</c> that names an ability. The slot's own fields come from the <c>abilities[]</c> entry and the
-/// ability's from its record: its cast, range, target policy, hits (the effects with a calculation preset, or with a damage or
-/// healing role) and applied effects (every other effect the ability reaches through <c>applies</c>, <c>parts</c> and the
-/// <c>applies</c> of those effects). Problems found on the way go to <see cref="Problems"/> as <c>code|message</c> lines.
-/// </summary>
 internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocument> abilities, IReadOnlyDictionary<int, EffectDocument> effects)
 {
     public const string UnknownValue = "CODEX053";
@@ -25,10 +18,8 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
 
     private readonly Dictionary<int, string> _bodies = [];
 
-    /// <summary>The problems found, as <c>code|message</c>.</summary>
     public List<string> Problems { get; } = [];
 
-    /// <summary>The slot's initializer text for <paramref name="entry"/> of <paramref name="creature"/>, indented for a class member list.</summary>
     public string Slot(CreatureDocument creature, CreatureAbility entry)
     {
         int id = entry.Ability.Id;
@@ -69,7 +60,6 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         if (timer == null || timer.Type == "Disabled") return;
         string? value = timer.Type switch
         {
-            // A value the export leaves out is the asset's default, 0.
             "FixedValue" => $"SlotTimer.Of({Number(timer.Seconds ?? 0)})",
             "RandomRange" => $"SlotTimer.Between({Number(timer.MinSeconds ?? 0)}, {Number(timer.MaxSeconds ?? 0)})",
             "CustomCalculation" when timer.Calculation is { Length: > 0 } calculation => $"SlotTimer.Calculated({Literal(calculation)})",
@@ -83,7 +73,6 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         s.Append("            ").Append(name).Append(" = ").Append(value).Append(",\n");
     }
 
-    /// <summary>The ability record's part of a slot's initializer; the same text for each creature with the ability.</summary>
     private string Body(AbilityDocument ability)
     {
         if (_bodies.TryGetValue(ability.Id, out var cached)) return cached;
@@ -135,10 +124,6 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
 
     private Dictionary<int, List<int>>? _children;
 
-    /// <summary>
-    /// The abilities the record names in <c>additionalAbilities</c> and <c>grants</c>, then the abilities whose record has it as
-    /// <c>triggeredBy</c> or <c>subcastOf</c>, once each in the order found, the ability itself left out.
-    /// </summary>
     private List<int> SubAbilities(AbilityDocument ability)
     {
         if (_children == null)
@@ -165,7 +150,6 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         return ids;
     }
 
-    /// <summary>The effects of the ability: those it applies and those that are its parts, then each one's applied effects, once each in the order found.</summary>
     private IEnumerable<int> EffectIds(AbilityDocument ability)
     {
         var ids = new List<int>();
@@ -238,7 +222,6 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         if (school != null) fields.Add($"School = DamageSchool.{school}");
         if (element != null) fields.Add($"Element = {Literal(element)}");
         if (effect.CalculationPreset is { Length: > 0 } preset) fields.Add($"CalculationPreset = {Literal(preset)}");
-        // A period and a duration of the ability's channel rows are the channel's: the hit lands once at each channel tick.
         bool channelRows = ChannelRow(ability, "channelTick", effect, "period") || ChannelRow(ability, "channelTime", effect, "duration");
         if (!channelRows && effect.Period is { } period) fields.Add($"Period = {Number(period)}");
         if (!channelRows && effect.Duration is { } duration && effect.Infinite != true) fields.Add($"Duration = {Number(duration)}");
@@ -246,12 +229,6 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         return $"new() {{ {string.Join(", ", fields)} }}";
     }
 
-    /// <summary>
-    /// True when the effect's <paramref name="effectField"/> has the row of the ability's <paramref name="abilityField"/> in their
-    /// <c>fieldSources</c>: the export gives the effect the channel's rows (Sanguine Ritual's effect 3037 has the rows of ability
-    /// 2180's channel duration and tick, and its GE <c>GE_MC_BloodSummoner_ChannelSpawnBloodAnimation_TickDamage</c> has no
-    /// duration or period; the ability applies it at each channel tick, ubergraph 3306 and 3359).
-    /// </summary>
     private static bool ChannelRow(AbilityDocument ability, string abilityField, EffectDocument effect, string effectField) =>
         ability.FieldSources?.GetValueOrDefault(abilityField) is { Rows.Count: > 0 } channel
         && effect.FieldSources?.GetValueOrDefault(effectField) is { Rows.Count: > 0 } own
@@ -262,12 +239,6 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         || (effect.Role is { } role && (role.StartsWith("Heal", StringComparison.Ordinal) || role == "Hot"))
         || (effect.CalculationModifiers ?? []).Any(m => (m.Execution ?? "").Contains("Heal", StringComparison.Ordinal));
 
-    /// <summary>
-    /// The school and element of the effect's hit. The school is the effect's school tag: a tag at or under
-    /// <c>EffectType.Physical</c> first, then one at or under <c>EffectType.Magic</c> (the target formula's school test,
-    /// binary 0x145107A70, build 26320967). An effect with neither tag has the first of its own schools, else of the
-    /// ability's (Shatterstrike's effect 922). The element is the text after the school's name in those schools.
-    /// </summary>
     private static (string? School, string? Element) School(AbilityDocument ability, EffectDocument effect)
     {
         string? text = (effect.Schools ?? []).FirstOrDefault() ?? (ability.Schools ?? []).FirstOrDefault();
@@ -284,13 +255,6 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         return school == null ? (null, null) : (school, element);
     }
 
-    /// <summary>
-    /// The coefficient of the effect's hit, the attribute it multiplies, its spread, and the text of the other coefficients the
-    /// effect has (<c>Variants</c>). The first of these rules that finds one gives it: the ability's coefficient whose part the
-    /// effect's role starts with; a coefficient in the effect's tuning (one the effect's role names, else the one of an attribute's
-    /// plain name, else the first, the effect's own before others); the ability's coefficient with no part, or its only one; the
-    /// share of maximum health of a user-defined heal.
-    /// </summary>
     private (double? Value, string? Attribute, double? Spread, string? Variants) Coefficient(AbilityDocument ability, EffectDocument effect)
     {
         var coefficients = ability.Coefficients ?? [];
@@ -301,7 +265,6 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
             return (value, attribute, match?.Spread, variants);
         }
 
-        // 1. The ability's coefficient whose part the effect's role starts with (Soaked and Unsoaked: UnsoakedDamage), the longest part first.
         var role = effect.Role ?? "";
         if (role.Length > 0)
         {
@@ -310,14 +273,12 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
             if (byRole != null) return (byRole.Value, AttributeName(byRole.Attribute), byRole.Spread, null);
         }
 
-        // 2. A coefficient in the effect's tuning, the effect's own before one it has from another record.
         var candidates = (effect.Tuning ?? new Dictionary<string, TuningReference>())
             .Where(t => t.Value.Name is { } n && n.EndsWith("Coefficient", StringComparison.Ordinal) && NumberOf(t.Value.Value) != null)
             .OrderBy(t => t.Value.Owner == null ? 0 : 1)
             .Select(t => (Name: t.Value.Name!, Value: NumberOf(t.Value.Value)!.Value)).ToList();
         if (candidates.Count > 0)
         {
-            // The key's words before the attribute (Aoe of AoeStrengthCoefficient) name a role of the effect (AoeDamage).
             var named = candidates.Where(c => KeyPrefix(c.Name) is { Length: > 0 } prefix && role.Length > 0
                 && (role.StartsWith(prefix, StringComparison.Ordinal) || prefix.StartsWith(role, StringComparison.Ordinal))).ToList();
             var plain = candidates.Where(c => c.Name is "StrengthCoefficient" or "AgilityCoefficient" or "IntellectCoefficient" or "PrimaryAttributeCoefficient").ToList();
@@ -332,22 +293,15 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
             return Of(chosen.Value, AttributeOfKey(chosen.Name), variants);
         }
 
-        // 3. The ability's coefficient with no part, or its one coefficient.
         var unnamed = coefficients.Where(c => c.Part == null).ToList();
         var single = unnamed.Count == 1 ? unnamed[0] : coefficients.Count == 1 ? coefficients[0] : null;
         if (single != null) return (single.Value, AttributeName(single.Attribute), single.Spread, null);
 
-        // The effect's heal of a share of the target's maximum health.
         var userDefined = (effect.CalculationModifiers ?? []).FirstOrDefault(m => (m.Execution ?? "").Contains("UserDefined", StringComparison.Ordinal));
         if (userDefined != null) return (userDefined.Coefficient, "UserDefined", null, null);
         return (null, null, null, null);
     }
 
-    /// <summary>
-    /// The attribute a coefficient that names none multiplies (a <c>DamageCoefficient</c> key: Blade of Cithrel's Attack, effect
-    /// 896): the first attribute of the effect's <c>scalesOff</c>, <c>UserDefined</c> for a user-defined damage calculation of a
-    /// share of maximum health (Blazing Earth, effect 2331), null for none.
-    /// </summary>
     private static string? ScaledAttribute(EffectDocument effect)
     {
         foreach (string attribute in effect.ScalesOff ?? [])
@@ -357,7 +311,6 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         return (effect.CalculationModifiers ?? []).Any(m => (m.Execution ?? "").Contains("UserDefined", StringComparison.Ordinal)) ? "UserDefined" : null;
     }
 
-    /// <summary>The words of a coefficient's tuning key before its attribute's name (<c>Aoe</c> of <c>AoeStrengthCoefficient</c>); empty for a plain key.</summary>
     private static string KeyPrefix(string key)
     {
         string[] attributes = ["Strength", "Agility", "Intellect", "Int", "PrimaryAttribute", "Primay"];
@@ -365,7 +318,6 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         return key.Substring(0, at);
     }
 
-    /// <summary>The attribute a tuning key of a coefficient names (<c>IntCoefficient</c>, <c>AoePrimayDamageCoefficient</c>); null when it names none.</summary>
     private static string? AttributeOfKey(string key) =>
         key.Contains("Strength", StringComparison.Ordinal) ? "Strength"
         : key.Contains("Agility", StringComparison.Ordinal) ? "Agility"

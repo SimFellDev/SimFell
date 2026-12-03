@@ -1,8 +1,3 @@
-// The app's tooltip: one bubble (TooltipLayer) beside the element under the pointer, tapped, or with keyboard focus. Its
-// text is the element's data-tooltip, or a copy of the markup a Tooltip component holds. The bubble is fixed to the window,
-// so no scrolling list or table clips it, and it goes on the side data-tooltip-direction names (down without one) unless
-// the window has no room there.
-
 const padding = 10;
 const gap = 8;
 const anchors = '[data-tooltip]:not([data-tooltip=""]), .tooltip-anchor';
@@ -20,7 +15,6 @@ let pointerX = null;
 let describedBy = null;
 let watch = 0;
 
-/** Shows every tooltip in `element`. The handle's `dispose` removes the listeners. */
 export function start(element) {
   bubble = element;
   const options = { capture: true, passive: true };
@@ -57,11 +51,9 @@ function onPointerOver(event) {
 }
 
 function onPointerOut(event) {
-  // The pointer left the window.
   if (event.pointerType !== "touch" && event.relatedTarget === null && !focused) hide();
 }
 
-// A click hides the tooltip, as the browser's does. A tap shows the tapped element's tooltip, and a tap elsewhere hides it.
 function onPointerDown(event) {
   const next = event.pointerType === "touch" ? anchorOf(event.target) : null;
   if (next && next !== anchor) show(next, event.clientX);
@@ -82,7 +74,6 @@ function onKeyDown(event) {
   if (event.key === "Escape") hide();
 }
 
-// `x` is the pointer's, or null when keyboard focus shows the tooltip.
 function show(next, x) {
   if (!bubble) return;
   hide();
@@ -94,7 +85,6 @@ function show(next, x) {
   if (describedBy === null) anchor.setAttribute("aria-describedby", bubble.id);
   bubble.hidden = false;
   place();
-  // A render can take the element away or change its text while the tooltip shows.
   watch = setInterval(() => {
     if (!anchor.isConnected || (!anchor.classList.contains("tooltip-anchor") && !anchor.dataset.tooltip)) hide();
     else if (fill()) place();
@@ -113,7 +103,6 @@ function hide() {
   bubble.replaceChildren();
 }
 
-/** Puts the anchor's content in the bubble; true when it changed. */
 function fill() {
   const content = anchor.querySelector(":scope > .tooltip-content");
   if (content) {
@@ -131,7 +120,6 @@ function fill() {
   return true;
 }
 
-// A Tooltip component's anchor has no box of its own (display: contents): its rectangle is that of what it shows.
 function rectOf(element) {
   if (!element.classList.contains("tooltip-anchor") || !element.firstChild) return element.getBoundingClientRect();
   const range = document.createRange();
@@ -160,7 +148,6 @@ function place() {
   let top;
   let arrow;
   if (side === "up" || side === "down") {
-    // Above or below an element wider than the bubble, the bubble is at the pointer, as the browser's tooltip is.
     const centre = pointerX !== null && rect.width > width ? clamp(pointerX, rect.left, rect.right) : rect.left + rect.width / 2;
     left = clamp(centre - width / 2, padding, windowWidth - padding - width);
     top = side === "up" ? rect.top - gap - height : rect.bottom + gap;

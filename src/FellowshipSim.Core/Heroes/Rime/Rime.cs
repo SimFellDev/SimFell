@@ -5,18 +5,10 @@ using FellowshipSim.Core.Heroes.Rime.Talents;
 
 namespace FellowshipSim.Core.Heroes.Rime;
 
-/// <summary>
-/// Rime, the Harbinger of Winter. Her abilities build Anima; Anima become Winter Orbs (<see cref="AnimaPerWinterOrb"/> each), which her spenders use.
-/// Abilities live in Abilities/, talents in Talents/ (each talent hooks the events below or the abilities' own events).
-/// </summary>
 public sealed partial class Rime : Hero
 {
     public const int MaxWinterOrbs = 5;
     public const double AnimaPerWinterOrb = 9.0;
-    /// <summary>
-    /// Undocumented in the game (game data ability 1033 lists no source for it):
-    /// every Winter Orb earned sends Frost Swallows at enemies.
-    /// </summary>
     public const int SwallowsPerWinterOrb = 3;
 
     public static readonly ResourceDef Anima = new("Anima", Max: 100);
@@ -26,12 +18,9 @@ public sealed partial class Rime : Hero
         Aliases = ["worb"],
     };
 
-    /// <summary>Spirit Points per Spirit Refund (game data).</summary>
     public const double SpiritPointsPerRefund = 2.0;
 
-    /// <summary>Rime's talent tree, as in game (players write picks as row + column: "1b + 2a + 2c ...").</summary>
     public static readonly TalentSlot[] TalentTree = TalentSlot.Tree(
-        //              row cost  a                            b                              c
         TalentSlot.InRow(1, 2,    Avalanche.TalentId,          CoalescingFrost.TalentId,      GlacialAssault.TalentId),
         TalentSlot.InRow(2, 1,    ColdShower.TalentId,         ChillingFinesse.TalentId,      Burstbolter.TalentId),
         TalentSlot.InRow(3, 2,    CascadingBlitz.TalentId,     HarrowingIce.TalentId,         IcyFlow.TalentId),
@@ -39,7 +28,6 @@ public sealed partial class Rime : Hero
         TalentSlot.InRow(5, 3,    IcyTalons.TalentId,          FrostweaversWrath.TalentId,    SoulfrostTorrent.TalentId),
         TalentSlot.InRow(6, 1,    BitingCold.TalentId,         SupremeTorrent.TalentId,       WisdomOfTheNorth.TalentId));
 
-    /// <summary>Icy Talons: Glacial Blast and Ice Comet are replaced by Talon Strike and Rising Talons.</summary>
     public bool HasIcyTalons { get; internal set; }
 
     public override IReadOnlyList<TalentSlot> TalentTreeSlots => TalentTree;
@@ -87,10 +75,8 @@ public sealed partial class Rime : Hero
     private FlightOfTheNavir? _flightOfTheNavir;
     private FrostSwallows? _frostSwallows;
 
-    /// <summary>Spends Winter Orbs (a Spirit Refund may give them back).</summary>
     public void SpendWinterOrbs(int count, SimulationContext? ctx = null) => SpendResource(WinterOrbsResource, count, ctx);
 
-    /// <summary>Gains Winter Orbs one at a time; each earned orb also sends Frost Swallows at enemies.</summary>
     public void GenerateWinterOrbs(int count, SimulationContext? ctx = null, EnemyTarget? target = null)
     {
         for (int i = 0; i < count; i++)
@@ -100,7 +86,6 @@ public sealed partial class Rime : Hero
         }
     }
 
-    /// <summary>Adds Anima; each <see cref="AnimaPerWinterOrb"/> Anima become a Winter Orb.</summary>
     public void AddAnima(double amount, SimulationContext? ctx = null, EnemyTarget? target = null)
     {
         var primaryTarget = target ?? CurrentTarget ?? ctx?.ActiveEnemies.FirstOrDefault();

@@ -2,46 +2,32 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>Wyrmheart, dungeon 8 of the game data.</summary>
 public partial class WyrmheartGameDungeon : GameDungeon
 {
-    /// <summary>Wyrmheart, dungeon 8 of the game data: a FellowshipLogs fight's gameZone ID.</summary>
     public const int DungeonId = 8;
 
-    /// <summary>Game data: <c>name</c> of dungeon 8.</summary>
     public const string DungeonName = "Wyrmheart";
 
-    /// <summary>Game data: <c>description</c> of dungeon 8.</summary>
     public const string DungeonDescription = "Beneath the ice-choked peaks of the Ael’deth Mountains, an ancient power stirs. Frozen halls tremble as the last egg of Al’zerac’s brood pulses with life once thought extinguished. The cruel Apostate Veras leads his cult through the shattered caverns, seeking to harness the wyrmling’s power.";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon 8.</summary>
     public const string DungeonIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Codex_Dungeon_IC_full.webp";
 
-    /// <summary>Game data: the full size image URL of <c>background</c> of dungeon 8.</summary>
     public const string DungeonBackground = "https://cdn.codex.fellowshipanalyzer.com/ui/LoadingScreen_IC_01_full.webp";
 
-    /// <summary>Game data: <c>maxPlayers</c> of dungeon 8.</summary>
     public const int DungeonMaxPlayers = 4;
 
-    /// <summary>Game data: <c>qualifierTime</c> of dungeon 8.</summary>
     public const int DungeonQualifierTime = 820;
 
-    /// <summary>Game data: <c>requiredScore</c> of dungeon 8.</summary>
     public const int DungeonRequiredScore = 130;
 
-    /// <summary>Game data: <c>minimumHeroRank</c> of dungeon 8.</summary>
     public const int DungeonMinimumHeroRank = 0;
 
-    /// <summary>Game data: <c>levelType</c> of dungeon 8.</summary>
     public const string DungeonLevelType = "Adventure";
 
-    /// <summary>Game data: <c>minimumDifficulty</c> of dungeon 8.</summary>
     public const int DungeonMinimumDifficulty = 0;
 
-    /// <summary>Game data: <c>enabledInGame</c> of dungeon 8.</summary>
     public const bool DungeonEnabledInGame = false;
 
-    /// <summary>Game data: <c>placements</c> of dungeon 8, each creature by its class's ID and a factory of the class.</summary>
     public static readonly CodexPlacement[] DungeonPlacements =
     [
         new(IceShardling161GameCreature.ID, () => new IceShardling161GameCreature(), 58571.805, 17358.621, null),

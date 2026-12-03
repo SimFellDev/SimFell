@@ -5,15 +5,10 @@ using FellowshipSim.UI.Build;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Builds of the heroes the engine does not have yet (<see cref="BuildHeroes"/>): they edit, save and share as the
-/// engine's heroes do, and never simulate. The engine's heroes' builds and links stay as they were.
-/// </summary>
 public class BuildOnlyHeroTests
 {
     private const string Site = "https://simfelldev.github.io/";
 
-    /// <summary>A Sylvie build: 1a (Nettle to the Petal, 2 points) and 2a (Bloomin' Boomshrooms, 1 point).</summary>
     private static CharacterBuild Sylvie() => new()
     {
         Hero = "Sylvie",
@@ -37,10 +32,6 @@ public class BuildOnlyHeroTests
         }
     }
 
-    /// <summary>
-    /// The engine's trees are the game's (each hero class's generated <c>HeroTalentTree</c>), but for a talent the engine
-    /// knows by its combat-log ID: Mara's Macabre Stratagem (game data talent 8, combat logs talent 10000).
-    /// </summary>
     [Fact]
     public void The_Engines_Trees_Match_The_Game_Data()
     {
@@ -53,7 +44,6 @@ public class BuildOnlyHeroTests
         }
     }
 
-    /// <summary>The engine has each of the game's 12 heroes, Sylvie among them, so no hero is build-only.</summary>
     [Fact]
     public void Every_Hero_Of_The_Game_Is_In_The_Engine()
     {
@@ -106,7 +96,6 @@ public class BuildOnlyHeroTests
             BuildCatalog.For("Rime").Weapons.Select(w => w.Name));
     }
 
-    /// <summary>Tariq's Earthbreaker weapon (ability 1559), which the engine does not model, stays in his build.</summary>
     [Fact]
     public void A_Weapon_The_Engine_Does_Not_Model_Stays_In_The_Build()
     {
@@ -139,7 +128,6 @@ public class BuildOnlyHeroTests
         Assert.True(editor.Percent(RatedStat.Crit) > 0.05);
     }
 
-    /// <summary>A link made before build-only heroes, for an engine hero: it opens the same build, and makes the same link.</summary>
     [Fact]
     public void A_Link_Shared_Before_Opens_As_It_Did()
     {

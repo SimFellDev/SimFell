@@ -2,17 +2,9 @@ using FellowshipSim.Core.Heroes.Tariq.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Tariq.Talents;
 
-/// <summary>
-/// Talent 671: "Your offensive abilities have a chance to reset the cooldown of your Heavy Strike and grant you
-/// stacks of Kill Em All. While Kill Em All is active, your Heavy Strike has Cooldown Acceleration.
-/// Your next Heavy Strike consumes a stack of Kill Em All, causing it to deal more damage." Effect 3160 (`Duration`,
-/// `MaxStacks` stacks). It rolls once per cast of an offensive ability other than Heavy Strike (confirmed in game, 2026-11-01; combat
-/// logs, 3 fights with the talent: no Heavy Strike procs it, while the other casts proc it at the expected rate).
-/// </summary>
 public partial class KillEmAll : Talent
 {
     public const int EffectId = 3160;
-    /// <summary>Effect 3160: cooldownAcceleration Additive on Heavy Strike. The tooltip's percentage is wrong.</summary>
     public const double CooldownAcceleration = 1.6;
     public const string ProcKey = "kill_em_all";
 

@@ -6,10 +6,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A shadowy clone of Matriarch Macabre keeps Mara's numbers at the cast: an aura ending or starting after the cast leaves
-/// both clones' hits as they were.
-/// </summary>
 public class MaraCloneTests
 {
     private const double CastTime = 19.8;
@@ -63,11 +59,6 @@ public class MaraCloneTests
         Assert.Equal(MatriarchMacabre.Clones * enemies, clones.Count);
     }
 
-    /// <summary>
-    /// The cast's hit and its clones' hits before crit and spread, from a finisher cast at <paramref name="enemies"/>
-    /// enemies 0.2s before Matriarch Macabre ends, with <paramref name="afterCast"/> running right after it and
-    /// <paramref name="enemiesAfterCast"/> more enemies joining.
-    /// </summary>
     private static (double Cast, List<double> Clones) CloneHits<T>(string name, Action<Mara> afterCast, Action<Mara>? beforeCast = null, int enemies = 1, int enemiesAfterCast = 0) where T : Finisher
     {
         var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
@@ -94,7 +85,6 @@ public class MaraCloneTests
             outcomes.Hits.Where(h => h.Name == MatriarchMacabre.CloneHitName(name)).Select(h => h.Damage).ToList());
     }
 
-    /// <summary>Passes every call to the random outcome source and keeps each hit's base damage as it lands.</summary>
     private sealed class BaseDamages(IOutcomeSource inner) : IOutcomeSource
     {
         public List<(string Name, double Damage)> Hits { get; } = new();

@@ -6,10 +6,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Volatile Poison has a rolled duration and ticks a sixth of it apart, shortened by Haste. A new application rolls again, and
-/// the poison erupts as it runs out.
-/// </summary>
 public class VolatilePoisonTests
 {
     private const double Haste = 0.2;
@@ -100,7 +96,6 @@ public class VolatilePoisonTests
         Assert.All(run.Ticks(), tick => Assert.True(tick.Time <= 3.0));
     }
 
-    /// <summary>One poison on one enemy at 20% Haste, with the rolled durations given, in order.</summary>
     private sealed class Run
     {
         private readonly Mara _hero;
@@ -133,7 +128,6 @@ public class VolatilePoisonTests
         public List<(double Time, double Damage)> Eruptions() => _hits.OfId(LogIds.Effect(VolatilePoison.EruptionEffectId));
     }
 
-    /// <summary>Gives the durations, and keeps each hit's time and base damage as it lands.</summary>
     private sealed class Hits(IOutcomeSource inner, double[] durations) : IOutcomeSource
     {
         private readonly List<(int Id, double Time, double Damage)> _hits = new();

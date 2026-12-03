@@ -6,10 +6,6 @@ using FellowshipSim.Engine;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A sim to a target error ends after the first chunk, in chunk order, at which the fights so far have a margin of error
-/// below the target: on threads, from chunks run apart, and on the page that merges chunks from the browser's workers.
-/// </summary>
 public class TargetErrorTests
 {
     private const string Apl = """
@@ -40,7 +36,6 @@ public class TargetErrorTests
         Enumerable.Range(0, MonteCarloSimulator.ChunkCount(MostFights, Target))
             .Select(i => Simulator().RunChunk(i, Duration, MostFights, firstSeed: 3, fight: Fight, targetError: Target)).ToList();
 
-    // The chunks up to the first at which the fights so far reach the target.
     private static int ChunksReaching(IReadOnlyList<MonteCarloChunk> chunks)
     {
         var merged = new DpsMoments();
@@ -92,7 +87,6 @@ public class TargetErrorTests
         var chunks = AllChunks();
         var settings = new SimSettings(MostFights, 60, FirstSeed: 3, LengthVariance: 0.2, TargetError: Target);
         var progress = new SimChunkProgress(settings);
-        // The last chunks first, as a slow worker can have the first.
         foreach (var chunk in chunks.AsEnumerable().Reverse()) progress.Add(chunk.Index, new DpsMoments(chunk.Count, chunk.Mean, chunk.M2));
         Assert.Equal(ChunksReaching(chunks), progress.ResultChunks);
         Assert.True(progress.Progress.Fraction == 1);

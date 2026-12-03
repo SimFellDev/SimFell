@@ -146,8 +146,6 @@
 }
 
 
-/* A group is a tinted box; its chevron, join and 'not' are on its top-left edge, its duplicate and delete buttons on the top-right edge.
-   A nested box is on its parent's tint, one step deeper in gold. Every border is an even 1px on all four sides. */
 .group {
   position: relative;
   display: flex;
@@ -181,7 +179,6 @@
   right: 6px;
 }
 
-/* 22px controls, opaque so the border line is hidden behind them. */
 .group-start select,
 .group-start button,
 .group-start .if,
@@ -250,7 +247,6 @@
   transform: rotate(90deg);
 }
 
-/* A condition in parentheses on a side: the group's tint and border, inline for one row and on its own lines for several. */
 .term-group,
 .parentheses {
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));

@@ -11,20 +11,11 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Sims of Aeona with her default action list against the logs (WP15's Checks): three imported fights of the dungeons with
-/// a measured enemy run, each with its log's character, party and dungeon, 500 fights at 4 threads; and a training fight with
-/// the default damage pattern. AEONA_SIM=1 runs them (AEONA_SIM_DEATHS=0 with no deaths); the rows go to data/research/tank-healer/wp15-aeona/sims.txt. MeanHps
-/// leaves Aura of Deferred Fate's staggered parts (1002739) out on both sides; two rows of their own compare them and the
-/// Stagger ticks (1002696) on the members. The members' unmitigated damage taken leaves the Stagger ticks out on both sides (a
-/// player's source).
-/// </summary>
 public class AeonaSimTests(ITestOutputHelper output)
 {
     private const int Fights = 500;
     private const int Threads = 4;
 
-    /// <summary>Aeona's whole-fight files in Cithrel's Fall and Empyrean Sands, with her actor ID.</summary>
     public static TheoryData<string, int> ImportedFights => new()
     {
         { "Hzc78X3TFPvMVnhb_fight3.raw.json", 32 },
@@ -48,7 +39,6 @@ public class AeonaSimTests(ITestOutputHelper output)
         var log = LogSide.Read(raw, aeona);
         var build = CharacterReader.FromCombatantInfo(log.Combatant, log.Name, "Aeona");
         string actions = DefaultActionLists.Read("Aeona", DefaultActionLists.DefaultName)!;
-        // AEONA_SIM_DEATHS=0 runs the fights with no deaths, as the enemy measure does.
         bool deaths = Environment.GetEnvironmentVariable("AEONA_SIM_DEATHS") != "0";
         var settings = new SimSettings(Fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: deaths);
         var profile = SimProfile.FromFight(new SimcProfile(build, actions), settings, raw, aeona);
@@ -106,7 +96,6 @@ public class AeonaSimTests(ITestOutputHelper output)
             hero.FightBegun += ctx =>
             {
                 var fight = new object();
-                // The party is made after the fight begins: every member is there at the fight's first event.
                 ctx.Schedule(SimTime.Zero, c =>
                 {
                     foreach (var member in c.Party) member.Died += (_, _) => fightsWithDeath.TryAdd(fight, 0);
@@ -119,11 +108,8 @@ public class AeonaSimTests(ITestOutputHelper output)
         var line = $"training fight, default damage pattern: {result.Iterations} fights, no death in {share:P1}, deaths a fight {(result.Deaths?.Deaths ?? 0) + (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0):F2}, MeanHps {result.MeanHps:N0}, DPS {result.MeanDps:N0}";
         output.WriteLine(line);
         File.AppendAllLines(Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp15-aeona", "sims.txt"), [line]);
-        // A printed comparison: with the damage pattern of generic hits at difficulty 47 and each member's own terms, a fight
-        // with no death is no rule of the default list (Aeona and Vigour 0.2%, Sylvie 6.2% of 500 fights).
     }
 
-    /// <summary>The log's numbers of Aeona and her party over the fight's seconds.</summary>
     private sealed record LogSide(JsonObject Combatant, double Seconds, double Hps, double RawHps, double Dps, double Deaths,
         Dictionary<string, double> CastsPerMinute, Dictionary<string, double> UnmitigatedTakenPerSecond, double StaggeredPerSecond,
         double StaggerTicksPerSecond, string Name)
@@ -169,8 +155,6 @@ public class AeonaSimTests(ITestOutputHelper output)
                         break;
                     case "damage" when e.GetProperty("abilityGameID").GetInt32() == StaggerTickLogId && players.Contains(target):
                     {
-                        // The tick after mitigation: absorbed plus the health lost (LoggedHit.HealthLost), since the log's
-                        // amount has the absorbed part in it.
                         double left = e.TryGetProperty("targetResources", out var tr) && tr.TryGetProperty("absorb", out var pool)
                             && pool.ValueKind == JsonValueKind.Number ? pool.GetDouble() : 0;
                         ticks += Num("absorbed") + LoggedHit.HealthLostOf(Num("amount"), Num("absorbed"), left);

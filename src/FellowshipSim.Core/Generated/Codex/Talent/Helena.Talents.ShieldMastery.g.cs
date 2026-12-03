@@ -4,22 +4,16 @@ namespace FellowshipSim.Core.Heroes.Helena.Talents;
 
 partial class ShieldMastery
 {
-    /// <summary>Shield Mastery, talent 208 of the game data.</summary>
     public const int TalentId = 208;
 
-    /// <summary>Game data: <c>name</c> of talent 208.</summary>
     public const string TalentName = "Shield Mastery";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 208.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_y_17_layered_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 208.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Warmaster.Toughness.Talent.BouncyProjectileDefensiveBuffCooldownReduction.Factor</c> of talent 208; ability 960.</summary>
         public const double ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionFactor = 0.1;
 
-        /// <summary>Game data: tuning <c>Warmaster.Toughness.Talent.BouncyProjectileDefensiveBuffCooldownReduction.PassiveAddedBlockChance</c> of talent 208; ability 960.</summary>
         public const double ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionPassiveAddedBlockChance = 0.1;
     }
 

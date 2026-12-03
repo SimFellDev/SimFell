@@ -4,70 +4,48 @@ namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 
 partial class EntropysClaim
 {
-    /// <summary>Entropy's Claim, ability 1876 of the game data.</summary>
     public const int AbilityId = 1876;
 
-    /// <summary>Game data: <c>name</c> of ability 1876.</summary>
     public const string AbilityName = "Entropy's Claim";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1876.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Lisa_Wither_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1876.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Core;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 1876.</summary>
     public const int AbilityCooldown = 20;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1876.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1876.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTime</c> of ability 1876; tuning <c>CastTime</c>.</summary>
     public const double AbilityCastTime = 1.5;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1876.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1876.</summary>
     public const int AbilityCost = 73;
 
-    /// <summary>Game data: <c>resource</c> of ability 1876.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: <c>duration</c> of ability 1876.</summary>
     public const int AbilityDuration = 6;
 
-    /// <summary>Game data: <c>period</c> of ability 1876; tuning <c>TickInterval</c>.</summary>
     public const double AbilityPeriod = 1.5;
 
-    /// <summary>Game data: <c>range</c> of ability 1876.</summary>
     public const int AbilityRange = 3000;
 
-    /// <summary>Game data: the tuning values of ability 1876.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Charged.AdditionalDuration</c> of ability 1876; talent Mass Entropy (legendary power 620).</summary>
         public const int ChargedAdditionalDuration = 2;
 
-        /// <summary>Game data: tuning <c>Charged.MaxCharges</c> of ability 1876; talent Mass Entropy (legendary power 620).</summary>
         public const int ChargedMaxCharges = 2;
 
-        /// <summary>Game data: tuning <c>Cost</c> of ability 1876.</summary>
         public const int Cost = 73;
 
-        /// <summary>Game data: tuning <c>IntellectCoefficient</c> of ability 1876.</summary>
         public const double IntellectCoefficient = 2.492;
 
-        /// <summary>Game data: tuning <c>ResourceGainCritPerTick</c> of ability 1876.</summary>
         public const int ResourceGainCritPerTick = 6;
 
-        /// <summary>Game data: tuning <c>ResourceGainPerTick</c> of ability 1876.</summary>
         public const int ResourceGainPerTick = 4;
 
-        /// <summary>Game data: tuning <c>Talent.StunAndDamageIncrease.DamageScaler</c> of ability 1876; talent Continuum Shift (talent 621), DamageScale MultiplyCompound.</summary>
         public const double TalentStunAndDamageIncreaseDamageScaler = 1.25;
     }
 }

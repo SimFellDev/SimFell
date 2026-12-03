@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Rime.Talents;
 
 namespace FellowshipSim.Core.Heroes.Rime.Abilities;
 
-/// <summary>
-/// Ability 1023 (Spirit ability) / effect 1387: increases damage and gives a Winter Orb at a fixed interval; grants
-/// Spirit of Heroism (effect 2253, a Haste bonus).
-/// </summary>
 public partial class WrathOfWinter : RimeAbility
 {
     public const int BuffEffectId = 1387;
@@ -19,11 +15,9 @@ public partial class WrathOfWinter : RimeAbility
     public WrathOfWinter(Rime owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         CastTime = SimTime.FromSeconds(AbilityCastTime);
-        // Combat logs: cast inside a Cold Snap's global cooldown (yMAZVJL9hTpFjqbC fight 7 @ 27.284).
         IgnoresGcd = true;
     }
 
-    /// <summary>Rime's Spirit ability: it needs and spends the Spirit ability's cost in Spirit Points.</summary>
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
     {
         double points = Owner.ResourceAmount(Hero.SpiritPoints);
@@ -43,10 +37,6 @@ public partial class WrathOfWinter : RimeAbility
         hero.Auras.Apply(Buff, ctx.CurrentTime);
 
         double duration = Buff.Duration.TotalSeconds;
-        // Not in the description, but every log shows it: the first orb comes on activation (yMAZVJL9hTpFjqbC fight 7 @ 709.809).
-        // Game data marks the ability scalesWithHaste: the interval between orbs is hasted (combat logs show orbs on the hasted interval),
-        // by the haste when the previous orb came (yMAZVJL9hTpFjqbC fight 7: orbs at ~40.2 and ~42.5 despite The Philosopher
-        // lapsing 38.44-39.17 in between).
         PeriodicEffect.BeginHasted(ctx, hero, Name, duration, OrbIntervalSeconds, tickOnStart: true, partialFinalTick: false,
             onTick: (c, _) => hero.GenerateWinterOrbs(1, c), retimeOnHasteChange: false);
         TriggerCooldown(ctx);

@@ -1,6 +1,5 @@
 namespace FellowshipSim.Core.APL.Debugging;
 
-/// <summary>The trace of a debugged decision: each call goes to the program's <see cref="AplDecisionLog"/>.</summary>
 internal readonly struct LoggedDecisionTrace(AplDecisionLog log) : IAplDecisionTrace
 {
     public void Variable(BoundAplVariable step, SimulationContext ctx, bool holds) => log.Variable(step, ctx, holds);

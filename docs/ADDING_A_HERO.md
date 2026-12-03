@@ -33,8 +33,9 @@ Three rules hold everywhere:
 2. **Game values are public constants at the top of the class**: IDs, names, coefficients, cooldowns, durations,
    percentages, per-rank tables. Nothing is read from game data at runtime, so a patch that changes a number is a
    one-line edit.
-3. **Write down where a value comes from** in its comment: the tooltip text, the game data record, or the combat logs it
-   was measured from. Mark anything not yet checked against a log with `UNVERIFIED`.
+3. **Code has no comments.** A value's source (the tooltip text, the game data record, or the combat logs with their
+   fights) is in the hero's `Heroes/<Hero>/NOTES.md`, and a value no log has confirmed is under its `Unverified`
+   heading. The source of an engine, replay, UI or tooling decision is in an ADR, `docs/adr/NNNN-<slug>.md`.
 
 ## Where game values come from
 
@@ -56,22 +57,22 @@ another hero is that hero's name (`Firemage.` on a Meiko talent is `Ardeos`). An
 `Warmaster`...) is a part of one hero's portrait (`hero_portrait_Firemage_default`), and its hero is the hero whose
 records have the most tuning keys starting with it. Keys of a record with one value are one constant when the segments
 of one, after the hero rule, end with the segments of the other (`Duration` and `Talent.Buff.Duration`). The constant is
-named after the shortest key, and its summary names every key. A key whose segments end two keys of which neither ends
+named after the shortest key. A key whose segments end two keys of which neither ends
 the other is a constant of its own: `Duration` beside `Buff.Duration` and `Debuff.Duration` is three constants. A value
 by rank is a `double[]` with `ByRank` after its name. A renamed or removed key removes its constant, so code reading it
 stops compiling.
 
 A tuning key with the value of a field of the record has no constant in `Constants`. The record's `fieldSources` names
 the key: a field of kind `ConstantsRow` has the value of one row, and its `tuning` keys are that row. Apocalypse's
-`castTime` is `AbilityCastTime`, its summary names the key `CastTime`, and `Constants` has no `CastTime`. A weapon ability's
-fields are its ability's, and a key of its weapon power with the row of one of those fields has no constant either. A key
-with a value by rank keeps its constant, since the field is the first rank.
+`castTime` is `AbilityCastTime`, its `fieldSources` entry names the key `CastTime`, and `Constants` has no `CastTime`. A
+weapon ability's fields are its ability's, and a key of its weapon power with the row of one of those fields has no
+constant either. A key with a value by rank keeps its constant, since the field is the first rank.
 
 Two keys of a record with one name and different values are CODEX038. A hand-written constant or static readonly field
 with the name of a member of the class's `Constants` is CODEX039: read the generated value. A hand-written member with
 the name of a generated field constant or `Constants` is a build error (CODEX009, CODEX013 and the other "is a member"
-errors): rename the member. A test checks a game data value as a number with a `// Game data:` comment, never as the
-generated constant, so a new export with another value fails it.
+errors): rename the member. A test checks a game data value as a number, never as the generated constant, so a new
+export with another value fails it. The value's game data source is in the test's name or in `NOTES.md`.
 
 ### Creatures and settings tables
 
@@ -151,8 +152,7 @@ public sealed partial class Elarion : Hero
     public static readonly ResourceDef Focus = new("Focus", Max: HeroMaxResources, Initial: HeroResources);
 
     public static readonly TalentSlot[] TalentTree = TalentSlot.Tree(
-        TalentSlot.InRow(1, 2, /* talent IDs in columns a, b, c */ 0, 0, 0)
-        /* ... one row per talent row in game */);
+        TalentSlot.InRow(1, 2, 0, 0, 0));
 
     public override IReadOnlyList<TalentSlot> TalentTreeSlots => TalentTree;
 
@@ -161,15 +161,18 @@ public sealed partial class Elarion : Hero
     public override void Initialize()
     {
         AddResource(Focus);
-        SpiritRefundResource = Focus;               // Spirit Refund gives back the hero's spender resource
-        ClassDamageTuning = HeroBalancingDamageAura;  // every hero's class tuning aura (1 = none)
+        SpiritRefundResource = Focus;
+        ClassDamageTuning = HeroBalancingDamageAura;
         Abilities.Add(new FocusedShot(this));
-        // ...
     }
 
     public override void ResetForIteration() => ResetCombatState();
 }
 ```
+
+`TalentSlot.Tree` has one `TalentSlot.InRow` per talent row in the game, its last three arguments the talent IDs in
+columns a, b and c. `SpiritRefundResource` is the resource Spirit Refund gives back: the hero's spender resource.
+`ClassDamageTuning` is the hero's class tuning aura, 1 for none. `Initialize` adds every ability of the hero.
 
 A fight's party is `SimulationContext.Party`: the hero's `PartyMember` (`HeroMember`) first, then one for each
 `PartyMemberSpec` of `FightOptions.Party`, each with a `PartyActor`: a name, a role and the auras the hero gives it. The
@@ -237,14 +240,12 @@ the behaviour and the values the record does not have: log timings, proc keys, o
 first, then auras, then the constructor and what the ability does:
 
 ```csharp
-/// <summary>Focused Shot: ... (tooltip text)</summary>
 public partial class FocusedShot : ElarionAbility
 {
     public FocusedShot(Elarion owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         BaseCoefficient = Constants.AgilityCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
-        // SetCooldown(seconds, charges, scalesWithHaste) and SetChannel(duration, tickPeriod) as the game data says.
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
@@ -300,7 +301,6 @@ As for abilities, a number is an `int` when it is whole and a `double` otherwise
 its effect into the hero in `Bind`, so abilities never check which talents are taken:
 
 ```csharp
-/// <summary>Talent 627: "Each pulse of Bursting Ice grants you Harrowing Ice ..." (tooltip text)</summary>
 public partial class HarrowingIce : Talent
 {
     public const int EffectId = 2839;

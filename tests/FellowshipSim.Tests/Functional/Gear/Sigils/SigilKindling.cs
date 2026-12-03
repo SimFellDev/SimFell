@@ -2,18 +2,10 @@ using FellowshipSim.Core.Customization.Sigils;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Kindling (sigil 28): "Your Damage Effects have a chance to burn the target, dealing 483% / 882% / 1281% / 1680% of your Main Stat in
-/// fire damage to them over 9 seconds" (ranks 1 to 4). The burn ticks every 1.5 seconds shortened by haste, with no tick as it is applied:
-/// 0.69 / 1.26 / 1.83 / 2.40 x main stat a tick. The chance is forced: the first roll burns, the others do not.
-/// </summary>
 public class SigilKindling
 {
     private const string Burn = "Kindling";
 
-    /// <summary>
-    /// A hero with Kindling at <paramref name="rank"/>, whose first <paramref name="procs"/> rolls burn and the others do not.
-    /// </summary>
     private static StepDriver Fight(string hero, int rank = 1, double haste = 0, double crit = 0, double expertise = 0, int enemies = 1,
         int procs = 1)
     {
@@ -24,10 +16,6 @@ public class SigilKindling
         return f;
     }
 
-    /// <summary>
-    /// A Kindling tick deals 0.69 / 1.26 / 1.83 / 2.40 x your main stat, times your class's balancing aura (Rime and Mara 1.04, Ardeos 1.1,
-    /// Elarion 1.08, Gunde and Tariq 1.0).
-    /// </summary>
     [Theory]
     [InlineData("Rime", "Frost Bolt", 1, 0.69, 1.04)]
     [InlineData("Rime", "Frost Bolt", 2, 1.26, 1.04)]
@@ -41,20 +29,14 @@ public class SigilKindling
     public void A_Kindling_Tick_Deals_A_Share_Of_Main_Stat(string hero, string ability, int rank, double coefficient, double balancing)
     {
         var f = Fight(hero, rank);
-        f.FillResources(); // enough to cast it
+        f.FillResources();
 
         f.Cast(ability);
-        f.Wait(12); // the burn ticks out
+        f.Wait(12);
 
         AssertRatio(coefficient * balancing, f.Damage(Burn)[0].Value / f.MainStat());
     }
 
-    /// <summary>
-    /// Kindling's burn ticks every 1.5 seconds shortened by haste, the first a tick after the hit that lit it, and once more as its 9
-    /// seconds end when at least 0.1 seconds (a damage over time's shortest partial tick) are left after the last full tick.
-    ///
-    /// Times are checked within 0.05 seconds: an effect ends on its server frame.
-    /// </summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.2)]
@@ -64,7 +46,7 @@ public class SigilKindling
         var f = Fight("Rime", haste: haste);
 
         f.Cast("Frost Bolt");
-        f.Wait(12); // the burn ticks out
+        f.Wait(12);
 
         double lit = f.Damage("Frost Bolt")[0].Time.TotalSeconds;
         double period = 1.5 / (1 + haste);
@@ -79,7 +61,6 @@ public class SigilKindling
         check.Equal(lit + 9, ticks[^1].Time.TotalSeconds, 0.05, what: "the last tick");
     }
 
-    /// <summary>Kindling's burn deals 9 seconds of ticks: a last partial tick deals its share of a tick.</summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.2)]
@@ -88,41 +69,36 @@ public class SigilKindling
         var f = Fight("Rime", haste: haste);
 
         f.Cast("Frost Bolt");
-        f.Wait(12); // the burn ticks out
+        f.Wait(12);
 
         var ticks = f.Damage(Burn);
 
         AssertRatio(9 / (1.5 / (1 + haste)), ticks.Sum(tick => tick.Value) / ticks[0].Value);
     }
 
-    /// <summary>
-    /// Kindling's burn deals 6 ticks of 69% of your main stat over its 9 seconds at rank 1, 414% in all, times Rime's balancing aura (1.04).
-    /// </summary>
     [Fact]
     public void Kindling_Deals_6_Ticks_Of_69_Percent_Main_Stat()
     {
         var f = Fight("Rime");
 
         f.Cast("Frost Bolt");
-        f.Wait(12); // the burn ticks out
+        f.Wait(12);
 
         AssertRatio(6 * 0.69 * 1.04, f.Damage(Burn).Sum(tick => tick.Value) / f.MainStat());
     }
 
-    /// <summary>Kindling's ticks can crit, with your crit chance.</summary>
     [Fact]
     public void Kindling_Ticks_Can_Crit()
     {
         var f = Fight("Rime", crit: 0.3);
 
         f.Cast("Frost Bolt");
-        f.Wait(12); // the burn ticks out
+        f.Wait(12);
 
         Assert.NotEmpty(f.Damage(Burn));
         Assert.All(f.Damage(Burn), tick => Assert.Equal(0.3, tick.CritChance, 1e-9));
     }
 
-    /// <summary>Kindling's ticks gain from Expertise like any hit.</summary>
     [Fact]
     public void Kindling_Ticks_Gain_From_Expertise()
     {
@@ -131,7 +107,7 @@ public class SigilKindling
             var f = Fight("Rime", expertise: expertise);
 
             f.Cast("Frost Bolt");
-            f.Wait(4); // the first tick
+            f.Wait(4);
 
             return f.Damage(Burn)[0].Value;
         }
@@ -139,10 +115,6 @@ public class SigilKindling
         AssertRatio(1.1, FirstTick(expertise: 0.1) / FirstTick(expertise: 0));
     }
 
-    /// <summary>
-    /// A new Kindling on a burning enemy restarts the 9 seconds and keeps the ticks' rhythm: a second bolt 1.5 seconds after the first
-    /// leaves the ticks every 1.5 seconds from the first, and the last 9 seconds after the second bolt.
-    /// </summary>
     [Fact]
     public void A_New_Kindling_Restarts_The_Burn_And_Keeps_Its_Rhythm()
     {
@@ -150,7 +122,7 @@ public class SigilKindling
 
         f.Cast("Frost Bolt");
         f.Cast("Frost Bolt");
-        f.Wait(12); // the burn ticks out
+        f.Wait(12);
 
         var bolts = f.Damage("Frost Bolt");
         double first = bolts[0].Time.TotalSeconds;
@@ -166,7 +138,6 @@ public class SigilKindling
         check.Equal(second + 9, ticks[^1].Time.TotalSeconds, 0.05, what: "the last tick");
     }
 
-    /// <summary>Each enemy has its own Kindling.</summary>
     [Fact]
     public void Each_Enemy_Burns_On_Its_Own()
     {
@@ -174,7 +145,7 @@ public class SigilKindling
 
         f.Cast("Frost Bolt", target: f.Enemies()[0]);
         f.Cast("Frost Bolt", target: f.Enemies()[1]);
-        f.Wait(12); // the burns tick out
+        f.Wait(12);
 
         Assert.Equal(2, f.FirstHitOnEachEnemy(Burn).Count);
     }

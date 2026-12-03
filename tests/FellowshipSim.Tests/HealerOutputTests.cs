@@ -10,22 +10,8 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// A healer hero's own output, sim beside log, a second, over every healer slice of the patch
-/// (<see cref="PatternFidelityTests.Slices"/>): a dungeon sim of each slice with the logged character, its hero's default
-/// action list, the log's party and dungeon and the fight's own pattern, with deaths; and a training fight of 300 s on the
-/// default list with the first slice's character and the standard party. By ability: effective healing, overhealing, absorbs
-/// applied and absorbs used (each ability with 5% or more of either side's healing and absorbs used), and casts a minute; the
-/// hero's mana at the end and its share of time under 1% of its max; members' deaths a fight; and damage dealt. The log's
-/// side is the logged player's: its <c>heal</c> events (<c>amount</c>, <c>overheal</c>), its shields' <c>absorb</c> at
-/// <c>applybuff</c> and <c>refreshbuff</c>, its <c>absorbed</c> events, its <c>cast</c> events that are no fake, its mana in
-/// its events' <c>sourceResources</c>, the members' <c>death</c> events and its <c>damage</c> on the enemies.
-/// <c>HEALER_OUTPUT=1</c> runs it (<c>HEALER_OUTPUT_FIGHTS</c>, default 40); the text goes to
-/// data/research/tank-healer/pattern-model/healer-output.txt.
-/// </summary>
 public class HealerOutputTests(ITestOutputHelper output)
 {
-    /// <summary>One side's sums over its seconds: by ability name heals, overheal, absorbs applied, absorbs used and casts.</summary>
     private sealed class Side
     {
         public readonly Dictionary<string, double[]> Abilities = [];
@@ -80,7 +66,6 @@ public class HealerOutputTests(ITestOutputHelper output)
         }
         text.AppendLine($"  mana at the end {sim.ManaEnd / Math.Max(1, sim.Fights):P0} / {log.ManaEnd / Math.Max(1, log.Fights):P0}; time under 1% of max {sim.ManaEmpty / sim.Seconds:P1} / {log.ManaEmpty / log.Seconds:P1}");
         text.AppendLine($"  members' deaths a fight {sim.Deaths / Math.Max(1, sim.Fights):F2} / {log.Deaths / Math.Max(1, log.Fights):F2}; damage dealt a second {sim.Damage / sim.Seconds:F0} / {log.Damage / log.Seconds:F0}");
-        // A shield's absorbs are its casting ability's in the sim and its absorb effect's in the log: they compare as one total.
         string Top(Side s) => string.Join(", ", s.Abilities.Where(a => a.Value[3] > 0).OrderByDescending(a => a.Value[3]).Take(3).Select(a => $"{a.Key} {a.Value[3] / s.Seconds:F0}"));
         text.AppendLine($"  absorbs used a second: sim {sim.Abilities.Values.Sum(v => v[3]) / sim.Seconds:F0} ({Top(sim)}), log {log.Abilities.Values.Sum(v => v[3]) / log.Seconds:F0} ({Top(log)})");
         foreach (var (label, i, scale) in new[] { ("casts a minute", 4, 60.0), ("healing a second", 0, 1.0) })
@@ -92,7 +77,6 @@ public class HealerOutputTests(ITestOutputHelper output)
         }
     }
 
-    // The logged player's output into the side.
     private static void Log(byte[] raw, int player, Side side)
     {
         var party = FightParty.Read(raw).Members.Select(m => m.ActorId).ToHashSet();
@@ -143,7 +127,6 @@ public class HealerOutputTests(ITestOutputHelper output)
         if (mana is { } last && max is > 0 and var full) side.ManaEnd += last / full;
     }
 
-    // A sim of the slice's player into the side: a dungeon fight of the log, or a training fight of 300 s.
     private static void Sim(byte[] raw, int player, int fights, Side side, bool dungeon)
     {
         var self = FightParty.Read(raw).Members.Single(m => m.ActorId == player);

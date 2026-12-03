@@ -71,7 +71,6 @@ public class ReplayFindingsTests
         var r = new ReplayResult();
         for (int i = 0; i < 40; i++)
         {
-            // Bolt: half the damage 5% off. Blast: the other half 10% off.
             Matched(r, Bolt, 100, 105 + i % 2, i);
             Matched(r, Blast, 100, 110 + i % 2, i + 0.5);
         }
@@ -113,7 +112,6 @@ public class ReplayFindingsTests
     public void A_Condition_Within_The_Spread_Is_Hidden()
     {
         var r = new ReplayResult();
-        // Alternating +/-10% spread, with an aura up on every third hit, and a mean 5% off for a finding.
         for (int i = 0; i < 120; i++) Matched(r, Bolt, 100, i % 2 == 0 ? 115 : 95, i, state: WithHeroAura(i % 3 == 0 ? "Focus" : null));
 
         var finding = Assert.Single(ReplayFindings.From(r));
@@ -161,7 +159,6 @@ public class ReplayFindingsTests
         var r = new ReplayResult();
         for (int i = 0; i < 30; i++)
         {
-            // The second target takes 1.3 times the engine's amount, which lands on the first target's amount.
             Matched(r, Bolt, 1000, 1000, i);
             Matched(r, Bolt, 770, 1001, i);
         }
@@ -175,7 +172,6 @@ public class ReplayFindingsTests
         var r = new ReplayResult();
         for (int i = 0; i < 90; i++)
         {
-            // Every tenth release takes 1.21 times the engine's amounts, close to its other hit's amount.
             double factor = i % 10 == 0 ? 1.21 : 1.0;
             Matched(r, Bolt, 2041, 2041 * factor, i);
             Matched(r, Bolt, 1879, 1879 * factor, i);

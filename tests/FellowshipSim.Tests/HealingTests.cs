@@ -9,19 +9,13 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>A hero's heals and absorbs on a party member: the amounts, the rolls, the party target and the events.</summary>
 public class HealingTests
 {
-    /// <summary>A heal of a coefficient of the hero's main attribute, with no other effect.</summary>
     private sealed class TestHeal(Hero owner) : Ability(owner, 1, "Test Heal")
     {
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
     }
 
-    /// <summary>
-    /// Xavian with 200 gear Strength, no Expertise rating and 500 gear Stamina, in a fight with a Helena member, the heals
-    /// scripted to <paramref name="crit"/> with spread 1.
-    /// </summary>
     private static (SimulationContext Ctx, ScriptedHeals Script, TestHeal Heal, PartyMember Tank) Fight(bool crit = false)
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Xavian", PrimaryStat = 200, Stamina = 500 })) { Deaths = true };
@@ -42,7 +36,6 @@ public class HealingTests
         var hero = ctx.HeroMember;
         hero.Health.Lose(30000, ctx);
 
-        // 300 Strength (the base 100 and 200 of gear) and Expertise 0: 7.52 x 300.
         Assert.Equal(300, ctx.Player.PrimaryAttribute(SimTime.Zero));
         Assert.Equal(0, ctx.Player.Expertise(SimTime.Zero));
         var done = heal.Heal(ctx, hero, 7.52);
@@ -51,17 +44,13 @@ public class HealingTests
         Assert.False(done.IsCrit);
         Assert.False(done.IsPeriodic);
 
-        // Expertise 0.2: x 1.2.
         Give(ctx.Player, StatModifier.Add(StatType.Expertise, 0.2));
         Assert.Equal(2707.2, heal.Heal(ctx, hero, 7.52).Amount, 6);
-        // HealScale 1.1, the caster's: x 1.1.
         Give(ctx.Player, StatModifier.More(StatType.HealScale, 1.1));
         Assert.Equal(2977.92, heal.Heal(ctx, hero, 7.52).Amount, 6);
-        // The member's IncomingHealMultiplier 0.5: x 0.5.
         Give(ctx.Player, StatModifier.More(StatType.IncomingHealMultiplier, 0.5));
         Assert.Equal(1488.96, heal.Heal(ctx, hero, 7.52).Amount, 6);
 
-        // Each heal asked for its crit and spread with the hero's crit chance, 0.05, and the spread 0.2.
         Assert.Equal(4, script.Requests.Count);
         Assert.All(script.Requests, r => Assert.Equal((0.05, 0.2, true, 1), (r.CritChance, r.Spread, r.CanCrit, r.AbilityId)));
     }
@@ -72,7 +61,6 @@ public class HealingTests
         var (ctx, _, heal, _) = Fight(crit: true);
         ctx.HeroMember.Health.Lose(30000, ctx);
 
-        // The crit multiplier 2 (StatBlock.BaseCritMultiplier): 2 x 7.52 x 300.
         var done = heal.Heal(ctx, ctx.HeroMember, 7.52);
         Assert.Equal(4512, done.Amount, 6);
         Assert.True(done.IsCrit);
@@ -142,7 +130,6 @@ public class HealingTests
             amounts.Add(done.Raw / (done.IsCrit ? 2 : 1));
         }
 
-        // The hero's dice are where a fight with no heal has them; the spread is ±10% of 2256.
         Assert.Equal(reference.Rng.NextDouble(), ctx.Rng.NextDouble());
         Assert.NotEqual(reference.PartyRng.NextDouble(), ctx.PartyRng.NextDouble());
         Assert.InRange(amounts.Min(), 2256 * 0.9, 2256 * 0.91);
@@ -171,7 +158,6 @@ public class HealingTests
         Assert.Equal(1200, heal.HealAmount(ctx, tank, 1500).Amount, 6);
     }
 
-    /// <summary>A heal whose heals the logs give under effect 1445.</summary>
     private sealed class EffectHeal : Ability
     {
         public EffectHeal(Hero owner) : base(owner, 1060, "Effect Heal") => HealLogId = LogIds.Effect(1445);
@@ -205,15 +191,12 @@ public class HealingTests
     {
         var (ctx, _, heal, tank) = Fight();
         tank.Health.Lose(30000, ctx);
-        // Safe Haven's effect 2269: IncomingHealMultiplier MultiplyCompound 1.4, here for 15 s.
         var haven = AuraDef.Effect("Test Haven", 2269, 15.0, modifiers: StatModifier.More(StatType.IncomingHealMultiplier, 1.4));
         tank.Actor.Auras.Apply(haven, ctx.CurrentTime);
         Assert.Equal(1400, heal.HealAmount(ctx, tank, 1000).Amount, 6);
         Assert.Equal(2256 * 1.4, heal.Heal(ctx, tank, 7.52).Amount, 6);
-        // A second aura of 0.5 compounds: 0.7.
         Give(tank.Actor, StatModifier.More(StatType.IncomingHealMultiplier, 0.5));
         Assert.Equal(700, heal.HealAmount(ctx, tank, 1000).Amount, 6);
-        // After its 15 s and the expiry lag the 0.5 alone.
         ctx.Schedule(SimTime.FromSeconds(15.1), _ => { }, "Test");
         ctx.RunUntil(SimTime.FromSeconds(15.1));
         Assert.Equal(SimTime.FromSeconds(15.1), ctx.CurrentTime);
@@ -222,10 +205,8 @@ public class HealingTests
     }
 
     [Theory]
-    // 10 s every 2 s: 5 full ticks. 9 s every 2 s: 4 full ticks and a last tick of 0.5.
     [InlineData(10.0, 0.0, 5, 1.0)]
     [InlineData(9.0, 0.0, 5, 0.5)]
-    // Haste 0.25: a tick every 1.6 s. 10 s: 6 full ticks and a last tick of 0.25. 9 s: 5 full ticks and 0.625.
     [InlineData(10.0, 0.25, 7, 0.25)]
     [InlineData(9.0, 0.25, 6, 0.625)]
     public void A_Periodic_Heal_Ticks_At_The_Hasted_Period_With_A_Partial_Last_Tick(double seconds, double haste, int ticks, double last)
@@ -242,7 +223,6 @@ public class HealingTests
         Assert.False(effect.IsActive);
         Assert.Equal(ticks, done.Count);
         Assert.All(done, h => Assert.True(h.IsPeriodic));
-        // A full tick is 1 x 300 Strength.
         Assert.All(done.Take(ticks - 1), h => Assert.Equal(300, h.Amount, 6));
         Assert.Equal(300 * last, done[^1].Amount, 6);
     }
@@ -268,17 +248,11 @@ public class HealingTests
         ctx.ApplyAbsorb(tank, ctx.Player, 2551, 400, 8, 1.0);
         Assert.Equal(400, tank.AbsorbAmount(SimTime.Zero), 6);
         Assert.Single(tank.Absorbs);
-        // Another effect of the caster is an absorb of its own.
         ctx.ApplyAbsorb(tank, ctx.Player, 996, 300, 12, 0.5);
         Assert.Equal(700, tank.AbsorbAmount(SimTime.Zero), 6);
         Assert.Equal(2, tank.Absorbs.Count);
     }
 
-    /// <summary>
-    /// N absorbs of scaler 0.5 split a hit of 600 equally, each draining half its share (the logs: 1,917 of 1,977, 780 of
-    /// 905 and 481 of 558 hits with 2 or more absorbed parts have parts equal within 1 in 1cAfr4DvZKzMqV76 fight 10,
-    /// qrdKLXWa4yR81gHk fight 2 and d1LvbCpBWXRM8Hcm fight 14).
-    /// </summary>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -298,11 +272,6 @@ public class HealingTests
         Assert.Equal(n, parts.Count);
     }
 
-    /// <summary>
-    /// The absorb of least capacity ends first and the rest of the hit goes to the absorbs left (the decoded pass: sort
-    /// 0x1450D4FE0, the driver's next pass on the rest). Absorbs of 100, 1000 and 400 at scaler 0.5 cover 200, 2000 and 800:
-    /// a hit of 1500 has shares of 500, so the first ends at 200 and the others take 650 each.
-    /// </summary>
     [Fact]
     public void An_Absorb_That_Runs_Out_Passes_The_Rest_To_The_Absorbs_Left()
     {
@@ -317,7 +286,6 @@ public class HealingTests
         Assert.Equal(0, small.Amount, 6);
         Assert.Equal(1000 - 325, large.Amount, 6);
         Assert.Equal(400 - 325, middle.Amount, 6);
-        // A hit past the capacity left (1350 + 150 = 1500): the rest goes to health.
         taken = ctx.DealDamageTo(tank, new IncomingHit(ctx.AllEnemies[0], 1, "Attack", 2000, DamageSchool.Magic, TestFlags.NoRoll));
         Assert.Equal(1500, taken.Absorbed, 6);
         Assert.Equal(500, taken.Amount, 6);
@@ -337,7 +305,6 @@ public class HealingTests
         Assert.Equal(600, taken.Absorbed, 6);
         Assert.Equal(0, taken.Amount, 6);
         Assert.Equal(700, absorb.Amount, 6);
-        // 1400 more: 700 left takes 1400, the absorb ends, and nothing reaches health.
         taken = ctx.DealDamageTo(tank, new IncomingHit(enemy, 1, "Attack", 1500, DamageSchool.Magic, TestFlags.NoRoll));
         Assert.Equal(1400, taken.Absorbed, 6);
         Assert.Equal(100, taken.Amount, 6);
@@ -352,12 +319,10 @@ public class HealingTests
         ctx.Outcomes = script;
         var enemy = ctx.AllEnemies[0];
 
-        // Scaler 0.5 x DefaultAbsorbDeductionCritScaler 0.5 (DefaultGame.ini): 600 costs 150.
         var absorb = ctx.ApplyAbsorb(tank, ctx.Player, 996, 1000, 12, 0.5)!;
         var taken = ctx.DealDamageTo(tank, new IncomingHit(enemy, 1, "Attack", 600, DamageSchool.Magic, TestFlags.NoRoll));
         Assert.Equal(600, taken.Absorbed, 6);
         Assert.Equal(850, absorb.Amount, 6);
-        // The caster's crit chance 0.05: 2 x 0.05 / 1.05, one roll for the absorb in the hit.
         Assert.Equal(0.1 / 1.05, script.AbsorbCritChances.Single(), 12);
     }
 
@@ -442,7 +407,6 @@ public class HealingTests
         Assert.Equal([tank], healed);
         Assert.Null(xavian.CastMember);
 
-        // No member given: the hero.
         ctx.RunUntil(SimTime.FromSeconds(10));
         Assert.True(ctx.BeginCast(xavian, flare, null).Succeeded);
         Assert.Same(ctx.HeroMember, xavian.CurrentCast!.Member);
@@ -463,7 +427,6 @@ public class HealingTests
         ctx.BeginCast(xavian, xavian.GetAbility<BrilliantFlare>()!, null, member: tank);
         ctx.RunUntil(SimTime.FromSeconds(3));
 
-        // Game data: Sune.CastedSingleTargetHeal.HealStrengthCoefficient 7.52 x 300 Strength.
         Assert.Equal(2256, healed.Single().Amount, 6);
     }
 
@@ -478,14 +441,12 @@ public class HealingTests
 
         ctx.BeginCast(ctx.Player, rejuvenate, null);
 
-        // Game data: RelicPower.HealthPotion.MaxHealthFraction 0.4.
         Assert.Equal(0.9 * hero.Health.Max, hero.Health.Current, 6);
     }
 
     [Fact]
     public void Xavians_Damage_Rolls_Are_The_Same_With_And_Without_The_Heals_Rolls()
     {
-        // The default list, Brilliant Flare first after the swing.
         string list = DefaultActionLists.Read("Xavian", DefaultActionLists.DefaultName)!.Replace("actions=attack", "actions=attack\nactions+=/brilliant_flare");
         var actions = AplParser.ParseScript(list);
         var build = new CharacterBuild { Hero = "Xavian", PrimaryStat = 200, Stamina = 500 };
@@ -512,7 +473,6 @@ public class HealingTests
 
         Assert.True(rolledHeals > 0);
         Assert.NotEmpty(rolled.Hits);
-        // Solaris deals a share of Xavian's overhealing on himself, so its amounts follow the heals' rolls; its times do not.
         Assert.Equal(rolled.Hits.Select(h => (h.Name, h.Time, h.Name == "Solaris" ? 0 : h.Amount, h.Crit)),
             scripted.Hits.Select(h => (h.Name, h.Time, h.Name == "Solaris" ? 0 : h.Amount, h.Crit)));
         Assert.Equal(rolled.Casts.Select(c => (c.Name, c.Time)), scripted.Casts.Select(c => (c.Name, c.Time)));

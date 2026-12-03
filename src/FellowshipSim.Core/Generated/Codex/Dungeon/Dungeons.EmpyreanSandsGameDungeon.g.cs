@@ -2,49 +2,34 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>Empyrean Sands, dungeon 6 of the game data.</summary>
 public partial class EmpyreanSandsGameDungeon : GameDungeon
 {
-    /// <summary>Empyrean Sands, dungeon 6 of the game data: a FellowshipLogs fight's gameZone ID.</summary>
     public const int DungeonId = 6;
 
-    /// <summary>Game data: <c>name</c> of dungeon 6.</summary>
     public const string DungeonName = "Empyrean Sands";
 
-    /// <summary>Game data: <c>description</c> of dungeon 6.</summary>
     public const string DungeonDescription = "Under the cold light of the moon, the dunes of the Empyrean Sands shift and whisper. From beneath their surface, the Sin-Magir rises once more, the Augur of the Stars reborn in deathless form. His followers gather beneath the constellations, drawn to a celestial relic capable of restoring their ancient empire.";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon 6.</summary>
     public const string DungeonIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Codex_Dungeon_DD_full.webp";
 
-    /// <summary>Game data: the full size image URL of <c>background</c> of dungeon 6.</summary>
     public const string DungeonBackground = "https://cdn.codex.fellowshipanalyzer.com/ui/LoadingScreen_Desertdunes_full.webp";
 
-    /// <summary>Game data: <c>maxPlayers</c> of dungeon 6.</summary>
     public const int DungeonMaxPlayers = 4;
 
-    /// <summary>Game data: <c>qualifierTime</c> of dungeon 6.</summary>
     public const int DungeonQualifierTime = 760;
 
-    /// <summary>Game data: <c>requiredScore</c> of dungeon 6.</summary>
     public const int DungeonRequiredScore = 140;
 
-    /// <summary>Game data: <c>minimumHeroRank</c> of dungeon 6.</summary>
     public const int DungeonMinimumHeroRank = 0;
 
-    /// <summary>Game data: <c>levelType</c> of dungeon 6.</summary>
     public const string DungeonLevelType = "Adventure";
 
-    /// <summary>Game data: <c>availableForCasual</c> of dungeon 6.</summary>
     public const bool DungeonAvailableForCasual = true;
 
-    /// <summary>Game data: <c>minimumDifficulty</c> of dungeon 6.</summary>
     public const int DungeonMinimumDifficulty = 0;
 
-    /// <summary>Game data: <c>difficulties</c> of dungeon 6.</summary>
     public static readonly int[] DungeonDifficulties = [21, 25, 27, 31, 33, 37, 40, 42, 46, 48, 51];
 
-    /// <summary>Game data: <c>placements</c> of dungeon 6, each creature by its class's ID and a factory of the class.</summary>
     public static readonly CodexPlacement[] DungeonPlacements =
     [
         new(SinMagirGameCreature.ID, () => new SinMagirGameCreature(), 17150.752, 18276.221, null),

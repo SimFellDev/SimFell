@@ -4,37 +4,34 @@ namespace FellowshipSim.Core.Dungeons.Affixes;
 
 partial class ShadowLordsTrial
 {
-    /// <summary>Shadow Lord's Trial, dungeon affix 19 of the game data.</summary>
     public const int AffixId = 19;
 
-    /// <summary>Game data: <c>name</c> of dungeon affix 19.</summary>
     public const string AffixName = "Shadow Lord's Trial";
 
-    /// <summary>Game data: <c>grants</c> of dungeon affix 19, ability 1527.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Madness_full.webp";
+
+    public const string AffixDescription = "The Shadow Lord has intervened, accumulating all kill score. As enemies are killed, Shadow Orbs are spawned nearby that can be collected by heroes.\n\nUpon collecting 30x Shadow Orbs, an Emissary of the Shadow Lord will arrive to challenge you. Defeating it will reward Kill Score.\n\nBONUS\nEach time an Emissary of the Shadow Lord is defeated, heroes gain Shadow's Defeat for 60 seconds, increased all damage dealt by 20% and increasing Haste and Movement Speed by 20%.";
+
     public const int AffixAbilityId = 1527;
 
-    /// <summary>Shadow Lord's Orbs, effect 2213 of the game data.</summary>
     public const int ShadowLordsOrbsEffectId = 2213;
 
-    /// <summary>Game data: the tuning values of dungeon affix 19's abilities.</summary>
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
+
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>AirTime</c> of ability 1527.</summary>
         public const double AirTime = 1.5;
 
-        /// <summary>Game data: tuning <c>LobSpawnMaxDistance</c> of ability 1527.</summary>
         public const int LobSpawnMaxDistance = 1100;
 
-        /// <summary>Game data: tuning <c>LobSpawnMinDistance</c> of ability 1527.</summary>
         public const int LobSpawnMinDistance = 800;
 
-        /// <summary>Game data: tuning <c>Shadowlord.NumLords.Adventure</c> of ability 1527.</summary>
         public const int ShadowlordNumLordsAdventure = 2;
 
-        /// <summary>Game data: tuning <c>Shadowlord.NumLords.Dungeon</c> of ability 1527.</summary>
         public const int ShadowlordNumLordsDungeon = 3;
 
-        /// <summary>Game data: tuning <c>Shadowlord.NumOrbsForLordSpawn</c> of ability 1527.</summary>
         public const int ShadowlordNumOrbsForLordSpawn = 30;
     }
 }

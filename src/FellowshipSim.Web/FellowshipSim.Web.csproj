@@ -4,12 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- The [JSExport] methods the sim workers call (SimWorker). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- Sims, results and reviews cross between the page and its workers as JSON of the engine's own records. -->
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
-    <!-- index.html's #[.{fingerprint}] placeholders and import map get each build's file names, so a browser that kept an
-         older build's start files (GitHub Pages lets it keep them for 10 minutes) cannot start that build again. -->
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
   </PropertyGroup>
 
@@ -22,8 +18,6 @@
     <ProjectReference Include="..\FellowshipSim.UI\FellowshipSim.UI.csproj" />
   </ItemGroup>
 
-  <!-- Each build's stamp, on the sim scripts' addresses (SimWorkerPool): a browser that kept an older build's scripts
-       loads this build's instead. -->
   <ItemGroup>
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>BuildStamp</_Parameter1>
@@ -31,7 +25,6 @@
     </AssemblyAttribute>
   </ItemGroup>
 
-  <!-- The catalog finds heroes, talents, traits and gear by reflection: trimming keeps every type of the app's own assemblies. -->
   <ItemGroup>
     <TrimmerRootAssembly Include="FellowshipSim.Core" />
     <TrimmerRootAssembly Include="FellowshipSim.Engine" />
@@ -39,8 +32,6 @@
     <TrimmerRootAssembly Include="FellowshipSim.UI" />
   </ItemGroup>
 
-  <!-- A developer's FellowshipLogs API client: the repository's git-ignored settings.json becomes wwwroot/appsettings.json,
-       which Blazor reads as configuration. A build without one (the deploy) has no client. -->
   <Target Name="DeveloperSettings" BeforeTargets="BeforeBuild">
     <Copy SourceFiles="..\..\settings.json" DestinationFiles="wwwroot\appsettings.json" Condition="Exists('..\..\settings.json')" />
     <Delete Files="wwwroot\appsettings.json" Condition="!Exists('..\..\settings.json')" />

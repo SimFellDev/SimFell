@@ -4,67 +4,46 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 partial class FluttercallRestoreLife
 {
-    /// <summary>Fluttercall: Restore Life, ability 1061 of the game data.</summary>
     public const int AbilityId = 1061;
 
-    /// <summary>Game data: <c>name</c> of ability 1061.</summary>
     public const string AbilityName = "Fluttercall: Restore Life";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1061.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Shadow_58_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1061.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Core;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1061.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1061.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1061.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1061.</summary>
     public const int AbilityCost = 61;
 
-    /// <summary>Game data: <c>resource</c> of ability 1061.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: <c>range</c> of ability 1061.</summary>
     public const int AbilityRange = 3000;
 
-    /// <summary>Game data: the tuning values of ability 1061.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>ChargeUpDuration</c> of ability 1061.</summary>
         public const int ChargeUpDuration = 2;
 
-        /// <summary>Game data: tuning <c>FlashHeal.IntellectCoefficient</c> of ability 1061; effect 1449.</summary>
         public const double FlashHealIntellectCoefficient = 3.556;
 
-        /// <summary>Game data: tuning <c>Hot.IntellectCoefficientPerTick</c> of ability 1061; Fluttercall: Restore Life (effect 1448).</summary>
         public const double HotIntellectCoefficientPerTick = 0.91;
 
-        /// <summary>Game data: tuning <c>Hot.Spread</c> of ability 1061; Fluttercall: Restore Life (effect 1448).</summary>
         public const double HotSpread = 0.2;
 
-        /// <summary>Game data: tuning <c>Hot.TickPeriod</c> of ability 1061; Fluttercall: Restore Life (effect 1448).</summary>
         public const double HotTickPeriod = 1.5;
 
-        /// <summary>Game data: tuning <c>ManaCost</c> of ability 1061.</summary>
         public const int ManaCost = 61;
 
-        /// <summary>Game data: tuning <c>Sylvie.CastedSingleTargetHeal.Talent.IncreasedHealOnLowHealthTarget.HealMultiplier</c> of ability 1061; Heart Bloom (effect 1477), HealScale MultiplyCompound.</summary>
         public const double CastedSingleTargetHealTalentIncreasedHealOnLowHealthTargetHealMultiplier = 1.25;
 
-        /// <summary>Game data: tuning <c>Sylvie.Talent.ButterflyHealLowHealth.Buff.HotScaler</c> of ability 1061; ability 2059, talent Saving Grace (talent 664), HealScale MultiplyCompound.</summary>
         public const int TalentButterflyHealLowHealthBuffHotScaler = 2;
 
-        /// <summary>Game data: tuning <c>Sylvie.YellowButterflies.Talent.MoveToLowestHealth.IncreasedCriticalChance</c> of ability 1061; ability 1064, CritChance Additive.</summary>
         public const double YellowButterfliesTalentMoveToLowestHealthIncreasedCriticalChance = 0.2;
 
-        /// <summary>Game data: tuning <c>Talent.IncreasedCriticalStrikeChance</c> of ability 1061; talent Verdant Restoration (talent 170), CritChance Additive.</summary>
         public const double TalentIncreasedCriticalStrikeChance = 0.5;
     }
 }

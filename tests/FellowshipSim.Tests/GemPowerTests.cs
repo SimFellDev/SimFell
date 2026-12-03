@@ -7,10 +7,6 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The gem powers and Gilded Broach with an effect on the damage the hero takes, on its health or on its healing. Each value is a
-/// number of the power's record (codex gem abilities 298 to 347, effects 1923 to 1969, relic passive 782).
-/// </summary>
 public class GemPowerTests
 {
     private static (SimulationContext Ctx, EnemyTarget Enemy) Fight(CharacterBuild build, bool deaths = true)
@@ -46,7 +42,6 @@ public class GemPowerTests
     [InlineData(800, 120)]
     public void Stoics_Teachings_Reached_In_A_Fight_Adds_Its_Armor_To_A_Hit(double power, double armor)
     {
-        // The build's Armor has the node's already: a power change in the fight moves it by the node's difference.
         var (ctx, enemy) = Fight(Gem(GemColor.Diamond, 100));
         Assert.Equal(539, ctx.MemberStat(ctx.HeroMember, StatType.Armor));
         ctx.Player.Gems[0].ChangePower(power, SimTime.Zero);
@@ -80,7 +75,6 @@ public class GemPowerTests
         var (ctx, _) = Fight(Gem(GemColor.Ruby, power));
 
         Assert.Equal(multiplier, ctx.Player.Stats.StaminaMultiplier, 9);
-        // Max health is (BaseHealth + Stamina x its multiplier) of the hero's record; the Ruby nodes' flat Stamina adds to the 600.
         var record = ctx.Player.Record;
         Assert.Equal(record.BaseMaxHealth(ctx.Player.Stats.Stamina * multiplier), ctx.HeroMember.Health.Max, 6);
         Assert.Equal(ctx.Player.Stats.Stamina * multiplier, ctx.Player.Stats.TotalStamina, 6);
@@ -96,16 +90,13 @@ public class GemPowerTests
         double magic = ctx.MemberStat(ctx.HeroMember, StatType.MagicalIncomingDamageMultiplier);
         Assert.Equal(1.0, magic);
 
-        // A physical hit gives nothing; the Magic hit that gives it is itself unreduced.
         Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000)).Amount, 6);
         Assert.Equal(1.0, ctx.MemberStat(ctx.HeroMember, StatType.MagicalIncomingDamageMultiplier));
         Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, DamageSchool.Magic)).Amount, 6);
         Assert.Equal(multiplier, ctx.MemberStat(ctx.HeroMember, StatType.MagicalIncomingDamageMultiplier), 9);
         Assert.Equal(1000 * multiplier, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, DamageSchool.Magic)).Amount, 6);
-        // The physical school is not reduced.
         Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000)).Amount, 6);
 
-        // Over at 6 s; the lockout holds to 20 s, then the next Magic hit gives it again.
         ctx.RunUntil(SimTime.FromSeconds(7));
         Assert.Equal(1.0, ctx.MemberStat(ctx.HeroMember, StatType.MagicalIncomingDamageMultiplier));
         ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, DamageSchool.Magic));
@@ -125,11 +116,11 @@ public class GemPowerTests
     }
 
     [Theory]
-    [InlineData(1000, 0.35, 0.91)] // node 8: 3 steps of 0.03
-    [InlineData(1000, 0.349, 0.91)] // 34.9 rounds to 35 and floors to 3 steps: the log's rounding
+    [InlineData(1000, 0.35, 0.91)]
+    [InlineData(1000, 0.349, 0.91)]
     [InlineData(1000, 0.04, 1.0)]
-    [InlineData(1000, 0.95, 0.73)] // 9 steps
-    [InlineData(220, 0.35, 0.97)] // node 3: 3 steps of 0.01
+    [InlineData(1000, 0.95, 0.73)]
+    [InlineData(220, 0.35, 0.97)]
     public void Resonating_Soul_Reduces_Damage_By_Each_10_Percent_Of_Missing_Health(double power, double missing, double multiplier)
     {
         var (ctx, enemy) = Fight(Gem(GemColor.Sapphire, power), deaths: false);
@@ -203,7 +194,6 @@ public class GemPowerTests
         int ticks = 0;
         ctx.Player.OnHealingDone += (done, _, _, _) => { healed += done.Amount; ticks++; };
 
-        // The effect began at 0 with a tick every 1.5 seconds to 18: the ticks at 6, 7.5 ... 18 are 9.
         Lose(ctx, 0.5);
         ctx.RunUntil(SimTime.FromSeconds(30));
         Assert.Equal(9, ticks);
@@ -221,9 +211,7 @@ public class GemPowerTests
         Lose(ctx, 0.4);
         Assert.Equal(0.6, Share(ctx), 9);
         Lose(ctx, 0.2);
-        // 0.4 after the loss, healed by the share.
         Assert.Equal(0.4 + share, Share(ctx), 9);
-        // The lockout: a loss in it heals nothing.
         Lose(ctx, 0.1);
         Assert.Equal(0.3 + share, Share(ctx), 9);
         ctx.RunUntil(SimTime.FromSeconds(20.5));
@@ -241,13 +229,11 @@ public class GemPowerTests
         var (ctx, enemy) = Fight(Gem(GemColor.Emerald, power));
         double max = ctx.HeroMember.Health.Max;
 
-        // Nothing hits the hero yet: the absorb of the window comes with the first hit, for the rest of the window's 60 seconds.
         Assert.Empty(ctx.HeroMember.Absorbs);
         ctx.RunUntil(SimTime.FromSeconds(0.001));
         var firstHit = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 0));
         Assert.Equal(0, firstHit.Amount);
         var absorb = Assert.Single(ctx.HeroMember.Absorbs);
-        // The absorb is the share of max health with no Expertise term (the logs' 0.1500), though the Emerald nodes give Expertise.
         const double expertise = 1.0;
         Assert.True(ctx.Player.Expertise(SimTime.Zero) > 0.0);
         Assert.Equal(share * max, absorb.Amount, 6);
@@ -255,12 +241,10 @@ public class GemPowerTests
         Assert.Equal(power >= 1000 ? 347 : 346, absorb.Ability?.Id);
         Assert.Equal(0.5, absorb.ConsumptionScaler);
         Assert.Equal(power >= 1000 ? Emerald.SentinelsBastionIIEffectId : Emerald.SentinelsBastionEffectId, absorb.EffectId);
-        // A hit of 100 uses 50 of it.
         var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 100));
         Assert.Equal(100, taken.Absorbed, 6);
         Assert.Equal(0, taken.Amount, 6);
         Assert.Equal(share * max * expertise - 50, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
-        // At 60 s a new absorb replaces it.
         ctx.RunUntil(SimTime.FromSeconds(60.5));
         Assert.Equal(share * max * expertise, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
     }
@@ -270,7 +254,6 @@ public class GemPowerTests
     {
         var (ctx, _) = Fight(new CharacterBuild { Relic1ItemId = GildedBroach.RelicItemId });
 
-        // A loss that stays over 20% heals nothing.
         Lose(ctx, 0.7);
         Assert.Equal(0.3, Share(ctx), 9);
         Lose(ctx, 0.15);
@@ -278,7 +261,6 @@ public class GemPowerTests
         Assert.Equal(0.4, GildedBroach.Constants.HealMaxHealthFraction);
         Assert.Equal(0.2, GildedBroach.Constants.HealthThreshold);
 
-        // Locked for 180 s.
         Lose(ctx, 0.4);
         Assert.Equal(0.15, Share(ctx), 9);
         ctx.RunUntil(SimTime.FromSeconds(179));

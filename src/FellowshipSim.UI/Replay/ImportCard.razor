@@ -75,29 +75,20 @@
 </Card>
 
 @code {
-    /// <summary>The card's title: what the import is for.</summary>
     [Parameter] public string Title { get; set; } = "Import a fight";
 
-    /// <summary>True while a replay runs: the player buttons are disabled.</summary>
     [Parameter] public bool Busy { get; set; }
 
     [Parameter] public EventCallback<ReviewTarget> OnReplay { get; set; }
 
-    /// <summary>Called with the player picked instead of <see cref="OnReplay"/>, when set.</summary>
     [Parameter] public EventCallback<PickedPlayer> OnImport { get; set; }
 
-    /// <summary>
-    /// True when a player of a hero the engine does not have yet can be picked too: for their build, which the build editor
-    /// takes, never for a replay.
-    /// </summary>
     [Parameter] public bool BuildOnlyHeroes { get; set; }
 
-    /// <summary>The line after a report loads, saying what to pick.</summary>
     [Parameter] public string PickHint { get; set; } = "Pick a player, then Import to replay their fight.";
 
     private bool Pickable(FightPlayer player) => player.Supported || (BuildOnlyHeroes && BuildHeroes.IsBuildOnly(player.Hero));
 
-    // The picked fight and player of the report shown, when both are in it and the player can be picked.
     private (ReportFight Fight, FightPlayer Player)? PickedIn(Report report)
     {
         if (State.Picked is not { } picked || report.Fights.FirstOrDefault(f => f.Id == picked.FightId) is not { } fight) return null;
@@ -134,7 +125,6 @@
                 ? $"{loaded.Title} ({loaded.Code}): {linkedFight.Name}, fight {linkedFight.Id}. {PickHint}"
                 : $"{loaded.Title} ({loaded.Code}): {loaded.Fights.Count} fights. {PickHint}");
             State.Report = loaded;
-            // The link's fight and player start picked.
             if (loaded.SelectedFightId is { } linkFight && loaded.SelectedPlayerId is { } linkPlayer) State.Picked = (linkFight, linkPlayer);
         }
         catch (Exception e)

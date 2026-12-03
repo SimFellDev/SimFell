@@ -2,10 +2,6 @@ using FellowshipSim.Core.Heroes.Gunde.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Gunde.Talents;
 
-/// <summary>
-/// Talent 757: "Your Heart Splitter deals more Direct Damage. Your Heart Splitter has increased Critical Strike chance
-/// against targets with low health." Crit chance beyond a guaranteed crit is a grievous crit.
-/// </summary>
 public partial class DarkeningHearts : Talent
 {
     public const double LowHealthThreshold = 0.3;

@@ -1,47 +1,20 @@
 namespace FellowshipSim.Core.APL.Expressions;
 
-/// <summary>
-/// An expression bound to one hero (<see cref="BoundExpression.Bind"/>): every name is resolved to the ability, resource
-/// state, cooldown or aura name it reads, so an evaluation does no string or dictionary work. It gives the same values as
-/// the <see cref="IAplExpression"/> it was bound from.
-/// </summary>
-/// <remarks>
-/// Between events a value is a quotient of two polynomials in time (<see cref="TimeCurve"/>): resources, enemies and
-/// health change only in events, an aura read changes when the aura runs out, a cooldown read when a charge returns, and a
-/// remaining time falls by a second per second; sums, products and quotients of these are such quotients.
-/// <see cref="Until"/>, <see cref="Curve"/> and <see cref="NumericAt"/> describe the value up to its next break, and
-/// <see cref="NextChange"/> solves the time the expression's truth changes.
-/// </remarks>
 public abstract class BoundExpression
 {
     public abstract bool Evaluate(SimulationContext ctx);
     public abstract double EvaluateNumeric(SimulationContext ctx);
 
-    /// <summary>
-    /// The next break of <see cref="EvaluateNumeric"/> with no event before it: the next time an aura it reads runs out, a
-    /// charge returns or a remainder wraps. <see cref="SimTime.Infinite"/> when only an event changes it.
-    /// </summary>
     internal abstract SimTime Until(SimulationContext ctx);
 
-    /// <summary><see cref="EvaluateNumeric"/> from now to <see cref="Until"/>, by the milliseconds after now.</summary>
     internal virtual TimeCurve Curve(SimulationContext ctx) => TimeCurve.Constant(EvaluateNumeric(ctx));
 
-    /// <summary>
-    /// True when <see cref="EvaluateNumeric"/> holds its value until <see cref="Until"/>: the curve is constant, and no
-    /// crossing needs solving (nor the curve building).
-    /// </summary>
     internal virtual bool IsLevel(SimulationContext ctx) => true;
 
-    /// <summary><see cref="EvaluateNumeric"/> at <paramref name="time"/>, from the current time to <see cref="Until"/>, with no event before it.</summary>
     internal abstract double NumericAt(SimulationContext ctx, SimTime time);
 
-    /// <summary><see cref="Evaluate"/> at <paramref name="time"/>, from the current time to <see cref="Until"/>, with no event before it.</summary>
     internal virtual bool EvaluateAt(SimulationContext ctx, SimTime time) => NumericAt(ctx, time) != 0.0;
 
-    /// <summary>
-    /// The earliest time after the current time at which <see cref="Evaluate"/> can give another value with no event before
-    /// it, or <see cref="SimTime.Infinite"/>. A value read as a truth changes where its numerator or denominator is 0.
-    /// </summary>
     public virtual SimTime NextChange(SimulationContext ctx)
     {
         if (IsLevel(ctx)) return Crossing.Later(ctx.CurrentTime, Until(ctx));
@@ -49,10 +22,8 @@ public abstract class BoundExpression
         return Crossing.First(ctx, this, Until(ctx), curve.Numerator, curve.Denominator);
     }
 
-    /// <summary>Binds <paramref name="expression"/> to <paramref name="hero"/>. A variable reads 0.</summary>
     public static BoundExpression Bind(IAplExpression expression, Hero hero) => Bind(expression, hero, null);
 
-    /// <summary>Binds <paramref name="expression"/> to <paramref name="hero"/>, with its variables read from <paramref name="variables"/>.</summary>
     internal static BoundExpression Bind(IAplExpression expression, Hero hero, BoundVariables? variables) => expression switch
     {
         ConstantExpression c => new BoundConstant(c.Value),
@@ -65,7 +36,6 @@ public abstract class BoundExpression
         _ => throw new ArgumentException($"Unsupported APL expression: '{expression}'", nameof(expression)),
     };
 
-    // The same order as PropertyExpression.EvaluateNumeric: a named value, then a resource, then a scoped path; else 0.
     private static BoundExpression BindProperty(PropertyExpression p, Hero hero, BoundVariables? variables)
     {
         if (p.Aggregate is { } aggregate) return p.IsEnemyAggregate ? new BoundEnemyAggregate(hero, p.Name!, aggregate) : new BoundConstant(0.0);
@@ -77,14 +47,7 @@ public abstract class BoundExpression
         if (PropertyExpression.NumberedOf(p.PropertyPath) is { } numbered)
         {
             var (value, n) = numbered;
-            if (value == PropertyExpression.IncomingDamage || value == PropertyExpression.IncomingDamagePercent)
-            {
-                return new BoundIncomingDamage(SimTime.FromSeconds(n), percent: value == PropertyExpression.IncomingDamagePercent);
-            }
-            if (value == PropertyExpression.IncomingHits || value == PropertyExpression.IncomingHitsPercent)
-            {
-                return new BoundIncomingDamage(SimTime.FromSeconds(n), percent: value == PropertyExpression.IncomingHitsPercent, beforeAbsorbs: true);
-            }
+            if (PropertyExpression.IncomingDamageOf(value) is { } incoming) return new BoundIncomingDamage(incoming, SimTime.FromSeconds(n));
             return new BoundNamed(hero, (h, ctx) => value.Value(h, ctx, n));
         }
         if (hero.FindResource(p.ResourceName) is { } resource)
@@ -99,7 +62,6 @@ public abstract class BoundExpression
             case PropertyExpression.DebuffScope:
                 return new BoundAura(hero, debuff: true, p.Name!, BoundAura.PropertyOf(p.Property!), p.Pick);
             case PropertyExpression.CooldownScope:
-                // Cooldowns are kept under the ability's own name ("Cold Snap"), not its action-list name.
                 return BoundCooldown.For(hero, AplNames.FindAbility(hero, p.Name!), p.Name!, p.Property!);
             case PropertyExpression.ActionScope:
                 var ability = AplNames.FindAbility(hero, p.Name!);
@@ -128,7 +90,6 @@ public abstract class BoundExpression
             case PropertyExpression.MemberBuffScope:
                 return new BoundMemberAura(p.Name!, remains: p.Property == "remains");
             case { } scope when PropertyExpression.BuildScopes.TryGetValue(scope, out var has):
-                // The build does not change once the hero is built.
                 return new BoundConstant(has.Value(hero, p.Name!) ? 1.0 : 0.0);
             default:
                 return new BoundConstant(0.0);
@@ -136,10 +97,6 @@ public abstract class BoundExpression
     }
 }
 
-/// <summary>
-/// A value as a function of the milliseconds τ after the current time: <see cref="Numerator"/>(τ) /
-/// <see cref="Denominator"/>(τ), each a polynomial with its coefficients from τ⁰ up.
-/// </summary>
 internal readonly struct TimeCurve(double[] numerator, double[] denominator)
 {
     public double[] Numerator { get; } = numerator;
@@ -147,7 +104,6 @@ internal readonly struct TimeCurve(double[] numerator, double[] denominator)
 
     public static TimeCurve Constant(double value) => new([value], [1.0]);
 
-    /// <summary>A value of <paramref name="value"/> now that changes by <paramref name="perMillisecond"/> each millisecond.</summary>
     public static TimeCurve Line(double value, double perMillisecond) => new([value, perMillisecond], [1.0]);
 
     public bool IsConstant => Polynomial.Degree(Numerator) <= 0 && Polynomial.Degree(Denominator) <= 0;
@@ -166,14 +122,11 @@ internal readonly struct TimeCurve(double[] numerator, double[] denominator)
     public static TimeCurve operator /(TimeCurve a, TimeCurve b) =>
         new(Polynomial.Multiply(a.Numerator, b.Denominator), Polynomial.Multiply(a.Denominator, b.Numerator));
 
-    /// <summary>The numerator of this curve less <paramref name="value"/>: 0 where the curve equals the value.</summary>
     public double[] NumeratorLess(double value) => Polynomial.Add(Numerator, Polynomial.Scale(Denominator, -value));
 }
 
-/// <summary>Polynomials as their coefficients from x⁰ up.</summary>
 internal static class Polynomial
 {
-    /// <summary>The highest power with a coefficient that is not 0; -1 for the zero polynomial.</summary>
     public static int Degree(double[] p)
     {
         int degree = p.Length - 1;
@@ -221,16 +174,10 @@ internal static class Polynomial
         return derivative;
     }
 
-    /// <summary>
-    /// Adds the real roots of <paramref name="p"/> between <paramref name="low"/> and <paramref name="high"/> to
-    /// <paramref name="roots"/>. Between two turning points a polynomial rises or falls, so each stretch holds at most one
-    /// root, found by halving the stretch; the turning points are the roots of the derivative.
-    /// </summary>
     public static void Roots(double[] p, double low, double high, List<double> roots)
     {
         int degree = Degree(p);
         if (degree <= 0) return;
-        // Every root lies within Cauchy's bound.
         double bound = 0.0;
         for (int i = 0; i < degree; i++) bound = Math.Max(bound, Math.Abs(p[i] / p[degree]));
         high = Math.Min(high, 1.0 + bound);
@@ -256,7 +203,6 @@ internal static class Polynomial
         }
     }
 
-    // The root of p between a and b, where p(a) and p(b) have opposite signs.
     private static double Halve(double[] p, double a, double fa, double b)
     {
         for (int i = 0; i < 200 && b - a > 1e-6; i++)
@@ -271,14 +217,8 @@ internal static class Polynomial
     }
 }
 
-/// <summary>The first time a truth on a curve of values changes.</summary>
 internal static class Crossing
 {
-    /// <summary>
-    /// The first whole millisecond after the current time and before <paramref name="until"/> at which
-    /// <paramref name="expression"/>'s truth differs from now, where the truth can change only at a root of one of
-    /// <paramref name="polynomials"/> (in the milliseconds after now). Else <paramref name="until"/>: the curve ends there.
-    /// </summary>
     public static SimTime First(SimulationContext ctx, BoundExpression expression, SimTime until, params ReadOnlySpan<double[]> polynomials)
     {
         var now = ctx.CurrentTime;
@@ -295,11 +235,6 @@ internal static class Crossing
         return limit;
     }
 
-    /// <summary>
-    /// The first millisecond after <paramref name="now"/> and before <paramref name="limit"/>, within two of
-    /// <paramref name="root"/> (milliseconds after now; rounding moves a change by a millisecond or two), at which
-    /// <paramref name="changed"/> holds. Null when none does.
-    /// </summary>
     public static SimTime? FirstAround(SimTime now, SimTime limit, double root, Func<SimTime, bool> changed)
     {
         double at = now.Milliseconds + root;
@@ -312,22 +247,18 @@ internal static class Crossing
         return null;
     }
 
-    /// <summary>The first millisecond after <paramref name="time"/>.</summary>
     public static SimTime Next(SimTime time) => SimTime.FromMilliseconds(time.Milliseconds + 1);
 
-    /// <summary><paramref name="time"/>, or the first millisecond after <paramref name="now"/> when it is not later.</summary>
     public static SimTime Later(SimTime now, SimTime time) => time > now ? time : Next(now);
 
     public static SimTime Earlier(SimTime a, SimTime b) => a < b ? a : b;
 }
 
-/// <summary>A value read as a number; it holds when it is not 0.</summary>
 internal abstract class BoundNumeric : BoundExpression
 {
     public sealed override bool Evaluate(SimulationContext ctx) => EvaluateNumeric(ctx) != 0.0;
 }
 
-/// <summary>A value that changes only in events.</summary>
 internal abstract class BoundEventValue : BoundNumeric
 {
     internal sealed override SimTime Until(SimulationContext ctx) => SimTime.Infinite;
@@ -345,7 +276,6 @@ internal sealed class BoundConstant(double value) : BoundExpression
     public override SimTime NextChange(SimulationContext ctx) => SimTime.Infinite;
 }
 
-/// <summary>A named value: the enemies in combat, the target's health and fixed fight values, which change only in events.</summary>
 internal sealed class BoundNamed(Hero hero, Func<Hero, SimulationContext, double> read) : BoundEventValue
 {
     public override double EvaluateNumeric(SimulationContext ctx) => read(hero, ctx);
@@ -356,13 +286,11 @@ internal sealed class BoundResource(ResourceState state) : BoundEventValue
     public override double EvaluateNumeric(SimulationContext ctx) => state.Current;
 }
 
-/// <summary>The room left in a resource ("spirit.deficit").</summary>
 internal sealed class BoundResourceDeficit(ResourceState state) : BoundEventValue
 {
     public override double EvaluateNumeric(SimulationContext ctx) => state.Max - state.Current;
 }
 
-/// <summary>The seconds since the fight began, rising a second per second.</summary>
 internal sealed class BoundTime : BoundNumeric
 {
     public override double EvaluateNumeric(SimulationContext ctx) => ctx.CurrentTime.TotalSeconds;
@@ -372,11 +300,6 @@ internal sealed class BoundTime : BoundNumeric
     internal override double NumericAt(SimulationContext ctx, SimTime time) => time.TotalSeconds;
 }
 
-/// <summary>
-/// The seconds until a time (<see cref="PropertyExpression.Countdowns"/>), falling a second per second; it breaks at that
-/// time, where an event starts the next pull or ends the fight. <see cref="PropertyExpression.NeverIn"/> when the time
-/// never comes.
-/// </summary>
 internal sealed class BoundCountdown(Func<SimulationContext, SimTime> end) : BoundNumeric
 {
     public override double EvaluateNumeric(SimulationContext ctx) => PropertyExpression.SecondsUntil(ctx, end(ctx));
@@ -391,10 +314,6 @@ internal sealed class BoundCountdown(Func<SimulationContext, SimTime> end) : Bou
     }
 }
 
-/// <summary>
-/// The seconds until the current target's cast ends, falling a second per second to 0 at its end, where an event ends the
-/// cast; 0 while the target is not casting.
-/// </summary>
 internal sealed class BoundCastRemains : BoundNumeric
 {
     public override double EvaluateNumeric(SimulationContext ctx) => PropertyExpression.CastRemains(ctx, ctx.CurrentTime);
@@ -406,21 +325,12 @@ internal sealed class BoundCastRemains : BoundNumeric
     internal override double NumericAt(SimulationContext ctx, SimTime time) => PropertyExpression.CastRemains(ctx, time);
 }
 
-/// <summary>
-/// The ticks of <paramref name="ability"/>'s running channel (<c>channel.&lt;ability&gt;.ticks</c>); 0 while it does not run. A
-/// tick is an event.
-/// </summary>
 internal sealed class BoundChannelTicks(Hero hero, Ability ability) : BoundEventValue
 {
     public override double EvaluateNumeric(SimulationContext ctx) =>
         PropertyExpression.ChannelOf(hero, ability) is { } channel ? channel.Ticks.TicksFired : 0.0;
 }
 
-/// <summary>
-/// The seconds since <paramref name="ability"/>'s running channel started (<c>after_sec</c>), or the part of its duration
-/// gone in percent (<c>after_pct</c>), rising with time to the channel's end, where an event ends it; 0 while it does not
-/// run.
-/// </summary>
 internal sealed class BoundChannelTime(Hero hero, Ability ability, bool percent) : BoundNumeric
 {
     public override double EvaluateNumeric(SimulationContext ctx) => NumericAt(ctx, ctx.CurrentTime);
@@ -444,7 +354,6 @@ internal sealed class BoundChannelTime(Hero hero, Ability ability, bool percent)
     }
 }
 
-/// <summary>The variables of one bound program, by name.</summary>
 internal sealed class BoundVariables
 {
     private readonly Dictionary<string, BoundVariableSlot> _slots = new();
@@ -452,14 +361,9 @@ internal sealed class BoundVariables
     public BoundVariableSlot Slot(string name) =>
         _slots.TryGetValue(name, out var slot) ? slot : _slots[name] = new BoundVariableSlot();
 
-    /// <summary>Each variable by name.</summary>
     public IEnumerable<KeyValuePair<string, BoundVariableSlot>> Slots => _slots;
 }
 
-/// <summary>
-/// One variable's value. It belongs to the fight it was set in: in a new fight (another <see cref="SimulationContext"/>)
-/// it reads <see cref="Default"/> until it is set.
-/// </summary>
 internal sealed class BoundVariableSlot
 {
     private SimulationContext? _fight;
@@ -472,23 +376,16 @@ internal sealed class BoundVariableSlot
     public void Write(SimulationContext ctx, double value) => (_fight, _value) = (ctx, value);
 }
 
-/// <summary>A variable, which changes only when a <c>variable</c> action sets it in a decision.</summary>
 internal sealed class BoundVariable(BoundVariableSlot slot) : BoundEventValue
 {
     public override double EvaluateNumeric(SimulationContext ctx) => slot.Read(ctx);
 }
 
-/// <summary>
-/// A property of an aura on the hero (buff) or of an effect on the current target (debuff: an aura, or an effect the hero
-/// keeps, <see cref="ITargetEffects"/>). It is found by its action-list name, as <see cref="PropertyExpression"/> finds it:
-/// several definitions can share a name (copies with another duration or source).
-/// </summary>
 internal sealed class BoundAura(Hero hero, bool debuff, string slug, BoundAura.AuraProperty property, TargetEffectPick pick = TargetEffectPick.All)
     : BoundNumeric
 {
     public enum AuraProperty { Up, Down, Stack, AtMaxStacks, Remains, Refreshable }
 
-    /// <summary>The property named <paramref name="name"/>; a property auras lack reads as "up".</summary>
     public static AuraProperty PropertyOf(string name) => name switch
     {
         "down" => AuraProperty.Down,
@@ -507,10 +404,8 @@ internal sealed class BoundAura(Hero hero, bool debuff, string slug, BoundAura.A
 
     private TargetEffect? Find(SimulationContext ctx, SimTime now) => Find(ctx, now, out _);
 
-    // Speed: the aura of the name is searched for again only once its container's auras change.
     private AuraSearch _search;
 
-    // The aura as the action lists see it, and the time they see a proc's last gain when it is after now.
     private TargetEffect? Find(SimulationContext ctx, SimTime now, out SimTime seenGainAt)
     {
         seenGainAt = SimTime.Infinite;
@@ -534,8 +429,6 @@ internal sealed class BoundAura(Hero hero, bool debuff, string slug, BoundAura.A
         _ => aura is not { } r ? 0.0 : r.ExpiresAt == SimTime.Infinite ? double.MaxValue : (r.ExpiresAt - now).TotalSeconds,
     };
 
-    // The aura found now runs out at its expiry; another aura of the name appears only in an event, or as the action lists
-    // see a proc's gain. A refreshable read also changes at the first millisecond the aura is in its refresh window.
     internal override SimTime Until(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
@@ -570,25 +463,16 @@ internal sealed class BoundAura(Hero hero, bool debuff, string slug, BoundAura.A
     }
 }
 
-/// <summary>The last cast started (<c>prev.&lt;ability&gt;</c>): 1 when it is <paramref name="ability"/>; it changes only in a cast.</summary>
 internal sealed class BoundPrevious(Ability ability) : BoundEventValue
 {
     public override double EvaluateNumeric(SimulationContext ctx) => ctx.PreviousCast == ability ? 1.0 : 0.0;
 }
 
-/// <summary>
-/// The last cast started on the global cooldown (<c>prev_gcd.&lt;ability&gt;</c>): 1 when it is <paramref name="ability"/>; it
-/// changes only in a cast.
-/// </summary>
 internal sealed class BoundPreviousGcd(Ability ability) : BoundEventValue
 {
     public override double EvaluateNumeric(SimulationContext ctx) => ctx.PreviousGcdCast == ability ? 1.0 : 0.0;
 }
 
-/// <summary>
-/// The enemies in combat with a debuff (<c>active_dot.&lt;name&gt;</c>): an aura on them, or an effect the hero keeps on
-/// them (<see cref="ITargetEffects"/>). It falls when one runs out, and rises only in an event.
-/// </summary>
 internal sealed class BoundActiveDot(Hero hero, string slug) : BoundNumeric
 {
     public override double EvaluateNumeric(SimulationContext ctx) => NumericAt(ctx, ctx.CurrentTime);
@@ -597,7 +481,6 @@ internal sealed class BoundActiveDot(Hero hero, string slug) : BoundNumeric
     {
         var now = ctx.CurrentTime;
         var first = SimTime.Infinite;
-        // By index: a foreach over the list interface allocates its enumerator.
         var enemies = ctx.ActiveEnemies;
         for (int i = 0; i < enemies.Count; i++)
         {
@@ -619,11 +502,6 @@ internal sealed class BoundActiveDot(Hero hero, string slug) : BoundNumeric
     }
 }
 
-/// <summary>
-/// A debuff's remaining time over every application on every enemy in combat (<c>min:dot.&lt;name&gt;.remains</c>,
-/// <see cref="AplEnemyAggregate"/>). It falls by a second per second until the application it reads runs out, and another
-/// application appears only in an event.
-/// </summary>
 internal sealed class BoundEnemyAggregate(Hero hero, string slug, AplEnemyAggregate aggregate) : BoundNumeric
 {
     public override double EvaluateNumeric(SimulationContext ctx) => NumericAt(ctx, ctx.CurrentTime);
@@ -641,10 +519,6 @@ internal sealed class BoundEnemyAggregate(Hero hero, string slug, AplEnemyAggreg
         PropertyExpression.RemainsAcross(Expiry(ctx), aggregate, time);
 }
 
-/// <summary>
-/// A property of an ability's cooldown. The cooldown state is looked up again only when the hero's cooldown states change
-/// (<see cref="Hero.CooldownsVersion"/>): a new fight clears them, and a cooldown's first use adds one.
-/// </summary>
 internal sealed class BoundCooldown : BoundNumeric
 {
     private enum CooldownProperty { Ready, Remains, Charges, ChargesFractional, Duration, FullRechargeTime }
@@ -659,7 +533,6 @@ internal sealed class BoundCooldown : BoundNumeric
     private BoundCooldown(Hero hero, Ability? ability, string name, CooldownProperty property) =>
         (_hero, _ability, _name, _property) = (hero, ability, name, property);
 
-    /// <summary>The cooldown of <paramref name="ability"/> (or of <paramref name="slug"/> when the hero has no such ability); a property cooldowns lack reads as "ready".</summary>
     public static BoundCooldown For(Hero hero, Ability? ability, string slug, string property) =>
         new(hero, ability, ability?.Name ?? slug, property switch
         {
@@ -683,12 +556,9 @@ internal sealed class BoundCooldown : BoundNumeric
 
     public override double EvaluateNumeric(SimulationContext ctx) => NumericAt(ctx, ctx.CurrentTime);
 
-    // A charge returns at NextChargeAt; a cooldown first used, or one that starts recharging, does so in an event.
     internal override SimTime Until(SimulationContext ctx) =>
         State() is { } state && state.ChargesAt(ctx.CurrentTime) < state.MaxCharges ? state.NextChargeAt : SimTime.Infinite;
 
-    // A remaining time falls a second per second while the charge it waits for recharges; the fractional charges rise by
-    // the part of a cooldown that passes.
     private bool Falls(SimulationContext ctx) => State() is { } state && state.NextChargeAt > ctx.CurrentTime && _property switch
     {
         CooldownProperty.Remains => state.ChargesAt(ctx.CurrentTime) == 0,
@@ -794,10 +664,8 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
         var until = Crossing.Earlier(left.Until(ctx), right.Until(ctx));
         if (op is not (BinaryOperator.Divide or BinaryOperator.Modulo)) return until;
         var divisor = right.Curve(ctx);
-        // A quotient or remainder by a divisor of exactly 0 reads 0; a divisor that moves leaves 0 the next millisecond.
         if (right.EvaluateNumeric(ctx) == 0.0) return divisor.IsConstant ? until : Crossing.Earlier(until, Crossing.Next(now));
         if (op == BinaryOperator.Divide) return until;
-        // A remainder wraps where the quotient passes a whole number, and where the divisor passes 0.
         var dividend = left.Curve(ctx);
         double whole = Math.Truncate(left.EvaluateNumeric(ctx) / right.EvaluateNumeric(ctx));
         var roots = new List<double>();
@@ -825,7 +693,6 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
             BinaryOperator.Subtract => l - r,
             BinaryOperator.Multiply => l * r,
             BinaryOperator.Divide => l / r,
-            // Until the remainder wraps, it is the dividend less a whole number of divisors.
             _ => l - TimeCurve.Constant(Math.Truncate(left.EvaluateNumeric(ctx) / right.EvaluateNumeric(ctx))) * r,
         };
     }
@@ -850,8 +717,6 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
     {
         if (op is BinaryOperator.And or BinaryOperator.Or) return Crossing.Earlier(left.NextChange(ctx), right.NextChange(ctx));
         if (!IsComparison) return base.NextChange(ctx);
-        // A comparison changes where the difference of its sides passes 0 (or the equality tolerance), where it has a pole,
-        // or where a side's curve ends.
         var until = Crossing.Earlier(left.Until(ctx), right.Until(ctx));
         if (left.IsLevel(ctx) && right.IsLevel(ctx)) return Crossing.Later(ctx.CurrentTime, until);
         var difference = left.Curve(ctx) - right.Curve(ctx);

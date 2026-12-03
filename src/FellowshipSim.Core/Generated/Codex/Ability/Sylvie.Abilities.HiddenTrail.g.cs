@@ -4,52 +4,36 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 partial class HiddenTrail
 {
-    /// <summary>Hidden Trail, ability 1071 of the game data.</summary>
     public const int AbilityId = 1071;
 
-    /// <summary>Game data: <c>name</c> of ability 1071.</summary>
     public const string AbilityName = "Hidden Trail";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1071.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Hide_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1071.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Defensive;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 1071.</summary>
     public const int AbilityCooldown = 30;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1071.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1071.</summary>
     public const int AbilityCost = 18;
 
-    /// <summary>Game data: <c>resource</c> of ability 1071.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: the tuning values of ability 1071.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>Buff.Duration</c> of ability 1071; Hidden Trail (effect 1470).</summary>
         public const int BuffDuration = 6;
 
-        /// <summary>Game data: tuning <c>Buff.MoveSpeedScaler</c> of ability 1071; Hidden Trail (effect 1470), MoveSpeed Multiplicitive.</summary>
         public const double BuffMoveSpeedScaler = 1.5;
 
-        /// <summary>Game data: tuning <c>DissolveAmount</c> of ability 1071.</summary>
         public const double DissolveAmount = 0.5;
 
-        /// <summary>Game data: tuning <c>DissolveDuration</c> of ability 1071.</summary>
         public const int DissolveDuration = 1;
 
-        /// <summary>Game data: tuning <c>ExistingThreatMultiplier</c> of ability 1071.</summary>
         public const double ExistingThreatMultiplier = 0.5;
 
-        /// <summary>Game data: tuning <c>ManaCost</c> of ability 1071.</summary>
         public const int ManaCost = 18;
 
-        /// <summary>Game data: tuning <c>VisualEffectSizeScale</c> of ability 1071.</summary>
         public const int VisualEffectSizeScale = 3;
     }
 }

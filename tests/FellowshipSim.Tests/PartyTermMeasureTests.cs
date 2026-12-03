@@ -7,20 +7,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The terms of a party member other than the hero in a healer's sim, over every whole-fight file of the patch with a healer
-/// (<see cref="PartyLevels"/>, the healer as the simulated player, <see cref="MemberDamageTakenAuras.All"/> as the
-/// excluded auras):
-/// <list type="bullet">
-/// <item>A tank member's mitigation share of each class: level 2 over level 1 of the hits outside the excluded auras, an
-/// avoided hit at its counted amount in level 1 and at 0 in level 2.</item>
-/// <item>A DPS member's mitigation: level 2 over the damage-taken formula's amount of the landed hits outside the excluded
-/// auras (<see cref="MemberLevels.FormulaOutside"/>).</item>
-/// <item>Each member's sustain: level 3 over level 2, every hit; and the same heals and absorbs a second.</item>
-/// </list>
-/// Each value comes with its per-file values. <c>PARTY_TERMS=1</c> runs it; the text goes to
-/// data/research/tank-healer/pattern-model/party-terms.txt.
-/// </summary>
 public class PartyTermMeasureTests(ITestOutputHelper output)
 {
     private sealed class Sums
@@ -53,7 +39,6 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
             files++;
             string fight = Path.GetFileName(path)[..^".raw.json".Length];
             var (members, seconds) = PartyLevels.Read(raw, healer.ActorId, MemberDamageTakenAuras.All);
-            // The members' deaths in the boss windows.
             var windows = PatternReader.BossWindows(raw);
             var ids = party.Members.Select(m => m.ActorId).ToHashSet();
             bossWindows += windows.Count;
@@ -64,7 +49,6 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
                 double at = e.Timestamp;
                 if (e.Type == RawEventType.Death && e.TargetId is { } t && ids.Contains(t) && windows.Any(w => at >= w.Start && at <= w.End)) bossDeaths++;
             });
-            // Each member's and ability's landed hits with no absorb against those with an absorb, no pool left and a pool left.
             foreach (var g in PatternReader.Hits(raw).Where(h => !h.Avoided).GroupBy(h => (h.Target, h.Ability)))
             {
                 var none = g.Where(h => h.Absorbed <= 0).ToList();

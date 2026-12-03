@@ -2,13 +2,8 @@ using FellowshipSim.Core.Domain;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Rising Spirit, the buff every Spirit Refund gives: +5% main stat per stack, up to 10 stacks, for 10 seconds. Each test runs over every
-/// hero.
-/// </summary>
 public class RisingSpirit
 {
-    /// <summary>Each stack of Rising Spirit gives 5% more main stat: main stat x (1 + 0.05 x stacks).</summary>
     [Theory]
     [InlineData("Rime", 1)]
     [InlineData("Rime", 5)]
@@ -32,7 +27,6 @@ public class RisingSpirit
         AssertRatio(1 + 0.05 * stacks, f.MainStat() / plainMainStat);
     }
 
-    /// <summary>Rising Spirit stops at 10 stacks: a Spirit Refund at 10 stacks leaves 10, for 50% more main stat.</summary>
     [Theory]
     [InlineData("Rime", "Glacial Blast")]
     [InlineData("Ardeos", "Detonate")]
@@ -45,11 +39,11 @@ public class RisingSpirit
         var f = StepFights.Of(hero);
         var procs = f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
         double plainMainStat = f.MainStat();
-        f.FillResources(); // enough to cast the spender
+        f.FillResources();
         f.Apply(Hero.RisingSpirit, stacks: 10);
 
         f.Cast(spender);
-        f.Wait(0.5); // the refund lands
+        f.Wait(0.5);
 
         using var check = new Checks(f);
         check.True(procs.ChancesOf(Hero.SpiritRefundProc).Count > 0, "a Spirit Refund");
@@ -57,7 +51,6 @@ public class RisingSpirit
         check.Ratio(1.5, f.MainStat() / plainMainStat);
     }
 
-    /// <summary>Rising Spirit lasts 10 seconds.</summary>
     [Theory]
     [InlineData("Rime")]
     [InlineData("Ardeos")]
@@ -77,10 +70,6 @@ public class RisingSpirit
         Assert.False(f.Has(Hero.RisingSpirit));
     }
 
-    /// <summary>
-    /// A further Spirit Refund adds 2 seconds to the time Rising Spirit has left, rather than restarting its 10 seconds: a stack from 0s,
-    /// a refund at 4s, and both stacks end at 12s.
-    /// </summary>
     [Theory]
     [InlineData("Rime", "Glacial Blast")]
     [InlineData("Ardeos", "Detonate")]
@@ -92,10 +81,10 @@ public class RisingSpirit
     {
         var f = StepFights.Of(hero);
         f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
-        f.Apply(Hero.RisingSpirit); // a first Spirit Refund, at 0s
+        f.Apply(Hero.RisingSpirit);
 
         f.WaitUntil(4);
-        f.FillResources(); // enough to cast the spender
+        f.FillResources();
         f.Cast(spender);
 
         using var check = new Checks(f);
@@ -105,10 +94,6 @@ public class RisingSpirit
         check.False(f.Has(Hero.RisingSpirit));
     }
 
-    /// <summary>
-    /// Rising Spirit lasts at most 20 seconds from its first application, however many Spirit Refunds extend it: casting a
-    /// spender for 20 seconds with every Spirit Refund triggering, it ends 20 seconds after the first cast.
-    /// </summary>
     [Theory]
     [InlineData("Rime", "Ice Comet")]
     [InlineData("Ardeos", "Detonate")]
@@ -121,12 +106,12 @@ public class RisingSpirit
         var f = StepFights.Of(hero);
         f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
 
-        f.FillResources(); // enough to cast it
+        f.FillResources();
         f.Cast(spender);
-        double firstCast = f.CompletedAt(spender); // the first Spirit Refund applies Rising Spirit
+        double firstCast = f.CompletedAt(spender);
         while (f.Now.TotalSeconds < firstCast + 19)
         {
-            f.FillResources(); // enough to cast it
+            f.FillResources();
             f.CastWhenReady(spender);
         }
 

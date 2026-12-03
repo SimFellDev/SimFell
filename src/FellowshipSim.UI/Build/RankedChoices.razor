@@ -1,4 +1,3 @@
-@* Augmentations or glyphs: each with its icon, name and rank, from 0 (not taken) to its highest rank. *@
 <div class="grid">
     @foreach (var option in Options)
     {
@@ -24,16 +23,13 @@
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<BuildOption> Options { get; set; } = [];
 
-    /// <summary>The rank the build has of an option, by ID; 0 when it has none.</summary>
     [Parameter, EditorRequired] public Func<int, int> RankOf { get; set; } = _ => 0;
 
     private static string Label(string what, BuildOption option) => $"{what} {option.Name}";
 
     [Parameter, EditorRequired] public Func<BuildOption, int, Task> SetRank { get; set; } = (_, _) => Task.CompletedTask;
 
-    /// <summary>How many more ranks the build can take of an option, by ID (their limit, the total's and the weapon's).</summary>
     [Parameter] public Func<int, int> RoomOf { get; set; } = _ => int.MaxValue;
 
-    /// <summary>Why a raise is off when there is no room.</summary>
     [Parameter] public string FullText { get; set; } = "At the limit";
 }

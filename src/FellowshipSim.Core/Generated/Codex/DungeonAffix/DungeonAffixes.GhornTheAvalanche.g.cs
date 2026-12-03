@@ -4,15 +4,19 @@ namespace FellowshipSim.Core.Dungeons.Affixes;
 
 partial class GhornTheAvalanche
 {
-    /// <summary>Ghorn the Avalanche, dungeon affix 20 of the game data.</summary>
     public const int AffixId = 20;
 
-    /// <summary>Game data: <c>name</c> of dungeon affix 20.</summary>
     public const string AffixName = "Ghorn the Avalanche";
 
-    /// <summary>Ghorn's Boon, effect 2522 of the game data.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Modifier_FrostGiant_full.webp";
+
+    public const string AffixDescription = "Ghorn the Avalanche is waiting for you somewhere in the dungeon. If you challenge him in combat and defeat him, he will assist you.\n\nBONUS\nDefeat Ghorn to gain Ghorn's Boon and gain back 20 seconds to the Dungeon Timer.\n\nGhorn's Boon\nGhorn will join you periodically while in boss encounters and help you.";
+
     public const int GhornsBoonEffectId = 2522;
 
-    /// <summary>Game data: <c>maxStacks</c> of effect 2522.</summary>
     public const int GhornsBoonMaxStacks = 1;
+
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
 }

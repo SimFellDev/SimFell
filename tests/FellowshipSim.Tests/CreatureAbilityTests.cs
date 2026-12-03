@@ -3,10 +3,6 @@ using FellowshipSim.Core.Dungeons;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The creature ability slots, the settings tables and the difficulty scale that FellowshipSim.Codex.Generators writes from the
-/// Codex export of build 26320967: each value as a number.
-/// </summary>
 public class CreatureAbilityTests
 {
     private static CreatureAbilitySlot Slot(int creature, int ability) =>
@@ -176,7 +172,6 @@ public class CreatureAbilityTests
         Assert.Equal(190, abilities.Count(a => a.Target == null));
         Assert.Equal(97, abilities.Count(a => a.CastInterruptible == true));
         Assert.Equal(51, abilities.Count(a => a.ChangeTargetOnTaunt));
-        // The threat mode ThreatSortedPreferNonHighestThreat is on one ability of a creature of no dungeon.
         Assert.Equal(0, abilities.Count(a => a.Target?.ThreatMode == CreatureThreatMode.ThreatSortedPreferNonHighestThreat));
         Assert.Equal(1, GameCreatures.All.SelectMany(c => c.Abilities)
             .Where(s => s.Target?.ThreatMode == CreatureThreatMode.ThreatSortedPreferNonHighestThreat).Select(s => s.AbilityId).Distinct().Count());
@@ -188,7 +183,6 @@ public class CreatureAbilityTests
         var auto = DungeonCreatures.SelectMany(c => c.Abilities.Select(s => (Creature: c, Slot: s))).Where(x => x.Slot.AutoAttack).ToList();
         Assert.Equal(173, auto.Select(x => x.Creature.Id).Distinct().Count());
         Assert.All(auto, x => Assert.Equal(0, x.Slot.Priority));
-        // A creature's auto attack can have a slot in several phases: 181 pairs of a creature and an ability, 188 slots.
         Assert.Equal(188, auto.Count);
         var pairs = auto.GroupBy(x => (x.Creature.Id, x.Slot.AbilityId)).ToList();
         Assert.Equal(181, pairs.Count);
@@ -241,10 +235,6 @@ public class CreatureAbilityTests
         Assert.Equal("EnemyMagicalArea", EffectCalculationPresets.EnemyMagicalArea.Name);
     }
 
-    /// <summary>
-    /// The flags an enemy's hit reads (<see cref="CreatureAbilityHit.TargetFlags"/>): the preset's, with no school pair for a
-    /// hit of no school. High Tide's effect 716 is Magic by its tag with preset EnemyPhysicalArea.
-    /// </summary>
     [Fact]
     public void A_Hits_Target_Flags_Are_Its_Presets_With_No_Pair_For_No_School()
     {
@@ -267,7 +257,6 @@ public class CreatureAbilityTests
         Assert.Equal(0, EffectCalculationPresets.FlatTrue.DefaultSpread);
         Assert.Same(EffectCalculationPresets.HeroPhysicalDirectNoBlock, EffectCalculationPresets.ByName("HeroPhysicalDirect_NoBlock"));
         Assert.Null(EffectCalculationPresets.ByName("NoSuchRow"));
-        // Every hit of every creature names a row of the table.
         var names = GameCreatures.All.SelectMany(c => c.Abilities).SelectMany(s => s.Hits).Select(h => h.CalculationPreset).Where(n => n != null).Distinct();
         Assert.All(names, n => Assert.NotNull(EffectCalculationPresets.ByName(n!)));
     }
@@ -289,7 +278,6 @@ public class CreatureAbilityTests
         Assert.Equal(226.36, DifficultyScaling.WithDifficulty(47)!.Health);
         Assert.Equal(242.65, DifficultyScaling.WithDifficulty(52)!.Damage);
         Assert.Equal(33, DifficultyScaling.Levels.Count);
-        // The game data has no difficulty from 2 to 20.
         Assert.Null(DifficultyScaling.WithDifficulty(2));
         Assert.Null(DifficultyScaling.WithDifficulty(20));
         Assert.Equal(2.97 * 120 * 175.45, 2.97 * GameCreatures.ById(128)!.Strength * DifficultyScaling.WithDifficulty(47)!.Damage);

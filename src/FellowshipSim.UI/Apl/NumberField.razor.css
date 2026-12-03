@@ -4,4 +4,5 @@
   font-size: 13px;
   color: var(--tok-number);
   font-family: var(--code-font);
+  text-align: left;
 }

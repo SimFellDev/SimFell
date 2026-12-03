@@ -2,39 +2,27 @@
 #nullable enable
 namespace FellowshipSim.Core.Domain;
 
-/// <summary>The damage and scale rows of the game data's dungeon modifiers (<c>dungeonModifiers</c> of the settings, <c>CT_DungeonModifiers</c>).</summary>
 public static partial class DungeonModifierScales
 {
-    /// <summary>Game data: row <c>Challenge.EnemyBoost.HealthScaler</c> of <c>CT_DungeonModifiers</c>, <c>dungeonModifiers</c> of the settings.</summary>
     public const double ChallengeEnemyBoostHealthScaler = 1.1;
 
-    /// <summary>Game data: row <c>Challenge.EnemyBoost.DamageScaler</c> of <c>CT_DungeonModifiers</c>, <c>dungeonModifiers</c> of the settings.</summary>
     public const double ChallengeEnemyBoostDamageScaler = 1.1;
 
-    /// <summary>Game data: row <c>Ultimatum.BossBoost.HealthScaler</c> of <c>CT_DungeonModifiers</c>, <c>dungeonModifiers</c> of the settings.</summary>
     public const double UltimatumBossBoostHealthScaler = 1.1;
 
-    /// <summary>Game data: row <c>Ultimatum.BossBoost.DamageScaler</c> of <c>CT_DungeonModifiers</c>, <c>dungeonModifiers</c> of the settings.</summary>
     public const double UltimatumBossBoostDamageScaler = 1.05;
 
-    /// <summary>Game data: row <c>EmpoweredMinions.EnemyBuff.OutgoingDamageScale</c> of <c>CT_DungeonModifiers</c>, <c>dungeonModifiers</c> of the settings.</summary>
     public const double EmpoweredMinionsEnemyBuffOutgoingDamageScale = 1.5;
 
-    /// <summary>Game data: row <c>StormShield.BaseDamage</c> of <c>CT_DungeonModifiers</c>, <c>dungeonModifiers</c> of the settings.</summary>
     public const double StormShieldBaseDamage = 1728;
 
-    /// <summary>Game data: row <c>MeteorRain.Meteor.FlatDamage</c> of <c>CT_DungeonModifiers</c>, <c>dungeonModifiers</c> of the settings.</summary>
     public const double MeteorRainMeteorFlatDamage = 650;
 
-    /// <summary>Game data: row <c>AnomalousOrbs.Orb.Detonate.Damage</c> of <c>CT_DungeonModifiers</c>, <c>dungeonModifiers</c> of the settings.</summary>
     public const double AnomalousOrbsOrbDetonateDamage = 2000;
 
-    /// <summary>Game data: row <c>AbilityUnlock.Level</c> of <c>CT_DungeonModifiers</c>, <c>dungeonModifiers</c> of the settings.</summary>
     public const double AbilityUnlockLevel = 19;
 
-    /// <summary>Game data: row <c>AbilityUnlock.Pinnacle.Hard</c> of <c>CT_DungeonModifiers</c>, <c>dungeonModifiers</c> of the settings.</summary>
     public const double AbilityUnlockPinnacleHard = 35;
 
-    /// <summary>Game data: row <c>AbilityUnlock.Pinnacle.Ultimate</c> of <c>CT_DungeonModifiers</c>, <c>dungeonModifiers</c> of the settings.</summary>
     public const double AbilityUnlockPinnacleUltimate = 41;
 }

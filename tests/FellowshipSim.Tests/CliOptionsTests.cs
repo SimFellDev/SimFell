@@ -8,7 +8,6 @@ namespace FellowshipSim.Tests;
 
 public class CliOptionsTests
 {
-    // A character profile with no sim settings.
     private static string Character() => new SimcProfile(BuildEditor.NewBuild("Rime"), "actions=frost_bolt\n").Format();
 
     [Fact]

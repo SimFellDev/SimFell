@@ -2,10 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace FellowshipSim.Tests.Shell;
 
-/// <summary>Every tooltip in FellowshipSim.UI is the app's own (data-tooltip or the Tooltip component).</summary>
 public partial class TooltipTests
 {
-    // A title attribute in markup, in a RenderTreeBuilder call, or set from a script.
     [GeneratedRegex(@"\stitle\s*=\s*""|AddAttribute\(\d+,\s*""title""|setAttribute\([""']title|\.title\s*=")]
     private static partial Regex TitleAttribute();
 

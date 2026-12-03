@@ -1,7 +1,3 @@
-// Saves a report shown in the app (a sim's) as its own HTML file: the report's markup with the app's stylesheets.
-// Elements marked data-save-skip (the save button) are left out.
-// The rules of a sheet and of the sheets it imports (the scoped component styles); another origin's sheet, whose rules
-// are unreadable (the fonts), is a link.
 function rules(sheet, links) {
   let cssRules;
   try {
@@ -25,7 +21,6 @@ function escape(text) {
 
 export function save(element, fileName, title) {
   const copy = element.cloneNode(true);
-  // A checkbox's state is a property, and the copy keeps attributes alone.
   const inputs = element.querySelectorAll('input'), copied = copy.querySelectorAll('input');
   inputs.forEach((input, i) => copied[i].toggleAttribute('checked', input.checked));
   copy.querySelectorAll('[data-save-skip]').forEach(e => e.remove());

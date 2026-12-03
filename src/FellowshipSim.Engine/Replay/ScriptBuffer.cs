@@ -2,16 +2,11 @@ using System.Buffers;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// A part of a replay script as UTF-8, in chunks of growing size up to 1 MB. A chunk is never copied to a larger one, so
-/// the part allocates its own length plus at most one chunk.
-/// </summary>
 internal sealed class ScriptBuffer(int firstChunk = 4096) : IBufferWriter<byte>
 {
     private const int MaxChunk = 1 << 20;
 
     private readonly List<byte[]> _chunks = [];
-    // The bytes before each chunk, and the bytes written to each chunk.
     private readonly List<long> _starts = [];
     private readonly List<int> _lengths = [];
 
@@ -27,7 +22,6 @@ internal sealed class ScriptBuffer(int firstChunk = 4096) : IBufferWriter<byte>
 
     public Span<byte> GetSpan(int sizeHint = 0) => Room(sizeHint).AsSpan(_lengths[^1]);
 
-    // The last chunk, with at least sizeHint bytes free.
     private byte[] Room(int sizeHint)
     {
         sizeHint = Math.Max(sizeHint, 1);
@@ -40,7 +34,6 @@ internal sealed class ScriptBuffer(int firstChunk = 4096) : IBufferWriter<byte>
         return chunk;
     }
 
-    /// <summary>Copies the bytes from <paramref name="start"/> to fill <paramref name="destination"/>.</summary>
     public void CopyTo(long start, Span<byte> destination)
     {
         int i = _starts.BinarySearch(start);
@@ -56,7 +49,6 @@ internal sealed class ScriptBuffer(int firstChunk = 4096) : IBufferWriter<byte>
         }
     }
 
-    /// <summary>Copies every byte to the start of <paramref name="destination"/>.</summary>
     public void CopyTo(Span<byte> destination)
     {
         for (int i = 0; i < _chunks.Count; i++)

@@ -1,14 +1,5 @@
 namespace FellowshipSim.Core.Engine;
 
-/// <summary>
-/// A handle on an event in the simulation queue. Holding the handle allows the owner to cancel it
-/// (e.g. the remaining ticks of a channel that was stopped early).
-/// </summary>
-/// <remarks>
-/// Speed: the queue reuses an event once it has fired or been cancelled, so a fight allocates no event per schedule. The
-/// handle holds the event's generation: a handle on an event the queue has since reused is not pending, cancels nothing
-/// and keeps the time the event had.
-/// </remarks>
 public readonly struct ScheduledEvent
 {
     private readonly SimulationKernel.Node _node;
@@ -24,10 +15,8 @@ public readonly struct ScheduledEvent
 
     private bool Current => _node.Generation == _generation;
 
-    /// <summary>When the event fires.</summary>
     public SimTime Time => Current ? _node.Time : _time;
 
-    /// <summary>The event is queued: it has neither fired nor been cancelled.</summary>
     public bool IsPending => Current && _node is { HasFired: false, IsCancelled: false };
 
     public void Cancel()
@@ -38,33 +27,21 @@ public readonly struct ScheduledEvent
     internal SimulationKernel.Node? NodeIfCurrent => Current ? _node : null;
 }
 
-/// <summary>
-/// Time-ordered event queue. Events at the same timestamp fire in the order they were scheduled.
-/// </summary>
 public class SimulationKernel
 {
-    // Speed: a binary heap of the events with their keys (time, then sequence) beside them, compared as two longs.
     private Entry[] _heap = new Entry[64];
     private int _count;
     private long _sequence;
-    // Events fired or cancelled, for reuse.
     private Node? _free;
-    // The event dequeued last. It is reused at the next dequeue, once its action has run.
     private Node? _dequeued;
 
-    /// <summary>An event: its time, its action or its hit, and its generation.</summary>
     internal sealed class Node
     {
         public SimTime Time;
-        /// <summary>What the event does; null when it is a hit's landing (<see cref="Hit"/>).</summary>
         public Action<SimulationContext>? Action;
-        /// <summary>The travelling hit that lands at <see cref="Time"/>.</summary>
         public PendingHit? Hit;
-        /// <summary>The event's name for debugging. Call sites pass a fixed name, such as the ability's, so scheduling builds no string.</summary>
         public string Label = "";
-        /// <summary>Position in the queue's heap; -1 once out of it.</summary>
         public int HeapIndex = -1;
-        /// <summary>The event's reuses: a handle with an earlier generation is on an event gone.</summary>
         public int Generation;
         public bool IsCancelled;
         public bool HasFired;
@@ -81,16 +58,13 @@ public class SimulationKernel
             Milliseconds < other.Milliseconds || (Milliseconds == other.Milliseconds && Sequence < other.Sequence);
     }
 
-    /// <summary>Events in the queue, cancelled ones included until they reach the front.</summary>
     public int Count => _count;
 
     public ScheduledEvent ScheduleAt(SimTime time, Action<SimulationContext> action, string label = "") =>
         Push(time, action, null, label);
 
-    /// <summary>Schedules <paramref name="hit"/> to land at <paramref name="time"/>.</summary>
     public ScheduledEvent ScheduleAt(SimTime time, PendingHit hit, string label = "") => Push(time, null, hit, label);
 
-    /// <summary>Time of the next live event, or null when the queue is empty.</summary>
     public SimTime? PeekNextTime()
     {
         while (_count > 0)
@@ -102,7 +76,6 @@ public class SimulationKernel
         return null;
     }
 
-    /// <summary>Removes the next live event due at or before <paramref name="maxTime"/> and marks it fired.</summary>
     public bool TryDequeueDue(SimTime maxTime, out ScheduledEvent ev)
     {
         if (TryDequeueNode(maxTime) is { } node)
@@ -114,10 +87,6 @@ public class SimulationKernel
         return false;
     }
 
-    /// <summary>
-    /// <see cref="TryDequeueDue"/> as the event itself. Its action and hit stay set until the next dequeue or
-    /// <see cref="Clear"/>.
-    /// </summary>
     internal Node? TryDequeueNode(SimTime maxTime)
     {
         if (_dequeued != null)
@@ -142,10 +111,6 @@ public class SimulationKernel
         return null;
     }
 
-    /// <summary>
-    /// Moves the queued <paramref name="ev"/> to <paramref name="time"/> with <paramref name="action"/>, in the order a new
-    /// event scheduled now would have, and updates the handle. False when it is no longer queued (fired or cancelled).
-    /// </summary>
     internal bool Reschedule(ref ScheduledEvent ev, SimTime time, Action<SimulationContext> action)
     {
         if (ev.NodeIfCurrent is not { } node) return false;
@@ -154,7 +119,6 @@ public class SimulationKernel
         node.Time = time;
         node.Action = action;
         var entry = new Entry(time.Milliseconds, _sequence++, node);
-        // The sequence only grows, so an unchanged or later time moves the event down and an earlier one moves it up.
         if (i > 0 && entry.Before(_heap[(i - 1) >> 1])) SiftUp(i, entry);
         else SiftDown(i, entry, _count);
         ev = new ScheduledEvent(node);
@@ -193,7 +157,6 @@ public class SimulationKernel
         return new ScheduledEvent(node);
     }
 
-    // A new generation of the event, holding nothing of the old one.
     private void Free(Node node)
     {
         node.Generation++;

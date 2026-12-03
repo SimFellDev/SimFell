@@ -10,11 +10,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Dungeon fights: the dungeon profile's text and its problems, the pulls in turn with their enemies, joins, chains and
-/// downtime, enemies dying at their pull durations, groups entering combat and dying at their own times, the party's damage,
-/// enemy casts and interrupts, the dungeon_event and target conditions that read them, and old action-list names in the new ones.
-/// </summary>
 public class DungeonTests
 {
     private static CharacterBuild Build(string hero = "Rime") => JsonSerializer.Deserialize<CharacterBuild>(
@@ -24,30 +19,22 @@ public class DungeonTests
 
     private const double TrashHitPoints = 10_000, BossHitPoints = 60_000;
 
-    // A pull of trash or of a boss, 'seconds' long.
     private static DungeonPull Trash(int number, int count, double seconds) =>
         new(number.ToString(CultureInfo.InvariantCulture), [new EnemyGroup(count, "Trash Mob", 3, HitPoints: TrashHitPoints)], seconds);
 
     private static DungeonPull Boss(int number, double seconds, bool final = false) =>
         new(number.ToString(CultureInfo.InvariantCulture), [new EnemyGroup(1, "Boss", 45, HitPoints: BossHitPoints, Boss: true)], seconds, Final: final);
 
-    // A cast is reported as it completes, so one begun before a pull ends can complete up to a cast time after it.
     private const double CastTime = 2.5;
 
-    /// <summary>
-    /// A hit of a fight: its time, enemy and amount, the enemies in combat, the enemy's health % after it, the fight's boss,
-    /// trash and final boss state, and the estimated start of the next boss.
-    /// </summary>
     private sealed record Hit(double Time, EnemyTarget Enemy, double Amount, int Active, double HealthPct, bool Boss, bool Trash, bool Final, SimTime NextBossAt);
 
-    /// <summary>What one fight did: each enemy's death and each hit.</summary>
     private sealed record FightLog(MonteCarloResult Result, List<(double Time, EnemyTarget Enemy)> Deaths, List<Hit> Hits)
     {
         public double DeathOf(int pull) => Deaths.Where(d => d.Enemy.Id == 1000 + pull).Max(d => d.Time);
         public double FirstHitOn(int pull) => Hits.Where(h => h.Enemy.Id == 1000 + pull).Min(h => h.Time);
     }
 
-    // One fight of the dungeon with the action list, its deaths and hits recorded.
     private static FightLog Fight(DungeonProfile dungeon, string actions, string hero = "Rime", int seed = 1, double lengthVariance = 0)
     {
         var deaths = new List<(double, EnemyTarget)>();
@@ -74,16 +61,13 @@ public class DungeonTests
         return new FightLog(result, deaths, hits);
     }
 
-    // Gunde's weapon swing alone: one hit on the target each swing.
     private const string Swings = "actions=attack";
 
-    // A group of trash named 'name' with the seconds after its pull's start at which its enemies enter combat and die.
     private static EnemyGroup Trash(string name, int count, double firstSeen = 0, double? dies = null, bool priority = false) =>
         new(count, name, 3, priority, TrashHitPoints, FirstSeenSeconds: firstSeen, DiesSeconds: dies);
 
     private const string FrostBolts = "actions+=/frost_bolt";
 
-    // The casts of the typical fight of a dungeon, with an action list of one frost bolt under the condition.
     private static IReadOnlyList<CastReport> Casts(DungeonProfile dungeon, string condition) =>
         new MonteCarloSimulator(Build(), AplParser.ParseScript($"actions+=/frost_bolt,if={condition}"))
             .Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon))
@@ -208,7 +192,6 @@ public class DungeonTests
     [Fact]
     public void A_Hero_Who_Never_Acts_Still_Ends_Each_Pull_At_Its_Duration()
     {
-        // An action list whose one action never casts: the hero takes no action in the whole fight.
         var dungeon = Dungeon(Trash(1, 3, 20), Boss(2, 30, final: true) with { DowntimeSeconds = 10 });
         var log = Fight(dungeon, "actions+=/frost_bolt,if=0");
         Assert.Empty(log.Hits);
@@ -227,9 +210,7 @@ public class DungeonTests
         Assert.InRange(result.GroupDamageShare!.Value, 0.0001, 1.0);
         var party = result.Timeline!.PartyDps!;
         Assert.Equal(result.Timeline.Dps.Count, party.Count);
-        // No enemy in the downtime from 20 to 30 s: the rolling party DPS falls to 0 by its end.
         Assert.Equal(0, party[29], 6);
-        // Training dummies have no party.
         var dummies = new MonteCarloSimulator(Build(), AplParser.ParseScript(FrostBolts)).Run(SimTime.FromSeconds(30), iterations: 1, degreeOfParallelism: 1);
         Assert.Null(dummies.PartyDps);
         Assert.Null(dummies.GroupDamageShare);
@@ -245,11 +226,9 @@ public class DungeonTests
         enemy.SpiritPointValue = 8;
         enemy.FollowTime(ctx, SimTime.Zero, SimTime.FromSeconds(100));
         double before = hero.ResourceAmount(Hero.SpiritPoints);
-        // The party has taken half of the enemy's health by the hero's first hit, and the hero's own damage counts for nothing.
         ctx.RunUntil(SimTime.FromSeconds(50));
         for (int i = 0; i < 6; i++) ctx.DealLoggedHit(hero, enemy, 1, "Hit", 500, false);
         Assert.Equal(1, hero.ResourceAmount(Hero.SpiritPoints) - before, 6);
-        // The rest comes with the enemy's death, with no hit of the hero's.
         ctx.RunUntil(SimTime.FromSeconds(100));
         ctx.RemoveEnemy(enemy, defeated: true);
         Assert.Equal(2, hero.ResourceAmount(Hero.SpiritPoints) - before, 6);
@@ -268,7 +247,6 @@ public class DungeonTests
         hero.EarnSpiritPoints(enemy, 0.75, ctx);
         hero.EarnSpiritPoints(enemy, 0.5, ctx);
         Assert.Equal(1, hero.ResourceAmount(Hero.SpiritPoints) - before, 6);
-        // A heal gives nothing, and the health lost after it gives Spirit Points again.
         enemy.HealedTo(0.75);
         Assert.Equal(1, hero.ResourceAmount(Hero.SpiritPoints) - before, 6);
         hero.EarnSpiritPoints(enemy, 0.5, ctx);
@@ -349,10 +327,8 @@ public class DungeonTests
         Assert.Equal(["1", "2", "3", "5"], dungeon.RunOrder()!.Select(p => p.Name));
         Assert.Equal(["1", "4"], dungeon.RunMembers(dungeon.Pull("1")!).Select(p => p.Name));
 
-        // Pull 2 chains to pull 4, inside pull 1's run.
         var chained = dungeon with { Pulls = [one, Trash(2, 1, 1) with { ChainWith = "4" }, Trash(3, 1, 1), Trash(4, 1, 1), Trash(5, 1, 1)] };
         Assert.Equal(["1", "2", "3", "5"], chained.RunOrder()!.Select(p => p.Name));
-        // Pull 1 chains to a later pull.
         var later = Dungeon(Trash(1, 1, 1) with { ChainWith = "3" }, Trash(2, 1, 1), Trash(3, 1, 1));
         Assert.Equal(["2", "3", "1"], later.RunOrder()!.Select(p => p.Name));
     }
@@ -430,7 +406,6 @@ public class DungeonTests
     {
         var host = (boss ? Boss(1, 20) : Trash(1, 1, 20)) with { Join = new PullJoin("2", OffsetPct: 50) };
         var log = Fight(Dungeon(host, Trash(2, 1, 3)), FrostBolts);
-        // The hit taking the host to 50% brings pull 2 in: the hero keeps the host as its target until it dies.
         var hostHits = log.Hits.Where(h => h.Enemy.Id == 1001).ToList();
         Assert.All(hostHits.Where(h => h.HealthPct > 50), h => Assert.Equal(1, h.Active));
         Assert.Equal(2, hostHits.First(h => h.HealthPct <= 50).Active);
@@ -445,7 +420,6 @@ public class DungeonTests
             ? new DungeonPull("1", [new EnemyGroup(1, "Boss", HitPoints: BossHitPoints, Boss: true), new EnemyGroup(2, "Add", HitPoints: TrashHitPoints)], 10,
                 Join: new PullJoin("2", AfterDeaths: new DeathCount(2)))
             : Trash(1, 3, 10) with { Join = new PullJoin("2", AfterDeaths: new DeathCount(2)) };
-        // The host's three enemies die together at its duration, and the second death brings pull 2 in.
         var log = Fight(Dungeon(host, Trash(2, 1, 3)), FrostBolts);
         Assert.All(log.Deaths.Where(d => d.Enemy.Id == 1001), d => Assert.Equal(10, d.Time, 3));
         Assert.Equal(13, log.DeathOf(2), 3);
@@ -458,7 +432,6 @@ public class DungeonTests
         var hp = 4;
         var dungeon = Dungeon(Trash(1, 1, hp) with { Join = new PullJoin("3") }, Trash(2, 1, hp), Trash(3, 1, hp));
         var log = Fight(dungeon, FrostBolts);
-        // Pulls 1 and 3 are one pull, then pull 2.
         Assert.True(log.DeathOf(3) < log.FirstHitOn(2));
         Assert.True(log.DeathOf(1) < log.FirstHitOn(2));
     }
@@ -466,7 +439,6 @@ public class DungeonTests
     [Fact]
     public void An_Enemy_Has_Its_Hit_Points_Times_The_Difficulty_Health_Scale()
     {
-        // Deathless Katrine: the logged health at Eternal 27 is the game data health times the health scale.
         var dungeon = Dungeon(new DungeonPull("1", [new EnemyGroup(1, "Deathless Katrine", HitPoints: 29_075.305, Boss: true)], 60, Final: true))
             with { Difficulty = 27 };
         Assert.Equal(226.36, dungeon.HealthScale);
@@ -490,7 +462,6 @@ public class DungeonTests
     [Fact]
     public void A_Group_Without_Values_Takes_Its_Creatures_Game_Data()
     {
-        // Game data: Ancient Koros's BASE_HEALTH and SPIRIT_POINTS.
         var group = new EnemyGroup(1, "Ancient Koros");
         Assert.Equal(64028.65, group.Health);
         Assert.Equal(45, group.Spirit);
@@ -501,7 +472,6 @@ public class DungeonTests
     [Fact]
     public void An_Enemy_Keeps_Its_Shackle_Slow_Ticks_After_Its_Pull_Duration()
     {
-        // The pull ends 3s into the Slow, 12s before the Slow runs out. Game data: the freeze is 3 s (weapon power 348).
         double pullEnds = AlzeracsShackle.FreezeLandSeconds + 3.0 + 3.0;
         var dungeon = Dungeon(new DungeonPull("1", [new EnemyGroup(1, "Trash Mob", HitPoints: TrashHitPoints)], pullEnds), Boss(2, 30, final: true));
         var build = Build();
@@ -536,7 +506,6 @@ public class DungeonTests
     [Fact]
     public void A_Join_Offset_Varies_With_The_Length_Variance()
     {
-        // Pull 2 joins 28 s into pull 1's 30 s; in a fight 10% shorter both scale, so pull 2 still joins before pull 1 ends.
         var dungeon = Dungeon(Trash(1, 1, 30) with { Join = new PullJoin("2", OffsetMs: 28_000) }, Trash(2, 1, 10));
         var fight = new FightOptions(LengthVariance: 0.2, Dungeon: dungeon);
         int seed = Enumerable.Range(1, 100).First(s => fight.VarianceScale(s) < 0.9);
@@ -606,7 +575,6 @@ public class DungeonTests
         }, AplParser.ParseScript($"actions+=/{interrupt},if=target.casting&target.cast.remains>0\nactions+=/{filler}"));
         simulator.Run(SimTime.FromSeconds(100), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon));
 
-        // The enemy casts at 30, 60 and 90 s; each cast is interrupted in its 2 s.
         Assert.Equal(3, interrupts);
         Assert.Equal(3, casts.Count);
         foreach (var (cast, start) in casts.Zip([30.0, 60.0, 90.0])) Assert.InRange(cast, start, start + 2);
@@ -647,7 +615,6 @@ public class DungeonTests
     [Fact]
     public void Boss_And_Trash_Conditions_Follow_The_Enemies_In_Combat()
     {
-        // The boss pull takes trash in at its start: both are in combat, then the boss alone.
         var dungeon = Dungeon(Trash(1, 2, 4), Boss(2, 10, final: true) with { Join = new PullJoin("3") }, Trash(3, 1, 2));
         var log = Fight(dungeon, FrostBolts);
         Assert.All(log.Hits.Where(h => h.Enemy.Id == 1001), h => Assert.True(h.Trash && !h.Boss && !h.Final));
@@ -660,7 +627,6 @@ public class DungeonTests
     {
         var dungeon = Dungeon(Trash(1, 1, 10), Boss(2, 10) with { DowntimeSeconds = 20 });
         var log = Fight(dungeon, FrostBolts);
-        // The boss starts 20 s after the trash dies at its 10 s.
         Assert.All(log.Hits.Where(h => h.Enemy.Id == 1001), h => Assert.Equal(30, h.NextBossAt.TotalSeconds, 3));
         Assert.All(log.Hits.Where(h => h.Enemy.Id == 1002), h => Assert.Equal(SimTime.Infinite, h.NextBossAt));
     }
@@ -678,9 +644,6 @@ public class DungeonTests
             var h = HeroImporter.Import(build);
             h.OnDamageDealt += (in DamageContext hit) =>
             {
-                // Al'zerac's Shackle's Freeze and Slow tick on an enemy after its death: over every tank fight,
-                // 23,007 of 208,854 Slow ticks and 117 of 8,722 Freeze ticks hit an enemy after its logged death.
-                // Such an effect's own tick on its own dead target is the one hit a dead enemy takes.
                 if (hit.Target is not { IsSleeping: true } target) return;
                 if (target.HasDied && hit.SimContext?.CurrentPeriodicEffect is { TicksAfterTargetDies: true } effect
                     && hit.AbilityId == effect.DamageLogId && target == effect.Target) return;
@@ -707,11 +670,9 @@ public class DungeonTests
         var duration = SimTime.FromSeconds(dungeon.TimeLimitSeconds);
         const int iterations = 6;
         var run = simulator.Run(duration, iterations, degreeOfParallelism: 1, fight: fight);
-        // Each chunk goes through JSON, as a web worker sends it.
         var chunks = Enumerable.Range(0, MonteCarloSimulator.ChunkCount(iterations))
             .Select(i => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(simulator.RunChunk(i, duration, iterations, fight: fight)))!)
             .ToList();
-        // A chunk has the seconds up to its longest fight's end, not up to the time limit.
         Assert.All(chunks, c => Assert.True(c.Report.DamageSum.Length < dungeon.TimeLimitSeconds));
         var combined = MonteCarloSimulator.Combine(chunks, duration, iterations);
         Assert.Equal(JsonSerializer.Serialize(run), JsonSerializer.Serialize(combined));
@@ -730,7 +691,6 @@ public class DungeonTests
     [Fact]
     public void A_Boss_Fights_DPS_Has_The_Damage_To_Every_Enemy_While_A_Boss_Is_In_Combat()
     {
-        // Trash 1 is the hero's first target, and the boss joins it at once. Trash 3 comes after the boss.
         var dungeon = Dungeon(Trash(1, 1, 10) with { Join = new PullJoin("2") }, Boss(2, 30), Trash(3, 1, 10));
         double bossFight = 0, boss = 0;
         var simulator = new MonteCarloSimulator(() =>
@@ -749,7 +709,6 @@ public class DungeonTests
         Assert.True(boss > 0);
         Assert.True(bossFight > boss);
         Assert.Equal(boss / bossFight, result.BossDps / result.BossFightDps, 9);
-        // The boss's pull is the boss fight's, and trash 1 and 3 are trash: the share overall is between the two.
         double bossFights = result.GroupDamageShareBossFights!.Value, trash = result.GroupDamageShareTrash!.Value;
         Assert.InRange(result.GroupDamageShare!.Value, Math.Min(bossFights, trash) - 1e-12, Math.Max(bossFights, trash) + 1e-12);
     }
@@ -828,7 +787,6 @@ public class DungeonTests
         Assert.Equal(new EnemyGroup(2, "Frozen Remnant", 1, HitPoints: 3373.88, DiesSeconds: 54.6), pull.Groups[0]);
         Assert.Equal(new EnemyGroup(1, "Raging Ice Elemental", 4, HitPoints: 10241.59, FirstSeenSeconds: 12.5), pull.Groups[1]);
         Assert.Equal(new EnemyGroup(1, "Eira", HitPoints: 21337.11, Boss: true, FirstSeenSeconds: 20, DiesSeconds: 98.4), pull.Groups[2]);
-        // A group dies at its own time, or at its pull's duration.
         Assert.Equal([54.6, 123.2, 98.4], pull.Groups.Select(pull.DiesSeconds));
         Assert.Equal(123.2, pull.EndSeconds);
         Assert.Equal(2 * 54.6 + (123.2 - 12.5) + (98.4 - 20), pull.EnemySeconds, 9);
@@ -845,7 +803,6 @@ public class DungeonTests
 
             """.Replace("\r\n", "\n"), dungeon.Format());
         Assert.Equal(dungeon.Format(), DungeonProfile.Parse(dungeon.Format()).Format());
-        // The values go through JSON with the rest of the dungeon, as a sim's settings do.
         var sent = JsonSerializer.Deserialize<DungeonProfile>(JsonSerializer.Serialize(dungeon, JsonSerializerOptions.Web), JsonSerializerOptions.Web)!;
         Assert.Equal(dungeon.Format(), sent.Format());
         Assert.Equal(pull.Groups, sent.Pull("2")!.Groups);
@@ -854,25 +811,21 @@ public class DungeonTests
     [Fact]
     public void An_Enemy_Enters_Combat_At_Its_Groups_First_Seen_And_Dies_At_Its_Dies()
     {
-        // Two enemies from the pull's start to 10 s, and one from 4 s to the pull's 30 s.
         var dungeon = Dungeon(new DungeonPull("1", [Trash("Early", 2, dies: 10), Trash("Late", 1, firstSeen: 4)], 30));
         var log = Fight(dungeon, Swings, hero: "Gunde");
         Assert.All(log.Deaths.Where(d => d.Enemy.Name == "Early"), d => Assert.Equal(10, d.Time, 3));
         Assert.Equal(30, Assert.Single(log.Deaths, d => d.Enemy.Name == "Late").Time, 3);
         Assert.Equal(3, log.Deaths.Count);
         Assert.Equal(30, log.Result.DurationSeconds, 3);
-        // The action list sees the enemies in combat alone.
         Assert.Contains(log.Hits, h => h.Time < 4);
         Assert.Contains(log.Hits, h => h.Time > 4 && h.Time < 10);
         Assert.Contains(log.Hits, h => h.Time > 10);
         Assert.All(log.Hits.Where(h => h.Time < 4), h => Assert.Equal(2, h.Active));
         Assert.All(log.Hits.Where(h => h.Time > 4 && h.Time < 10), h => Assert.Equal(3, h.Active));
         Assert.All(log.Hits.Where(h => h.Time > 10), h => Assert.Equal(1, h.Active));
-        // Each enemy's health falls from full at its own entry to none at its own death.
         Assert.All(log.Hits.Where(h => h.Enemy.Name == "Early"), h => Assert.Equal(100 * (1 - h.Time / 10), h.HealthPct, 1e-6));
         Assert.Contains(log.Hits, h => h.Enemy.Name == "Late");
         Assert.All(log.Hits.Where(h => h.Enemy.Name == "Late"), h => Assert.Equal(100 * (1 - (h.Time - 4) / 26), h.HealthPct, 1e-6));
-        // The party's damage is the three enemies' health.
         Assert.Equal(3 * TrashHitPoints * DifficultyScaling.Base.Health / 30, log.Result.PartyDps!.Value, 6);
     }
 
@@ -884,7 +837,6 @@ public class DungeonTests
         int seed = Enumerable.Range(1, 100).First(s => options.VarianceScale(s) < 0.9);
         double scale = options.VarianceScale(seed);
         var log = Fight(dungeon, Swings, hero: "Gunde", seed: seed, lengthVariance: 0.2);
-        // The fight's times are whole milliseconds.
         Assert.Equal(10 * scale, Assert.Single(log.Deaths, d => d.Enemy.Name == "Early").Time, 0.001);
         Assert.Equal(30 * scale, Assert.Single(log.Deaths, d => d.Enemy.Name == "Late").Time, 0.001);
         Assert.Equal(30 * scale, log.Result.DurationSeconds, 0.001);
@@ -897,31 +849,25 @@ public class DungeonTests
     [Fact]
     public void A_Pull_With_No_Enemy_In_Combat_And_One_Still_To_Enter_Is_As_Downtime()
     {
-        // The first enemy dies at 10 s and the second enters at 25 s: no enemy is in combat between. The boss comes as
-        // the pull ends at its 40 s.
         var dungeon = Dungeon(new DungeonPull("1", [Trash("Early", 1, dies: 10), Trash("Late", 1, firstSeen: 25)], 40),
             Boss(2, 10, final: true) with { ChainWith = "1" });
         var log = Fight(dungeon, Swings, hero: "Gunde");
         Assert.Equal(10, Assert.Single(log.Deaths, d => d.Enemy.Name == "Early").Time, 3);
         Assert.Equal(40, Assert.Single(log.Deaths, d => d.Enemy.Name == "Late").Time, 3);
-        // The run does not end with its first enemy's death: the boss enters at 40 s and the fight ends at 50 s.
         Assert.InRange(log.FirstHitOn(2), 40, 42);
         Assert.Equal(50, log.DeathOf(2), 3);
         Assert.Equal(50, log.Result.DurationSeconds, 3);
-        // The hero acts before and after the stretch, and takes no action in it.
         Assert.Contains(log.Result.Casts, c => c.Time < 10);
         Assert.Contains(log.Result.Casts, c => c.Time >= 25 && c.Time < 27);
         Assert.DoesNotContain(log.Result.Casts, c => c.Time > 10.001 && c.Time < 25);
         Assert.DoesNotContain(log.Hits, h => h.Time > 10.001 && h.Time < 25);
         Assert.All(log.Hits.Where(h => h.Time > 25 && h.Time < 40), h => Assert.True(h.Enemy.Name == "Late" && h.Active == 1 && h.Trash && !h.Boss));
-        // No enemy loses health in the stretch: the rolling party DPS falls to 0 by its end.
         Assert.Equal(0, log.Result.Timeline!.PartyDps![24], 6);
     }
 
     [Fact]
     public void A_Pull_Whose_Enemies_All_Enter_Late_Starts_With_No_Enemy_In_Combat()
     {
-        // The priority target and the other enemy enter together at 5 s: the hero starts on the other one.
         var dungeon = Dungeon(new DungeonPull("1", [Trash("Priority Mob", 1, firstSeen: 5, priority: true), Trash("Mob", 1, firstSeen: 5)], 20));
         var log = Fight(dungeon, Swings, hero: "Gunde");
         Assert.InRange(log.Hits[0].Time, 5, 7);
@@ -937,8 +883,6 @@ public class DungeonTests
     [InlineData(true)]
     public void A_Join_Waits_For_The_Enemies_Still_To_Enter(bool afterDeaths)
     {
-        // The host's first enemy dies at 10 s with its second still to enter at 25 s. An offset after the host's end
-        // triggers as its last enemy dies, and a death count of 100% is of both its enemies: pull 2 joins at 40 s.
         var join = afterDeaths ? new PullJoin("2", AfterDeaths: new DeathCount(100, Percent: true)) : new PullJoin("2", OffsetMs: 60_000);
         var dungeon = Dungeon(new DungeonPull("1", [Trash("Early", 1, dies: 10), Trash("Late", 1, firstSeen: 25)], 40, Join: join), Trash(2, 1, 5));
         var log = Fight(dungeon, Swings, hero: "Gunde");
@@ -950,7 +894,6 @@ public class DungeonTests
     [Fact]
     public void Countdowns_Cover_The_Enemies_Still_To_Enter()
     {
-        // The pull's last enemy enters at 20 s and dies at its 30 s; the boss starts 5 s after.
         var dungeon = Dungeon(new DungeonPull("1", [Trash("Early", 1, dies: 10), Trash("Late", 1, firstSeen: 20)], 30),
             Boss(2, 10) with { DowntimeSeconds = 5 });
         var log = Fight(dungeon, Swings, hero: "Gunde");
@@ -961,16 +904,13 @@ public class DungeonTests
     [Fact]
     public void A_Health_Trigger_Reads_The_Average_Health_Of_Enemies_With_Their_Own_Times()
     {
-        // Without the values the average health falls with the duration.
         var plain = Trash(1, 3, 40);
         Assert.Equal(1 - 30 / 100.0, plain.DurationShareAtHealth(30));
         Assert.Equal(1 - 85 / 100.0, plain.DurationShareAtHealth(85));
-        // One enemy from 0 to 10 s and one from 20 to 40 s: the average is 75% at 5 s, 50% from 10 to 20 s and 25% at 30 s.
         var pull = new DungeonPull("1", [Trash("Early", 1, dies: 10), Trash("Late", 1, firstSeen: 20)], 40);
         Assert.Equal(5.0 / 40, pull.DurationShareAtHealth(75), 9);
         Assert.Equal(10.0 / 40, pull.DurationShareAtHealth(50), 9);
         Assert.Equal(30.0 / 40, pull.DurationShareAtHealth(25), 9);
-        // Pull 2 joins as the host's average health falls to 25%, at 30 s.
         var log = Fight(Dungeon(pull with { Join = new PullJoin("2", OffsetPct: 25) }, Trash(2, 1, 4)), Swings, hero: "Gunde");
         Assert.Equal(34, log.DeathOf(2), 3);
     }
@@ -978,7 +918,6 @@ public class DungeonTests
     [Fact]
     public void A_Group_Dying_At_Its_Pulls_Duration_Fights_As_A_Group_Without_The_Value()
     {
-        // The default dungeon with each group's dies written out as its pull's duration: the same fights.
         var dungeon = DefaultDungeons.Default;
         var written = dungeon with
         {

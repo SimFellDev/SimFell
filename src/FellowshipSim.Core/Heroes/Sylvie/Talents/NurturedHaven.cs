@@ -1,9 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Sylvie.Talents;
 
-/// <summary>
-/// Talent 197: "The cooldown of your Safe Haven is reduced each time one of your plants wither. Prickly Vine - 1 second, Life
-/// Petal - 2 seconds, Heart Bloom - 3 seconds."
-/// </summary>
 public partial class NurturedHaven : Talent
 {
     public override string Name => TalentName;

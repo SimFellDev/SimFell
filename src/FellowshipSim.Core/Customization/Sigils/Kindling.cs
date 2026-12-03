@@ -1,34 +1,15 @@
 namespace FellowshipSim.Core.Customization.Sigils;
 
-/// <summary>
-/// Sigil 28 (ability 172, damage effect 104): "Your Damage Effects have a
-/// chance to burn the target, dealing a share of your Main Stat in fire damage to them over a
-/// duration" (the heal over time does not affect damage). Each application of a harmful effect rolls, a damage over time
-/// tick does not (the applied and refresh listeners at ability 172, InTriggerPeriodicExecutions
-/// false), on one hasted proc timer for every target (ScaleWithHaste true). Each tick is
-/// <see cref="Constants.DotFlatDamageValueByRank"/> x Main Stat (effect 104's DamageScale modifier), preset HeroMagicalOT (crits,
-/// Expertise).
-/// </summary>
 public partial class Kindling : Sigil
 {
     public const int DamageEffectId = 104;
-    /// <summary>Effect 104 DurationMagnitude; not hasted.</summary>
     public const double DurationSeconds = 9.0;
-    /// <summary>
-    /// Effect 104 Period; hasted, no tick on application, a
-    /// partial final tick (asset tag EffectType.Dot).
-    /// </summary>
     public const double TickSeconds = 1.5;
     public const string ProcKey = "kindling";
 
     public override int Id => SigilId;
     public override string Name => SigilName;
 
-    /// <summary>
-    /// The burn on one enemy. A new proc on a burning enemy restarts the duration and keeps the tick timer (effect 104
-    /// StackPeriodResetPolicy NeverReset, StackDurationRefreshPolicy RefreshOnSuccessfulApplication; combat logs,
-    /// GWChJ8P7tn6fHgV3 fight 20 @ 28.823: the ticks keep their rhythm and the burn ends a duration after the refresh).
-    /// </summary>
     private sealed class Burn
     {
         public SimTime EndsAt;
@@ -43,7 +24,6 @@ public partial class Kindling : Sigil
         hero.DotDamageIds.Add(dot.DamageLogId);
         var rppm = new RealPpm(ProcKey, SigilProcsPerMinute);
         var burning = new Dictionary<EnemyTarget, Burn>();
-        // The fight the burning enemies belong to (each sim iteration and replay has its own).
         SimulationContext? fight = null;
 
         void Tick(SimulationContext c, EnemyTarget target, Burn burn)
@@ -57,13 +37,11 @@ public partial class Kindling : Sigil
             if (!target.IsSleeping) dot.DealDamage(c, target);
         }
 
-        // The duration runs out at its end; the partial tick (the hasted progress left) comes on the next server frame.
         void RunOut(SimulationContext c, EnemyTarget target, Burn burn)
         {
             if (!burn.Active) return;
             burn.Active = false;
             double fraction = burn.NextTick is { IsActive: true } timer ? timer.ElapsedBaseSeconds / TickSeconds : 0.0;
-            // The partial tick reads how long the period has run (period - remaining) as the duration runs out.
             double elapsed = fraction * TickSeconds / (1.0 + hero.GetHaste(c.CurrentTime));
             burn.NextTick?.Cancel();
             burn.NextTick = null;
@@ -86,7 +64,6 @@ public partial class Kindling : Sigil
                 burn = new Burn { Active = true };
                 burning[target] = burn;
                 var started = burn;
-                // Effect 104 is tagged EffectType.Dot: its ticks run on the game's period timer.
                 burn.NextTick = HastedTimer.StartPeriod(ctx, hero, TickSeconds, c => Tick(c, target, started), SigilName, dot.DamageLogId);
             }
             burn.End?.Cancel();
@@ -105,7 +82,6 @@ public partial class Kindling : Sigil
             if (rppm.Roll(hero, ctx, target)) Ignite(ctx, target);
         }
 
-        // Speed: the handler captures nothing per hit; the burn's closures are made only when it ignites.
         hero.OnDamageDealt += (in dmg) =>
         {
             if (dmg.Target is not { } target || dmg.SimContext is not { } ctx || hero.DotDamageIds.Contains(dmg.AbilityId)) return;

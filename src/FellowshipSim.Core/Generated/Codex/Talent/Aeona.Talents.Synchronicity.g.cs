@@ -4,28 +4,20 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
 partial class Synchronicity
 {
-    /// <summary>Synchronicity, talent 537 of the game data.</summary>
     public const int TalentId = 537;
 
-    /// <summary>Game data: <c>name</c> of talent 537.</summary>
     public const string TalentName = "Synchronicity";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of talent 537.</summary>
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_SpellBook06_85_full.webp";
 
-    /// <summary>Game data: the tuning values of talent 537.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>AdditionalDamageReduction, Lisa.Talent.ResourceThresholdBuffs.AdditionalDamageReduction</c> of talent 537; ability 1872.</summary>
         public const double AdditionalDamageReduction = 0.15;
 
-        /// <summary>Game data: tuning <c>DamageMultiplier, Lisa.Talent.ResourceThresholdBuffs.DamageMultiplier</c> of talent 537; ability 1872, DamageScale Multiplicitive.</summary>
         public const double DamageMultiplier = 1.15;
 
-        /// <summary>Game data: tuning <c>ResourceMultiplier, Lisa.Talent.ResourceThresholdBuffs.ResourceMultiplier</c> of talent 537; ability 1872.</summary>
         public const double ResourceMultiplier = 1.15;
 
-        /// <summary>Game data: tuning <c>Threshold, Lisa.Talent.ResourceThresholdBuffs.Threshold</c> of talent 537; ability 1872.</summary>
         public const double Threshold = 0.5;
     }
 

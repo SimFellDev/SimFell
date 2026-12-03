@@ -1,11 +1,6 @@
 @using FellowshipSim.Core.APL
 @using Microsoft.AspNetCore.Components.Rendering
 @implements IDisposable
-@*
-    A condition edited as rows (Builder) or as text (Text). Both write action-list text. The engine reads text into rows
-    (check.Condition); the builder writes them back as text. A row is a value, or a value compared in turn to further values;
-    each value is terms joined by arithmetic, and a term is a name, a number or a condition in parentheses, with its prefixes.
-*@
 <div class="condition">
     <div class="bar">
         <div class="segmented" role="group" aria-label="@($"{Label} editor")">
@@ -43,42 +38,33 @@
 
     [Parameter] public string Placeholder { get; set; } = "";
 
-    /// <summary>The field's name in the editor's accessible label: Condition, Target by or Value.</summary>
     [Parameter] public string Label { get; set; } = "Condition";
 
-    /// <summary>The word before the first row: "if" on a condition, none on a value.</summary>
     [Parameter] public string Lead { get; set; } = "if";
 
     [Parameter] public EventCallback<string> OnChange { get; set; }
 
     private const string AndJoin = "and";
-    // The values of the empty select after a side's last term: an operator adds a term, a comparison adds a side, and a
-    // join adds a row to the condition in parentheses the side is in.
     private const string OperatorPick = "operator:";
     private const string ComparisonPick = "comparison:";
     private const string JoinPick = "join:";
 
     private string _mode = ActionListEditor.BuilderMode;
-    /// <summary>The rows the builder last wrote, with their text: they hold rows the text has no part for yet.</summary>
     private (string Text, List<ConditionRow> Rows)? _built;
-    /// <summary>The join and 'not' picked on each group's empty row, by the group's key.</summary>
     private readonly Dictionary<string, (string Join, bool Not)> _placeholders = [];
     private DebouncedCheck _read = null!;
     private (CheckedText Read, List<ConditionRow> Rows)? _readRows;
     private IReadOnlyList<ConditionKind> _kinds = [];
-    /// <summary>Counts picks on the add select, so each pick renders a new select showing no value again.</summary>
     private int _picks;
 
     private string Text => Value ?? "";
 
-    /// <summary>The builder's own text has its rows; other text is read into rows by the engine. null: the text does not parse.</summary>
     private List<ConditionRow>? Rows =>
         _built is { } built && built.Text == Text ? built.Rows
         : string.IsNullOrWhiteSpace(Text) ? []
         : _read.Result is { } read ? ReadRows(read)
         : null;
 
-    /// <summary>The rows of a check, read once per check, so a group keeps one row between renders.</summary>
     private List<ConditionRow>? ReadRows(CheckedText read)
     {
         if (read.Check?.Condition is not { } condition) return null;
@@ -110,7 +96,6 @@
         Editor.PickConditionMode(mode);
     }
 
-    /// <summary>Applies a change to a copy of the rows, writes them as the condition's text, and shows them again.</summary>
     private Task Commit(Action<List<ConditionRow>> change)
     {
         var next = (Rows ?? []).Select(r => r.Clone()).ToList();
@@ -120,7 +105,6 @@
         return OnChange.InvokeAsync(written);
     }
 
-    /// <summary>Applies a change that has no part in the text (a group opened or closed) to a copy of the rows, and shows them again.</summary>
     private void Arrange(Action<List<ConditionRow>> change)
     {
         var next = (Rows ?? []).Select(r => r.Clone()).ToList();
@@ -128,10 +112,6 @@
         _built = (Text, next);
     }
 
-    /// <summary>
-    /// Opens or closes <paramref name="group"/>. Its place in <see cref="ConditionBuilder.Groups"/> is the same in a copy of
-    /// the rows, so that place finds it in the copy.
-    /// </summary>
     private void ToggleGroup(ConditionRow group)
     {
         int at = ConditionBuilder.Groups(Rows ?? []).ToList().IndexOf(group);
@@ -143,7 +123,6 @@
         });
     }
 
-    /// <summary>The rows of a group, then its empty row. <paramref name="updateRows"/> changes the rows on a copy of the condition.</summary>
     private void RenderItems(RenderTreeBuilder __builder, List<ConditionRow> items, string key, Func<Action<List<ConditionRow>>, Task> updateRows, int depth, bool nested = false)
     {
         for (int index = 0; index < items.Count; index++)
@@ -159,7 +138,6 @@
                 RenderValueRow(__builder, item, rowKey, at, depth, nested, Update, Duplicate, Delete);
                 continue;
             }
-            @* A group's join, 'not' and chevron are on its top edge, and its duplicate and delete buttons on the top right. *@
             <div @key="rowKey" class="group @(item.Collapsed ? "closed" : null)">
                 <div class="group-start">
                     <button type="button" class="chevron-button" aria-expanded="@(item.Collapsed ? "false" : "true")"
@@ -199,7 +177,6 @@
     {
         <div @key="key" class="condition-row">
             @{ RenderRowStart(__builder, item.Join, item.Not, index, depth, nested, join => update(r => r.Join = join), () => update(r => r.Not = !item.Not)); }
-            @* The fields wrap under each other, so a narrow row keeps its join and 'not' in place. *@
             <div class="fields">
                 @{ RenderSides(__builder, item, key, update, null); }
             </div>
@@ -208,10 +185,6 @@
         </div>
     }
 
-    /// <summary>
-    /// A row's first side, then each comparison and its side. A comparison emptied removes its side. <paramref name="addRow"/>
-    /// adds a row to the condition in parentheses the row is alone in; null for a row with its own line.
-    /// </summary>
     private void RenderSides(RenderTreeBuilder __builder, ConditionRow row, string key, Func<Action<ConditionRow>, Task> update, Func<string, Task>? addRow)
     {
         bool lastSide = row.Comparisons.Count == 0;
@@ -233,11 +206,6 @@
         }
     }
 
-    /// <summary>
-    /// The terms of a side, each after its operator, then an empty select: picking an operator adds a term (0), a
-    /// comparison adds a side (on the row's last side), and a join adds a row (<paramref name="addRow"/>). Emptying a term's
-    /// operator removes the term. <paramref name="locate"/> finds the terms on a copy of the row.
-    /// </summary>
     private void RenderTerms(RenderTreeBuilder __builder, List<ConditionTerm> terms, string key, Func<Action<ConditionRow>, Task> update,
         Func<ConditionRow, List<ConditionTerm>> locate, bool lastSide, Func<string, Task>? addRow)
     {
@@ -300,10 +268,6 @@
         return addRow?.Invoke(picked[JoinPick.Length..]) ?? Task.CompletedTask;
     }
 
-    /// <summary>
-    /// A term's prefixes and value, then its property, its number, its condition in parentheses, or each argument of its
-    /// function in parentheses.
-    /// </summary>
     private void RenderTerm(RenderTreeBuilder __builder, ConditionTerm term, string key, Func<Action<ConditionTerm>, Task> update)
     {
         var path = !string.IsNullOrEmpty(term.Path) ? ConditionBuilder.SplitPath(Vocabulary, term.Path) : null;
@@ -312,7 +276,6 @@
             : path != null ? new ValuePick(path.Kind, path.Name)
             : term.Number != null ? new ValuePick(ConditionBuilder.NumberKind)
             : null;
-        @* Prefixes show on a term that has them; the value picker adds them. *@
         if (!string.IsNullOrEmpty(term.Prefix))
         {
             <select @key="@($"{key}:prefix")" aria-label="Prefix" class="prefix" value="@term.Prefix"
@@ -355,11 +318,6 @@
                         OnPick="p => update(t => t.Path = ConditionBuilder.JoinPath(Vocabulary, path with { Property = p }))" />
     }
 
-    /// <summary>
-    /// A condition in parentheses on a side of a row. One row with no 'not' shows on the side's line, and a join after its
-    /// last term adds a row; more rows show under the side, each on its own line. <paramref name="locate"/> finds the rows on a
-    /// copy of the term: its parentheses, or an argument of its function.
-    /// </summary>
     private void RenderParentheses(RenderTreeBuilder __builder, List<ConditionRow> items, string key, Func<Action<ConditionTerm>, Task> update,
         Func<ConditionTerm, List<ConditionRow>> locate)
     {
@@ -383,7 +341,6 @@
         return e.Value is string name && name.Length > 0 ? pick(name) : Task.CompletedTask;
     }
 
-    // Each group ends with an empty row. A pick in its value picker makes it a row (or a group), and a new empty row follows.
     private void RenderPlaceholder(RenderTreeBuilder __builder, List<ConditionRow> items, string key, int depth, bool nested, Func<ConditionRow, Task> add)
     {
         var state = _placeholders.TryGetValue(key, out var stored) ? stored : (Join: AndJoin, Not: false);
@@ -406,7 +363,6 @@
         return add(ConditionBuilder.RowFor(pick, state.Join, state.Not, Vocabulary, _kinds));
     }
 
-    /// <summary>A row's join (or 'if' on the condition's first row, and a blank slot on a group's first row) and its 'not'.</summary>
     private void RenderRowStart(RenderTreeBuilder __builder, string? join, bool not, int index, int depth, bool nested, Func<string, Task> setJoin, Func<Task> toggleNot)
     {
         if (index == 0)
@@ -433,7 +389,6 @@
         <button type="button" class="not" aria-pressed="@(not ? "true" : "false")" @onclick="toggleNot">not</button>
     }
 
-    /// <summary>A button that inserts a copy of the row or group after it.</summary>
     private void RenderDuplicate(RenderTreeBuilder __builder, string label, Func<Task> onClick)
     {
         <button type="button" class="icon-button duplicate" data-tooltip="@label" aria-label="@label" @onclick="onClick">

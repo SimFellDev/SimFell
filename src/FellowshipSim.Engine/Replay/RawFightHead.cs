@@ -2,27 +2,16 @@ using System.Text.Json;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// A raw fight's top-level values other than its events (<c>report_code</c>, <c>report_start_time</c>, <c>fight</c> and
-/// <c>master_data</c>), each a <see cref="JsonDocument"/> of its own, and the place of its <c>events</c> in the raw fight's
-/// bytes. The documents are small and are not disposed (see <see cref="ReplayReview"/>).
-/// </summary>
 internal sealed class RawFightHead
 {
     private static readonly string[] Names = ["report_code", "report_start_time", "fight", "master_data"];
 
     private readonly JsonElement[] _values = new JsonElement[Names.Length];
 
-    /// <summary>The start of the <c>events</c> array in the raw fight's bytes; -1 for a raw fight without one.</summary>
     public int EventsStart { get; private set; } = -1;
 
-    /// <summary>The top-level value named <paramref name="name"/>, read as <see cref="RawFightValue"/>.</summary>
     public RawFightValue this[string name] => new(_values[Array.IndexOf(Names, name)]);
 
-    /// <summary>
-    /// The head of a raw fight's UTF-8 JSON. The events are read past only when a head value comes after them. A raw fight
-    /// that is not a JSON object throws <see cref="ArgumentException"/>.
-    /// </summary>
     public static RawFightHead Read(ReadOnlySpan<byte> rawFight)
     {
         var head = new RawFightHead();

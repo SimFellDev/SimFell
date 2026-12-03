@@ -2,7 +2,6 @@ using FellowshipSim.Core.Heroes.Rime.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Rime.Talents;
 
-/// <summary>Talent 658: Glacial Blast becomes Talon Strike and Ice Comet becomes Rising Talons.</summary>
 public partial class IcyTalons : Talent
 {
 

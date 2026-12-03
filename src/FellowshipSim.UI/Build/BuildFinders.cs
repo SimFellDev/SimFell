@@ -4,26 +4,14 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.UI.Build;
 
-/// <summary>What a finder changes in the build, one variation per run.</summary>
 public enum FinderKind { Aspects, Sigils, Glyphs, Relics, Gems, Talents }
 
-/// <summary>
-/// How far a rank finder takes each choice: one rank higher, or to its highest rank; for gems, the next node, or each node
-/// above the power as a run of its own (<see cref="EveryRank"/>).
-/// </summary>
 public enum FinderRanks { NextRank, MaxRank, EveryRank }
 
-/// <summary>One variation of a build: what changed (<see cref="Label"/>, then <see cref="Detail"/>) and the build.</summary>
 public sealed record BuildVariant(string Label, string Detail, CharacterBuild Build);
 
-/// <summary>The variations of a build a finder sims, each against the build as it is.</summary>
 public static class BuildFinders
 {
-    /// <summary>
-    /// The variations of <paramref name="build"/> for <paramref name="kind"/>: each aspect, sigil or glyph one rank higher
-    /// or at its highest (<paramref name="ranks"/>); every pair of relics; each gem colour with the power of its next
-    /// node, or of each node above its power; or each talent not taken that fits the points left.
-    /// </summary>
     public static IReadOnlyList<BuildVariant> Variants(CharacterBuild build, FinderKind kind, FinderRanks ranks)
     {
         var catalog = BuildCatalog.For(build.Hero);
@@ -38,10 +26,8 @@ public static class BuildFinders
         };
     }
 
-    /// <summary>How many runs <see cref="Variants"/> makes, besides the build as it is.</summary>
     public static int Count(CharacterBuild build, FinderKind kind, FinderRanks ranks) => Variants(build, kind, ranks).Count;
 
-    /// <summary>A deep copy of <paramref name="build"/>.</summary>
     public static CharacterBuild Copy(CharacterBuild build) =>
         JsonSerializer.Deserialize<CharacterBuild>(JsonSerializer.Serialize(build))!;
 
@@ -86,7 +72,6 @@ public static class BuildFinders
 
     private static List<BuildVariant> Gems(CharacterBuild build, FinderRanks ranks)
     {
-        // The power a sim gives each colour: the build's, times the relics' multiplier.
         var hero = HeroImporter.Import(build);
         double multiplier = hero.RelicPassives.Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
         var variants = new List<BuildVariant>();

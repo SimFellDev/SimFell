@@ -8,10 +8,6 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The relic powers and protective enchants that change the damage the hero takes or heal it: each value as a number, on a
-/// scripted hit through <see cref="SimulationContext.DealDamageTo"/>.
-/// </summary>
 public class RelicPowerAndEnchantTests
 {
     private const EffectCalculationFlags None = TestFlags.NoRoll;
@@ -36,8 +32,6 @@ public class RelicPowerAndEnchantTests
 
     private static double CooldownSeconds(SimulationContext ctx, Ability ability, SimTime start) =>
         (ctx.Player.CooldownOf(ability).NextChargeAt - start).TotalSeconds;
-
-    // ------------------------------------------------------------------ relic powers
 
     [Fact]
     public void Obsidian_Skin_Takes_30_Percent_Off_A_Hit_For_9_Seconds_On_A_60_Second_Cooldown()
@@ -134,8 +128,6 @@ public class RelicPowerAndEnchantTests
         Assert.Contains("Rejuvenate", names);
     }
 
-    // ------------------------------------------------------------------ protective enchants
-
     [Fact]
     public void The_Beetle_Takes_30_Percent_Off_A_Hit_Of_40_Percent_Of_Max_Health_Or_More_Once_In_20_Seconds()
     {
@@ -146,19 +138,16 @@ public class RelicPowerAndEnchantTests
         Assert.Equal(0.3, TheBeetle.DamageReduction);
         Assert.Equal(20, TheBeetle.CooldownSeconds);
 
-        // Under 40%: unchanged, and the cooldown stays ready.
         var under = ctx.DealDamageTo(member, Hit(enemy, 0.39 * max));
         Assert.Equal(0.39 * max, under.Amount, 6);
         member.Health.Restore(max, ctx);
 
-        // 40% and over: 30% off, counted as absorbed.
         var over = ctx.DealDamageTo(member, Hit(enemy, 0.4 * max));
         Assert.Equal(0.28 * max, over.Amount, 6);
         Assert.Equal(0.12 * max, over.Absorbed, 6);
         Assert.Equal(0.4 * max, over.Unmitigated, 6);
         member.Health.Restore(max, ctx);
 
-        // In its cooldown.
         ctx.RunUntil(SimTime.FromSeconds(19.9));
         Assert.Equal(0.5 * max, ctx.DealDamageTo(member, Hit(enemy, 0.5 * max)).Amount, 6);
         member.Health.Restore(max, ctx);
@@ -179,13 +168,11 @@ public class RelicPowerAndEnchantTests
 
         Assert.False(member.Health.IsDead);
         Assert.Equal(1, member.Health.Current);
-        // Immune: the next hit does nothing.
         Assert.Equal(0, ctx.DealDamageTo(member, Hit(enemy, 1000)).Amount, 6);
         ctx.RunUntil(SimTime.FromSeconds(2.9));
         Assert.Equal(0, ctx.DealDamageTo(member, Hit(enemy, 1000)).Amount, 6);
         Assert.Equal(1, member.Health.Current);
 
-        // The immunity is over and the cooldown runs: the next killing hit kills.
         ctx.RunUntil(SimTime.FromSeconds(3.1));
         ctx.DealDamageTo(member, Hit(enemy, 10 * max));
         Assert.True(member.Health.IsDead);
@@ -238,7 +225,6 @@ public class RelicPowerAndEnchantTests
     {
         Assert.Equal(1.25, TheOak.Constants.ArmorMultiplier);
         var (without, enemy) = Fight(539);
-        // A build with The Oak has its 1.25 in its Armor, as a combatantinfo's armor has: 673.75 is 539 × 1.25.
         var (with, enemy2) = Fight(673.75, TheOak.ProtectiveEnchantId);
 
         Assert.Equal(539, without.MemberStat(without.HeroMember, StatType.Armor), 6);
@@ -247,7 +233,6 @@ public class RelicPowerAndEnchantTests
         Assert.Equal(1000 * DamageTakenFormula.ArmorMultiplier(539), without.DealDamageTo(without.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.Armor)).Amount, 6);
         Assert.Equal(1000 * DamageTakenFormula.ArmorMultiplier(673.75), with.DealDamageTo(with.HeroMember, Hit(enemy2, 1000, EffectCalculationFlags.Armor)).Amount, 6);
 
-        // Another Multiplicitive increase adds to The Oak's: three stacks of 1.2 give 539 × (1 + 0.25 + 0.6).
         var stones = AuraDef.Effect("Three stones", 1574, 0, 3, StatModifier.Increased(StatType.Armor, 1.2));
         with.Player.Auras.Apply(stones, with.CurrentTime, setStacks: 3);
         Assert.Equal(997.15, with.MemberStat(with.HeroMember, StatType.Armor), 6);

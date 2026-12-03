@@ -1,16 +1,10 @@
 namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
-/// <summary>
-/// Ability 1207: a right hand strike and a left hand strike on a single target. Widow's Bite gains Cooldown Acceleration
-/// equal to your Haste, generates Combo Points with each strike (more on a Critical Strike) and generates Energy. Used in
-/// Stealth it applies Seething Poison (<see cref="SeethingPoison"/>); both strikes are logged as 1207.
-/// </summary>
 public partial class WidowsBite : MaraAbility
 {
     public const double RightHandCoefficient = 1.452;
     public const double LeftHandCoefficient = 1.08;
 
-    /// <summary>Widow's Bite hit an enemy (Hemotoxin).</summary>
     public event Action<SimulationContext, EnemyTarget>? Struck;
 
     public override double NetEnergyCost => EnergyCost - Constants.EnergyGain;

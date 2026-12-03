@@ -3,10 +3,6 @@ using FellowshipSim.UI.Services;
 
 namespace FellowshipSim.Tests.Services;
 
-/// <summary>
-/// Saved action lists: a web visitor saves their own lists and reads the shared ones without changing them; the desktop
-/// user's lists are the data folder's <c>apls</c> folder.
-/// </summary>
 public sealed class ActionListStoreTests : IDisposable
 {
     private readonly string _data = Path.Combine(Path.GetTempPath(), $"simfell-apls-{Guid.NewGuid():N}");

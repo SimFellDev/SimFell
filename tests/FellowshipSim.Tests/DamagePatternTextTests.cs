@@ -5,7 +5,6 @@ using FellowshipSim.Engine;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The damage pattern in a profile's text: the <c>incoming_hit</c> lines and the pattern's settings, each round trip and each problem.</summary>
 public class DamagePatternTextTests
 {
     private const string Line = "incoming_hit=spike,target=tank,school=physical,preset=EnemyPhysicalDirect,amount=500,interval=12";
@@ -43,7 +42,6 @@ public class DamagePatternTextTests
         Assert.Null(kind.IntervalSigma);
         var clustered = IncomingHitLine.Parse("bolt,target=tank,school=magic,preset=EnemyMagicalDirect,amount=80,interval=20,interval_sigma=1.4");
         Assert.Equal((1.4, (double?)null), (clustered.IntervalSigma!.Value, clustered.IntervalSpread));
-        // 3 casts of 3 ticks each.
         Assert.Equal(9, kind.HitsAnEvent);
         Assert.Equal(["tank", "all", "random", "not_tank"], IncomingHitLine.TargetNames);
         Assert.Equal(["any", "boss", "trash"], IncomingHitLine.PhaseNames);
@@ -72,7 +70,6 @@ public class DamagePatternTextTests
         Assert.Same(DamagePattern.Default, profile.Settings.Fight.Pattern);
         Assert.Equal(DamagePatternDefaults.Hits, profile.Settings.Fight.Pattern.Kinds);
         Assert.DoesNotContain("incoming_hit", profile.Format());
-        // A setting at its default writes no line.
         Assert.DoesNotContain("damage_scale", SimProfile.Parse("vigour=\"h\"\ndamage_scale=1\n").Format());
     }
 
@@ -93,7 +90,6 @@ public class DamagePatternTextTests
         var p = profile.Settings.Fight.Pattern;
         double read = key switch { "damage_spread" => p.Spread, "damage_interval_spread" => p.IntervalSpread, _ => p.Scale };
         Assert.Equal(double.Parse(value, System.Globalization.CultureInfo.InvariantCulture), read);
-        // The settings keep the default list.
         Assert.Null(p.Hits);
     }
 
@@ -134,7 +130,6 @@ public class DamagePatternTextTests
     {
         var problems = SimProfile.Problems($"vigour=\"h\"\nincoming_hit=a,target=x\n{Line}\nincoming_hit=b\n");
         Assert.Equal([2, 4], problems.Select(p => p.Line));
-        // None beside another kind.
         var none = Assert.Single(SimProfile.Problems($"vigour=\"h\"\n{Line}\nincoming_hit=none\n"));
         Assert.Equal((3, "'none' is a pattern of no hit and has no other kinds"), (none.Line, none.Problem));
     }

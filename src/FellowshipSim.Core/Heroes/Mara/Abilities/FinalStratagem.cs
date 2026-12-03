@@ -1,12 +1,5 @@
 namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
-/// <summary>
-/// Ability 1468: refills your Energy and Combo Points and resets all your Hero Ability cooldowns. Can
-/// be used during Global Cooldown. Macabre Stratagem replaces it (<see cref="MacabreStratagem"/>).
-/// Game data: the cooldown reduction for all abilities skips an ability
-/// with AbilityType.Skill.Secondary, AbilityType.Weapon, CustomAssetTags.Mara.ResetCooldownRefillResources, AbilityType.SetBonus
-/// or AbilityType.Trait in its AbilityTags or ParentTags, and leaves the global cooldown alone.
-/// </summary>
 public partial class FinalStratagem : MaraAbility
 {
     public FinalStratagem(Mara owner) : base(owner, AbilityId, AbilityName, AbilityCategory)

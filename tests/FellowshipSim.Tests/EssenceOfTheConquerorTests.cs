@@ -7,11 +7,6 @@ using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Ruby's Essence of the Conqueror (effects 1951 and 1952) raises the hero's damage, healing and absorbs: a Vigour's Greater
-/// Heal and Luminous Barrier under each rank. Combat logs: Luminous Barrier's log amount over the engine's is 1.003 under 1951
-/// and 0.998 without it in VTghN4MvYn73PW9k fight 1, 1.011 under 1952 and 1.008 without it in 7Zmfx9gq6HjvThzc fight 2.
-/// </summary>
 public class EssenceOfTheConquerorTests
 {
     [Theory]

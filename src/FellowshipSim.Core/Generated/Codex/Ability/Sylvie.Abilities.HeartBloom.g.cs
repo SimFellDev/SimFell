@@ -4,67 +4,46 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 partial class HeartBloom
 {
-    /// <summary>Heart Bloom, ability 1075 of the game data.</summary>
     public const int AbilityId = 1075;
 
-    /// <summary>Game data: <c>name</c> of ability 1075.</summary>
     public const string AbilityName = "Heart Bloom";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of ability 1075.</summary>
     public const string AbilityIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Mosse_Bigheal_full.webp";
 
-    /// <summary>Game data: <c>category</c> of ability 1075.</summary>
     public const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Power;
 
-    /// <summary>Game data: <c>cooldown</c> of ability 1075.</summary>
     public const int AbilityCooldown = 45;
 
-    /// <summary>Game data: <c>globalCooldown</c> of ability 1075.</summary>
     public const double AbilityGlobalCooldown = 1.5;
 
-    /// <summary>Game data: <c>globalCooldownScalesWithHaste</c> of ability 1075.</summary>
     public const bool AbilityGlobalCooldownScalesWithHaste = true;
 
-    /// <summary>Game data: <c>castTimeScalesWithHaste</c> of ability 1075.</summary>
     public const bool AbilityCastTimeScalesWithHaste = true;
 
-    /// <summary>Game data: <c>cost</c> of ability 1075.</summary>
     public const int AbilityCost = 118;
 
-    /// <summary>Game data: <c>resource</c> of ability 1075.</summary>
     public const string AbilityResource = "Mana";
 
-    /// <summary>Game data: <c>duration</c> of ability 1075; tuning <c>Duration</c>.</summary>
     public const int AbilityDuration = 16;
 
-    /// <summary>Game data: <c>period</c> of ability 1075; tuning <c>TickInterval</c>.</summary>
     public const int AbilityPeriod = 2;
 
-    /// <summary>Game data: <c>radius</c> of ability 1075; tuning <c>Radius</c>.</summary>
     public const int AbilityRadius = 4000;
 
-    /// <summary>Game data: the tuning values of ability 1075.</summary>
     public static class Constants
     {
-        /// <summary>Game data: tuning <c>AccumulatedHealScalar</c> of ability 1075.</summary>
         public const double AccumulatedHealScalar = 0.12;
 
-        /// <summary>Game data: tuning <c>AmountOfBoomshrooms</c> of ability 1075.</summary>
         public const int AmountOfBoomshrooms = 4;
 
-        /// <summary>Game data: tuning <c>Charges.AccumulatedHealScaler</c> of ability 1075; talent Flower Power (talent 31).</summary>
         public const double ChargesAccumulatedHealScaler = 0.08;
 
-        /// <summary>Game data: tuning <c>ForwardDistance</c> of ability 1075.</summary>
         public const int ForwardDistance = 150;
 
-        /// <summary>Game data: tuning <c>IncreasedHealOnLowHealthTarget.HealMultiplier</c> of ability 1075; Heart Bloom (effect 1477), HealScale MultiplyCompound.</summary>
         public const double IncreasedHealOnLowHealthTargetHealMultiplier = 1.25;
 
-        /// <summary>Game data: tuning <c>LeftDistance</c> of ability 1075.</summary>
         public const int LeftDistance = 150;
 
-        /// <summary>Game data: tuning <c>ManaCost</c> of ability 1075.</summary>
         public const int ManaCost = 118;
     }
 }

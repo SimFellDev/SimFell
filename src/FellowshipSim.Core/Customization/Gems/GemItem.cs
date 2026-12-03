@@ -1,18 +1,9 @@
 namespace FellowshipSim.Core.Customization.Gems;
 
-/// <summary>
-/// A gem that goes in a gear socket (game data "gem" records): its colour and the gem power it gives. A hero has
-/// <see cref="Sockets"/> sockets; which items they are on does not matter. Gear also rolls bonus gem power of a colour,
-/// <see cref="GearBonusPower"/> per bonus (combat logs: every <c>gemPowers</c> entry on an item equals it; per the user).
-/// A colour's gem power is its gems' and its gear bonuses' power, times the relics' gem power multiplier (combat logs:
-/// Cf7npHNzRmALFJQy fight 1, Amethyst with Covetous Greed).
-/// </summary>
 public sealed record GemItem(int Id, string Name, GemColor Color, int Power)
 {
-    /// <summary>Gem sockets a hero has across their gear (per the user).</summary>
     public const int Sockets = 4;
 
-    /// <summary>Gem power of one bonus on a piece of gear.</summary>
     public const int GearBonusPower = 100;
 
     public const int SmallPower = 150;
@@ -20,7 +11,6 @@ public sealed record GemItem(int Id, string Name, GemColor Color, int Power)
     public const int SplendidPower = 350;
     public const int FlawlessPower = 500;
 
-    /// <summary>Every gem, by size then colour (game data "gem" records 22 to 51).</summary>
     public static IReadOnlyList<GemItem> All { get; } =
     [
         new(22, "Small Amethyst", GemColor.Amethyst, SmallPower),
@@ -49,13 +39,8 @@ public sealed record GemItem(int Id, string Name, GemColor Color, int Power)
         new(51, "Flawless Topaz", GemColor.Topaz, FlawlessPower),
     ];
 
-    /// <summary>The gem with game ID <paramref name="id"/>, or null.</summary>
     public static GemItem? Find(int id) => All.FirstOrDefault(g => g.Id == id);
 
-    /// <summary>
-    /// Each colour's gem power from <paramref name="socketed"/> gem IDs and <paramref name="gearBonuses"/> (bonuses per
-    /// colour), times <paramref name="multiplier"/> (the relics' gem power multiplier); colours with none are left out.
-    /// </summary>
     public static Dictionary<GemColor, double> PowerByColor(IEnumerable<int> socketed, IReadOnlyDictionary<GemColor, int> gearBonuses, double multiplier)
     {
         var power = new Dictionary<GemColor, double>();

@@ -1,4 +1,3 @@
-@* A ToastProvider's toasts at the bottom of the window, newest last, each with its close button. *@
 <div class="toasts" role="status" aria-live="polite">
     @foreach (var toast in Toasts)
     {
@@ -12,16 +11,10 @@
 </div>
 
 @code {
-    /// <summary>The toasts shown, oldest first; the provider owns the list.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<Toast> Toasts { get; set; } = [];
 
-    /// <summary>
-    /// Closes a toast. An action, not an EventCallback: an EventCallback would redraw the provider, and the frame's whole
-    /// content with it.
-    /// </summary>
     [Parameter] public Action<Toast>? OnClose { get; set; }
 
-    /// <summary>Redraws the toasts after the provider's list changed.</summary>
     public void Refresh() => StateHasChanged();
 
     private static string KindClass(MessageKind kind) => kind switch

@@ -2,18 +2,8 @@ using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 namespace FellowshipSim.Tests.Functional;
 
-/// <summary>
-/// Fire Ball's burn: the damage over time a Fire Ball sets the enemy on fire with (20% of the hit over 12 seconds, a tick every 2 seconds
-/// at any haste), and how recasting and Wildfire change its ticks.
-///
-/// Ticks are compared with the first tick of the same fight. How fast the burn ticks with Wildfire is in Specific/ArdeosDotTickSpeed.cs, and how a partial tick
-/// extends effects with Slow Burn in ArdeosTalents.cs.
-/// </summary>
 public class ArdeosFireBallDot
 {
-    // ---- The burn's ticks
-
-    /// <summary>Fire Ball's burn ticks 6 times, all for the same damage, whatever your haste.</summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.05)]
@@ -25,7 +15,7 @@ public class ArdeosFireBallDot
         var f = StepFights.Ardeos(haste: haste).WithoutDamageSpread();
 
         f.Cast<FireBall>();
-        f.Wait(20); // the burn ticks out
+        f.Wait(20);
 
         var ticks = f.Ticks(FireBallDot.EffectId);
 
@@ -34,12 +24,6 @@ public class ArdeosFireBallDot
         foreach (var tick in ticks) check.Ratio(1.0, tick.Value / ticks[0].Value, what: $"tick at {tick.Time.TotalSeconds:F3}s");
     }
 
-    /// <summary>
-    /// A second Fire Ball cast as soon as the first one's global cooldown is over lands before the burn's first tick: the burn then ticks
-    /// 7 times, the 7th a partial tick, smaller than the others.
-    ///
-    /// This doesn't depend on haste.
-    /// </summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.05)]
@@ -52,8 +36,8 @@ public class ArdeosFireBallDot
 
         f.Cast<FireBall>();
 
-        f.Cast<FireBall>(); // lands before the burn's first tick
-        f.Wait(20); // the burn ticks out
+        f.Cast<FireBall>();
+        f.Wait(20);
 
         var ticks = f.Ticks(FireBallDot.EffectId);
 
@@ -63,12 +47,6 @@ public class ArdeosFireBallDot
         check.True(ticks[6].Value < ticks[0].Value);
     }
 
-    /// <summary>
-    /// Wildfire during a Fire Ball's burn makes it tick 8 times, the last at about 35% of the others, whether Wildfire is cast right
-    /// after the Fire Ball or a second later.
-    ///
-    /// The last tick is 0.35 of the first within 0.02. Checked in game by the user.
-    /// </summary>
     [Theory]
     [InlineData(0.0, 0.0)]
     [InlineData(0.0, 1.0)]
@@ -85,10 +63,10 @@ public class ArdeosFireBallDot
         var f = StepFights.Ardeos(haste: haste).WithoutDamageSpread();
 
         f.Cast<FireBall>();
-        f.Wait(wildfireDelay); // Wildfire right after the Fire Ball, or a second later
+        f.Wait(wildfireDelay);
 
         f.Cast<Wildfire>();
-        f.Wait(20); // the burn ticks out
+        f.Wait(20);
 
         var ticks = f.Ticks(FireBallDot.EffectId);
 

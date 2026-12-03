@@ -6,10 +6,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Each check of <see cref="ReplayVerifier"/> with a logged value inside the engine's range, below it and above it (or the
-/// one side of a one-sided range): the issue's expected range, observed value, deviation and relative deviation.
-/// </summary>
 public class ReplayVerifierTests
 {
     private const int DamageId = 1_000_001;
@@ -30,7 +26,6 @@ public class ReplayVerifierTests
         _hero.BeginFight(_ctx);
         _enemy = _ctx.AddEnemy(100, 1, "Dummy", 1e9);
         _hero.CurrentTarget = _enemy;
-        // Default tolerances: the damage spread, rounding, no unexplained margin.
         _verifier = new ReplayVerifier(new ReplayScript(), new ReplayOptions(), _hero);
     }
 
@@ -55,15 +50,12 @@ public class ReplayVerifierTests
         Assert.NotNull(issue.State);
     }
 
-    // ------------------------------------------------------------------ hits
-
     [Theory]
     [InlineData(1000.0, false)]
     [InlineData(850.0, true)]
     [InlineData(1200.0, true)]
     public void Hit_Damage(double logged, bool flagged)
     {
-        // Average 1000: 1000 x 0.9 - 1 to 1000 x 1.1 + 1.
         _verifier.CheckHit(_ctx, Hit(1000), Log(logged), 0);
         var issue = Only(IssueCategory.Damage);
         if (!flagged) { Assert.Null(issue); return; }
@@ -77,7 +69,6 @@ public class ReplayVerifierTests
     [InlineData(2400.0, true)]
     public void Hit_Damage_Of_A_Logged_Crit(double logged, bool flagged)
     {
-        // A logged crit's average is the base damage times the crit multiplier: 2000.
         var pair = _verifier.CheckHit(_ctx, Hit(1000), Log(logged, crit: true), 0);
         Assert.Equal(2000, pair.EngineAmount, Precision);
         Assert.Equal(1799, pair.ExpectedLow, Precision);
@@ -94,7 +85,6 @@ public class ReplayVerifierTests
     [InlineData(700.0, true)]
     public void Partial_Tick_Damage(double logged, bool flagged)
     {
-        // Half a tick of 1000: 500 x 0.9 - 1 - 1000 x 0.1 to 500 x 1.1 + 1 + 1000 x 0.1.
         _verifier.CheckHit(_ctx, Hit(500, tickFraction: 0.5), Log(logged), 0);
         var issue = Only(IssueCategory.Damage);
         if (!flagged) { Assert.Null(issue); return; }
@@ -107,7 +97,6 @@ public class ReplayVerifierTests
     [InlineData(1200.0, true)]
     public void Damage_With_Overkill(double logged, bool flagged)
     {
-        // Overkill cuts the logged amount: 0 to the upper bound.
         _verifier.CheckHit(_ctx, Hit(1000), Log(logged, overkill: 5000), 0);
         var issue = Only(IssueCategory.Damage);
         if (!flagged) { Assert.Null(issue); return; }
@@ -141,7 +130,6 @@ public class ReplayVerifierTests
     [Fact]
     public void Engine_Hit_With_No_Log_Hit()
     {
-        // The base damage at release: 1000, observed 0 (below the range).
         var pair = _verifier.EngineHitWithoutLogHit(_ctx, Hit(1000));
         Assert.Null(pair.Log);
         Assert.Equal(1000, pair.EngineAmount, Precision);
@@ -153,12 +141,9 @@ public class ReplayVerifierTests
     [Fact]
     public void Log_Hit_With_No_Engine_Hit()
     {
-        // The engine expects nothing: 0, observed the logged amount (above the range).
         _verifier.LogHitWithoutEngineHit(_ctx, Log(1500), _enemy);
         AssertIssue(Only(IssueCategory.Hits), 0, 0, 1500, 1500, null);
     }
-
-    // ------------------------------------------------------------------ casts
 
     private Ability Bolt => _hero.GetAbility(FrostBolt.AbilityName)!;
 
@@ -168,7 +153,6 @@ public class ReplayVerifierTests
     [InlineData(2.5, true)]
     public void Cast_Time(double logged, bool flagged)
     {
-        // A 2s engine cast: 1.9 to 2.1.
         _verifier.CheckCastTime(_ctx, Bolt, 2.0, logged);
         var issue = Only(IssueCategory.Casts);
         if (!flagged) { Assert.Null(issue); return; }
@@ -183,8 +167,6 @@ public class ReplayVerifierTests
     [InlineData(0.0, 1.2, true)]
     public void Instant_Or_Cast(double engine, double logged, bool flagged)
     {
-        // A logged cast (0) against a 2s engine cast is below 1.9; a logged 1.2s begin_cast against an engine instant is
-        // above 0.1.
         _verifier.CheckInstantOrCast(_ctx, Bolt, engine, logged, logged == 0 ? CommandKind.Cast : CommandKind.BeginCast);
         var issue = Only(IssueCategory.Casts);
         if (!flagged) { Assert.Null(issue); return; }
@@ -198,7 +180,6 @@ public class ReplayVerifierTests
     [InlineData(1.0, true)]
     public void Global_Cooldown(double globalCooldownEnd, bool flagged)
     {
-        // The cast at 0 comes no sooner than the global cooldown's end less 0.1s.
         _hero.GlobalCooldownEndTime = SimTime.FromSeconds(globalCooldownEnd);
         foreach (var issue in _verifier.CastRefusals(_ctx, Bolt)) _verifier.Report(issue);
         var gcd = Only(IssueCategory.GlobalCooldown);
@@ -216,7 +197,6 @@ public class ReplayVerifierTests
         foreach (var issue in _verifier.CastRefusals(_ctx, ability)) _verifier.Report(issue);
         var cooldown = Only(IssueCategory.Cooldown);
         if (!onCooldown) { Assert.Null(cooldown); return; }
-        // The cast at 0 comes no sooner than now plus the cooldown left.
         double remains = _hero.GetCooldownRemains(ability.Name, _ctx.CurrentTime);
         Assert.True(remains > 0);
         AssertIssue(cooldown, remains, double.PositiveInfinity, 0, -remains, -1.0);
@@ -246,7 +226,6 @@ public class ReplayVerifierTests
     {
         Assert.True(_ctx.BeginCast(_hero, Bolt, _enemy).Succeeded);
         var cast = _hero.CurrentCast!;
-        // The engine completes the cast later than its cast time (the log's completion), so it is still current after its end.
         _ctx.SetCastCompletion(_hero, cast.EndTime + SimTime.FromSeconds(1));
         if (!beforeTheEnd) _ctx.RunUntil(cast.EndTime + SimTime.FromSeconds(0.1));
         var issue = _verifier.StillCasting(_ctx, _hero.GetAbility(IceComet.AbilityName)!);
@@ -254,8 +233,6 @@ public class ReplayVerifierTests
         double end = cast.EndTime.TotalSeconds;
         AssertIssue(issue, end, double.PositiveInfinity, 0, -end, -1.0);
     }
-
-    // ------------------------------------------------------------------ periodic ticks
 
     [Theory]
     [InlineData(2.0, false)]
@@ -287,15 +264,12 @@ public class ReplayVerifierTests
         AssertIssue(issue, 3, 3, reserved, reserved - 3, (reserved - 3) / 3.0);
     }
 
-    // ------------------------------------------------------------------ state before a cast
-
     [Theory]
     [InlineData(5.0, false)]
     [InlineData(3.0, true)]
     [InlineData(7.0, true)]
     public void Pre_Cast_Resource(double logged, bool flagged)
     {
-        // Engine 5 with a tolerance of 1: 4 to 6.
         _verifier.CheckResource(_ctx, new ReplayStep(), "Anima", 5.0, logged, 1.0);
         var issue = Only(IssueCategory.Resources);
         if (!flagged) { Assert.Null(issue); return; }

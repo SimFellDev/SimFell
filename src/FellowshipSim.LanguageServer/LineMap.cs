@@ -1,9 +1,5 @@
 namespace FellowshipSim.LanguageServer;
 
-/// <summary>
-/// The start of each line of a text, for the protocol's positions: a line index and a UTF-16 character in that line, the
-/// units of a C# string.
-/// </summary>
 public sealed class LineMap
 {
     private readonly List<int> _starts = [0];

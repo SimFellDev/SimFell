@@ -3,11 +3,6 @@ using FellowshipSim.Core.APL.Expressions;
 
 namespace FellowshipSim.Core.APL;
 
-/// <summary>
-/// Action lists bound to one hero (<see cref="Bind"/>): each action holds its ability, each list action its list, and each
-/// expression is a <see cref="BoundExpression"/>. A decision does no string or dictionary work, and it casts what
-/// <see cref="AplActionLists.TryAct(Hero, SimulationContext)"/> on the parsed lists would cast.
-/// </summary>
 public sealed class AplProgram
 {
     private readonly Hero _hero;
@@ -24,17 +19,10 @@ public sealed class AplProgram
         }
     }
 
-    /// <summary>True when an action of the lists is a candidate during <see cref="AplDecisionHold.GlobalCooldown"/>.</summary>
     public bool HasOffGcdActions { get; }
 
-    /// <summary>True when an action of the lists is a candidate during <see cref="AplDecisionHold.Cast"/>.</summary>
     public bool HasWhileCastingActions { get; }
 
-    /// <summary>
-    /// The hold on the hero now: <see cref="AplDecisionHold.Cast"/> while a cast or a channel runs,
-    /// <see cref="AplDecisionHold.GlobalCooldown"/> while the global cooldown (past <see cref="SimulationContext.GlobalCooldownToleranceSeconds"/>)
-    /// or the reaction after a hold runs.
-    /// </summary>
     public AplDecisionHold HoldOf(SimulationContext ctx)
     {
         if (_hero.CurrentCast != null || _hero.CurrentChannel != null) return AplDecisionHold.Cast;
@@ -42,14 +30,8 @@ public sealed class AplProgram
         return left > ctx.GlobalCooldownToleranceSeconds || ctx.CurrentTime < ctx.ReactionEndTime ? AplDecisionHold.GlobalCooldown : AplDecisionHold.None;
     }
 
-    /// <summary>The steps of <see cref="AplActionLine.DefaultList"/>.</summary>
     public IReadOnlyList<BoundAplStep> Actions => _default?.Steps ?? [];
 
-    /// <summary>
-    /// Binds <paramref name="lists"/> to <paramref name="hero"/>. An action naming an ability another build of the hero has
-    /// (another weapon's) is left out, so one list serves every build. An action naming no ability any build of the hero
-    /// has, or a list action naming no list, throws <see cref="InvalidOperationException"/>.
-    /// </summary>
     public static AplProgram Bind(AplActionLists lists, Hero hero)
     {
         var bound = lists.Lists.ToDictionary(kv => kv.Key, _ => new BoundAplList());
@@ -61,11 +43,6 @@ public sealed class AplProgram
         return new AplProgram(hero, bound.GetValueOrDefault(AplActionLine.DefaultList), bound.Values.ToArray());
     }
 
-    /// <summary>
-    /// Binds <paramref name="lists"/> to <paramref name="hero"/> as <see cref="Bind"/> does, with a log of every decision
-    /// (<see cref="Log"/>). Each step has its line and each expression its <see cref="AplProbe"/>, bound with the same
-    /// variables.
-    /// </summary>
     internal static AplProgram BindTraced(AplActionLists lists, Hero hero)
     {
         var sourceLines = lists.Lists.SelectMany(kv => kv.Value.Select(action => (List: kv.Key, Action: action)))
@@ -98,20 +75,11 @@ public sealed class AplProgram
         };
     }
 
-    /// <summary>The log of every decision, for a program bound with <see cref="BindTraced"/>; null otherwise.</summary>
     internal AplDecisionLog? Log { get; private init; }
 
-    /// <summary>
-    /// The time of the next decision after one that cast nothing: the next event, or the earliest time anything the lists
-    /// read can change with no event before it (<see cref="NextChange"/>), whichever comes first.
-    /// </summary>
     public SimTime NextDecision(SimulationContext ctx) =>
         Crossing.Earlier(ctx.Kernel.PeekNextTime() ?? SimTime.Infinite, NextChange(ctx));
 
-    /// <summary>
-    /// The earliest time after now at which a condition, a target selection or a <see cref="Ability.CanCast(SimulationContext)"/>
-    /// of any list can change with no event before it, or <see cref="SimTime.Infinite"/>.
-    /// </summary>
     public SimTime NextChange(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
@@ -124,7 +92,6 @@ public sealed class AplProgram
                 {
                     BoundAplAction action => action.NextChange(ctx),
                     BoundAplSwitchTarget switchTarget => switchTarget.NextChange(ctx),
-                    // A variable is set again at the next decision, so a change of its value is a change of what reads it.
                     BoundAplVariable variable => Crossing.Earlier(variable.Condition?.NextChange(ctx) ?? SimTime.Infinite,
                         variable.Value?.NextChange(ctx) ?? SimTime.Infinite),
                     _ => step.Condition?.NextChange(ctx) ?? SimTime.Infinite,
@@ -135,7 +102,6 @@ public sealed class AplProgram
         return Crossing.Later(now, next);
     }
 
-    // Null for an action naming no ability of the hero.
     private static BoundAplStep? BindStep(AplAction action, Hero hero, Dictionary<string, BoundAplList> lists, BoundVariables variables)
     {
         var condition = action.Condition == null ? null : BoundExpression.Bind(action.Condition, hero, variables);
@@ -166,14 +132,13 @@ public sealed class AplProgram
         }
         var targetIf = action.TargetIf == null ? null : new BoundTargetIf(action.TargetIf.Selection, BoundExpression.Bind(action.TargetIf.Expression, hero, variables));
         var interruptIf = action.InterruptIf == null ? null : BoundExpression.Bind(action.InterruptIf, hero, variables);
-        return new BoundAplAction(hero, ability, condition, targetIf, action.UseOffGcd, action.UseWhileCasting)
+        return new BoundAplAction(hero, ability, condition, targetIf, action.UseOffGcd, action.UseWhileCasting, action.TargetsMemberFor(ability))
         {
             InterruptIf = interruptIf,
             InterruptImmediate = action.InterruptImmediate,
         };
     }
 
-    // The abilities of every build of a hero in the catalog (with every weapon's), by the hero's class.
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, IReadOnlyList<AplName>> BuildAbilities = new();
 
     private static bool AnyBuildHas(Hero hero, string aplName)
@@ -184,23 +149,14 @@ public sealed class AplProgram
         return abilities.Any(a => a.Slug.Replace("_", "") == key);
     }
 
-    // The action that last cast a channeled ability: its channel is the hero's while the hero channels that ability.
     private BoundAplAction? _channelAction;
 
-    // The channel whose ticks the interrupt check has seen, and how many.
     private ActiveChannel? _seenChannel;
     private int _ticksSeen;
 
-    /// <summary>The action with an <c>interrupt_if</c> whose channel runs now; null when no such channel runs.</summary>
     private BoundAplAction? InterruptibleAction =>
         _hero.CurrentChannel is { } channel && _channelAction is { InterruptIf: not null } action && channel.Ability == action.Ability ? action : null;
 
-    /// <summary>
-    /// Stops the hero's channel when the action that started it has an <c>interrupt_if</c> that is true at the channel's
-    /// target, and an ability action above that action's line is ready to cast (<see cref="SimulationContext.InterruptChannel"/>).
-    /// Without <c>interrupt_immediate=1</c>, the check runs only right after a tick of the channel once the global cooldown
-    /// has ended. True when the channel stopped.
-    /// </summary>
     public bool TryInterrupt(SimulationContext ctx)
     {
         if (InterruptibleAction is not { } action) return false;
@@ -219,21 +175,13 @@ public sealed class AplProgram
         return ctx.InterruptChannel(_hero);
     }
 
-    /// <summary>The end of a scan for a ready action above a channel's line (<see cref="ReadyAbove"/>).</summary>
     private enum Scan
     {
-        /// <summary>The list ended with no ready action and without the channel's line.</summary>
         None,
-        /// <summary>A ready ability action comes before the channel's line.</summary>
         Ready,
-        /// <summary>The scan reached the channel's line first.</summary>
         Channel,
     }
 
-    // SimulationCraft's select_action with the channel's action as its context: the first ready ability action of the
-    // decision, as at the top of a decision with no hold, when it comes before the channel's own line. A variable action is
-    // left to the decision after the interrupt, so the scan changes no variable; a list action enters its list as a
-    // decision does.
     private static Scan ReadyAbove(SimulationContext ctx, BoundAplList? list, BoundAplAction channel)
     {
         if (list == null || list.Running) return Scan.None;
@@ -263,11 +211,6 @@ public sealed class AplProgram
         }
     }
 
-    /// <summary>
-    /// The next time <see cref="TryInterrupt"/> can stop the running channel: the next event (a tick is one), or with
-    /// <c>interrupt_immediate=1</c> also the time the condition can turn true with no event before it.
-    /// <see cref="SimTime.Infinite"/> when no channel with an <c>interrupt_if</c> runs.
-    /// </summary>
     public SimTime NextInterruptCheck(SimulationContext ctx)
     {
         if (InterruptibleAction is not { } action) return SimTime.Infinite;
@@ -276,10 +219,6 @@ public sealed class AplProgram
         return Crossing.Earlier(next, Crossing.Later(ctx.CurrentTime, action.InterruptChange(ctx, _hero.CurrentChannel!.Target)));
     }
 
-    /// <summary>
-    /// Casts the first ready candidate action for the hold on the hero (<see cref="HoldOf"/>), starting at
-    /// <see cref="AplActionLine.DefaultList"/>. False when nothing was cast.
-    /// </summary>
     public bool TryAct(SimulationContext ctx)
     {
         var hold = HoldOf(ctx);
@@ -290,8 +229,6 @@ public sealed class AplProgram
         return acted;
     }
 
-    // A list already running in this decision is skipped, so lists that name each other end. An ability action that is no
-    // candidate for the hold, and a switch_target while a cast or a channel runs, is skipped and left out of the trace.
     private bool TryAct<TTrace>(SimulationContext ctx, BoundAplList? list, AplDecisionHold hold, TTrace trace) where TTrace : struct, IAplDecisionTrace
     {
         if (list == null || list.Running) return false;
@@ -325,7 +262,6 @@ public sealed class AplProgram
                 }
                 if (step is BoundAplSwitchTarget switchTarget)
                 {
-                    // A decision while a cast or a channel runs skips the step.
                     if (hold == AplDecisionHold.Cast) continue;
                     trace.SwitchTarget(switchTarget, ctx);
                     switchTarget.Run(ctx);
@@ -354,40 +290,27 @@ public sealed class AplProgram
 
 }
 
-/// <summary>A list of a bound program. <see cref="Running"/> is set while a decision runs it.</summary>
 internal sealed class BoundAplList
 {
     public BoundAplStep[] Steps { get; set; } = [];
     public bool Running { get; set; }
 }
 
-/// <summary>
-/// One bound action line: an ability (<see cref="BoundAplAction"/>), a list action (<see cref="BoundAplListAction"/>), a
-/// <c>variable</c> (<see cref="BoundAplVariable"/>) or a <c>switch_target</c> (<see cref="BoundAplSwitchTarget"/>).
-/// </summary>
 public abstract class BoundAplStep
 {
     private protected BoundAplStep(BoundExpression? condition) => Condition = condition;
 
     public BoundExpression? Condition { get; }
 
-    /// <summary>The step's index in its traced fight's lines (<see cref="AplFightTrace.Lines"/>); set by <see cref="AplProgram.BindTraced"/>.</summary>
     internal int Line { get; set; } = -1;
 
-    /// <summary>The condition's probe, for a program bound with <see cref="AplProgram.BindTraced"/>.</summary>
     internal AplProbe? ConditionProbe { get; set; }
 
-    /// <summary>
-    /// The <c>target_if</c> expression's probe of an ability action or a <c>switch_target</c>, for a program bound with
-    /// <see cref="AplProgram.BindTraced"/>.
-    /// </summary>
     internal AplProbe? TargetIfProbe { get; set; }
 
-    /// <summary>True when the step has no condition or its condition is true at the current target.</summary>
     public bool ConditionHolds(SimulationContext ctx) => Condition == null || Condition.Evaluate(ctx);
 }
 
-/// <summary><c>run_action_list</c> or <c>call_action_list</c> bound to its list.</summary>
 public sealed class BoundAplListAction : BoundAplStep
 {
     internal BoundAplListAction(BoundAplList list, AplListAction kind, BoundExpression? condition) : base(condition)
@@ -400,7 +323,6 @@ public sealed class BoundAplListAction : BoundAplStep
     public AplListAction Kind { get; }
 }
 
-/// <summary>A <c>variable</c> action bound to its variable. Running it sets the variable; it casts nothing.</summary>
 public sealed class BoundAplVariable : BoundAplStep
 {
     private readonly BoundVariableSlot _slot;
@@ -415,7 +337,6 @@ public sealed class BoundAplVariable : BoundAplStep
 
     public BoundExpression? Value { get; }
 
-    /// <summary>The variable's value in the fight of <paramref name="ctx"/>.</summary>
     internal double Read(SimulationContext ctx) => _slot.Read(ctx);
 
     public void Run(SimulationContext ctx)
@@ -431,17 +352,8 @@ public sealed class BoundAplVariable : BoundAplStep
     }
 }
 
-/// <summary>
-/// A <c>target_if</c> bound to its hero: the pick among the enemies in combat (<see cref="Select"/>) and the time the pick
-/// can change (<see cref="NextChange"/>), for an ability action's cast and for a <c>switch_target</c>.
-/// </summary>
 internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpression Expression)
 {
-    /// <summary>
-    /// The earliest time the pick among <paramref name="candidates"/> can change: a candidate's truth for <c>first</c>; for
-    /// <c>min</c> and <c>max</c>, the end of a candidate's curve or the first millisecond the pick differs where two
-    /// candidates' values cross.
-    /// </summary>
     public SimTime NextChange(SimulationContext ctx, IReadOnlyList<EnemyTarget> candidates)
     {
         var (selection, expression) = this;
@@ -467,7 +379,6 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
         {
             ctx.Player.CurrentTarget = current;
         }
-        // Values that hold until their curves end cannot cross before.
         if (level) return next;
         var curves = new TimeCurve[candidates.Count];
         try
@@ -501,7 +412,6 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
         return next;
     }
 
-    /// <summary>The <c>min</c> or <c>max</c> pick among <paramref name="candidates"/> at <paramref name="time"/>, as <see cref="Select"/> picks it now.</summary>
     private EnemyTarget? PickAt(SimulationContext ctx, IReadOnlyList<EnemyTarget> candidates, SimTime time)
     {
         var (selection, expression) = this;
@@ -528,16 +438,11 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
         return best;
     }
 
-    /// <summary>
-    /// The pick among <paramref name="candidates"/>, as <see cref="AplTargetIf.Select"/> picks it: null when <c>first</c>
-    /// finds no enemy.
-    /// </summary>
     public EnemyTarget? Select(SimulationContext ctx, IReadOnlyList<EnemyTarget> candidates)
     {
         var (selection, expression) = this;
         EnemyTarget? best = null;
         double bestValue = 0;
-        // By index: a foreach over the list interface allocates its enumerator.
         for (int i = 0; i < candidates.Count; i++)
         {
             var enemy = candidates[i];
@@ -556,7 +461,6 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
         return best;
     }
 
-    /// <summary>NextChange of <paramref name="expression"/> with <paramref name="target"/> as the hero's current target, then restored (as <see cref="EvaluateAt"/>).</summary>
     public static SimTime ChangeAt(SimulationContext ctx, EnemyTarget? target, BoundExpression expression)
     {
         var current = ctx.Player.CurrentTarget;
@@ -572,10 +476,6 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
         }
     }
 
-    /// <summary>
-    /// <paramref name="expression"/> with <paramref name="target"/> as the hero's current target, then restored (as
-    /// <see cref="AplAction.AtTarget"/>, without a closure).
-    /// </summary>
     public static bool EvaluateAt(SimulationContext ctx, EnemyTarget? target, BoundExpression expression)
     {
         var current = ctx.Player.CurrentTarget;
@@ -606,10 +506,6 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
         }
     }
 
-    /// <summary>
-    /// The pick among the party members <paramref name="candidates"/>, as <see cref="AplTargetIf.SelectMember"/> picks it,
-    /// each candidate the member <c>member.*</c> reads in turn: null when <c>first</c> finds no member.
-    /// </summary>
     public PartyMember? SelectMember(SimulationContext ctx, List<PartyMember> candidates)
     {
         var (selection, expression) = this;
@@ -642,10 +538,6 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
         return best;
     }
 
-    /// <summary>
-    /// The earliest time the pick among the party members <paramref name="candidates"/> can change, as
-    /// <see cref="NextChange(SimulationContext, IReadOnlyList{EnemyTarget})"/> has it for enemies.
-    /// </summary>
     public SimTime MemberNextChange(SimulationContext ctx, List<PartyMember> candidates)
     {
         var (selection, expression) = this;
@@ -675,8 +567,6 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
         return MemberCrossing(ctx, candidates, next);
     }
 
-    // A method of its own, so MemberNextChange allocates the closure only for values that cross: a closure's captures are
-    // allocated where their scope begins.
     private SimTime MemberCrossing(SimulationContext ctx, List<PartyMember> candidates, SimTime next)
     {
         var expression = Expression;
@@ -714,7 +604,6 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
         return next;
     }
 
-    /// <summary>The <c>min</c> or <c>max</c> pick among the members <paramref name="candidates"/> at <paramref name="time"/>.</summary>
     private PartyMember? MemberPickAt(SimulationContext ctx, List<PartyMember> candidates, SimTime time)
     {
         var (selection, expression) = this;
@@ -741,7 +630,6 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
         return best;
     }
 
-    /// <summary><paramref name="read"/> with <paramref name="member"/> as the member <c>member.*</c> reads, then restored.</summary>
     public static T AtMember<T>(SimulationContext ctx, PartyMember? member, BoundExpression expression, Func<BoundExpression, SimulationContext, T> read)
     {
         var current = ctx.AplMember;
@@ -757,63 +645,47 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
     }
 }
 
-/// <summary>An ability action bound to its ability, with the same target selection, condition and cast as <see cref="AplAction"/>.</summary>
 public sealed class BoundAplAction : BoundAplStep
 {
     private readonly Hero _hero;
     private readonly BoundTargetIf? _targetIf;
 
     internal BoundAplAction(Hero hero, Ability ability, BoundExpression? condition, BoundTargetIf? targetIf, bool useOffGcd = false,
-        bool useWhileCasting = false) : base(condition)
+        bool useWhileCasting = false, bool targetsMember = false) : base(condition)
     {
         _hero = hero;
         Ability = ability;
         _targetIf = targetIf;
         UseOffGcd = useOffGcd;
         UseWhileCasting = useWhileCasting;
-        if (ability.TargetKind is AbilityTargetKind.LivingMember or AbilityTargetKind.DeadMember)
+        if (targetsMember || AplAction.TargetsMember(ability))
         {
             _candidates = [];
             _deadMembers = ability.TargetKind == AbilityTargetKind.DeadMember;
         }
     }
 
-    // The party members target_if ranges over, filled again at each read; null for an ability with no party member target.
     private readonly List<PartyMember>? _candidates;
     private readonly bool _deadMembers;
 
-    /// <summary>
-    /// True for an ability with a party member target (<see cref="AbilityTargetKind.LivingMember"/>,
-    /// <see cref="AbilityTargetKind.DeadMember"/>): <c>target_if</c> picks a member, and <c>member.*</c> reads it.
-    /// </summary>
     internal bool TargetsMember => _candidates != null;
 
     public Ability Ability { get; }
 
-    /// <summary><c>use_off_gcd=1</c>.</summary>
     public bool UseOffGcd { get; }
 
-    /// <summary><c>use_while_casting=1</c>.</summary>
     public bool UseWhileCasting { get; }
 
-    /// <summary><c>interrupt_if=&lt;expr&gt;</c>: the condition that stops the channel the action started; null for none.</summary>
     public BoundExpression? InterruptIf { get; init; }
 
-    /// <summary><c>interrupt_immediate=1</c>.</summary>
     public bool InterruptImmediate { get; init; }
 
-    /// <summary>True when <see cref="InterruptIf"/> is true at <paramref name="target"/>, the channel's target.</summary>
     internal bool InterruptHolds(SimulationContext ctx, EnemyTarget? target) =>
         InterruptIf != null && BoundTargetIf.EvaluateAt(ctx, target, InterruptIf);
 
-    /// <summary>The next time <see cref="InterruptIf"/> at <paramref name="target"/> can change with no event before it.</summary>
     internal SimTime InterruptChange(SimulationContext ctx, EnemyTarget? target) =>
         InterruptIf == null ? SimTime.Infinite : BoundTargetIf.ChangeAt(ctx, target, InterruptIf);
 
-    /// <summary>
-    /// True when the action is a candidate in a decision under <paramref name="hold"/>. During a cast or a channel only an
-    /// ability that ignores the global cooldown is one: any other cast ends the channel or is refused.
-    /// </summary>
     public bool IsCandidate(AplDecisionHold hold) => hold switch
     {
         AplDecisionHold.GlobalCooldown => UseOffGcd,
@@ -821,7 +693,6 @@ public sealed class BoundAplAction : BoundAplStep
         _ => true,
     };
 
-    /// <summary>The <c>target_if</c> selection, or null for an action with none.</summary>
     internal AplTargetSelection? TargetSelection => _targetIf?.Selection;
 
     public bool CanExecute(SimulationContext ctx)
@@ -832,7 +703,6 @@ public sealed class BoundAplAction : BoundAplStep
         return Ability.CanCast(ctx);
     }
 
-    // An action with a party member target: its member, then its condition with member.* reading that member.
     private bool CanExecuteOnMember(SimulationContext ctx)
     {
         if (!TrySelectMember(ctx, out var member)) return false;
@@ -840,11 +710,6 @@ public sealed class BoundAplAction : BoundAplStep
         return Ability.CanCast(ctx);
     }
 
-    /// <summary>
-    /// The party member of an action with a party member target (<see cref="TargetsMember"/>): the <c>target_if</c> pick
-    /// among the living members, or among the dead members for <see cref="AbilityTargetKind.DeadMember"/>. With no
-    /// <c>target_if</c>, the hero's member, or the first dead member. False when there is no such member.
-    /// </summary>
     internal bool TrySelectMember(SimulationContext ctx, out PartyMember? member)
     {
         if (_targetIf == null && !_deadMembers)
@@ -857,7 +722,6 @@ public sealed class BoundAplAction : BoundAplStep
         return member != null;
     }
 
-    /// <summary>The members <c>target_if</c> ranges over now: the living members, or the dead members for <see cref="AbilityTargetKind.DeadMember"/>, in party order.</summary>
     internal List<PartyMember> MemberCandidates(SimulationContext ctx)
     {
         var candidates = _candidates!;
@@ -870,10 +734,6 @@ public sealed class BoundAplAction : BoundAplStep
         return candidates;
     }
 
-    /// <summary>
-    /// Starts the action's ability, or has the engine's reason for refusing it. The cast sets the hasted global cooldown
-    /// (<see cref="SimulationContext.BeginCast"/>).
-    /// </summary>
     public CastAttempt Execute(SimulationContext ctx)
     {
         if (_candidates != null)
@@ -892,10 +752,6 @@ public sealed class BoundAplAction : BoundAplStep
         return ctx.BeginCast(_hero, Ability, target);
     }
 
-    /// <summary>
-    /// The earliest time after now at which the action's target selection, its condition at its target or its ability's
-    /// <see cref="Ability.CanCast(SimulationContext)"/> can change with no event before it.
-    /// </summary>
     internal SimTime NextChange(SimulationContext ctx)
     {
         var next = Ability.NextCastChange(ctx);
@@ -910,7 +766,6 @@ public sealed class BoundAplAction : BoundAplStep
         return next;
     }
 
-    // The earliest change of the member pick, and of the condition at the member picked.
     private SimTime MemberNextChange(SimulationContext ctx)
     {
         var next = SimTime.Infinite;
@@ -927,10 +782,6 @@ public sealed class BoundAplAction : BoundAplStep
         return next;
     }
 
-    /// <summary>
-    /// Target of the cast: the <c>target_if</c> pick among the active enemies, otherwise the current target (null when
-    /// there are no enemies). False when <c>target_if</c> finds no enemy.
-    /// </summary>
     internal bool TrySelectTarget(SimulationContext ctx, out EnemyTarget? target)
     {
         var active = ctx.ActiveEnemies;

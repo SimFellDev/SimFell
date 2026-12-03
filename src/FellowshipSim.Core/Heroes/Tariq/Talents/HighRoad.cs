@@ -2,11 +2,6 @@ using FellowshipSim.Core.Heroes.Tariq.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Tariq.Talents;
 
-/// <summary>
-/// Talent 441: "When your Leap Smash ability does not hit an enemy, its cooldown is reduced. When your Leap
-/// Smash ability hits at least one enemy, you gain Fury." (Game data: a share of
-/// maximum Fury.)
-/// </summary>
 public partial class HighRoad : Talent
 {
     public const double FuryGain = 20.0;
