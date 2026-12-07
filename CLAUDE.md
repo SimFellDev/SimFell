@@ -41,6 +41,9 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles
 # a tank's or a healer's sim on a whole-fight file's dungeon, party and damage pattern; --print-profile writes the profile
 dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles/Xavian/PROFILE.simc --import-fight data/fights/<report>_fight<N>.raw.json --player <name> --iterations 100
 
+# the balance report: one sim of each hero on the built-in Default dungeon, as text, JSON or an HTML page (--profile <Hero>=<file> replaces one hero's profile)
+dotnet run --project src/FellowshipSim.Cli -c Release -- balance --iterations 1000 --threads 4 --format html --output balance.html
+
 # all tests (also replays every fight in data/fights and rewrites its review page)
 dotnet test -c Release
 
@@ -83,7 +86,8 @@ or the desktop app).
   outcome (crit, proc, spread, travel time), each hit's damage (`Land`) and each periodic tick's time with a damage log ID
   (`TickAt`) go through `IOutcomeSource`. `RandomOutcomeSource` rolls dice;
   `LogOutcomeSource` (exact replay) and `FreeDiceOutcomeSource` (free dice) in FellowshipSim.Engine are the other two.
-  `Import/SimcProfile` reads and writes `.simc` character profiles. A sim's profile (`FellowshipSim.Engine/SimProfile`) is
+  `Import/SimcProfile` reads and writes `.simc` character profiles. `Import/BalanceProfiles` reads each hero's
+  balance profile, the embedded `Heroes/<Hero>/Profiles/Balance.simc`, as `DefaultActionLists` reads `ActionLists`. A sim's profile (`FellowshipSim.Engine/SimProfile`) is
   the character's lines and action list, the `SimSettings` lines and a dungeon fight's dungeon lines, in any order. The
   last line of a setting wins, and the last dungeon replaces the ones before. The Sim page writes every option into it, a
   sim's job is that text alone, and the CLI's options are lines added at its end.
@@ -105,7 +109,11 @@ or the desktop app).
   file as one of its players, with an unreadable fight's problem in its `ImportedProfile`. `Replay/` has replay-script building from a logged fight, exact
   replay, free dice, their HTML review pages, and everything a replay needs to read a log (`LogResources`,
   `ProcEvidence`, `ClassTuningHistory`, `PartyBuffs`); none of it is in Core. `Jobs/SimJobQueue` runs sims and reviews
-  as jobs with progress, a few at once, the rest queued.
+  as jobs with progress, a few at once, the rest queued. `Balance/` is the balance report: `BalancePlan` has an entry
+  (`BalanceEntry`) for each `Catalog` hero and writes its sim's profile (the profile, the `Default` dungeon and the
+  settings' lines, with `incoming_damage=true` for a tank or a healer), `BalanceRun` sims the entries through
+  `ISimEngine` into a `BalanceReport` of `BalanceRow`s (DPS, HPS and DTPS), and `BalanceReportWriter` writes it as one
+  HTML page.
 - **FellowshipSim.EngineServer** is `LocalSimEngine` over HTTP. A sim streams NDJSON (`SimStreamLine`). Every request
   needs the bearer `EngineKey`; AppHost generates it per run and gives it to FellowshipSim.Service alone.
 - **FellowshipSim.UI** (Razor class library) has every page, component and style, and the app services: `ReplayLibrary`
@@ -162,7 +170,8 @@ or the desktop app).
   runtime downloads each file itself.
 - **FellowshipSim.Cli** is `simfell`: one `LocalSimEngine.SimulateAsync` of a `.simc` profile, result on stdout,
   progress on stderr. `--import-fight` and `--player` import a whole-fight file's dungeon, party and pattern into the
-  profile first, and `--print-profile` writes the profile in place of the sim.
+  profile first, and `--print-profile` writes the profile in place of the sim. `simfell balance` (`BalanceOptions`,
+  `BalanceCommand`) runs `BalanceRun` and writes the `BalanceReport` as text (`BalanceTextTable`), JSON or HTML.
 - **FellowshipSim.LanguageServer** is the language server of `.simc` files over stdio, for the VS Code extension in
   `src/FellowshipSim.VsCode` (`vscode-languageclient`, packaged per platform with the server self-contained in it). It
   has the APL Editor's check (`AplListCheck`) as semantic tokens and diagnostics, and its completion list

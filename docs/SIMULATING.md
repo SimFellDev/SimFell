@@ -547,3 +547,43 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile imported.simc
 ```
 
 Replace `PROFILE`, `REPORT_fightN` and `NAME` with your profile, the fight's file and the logged player's name.
+
+## Balance report
+
+```
+dotnet run --project src/FellowshipSim.Cli -c Release -- balance --iterations 1000 --threads 4 --format html --output balance.html
+```
+
+`simfell balance` sims each hero of `Catalog` once and writes the balance report: a text table, the `BalanceReport` record
+as JSON, or a static HTML page with a bar chart for each stat. The Release workflow's web app job writes the page and the
+JSON to the site at `reports/balance.html` and `reports/balance.json` with 5,000 iterations. The report needs no `data/`
+folder. Progress is on stderr and Ctrl+C cancels the run (exit code 130). The options are the following:
+
+- `--iterations <n>`: fights of each hero (default 1,000). With `--target-error`, the most fights
+- `--target-error <pct>`: ends a hero's sim once the margin of error of its mean DPS at 95% confidence is below this
+  percent of the mean (default 0: every iteration)
+- `--seed <n>`: seed of each hero's first fight (default 1)
+- `--threads <n>`: most threads the fights use (default 80% of the logical processors)
+- `--profile <Hero>=<file>`: the profile file in place of the hero's balance profile. The file's name without its
+  extension is the profile's name in the report. The option is repeatable, once for each hero
+- `--format <text|json|html>`: the report's format (default `text`)
+- `--output <file>`: the file the report is written to, in a folder created when it does not exist (default: stdout)
+
+**Builds.** Each hero's balance profile is `src/FellowshipSim.Core/Heroes/<Hero>/Profiles/Balance.simc`, an embedded
+resource (`BalanceProfiles`) with the hero's character lines and its `Default` action list. A `--profile` file replaces
+one hero's profile for the run, so a build under discussion is measured against the other heroes' built-in profiles.
+
+**Fight.** Each hero's sim is its profile, the built-in `Default` dungeon's lines (`DefaultDungeons.Default`) and the
+options' setting lines, so every hero fights the same dungeon. A hero with role tank or healer has the line
+`incoming_damage=true`, which gives the standard party (`StandardParty`) and the default damage pattern
+(`DamagePatternDefaults`). The heroes' sims run in turn, each at the thread count.
+
+**Bars.** One sim of each hero gives every bar of that hero, so a tank's DPS, HPS and DTPS come from the same fights.
+
+- **Damage per second** (`SimResult.MeanDps`): a bar for each hero, highest first.
+- **Healing per second** (`MeanHps`): a bar for each healer and for each tank, highest first in each group.
+- **Damage taken per second** (`MeanDtps`): a bar for each tank, lowest first.
+
+The text table has a row for each hero with its role, DPS, HPS and DTPS, highest DPS first, and `-` for a stat the hero
+has no bar for. The HTML page has the same three charts, then a table with each hero's role, profile name, DPS and its
+margin of error, HPS, DTPS, iterations and the sim's whole profile text.
