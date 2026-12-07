@@ -1,11 +1,10 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
-using FellowshipSim.Core.Domain;
 
-namespace FellowshipSim.Engine.BulkSim;
+namespace FellowshipSim.Engine;
 
-public static class BulkSimReportWriter
+public static class SimProfileReportWriter
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -53,11 +52,11 @@ tr.profile-row td{padding:6px 0 12px;border:none}
 }
 """;
 
-    public static string Write(BulkSimReport report)
+    public static string Render(SimProfileReport report)
     {
         var sb = new StringBuilder();
         sb.Append("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
-        sb.Append("<title>Bulk sim · ").Append(E(report.Patch.Name)).Append("</title>\n<style>\n").Append(Style).Append("</style></head><body><main>\n");
+        sb.Append("<title>Sim results · ").Append(E(report.Patch.Name)).Append("</title>\n<style>\n").Append(Style).Append("</style></head><body><main>\n");
         Head(sb, report);
 
         var rows = report.Rows;
@@ -75,9 +74,9 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         return sb.ToString();
     }
 
-    private static void Head(StringBuilder sb, BulkSimReport report)
+    private static void Head(StringBuilder sb, SimProfileReport report)
     {
-        sb.Append("<header><h1>Bulk sim</h1>\n<p class=\"meta\">");
+        sb.Append("<header><h1>Sim results</h1>\n<p class=\"meta\">");
         sb.Append("<span>Patch ").Append(E(report.Patch.Name)).Append("</span>");
         sb.Append("<span>").Append(E(report.CreatedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", Inv))).Append(" UTC</span></p>\n");
         var shared = SharedSettings(report.Rows);
@@ -90,7 +89,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         sb.Append("</header>\n");
     }
 
-    private static List<string> SharedSettings(IReadOnlyList<BulkSimRow> rows)
+    private static List<string> SharedSettings(IReadOnlyList<SimProfileReportRow> rows)
     {
         var settings = rows.Select(r => SimProfile.Parse(r.Profile).Settings).ToList();
         var shared = new List<string>();
@@ -107,8 +106,8 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         ? [dungeon.Name, dungeon.Level?.Label ?? $"Difficulty {dungeon.Difficulty.ToString("N0", Inv)}"]
         : [settings.TargetCount == 1 ? "1 training dummy" : $"{settings.TargetCount.ToString("N0", Inv)} training dummies", $"{settings.DurationSeconds.ToString("0.###", Inv)} s"];
 
-    private static void Chart(StringBuilder sb, BulkSimReport report, string id, string heading,
-        IReadOnlyList<(string? Group, List<(BulkSimRow Row, double Value)> Bars)> groups)
+    private static void Chart(StringBuilder sb, SimProfileReport report, string id, string heading,
+        IReadOnlyList<(string? Group, List<(SimProfileReportRow Row, double Value)> Bars)> groups)
     {
         double max = groups.SelectMany(g => g.Bars).Select(b => b.Value).DefaultIfEmpty(0).Max();
         sb.Append("<section id=\"").Append(id).Append("\"><h2>").Append(E(heading)).Append("</h2>\n");
@@ -134,7 +133,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         sb.Append("</section>\n");
     }
 
-    private static void Table(StringBuilder sb, BulkSimReport report)
+    private static void Table(StringBuilder sb, SimProfileReport report)
     {
         sb.Append("<section id=\"profiles\"><h2>Profiles</h2>\n<div class=\"scroll\"><table><thead><tr>");
         sb.Append("<th>Hero</th><th>Role</th><th>Profile</th><th class=\"num\">DPS</th><th class=\"num\">HPS</th><th class=\"num\">DTPS</th><th class=\"num\">Iterations</th>");
