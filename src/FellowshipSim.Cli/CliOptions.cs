@@ -11,8 +11,6 @@ namespace FellowshipSim.Cli;
 public sealed record CliOptions(IReadOnlyList<string> ProfilePaths, IReadOnlyList<string> Lines, CliOutputFormat Format, string? ImportFightPath = null,
     string? Player = null, bool PrintProfile = false, string? OutputPath = null)
 {
-    public string ProfilePath => ProfilePaths[0];
-
     public async Task<(SimProfile Sim, bool CurrentPatch)> ImportAsync(string profileText, LocalSimEngine engine, CancellationToken ct = default)
     {
         var sim = Read(profileText);
@@ -68,12 +66,12 @@ public sealed record CliOptions(IReadOnlyList<string> ProfilePaths, IReadOnlyLis
         (iterations=, duration=, a dungeon's lines and the rest the Sim page writes) are the defaults of the options below:
         each sim setting option is a line added at the end of the profile, and the last line of a setting is the setting.
 
-        Two or more --profile options are a bulk sim: the profiles sim in turn, each as its own sim with the same options,
-        and the result is one row for each profile with its hero, role, DPS, HPS and DTPS.
+        Two or more --profile options sim the profiles in turn, each as its own sim with the same options. Their result
+        is one row for each profile with its hero, role, DPS, HPS and DTPS.
 
         Options:
           --profile <file>      Profile to simulate (required). A relative path is relative to the current directory.
-                                Repeatable, once for each profile of a bulk sim.
+                                Repeatable, once for each profile.
           --iterations <n>      Fights (default {DefaultSettings.Iterations}). With --target-error, the most fights (default {SimProfile.DefaultTargetErrorIterations:N0}).
           --target-error <pct>  Ends the sim once the margin of error of the mean DPS at 95% confidence is below this
                                 percent of the mean, checked from {DpsMoments.TargetErrorMinimumFights} fights on (default 0: every iteration).
@@ -97,8 +95,9 @@ public sealed record CliOptions(IReadOnlyList<string> ProfilePaths, IReadOnlyLis
           --print-profile       Writes the profile the sim runs to stdout, with the options' and imported lines, and runs
                                 no sim.
           --format <text|json|html>
-                                Result format (default text). json is the SimResult record, and a bulk sim's is the
-                                BulkSimReport record. html is a bulk sim's page, with a bar chart for each stat.
+                                Result format (default text). json is the SimResult record of one profile and the
+                                SimProfileReport record of two or more. html is a page with a row for each profile
+                                and a bar chart for each stat.
           --output <file>       Writes the result to this file, in a folder created when it does not exist (default: stdout).
           -h, --help            This text.
 
@@ -176,7 +175,6 @@ public sealed record CliOptions(IReadOnlyList<string> ProfilePaths, IReadOnlyLis
         if (importFight != null && dungeon) throw new CliUsageException("--dungeon and --import-fight both set the dungeon: give one of them.");
         if (profiles.Count > 1 && importFight != null) throw new CliUsageException($"--import-fight is a fight for one profile, and there are {profiles.Count} --profile options.");
         if (profiles.Count > 1 && printProfile) throw new CliUsageException($"--print-profile writes one profile, and there are {profiles.Count} --profile options.");
-        if (profiles.Count == 1 && format == CliOutputFormat.Html) throw new CliUsageException("--format html is the page of a bulk sim: give two or more --profile options.");
         return new CliOptions(profiles, lines, format, importFight, player, printProfile, output);
     }
 
