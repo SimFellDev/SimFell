@@ -3,6 +3,15 @@ using FellowshipSim.Cli;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 
+using var cancel = new CancellationTokenSource();
+Console.CancelKeyPress += (_, e) =>
+{
+    e.Cancel = true;
+    cancel.Cancel();
+};
+
+if (args.Length > 0 && args[0] == BalanceCommand.Name) return await BalanceCommand.RunAsync(args[1..], cancel.Token);
+
 CliOptions? options;
 try
 {
@@ -68,13 +77,6 @@ if (string.IsNullOrWhiteSpace(profile.ActionList))
     Console.Error.WriteLine($"simfell: {path} has no actions lines, so the hero casts nothing.");
     return 1;
 }
-
-using var cancel = new CancellationTokenSource();
-Console.CancelKeyPress += (_, e) =>
-{
-    e.Cancel = true;
-    cancel.Cancel();
-};
 
 var progress = new ProgressLine(Console.Error);
 SimResult result;

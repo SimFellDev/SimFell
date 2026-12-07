@@ -83,6 +83,9 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
           --format <text|json>  Result format on stdout (default text). json is the SimResult record.
           -h, --help            This text.
 
+        Commands:
+          simfell balance       Sims every hero's balance profile and writes the balance report (simfell balance --help).
+
         Progress is on stderr. Ctrl+C cancels the sim (exit code 130).
         """;
 
@@ -103,11 +106,7 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
                 continue;
             }
 
-            int eq = arg.IndexOf('=');
-            string name = eq < 0 ? arg : arg[..eq];
-            string value = eq >= 0 ? arg[(eq + 1)..]
-                : i + 1 < args.Count && !args[i + 1].StartsWith("--", StringComparison.Ordinal) ? args[++i]
-                : throw new CliUsageException($"{name} needs a value.");
+            (string name, string value) = Option(args, ref i);
             switch (name)
             {
                 case "--profile": profile = value; break;
@@ -153,6 +152,17 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
         return new CliOptions(profile, lines, format, importFight, player, printProfile);
     }
 
+    internal static (string Name, string Value) Option(IReadOnlyList<string> args, ref int i)
+    {
+        string arg = args[i];
+        int eq = arg.IndexOf('=');
+        string name = eq < 0 ? arg : arg[..eq];
+        string value = eq >= 0 ? arg[(eq + 1)..]
+            : i + 1 < args.Count && !args[i + 1].StartsWith("--", StringComparison.Ordinal) ? args[++i]
+            : throw new CliUsageException($"{name} needs a value.");
+        return (name, value);
+    }
+
     private static string Line(string key, double value) => $"{key}={value.ToString(CultureInfo.InvariantCulture)}";
 
     private static DungeonProfile Dungeon(string value)
@@ -168,7 +178,7 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
         }
     }
 
-    private static int Integer(string name, string value, int min) =>
+    internal static int Integer(string name, string value, int min) =>
         int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n) && n >= min
             ? n
             : throw new CliUsageException(min == int.MinValue ? $"{name} is a whole number, not '{value}'." : $"{name} is a whole number of at least {min}, not '{value}'.");
@@ -178,7 +188,7 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
             ? ms
             : throw new CliUsageException($"{name} is a number of milliseconds of at least 0, not '{value}'.");
 
-    private static double Percent(string name, string value) =>
+    internal static double Percent(string name, string value) =>
         double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double p) && p >= 0 && double.IsFinite(p)
             ? p
             : throw new CliUsageException($"{name} is a percent of at least 0, not '{value}'.");
