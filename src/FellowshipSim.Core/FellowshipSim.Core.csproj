@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Heroes\*\ActionLists\*.simc" />
+    <EmbeddedResource Include="Heroes\*\Profiles\*.simc" />
     <EmbeddedResource Include="Dungeons\*.simc" />
   </ItemGroup>
 

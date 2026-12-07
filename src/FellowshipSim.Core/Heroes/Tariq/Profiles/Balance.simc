@@ -1,0 +1,44 @@
+tariq="Balance"
+primary_stat=254
+stamina=358
+armor=674
+crit=30.79%
+haste=20.34%
+expertise=21.75%
+spirit=22.74%
+talents=them_bones/high_road/square_hammer/sledgehammer/mouth_for_war/bloodline/ride_the_lightning/far_beyond_driven/schism
+aspects=brave_machinations:2/ruby_storm:1/amethyst_splinters:2
+sigils=vengeful_soul:3/patient_soul:1/inspired_allegiance:1/kindling:2/hunters_focus:1
+protective_enchant=the_mountain:1/the_beetle:1/the_dragon:1
+glyphs=the_subduer:2/the_trickster:2/the_monarch:1
+gems=sapphire:1500/emerald:375/ruby:375/diamond:375
+legendary=executioners_grin,id=5900
+weapon=fateful_arms
+
+actions+=/thunder_call
+actions+=/call_action_list,name=fated_strike_pre_sequence_into_fated_strike,if=cooldown.fated_strike.ready
+actions+=/raging_tempest,if=!(cooldown.fated_strike.remains <= 5 & weapon_trait.visions_of_grandeur) | !weapon.fated_strike | !weapon_trait.visions_of_grandeur
+actions+=/leap_smash,if=fury.deficit >= 15 | !talent.high_road
+actions+=/voidbringers_touch
+actions+=/sahrils_wrath,if=buff.thunder_call.up | buff.raging_tempest.up
+actions+=/focused_wrath,if=buff.focused_wrath.stack < 2 & (((buff.thunder_call.remains >= 8 | buff.raging_tempest.remains >= 8 | cooldown.thunder_call.remains <= buff.raging_tempest.remains) & !buff.the_philosopher.up & blessing.the_philosopher) | ((buff.thunder_call.up | buff.raging_tempest.up) & (buff.schism__hammer_storm.stack = 2 | (!talent.schism & !blessing.the_philosopher))))
+actions+=/culling_strike,if=active_enemies <= 20
+actions+=/call_action_list,name=spenders,if=!talent.schism
+actions+=/heavy_strike,if=fury.deficit >= 12
+actions+=/call_action_list,name=spenders,if=buff.thunder_call.up | buff.raging_tempest.up
+actions+=/chain_lightning,if=talent.thunderstruck
+actions+=/face_breaker,if=fury.deficit >= 7
+actions+=/chain_lightning
+actions+=/call_action_list,name=spenders
+actions+=/wild_swing,if=fury.deficit >= 3 & (!(buff.the_vehement.stack = 5) | !blessing.the_vehement | active_enemies = 1)
+actions.precombat+=/snapshot_stats
+actions.spenders+=/hammer_storm,if=talent.schism & buff.schism__hammer_storm.at_max_stacks & active_enemies > 1
+actions.spenders+=/hammer_storm,if=talent.schism & buff.schism__hammer_storm.up & active_enemies > 1 & debuff.slayers_mosh.remains > gcd & (buff.thunder_call.up | buff.raging_tempest.up)
+actions.spenders+=/hammer_storm,if=talent.schism & buff.schism__hammer_storm.up & active_enemies > 1 & (buff.thunder_call.remains < gcd * 2 | buff.raging_tempest.remains < gcd * 2)
+actions.spenders+=/hammer_storm,if=talent.schism & buff.schism__hammer_storm.up & active_enemies = 1 & buff.focused_wrath.up
+actions.spenders+=/hammer_storm,if=!talent.schism & active_enemies >= 3
+actions.spenders+=/skull_crusher,if=(talent.schism & !(buff.schism__hammer_storm.at_max_stacks & active_enemies > 1)) | (!talent.schism & active_enemies <= 2)
+actions.fated_strike_pre_sequence_into_fated_strike+=/hammer_storm,if=buff.schism__hammer_storm.at_max_stacks & fury > 85 & cooldown.leap_smash.ready & talent.high_road
+actions.fated_strike_pre_sequence_into_fated_strike+=/skull_crusher,if=fury > 85 & cooldown.leap_smash.ready & talent.high_road
+actions.fated_strike_pre_sequence_into_fated_strike+=/leap_smash,if=fury.deficit >= 15 & talent.high_road
+actions.fated_strike_pre_sequence_into_fated_strike+=/fated_strike
