@@ -64,6 +64,23 @@ public class BalanceRunTests
         Assert.Equal(JsonSerializer.Serialize(first with { CreatedAt = default }, Web), JsonSerializer.Serialize(second with { CreatedAt = default }, Web));
     }
 
+    [Theory]
+    [InlineData("Elarion")]
+    [InlineData("Helena")]
+    public async Task A_Sim_Of_A_Rows_Profile_Text_Has_The_Rows_Numbers(string hero)
+    {
+        var builtIn = BalancePlan.For(Settings);
+        var plan = builtIn with { Entries = [builtIn.Entries.Single(e => e.Hero == hero)] };
+
+        var row = Assert.Single((await BalanceRun.RunAsync(_engine, plan)).Rows);
+        var sim = SimProfile.Parse(row.Profile);
+        var result = await _engine.SimulateAsync(sim.Profile, sim.Settings, null);
+
+        Assert.Equal(row.Dps, result.MeanDps);
+        if (row.Hps != null) Assert.Equal(row.Hps, result.MeanHps);
+        if (row.Dtps != null) Assert.Equal(row.Dtps, result.MeanDtps);
+    }
+
     [Fact]
     public void A_Balance_Report_Reads_Back_From_Its_Json()
     {

@@ -37,7 +37,7 @@ public sealed record BalancePlan(BalanceSettings Settings, IReadOnlyList<Balance
         SimProfile sim;
         try
         {
-            sim = SimProfile.Parse(text.ToString());
+            sim = SimProfile.Parse(SimProfile.Parse(text.ToString()).Format());
         }
         catch (FormatException e)
         {

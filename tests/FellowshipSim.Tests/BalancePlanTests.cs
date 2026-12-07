@@ -23,6 +23,18 @@ public class BalancePlanTests
     }
 
     [Fact]
+    public void Each_Built_In_Sim_Profiles_Text_Parses_To_The_Same_Text()
+    {
+        var plan = BalancePlan.For(Settings);
+
+        Assert.All(plan.Entries, entry =>
+        {
+            string text = plan.SimProfileOf(entry).Format();
+            Assert.Equal(text, SimProfile.Parse(text).Format());
+        });
+    }
+
+    [Fact]
     public void Incoming_Damage_Is_On_For_Tanks_And_Healers_Alone()
     {
         var plan = new BalancePlan(Settings, BalanceFixture.Entries);
