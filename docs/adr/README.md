@@ -172,7 +172,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0145. SimcFile splits a .simc file into an action list and a profile at the file's own offsets](0145-engine-simc-file-parts.md)
 - [0146. The standard party is the most common hero of each role in the whole-fight files](0146-engine-standard-party.md)
 - [0147. A sim to a target error reports its error so far and a fraction from the square-root law](0147-engine-target-error-progress.md)
-- [0386. The balance report sims each hero's built-in profile on the Default dungeon, and a static page shows it](0386-engine-balance-report.md)
+- [0386. Two or more --profile options are a bulk sim, and each patch's folder of profiles/ has a profile of every hero](0386-engine-bulk-sim.md)
 
 ## Engine: Replay
 

@@ -41,8 +41,8 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles
 # a tank's or a healer's sim on a whole-fight file's dungeon, party and damage pattern; --print-profile writes the profile
 dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles/Xavian/PROFILE.simc --import-fight data/fights/<report>_fight<N>.raw.json --player <name> --iterations 100
 
-# the balance report: one sim of each hero on the built-in Default dungeon, as text, JSON or an HTML page (--profile <Hero>=<file> replaces one hero's profile)
-dotnet run --project src/FellowshipSim.Cli -c Release -- balance --iterations 1000 --threads 4 --format html --output balance.html
+# a bulk sim: two or more --profile options sim in turn into one result, as text, JSON or an HTML page (profiles/hr has a profile of each hero)
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/hr/hr_rime.simc --profile profiles/hr/hr_xavian.simc --iterations 1000 --threads 4 --format html --output hr.html
 
 # all tests (also replays every fight in data/fights and rewrites its review page)
 dotnet test -c Release
@@ -86,8 +86,7 @@ or the desktop app).
   outcome (crit, proc, spread, travel time), each hit's damage (`Land`) and each periodic tick's time with a damage log ID
   (`TickAt`) go through `IOutcomeSource`. `RandomOutcomeSource` rolls dice;
   `LogOutcomeSource` (exact replay) and `FreeDiceOutcomeSource` (free dice) in FellowshipSim.Engine are the other two.
-  `Import/SimcProfile` reads and writes `.simc` character profiles. `Import/BalanceProfiles` reads each hero's
-  balance profile, the embedded `Heroes/<Hero>/Profiles/Balance.simc`, as `DefaultActionLists` reads `ActionLists`. A sim's profile (`FellowshipSim.Engine/SimProfile`) is
+  `Import/SimcProfile` reads and writes `.simc` character profiles. A sim's profile (`FellowshipSim.Engine/SimProfile`) is
   the character's lines and action list, the `SimSettings` lines and a dungeon fight's dungeon lines, in any order. The
   last line of a setting wins, and the last dungeon replaces the ones before. The Sim page writes every option into it, a
   sim's job is that text alone, and the CLI's options are lines added at its end.
@@ -109,11 +108,11 @@ or the desktop app).
   file as one of its players, with an unreadable fight's problem in its `ImportedProfile`. `Replay/` has replay-script building from a logged fight, exact
   replay, free dice, their HTML review pages, and everything a replay needs to read a log (`LogResources`,
   `ProcEvidence`, `ClassTuningHistory`, `PartyBuffs`); none of it is in Core. `Jobs/SimJobQueue` runs sims and reviews
-  as jobs with progress, a few at once, the rest queued. `Balance/` is the balance report: `BalancePlan` has an entry
-  (`BalanceEntry`) for each `Catalog` hero and writes its sim's profile (the profile, the `Default` dungeon and the
-  settings' lines, with `incoming_damage=true` for a tank or a healer), `BalanceRun` sims the entries through
-  `ISimEngine` into a `BalanceReport` of `BalanceRow`s (DPS, HPS and DTPS), and `BalanceReportWriter` writes it as one
-  HTML page.
+  as jobs with progress, a few at once, the rest queued. `BulkSim/` is the bulk sim: a `BulkSimEntry` is one
+  profile's whole text, `BulkSimRun` sims each entry's own `SimProfile` in turn through `ISimEngine` into a
+  `BulkSimReport` of `BulkSimRow`s (hero, role, profile name, DPS, HPS and DTPS, and the profile text, so a sim of a
+  row's `Profile` has the row's numbers), and `BulkSimReportWriter` writes it as one HTML page. Its head has the fight,
+  iterations, target error and seed every row shares, read from the rows' profile texts.
 - **FellowshipSim.EngineServer** is `LocalSimEngine` over HTTP. A sim streams NDJSON (`SimStreamLine`). Every request
   needs the bearer `EngineKey`; AppHost generates it per run and gives it to FellowshipSim.Service alone.
 - **FellowshipSim.UI** (Razor class library) has every page, component and style, and the app services: `ReplayLibrary`
@@ -170,8 +169,10 @@ or the desktop app).
   runtime downloads each file itself.
 - **FellowshipSim.Cli** is `simfell`: one `LocalSimEngine.SimulateAsync` of a `.simc` profile, result on stdout,
   progress on stderr. `--import-fight` and `--player` import a whole-fight file's dungeon, party and pattern into the
-  profile first, and `--print-profile` writes the profile in place of the sim. `simfell balance` (`BalanceOptions`,
-  `BalanceCommand`) runs `BalanceRun` and writes the `BalanceReport` as text (`BalanceTextTable`), JSON or HTML.
+  profile first, and `--print-profile` writes the profile in place of the sim. Two or more `--profile` options
+  are a bulk sim (`BulkSimCommand`): each file's text with the options' lines (`CliOptions.Text`) is a `BulkSimEntry`,
+  so each profile sims as its own `simfell --profile` would, and the `BulkSimReport` is written as text
+  (`BulkSimTextTable`), JSON or HTML. `--output` writes either result to a file (`CliOutput`).
 - **FellowshipSim.LanguageServer** is the language server of `.simc` files over stdio, for the VS Code extension in
   `src/FellowshipSim.VsCode` (`vscode-languageclient`, packaged per platform with the server self-contained in it). It
   has the APL Editor's check (`AplListCheck`) as semantic tokens and diagnostics, and its completion list
@@ -265,6 +266,12 @@ about 2.5 times as long.
 
 `data/` is local and not committed: `fights/`, `scripts/`, `reviews/`, `results/`, `apls/`, `dungeons/`, `profiles/`, `settings.json`,
 and for the web app `visitors/` and `keys/` (the visitor cookie keys).
+
+`profiles/<patch>/<patch>_<hero>.simc` is committed: a profile of every `Catalog` hero for a patch, named after its file
+(`profiles/hr/hr_rime.simc` is `rime="hr_rime"`; `hr` is the Halloween reset, 0.5.1.0). Each file is a whole sim input:
+the character's lines, the `Default` dungeon's lines, the action list, and `incoming_damage=true` for a tank or a
+healer (`ProfilesFolderTests`). The Release workflow's web app job writes the bulk sim of `profiles/hr/` to the site's
+`reports/hr.html` and `reports/hr.json`.
 
 ## Conventions
 
