@@ -1,21 +1,21 @@
 using System.Globalization;
 using System.Text;
 using FellowshipSim.Core;
-using FellowshipSim.Engine.Balance;
+using FellowshipSim.Engine.BulkSim;
 
 namespace FellowshipSim.Cli;
 
-public static class BalanceTextTable
+public static class BulkSimTextTable
 {
     public const string Empty = "-";
 
-    public static string Format(BalanceReport report)
+    public static string Format(BulkSimReport report)
     {
         var culture = CultureInfo.InvariantCulture;
         var cells = new List<string[]> { new[] { "Hero", "Role", "DPS", "HPS", "DTPS" } };
         cells.AddRange(report.Rows.OrderByDescending(r => r.Dps).Select(r => new[]
         {
-            r.Hero, r.Role.ToString(), r.Dps.ToString("N0", culture), Optional(r.Hps), Optional(r.Dtps),
+            report.LabelOf(r), r.Role.ToString(), r.Dps.ToString("N0", culture), Optional(r.Hps), Optional(r.Dtps),
         }));
         int[] widths = [.. Enumerable.Range(0, 5).Select(c => cells.Max(row => row[c].Length))];
         var text = new StringBuilder();

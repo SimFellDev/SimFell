@@ -1,8 +1,8 @@
 using System.Text.Json.Serialization;
 
-namespace FellowshipSim.Engine.Balance;
+namespace FellowshipSim.Engine.BulkSim;
 
-public sealed record BalanceRow(
+public sealed record BulkSimRow(
     string Hero,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Role>))] Role Role,
     string Color,

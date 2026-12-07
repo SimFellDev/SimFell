@@ -3,17 +3,17 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using FellowshipSim.Core.Domain;
-using FellowshipSim.Engine.Balance;
+using FellowshipSim.Engine.BulkSim;
 using Xunit;
 
 namespace FellowshipSim.Tests;
 
-public class BalanceReportWriterTests
+public class BulkSimReportWriterTests
 {
-    private static readonly BalanceReport Report = JsonSerializer.Deserialize<BalanceReport>(
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "balance-report.json")), JsonSerializerOptions.Web)!;
+    private static readonly BulkSimReport Report = JsonSerializer.Deserialize<BulkSimReport>(
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "bulk-sim-report.json")), JsonSerializerOptions.Web)!;
 
-    private static readonly string Html = BalanceReportWriter.Write(Report);
+    private static readonly string Html = BulkSimReportWriter.Write(Report);
 
     private static string Section(string id)
     {
@@ -112,8 +112,8 @@ public class BalanceReportWriterTests
     public void NamesAndTextAreHtmlEncoded()
     {
         var aeona = Report.Rows[0];
-        Assert.Equal("Balance <test> & \"quotes\"", aeona.ProfileName);
-        Assert.Contains("<td class=\"profile\" data-label=\"Profile\">Balance &lt;test&gt; &amp; &quot;quotes&quot;</td>", Html);
+        Assert.Equal("hr_aeona <test> & \"quotes\"", aeona.ProfileName);
+        Assert.Contains("<td class=\"profile\" data-label=\"Profile\">hr_aeona &lt;test&gt; &amp; &quot;quotes&quot;</td>", Html);
         Assert.DoesNotContain("<test>", Html);
         Assert.DoesNotContain("\"quotes\"", Html);
         foreach (var row in Report.Rows)
@@ -151,7 +151,7 @@ public class BalanceReportWriterTests
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
-            Assert.Equal(Html, BalanceReportWriter.Write(Report));
+            Assert.Equal(Html, BulkSimReportWriter.Write(Report));
         }
         finally
         {

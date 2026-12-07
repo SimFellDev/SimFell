@@ -5,4 +5,6 @@ public enum CliOutputFormat
     Text,
 
     Json,
+
+    Html,
 }

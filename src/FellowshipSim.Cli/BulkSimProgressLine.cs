@@ -1,12 +1,12 @@
-using FellowshipSim.Engine.Balance;
+using FellowshipSim.Engine.BulkSim;
 
 namespace FellowshipSim.Cli;
 
-public sealed class BalanceProgressLine(TextWriter writer) : IProgress<BalanceProgress>
+public sealed class BulkSimProgressLine(TextWriter writer) : IProgress<BulkSimProgress>
 {
     private int _width;
 
-    public void Report(BalanceProgress value)
+    public void Report(BulkSimProgress value)
     {
         string text = value.Text;
         writer.Write('\r' + text.PadRight(_width));

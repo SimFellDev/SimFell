@@ -8,9 +8,11 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Cli;
 
-public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines, CliOutputFormat Format, string? ImportFightPath = null,
-    string? Player = null, bool PrintProfile = false)
+public sealed record CliOptions(IReadOnlyList<string> ProfilePaths, IReadOnlyList<string> Lines, CliOutputFormat Format, string? ImportFightPath = null,
+    string? Player = null, bool PrintProfile = false, string? OutputPath = null)
 {
+    public string ProfilePath => ProfilePaths[0];
+
     public async Task<(SimProfile Sim, bool CurrentPatch)> ImportAsync(string profileText, LocalSimEngine engine, CancellationToken ct = default)
     {
         var sim = Read(profileText);
@@ -47,17 +49,31 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
         return sim with { Settings = settings };
     }
 
+    public string Text(string profileText)
+    {
+        var sim = Read(profileText);
+        var lines = new List<string> { profileText };
+        lines.AddRange(Lines);
+        if (!sim.SettingKeys.Contains(SimProfile.Iterations)) lines.Add(Line(SimProfile.Iterations, sim.Settings.Iterations));
+        if (!sim.SettingKeys.Contains(SimProfile.Duration) && sim.Settings.Dungeon == null) lines.Add(Line(SimProfile.Duration, sim.Settings.DurationSeconds));
+        return string.Join('\n', lines);
+    }
+
     public static readonly SimSettings DefaultSettings = new(Iterations: 100, DurationSeconds: 300);
 
     public static string Usage => $"""
-        Usage: simfell --profile <file.simc> [options]
+        Usage: simfell --profile <file.simc> [--profile <file.simc> ...] [options]
 
         Runs a Monte Carlo sim of a simc profile. The action list is the profile's actions lines, and its sim settings
         (iterations=, duration=, a dungeon's lines and the rest the Sim page writes) are the defaults of the options below:
         each sim setting option is a line added at the end of the profile, and the last line of a setting is the setting.
 
+        Two or more --profile options are a bulk sim: the profiles sim in turn, each as its own sim with the same options,
+        and the result is one row for each profile with its hero, role, DPS, HPS and DTPS.
+
         Options:
           --profile <file>      Profile to simulate (required). A relative path is relative to the current directory.
+                                Repeatable, once for each profile of a bulk sim.
           --iterations <n>      Fights (default {DefaultSettings.Iterations}). With --target-error, the most fights (default {SimProfile.DefaultTargetErrorIterations:N0}).
           --target-error <pct>  Ends the sim once the margin of error of the mean DPS at 95% confidence is below this
                                 percent of the mean, checked from {DpsMoments.TargetErrorMinimumFights} fights on (default 0: every iteration).
@@ -80,19 +96,22 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
                                 with --import-fight).
           --print-profile       Writes the profile the sim runs to stdout, with the options' and imported lines, and runs
                                 no sim.
-          --format <text|json>  Result format on stdout (default text). json is the SimResult record.
+          --format <text|json|html>
+                                Result format (default text). json is the SimResult record, and a bulk sim's is the
+                                BulkSimReport record. html is a bulk sim's page, with a bar chart for each stat.
+          --output <file>       Writes the result to this file, in a folder created when it does not exist (default: stdout).
           -h, --help            This text.
 
-        Commands:
-          simfell balance       Sims every hero's balance profile and writes the balance report (simfell balance --help).
+        --import-fight, --player and --print-profile are options of one profile.
 
         Progress is on stderr. Ctrl+C cancels the sim (exit code 130).
         """;
 
     public static CliOptions? Parse(IReadOnlyList<string> args)
     {
-        string? profile = null, importFight = null, player = null;
+        string? importFight = null, player = null, output = null;
         bool printProfile = false, dungeon = false;
+        var profiles = new List<string>();
         var lines = new List<string>();
         var format = CliOutputFormat.Text;
         for (int i = 0; i < args.Count; i++)
@@ -106,10 +125,14 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
                 continue;
             }
 
-            (string name, string value) = Option(args, ref i);
+            int eq = arg.IndexOf('=');
+            string name = eq < 0 ? arg : arg[..eq];
+            string value = eq >= 0 ? arg[(eq + 1)..]
+                : i + 1 < args.Count && !args[i + 1].StartsWith("--", StringComparison.Ordinal) ? args[++i]
+                : throw new CliUsageException($"{name} needs a value.");
             switch (name)
             {
-                case "--profile": profile = value; break;
+                case "--profile": profiles.Add(value); break;
                 case "--iterations": lines.Add(Line(SimProfile.Iterations, Integer(name, value, min: 1))); break;
                 case "--target-error": lines.Add(Line(SimProfile.TargetError, Percent(name, value))); break;
                 case "--duration": lines.Add(Line(SimProfile.Duration, Seconds(name, value))); break;
@@ -139,28 +162,22 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
                     {
                         "text" => CliOutputFormat.Text,
                         "json" => CliOutputFormat.Json,
-                        _ => throw new CliUsageException($"--format is text or json, not '{value}'."),
+                        "html" => CliOutputFormat.Html,
+                        _ => throw new CliUsageException($"--format is text, json or html, not '{value}'."),
                     };
                     break;
+                case "--output": output = value; break;
                 default: throw new CliUsageException($"Unknown option '{name}'.");
             }
         }
-        if (string.IsNullOrWhiteSpace(profile)) throw new CliUsageException("--profile is required.");
+        if (profiles.Count == 0 || profiles.Any(string.IsNullOrWhiteSpace)) throw new CliUsageException("--profile is required.");
         if (importFight != null && player == null) throw new CliUsageException("--import-fight needs --player: the player of the fight the hero plays as.");
         if (player != null && importFight == null) throw new CliUsageException("--player is a player of --import-fight's fight, and there is no --import-fight.");
         if (importFight != null && dungeon) throw new CliUsageException("--dungeon and --import-fight both set the dungeon: give one of them.");
-        return new CliOptions(profile, lines, format, importFight, player, printProfile);
-    }
-
-    internal static (string Name, string Value) Option(IReadOnlyList<string> args, ref int i)
-    {
-        string arg = args[i];
-        int eq = arg.IndexOf('=');
-        string name = eq < 0 ? arg : arg[..eq];
-        string value = eq >= 0 ? arg[(eq + 1)..]
-            : i + 1 < args.Count && !args[i + 1].StartsWith("--", StringComparison.Ordinal) ? args[++i]
-            : throw new CliUsageException($"{name} needs a value.");
-        return (name, value);
+        if (profiles.Count > 1 && importFight != null) throw new CliUsageException($"--import-fight is a fight for one profile, and there are {profiles.Count} --profile options.");
+        if (profiles.Count > 1 && printProfile) throw new CliUsageException($"--print-profile writes one profile, and there are {profiles.Count} --profile options.");
+        if (profiles.Count == 1 && format == CliOutputFormat.Html) throw new CliUsageException("--format html is the page of a bulk sim: give two or more --profile options.");
+        return new CliOptions(profiles, lines, format, importFight, player, printProfile, output);
     }
 
     private static string Line(string key, double value) => $"{key}={value.ToString(CultureInfo.InvariantCulture)}";
@@ -178,7 +195,7 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
         }
     }
 
-    internal static int Integer(string name, string value, int min) =>
+    private static int Integer(string name, string value, int min) =>
         int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n) && n >= min
             ? n
             : throw new CliUsageException(min == int.MinValue ? $"{name} is a whole number, not '{value}'." : $"{name} is a whole number of at least {min}, not '{value}'.");
@@ -188,7 +205,7 @@ public sealed record CliOptions(string ProfilePath, IReadOnlyList<string> Lines,
             ? ms
             : throw new CliUsageException($"{name} is a number of milliseconds of at least 0, not '{value}'.");
 
-    internal static double Percent(string name, string value) =>
+    private static double Percent(string name, string value) =>
         double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double p) && p >= 0 && double.IsFinite(p)
             ? p
             : throw new CliUsageException($"{name} is a percent of at least 0, not '{value}'.");

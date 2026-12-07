@@ -3,9 +3,9 @@ using System.Net;
 using System.Text;
 using FellowshipSim.Core.Domain;
 
-namespace FellowshipSim.Engine.Balance;
+namespace FellowshipSim.Engine.BulkSim;
 
-public static class BalanceReportWriter
+public static class BulkSimReportWriter
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -52,7 +52,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
 }
 """;
 
-    public static string Write(BalanceReport report)
+    public static string Write(BulkSimReport report)
     {
         var sb = new StringBuilder();
         sb.Append("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
@@ -74,21 +74,39 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         return sb.ToString();
     }
 
-    private static void Head(StringBuilder sb, BalanceReport report)
+    private static void Head(StringBuilder sb, BulkSimReport report)
     {
-        var settings = report.Settings;
-        string difficulty = report.Dungeon.Level?.Label ?? $"Difficulty {N(report.Dungeon.Difficulty)}";
         sb.Append("<header><h1>Balance report</h1>\n<p class=\"meta\">");
         sb.Append("<span>Patch ").Append(E(report.Patch.Name)).Append("</span>");
-        sb.Append("<span>").Append(E(report.CreatedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", Inv))).Append(" UTC</span></p>\n<p class=\"meta\">");
-        sb.Append("<span>").Append(E(report.Dungeon.Name)).Append("</span>");
-        sb.Append("<span>").Append(E(difficulty)).Append("</span>");
-        sb.Append("<span>").Append(N(settings.Iterations)).Append(" iterations</span>");
-        if (settings.TargetError > 0) sb.Append("<span>target error ").Append(E(settings.TargetError.ToString("0.###", Inv))).Append("%</span>");
-        sb.Append("<span>seed ").Append(E(settings.FirstSeed.ToString(Inv))).Append("</span></p></header>\n");
+        sb.Append("<span>").Append(E(report.CreatedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", Inv))).Append(" UTC</span></p>\n");
+        var shared = SharedSettings(report.Rows);
+        if (shared.Count > 0)
+        {
+            sb.Append("<p class=\"meta\">");
+            foreach (string text in shared) sb.Append("<span>").Append(E(text)).Append("</span>");
+            sb.Append("</p>");
+        }
+        sb.Append("</header>\n");
     }
 
-    private static void Chart(StringBuilder sb, string id, string heading, IReadOnlyList<(string? Group, List<(BalanceRow Row, double Value)> Bars)> groups)
+    private static List<string> SharedSettings(IReadOnlyList<BulkSimRow> rows)
+    {
+        var settings = rows.Select(r => SimProfile.Parse(r.Profile).Settings).ToList();
+        var shared = new List<string>();
+        if (Shared(settings.Select(s => s.Dungeon?.Format() ?? $"{s.TargetCount}/{s.DurationSeconds.ToString(Inv)}"))) shared.AddRange(Fight(settings[0]));
+        if (Shared(rows.Select(r => r.Iterations))) shared.Add($"{rows[0].Iterations.ToString("N0", Inv)} iterations");
+        if (Shared(settings.Select(s => s.TargetError)) && settings[0].TargetError > 0) shared.Add($"target error {settings[0].TargetError.ToString("0.###", Inv)}%");
+        if (Shared(settings.Select(s => s.FirstSeed))) shared.Add($"seed {settings[0].FirstSeed.ToString(Inv)}");
+        return shared;
+    }
+
+    private static bool Shared<T>(IEnumerable<T> values) => values.Distinct().Count() == 1;
+
+    private static string[] Fight(SimSettings settings) => settings.Dungeon is { } dungeon
+        ? [dungeon.Name, dungeon.Level?.Label ?? $"Difficulty {dungeon.Difficulty.ToString("N0", Inv)}"]
+        : [settings.TargetCount == 1 ? "1 training dummy" : $"{settings.TargetCount.ToString("N0", Inv)} training dummies", $"{settings.DurationSeconds.ToString("0.###", Inv)} s"];
+
+    private static void Chart(StringBuilder sb, string id, string heading, IReadOnlyList<(string? Group, List<(BulkSimRow Row, double Value)> Bars)> groups)
     {
         double max = groups.SelectMany(g => g.Bars).Select(b => b.Value).DefaultIfEmpty(0).Max();
         sb.Append("<section id=\"").Append(id).Append("\"><h2>").Append(E(heading)).Append("</h2>\n");
@@ -112,7 +130,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         sb.Append("</section>\n");
     }
 
-    private static void Table(StringBuilder sb, IReadOnlyList<BalanceRow> rows)
+    private static void Table(StringBuilder sb, IReadOnlyList<BulkSimRow> rows)
     {
         sb.Append("<section id=\"heroes\"><h2>Heroes</h2>\n<div class=\"scroll\"><table><thead><tr>");
         sb.Append("<th>Hero</th><th>Role</th><th>Profile</th><th class=\"num\">DPS</th><th class=\"num\">HPS</th><th class=\"num\">DTPS</th><th class=\"num\">Iterations</th>");

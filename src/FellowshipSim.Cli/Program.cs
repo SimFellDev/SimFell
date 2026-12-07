@@ -3,15 +3,6 @@ using FellowshipSim.Cli;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 
-using var cancel = new CancellationTokenSource();
-Console.CancelKeyPress += (_, e) =>
-{
-    e.Cancel = true;
-    cancel.Cancel();
-};
-
-if (args.Length > 0 && args[0] == BalanceCommand.Name) return await BalanceCommand.RunAsync(args[1..], cancel.Token);
-
 CliOptions? options;
 try
 {
@@ -29,6 +20,15 @@ if (options == null)
     Console.Out.WriteLine();
     return 0;
 }
+
+using var cancel = new CancellationTokenSource();
+Console.CancelKeyPress += (_, e) =>
+{
+    e.Cancel = true;
+    cancel.Cancel();
+};
+
+if (options.ProfilePaths.Count > 1) return await BulkSimCommand.RunAsync(options, cancel.Token);
 
 string path = Path.GetFullPath(options.ProfilePath);
 if (!File.Exists(path))
@@ -66,11 +66,7 @@ catch (SimEngineException e)
     Console.Error.WriteLine($"simfell: {fightPath}: {e.Message}");
     return 1;
 }
-if (options.PrintProfile)
-{
-    Console.Out.Write(sim.Format());
-    return 0;
-}
+if (options.PrintProfile) return await CliOutput.WriteAsync(sim.Format(), options.OutputPath);
 var (profile, settings) = (sim.Profile, sim.Settings);
 if (string.IsNullOrWhiteSpace(profile.ActionList))
 {
@@ -98,7 +94,6 @@ catch (SimEngineException e)
 }
 progress.Clear();
 
-Console.Out.Write(options.Format == CliOutputFormat.Json
+return await CliOutput.WriteAsync(options.Format == CliOutputFormat.Json
     ? JsonSerializer.Serialize(result, JsonSerializerOptions.Web) + Environment.NewLine
-    : TextSummary.Format(result));
-return 0;
+    : TextSummary.Format(result), options.OutputPath);
