@@ -1,11 +1,12 @@
-gunde="Balance"
+gunde="hr_gunde"
 primary_stat=332
 stamina=536
 armor=598
-crit=17.43%
-haste=36.72%
-expertise=13.68%
-spirit=20.06%
+crit_rating=78
+haste_rating=252.97
+expertise_rating=85.97
+spirit_rating=128.03
+stats_from_old_profile=true
 talents=frenzied_reign/deep_rend/oathshatter/carnage/superior_serration/bloodbath/harvesters_toll/crimson_strikes/darkening_hearts
 aspects=emerald_judgement:1/martial_initiative:3/brave_machinations:1/visions_of_grandeur:1
 sigils=hunters_focus:4/inspired_allegiance:4
@@ -14,6 +15,23 @@ glyphs=the_wayfarer:4/the_monarch:1/the_subduer:4/the_sinister:4
 gems=sapphire:625/amethyst:625/emerald:1500/ruby:125
 legendary=bleeding_hearts,id=5898
 weapon=fateful_arms
+
+dungeon=Default
+pull.1=/count=4,name="Coldbrine Fiend",spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name="Eldrin Chronomancer",spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability="Temporal Manipulation",cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name="Ice Shardling",spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name="Glacial Colossus",spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name="Ancient Koros",spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name="Coldbrine Fiend",spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name="Eldrin Chronomancer",spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability="Temporal Manipulation",cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name="Glacial Colossus",spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
 
 actions.precombat=snapshot_stats
 actions=switch_target,target_if=target.is_boss
