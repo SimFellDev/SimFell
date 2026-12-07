@@ -44,7 +44,8 @@ main{padding:16px 10px 48px}section{padding:4px 12px 12px}
 table,tbody,tr,td{display:block}thead{display:none}
 tr.hero-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;padding-top:12px;border-top:1px solid var(--border)}
 tr.hero-row td{padding:2px 0;border:none;text-align:right}
-tr.hero-row td::before{content:attr(data-label);float:left;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;padding-top:1px}
+tr.hero-row td[data-label]{display:flex;align-items:baseline;justify-content:flex-end;column-gap:.3em}
+tr.hero-row td::before{content:attr(data-label);flex:none;margin-right:auto;padding-right:8px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 tr.hero-row td.hero{grid-column:1/-1;order:-2;text-align:left;font-weight:600;padding-bottom:6px}tr.hero-row td.hero::before{content:none}
 tr.hero-row td.profile{grid-column:1/-1;order:-1}
 tr.profile-row td{padding:6px 0 12px;border:none}
