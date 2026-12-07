@@ -524,7 +524,8 @@ Replace `PROFILE` with the name of your profile file.
 Each sim setting option is a line added at the end of the profile, so it replaces the profile's own line for that
 setting. The options are the following:
 
-- `--profile <file>`: the profile to sim (required). Two or more are a [bulk sim](#bulk-sim)
+- `--profile <file>`: the profile to sim (required). Give it once for each profile to sim
+  [two or more profiles](#two-or-more-profiles)
 - `--iterations <n>`: fights (default 100 for a profile with no sim settings)
 - `--dungeon <name|file>`: fights of a dungeon, built in (`Default`) or a dungeon `.simc` file; its pulls set the enemies and its time limit the longest fight. Without it, the fights are training dummies
 - `--duration <seconds>`: length of each fight of training dummies (default 300)
@@ -537,7 +538,7 @@ setting. The options are the following:
   error
 - `--player <id|name>`: the player of `--import-fight`'s fight, by actor ID or name (required with `--import-fight`)
 - `--print-profile`: writes the profile the sim runs to stdout, options and imported lines included, and runs no sim
-- `--format <text|json>`: a text summary, or the `SimResult` record as JSON (default `text`)
+- `--format <text|json|html>`: a text summary, the `SimResult` record as JSON, or a static page (default `text`)
 - `--output <file>`: the file the result is written to, in a folder created when it does not exist (default: stdout)
 
 A tank's sim of a logged fight, its profile saved to edit its pattern:
@@ -549,13 +550,13 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile imported.simc
 
 Replace `PROFILE`, `REPORT_fightN` and `NAME` with your profile, the fight's file and the logged player's name.
 
-## Bulk sim
+## Two or more profiles
 
 ```
 dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/hr/hr_rime.simc --profile profiles/hr/hr_xavian.simc --iterations 1000 --threads 4
 ```
 
-Two or more `--profile` options are a bulk sim. The profiles sim in turn, each as its own sim with the same options, so
+With two or more `--profile` options, `simfell` sims the profiles in turn, each as its own sim with the same options, so
 a profile's row has the numbers of `simfell --profile <file>` with those options. The result is one row for each
 profile. Progress on stderr names the profile and its place in the run, and Ctrl+C cancels the run (exit code 130).
 `--import-fight`, `--player` and `--print-profile` are options of one profile, and a usage error with two or more.
@@ -564,10 +565,11 @@ profile. Progress on stderr names the profile and its place in the run, and Ctrl
 
 - `text` (the default): a table with a row for each profile, highest DPS first: hero, role, DPS, HPS and DTPS, with `-`
   in place of a missing HPS or DTPS.
-- `json`: the `BulkSimReport` record. Each row has its hero, role, colour, portrait, profile name, DPS and its margin of
-  error, HPS, DTPS, iterations and the whole profile text of its sim.
+- `json`: the `SimProfileReport` record. Each row has its hero, role, colour, portrait, profile name, DPS and its margin
+  of error, HPS, DTPS, iterations and the whole profile text of its sim.
 - `html`: a static page with a bar chart for each stat, then a table with each row's role, profile name, DPS and its
-  margin of error, HPS, DTPS, iterations and profile text.
+  margin of error, HPS, DTPS, iterations and profile text. One profile with `--format html` is the page with its one
+  row.
 
 `--output <file>` writes the result to a file.
 
@@ -593,8 +595,8 @@ and the rest. Each file is a whole sim input: the character's lines, the `Defaul
 `incoming_damage=true` for a tank or a healer. That line gives the standard party (`StandardParty`) and the default
 damage pattern (`DamagePatternDefaults`). The profile's name is the file's name without its extension.
 
-Every file of a folder has the same dungeon lines, so the rows of a folder's bulk sim compare. A bulk sim of the folder,
-in bash:
+Every file of a folder has the same dungeon lines, so the rows of a folder's profiles compare. Every file of the folder
+in one run, in bash:
 
 ```
 profiles=()

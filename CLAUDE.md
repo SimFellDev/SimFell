@@ -41,7 +41,7 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles
 # a tank's or a healer's sim on a whole-fight file's dungeon, party and damage pattern; --print-profile writes the profile
 dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles/Xavian/PROFILE.simc --import-fight data/fights/<report>_fight<N>.raw.json --player <name> --iterations 100
 
-# a bulk sim: two or more --profile options sim in turn into one result, as text, JSON or an HTML page (profiles/hr has a profile of each hero)
+# two or more --profile options sim in turn into one result, as text, JSON or an HTML page (profiles/hr has a profile of each hero)
 dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/hr/hr_rime.simc --profile profiles/hr/hr_xavian.simc --iterations 1000 --threads 4 --format html --output hr.html
 
 # all tests (also replays every fight in data/fights and rewrites its review page)
@@ -108,11 +108,11 @@ or the desktop app).
   file as one of its players, with an unreadable fight's problem in its `ImportedProfile`. `Replay/` has replay-script building from a logged fight, exact
   replay, free dice, their HTML review pages, and everything a replay needs to read a log (`LogResources`,
   `ProcEvidence`, `ClassTuningHistory`, `PartyBuffs`); none of it is in Core. `Jobs/SimJobQueue` runs sims and reviews
-  as jobs with progress, a few at once, the rest queued. `BulkSim/` is the bulk sim: a `BulkSimEntry` is one
-  profile's whole text, `BulkSimRun` sims each entry's own `SimProfile` in turn through `ISimEngine` into a
-  `BulkSimReport` of `BulkSimRow`s (hero, role, profile name, DPS, HPS and DTPS, and the profile text, so a sim of a
-  row's `Profile` has the row's numbers), and `BulkSimReportWriter` writes it as one HTML page. Its head has the fight,
-  iterations, target error and seed every row shares, read from the rows' profile texts.
+  as jobs with progress, a few at once, the rest queued. A `SimProfileReport` has the sims of several profiles: a
+  `SimProfileReportRow` for each (hero, role, profile name, DPS, HPS and DTPS, and the profile text, so a sim of a
+  row's `Profile` has the row's numbers), built by `SimProfileReportRow.Of` from a profile's text, its `SimProfile`
+  and its `SimResult`. `SimProfileReportWriter` writes it as one HTML page. Its head has the fight, iterations, target
+  error and seed every row shares, read from the rows' profile texts.
 - **FellowshipSim.EngineServer** is `LocalSimEngine` over HTTP. A sim streams NDJSON (`SimStreamLine`). Every request
   needs the bearer `EngineKey`; AppHost generates it per run and gives it to FellowshipSim.Service alone.
 - **FellowshipSim.UI** (Razor class library) has every page, component and style, and the app services: `ReplayLibrary`
@@ -169,10 +169,11 @@ or the desktop app).
   runtime downloads each file itself.
 - **FellowshipSim.Cli** is `simfell`: one `LocalSimEngine.SimulateAsync` of a `.simc` profile, result on stdout,
   progress on stderr. `--import-fight` and `--player` import a whole-fight file's dungeon, party and pattern into the
-  profile first, and `--print-profile` writes the profile in place of the sim. Two or more `--profile` options
-  are a bulk sim (`BulkSimCommand`): each file's text with the options' lines (`CliOptions.Text`) is a `BulkSimEntry`,
-  so each profile sims as its own `simfell --profile` would, and the `BulkSimReport` is written as text
-  (`BulkSimTextTable`), JSON or HTML. `--output` writes either result to a file (`CliOutput`).
+  profile first, and `--print-profile` writes the profile in place of the sim. With two or more `--profile` options
+  `Program.cs` sims each profile in turn, each as its own `simfell --profile` would, and `ProgressLine` names the
+  profile and its place in the run. Their result is a `SimProfileReport` with a row for each profile, its `Profile` the
+  file's text with the options' lines (`CliOptions.Text`), written as a text table (`TextSummary`), JSON or HTML.
+  `--format html` with one profile is the page with its one row. `--output` writes any result to a file.
 - **FellowshipSim.LanguageServer** is the language server of `.simc` files over stdio, for the VS Code extension in
   `src/FellowshipSim.VsCode` (`vscode-languageclient`, packaged per platform with the server self-contained in it). It
   has the APL Editor's check (`AplListCheck`) as semantic tokens and diagnostics, and its completion list
@@ -270,8 +271,8 @@ and for the web app `visitors/` and `keys/` (the visitor cookie keys).
 `profiles/<patch>/<patch>_<hero>.simc` is committed: a profile of every `Catalog` hero for a patch, named after its file
 (`profiles/hr/hr_rime.simc` is `rime="hr_rime"`; `hr` is the Halloween reset, 0.5.1.0). Each file is a whole sim input:
 the character's lines, the `Default` dungeon's lines, the action list, and `incoming_damage=true` for a tank or a
-healer (`ProfilesFolderTests`). The Release workflow's web app job writes the bulk sim of `profiles/hr/` to the site's
-`reports/hr.html` and `reports/hr.json`.
+healer (`ProfilesFolderTests`). The Release workflow's web app job sims every file of `profiles/hr/` in one `simfell`
+run and writes the site's `reports/hr.html` and `reports/hr.json`.
 
 ## Conventions
 

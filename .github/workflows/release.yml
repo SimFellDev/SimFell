@@ -183,7 +183,7 @@ jobs:
       - name: Bundle the runtime's files
         run: dotnet run tools/bundle-browser-app.cs -- publish/wwwroot
 
-      - name: Write the bulk sim of the hr profiles
+      - name: Sim the hr profiles
         run: |
           profiles=()
           for file in profiles/hr/*.simc; do profiles+=(--profile "$file"); done
