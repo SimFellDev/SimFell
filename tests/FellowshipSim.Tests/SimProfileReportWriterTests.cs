@@ -3,17 +3,17 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using FellowshipSim.Core.Domain;
-using FellowshipSim.Engine.BulkSim;
+using FellowshipSim.Engine;
 using Xunit;
 
 namespace FellowshipSim.Tests;
 
-public class BulkSimReportWriterTests
+public class SimProfileReportWriterTests
 {
-    private static readonly BulkSimReport Report = JsonSerializer.Deserialize<BulkSimReport>(
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "bulk-sim-report.json")), JsonSerializerOptions.Web)!;
+    private static readonly SimProfileReport Report = JsonSerializer.Deserialize<SimProfileReport>(
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "sim-profile-report.json")), JsonSerializerOptions.Web)!;
 
-    private static readonly string Html = BulkSimReportWriter.Write(Report);
+    private static readonly string Html = SimProfileReportWriter.Render(Report);
 
     private static string Section(string id)
     {
@@ -109,12 +109,26 @@ public class BulkSimReportWriterTests
     }
 
     [Fact]
-    public void TitleAndHeadingNameTheBulkSim()
+    public void TitleAndHeadingNameTheSimResults()
     {
-        Assert.Contains("<title>Bulk sim · 0.5.1.0</title>", Html);
-        Assert.Contains("<h1>Bulk sim</h1>", Html);
+        Assert.Contains("<title>Sim results · 0.5.1.0</title>", Html);
+        Assert.Contains("<h1>Sim results</h1>", Html);
         Assert.Equal(["Damage per second", "Healing per second", "Damage taken per second", "Profiles"],
             Regex.Matches(Html, "<h2>(.*?)</h2>").Select(m => m.Groups[1].Value));
+    }
+
+    [Fact]
+    public void APageOfOneDamageRowHasItsDpsBarAndItsTableRow()
+    {
+        var row = Report.Rows.First(r => r.Role == Role.Dps);
+
+        string html = SimProfileReportWriter.Render(Report with { Rows = [row] });
+
+        Assert.Equal(["Damage per second", "Profiles"], Regex.Matches(html, "<h2>(.*?)</h2>").Select(m => m.Groups[1].Value));
+        Assert.Single(Regex.Matches(html, "<li class=\"bar\""));
+        Assert.Contains("width:calc((100% - 4.5em) * 1)", html);
+        Assert.Single(Regex.Matches(html, "<tr class=\"hero-row\""));
+        Assert.Contains($"<pre>{WebUtility.HtmlEncode(row.Profile)}</pre>", html);
     }
 
     [Fact]
@@ -122,7 +136,7 @@ public class BulkSimReportWriterTests
     {
         var first = Report.Rows.First(r => r.Role == Role.Tank);
         var second = first with { ProfileName = "hr_second", Dps = first.Dps + 1, Hps = first.Hps + 1, Dtps = first.Dtps + 1 };
-        string html = BulkSimReportWriter.Write(Report with { Rows = [.. Report.Rows, second] });
+        string html = SimProfileReportWriter.Render(Report with { Rows = [.. Report.Rows, second] });
 
         foreach (string id in new[] { "dps", "hps", "dtps" })
         {
@@ -148,8 +162,8 @@ public class BulkSimReportWriterTests
             + first.Profile[first.Profile.IndexOf("actions", StringComparison.Ordinal)..];
         var second = first with { ProfileName = "hr_second", Profile = dummies, Iterations = 250 };
 
-        string Head(params BulkSimRow[] rows) =>
-            Regex.Match(BulkSimReportWriter.Write(Report with { Rows = rows }), "<header>(.*?)</header>", RegexOptions.Singleline).Groups[1].Value;
+        string Head(params SimProfileReportRow[] rows) =>
+            Regex.Match(SimProfileReportWriter.Render(Report with { Rows = rows }), "<header>(.*?)</header>", RegexOptions.Singleline).Groups[1].Value;
 
         Assert.Equal(2, Regex.Matches(Head(first, first), "<p class=\"meta\">").Count);
         Assert.Contains("<span>3 training dummies</span><span>90 s</span><span>250 iterations</span><span>seed 5</span>", Head(second, second));
@@ -203,7 +217,7 @@ public class BulkSimReportWriterTests
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
-            Assert.Equal(Html, BulkSimReportWriter.Write(Report));
+            Assert.Equal(Html, SimProfileReportWriter.Render(Report));
         }
         finally
         {

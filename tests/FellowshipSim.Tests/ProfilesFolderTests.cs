@@ -2,7 +2,6 @@ using System.Text.Json;
 using FellowshipSim.Cli;
 using FellowshipSim.Core;
 using FellowshipSim.Engine;
-using FellowshipSim.Engine.BulkSim;
 
 namespace FellowshipSim.Tests;
 
@@ -83,16 +82,16 @@ public class ProfilesFolderTests
 
     [Theory]
     [MemberData(nameof(Files))]
-    public void A_File_Reads_As_One_Profile_And_As_A_Bulk_Sims_Entry_To_The_Same_Sim_Profile(string folder, string file)
+    public void A_Files_Text_With_The_Options_Lines_Parses_To_The_Sim_Profile_The_Cli_Reads(string folder, string file)
     {
         string text = File.ReadAllText(Path.Combine(Root, folder, file));
         var options = CliOptions.Parse(["--profile", file, "--iterations", "10", "--threads", "1"])!;
 
-        var single = options.Read(text);
-        var entry = new BulkSimEntry(options.Text(text)).Sim();
+        var read = options.Read(text);
+        var parsed = SimProfile.Parse(options.Text(text));
 
-        Assert.Equal(single.Format(), entry.Format());
-        Assert.Equal(JsonSerializer.Serialize(single.Profile.Build), JsonSerializer.Serialize(entry.Profile.Build));
+        Assert.Equal(read.Format(), parsed.Format());
+        Assert.Equal(JsonSerializer.Serialize(read.Profile.Build), JsonSerializer.Serialize(parsed.Profile.Build));
     }
 
     [Theory]

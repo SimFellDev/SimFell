@@ -15,7 +15,8 @@ public class CliOptionsTests
     {
         var options = CliOptions.Parse(["--profile", "rime.simc"])!;
 
-        Assert.Equal("rime.simc", options.ProfilePath);
+        Assert.Equal(["rime.simc"], options.ProfilePaths);
+        Assert.Null(options.OutputPath);
         Assert.Empty(options.Lines);
         Assert.Equal(CliOptions.DefaultSettings, options.Read(Character()).Settings);
         Assert.Equal(CliOutputFormat.Text, options.Format);
@@ -140,8 +141,73 @@ public class CliOptionsTests
     [InlineData("--profile a.simc --player 66")]
     [InlineData("--profile a.simc --import-fight f.raw.json --player 66 --dungeon Default")]
     [InlineData("--profile a.simc --import-fight")]
+    [InlineData("--profile a.simc --profile b.simc --format xml")]
+    [InlineData("--profile a.simc --output")]
+    [InlineData("--profile a.simc --profile b.simc --print-profile")]
+    [InlineData("--profile a.simc --profile b.simc --import-fight f.raw.json --player 66")]
+    [InlineData("--profile a.simc --profile b.simc --player 66")]
+    [InlineData("--profile a.simc --profile")]
+    [InlineData("--profile a.simc b.simc")]
     public void Malformed_Command_Line_Is_A_Usage_Error(string commandLine)
     {
         Assert.Throws<CliUsageException>(() => CliOptions.Parse(commandLine.Split(' ')));
+    }
+
+    [Fact]
+    public void Several_Profiles_Are_The_Profile_Paths_In_The_Order_Given()
+    {
+        var options = CliOptions.Parse(["--profile", "b.simc", "--iterations", "200", "--profile=a.simc", "--threads", "2", "--profile", "b.simc"])!;
+
+        Assert.Equal(["b.simc", "a.simc", "b.simc"], options.ProfilePaths);
+        Assert.Equal(["iterations=200", "threads=2"], options.Lines);
+    }
+
+    [Theory]
+    [InlineData("--profile a.simc", "text", CliOutputFormat.Text)]
+    [InlineData("--profile a.simc", "json", CliOutputFormat.Json)]
+    [InlineData("--profile a.simc", "html", CliOutputFormat.Html)]
+    [InlineData("--profile a.simc --profile b.simc", "text", CliOutputFormat.Text)]
+    [InlineData("--profile a.simc --profile b.simc", "json", CliOutputFormat.Json)]
+    [InlineData("--profile a.simc --profile b.simc", "html", CliOutputFormat.Html)]
+    public void Format_Names_The_Format_Of_One_Profile_And_Of_Several(string profiles, string value, CliOutputFormat expected) =>
+        Assert.Equal(expected, CliOptions.Parse([.. profiles.Split(' '), "--format", value])!.Format);
+
+    [Theory]
+    [InlineData("--profile a.simc")]
+    [InlineData("--profile a.simc --profile b.simc")]
+    public void Output_Names_The_Output_Path(string profiles) =>
+        Assert.Equal("out/hr.txt", CliOptions.Parse([.. profiles.Split(' '), "--output", "out/hr.txt"])!.OutputPath);
+
+    [Fact]
+    public void Usage_Names_The_Profile_Format_And_Output_Options()
+    {
+        foreach (string option in new[] { "--profile <file.simc> [--profile <file.simc> ...]", "--format <text|json|html>", "--output <file>" }) Assert.Contains(option, CliOptions.Usage);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("--iterations 7")]
+    [InlineData("--target-error 2")]
+    [InlineData("--duration 90 --targets 3 --seed 5 --threads 2")]
+    [InlineData("--dungeon Default --reactions off")]
+    public void A_Profiles_Text_Parses_To_The_Sim_Profile_One_Profile_Reads(string commandLine)
+    {
+        string[] args = ["--profile", "rime.simc", .. commandLine.Split(' ', StringSplitOptions.RemoveEmptyEntries)];
+        var options = CliOptions.Parse(args)!;
+
+        string text = options.Text(Character());
+
+        Assert.StartsWith(Character(), text);
+        Assert.Equal(options.Read(Character()).Format(), SimProfile.Parse(text).Format());
+        Assert.Equal(options.Read(Character()).Settings.Iterations, SimProfile.Parse(text).Settings.Iterations);
+    }
+
+    [Fact]
+    public void A_Profiles_Text_Has_The_Profiles_Own_Settings_Without_Their_Options()
+    {
+        string profile = Character() + "iterations=750\nduration=200\n";
+        var options = CliOptions.Parse(["--profile", "rime.simc", "--seed", "4"])!;
+
+        Assert.Equal(profile + "\nseed=4", options.Text(profile));
     }
 }
