@@ -24,6 +24,7 @@ section>h2{margin:14px 0 12px}
 .bar{display:grid;grid-template-columns:28px minmax(4.5em,8em) minmax(0,1fr);align-items:center;column-gap:10px}
 .bar img{width:28px;height:28px;border-radius:6px;background:var(--bg);display:block}
 .bar .name{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .name small{display:block;color:var(--muted);font-size:11px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
 .track{display:flex;align-items:center;gap:8px;min-width:0;height:28px;background:var(--track);border-radius:0 4px 4px 0}
 .fill{flex:none;height:18px;border-radius:0 4px 4px 0;min-width:2px}
 .value{flex:none;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -47,7 +48,7 @@ tr.hero-row td{padding:2px 0;border:none;text-align:right}
 tr.hero-row td[data-label]{display:flex;align-items:baseline;justify-content:flex-end;column-gap:.3em}
 tr.hero-row td::before{content:attr(data-label);flex:none;margin-right:auto;padding-right:8px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 tr.hero-row td.hero{grid-column:1/-1;order:-2;text-align:left;font-weight:600;padding-bottom:6px}tr.hero-row td.hero::before{content:none}
-tr.hero-row td.profile{grid-column:1/-1;order:-1}
+tr.hero-row td.profile{grid-column:1/-1;order:-1;overflow-wrap:anywhere}
 tr.profile-row td{padding:6px 0 12px;border:none}
 }
 """;
@@ -56,27 +57,27 @@ tr.profile-row td{padding:6px 0 12px;border:none}
     {
         var sb = new StringBuilder();
         sb.Append("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
-        sb.Append("<title>Balance report · ").Append(E(report.Patch.Name)).Append("</title>\n<style>\n").Append(Style).Append("</style></head><body><main>\n");
+        sb.Append("<title>Bulk sim · ").Append(E(report.Patch.Name)).Append("</title>\n<style>\n").Append(Style).Append("</style></head><body><main>\n");
         Head(sb, report);
 
         var rows = report.Rows;
-        Chart(sb, "dps", "Damage per second", [(null, rows.OrderByDescending(r => r.Dps).Select(r => (r, r.Dps)).ToList())]);
+        Chart(sb, report, "dps", "Damage per second", [(null, rows.OrderByDescending(r => r.Dps).Select(r => (r, r.Dps)).ToList())]);
 
         var healers = rows.Where(r => r.Role == Role.Healer && r.Hps != null).OrderByDescending(r => r.Hps).Select(r => (r, r.Hps!.Value)).ToList();
         var tankHealing = rows.Where(r => r.Role == Role.Tank && r.Hps != null).OrderByDescending(r => r.Hps).Select(r => (r, r.Hps!.Value)).ToList();
-        if (healers.Count + tankHealing.Count > 0) Chart(sb, "hps", "Healing per second", [("Healers", healers), ("Tanks", tankHealing)]);
+        if (healers.Count + tankHealing.Count > 0) Chart(sb, report, "hps", "Healing per second", [("Healers", healers), ("Tanks", tankHealing)]);
 
         var tanks = rows.Where(r => r.Role == Role.Tank && r.Dtps != null).OrderBy(r => r.Dtps).Select(r => (r, r.Dtps!.Value)).ToList();
-        if (tanks.Count > 0) Chart(sb, "dtps", "Damage taken per second", [(null, tanks)]);
+        if (tanks.Count > 0) Chart(sb, report, "dtps", "Damage taken per second", [(null, tanks)]);
 
-        Table(sb, rows);
+        Table(sb, report);
         sb.Append("</main></body></html>\n");
         return sb.ToString();
     }
 
     private static void Head(StringBuilder sb, BulkSimReport report)
     {
-        sb.Append("<header><h1>Balance report</h1>\n<p class=\"meta\">");
+        sb.Append("<header><h1>Bulk sim</h1>\n<p class=\"meta\">");
         sb.Append("<span>Patch ").Append(E(report.Patch.Name)).Append("</span>");
         sb.Append("<span>").Append(E(report.CreatedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", Inv))).Append(" UTC</span></p>\n");
         var shared = SharedSettings(report.Rows);
@@ -106,7 +107,8 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         ? [dungeon.Name, dungeon.Level?.Label ?? $"Difficulty {dungeon.Difficulty.ToString("N0", Inv)}"]
         : [settings.TargetCount == 1 ? "1 training dummy" : $"{settings.TargetCount.ToString("N0", Inv)} training dummies", $"{settings.DurationSeconds.ToString("0.###", Inv)} s"];
 
-    private static void Chart(StringBuilder sb, string id, string heading, IReadOnlyList<(string? Group, List<(BulkSimRow Row, double Value)> Bars)> groups)
+    private static void Chart(StringBuilder sb, BulkSimReport report, string id, string heading,
+        IReadOnlyList<(string? Group, List<(BulkSimRow Row, double Value)> Bars)> groups)
     {
         double max = groups.SelectMany(g => g.Bars).Select(b => b.Value).DefaultIfEmpty(0).Max();
         sb.Append("<section id=\"").Append(id).Append("\"><h2>").Append(E(heading)).Append("</h2>\n");
@@ -118,9 +120,11 @@ tr.profile-row td{padding:6px 0 12px;border:none}
             foreach (var (row, value) in bars)
             {
                 double ratio = max > 0 ? Math.Clamp(value / max, 0, 1) : 0;
-                sb.Append("<li class=\"bar\" data-hero=\"").Append(E(row.Hero)).Append("\">");
+                sb.Append("<li class=\"bar\" data-hero=\"").Append(E(row.Hero)).Append("\" data-profile=\"").Append(E(row.ProfileName)).Append("\">");
                 sb.Append("<img src=\"").Append(E(row.Portrait)).Append("\" alt=\"\" width=\"28\" height=\"28\">");
-                sb.Append("<span class=\"name\">").Append(E(row.Hero)).Append("</span>");
+                sb.Append("<span class=\"name\">").Append(E(row.Hero));
+                if (report.SharesHero(row)) sb.Append("<small>").Append(E(row.ProfileName)).Append("</small>");
+                sb.Append("</span>");
                 sb.Append("<span class=\"track\"><span class=\"fill\" style=\"width:calc((100% - 4.5em) * ").Append(ratio.ToString("0.####", Inv))
                     .Append(");background:#").Append(Color(row.Color)).Append("\"></span>");
                 sb.Append("<span class=\"value\">").Append(N(value)).Append("</span></span></li>\n");
@@ -130,14 +134,14 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         sb.Append("</section>\n");
     }
 
-    private static void Table(StringBuilder sb, IReadOnlyList<BulkSimRow> rows)
+    private static void Table(StringBuilder sb, BulkSimReport report)
     {
-        sb.Append("<section id=\"heroes\"><h2>Heroes</h2>\n<div class=\"scroll\"><table><thead><tr>");
+        sb.Append("<section id=\"profiles\"><h2>Profiles</h2>\n<div class=\"scroll\"><table><thead><tr>");
         sb.Append("<th>Hero</th><th>Role</th><th>Profile</th><th class=\"num\">DPS</th><th class=\"num\">HPS</th><th class=\"num\">DTPS</th><th class=\"num\">Iterations</th>");
         sb.Append("</tr></thead><tbody>\n");
-        foreach (var row in rows.OrderBy(r => r.Hero, StringComparer.Ordinal))
+        foreach (var row in report.Rows.OrderBy(r => r.Hero, StringComparer.Ordinal).ThenBy(r => r.ProfileName, StringComparer.Ordinal))
         {
-            sb.Append("<tr class=\"hero-row\" data-hero=\"").Append(E(row.Hero)).Append("\">");
+            sb.Append("<tr class=\"hero-row\" data-hero=\"").Append(E(row.Hero)).Append("\" data-profile=\"").Append(E(row.ProfileName)).Append("\">");
             sb.Append("<td class=\"hero\"><img src=\"").Append(E(row.Portrait)).Append("\" alt=\"\" width=\"24\" height=\"24\">").Append(E(row.Hero)).Append("</td>");
             sb.Append("<td data-label=\"Role\">").Append(RoleName(row.Role)).Append("</td>");
             sb.Append("<td class=\"profile\" data-label=\"Profile\">").Append(E(row.ProfileName)).Append("</td>");
@@ -145,7 +149,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
             sb.Append("<td class=\"num\" data-label=\"HPS\">").Append(Optional(row.Hps)).Append("</td>");
             sb.Append("<td class=\"num\" data-label=\"DTPS\">").Append(Optional(row.Dtps)).Append("</td>");
             sb.Append("<td class=\"num\" data-label=\"Iterations\">").Append(N(row.Iterations)).Append("</td></tr>\n");
-            sb.Append("<tr class=\"profile-row\"><td colspan=\"7\"><details><summary>Profile of ").Append(E(row.Hero)).Append("</summary><pre>")
+            sb.Append("<tr class=\"profile-row\"><td colspan=\"7\"><details><summary>Profile of ").Append(E(report.LabelOf(row))).Append("</summary><pre>")
                 .Append(E(row.Profile)).Append("</pre></details></td></tr>\n");
         }
         sb.Append("</tbody></table></div></section>\n");
