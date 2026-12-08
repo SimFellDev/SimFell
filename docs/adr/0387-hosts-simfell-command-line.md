@@ -5,8 +5,10 @@ Status: Accepted
 ## Context
 
 - System.CommandLine 3.0.0 has a `net10.0` assembly with no package dependency.
-- A `RootCommand` has a help option (`-h`, `--help`, `-?`), a `--version` option, response files (`@<file>`) and the
-  `[diagram]` and `[suggest]` directives.
+- A `RootCommand` has a help option (`-h`, `--help`, `-?`).
+- With `ParserConfiguration.ResponseFileTokenReplacer` `null`, a token starting with `@` is a value.
+- A token in square brackets before the first option (`[name]`) is a `TokenType.Directive` token of
+  `ParseResult.Tokens`.
 - The library's `ParseErrorAction` writes each `ParseError` to the error writer, and its typo suggestions and the help
   to the output writer, and returns 1. A typo suggestion compares every unmatched token with the option names, an
   option's value included (`'5' was not matched. Did you mean one of the following? -h`).
@@ -21,7 +23,9 @@ Status: Accepted
 ## Decision
 
 - **Command.** `SimfellCommand` is a `RootCommand` with a typed `Option<T>` property for each of `simfell`'s options.
-  `Program.cs` sets its action, parses `args` with it and invokes the `ParseResult`.
+  Its options are these and the help option. `Program.cs` sets its action, parses `args` with it and
+  `SimfellCommand.ParserConfiguration`, and invokes the `ParseResult`. The configuration has
+  `ResponseFileTokenReplacer` `null`, so `--profile @x.simc` is the file `@x.simc`.
 - **Help.** The help is the library's. `SimfellCommand.Summary` is the command's description, and each option has its
   `Description` and its `HelpName`. `--format` has its default value from `DefaultValueFactory`. A sim setting option's
   default is the profile's line, so its description has the value of a profile with no line for it (`default 100`).
@@ -43,6 +47,10 @@ Status: Accepted
   `ShowTypoCorrections` to false and invokes it, so stderr has the errors and stdout stays the result's. Then it writes
   `Run simfell --help for the options.` to stderr and exits with 2. An unknown option, a missing value, a missing
   `--profile` and a value outside `--format`'s or `--reactions`' have the library's wording.
+  A directive token is a usage error with the library's wording of an unrecognised argument
+  (`Unrecognized command or argument '[name]'.`): `SimfellCommand.DirectiveErrors` has the message of each, because a
+  parse has no `ParseError` for a directive token of a command with an empty `Directives` list. `Program.cs` writes them
+  to stderr before the parse's errors and exits with 2, and a parse with the help option writes the help.
   `CliOptions.PlayerId` throws `CliUsageException` for a `--player` outside the fight, because the fight's file alone has
   its players, and `Program.cs` exits with 2 for it.
 - **Cancellation.** The command's action is async and takes the library's `CancellationToken`. `Program.cs` gives it to
@@ -55,8 +63,9 @@ Status: Accepted
 ## Code
 
 - `src/FellowshipSim.Cli/FellowshipSim.Cli.csproj`
-- `src/FellowshipSim.Cli/SimfellCommand.cs`: `SimfellCommand.Summary`, `SimfellCommand.Formats`, `SimfellCommand.Lines`,
-  `SimfellCommand.Check`, `SimfellCommand.Whole`, `SimfellCommand.Number`, `SimfellCommand.ReadDungeon`
+- `src/FellowshipSim.Cli/SimfellCommand.cs`: `SimfellCommand.Summary`, `SimfellCommand.Formats`,
+  `SimfellCommand.ParserConfiguration`, `SimfellCommand.DirectiveErrors`, `SimfellCommand.Lines`, `SimfellCommand.Check`,
+  `SimfellCommand.Whole`, `SimfellCommand.Number`, `SimfellCommand.ReadDungeon`
 - `src/FellowshipSim.Cli/CliOptions.cs`: `CliOptions.Of`, `CliOptions.PlayerId`
 - `src/FellowshipSim.Cli/CliUsageException.cs`: `CliUsageException`
 - `src/FellowshipSim.Cli/Program.cs`

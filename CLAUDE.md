@@ -170,10 +170,12 @@ or the desktop app).
 - **FellowshipSim.Cli** is `simfell`: one `LocalSimEngine.SimulateAsync` of a `.simc` profile, result on stdout,
   progress on stderr. Its command line is a System.CommandLine root command, `SimfellCommand`: a typed `Option<T>`
   property for each option with its description, its value's parser or allowed values, the rules between options in
-  the command's validator (`Check`), and the library's help, `--version` and parse errors. `SimfellCommand.Lines` has a
+  the command's validator (`Check`), and the library's help and parse errors. `SimfellCommand.Lines` has a
   profile line for each sim setting option given, and `CliOptions.Of` reads a `ParseResult` into the `CliOptions`
-  record. `Program.cs` sets the command's action and invokes the parse: the library's `ParseErrorAction` writes a
-  parse's errors to stderr and `simfell` exits with 2, and the action has the library's `CancellationToken`, so Ctrl+C
+  record. Every parse has `SimfellCommand.ParserConfiguration`, so a value starting with `@` is the value as written.
+  `Program.cs` sets the command's action and invokes the parse: stderr has the error of each `[name]` token before the
+  first option (`SimfellCommand.DirectiveErrors`), then the library's `ParseErrorAction` writes the parse's errors,
+  and `simfell` exits with 2 for either. The action has the library's `CancellationToken`, so Ctrl+C
   cancels the run (exit code 130). `--import-fight` and `--player` import a whole-fight file's dungeon, party and pattern into the
   profile first, and `--print-profile` writes the profile in place of the sim. With two or more `--profile` options
   `Program.cs` sims each profile in turn, each as its own `simfell --profile` would, and `ProgressLine` names the

@@ -547,17 +547,16 @@ setting. `simfell --help` writes the options with their descriptions. The option
 - `--format <text|json|html>`: a text summary, the `SimResult` record as JSON, or a static page (default `text`)
 - `--output <file>`: the file the result is written to, in a folder created when it does not exist (default: stdout)
 - `-h`, `--help`, `-?`: writes the options with their descriptions and runs no sim
-- `--version`: writes `simfell`'s version and runs no sim
 
 `simfell`'s command line is a [System.CommandLine](https://learn.microsoft.com/dotnet/standard/commandline/syntax) root
 command. An option's value follows its name after a space, `=` or `:` (`--iterations 1000`, `--iterations=1000`). The
 options are in any order. An option given twice has its last value, and each `--profile` is one more profile. A number
-has a `.` for its decimal point on every machine (`--duration 90.5`). `@<file>` is a response file: its text is read as
-options in its place.
+has a `.` for its decimal point on every machine (`--duration 90.5`). A value starting with `@` is the value as written
+(`--profile @x.simc` is the file `@x.simc`).
 
 A usage error writes each of its problems to stderr, then `Run simfell --help for the options.`, and runs no sim: an
-unknown option, an option with no value, a value outside its option's rule (`--iterations 0`, `--format xml`), a command
-line with no `--profile`, and a rule between options (`--import-fight` with no `--player`).
+unknown option or argument, an option with no value, a value outside its option's rule (`--iterations 0`,
+`--format xml`), a command line with no `--profile`, and a rule between options (`--import-fight` with no `--player`).
 
 The exit code is 0 for a finished run, 1 for a profile, a fight or a sim the engine refuses and for a missing file, 2
 for a usage error, and 130 for a run cancelled with Ctrl+C.
