@@ -522,16 +522,22 @@ Replace `PROFILE` with the name of your profile file.
 
 `simfell` writes the result to stdout and its progress to stderr. Ctrl+C cancels the sim. You can run several at once.
 Each sim setting option is a line added at the end of the profile, so it replaces the profile's own line for that
-setting. The options are the following:
+setting. `simfell --help` writes the options with their descriptions. The options are the following:
 
 - `--profile <file>`: the profile to sim (required). Give it once for each profile to sim
   [two or more profiles](#two-or-more-profiles)
-- `--iterations <n>`: fights (default 100 for a profile with no sim settings)
-- `--dungeon <name|file>`: fights of a dungeon, built in (`Default`) or a dungeon `.simc` file; its pulls set the enemies and its time limit the longest fight. Without it, the fights are training dummies
+- `--iterations <n>`: fights (default 100 for a profile with no sim settings). With `--target-error`, the most fights
+  (default 1,000,000)
+- `--target-error <pct>`: ends the sim once the margin of error of the mean DPS at 95% confidence is below this percent
+  of the mean, checked from 100 fights on (default 0: every iteration)
 - `--duration <seconds>`: length of each fight of training dummies (default 300)
+- `--dungeon <name|file>`: fights of a dungeon, built in (`Default`) or a dungeon `.simc` file; its pulls set the enemies and its time limit the longest fight. Without it, the fights are training dummies
 - `--targets <n>`: training dummies in each fight (default 1)
 - `--seed <n>`: seed of the first fight; fight i has seed + i (default 1)
 - `--threads <n>`: most threads the fights use (default 80% of the logical processors)
+- `--reactions <on|off>`: a player's reaction time before the cast after a channel, as in the combat logs (default
+  `on`). With `off`, the hero casts the moment a channel ends
+- `--proc-reaction <ms>`: milliseconds a proc's gain takes to reach the action list (default 300)
 - `--import-fight <file>`: the dungeon, party and damage pattern of a whole-fight file, as the profile's character
   playing as `--player` ([Import a logged fight](#import-a-logged-fight)). They replace the profile's dungeon,
   `party_member` and `incoming_hit` lines, and the other options are lines after them. `--dungeon` with it is a usage
@@ -540,6 +546,21 @@ setting. The options are the following:
 - `--print-profile`: writes the profile the sim runs to stdout, options and imported lines included, and runs no sim
 - `--format <text|json|html>`: a text summary, the `SimResult` record as JSON, or a static page (default `text`)
 - `--output <file>`: the file the result is written to, in a folder created when it does not exist (default: stdout)
+- `-h`, `--help`, `-?`: writes the options with their descriptions and runs no sim
+- `--version`: writes `simfell`'s version and runs no sim
+
+`simfell`'s command line is a [System.CommandLine](https://learn.microsoft.com/dotnet/standard/commandline/syntax) root
+command. An option's value follows its name after a space, `=` or `:` (`--iterations 1000`, `--iterations=1000`). The
+options are in any order. An option given twice has its last value, and each `--profile` is one more profile. A number
+has a `.` for its decimal point on every machine (`--duration 90.5`). `@<file>` is a response file: its text is read as
+options in its place.
+
+A usage error writes each of its problems to stderr, then `Run simfell --help for the options.`, and runs no sim: an
+unknown option, an option with no value, a value outside its option's rule (`--iterations 0`, `--format xml`), a command
+line with no `--profile`, and a rule between options (`--import-fight` with no `--player`).
+
+The exit code is 0 for a finished run, 1 for a profile, a fight or a sim the engine refuses and for a missing file, 2
+for a usage error, and 130 for a run cancelled with Ctrl+C.
 
 A tank's sim of a logged fight, its profile saved to edit its pattern:
 
