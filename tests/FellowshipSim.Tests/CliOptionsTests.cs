@@ -1,3 +1,4 @@
+using System.Globalization;
 using FellowshipSim.Cli;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
@@ -10,10 +11,17 @@ public class CliOptionsTests
 {
     private static string Character() => new SimcProfile(BuildEditor.NewBuild("Rime"), "actions=frost_bolt\n").Format();
 
+    private static CliOptions Options(params string[] args)
+    {
+        var parse = new SimfellCommand().Parse(args);
+        Assert.Empty(parse.Errors);
+        return CliOptions.Of(parse);
+    }
+
     [Fact]
     public void Profile_Alone_Gets_The_Default_Settings_And_Text()
     {
-        var options = CliOptions.Parse(["--profile", "rime.simc"])!;
+        var options = Options("--profile", "rime.simc");
 
         Assert.Equal(["rime.simc"], options.ProfilePaths);
         Assert.Null(options.OutputPath);
@@ -25,11 +33,47 @@ public class CliOptionsTests
     [Fact]
     public void Every_Option_Sets_Its_Setting()
     {
-        var options = CliOptions.Parse(["--profile", "rime.simc", "--iterations", "200", "--duration=90.5", "--targets", "3",
-            "--seed", "-7", "--threads", "2", "--format", "json"])!;
+        var options = Options("--profile", "rime.simc", "--iterations", "200", "--duration=90.5", "--targets", "3",
+            "--seed", "-7", "--threads", "2", "--format", "json");
 
         Assert.Equal(new SimSettings(200, 90.5, TargetCount: 3, FirstSeed: -7, DegreeOfParallelism: 2), options.Read(Character()).Settings);
         Assert.Equal(CliOutputFormat.Json, options.Format);
+    }
+
+    [Fact]
+    public void Each_Sim_Setting_Option_Is_A_Line_In_The_Options_Order()
+    {
+        var options = Options("--proc-reaction", "150", "--reactions", "off", "--threads", "2", "--seed", "-7", "--targets", "3", "--dungeon", DefaultDungeons.DefaultName,
+            "--duration", "90.5", "--target-error", "2", "--iterations", "200", "--profile", "rime.simc");
+
+        Assert.Equal(["iterations=200", "target_error=2", "duration=90.5", DefaultDungeons.Default.Format(), "targets=3", "seed=-7", "threads=2", "reaction_delays=false", "proc_reaction=0.15"],
+            options.Lines);
+    }
+
+    [Fact]
+    public void A_Repeated_Option_Has_Its_Last_Value()
+    {
+        var options = Options("--profile", "rime.simc", "--iterations", "5", "--format", "json", "--output", "a.txt", "--iterations", "7", "--format", "html", "--output", "b.txt");
+
+        Assert.Equal(["iterations=7"], options.Lines);
+        Assert.Equal((CliOutputFormat.Html, "b.txt"), (options.Format, options.OutputPath));
+    }
+
+    [Theory]
+    [InlineData("de-DE")]
+    [InlineData("sv-SE")]
+    public void A_Number_Reads_The_Same_In_Every_Culture(string culture)
+    {
+        var current = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            Assert.Equal(["duration=90.5", "seed=-7", "proc_reaction=0.15"], Options("--profile", "rime.simc", "--duration", "90.5", "--seed", "-7", "--proc-reaction", "150").Lines);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = current;
+        }
     }
 
     [Fact]
@@ -37,7 +81,7 @@ public class CliOptionsTests
     {
         var profileSettings = new SimSettings(750, 200, TargetCount: 2, FirstSeed: 4, LengthVariance: 0.2, Boss: false);
         string profile = new SimProfile(new SimcProfile(BuildEditor.NewBuild("Rime"), "actions=frost_bolt\n"), profileSettings).Format();
-        var options = CliOptions.Parse(["--profile", "rime.simc", "--iterations", "50", "--reactions", "off"])!;
+        var options = Options("--profile", "rime.simc", "--iterations", "50", "--reactions", "off");
 
         Assert.Equal(profileSettings with { Iterations = 50, ReactionDelays = false }, options.Read(profile).Settings);
     }
@@ -47,7 +91,7 @@ public class CliOptionsTests
     {
         var mine = DefaultDungeons.Default with { Name = "Mine", TimeLimitSeconds = 600 };
         string profile = new SimProfile(new SimcProfile(BuildEditor.NewBuild("Rime"), "actions=frost_bolt\n"), new SimSettings(10, 600, Dungeon: mine)).Format();
-        var options = CliOptions.Parse(["--profile", "rime.simc", "--dungeon", DefaultDungeons.DefaultName])!;
+        var options = Options("--profile", "rime.simc", "--dungeon", DefaultDungeons.DefaultName);
 
         var settings = options.Read(profile).Settings;
 
@@ -58,11 +102,11 @@ public class CliOptionsTests
     [Fact]
     public void Import_Options_Name_The_Fight_The_Player_And_The_Print()
     {
-        var options = CliOptions.Parse(["--profile", "x.simc", "--import-fight", "f.raw.json", "--player=Baiqi", "--print-profile", "--iterations", "3"])!;
+        var options = Options("--profile", "x.simc", "--import-fight", "f.raw.json", "--player=Baiqi", "--print-profile", "--iterations", "3");
 
         Assert.Equal(("f.raw.json", "Baiqi", true), (options.ImportFightPath, options.Player, options.PrintProfile));
         Assert.Equal(["iterations=3"], options.Lines);
-        var plain = CliOptions.Parse(["--profile", "x.simc"])!;
+        var plain = Options("--profile", "x.simc");
         Assert.Equal((null, null, false), (plain.ImportFightPath, plain.Player, plain.PrintProfile));
     }
 
@@ -75,7 +119,7 @@ public class CliOptionsTests
         var xavian = Engine.Replay.FightParty.Read(raw).Members.Single(m => m.Hero == "Xavian");
         string character = new SimcProfile(BuildEditor.NewBuild("Xavian"), "actions=auto_attack\n").Format()
             + "party_member=Gwen,role=healer\nincoming_hit=none\n";
-        var options = CliOptions.Parse(["--profile", "x.simc", "--import-fight", path, "--player", xavian.Name.ToUpperInvariant(), "--iterations", "3", "--seed", "9"])!;
+        var options = Options("--profile", "x.simc", "--import-fight", path, "--player", xavian.Name.ToUpperInvariant(), "--iterations", "3", "--seed", "9");
 
         var (sim, currentPatch) = await options.ImportAsync(character, new LocalSimEngine());
 
@@ -94,7 +138,7 @@ public class CliOptionsTests
     [Fact]
     public async Task A_Profile_With_No_Import_Is_Read_As_Before()
     {
-        var options = CliOptions.Parse(["--profile", "rime.simc", "--iterations", "7"])!;
+        var options = Options("--profile", "rime.simc", "--iterations", "7");
 
         var (sim, currentPatch) = await options.ImportAsync(Character(), new LocalSimEngine());
 
@@ -109,7 +153,7 @@ public class CliOptionsTests
         await File.WriteAllTextAsync(path, """{"fight":{"id":7,"friendlyPlayers":[1]},"master_data":{"actors":[{"id":1,"name":"a","type":"Player","subType":"Xavian"}]},"events":[]}""");
         try
         {
-            var options = CliOptions.Parse(["--profile", "x.simc", "--import-fight", path, "--player", "1"])!;
+            var options = Options("--profile", "x.simc", "--import-fight", path, "--player", "1");
             string character = new SimcProfile(BuildEditor.NewBuild("Xavian"), "actions=auto_attack\n").Format();
             await Assert.ThrowsAsync<SimEngineException>(() => options.ImportAsync(character, new LocalSimEngine()));
         }
@@ -119,44 +163,10 @@ public class CliOptionsTests
         }
     }
 
-    [Theory]
-    [InlineData("-h")]
-    [InlineData("--help")]
-    public void Help_Is_Null(string flag)
-    {
-        Assert.Null(CliOptions.Parse(["--iterations", "5", flag]));
-    }
-
-    [Theory]
-    [InlineData("--iterations 5")]
-    [InlineData("--profile")]
-    [InlineData("--profile --iterations 5")]
-    [InlineData("--profile a.simc --iterations 0")]
-    [InlineData("--profile a.simc --duration -1")]
-    [InlineData("--profile a.simc --threads two")]
-    [InlineData("--profile a.simc --format xml")]
-    [InlineData("--profile a.simc --bogus 1")]
-    [InlineData("a.simc")]
-    [InlineData("--profile a.simc --import-fight f.raw.json")]
-    [InlineData("--profile a.simc --player 66")]
-    [InlineData("--profile a.simc --import-fight f.raw.json --player 66 --dungeon Default")]
-    [InlineData("--profile a.simc --import-fight")]
-    [InlineData("--profile a.simc --profile b.simc --format xml")]
-    [InlineData("--profile a.simc --output")]
-    [InlineData("--profile a.simc --profile b.simc --print-profile")]
-    [InlineData("--profile a.simc --profile b.simc --import-fight f.raw.json --player 66")]
-    [InlineData("--profile a.simc --profile b.simc --player 66")]
-    [InlineData("--profile a.simc --profile")]
-    [InlineData("--profile a.simc b.simc")]
-    public void Malformed_Command_Line_Is_A_Usage_Error(string commandLine)
-    {
-        Assert.Throws<CliUsageException>(() => CliOptions.Parse(commandLine.Split(' ')));
-    }
-
     [Fact]
     public void Several_Profiles_Are_The_Profile_Paths_In_The_Order_Given()
     {
-        var options = CliOptions.Parse(["--profile", "b.simc", "--iterations", "200", "--profile=a.simc", "--threads", "2", "--profile", "b.simc"])!;
+        var options = Options("--profile", "b.simc", "--iterations", "200", "--profile=a.simc", "--threads", "2", "--profile", "b.simc");
 
         Assert.Equal(["b.simc", "a.simc", "b.simc"], options.ProfilePaths);
         Assert.Equal(["iterations=200", "threads=2"], options.Lines);
@@ -170,19 +180,13 @@ public class CliOptionsTests
     [InlineData("--profile a.simc --profile b.simc", "json", CliOutputFormat.Json)]
     [InlineData("--profile a.simc --profile b.simc", "html", CliOutputFormat.Html)]
     public void Format_Names_The_Format_Of_One_Profile_And_Of_Several(string profiles, string value, CliOutputFormat expected) =>
-        Assert.Equal(expected, CliOptions.Parse([.. profiles.Split(' '), "--format", value])!.Format);
+        Assert.Equal(expected, Options([.. profiles.Split(' '), "--format", value]).Format);
 
     [Theory]
     [InlineData("--profile a.simc")]
     [InlineData("--profile a.simc --profile b.simc")]
     public void Output_Names_The_Output_Path(string profiles) =>
-        Assert.Equal("out/hr.txt", CliOptions.Parse([.. profiles.Split(' '), "--output", "out/hr.txt"])!.OutputPath);
-
-    [Fact]
-    public void Usage_Names_The_Profile_Format_And_Output_Options()
-    {
-        foreach (string option in new[] { "--profile <file.simc> [--profile <file.simc> ...]", "--format <text|json|html>", "--output <file>" }) Assert.Contains(option, CliOptions.Usage);
-    }
+        Assert.Equal("out/hr.txt", Options([.. profiles.Split(' '), "--output", "out/hr.txt"]).OutputPath);
 
     [Theory]
     [InlineData("")]
@@ -193,7 +197,7 @@ public class CliOptionsTests
     public void A_Profiles_Text_Parses_To_The_Sim_Profile_One_Profile_Reads(string commandLine)
     {
         string[] args = ["--profile", "rime.simc", .. commandLine.Split(' ', StringSplitOptions.RemoveEmptyEntries)];
-        var options = CliOptions.Parse(args)!;
+        var options = Options(args);
 
         string text = options.Text(Character());
 
@@ -206,7 +210,7 @@ public class CliOptionsTests
     public void A_Profiles_Text_Has_The_Profiles_Own_Settings_Without_Their_Options()
     {
         string profile = Character() + "iterations=750\nduration=200\n";
-        var options = CliOptions.Parse(["--profile", "rime.simc", "--seed", "4"])!;
+        var options = Options("--profile", "rime.simc", "--seed", "4");
 
         Assert.Equal(profile + "\nseed=4", options.Text(profile));
     }

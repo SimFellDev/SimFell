@@ -41,7 +41,7 @@ public sealed class CliProgramTests : IDisposable
         var paths = FilesOfEachRole();
         string output = Path.Combine(_folder, "out", "report.json");
         string[] args = [.. Profiles(paths), "--iterations", "2", "--threads", "1", "--format", "json", "--output", output];
-        var options = CliOptions.Parse(args)!;
+        var options = CliOptions.Of(new SimfellCommand().Parse(args));
 
         Assert.Equal(0, Run(args));
 
@@ -135,7 +135,7 @@ public sealed class CliProgramTests : IDisposable
         string path = Write("rime.simc", Character());
         string json = Path.Combine(_folder, "result.json"), text = Path.Combine(_folder, "result.txt"), html = Path.Combine(_folder, "result.html");
         string[] args = ["--profile", path, "--iterations", "2", "--duration", "30", "--threads", "1"];
-        var options = CliOptions.Parse(args)!;
+        var options = CliOptions.Of(new SimfellCommand().Parse(args));
         var sim = options.Read(Character());
         var expected = await new LocalSimEngine().SimulateAsync(sim.Profile, sim.Settings, null);
 
@@ -163,7 +163,7 @@ public sealed class CliProgramTests : IDisposable
 
         Assert.Equal(0, Run(args));
 
-        Assert.Equal(CliOptions.Parse(args)!.Read(Character()).Format(), File.ReadAllText(output));
+        Assert.Equal(CliOptions.Of(new SimfellCommand().Parse(args)).Read(Character()).Format(), File.ReadAllText(output));
     }
 
     [Fact]
@@ -190,5 +190,35 @@ public sealed class CliProgramTests : IDisposable
     [InlineData("--profile a.simc --profile b.simc --import-fight f.raw.json --player 66")]
     [InlineData("--profile a.simc --format xml")]
     [InlineData("--iterations 5")]
+    [InlineData("--profile a.simc --bogus 1")]
+    [InlineData("--profile a.simc --iterations abc")]
+    [InlineData("--profile a.simc --iterations")]
+    [InlineData("--profile a.simc --import-fight f.raw.json")]
+    [InlineData("--profile a.simc b.simc")]
     public void A_Usage_Error_Exits_With_2(string commandLine) => Assert.Equal(2, Run(commandLine.Split(' ')));
+
+    [Fact]
+    public void No_Argument_Is_A_Usage_Error_And_Exits_With_2() => Assert.Equal(2, Run());
+
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    [InlineData("--iterations abc --help")]
+    [InlineData("--version")]
+    public void Help_And_Version_Exit_With_0(string commandLine) => Assert.Equal(0, Run(commandLine.Split(' ')));
+
+    [Fact]
+    public void A_Missing_Fight_Exits_With_1_And_A_Player_Outside_The_Fight_With_2()
+    {
+        string profile = Write("xavian.simc", new SimcProfile(BuildEditor.NewBuild("Xavian"), "actions=auto_attack\n").Format());
+        string fight = Write("fight.raw.json",
+            """{"fight":{"id":7,"friendlyPlayers":[1]},"master_data":{"actors":[{"id":1,"name":"a","type":"Player","subType":"Xavian"}]},"events":[]}""");
+        string output = Path.Combine(_folder, "printed.simc");
+
+        Assert.Equal(1, Run("--profile", profile, "--import-fight", Path.Combine(_folder, "missing.raw.json"), "--player", "1", "--print-profile", "--output", output));
+        Assert.Equal(2, Run("--profile", profile, "--import-fight", fight, "--player", "nobody", "--print-profile", "--output", output));
+        Assert.Equal(2, Run("--profile", profile, "--import-fight", fight, "--player", "9", "--print-profile", "--output", output));
+        Assert.Equal(1, Run("--profile", profile, "--import-fight", fight, "--player", "1", "--print-profile", "--output", output));
+        Assert.False(File.Exists(output));
+    }
 }
