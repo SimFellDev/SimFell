@@ -23,6 +23,8 @@ public sealed class SimfellCommand : RootCommand
 
     public static IReadOnlyList<string> Formats { get; } = [.. Enum.GetValues<CliOutputFormat>().Select(NameOf)];
 
+    public static ParserConfiguration ParserConfiguration { get; } = new() { ResponseFileTokenReplacer = null };
+
     public Option<string[]> Profile { get; } = new("--profile")
     {
         Description = "Profile to simulate. A relative path is relative to the current directory. Repeatable, once for each profile.",
@@ -139,6 +141,8 @@ public sealed class SimfellCommand : RootCommand
 
     public SimfellCommand() : base(Summary)
     {
+        Options.Remove(Options.OfType<VersionOption>().Single());
+        Directives.Clear();
         Profile.Validators.Add(result =>
         {
             if (result.Tokens.Any(t => string.IsNullOrWhiteSpace(t.Value))) result.AddError("--profile is required.");
@@ -160,6 +164,9 @@ public sealed class SimfellCommand : RootCommand
     }
 
     public static string NameOf(CliOutputFormat format) => format.ToString().ToLowerInvariant();
+
+    public static IEnumerable<string> DirectiveErrors(ParseResult parse) =>
+        parse.Tokens.Where(t => t.Type == TokenType.Directive).Select(t => $"Unrecognized command or argument '{t.Value}'.");
 
     public IEnumerable<string> Lines(ParseResult parse)
     {

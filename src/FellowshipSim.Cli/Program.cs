@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.CommandLine.Help;
 using System.CommandLine.Invocation;
 using System.Text.Json;
 using FellowshipSim.Cli;
@@ -7,16 +8,23 @@ using FellowshipSim.Engine;
 
 var command = new SimfellCommand();
 command.SetAction(RunAsync);
-var parse = command.Parse(args);
-if (parse.Action is ParseErrorAction usageError)
+var parse = command.Parse(args, SimfellCommand.ParserConfiguration);
+var usageError = parse.Action as ParseErrorAction;
+string[] directiveErrors = parse.Action is HelpAction ? [] : [.. SimfellCommand.DirectiveErrors(parse)];
+if (usageError == null && directiveErrors.Length == 0) return await parse.InvokeAsync();
+foreach (string directiveError in directiveErrors) Console.Error.WriteLine(directiveError);
+if (usageError == null)
+{
+    Console.Error.WriteLine();
+}
+else
 {
     usageError.ShowHelp = false;
     usageError.ShowTypoCorrections = false;
     parse.Invoke();
-    Console.Error.WriteLine("Run simfell --help for the options.");
-    return 2;
 }
-return await parse.InvokeAsync();
+Console.Error.WriteLine("Run simfell --help for the options.");
+return 2;
 
 static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
 {

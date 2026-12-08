@@ -13,7 +13,7 @@ public class CliOptionsTests
 
     private static CliOptions Options(params string[] args)
     {
-        var parse = new SimfellCommand().Parse(args);
+        var parse = new SimfellCommand().Parse(args, SimfellCommand.ParserConfiguration);
         Assert.Empty(parse.Errors);
         return CliOptions.Of(parse);
     }

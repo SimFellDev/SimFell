@@ -41,7 +41,7 @@ public sealed class CliProgramTests : IDisposable
         var paths = FilesOfEachRole();
         string output = Path.Combine(_folder, "out", "report.json");
         string[] args = [.. Profiles(paths), "--iterations", "2", "--threads", "1", "--format", "json", "--output", output];
-        var options = CliOptions.Of(new SimfellCommand().Parse(args));
+        var options = CliOptions.Of(new SimfellCommand().Parse(args, SimfellCommand.ParserConfiguration));
 
         Assert.Equal(0, Run(args));
 
@@ -135,7 +135,7 @@ public sealed class CliProgramTests : IDisposable
         string path = Write("rime.simc", Character());
         string json = Path.Combine(_folder, "result.json"), text = Path.Combine(_folder, "result.txt"), html = Path.Combine(_folder, "result.html");
         string[] args = ["--profile", path, "--iterations", "2", "--duration", "30", "--threads", "1"];
-        var options = CliOptions.Of(new SimfellCommand().Parse(args));
+        var options = CliOptions.Of(new SimfellCommand().Parse(args, SimfellCommand.ParserConfiguration));
         var sim = options.Read(Character());
         var expected = await new LocalSimEngine().SimulateAsync(sim.Profile, sim.Settings, null);
 
@@ -163,7 +163,7 @@ public sealed class CliProgramTests : IDisposable
 
         Assert.Equal(0, Run(args));
 
-        Assert.Equal(CliOptions.Of(new SimfellCommand().Parse(args)).Read(Character()).Format(), File.ReadAllText(output));
+        Assert.Equal(CliOptions.Of(new SimfellCommand().Parse(args, SimfellCommand.ParserConfiguration)).Read(Character()).Format(), File.ReadAllText(output));
     }
 
     [Fact]
@@ -195,17 +195,37 @@ public sealed class CliProgramTests : IDisposable
     [InlineData("--profile a.simc --iterations")]
     [InlineData("--profile a.simc --import-fight f.raw.json")]
     [InlineData("--profile a.simc b.simc")]
+    [InlineData("--version")]
+    [InlineData("--profile a.simc --version")]
+    [InlineData("[suggest]")]
+    [InlineData("[diagram]")]
+    [InlineData("[suggest] --profile a.simc")]
+    [InlineData("[diagram] --profile a.simc")]
     public void A_Usage_Error_Exits_With_2(string commandLine) => Assert.Equal(2, Run(commandLine.Split(' ')));
 
     [Fact]
     public void No_Argument_Is_A_Usage_Error_And_Exits_With_2() => Assert.Equal(2, Run());
 
+    [Fact]
+    public void A_Directive_Token_Before_A_Profile_Exits_With_2_And_Runs_No_Sim()
+    {
+        string path = Write("rime.simc", Character());
+        string output = Path.Combine(_folder, "result.txt");
+
+        Assert.Equal(2, Run("[suggest]", "--profile", path, "--iterations", "2", "--threads", "1", "--output", output));
+        Assert.Equal(2, Run("[diagram]", "--profile", path, "--iterations", "2", "--threads", "1", "--output", output));
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
+    public void A_Profile_Path_Starting_With_An_At_Sign_Is_A_File_Of_That_Name() => Assert.Equal(1, Run("--profile", "@missing.simc"));
+
     [Theory]
     [InlineData("--help")]
     [InlineData("-h")]
     [InlineData("--iterations abc --help")]
-    [InlineData("--version")]
-    public void Help_And_Version_Exit_With_0(string commandLine) => Assert.Equal(0, Run(commandLine.Split(' ')));
+    [InlineData("[suggest] --help")]
+    public void Help_Exits_With_0(string commandLine) => Assert.Equal(0, Run(commandLine.Split(' ')));
 
     [Fact]
     public void A_Missing_Fight_Exits_With_1_And_A_Player_Outside_The_Fight_With_2()

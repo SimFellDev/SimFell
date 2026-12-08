@@ -7,11 +7,11 @@ namespace FellowshipSim.Tests;
 
 public class SimfellCommandTests
 {
-    private static ParseResult Parse(string commandLine) => new SimfellCommand().Parse(commandLine.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    private static ParseResult Parse(string commandLine) => new SimfellCommand().Parse(commandLine.Split(' ', StringSplitOptions.RemoveEmptyEntries), SimfellCommand.ParserConfiguration);
 
     private static string Help(params string[] args)
     {
-        var parse = new SimfellCommand().Parse(args);
+        var parse = new SimfellCommand().Parse(args, SimfellCommand.ParserConfiguration);
         Assert.IsType<HelpAction>(parse.Action).MaxWidth = 1000;
         var output = new StringWriter();
         Assert.Equal(0, parse.Invoke(new InvocationConfiguration { Output = output }));
@@ -26,12 +26,45 @@ public class SimfellCommandTests
         string help = Help("--help");
 
         Assert.Equal(
-            ["--help", "--version", "--profile", "--iterations", "--target-error", "--duration", "--dungeon", "--targets", "--seed", "--threads", "--reactions", "--proc-reaction",
+            ["--help", "--profile", "--iterations", "--target-error", "--duration", "--dungeon", "--targets", "--seed", "--threads", "--reactions", "--proc-reaction",
              "--import-fight", "--player", "--print-profile", "--format", "--output"],
             command.Options.Select(o => o.Name));
         Assert.All(command.Options, o => Assert.Contains(o.HelpName == null ? o.Name : $"{o.Name} <{o.HelpName}>", help));
         Assert.All(command.Options, o => Assert.Contains(o.Description!, help));
         Assert.Contains("-h, --help", help);
+        Assert.DoesNotContain("--version", help);
+    }
+
+    [Fact]
+    public void The_Command_Has_No_Directive() => Assert.Empty(new SimfellCommand().Directives);
+
+    [Fact]
+    public void A_Value_Starting_With_An_At_Sign_Is_The_Value_As_Written()
+    {
+        var parse = Parse("--profile @x.simc --profile b.simc --output @out.txt");
+
+        Assert.Empty(parse.Errors);
+        Assert.Equal(["@x.simc", "b.simc"], CliOptions.Of(parse).ProfilePaths);
+        Assert.Equal("@out.txt", CliOptions.Of(parse).OutputPath);
+    }
+
+    [Theory]
+    [InlineData("[suggest]", "[suggest]")]
+    [InlineData("[diagram] --profile a.simc", "[diagram]")]
+    [InlineData("[suggest:3] [env:A=B] --profile a.simc", "[suggest:3]", "[env:A=B]")]
+    public void A_Directive_Token_Has_The_Librarys_Error_Of_An_Unrecognized_Argument(string commandLine, params string[] tokens)
+    {
+        string unrecognized = Assert.Single(Parse("--profile a.simc --bogus").Errors).Message;
+
+        Assert.Contains("'--bogus'", unrecognized);
+        Assert.Equal(tokens.Select(t => unrecognized.Replace("--bogus", t)), SimfellCommand.DirectiveErrors(Parse(commandLine)));
+    }
+
+    [Fact]
+    public void A_Command_Line_With_No_Directive_Token_Has_No_Directive_Error()
+    {
+        Assert.Empty(SimfellCommand.DirectiveErrors(Parse("--profile a.simc --iterations 5")));
+        Assert.Empty(SimfellCommand.DirectiveErrors(Parse("--profile [a].simc --output [suggest]")));
     }
 
     [Fact]
@@ -82,6 +115,9 @@ public class SimfellCommandTests
     [InlineData("--profile a.simc --iterations 5 7")]
     [InlineData("--profile a.simc --print-profile true")]
     [InlineData("--profile a.simc --reactions maybe")]
+    [InlineData("--version")]
+    [InlineData("--profile a.simc --version")]
+    [InlineData("--profile a.simc [suggest]")]
     public void Malformed_Command_Line_Is_A_Usage_Error(string commandLine)
     {
         var parse = Parse(commandLine);
@@ -100,6 +136,8 @@ public class SimfellCommandTests
     [InlineData("--profile a.simc --format xml", "xml")]
     [InlineData("--profile a.simc --reactions maybe", "maybe")]
     [InlineData("--profile a.simc --print-profile true", "true")]
+    [InlineData("--version", "--version")]
+    [InlineData("--profile a.simc --version", "--version")]
     public void A_Usage_Error_Of_The_Library_Names_Its_Option_Or_Value(string commandLine, string named) =>
         Assert.Contains(Parse(commandLine).Errors, e => e.Message.Contains(named));
 
@@ -133,8 +171,8 @@ public class SimfellCommandTests
     [Fact]
     public void A_Blank_Profile_Is_A_Usage_Error()
     {
-        Assert.Equal(["--profile is required."], new SimfellCommand().Parse(["--profile", " "]).Errors.Select(e => e.Message));
-        Assert.Equal(["--profile is required."], new SimfellCommand().Parse(["--profile", "a.simc", "--profile", ""]).Errors.Select(e => e.Message));
+        Assert.Equal(["--profile is required."], new SimfellCommand().Parse(["--profile", " "], SimfellCommand.ParserConfiguration).Errors.Select(e => e.Message));
+        Assert.Equal(["--profile is required."], new SimfellCommand().Parse(["--profile", "a.simc", "--profile", ""], SimfellCommand.ParserConfiguration).Errors.Select(e => e.Message));
     }
 
     [Fact]
@@ -164,7 +202,7 @@ public class SimfellCommandTests
         var command = new SimfellCommand();
         command.SetAction(_ => 7);
 
-        var parse = command.Parse(["--profile", "a.simc", "--seed", "-7"]);
+        var parse = command.Parse(["--profile", "a.simc", "--seed", "-7"], SimfellCommand.ParserConfiguration);
 
         Assert.Empty(parse.Errors);
         Assert.Equal(7, parse.Invoke());

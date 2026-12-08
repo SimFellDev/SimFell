@@ -85,7 +85,7 @@ public class ProfilesFolderTests
     public void A_Files_Text_With_The_Options_Lines_Parses_To_The_Sim_Profile_The_Cli_Reads(string folder, string file)
     {
         string text = File.ReadAllText(Path.Combine(Root, folder, file));
-        var options = CliOptions.Of(new SimfellCommand().Parse(["--profile", file, "--iterations", "10", "--threads", "1"]));
+        var options = CliOptions.Of(new SimfellCommand().Parse(["--profile", file, "--iterations", "10", "--threads", "1"], SimfellCommand.ParserConfiguration));
 
         var read = options.Read(text);
         var parsed = SimProfile.Parse(options.Text(text));
