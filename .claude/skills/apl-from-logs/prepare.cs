@@ -1,6 +1,6 @@
 #:project ../../../src/FellowshipSim.Engine/FellowshipSim.Engine.csproj
-#:package Microsoft.Extensions.Configuration.EnvironmentVariables@10.0.13
-#:package Microsoft.Extensions.Configuration.UserSecrets@10.0.13
+#:package Microsoft.Extensions.Configuration.EnvironmentVariables
+#:package Microsoft.Extensions.Configuration.UserSecrets
 #:property PublishAot=false
 #:property JsonSerializerIsReflectionEnabledByDefault=true
 using System.Text.Json;

@@ -1,6 +1,6 @@
 #:project ../src/FellowshipSim.Logs/FellowshipSim.Logs.csproj
-#:package Microsoft.Extensions.Configuration.EnvironmentVariables@10.0.13
-#:package Microsoft.Extensions.Configuration.UserSecrets@10.0.13
+#:package Microsoft.Extensions.Configuration.EnvironmentVariables
+#:package Microsoft.Extensions.Configuration.UserSecrets
 #:property PublishAot=false
 using System.Reflection;
 using System.Text.Json;

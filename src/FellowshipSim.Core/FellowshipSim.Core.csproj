@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Superpower" Version="3.2.1" />
+    <PackageReference Include="Superpower" />
   </ItemGroup>
 
   <ItemGroup>

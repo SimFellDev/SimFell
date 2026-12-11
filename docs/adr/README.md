@@ -310,6 +310,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0269. The Release workflow tags one version per commit and builds each package on its own OS](0269-build-tools-release-workflow.md)
 - [0270. TraceSummary attributes samples by full method name](0270-build-tools-trace-summary.md)
 - [0271. worker-memory.mjs runs a sim worker as the browser app does](0271-build-tools-worker-memory-harness.md)
+- [0390. NuGet package versions are central, in Directory.Packages.props](0390-build-tools-central-package-management.md)
 
 ## Tests
 

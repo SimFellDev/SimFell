@@ -1,4 +1,5 @@
-#:package Microsoft.CodeAnalysis.CSharp@5.0.0
+#:package Microsoft.CodeAnalysis.CSharp@5.12.0
+#:property ManagePackageVersionsCentrally=false
 #:property PublishAot=false
 
 using System.Diagnostics;
