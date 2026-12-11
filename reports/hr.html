@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim results · 0.5.1.0</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap");
+:root{color-scheme:dark;--bg:#000000;--surface:#121215;--text:#ecedee;--muted:#a1a1aa;--border:#27272a;--row-line:#1e1e22;--track:#18181c;--heading:#d4af6e;--heading-font:Cinzel, Georgia, serif;--code-font:ui-monospace, "Cascadia Mono", Consolas, monospace}
+*{box-sizing:border-box}html,body{overflow-x:clip}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+h1,h2,h3{font-family:var(--heading-font);color:var(--heading);letter-spacing:.04em}h1{font-size:24px;margin:0 0 6px}h2{font-size:17px;margin:36px 0 12px}
+h3{font-family:inherit;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin:18px 0 8px}
+.meta{margin:0;color:var(--muted);font-size:14px}.meta span+span::before{content:"\00b7";padding:0 8px}
+.meta span{display:inline-block}
+section{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px 16px 16px;margin-top:20px}
+section>h2{margin:14px 0 12px}
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:28px minmax(4.5em,8em) minmax(0,1fr);align-items:center;column-gap:10px}
+.bar img{width:28px;height:28px;border-radius:6px;background:var(--bg);display:block}
+.bar .name{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .name small{display:block;color:var(--muted);font-size:11px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.track{display:flex;align-items:center;gap:8px;min-width:0;height:28px;background:var(--track);border-radius:0 4px 4px 0}
+.fill{flex:none;height:18px;border-radius:0 4px 4px 0;min-width:2px}
+.value{flex:none;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--row-line);vertical-align:middle}
+th{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-bottom-color:var(--border);white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap}
+td.hero{white-space:nowrap}td.hero img{width:24px;height:24px;border-radius:6px;background:var(--bg);vertical-align:middle;margin-right:8px}
+.margin{color:var(--muted)}
+tr.hero-row td{border-bottom:none}
+tr.profile-row td{padding-top:0}
+details summary{cursor:pointer;color:var(--muted);font-size:13px}
+pre{margin:8px 0 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font:12px/1.5 var(--code-font);white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow-y:auto}
+@media (max-width:720px){
+main{padding:16px 10px 48px}section{padding:4px 12px 12px}
+.bar{grid-template-columns:24px minmax(4em,5.5em) minmax(0,1fr);column-gap:8px}.bar img{width:24px;height:24px}.bar .name{font-size:13px}.value{font-size:12px}
+table,tbody,tr,td{display:block}thead{display:none}
+tr.hero-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;padding-top:12px;border-top:1px solid var(--border)}
+tr.hero-row td{padding:2px 0;border:none;text-align:right}
+tr.hero-row td[data-label]{display:flex;align-items:baseline;justify-content:flex-end;column-gap:.3em}
+tr.hero-row td::before{content:attr(data-label);flex:none;margin-right:auto;padding-right:8px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+tr.hero-row td.hero{grid-column:1/-1;order:-2;text-align:left;font-weight:600;padding-bottom:6px}tr.hero-row td.hero::before{content:none}
+tr.hero-row td.profile{grid-column:1/-1;order:-1;overflow-wrap:anywhere}
+tr.profile-row td{padding:6px 0 12px;border:none}
+}</style></head><body><main>
+<header><h1>Sim results</h1>
+<p class="meta"><span>Patch 0.5.1.0</span><span>2026-12-11 03:17 UTC</span></p>
+<p class="meta"><span>Default</span><span>Eternal 10</span><span>5,000 iterations</span><span>seed 1</span></p></header>
+<section id="dps"><h2>Damage per second</h2>
+<ol class="bars" data-chart="dps">
+<li class="bar" data-hero="Gunde" data-profile="hr_gunde"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_potrtrait_Gunde_01_full.webp" alt="" width="28" height="28"><span class="name">Gunde</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 1);background:#5A1F20"></span><span class="value">41,688</span></span></li>
+<li class="bar" data-hero="Elarion" data-profile="hr_elarion"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Bowguy_01_full.webp" alt="" width="28" height="28"><span class="name">Elarion</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.9586);background:#7F49F5"></span><span class="value">39,962</span></span></li>
+<li class="bar" data-hero="Mara" data-profile="hr_mara"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Mara_01_full.webp" alt="" width="28" height="28"><span class="name">Mara</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.9217);background:#4519A3"></span><span class="value">38,424</span></span></li>
+<li class="bar" data-hero="Vigour" data-profile="hr_vigour"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_vigor_default_full.webp" alt="" width="28" height="28"><span class="name">Vigour</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.726);background:#DDDBC5"></span><span class="value">30,264</span></span></li>
+<li class="bar" data-hero="Ardeos" data-profile="hr_ardeos"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Firemage_default_full.webp" alt="" width="28" height="28"><span class="name">Ardeos</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.6876);background:#EB6328"></span><span class="value">28,663</span></span></li>
+<li class="bar" data-hero="Tariq" data-profile="hr_tariq"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Ink_01_full.webp" alt="" width="28" height="28"><span class="name">Tariq</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.5377);background:#163EB9"></span><span class="value">22,416</span></span></li>
+<li class="bar" data-hero="Rime" data-profile="hr_rime"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_rime_default_full.webp" alt="" width="28" height="28"><span class="name">Rime</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.4691);background:#1EA3EE"></span><span class="value">19,554</span></span></li>
+<li class="bar" data-hero="Aeona" data-profile="hr_aeona"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Lisa_default_full.webp" alt="" width="28" height="28"><span class="name">Aeona</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.2713);background:#FC9FEC"></span><span class="value">11,309</span></span></li>
+<li class="bar" data-hero="Meiko" data-profile="hr_meiko"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_meiko_default_full.webp" alt="" width="28" height="28"><span class="name">Meiko</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.252);background:#28E05C"></span><span class="value">10,507</span></span></li>
+<li class="bar" data-hero="Xavian" data-profile="hr_xavian"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/T_HeroPortrait_Sune_full.webp" alt="" width="28" height="28"><span class="name">Xavian</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.2384);background:#077365"></span><span class="value">9,941</span></span></li>
+<li class="bar" data-hero="Sylvie" data-profile="hr_sylvie"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Mosse_01_default_full.webp" alt="" width="28" height="28"><span class="name">Sylvie</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.2159);background:#EA4F84"></span><span class="value">9,000</span></span></li>
+<li class="bar" data-hero="Helena" data-profile="hr_helena"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_warmaster_01_full.webp" alt="" width="28" height="28"><span class="name">Helena</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.2157);background:#B46831"></span><span class="value">8,991</span></span></li>
+</ol>
+</section>
+<section id="hps"><h2>Healing per second</h2>
+<h3>Healers</h3>
+<ol class="bars" data-chart="hps">
+<li class="bar" data-hero="Vigour" data-profile="hr_vigour"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_vigor_default_full.webp" alt="" width="28" height="28"><span class="name">Vigour</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 1);background:#DDDBC5"></span><span class="value">3,491</span></span></li>
+<li class="bar" data-hero="Aeona" data-profile="hr_aeona"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Lisa_default_full.webp" alt="" width="28" height="28"><span class="name">Aeona</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.9917);background:#FC9FEC"></span><span class="value">3,462</span></span></li>
+<li class="bar" data-hero="Sylvie" data-profile="hr_sylvie"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Mosse_01_default_full.webp" alt="" width="28" height="28"><span class="name">Sylvie</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.9354);background:#EA4F84"></span><span class="value">3,265</span></span></li>
+</ol>
+<h3>Tanks</h3>
+<ol class="bars" data-chart="hps">
+<li class="bar" data-hero="Xavian" data-profile="hr_xavian"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/T_HeroPortrait_Sune_full.webp" alt="" width="28" height="28"><span class="name">Xavian</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.7453);background:#077365"></span><span class="value">2,602</span></span></li>
+<li class="bar" data-hero="Helena" data-profile="hr_helena"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_warmaster_01_full.webp" alt="" width="28" height="28"><span class="name">Helena</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.3476);background:#B46831"></span><span class="value">1,213</span></span></li>
+<li class="bar" data-hero="Meiko" data-profile="hr_meiko"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_meiko_default_full.webp" alt="" width="28" height="28"><span class="name">Meiko</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.1822);background:#28E05C"></span><span class="value">636</span></span></li>
+</ol>
+</section>
+<section id="dtps"><h2>Damage taken per second</h2>
+<ol class="bars" data-chart="dtps">
+<li class="bar" data-hero="Xavian" data-profile="hr_xavian"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/T_HeroPortrait_Sune_full.webp" alt="" width="28" height="28"><span class="name">Xavian</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.2898);background:#077365"></span><span class="value">306</span></span></li>
+<li class="bar" data-hero="Meiko" data-profile="hr_meiko"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_meiko_default_full.webp" alt="" width="28" height="28"><span class="name">Meiko</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 0.5738);background:#28E05C"></span><span class="value">606</span></span></li>
+<li class="bar" data-hero="Helena" data-profile="hr_helena"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_warmaster_01_full.webp" alt="" width="28" height="28"><span class="name">Helena</span><span class="track"><span class="fill" style="width:calc((100% - 4.5em) * 1);background:#B46831"></span><span class="value">1,057</span></span></li>
+</ol>
+</section>
+<section id="profiles"><h2>Profiles</h2>
+<div class="scroll"><table><thead><tr><th>Hero</th><th>Role</th><th>Profile</th><th class="num">DPS</th><th class="num">HPS</th><th class="num">DTPS</th><th class="num">Iterations</th></tr></thead><tbody>
+<tr class="hero-row" data-hero="Aeona" data-profile="hr_aeona"><td class="hero"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Lisa_default_full.webp" alt="" width="24" height="24">Aeona</td><td data-label="Role">Healer</td><td class="profile" data-label="Profile">hr_aeona</td><td class="num" data-label="DPS">11,309 <span class="margin">± 10</span></td><td class="num" data-label="HPS">3,462</td><td class="num" data-label="DTPS">—</td><td class="num" data-label="Iterations">5,000</td></tr>
+<tr class="profile-row"><td colspan="7"><details><summary>Profile of Aeona</summary><pre>aeona=&quot;hr_aeona&quot;
+primary_stat=161
+stamina=306
+armor=550
+crit_rating=189
+haste_rating=158
+expertise_rating=103
+spirit_rating=37
+talents=echoes_of_divinity/resonant_fate/oblivions_embrace/continuum_shift/vestige_of_eternity/chrona_tap/uchronia/hastening_doom
+aspects=emerald_judgement:1/brave_machinations:2/martial_initiative:2/visions_of_grandeur:1
+sigils=vengeful_soul:1/hunters_focus:4/hidden_power:1
+protective_enchant=the_lake:1/the_stag:1/the_tower:1
+glyphs=the_trickster:4/the_vehement:4/the_monarch:1
+gems=emerald:1200/ruby:1200/topaz:500/amethyst:500
+gem_sockets=flawless_emerald/flawless_emerald/flawless_ruby/flawless_topaz
+gear_gem_bonuses=amethyst:5/ruby:7/emerald:2
+stat_enchants=expertise_haste:18/crit_haste:30/crit_expertise:6
+stat_enchant_counts=expertise_haste:3/crit_haste:5/crit_expertise:1
+relic1=orb_of_awakened_gaze,id=5925,tempers=8
+relic2=orb_of_hidden_riches,id=5921,tempers=8
+legendary=chrono_trigger,id=5898
+weapon=twilight_skybolt,id=5980,tempers=8
+head=moonthread_veil,id=5892,tempers=8
+shoulders=starlight_epaulets,id=5954,tempers=8
+back=bleeding_cloak,id=5803,tempers=8
+chest=timeweaver_dress,id=5898,tempers=0
+hands=flametouched_mitts,id=5864,tempers=8
+legs=fancy_pantaloons,id=5970,tempers=8
+feet=winterstride_bindings,id=5847,tempers=8
+neck=cord_of_memories,id=5906,tempers=8
+wrist=dawnbloom_wraps,id=5999,tempers=8
+ring1=salted_patina_loop,id=5939,tempers=8
+ring2=rubellite_ring,id=5930,tempers=8
+
+incoming_damage=true
+
+dungeon=Default
+pull.1=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name=&quot;Ice Shardling&quot;,spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name=&quot;Ancient Koros&quot;,spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
+
+actions.precombat=snapshot_stats
+actions=epoch_break,if=party.below.40&gt;=2
+actions+=/fleeting_hour
+actions+=/twilight_skybolt
+actions+=/restore_continuity,if=party.below.70&gt;=2
+actions+=/amend_fate,target_if=min:member.health.pct,if=member.health.pct&lt;40
+actions+=/flash_revision,target_if=min:member.health.pct,if=member.health.pct&lt;35
+actions+=/unfolding_doom
+actions+=/entropys_claim
+actions+=/temporal_barrage,if=buff.fleeting_hour.up|cooldown.fleeting_hour.remains&gt;10
+actions+=/oblivion
+actions+=/echoes_of_ruin,if=!dot.echoes_of_ruin.ticking
+actions+=/time_shard
+
+iterations=5000
+threads=4</pre></details></td></tr>
+<tr class="hero-row" data-hero="Ardeos" data-profile="hr_ardeos"><td class="hero"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Firemage_default_full.webp" alt="" width="24" height="24">Ardeos</td><td data-label="Role">DPS</td><td class="profile" data-label="Profile">hr_ardeos</td><td class="num" data-label="DPS">28,663 <span class="margin">± 24</span></td><td class="num" data-label="HPS">—</td><td class="num" data-label="DTPS">—</td><td class="num" data-label="Iterations">5,000</td></tr>
+<tr class="profile-row"><td colspan="7"><details><summary>Profile of Ardeos</summary><pre>ardeos=&quot;hr_ardeos&quot;
+primary_stat=161
+stamina=306
+crit_rating=135
+haste_rating=170
+expertise_rating=117
+spirit_rating=64
+talents=pyrophibian_frenzy/undying_flame/frog_squad/slow_burn/rolling_flames/cascading_inferno/apocalyptic_surge
+aspects=amethyst_splinters:4/emerald_judgement:1/visions_of_grandeur:3/brave_machinations:3/martial_initiative:2
+sigils=seized_opportunity:4
+protective_enchant=the_beetle:1/the_shadow:1/the_lake:1
+glyphs=the_wayfarer:4
+gems=ruby:500/amethyst:500/emerald:1200/sapphire:1200
+gem_sockets=flawless_emerald/flawless_emerald/flawless_sapphire/flawless_sapphire
+gear_gem_bonuses=ruby:5/amethyst:5/emerald:2/sapphire:2
+stat_enchants=crit_expertise:6/crit_haste:48
+stat_enchant_counts=crit_expertise:1/crit_haste:8
+relic1=orb_of_inner_seas,id=5926
+relic2=orb_of_hidden_riches,id=5921
+legendary=devouring_flame,id=5900
+weapon=ashas_chronoshift_spire
+
+dungeon=Default
+pull.1=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name=&quot;Ice Shardling&quot;,spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name=&quot;Ancient Koros&quot;,spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
+
+actions.precombat=snapshot_stats
+actions.precombat+=/infernal_wave
+actions=apocalypse,target_if=max:target.health,if=(legendary.explosivo&amp;target.time_to_die&gt;=40|!dungeon_event.adds.exists|(dungeon_event.adds.in&gt;=55|(active_enemies-active_dot.searing_blaze)&gt;=1&amp;legendary.explosivo|(active_enemies-active_dot.searing_blaze)&gt;=3&amp;!legendary.explosivo)&amp;target.time_to_die&gt;=15|active_enemies=1&amp;legendary.explosivo&amp;dungeon_event.adds.in&gt;=40)&amp;buff.apocalyptic_surge.stack&lt;3
+actions+=/icicles_of_anzhyr,use_off_gcd=1,if=(!dungeon_event.adds.exists|active_enemies%2&gt;=dungeon_event.adds.count|dungeon_event.adds.in&gt;=12)&amp;(active_dot.curse_of_anzhyr&lt;active_enemies|!dungeon_event.adds.exists|dungeon_event.adds.in&gt;=30)
+actions+=/fire_ball,if=full_recharge_time&lt;=gcd.max*3|active_dot.fire_ball=0&amp;(active_dot.engulfing_flames&gt;0|cooldown.wildfire.remains&lt;=gcd.max*3|!talent.slow_burn)|weapon.chronoshift&amp;cooldown.chronoshift.up&amp;!talent.slow_burn
+actions+=/fire_frogs,if=(active_enemies&lt;12|talent.pyrophibian_frenzy)&amp;cooldown.engulfing_flames.full_recharge_time&gt;gcd.max
+actions+=/engulfing_flames,target_if=max:target.health,if=full_recharge_time&lt;=(gcd.max*3+talent.rolling_flames*active_dot.searing_blaze*0.4)&amp;(cooldown.wildfire.remains&gt;=10|talent.rolling_flames)|cooldown.wildfire.remains&lt;=gcd.max*4|buff.wildfire.up|cooldown.chronoshift.up&amp;weapon.chronoshift
+actions+=/voidbringers_touch,use_off_gcd=1,target_if=max:target.health,if=buff.wildfire.up
+actions+=/wildfire,use_off_gcd=1,if=active_dot.engulfing_flames&gt;0|cooldown.pyromania.up
+actions+=/pyromania,use_off_gcd=1,if=buff.wildfire.up
+actions+=/chronoshift,if=!cooldown.wildfire.up|dungeon_event.fight.remains&lt;=30
+actions+=/incinerate,use_off_gcd=1,target_if=min:dot.engulfing_flames.remains-100*dot.engulfing_flames.ticking-100*target.time_to_die&gt;=12,if=active_dot.engulfing_flames&gt;=2&amp;dot.engulfing_flames.remains&lt;=5|!talent.rolling_flames&amp;!weapon.chronoshift&amp;active_dot.engulfing_flames&gt;=2
+actions+=/infernal_wave,target_if=max:dot.engulfing_flames.stack,if=buff.cascading_inferno.stack&gt;=18&amp;talent.flare_up
+actions+=/detonate,if=active_dot.engulfing_flames&gt;=1&amp;cinders&gt;=300|buff.wildfire.up
+actions+=/detonate,if=active_dot.searing_blaze&gt;=6&amp;active_dot.engulfing_flames&gt;1
+actions+=/natures_fury
+actions+=/detonate,if=cinders&gt;=360&amp;active_dot.searing_blaze&gt;=4
+actions+=/infernal_wave,target_if=max:target.health
+
+iterations=5000
+threads=4</pre></details></td></tr>
+<tr class="hero-row" data-hero="Elarion" data-profile="hr_elarion"><td class="hero"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Bowguy_01_full.webp" alt="" width="24" height="24">Elarion</td><td data-label="Role">DPS</td><td class="profile" data-label="Profile">hr_elarion</td><td class="num" data-label="DPS">39,962 <span class="margin">± 75</span></td><td class="num" data-label="HPS">—</td><td class="num" data-label="DTPS">—</td><td class="num" data-label="Iterations">5,000</td></tr>
+<tr class="profile-row"><td colspan="7"><details><summary>Profile of Elarion</summary><pre>elarion=&quot;hr_elarion&quot;
+primary_stat=303
+stamina=532
+armor=675
+crit_rating=89.99
+haste_rating=165.01
+expertise_rating=138.98
+spirit_rating=245.98
+stats_from_old_profile=true
+talents=repeating_stars/lunarlight_affinity/fervent_supremacy/last_lights/lunar_fury/piercing_seekers/skylit_grace/fusillade/rising_moon
+aspects=amethyst_splinters:4/visions_of_grandeur:3/emerald_judgement:1
+sigils=hunters_focus:1/willful_momentum:1/vengeful_soul:1
+protective_enchant=the_shadow:1/the_wolf:1/the_beetle:1
+glyphs=the_mystic:3/the_philosopher:4/the_monarch:1/the_trickster:2
+gems=sapphire:1500/emerald:687/ruby:125/diamond:625/topaz:562
+relic1=orb_of_hidden_riches,id=5921
+relic2=orb_of_inner_seas,id=5926
+legendary=starstrikers_ascent,id=5898
+weapon=ashas_chronoshift_spire
+
+dungeon=Default
+pull.1=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name=&quot;Ice Shardling&quot;,spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name=&quot;Ancient Koros&quot;,spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
+
+actions.precombat=snapshot_stats
+actions.precombat+=/focused_shot
+actions=shoot
+actions+=/run_action_list,name=hail,if=legendary.astronomers_hail
+actions+=/run_action_list,name=main
+actions.main=event_horizon,target_if=target.time_to_die&gt;=16|dungeon_event.fight.remains&lt;=20,if=!weapon_trait.visions_of_grandeur|weapon.chronoshift&amp;cooldown.chronoshift.remains&gt;=5*weapon_trait.visions_of_grandeur|weapon.voidbringer&amp;cooldown.voidbringers_touch.remains&gt;=5*weapon_trait.visions_of_grandeur|!weapon.voidbringers_touch&amp;!weapon.chronoshift
+actions.main+=/icicles_of_anzhyr
+actions.main+=/skystriders_grace,if=(buff.event_horizon.up&amp;target.time_to_die&gt;=10|target.time_to_die&gt;=16|dungeon_event.fight.remains&lt;=20)&amp;!buff.skystriders_grace.up
+actions.main+=/skystriders_supremacy,if=!buff.skystriders_supremacy.up&amp;talent.fervent_supremacy
+actions.main+=/lunarlight_mark,if=!buff.resurgent_winds.at_max_stacks|!talent.resurgent_winds
+actions.main+=/voidbringers_touch,target_if=target.time_to_die&gt;=12|dungeon_event.fight.remains&lt;=20
+actions.main+=/natures_fury
+actions.main+=/highwind_arrow,target_if=max:target.health*(1+0.5*debuff.lunarlight_mark.up),if=buff.resurgent_winds.up
+actions.main+=/starfall_volley
+actions.main+=/highwind_arrow,target_if=max:target.health,if=legendary.shimmer&amp;debuff.shimmer.remains&lt;=gcd.max*3|charges&gt;=(3-debuff.shimmer.stack)&amp;legendary.shimmer&amp;!debuff.shimmer.at_max_stacks|buff.resurgent_winds.up
+actions.main+=/heartseeker_barrage,target_if=max:debuff.lunarlight_mark.stack,if=buff.impending_heartseeker.up|debuff.lunarlight_mark.up&amp;(talent.fusillade|!legendary.astronomers_hail)&amp;(active_enemies&lt;8|talent.piercing_seekers)|talent.fervent_supremacy&amp;active_enemies=1|buff.event_horizon.up
+actions.main+=/chronoshift
+actions.main+=/multishot,if=(buff.skystriders_supremacy.up|buff.focused_expanse.up)&amp;active_enemies&lt;=2
+actions.main+=/highwind_arrow,target_if=max:target.health,if=charges_fractional&gt;=2&amp;(!buff.skystriders_supremacy.up|talent.fervent_supremacy|talent.resurgent_winds)
+actions.main+=/skystriders_supremacy,if=!buff.skystriders_supremacy.up&amp;!talent.fervent_supremacy
+actions.main+=/celestial_shot,target_if=max:target.health,if=buff.celestial_impetus.react&amp;talent.impending_heartseeker&amp;!buff.impending_heartseeker.up
+actions.main+=/highwind_arrow,target_if=max:target.health,if=active_enemies&gt;=2&amp;!legendary.shimmer
+actions.main+=/multishot,if=buff.skystriders_supremacy.up|buff.focused_expanse.up
+actions.main+=/highwind_arrow,if=!legendary.shimmer
+actions.main+=/multishot,if=active_enemies&gt;=3
+actions.main+=/heartseeker_barrage,target_if=max:target.health,if=active_enemies=1
+actions.main+=/celestial_shot,target_if=max:target.health,if=focus&gt;=60
+actions.main+=/focused_shot,target_if=max:target.health
+actions.hail=event_horizon,target_if=target.time_to_die&gt;=16|dungeon_event.fight.remains&lt;=20,if=!weapon_trait.visions_of_grandeur|weapon.chronoshift&amp;cooldown.chronoshift.remains&gt;=5*weapon_trait.visions_of_grandeur|weapon.voidbringer&amp;cooldown.voidbringers_touch.remains&gt;=5*weapon_trait.visions_of_grandeur|!weapon.voidbringers_touch&amp;!weapon.chronoshift
+actions.hail+=/icicles_of_anzhyr
+actions.hail+=/skystriders_grace,if=(buff.event_horizon.up&amp;target.time_to_die&gt;=10|target.time_to_die&gt;=16|dungeon_event.fight.remains&lt;=20)&amp;!buff.skystriders_grace.up
+actions.hail+=/skystriders_supremacy,if=!buff.skystriders_supremacy.up&amp;talent.fervent_supremacy
+actions.hail+=/lunarlight_mark,if=!buff.resurgent_winds.at_max_stacks|!talent.resurgent_winds
+actions.hail+=/voidbringers_touch,target_if=target.time_to_die&gt;=12|dungeon_event.fight.remains&lt;=20
+actions.hail+=/natures_fury
+actions.hail+=/highwind_arrow,if=active_enemies&lt;3&amp;talent.strikers_aim&amp;(!buff.strikers_aim.at_max_stacks|buff.strikers_aim.remains&lt;=4)
+actions.hail+=/starfall_volley
+actions.hail+=/chronoshift,if=cooldown.starfall_volley.remains&gt;10
+actions.hail+=/heartseeker_barrage,target_if=max:debuff.lunarlight_mark.stack,if=active_enemies=1|buff.event_horizon.up|debuff.lunarlight_mark.stack&gt;1
+actions.hail+=/celestial_shot,target_if=max:target.health,if=buff.celestial_impetus.react&amp;buff.event_horizon.up&amp;talent.impending_heartseeker
+actions.hail+=/skystriders_supremacy,if=!buff.skystriders_supremacy.up&amp;!talent.fervent_supremacy
+actions.hail+=/multishot,if=buff.skystriders_supremacy.up|buff.focused_expanse.up|active_enemies&gt;1
+actions.hail+=/celestial_shot,target_if=max:target.health,if=buff.celestial_impetus.react&amp;active_enemies&lt;3
+actions.hail+=/highwind_arrow,if=active_enemies&gt;2|active_enemies&lt;3&amp;talent.strikers_aim&amp;(!buff.strikers_aim.at_max_stacks|buff.strikers_aim.remains&lt;=5|full_recharge_time&lt;=gcd.max*3)
+actions.hail+=/celestial_shot,target_if=max:target.health,if=focus&gt;=40&amp;active_enemies=1
+actions.hail+=/focused_shot,target_if=max:target.health
+
+iterations=5000
+threads=4</pre></details></td></tr>
+<tr class="hero-row" data-hero="Gunde" data-profile="hr_gunde"><td class="hero"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_potrtrait_Gunde_01_full.webp" alt="" width="24" height="24">Gunde</td><td data-label="Role">DPS</td><td class="profile" data-label="Profile">hr_gunde</td><td class="num" data-label="DPS">41,688 <span class="margin">± 64</span></td><td class="num" data-label="HPS">—</td><td class="num" data-label="DTPS">—</td><td class="num" data-label="Iterations">5,000</td></tr>
+<tr class="profile-row"><td colspan="7"><details><summary>Profile of Gunde</summary><pre>gunde=&quot;hr_gunde&quot;
+primary_stat=332
+stamina=536
+armor=598
+crit_rating=78
+haste_rating=252.97
+expertise_rating=85.97
+spirit_rating=128.03
+stats_from_old_profile=true
+talents=frenzied_reign/deep_rend/oathshatter/carnage/superior_serration/bloodbath/harvesters_toll/crimson_strikes/darkening_hearts
+aspects=emerald_judgement:1/martial_initiative:3/brave_machinations:1/visions_of_grandeur:1
+sigils=hunters_focus:4/inspired_allegiance:4
+protective_enchant=the_mountain:1/the_lake:1
+glyphs=the_wayfarer:4/the_monarch:1/the_subduer:4/the_sinister:4
+gems=sapphire:625/amethyst:625/emerald:1500/ruby:125
+legendary=bleeding_hearts,id=5898
+weapon=fateful_arms
+
+dungeon=Default
+pull.1=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name=&quot;Ice Shardling&quot;,spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name=&quot;Ancient Koros&quot;,spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
+
+actions.precombat=snapshot_stats
+actions=switch_target,target_if=target.is_boss
+actions+=/attack
+actions+=/jawbreaker,if=target.casting
+actions+=/bloodbound_spirit,if=buff.reign_in_blood.up
+actions+=/reign_in_blood
+actions+=/owed_in_blood,target_if=debuff.open_wounds.up,if=!buff.bloodcraze.up&amp;buff.owed_in_blood.stack&gt;=30&amp;buff.reign_in_blood.up
+actions+=/sahrils_wrath,if=buff.spirit_of_heroism.up|spirit.deficit&gt;=90
+actions+=/voidbringers_touch
+actions+=/slaughter,if=dungeon_event.fight.remains&lt;=10
+actions+=/slaughter,if=talent.massacre&amp;blessing.the_philosopher&amp;(cooldown.heart_splitter.charges=0|active_enemies&gt;2&amp;!talent.oathshatter)&amp;(!cooldown.grim_carve.up|active_enemies&lt;3)
+actions+=/fated_strike,if=!cooldown.heart_splitter.up&amp;active_enemies&lt;3|active_enemies&gt;3&amp;!cooldown.grim_carve.up
+actions+=/blood_arc,if=active_enemies&lt;3&amp;cooldown.rupture.up&amp;!buff.serrated_edge.up|active_enemies&gt;3&amp;cooldown.grim_carve.up
+actions+=/rupture,if=buff.serrated_edge.up&amp;active_enemies&lt;=2|active_enemies&gt;2
+actions+=/grim_carve,if=buff.grim_harvest.up
+actions+=/heart_splitter,if=full_recharge_time&lt;=gcd.max*3&amp;(active_enemies&lt;3|talent.oathshatter)
+actions+=/heart_splitter,if=buff.serrated_edge.up&amp;(active_enemies&lt;3|talent.oathshatter)&amp;(talent.darkening_hearts&amp;target.health.pct&lt;=30|legendary.bleeding_hearts)
+actions+=/slaughter,if=(!talent.massacre|!blessing.the_philosopher)&amp;(!cooldown.heart_splitter.up|active_enemies&gt;2&amp;!talent.oathshatter)&amp;!cooldown.grim_carve.up&amp;debuff.open_wounds.up&amp;!legendary.bleeding_hearts
+actions+=/slaughter,if=legendary.bleeding_hearts&amp;!cooldown.grim_carve.up&amp;(target.is_boss&amp;debuff.rend.stack&gt;=200&amp;debuff.open_wounds.up&amp;debuff.open_wounds.remains&lt;6&amp;prev_gcd.heart_splitter|!target.is_boss&amp;target.health.pct&lt;=20&amp;cooldown.heart_splitter.charges=0&amp;debuff.rend.stack&gt;=170)
+actions+=/grim_carve
+actions+=/blood_arc
+actions+=/fated_strike
+actions+=/reavers_edge
+actions+=/double_strike
+
+iterations=5000
+threads=4</pre></details></td></tr>
+<tr class="hero-row" data-hero="Helena" data-profile="hr_helena"><td class="hero"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_warmaster_01_full.webp" alt="" width="24" height="24">Helena</td><td data-label="Role">Tank</td><td class="profile" data-label="Profile">hr_helena</td><td class="num" data-label="DPS">8,991 <span class="margin">± 11</span></td><td class="num" data-label="HPS">1,213</td><td class="num" data-label="DTPS">1,057</td><td class="num" data-label="Iterations">5,000</td></tr>
+<tr class="profile-row"><td colspan="7"><details><summary>Profile of Helena</summary><pre>helena=&quot;hr_helena&quot;
+primary_stat=150
+stamina=356
+armor=1855
+crit_rating=51
+haste_rating=191
+expertise_rating=92
+spirit_rating=153
+talents=defiance/martial_command/gleaming_shield/front_line_defender/master_of_war/greater_shockwave/high_command/guarded_veteran/aftershock
+aspects=brave_machinations:4/martial_initiative:4/emerald_judgement:1/visions_of_grandeur:1
+sigils=hunters_focus:2/patient_soul:1
+protective_enchant=the_lake:1/the_stag:1/the_oak:1
+glyphs=the_wayfarer:3/the_monarch:4
+gems=emerald:1250/sapphire:1200/diamond:800
+gem_sockets=splendid_emerald/flawless_emerald/flawless_sapphire/flawless_sapphire
+gear_gem_bonuses=diamond:8/emerald:4/sapphire:2
+stat_enchants=haste_spirit:42/expertise_spirit:6/crit_expertise:6/crit_haste:6
+stat_enchant_counts=haste_spirit:7/expertise_spirit:1/crit_expertise:1/crit_haste:1
+relic1=orb_of_hidden_riches,id=5921
+relic2=orb_of_gathering_storms,id=5924
+legendary=iron_sentinel,id=5899
+weapon=darkfrost_arms
+
+incoming_damage=true
+
+dungeon=Default
+pull.1=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name=&quot;Ice Shardling&quot;,spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name=&quot;Ancient Koros&quot;,spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
+
+actions.precombat=snapshot_stats
+actions=attack
+actions+=/bash,if=target.casting
+actions+=/taunt,if=incoming_hits_30s&gt;0&amp;!target.targets_hero
+actions+=/siegebreaker
+actions+=/hold_the_line,if=cooldown.shield_slam.charges=0&amp;(incoming_hits_30s=0|!buff.empowered_shield_slam.up)
+actions+=/shields_up,if=incoming_hits_30s=0|buff.shields_up.remains&lt;6.5
+actions+=/iron_wall,if=incoming_hits_5s.pct&gt;400|incoming_hits_60s.pct&gt;1000
+actions+=/grand_melee,if=incoming_hits_5s.pct&gt;400|incoming_hits_60s.pct&gt;1000
+actions+=/alzeracs_shackle
+actions+=/zeraleths_hunger
+actions+=/sahrils_aegis
+actions+=/fated_strike
+actions+=/shockwave
+actions+=/shield_slam
+actions+=/shield_throw
+actions+=/sweeping_strike
+actions+=/power_strike
+actions+=/charge
+actions+=/measured_strike
+
+iterations=5000
+threads=4</pre></details></td></tr>
+<tr class="hero-row" data-hero="Mara" data-profile="hr_mara"><td class="hero"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Mara_01_full.webp" alt="" width="24" height="24">Mara</td><td data-label="Role">DPS</td><td class="profile" data-label="Profile">hr_mara</td><td class="num" data-label="DPS">38,424 <span class="margin">± 71</span></td><td class="num" data-label="HPS">—</td><td class="num" data-label="DTPS">—</td><td class="num" data-label="Iterations">5,000</td></tr>
+<tr class="profile-row"><td colspan="7"><details><summary>Profile of Mara</summary><pre>mara=&quot;hr_mara&quot;
+primary_stat=307
+stamina=461
+armor=610
+crit_rating=233
+haste_rating=82.02
+expertise_rating=113.99
+spirit_rating=268.03
+stats_from_old_profile=true
+talents=sinners_pride/assassins_guile/feed_the_queen/malevolence/deadly_scheme/venomous_delight/macabre_stratagem
+aspects=martial_initiative:3/visions_of_grandeur:4/emerald_judgement:1
+sigils=vengeful_soul:1/hidden_power:1/willful_momentum:1/seized_opportunity:1
+protective_enchant=the_shadow:1/the_mountain:1/the_dune:1
+glyphs=the_philosopher:2/the_mystic:2/the_subduer:1
+gems=sapphire:1000/amethyst:937/emerald:812/ruby:750/diamond:125
+legendary=drenched_in_blood,id=5898
+relic1=orb_of_inner_seas,id=5926
+relic2=orb_of_hidden_riches,id=5921
+weapon=sahrils_wrath
+
+dungeon=Default
+pull.1=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name=&quot;Ice Shardling&quot;,spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name=&quot;Ancient Koros&quot;,spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
+
+actions.precombat=snapshot_stats
+actions=attack
+actions+=/run_action_list,name=aoe,if=active_enemies&gt;=4
+actions+=/run_action_list,name=st
+actions.aoe=matriarch_macabre,target_if=max:target.health,if=combo_points&gt;=4&amp;buff.maiden_of_death.up&amp;(!talent.gushing_blood|dungeon_event.fight.remains&gt;=60)&amp;!buff.matriarch_macabre.up|dungeon_event.fight.remains&lt;=20
+actions.aoe+=/maiden_of_death,if=combo_points&gt;=4&amp;!buff.maiden_of_death.up&amp;(spirit&gt;=100|talent.sinners_pride)&amp;(talent.sinners_pride|!talent.gushing_blood|!dungeon_event.adds.exists|!legendary.from_the_shadows)
+actions.aoe+=/macabre_stratagem,if=buff.maiden_of_death.up&amp;(buff.deadly_scheme_active.up|buff.malevolence_arachnid_assault.stack=2|!talent.deadly_scheme&amp;!talent.malevolence)
+actions.aoe+=/sahrils_wrath,if=!buff.sundering_wrath.up&amp;(buff.matriarch_macabre.up|spirit.deficit&gt;=70|dungeon_event.fight.remains&lt;=20)
+actions.aoe+=/fated_strike,if=cooldown.brooding_shadows.full_recharge_time&gt;=gcd.max*2&amp;(cooldown.maiden_of_death.full_recharge_time&gt;=gcd.max*2|talent.sinners_pride)|weapon_trait.visions_of_grandeur
+actions.aoe+=/voidbringers_touch,target_if=max:target.health,if=cooldown.maiden_of_death.remains&lt;=6|buff.matriarch_macabre.up|buff.maiden_of_death.up|!weapon_trait.brave_machinations&amp;buff.deadly_scheme_active.up
+actions.aoe+=/brooding_shadows,if=combo_points=0&amp;!buff.brooding_shadows.up&amp;(active_dot.volatile_poison=0&amp;(buff.deadly_scheme_active.up|cooldown.brooding_shadows.full_recharge_time&lt;=6|!talent.assassins_guile)|active_dot.seething_poison=0)
+actions.aoe+=/stealth_skittering_blades,if=buff.brooding_shadows.up&amp;active_dot.volatile_poison=0&amp;cooldown.brooding_shadows.up
+actions.aoe+=/widows_bite,target_if=max:debuff.seething_poison.remains,if=buff.brooding_shadows.up&amp;debuff.seething_poison.refreshable
+actions.aoe+=/stealth_skittering_blades,if=buff.brooding_shadows.up
+actions.aoe+=/final_stratagem,if=(cooldown.maiden_of_death.remains&gt;=30|talent.sinners_pride)&amp;combo_points&lt;=2|dungeon_event.fight.remains&lt;=20
+actions.aoe+=/queens_fang,target_if=max:target.health,if=combo_points&gt;=1&amp;talent.malevolence&amp;!buff.malevolence_arachnid_assault.up&amp;!buff.deadly_scheme_active.up
+actions.aoe+=/hemorrhaging_strike,target_if=min:debuff.hemotoxin.remains-100*debuff.hemotoxin.up,if=talent.hemotoxin&amp;combo_points&gt;=6&amp;debuff.hemotoxin.up&amp;!buff.deadly_scheme_active.up&amp;(buff.maiden_of_death.up|debuff.hemotoxin.at_max_stacks|debuff.hemotoxin.remains&lt;=4)
+actions.aoe+=/hemorrhaging_strike,target_if=min:dot.hemorrhage.remains,if=dot.hemorrhage.refreshable&amp;(cooldown.maiden_of_death.remains&gt;=10+10*talent.sinners_pride|buff.maiden_of_death.up|active_enemies&lt;=3|!talent.gushing_blood)&amp;(active_enemies&lt;=5|talent.gushing_blood&amp;buff.maiden_of_death.up)
+actions.aoe+=/arachnid_assault,if=combo_points&gt;=4&amp;(buff.deadly_scheme_active.up|buff.malevolence_arachnid_assault.at_max_stacks)
+actions.aoe+=/queens_fang,target_if=max:target.health,if=combo_points&gt;=1&amp;talent.malevolence
+actions.aoe+=/arachnid_assault,if=combo_points&gt;=4
+actions.aoe+=/backstab,if=combo_points=4&amp;energy.deficit&gt;=120
+actions.aoe+=/widows_bite,target_if=min:dot.hemorrhage.remains-100*(target.time_to_die&gt;=15)-100*(target.time_to_die&gt;=24),if=combo_points&lt;=2&amp;energy.deficit&gt;=(100+talent.venomous_delight*20)|talent.hemotoxin&amp;combo_points&lt;=3&amp;(energy.deficit&gt;=60|full_recharge_time&lt;=gcd.max*3)
+actions.aoe+=/backstab,target_if=max:debuff.seething_poison.remains,if=talent.hemotoxin&amp;buff.maiden_of_death.up&amp;talent.gushing_blood
+actions.aoe+=/skittering_blades,if=combo_points&lt;4
+actions.st=fated_strike,if=(!cooldown.brooding_shadows.up&amp;!cooldown.maiden_of_death.up|weapon_trait.visions_of_grandeur&amp;spirit&gt;=94)&amp;!buff.brooding_shadows.up
+actions.st+=/sahrils_wrath,if=(buff.maiden_of_death.up|weapon_trait.visions_of_grandeur&amp;spirit&gt;=94)&amp;!buff.brooding_shadows.up
+actions.st+=/voidbringers_touch,target_if=max:target.health,if=(cooldown.maiden_of_death.remains&lt;=6&amp;buff.deadly_scheme_active.up|buff.matriarch_macabre.up|buff.maiden_of_death.up|weapon_trait.visions_of_grandeur)&amp;!buff.brooding_shadows.up
+actions.st+=/matriarch_macabre,if=combo_points&gt;=4&amp;(buff.maiden_of_death.remains&gt;=8|cooldown.maiden_of_death.remains&lt;=gcd.max|talent.sinners_pride&amp;cooldown.maiden_of_death.remains&lt;=20)&amp;!buff.matriarch_macabre.up&amp;(!weapon_trait.visions_of_grandeur|weapon.fated_strike&amp;cooldown.fated_strike.remains&gt;=7.5*weapon_trait.visions_of_grandeur|!weapon.fated_strike|spirit.deficit&lt;=10)&amp;!buff.brooding_shadows.up
+actions.st+=/brooding_shadows,if=combo_points&lt;2&amp;!buff.brooding_shadows.up&amp;((buff.deadly_scheme_active.up|cooldown.brooding_shadows.full_recharge_time&lt;=6|!talent.assassins_guile)&amp;buff.assassins_guile.remains&lt;1|active_dot.seething_poison=0)
+actions.st+=/widows_bite,if=buff.brooding_shadows.up&amp;debuff.seething_poison.refreshable
+actions.st+=/maiden_of_death,if=(debuff.seething_poison.up&amp;combo_points&lt;4&amp;!buff.brooding_shadows.up|talent.sinners_pride|dungeon_event.fight.remains&lt;=20)&amp;!buff.maiden_of_death.up
+actions.st+=/macabre_stratagem,if=buff.maiden_of_death.up&amp;combo_points&gt;=5&amp;(buff.deadly_scheme_active.up|buff.malevolence_queens_fang.stack=2|!talent.deadly_scheme&amp;!talent.malevolence)
+actions.st+=/final_stratagem,if=!cooldown.brooding_shadows.up&amp;cooldown.maiden_of_death.remains&gt;=10&amp;combo_points=0&amp;!cooldown.widows_bite.up&amp;(buff.matriarch_macabre.up|dungeon_event.fight.remains&gt;=190)&amp;!buff.brooding_shadows.up|dungeon_event.fight.remains&lt;=20
+actions.st+=/stealth_skittering_blades,if=buff.brooding_shadows.up&amp;active_enemies&gt;=4
+actions.st+=/stealth_backstab,if=buff.brooding_shadows.up&amp;combo_points=0&amp;active_enemies&lt;4
+actions.st+=/hemorrhaging_strike,target_if=max:debuff.hemotoxin.remains,if=combo_points&gt;=5&amp;debuff.hemotoxin.up&amp;!buff.deadly_scheme_active.up&amp;(buff.maiden_of_death.up|debuff.hemotoxin.at_max_stacks|debuff.hemotoxin.remains&lt;=4)
+actions.st+=/hemorrhaging_strike,target_if=max:dot.hemorrhage.refreshable*1000+target.time_to_die,if=combo_points&gt;=5&amp;dot.hemorrhage.refreshable&amp;target.time_to_die&gt;=18
+actions.st+=/arachnid_assault,if=combo_points&gt;=1&amp;talent.malevolence&amp;!buff.malevolence_queens_fang.up&amp;!buff.deadly_scheme_active.up
+actions.st+=/queens_fang,if=combo_points&gt;=5&amp;(buff.deadly_scheme_active.up|buff.malevolence_queens_fang.at_max_stacks)
+actions.st+=/arachnid_assault,if=combo_points&gt;=1&amp;talent.malevolence&amp;!buff.deadly_scheme_active.up&amp;!buff.malevolence_queens_fang.at_max_stacks
+actions.st+=/queens_fang,if=combo_points&gt;=5&amp;active_enemies&lt;4&amp;!buff.deadly_scheme_active.up
+actions.st+=/widows_bite,if=combo_points&lt;=2&amp;(energy.deficit&gt;=40|full_recharge_time&lt;=6|!talent.macabre_stratagem&amp;cooldown.final_stratagem.up&amp;(buff.matriarch_macabre.up|dungeon_event.fight.remains&gt;=190))&amp;(charges&gt;1|dungeon_event.fight.remains&lt;=15|!buff.maiden_of_death.up&amp;debuff.seething_poison.remains&gt;=15|buff.maiden_of_death.up&amp;active_enemies&gt;1&amp;talent.hemotoxin|!talent.macabre_stratagem&amp;cooldown.final_stratagem.up&amp;(buff.matriarch_macabre.up|dungeon_event.fight.remains&gt;=190))&amp;(talent.puncture|!talent.caustic_wounds|buff.brooding_shadows.up|energy.deficit&gt;=40)|talent.hemotoxin&amp;full_recharge_time&lt;=gcd.max*4
+actions.st+=/skittering_blades,if=active_enemies&gt;=4
+actions.st+=/backstab,if=combo_points&lt;=5&amp;active_enemies&lt;4
+
+iterations=5000
+threads=4</pre></details></td></tr>
+<tr class="hero-row" data-hero="Meiko" data-profile="hr_meiko"><td class="hero"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_meiko_default_full.webp" alt="" width="24" height="24">Meiko</td><td data-label="Role">Tank</td><td class="profile" data-label="Profile">hr_meiko</td><td class="num" data-label="DPS">10,507 <span class="margin">± 9</span></td><td class="num" data-label="HPS">636</td><td class="num" data-label="DTPS">606</td><td class="num" data-label="Iterations">5,000</td></tr>
+<tr class="profile-row"><td colspan="7"><details><summary>Profile of Meiko</summary><pre>meiko=&quot;hr_meiko&quot;
+primary_stat=150
+stamina=356
+armor=912
+crit_rating=50
+haste_rating=137
+expertise_rating=119
+spirit_rating=181
+talents=earthwell/whipping_apex/harmonic_residual/guardians_fluidity/conclusive_strikes/resonance_of_earth/perfect_storm/warden_of_the_temple/earthbourne
+aspects=martial_initiative:4/brave_machinations:4/emerald_judgement:1/visions_of_grandeur:1
+sigils=hunters_focus:4/seized_opportunity:2/willful_momentum:1
+protective_enchant=the_stag:1/the_dragon:1/the_oak:1
+glyphs=the_monarch:4
+gems=emerald:1200/sapphire:1200/diamond:1000
+gem_sockets=flawless_emerald/flawless_emerald/flawless_sapphire/flawless_sapphire
+gear_gem_bonuses=sapphire:2/diamond:10/emerald:2
+stat_enchants=haste_spirit:42/crit_haste:6/expertise_haste:6
+stat_enchant_counts=haste_spirit:7/crit_haste:1/expertise_haste:1
+relic1=orb_of_hidden_riches,id=5921
+relic2=orb_of_inner_seas,id=5926
+legendary=earthen_skin,id=5899
+weapon=alzeracs_shackle
+
+incoming_damage=true
+
+dungeon=Default
+pull.1=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name=&quot;Ice Shardling&quot;,spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name=&quot;Ancient Koros&quot;,spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
+
+actions.precombat=snapshot_stats
+actions=attack
+actions+=/stagger,if=target.casting
+actions+=/twin_souls_army_of_one
+actions+=/twin_souls_bulwark
+actions+=/stone_shield
+actions+=/shatter_earth
+actions+=/stone_stomp
+actions+=/serenity,if=legendary.everlasting_spirit&amp;!buff.everlasting_spirit.up
+actions+=/serenity,if=!legendary.everlasting_spirit&amp;buff.serenity_stacks.stack&gt;=50
+actions+=/alzeracs_shackle
+actions+=/fated_strike
+actions+=/zeraleths_hunger
+actions+=/sahrils_aegis
+actions+=/double_palm_strike
+actions+=/spirited_vortex
+actions+=/earthfist_barrage
+actions+=/lashing_stormkick
+actions+=/rising_storm
+actions+=/rising_earth
+actions+=/earth_fist,if=buff.kick_technique.up&amp;buff.stormfall.up
+actions+=/spirit_palm,if=buff.kick_technique.up
+actions+=/wind_kick,if=buff.fist_technique.up&amp;buff.earthfall.up
+actions+=/spirit_palm,if=buff.fist_technique.up
+actions+=/earth_fist,if=buff.palm_technique.up&amp;buff.spirited_vortex.remains&lt;4
+actions+=/wind_kick,if=buff.palm_technique.up
+actions+=/spirit_palm,if=buff.spirited_vortex.remains&lt;4|buff.spirited_strikes.remains&lt;4|talent.forbidden_technique&amp;debuff.forbidden_technique.remains&lt;6
+actions+=/earth_fist,if=buff.earthfall.up&amp;active_enemies&lt;3
+actions+=/wind_kick,if=buff.stormfall.up
+actions+=/earth_fist,if=buff.earthfall.up|active_enemies&lt;3
+actions+=/wind_kick
+
+iterations=5000
+threads=4</pre></details></td></tr>
+<tr class="hero-row" data-hero="Rime" data-profile="hr_rime"><td class="hero"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_rime_default_full.webp" alt="" width="24" height="24">Rime</td><td data-label="Role">DPS</td><td class="profile" data-label="Profile">hr_rime</td><td class="num" data-label="DPS">19,554 <span class="margin">± 32</span></td><td class="num" data-label="HPS">—</td><td class="num" data-label="DTPS">—</td><td class="num" data-label="Iterations">5,000</td></tr>
+<tr class="profile-row"><td colspan="7"><details><summary>Profile of Rime</summary><pre>rime=&quot;hr_rime&quot;
+primary_stat=300
+stamina=635
+armor=539
+crit_rating=162.94
+haste_rating=84.18
+expertise_rating=0
+spirit_rating=0
+stats_from_old_profile=true
+talents=avalanche/coalescing_frost/cold_shower/chilling_finesse/cascading_blitz/bursting_swallows/soulfrost_torrent/supreme_torrent/wisdom_of_the_north
+aspects=martial_initiative:2/amethyst_splinters:4/visions_of_grandeur:3/emerald_judgement:1
+sigils=hunters_focus:1/seized_opportunity:1
+protective_enchant=the_mountain:1/the_dragon:1
+glyphs=the_monarch:1/the_trickster:4/the_philosopher:4/the_mystic:4
+gems=sapphire:1500/amethyst:625/emerald:625
+legendary=frostwyrms_spite,id=5899
+weapon=ashas_chronoshift_spire
+
+dungeon=Default
+pull.1=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name=&quot;Ice Shardling&quot;,spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name=&quot;Ancient Koros&quot;,spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
+
+actions.precombat=snapshot_stats
+actions.precombat+=/frost_bolt
+actions=brain_freeze,if=target.casting
+actions+=/run_action_list,name=talons,if=talent.icy_talons
+actions+=/run_action_list,name=frostweaver,if=talent.frostweavers_wrath
+actions+=/run_action_list,name=soulfrost,if=talent.soulfrost_torrent
+actions+=/run_action_list,name=main
+actions.talons=ice_blitz
+actions.talons+=/winters_blessing
+actions.talons+=/flight_of_the_navir
+actions.talons+=/cold_snap,if=cooldown.chronoshift.up&amp;worb&lt;5&amp;!buff.glacial_assault.at_max_stacks
+actions.talons+=/chronoshift,if=(spirit&gt;=70|spirit&gt;=85|buff.ice_blitz.up|dungeon_event.fight.remains&lt;=30)&amp;(cooldown.cold_snap.charges=0|worb&gt;=5)&amp;target.time_to_die&gt;=10
+actions.talons+=/wrath_of_winter,if=(target.time_to_die&gt;=18|dungeon_event.fight.remains&lt;=20)&amp;(buff.ice_blitz.up|spirit&gt;=85)
+actions.talons+=/icicles_of_anzhyr,if=!dungeon_event.adds.exists|active_enemies%2&gt;=dungeon_event.adds.count|dungeon_event.adds.in&gt;=12
+actions.talons+=/voidbringers_touch,if=!debuff.voidbringers_touch.up
+actions.talons+=/bursting_ice
+actions.talons+=/talon_strike,if=buff.glacial_assault.at_max_stacks
+actions.talons+=/glacial_blast,if=buff.glacial_assault.at_max_stacks
+actions.talons+=/rising_talons,if=worb&gt;=5&amp;active_enemies&gt;=4
+actions.talons+=/talon_strike,if=worb&gt;=5
+actions.talons+=/ice_comet,if=active_enemies&gt;=2&amp;worb&gt;=5
+actions.talons+=/cold_snap,if=worb&lt;5&amp;!buff.glacial_assault.at_max_stacks
+actions.talons+=/freezing_torrent,if=worb&lt;=3&amp;cooldown.cold_snap.charges=0&amp;target.time_to_die&gt;=3
+actions.talons+=/frost_bolt
+actions.frostweaver=ice_blitz
+actions.frostweaver+=/winters_blessing,if=worb&gt;=4
+actions.frostweaver+=/flight_of_the_navir
+actions.frostweaver+=/cold_snap,if=cooldown.chronoshift.up&amp;worb&lt;4&amp;!buff.glacial_assault.at_max_stacks
+actions.frostweaver+=/chronoshift,if=(spirit&gt;=70|spirit&gt;=85|buff.ice_blitz.up|dungeon_event.fight.remains&lt;=30)&amp;(cooldown.cold_snap.charges=0|worb&gt;=4)&amp;target.time_to_die&gt;=10
+actions.frostweaver+=/wrath_of_winter,if=(target.time_to_die&gt;=18|dungeon_event.fight.remains&lt;=20)&amp;(buff.ice_blitz.up|spirit&gt;=85)
+actions.frostweaver+=/icicles_of_anzhyr,if=!dungeon_event.adds.exists|active_enemies%2&gt;=dungeon_event.adds.count|dungeon_event.adds.in&gt;=12
+actions.frostweaver+=/voidbringers_touch,if=!debuff.voidbringers_touch.up
+actions.frostweaver+=/glacial_blast,if=buff.glacial_assault.at_max_stacks
+actions.frostweaver+=/bursting_ice,if=worb&gt;=4
+actions.frostweaver+=/ice_comet,if=active_enemies&gt;=2&amp;buff.winters_embrace.up&amp;(worb&gt;=2|buff.undulating_spirit.react)
+actions.frostweaver+=/glacial_blast,if=active_enemies=1&amp;buff.winters_embrace.up&amp;(worb&gt;=2|buff.undulating_spirit.react)
+actions.frostweaver+=/ice_comet,if=active_enemies&gt;=2&amp;worb&gt;=4
+actions.frostweaver+=/glacial_blast,if=active_enemies=1&amp;worb&gt;=4
+actions.frostweaver+=/cold_snap,if=worb&lt;4&amp;!buff.glacial_assault.at_max_stacks
+actions.frostweaver+=/freezing_torrent,if=worb&lt;=2&amp;cooldown.cold_snap.charges=0&amp;target.time_to_die&gt;=3
+actions.frostweaver+=/frost_bolt
+actions.soulfrost=ice_blitz
+actions.soulfrost+=/winters_blessing,if=worb&gt;=4
+actions.soulfrost+=/flight_of_the_navir
+actions.soulfrost+=/cold_snap,if=cooldown.chronoshift.up&amp;worb&lt;4&amp;!buff.glacial_assault.at_max_stacks&amp;(!blessing.the_vehement|!buff.the_vehement.at_max_stacks|buff.frostwyrms_spite.up)
+actions.soulfrost+=/chronoshift,if=(spirit&gt;=70|spirit&gt;=85|buff.ice_blitz.up|dungeon_event.fight.remains&lt;=30)&amp;(cooldown.cold_snap.charges=0|worb&gt;=4)&amp;target.time_to_die&gt;=10
+actions.soulfrost+=/wrath_of_winter,if=(target.time_to_die&gt;=18|dungeon_event.fight.remains&lt;=20)&amp;(buff.ice_blitz.up|spirit&gt;=85)
+actions.soulfrost+=/icicles_of_anzhyr,if=!dungeon_event.adds.exists|active_enemies%2&gt;=dungeon_event.adds.count|dungeon_event.adds.in&gt;=12
+actions.soulfrost+=/voidbringers_touch,if=!debuff.voidbringers_touch.up
+actions.soulfrost+=/glacial_blast,if=buff.glacial_assault.at_max_stacks
+actions.soulfrost+=/cold_snap,if=buff.frostwyrms_spite.up&amp;(buff.winters_embrace.up|cooldown.bursting_ice.remains&gt;gcd.max*2|target.time_to_die&lt;=8)
+actions.soulfrost+=/freezing_torrent,if=active_enemies&gt;=2&amp;target.time_to_die&gt;=3
+actions.soulfrost+=/bursting_ice,if=active_enemies&gt;=2&amp;(worb&gt;=4|cooldown.freezing_torrent.remains&gt;0)
+actions.soulfrost+=/ice_comet,if=active_enemies&gt;=2&amp;buff.winters_embrace.up&amp;(worb&gt;=2|buff.undulating_spirit.react)
+actions.soulfrost+=/ice_comet,if=active_enemies&gt;=2&amp;worb&gt;=4
+actions.soulfrost+=/bursting_ice,if=active_enemies=1
+actions.soulfrost+=/freezing_torrent,if=active_enemies=1&amp;target.time_to_die&gt;=3
+actions.soulfrost+=/cold_snap,if=active_enemies=1&amp;cooldown.cold_snap.charges&gt;0&amp;!buff.glacial_assault.at_max_stacks&amp;worb&lt;5&amp;(!blessing.the_vehement|!buff.the_vehement.at_max_stacks|buff.frostwyrms_spite.up)
+actions.soulfrost+=/glacial_blast,if=active_enemies=1&amp;(worb&gt;=2|buff.undulating_spirit.react|buff.winters_embrace.up)
+actions.soulfrost+=/cold_snap,if=worb&lt;5&amp;!buff.glacial_assault.at_max_stacks&amp;(!blessing.the_vehement|!buff.the_vehement.at_max_stacks|buff.frostwyrms_spite.up)
+actions.soulfrost+=/frost_bolt,if=!blessing.the_vehement|!buff.the_vehement.at_max_stacks
+actions.soulfrost+=/frost_bolt
+actions.variables=variable,name=will_spend_orbs,value=active_enemies&gt;=3|talent.icy_talons|(action.frost_bolt.execute_time&lt;=1.16|!talent.cascading_blitz|talent.bursting_swallows&amp;talent.burstbolter&amp;action.frost_bolt.execute_time&lt;=1.25|talent.icy_flow&amp;talent.burstbolter&amp;talent.bursting_swallows&amp;!talent.greater_glacial_blast&amp;action.frost_bolt.execute_time&lt;=1.36|!buff.ice_blitz.up),op=set
+actions.main=flight_of_the_navir,target_if=max:target.health,if=(target.time_to_die&gt;=18|dungeon_event.fight.remains&lt;=20)
+actions.main+=/icicles_of_anzhyr,if=!dungeon_event.adds.exists|active_enemies%2&gt;=dungeon_event.adds.count|dungeon_event.adds.in&gt;=12
+actions.main+=/wrath_of_winter,target_if=max:target.health,if=(target.time_to_die&gt;=28|dungeon_event.fight.remains&lt;=20|spirit.deficit&lt;=10)&amp;((!weapon.voidbringer|cooldown.voidbringers_touch.remains&gt;45|spirit.deficit&lt;=10)|!weapon_trait.visions_of_grandeur)&amp;(buff.ice_blitz.up|spirit.deficit&lt;=10)
+actions.main+=/winters_blessing,target_if=max:target.health,if=(target.time_to_die&gt;=20|dungeon_event.fight.remains&lt;=20)&amp;(worb&gt;=2&amp;!talent.icy_talons|worb&gt;=4&amp;talent.icy_talons)
+actions.main+=/voidbringers_touch,if=!debuff.voidbringers_touch.up
+actions.main+=/bursting_ice,target_if=max:target.health,if=refreshable&amp;(!talent.icy_talons|worb&gt;=4|legendary.skandis_decree|talent.harrowing_ice)
+actions.main+=/ice_blitz,target_if=max:target.health,if=(!talent.cascading_blitz&amp;target.time_to_die&gt;=18|target.time_to_die&gt;=25|dungeon_event.fight.remains&lt;=60)&amp;!buff.ice_blitz.up|!buff.the_philosopher.up&amp;buff.winters_embrace.up
+actions.main+=/cold_snap,target_if=max:target.health,if=buff.the_vehement.at_max_stacks&amp;buff.winters_embrace.up&amp;buff.frostwyrms_spite.up
+actions.main+=/cold_snap,target_if=max:target.health,if=full_recharge_time&lt;=gcd.max*3&amp;worb&lt;5&amp;(!buff.icy_flow.at_max_stacks|talent.icy_talons)&amp;variable.will_spend_orbs
+actions.main+=/talon_strike,target_if=max:target.health,if=buff.winters_embrace.up&amp;buff.glacial_assault.at_max_stacks
+actions.main+=/rising_talons,target_if=max:target.health,if=(buff.winters_embrace.up&amp;worb&gt;=5|worb&gt;=4&amp;buff.wrath_of_winter.up|worb&gt;=5&amp;cooldown.bursting_ice.remains&gt;=gcd.max*2)&amp;active_enemies&gt;=(3+talent.greater_glacial_blast)
+actions.main+=/talon_strike,target_if=max:target.health,if=(buff.winters_embrace.up&amp;worb&gt;=5|worb&gt;=4&amp;buff.wrath_of_winter.up|worb&gt;=5&amp;!buff.glacial_assault.at_max_stacks&amp;cooldown.bursting_ice.remains&gt;=gcd.max*2)&amp;active_enemies&lt;(3+talent.greater_glacial_blast)
+actions.main+=/glacial_blast,target_if=max:target.health,if=buff.glacial_assault.at_max_stacks
+actions.main+=/ice_comet,if=active_enemies&gt;=2&amp;(worb&gt;=5&amp;!talent.cascading_blitz|buff.undulating_spirit.react|buff.winters_embrace.up)
+actions.main+=/freezing_torrent,target_if=max:target.health,if=(worb&lt;5)&amp;target.time_to_die&gt;=4
+actions.main+=/glacial_blast,target_if=max:target.health,if=active_enemies=1&amp;(worb&gt;=4&amp;variable.will_spend_orbs|buff.undulating_spirit.react|buff.winters_embrace.up|buff.icy_flow.at_max_stacks|buff.icy_flow.up&amp;(talent.supreme_torrent|talent.soulfrost_torrent))&amp;(!talent.harrowing_ice|!talent.cascading_blitz|!talent.burstbolter|!buff.ice_blitz.up|action.frost_bolt.execute_time&lt;=1.16|buff.wrath_of_winter.up|buff.icy_flow.up)
+actions.main+=/cold_snap,target_if=max:target.health,if=(buff.flight_of_the_navir.up|(cooldown.flight_of_the_navir.remains&gt;=cooldown.cold_snap.duration*2|legendary.frostwyrms_spite)&amp;(!buff.frostwyrms_spite.up|buff.winters_embrace.up)|target.time_to_die&lt;=12)&amp;(!buff.icy_flow.at_max_stacks|talent.icy_talons|legendary.frostwyrms_spite)&amp;(!legendary.frostwyrms_spite|!blessing.the_vehement|buff.the_vehement.at_max_stacks|!buff.frostwyrms_spite.up)&amp;(!buff.glacial_assault.at_max_stacks|!talent.icy_talons)
+actions.main+=/chronoshift,if=!cooldown.flight_of_the_navir.up&amp;!cooldown.winters_blessing.up&amp;!cooldown.bursting_ice.up
+actions.main+=/cold_snap,target_if=max:target.health,if=buff.the_vehement.at_max_stacks
+actions.main+=/frost_bolt,target_if=max:target.health
+
+iterations=5000
+threads=4</pre></details></td></tr>
+<tr class="hero-row" data-hero="Sylvie" data-profile="hr_sylvie"><td class="hero"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Mosse_01_default_full.webp" alt="" width="24" height="24">Sylvie</td><td data-label="Role">Healer</td><td class="profile" data-label="Profile">hr_sylvie</td><td class="num" data-label="DPS">9,000 <span class="margin">± 15</span></td><td class="num" data-label="HPS">3,265</td><td class="num" data-label="DTPS">—</td><td class="num" data-label="Iterations">5,000</td></tr>
+<tr class="profile-row"><td colspan="7"><details><summary>Profile of Sylvie</summary><pre>sylvie=&quot;hr_sylvie&quot;
+primary_stat=161
+stamina=306
+armor=610
+crit_rating=62
+haste_rating=205
+expertise_rating=75
+spirit_rating=144
+talents=nurtured_haven/natural_protector/flutterswift/flower_power/symbiosis/synchronized_fluttering
+aspects=martial_initiative:4/emerald_judgement:1/visions_of_grandeur:1
+sigils=willful_momentum:1/seized_opportunity:1/inspired_allegiance:2/patient_soul:1
+protective_enchant=the_dune:1/the_lake:1/the_shadow:1
+glyphs=the_monarch:1/the_sinister:4/the_mystic:4
+gems=sapphire:1200/emerald:1200/ruby:500/amethyst:100/topaz:500
+gem_sockets=flawless_sapphire/flawless_sapphire/flawless_emerald/flawless_emerald
+gear_gem_bonuses=ruby:5/emerald:2/sapphire:2/amethyst:1/topaz:5
+stat_enchants=crit_haste:6/haste_spirit:36/expertise_spirit:6/crit_spirit:6
+stat_enchant_counts=crit_haste:1/haste_spirit:6/expertise_spirit:1/crit_spirit:1
+relic1=orb_of_hidden_riches,id=5921,tempers=8
+relic2=orb_of_gathering_storms,id=5924,tempers=8
+legendary=unyielding_bloom,id=5898
+weapon=twilight_skybolt,id=5980,tempers=8
+head=prowlers_headdress,id=5897,tempers=8
+shoulders=mercenary_mantle,id=5959,tempers=8
+back=starlit_drape,id=5813,tempers=8
+chest=daughter_of_the_forest_tunic,id=5898,tempers=0
+hands=coralwoven_grips,id=5872,tempers=8
+legs=poisoners_waistwrap,id=5977,tempers=8
+feet=treads_of_silent_night,id=5858,tempers=8
+neck=skittering_collar,id=5913,tempers=8
+wrist=warrior_armbands,id=6004,tempers=8
+ring1=salted_patina_loop,id=5939,tempers=8
+ring2=ring_of_elemental_corruption,id=5938,tempers=8
+
+incoming_damage=true
+
+dungeon=Default
+pull.1=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name=&quot;Ice Shardling&quot;,spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name=&quot;Ancient Koros&quot;,spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
+
+actions.precombat=snapshot_stats
+actions=fluttercall_jubilee,if=party.health.pct.avg&lt;80
+actions+=/ironleaf_ward,target_if=min:member.health.pct,if=member.health.pct&lt;75
+actions+=/safe_haven,if=party.below.85&gt;=2
+actions+=/fluttercall_heal,if=!buff.flutterswift.up
+actions+=/heart_bloom,if=buff.flutterswift.up
+actions+=/life_petal,if=party.health.pct.min&lt;95
+actions+=/fluttercall_restore_life,target_if=min:member.health.pct,if=member.health.pct&lt;60
+actions+=/prickly_vine
+actions+=/enfeebling_rootsap,if=party.health.pct.min&gt;50
+actions+=/twilight_skybolt,if=party.health.pct.min&gt;50
+actions+=/shroomsplosion,if=buff.boomshrooms.stack&gt;=10&amp;party.health.pct.min&gt;50
+actions+=/nettlebolt
+
+iterations=5000
+threads=4</pre></details></td></tr>
+<tr class="hero-row" data-hero="Tariq" data-profile="hr_tariq"><td class="hero"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_Ink_01_full.webp" alt="" width="24" height="24">Tariq</td><td data-label="Role">DPS</td><td class="profile" data-label="Profile">hr_tariq</td><td class="num" data-label="DPS">22,416 <span class="margin">± 41</span></td><td class="num" data-label="HPS">—</td><td class="num" data-label="DTPS">—</td><td class="num" data-label="Iterations">5,000</td></tr>
+<tr class="profile-row"><td colspan="7"><details><summary>Profile of Tariq</summary><pre>tariq=&quot;hr_tariq&quot;
+primary_stat=254
+stamina=358
+armor=674
+crit_rating=169.01
+haste_rating=130.01
+expertise_rating=139.97
+spirit_rating=146.97
+stats_from_old_profile=true
+talents=them_bones/high_road/square_hammer/sledgehammer/mouth_for_war/bloodline/ride_the_lightning/far_beyond_driven/schism
+aspects=brave_machinations:2/ruby_storm:1/amethyst_splinters:2
+sigils=vengeful_soul:3/patient_soul:1/inspired_allegiance:1/kindling:2/hunters_focus:1
+protective_enchant=the_mountain:1/the_beetle:1/the_dragon:1
+glyphs=the_subduer:2/the_trickster:2/the_monarch:1
+gems=sapphire:1500/emerald:375/ruby:375/diamond:375
+legendary=executioners_grin,id=5900
+weapon=fateful_arms
+
+dungeon=Default
+pull.1=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name=&quot;Ice Shardling&quot;,spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name=&quot;Ancient Koros&quot;,spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
+
+actions+=/thunder_call
+actions+=/call_action_list,name=fated_strike_pre_sequence_into_fated_strike,if=cooldown.fated_strike.ready
+actions+=/raging_tempest,if=!(cooldown.fated_strike.remains &lt;= 5 &amp; weapon_trait.visions_of_grandeur) | !weapon.fated_strike | !weapon_trait.visions_of_grandeur
+actions+=/leap_smash,if=fury.deficit &gt;= 15 | !talent.high_road
+actions+=/voidbringers_touch
+actions+=/sahrils_wrath,if=buff.thunder_call.up | buff.raging_tempest.up
+actions+=/focused_wrath,if=buff.focused_wrath.stack &lt; 2 &amp; (((buff.thunder_call.remains &gt;= 8 | buff.raging_tempest.remains &gt;= 8 | cooldown.thunder_call.remains &lt;= buff.raging_tempest.remains) &amp; !buff.the_philosopher.up &amp; blessing.the_philosopher) | ((buff.thunder_call.up | buff.raging_tempest.up) &amp; (buff.schism__hammer_storm.stack = 2 | (!talent.schism &amp; !blessing.the_philosopher))))
+actions+=/culling_strike,if=active_enemies &lt;= 20
+actions+=/call_action_list,name=spenders,if=!talent.schism
+actions+=/heavy_strike,if=fury.deficit &gt;= 12
+actions+=/call_action_list,name=spenders,if=buff.thunder_call.up | buff.raging_tempest.up
+actions+=/chain_lightning,if=talent.thunderstruck
+actions+=/face_breaker,if=fury.deficit &gt;= 7
+actions+=/chain_lightning
+actions+=/call_action_list,name=spenders
+actions+=/wild_swing,if=fury.deficit &gt;= 3 &amp; (!(buff.the_vehement.stack = 5) | !blessing.the_vehement | active_enemies = 1)
+actions.precombat+=/snapshot_stats
+actions.spenders+=/hammer_storm,if=talent.schism &amp; buff.schism__hammer_storm.at_max_stacks &amp; active_enemies &gt; 1
+actions.spenders+=/hammer_storm,if=talent.schism &amp; buff.schism__hammer_storm.up &amp; active_enemies &gt; 1 &amp; debuff.slayers_mosh.remains &gt; gcd &amp; (buff.thunder_call.up | buff.raging_tempest.up)
+actions.spenders+=/hammer_storm,if=talent.schism &amp; buff.schism__hammer_storm.up &amp; active_enemies &gt; 1 &amp; (buff.thunder_call.remains &lt; gcd * 2 | buff.raging_tempest.remains &lt; gcd * 2)
+actions.spenders+=/hammer_storm,if=talent.schism &amp; buff.schism__hammer_storm.up &amp; active_enemies = 1 &amp; buff.focused_wrath.up
+actions.spenders+=/hammer_storm,if=!talent.schism &amp; active_enemies &gt;= 3
+actions.spenders+=/skull_crusher,if=(talent.schism &amp; !(buff.schism__hammer_storm.at_max_stacks &amp; active_enemies &gt; 1)) | (!talent.schism &amp; active_enemies &lt;= 2)
+actions.fated_strike_pre_sequence_into_fated_strike+=/hammer_storm,if=buff.schism__hammer_storm.at_max_stacks &amp; fury &gt; 85 &amp; cooldown.leap_smash.ready &amp; talent.high_road
+actions.fated_strike_pre_sequence_into_fated_strike+=/skull_crusher,if=fury &gt; 85 &amp; cooldown.leap_smash.ready &amp; talent.high_road
+actions.fated_strike_pre_sequence_into_fated_strike+=/leap_smash,if=fury.deficit &gt;= 15 &amp; talent.high_road
+actions.fated_strike_pre_sequence_into_fated_strike+=/fated_strike
+
+iterations=5000
+threads=4</pre></details></td></tr>
+<tr class="hero-row" data-hero="Vigour" data-profile="hr_vigour"><td class="hero"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/hero_portrait_vigor_default_full.webp" alt="" width="24" height="24">Vigour</td><td data-label="Role">Healer</td><td class="profile" data-label="Profile">hr_vigour</td><td class="num" data-label="DPS">30,264 <span class="margin">± 29</span></td><td class="num" data-label="HPS">3,491</td><td class="num" data-label="DTPS">—</td><td class="num" data-label="Iterations">5,000</td></tr>
+<tr class="profile-row"><td colspan="7"><details><summary>Profile of Vigour</summary><pre>vigour=&quot;hr_vigour&quot;
+primary_stat=161
+stamina=306
+armor=754
+crit_rating=159
+haste_rating=188
+expertise_rating=104
+spirit_rating=37
+talents=greater_renewal/enlightened_soul/radiant_soul/ceremony_of_light/sacred_barrier/meticulous_runesmith/grand_proliferation
+aspects=amethyst_splinters:4/martial_initiative:1/emerald_judgement:1/visions_of_grandeur:1
+sigils=hunters_focus:4/seized_opportunity:1
+protective_enchant=the_beetle:1/the_mountain:1/the_dune:1
+glyphs=the_trickster:4/the_monarch:1/the_wayfarer:1
+gems=diamond:1000/ruby:500/topaz:1200/amethyst:500/emerald:500
+gem_sockets=flawless_diamond/flawless_diamond/flawless_ruby/flawless_topaz
+gear_gem_bonuses=topaz:7/amethyst:5/emerald:5
+stat_enchants=crit_haste:42/haste_spirit:6/crit_expertise:6
+stat_enchant_counts=crit_haste:7/haste_spirit:1/crit_expertise:1
+relic1=orb_of_hidden_riches,id=5921,tempers=8
+relic2=orb_of_sanguine_restoration,id=5919,tempers=8
+legendary=lights_reverence,id=5899
+weapon=twilight_skybolt,id=5980,tempers=8
+head=lightshaper_helm,id=5899,tempers=0
+shoulders=echoing_spaulders,id=5944,tempers=8
+back=weavers_pride,id=5807,tempers=8
+chest=coinbanded_hauberk,id=5829,tempers=8
+hands=arachnid_gauntlets,id=5872,tempers=8
+legs=silkpadded_chausses,id=5973,tempers=8
+feet=harbingers_greaves,id=5853,tempers=8
+neck=lariat_of_sacrifice,id=5912,tempers=8
+wrist=goblin_belt_bracers,id=5999,tempers=8
+ring1=rubellite_ring,id=5930,tempers=8
+ring2=salted_patina_loop,id=5939,tempers=8
+
+incoming_damage=true
+
+dungeon=Default
+pull.1=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name=&quot;Ice Shardling&quot;,spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name=&quot;Ancient Koros&quot;,spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
+
+actions.precombat=snapshot_stats
+actions=avatar_of_light,if=party.health.pct.avg&lt;60|party.below.50&gt;=3
+actions+=/lightshapers_ward,target_if=min:member.health.pct,if=member.health.pct&lt;40
+actions+=/runic_proliferation,if=runes&lt;=3
+actions+=/rune_of_renewal,target_if=min:member.health.pct+100*member.buff.rune_of_renewal.up,if=!member.buff.rune_of_renewal.up&amp;runes&gt;=2
+actions+=/circle_of_light,if=party.deficit&gt;0
+actions+=/radiant_blast
+actions+=/dawnbreaker_orb,if=runes&gt;=3|buff.runic_proliferation.up
+actions+=/luminous_barrier,target_if=min:member.health.pct,if=(member.health.pct&lt;80|member.role.tank)&amp;runes&gt;=3
+actions+=/greater_heal,target_if=min:member.health.pct,if=member.health.pct&lt;40
+actions+=/soulbrand,if=!dot.soulbrand.ticking&amp;runes&gt;=2&amp;party.health.pct.min&gt;60
+actions+=/twilight_skybolt,if=party.health.pct.min&gt;60
+actions+=/dawnflare,if=party.health.pct.min&gt;50
+actions+=/greater_heal,target_if=min:member.health.pct
+
+iterations=5000
+threads=4</pre></details></td></tr>
+<tr class="hero-row" data-hero="Xavian" data-profile="hr_xavian"><td class="hero"><img src="https://cdn.codex.fellowshipanalyzer.com/ui/T_HeroPortrait_Sune_full.webp" alt="" width="24" height="24">Xavian</td><td data-label="Role">Tank</td><td class="profile" data-label="Profile">hr_xavian</td><td class="num" data-label="DPS">9,941 <span class="margin">± 14</span></td><td class="num" data-label="HPS">2,602</td><td class="num" data-label="DTPS">306</td><td class="num" data-label="Iterations">5,000</td></tr>
+<tr class="profile-row"><td colspan="7"><details><summary>Profile of Xavian</summary><pre>xavian=&quot;hr_xavian&quot;
+primary_stat=150
+stamina=356
+armor=1330
+crit_rating=168
+haste_rating=114
+expertise_rating=91
+spirit_rating=113
+talents=magic_ward/vanguard_of_vengeance/invictus/golden_hour/tempered_descent/solar_burn/hallowed_shield
+aspects=visions_of_grandeur:1/martial_initiative:2/emerald_judgement:1/brave_machinations:4
+sigils=hunters_focus:4/seized_opportunity:4/inspired_allegiance:1
+protective_enchant=the_mountain:1/the_oak:1/the_stag:1
+glyphs=the_trickster:4
+gems=emerald:1200/sapphire:1250/amethyst:500/diamond:100
+gem_sockets=flawless_emerald/splendid_sapphire/flawless_sapphire/flawless_emerald
+gear_gem_bonuses=amethyst:5/sapphire:4/diamond:1/emerald:2
+stat_enchants=crit_haste:30/crit_spirit:12/haste_spirit:12/crit_expertise:12
+stat_enchant_counts=crit_haste:5/crit_spirit:2/haste_spirit:2/crit_expertise:2
+relic1=orb_of_inner_seas,id=5926
+relic2=orb_of_hidden_riches,id=5921
+legendary=solar_glare,id=5898
+weapon=alzeracs_shackle
+
+incoming_damage=true
+
+dungeon=Default
+pull.1=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name=&quot;Ice Shardling&quot;,spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name=&quot;Ancient Koros&quot;,spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name=&quot;Coldbrine Fiend&quot;,spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name=&quot;Eldrin Chronomancer&quot;,spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability=&quot;Temporal Manipulation&quot;,cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name=&quot;Glacial Colossus&quot;,spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
+
+actions.precombat=snapshot_stats
+actions.precombat+=/aura_of_solace
+actions=attack
+actions+=/aura_of_solace,if=!buff.aura_of_solace.up
+actions+=/interrupt,if=target.casting
+actions+=/taunt,if=!target.targets_hero
+actions+=/decree_of_the_sun
+actions+=/omega_reprieval
+actions+=/solar_shield
+actions+=/shining_halo,if=active_enemies&gt;=8|target.is_boss
+actions+=/alzeracs_shackle
+actions+=/zeraleths_hunger
+actions+=/fated_strike
+actions+=/sahrils_aegis
+actions+=/solar_blades
+actions+=/omnistrike
+actions+=/brilliant_flash,if=buff.omega_reprieval.up
+actions+=/sky_crash
+actions+=/ruptured_dawn
+actions+=/blinding_slash
+actions+=/brilliant_flash
+actions+=/brilliant_flare,target_if=min:member.health.pct,if=member.health.pct&lt;80
+actions+=/sun_strike
+
+iterations=5000
+threads=4</pre></details></td></tr>
+</tbody></table></div></section>
+</main></body></html>
