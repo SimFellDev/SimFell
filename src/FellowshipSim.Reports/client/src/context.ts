@@ -8,6 +8,7 @@ export interface OutlineEntry {
 
 export const iconsKey: InjectionKey<SimReportIcons> = Symbol('icons')
 export const outlineKey: InjectionKey<OutlineEntry[]> = Symbol('outline')
+export const prefixKey: InjectionKey<string> = Symbol('prefix')
 
 export function required<T>(key: InjectionKey<T>): T {
   const value = inject(key)

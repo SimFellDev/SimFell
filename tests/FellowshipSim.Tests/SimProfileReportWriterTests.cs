@@ -112,7 +112,7 @@ public class SimProfileReportWriterTests
     [Fact]
     public void TitleAndHeadingNameTheSimResults()
     {
-        Assert.Contains("<title>Sim results · 0.5.1.0</title>", Html);
+        Assert.Contains("<title>Sim results &#183; 0.5.1.0</title>", Html);
         Assert.Contains("<h1>Sim results</h1>", Html);
         Assert.Equal(["Damage per second", "Healing per second", "Damage taken per second", "Profiles"],
             Regex.Matches(Html, "<h2>(.*?)</h2>").Select(m => m.Groups[1].Value));

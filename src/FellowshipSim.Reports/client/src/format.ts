@@ -1,4 +1,8 @@
-const locale = 'en-US'
+let locale = 'en-US'
+
+export function setLocale(name: string) {
+  locale = name
+}
 
 export function fixed(value: number, decimals: number): string {
   return value.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })

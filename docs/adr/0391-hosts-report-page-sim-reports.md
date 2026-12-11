@@ -6,18 +6,19 @@ Status: Accepted
 
 - SimulationCraft's report of several profiles is one HTML file. A bar's tooltip has the maximum, the quartiles, the
   mean, the median and the minimum of the profile's fights, and a click on a bar opens the profile's results.
-- The app's sim report is the Blazor component `SimJobResult`. Its ability groups and its cast sequence need a running
-  Blazor app.
+- The app's report, a published page and a saved file show the same sim result.
 - The sim results of 12 profiles as JSON are about 7 MB, and 1 MB compressed.
 
 ## Decision
 
 - **Project.** FellowshipSim.Reports has `SimProfileReportWriter` and the client, `client/`: Vue and TypeScript, built by
-  Vite into one script and one stylesheet. The project's build runs the npm build and embeds both files.
+  Vite into one script and one stylesheet for each of the page and the app. The project's build runs the npm build and embeds the page's files.
   FellowshipSim.Engine, a reference of the browser app, therefore needs no Node.js and has no script in it.
 - **Page.** A page is one file. C# writes the bar charts and the table, so they need no script. Each profile has its
   `SimReportData` in a `<script type="application/json">` of its own, so the page parses a profile's data when its report
   opens.
+- **App.** `SimJobResult` mounts `SimReport.vue` from FellowshipSim.UI's `wwwroot/lib/report` with its result's
+  `SimReportData` as JSON, so the app and the pages have one report. Its buttons stay in Blazor.
 - **Address.** A profile's report is at `#<profile name>`, so a link names a profile and the browser's Back button leads
   to the charts. The second row of one profile name has `-2` after it.
 - **Tooltips.** The page has the app's `tooltip.js` and stylesheets, from FellowshipSim.UI's `wwwroot`. A DPS or HPS

@@ -191,7 +191,7 @@ else
 
     private bool Primary => Runs.Any(r => r.Result.PrimaryTargetDps is { } p && p > 0 && p < r.Result.MeanDps * 0.999);
 
-    private bool Boss => Runs.Any(r => SimJobResult.HasBossDps(r.Result));
+    private bool Boss => Runs.Any(r => r.Result.BossDps is > 0);
 
     private bool Heroes => Runs.Select(r => r.Hero).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
 

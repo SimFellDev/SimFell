@@ -27,7 +27,7 @@ export function startPages(overview: HTMLElement, report: HTMLElement): () => vo
     if (text) {
       const data: SimReportData = JSON.parse(text)
       document.title = `${data.title} · ${pageTitle}`
-      app = createApp(ReportPage, { data })
+      app = createApp(ReportPage, { data, back: true })
       app.mount(report)
       window.scrollTo(0, 0)
     } else {
@@ -39,4 +39,9 @@ export function startPages(overview: HTMLElement, report: HTMLElement): () => vo
   window.addEventListener('hashchange', show)
   if (keyOf(location.hash)) show()
   return () => window.removeEventListener('hashchange', show)
+}
+
+export function showOnlyReport(report: HTMLElement) {
+  const data: SimReportData = JSON.parse(document.querySelector('script[data-report]')!.textContent!)
+  createApp(ReportPage, { data, back: false }).mount(report)
 }

@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\FellowshipSim.Engine\FellowshipSim.Engine.csproj" />
     <ProjectReference Include="..\FellowshipSim.Logs\FellowshipSim.Logs.csproj" />
+    <ProjectReference Include="..\FellowshipSim.Reports\FellowshipSim.Reports.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -38,6 +39,16 @@
   <Target Name="AddCodeMirrorBundle" AfterTargets="BundleCodeMirror">
     <ItemGroup>
       <Content Include="wwwroot\lib\codemirror\codemirror.js" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="BundleReport" BeforeTargets="BeforeBuild">
+    <MSBuild Projects="..\FellowshipSim.Reports\FellowshipSim.Reports.csproj" Targets="BuildReportClient" RemoveProperties="TargetFramework;RuntimeIdentifier" />
+  </Target>
+
+  <Target Name="AddReportBundle" AfterTargets="BundleReport">
+    <ItemGroup>
+      <Content Include="wwwroot\lib\report\report.js;wwwroot\lib\report\report.css" Exclude="@(Content)" />
     </ItemGroup>
   </Target>
 

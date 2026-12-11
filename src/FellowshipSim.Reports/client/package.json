@@ -4,7 +4,7 @@
   "description": "The sim report of FellowshipSim.Reports' pages: a Vue app as one script and one stylesheet in dist.",
   "type": "module",
   "scripts": {
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "vue-tsc --noEmit && vite build && vite build --mode app",
     "test": "vitest run"
   },
   "dependencies": {

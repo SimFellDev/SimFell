@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { startPages } from './pages'
+import { showOnlyReport, startPages } from './pages'
 import { dataOf } from './testData'
 
 let stop: () => void
@@ -76,4 +76,10 @@ test('the cast sequence shows the whole fight, and its list mode every cast and 
   report().querySelector<HTMLInputElement>('.switch input')!.click()
   await flushPromises()
   expect(report().querySelectorAll('.cast-table tbody tr').length).toBe(5)
+})
+
+test('a page of one report has it without a way back', () => {
+  showOnlyReport(report())
+  expect(report().querySelector('h1')!.textContent).toBe('hr_rime')
+  expect(report().querySelector('.back')).toBeNull()
 })

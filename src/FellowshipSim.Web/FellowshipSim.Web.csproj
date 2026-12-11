@@ -29,6 +29,7 @@
     <TrimmerRootAssembly Include="FellowshipSim.Core" />
     <TrimmerRootAssembly Include="FellowshipSim.Engine" />
     <TrimmerRootAssembly Include="FellowshipSim.Logs" />
+    <TrimmerRootAssembly Include="FellowshipSim.Reports" />
     <TrimmerRootAssembly Include="FellowshipSim.UI" />
   </ItemGroup>
 

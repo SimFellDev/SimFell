@@ -30,7 +30,7 @@
   </Target>
 
   <Target Name="BuildReportClient" DependsOnTargets="InstallReportClient" BeforeTargets="BeforeBuild"
-          Inputs="@(ClientSource)" Outputs="$(ClientDir)dist\report.js;$(ClientDir)dist\report.css">
+          Inputs="@(ClientSource)" Outputs="$(ClientDir)dist\report.js;$(ClientDir)dist\report.css;$(UIAssets)lib\report\report.js;$(UIAssets)lib\report\report.css">
     <Exec Command="npm run build" WorkingDirectory="$(ClientDir)" />
   </Target>
 

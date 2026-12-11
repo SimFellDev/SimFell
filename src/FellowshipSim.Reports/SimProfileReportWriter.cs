@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
-using System.Text.Json;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Engine;
@@ -63,9 +62,8 @@ tr.profile-row td{padding:6px 0 12px;border:none}
     {
         if (results.Count != report.Rows.Count) throw new ArgumentException($"{report.Rows.Count} rows have {results.Count} results.", nameof(results));
         var views = Views(report, results);
-        var sb = new StringBuilder();
-        sb.Append("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
-        sb.Append("<title>Sim results · ").Append(E(report.Patch.Name)).Append("</title>\n<style>\n").Append(ReportClient.Style).Append('\n').Append(Style).Append("</style></head><body><main>\n<div id=\"overview\">\n");
+        var sb = ReportHtml.Start($"Sim results · {report.Patch.Name}", Style);
+        sb.Append("<div id=\"overview\">\n");
         Head(sb, report);
 
         var rows = report.Rows;
@@ -79,14 +77,8 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         if (tanks.Count > 0) Chart(sb, report, views, "dtps", "Damage taken per second", [(null, tanks)]);
 
         Table(sb, report, views);
-        sb.Append("</div>\n<div id=\"report\" hidden></div>\n</main>\n<div class=\"tooltip\" id=\"app-tooltip\" role=\"tooltip\" hidden></div>\n");
-        foreach (var view in views.Values)
-        {
-            sb.Append("<script type=\"application/json\" data-report=\"").Append(E(view.Key)).Append("\">")
-                .Append(JsonSerializer.Serialize(DataOf(report, view), ReportJson.Options)).Append("</script>\n");
-        }
-        sb.Append("<script>").Append(ReportClient.Script.Replace("</script", "<\\/script", StringComparison.OrdinalIgnoreCase)).Append("</script>\n</body></html>\n");
-        return sb.ToString();
+        sb.Append("</div>\n");
+        return ReportHtml.End(sb, views.Values.Select(v => (v.Key, SimReportData.Of(report.LabelOf(v.Row), v.Row.Hero, v.Row.Profile, v.Result))), hidden: true);
     }
 
     private static void Head(StringBuilder sb, SimProfileReport report)
@@ -178,15 +170,6 @@ tr.profile-row td{padding:6px 0 12px;border:none}
             views[report.Rows[i]] = new View(key, report.Rows[i], results[i]);
         }
         return views;
-    }
-
-    private static SimReportData DataOf(SimProfileReport report, View view)
-    {
-        var result = view.Result;
-        return new SimReportData(report.LabelOf(view.Row), view.Row.Hero, view.Row.Profile, result, result.Margin,
-            double.IsFinite(result.MarginPercent) ? result.MarginPercent : null,
-            DpsMoments.MarginOf(result.ExternalHealingRequiredStandardDeviation ?? 0, result.Iterations),
-            SimTimeline.WindowSeconds, SimReportIcons.Of(result));
     }
 
     private static string BarTip(string chart, View view)

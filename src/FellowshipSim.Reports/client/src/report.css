@@ -91,8 +91,7 @@
   }
 
   details.section,
-  .tiles,
-  .advanced {
+  .tiles {
     scroll-margin-top: calc(var(--header-height, 0px) + 12px);
   }
 
@@ -135,18 +134,6 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px 16px;
-  }
-
-  .save-bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-
-  .save-bar .load {
-    border-color: var(--accent);
-    color: var(--heading);
   }
 
   .tiles {
@@ -709,20 +696,7 @@
     font-weight: 700;
   }
 
-  .advanced summary {
-    cursor: pointer;
-    font-family: var(--heading-font);
-    font-size: 15px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--heading);
-  }
-
-  .advanced .hint {
-    margin: 0;
-  }
-
-  .advanced .profile {
+  .profile {
     max-height: 420px;
     margin: 0;
     overflow: auto;

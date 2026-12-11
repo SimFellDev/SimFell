@@ -6,7 +6,7 @@ import AuraTable from './AuraTable.vue'
 import CastSequence from './CastSequence.vue'
 import ChartFrame from './ChartFrame.vue'
 import { line, rolling, wholeTicks } from './charts'
-import { iconsKey, outlineKey, type OutlineEntry } from './context'
+import { iconsKey, outlineKey, prefixKey, type OutlineEntry } from './context'
 import DeathTable from './DeathTable.vue'
 import DistributionChart from './DistributionChart.vue'
 import { clock, perSecond, whole } from './format'
@@ -20,10 +20,11 @@ import type { SimReportData } from './simReport'
 import SummaryTiles from './SummaryTiles.vue'
 import TakenTable from './TakenTable.vue'
 
-const props = defineProps<{ data: SimReportData }>()
+const props = withDefaults(defineProps<{ data: SimReportData; prefix?: string }>(), { prefix: 'section' })
 const outline = reactive<OutlineEntry[]>([])
 provide(iconsKey, props.data.icons)
 provide(outlineKey, outline)
+provide(prefixKey, props.prefix)
 
 const perFight = 'Each value is a mean over the fights'
 const healthTicks = ['100%', '75%', '50%', '25%', '0%']
@@ -176,7 +177,7 @@ const rolled = (values: number[]) => rolling(values, props.data.windowSeconds)
             :ticks="healthTicks"
             :lines="[
               { values: result.healthTimeline.mean, kind: 'mean' },
-              { values: result.healthTimeline.percentile10, kind: 'low' },
+              { values: result.healthTimeline.percentile10 ?? [], kind: 'low' },
             ]"
           />
         </ReportSection>
@@ -229,7 +230,7 @@ const rolled = (values: number[]) => rolling(values, props.data.windowSeconds)
           <AuraTable :auras="debuffs" kind="Debuff" :duration="result.durationSeconds" />
         </ReportSection>
 
-        <ReportSection name="advanced" title="Advanced">
+        <ReportSection name="advanced" title="Advanced" closed>
           <p class="hint">The <code>.simc</code> profile this sim ran: the build, the sim settings, the dungeon of a dungeon fight, then the action list.</p>
           <pre class="profile">{{ data.profile }}</pre>
         </ReportSection>

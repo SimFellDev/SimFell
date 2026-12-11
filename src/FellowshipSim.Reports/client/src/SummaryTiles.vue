@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { sum } from './abilities'
-import { outlineKey, required } from './context'
+import { outlineKey, prefixKey, required } from './context'
 import { clock, percent, perSecond, upTo, whole } from './format'
 import SummaryTile from './SummaryTile.vue'
 import type { SimReportData } from './simReport'
 
 const props = defineProps<{ data: SimReportData }>()
 const result = computed(() => props.data.result)
-const id = 'section-summary'
+const id = `${required(prefixKey)}-summary`
 required(outlineKey).push({ id, title: 'Summary' })
 
 const ofMean = (value: number) => percent(result.value.meanDps > 0 ? value / result.value.meanDps : 0)

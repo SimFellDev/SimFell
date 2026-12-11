@@ -1,6 +1,9 @@
 import { start } from '#ui/tooltip/tooltip.js'
 import './page.css'
-import { startPages } from './pages'
+import { showOnlyReport, startPages } from './pages'
 
 start(document.getElementById('app-tooltip')!)
-startPages(document.getElementById('overview')!, document.getElementById('report')!)
+const overview = document.getElementById('overview')
+const report = document.getElementById('report')!
+if (overview) startPages(overview, report)
+else showOnlyReport(report)
