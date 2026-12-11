@@ -4,7 +4,7 @@ public static class ReportClient
 {
     public static string Script { get; } = Read("report.js");
 
-    public static string Style { get; } = Read("report.css");
+    public static string Style { get; } = Read("report.css").Replace("/*$vite$:1*/", "").TrimEnd();
 
     private static string Read(string name)
     {

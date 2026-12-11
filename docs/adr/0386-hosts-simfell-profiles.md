@@ -18,7 +18,7 @@ Status: Accepted
   site, `https://simfelldev.github.io/`, is the `SimFellDev/simfelldev.github.io` repository's.
 - The app's features page, `src/FellowshipSim.Web/wwwroot/features/index.html`, is a static page of one file: SimFell's
   header, type, colours and widths in its own `<style>`.
-- The 12 profiles of `profiles/hr/` at 4 threads take about 30 s with 1,000 iterations and about 2.5 minutes with 5,000
+- The 12 profiles of `profiles/winter-reset/` at 4 threads take about 30 s with 1,000 iterations and about 2.5 minutes with 5,000
   on the development machine.
 
 ## Decision
@@ -50,7 +50,7 @@ Status: Accepted
   `SimProfileReportHead.Of` reads them from the rows' profile texts, for `SimProfileReportWriter.Render` and for the
   reports' landing page.
 - **Profiles.** `profiles/<patch>/<patch>_<hero>.simc` is a profile of a hero for a patch, so a patch's profiles are in
-  one folder. `profiles/hr/` has the Halloween reset's (0.5.1.0). The profile's name is its file's name. Each file is a
+  one folder. `profiles/winter-reset/` has the Winter Reset's (5.2.0). The profile's name is its file's name. Each file is a
   whole sim input, so `simfell --profile` of one file sims the fight its row of the folder's report has: the
   character's lines, the `Default` dungeon's lines, the action list, and `incoming_damage=true` for a tank or a healer.
   That line alone gives the standard party (`StandardParty`) and the default damage pattern (`DamagePatternDefaults`).
@@ -89,9 +89,9 @@ Status: Accepted
 - `src/FellowshipSim.Engine/SimProfileReportRow.cs`: `SimProfileReportRow.Of`
 - `src/FellowshipSim.Engine/SimProfileReportHead.cs`: `SimProfileReportHead.Of`
 - `src/FellowshipSim.Reports/SimProfileReportWriter.cs`: `SimProfileReportWriter.Render`
-- `profiles/hr/`: the Halloween reset's profiles
+- `profiles/winter-reset/`: the Winter Reset's profiles
 - `tests/FellowshipSim.Tests/ProfilesFolderTests.cs`: `ProfilesFolderTests`
-- `reports/`: the Halloween reset's report
+- `reports/`: the Winter Reset's report
 - `tools/write-reports.sh`
 - `tools/reports-index.cs`
 - `.github/workflows/reports.yml`

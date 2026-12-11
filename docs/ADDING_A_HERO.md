@@ -378,7 +378,7 @@ All found by the catalog through their ID constants; add the file and it is used
 Percentage bonuses to crit, haste, expertise or spirit go in `hero.Stats.Bonus*` (they apply in replays too: logs only give
 ratings). Flat or percentage Main Stat bonuses apply only when `!hero.Stats.UsesSheetValues`, since a logged Main Stat
 already includes them. A protective enchant derives from `ProtectiveEnchant`, which has no effect on the hero's damage. An enchant that changes
-the damage the hero takes binds a passive aura (`hero.PassiveAuras.Add`: The Shadow, The Lake and The Oak, with the
+the damage the hero takes binds a passive aura (`hero.PassiveAuras.Add`: The Gryphon, The Lake and The Oak, with the
 modifiers of their effects), or a handler on the hero's party member bound in `hero.FightBegun`, which the fight's
 `SimulationContext` is the argument of: `PartyMember.HitReductions` (The Beetle) and `PartyMember.BeforeDeath` (The
 Mountain). Each handler keeps its cooldown in the closure that `FightBegun` creates, so each fight starts it ready.

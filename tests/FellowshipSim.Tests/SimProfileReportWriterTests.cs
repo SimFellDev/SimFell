@@ -41,6 +41,10 @@ public class SimProfileReportWriterTests
     }
 
     [Fact]
+    public void TheStyleHasNoComment() =>
+        Assert.All(Regex.Matches(Html, "<style>(.*?)</style>", RegexOptions.Singleline), s => Assert.DoesNotContain("/*", s.Value));
+
+    [Fact]
     public void DpsChartHasABarForEveryRowHighestFirst()
     {
         var groups = BarGroups("dps");

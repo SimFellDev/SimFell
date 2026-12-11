@@ -575,7 +575,7 @@ Replace `PROFILE`, `REPORT_fightN` and `NAME` with your profile, the fight's fil
 ## Two or more profiles
 
 ```
-dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/hr/hr_rime.simc --profile profiles/hr/hr_xavian.simc --iterations 1000 --threads 4
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/winter-reset/winter-reset_rime.simc --profile profiles/winter-reset/winter-reset_xavian.simc --iterations 1000 --threads 4
 ```
 
 With two or more `--profile` options, `simfell` sims the profiles in turn, each as its own sim with the same options, so
@@ -599,7 +599,7 @@ profile. Progress on stderr names the profile and its place in the run, and Ctrl
 **Rows.** The rows are the profiles given, and two profiles of one hero are two rows. A row's profile text is the
 file's text, then the options' lines, then a line for each command-line default in use (`iterations=100`). A sim of that
 text has the row's numbers. A row's name is its hero. Two rows of one hero also have their profile's name, the name on
-the profile's hero line (`rime="hr_rime"`).
+the profile's hero line (`rime="winter-reset_rime"`).
 
 **Bars.** One sim of a profile gives every bar of its row, so a tank's DPS, HPS and DTPS come from the same fights.
 
@@ -613,7 +613,7 @@ The page's head has the fight, the iterations, the target error and the seed whe
 ### The profiles folder
 
 `profiles/<patch>/<patch>_<hero>.simc` is a profile of a hero for a patch, as SimulationCraft's `profiles/` folder.
-`profiles/hr/` has the Halloween reset's profiles (patch 0.5.1.0), one for each hero: `hr_rime.simc`, `hr_xavian.simc`
+`profiles/winter-reset/` has the Winter Reset's profiles (patch 5.2.0), one for each hero: `winter-reset_rime.simc`, `winter-reset_xavian.simc`
 and the rest. Each file is a whole sim input: the character's lines, the `Default` dungeon's lines, the action list, and
 `incoming_damage=true` for a tank or a healer. That line gives the standard party (`StandardParty`) and the default
 damage pattern (`DamagePatternDefaults`). The profile's name is the file's name without its extension.
@@ -623,21 +623,21 @@ in one run, in bash:
 
 ```
 profiles=()
-for file in profiles/hr/*.simc; do profiles+=(--profile "$file"); done
-dotnet run --project src/FellowshipSim.Cli -c Release -- "${profiles[@]}" --iterations 1000 --threads 4 --format html --output hr.html
+for file in profiles/winter-reset/*.simc; do profiles+=(--profile "$file"); done
+dotnet run --project src/FellowshipSim.Cli -c Release -- "${profiles[@]}" --iterations 1000 --threads 4 --format html --output winter-reset.html
 ```
 
 ### The reports folder
 
 `reports/<patch>.html` and `reports/<patch>.json` are the committed report of `profiles/<patch>/`: the page and the
-`SimProfileReport` record of every file of the folder, at 5,000 iterations and 4 threads. `reports/hr.html` and
-`reports/hr.json` are the Halloween reset's. A report has the numbers of the engine at its commit.
+`SimProfileReport` record of every file of the folder, at 5,000 iterations and 4 threads. `reports/winter-reset.html` and
+`reports/winter-reset.json` are the Winter Reset's. A report has the numbers of the engine at its commit.
 
 `tools/write-reports.sh <patch>` writes both files of a patch, in Git Bash or on Linux. It sims the folder once for each
 file:
 
 ```
-tools/write-reports.sh hr
+tools/write-reports.sh winter-reset
 ```
 
 Commit the two files. A new patch's report is the same command with the name of its `profiles/` folder.
@@ -648,7 +648,7 @@ landing page has three parts:
 - **Header**: links to SimFell, its features page, this page, the issues and the repository.
 - **Welcome**: SimFell in two sentences, the content of a report, the `profiles/` folder of each report, and a request
   to open an issue about a profile or a number that looks wrong.
-- **Sim results**: the reports by patch, newest patch first. Each report has its name (`hr`) as a heading and one link
+- **Sim results**: the reports by patch, newest patch first. Each report has its name (`winter-reset`) as a heading and one link
   to its page. The link's text is the report's count of heroes and its fight (`12 heroes, Default, Eternal 14`), and
   the line under it has the iterations and the day of the sim.
 

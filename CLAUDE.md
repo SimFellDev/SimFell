@@ -41,11 +41,11 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles
 # a tank's or a healer's sim on a whole-fight file's dungeon, party and damage pattern; --print-profile writes the profile
 dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles/Xavian/PROFILE.simc --import-fight data/fights/<report>_fight<N>.raw.json --player <name> --iterations 100
 
-# two or more --profile options sim in turn into one result, as text, JSON or an HTML page (profiles/hr has a profile of each hero)
-dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/hr/hr_rime.simc --profile profiles/hr/hr_xavian.simc --iterations 1000 --threads 4 --format html --output hr.html
+# two or more --profile options sim in turn into one result, as text, JSON or an HTML page (profiles/winter-reset has a profile of each hero)
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/winter-reset/winter-reset_rime.simc --profile profiles/winter-reset/winter-reset_xavian.simc --iterations 1000 --threads 4 --format html --output winter-reset.html
 
 # a patch's reports, reports/<patch>.html and reports/<patch>.json, from profiles/<patch>/ at 5,000 iterations and 4 threads. Then commit them
-tools/write-reports.sh hr
+tools/write-reports.sh winter-reset
 
 # the reports site's folder as the Reports workflow deploys it: each report's page, the landing page and the root page
 dotnet run tools/reports-index.cs -- site
@@ -289,7 +289,7 @@ about 2.5 times as long.
 and for the web app `visitors/` and `keys/` (the visitor cookie keys).
 
 `profiles/<patch>/<patch>_<hero>.simc` is committed: a profile of every `Catalog` hero for a patch, named after its file
-(`profiles/hr/hr_rime.simc` is `rime="hr_rime"`; `hr` is the Halloween reset, 0.5.1.0). Each file is a whole sim input:
+(`profiles/winter-reset/winter-reset_rime.simc` is `rime="winter-reset_rime"`; `winter-reset` is the Winter Reset, 5.2.0). Each file is a whole sim input:
 the character's lines, the `Default` dungeon's lines, the action list, and `incoming_damage=true` for a tank or a
 healer (`ProfilesFolderTests`).
 
