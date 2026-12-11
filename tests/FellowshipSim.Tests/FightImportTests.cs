@@ -23,7 +23,7 @@ public class FightImportTests(ITestOutputHelper output)
     public async Task A_Tank_Or_Healer_Import_Parses_And_Sims_With_Damage_Taken_Rows_Of_Its_Pattern(string file, string hero, string? noCombatantInfoHero)
     {
         if (Raw(file) is not { } raw) return;
-        if (noCombatantInfoHero != null) raw = WithoutCombatantInfo(raw, noCombatantInfoHero);
+        if (noCombatantInfoHero != null) raw = WholeFightFiles.WithoutCombatantInfo(raw, noCombatantInfoHero);
         var player = FightParty.Read(raw).Members.Single(m => m.Hero == hero);
         var character = new SimcProfile(CharacterReader.FromCombatantInfo(CombatantInfo(raw, player.ActorId), player.Name, hero),
             DefaultActionLists.Read(hero, DefaultActionLists.DefaultName)!);
@@ -55,7 +55,7 @@ public class FightImportTests(ITestOutputHelper output)
     public async Task The_Member_With_No_Combatantinfo_Imports_As_A_Dps_Hero_With_No_Incoming_Hit_Line()
     {
         if (Raw(TankFight) is not { } fight) return;
-        byte[] raw = WithoutCombatantInfo(fight, "Mara");
+        byte[] raw = WholeFightFiles.WithoutCombatantInfo(fight, "Mara");
         var mara = FightParty.Read(raw).Members.Single(m => m.Hero == "Mara");
         Assert.False(mara.HasCombatantInfo);
         var character = new SimcProfile(new CharacterBuild { Hero = "Mara", Name = "Faeyurae", PrimaryStat = 200, Stamina = 500 },
@@ -187,26 +187,6 @@ public class FightImportTests(ITestOutputHelper output)
         if (File.Exists(path)) return File.ReadAllBytes(path);
         output.WriteLine($"No {path}.");
         return null;
-    }
-
-    private static byte[] WithoutCombatantInfo(byte[] raw, string hero)
-    {
-        int actor = FightParty.Read(raw).Members.Single(m => m.Hero == hero).ActorId;
-        var cut = new List<(int Start, int End)>();
-        RawEvents.ForEach(raw, RawFightHead.Read(raw).EventsStart, (in RawEvent e) =>
-        {
-            if (e.Type == RawEventType.CombatantInfo && e.SourceId == actor) cut.Add((e.Start, Array.IndexOf(raw, (byte)',', e.Start + e.Length) + 1));
-        });
-        Assert.NotEmpty(cut);
-        var kept = new List<byte>(raw.Length);
-        int from = 0;
-        foreach (var (start, end) in cut)
-        {
-            kept.AddRange(raw.AsSpan(from, start - from));
-            from = end;
-        }
-        kept.AddRange(raw.AsSpan(from));
-        return [.. kept];
     }
 
     private static JsonObject CombatantInfo(byte[] raw, int actorId)

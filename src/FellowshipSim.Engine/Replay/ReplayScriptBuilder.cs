@@ -552,6 +552,7 @@ public static class ReplayScriptBuilder
             WriteShares(w, "resource_shares"u8, _hitResourceSharesNow);
             WriteShares(w, "resource_shares_before"u8, _hitResourceSharesBefore);
             if (fromPlayer) w.WriteBoolean("from_player"u8, true);
+            if (fromPlayer && e.UnmitigatedAmount.IsNone && e.Absorbed.IsNone) w.WriteBoolean("mitigation_unlogged"u8, true);
             w.WriteEndObject();
         }
 

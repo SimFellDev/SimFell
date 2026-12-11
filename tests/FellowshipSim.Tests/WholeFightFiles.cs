@@ -34,6 +34,26 @@ internal static partial class WholeFightFiles
         return JsonDocument.Parse(node.ToJsonString());
     }
 
+    public static byte[] WithoutCombatantInfo(byte[] raw, string hero)
+    {
+        int actor = FightParty.Read(raw).Members.Single(m => m.Hero == hero).ActorId;
+        var cut = new List<(int Start, int End)>();
+        RawEvents.ForEach(raw, RawFightHead.Read(raw).EventsStart, (in RawEvent e) =>
+        {
+            if (e.Type == RawEventType.CombatantInfo && e.SourceId == actor) cut.Add((e.Start, Array.IndexOf(raw, (byte)',', e.Start + e.Length) + 1));
+        });
+        Assert.NotEmpty(cut);
+        var kept = new List<byte>(raw.Length);
+        int from = 0;
+        foreach (var (start, end) in cut)
+        {
+            kept.AddRange(raw.AsSpan(from, start - from));
+            from = end;
+        }
+        kept.AddRange(raw.AsSpan(from));
+        return [.. kept];
+    }
+
     [GeneratedRegex(@"_p\d+\.raw\.json$")]
     private static partial Regex PlayerSlice();
 }

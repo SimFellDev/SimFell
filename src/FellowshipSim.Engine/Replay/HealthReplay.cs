@@ -196,7 +196,8 @@ internal sealed class HealthReplay
     {
         var member = _ctx.HeroMember;
         if (member.Health.IsDead || hit.Immune) return;
-        double total = hit.Absorbed + HitTakenPair.HealthLoss(hit, HookParts(hit));
+        double unlogged = hit.MitigationUnlogged && _prepared.AllSharesOf.TryGetValue(hit, out var parts) ? parts.Sum(p => p.Amount) : 0.0;
+        double total = hit.Absorbed + unlogged + HitTakenPair.HealthLoss(hit, HookParts(hit) - unlogged);
         double rest = Math.Max(total - _prepared.ExternalParts.GetValueOrDefault(hit), 0.0);
         if (_oracle != null) _oracle.AbsorbCrits = AbsorbCrits(hit);
         member.TakeMitigatedDamage(rest, _ctx);
@@ -307,6 +308,7 @@ internal sealed class HealthReplay
         var claimed = new HashSet<LogAbsorbed>(ReferenceEqualityComparer.Instance);
         var shares = new Dictionary<LogHitTaken, List<LogAbsorbed>>(ReferenceEqualityComparer.Instance);
         var first = new Dictionary<(UnitRef, int), int>();
+        var dealtTimes = script.Observations.Damage.Select(d => d.Time).Order().ToList();
         foreach (var hit in hits)
         {
             if (!byHit.TryGetValue((hit.Source, hit.AbilityId), out var events)) continue;
@@ -319,10 +321,11 @@ internal sealed class HealthReplay
                 if (!claimed.Contains(events[i])) candidates.Add(events[i]);
             }
             var taken = new List<LogAbsorbed>();
+            bool reflected = IsReflected(hit, player, dealtTimes);
             double sum = 0;
             foreach (var e in candidates.OrderBy(e => Math.Abs(e.Time - hit.Time)))
             {
-                if (sum + e.Amount > hit.Absorbed + taken.Count + 1) continue;
+                if (reflected ? taken.Any(t => (t.Source, t.AbilityId) == (e.Source, e.AbilityId)) : sum + e.Amount > hit.Absorbed + taken.Count + 1) continue;
                 taken.Add(e);
                 sum += e.Amount;
             }
@@ -331,6 +334,16 @@ internal sealed class HealthReplay
             shares[hit] = taken.OrderBy(e => e.Time).ToList();
         }
         return shares;
+    }
+
+    public const double ReflectedSeconds = 0.005;
+
+    private static bool IsReflected(LogHitTaken hit, int player, List<double> dealtTimes)
+    {
+        if (!hit.MitigationUnlogged || hit.Source.Id != player || HookEffects.Contains(hit.AbilityId)) return false;
+        int at = dealtTimes.BinarySearch(hit.Time - ReflectedSeconds - 0.0005);
+        if (at < 0) at = ~at;
+        return at < dealtTimes.Count && dealtTimes[at] <= hit.Time + ReflectedSeconds + 0.0005;
     }
 
     private static (UnitRef, int) HitKey(HashSet<(UnitRef, int)> hitKeys, UnitRef attacker, int hitAbilityId) =>

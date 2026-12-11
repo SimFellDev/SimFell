@@ -43,11 +43,11 @@ Status: Accepted
 ## Decision
 
 - `LashingStormkickHealLogTests`: the exact replay's heal waits for the kick's hits landing after the kick
-  (`LashingStormkick.ReplayHealGatherSeconds`). 3,753 of its heals pair with a log heal, 11 have none, and 3,734 pairs are
+  (`LashingStormkick.ReplayHealGatherSeconds`). 2,883 of its heals pair with a log heal, 3 have none, and 2,875 pairs are
   within 1% of the log's.
 - `MeticulousRunesmithLogTests` counts the first and added shields against the half heal and the cap above.
-- `NaturalSelectionLogTests`: with the aura the replay's max health is within 1% of the log's at 344 of Helena's 356
-  readings in the spans, 36 of Meiko's 36 and 12 of Xavian's 12.
+- `NaturalSelectionLogTests`: with the aura the replay's max health is within 1% of the log's at 208 of Meiko's 208
+  readings in the spans on patch 5.2.0, and at 344 of Helena's 356 and 12 of Xavian's 12 on patch 0.5.1.0.
 - `OblivionsEmbraceLogTests` asserts 56,405 running shields, 27,527 at the cap within 1%, 452 above it and 35,616 above
   0.15 × max health.
 - `ProtectiveEnchantAuraLogTests`: the replay applies and removes each aura at the log's events, and each hit reads the

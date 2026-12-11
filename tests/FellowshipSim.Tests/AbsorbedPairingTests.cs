@@ -8,7 +8,7 @@ public class AbsorbedPairingTests(ITestOutputHelper output)
 {
     [Theory]
     [InlineData("Helena", 75274, 75255)]
-    [InlineData("Meiko", 34172, 34157)]
+    [InlineData("Meiko", 17275, 17274)]
     [InlineData("Xavian", 77408, 77386)]
     [InlineData("Vigour", 17610, 17610)]
     [InlineData("Sylvie", 12395, 12395)]
@@ -31,7 +31,7 @@ public class AbsorbedPairingTests(ITestOutputHelper output)
                     n++;
                     if (taken.Contains(a)) p++;
                 }
-                over += shares.Count(s => s.Value.Sum(e => e.Amount) > s.Key.Absorbed + s.Value.Count + 1);
+                over += shares.Count(s => !s.Key.MitigationUnlogged && s.Value.Sum(e => e.Amount) > s.Key.Absorbed + s.Value.Count + 1);
             }
         }
         output.WriteLine($"{heroName}: absorbed events of enemies {n}, paired {p}");

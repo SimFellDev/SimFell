@@ -8,7 +8,7 @@ public class HitsFromPlayersLogTests(ITestOutputHelper output)
 {
     [Theory]
     [InlineData("Helena", 690, 0, 87, 1049, 244)]
-    [InlineData("Meiko", 1513, 0, 80, 801, 42)]
+    [InlineData("Meiko", 2291, 0, 1320, 837, 45)]
     [InlineData("Xavian", 1658, 6726, 899, 7064, 1427)]
     public async Task The_Replay_Has_Each_Hit_From_A_Player(string heroName, int staggerTicks, int transfers, int others, int absorbedEvents, int unpaired)
     {

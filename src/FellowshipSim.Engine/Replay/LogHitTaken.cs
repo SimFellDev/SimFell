@@ -32,6 +32,8 @@ public class LogHitTaken
 
     [JsonPropertyName("from_player")] public bool FromPlayer { get; set; }
 
+    [JsonPropertyName("mitigation_unlogged")] public bool MitigationUnlogged { get; set; }
+
     [JsonPropertyName("resource_shares_before")] public Dictionary<int, double>? ResourceSharesBefore { get; set; }
 
     public double? ResourceShare(int logType)

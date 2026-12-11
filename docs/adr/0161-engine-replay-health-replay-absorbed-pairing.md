@@ -14,7 +14,9 @@ Status: Accepted
   damage, listener 0x1452C85F0) and Xavian's Aura of Solace (effect 2666, the damage redirect, listener 0x14527DD90).
 - Aeona's Stagger of her own hits is an absorbed event of 1002739 with Aeona as source. H is the hit's amount less its
   absorbed damage alone.
-- A hit from a player is another hero's Stagger tick.
+- A hit from a player is another hero's Stagger tick, an Aura of Solace transfer or a reflected hit.
+- A reflected hit (Wicked Thorns, ADR 0289) has neither `absorbed` nor `unmitigatedAmount`, and is at the time of a hit of the
+  player on an enemy. Its `amount` has the meaning of any other hit's.
 - The White Witch's Boon: Shield (effect 2492) is a Winter Rune absorb with no engine model. Its applications have the
   dungeon modifier as source and its absorbed parts have the player as source (7Zmfx9gq6HjvThzc fight 1 at 563,818 ms).
 
@@ -26,6 +28,11 @@ Status: Accepted
 - Logged hits come before heals at one time, each kind in the log's order.
 - `HealthReplay.PairAbsorbed` reads `ReplayObservations.HitsFromPlayers` together with `HitsTaken`, so a hit from a player
   has its attacker's absorbed events paired the same way as an enemy's hit.
+- `HealthReplay.IsReflected` reads a reflected hit: the player's own, with `LogHitTaken.MitigationUnlogged`, within
+  `ReflectedSeconds` of the player's damage on an enemy, and of no hook's effect. It takes one absorbed event of each
+  absorb and caster, with no limit. Every other hit keeps its limit.
+- For a hit with `MitigationUnlogged`, `TakeFromPlayer` reads the sum of its absorbed events as its `absorbed`, so the hero's
+  shields lose it.
 - `HealthReplay.HitKey` maps an absorbed event to its hit. An ID the attacker's hits have as it is stays as it is;
   otherwise the effect offset is added.
 - `HealthReplay.HookEffects` (1002739, 1002666) are the hooks' effects. `HealthReplay.HookParts` sums the hit's logged
@@ -39,4 +46,4 @@ Status: Accepted
 
 - `src/FellowshipSim.Engine/Replay/HealthReplay.cs`: `HealthReplay.Prepare`, `HealthReplay.PairAbsorbed`,
   `HealthReplay.HitKey`, `HealthReplay.HookEffects`, `HealthReplay.HookParts`, `HealthReplay.BoonShieldLogId`,
-  `HealthReplay.TakeFromPlayer`
+  `HealthReplay.TakeFromPlayer`, `HealthReplay.IsReflected`

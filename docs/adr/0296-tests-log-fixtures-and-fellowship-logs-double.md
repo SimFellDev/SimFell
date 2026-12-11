@@ -34,7 +34,9 @@ Status: Accepted
   file's.
 - `FightImportTests.The_Whole_Fight_Files_Of_The_Patch_Are_The_Readers_41` runs on the 76 files alone.
 - `FightPartyTests.NoCombatantInfoFile` is `2FWA9pVC1MjLKTzv_fight3.raw.json`, the one whole-fight file with a member
-  with no `combatantinfo`.
+  with no `combatantinfo`. It is of patch 0.5.1.0, so the test reads its party alone.
+- `FightPartyTests.EternalFile`, `PCyzqnLDHxkdfwFB_fight15.raw.json` of patch 5.2.0, has the profile of a fight with such a
+  member: `WholeFightFiles.WithoutCombatantInfo` takes its Mara's `combatantinfo` out of the bytes in memory.
 - `FightPartyTests` expects `FightParty.Read` to leave actor 1 of b649dhNptyW132Tm fight 5 out of the party.
 
 ## Code
@@ -43,4 +45,6 @@ Status: Accepted
 - `tests/FellowshipSim.Tests/FellowshipLogsDownloadTests.cs`: `FellowshipLogsDownloadTests`
 - `tests/FellowshipSim.Tests/FellowshipLogsFromFight.cs`: `FellowshipLogsFromFight.Selects`
 - `tests/FellowshipSim.Tests/FightImportTests.cs`: `FightImportTests.The_Whole_Fight_Files_Of_The_Patch_Are_The_Readers_41`
-- `tests/FellowshipSim.Tests/FightPartyTests.cs`: `FightPartyTests.NoCombatantInfoFile`
+- `tests/FellowshipSim.Tests/FightPartyTests.cs`: `FightPartyTests.NoCombatantInfoFile`,
+  `FightPartyTests.EternalFile`
+- `tests/FellowshipSim.Tests/WholeFightFiles.cs`: `WholeFightFiles.WithoutCombatantInfo`

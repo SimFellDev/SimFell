@@ -9,7 +9,7 @@ public class NaturalSelectionLogTests(ITestOutputHelper output)
 {
     [Theory]
     [InlineData("Helena", 356, 344)]
-    [InlineData("Meiko", 36, 36)]
+    [InlineData("Meiko", 208, 208)]
     [InlineData("Xavian", 12, 12)]
     public async Task The_Max_Health_Follows_Natural_Selection(string heroName, int expectedInSpans, int expectedWithin)
     {

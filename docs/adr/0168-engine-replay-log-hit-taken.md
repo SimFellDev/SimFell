@@ -40,6 +40,7 @@ player's own abilities in a dungeon that turns them on the player.
   hero with no such resource. `LogHitTaken.ResourceSharesBefore` has the same shares at the player's latest event before
   the hit with them, skipping an enemy's cast event.
 - `LogHitTaken.FromPlayer` is true for a hit from a player. `ReplayObservations.HitsFromPlayers` counts them.
+- `LogHitTaken.MitigationUnlogged` is true for a hit from a player with neither `unmitigatedAmount` nor `absorbed`.
 - `LogHitTaken.SumHolds` is true when `unmitigated` equals `HealthAmount + mitigated + absorbed` to within 1. The replay
   compares the hits with `SumHolds` alone.
 
@@ -47,4 +48,4 @@ player's own abilities in a dungeon that turns them on the player.
 
 - `src/FellowshipSim.Engine/Replay/LogHitTaken.cs`: `LogHitTaken`, `LogHitTaken.AbilityType`, `LogHitTaken.Hp`,
   `LogHitTaken.HealthAmount`, `LogHitTaken.AbsorbLeft`, `LogHitTaken.AbsorbBefore`, `LogHitTaken.ResourceSharesAt`,
-  `LogHitTaken.ResourceSharesBefore`, `LogHitTaken.FromPlayer`, `LogHitTaken.SumHolds`
+  `LogHitTaken.ResourceSharesBefore`, `LogHitTaken.FromPlayer`, `LogHitTaken.MitigationUnlogged`, `LogHitTaken.SumHolds`
