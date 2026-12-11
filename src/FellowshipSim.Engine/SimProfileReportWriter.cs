@@ -79,7 +79,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         sb.Append("<header><h1>Sim results</h1>\n<p class=\"meta\">");
         sb.Append("<span>Patch ").Append(E(report.Patch.Name)).Append("</span>");
         sb.Append("<span>").Append(E(report.CreatedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", Inv))).Append(" UTC</span></p>\n");
-        var shared = SharedSettings(report.Rows);
+        var shared = SharedSettings(SimProfileReportHead.Of(report));
         if (shared.Count > 0)
         {
             sb.Append("<p class=\"meta\">");
@@ -89,22 +89,14 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         sb.Append("</header>\n");
     }
 
-    private static List<string> SharedSettings(IReadOnlyList<SimProfileReportRow> rows)
+    private static List<string> SharedSettings(SimProfileReportHead head)
     {
-        var settings = rows.Select(r => SimProfile.Parse(r.Profile).Settings).ToList();
-        var shared = new List<string>();
-        if (Shared(settings.Select(s => s.Dungeon?.Format() ?? $"{s.TargetCount}/{s.DurationSeconds.ToString(Inv)}"))) shared.AddRange(Fight(settings[0]));
-        if (Shared(rows.Select(r => r.Iterations))) shared.Add($"{rows[0].Iterations.ToString("N0", Inv)} iterations");
-        if (Shared(settings.Select(s => s.TargetError)) && settings[0].TargetError > 0) shared.Add($"target error {settings[0].TargetError.ToString("0.###", Inv)}%");
-        if (Shared(settings.Select(s => s.FirstSeed))) shared.Add($"seed {settings[0].FirstSeed.ToString(Inv)}");
+        var shared = new List<string>(head.Fight);
+        if (head.Iterations is { } iterations) shared.Add($"{iterations.ToString("N0", Inv)} iterations");
+        if (head.TargetError is > 0 and var error) shared.Add($"target error {error.ToString("0.###", Inv)}%");
+        if (head.Seed is { } seed) shared.Add($"seed {seed.ToString(Inv)}");
         return shared;
     }
-
-    private static bool Shared<T>(IEnumerable<T> values) => values.Distinct().Count() == 1;
-
-    private static string[] Fight(SimSettings settings) => settings.Dungeon is { } dungeon
-        ? [dungeon.Name, dungeon.Level?.Label ?? $"Difficulty {dungeon.Difficulty.ToString("N0", Inv)}"]
-        : [settings.TargetCount == 1 ? "1 training dummy" : $"{settings.TargetCount.ToString("N0", Inv)} training dummies", $"{settings.DurationSeconds.ToString("0.###", Inv)} s"];
 
     private static void Chart(StringBuilder sb, SimProfileReport report, string id, string heading,
         IReadOnlyList<(string? Group, List<(SimProfileReportRow Row, double Value)> Bars)> groups)

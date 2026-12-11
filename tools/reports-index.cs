@@ -1,76 +1,238 @@
+#:project ../src/FellowshipSim.Engine/FellowshipSim.Engine.csproj
 #:property PublishAot=false
 
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Text;
+using System.Text.Json;
+using FellowshipSim.Engine;
 
 const string Folder = "reports";
+const string Profiles = "profiles";
 const string Index = "index.html";
+const string RecordExtension = ".json";
+const string PageExtension = ".html";
 const string Title = "Sim results";
+const string App = "https://simfelldev.github.io/";
+const string Features = App + "features/";
+const string Repository = "https://github.com/SimFellDev/SimFell";
+const string Documentation = Repository + "/blob/main/docs/SIMULATING.md";
+const string Issues = Repository + "/issues";
+const string ProfilesFolder = Repository + "/tree/main/" + Profiles;
+const string FellowshipLogs = "https://www.fellowshiplogs.com";
 const string Style = """
-@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap");
-:root{color-scheme:dark;--bg:#000000;--surface:#121215;--text:#ecedee;--muted:#a1a1aa;--border:#27272a;--row-line:#1e1e22;--heading:#d4af6e;--heading-font:Cinzel, Georgia, serif}
-*{box-sizing:border-box}html,body{overflow-x:clip}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
-h1{font-family:var(--heading-font);color:var(--heading);letter-spacing:.04em;font-size:24px;margin:0 0 6px}
-a{color:var(--heading)}
-section{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px 16px;margin-top:20px}
-table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--row-line);vertical-align:middle;white-space:nowrap}
-th{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-bottom-color:var(--border)}
-tbody tr:last-child td{border-bottom:none}
-th.name,td.name{width:100%;white-space:normal;overflow-wrap:anywhere}
-td.num,th.num{text-align:right}
-@media (max-width:720px){
-main{padding:16px 10px 48px}section{padding:0 12px}
-table,tbody,tr,td{display:block}thead{display:none}
-tr{padding:10px 0;border-bottom:1px solid var(--row-line)}tr:last-child{border-bottom:none}
-td{padding:2px 0;border:none}
-td[data-label]{display:flex;align-items:baseline;justify-content:flex-end}
-td[data-label]::before{content:attr(data-label);flex:none;margin-right:auto;padding-right:8px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
-td.name{font-weight:600;padding-bottom:6px}
-}
+  :root {
+    color-scheme: dark;
+    --bg: #000000;
+    --text: #ecedee;
+    --muted: #a1a1aa;
+    --border: #27272a;
+    --gold: #d4af6e;
+    --header: #0f0f11;
+    --accent: #b08e58;
+    --selected: #1c1810;
+    --heading-font: Cinzel, Georgia, serif;
+    --body-font: Inter, "Segoe UI", Arial, sans-serif;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body-font);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .page {
+    max-width: 960px;
+    margin: 0 auto;
+    padding-block: 40px 60px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  h1, h2, h3 { font-family: var(--heading-font); color: var(--gold); text-wrap: balance; }
+  h1 { font-size: 2.4rem; margin: 0 0 8px; }
+  h2 { font-size: 1.35rem; margin: 36px 0 8px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  h3 { font-size: 1.1rem; margin: 20px 0 0; }
+  h4 { margin: 10px 0 4px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  p { margin: 0 0 12px; }
+  .intro { color: var(--muted); font-size: 1.05rem; }
+  ul { margin: 0; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  li::marker { color: var(--gold); }
+  a { color: var(--gold); }
+  .page a { overflow-wrap: anywhere; }
+  a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .results { margin-top: 44px; }
+  .meta { color: var(--muted); font-size: 0.9rem; }
+  .meta span { display: inline-block; }
+  .meta span + span::before { content: "\00b7"; padding: 0 8px; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; color: var(--gold); }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--header); }
+  .top {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 15;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 32px;
+    padding-block: 14px;
+    padding-left: max(32px, env(safe-area-inset-left, 0px));
+    padding-right: max(32px, env(safe-area-inset-right, 0px));
+    background: var(--header);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; flex-direction: column; text-decoration: none; }
+  .name { font-family: var(--heading-font); font-size: 22px; font-weight: 700; letter-spacing: 0.06em; line-height: 1.2; }
+  .white { color: #fff; }
+  .tagline { color: var(--muted); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; }
+  .nav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+  .nav a {
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .nav a:hover { color: var(--text); }
+  .open {
+    padding: 8px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    color: var(--gold);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .open:hover { background: var(--selected); }
+  @media (max-width: 760px) {
+    .nav { order: 3; flex-basis: 100%; margin-inline: -16px; }
+    .open { margin-left: auto; }
+  }
+  @media (max-width: 600px) {
+    .top {
+      padding-block: 12px;
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+    }
+    .nav { margin-inline: -12px; }
+    .nav a { padding: 10px 12px; }
+  }
+
 """;
 
+var inv = CultureInfo.InvariantCulture;
 if (args.Length != 1) throw new ArgumentException("Usage: dotnet run tools/reports-index.cs -- <the site's folder>");
 string root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
 string site = Path.GetFullPath(args[0]);
-string listing = Path.Combine(site, Folder);
-if (Directory.Exists(listing)) throw new InvalidOperationException($"{listing} exists: the site's folder has its {Folder}/ folder already.");
+string siteReports = Path.Combine(site, Folder);
+if (Directory.Exists(siteReports)) throw new InvalidOperationException($"{siteReports} exists: the site's folder has its {Folder}/ folder already.");
 
 string[] files = [.. Git("ls-files", "-z", "--", Folder).Split('\0', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal)];
-if (files.Length == 0) throw new InvalidOperationException($"{Folder}/ has no committed file.");
+var records = files.Where(f => f.EndsWith(RecordExtension, StringComparison.Ordinal)).ToList();
+if (records.Count == 0) throw new InvalidOperationException($"{Folder}/ has no committed {RecordExtension} file.");
+var pages = records.Select(r => r[..^RecordExtension.Length] + PageExtension).ToList();
+if (pages.Except(files).FirstOrDefault() is { } missing) throw new InvalidOperationException($"{missing} is not committed.");
+if (files.Except(records).Except(pages).FirstOrDefault() is { } other) throw new InvalidOperationException($"{other} is no report's {PageExtension} or {RecordExtension} file.");
+if (pages.Contains($"{Folder}/{Index}")) throw new InvalidOperationException($"{Folder}/{Index} has the landing page's name.");
 
-var rows = new StringBuilder();
-foreach (string file in files)
+var reports = new List<(string Name, SimProfileReport Report)>();
+foreach (string record in records)
 {
-    string name = file[(Folder.Length + 1)..];
-    if (name == Index) throw new InvalidOperationException($"{file} has the listing page's name.");
-    string committed = Git("log", "-1", "--format=%cI", "--", file).Trim();
-    if (committed.Length == 0) throw new InvalidOperationException($"{file} has no commit.");
-    var date = DateTimeOffset.Parse(committed, CultureInfo.InvariantCulture).ToUniversalTime();
+    string name = record[(Folder.Length + 1)..^RecordExtension.Length];
+    var report = JsonSerializer.Deserialize<SimProfileReport>(File.ReadAllText(Path.Combine(root, record)), JsonSerializerOptions.Web)
+        ?? throw new InvalidOperationException($"{record} has no report.");
+    reports.Add((name, report));
 
-    string copy = Path.Combine(listing, name);
+    string copy = Path.Combine(siteReports, name + PageExtension);
     Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-    File.Copy(Path.Combine(root, file), copy);
-
-    rows.Append("<tr><td class=\"name\"><a href=\"").Append(E(string.Join('/', name.Split('/').Select(Uri.EscapeDataString)))).Append("\">").Append(E(name)).Append("</a></td>");
-    rows.Append("<td data-label=\"Last commit\"><time datetime=\"").Append(date.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)).Append("\">")
-        .Append(date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)).Append(" UTC</time></td>");
-    rows.Append("<td class=\"num\" data-label=\"Size\">").Append(Size(new FileInfo(copy).Length)).Append("</td></tr>\n");
+    File.Copy(Path.Combine(root, Folder, name + PageExtension), copy);
 }
 
-File.WriteAllText(Path.Combine(listing, Index), Page("",
-    "<section><table><thead><tr><th class=\"name\">Name</th><th>Last commit</th><th class=\"num\">Size</th></tr></thead><tbody>\n" + rows + "</tbody></table></section>\n"));
-File.WriteAllText(Path.Combine(site, Index), Page($"<meta http-equiv=\"refresh\" content=\"0; url={Folder}/\">\n",
-    $"<p><a href=\"{Folder}/\">{Folder}/</a></p>\n"));
+var results = new StringBuilder();
+foreach (var patch in reports.GroupBy(r => r.Report.Patch).OrderByDescending(g => g.Key.Released).ThenByDescending(g => g.Key.Name, StringComparer.Ordinal))
+{
+    results.Append("    <h3>Patch ").Append(E(patch.Key.Name)).Append("</h3>\n");
+    foreach (var (name, report) in patch.OrderByDescending(r => r.Report.CreatedAt).ThenBy(r => r.Name, StringComparer.Ordinal))
+    {
+        var head = SimProfileReportHead.Of(report);
+        var created = report.CreatedAt.ToUniversalTime();
+        results.Append("    <h4>").Append(E(name)).Append("</h4>\n    <ul>\n      <li><a href=\"").Append(E(Address(name + PageExtension))).Append("\">")
+            .Append(E(string.Join(", ", [Heroes(report), .. head.Fight]))).Append("</a>\n        <div class=\"meta\">");
+        if (head.Iterations is { } iterations) results.Append("<span>").Append(E($"{iterations.ToString("N0", inv)} iterations")).Append("</span>");
+        results.Append("<span><time datetime=\"").Append(created.ToString("yyyy-MM-dd", inv)).Append("\">").Append(E(created.ToString("d MMMM yyyy", inv)))
+            .Append("</time></span></div></li>\n    </ul>\n");
+    }
+}
 
-Console.WriteLine($"{site}: {Index}, and {Folder}/{Index} with {files.Length} files");
+string newest = reports.OrderByDescending(r => r.Report.Patch.Released).ThenByDescending(r => r.Report.CreatedAt).First().Name;
+File.WriteAllText(Path.Combine(siteReports, Index), Page("", $"""
+  <h1>Welcome</h1>
+  <p class="intro">SimFell is a combat simulator for <i>Fellowship</i>. It models each hero's abilities, talents and gear, and checks its results against combat logs from <a href="{FellowshipLogs}">FellowshipLogs</a>.</p>
+  <p>The sim results of a patch have a profile of every hero on the same dungeon, with charts of their damage, healing and damage taken per second. Each link names its report's heroes and fight.</p>
+  <p>Each report's profiles are in the repository's <a href="{ProfilesFolder}"><code>{Profiles}/</code></a> folder under the report's name, so <a href="{ProfilesFolder}/{E(Address(newest))}"><code>{Profiles}/{E(newest)}/</code></a> has the profiles of the <code>{E(newest)}</code> report.</p>
+  <p>Open an <a href="{Issues}">issue</a> about a profile or a number that looks wrong.</p>
 
-string Page(string head, string body) =>
-    "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" + head +
-    $"<title>{Title}</title>\n<style>\n{Style}</style></head><body><main>\n<header><h1>{Title}</h1></header>\n{body}</main></body></html>\n";
+  <section class="results">
+    <h2>{Title}</h2>
+{results}  </section>
+
+"""));
+File.WriteAllText(Path.Combine(site, Index), Page($"<meta http-equiv=\"refresh\" content=\"0; url={Folder}/\">\n", $"""
+  <h1>{Title}</h1>
+  <p><a href="{Folder}/">{Title}</a></p>
+
+"""));
+
+Console.WriteLine($"{site}: {Index}, and {Folder}/{Index} with {Count(reports.Count, "report", "reports")}");
+
+string Page(string head, string body) => $"""
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{head}<title>SimFell {Title}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600&display=swap">
+<style>
+{Style}</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="{App}">
+    <span class="name"><span class="white">SIM</span><span class="gold">FELL</span></span>
+    <span class="tagline">Fellowship simulator</span>
+  </a>
+  <nav class="nav" aria-label="SimFell">
+    <a href="{Features}">Features</a>
+    <a href="{Documentation}">Docs</a>
+    <a href="{Issues}">Issues</a>
+    <a href="{Repository}">Source</a>
+  </nav>
+  <a class="open" href="{App}">Open SimFell</a>
+</header>
+
+<div class="page">
+{body}</div>
+</body>
+</html>
+
+""";
+
+string Heroes(SimProfileReport report)
+{
+    int heroes = report.Rows.Select(r => r.Hero).Distinct(StringComparer.Ordinal).Count();
+    string count = Count(heroes, "hero", "heroes");
+    return heroes == report.Rows.Count ? count : $"{Count(report.Rows.Count, "profile", "profiles")} of {count}";
+}
+
+string Count(int number, string one, string many) => $"{number.ToString("N0", inv)} {(number == 1 ? one : many)}";
 
 string Git(params string[] arguments)
 {
@@ -83,11 +245,6 @@ string Git(params string[] arguments)
     return output;
 }
 
-static string Size(long bytes) => bytes switch
-{
-    < 1024 => $"{bytes.ToString(CultureInfo.InvariantCulture)} B",
-    < 1024 * 1024 => $"{(bytes / 1024d).ToString("0.#", CultureInfo.InvariantCulture)} KB",
-    _ => $"{(bytes / (1024d * 1024)).ToString("0.#", CultureInfo.InvariantCulture)} MB",
-};
+static string Address(string path) => string.Join('/', path.Split('/').Select(Uri.EscapeDataString));
 
 static string E(string text) => WebUtility.HtmlEncode(text);

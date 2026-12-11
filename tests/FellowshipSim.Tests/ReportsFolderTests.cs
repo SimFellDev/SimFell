@@ -57,6 +57,16 @@ public class ReportsFolderTests
 
     [Theory]
     [MemberData(nameof(Patches))]
+    public void A_Reports_Head_Has_The_Fight_And_The_Iterations_Of_Every_Row(string patch)
+    {
+        var head = SimProfileReportHead.Of(Report(patch));
+
+        Assert.NotEmpty(head.Fight);
+        Assert.NotNull(head.Iterations);
+    }
+
+    [Theory]
+    [MemberData(nameof(Patches))]
     public void A_Reports_Page_Has_A_Table_Row_For_Each_Row_Of_The_Report(string patch)
     {
         string page = File.ReadAllText(Path.Combine(Root, patch + Html));
