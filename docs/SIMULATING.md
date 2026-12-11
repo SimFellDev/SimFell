@@ -640,12 +640,24 @@ tools/write-reports.sh hr
 Commit the two files. A new patch's report is the same command with the name of its `profiles/` folder.
 
 The reports are published at https://simfelldev.github.io/SimFell/reports/, the repository's GitHub Pages site. That
-page has a row for each committed file of `reports/`: the file's name as a link, its last commit's date and its size.
+landing page has three parts:
+
+- **Header**: links to SimFell, its features page, this page, the issues and the repository.
+- **Welcome**: SimFell in two sentences, the content of a report, the `profiles/` folder of each report, and a request
+  to open an issue about a profile or a number that looks wrong.
+- **Sim results**: the reports by patch, newest patch first. Each report has its name (`hr`) as a heading and one link
+  to its page. The link's text is the report's count of heroes and its fight (`12 heroes, Default, Eternal 10`), and
+  the line under it has the iterations and the day of the sim.
+
+Every fact of a link comes from the report's record, `reports/<patch>.json`: the patch, the rows' heroes, the fight
+and the iterations every row has (`SimProfileReportHead`), and the day of `createdAt`. A new report is on the landing
+page once its two files are committed.
+
 The Reports workflow (`.github/workflows/reports.yml`) deploys the site on a push to `main` with a change to `reports/`,
 to `tools/reports-index.cs` or to the workflow's file, and from Actions > Reports > Run workflow.
 
-`tools/reports-index.cs` writes the site's folder: a copy of each committed file of `reports/`, the listing page
-`reports/index.html`, and a root `index.html` leading to `reports/`. The same folder on your machine:
+`tools/reports-index.cs` writes the site's folder: a copy of each report's page `reports/<patch>.html`, the landing
+page `reports/index.html`, and a root `index.html` leading to `reports/`. The same folder on your machine:
 
 ```
 dotnet run tools/reports-index.cs -- site

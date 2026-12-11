@@ -47,7 +47,7 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/hr/h
 # a patch's reports, reports/<patch>.html and reports/<patch>.json, from profiles/<patch>/ at 5,000 iterations and 4 threads. Then commit them
 tools/write-reports.sh hr
 
-# the reports site's folder as the Reports workflow deploys it: each committed file of reports/, their listing page and the root page
+# the reports site's folder as the Reports workflow deploys it: each report's page, the landing page and the root page
 dotnet run tools/reports-index.cs -- site
 
 # all tests (also replays every fight in data/fights and rewrites its review page)
@@ -118,7 +118,7 @@ or the desktop app).
   `SimProfileReportRow` for each (hero, role, profile name, DPS, HPS and DTPS, and the profile text, so a sim of a
   row's `Profile` has the row's numbers), built by `SimProfileReportRow.Of` from a profile's text, its `SimProfile`
   and its `SimResult`. `SimProfileReportWriter` writes it as one HTML page. Its head has the fight, iterations, target
-  error and seed every row shares, read from the rows' profile texts.
+  error and seed every row shares, read from the rows' profile texts (`SimProfileReportHead.Of`).
 - **FellowshipSim.EngineServer** is `LocalSimEngine` over HTTP. A sim streams NDJSON (`SimStreamLine`). Every request
   needs the bearer `EngineKey`; AppHost generates it per run and gives it to FellowshipSim.Service alone.
 - **FellowshipSim.UI** (Razor class library) has every page, component and style, and the app services: `ReplayLibrary`
@@ -292,11 +292,14 @@ and 4 threads, the page and the `SimProfileReport` record, each from a `simfell`
 A report has the numbers of the engine at its commit, so `ReportsFolderTests` checks its rows' profile names against the
 folder's file names and its page's rows against its record's rows. The Reports workflow (`.github/workflows/reports.yml`) deploys the repository's GitHub Pages site,
 https://simfelldev.github.io/SimFell/reports/, with GitHub's Pages actions on a push to `main` with a change to
-`reports/`, to `tools/reports-index.cs` or to the workflow's file. `tools/reports-index.cs` writes the site's folder: a
-copy of each committed file of `reports/` (`git ls-files`), the listing page `reports/index.html` with a row for each
-(name, last commit's date from `git log`, size), and a root `index.html` leading to `reports/`. The dates need the whole
-history, so the workflow's checkout has `fetch-depth: 0`. Every link of the site is relative, since the site is under
-`/SimFell/`. The listing page has the report page's colours and fonts in its own `<style>`.
+`reports/`, to `tools/reports-index.cs` or to the workflow's file. `tools/reports-index.cs` references
+FellowshipSim.Engine and writes the site's folder: a copy of each committed report's page (`git ls-files`), the landing
+page `reports/index.html`, and a root `index.html` leading to `reports/`. The landing page has the features page's
+header, type, colours and widths in its own `<style>` (`src/FellowshipSim.Web/wwwroot/features/index.html`): links to
+the app, the features page, `docs/SIMULATING.md`, the issues and the repository, a welcome text, and the reports by
+patch, newest first. Each report has its name as a heading and one link, and the link's text, iterations and day come
+from the report's record: its `Patch`, its rows' heroes, `SimProfileReportHead.Of` (the fight and the iterations every
+row has) and `CreatedAt`. Every link to a report is relative, since the site is under `/SimFell/`.
 
 ## Conventions
 
