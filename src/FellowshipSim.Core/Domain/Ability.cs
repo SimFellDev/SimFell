@@ -283,8 +283,9 @@ public abstract class Ability
     public HealingDone HealHealthShare(SimulationContext ctx, PartyMember member, double share, int? logId = null) =>
         ctx.ApplyHeal(Owner, this, member, share * member.Health.Max, canCrit: false, 0.0, 1.0, 0.0, logId: logId ?? HealLogId);
 
-    public HealingDone HealAmount(SimulationContext ctx, PartyMember member, double amount, bool periodic = false, int? logId = null) =>
-        ctx.ApplyHeal(Owner, this, member, amount, canCrit: false, 0.0, 1.0, 0.0, periodic, logId ?? HealLogId);
+    public HealingDone HealAmount(SimulationContext ctx, PartyMember member, double amount, bool periodic = false, int? logId = null,
+        bool notReflectable = false) =>
+        ctx.ApplyHeal(Owner, this, member, amount, canCrit: false, 0.0, 1.0, 0.0, periodic, logId ?? HealLogId, notReflectable);
 
     public PeriodicEffect BeginPeriodicHeal(SimulationContext ctx, PartyMember member, double coefficientPerTick, double durationSeconds,
         double periodSeconds, string? name = null, int? logId = null) =>

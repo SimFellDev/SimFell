@@ -78,7 +78,7 @@ public sealed partial class Xavian : Hero
         };
         OnHealingDone += (done, _, member, ctx) =>
         {
-            if (!FollowsLog && member.IsHero && done.Overheal > 0) Solaris.Strike(ctx, done.Overheal);
+            if (!FollowsLog && member.IsHero && done is { Overheal: > 0, NotReflectable: false }) Solaris.Strike(ctx, done.Overheal);
         };
         Solaris = new SolarisDamage(this);
         EnemyAuraDependencies.Add((BlindingSlash.Blinded, BlindedParry));

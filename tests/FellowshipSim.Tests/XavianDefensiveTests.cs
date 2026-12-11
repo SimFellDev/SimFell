@@ -1,4 +1,6 @@
+using FellowshipSim.Core.Customization.Gems;
 using FellowshipSim.Core.Customization.Legendaries;
+using FellowshipSim.Core.Customization.ProtectiveEnchants;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Xavian;
@@ -241,6 +243,60 @@ public class XavianDefensiveTests
         var (at, damage) = Assert.Single(hits);
         Assert.Equal(0.5, at, 3);
         Assert.Equal(500, damage, 6);
+    }
+
+    private static (SimulationContext Ctx, List<DamageContext> Solaris) SolarisFight(CharacterBuild build)
+    {
+        build.Hero = "Xavian";
+        build.PrimaryStat = 200;
+        build.Stamina = 500;
+        var ctx = new SimulationContext(HeroImporter.Import(build)) { Deaths = false };
+        for (int i = 0; i < 12; i++) ctx.AddEnemy(1, i + 1, "Enemy", maxHealth: 1_000_000);
+        ctx.Player.ResetForIteration();
+        ctx.Player.BeginFight(ctx);
+        var solaris = new List<DamageContext>();
+        ctx.Player.OnDamageDealtBy(Xavian.SolarisLogId, (in DamageContext d) => solaris.Add(d));
+        return (ctx, solaris);
+    }
+
+    [Fact]
+    public void The_Vipers_Overhealing_Deals_No_Solaris()
+    {
+        var (ctx, solaris) = SolarisFight(new CharacterBuild { Augmentations = { new BuildEntry(TheViper.ProtectiveEnchantId) } });
+        var healed = new List<HealingDone>();
+        ctx.Player.OnHealingDone += (h, ability, _, _) => { if (ability?.Id == 1002860) healed.Add(h); };
+        ctx.Player.Auras.Apply(TheViper.Buff, ctx.CurrentTime);
+        ctx.ApplyDamage(ctx.Player, ctx.ActiveEnemies[0], 1000, canCrit: false);
+        ctx.RunUntil(SimTime.FromSeconds(1.2));
+        Assert.True(Assert.Single(healed).Overheal > 0);
+        Assert.Empty(solaris);
+    }
+
+    [Fact]
+    public void Solaris_Under_The_Viper_Hits_Each_Enemy_Once()
+    {
+        var (ctx, solaris) = SolarisFight(new CharacterBuild { Augmentations = { new BuildEntry(TheViper.ProtectiveEnchantId) } });
+        ctx.Player.Auras.Apply(TheViper.Buff, ctx.CurrentTime);
+        ctx.ApplyHeal(ctx.Player, new TestHeal(ctx.Player), ctx.HeroMember, 10_000, canCrit: false, 0, 1, 0);
+        ctx.RunUntil(SimTime.FromSeconds(1.7));
+        Assert.Equal(12, solaris.Count);
+        Assert.All(solaris, d => Assert.Equal(0.5, d.Timestamp.TotalSeconds, 3));
+    }
+
+    [Theory]
+    [InlineData(220)]
+    [InlineData(1000)]
+    public void Unyielding_Vitalitys_Overhealing_Deals_No_Solaris(double rubyPower)
+    {
+        var build = new CharacterBuild();
+        build.GemPower[GemColor.Ruby] = rubyPower;
+        var (ctx, solaris) = SolarisFight(build);
+        var healed = new List<HealingDone>();
+        ctx.Player.OnHealingDone += (h, _, _, _) => healed.Add(h);
+        ctx.HeroMember.Health.Lose(1, ctx);
+        ctx.RunUntil(SimTime.FromSeconds(3));
+        Assert.True(Assert.Single(healed).Overheal > 0);
+        Assert.Empty(solaris);
     }
 
     private sealed class TestHeal(Hero owner) : Ability(owner, 99999, "Test Heal")

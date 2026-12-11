@@ -24,7 +24,7 @@ public partial class TheViper : ProtectiveEnchant
         hero.OnDamageDealt += (in DamageContext hit) =>
         {
             if (hit.Amount <= 0 || hit.SimContext is not { } ctx || !hero.Auras.HasAura(Buff, hit.Timestamp)) return;
-            heal.HealAmount(ctx, ctx.HeroMember, DamageHealShare * hit.Amount);
+            heal.HealAmount(ctx, ctx.HeroMember, DamageHealShare * hit.Amount, notReflectable: true);
         };
     }
 

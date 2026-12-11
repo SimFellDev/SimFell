@@ -92,7 +92,7 @@ public class Ruby : Gem
         _unyieldingBound = true;
         var chain = new GridChain(hero, UnyieldingVitalitySeconds, (ctx, _) =>
         {
-            if (NodeInSlot(3) is { } node) MaxHealthHeal.Instant(ctx, hero, node.Value("HealPercent"));
+            if (NodeInSlot(3) is { } node) MaxHealthHeal.Instant(ctx, hero, node.Value("HealPercent"), notReflectable: true);
         }, "Unyielding Vitality", runsAtWindowStart: false);
         hero.OnHealthChanged += (_, ctx) =>
         {

@@ -27,6 +27,12 @@ XyGpcHjNaAzgk7mW fight 22) unless noted. Game values are from game data build 26
   radius 1000 around him, 0.5 s after the heal. Damage falls off as sqrt(5/N) beyond the target falloff threshold 5. The
   preset is EnemyMagicalArea: the target's incoming multipliers apply, and the hit cannot crit. No log hit of the 74,327 is
   a crit.
+- **Solaris and NotReflectable heals:** the overhealing of a heal with the tag `EffectLogic.NotReflectable` deals no Solaris. The
+  self-heals with the tag are The Viper's Strike (effect 2860) and Unyielding Vitality (effects 1932 and 1933), of the records
+  of game data build 27271866. The share of overheals with a Solaris hit 0.44 to 0.56 s later, over the overheals with no other
+  heal's overheal within 0.25 s: The Viper's Strike 0% (JwTgytkjcd3YmxWH fights 19 and 25), and over 35 Xavian player slices
+  Unyielding Vitality 0% of 2,155, Brilliant Flash 98.4% of 11,637, Decree of the Sun 98.9% of 2,518 and Reaper's Reprieve
+  84.8% of 1,776.
 - **Target count falloff thresholds** (game data `targetCountFalloff`): Aura of Solace's effect 2669 8 (maxTargets 20),
   Brilliant Flash's effect 2565 3, Decree of the Sun's effect 2561 8 (maxTargets 20), Invictus's effect 2721 1.
 - **Solar Blades:** the main target takes its 200% whatever the count. Every other enemy loses damage as sqrt(5/N) over

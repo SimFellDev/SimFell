@@ -32,6 +32,10 @@ Several of Xavian's effects have a trigger the engine cannot reproduce from the 
   proofs. Its handler in `VanguardOfVengeance.Bind` fires one stack and one Counter-Attack for each Parry.
 - `Xavian.Solaris` (`SolarisDamage.Strike`) deals Solaris in a sim from `OnHealingDone`, and only while the hero does not
   follow the log.
+- A heal with `HealingDone.NotReflectable` deals no Solaris (`Heroes/Xavian/NOTES.md`). `TheViper.Bind` and
+  `Ruby.BindUnyielding` give it to their heals. The Viper heals from each Solaris hit, so a Solaris from that heal's
+  overhealing would be a hit on every enemy each 0.5 s from each of the last hits: at 12 enemies, 12 times the hits every
+  0.5 s of the buff's 8.
 - A replay deals each Aura of Solace pulse at its group of log hits (`Hero.AddLoggedPulse` with
   `AuraOfSolace.PulseProcKey`). `AuraOfSolace.Execute` chains its own pulses only when `Xavian.PulsesFollowLog` is false.
 - `ShiftingSpectrum.Buff` is a situational aura (`Hero.SituationalAuras`): a replay follows the log's events of it, and a
