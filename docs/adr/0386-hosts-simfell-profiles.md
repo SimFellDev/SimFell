@@ -11,8 +11,14 @@ Status: Accepted
 - `simfell` with no `iterations` line and no `--iterations` runs 100 fights, and `SimProfile.Parse` of the same text
   reads 1,000.
 - A sim report is the UI's page of one sim's result (ADRs 0224 to 0227).
-- The Release workflow's web app job publishes a static site, and its runner has no `data/` folder.
-- The 12 profiles of `profiles/hr/` at 1,000 iterations and 4 threads take about 30 s on the development machine.
+- SimulationCraft has its reports as committed files in one folder, `<tier>_Raid.html` and the like, and
+  https://www.simulationcraft.org/reports/ is a listing of that folder: each file's name as a link, its date and its
+  size.
+- A repository's GitHub Pages site is under the repository's name, `https://simfelldev.github.io/SimFell/`. The app's
+  site, `https://simfelldev.github.io/`, is the `SimFellDev/simfelldev.github.io` repository's.
+- A file's last commit date comes from `git log`, and a checkout of one commit has that commit's date for every file.
+- The 12 profiles of `profiles/hr/` at 4 threads take about 30 s with 1,000 iterations and about 2.5 minutes with 5,000
+  on the development machine.
 
 ## Decision
 
@@ -47,9 +53,19 @@ Status: Accepted
   character's lines, the `Default` dungeon's lines, the action list, and `incoming_damage=true` for a tank or a healer.
   That line alone gives the standard party (`StandardParty`) and the default damage pattern (`DamagePatternDefaults`).
   Every file of a folder has the same dungeon lines, so the rows of the folder's report compare.
-- **Publication.** The Release workflow's web app job sims every file of `profiles/hr/` with 5,000 iterations and 4
-  threads and writes `reports/hr.html` and `reports/hr.json`. The site is a static site, so a page written at release
-  time needs no server.
+- **Reports.** `reports/<patch>.html` and `reports/<patch>.json` are the committed report of `profiles/<patch>/`, so a
+  report has the numbers of the engine at its commit and a deployment copies files alone. `tools/write-reports.sh <patch>`
+  sims every file of the folder with 5,000 iterations and 4 threads, once for each file of the report.
+  `ReportsFolderTests` checks a report's rows by profile name against the folder's file names, and its page's rows
+  against its record's rows.
+- **Publication.** The Reports workflow deploys the repository's GitHub Pages site with GitHub's Pages actions, on a push
+  to `main` with a change to `reports/`, to `tools/reports-index.cs` or to the workflow's file. The reports are at
+  `https://simfelldev.github.io/SimFell/reports/`. `tools/reports-index.cs` writes the site's folder: a copy of each
+  committed file of `reports/`, the listing page `reports/index.html`, and a root `index.html` leading to `reports/`.
+- **Listing.** The listing page has a row for each file `git ls-files` names under `reports/`: the file's name as a
+  link, its last commit's date and its size. The workflow's checkout has the whole history (`fetch-depth: 0`), so each
+  file has its own date. Every link of the site is relative, since the site is under `/SimFell/`. The page has the report
+  page's colours and fonts in its own `<style>`, so it is one file as the report page is.
 
 ## Code
 
@@ -62,4 +78,8 @@ Status: Accepted
 - `src/FellowshipSim.Engine/SimProfileReportWriter.cs`: `SimProfileReportWriter.Render`
 - `profiles/hr/`: the Halloween reset's profiles
 - `tests/FellowshipSim.Tests/ProfilesFolderTests.cs`: `ProfilesFolderTests`
-- `.github/workflows/release.yml`: the web app job's Sim the hr profiles step
+- `reports/`: the Halloween reset's report
+- `tools/write-reports.sh`
+- `tools/reports-index.cs`
+- `.github/workflows/reports.yml`
+- `tests/FellowshipSim.Tests/ReportsFolderTests.cs`: `ReportsFolderTests`

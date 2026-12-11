@@ -44,6 +44,12 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles
 # two or more --profile options sim in turn into one result, as text, JSON or an HTML page (profiles/hr has a profile of each hero)
 dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/hr/hr_rime.simc --profile profiles/hr/hr_xavian.simc --iterations 1000 --threads 4 --format html --output hr.html
 
+# a patch's reports, reports/<patch>.html and reports/<patch>.json, from profiles/<patch>/ at 5,000 iterations and 4 threads. Then commit them
+tools/write-reports.sh hr
+
+# the reports site's folder as the Reports workflow deploys it: each committed file of reports/, their listing page and the root page
+dotnet run tools/reports-index.cs -- site
+
 # all tests (also replays every fight in data/fights and rewrites its review page)
 dotnet test -c Release
 
@@ -279,8 +285,18 @@ and for the web app `visitors/` and `keys/` (the visitor cookie keys).
 `profiles/<patch>/<patch>_<hero>.simc` is committed: a profile of every `Catalog` hero for a patch, named after its file
 (`profiles/hr/hr_rime.simc` is `rime="hr_rime"`; `hr` is the Halloween reset, 0.5.1.0). Each file is a whole sim input:
 the character's lines, the `Default` dungeon's lines, the action list, and `incoming_damage=true` for a tank or a
-healer (`ProfilesFolderTests`). The Release workflow's web app job sims every file of `profiles/hr/` in one `simfell`
-run and writes the site's `reports/hr.html` and `reports/hr.json`.
+healer (`ProfilesFolderTests`).
+
+`reports/<patch>.html` and `reports/<patch>.json` are committed: the report of `profiles/<patch>/` at 5,000 iterations
+and 4 threads, the page and the `SimProfileReport` record, each from a `simfell` run of `tools/write-reports.sh <patch>`.
+A report has the numbers of the engine at its commit, so `ReportsFolderTests` checks its rows' profile names against the
+folder's file names and its page's rows against its record's rows. The Reports workflow (`.github/workflows/reports.yml`) deploys the repository's GitHub Pages site,
+https://simfelldev.github.io/SimFell/reports/, with GitHub's Pages actions on a push to `main` with a change to
+`reports/`, to `tools/reports-index.cs` or to the workflow's file. `tools/reports-index.cs` writes the site's folder: a
+copy of each committed file of `reports/` (`git ls-files`), the listing page `reports/index.html` with a row for each
+(name, last commit's date from `git log`, size), and a root `index.html` leading to `reports/`. The dates need the whole
+history, so the workflow's checkout has `fetch-depth: 0`. Every link of the site is relative, since the site is under
+`/SimFell/`. The listing page has the report page's colours and fonts in its own `<style>`.
 
 ## Conventions
 

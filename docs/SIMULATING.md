@@ -624,5 +624,31 @@ for file in profiles/hr/*.simc; do profiles+=(--profile "$file"); done
 dotnet run --project src/FellowshipSim.Cli -c Release -- "${profiles[@]}" --iterations 1000 --threads 4 --format html --output hr.html
 ```
 
-The Release workflow's web app job runs it with 5,000 iterations and writes the page and the JSON to the site at
-`reports/hr.html` and `reports/hr.json`.
+### The reports folder
+
+`reports/<patch>.html` and `reports/<patch>.json` are the committed report of `profiles/<patch>/`: the page and the
+`SimProfileReport` record of every file of the folder, at 5,000 iterations and 4 threads. `reports/hr.html` and
+`reports/hr.json` are the Halloween reset's. A report has the numbers of the engine at its commit.
+
+`tools/write-reports.sh <patch>` writes both files of a patch, in Git Bash or on Linux. It sims the folder once for each
+file:
+
+```
+tools/write-reports.sh hr
+```
+
+Commit the two files. A new patch's report is the same command with the name of its `profiles/` folder.
+
+The reports are published at https://simfelldev.github.io/SimFell/reports/, the repository's GitHub Pages site. That
+page has a row for each committed file of `reports/`: the file's name as a link, its last commit's date and its size.
+The Reports workflow (`.github/workflows/reports.yml`) deploys the site on a push to `main` with a change to `reports/`,
+to `tools/reports-index.cs` or to the workflow's file, and from Actions > Reports > Run workflow.
+
+`tools/reports-index.cs` writes the site's folder: a copy of each committed file of `reports/`, the listing page
+`reports/index.html`, and a root `index.html` leading to `reports/`. The same folder on your machine:
+
+```
+dotnet run tools/reports-index.cs -- site
+```
+
+The tool stops with an error when the folder named has a `reports/` folder already.
