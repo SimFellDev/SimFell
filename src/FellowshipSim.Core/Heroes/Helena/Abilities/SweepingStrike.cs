@@ -55,7 +55,7 @@ public partial class SweepingStrike : HelenaAbility
             tickOnStart: false, partialFinalTick: false, onTick: (c, _) => heal.HealHealthShare(c, c.HeroMember, BloodRallyHealShare));
     }
 
-    private sealed class Heal(Helena owner) : Ability(owner, LogIds.Effect(BloodRallyEffectId), BloodRally.Name)
+    private sealed class Heal(Helena owner) : Ability(owner, LogIds.Effect(BloodRallyEffectId), BloodRally.Name, AbilityCategory)
     {
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
     }

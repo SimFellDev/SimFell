@@ -44,7 +44,15 @@ Status: Accepted
   - Gunde's, for the merge of the main branch's Reign in Blood share at each hit and Oathshatter's falloff threshold from
     game data;
   - Gunde's and Mara's, once Martial Initiative came at the weapon ability's commit, before its hit, and carried 0.3 of
-    its duration over at a refresh.
+    its duration over at a refresh;
+  - Ardeos's 1-target row, once Ardeos started a fight with 200 Cinders;
+  - Tariq's, once Wild Swing had no misses or dodges;
+  - Mara's 1-target row, once an auto attack ignored Cooldown Recovery;
+  - Gunde's rows, once Gunde's feather and Owed in Blood changes of patch 5.2.0 and an auto attack's ignoring of Cooldown
+    Recovery were in the engine;
+  - Ardeos's, Gunde's and Tariq's, once a cooldown with a fraction of a millisecond left was ready at its end (ADR 0041);
+  - Gunde's, once Gunde's swing was 1.0 s;
+  - Gunde's and Mara's, once an auto attack swung during the global cooldown (ADR 0076).
 
 ## Consequences
 

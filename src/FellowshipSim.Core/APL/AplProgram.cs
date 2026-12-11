@@ -8,6 +8,8 @@ public sealed class AplProgram
     private readonly Hero _hero;
     private readonly BoundAplList? _default;
     private readonly BoundAplList[] _lists;
+    private readonly BoundAplAction[] _swings;
+    private readonly bool _swingsReadTheCooldownAlone;
 
     private AplProgram(Hero hero, BoundAplList? defaultList, BoundAplList[] lists)
     {
@@ -17,9 +19,14 @@ public sealed class AplProgram
             HasOffGcdActions |= action.UseOffGcd;
             HasWhileCastingActions |= action.UseWhileCasting && action.Ability.IgnoresGcd;
         }
+        _swings = lists.SelectMany(list => list.Steps).OfType<BoundAplAction>().Where(action => action.Ability.IsAutoAttack).ToArray();
+        _swingsReadTheCooldownAlone = !HasOffGcdActions
+            && _swings.All(action => action is { Condition: null, TargetSelection: null } && defaultList?.Steps.Contains(action) == true);
     }
 
     public bool HasOffGcdActions { get; }
+
+    public bool HasAutoAttacks => _swings.Length > 0;
 
     public bool HasWhileCastingActions { get; }
 
@@ -79,6 +86,14 @@ public sealed class AplProgram
 
     public SimTime NextDecision(SimulationContext ctx) =>
         Crossing.Earlier(ctx.Kernel.PeekNextTime() ?? SimTime.Infinite, NextChange(ctx));
+
+    public SimTime NextDecision(SimulationContext ctx, AplDecisionHold hold)
+    {
+        if (hold != AplDecisionHold.GlobalCooldown || !_swingsReadTheCooldownAlone) return NextDecision(ctx);
+        var next = SimTime.Infinite;
+        foreach (var action in _swings) next = Crossing.Earlier(next, action.Ability.NextCastChange(ctx));
+        return Crossing.Later(ctx.CurrentTime, next);
+    }
 
     public SimTime NextChange(SimulationContext ctx)
     {
@@ -688,7 +703,7 @@ public sealed class BoundAplAction : BoundAplStep
 
     public bool IsCandidate(AplDecisionHold hold) => hold switch
     {
-        AplDecisionHold.GlobalCooldown => UseOffGcd,
+        AplDecisionHold.GlobalCooldown => UseOffGcd || Ability.IsAutoAttack,
         AplDecisionHold.Cast => UseWhileCasting && Ability.IgnoresGcd,
         _ => true,
     };

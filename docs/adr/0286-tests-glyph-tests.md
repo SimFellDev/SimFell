@@ -29,6 +29,7 @@ Status: Accepted
   haste.
 - `GlyphMystic` compares a hit with the glyph against the same hit without it, at the same Spirit. Its `FirstHit` helper
   casts Searing Blaze before Detonate.
+- `GlyphMysticHealing` compares a heal or Luminous Barrier's shield with the glyph against the same without it.
 - `GlyphPhilosopher` forces Spirit Refunds off.
 - `GlyphSinister` runs each rule on every hero's Core ability at rank 4, and on Rime's at the other ranks. Its Bursting
   Swallows test calls `FillResources` before Frost Bolt. Its Fire Frogs test reads the ticks of
@@ -41,6 +42,7 @@ Status: Accepted
 
 - `tests/FellowshipSim.Tests/Functional/Gear/Glyphs/GlyphMonarch.cs`: `GlyphMonarch`
 - `tests/FellowshipSim.Tests/Functional/Gear/Glyphs/GlyphMystic.cs`: `GlyphMystic`, `GlyphMystic.FirstHit`
+- `tests/FellowshipSim.Tests/Functional/Gear/Glyphs/GlyphMysticHealing.cs`: `GlyphMysticHealing`
 - `tests/FellowshipSim.Tests/Functional/Gear/Glyphs/GlyphPhilosopher.cs`: `GlyphPhilosopher`
 - `tests/FellowshipSim.Tests/Functional/Gear/Glyphs/GlyphSinister.cs`: `GlyphSinister`
 - `tests/FellowshipSim.Tests/Functional/Gear/Glyphs/GlyphTrickster.cs`: `GlyphTrickster`

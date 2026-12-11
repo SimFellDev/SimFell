@@ -135,7 +135,7 @@ public class CooldownRateTests
 
     [Theory]
     [InlineData("Elarion", 2.4)]
-    [InlineData("Gunde", 1.5)]
+    [InlineData("Gunde", 1.0)]
     [InlineData("Helena", 2.5)]
     [InlineData("Mara", 1.5)]
     [InlineData("Meiko", 1.9)]

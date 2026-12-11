@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
@@ -180,6 +181,47 @@ public class VigourTests
         Assert.False(hero.DawnbreakerOrb.IsActive(ctx.CurrentTime));
         Assert.All(heals.Where(h => h.Id == DawnbreakerOrb.AbilityId),
             h => Assert.Equal(7.225 * Int(hero) * DawnbreakerOrb.HealScale(h.Member), h.Raw, 6));
+    }
+
+    private const double KorosHealth = 64028.65, FiendHealth = 7857.38;
+
+    [Theory]
+    [InlineData(KorosHealth, 0.8184)]
+    [InlineData(FiendHealth, 0.5)]
+    public void Dawnbreaker_Orbs_Damage_Scale_In_A_Dungeon_Takes_The_Difficulty_Out_Of_The_Enemys_Health(double hitPoints, double expected)
+    {
+        var dungeon = new DungeonProfile("Test", 60, [new DungeonPull("1", [new EnemyGroup(1, "Boss", 45, HitPoints: hitPoints, Boss: true)], 60, Final: true)], 40);
+        var scales = new List<double>();
+        var build = new CharacterBuild { Hero = "Vigour", PrimaryStat = 200, Stamina = 500 };
+        new MonteCarloSimulator(() =>
+        {
+            var hero = HeroImporter.Import(build);
+            hero.OnDamageDealt += (in DamageContext hit) => scales.Add(DawnbreakerOrb.DamageScale(hit.Target!));
+            return hero;
+        }, FellowshipSim.Core.APL.AplParser.ParseScript("actions+=/dawnbreaker_orb")).Run(SimTime.FromSeconds(60), iterations: 20, degreeOfParallelism: 1,
+            fight: new FightOptions(Dungeon: dungeon));
+        Assert.NotEmpty(scales);
+        Assert.All(scales, s => Assert.Equal(expected, s, 4));
+    }
+
+    [Theory]
+    [InlineData(1, true, 1.67)]
+    [InlineData(6, true, 1.67)]
+    [InlineData(1, false, 0.97)]
+    [InlineData(6, false, 0.97)]
+    public void Dawnbreaker_Orbs_Hits_A_Cast_Grow_With_The_Enemies(int enemies, bool lightsReverence, double hitsPerEnemy)
+    {
+        var (ctx, hero, _) = Fight([], lightsReverence ? [5899] : []);
+        for (int i = 2; i <= enemies; i++) ctx.AddEnemy(1, i, "Enemy", maxHealth: 100_000_000);
+        var hits = Hits(hero);
+        const int Casts = 400;
+        for (int i = 0; i < Casts; i++)
+        {
+            hero.DawnbreakerOrb.Execute(ctx, ctx.ActiveEnemies[0]);
+            RunTo(ctx, (i + 1) * 8);
+        }
+        double mean = hits.Count(h => h.Id == DawnbreakerOrb.AbilityId) / (double)(Casts * enemies);
+        Assert.InRange(mean, hitsPerEnemy * 0.88, hitsPerEnemy * 1.12);
     }
 
     [Fact]

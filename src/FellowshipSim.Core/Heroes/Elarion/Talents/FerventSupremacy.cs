@@ -14,7 +14,7 @@ public partial class FerventSupremacy : Talent
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<SkystridersSupremacy>() is not { } supremacy) return;
-        supremacy.ShortenCooldown(Constants.ChargesCooldownAndDurationCooldownReductionInSeconds);
+        supremacy.AddCooldownPostAdditive(-Constants.ChargesCooldownAndDurationCooldownReductionInSeconds);
         supremacy.CastBuff = Buff;
         supremacy.ChargesGranted = Constants.SelfBuffForAoeProjectileMaxStacks;
         hero.GetAbility<Multishot>()?.DamageMultipliers.Add((now, _) => hero.Auras.HasAura(Buff, now) ? Constants.ChargesCooldownAndDurationDamageBonus : 1.0);

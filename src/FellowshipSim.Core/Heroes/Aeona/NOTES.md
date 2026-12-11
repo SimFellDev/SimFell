@@ -61,6 +61,11 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
 - Unfolding Doom's debuff (1002624, × 1.2) comes with its own hit: a first cast's hit has none of it (1959 of unmitigated
   1959) and a refreshing cast's has (4591 of 3826). With Chrono Trigger it lasts 15000 ms. Game data: effect 2624's modifier
   is IncomingDamageMultiplier Multiplicitive 1.2, and its `Duration` is 20 s.
+- The Tower (protective enchant 59) reduces the cooldown of Unfolding Doom by 5 s and of Revert Magic by 1 s (ability 2077's
+  tuning `Lisa.ReducedCooldownInSeconds` and `Lisa.Dispel.ReducedCooldownInSeconds`). Each is a `CooldownPostAdditives` entry
+  of the ability's Blueprint, with the required tag `Perks.IncreasedDurationOrReducedCooldown` (build 27271866). It comes after
+  Chrono Trigger's `CooldownMultipliers` entry and before Cooldown Reduction: Unfolding Doom's 45 s is 40 s, and 25 s with
+  Chrono Trigger. Revert Magic's 6 s is 5 s.
 - Time Skip (ability 1864): "Instantly teleport forward a short distance and gain 20% Movement Speed for 4 seconds. Can
   be used during Global Cooldown and while casting or channeling." 15 s cooldown; the buff is effect 3151. The engine has
   no positions, so the teleport and the buff change no damage, heal or resource number of a fight.

@@ -16,7 +16,9 @@ public partial class DawnbreakerOrb : VigourAbility
 
     public const double HealsPerCast = 6.327;
 
-    public const double HitsPerCast = 12.756;
+    public const double OutwardSeconds = 2.75;
+
+    public const double OutwardHitsPerEnemy = 0.885, TurnHitsPerEnemy = 0.087, ReturnHitsPerEnemy = 0.699;
 
     public const string OrbHitProcKey = "dawnbreaker_orb_hit";
 
@@ -67,16 +69,20 @@ public partial class DawnbreakerOrb : VigourAbility
         int touches = (int)Math.Round(lifetime / TouchSeconds);
         double touchesWithReturn = (Constants.OrbLifetime + ReturnSeconds) / TouchSeconds;
         double healsPerTouch = HealsPerCast / touchesWithReturn;
-        double hitsPerTouch = HitsPerCast / touchesWithReturn;
-        double hitChance = hitsPerTouch / (1.0 + hitsPerTouch);
         Conjured?.Invoke(ctx);
-        Touch(ctx, power, healsPerTouch, hitChance, runes: true);
+        Touch(ctx, power, healsPerTouch, HitChance(0.0), runes: true);
         for (int i = 1; i < touches; i++)
         {
-            bool runes = !ReturnPass || i * TouchSeconds < ReturnStartSeconds;
-            ctx.Schedule(SimTime.FromSeconds(i * TouchSeconds), c => Touch(c, power, healsPerTouch, hitChance, runes), AbilityName);
+            double seconds = i * TouchSeconds;
+            bool runes = !ReturnPass || seconds < ReturnStartSeconds;
+            ctx.Schedule(SimTime.FromSeconds(seconds), c => Touch(c, power, healsPerTouch, HitChance(seconds), runes), AbilityName);
         }
     }
+
+    public double HitChance(double seconds) =>
+        seconds < OutwardSeconds ? OutwardHitsPerEnemy * TouchSeconds / OutwardSeconds
+        : !ReturnPass || seconds < ReturnStartSeconds ? TurnHitsPerEnemy * TouchSeconds / (ReturnStartSeconds - OutwardSeconds)
+        : ReturnHitsPerEnemy * TouchSeconds / (Constants.OrbLifetime + ReturnSeconds - ReturnStartSeconds);
 
     private void Touch(SimulationContext ctx, double power, double healsPerTouch, double hitChance, bool runes)
     {
@@ -89,13 +95,12 @@ public partial class DawnbreakerOrb : VigourAbility
             Healed?.Invoke(ctx, done, member);
             Vigour.GainRunes(gain, ctx);
         }
-        if (ctx.ActiveEnemies.Count == 0) return;
-        for (int hits = 0; hits < ctx.ActiveEnemies.Count && ctx.Outcomes.RollProc(OrbHitProcKey, hitChance, ctx); hits++)
+        var enemies = ctx.ActiveEnemies;
+        for (int i = 0; i < enemies.Count; i++)
         {
-            var enemies = ctx.ActiveEnemies;
-            var drawn = enemies[Math.Min(enemies.Count - 1, (int)(ctx.Rng.NextDouble() * enemies.Count))];
-            var enemy = ctx.Outcomes.ChooseTarget(DamageLogId, enemies, ctx, preferred: drawn);
-            if (enemy == null || enemy.IsSleeping) break;
+            if (!ctx.Outcomes.RollProc(OrbHitProcKey, hitChance, ctx) || i >= enemies.Count) continue;
+            var enemy = ctx.Outcomes.ChooseTarget(DamageLogId, enemies, ctx, preferred: enemies[i]);
+            if (enemy == null || enemy.IsSleeping) continue;
             DealDamage(ctx, enemy, DamageScale(enemy) * power);
             Vigour.GainRunes(gain, ctx);
         }

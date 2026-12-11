@@ -16,8 +16,6 @@ public partial class SkystridersSupremacy : ElarionAbility
         IgnoresGcd = true;
     }
 
-    public void ShortenCooldown(double seconds) => Cooldown -= SimTime.FromSeconds(seconds);
-
     public override void Connect()
     {
         Elarion.GetAbility<Multishot>()?.EmpoweringBuffs.Insert(0, new Multishot.EmpoweringBuff(

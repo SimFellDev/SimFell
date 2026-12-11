@@ -90,7 +90,7 @@ public partial class RuneOfRenewal : RuneAbility
         _echoing = true;
         try
         {
-            HealAmount(ctx, member, amount, logId: EchoLogId);
+            ctx.ApplyHeal(Owner, this, member, amount, canCrit: false, 0.0, 1.0, 0.0, logId: EchoLogId);
         }
         finally
         {

@@ -37,7 +37,7 @@ public class FreeDiceTargetTests
         int ticks = FellowshipSim.Core.Heroes.Vigour.Abilities.Soulbrand.DotLogId;
         int remnant = FellowshipSim.Core.Heroes.Vigour.Abilities.Soulbrand.RemnantLogId;
         Assert.Equal(1908, log(ticks));
-        Assert.Equal(1895, dice(ticks));
+        Assert.Equal(1891, dice(ticks));
         Assert.Equal(157, log(remnant));
         Assert.Equal(157, dice(remnant));
     }

@@ -168,6 +168,7 @@ internal sealed class DungeonFight
         for (int i = 0; i < group.Count; i++)
         {
             var enemy = _ctx.AddEnemy(_enemyIds[state.Pull.Name], entry.Slot + i, group.Name, maxHealth: group.Health!.Value * _dungeon.HealthScale);
+            enemy.Difficulty = _dungeon.Level;
             enemy.IsBoss = group.Boss;
             enemy.IsPriority = group.Priority;
             enemy.SpiritPointValue = group.Spirit;
@@ -190,6 +191,7 @@ internal sealed class DungeonFight
         var now = _ctx.CurrentTime;
         var dies = now + SimTime.FromSeconds(seconds);
         var enemy = _ctx.AddEnemy(_affixEnemyId, _affixSlot++, name, maxHealth: hitPoints * _dungeon.HealthScale);
+        enemy.Difficulty = _dungeon.Level;
         enemy.IsPriority = priority;
         enemy.SpiritPointValue = spirit;
         enemy.FollowTime(_ctx, now, dies);

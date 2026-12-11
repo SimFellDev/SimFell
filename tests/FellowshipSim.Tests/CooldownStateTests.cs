@@ -9,6 +9,20 @@ public class CooldownStateTests
 {
     private static SimTime At(double seconds) => SimTime.FromSeconds(seconds);
 
+    [Theory]
+    [InlineData(1.0004, 1.0)]
+    [InlineData(0.9996, 1.0)]
+    [InlineData(1.0006, 1.001)]
+    public void A_Charge_Is_Back_At_Its_NextChargeAt_And_Not_Before(double rechargeSeconds, double backAt)
+    {
+        var cooldown = new CooldownState(maxCharges: 1);
+        cooldown.Spend(At(0), rechargeSeconds);
+
+        Assert.Equal(At(backAt), cooldown.NextChargeAt);
+        Assert.Equal(0, cooldown.ChargesAt(At(backAt - 0.001)));
+        Assert.Equal(1, cooldown.ChargesAt(At(backAt)));
+    }
+
     [Fact]
     public void A_Reduction_While_Ready_Is_Not_Saved_For_Later()
     {

@@ -101,7 +101,8 @@ in SimulationCraft:
 - `use_while_casting=1`: the action is a candidate while a cast or a channel runs, for an ability off the global cooldown
   (Rime's `ice_blitz,use_while_casting=1`)
 
-Without them, the action waits for the global cooldown, the cast or the channel to end.
+Without them, the action waits for the global cooldown, the cast or the channel to end. An auto attack (`attack`, Elarion's
+`shoot`) swings during the global cooldown without `use_off_gcd=1`.
 
 An action of a channeled ability stops the channel it started part way through with `interrupt_if=<expression>`, as in
 SimulationCraft: the channel stops when the expression is true and an ability action above the channel's line is ready

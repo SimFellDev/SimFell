@@ -11,7 +11,7 @@ public static class StaggerCleanse
         double most = coefficient * aeona.PrimaryAttribute(now) * (1.0 + aeona.Expertise(now)) * spread;
         double cleansed = aeona.DeferredFate.Cleanse(member, most);
         if (cleansed <= 0) return 0.0;
-        ctx.ApplyHeal(aeona, ability, member, cleansed * healMultiplier, canCrit: true, aeona.CritChance(now), aeona.CritMultiplier(now), 0.0);
+        ctx.ApplyHeal(aeona, ability, member, cleansed * healMultiplier * aeona.AbilityHealMultiplier(ability, now), canCrit: true, aeona.CritChance(now), aeona.CritMultiplier(now), 0.0);
         aeona.GainMana(ctx, manaFactor * Aeona.Mana.Max * cleansed / member.Health.Max);
         aeona.RaiseStaggerCleansed(ctx, ability, member, cleansed);
         return cleansed;

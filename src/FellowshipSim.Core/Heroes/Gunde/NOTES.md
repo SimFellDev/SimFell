@@ -110,8 +110,11 @@ unless noted. Only the two Y4wpb2f3gc8LqJDX fights (22 September 2026) are from 
   3218's text gives a value different from talent 767's, and the talent's is the one used.
 - **Fated Strike:** the cleave hits are logged as Fated Strike too; each is 2.874 / 7.39 x sqrt(3/N) of the hit on the
   target.
-- **Attack:** a 1.5s swing shortened by Haste (1.27-1.30s apart at about 15% Haste; n7zxK8harZT2wjDB fight 9). Every
-  swing is logged as a cast.
+- **Attack:** a 1.0 s swing divided by 1 + Haste. In 30 slices of patch 5.2.0 the time between swings × (1 + Haste) has a
+  median of 1.000 s in each band of Haste from 0% to 90%, with a 10th percentile of 0.97 to 0.985 s and a 90th of 1.03 to
+  1.05 s. It is 1.0 s for players with no talents, no weapon, no gems and no legendary, so no buff, talent or weapon is its
+  cause. Logs of earlier patches have 1.49 to 1.50 s. The game data's `Gunde.AutoAttack.SwingTimer` is 1.5 (build
+  27271866), and no effect of Gunde changes attack speed. The engine has the logs' value. Every swing is logged as a cast.
 
 ## Resources
 

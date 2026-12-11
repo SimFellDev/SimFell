@@ -10,9 +10,11 @@ public partial class TheMystic : Glyph
     public override void Bind(Hero hero)
     {
         double perStep = ForRank(PowerPerStepByRank);
-        hero.AbilityDamageMultipliers.Add((ability, now) =>
+        double Power(Ability ability, SimTime now) =>
             ability.Category == AbilityCategory.Power
                 ? 1.0 + perStep * (Math.Min(hero.SpiritPercent(now), Constants.SpiritThreshold) * 100.0 / Constants.SpiritAmountPerPowerInPercentage)
-                : 1.0);
+                : 1.0;
+        hero.AbilityDamageMultipliers.Add(Power);
+        hero.AbilityHealMultipliers.Add(Power);
     }
 }

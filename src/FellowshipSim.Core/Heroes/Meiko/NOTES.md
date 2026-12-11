@@ -28,7 +28,8 @@ Technique from build 27271866.
   player).
 - **Perfect Storm:** the extra kick strikes every enemy the kick struck, 0.40s later, at 1.01x the kick's hit at the
   median, each hit with a crit roll of its own. A chance of 25% x (1 + Haste) gives 725 procs expected against 738
-  logged.
+  logged. The talent triggers the kick: its text is a chance on Lashing Stormkick, and 2,946 of the
+  2,964 logged casts of 2310 are within 1 s after a Lashing Stormkick. The cause of the other 18 is unknown.
 - **Tectonic Impact:** the uppercut's explosion is logged under 1112 on the other enemies, each hit with a crit roll of
   its own, sqrt(1/N) of the uppercut (3M2vWr8taxVfTQFY fight 53 @ 391.801: 1,821 on each of 4 enemies).
 - **Earthen Skin** is the 20% on Wind Kick, Rising Storm, Lashing Stormkick, the Sibling of Wind, Shatter Earth (slam and
@@ -81,9 +82,14 @@ unless noted.
 - **Lashing Stormkick's heal** is one heal of 0.5 of the kick's damage over every enemy it struck: 97 heals in this fight
   and 106 in GXFz3pZ94aQr2chV fight 3 at a median of 0.5000. Perfect Storm's kick (2310) heals 0.5 of its own damage under
   1106 (50 heals in GXFz3pZ94aQr2chV fight 3). The heals have no crit. A kick's hits straddle up to 3 ms, and the heal
-  is at the last of them: over the Meiko slices of patch 0.5.1.0, 3,715 of the 3,767 heals are 0.5 of the kick hits of the
-  4 ms up to the heal within 1%, and 3,295 of those of the 2 ms up to it (`LashingStormkickHealLogTests`). On patch
+  is at the last of them: over the Meiko slices of patch 5.2.0, 2,849 of the 2,890 heals are 0.5 of the kick hits of the
+  4 ms up to the heal (× The Mystic's multiplier) within 1%, and 2,669 of those of the 2 ms up to it
+  (`LashingStormkickHealLogTests`). On patch
   0.5.0.0, most of the 425 others were 1.15 of it.
+- **The Mystic multiplies the heal too:** the heal of a Meiko with the glyph is 0.5 of the kick's damage × (1 + the rank's
+  power per 3% Spirit × Spirit / 3%), with no rounding of the steps. With the replay's Spirit at each heal, 686 of 689 heals of
+  5 slices at rank 1 (8N9xTJktWgZXKmwq fight 1, hxZfy4mp81XrqGQY fight 1, KXvaNWGpZqRVwQ6g fights 13 to 15) and 378 of 395
+  at rank 4 (PFtrX9RZJxmv1QfT fight 2) are within 0.2% of it. None of them is within 0.2% of 0.5.
 - **Earthfist Barrage's heal** is a heal of 0.5 of each punch and the uppercut, 182 and 223 heals at 0.4996 to 0.5005.
 - **The Sibling of Earth** takes 0.300 of each hit's unmitigated amount on it. Its max health is 149,055 against Meiko's
   45,307, her max health × (1 + 2 × her secondary stats). While it lives, Meiko takes 0.05 hits a second against 2.17

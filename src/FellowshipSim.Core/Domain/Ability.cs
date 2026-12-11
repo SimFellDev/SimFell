@@ -101,9 +101,17 @@ public abstract class Ability
 
     public virtual void Connect() { }
 
+    private double _cooldownPostAdditive;
+
+    public void AddCooldownPostAdditive(double seconds)
+    {
+        _cooldownPostAdditive += seconds;
+        Cooldown += SimTime.FromSeconds(seconds);
+    }
+
     protected void SetCooldown(double seconds, int charges = 1, bool scalesWithHaste = false)
     {
-        Cooldown = SimTime.FromSeconds(seconds);
+        Cooldown = SimTime.FromSeconds(seconds + _cooldownPostAdditive);
         MaxCharges = charges;
         bool hasted = seconds > 0 && scalesWithHaste && Category != AbilityCategory.Weapon;
         ChargesRechargeWithHaste = hasted && charges > 1;
@@ -274,18 +282,18 @@ public abstract class Ability
     public HealingDone Heal(SimulationContext ctx, PartyMember member, double coefficient, bool periodic = false, int? logId = null)
     {
         var now = ctx.CurrentTime;
-        return ctx.ApplyHeal(Owner, this, member, BaseHeal(ctx, coefficient), canCrit: true, Owner.CritChance(now) + CritChanceBonus,
+        return ctx.ApplyHeal(Owner, this, member, BaseHeal(ctx, coefficient) * Owner.AbilityHealMultiplier(this, now), canCrit: true, Owner.CritChance(now) + CritChanceBonus,
             CritMultiplierAt(now), HealSpread, periodic, logId ?? HealLogId);
     }
 
     public int HealLogId { get; protected set; }
 
     public HealingDone HealHealthShare(SimulationContext ctx, PartyMember member, double share, int? logId = null) =>
-        ctx.ApplyHeal(Owner, this, member, share * member.Health.Max, canCrit: false, 0.0, 1.0, 0.0, logId: logId ?? HealLogId);
+        ctx.ApplyHeal(Owner, this, member, share * member.Health.Max * Owner.AbilityHealMultiplier(this, ctx.CurrentTime), canCrit: false, 0.0, 1.0, 0.0, logId: logId ?? HealLogId);
 
     public HealingDone HealAmount(SimulationContext ctx, PartyMember member, double amount, bool periodic = false, int? logId = null,
         bool notReflectable = false) =>
-        ctx.ApplyHeal(Owner, this, member, amount, canCrit: false, 0.0, 1.0, 0.0, periodic, logId ?? HealLogId, notReflectable);
+        ctx.ApplyHeal(Owner, this, member, amount * Owner.AbilityHealMultiplier(this, ctx.CurrentTime), canCrit: false, 0.0, 1.0, 0.0, periodic, logId ?? HealLogId, notReflectable);
 
     public PeriodicEffect BeginPeriodicHeal(SimulationContext ctx, PartyMember member, double coefficientPerTick, double durationSeconds,
         double periodSeconds, string? name = null, int? logId = null) =>

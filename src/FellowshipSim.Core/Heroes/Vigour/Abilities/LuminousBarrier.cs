@@ -29,7 +29,7 @@ public partial class LuminousBarrier : RuneAbility
     public double ShieldAmount(SimulationContext ctx, double power)
     {
         var now = ctx.CurrentTime;
-        return Constants.AbsorbIntellectCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now)) * power;
+        return Constants.AbsorbIntellectCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now)) * power * Owner.AbilityHealMultiplier(this, now);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

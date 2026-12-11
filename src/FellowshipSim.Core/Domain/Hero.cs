@@ -160,6 +160,8 @@ public abstract class Hero : Actor
 
     public List<Func<Ability, SimTime, double>> AbilityDamageMultipliers { get; } = new();
 
+    public List<Func<Ability, SimTime, double>> AbilityHealMultipliers { get; } = new();
+
     public List<Func<Ability, SimTime, double>> CooldownAccelerations { get; } = new();
 
     public List<Func<SimTime, double>> CooldownRecoveryBonuses { get; } = new();
@@ -500,6 +502,13 @@ public abstract class Hero : Actor
         return mult;
     }
 
+    public double AbilityHealMultiplier(Ability ability, SimTime now)
+    {
+        double mult = 1.0;
+        foreach (var m in AbilityHealMultipliers) mult *= m(ability, now);
+        return mult;
+    }
+
     public double CooldownRate(Ability ability, SimTime now)
     {
         double rate = (ability.IgnoresCooldownRecovery ? 1.0 : CooldownRecovery(now)) + CooldownAcceleration(ability, now);
@@ -811,12 +820,13 @@ public sealed class CooldownState
             {
                 double span = (now - t).TotalSeconds;
                 double rate = Math.Max(1e-9, _rate);
-                if (_remaining > span * rate)
+                var charged = t + SimTime.FromSeconds(_remaining / rate);
+                if (charged > now)
                 {
                     _remaining -= span * rate;
                     break;
                 }
-                t += SimTime.FromSeconds(_remaining / rate);
+                t = charged;
                 _charges++;
                 _remaining = Recharging ? _rechargeBase : 0;
             }

@@ -126,6 +126,32 @@ public class DecisionTimingTests
         Assert.Equal([("Hold", 0L), ("Strike", 10000L)], starts.Take(2).Select(s => (s.Ability.Name, s.At.Milliseconds)));
     }
 
+    [Fact]
+    public void An_Auto_Attack_Swings_On_Its_Own_Timer_During_The_Global_Cooldown()
+    {
+        Assert.Equal([0L, 1000, 2000, 3000, 4000], Swings("actions+=/swing\nactions+=/strike\nactions+=/gather\nactions+=/mark"));
+    }
+
+    [Fact]
+    public void An_Auto_Attack_With_A_Condition_Swings_As_The_Condition_Comes_True_During_The_Global_Cooldown()
+    {
+        Assert.Equal([2345L, 3345, 4345], Swings("actions+=/swing,if=focus>=5\nactions+=/gather\nactions+=/strike\nactions+=/mark"));
+    }
+
+    [Fact]
+    public void An_Auto_Attack_Waits_For_A_Cast_To_End()
+    {
+        Assert.Equal([0L, 10000], Swings("actions+=/swing\nactions+=/hold", seconds: 10.5));
+    }
+
+    private static IEnumerable<long> Swings(string apl, double seconds = 5)
+    {
+        var hero = Tester.Create();
+        var starts = CastStarts(hero);
+        Fight(hero, apl, seconds);
+        return starts.Where(s => s.Ability.Name == "Swing").Select(s => s.At.Milliseconds);
+    }
+
     private static readonly FightOptions Reacting = new(ReactionDelays: true);
 
     private static List<(SimTime At, Ability Ability)> CastStarts(Hero hero)
@@ -135,7 +161,7 @@ public class DecisionTimingTests
         return starts;
     }
 
-    private static void Fight(Hero hero, string apl, int seconds, FightOptions? fight = null) =>
+    private static void Fight(Hero hero, string apl, double seconds, FightOptions? fight = null) =>
         new MonteCarloSimulator(() => hero, AplParser.ParseScript(apl))
             .Run(SimTime.FromSeconds(seconds), iterations: 1, 1, degreeOfParallelism: 1, fight: fight);
 
@@ -168,6 +194,7 @@ public class DecisionTimingTests
                 (ctx, hero) => ctx.Schedule(SimTime.FromSeconds(2.345), c => hero.GainResource(Focus, 5, c), "Gather")));
             Abilities.Add(new TestAbility(this, 3, "Mark", cooldownSeconds: 60, (ctx, hero) => hero.Auras.Apply(Mark, ctx.CurrentTime)));
             Abilities.Add(new TestAbility(this, 4, "Hold", cooldownSeconds: 60, (_, _) => { }, castSeconds: 10));
+            Abilities.Add(new TestAbility(this, 5, "Swing", cooldownSeconds: 1, (_, _) => { }, autoAttack: true));
         }
 
         public override void ResetForIteration() => ResetCombatState();
@@ -177,12 +204,14 @@ public class DecisionTimingTests
     {
         private readonly Action<SimulationContext, Hero> _effect;
 
-        public TestAbility(Hero owner, int id, string name, double cooldownSeconds, Action<SimulationContext, Hero> effect, double castSeconds = 0)
+        public TestAbility(Hero owner, int id, string name, double cooldownSeconds, Action<SimulationContext, Hero> effect, double castSeconds = 0,
+            bool autoAttack = false)
             : base(owner, id, name)
         {
             _effect = effect;
             SetCooldown(cooldownSeconds);
             CastTime = SimTime.FromSeconds(castSeconds);
+            IsAutoAttack = IgnoresGcd = autoAttack;
         }
 
         public override void Execute(SimulationContext ctx, EnemyTarget target)

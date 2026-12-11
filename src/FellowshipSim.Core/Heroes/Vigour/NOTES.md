@@ -25,15 +25,25 @@ Game data is of build 26320967 (game-data-authority, Blueprints of `Game/Abiliti
   casts; 1cAfr4DvZKzMqV76 fight 10 3.225, D1fBhVPkwYKXWbpr fight 1 2.473), Ceremony of Light's second pulse 2.996 (901
   casts, 4.9 to 5.1 s after the cast; 1cAfr4DvZKzMqV76 fight 10 2.947, Prvc4XmbdHBaVRKy fight 12 3.468), Avatar of Light 4
   (92 of 92 casts).
-- Dawnbreaker Orb: 6.327 heals and 12.756 enemy hits a cast (19,221 and 38,752 over 3,038 casts), at most 4 members a cast
+- Dawnbreaker Orb: 6.327 heals a cast (19,221 over 3,038 casts), at most 4 members a cast
   and a member up to 3 times. Its heals and hits by
   their seconds after the cast (`data/research/tank-healer/wp15-vigour/orb-offsets.txt`): the outward pass to 2.75 s, few
   from 2.75 to 4.25 s, the return from 4.25 s to 7.25 s. Each Vigour of the 24 slices has Light's Reverence.
+- Dawnbreaker Orb hits each enemy by itself, so a cast's hits grow with the enemies in combat. Hits for each enemy alive
+  through the window, over the 502 casts of Light's Reverence wearers with no orb cast 7.4 s before or after, in the
+  whole-fight files: 0.885 in the first 2.75 s (2,367 hits on 2,674 enemies), 0.087 from 2.75 to 4.25 s (241 on 2,771) and
+  0.699 from 4.25 to 7.3 s (1,881 on 2,691). On bosses alone: 0.922, 0.005 and 0.820. Without Light's Reverence (213
+  casts): 0.918, 0.015 and 0.146. A cast with one enemy through it has 1.92 hits in the player files (304 casts), with 4
+  8.6, with 20 42.4.
 - The orb's heal scale (effect 1310, `GMMC_Vigor_SkillshotAoeProjectile_HealScaling`) is the member's
   StaminaToMaxHealthMultiplier over Vigour's, from 0.5 to 2 (rows `OutputScaling.Healing.ResultMin` and `ResultMax`); its
   damage scale (effect 1311, `GMMC_Vigor_SkillshotAoeProjectile_DamageScaling`) the enemy's max health over
   (max(difficulty health scale, 1) × Vigour's StaminaToMaxHealthMultiplier × 1500), from 0.5 to 2.5 (rows
   `OutputScaling.Damage.FactorDivider`, `ResultMin` and `ResultMax`).
+- A dungeon fight's enemy has the dungeon's difficulty, so its orb scale is of the creature's own health: 0.818 on Ancient
+  Koros (64,028.65 of 78,237) and 0.5 on a Coldbrine Fiend (7,857.38).
+  The logged orb hits of six fights read 1.020 (normal) and 1.014 (crit) of the engine's with the run's
+  difficulty (4,865 and 4,850 hits).
 - Rune of Renewal's echo (1001328) is 0.35 of the raw heal (amount + overheal) of Greater Heal, Circle of Light, Radiant
   Blast, Avatar of Light, Dawnbreaker Orb and the rune's own direct heal on a member with a rune, in the heal's millisecond;
   no heal over time and no echo echoes. The rune's heal of its cast lands before the rune. Radiant Soul makes it 0.4375,

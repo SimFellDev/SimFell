@@ -10,6 +10,8 @@ text. The action lists read estimates of the next trash pull, the next boss and 
 
 ## Decision
 
+- `DungeonFight` gives every enemy, an affix's included, the dungeon's `DifficultyLevel`, beside the max health it multiplies.
+  Vigour's Dawnbreaker Orb reads the creature's own health from the two.
 - `DungeonFight._enemyIds` gives each pull's enemies an ID by the pull's place in the dungeon text: 1001 for the first
   pull, 1002 for the second, and so on.
 - `DungeonFight.AffixPullName`, "(affix)", names the pull of the enemies the affixes spawn in a run. It is no valid pull

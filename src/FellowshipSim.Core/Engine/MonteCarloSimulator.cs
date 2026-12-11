@@ -383,9 +383,9 @@ public class MonteCarloSimulator
             {
                 next = program.NextDecision(ctx);
             }
-            else if (Decides(program, program.HoldOf(ctx)))
+            else if (program.HoldOf(ctx) is var after && Decides(program, after))
             {
-                var decision = acted ? ctx.CurrentTime : program.NextDecision(ctx);
+                var decision = acted ? ctx.CurrentTime : program.NextDecision(ctx, after);
                 if (decision < next) next = decision;
             }
             var interrupt = program.NextInterruptCheck(ctx);
@@ -397,7 +397,7 @@ public class MonteCarloSimulator
 
     private static bool Decides(AplProgram program, AplDecisionHold hold) => hold switch
     {
-        AplDecisionHold.GlobalCooldown => program.HasOffGcdActions,
+        AplDecisionHold.GlobalCooldown => program.HasOffGcdActions || program.HasAutoAttacks,
         AplDecisionHold.Cast => program.HasWhileCastingActions,
         _ => true,
     };

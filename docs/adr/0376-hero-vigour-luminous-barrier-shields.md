@@ -21,6 +21,9 @@ Radiant Soul (talent 654) has the tooltip text "Rune of Renewal's healing, Lumin
 is increased by 25%". Its record's `changes` are HealScale and DamageScale MultiplyCompound 1.25 on abilities 994, 995 and
 999 and effects 1315, 1319 and 2432 (tuning `DoTHotCoefficientScaler` 1.25), with no Luminous Barrier ability or effect.
 
+The Mystic raises Luminous Barrier's shield (ADR 0095). The log's `applybuff` event has the amount before the raise, and the
+`refreshbuff` event after it the raised amount.
+
 ## Decision
 
 - `LuminousBarrier.Shield` replaces the hero's shield on the member, and applies `LuminousBarrier.Residual` when it

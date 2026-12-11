@@ -77,12 +77,12 @@ public class GundeCooldowns
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.2)]
-    public void The_Auto_Attack_Swings_Every_1_5_Seconds_Over_1_Plus_Haste(double haste)
+    public void The_Auto_Attack_Swings_Every_Second_Over_1_Plus_Haste(double haste)
     {
         var f = StepFights.Gunde(haste: haste);
 
         f.Cast<Attack>();
-        double end = f.CompletedAt("Attack") + 1.5 / (1 + haste);
+        double end = f.CompletedAt("Attack") + 1.0 / (1 + haste);
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<Attack>());

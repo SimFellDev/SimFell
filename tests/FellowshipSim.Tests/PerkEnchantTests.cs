@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Customization.ProtectiveEnchants;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
+using FellowshipSim.Core.Heroes.Aeona;
 using FellowshipSim.Core.Heroes.Helena.Abilities;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Tests.Functional;
@@ -9,6 +11,57 @@ namespace FellowshipSim.Tests;
 
 public class PerkEnchantTests
 {
+    [Theory]
+    [InlineData("Aeona", "Unfolding Doom", 45, 40)]
+    [InlineData("Aeona", "Revert Magic", 6, 5)]
+    [InlineData("Helena", "Shields Up", 30, 27)]
+    [InlineData("Meiko", "Stone Shield", 30, 27)]
+    [InlineData("Sylvie", "Ironleaf Ward", 60, 54)]
+    [InlineData("Sylvie", "Cure Ailment", 6, 5)]
+    [InlineData("Vigour", "Lightshaper's Ward", 60, 54)]
+    [InlineData("Vigour", "Remove Magic", 6, 5)]
+    [InlineData("Xavian", "Shining Halo", 30, 27)]
+    public void The_Tower_Shortens_The_Cooldown_Of_The_Heros_Ability(string hero, string ability, double without, double with)
+    {
+        Assert.Equal(without, Cooldown(hero), 3);
+        Assert.Equal(with, Cooldown(hero, TheTower.ProtectiveEnchantId), 3);
+
+        double Cooldown(string name, params int[] enchantIds) =>
+            Fight(name, enchantIds).Ctx.Player.Abilities.Single(a => a.Name == ability).Cooldown.TotalSeconds;
+    }
+
+    [Theory]
+    [InlineData(false, 0.0, 40.0)]
+    [InlineData(false, 0.1, 36.0)]
+    [InlineData(true, 0.0, 25.0)]
+    [InlineData(true, 0.1, 22.5)]
+    public void The_Tower_Takes_5_Seconds_Off_Unfolding_Doom_After_Chrono_Trigger_And_Before_Cooldown_Reduction(
+        bool chronoTrigger, double cooldownReduction, double seconds)
+    {
+        var build = new CharacterBuild { Hero = "Aeona", Stamina = 500, PrimaryStat = 200, LegendaryItemIds = chronoTrigger ? [ChronoTrigger.ChestItemId] : [] };
+        build.Augmentations.Add(new BuildEntry(TheTower.ProtectiveEnchantId));
+        var aeona = (Aeona)HeroImporter.Import(build);
+        aeona.ResetForIteration();
+        aeona.Stats.CooldownReductionPct = cooldownReduction;
+        var ctx = new SimulationContext(aeona);
+        aeona.UnfoldingDoom.TriggerCooldown(ctx);
+        double rate = aeona.CooldownRate(aeona.UnfoldingDoom, ctx.CurrentTime);
+        Assert.Equal(seconds, rate * aeona.GetCooldownRemains(aeona.UnfoldingDoom.Name, ctx.CurrentTime), 2);
+    }
+
+    [Fact]
+    public void The_Tower_And_Cooldown_Reduction_Shorten_The_Recharge_Of_A_Shields_Up_Charge()
+    {
+        var (ctx, _) = Fight("Helena", TheTower.ProtectiveEnchantId);
+        var helena = ctx.Player;
+        var shieldsUp = helena.GetAbility<ShieldsUp>()!;
+        helena.Stats.CooldownReductionPct = 0.1;
+        Assert.Equal(2, shieldsUp.MaxCharges);
+        shieldsUp.TriggerCooldown(ctx);
+        double rate = helena.CooldownRate(shieldsUp, ctx.CurrentTime);
+        Assert.Equal(24.3, rate * (helena.CooldownOf(shieldsUp).NextChargeAt - ctx.CurrentTime).TotalSeconds, 2);
+    }
+
     private static (SimulationContext Ctx, EnemyTarget Enemy) Fight(string hero, params int[] enchantIds)
     {
         var build = new CharacterBuild { Hero = hero, Stamina = 500, PrimaryStat = 200 };
