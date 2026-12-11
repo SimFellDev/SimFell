@@ -183,13 +183,6 @@ jobs:
       - name: Bundle the runtime's files
         run: dotnet run tools/bundle-browser-app.cs -- publish/wwwroot
 
-      - name: Sim the hr profiles
-        run: |
-          profiles=()
-          for file in profiles/hr/*.simc; do profiles+=(--profile "$file"); done
-          dotnet run --project src/FellowshipSim.Cli -c Release -- "${profiles[@]}" --iterations 5000 --threads 4 --format html --output publish/wwwroot/reports/hr.html
-          dotnet run --project src/FellowshipSim.Cli -c Release -- "${profiles[@]}" --iterations 5000 --threads 4 --format json --output publish/wwwroot/reports/hr.json
-
       - name: Ready the site for GitHub Pages
         working-directory: publish/wwwroot
         run: |
