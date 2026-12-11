@@ -13,9 +13,15 @@ public partial class EchoesOfDivinity : Talent
     {
         var aeona = (Aeona)hero;
         var chains = new Dictionary<PartyMember, int>();
+        SimulationContext? fight = null;
         aeona.StaggerCleansed += (ctx, ability, member, _) =>
         {
             if (ability is not (Abilities.AmendFate or Abilities.RestoreContinuity)) return;
+            if (!ReferenceEquals(fight, ctx))
+            {
+                chains.Clear();
+                fight = ctx;
+            }
             member.Actor.Auras.Apply(Buff, ctx.CurrentTime);
             int chain = chains[member] = chains.GetValueOrDefault(member) + 1;
             int left = (int)Math.Round(Constants.StaggerRemovalOverTimeDuration / (double)Constants.StaggerRemovalOverTimeTickInterval);

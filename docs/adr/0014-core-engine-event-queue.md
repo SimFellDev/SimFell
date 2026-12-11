@@ -19,7 +19,12 @@ schedule, and building a label string per schedule, costs time in every iteratio
   or `Clear`, so its action and hit are readable until then.
 - `Node.Label` is the event's name for debugging. Call sites pass a fixed name, such as the ability's, so scheduling
   builds no string.
-- `Count` includes cancelled events until they reach the front of the queue.
+- `ScheduledEvent.Cancel` takes the event out of the heap at once (`SimulationKernel.Cancel`), so `Count` is the number of
+  pending events. A cancelled event left in the heap until its time would keep its action and everything the action holds:
+  Fluttercall: Heal schedules the end of a heal past the end of every fight and cancels it at each reassignment, and each
+  critical hit on an Amethyst Splinter cancels and schedules its end.
+- `PeriodicEffect.Track` drops the fired and cancelled handles of a hasted effect when its list is full, so an effect
+  refreshed for a whole fight keeps a few handles.
 - `Reschedule` moves a queued event to a new time and action in the order a new event scheduled now would have, updates
   the handle, and returns false for an event fired or cancelled. The sequence only grows, so an unchanged or later time
   moves the event down the heap and an earlier time moves it up.
@@ -32,5 +37,6 @@ schedule, and building a label string per schedule, costs time in every iteratio
 
 - `src/FellowshipSim.Core/Engine/SimulationKernel.cs`: `ScheduledEvent`, `SimulationKernel.Node`,
   `SimulationKernel.Entry`, `SimulationKernel.Count`, `SimulationKernel.TryDequeueNode`, `SimulationKernel.Reschedule`,
-  `SimulationKernel.Free`
+  `SimulationKernel.Free`, `SimulationKernel.Cancel`
+- `src/FellowshipSim.Core/Engine/PeriodicEffect.cs`: `PeriodicEffect.Track`
 - `src/FellowshipSim.Core/Engine/SimulationContext.cs`: `SimulationContext.RunUntil`, `SimulationContext.Reset`

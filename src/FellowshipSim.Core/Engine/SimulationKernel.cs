@@ -17,11 +17,11 @@ public readonly struct ScheduledEvent
 
     public SimTime Time => Current ? _node.Time : _time;
 
-    public bool IsPending => Current && _node is { HasFired: false, IsCancelled: false };
+    public bool IsPending => Current && !_node.HasFired;
 
     public void Cancel()
     {
-        if (Current) _node.IsCancelled = true;
+        if (Current) _node.Kernel.Cancel(_node);
     }
 
     internal SimulationKernel.Node? NodeIfCurrent => Current ? _node : null;
@@ -35,15 +35,15 @@ public class SimulationKernel
     private Node? _free;
     private Node? _dequeued;
 
-    internal sealed class Node
+    internal sealed class Node(SimulationKernel kernel)
     {
+        public readonly SimulationKernel Kernel = kernel;
         public SimTime Time;
         public Action<SimulationContext>? Action;
         public PendingHit? Hit;
         public string Label = "";
         public int HeapIndex = -1;
         public int Generation;
-        public bool IsCancelled;
         public bool HasFired;
         public Node? NextFree;
     }
@@ -65,16 +65,7 @@ public class SimulationKernel
 
     public ScheduledEvent ScheduleAt(SimTime time, PendingHit hit, string label = "") => Push(time, null, hit, label);
 
-    public SimTime? PeekNextTime()
-    {
-        while (_count > 0)
-        {
-            var node = _heap[0].Node;
-            if (!node.IsCancelled) return node.Time;
-            Free(Pop());
-        }
-        return null;
-    }
+    public SimTime? PeekNextTime() => _count > 0 ? _heap[0].Node.Time : null;
 
     public bool TryDequeueDue(SimTime maxTime, out ScheduledEvent ev)
     {
@@ -94,28 +85,20 @@ public class SimulationKernel
             Free(_dequeued);
             _dequeued = null;
         }
-        while (_count > 0)
-        {
-            var node = _heap[0].Node;
-            if (node.IsCancelled)
-            {
-                Free(Pop());
-                continue;
-            }
-            if (node.Time > maxTime) return null;
-            Pop();
-            node.HasFired = true;
-            _dequeued = node;
-            return node;
-        }
-        return null;
+        if (_count == 0) return null;
+        var node = _heap[0].Node;
+        if (node.Time > maxTime) return null;
+        Pop();
+        node.HasFired = true;
+        _dequeued = node;
+        return node;
     }
 
     internal bool Reschedule(ref ScheduledEvent ev, SimTime time, Action<SimulationContext> action)
     {
         if (ev.NodeIfCurrent is not { } node) return false;
         int i = node.HeapIndex;
-        if (i < 0 || node.IsCancelled || node.Hit != null) return false;
+        if (i < 0 || node.Hit != null) return false;
         node.Time = time;
         node.Action = action;
         var entry = new Entry(time.Milliseconds, _sequence++, node);
@@ -145,7 +128,7 @@ public class SimulationKernel
 
     private ScheduledEvent Push(SimTime time, Action<SimulationContext>? action, PendingHit? hit, string label)
     {
-        var node = _free ?? new Node();
+        var node = _free ?? new Node(this);
         _free = node.NextFree;
         node.NextFree = null;
         node.Time = time;
@@ -162,10 +145,25 @@ public class SimulationKernel
         node.Generation++;
         node.Action = null;
         node.Hit = null;
-        node.IsCancelled = false;
         node.HasFired = false;
         node.NextFree = _free;
         _free = node;
+    }
+
+    internal void Cancel(Node node)
+    {
+        int i = node.HeapIndex;
+        if (i < 0) return;
+        node.HeapIndex = -1;
+        int last = --_count;
+        var entry = _heap[last];
+        _heap[last] = default;
+        if (i < last)
+        {
+            if (i > 0 && entry.Before(_heap[(i - 1) >> 1])) SiftUp(i, entry);
+            else SiftDown(i, entry, last);
+        }
+        Free(node);
     }
 
     private Node Pop()

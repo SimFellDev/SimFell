@@ -13,8 +13,9 @@ Combat logs record each Perfect Storm proc as a cast of ability 2310 ("Lashing S
 Stormkick that procced it (7Zmfx9gq6HjvThzc fight 2 @ 25.481). Perfect Storm's kick comes 0.4 s after the Lashing
 Stormkick cast and is of the same cast for the heal.
 
-A kick's hits straddle up to 3 ms, and its log heal is at the last of them. Over the Meiko slices of patch 0.5.1.0,
-3,715 of the 3,767 heals are half the kick hits of the 4 ms up to the heal within 1% (`LashingStormkickHealLogTests`).
+A kick's hits straddle up to 3 ms, and its log heal is at the last of them. Over the Meiko slices of patch 5.2.0,
+2,849 of the 2,890 heals are half the kick hits of the 4 ms up to the heal, times The Mystic's multiplier (ADR 0095),
+within 1% (`LashingStormkickHealLogTests`).
 On patch 0.5.0.0, 2,568 of 2,992 were half those of the 34 ms up to it. In a replay the hits land at their log times,
 after the `Kicked` event.
 
@@ -31,11 +32,14 @@ after the `Kicked` event.
 - `LashingStormkick.KickLanded` fires with each heal: the hits landed (a kick's own and Perfect Storm's) and whether the
   cast consumed Stormfall (Whipping Apex).
 - `PerfectStormStrike` is ability 2310 so the log's casts of it have an ability. The Perfect Storm talent deals the
-  hits, so `PerfectStormStrike.Execute` is empty.
+  hits, so `PerfectStormStrike.Execute` is empty. `PerfectStormStrike.CanCast` is false, so an action list never casts it:
+  an instant cast with no cooldown, no cost and no global cooldown would repeat without end at one time of the fight. A
+  replay casts by force.
 
 ## Code
 
 - `src/FellowshipSim.Core/Heroes/Meiko/Abilities/LashingStormkick.cs`: `LashingStormkick.HealDamageShare`,
   `LashingStormkick.ReplayHealGatherSeconds`, `LashingStormkick.KickLanded`, `LashingStormkick.Landed`,
   `LashingStormkick.Strike`, `LashingStormkick.Kick`, `LashingStormkick.GatherHeal`
-- `src/FellowshipSim.Core/Heroes/Meiko/Abilities/PerfectStormStrike.cs`: `PerfectStormStrike.Execute`
+- `src/FellowshipSim.Core/Heroes/Meiko/Abilities/PerfectStormStrike.cs`: `PerfectStormStrike.Execute`,
+  `PerfectStormStrike.CanCast`

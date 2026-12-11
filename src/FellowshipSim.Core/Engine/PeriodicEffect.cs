@@ -61,9 +61,15 @@ public sealed class PeriodicEffect
 
     private ScheduledEvent? _movedTick;
 
+    private void Track(ScheduledEvent ev)
+    {
+        if (_fireSlot == null && _events.Count == _events.Capacity) _events.RemoveAll(static e => !e.IsPending);
+        _events.Add(ev);
+    }
+
     private void AddMovedTick(ScheduledEvent tick)
     {
-        _events.Add(tick);
+        Track(tick);
         _movedTick = tick;
     }
 
@@ -295,12 +301,12 @@ public sealed class PeriodicEffect
                 var at = effect.AskTick(c, next, 1.0);
                 if (at != next)
                 {
-                    effect._events.Add(c.Kernel.ScheduleAt(next, predict ??= Predict, name));
+                    effect.Track(c.Kernel.ScheduleAt(next, predict ??= Predict, name));
                     effect.AddMovedTick(c.ScheduleAt(at, fireMoved ??= FireTick, name));
                     return;
                 }
             }
-            effect._events.Add(c.Kernel.ScheduleAt(next, fire, name));
+            effect.Track(c.Kernel.ScheduleAt(next, fire, name));
         }
 
         double partial = 0.0;
@@ -314,7 +320,7 @@ public sealed class PeriodicEffect
             {
                 deferred = true;
                 durationEvent = c.Kernel.ScheduleAt(c.CurrentTime, DurationRunsOut, name);
-                effect._events.Add(durationEvent.Value);
+                effect.Track(durationEvent.Value);
                 return;
             }
             deferred = false;
@@ -349,7 +355,7 @@ public sealed class PeriodicEffect
                             effect.Tick(cc, fraction);
                             effect.Finish(cc, clipped: false);
                         };
-                        effect._events.Add(c.ScheduleAt(at, finishAfterPartial, name));
+                        effect.Track(c.ScheduleAt(at, finishAfterPartial, name));
                         return;
                     }
                 }
@@ -358,7 +364,7 @@ public sealed class PeriodicEffect
             }
             if (effect._movedTick is { IsPending: true } moved && moved.Time >= c.CurrentTime)
             {
-                effect._events.Add(c.ScheduleAt(moved.Time, cc => effect.Finish(cc, clipped: false), name));
+                effect.Track(c.ScheduleAt(moved.Time, cc => effect.Finish(cc, clipped: false), name));
                 return;
             }
             effect.Finish(c, clipped: false);
@@ -369,9 +375,9 @@ public sealed class PeriodicEffect
             endEvent?.Cancel();
             deferred = false;
             durationEvent = c.Kernel.ScheduleAt(nominalEnd, DurationRunsOut, name);
-            effect._events.Add(durationEvent.Value);
+            effect.Track(durationEvent.Value);
             endEvent = c.Kernel.ScheduleAt(end, EndFrame, name);
-            effect._events.Add(endEvent.Value);
+            effect.Track(endEvent.Value);
         }
         ScheduleEnd(ctx);
         effect._refresh = (c, seconds) =>

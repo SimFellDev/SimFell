@@ -30,6 +30,9 @@ check of `UCRGameplayAbility::CanActivateAbility` (exe 0x1450DC780) passes an ab
 (Zta3LQdvVbPJ9Whz fight 6 @ 187.280, GXFz3pZ94aQr2chV fight 3 @ 463.138), and inside her own 1 s global cooldown
 (v8rhNxVc3PwDqzBA fight 4 @ 678.493, w7khnMKAa4TxXrmC fight 23 @ 704.934).
 
+Portal Sickness is effect 2176: "Prevents you from using portals". Relic Teleport applies it for 20 s (the game data record's
+`appliedBy` and `duration`). Combat logs: 293 uses of Relic Teleport, the shortest gap between two of one player 20.402 s.
+
 Chickenize! is ability 1478, a relic ability: "Instantly turn your target into a chicken. Chickenize! can only be used a
 limited amount of times per dungeon. The charges are shared by everyone in the party. ... Can be used during Global
 Cooldown." The game data has its cooldown and the party's uses per dungeon.
@@ -47,7 +50,8 @@ game data.
   `BloodriteFervor.Execute` applies `Buff` to the caster alone. The ability sets `IgnoresGcd`.
 - `ConjurePortal` has `GlobalCooldownSeconds` 1.5 with `GlobalCooldownScalesWithHaste`, and `CooldownSeconds` 120.
   `ConjurePortal.Execute` starts the cooldown alone.
-- `RelicTeleport` sets `IgnoresGcd`, and its `Execute` changes nothing.
+- `RelicTeleport` sets `IgnoresGcd`. Its `Execute` applies `PortalSickness` to the caster, and `CanCast` is false under it.
+  Without it, an action list with Relic Teleport casts it without end at one time of the fight.
 - `Chickenize` and `MajorDispel` set `IgnoresGcd`, and their `Execute` starts the cooldown alone.
 - `MountSummon.CastTimeSeconds` (1.5) is the mount cast duration. `MountSummon.MountAbilityIds` lists the game data's
   mount abilities, and `MountSummon.IsAbility` matches each of them.
@@ -57,7 +61,8 @@ game data.
 - `src/FellowshipSim.Core/Customization/CommonAbilities/BloodriteFervor.cs`: `BloodriteFervor.CooldownSeconds`,
   `BloodriteFervor.BuffSeconds`, `BloodriteFervor.Buff`, `BloodriteFervor.Execute`
 - `src/FellowshipSim.Core/Customization/CommonAbilities/ConjurePortal.cs`: `ConjurePortal.ConjurePortal`
-- `src/FellowshipSim.Core/Customization/CommonAbilities/RelicTeleport.cs`: `RelicTeleport.RelicTeleport`
+- `src/FellowshipSim.Core/Customization/CommonAbilities/RelicTeleport.cs`: `RelicTeleport.RelicTeleport`,
+  `RelicTeleport.PortalSickness`, `RelicTeleport.CanCast`, `RelicTeleport.Execute`
 - `src/FellowshipSim.Core/Customization/CommonAbilities/Chickenize.cs`: `Chickenize.Chickenize`
 - `src/FellowshipSim.Core/Customization/CommonAbilities/MajorDispel.cs`: `MajorDispel.MajorDispel`
 - `src/FellowshipSim.Core/Customization/CommonAbilities/MountSummon.cs`: `MountSummon.CastTimeSeconds`,

@@ -117,7 +117,11 @@ public static class IncomingHitLine
 
     private static double NonNegative(string value) => Number(value) is >= 0 and var n ? n : throw new FormatException($"'{value}' is below 0");
 
-    private static double Seconds(string value) => Number(value) is > 0 and var s ? s : throw new FormatException($"'{value}' is not a number of seconds above 0");
+    private static double Seconds(string value)
+    {
+        if (Number(value) is not (> 0 and var s)) throw new FormatException($"'{value}' is not a number of seconds above 0");
+        return SimTime.FromSeconds(s) > SimTime.Zero ? s : throw new FormatException($"'{value}' is less than 0.001 seconds");
+    }
 
     private static double Spread(string value) => Number(value) is >= 0 and <= 2 and var n ? n : throw new FormatException($"'{value}' is not a spread from 0 to 2");
 

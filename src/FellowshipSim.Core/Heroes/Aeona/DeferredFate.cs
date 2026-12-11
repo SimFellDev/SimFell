@@ -42,6 +42,7 @@ public sealed class DeferredFate
 
     public void Begin(SimulationContext ctx)
     {
+        if (!ReferenceEquals(_fight, ctx)) _bound.Clear();
         _fight = ctx;
         _pools.Clear();
         _clockStart = ctx.CurrentTime;

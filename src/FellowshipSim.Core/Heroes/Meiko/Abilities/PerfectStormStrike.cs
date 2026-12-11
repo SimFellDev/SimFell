@@ -11,4 +11,10 @@ public class PerfectStormStrike : MeikoAbility
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target) { }
+
+    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    {
+        reason = explain ? $"{Name} is dealt by the Perfect Storm talent" : null;
+        return false;
+    }
 }

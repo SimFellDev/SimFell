@@ -127,8 +127,8 @@ public class SimulationContext
             slot = _damageByName.Count;
             _damageByName.Add((name, 0.0));
             _damageSlotByName[name] = slot;
+            _damageSlotByInstance[name] = slot;
         }
-        _damageSlotByInstance[name] = slot;
         return slot;
     }
 
