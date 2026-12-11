@@ -6,6 +6,8 @@ Status: Accepted
 
 Game data (build 26320967): `GA_RelicPower_PartyMoveSpeedBuff`, `GA_RelicPower_Portal` and `GA_RelicPower_HealthPotion`
 each have `CooldownEffectBaseClass` `GE_Shared_Cooldown_RelicScale`. Its duration is the relic cooldown gem factor alone.
+Revive, Major Dispel, Chickenize! and Major Invisibility (relic powers 258, 254, 433 and 434) have the same class (build
+27271866).
 Haste, Cooldown Recovery and ability cooldown reduction leave a relic cooldown unchanged.
 
 `GMMC_GemAugmentation.CalculateBaseMagnitude` gives 1 - Blessing of the Artisan's `CooldownReduction` (Diamond slot 5:
@@ -21,11 +23,12 @@ and the destructor 0x144A65000 read that field.
 
 ## Decision
 
-- The `RelicPower` constructor sets `IgnoresCooldownRecovery`.
+- The `Ability` constructor sets `IgnoresCooldownRecovery` for every `AbilityCategory.Relic` ability.
 - `RelicPower.TriggerCooldown` multiplies the cooldown by 1 - the `CooldownReduction` of the hero's own Diamond slot 5
   node, at the gem power of the cast.
 - `Diamond.BindNode` binds slot 5, Blessing of the Artisan, with no effect on the hero. `RelicPower.TriggerCooldown`
   reads the node.
+- `Revive`, `MajorDispel`, `Chickenize` and `MajorInvisibility` are `RelicPower` classes.
 
 ## Code
 

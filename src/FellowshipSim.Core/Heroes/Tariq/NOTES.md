@@ -46,8 +46,7 @@ YC861NTRgLbmw4Qa fight 31 Cithrel's Fall) unless noted. Game values are from gam
   whose average is the tooltip's 35% (17 fights, 5265 rolls). Log-likelihood: a counter for each -3246, one counter for
   both -3610, a flat 35% -3388. Past 3 misses the rate climbs slower (56%, 60%, 63-73%), and 19 rolls miss after 7 or
   more, where the chance is 100%: a proc the replay does not find in the log leaves the count high.
-- **Wild Swing:** never crits. Enemies avoid 27 of its 388 hits (3-10% a fight; 22 misses, log hit type 0, and 5
-  dodges, type 7; no damage), and no other Tariq hit.
+- **Wild Swing:** never crits, and cannot miss or be dodged (the preset HeroPhysicalDirect_NoCrit has no miss, dodge or parry). The old patch's logs had 27 avoided hits of 388; 1114 hits of three current-patch fights (HMmdAvYRP4fTXnk8, NgLfp9JQkYVd2mGT, Z1KpFzgALDNTjrGx) have none of log hit types 0 and 7.
 
 ## Timing
 
@@ -103,7 +102,6 @@ YC861NTRgLbmw4Qa fight 31 Cithrel's Fall) unless noted. Game values are from gam
 | YC861NTRgLbmw4Qa fight 31 | 13529/13698 | 101.6% |
 
 Them Bones is proven by its grievous Skull Crusher hits (log hit type 22): 35, 65 and 96 procs against 33, 71 and 101
-expected. Wild Swing's misses and dodges are proven by its hits of types 0 and 7: 11, 8 and 4 against 9, 8 and 10
 expected.
 
 ## Game data against the logs
@@ -143,7 +141,5 @@ game data. No log has confirmed them. Blood & Thunder, The Motherload, Thunderst
 q3y7pWgXrjN2dftw fight 12 alone. Sledgehammer is in fights 4 and 30 alone.
 
 - **Schism's step:** the game data has none. The engine takes the step whose average is the tooltip's chance.
-- **Wild Swing's avoid chance:** 0.07 per enemy, one estimate for misses and dodges together (the tooltip names no
-  total; 3-10% a fight in the logs).
 - **Ride the Lightning:** its Haste during Raging Tempest, and whether the tick haste snapshot includes the talent's own
   Haste (the engine includes it).

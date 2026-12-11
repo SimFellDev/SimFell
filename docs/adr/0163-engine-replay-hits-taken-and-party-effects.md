@@ -21,7 +21,8 @@ Status: Accepted
   these effects goes into the self-damage observations.
 - `Builder._memberAuraIds` holds `Hero.MemberAuras` of the player's hero: its auras on other party members with presence
   from the log.
-- `Builder` writes the first `dungeonstart`'s level for a hero with `Hero.ReplayReadsDifficulty`.
+- `Builder` writes the first `dungeonstart`'s level for a hero with `Hero.ReplayReadsDifficulty`, when it is an Eternal
+  level (`LoggedDifficulty.RowOf`, ADR 0388).
 - `Builder` takes the hit resource types from the `LogResources.All` entries with `AtHitsTaken`. The replay reads its own
   hero's.
 - `Builder._playerAbsorbBefore` is the player's absorb pool at the latest event with the player's resources before the

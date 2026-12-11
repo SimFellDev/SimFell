@@ -419,7 +419,7 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void The_Profile_Of_An_Imported_Fight_Has_The_Dungeon_And_The_Party()
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
+        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "6MzG2Ffjq1Hb7ZcL_fight6.raw.json");
         if (!File.Exists(path))
         {
             output.WriteLine($"No {path}.");
@@ -427,7 +427,7 @@ public class PartyTextTests(ITestOutputHelper output)
         }
         byte[] raw = File.ReadAllBytes(path);
 
-        var imported = SimProfile.FromFight(Character(), new SimSettings(100, 300), raw, playerId: 66);
+        var imported = SimProfile.FromFight(Character(), new SimSettings(100, 300), raw, playerId: 1);
         var read = SimProfile.Parse(imported.Format());
 
         Assert.Equal(3, read.Settings.Party!.Count);

@@ -35,6 +35,8 @@ public enum StatType
     IncomingHealMultiplier,
     IncomingAbsorptionMultiplier,
     OutgoingAbsorptionMultiplier,
+    SpiritGenerationDamage,
+    SpiritRegenPeriod,
 }
 
 public enum ModifierOp

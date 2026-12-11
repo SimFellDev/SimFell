@@ -2,12 +2,13 @@ namespace FellowshipSim.Core.Heroes.Elarion.Abilities;
 
 public partial class Shoot : ElarionAbility
 {
-    public const double ShotSeconds = 1.5;
-
     public Shoot(Elarion owner) : base(owner, AbilityId, AbilityName)
     {
         BaseCoefficient = Constants.AgilityCoefficient;
-        SetCooldown(ShotSeconds, scalesWithHaste: true);
+        SetCooldown(Constants.SwingTimer, scalesWithHaste: true);
+        IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
+        IsAutoAttack = true;
         IgnoresGcd = true;
     }
 

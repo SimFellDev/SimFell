@@ -19,7 +19,7 @@ Status: Accepted
 - `enemy_deaths` is each `death` event on an enemy of the fight's `enemyNPCs`.
 - `fight.difficultyLevel` and `fight.gameZone` are the file's. In a file with neither, they are the `dungeonstart`
   event's `level`, and its `encounterID` with its `name`.
-- `affixes` is the `dungeonstart` event's.
+- `affixes` is the `dungeonstart` event's, and `fight.gameMode` its `gameMode`.
 - A file with no fight, actors, events, difficulty level or zone throws `ArgumentException`.
 
 ## Code

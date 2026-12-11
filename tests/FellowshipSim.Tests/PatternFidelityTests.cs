@@ -89,7 +89,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
             byte[] raw = File.ReadAllBytes(path);
             using var summary = WholeFight.ToDungeonFight(raw);
             var start = DateTimeOffset.FromUnixTimeMilliseconds((long)summary.RootElement.GetProperty("report_start_time").GetDouble()).UtcDateTime;
-            if (!GamePatch.Current.Covers(start, null)) continue;
+            if (!GamePatch.Current.Covers(start, null) || WholeFightFiles.DifficultyOf(summary) == null) continue;
             var slices = WholeFightFiles.SlicesOf(path).Select(Path.GetFileName).ToHashSet();
             string stem = Path.GetFileName(path)[..^".raw.json".Length];
             foreach (var m in FightParty.Read(raw).Members)

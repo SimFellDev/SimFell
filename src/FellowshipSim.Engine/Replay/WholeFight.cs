@@ -73,6 +73,7 @@ public static class WholeFight
             w.WriteNumber("startTime", Num(fight["startTime"]));
             w.WriteNumber("endTime", Num(fight["endTime"]));
             w.WriteNumber("difficultyLevel", difficultyLevel);
+            if (Int(started["gameMode"]) is { } gameMode) w.WriteNumber("gameMode", gameMode);
             w.WriteStartObject("gameZone");
             w.WriteNumber("id", zoneId);
             w.WriteString("name", zoneName);

@@ -17,7 +17,9 @@ public partial class Bloodcraze : Talent
     {
         var gunde = (Gunde)hero;
         var pulse = new Pulse(gunde);
-        gunde.GetAbility<OwedInBlood>()!.Spent += (ctx, _, stacks) =>
+        var owedInBlood = gunde.GetAbility<OwedInBlood>()!;
+        owedInBlood.StackShareLostOnDeath = 0.0;
+        owedInBlood.Spent += (ctx, _, stacks) =>
         {
             hero.Auras.Apply(Buff, ctx.CurrentTime);
             double multiplier = 1.0 + Constants.DamageIncreasePerStack * stacks;

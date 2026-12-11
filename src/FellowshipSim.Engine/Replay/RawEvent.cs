@@ -17,6 +17,7 @@ internal struct RawEvent
     public RawSlice HitTypeText;
     public RawSlice Amount, UnmitigatedAmount, Mitigated, Absorbed, Blocked, Overkill, Stack, Duration, ExtraAbilityGameId, Affixes;
     public RawSlice Level;
+    public int? GameMode;
     public RawSlice Overheal, Absorb;
     public bool Tick, Fake, Activation, Melee;
     public RawUnitResources SourceResources, TargetResources;
@@ -67,6 +68,7 @@ internal struct RawEvent
             else if (reader.ValueTextEquals("extraAbilityGameID"u8)) { reader.Read(); e.ExtraAbilityGameId = RawSlice.Read(ref reader, offset); }
             else if (reader.ValueTextEquals("affixes"u8)) { reader.Read(); e.Affixes = RawSlice.Read(ref reader, offset); }
             else if (reader.ValueTextEquals("level"u8)) { reader.Read(); e.Level = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("gameMode"u8)) { reader.Read(); e.GameMode = Int(ref reader); }
             else reader.Read();
             if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
         }

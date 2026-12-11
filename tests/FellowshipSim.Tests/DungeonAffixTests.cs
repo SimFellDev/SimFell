@@ -5,6 +5,7 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Core.Engine;
+using FellowshipSim.Core.Heroes.Rime.Abilities;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine.Replay;
 
@@ -58,7 +59,7 @@ public class DungeonAffixTests
     private const string Attacks = "actions=switch_target,target_if=target.is_priority\nactions+=/attack";
 
     private static DungeonProfile Dungeon(string pulls, string affixes = "anomalous_orbs") =>
-        DungeonProfile.Parse($"dungeon=Test\ndifficulty=0\ntime_limit=600\naffixes={affixes}\n{pulls}");
+        DungeonProfile.Parse($"dungeon=Test\ndifficulty=1\ntime_limit=600\naffixes={affixes}\n{pulls}");
 
     private static string OrbPull(double dies = 30) =>
         $"pull.1=/duration=60\npull.1+=/count=2,name=Trash Mob,hit_points=100000\npull.1+=/count=1,name={AnomalousOrbs.OrbName},dies={dies}";
@@ -67,7 +68,7 @@ public class DungeonAffixTests
     public void The_Affixes_Key_Reads_Back_From_Its_Text()
     {
         Assert.Equal(["vayrs_legacy", "ashas_regret", "blood_shards", "challenge", "binding_ice", "empowered_minions", "meteor_rain", "stone_skin",
-            "ultimatum", "shadow_lords_trial", "ghorn_the_avalanche", "eira_the_white_witch", "anomalous_orbs", "storm_shield"], DungeonAffix.All.Select(a => a.Key));
+            "ultimatum", "shadow_lords_trial", "ghorn_the_avalanche", "eira_the_white_witch", "anomalous_orbs", "storm_shield", "greater_warpstones"], DungeonAffix.All.Select(a => a.Key));
         Assert.Contains(DungeonProfile.AffixesKey, DungeonProfile.Keys);
         var dungeon = Dungeon("pull.1=/duration=30,count=1,name=Imp,hit_points=900", "anomalous_orbs,storm_shield");
         Assert.Equal(["anomalous_orbs", "storm_shield"], dungeon.Affixes);
@@ -107,9 +108,9 @@ public class DungeonAffixTests
         var orb = log.Hits.First(h => h.Target.Name == AnomalousOrbs.OrbName).Target;
         Assert.True(orb.IsPriority);
         Assert.Equal(0, orb.SpiritPointValue);
-        Assert.Equal(3727.757 * DifficultyScaling.Base.Health, orb.MaxHealth, 2);
+        Assert.Equal(3727.757 * DifficultyScaling.Levels[0].Health, orb.MaxHealth, 2);
         Assert.All(log.Hits.Where(h => h.AbilityId == 1249 && h.Time is > 1 and < 29), h => Assert.Same(orb, h.Target));
-        var plain = Fight(DungeonProfile.Parse($"dungeon=Test\ndifficulty=0\ntime_limit=600\n{OrbPull()}"), "actions=attack");
+        var plain = Fight(DungeonProfile.Parse($"dungeon=Test\ndifficulty=1\ntime_limit=600\n{OrbPull()}"), "actions=attack");
         Assert.DoesNotContain(plain.Hits, h => h.Target.IsPriority);
         Assert.All(plain.Hits, h => Assert.False(h.Target.IsCasting));
     }
@@ -267,7 +268,7 @@ public class DungeonAffixTests
         var on = log.Auras.First(a => a.Fury > 0);
         var off = log.Auras.Last(a => a.Fury == 0 && a.Time < on.Time);
         Assert.Equal(off.CritChance + StormShield.StormsFuryCritChance, on.CritChance, 6);
-        var dungeonWithout = DungeonProfile.Parse("dungeon=Test\ndifficulty=0\ntime_limit=600\npull.1=/duration=300\npull.1+=/count=1,name=Trash Mob,hit_points=1000000");
+        var dungeonWithout = DungeonProfile.Parse("dungeon=Test\ndifficulty=1\ntime_limit=600\npull.1=/duration=300\npull.1+=/count=1,name=Trash Mob,hit_points=1000000");
         Assert.All(Fight(dungeonWithout, "actions=attack").Auras, a => Assert.Equal(0, a.Fury));
     }
 
@@ -357,7 +358,7 @@ public class DungeonAffixTests
         const string Pull = "pull.1=/duration=60\npull.1+=/count=1,name=Trash Mob,hit_points=1000000";
         double baseline = HeroImporter.Import(Build("Gunde")).Stats.CooldownReductionPct;
 
-        var (plain, _) = Casts(DungeonProfile.Parse($"dungeon=Test\ndifficulty=0\ntime_limit=600\n{Pull}"), 1);
+        var (plain, _) = Casts(DungeonProfile.Parse($"dungeon=Test\ndifficulty=1\ntime_limit=600\n{Pull}"), 1);
         var (casts, hero) = Casts(Dungeon(Pull, "ultimatum"), 2);
         Assert.Equal(baseline, hero.Stats.CooldownReductionPct);
         Assert.Equal([0, 1], casts.Select(c => c.Fight).Distinct());
@@ -394,6 +395,117 @@ public class DungeonAffixTests
         Assert.Equal(baseline + 0.10, hero.Stats.CooldownReductionPct);
         new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
         Assert.Equal(baseline + 0.10, hero.Stats.CooldownReductionPct);
+    }
+
+    [Fact]
+    public void Greater_Warpstones_Values_Are_The_Game_Data_Of_Affix_35_And_Effect_3370()
+    {
+        var affix = Assert.IsType<GreaterWarpstones>(DungeonAffix.ById(35));
+        Assert.Equal("greater_warpstones", affix.Key);
+        Assert.Contains("cooldown of abilities by 10%", affix.Description);
+        Assert.Contains("the Spirit ability by 25%", affix.Description);
+        Assert.Contains("a Warpstone for 90 seconds.", affix.Description);
+        Assert.Equal(1_003_370, GreaterWarpstones.WarpingBurden.LogId);
+        Assert.Equal((0.9, 0.75, 1.25), (GreaterWarpstones.WarpingBurdenCooldownRecovery, GreaterWarpstones.WarpingBurdenSpiritGenerationDamage,
+            GreaterWarpstones.WarpingBurdenSpiritRegenPeriod));
+        Assert.True(GreaterWarpstones.WarpingBurden.KeepsOnDeath);
+    }
+
+    private static (List<(int Fight, double Rate, double Seconds)> IceBlitz, List<(int Fight, double Time, double Amount)> Spirit) RimeFights(string affixLine)
+    {
+        var iceBlitz = new List<(int, double, double)>();
+        var spirit = new List<(int, double, double)>();
+        var dungeon = DungeonProfile.Parse($"dungeon=Test\ndifficulty=1\ntime_limit=40\n{affixLine}pull.1=/duration=40,count=1,name=Trash Mob,hit_points=1000000");
+        var simulator = new MonteCarloSimulator(() =>
+        {
+            var h = HeroImporter.Import(Build("Rime"));
+            int fight = -1;
+            h.FightBegun += _ => fight++;
+            h.OnCastCompleted += (ability, _, now) =>
+            {
+                if (ability is IceBlitz) iceBlitz.Add((fight, h.CooldownRate(ability, now), (h.CooldownOf(ability).NextChargeAt - now).TotalSeconds));
+            };
+            h.OnResourceGained += (resource, amount, _, ctx) =>
+            {
+                if (resource == Hero.SpiritPoints) spirit.Add((fight, ctx.CurrentTime.TotalSeconds, amount));
+            };
+            return h;
+        }, AplParser.ParseScript("actions=ice_blitz\nactions+=/frost_bolt"));
+        simulator.Run(SimTime.FromSeconds(40), iterations: 2, firstSeed: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon));
+        return (iceBlitz, spirit);
+    }
+
+    [Fact]
+    public void Greater_Warpstones_Takes_0_1_Off_The_Cooldown_Rate_In_Each_Fight()
+    {
+        var plain = RimeFights("").IceBlitz.First();
+        var casts = RimeFights("affixes=greater_warpstones\n").IceBlitz;
+        Assert.Equal([0, 1], casts.Select(c => c.Fight).Distinct());
+        Assert.All(casts, c => Assert.Equal(plain.Rate - 0.1, c.Rate, 9));
+        Assert.All(casts, c => Assert.Equal(plain.Seconds * plain.Rate / c.Rate, c.Seconds, 2));
+        Assert.All(casts, c => Assert.True(c.Seconds > plain.Seconds));
+    }
+
+    [Fact]
+    public void Greater_Warpstones_Spirit_Regenerates_Each_3_75_Seconds_From_The_Start_Of_Each_Fight()
+    {
+        List<double> Times(string affixLine, int fight) =>
+            RimeFights(affixLine).Spirit.Where(s => s.Fight == fight && s.Amount == 1.0).Select(s => Math.Round(s.Time, 6)).ToList();
+        foreach (int fight in new[] { 0, 1 })
+        {
+            Assert.Equal([3.0, 6.0, 9.0, 12.0], Times("", fight).Take(4));
+            Assert.Equal([3.75, 7.5, 11.25, 15.0], Times("affixes=greater_warpstones\n", fight).Take(4));
+        }
+    }
+
+    [Fact]
+    public void Greater_Warpstones_Spirit_From_Damage_Is_0_75_Of_It()
+    {
+        double Gained(bool warpstones)
+        {
+            var hero = HeroImporter.Import(Build("Rime"));
+            if (warpstones) DungeonAffix.ById(35)!.ApplyToHero(hero);
+            hero.ResetForIteration();
+            var ctx = new SimulationContext(hero);
+            var enemy = ctx.AddEnemy(100, 1, "Dummy", maxHealth: 1000);
+            enemy.SpiritPointValue = 40;
+            double gained = 0;
+            hero.OnResourceGained += (resource, amount, _, _) => gained += resource == Hero.SpiritPoints ? amount : 0;
+            hero.EarnSpiritPoints(enemy, 0.5, ctx);
+            return gained;
+        }
+        Assert.Equal(40 * 0.5 * 0.25, Gained(warpstones: false), 9);
+        Assert.Equal(40 * 0.5 * 0.25 * 0.75, Gained(warpstones: true), 9);
+    }
+
+    [Fact]
+    public void A_Replay_Of_A_Greater_Warpstones_Run_Has_Warping_Burden_Once()
+    {
+        var character = Build("Rime");
+        var script = new ReplayScript
+        {
+            Schema = ReplayScript.SchemaVersion,
+            ReportCode = "test",
+            FightId = 1,
+            FightName = "Test",
+            DurationSeconds = 10,
+            DungeonModifierIds = [35],
+            Player = new ReplayPlayer { Id = 1, Name = "Tester", Hero = character.Hero },
+            Character = character,
+            Commands = [new ReplayCommand { Time = 0.5, Kind = CommandKind.EnemyArise, Enemy = new UnitRef(100, 1), Name = "Dummy", MaxHp = 1e9, Hp = 1e9 }],
+        };
+        double baseline = HeroImporter.Import(character).PassiveAuras.SelectMany(a => a.Modifiers).Where(m => m.Type == StatType.CooldownRecovery).Sum(m => m.Value - 1.0);
+        var hero = ReplayDriver.CreateHero(script);
+        var spirit = new List<double>();
+        hero.OnResourceGained += (resource, _, _, ctx) =>
+        {
+            if (resource == Hero.SpiritPoints) spirit.Add(Math.Round(ctx.CurrentTime.TotalSeconds, 6));
+        };
+        new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
+        Assert.Single(hero.PassiveAuras, GreaterWarpstones.WarpingBurden);
+        Assert.Equal(1, hero.Auras.GetStacks(GreaterWarpstones.WarpingBurden, SimTime.Zero));
+        Assert.Equal(baseline - 0.1, hero.Auras.SumBonuses(StatType.CooldownRecovery, SimTime.Zero), 9);
+        Assert.Equal([3.75, 7.5], spirit.Take(2));
     }
 
     [Fact]

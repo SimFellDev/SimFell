@@ -19,9 +19,7 @@ public sealed partial class Rend : GundeAbility
 
     private double TickPeriodSeconds => Math.Ceiling(TickSeconds / TickRate / PeriodicEffect.ServerFrameSeconds - 1e-6) * PeriodicEffect.ServerFrameSeconds;
 
-    public event Action<SimulationContext, EnemyTarget>? Ticked;
-
-    public event Action<SimulationContext, EnemyTarget>? EnemyDiedWithRend;
+    public event Action<SimulationContext, EnemyTarget, int>? Ticked;
 
     public void Apply(SimulationContext ctx, EnemyTarget target, double damage)
     {
@@ -68,11 +66,9 @@ public sealed partial class Rend : GundeAbility
         if (_fight == ctx) return;
         _bleeds.Clear();
         _fight = ctx;
-        ctx.EnemyDemising += (c, enemy) =>
+        ctx.EnemyDemising += (_, enemy) =>
         {
-            if (!_bleeds.Remove(enemy, out var bleed)) return;
-            bleed.NextTick?.Cancel();
-            EnemyDiedWithRend?.Invoke(c, enemy);
+            if (_bleeds.Remove(enemy, out var bleed)) bleed.NextTick?.Cancel();
         };
     }
 
@@ -80,6 +76,7 @@ public sealed partial class Rend : GundeAbility
     {
         if (!_bleeds.TryGetValue(target, out var bleed)) return;
         bleed.NextTick = null;
+        int enemiesWithRend = _bleeds.Count;
         double damage = 0.0;
         var applications = bleed.Applications;
         for (int i = 0; i < applications.Count; i++)
@@ -99,7 +96,7 @@ public sealed partial class Rend : GundeAbility
         ctx.ApplyDamage(Gunde, target, damage * Gunde.DamageMultiplierAgainst(target, ctx.CurrentTime), AbilityId, AbilityName, canCrit: false, 0.0, 1.0,
             forcedCrit: false);
         UpdateDebuff(target, ctx.CurrentTime);
-        Ticked?.Invoke(ctx, target);
+        Ticked?.Invoke(ctx, target, enemiesWithRend);
         Gunde.CheckSunderedFlesh(ctx, target, RawTotal(target));
     }
 

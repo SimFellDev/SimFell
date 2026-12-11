@@ -83,7 +83,6 @@ public static class ProcEvidence
         new(KillEmAll.ProcKey, KillEmAll.Buff.LogId),
         new(ExecutionersGrin.ProcKey, ExecutionersGrin.Buff.LogId),
         new(ThemBones.ProcKey, SkullCrusher.AbilityId, DelaySeconds: 0.1, HitTypes: [ReplayScriptBuilder.HitTypeGrievousCrit]),
-        new(WildSwing.AvoidedProcKey, WildSwing.AbilityId, DelaySeconds: 0.05, HitTypes: [ReplayScriptBuilder.HitTypeMiss, ReplayScriptBuilder.HitTypeDodge]),
         new(BloodAndThunder.ProcKey, LogIds.Effect(ChainLightning.DamageEffectId),
             DelaySeconds: 0.55, MinDelaySeconds: 0.45,
             FollowingHits: ChainLightning.Constants.MaxNumOfTargets + Thunderstruck.ExtraBounces - 1, FollowingSpacingSeconds: ChainLightning.Constants.TimeBetweenTargets,

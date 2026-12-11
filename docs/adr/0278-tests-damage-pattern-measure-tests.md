@@ -71,13 +71,14 @@ Status: Accepted
   - Each member's sustain: level 3 over level 2 of every hit, and the same heals and absorbs a second.
   Each value has its per-file values. `PARTY_TERMS=1` runs it, and the text goes to
   data/research/tank-healer/pattern-model/party-terms.txt.
-- `PatternReaderTests`' named whole-fight files and their expected values are of game patch 0.5.1.0.
+- `PatternReaderTests`' named whole-fight files are of patch 5.2.0. Each expected value is computed in the test from the
+  file's own damage events, with the Eternal level's damage scale as a number.
 - `PatternReaderTests` allows 0.98 to 1.02 on the pattern's rate over the log's, from the rate match and the rounding of
   amount and interval.
 - `PatternReaderTests` skips the amount check of a periodic line with its duration as its interval. That line's amount
   is the logs' rate in place of the mean landed hit.
-- `PatternReaderTests`' check of the default list returns unless exactly 41 readings exist: a new file of the patch is a
-  new measure.
+- `PatternReaderTests` checks the combined reading of the patch's whole-fight files. Its check of the default list returns
+  unless exactly 41 readings exist: a new file of the patch is a new measure.
 - `MeikoTankSimTests` sims three imported WP16 fights with a Meiko tank: Empyrean Sands 7Zmfx9gq6HjvThzc fight 2 and
   GXFz3pZ94aQr2chV fight 3, and Cithrel's Fall Hzc78X3TFPvMVnhb fight 3. Each sim has the log's character, dungeon and
   party, Meiko's default action list, `incoming_damage=true`, and 500 fights at 4 threads, against the log's numbers a

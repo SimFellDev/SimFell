@@ -12,6 +12,8 @@ public class Anchor : Ability
         CastTime = SimTime.FromSeconds(CastTimeSeconds);
         CastTimeScalesWithHaste = false;
         SetCooldown(CooldownSeconds);
+        IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target) => TriggerCooldown(ctx);

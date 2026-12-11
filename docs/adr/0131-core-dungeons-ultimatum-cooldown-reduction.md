@@ -15,6 +15,7 @@ it multiplied with the hero's. A replay takes the enemies' health from the log.
 ## Decision
 
 - `Ultimatum.CooldownReduction` (0.10) is added to the hero's `CooldownReductionPct` (`Ultimatum.ApplyToHero`).
+  Static cooldowns and relic powers keep their cooldown (ADR 0041, ADR 0104).
 - The boss damage and health parts change nothing in a replay, because a replay has the enemies' health from the log.
 - `Ultimatum.Begin` restores the hero's cooldown reduction at `AffixRun.Ended`, keeping changes other sources made
   during the fight.

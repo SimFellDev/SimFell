@@ -1,6 +1,6 @@
 namespace FellowshipSim.Core.Customization.ProtectiveEnchants;
 
-public partial class TheShadow : ProtectiveEnchant
+public partial class TheGryphon : ProtectiveEnchant
 {
     public const int EffectId = 2851;
 

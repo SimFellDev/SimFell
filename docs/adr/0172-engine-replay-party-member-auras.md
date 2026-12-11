@@ -33,7 +33,9 @@ Healer heroes' auras on another member that change damage taken:
 
 ## Decision
 
-- `ModeledAuras.Defs` has the hero's declared and runtime auras with a log ID, leaving out `Hero.PassiveAuras`.
+- `ModeledAuras.Defs` has the hero's declared and runtime auras with a log ID, leaving out `Hero.PassiveAuras`. An aura the hero
+  registered (`Hero.Register`) comes before a declared aura of the same log ID, so an aura the replay syncs to the log has
+  its rank's modifiers. `TheWayfarer.Bind` registers its ranked buff.
 - `PartyBuffs.All` lists the buffs other players put on the replayed player and the auras on enemies that change damage
   taken. A logged aura from another actor is applied with its listed effect, one instance per giver, and the log decides
   when it ends. A logged buff on the player with no entry is reported as unmodeled in the review; an entry goes into

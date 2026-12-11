@@ -152,6 +152,10 @@ public class DamageTakenTermTests
         Assert.Equal(0.9, Hit(elarion, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
         Assert.Equal(0.85, Hit(TheWolf.BuffOf("Meiko")) / Hit(null), 6);
         Assert.Equal(0.94, Hit(TheWolf.BuffOf("Aeona")) / Hit(null), 6);
+        Assert.Equal(0.85, Hit(TheWolf.BuffOf("Rime")) / Hit(null), 6);
+        Assert.Equal(0.88, Hit(TheWolf.BuffOf("Ardeos")) / Hit(null), 6);
+        Assert.Equal(0.88, Hit(TheWolf.BuffOf("Gunde")) / Hit(null), 6);
+        Assert.Equal(0.88, Hit(TheWolf.BuffOf("Tariq")) / Hit(null), 6);
     }
 
     [Fact]

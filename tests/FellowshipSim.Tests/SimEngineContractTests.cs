@@ -316,7 +316,7 @@ public class SimEngineContractTests
         AssertRoundTrip(new ImportedProfile(new SimProfile(character, settings).Format(), null, true));
         AssertRoundTrip(new ImportedProfile(new SimProfile(character, settings).Format(), null, true), SimChunks.Json);
 
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
+        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "HMmdAvYRP4fTXnk8_fight18.raw.json");
         if (!File.Exists(path)) return;
         await using var fight = File.OpenRead(path);
         var imported = await _engine.ImportFightAsync(fight, 107, sent.Profile, sent.Settings);

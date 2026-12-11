@@ -134,7 +134,7 @@ public class FellowshipLogsDownloadTests
 
     private const string DungeonStart = """
         { "data": { "reportData": { "report": { "events": { "data": [
-          { "timestamp": 100, "type": "dungeonstart", "affixes": [4, 6, 24, 25, 22] } ],
+          { "timestamp": 100, "type": "dungeonstart", "affixes": [4, 6, 24, 25, 22], "gameMode": 5 } ],
           "nextPageTimestamp": null } } } } }
         """;
 
@@ -147,6 +147,7 @@ public class FellowshipLogsDownloadTests
         Assert.Equal(3, logs.EventsQueries.Count);
         Assert.Equal("type = \"dungeonstart\"", logs.EventsQueries[2].GetProperty("filterExpression").GetString());
         Assert.Equal([4, 6, 24, 25, 22], fight["affixes"]!.AsArray().Select(a => a!.GetValue<int>()));
+        Assert.Equal(5, fight["fight"]!["gameMode"]!.GetValue<int>());
         Assert.Equal(3, fight["contact_player"]!["id"]!.GetValue<int>());
         var contact = Assert.Single(fight["enemy_contacts"]!.AsArray())!;
         Assert.Equal((5, 1, 200.0, -7.0, -8.0, 500.0), (contact["id"]!.GetValue<int>(), contact["instance"]!.GetValue<int>(),

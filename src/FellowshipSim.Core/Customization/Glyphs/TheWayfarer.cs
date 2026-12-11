@@ -17,7 +17,7 @@ public partial class TheWayfarer : Glyph
 
     public override void Bind(Hero hero)
     {
-        var buff = Buff.WithModifiers(StatModifier.Add(StatType.Haste, ForRank(Constants.BuffAdditionalHasteByRank)));
+        var buff = hero.Register(Buff.WithModifiers(StatModifier.Add(StatType.Haste, ForRank(Constants.BuffAdditionalHasteByRank))));
 
         void Grant(SimTime now)
         {

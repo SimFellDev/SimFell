@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Engine.Replay;
@@ -28,13 +29,14 @@ public class DungeonAffixLogTests(ITestOutputHelper output)
             }
             string zone = document.RootElement.GetProperty("fight").GetProperty("gameZone").GetProperty("name").GetString()!;
             dungeons.Add(zone);
-            int level = document.RootElement.GetProperty("fight").GetProperty("difficultyLevel").GetInt32();
-            if (DifficultyScaling.WithDifficulty(level) == null) continue;
+            if (WholeFightFiles.DifficultyOf(document) == null) continue;
             var dungeon = DungeonReader.FromFight(document.RootElement);
             Assert.Equal(logged.Select(id => DungeonAffix.ById(id)!.Key).Distinct(), dungeon.Affixes);
             Assert.Equal(dungeon.Affixes, DungeonProfile.Parse(dungeon.Format()).Affixes);
         }
         output.WriteLine($"{dungeons.Count} dungeons, affixes {string.Join(", ", ids)}");
-        if (files.Count > 0) Assert.Equal(12, dungeons.Count);
+        var named = GameDungeon.All.Select(d => d.Name).ToHashSet(StringComparer.Ordinal);
+        Assert.All(dungeons, d => Assert.Contains(d, named));
+        if (files.Count > 0) Assert.InRange(dungeons.Count, 12, named.Count);
     }
 }

@@ -4,7 +4,8 @@ Status: Accepted
 
 ## Context
 
-- A weapon ability's cooldown runs at normal speed.
+- A weapon ability's cooldown runs at normal speed, shortened by Cooldown Reduction. Twilight Skybolt's charges alone
+  recharge with Haste (ADR 0119).
 - Fated Strike is weapon ability 160 (weapon power 354). The cleave (effect 79) loses damage with the number of enemies
   beyond the cleave cap. Combat logs Y4wpb2f3gc8LqJDX fight 25 (Gunde): the cast is logged as instant, and the game
   data's cast time is the strike's travel, with the hits shortly after the cast. Cleave hits are logged as 160 too. Each
@@ -29,7 +30,8 @@ Status: Accepted
 
 ## Decision
 
-- `Ability` sets `IgnoresCooldownRecovery` for every `AbilityCategory.Weapon` ability, and leaves its cooldown unhasted.
+- `Ability` sets `IgnoresCooldownRecovery` for every `AbilityCategory.Weapon` and `AbilityCategory.Relic` ability, and leaves its
+  cooldown unhasted. `TwilightSkybolt` sets `ChargesRechargeWithHaste`.
 - `FatedStrike.Execute` deals the target hit and the cleave hits at the cast, each cleave hit at
   `CleaveCoefficient` / `Coefficient` of the target hit times the falloff past
   `Constants.CleaveDamageFalloffTargetCountThreshold`, all logged as the ability's ID.

@@ -15,7 +15,7 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 
     public int EnemyDifficulty { get; init; } = DefaultEnemyDifficulty;
 
-    public const int DefaultEnemyDifficulty = 47;
+    public const int DefaultEnemyDifficulty = 38;
 
     public double ExternalHealingInterval { get; init; } = ExternalHealing.DefaultInterval;
 

@@ -151,6 +151,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0130. Storm Shield's aura has the damage taken of effect 2698](0130-core-dungeons-storm-shield.md)
 - [0131. Ultimatum's cooldown reduction adds to the hero's](0131-core-dungeons-ultimatum-cooldown-reduction.md)
 - [0132. The White Witch's Boon: Shield has Winter Rune Shield's damage taken](0132-core-dungeons-winter-rune-shield.md)
+- [0389. Greater Warpstones slows cooldowns and Spirit](0389-core-dungeons-greater-warpstones.md)
 
 ## Core: Import
 
@@ -225,6 +226,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0195. A review groups its findings by entity and ranks them in the order of work](0195-engine-replay-review-findings.md)
 - [0196. The replay verifier widens its ranges for server frames and reads the hero's own state](0196-engine-replay-verifier-tolerances.md)
 - [0197. A whole-fight file gives the document of a dungeon fight](0197-engine-replay-whole-fight-dungeon-document.md)
+- [0388. A logged level 1 is Eternal 1 in game modes 5 and 6 alone](0388-engine-replay-logged-difficulty.md)
 
 ## UI
 

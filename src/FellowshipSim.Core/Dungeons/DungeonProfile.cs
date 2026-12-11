@@ -14,7 +14,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
 
     public const double DefaultTimeLimitSeconds = 1800;
 
-    public const int DefaultDifficulty = 10;
+    public const int DefaultDifficulty = 14;
 
     public const string PullPrefix = "pull.";
 
@@ -89,7 +89,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
     {
         if (Pulls.Count == 0) return "A dungeon has at least one pull.";
         if (!(TimeLimitSeconds > 0)) return "The time limit is more than 0 seconds.";
-        if (Level == null) return $"The difficulty is an Eternal level from 0 (Base) to {DifficultyScaling.Levels[^1].Eternal}.";
+        if (Level == null) return $"The difficulty is an Eternal level from {DifficultyScaling.Levels[0].Eternal} to {DifficultyScaling.Levels[^1].Eternal}.";
         foreach (var pull in Pulls)
         {
             if (Pulls.Count(p => p.Name == pull.Name) > 1) return $"Pull {pull.Name}: two pulls have this name.";

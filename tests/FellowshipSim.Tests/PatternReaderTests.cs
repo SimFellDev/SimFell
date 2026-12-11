@@ -23,10 +23,10 @@ public class PatternReaderTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("1cAfr4DvZKzMqV76_fight10")]
-    [InlineData("2NwV9b6jdhFnzXJk_fight2")]
-    [InlineData("Ab1yCxVcNBHPz6t8_fight3")]
-    [InlineData("2FWA9pVC1MjLKTzv_fight3")]
+    [InlineData("6MzG2Ffjq1Hb7ZcL_fight7")]
+    [InlineData("KXvaNWGpZqRVwQ6g_fight13")]
+    [InlineData("PCyzqnLDHxkdfwFB_fight15")]
+    [InlineData("8N9xTJktWgZXKmwq_fight1")]
     public void A_Fights_Pattern_Has_The_Logs_Base_Damage_A_Second(string fight)
     {
         if (Path(fight) is not { } path)
@@ -43,9 +43,9 @@ public class PatternReaderTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void The_Reader_Finds_The_Kinds_Of_1cAfr4DvZKzMqV76_Fight_10()
+    public void The_Reader_Finds_The_Kinds_Of_6MzG2Ffjq1Hb7ZcL_Fight_7()
     {
-        if (Path("1cAfr4DvZKzMqV76_fight10") is not { } path) return;
+        if (Path("6MzG2Ffjq1Hb7ZcL_fight7") is not { } path) return;
         var reading = PatternReader.Read(File.ReadAllBytes(path));
         var kinds = reading.Kinds();
         output.WriteLine(string.Join("\n", kinds.Select(IncomingHitLine.Format)));
@@ -60,34 +60,88 @@ public class PatternReaderTests(ITestOutputHelper output)
         Assert.All(kinds.Where(k => k.Name == PatternReader.TankBuster), k => Assert.True(k.Amount >= PatternReader.TankBusterBaseAmount));
     }
 
-    [Theory]
-    [InlineData("1cAfr4DvZKzMqV76_fight10",
-        "Boss physical_hit Tank 1 46/46; Boss physical_hit NotTank 1 8/8; Boss spell Tank 1 28/28; Boss spell Random 2 10/5; "
-        + "Boss spell NotTank 1 37/37; Boss aoe All 1 1019/257; Trash auto_attack Tank 1 1138/1138; Trash auto_attack NotTank 1 4/4; "
-        + "Trash physical_hit Tank 1 42/42; Trash physical_hit NotTank 1 88/88; Trash spell Tank 1 4/4; Trash spell NotTank 1 3/3; "
-        + "Trash dot Tank 1 45/13; Trash dot NotTank 1 3/2")]
-    [InlineData("2NwV9b6jdhFnzXJk_fight2",
-        "Boss auto_attack Tank 1 199/199; Boss auto_attack NotTank 1 19/19; Boss tank_buster Tank 1 4/4; Boss physical_hit Tank 1 22/22; "
-        + "Boss spell Tank 1 1/1; Boss dot Tank 1 17/5; Boss dot All 1 65/2; Boss dot NotTank 1 31/11; Trash auto_attack Tank 1 1983/1983; "
-        + "Trash auto_attack NotTank 1 9/9; Trash physical_hit Tank 1 127/127; Trash physical_hit Random 2 4/2; Trash physical_hit NotTank 1 82/82; "
-        + "Trash aoe All 1 45/9; Trash dot Tank 1 30/8; Trash dot All 1 119/1; Trash dot NotTank 1 114/19")]
-    public void A_Fights_Groups_Have_Their_Hits_And_Casts(string fight, string groups)
+    private static List<(IncomingHitPhase Phase, int Target, bool Landed, double Base)> LoggedHits(byte[] raw, double damageScale)
     {
-        if (Path(fight) is not { } path) return;
-        var reading = PatternReader.Read(File.ReadAllBytes(path));
-        string found = string.Join("; ", reading.Groups.Select(g => $"{g.Phase} {g.Name} {g.Target} {g.Count} {g.Hits}/{g.Casts}"));
-        output.WriteLine(found);
-        Assert.Equal(groups, found);
+        var head = RawFightHead.Read(raw);
+        double start = RawFightValue.Num(head["fight"]["startTime"]);
+        var members = FightParty.Read(raw).Members.Select(m => m.ActorId).ToHashSet();
+        var enemies = head["fight"]["enemyNPCs"].Items.Select(n => (int)RawFightValue.Num(n["id"])).ToHashSet();
+        var (boss, combat, _) = PatternReader.PhaseWindows(raw);
+        var hits = new List<(IncomingHitPhase, int, bool, double)>();
+        RawEvents.ForEach(raw, head.EventsStart, (in RawEvent e) =>
+        {
+            if (e.Type != RawEventType.Damage || e.SourceId is not { } source || e.TargetId is not { } target) return;
+            if (!enemies.Contains(source) || !members.Contains(target) || (long)e.AbilityGameId == IncomingHitTerms.ThornsAbilityId) return;
+            double at = (e.Timestamp - start) / 1000;
+            bool In(IReadOnlyList<(double Start, double End)> windows) => windows.Any(w => at >= w.Start && at <= w.End);
+            if (!In(combat)) return;
+            double unmitigated = e.UnmitigatedAmount.IsNone ? 0 : double.Parse(e.UnmitigatedAmount.Of(raw), System.Globalization.CultureInfo.InvariantCulture);
+            bool avoided = e.HitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry || unmitigated <= 0;
+            hits.Add((In(boss) ? IncomingHitPhase.Boss : IncomingHitPhase.Trash, target, !avoided, unmitigated / damageScale));
+        });
+        return hits;
     }
 
     [Theory]
-    [InlineData("1cAfr4DvZKzMqV76_fight10",
-        "Boss physical_hit Tank 0.55/0.77; Boss physical_hit NotTank 0.24/0.32; Boss spell Tank 2/0.81; Boss spell NotTank 1.21/1.27; Boss aoe All 2/0.11; "
-        + "Trash auto_attack Tank 1.28/1.24; Trash physical_hit Tank 1.46/1.33; Trash physical_hit NotTank 2/1.23; Trash dot Tank 1.42/1.09")]
-    [InlineData("2NwV9b6jdhFnzXJk_fight2",
-        "Boss auto_attack Tank 2/1.17; Boss auto_attack NotTank 1.24/1.44; Boss tank_buster Tank 0.01/0; Boss physical_hit Tank 0.89/0.76; Boss dot Tank 2/0.95; "
-        + "Boss dot All 2/; Boss dot NotTank 2/1.27; Trash auto_attack Tank 2/1.41; Trash physical_hit Tank 2/1.03; Trash aoe All 2/1.11; Trash dot NotTank 2/1.42")]
-    public void A_Fights_Lines_Have_The_Spreads_Of_Its_Amounts_And_Gaps(string fight, string spreads)
+    [InlineData("6MzG2Ffjq1Hb7ZcL_fight7", 45.7)]
+    [InlineData("KXvaNWGpZqRVwQ6g_fight13", 47.94)]
+    [InlineData("PCyzqnLDHxkdfwFB_fight15", 41.55)]
+    [InlineData("8N9xTJktWgZXKmwq_fight1", 37.37)]
+    public void A_Fights_Groups_Have_Each_Logged_Hit_Once_At_Its_Base_Amount(string fight, double damageScale)
+    {
+        if (Path(fight) is not { } path) return;
+        byte[] raw = File.ReadAllBytes(path);
+        var reading = PatternReader.Read(raw);
+        output.WriteLine(string.Join("; ", reading.Groups.Select(g => $"{g.Phase} {g.Name} {g.Target} {g.Count} {g.Hits}/{g.Casts}")));
+        var logged = LoggedHits(raw, damageScale);
+        Assert.NotEmpty(logged);
+        var read = reading.Groups.SelectMany(g => g.CastList.SelectMany(c => c.Hits.Select(h => (g.Phase, h.Target, Landed: !h.Avoided, h.Base)))).ToList();
+        Assert.Equal(logged.CountBy(h => (h.Phase, h.Target, h.Landed)).Order(Comparer), read.CountBy(h => (h.Phase, h.Target, h.Landed)).Order(Comparer));
+        foreach (var of in logged.Where(h => h.Landed).GroupBy(h => (h.Phase, h.Target)))
+        {
+            var found = read.Where(h => h.Landed && (h.Phase, h.Target) == of.Key).Select(h => h.Base).Order().ToList();
+            Assert.All(of.Select(h => h.Base).Order().Zip(found), p => Assert.Equal(p.First, p.Second, 6));
+        }
+    }
+
+    private static readonly Comparer<KeyValuePair<(IncomingHitPhase Phase, int Target, bool Landed), int>> Comparer =
+        Comparer<KeyValuePair<(IncomingHitPhase Phase, int Target, bool Landed), int>>.Create((a, b) => a.Key.CompareTo(b.Key));
+
+    [Theory]
+    [InlineData("6MzG2Ffjq1Hb7ZcL_fight7")]
+    [InlineData("KXvaNWGpZqRVwQ6g_fight13")]
+    [InlineData("PCyzqnLDHxkdfwFB_fight15")]
+    [InlineData("8N9xTJktWgZXKmwq_fight1")]
+    public void A_Fights_Groups_Have_Their_Hits_And_Casts(string fight)
+    {
+        if (Path(fight) is not { } path) return;
+        byte[] raw = File.ReadAllBytes(path);
+        int tank = FightParty.Read(raw).Members.First(m => GameHeroData.ByName(m.Hero)?.Role == Core.Domain.Role.Tank).ActorId;
+        foreach (var g in PatternReader.Read(raw).Groups)
+        {
+            Assert.Equal(g.CastList.Count, g.Casts);
+            Assert.Equal(g.CastList.Sum(c => c.Hits.Count), g.Hits);
+            foreach (var cast in g.CastList)
+            {
+                var on = cast.Hits.Select(h => h.Target).Distinct().ToList();
+                var (target, count) = on.Count >= 3 ? (IncomingHitTarget.All, 1)
+                    : on.Count == 1 && on[0] == tank ? (IncomingHitTarget.Tank, 1)
+                    : on.Contains(tank) ? (IncomingHitTarget.Random, on.Count)
+                    : (IncomingHitTarget.NotTank, on.Count);
+                Assert.Equal((target, count), (g.Target, g.Count));
+                if (g.Target == IncomingHitTarget.Tank && g.Name is PatternReader.TankBuster or PatternReader.PhysicalHit or PatternReader.Spell)
+                    Assert.Equal(g.Name == PatternReader.TankBuster, cast.Hits.Average(h => h.Base) >= 1000);
+                if (g.Name is not PatternReader.Dot) Assert.True(cast.Hits.Max(h => h.Seconds) - cast.Hits.Min(h => h.Seconds) <= 0.1 * cast.Hits.Count);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("6MzG2Ffjq1Hb7ZcL_fight7")]
+    [InlineData("KXvaNWGpZqRVwQ6g_fight13")]
+    [InlineData("PCyzqnLDHxkdfwFB_fight15")]
+    [InlineData("8N9xTJktWgZXKmwq_fight1")]
+    public void A_Fights_Lines_Have_The_Spreads_Of_Its_Amounts_And_Gaps(string fight)
     {
         if (Path(fight) is not { } path) return;
         var reading = PatternReader.Read(File.ReadAllBytes(path));
@@ -106,15 +160,14 @@ public class PatternReaderTests(ITestOutputHelper output)
             Assert.Equal(Math.Round(Math.Min(2, 2 * Math.Sqrt(3) * PatternReading.CoefficientOfVariation(landed)), 2), kind.Spread);
             Assert.Equal(gaps.Count >= 2 ? Math.Round(Math.Min(3, Math.Sqrt(Math.Log(1 + cv * cv))), 2) : null, kind.IntervalSigma);
         }
-        string found = string.Join("; ", kinds.Select(k => $"{k.Phase} {k.Name} {k.Target} {k.Spread}/{k.IntervalSigma}"));
-        output.WriteLine(found);
-        Assert.Equal(spreads, found);
+        Assert.Contains(kinds, k => k.Spread > 0);
+        Assert.Contains(kinds, k => k.IntervalSigma > 0);
     }
 
     [Fact]
     public void FromFight_Writes_The_Lines_Beside_The_Dungeon_And_The_Party()
     {
-        if (Path("1cAfr4DvZKzMqV76_fight10") is not { } path) return;
+        if (Path("PCyzqnLDHxkdfwFB_fight15") is not { } path) return;
         byte[] raw = File.ReadAllBytes(path);
         int xavian = XavianDefensiveSimTests.XavianOf(raw).ActorId;
         var character = new SimcProfile(new CharacterBuild { Hero = "Xavian", Name = "x", PrimaryStat = 200, Stamina = 500 }, "actions=auto_attack\n");
@@ -137,12 +190,19 @@ public class PatternReaderTests(ITestOutputHelper output)
             byte[] raw = File.ReadAllBytes(path);
             using var summary = WholeFight.ToDungeonFight(raw);
             var start = DateTimeOffset.FromUnixTimeMilliseconds((long)summary.RootElement.GetProperty("report_start_time").GetDouble()).UtcDateTime;
-            if (!GamePatch.Current.Covers(start, null)) continue;
+            if (!GamePatch.Current.Covers(start, null) || WholeFightFiles.DifficultyOf(summary) == null) continue;
             readings.Add(PatternReader.Read(raw, fight: System.IO.Path.GetFileName(path)));
         }
         output.WriteLine($"{readings.Count} files of {GamePatch.Current.Name}");
-        if (readings.Count != 41) return;
+        if (readings.Count == 0) return;
         var all = PatternReading.Combine(readings);
+        Assert.Equal(readings.Sum(r => r.BossSeconds), all.BossSeconds, 6);
+        Assert.Equal(readings.Sum(r => r.TrashSeconds), all.TrashSeconds, 6);
+        Assert.Equal(readings.Sum(r => r.Groups.Sum(g => g.Hits)), all.Groups.Sum(g => g.Hits));
+        var (log, pattern) = Rates(all);
+        output.WriteLine($"log {log:F2}, pattern {pattern:F2} ({pattern / log:F5})");
+        Assert.InRange(pattern / log, 0.98, 1.02);
+        if (readings.Count != 41) return;
         Assert.Equal((14_570, 25_435), ((int)Math.Round(all.BossSeconds), (int)Math.Round(all.TrashSeconds)));
         Assert.Equal(DamagePatternDefaults.Hits, all.Kinds());
     }

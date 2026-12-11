@@ -13,7 +13,7 @@ Status: Accepted
 - A simulated hit rolls the engine's damage spread.
 - A combat-log resource reading of 1 Energy is 100: the amount is energy x 100, at most 200 x 100.
 - A FellowshipLogs run of `difficultyLevel` 82 is in no row of the game's difficulty table:
-  `DifficultyScaling.WithDifficulty` returns null, and the dungeon import refuses it.
+  `LoggedDifficulty.Of` returns null, and the dungeon import refuses it.
 
 ## Decision
 
@@ -30,7 +30,7 @@ Status: Accepted
 - `AmethystSplintersTests` accepts a ratio of the partial tick to the full tick of 0.4 to 0.62, for the damage spread.
 - `DefensiveProcTests` proves Venomous Delight by a jump of 10 Energy at once, beyond the 25 Energy a second the hero
   regenerates, with log readings in hundredths.
-- `DungeonAffixLogTests` skips a fight whose `difficultyLevel` has no row of the difficulty table.
+- `DungeonAffixLogTests` skips a fight of no Eternal level (`WholeFightFiles.DifficultyOf`).
 
 ## Code
 

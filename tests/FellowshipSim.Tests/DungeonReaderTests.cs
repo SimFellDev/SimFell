@@ -40,11 +40,11 @@ public class DungeonReaderTests
     private static string Death(int actor, int instance, int gameId, string name, double ms) => string.Create(CultureInfo.InvariantCulture,
         $$"""{ "id": {{actor}}, "instance": {{instance}}, "gameID": {{gameId}}, "name": "{{name}}", "timestamp": {{ms}} }""");
 
-    private static string Fight(string contacts, string deaths, string affixes = "") => $$"""
+    private static string Fight(string contacts, string deaths, string affixes = "", int difficultyLevel = 50, int? gameMode = 5) => $$"""
         {
           "report_code": "abc",
           "fight": {
-            "id": 7, "name": "Cithrel's Fall", "startTime": 100000, "endTime": 400000, "difficulty": 10, "difficultyLevel": 50,
+            "id": 7, "name": "Cithrel's Fall", "startTime": 100000, "endTime": 400000, "difficulty": 10, "difficultyLevel": {{difficultyLevel}},{{(gameMode is { } mode ? $"\"gameMode\": {mode}," : "")}}
             "gameZone": { "id": {{CithrelsFall}}, "name": "Cithrel's Fall" },
             "enemyNPCs": [ { "id": {{PackActor}}, "gameID": {{Pack.Creature}} }, { "id": {{KorosActor}}, "gameID": {{Koros}} },
                            { "id": {{OrbActor}}, "gameID": {{Orb}} }, { "id": {{MysteryActor}}, "gameID": 999999 } ]
@@ -83,6 +83,46 @@ public class DungeonReaderTests
         new(count, creature.Name, creature.SpiritPoints, creature.Id == AnomalousOrbGameCreature.ID, Math.Round(creature.BaseHealth, 2),
             FirstSeenSeconds: firstSeen, DiesSeconds: dies, CreatureId: creature.Id);
 
+    private static DungeonProfile ReadLevel(int difficultyLevel, int? gameMode)
+    {
+        using var document = JsonDocument.Parse(Fight(Contacts, Deaths, difficultyLevel: difficultyLevel, gameMode: gameMode));
+        return DungeonReader.FromFight(document.RootElement);
+    }
+
+    [Theory]
+    [InlineData(1, 5)]
+    [InlineData(20, 5)]
+    [InlineData(1, 6)]
+    [InlineData(27, 6)]
+    [InlineData(50, null)]
+    public void A_Fights_Difficulty_Level_Is_Its_Eternal_Level(int level, int? gameMode) =>
+        Assert.Equal(level, ReadLevel(level, gameMode).Difficulty);
+
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(1, 3)]
+    [InlineData(1, 4)]
+    [InlineData(1, null)]
+    [InlineData(51, 5)]
+    [InlineData(82, null)]
+    public void A_Fight_Of_No_Eternal_Level_Gives_The_Problem(int level, int? gameMode)
+    {
+        var e = Assert.Throws<ArgumentException>(() => ReadLevel(level, gameMode));
+        Assert.Equal($"The run's difficulty level {level} is no Eternal level.", e.Message);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(47)]
+    [InlineData(51)]
+    [InlineData(82)]
+    public void A_Fight_Of_An_Earlier_Patch_Gives_The_Problem(int level)
+    {
+        var e = Assert.Throws<ArgumentException>(() => ReadLevel(level, 0));
+        Assert.Contains("before patch", e.Message);
+        Assert.Contains($"difficulty level {level} ", e.Message);
+    }
+
     [Fact]
     public void A_Pack_Met_At_Its_Placements_Is_One_Pull_Until_Its_Last_Death()
     {
@@ -90,7 +130,7 @@ public class DungeonReaderTests
         Assert.Null(dungeon.Problem());
         Assert.Equal(dungeon.Format(), DungeonProfile.Parse(dungeon.Format()).Format());
         Assert.Equal("Cithrel's Fall", dungeon.Name);
-        Assert.Equal(30, dungeon.Difficulty);
+        Assert.Equal(50, dungeon.Difficulty);
         var creature = GameCreatures.ById(Pack.Creature)!;
         var pack = dungeon.Pull("1")!;
         Assert.Equal([Line(1, creature, dies: 30), Line(1, creature, firstSeen: 1)], pack.Groups);

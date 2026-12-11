@@ -15,10 +15,18 @@ public partial class SpiritedVortex : MeikoFinisher
     public static readonly AuraDef EnhancedDodge = AuraDef.Internal("Spirited Vortex: Enhanced Dodge", AbilityDuration, 1,
         StatModifier.Add(StatType.DodgeChance, Constants.DodgeChanceIncrease));
 
+    public const double FirstHitSeconds = 0.5;
+
+    public bool IsHeldAt(SimTime time) =>
+        Meiko.HasCombo(First, Second) || _castAt is { } cast && time >= cast && time <= cast + SimTime.FromSeconds(FirstHitSeconds);
+
+    public void Reset() => _castAt = null;
+
     public double NextDodgeScale { get; set; } = 1.0;
 
     private PeriodicEffect? _vortex;
     private SimTime _vortexStart;
+    private SimTime? _castAt;
     private double _vortexMultiplier = 1.0;
 
     public SpiritedVortex(Meiko owner) : base(owner, AbilityId, AbilityName, AbilityCategory, Technique.Palm, Technique.Fist)
@@ -30,7 +38,11 @@ public partial class SpiritedVortex : MeikoFinisher
 
     private static void Enfeeble(in DamageContext hit) => hit.Target?.Auras.Apply(Enfeebled, hit.Timestamp);
 
-    protected override void Strike(SimulationContext ctx, EnemyTarget target) => Activate(ctx, target, CastDamageMultiplier);
+    protected override void Strike(SimulationContext ctx, EnemyTarget target)
+    {
+        _castAt = ctx.CurrentTime;
+        Activate(ctx, target, CastDamageMultiplier);
+    }
 
     public void Activate(SimulationContext ctx, EnemyTarget target, double damageMultiplier = 1.0)
     {

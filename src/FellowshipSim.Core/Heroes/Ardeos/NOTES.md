@@ -76,6 +76,11 @@ fight 9, Fc8v6yWxD14GQMnV fight 19 and YC861NTRgLbmw4Qa fight 31 on 2026-10-22/2
 ## Burning Initiative (fight 7)
 
 - The first resource value is the Burning Embers' Cinders, at the first cast.
+- A fight starts with 2 Burning Embers (200 Cinders, hero attribute Resources). Three current-patch fights have 200
+  Cinders at the first event (H3bazpTR4G9MPFxy fight 5, NgLfp9JQkYVd2mGT fight 7, TPBcMLj1CNthzxk2 fight 6). A pull's start
+  leaves the Cinders alone. All 98 Ardeos players in the logs of build 27271866 start at 200.
+- A respawn or battle revive sets the Cinders to 200, with no second Burning Initiative grant (H3bazpTR4G9MPFxy fight 5
+  for the 200 after a death).
 
 ## Talents in fights 30 and 9
 
@@ -92,6 +97,8 @@ fight 9, Fc8v6yWxD14GQMnV fight 19 and YC861NTRgLbmw4Qa fight 31 on 2026-10-22/2
   drift from the log's by more than the 0.35s the proof allows.
 
 ## Unverified
+
+A fight starts with 4 Burning Embers with Burning Initiative (its 2 additional, from the talent's text).
 
 Backdraft, Flare Up, Agonizing Blaze, Firestarter, Crash and Burn, Crackling Inferno and Intensifying Inferno use their
 tooltips and the game data. No log has confirmed them, Cascading Inferno's crit, or Cinders and Reign of Fire's Fire

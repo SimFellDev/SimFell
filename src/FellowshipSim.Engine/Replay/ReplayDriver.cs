@@ -379,6 +379,7 @@ public sealed class ReplayDriver
             _ctx.CompleteCast(_hero);
         }
 
+        ReadyEarlySwing(ability);
         if ((KeepsIssues ? CheckedCast(cmd, ability, target, member, end, step, result) : UncheckedCast(cmd, ability, target, member, end, step, result))
             is not { } attempt) return;
         if (!attempt.Succeeded)
@@ -421,6 +422,14 @@ public sealed class ReplayDriver
 
         if (KeepsIssues) _verifier.CheckCastTime(_ctx, ability, engineCast, logCast!.Value);
         _ctx.SetCastCompletion(_hero, SimTime.FromSeconds(end.Time));
+    }
+
+    private void ReadyEarlySwing(Ability ability)
+    {
+        if (!ability.IsAutoAttack) return;
+        var now = _ctx.CurrentTime;
+        var cooldown = _hero.CooldownOf(ability);
+        if (cooldown.ChargesAt(now) == 0 && cooldown.NextChargeAt - now <= SimTime.FromSeconds(_options.SwingToleranceSeconds)) cooldown.ResetAll();
     }
 
     private CastAttempt? CheckedCast(ReplayCommand cmd, Ability ability, EnemyTarget? target, PartyMember? member, ReplayCommand? end, ReplayStep step, ReplayResult result)

@@ -28,8 +28,8 @@ public static class DungeonReader
         if (fight.Element.ValueKind != JsonValueKind.Object) throw new ArgumentException("The fight is missing.");
         double start = Num(fight["startTime"]), end = Num(fight["endTime"]);
         int gameDifficulty = Int(fight["difficultyLevel"]) ?? throw new ArgumentException("The fight has no difficulty level.");
-        int difficulty = DifficultyScaling.WithDifficulty(gameDifficulty)?.Eternal
-            ?? throw new ArgumentException($"The run's difficulty level {gameDifficulty} is no Eternal level.");
+        int difficulty = LoggedDifficulty.Of(gameDifficulty, Int(fight["gameMode"]))?.Eternal
+            ?? throw new ArgumentException(LoggedDifficulty.Problem(gameDifficulty, Int(fight["gameMode"])));
         double Seconds(RawFightValue time) => (Num(time) - start) / 1000;
 
         var creatureOf = fight["enemyNPCs"].Items.ToDictionary(n => (int)Num(n["id"]), n => Int(n["gameID"]) ?? 0);

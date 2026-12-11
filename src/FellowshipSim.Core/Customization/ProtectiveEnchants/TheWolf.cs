@@ -15,7 +15,11 @@ public partial class TheWolf : ProtectiveEnchant
     public static readonly IReadOnlyDictionary<string, double> MultiplierByHero = new Dictionary<string, double>
     {
         ["Meiko"] = BigIncomingDamageMultiplier,
+        ["Rime"] = BigIncomingDamageMultiplier,
         ["Mara"] = MediumIncomingDamageMultiplier,
+        ["Ardeos"] = MediumIncomingDamageMultiplier,
+        ["Gunde"] = MediumIncomingDamageMultiplier,
+        ["Tariq"] = MediumIncomingDamageMultiplier,
         ["Helena"] = SmallIncomingDamageMultiplier,
         ["Xavian"] = SmallIncomingDamageMultiplier,
         ["Elarion"] = SmallIncomingDamageMultiplier,

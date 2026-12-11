@@ -20,7 +20,7 @@ Status: Accepted
 - `VigourReplayTests.Vigour_Fights_Replay` and `XavianReplayTests.Xavian_Fights_Replay` write a line for a fight with no
   character information and go on to the next fight.
 - `WholeFightTests.Each_Whole_Fight_File_Reads_Into_A_Dungeon_Text_DungeonProfile_Parses` expects
-  `DungeonReader.FromFight` to throw `ArgumentException` for a file whose level has no difficulty, and lists the file
+  `DungeonReader.FromFight` to throw `ArgumentException` for a file of no Eternal level, and lists the file
   under "No Eternal level".
 
 ## Code

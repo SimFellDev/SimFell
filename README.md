@@ -25,7 +25,7 @@ SimFell runs in the following ways:
   DPS heroes, the hero in the place of its role. With `incoming_damage=true` a tank's or a healer's training fight and
   dungeon fight have a damage pattern of generic hits, each an `incoming_hit=<name>,target=...,school=...,preset=...,amount=...,interval=...`
   line (a built-in default list measured from logged fights with no line; a dungeon import writes the fight's own), at
-  `enemy_difficulty=<n>` (47 unless given) in a training fight and the dungeon's difficulty in a dungeon fight, with
+  `enemy_difficulty=<n>` (38 unless given) in a training fight and the dungeon's difficulty in a dungeon fight, with
   `damage_spread`, `damage_interval_spread` and `damage_scale`. In a healer's sim every member takes the hits: a tank member takes each hit's raw amount times its
   hero's measured share of the hit's class, `damage_taken=<physical auto attack>/<physical>/<magic>` on its line, and
   every other member takes the damage-taken formula, a DPS member times its hero's measured mitigation. Each member's

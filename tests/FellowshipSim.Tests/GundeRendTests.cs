@@ -145,7 +145,7 @@ public class GundeRendTests
         double healthBefore = health;
         hero.OnDamageDealt += (in DamageContext hit) =>
         {
-            if (hit.AbilityId == Rend.AbilityId) hits.Add((hit.Amount, healthBefore));
+            if (hit.AbilityId is Rend.AbilityId or 1_003_209) hits.Add((hit.Amount, healthBefore));
             healthBefore = enemy.CurrentHealth;
         };
         hero.Rend.Apply(ctx, enemy, rend);
@@ -189,13 +189,31 @@ public class GundeRendTests
     }
 
     [Fact]
-    public void Owed_In_Blood_Saves_At_Most_Its_Maximum_Stacks_Of_Strength()
+    public void Owed_In_Blood_Saved_In_One_Fight_Is_Gone_In_The_Next()
+    {
+        var (hero, ctx, _) = Fight([]);
+        for (int i = 0; i < 100; i++) hero.Auras.Apply(OwedInBlood.Buff, ctx.CurrentTime);
+
+        var next = new SimulationContext(hero);
+        hero.ResetForIteration();
+        var enemy = next.AddEnemy(100, 1, "Enemy", maxHealth: Health);
+        hero.CurrentTarget = enemy;
+        hero.Auras.Apply(OwedInBlood.Buff, next.CurrentTime);
+        int held = hero.Auras.GetStacks(OwedInBlood.Buff, next.CurrentTime);
+        hero.GetAbility<OwedInBlood>()!.Execute(next, enemy);
+
+        Assert.InRange(hero.Rend.RawTotal(enemy), 0.0, held * hero.PrimaryAttribute(next.CurrentTime));
+    }
+
+    [Theory]
+    [InlineData(150)]
+    [InlineData(250)]
+    public void Owed_In_Blood_Saves_At_Most_Its_Maximum_Stacks_Of_Strength(int maxStacks)
     {
         const double strength = 1_000;
-        const int maxStacks = 150;
-        Assert.Equal(strength, OwedInBlood.SavedAfterPickup(0.0, 1, strength));
-        Assert.Equal(maxStacks * strength, OwedInBlood.SavedAfterPickup((maxStacks - 1) * strength, 5, strength));
-        Assert.Equal((maxStacks + 2) * strength, OwedInBlood.SavedAfterPickup(maxStacks * strength, 1, 2 * strength), 6);
+        Assert.Equal(strength, OwedInBlood.SavedAfterPickup(0.0, 1, strength, maxStacks));
+        Assert.Equal(maxStacks * strength, OwedInBlood.SavedAfterPickup((maxStacks - 1) * strength, 5, strength, maxStacks));
+        Assert.Equal((maxStacks + 2) * strength, OwedInBlood.SavedAfterPickup(maxStacks * strength, 1, 2 * strength, maxStacks), 6);
     }
 
     private static List<double> RendHits(Gunde hero)

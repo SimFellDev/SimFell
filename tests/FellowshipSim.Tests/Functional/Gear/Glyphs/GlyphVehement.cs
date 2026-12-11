@@ -38,7 +38,6 @@ public class GlyphVehement
     {
         const int Enemies = 3;
         var f = StepFights.Of(hero, enemies: Enemies, glyphs: [new(TheVehement.GlyphId, rank)]);
-        f.ForceProcs(key => key == WildSwing.AvoidedProcKey ? false : null);
 
         var erupted = new List<bool>();
         for (int cast = 1; cast <= 2 * castsPerEruption; cast++)

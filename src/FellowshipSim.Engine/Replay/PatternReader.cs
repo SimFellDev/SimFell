@@ -61,14 +61,15 @@ public static class PatternReader
             var flags = EffectCalculationPresets.ByName(preset)?.Flags ?? default;
             double counted = (h.Avoided ? p.Landed.GetValueOrDefault((h.Target, h.Ability)) : h.Base) * p.Difficulty;
             return new LoggedHit(h.Time / 1000, h.Phase, h.Target, h.Ability, DamageTakenShares.ClassOf(school, flags), h.Avoided,
-                h.Base * p.Difficulty, counted, h.Amount, h.Absorbed, h.AbsorbLeft, flags);
+                h.Base * p.Difficulty, counted, h.Amount, h.Absorbed, h.AbsorbLeft, flags, h.HitType == (int)RawHitType.Immune);
         })];
     }
 
     internal static bool HasDamageScale(ReadOnlyMemory<byte> wholeFight)
     {
         using var summary = WholeFight.ToDungeonFight(wholeFight);
-        return DifficultyScaling.WithDifficulty(Int(new RawFightValue(summary.RootElement)["fight"]["difficultyLevel"]) ?? 0) != null;
+        var fight = new RawFightValue(summary.RootElement)["fight"];
+        return LoggedDifficulty.Of(Int(fight["difficultyLevel"]) ?? 0, Int(fight["gameMode"])) != null;
     }
 
     private sealed record Prepared(List<Hit> Hits, Dictionary<Hit, (DamageSchool School, string Preset, CreatureAbilityHit? Creature)> Terms,
@@ -98,8 +99,8 @@ public static class PatternReader
         using var summary = WholeFight.ToDungeonFight(wholeFight);
         var root = new RawFightValue(summary.RootElement);
         int difficultyLevel = Int(root["fight"]["difficultyLevel"]) ?? 0;
-        var difficulty = DifficultyScaling.WithDifficulty(difficultyLevel)
-            ?? throw new ArgumentException($"The fight's difficulty level {difficultyLevel} has no damage scale.");
+        var difficulty = LoggedDifficulty.Of(difficultyLevel, Int(root["fight"]["gameMode"]))
+            ?? throw new ArgumentException(LoggedDifficulty.Problem(difficultyLevel, Int(root["fight"]["gameMode"])));
         fight ??= $"{Str(head["report_code"])}_fight{Num(head["fight"]["id"]).ToString(CultureInfo.InvariantCulture)}";
         var creatureOf = root["fight"]["enemyNPCs"].Items.ToDictionary(n => (int)Num(n["id"]), n => Int(n["gameID"]) ?? 0);
         var abilityTypes = new Dictionary<long, int>();

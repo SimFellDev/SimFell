@@ -4,8 +4,10 @@ Status: Accepted
 
 ## Context
 
-- Everlasting Spirit's tooltip: "An additional 10% Agility damage is added for each stack of Serenity that was consumed."
-  The game data's `Constants.DamageReductionLessHealAoeDamageAgilityCoefficientMultiplierPerStack` has a different value.
+- Everlasting Spirit's graph (game build 27271866) sets its pulse's DamageScale to 1 +
+  `Constants.AgilityCoefficientMultiplierPerStack` (0.4) × the Serenity stacks consumed, over
+  `Constants.AgilityCoefficient` (0.35). The pulse comes when effect 1510 is applied (934 of 934 hits in three fights of
+  two reports).
 - Fortress in the Sands' effect 3367 is the linked effect of Solar Shield's effect 2551 on its target under legendary power
   579.
 - Light's Reverence is legendary power 565 (Vigour). Dawnbreaker Orb stops after 2000 units, waits 1.5 s, returns hitting
@@ -36,7 +38,8 @@ Status: Accepted
 
 ## Decision
 
-- `EverlastingSpirit.PulseCoefficientPerStack` is 0.10, from the tooltip.
+- `EverlastingSpirit.Bind` pulses at each Serenity for 0.35 × (1 + 0.4 × stacks) of Agility, and applies
+  `EverlastingSpirit.Buff` with IncomingDamageMultiplier × (1 - 0.005 × stacks).
 - `FortressInTheSands.ReductionEffectId` is 3367.
 - `LightsReverence.Bind` sets `DawnbreakerOrb.ReturnPass` and adds `Constants.PingPongPassiveDamageAndHealScaler` to the orb's
   power multipliers.
@@ -49,7 +52,7 @@ Status: Accepted
 
 ## Code
 
-- `src/FellowshipSim.Core/Customization/Legendaries/EverlastingSpirit.cs`: `EverlastingSpirit.PulseCoefficientPerStack`
+- `src/FellowshipSim.Core/Customization/Legendaries/EverlastingSpirit.cs`: `EverlastingSpirit.Bind`, `EverlastingSpirit.Buff`
 - `src/FellowshipSim.Core/Customization/Legendaries/FortressInTheSands.cs`: `FortressInTheSands.ReductionEffectId`
 - `src/FellowshipSim.Core/Customization/Legendaries/LightsReverence.cs`: `LightsReverence.Bind`
 - `src/FellowshipSim.Core/Customization/Legendaries/SolarGlare.cs`: `SolarGlare.Bind`, `SolarGlare.SelfReduction`

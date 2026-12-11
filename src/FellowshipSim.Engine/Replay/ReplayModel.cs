@@ -23,6 +23,7 @@ public class ReplayOptions
     public double PartialMismatchPenaltySeconds { get; set; } = 0.05;
     public bool ForceCasts { get; set; } = true;
     public double GlobalCooldownToleranceSeconds { get; set; } = 0.1;
+    public double SwingToleranceSeconds { get; set; } = PeriodicEffect.ServerFrameSeconds;
     public double EnemyAriseLeadSeconds { get; set; } = 0.1;
     public double ChannelStopLeadSeconds { get; set; } = 0.010;
     public double AvoidedTargetPenaltySeconds { get; set; } = 0.2;

@@ -40,5 +40,6 @@ public class RawHitTypeTests(ITestOutputHelper output)
     [InlineData(4, nameof(RawHitType.Block))]
     [InlineData(7, nameof(RawHitType.Dodge))]
     [InlineData(8, nameof(RawHitType.Parry))]
+    [InlineData(10, nameof(RawHitType.Immune))]
     public void A_HitType_Value_Is_Its_Names_Number(int value, string name) => Assert.Equal(name, ((RawHitType)value).ToString());
 }

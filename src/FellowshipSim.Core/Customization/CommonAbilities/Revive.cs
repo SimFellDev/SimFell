@@ -1,6 +1,6 @@
 namespace FellowshipSim.Core.Customization.CommonAbilities;
 
-public class Revive : Ability
+public class Revive : RelicPower
 {
     public const int AbilityId = 22;
     public const string AbilityName = "Revive";
@@ -9,10 +9,9 @@ public class Revive : Ability
 
     public const double HealthShare = 0.4;
 
-    public Revive(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory.Relic)
+    public Revive(Hero owner) : base(owner, AbilityId, AbilityName, CooldownSeconds)
     {
         CastTime = SimTime.FromSeconds(CastTimeSeconds);
-        SetCooldown(CooldownSeconds);
         TargetKind = AbilityTargetKind.DeadMember;
     }
 

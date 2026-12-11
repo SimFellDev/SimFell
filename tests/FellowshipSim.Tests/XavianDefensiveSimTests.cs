@@ -139,7 +139,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         Assert.True(with.MeanExternalHealingRequired < bare.MeanExternalHealingRequired);
     }
 
-    public static TheoryData<string> Files => new() { "qrdKLXWa4yR81gHk_fight2.raw.json", "b649dhNptyW132Tm_fight5.raw.json", "d1LvbCpBWXRM8Hcm_fight14.raw.json" };
+    public static TheoryData<string> Files => new() { "JwTgytkjcd3YmxWH_fight19.raw.json", "JwTgytkjcd3YmxWH_fight25.raw.json", "Vab4Ay9KRgfHTkXw_fight7.raw.json" };
 
     [Theory]
     [MemberData(nameof(Files))]

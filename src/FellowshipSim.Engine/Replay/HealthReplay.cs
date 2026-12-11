@@ -144,7 +144,7 @@ internal sealed class HealthReplay
         var (school, flags) = _prepared.Terms(hit);
         var chances = _ctx.IncomingChances(member, enemy, flags);
         bool crit = IncomingOutcomes.FromHitType(hit.HitType) == IncomingHitOutcome.Crit;
-        double amount = crit ? hit.Unmitigated / enemy.CritMultiplier : hit.Unmitigated;
+        double amount = hit.Immune ? 0.0 : crit ? hit.Unmitigated / enemy.CritMultiplier : hit.Unmitigated;
         double before = member.Health.Current;
         if (_records) TakeLoggedResources(hit);
         double armor = _records ? _ctx.MemberStat(member, StatType.Armor) : 0.0;
@@ -165,6 +165,7 @@ internal sealed class HealthReplay
         _hit = null;
         ExpectedOutcomes = ExpectedOutcomes.Add(IncomingOutcomes.Expected(chances));
         if (!_records) return;
+        if (hit.Immune) taken = taken with { Unmitigated = hit.Unmitigated, Mitigated = hit.Unmitigated };
         double hookParts = HookParts(hit);
         HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId, _prepared.LoggedIds) == null, hookParts, armor));
         if (taken.Outcome is not (IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry))
@@ -194,7 +195,7 @@ internal sealed class HealthReplay
     private void TakeFromPlayer(LogHitTaken hit)
     {
         var member = _ctx.HeroMember;
-        if (member.Health.IsDead) return;
+        if (member.Health.IsDead || hit.Immune) return;
         double total = hit.Absorbed + HitTakenPair.HealthLoss(hit, HookParts(hit));
         double rest = Math.Max(total - _prepared.ExternalParts.GetValueOrDefault(hit), 0.0);
         if (_oracle != null) _oracle.AbsorbCrits = AbsorbCrits(hit);

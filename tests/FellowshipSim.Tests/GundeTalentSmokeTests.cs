@@ -69,7 +69,7 @@ public class GundeTalentSmokeTests(ITestOutputHelper output)
     public void Carrion_Onslaught_Raises_Blood_Arc_Damage()
     {
         var (without, _, _) = Run(BaseTalents, 1, legendaryItemIds: [BloodyMess.HeadItemId]);
-        var (with, hero, gained) = Run(BaseTalents, 1, legendaryItemIds: [CarrionOnslaught.WrapsItemId]);
+        var (with, hero, gained) = Run(BaseTalents, 1, legendaryItemIds: [CarrionOnslaught.LegsItemId]);
         Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Legendary"));
         double before = without.AbilityDpsBreakdown.GetValueOrDefault("Blood Arc");
         double after = with.AbilityDpsBreakdown.GetValueOrDefault("Blood Arc");

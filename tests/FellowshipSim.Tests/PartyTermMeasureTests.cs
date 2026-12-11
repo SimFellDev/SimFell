@@ -31,7 +31,7 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
             using (var summary = WholeFight.ToDungeonFight(raw))
             {
                 var start = DateTimeOffset.FromUnixTimeMilliseconds((long)summary.RootElement.GetProperty("report_start_time").GetDouble()).UtcDateTime;
-                if (!GamePatch.Current.Covers(start, null)) continue;
+                if (!GamePatch.Current.Covers(start, null) || WholeFightFiles.DifficultyOf(summary) == null) continue;
             }
             var party = FightParty.Read(raw);
             var healer = party.Members.FirstOrDefault(m => GameHeroData.ByName(m.Hero)?.Role == Role.Healer);

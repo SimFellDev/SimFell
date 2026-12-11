@@ -17,6 +17,10 @@ cards show each problem on its own line of that text.
   its time limit is each fight's length and its pulls set the enemies. `SimProfile.SettingKeys` has the setting keys the
   text has, `dungeon` for the dungeon's lines. A missing setting is the `SimSettings` default, with
   `SimProfile.DefaultIterations` and `SimProfile.DefaultDurationSeconds`.
+- A missing `enemy_difficulty` is `FightOptions.DefaultEnemyDifficulty` (Eternal 38), and a dungeon's missing `difficulty`
+  is `DungeonProfile.DefaultDifficulty` (Eternal 14). On the scales of patch 5.2.0, 38 has the enemy damage nearest to the
+  default of the patch before (173.77 and 175.45), and 14 has the health scale nearest to the dungeon default of the
+  patch before (59.22 and 58.26).
 - A `party_member=` line starts a party member's block up to the next `party_member` line. The hero's lines go above the
   first.
 - `SimProfile.PatternSettings` is declared before `SimProfile.SettingNames`, because `SettingNames`' static initializer
@@ -37,4 +41,6 @@ cards show each problem on its own line of that text.
 
 - `src/FellowshipSim.Engine/SimProfile.cs`: `SimProfile`, `SimProfile.Format`, `SimProfile.SettingKeys`,
   `SimProfile.PatternSettings`, `SimProfile.SettingNames`, `SimProfile.Parse`, `SimProfile.Problems`
+- `src/FellowshipSim.Core/Engine/FightOptions.cs`: `FightOptions.DefaultEnemyDifficulty`
+- `src/FellowshipSim.Core/Dungeons/DungeonProfile.cs`: `DungeonProfile.DefaultDifficulty`
 - `src/FellowshipSim.Engine/SimProfileProblem.cs`: `SimProfileProblem.Line`

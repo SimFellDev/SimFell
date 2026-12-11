@@ -24,15 +24,16 @@ public class EnemySettingsTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void With_No_Line_The_Enemy_Difficulty_Is_47_And_No_Line_Is_Written()
+    public void With_No_Line_The_Enemy_Difficulty_Is_38_And_No_Line_Is_Written()
     {
         var profile = SimProfile.Parse(Character + "incoming_damage=true\n");
-        Assert.Equal(47, profile.Settings.EnemyDifficulty);
+        Assert.Equal(38, profile.Settings.EnemyDifficulty);
         Assert.DoesNotContain("enemy", profile.Format());
     }
 
     [Theory]
-    [InlineData("enemy_difficulty=20")]
+    [InlineData("enemy_difficulty=0")]
+    [InlineData("enemy_difficulty=51")]
     [InlineData("enemy_difficulty=x")]
     public void A_Bad_Enemy_Line_Is_A_Problem_Of_Its_Line(string line)
     {
@@ -74,8 +75,9 @@ public class EnemySettingsTests(ITestOutputHelper output)
         string? both = null;
         foreach (string path in WholeFightFiles.All())
         {
-            using var document = WholeFight.ToDungeonFight(File.ReadAllBytes(path));
-            if (DifficultyScaling.WithDifficulty(document.RootElement.GetProperty("fight").GetProperty("difficultyLevel").GetInt32()) == null) continue;
+            using var logged = WholeFight.ToDungeonFight(File.ReadAllBytes(path));
+            using var document = WholeFightFiles.AsEternal(logged);
+            if (WholeFightFiles.DifficultyOf(document) == null) continue;
             var dungeon = DungeonReader.FromFight(document.RootElement);
             files++;
             var groups = dungeon.Pulls.SelectMany(p => p.Groups).ToList();

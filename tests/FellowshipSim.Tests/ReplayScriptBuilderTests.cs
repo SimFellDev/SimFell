@@ -58,6 +58,25 @@ public class ReplayScriptBuilderTests
         Assert.Equal([(0.05, 7), (0.05, 8), (0.06, 7)], casts);
     }
 
+    [Theory]
+    [InlineData(1, 5, 1)]
+    [InlineData(1, 6, 1)]
+    [InlineData(47, 0, 47)]
+    [InlineData(1, 2, null)]
+    [InlineData(1, 0, null)]
+    [InlineData(82, 0, null)]
+    public void A_Replay_Has_The_Difficulty_Of_An_Eternal_Run_Alone(int level, int gameMode, int? difficulty)
+    {
+        var raw = Encoding.UTF8.GetBytes($$"""
+            { "report_code": "rf7qpV3tATCx86hN", "report_start_time": 1000,
+              "fight": { "id": 6, "name": "Wraithtide Vault", "startTime": 100, "endTime": 200, "friendlyPlayers": [1] },
+              "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Vigour" } ], "abilities": [] },
+              "events": [ { "timestamp": 100, "type": "dungeonstart", "level": {{level}}, "affixes": [], "gameMode": {{gameMode}} }, {{Combatant}},
+                { "timestamp": 110, "type": "cast", "sourceID": 1, "abilityGameID": 7 } ] }
+            """);
+        Assert.Equal(difficulty, ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, 1)).Difficulty);
+    }
+
     [Fact]
     public void A_Hit_On_An_Enemy_With_Greeds_Embrace_Has_No_Mitigated_Part()
     {

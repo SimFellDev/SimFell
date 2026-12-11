@@ -111,7 +111,7 @@ public static class HealthMeasure
             var compared = g.Where(p => p.Log.SumHolds).ToList();
             return new TakenRow(g.Key, g.First().Log.AbilityName, g.Count(), compared.Count, g.Count() - compared.Count,
                 compared.Sum(p => p.Log.Unmitigated - p.LogAfterMitigation), compared.Sum(p => p.Engine.Mitigated),
-                compared.Sum(p => p.Log.Absorbed), compared.Sum(p => p.Engine.Absorbed),
+                compared.Sum(p => p.LogAbsorbed), compared.Sum(p => p.Engine.Absorbed),
                 compared.Sum(p => p.LogAfterMitigation), compared.Sum(p => p.EngineAfterMitigation),
                 compared.Count(p => Math.Abs(p.EngineAfterMitigation - p.LogAfterMitigation) <= Math.Max(HitTolerance * p.LogAfterMitigation, 1.0)),
                 g.Count(p => p.ByLogRule),

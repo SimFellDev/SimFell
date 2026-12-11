@@ -1,6 +1,6 @@
 namespace FellowshipSim.Core.Customization.CommonAbilities;
 
-public class MajorInvisibility : Ability
+public class MajorInvisibility : RelicPower
 {
     public const int AbilityId = 1486;
     public const string AbilityName = "Major Invisibility";
@@ -10,9 +10,8 @@ public class MajorInvisibility : Ability
 
     public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, BuffSeconds);
 
-    public MajorInvisibility(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory.Relic)
+    public MajorInvisibility(Hero owner) : base(owner, AbilityId, AbilityName, CooldownSeconds)
     {
-        SetCooldown(CooldownSeconds);
         owner.OnDamageDealt += (in dmg) =>
         {
             if (!_cast || dmg.Target == null || dmg.Amount <= 0) return;

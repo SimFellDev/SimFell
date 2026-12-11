@@ -92,6 +92,12 @@ unless noted. Only the two Y4wpb2f3gc8LqJDX fights (22 September 2026) are from 
   0.5.0, by a set bonus before it): without it every pulse is above the engine's (gpfHLmTBrqcd3Zn4 fight 37,
   n7zxK8harZT2wjDB fight 9). It has no cast time since patch 0.4.5.0 (16 September 2026), and the game data still has
   one.
+- **Sundered Flesh:** the instant hit is logged as Sundering Flesh (effect 3209, damage ID 1003209). Each of the 163 hits
+  in 3 fights of patch 5.2.0 follows a Rend tick (109) or a Slaughter tick (54) of the same enemy within 50ms, and
+  deals the health the tick left plus 1; no enemy takes a second one (gzybx1wcBmLXnDYA fight 16, 85 hits;
+  dQH1AJv4PcWDwZtB fight 4, 54; H3bazpTR4G9MPFxy fight 6, 24). Blueprint GA_Gunde_Passive_Talent_InstantDeathFromDot
+  makes its check after each Rend or Slaughter tick and at no other time, so a Reaver's Edge hit does not set it off. The
+  bleed stays on the enemy and ticks on.
 - **Double Strike:** in melee both hits land with the cast; at range each lands after it at its own delay
   (Y4wpb2f3gc8LqJDX fight 25).
 - **Reaver's Edge:** crits, though the game data lists no Critical Strike for it.
@@ -114,27 +120,49 @@ unless noted. Only the two Y4wpb2f3gc8LqJDX fights (22 September 2026) are from 
   created on the ground near you", with Rising Spirit and a Spirit Point (game data ability 1522). Rising Spirit comes as the first hit of an ability that applies Rend lands, and 5 Blood Feathers
   come with it; their Owed in Blood stacks follow about 0.5s later (Y4wpb2f3gc8LqJDX fight 25 @ 24.978).
 - **Owed in Blood:** stacks last 90s (45s before patch 0.4.5.0). A pickup at 150 stacks is logged as a refresh with no
-  stacks. A replay follows the log's stacks; a sim picks up every feather 0.5s after it appears.
+  stacks. A replay follows the log's stacks and rolls no feathers; a sim picks up every feather 0.5s after it appears.
+- **Blood Feathers:** each Rend tick on each enemy rolls for a feather at a chance by the enemies with Gunde's Rend: 1,
+  0.5, 0.33, 0.25, 0.2, 0.1667, and 0.15 from 7 enemies (Blueprint GA_Gunde_Passive_DotTransfer_OrbDropper, rows
+  Gunde.DotTransfer.Orb.SpawnChanceAtTick.A to .G, build 27271866). The rolls are pseudo-random
+  (`ControlledRandomBool`): one sequence for the ticks, one for enemy deaths and one for Deep Rend. With Deep Rend and one
+  enemy with Rend, each tick first rolls 10% for 3 feathers, and the normal roll follows a failure. Any enemy's death
+  rolls 25%, with no test for Rend. At 20 feathers alive a group does not spawn; the death feather has no such test. A
+  feather counts until 0.5s after its pickup.
+- **Feathers in the logs:** pickups against Rend ticks by enemies with Rend, with Spirit Refunds and enemy deaths
+  (least squares over 10s, 39 fights). New-patch fights without Deep Rend (11 fights): 0.90, 0.48, 0.33, 0.23, 0.15, 0.16
+  and 0.12 a tick at 1 to 7 enemies; with it (19 fights) 1.06 at one enemy. A Spirit Refund is 5.0 and the death of an
+  enemy without Rend 0.25. The chances are about 1.0 to 0.8 of the game data's: a logged Gunde picks up fewer than he
+  spawns, and a sim picks up every one.
+- **Gunde's death:** it removes half of Owed in Blood's stacks, the removed half rounded up, and a last single stack
+  (Blueprint GA_Gunde_Passive_PerTargetAccumulatedBleed_Monitor, build 27271866: the tag `CharacterContext.Dead` on
+  Gunde, `PercentageOfStacksToRemoveOnDeath` 0.5). The log of each of 25 deaths agrees, in 12 fights of patch 5.2.0:
+  130 to 65 stacks, 9 to 4, 5 to 2, 83 to 41 and 1 to 0 (arTJYBCpFcg8nyPW fight 1, 2tFmjpRHqVLYQxy9 fight 7,
+  dTv63fPMLYhm4n8J fight 7, H3bazpTR4G9MPFxy fight 16). Bloodcraze keeps every stack (the tag
+  `Talents.Gunde.DotTransfer.NoRemovalOnDeath` of CAA_Gunde_Trait21); none of the 25 deaths has it. The Rend that the removed stacks saved stays in the buff: the
+  next Owed in Blood after 39 of 78 stacks went consumed 68 stacks for 109 more Rend stacks (arTJYBCpFcg8nyPW fight
+  4), and after 25 of 50 went 31 for 56 (H3bazpTR4G9MPFxy fight 16).
 
 ## Legendaries
 
-- **Carrion Onslaught** (Northlander's Wraps, item 5900; cnjfpzmD7ZXakMFH fight 33). The datamine's item names talent 765
-  and no power; the logs show Carrion Onslaught. Owed in Blood's cast grants effect 3256 (one stack) as it consumes its
+- **Carrion Onslaught** (Northlander's Wraps, item 5900; legendary power 793 since build 27271866; cnjfpzmD7ZXakMFH fight
+  33). Owed in Blood's cast grants effect 3256 (one stack) as it consumes its
   stacks. The next Blood Arc deals 1.2 + 0.02 per stack consumed times its damage (the replay's Blood Arc damage: 1.006
   of the log's with it, 0.866 without), and swaps 3256 for effect 3257 with a stack per Blood Feather to drop, a third
-  of the stacks consumed (84 -> 28, 51 -> 17, 80 -> 27). It drops 10 at once and 10 more every 2s.
+  of the stacks consumed (84 -> 28, 51 -> 17, 80 -> 27). It drops 10 at once and 10 more every 2s. The Blueprints of build
+  27271866 have the same multiplier, count and times (GA_Gunde_DotTransfer, GA_Gunde_InstantAoeWithBuff and the
+  OrbDropper): at least one feather, and effect 3257 has no duration, so it stays until its last feather. 150 stacks
+  drop 50 feathers over the text's 8s, and 250 drop 83 over 16s. A drop at 20 feathers alive spawns none and is spent. A
+  second Carrion Onslaught Blood Arc discards the feathers an earlier one still had to drop, and Gunde's death ends the
+  drops. Owed in Blood's maximum is 250 stacks and 250 Strengths of saved Rend (effect 3380, GE_Gunde_DotTransfer_SelfBuff
+  and BP_Gunde_DotTransfer_Orb). No log of patch 5.2.0 has the legendary.
 
 ## Unverified
 
-- Ancestral Instinct, Murder of Crows, Raven's Precision, Bloodcraze, Sundered Flesh and Massacre are built from their
+- Ancestral Instinct, Murder of Crows, Raven's Precision, Bloodcraze and Massacre are built from their
   tooltips and the game data. No log has confirmed them.
-- The chance of a Blood Feather per Rend tick has no game data; 0.15 is an estimate from fight 25.
 - Bloody Mess's extra spins come as far apart as the first three.
 - Carnage's reduction of Rupture's and Heart Splitter's cooldowns is in cooldown seconds. With Bloody Mess's cooldown
   recovery of 1.1, each cooldown ends (length - reduction) / 1.1 seconds after its cast.
-- **Sundered Flesh:** the instant hit is logged as Rend (Blueprint GA_Gunde_Passive_Talent_InstantDeathFromDot). Its
-  check runs after each Rend or Slaughter tick and at no other time, so a Reaver's Edge hit does not set it off. The
-  bleed stays on the enemy and ticks on, and an enemy with no health left takes no more Sundered Flesh hits.
 
 ## Not yet explained
 

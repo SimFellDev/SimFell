@@ -6,6 +6,7 @@ public partial class Kick : MaraAbility
     {
         SetCooldown(AbilityCooldown);
         IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
         IgnoresGcd = true;
         Interrupts = true;
     }

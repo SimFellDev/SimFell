@@ -82,7 +82,7 @@ internal static class PartyLevels
                 if (!h.Avoided) m.FormulaOutside += h.Unmitigated * ((h.Flags & EffectCalculationFlags.Armor) != 0 ? DamageTakenFormula.ArmorMultiplier(armor[h.Target]) : 1.0);
             }
             if (h.BeforeAbsorbs > 0) m.Hits.Add(((ms - start) / 1000, h.BeforeAbsorbs));
-            if (h.Avoided) continue;
+            if (h.Avoided || h.Immune) continue;
             if (h.Absorbed <= 0)
             {
                 m.Unabsorbed[0] += h.Unmitigated;

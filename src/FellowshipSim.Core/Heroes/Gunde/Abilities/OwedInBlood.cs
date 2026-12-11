@@ -7,6 +7,10 @@ public partial class OwedInBlood : GundeAbility
 
     public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, BuffSeconds, Constants.MaxStacks);
 
+    public AuraDef Held { get; private set; } = Buff;
+
+    public double StackShareLostOnDeath { get; set; } = Constants.PercentageOfStacksToRemoveOnDeath;
+
     public event Action<SimulationContext, EnemyTarget, int>? Spent;
 
     private (int Stacks, double Saved, SimTime At) _removed;
@@ -19,20 +23,33 @@ public partial class OwedInBlood : GundeAbility
         IgnoresGcd = true;
         owner.Auras.OnGained += (aura, before, now) =>
         {
-            if (aura.Def != Buff) return;
+            if (aura.Key != Buff.Key) return;
             double strength = owner.PrimaryAttribute(now);
-            _saved = SavedAfterPickup(_saved, Math.Max(0, aura.Stacks - before), strength);
+            _saved = SavedAfterPickup(before == 0 ? 0.0 : _saved, Math.Max(0, aura.Stacks - before), strength, Held.MaxStacks);
         };
         owner.Auras.OnRemoved += (aura, now) =>
         {
-            if (aura.Def != Buff) return;
+            if (aura.Key != Buff.Key) return;
             _removed = (aura.Stacks, _saved, now);
             _saved = 0.0;
         };
     }
 
-    public static double SavedAfterPickup(double saved, int stacks, double strength) =>
-        Math.Min(Constants.MaxStacks * strength, saved + stacks * strength);
+    public static double SavedAfterPickup(double saved, int stacks, double strength, int maxStacks) =>
+        Math.Min(maxStacks * strength, saved + stacks * strength);
+
+    public void RaiseMaxStacks(int maxStacks)
+    {
+        Gunde.SituationalAuras.Remove(Held);
+        Held = Buff.WithMaxStacks(maxStacks);
+        Gunde.SituationalAuras.Add(Held);
+    }
+
+    internal void LoseStacksOnDeath(SimTime now)
+    {
+        int lost = (int)Math.Floor(Gunde.Auras.GetStacks(Buff, now) * StackShareLostOnDeath + 0.5);
+        if (lost > 0) Gunde.Auras.ConsumeStack(Buff, now, lost);
+    }
 
     private double Saved(SimTime now) =>
         Gunde.Auras.GetStacks(Buff, now) > 0 ? _saved : _removed.At == now ? _removed.Saved : 0.0;

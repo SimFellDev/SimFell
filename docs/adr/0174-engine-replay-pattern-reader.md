@@ -26,9 +26,9 @@ Over the 41 whole-fight files of patch 0.5.1.0 (`tools/measure-damage-pattern.cs
   (`WholeFight.ToDungeonFight`'s `enemy_contacts` and `enemy_deaths`). Time in combat of a Boss-rank creature is phase
   boss; any other is phase trash.
 - Thorns (`IncomingHitTerms.ThornsAbilityId`) is left out.
-- A hit's base amount is its `unmitigatedAmount` over `DifficultyLevel.Damage`. Misses, dodges and parries (hitType 0, 7
+- A hit's base amount is its `unmitigatedAmount` over `DifficultyLevel.Damage` (`LoggedDifficulty.Of`, ADR 0388). Misses, dodges and parries (hitType 0, 7
   and 8) count in the group's rate at the mean base amount of that ability's landed hits on the member. Crits (hitType 2)
-  count in the rate and not in the amount's median.
+  count in the rate and not in the amount's median. An immune hit (hitType 10) counts at its own base amount.
 - School and preset come from `IncomingHitTerms.CreatureHitOf`, else `IncomingHitTerms.LogRule`: ability type 1024 is
   magic `EnemyMagicalDirect`, a physical tick `EnemyPhysicalOT`, a physical ability avoided on the member
   `EnemyPhysicalAutoAttack`, a physical ability blocked `EnemyPhysicalDirect`, any other `EnemyPhysicalArea`.

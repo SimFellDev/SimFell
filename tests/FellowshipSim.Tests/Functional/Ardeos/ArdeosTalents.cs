@@ -112,8 +112,8 @@ public class ArdeosTalents
     }
 
     [Theory]
-    [InlineData(false, 0.0)]
-    [InlineData(true, 200.0)]
+    [InlineData(false, 200.0)]
+    [InlineData(true, 400.0)]
     public void Burning_Initiative_Starts_The_Fight_With_2_Burning_Embers(bool burningInitiative, double cinders)
     {
         var f = StepFights.Ardeos(talents: burningInitiative ? [BurningInitiative.TalentId] : null);

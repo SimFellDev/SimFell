@@ -129,30 +129,34 @@ public class RelicPowerAndEnchantTests
     }
 
     [Fact]
-    public void The_Beetle_Takes_30_Percent_Off_A_Hit_Of_40_Percent_Of_Max_Health_Or_More_Once_In_20_Seconds()
+    public void The_Beetle_Takes_25_Percent_Off_A_Hit_Above_40_Percent_Of_Max_Health_Once_In_20_Seconds()
     {
         var (ctx, enemy) = Fight(0, TheBeetle.ProtectiveEnchantId);
         var member = ctx.HeroMember;
         double max = member.Health.Max;
         Assert.Equal(0.4, TheBeetle.MaxHealthShare);
-        Assert.Equal(0.3, TheBeetle.DamageReduction);
+        Assert.Equal(0.25, TheBeetle.DamageReduction);
         Assert.Equal(20, TheBeetle.CooldownSeconds);
 
         var under = ctx.DealDamageTo(member, Hit(enemy, 0.39 * max));
         Assert.Equal(0.39 * max, under.Amount, 6);
         member.Health.Restore(max, ctx);
 
-        var over = ctx.DealDamageTo(member, Hit(enemy, 0.4 * max));
-        Assert.Equal(0.28 * max, over.Amount, 6);
-        Assert.Equal(0.12 * max, over.Absorbed, 6);
-        Assert.Equal(0.4 * max, over.Unmitigated, 6);
+        var at = ctx.DealDamageTo(member, Hit(enemy, 0.4 * max));
+        Assert.Equal(0.4 * max, at.Amount, 6);
+        member.Health.Restore(max, ctx);
+
+        var over = ctx.DealDamageTo(member, Hit(enemy, 0.44 * max));
+        Assert.Equal(0.33 * max, over.Amount, 6);
+        Assert.Equal(0.11 * max, over.Absorbed, 6);
+        Assert.Equal(0.44 * max, over.Unmitigated, 6);
         member.Health.Restore(max, ctx);
 
         ctx.RunUntil(SimTime.FromSeconds(19.9));
         Assert.Equal(0.5 * max, ctx.DealDamageTo(member, Hit(enemy, 0.5 * max)).Amount, 6);
         member.Health.Restore(max, ctx);
         ctx.RunUntil(SimTime.FromSeconds(20.1));
-        Assert.Equal(0.35 * max, ctx.DealDamageTo(member, Hit(enemy, 0.5 * max)).Amount, 6);
+        Assert.Equal(0.375 * max, ctx.DealDamageTo(member, Hit(enemy, 0.5 * max)).Amount, 6);
     }
 
     [Fact]
@@ -201,10 +205,10 @@ public class RelicPowerAndEnchantTests
     }
 
     [Fact]
-    public void The_Shadow_Adds_10_Percent_Magic_Damage_Reduction()
+    public void The_Gryphon_Adds_10_Percent_Magic_Damage_Reduction()
     {
-        var (ctx, enemy) = Fight(0, TheShadow.ProtectiveEnchantId);
-        Assert.Equal(0.1, TheShadow.Constants.PerkPassiveIncreasedIncomingMagicDamageAdditionalReduction);
+        var (ctx, enemy) = Fight(0, TheGryphon.ProtectiveEnchantId);
+        Assert.Equal(0.1, TheGryphon.Constants.PerkPassiveIncreasedIncomingMagicDamageAdditionalReduction);
 
         Assert.Equal(900, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, school: DamageSchool.Magic)).Amount, 6);
         Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, school: DamageSchool.Physical)).Amount, 6);

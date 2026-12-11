@@ -113,7 +113,7 @@ public class CliOptionsTests
     [Fact]
     public async Task An_Import_Has_The_Fights_Dungeon_Party_And_Pattern_With_The_Options()
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
+        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "PCyzqnLDHxkdfwFB_fight15.raw.json");
         if (!File.Exists(path)) return;
         byte[] raw = File.ReadAllBytes(path);
         var xavian = Engine.Replay.FightParty.Read(raw).Members.Single(m => m.Hero == "Xavian");

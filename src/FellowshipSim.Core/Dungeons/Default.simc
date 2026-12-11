@@ -1,5 +1,4 @@
 dungeon=Default
-difficulty=10
 time_limit=1800
 pull.1=/count=4,name="Coldbrine Fiend",spirit_points=3,hit_points=7857.38
 pull.1+=/count=1,name="Eldrin Chronomancer",spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability="Temporal Manipulation",cooldown=30,cast_time=2

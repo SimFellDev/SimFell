@@ -19,7 +19,7 @@ public class WholeFightTests(ITestOutputHelper output)
             using var document = WholeFight.ToDungeonFight(File.ReadAllBytes(path));
             string name = Path.GetFileName(path);
             int level = document.RootElement.GetProperty("fight").GetProperty("difficultyLevel").GetInt32();
-            if (DifficultyScaling.WithDifficulty(level) == null)
+            if (WholeFightFiles.DifficultyOf(document) == null)
             {
                 notEternal.Add($"{name} (level {level})");
                 Assert.Throws<ArgumentException>(() => DungeonReader.FromFight(document.RootElement));
@@ -47,7 +47,7 @@ public class WholeFightTests(ITestOutputHelper output)
         foreach (string path in files)
         {
             using var whole = WholeFight.ToDungeonFight(File.ReadAllBytes(path));
-            if (DifficultyScaling.WithDifficulty(whole.RootElement.GetProperty("fight").GetProperty("difficultyLevel").GetInt32()) == null) continue;
+            if (WholeFightFiles.DifficultyOf(whole) == null) continue;
             var wholeEnemies = Enemies(DungeonReader.FromFight(whole.RootElement));
             foreach (string slicePath in WholeFightFiles.SlicesOf(path))
             {

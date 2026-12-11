@@ -123,7 +123,7 @@ public class HealerPartyTests
     private static MonteCarloResult HealerDungeon(string pulls, Action<SimulationContext> schedule, IReadOnlyList<PartyMemberSpec> party,
         double startingSpirit = 0, int iterations = 1)
     {
-        var dungeon = DungeonProfile.Parse($"dungeon=Test\ndifficulty=0\ntime_limit=600\n{pulls}");
+        var dungeon = DungeonProfile.Parse($"dungeon=Test\ndifficulty=1\ntime_limit=600\n{pulls}");
         var sim = new MonteCarloSimulator(() =>
         {
             var hero = HeroImporter.Import(new CharacterBuild { Hero = "Vigour" });

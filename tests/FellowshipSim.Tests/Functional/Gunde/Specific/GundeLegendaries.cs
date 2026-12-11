@@ -111,7 +111,7 @@ public class GundeLegendaries
     [Fact]
     public void Owed_In_Blood_Gives_Carrion_Onslaught_For_12_Seconds()
     {
-        var f = StepFights.Gunde(legendaries: [CarrionOnslaught.WrapsItemId]);
+        var f = StepFights.Gunde(legendaries: [CarrionOnslaught.LegsItemId]);
         f.Apply(OwedInBlood.Buff, stacks: 10);
 
         f.Cast<OwedInBlood>();
@@ -131,7 +131,7 @@ public class GundeLegendaries
     {
         double BloodArcHit(int stacks)
         {
-            var f = StepFights.Gunde(legendaries: [CarrionOnslaught.WrapsItemId]).WithoutDamageSpread();
+            var f = StepFights.Gunde(legendaries: [CarrionOnslaught.LegsItemId]).WithoutDamageSpread();
             if (stacks > 0) f.Apply(OwedInBlood.Buff, stacks: stacks);
 
             if (stacks > 0) f.Cast<OwedInBlood>();
@@ -146,7 +146,7 @@ public class GundeLegendaries
     [Fact]
     public void Carrion_Onslaught_Is_Used_Up_By_The_Next_Blood_Arc()
     {
-        var f = StepFights.Gunde(legendaries: [CarrionOnslaught.WrapsItemId]).WithoutDamageSpread();
+        var f = StepFights.Gunde(legendaries: [CarrionOnslaught.LegsItemId]).WithoutDamageSpread();
         f.Apply(OwedInBlood.Buff, stacks: 10);
 
         f.Cast<OwedInBlood>();
@@ -165,9 +165,12 @@ public class GundeLegendaries
     [InlineData(84, 28)]
     [InlineData(80, 27)]
     [InlineData(51, 17)]
+    [InlineData(1, 1)]
+    [InlineData(4, 1)]
+    [InlineData(5, 2)]
     public void Carrion_Onslaught_Blood_Arc_Drops_A_Feather_Per_Third_Stack_Consumed(int stacks, int feathers)
     {
-        var f = StepFights.Gunde(legendaries: [CarrionOnslaught.WrapsItemId]);
+        var f = StepFights.Gunde(legendaries: [CarrionOnslaught.LegsItemId]);
         f.ForceProcs(key => key == FellowshipSim.Core.Heroes.Gunde.Gunde.FeatherProcKey ? false : null);
         f.Apply(OwedInBlood.Buff, stacks: stacks);
 
@@ -180,10 +183,97 @@ public class GundeLegendaries
         check.Equal(feathers, f.Stacks(OwedInBlood.Buff));
     }
 
+    [Theory]
+    [InlineData(false, 150)]
+    [InlineData(true, 250)]
+    public void Carrion_Onslaught_Raises_The_Maximum_Stacks_Of_Owed_In_Blood_From_150_To_250(bool legendary, int max)
+    {
+        var f = StepFights.Gunde(legendaries: legendary ? [CarrionOnslaught.LegsItemId] : null);
+
+        ((FellowshipSim.Core.Heroes.Gunde.Gunde)f.Hero).CollectFeathers(f.Context, 300);
+        f.Wait(1);
+        Assert.Equal(max, f.Stacks(OwedInBlood.Buff));
+        f.Cast<OwedInBlood>();
+
+        Assert.Equal(max * f.Hero.PrimaryAttribute(f.Now), ((FellowshipSim.Core.Heroes.Gunde.Gunde)f.Hero).Rend.RawTotal(f.Enemy), 3);
+    }
+
+    [Fact]
+    public void Carrion_Onslaught_Has_250_Stacks_Drop_83_Feathers_Over_16_Seconds()
+    {
+        var f = StepFights.Gunde(legendaries: [CarrionOnslaught.LegsItemId]);
+        f.ForceProcs(key => key == FellowshipSim.Core.Heroes.Gunde.Gunde.FeatherProcKey ? false : null);
+        ((FellowshipSim.Core.Heroes.Gunde.Gunde)f.Hero).CollectFeathers(f.Context, 300);
+        f.Wait(1);
+
+        f.Cast<OwedInBlood>();
+        f.Cast<BloodArc>();
+        double arc = f.CompletedAt("Blood Arc");
+
+        using var check = new Checks(f);
+        f.WaitUntil(arc + 16.0 - 0.1);
+        check.Equal(3, f.Stacks(CarrionOnslaught.Feathers));
+        f.WaitUntil(arc + 16.0 + 0.1);
+        check.False(f.Has(CarrionOnslaught.Feathers));
+        f.Wait(1);
+        check.Equal(83, f.Stacks(OwedInBlood.Buff));
+    }
+
+    [Fact]
+    public void Carrion_Onslaughts_Next_Blood_Arc_Replaces_The_Feathers_Left()
+    {
+        var f = StepFights.Gunde(legendaries: [CarrionOnslaught.LegsItemId]);
+        f.ForceProcs(key => key == FellowshipSim.Core.Heroes.Gunde.Gunde.FeatherProcKey ? false : null);
+        ((FellowshipSim.Core.Heroes.Gunde.Gunde)f.Hero).CollectFeathers(f.Context, 300);
+        f.Wait(1);
+        f.Cast<OwedInBlood>();
+        f.Cast<BloodArc>();
+        double firstArc = f.CompletedAt("Blood Arc");
+        f.WaitUntil(firstArc + 8.5);
+        f.Cast<OwedInBlood>();
+        int consumed = 50;
+        f.CastWhenReady("Blood Arc");
+        double secondArc = f.CompletedAt("Blood Arc");
+
+        using var check = new Checks(f);
+        check.Equal((int)Math.Round(consumed / 3.0) - 10, f.Stacks(CarrionOnslaught.Feathers));
+        f.WaitUntil(secondArc + 2.0 - 0.1);
+        check.Equal((int)Math.Round(consumed / 3.0) - 10, f.Stacks(CarrionOnslaught.Feathers));
+        f.WaitUntil(secondArc + 2.0 + 0.1);
+        check.False(f.Has(CarrionOnslaught.Feathers));
+    }
+
+    [Fact]
+    public void Carrion_Onslaught_Spends_A_Drop_While_20_Feathers_Are_Alive()
+    {
+        var f = StepFights.Gunde(legendaries: [CarrionOnslaught.LegsItemId]);
+        f.ForceProcs(key => key == FellowshipSim.Core.Heroes.Gunde.Gunde.FeatherProcKey ? false : null);
+        f.Apply(OwedInBlood.Buff, stacks: 84);
+
+        f.Cast<OwedInBlood>();
+        ((FellowshipSim.Core.Heroes.Gunde.Gunde)f.Hero).CollectFeathers(f.Context, 20);
+        f.Cast<BloodArc>();
+        bool waitingAfterFirstDrop = f.Stacks(CarrionOnslaught.Feathers) == 18;
+        f.Wait(6.0);
+
+        using var check = new Checks(f);
+        check.True(waitingAfterFirstDrop);
+        check.Equal(20 + 18, f.Stacks(OwedInBlood.Buff));
+    }
+
+    [Fact]
+    public void Carrion_Onslaught_Is_Legendary_Power_793()
+    {
+        var legendary = new CarrionOnslaught();
+
+        Assert.Equal(793, legendary.LegendaryPowerId);
+        Assert.Equal([5900], legendary.ItemIds);
+    }
+
     [Fact]
     public void Carrion_Onslaught_Drops_10_Feathers_At_Once_Then_10_Every_2_Seconds()
     {
-        var f = StepFights.Gunde(legendaries: [CarrionOnslaught.WrapsItemId]);
+        var f = StepFights.Gunde(legendaries: [CarrionOnslaught.LegsItemId]);
         f.ForceProcs(key => key == FellowshipSim.Core.Heroes.Gunde.Gunde.FeatherProcKey ? false : null);
         f.Apply(OwedInBlood.Buff, stacks: 84);
 

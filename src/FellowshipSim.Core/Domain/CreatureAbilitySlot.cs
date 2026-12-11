@@ -16,6 +16,8 @@ public sealed record CreatureAbilitySlot
 
     public int DifficultyUnlocked { get; init; }
 
+    public string? RequiredPinnacleTier { get; init; }
+
     public bool Interruptible { get; init; }
 
     public bool EnabledByDefault { get; init; } = true;

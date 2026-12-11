@@ -60,7 +60,7 @@ public class CreatureAbilityTests
     {
         var crush = Slot(128, 609);
         Assert.Equal(2, crush.Priority);
-        Assert.Equal(19, crush.DifficultyUnlocked);
+        Assert.Equal(7, crush.DifficultyUnlocked);
         Assert.False(crush.Interruptible);
         Assert.False(crush.CastInterruptible);
         Assert.Equal(SlotTimer.Between(9, 22), crush.InitialCooldown);
@@ -113,7 +113,7 @@ public class CreatureAbilityTests
     {
         var keelhaul = Slot(125, 1763);
         Assert.Equal(9, keelhaul.Priority);
-        Assert.Equal(19, keelhaul.DifficultyUnlocked);
+        Assert.Equal(7, keelhaul.DifficultyUnlocked);
         Assert.Equal(15, keelhaul.InitialCooldown.Minimum);
         Assert.Equal(15, keelhaul.InitialCooldown.Maximum);
         Assert.Equal(40, keelhaul.Cooldown.Minimum);
@@ -145,14 +145,14 @@ public class CreatureAbilityTests
     }
 
     [Fact]
-    public void The_Dungeon_Creatures_Have_738_Slots_Of_682_Abilities()
+    public void The_Dungeon_Creatures_Have_737_Slots_Of_681_Abilities()
     {
         var slots = DungeonCreatures.SelectMany(c => c.Abilities).ToList();
         Assert.Equal(195, DungeonCreatures.Count());
-        Assert.Equal(738, slots.Count);
-        Assert.Equal(682, slots.Select(s => s.AbilityId).Distinct().Count());
+        Assert.Equal(737, slots.Count);
+        Assert.Equal(681, slots.Select(s => s.AbilityId).Distinct().Count());
         var byActivation = slots.GroupBy(s => s.Activation).ToDictionary(g => g.Key, g => g.Count());
-        Assert.Equal(619, byActivation[CreatureActivation.TimerBased]);
+        Assert.Equal(618, byActivation[CreatureActivation.TimerBased]);
         Assert.Equal(69, byActivation[CreatureActivation.Passive]);
         Assert.Equal(24, byActivation[CreatureActivation.Manual]);
         Assert.Equal(17, byActivation[CreatureActivation.OnDeath]);
@@ -160,18 +160,35 @@ public class CreatureAbilityTests
         Assert.Equal(3, byActivation[CreatureActivation.ChargeBased]);
         Assert.Equal(1, byActivation[CreatureActivation.Timeline]);
         var unlocked = slots.Where(s => s.DifficultyUnlocked > 0).GroupBy(s => s.DifficultyUnlocked).ToDictionary(g => g.Key, g => g.Count());
-        Assert.Equal(96, unlocked[19]);
-        Assert.Equal(1, unlocked[35]);
-        Assert.Equal(2, unlocked[41]);
+        Assert.Equal(96, unlocked[7]);
+        Assert.Single(unlocked);
+        var pinnacle = slots.Where(s => s.RequiredPinnacleTier != null).GroupBy(s => s.RequiredPinnacleTier!).ToDictionary(g => g.Key, g => g.Count());
+        Assert.Equal(1, pinnacle["Hard"]);
+        Assert.Equal(2, pinnacle["Nightmare"]);
+        Assert.Equal(2, pinnacle.Count);
+    }
+
+    [Fact]
+    public void Vein_Seeds_And_Blood_Orbs_Require_A_Pinnacle_Tier()
+    {
+        var veinSeeds = Slot(319, 2032);
+        Assert.Equal("Vein Seeds", veinSeeds.AbilityName);
+        Assert.Equal("Hard", veinSeeds.RequiredPinnacleTier);
+        Assert.Equal(0, veinSeeds.DifficultyUnlocked);
+        var bloodOrbs = GameCreatures.ById(321)!.Abilities.Where(s => s.AbilityId == 2304).ToList();
+        Assert.Equal(["Default Combat", "Final Phase"], bloodOrbs.Select(s => s.PhaseName).Order());
+        Assert.All(bloodOrbs, s => Assert.Equal("Nightmare", s.RequiredPinnacleTier));
+        Assert.All(bloodOrbs, s => Assert.Equal(0, s.DifficultyUnlocked));
+        Assert.Null(Slot(128, 609).RequiredPinnacleTier);
     }
 
     [Fact]
     public void The_Abilities_Of_The_Dungeon_Creatures_Have_Their_Target_Policies_And_Interrupt_Flags()
     {
         var abilities = DungeonCreatures.SelectMany(c => c.Abilities).GroupBy(s => s.AbilityId).Select(g => g.First()).ToList();
-        Assert.Equal(190, abilities.Count(a => a.Target == null));
-        Assert.Equal(97, abilities.Count(a => a.CastInterruptible == true));
-        Assert.Equal(51, abilities.Count(a => a.ChangeTargetOnTaunt));
+        Assert.Equal(189, abilities.Count(a => a.Target == null));
+        Assert.Equal(99, abilities.Count(a => a.CastInterruptible == true));
+        Assert.Equal(52, abilities.Count(a => a.ChangeTargetOnTaunt));
         Assert.Equal(0, abilities.Count(a => a.Target?.ThreatMode == CreatureThreatMode.ThreatSortedPreferNonHighestThreat));
         Assert.Equal(1, GameCreatures.All.SelectMany(c => c.Abilities)
             .Where(s => s.Target?.ThreatMode == CreatureThreatMode.ThreatSortedPreferNonHighestThreat).Select(s => s.AbilityId).Distinct().Count());
@@ -251,7 +268,8 @@ public class CreatureAbilityTests
     [Fact]
     public void The_Preset_Table_Has_Every_Row_Of_The_Game_Data()
     {
-        Assert.Equal(27, EffectCalculationPresets.All.Count);
+        Assert.Equal(28, EffectCalculationPresets.All.Count);
+        Assert.Equal(EffectCalculationPresets.HeroPhysicalDirect.Flags & ~EffectCalculationFlags.Crit, EffectCalculationPresets.HeroPhysicalDirectNoCrit.Flags);
         Assert.Equal(EffectCalculationFlags.None, EffectCalculationPresets.Empty.Flags);
         Assert.Equal(EffectCalculationFlags.None, EffectCalculationPresets.FlatTrue.Flags);
         Assert.Equal(0, EffectCalculationPresets.FlatTrue.DefaultSpread);
@@ -270,59 +288,76 @@ public class CreatureAbilityTests
     }
 
     [Fact]
-    public void The_Damage_Scale_Is_The_Game_Datas_At_1_And_21_To_52()
+    public void The_Damage_Scale_Is_The_Game_Datas_At_1_To_50()
     {
-        Assert.Equal(1.31, DifficultyScaling.WithDifficulty(1)!.Damage);
-        Assert.Equal(32.5, DifficultyScaling.WithDifficulty(21)!.Damage);
-        Assert.Equal(175.45, DifficultyScaling.WithDifficulty(47)!.Damage);
-        Assert.Equal(226.36, DifficultyScaling.WithDifficulty(47)!.Health);
-        Assert.Equal(242.65, DifficultyScaling.WithDifficulty(52)!.Damage);
-        Assert.Equal(33, DifficultyScaling.Levels.Count);
-        Assert.Null(DifficultyScaling.WithDifficulty(2));
-        Assert.Null(DifficultyScaling.WithDifficulty(20));
-        Assert.Equal(2.97 * 120 * 175.45, 2.97 * GameCreatures.ById(128)!.Strength * DifficultyScaling.WithDifficulty(47)!.Damage);
+        Assert.Equal(2.6, DifficultyScaling.WithDifficulty(1)!.Damage);
+        Assert.Equal(77.24, DifficultyScaling.WithDifficulty(21)!.Damage);
+        Assert.Equal(266.94, DifficultyScaling.WithDifficulty(47)!.Damage);
+        Assert.Equal(394.28787, DifficultyScaling.WithDifficulty(47)!.Health);
+        Assert.Equal(308, DifficultyScaling.WithDifficulty(50)!.Damage);
+        Assert.Equal(50, DifficultyScaling.Levels.Count);
+        Assert.Null(DifficultyScaling.WithDifficulty(0));
+        Assert.Null(DifficultyScaling.WithDifficulty(51));
+        Assert.Equal(2.97 * 120 * 266.94, 2.97 * GameCreatures.ById(128)!.Strength * DifficultyScaling.WithDifficulty(47)!.Damage);
     }
 
     [Fact]
-    public void The_Generated_Difficulty_Levels_Are_The_Hand_Written_Levels_Of_Before()
+    public void The_Difficulty_Levels_Are_Eternal_1_To_50_With_The_Game_Datas_Scales()
     {
-        (int Eternal, int Difficulty, string Label, double Health, double Damage)[] before =
+        (int Eternal, int Difficulty, string Label, double Health, double Damage)[] levels =
         [
-            (0, 1, "Base", 1.31, 1.31),
-            (1, 21, "Eternal 1", 32.5, 32.5),
-            (2, 22, "Eternal 2", 34.68, 34.68),
-            (3, 23, "Eternal 3", 37, 37),
-            (4, 24, "Eternal 4", 39.48, 39.48),
-            (5, 25, "Eternal 5", 42.13, 42.13),
-            (6, 26, "Eternal 6", 44.95, 44.95),
-            (7, 27, "Eternal 7", 47.96, 47.96),
-            (8, 28, "Eternal 8", 51.17, 51.17),
-            (9, 29, "Eternal 9", 54.6, 54.6),
-            (10, 30, "Eternal 10", 58.26, 58.26),
-            (11, 31, "Eternal 11", 62.16, 62.16),
-            (12, 32, "Eternal 12", 66.33, 66.33),
-            (13, 33, "Eternal 13", 70.77, 70.77),
-            (14, 34, "Eternal 14", 75.51, 75.51),
-            (15, 35, "Eternal 15", 80.57, 80.57),
-            (16, 36, "Eternal 16", 85.97, 85.97),
-            (17, 37, "Eternal 17", 93.88, 91.73),
-            (18, 38, "Eternal 18", 102.52, 97.88),
-            (19, 39, "Eternal 19", 111.95, 104.43),
-            (20, 40, "Eternal 20", 122.25, 111.43),
-            (21, 41, "Eternal 21", 133.49, 118.9),
-            (22, 42, "Eternal 22", 145.78, 126.86),
-            (23, 43, "Eternal 23", 159.19, 135.36),
-            (24, 44, "Eternal 24", 173.83, 144.43),
-            (25, 45, "Eternal 25", 189.82, 154.11),
-            (26, 46, "Eternal 26", 207.29, 164.43),
-            (27, 47, "Eternal 27", 226.36, 175.45),
-            (28, 48, "Eternal 28", 247.18, 187.21),
-            (29, 49, "Eternal 29", 269.93, 199.75),
-            (30, 50, "Eternal 30", 294.76, 213.13),
-            (31, 51, "Eternal 31", 321.88, 227.41),
-            (32, 52, "Eternal 32", 351.49, 242.65),
+            (1, 1, "Eternal 1", 2.6, 2.6),
+            (2, 2, "Eternal 2", 4.66, 4.66),
+            (3, 3, "Eternal 3", 10.49, 10.49),
+            (4, 4, "Eternal 4", 14.47, 14.47),
+            (5, 5, "Eternal 5", 22.98, 22.98),
+            (6, 6, "Eternal 6", 37.37, 37.37),
+            (7, 7, "Eternal 7", 39.61, 39.61),
+            (8, 8, "Eternal 8", 41.952232, 41.55),
+            (9, 9, "Eternal 9", 44.432964, 43.57),
+            (10, 10, "Eternal 10", 47.060387, 45.7),
+            (11, 11, "Eternal 11", 49.843174, 47.94),
+            (12, 12, "Eternal 12", 52.790516, 50.28),
+            (13, 13, "Eternal 13", 55.91214, 52.73),
+            (14, 14, "Eternal 14", 59.218353, 55.31),
+            (15, 15, "Eternal 15", 62.720074, 58.01),
+            (16, 16, "Eternal 16", 66.428856, 60.85),
+            (17, 17, "Eternal 17", 70.35695, 63.82),
+            (18, 18, "Eternal 18", 74.51731, 66.94),
+            (19, 19, "Eternal 19", 78.9237, 70.21),
+            (20, 20, "Eternal 20", 83.59064, 73.64),
+            (21, 21, "Eternal 21", 88.53354, 77.24),
+            (22, 22, "Eternal 22", 93.76874, 81.01),
+            (23, 23, "Eternal 23", 99.31349, 84.97),
+            (24, 24, "Eternal 24", 105.186134, 89.12),
+            (25, 25, "Eternal 25", 111.40603, 93.47),
+            (26, 26, "Eternal 26", 117.99372, 98.04),
+            (27, 27, "Eternal 27", 124.97096, 102.83),
+            (28, 28, "Eternal 28", 132.36078, 107.85),
+            (29, 29, "Eternal 29", 140.18758, 113.12),
+            (30, 30, "Eternal 30", 148.4772, 118.65),
+            (31, 31, "Eternal 31", 157.257, 124.44),
+            (32, 32, "Eternal 32", 166.55597, 130.52),
+            (33, 33, "Eternal 33", 176.4048, 136.9),
+            (34, 34, "Eternal 34", 186.83603, 143.59),
+            (35, 35, "Eternal 35", 197.88406, 150.6),
+            (36, 36, "Eternal 36", 209.5854, 157.96),
+            (37, 37, "Eternal 37", 221.97868, 165.68),
+            (38, 38, "Eternal 38", 235.10478, 173.77),
+            (39, 39, "Eternal 39", 249.00708, 182.26),
+            (40, 40, "Eternal 40", 263.73145, 191.16),
+            (41, 41, "Eternal 41", 279.32648, 200.5),
+            (42, 42, "Eternal 42", 295.84372, 210.3),
+            (43, 43, "Eternal 43", 313.33762, 220.57),
+            (44, 44, "Eternal 44", 331.866, 231.35),
+            (45, 45, "Eternal 45", 351.49, 242.65),
+            (46, 46, "Eternal 46", 372.2744, 254.5),
+            (47, 47, "Eternal 47", 394.28787, 266.94),
+            (48, 48, "Eternal 48", 417.603, 279.98),
+            (49, 49, "Eternal 49", 442.29684, 293.66),
+            (50, 50, "Eternal 50", 468.45087, 308),
         ];
-        Assert.Equal(before, DifficultyScaling.Levels.Select(l => (l.Eternal, l.Difficulty, l.Label, l.Health, l.Damage)));
+        Assert.Equal(levels, DifficultyScaling.Levels.Select(l => (l.Eternal, l.Difficulty, l.Label, l.Health, l.Damage)));
     }
 
     [Fact]
@@ -363,8 +398,6 @@ public class CreatureAbilityTests
         Assert.Equal(1728, DungeonModifierScales.StormShieldBaseDamage);
         Assert.Equal(650, DungeonModifierScales.MeteorRainMeteorFlatDamage);
         Assert.Equal(2000, DungeonModifierScales.AnomalousOrbsOrbDetonateDamage);
-        Assert.Equal(19, DungeonModifierScales.AbilityUnlockLevel);
-        Assert.Equal(35, DungeonModifierScales.AbilityUnlockPinnacleHard);
-        Assert.Equal(41, DungeonModifierScales.AbilityUnlockPinnacleUltimate);
+        Assert.Equal(7, DungeonModifierScales.AbilityUnlockLevel);
     }
 }

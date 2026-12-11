@@ -14,8 +14,7 @@ Status: Accepted
 - Anomalous Orbs have six Residue colours. Twelve orbs dying together give each colour more than three stacks, and the
   colour's cap (`AnomalousResidueMaxStacks`) alone holds each at three.
 - The engine reports a cast as it completes. A cast begun before a pull ends completes up to one cast time later.
-- Deathless Katrine's logged health at Eternal 27 is 6,581,643: the game data health 29,075.305 times the Eternal 27 health
-  scale 226.36.
+- Deathless Katrine's game data health is 29,075.305, and the Eternal 27 health scale is 124.97096.
 - Al'zerac's Shackle's Freeze lasts 3 s (weapon power 348) and its Slow 15 s.
 - A web worker sends each `MonteCarloChunk` through JSON. A sim's settings, the dungeon's values among them, go through
   JSON with the rest of the `DungeonProfile`.
@@ -35,7 +34,7 @@ Status: Accepted
   orbs at 10 s and expects each colour at 1 to `AnomalousResidueMaxStacks` stacks.
 - `DungeonTests.CastTime` (2.5 s) is the time past a pull's end within which a cast completes.
 - `DungeonTests.An_Enemy_Has_Its_Hit_Points_Times_The_Difficulty_Health_Scale` gives Deathless Katrine 29,075.305 hit
-  points at Eternal 27 and expects 6,581,643 max health.
+  points at Eternal 27 and expects 29,075.305 x 124.97096 max health.
 - `DungeonTests.An_Enemy_Keeps_Its_Shackle_Slow_Ticks_After_Its_Pull_Duration` ends the pull
   `AlzeracsShackle.FreezeLandSeconds` + 3 + 3 s after the cast: 3 s into the Slow, 12 s before it runs out.
 - `DungeonTests` sends each chunk of `MonteCarloSimulator.RunChunk` through JSON before `MonteCarloSimulator.Combine`, and

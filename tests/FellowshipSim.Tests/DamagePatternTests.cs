@@ -89,7 +89,7 @@ public class DamagePatternTests(ITestOutputHelper output)
 
     private static DamagePattern Of(params IncomingHitKind[] kinds) => DamagePattern.Default with { Hits = kinds };
 
-    private const double D47 = 175.45;
+    private const double D47 = 266.94;
 
     [Fact]
     public void A_Kinds_Events_Are_An_Interval_Apart_And_The_First_Is_At_First()
@@ -180,7 +180,7 @@ public class DamagePatternTests(ITestOutputHelper output)
     [Fact]
     public void An_Amount_Is_The_Base_Amount_Times_The_Difficultys_Damage_Scale_And_The_Scale()
     {
-        foreach (var (difficulty, scale) in new[] { (35, 80.57), (47, 175.45) })
+        foreach (var (difficulty, scale) in new[] { (35, 150.6), (47, 266.94) })
         {
             var taken = Fights(Of(Kind()) with { Scale = 1.5 }, 1, 3, Vigour, Party, difficulty);
             Assert.Equal(100 * scale * 1.5, Assert.Single(taken).Hit.Amount, 6);

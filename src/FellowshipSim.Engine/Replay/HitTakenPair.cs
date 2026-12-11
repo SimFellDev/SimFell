@@ -14,7 +14,9 @@ public sealed record HitTakenPair(LogHitTaken Log, DamageTaken Engine, DamageSch
     public static double HealthAfter(LogHitTaken log, double hp, double hookParts) =>
         log.Overkill > 0 ? hp : hp + log.HealthAmount - HealthLoss(log, hookParts);
 
-    public double LogAfterMitigation => Log.Absorbed + LogHealthLoss;
+    public double LogAbsorbed => Log.Immune ? 0.0 : Log.Absorbed;
+
+    public double LogAfterMitigation => LogAbsorbed + LogHealthLoss;
 
     public double EngineAfterMitigation => Engine.Unmitigated - Engine.Mitigated;
 }

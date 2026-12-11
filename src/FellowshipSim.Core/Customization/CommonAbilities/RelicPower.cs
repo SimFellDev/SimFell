@@ -7,7 +7,6 @@ public abstract class RelicPower : Ability
     protected RelicPower(Hero owner, int id, string name, double cooldownSeconds) : base(owner, id, name, AbilityCategory.Relic)
     {
         SetCooldown(cooldownSeconds);
-        IgnoresCooldownRecovery = true;
     }
 
     public override void TriggerCooldown(SimulationContext ctx, double cooldownMultiplier = 1.0)

@@ -5,6 +5,8 @@ public partial class Interrupt : XavianAbility
     public Interrupt(Xavian owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         SetCooldown(AbilityCooldown);
+        IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
         IgnoresGcd = true;
     }
 

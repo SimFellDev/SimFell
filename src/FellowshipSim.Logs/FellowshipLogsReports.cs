@@ -173,15 +173,17 @@ public static class FellowshipLogsReports
         var enemies = (fight["enemyNPCs"]?.AsArray() ?? []).Select(n => n?["id"]?.GetValue<int>() ?? -1).ToHashSet();
         var contacts = await EnemyContactsAsync(client, reportCode, fightId, player.Id, fight["startTime"]!.GetValue<double>(),
             fight["endTime"]!.GetValue<double>(), enemies, ct);
-        var affixes = await DungeonAffixesAsync(client, reportCode, fightId, fight["startTime"]!.GetValue<double>(),
+        var dungeonStart = await DungeonStartAsync(client, reportCode, fightId, fight["startTime"]!.GetValue<double>(),
             fight["endTime"]!.GetValue<double>(), ct);
+        var dungeonFight = fight.DeepClone().AsObject();
+        if (dungeonStart?["gameMode"] is JsonValue gameMode) dungeonFight["gameMode"] = gameMode.DeepClone();
         return new JsonObject
         {
             ["report_code"] = reportCode,
             ["report_start_time"] = report["startTime"]?.DeepClone(),
             ["log_version"] = report["masterData"]?["logVersion"]?.DeepClone(),
-            ["fight"] = fight.DeepClone(),
-            ["affixes"] = affixes,
+            ["fight"] = dungeonFight,
+            ["affixes"] = dungeonStart?["affixes"] is JsonArray affixes ? affixes.DeepClone() : new JsonArray(),
             ["enemy_deaths"] = deaths,
             ["contact_player"] = new JsonObject { ["id"] = player.Id, ["name"] = player.Name, ["hero"] = player.Hero },
             ["enemy_contacts"] = contacts,
@@ -195,7 +197,7 @@ public static class FellowshipLogsReports
             .Select(p => new ReportPlayer(p!["id"]!.GetValue<int>(), p["name"]?.GetValue<string>() ?? "?", p["type"]?.GetValue<string>() ?? ""))
             .FirstOrDefault();
 
-    private static async Task<JsonArray> DungeonAffixesAsync(FellowshipLogsClient client, string reportCode, int fightId,
+    private static async Task<JsonNode?> DungeonStartAsync(FellowshipLogsClient client, string reportCode, int fightId,
         double start, double end, CancellationToken ct)
     {
         var events = (await client.QueryAsync(EventsQuery, new
@@ -209,8 +211,7 @@ public static class FellowshipLogsReports
             hostilityType = "Friendlies",
             filterExpression = "type = \"dungeonstart\"",
         }, ct))["reportData"]?["report"]?["events"]?["data"]?.AsArray();
-        var dungeonStart = events?.FirstOrDefault(e => e?["type"]?.GetValue<string>() == "dungeonstart");
-        return dungeonStart?["affixes"] is JsonArray affixes ? (JsonArray)affixes.DeepClone() : [];
+        return events?.FirstOrDefault(e => e?["type"]?.GetValue<string>() == "dungeonstart");
     }
 
     private static async Task<JsonArray> EnemyContactsAsync(FellowshipLogsClient client, string reportCode, int fightId, int playerId,

@@ -2,15 +2,16 @@ namespace FellowshipSim.Core.Heroes.Xavian.Abilities;
 
 public partial class Attack : XavianAbility
 {
-    public const double SwingSeconds = 2.6;
-
     public const double AvoidChance = 0.083;
     public const string AvoidedProcKey = "xavian_attack_avoided";
 
     public Attack(Xavian owner) : base(owner, AbilityId, AbilityName)
     {
         BaseCoefficient = Constants.StrengthCoefficient;
-        SetCooldown(SwingSeconds, scalesWithHaste: true);
+        SetCooldown(Constants.SwingTimer, scalesWithHaste: true);
+        IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
+        IsAutoAttack = true;
         IgnoresGcd = true;
     }
 

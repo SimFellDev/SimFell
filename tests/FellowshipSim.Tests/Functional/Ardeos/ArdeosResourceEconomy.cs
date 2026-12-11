@@ -17,6 +17,7 @@ public class ArdeosResourceEconomy
     public void A_Full_Searing_Blaze_Generates_About_15_Cinders_Whatever_The_Haste(double haste)
     {
         var f = StepFights.Ardeos(haste: haste);
+        f.Set(Ardeos.Cinders, 0);
 
         f.Cast<SearingBlaze>();
         f.Wait(40);
@@ -32,6 +33,7 @@ public class ArdeosResourceEconomy
     public void A_Full_Engulfing_Flames_Generates_About_30_Cinders_Whatever_The_Haste(double haste)
     {
         var f = StepFights.Ardeos(haste: haste);
+        f.Set(Ardeos.Cinders, 0);
 
         f.Cast<EngulfingFlames>();
         f.Wait(20);
@@ -47,6 +49,7 @@ public class ArdeosResourceEconomy
     public void A_Searing_Blaze_With_Wildfire_Generates_More_Than_15_Cinders(double haste)
     {
         var f = StepFights.Ardeos(haste: haste);
+        f.Set(Ardeos.Cinders, 0);
 
         f.Cast<SearingBlaze>();
         f.Cast<Wildfire>();
@@ -65,6 +68,7 @@ public class ArdeosResourceEconomy
     public void An_Engulfing_Flames_With_Wildfire_Generates_More_Than_30_Cinders(double haste)
     {
         var f = StepFights.Ardeos(haste: haste);
+        f.Set(Ardeos.Cinders, 0);
 
         f.Cast<EngulfingFlames>();
         f.Cast<Wildfire>();
@@ -81,6 +85,7 @@ public class ArdeosResourceEconomy
     public void Wildfire_Adds_About_8_Cinders_To_Six_Searing_Blazes_Enough_For_An_Ember(bool wildfire, double cinders, int embers)
     {
         var f = StepFights.Ardeos(enemies: 6);
+        f.Set(Ardeos.Cinders, 0);
 
         for (int i = 0; i < 7; i++)
         {
@@ -106,6 +111,7 @@ public class ArdeosResourceEconomy
     public void Wildfire_Turns_Pyromanias_Three_Engulfing_Flames_Into_An_Ember(bool wildfire, double cinders, int embers)
     {
         var f = StepFights.Ardeos(enemies: 3);
+        f.Set(Ardeos.Cinders, 0);
 
         f.Cast<Pyromania>();
         if (wildfire) f.Cast<Wildfire>();
@@ -134,6 +140,7 @@ public class ArdeosResourceEconomy
     public void Searing_Blazes_That_Tick_Out_Make_An_Ember_From_The_Seventh(int blazes, int embers)
     {
         var f = StepFights.Ardeos(enemies: blazes);
+        f.Set(Ardeos.Cinders, 0);
 
         for (int i = 0; i < blazes; i++) f.Cast<SearingBlaze>(target: f.Enemies()[i]);
         f.Wait(40);
@@ -147,6 +154,7 @@ public class ArdeosResourceEconomy
     public void Engulfing_Flames_That_Tick_Out_Make_An_Ember_From_The_Fourth(int casts, int embers)
     {
         var f = StepFights.Ardeos();
+        f.Set(Ardeos.Cinders, 0);
 
         for (int i = 0; i < casts; i++)
         {

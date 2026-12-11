@@ -20,6 +20,8 @@ public class LogHitTaken
     [JsonPropertyName("hp")] public double? Hp { get; set; }
     [JsonPropertyName("max_hp")] public double? MaxHp { get; set; }
 
+    [JsonIgnore] public bool Immune => HitType == (int)RawHitType.Immune;
+
     public double HealthAmount => Amount + Overkill;
 
     [JsonPropertyName("absorb_left")] public double? AbsorbLeft { get; set; }

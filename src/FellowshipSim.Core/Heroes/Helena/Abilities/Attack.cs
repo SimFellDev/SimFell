@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Helena.Abilities;
 
 public partial class Attack : HelenaAbility
 {
-    public const double SwingSeconds = 1.5;
+    public const double SwingSeconds = 2.5;
 
     public const double AvoidChance = 0.09;
     public const string AvoidedProcKey = "helena_attack_avoided";
@@ -11,6 +11,9 @@ public partial class Attack : HelenaAbility
     {
         BaseCoefficient = Constants.StrengthCoefficient;
         SetCooldown(SwingSeconds, scalesWithHaste: true);
+        IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
+        IsAutoAttack = true;
         IgnoresGcd = true;
     }
 

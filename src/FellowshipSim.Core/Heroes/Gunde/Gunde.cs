@@ -7,7 +7,11 @@ public sealed partial class Gunde : Hero
 {
     public const int FeathersPerSpiritRefund = 5;
 
-    public const double FeatherChancePerRendTick = 0.15;
+    public static readonly IReadOnlyList<double> FeatherChancePerRendTickByEnemies = [1.0, 0.5, 0.33, 0.25, 0.2, 0.1667, 0.15];
+
+    public const int MaxFeathersAlive = 20;
+
+    public const double FeatherSecondsAfterPickup = 0.5;
 
     public const double FeatherChanceOnDeath = 0.25;
 
@@ -41,6 +45,17 @@ public sealed partial class Gunde : Hero
 
     public event Action<SimulationContext>? FeatherCollected;
 
+    private OwedInBlood _owedInBlood = null!;
+
+    private readonly ControlledRandomBool _featherPerTick = new();
+    private readonly ControlledRandomBool _feathersPerTickOfOneEnemy = new();
+    private readonly ControlledRandomBool _featherPerDeath = new();
+    private int _feathersAlive;
+
+    public double FeatherGroupChanceOnOneEnemy { get; set; }
+
+    public int FeathersPerGroupOnOneEnemy { get; set; }
+
     public Gunde()
     {
         Rend = new Rend(this);
@@ -64,40 +79,65 @@ public sealed partial class Gunde : Hero
         Abilities.Add(new Slaughter(this));
         Abilities.Add(new ReignInBlood(this));
         Abilities.Add(new BloodboundSpirit(this));
-        Abilities.Add(new OwedInBlood(this));
+        _owedInBlood = new OwedInBlood(this);
+        Abilities.Add(_owedInBlood);
         Abilities.Add(new Warbound(this));
         Abilities.Add(new ButchersHook(this));
         Abilities.Add(new Jawbreaker(this));
         Abilities.Add(new RecklessAbandon(this));
 
-        Rend.Ticked += (ctx, _) =>
+        Rend.Ticked += (ctx, _, enemies) =>
         {
-            if (ctx.Outcomes.RollProc(FeatherProcKey, FeatherChancePerRendTick, ctx)) CollectFeathers(ctx, 1);
+            if (PulsesFollowLog) return;
+            if (enemies == 1 && FeatherGroupChanceOnOneEnemy > 0
+                && _feathersPerTickOfOneEnemy.Roll(ctx, FeatherProcKey, FeatherGroupChanceOnOneEnemy))
+            {
+                CollectFeathers(ctx, FeathersPerGroupOnOneEnemy);
+                return;
+            }
+            var chances = FeatherChancePerRendTickByEnemies;
+            if (_featherPerTick.Roll(ctx, FeatherProcKey, chances[Math.Min(enemies, chances.Count) - 1])) CollectFeathers(ctx, 1);
         };
-        Rend.EnemyDiedWithRend += (ctx, _) =>
+        OnEnemyDefeated += (ctx, _) =>
         {
-            if (ctx.Outcomes.RollProc(FeatherProcKey, FeatherChanceOnDeath, ctx)) CollectFeathers(ctx, 1);
+            if (!PulsesFollowLog && _featherPerDeath.Roll(ctx, FeatherProcKey, FeatherChanceOnDeath)) SpawnFeathers(ctx, 1);
         };
-        Auras.OnGained += (aura, _, now) =>
+        OnDied += ctx =>
         {
-            if (aura.Def == OwedInBlood.Buff && SimContext is { } ctx && now > SimTime.Zero) FeatherCollected?.Invoke(ctx);
+            if (!PulsesFollowLog) _owedInBlood.LoseStacksOnDeath(ctx.CurrentTime);
+        };
+        Auras.OnGained += (aura, before, now) =>
+        {
+            if (aura.Key == OwedInBlood.Buff.Key && aura.Stacks >= before && SimContext is { } ctx && now > SimTime.Zero) FeatherCollected?.Invoke(ctx);
         };
     }
 
     internal void RendCastLanded(SimulationContext ctx)
     {
-        if (!TriggerSpiritRefund(null, 0.0, ctx)) return;
+        if (!TriggerSpiritRefund(null, 0.0, ctx) || PulsesFollowLog) return;
+        int feathers = 0;
         for (int i = 0; i < FeathersPerSpiritRefund; i++)
         {
-            if (ctx.Outcomes.RollProc(FeatherProcKey, 1.0, ctx)) CollectFeathers(ctx, 1);
+            if (ctx.Outcomes.RollProc(FeatherProcKey, 1.0, ctx)) feathers++;
         }
+        if (feathers > 0) CollectFeathers(ctx, feathers);
     }
 
-    public void CollectFeathers(SimulationContext ctx, int count) =>
+    public void CollectFeathers(SimulationContext ctx, int count)
+    {
+        if (_feathersAlive < MaxFeathersAlive) SpawnFeathers(ctx, count);
+    }
+
+    private void SpawnFeathers(SimulationContext ctx, int count)
+    {
+        if (PulsesFollowLog) return;
+        _feathersAlive += count;
         ctx.Schedule(SimTime.FromSeconds(FeatherPickupSeconds), c =>
         {
-            for (int i = 0; i < count; i++) Auras.Apply(OwedInBlood.Buff, c.CurrentTime);
+            for (int i = 0; i < count; i++) Auras.Apply(_owedInBlood.Held, c.CurrentTime);
         }, "Blood Feather");
+        ctx.Schedule(SimTime.FromSeconds(FeatherPickupSeconds + FeatherSecondsAfterPickup), _ => _feathersAlive -= count, "Blood Feather");
+    }
 
     internal Action<SimulationContext, EnemyTarget, double>? SunderedFleshCheck { get; set; }
 
@@ -107,5 +147,9 @@ public sealed partial class Gunde : Hero
     {
         ResetCombatState();
         Rend.Reset();
+        _featherPerTick.Reset();
+        _feathersPerTickOfOneEnemy.Reset();
+        _featherPerDeath.Reset();
+        _feathersAlive = 0;
     }
 }

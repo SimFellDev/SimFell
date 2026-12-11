@@ -5,7 +5,7 @@ Status: Accepted
 ## Context
 
 - One legendary item ID grants a different legendary power on each hero.
-- Gunde's Northlander's Wraps (item 5900) has no legendary power of its own in the game data.
+- Gunde's Northlander's Wraps (item 5900) grants legendary power 793, Carrion Onslaught, since game build 27271866.
 - Legendary stat 790 is Blood of the Undying, "+10% Maximum Health", on every legendary item of the game data. It is effect
   3366, tuning `MaxHealthMultiplier`, MaxHealth Multiplicitive. Items 5898, 5899 and 5900 list it with Strand of Eternity and
   Mote of Creation.
@@ -18,11 +18,9 @@ Status: Accepted
 - `Legendary.ItemIds` lists the item IDs granting the power, and `Legendary.HeroName` names the hero.
 - `Legendary.Icon` is the first item's icon (generated `<Slot>ItemIcon`), else the power's (generated `PowerIcon`), and null
   for neither.
-- `CarrionOnslaught.PowerId` is 0.
 - `LegendaryStats.BloodOfTheUndyingStatId` is 790 and `LegendaryStats.BloodOfTheUndyingMaxHealth` is 1.1.
 
 ## Code
 
 - `src/FellowshipSim.Core/Customization/Legendaries/Legendary.cs`: `Legendary.ItemIds`, `Legendary.Icon`
-- `src/FellowshipSim.Core/Customization/Legendaries/CarrionOnslaught.cs`: `CarrionOnslaught.PowerId`
 - `src/FellowshipSim.Core/Customization/Legendaries/LegendaryStats.cs`: `LegendaryStats.BloodOfTheUndyingStatId`, `LegendaryStats.BloodOfTheUndyingMaxHealth`

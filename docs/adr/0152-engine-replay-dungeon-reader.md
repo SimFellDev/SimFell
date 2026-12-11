@@ -32,7 +32,7 @@ Status: Accepted
 - Enemies of one creature within `DungeonReader.LineSeconds` (2) in both first contact and death form one group with the
   mean of each. Each boss is its own group. An enemy whose gameID has no creature is left out and named in the dungeon
   comment.
-- Difficulty is the Eternal level of `difficultyLevel` (`DifficultyScaling.WithDifficulty`), and the name is
+- Difficulty is the Eternal level of `difficultyLevel` (`LoggedDifficulty.Of`, ADR 0388), and the name is
   `gameZone`'s.
 - The time limit is `DungeonReader.TimeLimitShare` (1.5) of the run length, and at least
   `DungeonProfile.DefaultTimeLimitSeconds`, so a fight of longer pulls still ends before its time limit.

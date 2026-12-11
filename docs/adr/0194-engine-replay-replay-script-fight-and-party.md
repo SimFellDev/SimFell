@@ -14,7 +14,7 @@ activation for an instant cast and for a cast logged with a begincast.
 - `ReplayScript.FightDate` is the time the fight was logged, in UTC. Balance changes in force on that date apply to the
   replay.
 - `ReplayScript.DungeonModifierIds` are the dungeonstart event's affixes, applied through `DungeonAffix.ApplyToHero`.
-- `ReplayScript.Difficulty` is the dungeonstart event's `level`. It is set only for a hero whose damage or heals read an
+- `ReplayScript.Difficulty` is the dungeonstart event's `level` when it is an Eternal level (ADR 0388). It is set only for a hero whose damage or heals read an
   enemy's difficulty (`Hero.ReplayReadsDifficulty`), and is null and left out of the JSON for any other hero.
 - `ReplayScript.Players` has every player's augmentation ranks by player ID.
 - `ReplayPartyMember.WeaponTraits` are weapon-tree points keyed by log augmentation ID: 3,000,000 plus the game

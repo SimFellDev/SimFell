@@ -18,8 +18,10 @@ Status: Accepted
   true)`. `HeavyStrike` calls `SetCooldown(HeavyStrike.CooldownSeconds, scalesWithHaste: true)` with
   `CooldownSeconds` 8.0, and `SkullCrusher` calls it with `SkullCrusher.CooldownSeconds` 1.0.
 - `ThunderCall` and `FocusedWrath` call `SetCooldown(AbilityCooldown)` with no haste scaling.
-- `WildSwing` calls `SetCooldown(AbilityGlobalCooldown, scalesWithHaste: true)` and sets `IgnoresCooldownRecovery`:
-  its cooldown is its global cooldown, divided by (1 + haste) as the cast commits, outside Cooldown Recovery. Wild Swing
+- `WildSwing` calls `SetCooldown(AbilityGlobalCooldown, scalesWithHaste: true)` and sets `IgnoresCooldownRecovery` and
+  `IgnoresCooldownReduction`:
+  its cooldown is its global cooldown, divided by (1 + haste) as the cast commits, outside Cooldown Recovery and Cooldown
+  Reduction. Wild Swing
   and Skull Crusher are ready when their global cooldown ends, at any haste.
 - `HammerStorm` calls no `SetCooldown`.
 - `ChainLightning.SetCharges` (Ace of Spades) calls `SetCooldown(AbilityCooldown, charges, scalesWithHaste: true)`:

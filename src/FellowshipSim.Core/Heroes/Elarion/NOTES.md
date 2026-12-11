@@ -46,7 +46,9 @@ Vault) unless noted. Game values are from game data build 26136736.
   replay takes each enemy's arrow from the log (the first free one up to 1.5s after the release); enemies with no
   arrow are outside the volley's area.
 - **Multishot:** the arrows of one cast land over up to 0.1s.
-- **Shoot:** shots at least 1.1s apart, most 1.3-1.8s, never while casting or channeling.
+- **Shoot:** a 2.4s swing shortened by Haste (game data `SwingTimer`), never while casting or channeling. The median
+  shots are 1.738s apart at 39.7% Haste and 1.436s at 69.7% (Prvc4XmbdHBaVRKy fight 12, player 1): 2.43s times the
+  Haste multiplier.
 
 ## Resources
 

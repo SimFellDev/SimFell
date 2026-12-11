@@ -143,5 +143,6 @@ public sealed partial class Meiko : Hero
         GetAbility<TwinSoulsBulwark>()?.Reset();
         GetAbility<StoneShield>()?.Reset();
         GetAbility<LashingStormkick>()?.Reset();
+        GetAbility<SpiritedVortex>()?.Reset();
     }
 }

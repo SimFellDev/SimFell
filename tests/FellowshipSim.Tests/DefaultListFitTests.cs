@@ -124,7 +124,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
             byte[] raw = File.ReadAllBytes(path);
             using var summary = WholeFight.ToDungeonFight(raw);
             var start = DateTimeOffset.FromUnixTimeMilliseconds((long)summary.RootElement.GetProperty("report_start_time").GetDouble()).UtcDateTime;
-            if (GamePatch.Current.Covers(start, null)) files.Add((path, raw));
+            if (GamePatch.Current.Covers(start, null) && WholeFightFiles.DifficultyOf(summary) != null) files.Add((path, raw));
         }
         return files;
     }
@@ -211,10 +211,9 @@ public class DefaultListFitTests(ITestOutputHelper output)
             var party = FightParty.Read(raw).Members;
             var (boss, combat, _) = PatternReader.PhaseWindows(raw);
             using var summary = WholeFight.ToDungeonFight(raw);
-            int level = Int(new RawFightValue(summary.RootElement)["fight"]["difficultyLevel"]) ?? 0;
             var head = RawFightHead.Read(raw);
             return new Fight(party, party.FirstOrDefault(m => GameHeroData.ByName(m.Hero)?.Role == Role.Tank)?.ActorId, [.. boss], Subtract(combat, boss), [.. combat],
-                DifficultyScaling.WithDifficulty(level)!.Damage, Num(head["fight"]["startTime"]));
+                WholeFightFiles.DifficultyOf(summary)!.Damage, Num(head["fight"]["startTime"]));
         }
 
         public Dictionary<int, List<MemberHit>> LogSeries(byte[] raw)

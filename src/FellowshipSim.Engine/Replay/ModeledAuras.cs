@@ -18,7 +18,7 @@ public static class ModeledAuras
         var declared = AuraDef.DeclaredOn(owners.Select(o => o.GetType()));
         var passive = hero.PassiveAuras.Select(a => a.LogId).ToHashSet();
         var defs = new Dictionary<int, AuraDef>();
-        foreach (var def in declared.Concat(hero.RuntimeAuras))
+        foreach (var def in hero.RuntimeAuras.Concat(declared))
         {
             if (def.LogId > 0 && !passive.Contains(def.LogId)) defs.TryAdd(def.LogId, def);
         }

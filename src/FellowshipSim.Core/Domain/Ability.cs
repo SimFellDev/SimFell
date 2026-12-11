@@ -55,6 +55,10 @@ public abstract class Ability
 
     public bool IgnoresCooldownRecovery { get; protected set; }
 
+    public bool IgnoresCooldownReduction { get; protected set; }
+
+    public bool IsAutoAttack { get; protected set; }
+
 
     public bool IsChanneled { get; protected set; } = false;
     public SimTime ChannelDuration { get; protected set; } = SimTime.Zero;
@@ -89,7 +93,7 @@ public abstract class Ability
         HealLogId = id;
         Name = name;
         Category = category;
-        IgnoresCooldownRecovery = category == AbilityCategory.Weapon;
+        IgnoresCooldownRecovery = category is AbilityCategory.Weapon or AbilityCategory.Relic;
         owner.SubscribeHits(this);
     }
 
@@ -157,7 +161,7 @@ public abstract class Ability
     public virtual void TriggerCooldown(SimulationContext ctx, double cooldownMultiplier = 1.0)
     {
         if (Cooldown <= SimTime.Zero) return;
-        double seconds = Cooldown.TotalSeconds * cooldownMultiplier * (1.0 - Owner.Stats.CooldownReductionPct);
+        double seconds = Cooldown.TotalSeconds * cooldownMultiplier * (IgnoresCooldownReduction ? 1.0 : 1.0 - Owner.Stats.CooldownReductionPct);
         if (CooldownScalesWithHaste) seconds /= 1.0 + Owner.GetHaste(ctx.CurrentTime);
         Owner.CooldownOf(this).Spend(ctx.CurrentTime, seconds);
     }

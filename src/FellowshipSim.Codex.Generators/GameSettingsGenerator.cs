@@ -191,11 +191,11 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         foreach (var (difficulty, level) in difficulties.OrderBy(d => d.Key))
         {
             string label = level.Label ?? "";
-            int? eternal = label == "Base" ? 0 : label.StartsWith("Eternal ", StringComparison.Ordinal)
+            int? eternal = label.StartsWith("Eternal ", StringComparison.Ordinal)
                 && int.TryParse(label.Substring("Eternal ".Length), NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : null;
             if (eternal == null)
             {
-                problems.Add($"Difficulty {difficulty} of difficultyScaling has the label {label}, which is Base or Eternal and a number alone");
+                problems.Add($"Difficulty {difficulty} of difficultyScaling has the label {label}, which is Eternal and a number alone");
                 continue;
             }
             levels.Append($"        new({eternal}, {difficulty}, {Literal(label)}, {Number(level.Health)}, {Number(level.Damage)}),\n");

@@ -295,6 +295,47 @@ public class HealthReplayTests
     }
 
     [Fact]
+    public void An_Immune_Hit_Deals_No_Damage()
+    {
+        string fight = EffectHitFight.Replace("\"extraAbilityGameID\": 999902 }",
+            """
+            "extraAbilityGameID": 999902 },
+            { "timestamp": 102000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 1999902, "hitType": 10,
+              "unmitigatedAmount": 30000, "amount": 0, "absorbed": 30000, "targetResources": { "hitPoints": 17500, "maxHitPoints": 20000, "absorb": 0 } },
+            { "timestamp": 103000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 1999902, "hitType": 10,
+              "unmitigatedAmount": 4000, "amount": 0, "mitigated": 4000, "targetResources": { "hitPoints": 17500, "maxHitPoints": 20000, "absorb": 0 } },
+            { "timestamp": 104000, "type": "damage", "sourceID": 2, "targetID": 1, "abilityGameID": 1002666, "hitType": 10,
+              "unmitigatedAmount": 500, "amount": 0, "absorbed": 500 }
+            """);
+        var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(fight), 1));
+        var driver = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false });
+        var result = driver.Run();
+
+        Assert.Equal(3, result.HitsTaken.Count);
+        Assert.Equal(1500, result.HitsTaken[0].Engine.Absorbed, 6);
+        foreach (var (pair, unmitigated) in result.HitsTaken.Skip(1).Zip([30000.0, 4000.0]))
+        {
+            Assert.True(pair.Log.Immune);
+            Assert.Equal(new DamageTaken(unmitigated, unmitigated, 0, 0, 0, IncomingHitOutcome.Hit), pair.Engine);
+            Assert.Equal((0.0, 0.0, 0.0), (pair.LogAbsorbed, pair.LogHealthLoss, pair.LogAfterMitigation));
+        }
+        Assert.All(result.HealthReadings, r => Assert.Equal((17500.0, 17500.0, false), (r.LogHp, r.EngineHp, r.Corrected)));
+        Assert.Equal(17500, driver.Context.HeroMember.Health.Current, 6);
+
+        var taken = HealthMeasure.From(result).Taken.Single();
+        Assert.Equal((2, 0.0, 0.0), (taken.Compared, taken.LogAbsorbed, taken.EngineAbsorbed));
+    }
+
+    [Fact]
+    public void An_Immune_Hit_In_A_Pattern_Has_Its_Base_Amount_And_No_Damage()
+    {
+        var hit = new LoggedHit(1, IncomingHitPhase.Boss, 1, 2, default, Avoided: false, Unmitigated: 30000, Counted: 30000, Amount: 0,
+            Absorbed: 30000, AbsorbLeft: 0, default, Immune: true);
+        Assert.Equal((30000.0, 0.0, 0.0), (hit.Counted, hit.BeforeAbsorbs, hit.HealthLost));
+        Assert.Equal(30000, (hit with { Immune = false }).BeforeAbsorbs);
+    }
+
+    [Fact]
     public void A_Correction_Sets_The_Logs_Health_After_The_Event()
     {
         string fight = EffectHitFight.Replace("\"extraAbilityGameID\": 999902 }",

@@ -14,14 +14,19 @@ Status: Accepted
 - Dodge (7) is amount 0. In 20 Helena fights 7 is on 1,486 of 32,092 melee Attacks (4.6%) against 0.05 dodge. In 16
   Meiko fights 7 is on 6,463 of 24,161 (26.7%) against dodge 0.20 (base 0.05, Spirited Vortex +0.15; Meiko's parry is
   0.10), with 8 on 8.7%.
+- Immune (10) is a hit with no health lost and no absorb's part (hit flags 0x20, 0x14508F939, build 27271866). Its 573
+  events in 10 fights of patch 5.2.0 have an `amount` of 0. The hits on a Xavian under Decree of the Sun (effect 2557)
+  and on a player under Ancestral Intervention (effect 2712) have it: JwTgytkjcd3YmxWH fight 19 at 32,352,839, and
+  6MzG2Ffjq1Hb7ZcL fight 6 at 4,151,381, the time of 2712's `applybuff`. Xavian's parries under Decree of the Sun keep 8.
 - A raw fight's top-level values other than its events are small.
 
 ## Decision
 
-- `RawEvent.Level` has a DungeonStart event's level, the run's difficulty.
+- `RawEvent.Level` has a DungeonStart event's level, the run's difficulty, and `RawEvent.GameMode` its `gameMode`.
 - `RawEvent.Overheal` has a Heal event's overheal, and `RawEvent.Absorb` a shield buff's absorb.
 - `RawUnitResources.Absorb` has the log's absorb.
-- `RawHitType` numbers are the combat log's own: `Miss` 0, `Hit` 1, `Critical` 2, `Block` 4, `Dodge` 7, `Parry` 8.
+- `RawHitType` numbers are the combat log's own: `Miss` 0, `Hit` 1, `Critical` 2, `Block` 4, `Dodge` 7, `Parry` 8,
+  `Immune` 10.
 - `RawFightHead` keeps each head value as its own `JsonDocument` and leaves the documents undisposed.
 
 ## Code

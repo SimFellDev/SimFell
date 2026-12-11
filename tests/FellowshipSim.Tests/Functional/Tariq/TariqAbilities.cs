@@ -18,7 +18,6 @@ public class TariqAbilities
     public void Each_Ability_Deals_Damage(string ability)
     {
         var f = StepFights.Tariq().WithoutDamageSpread();
-        f.ForceProcs(key => key == WildSwing.AvoidedProcKey ? false : null);
         f.Set(Tariq.Fury, 100);
         f.SetHealth(0.2);
 
@@ -57,13 +56,11 @@ public class TariqAbilities
     public void Wild_Swing_Cannot_Crit_And_Is_Increased_By_Crit_Chance()
     {
         var noCritScenario = StepFights.Tariq().WithoutDamageSpread();
-        noCritScenario.ForceProcs(key => key == WildSwing.AvoidedProcKey ? false : null);
 
         noCritScenario.Cast<WildSwing>();
         double noCritSwingDamage = noCritScenario.Damage<WildSwing>().First().Value;
 
         var critScenario = StepFights.Tariq(crit: 0.3).WithoutDamageSpread();
-        critScenario.ForceProcs(key => key == WildSwing.AvoidedProcKey ? false : null);
 
         critScenario.Cast<WildSwing>();
         double critSwingDamage = critScenario.Damage<WildSwing>().First().Value;
@@ -77,7 +74,6 @@ public class TariqAbilities
         double WildSwingDamage(double gemPower)
         {
             var f = StepFights.Tariq(crit: 0.3, gemPower: new() { [GemColor.Amethyst] = gemPower }).WithoutDamageSpread();
-            f.ForceProcs(key => key == WildSwing.AvoidedProcKey ? false : null);
             f.Cast<WildSwing>();
             return f.Damage<WildSwing>().First().Value;
         }
@@ -92,7 +88,6 @@ public class TariqAbilities
     public void Wild_Swing_Hits_Every_Enemy_Near()
     {
         var f = StepFights.Tariq(enemies: 3).WithoutDamageSpread();
-        f.ForceProcs(key => key == WildSwing.AvoidedProcKey ? false : null);
 
         f.Cast<WildSwing>();
         var hits = f.Damage<WildSwing>();
@@ -109,7 +104,6 @@ public class TariqAbilities
         double FirstHit(int enemies)
         {
             var f = StepFights.Tariq(enemies: enemies).WithoutDamageSpread();
-            f.ForceProcs(key => key == WildSwing.AvoidedProcKey ? false : null);
             f.Cast<WildSwing>();
             return f.Damage<WildSwing>()[0].Value;
         }
@@ -118,30 +112,16 @@ public class TariqAbilities
     }
 
     [Fact]
-    public void An_Avoided_Wild_Swing_Deals_No_Damage_But_Still_Gives_Fury()
+    public void Wild_Swing_Cannot_Miss_Or_Be_Dodged_And_Gives_3_Fury()
     {
         var f = StepFights.Tariq(enemies: 2);
-        f.ForceProcs(key => key == WildSwing.AvoidedProcKey ? true : null);
+        f.ForceProcs(_ => true);
 
         f.Cast<WildSwing>();
 
         using var check = new Checks(f);
-        foreach (var hit in f.Damage<WildSwing>()) check.Equal(0.0, hit.Value, what: "an avoided hit's damage");
+        foreach (var hit in f.Damage<WildSwing>()) check.True(hit.Value > 0, "a hit's damage");
         check.Equal(3, f.Amount(Tariq.Fury));
-    }
-
-    [Fact]
-    public void Wild_Swing_Is_Avoided_7_Percent_Of_The_Time_Per_Enemy()
-    {
-        var f = StepFights.Tariq(enemies: 2);
-        var procs = f.ForceProcs(key => key == WildSwing.AvoidedProcKey ? false : null);
-
-        f.Cast<WildSwing>();
-        var rolls = procs.ChancesOf(WildSwing.AvoidedProcKey);
-
-        using var check = new Checks(f);
-        check.Equal(2, rolls.Count);
-        foreach (double chance in rolls) check.Equal(0.07, chance, what: "an avoid roll's chance");
     }
 
     [Fact]

@@ -14,7 +14,7 @@ public class DoublePalmStrike : MeikoFinisher
     public static readonly AuraDef Buff = AuraDef.Effect("Spirited Strikes", BuffEffectId, BuffSeconds,
         modifiers: [StatModifier.More(StatType.MagicalIncomingDamageMultiplier, MagicDamageTaken), StatModifier.Add(StatType.ParryChance, ParryChanceIncrease)]);
 
-    public event Action<SimulationContext, EnemyTarget>? Struck;
+    public event Action<SimulationContext, EnemyTarget>? Striking;
 
     public DoublePalmStrike(Meiko owner) : base(owner, AbilityId, AbilityName, AbilityCategory.Core, Technique.Palm, Technique.Kick)
     {
@@ -24,8 +24,8 @@ public class DoublePalmStrike : MeikoFinisher
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target)
     {
+        Striking?.Invoke(ctx, target);
         DealDamage(ctx, target);
         Owner.Auras.Apply(Buff, ctx.CurrentTime);
-        Struck?.Invoke(ctx, target);
     }
 }

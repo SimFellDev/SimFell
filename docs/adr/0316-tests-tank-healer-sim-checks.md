@@ -20,7 +20,7 @@ Status: Accepted
   party and dungeon. The rows are appended to `data/research/tank-healer/wp15-vigour/sims.txt`.
 - `VigourSimTests.A_Training_Fight_With_The_Damage_Pattern_Has_Its_Share_Of_Fights_With_No_Death` prints the share of
   fights with no death and asserts no share. Its "Party deaths" event at `SimTime.Zero` subscribes to each member's `Died`.
-- `XavianDefensiveSimTests` sims three Xavian fights of Cithrel's Fall and Empyrean Sands: the logged character from
+- `XavianDefensiveSimTests` sims three Xavian fights of patch 5.2.0: the logged character from
   `combatantinfo`, the default action list, the log's party and the fight's own damage pattern (`PatternReader`), with
   `incoming_damage=true`, 500 fights at 4 threads.
 - `XavianDefensiveSimTests.LogNumbers` has each value per second of the fight. L is the sum of health lost over the enemy

@@ -108,7 +108,7 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
         Assert.Null(problem.Text);
         Assert.Equal(Json(await _local.ImportFightAsync("{}"u8.ToArray(), 1, profile, settings)), Json(problem));
 
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
+        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "HMmdAvYRP4fTXnk8_fight18.raw.json");
         if (!File.Exists(path)) return;
         await using var fight = File.OpenRead(path);
         var imported = await _engine.ImportFightAsync(fight, 107, profile, settings);

@@ -8,6 +8,9 @@ public partial class Attack : GundeAbility
     {
         BaseCoefficient = Constants.StrengthCoefficient;
         SetCooldown(SwingSeconds, scalesWithHaste: true);
+        IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
+        IsAutoAttack = true;
         IgnoresGcd = true;
     }
 

@@ -8,6 +8,7 @@ public partial class Jawbreaker : GundeAbility
     {
         SetCooldown(CooldownSeconds);
         IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
         IgnoresGcd = true;
         Interrupts = true;
     }

@@ -1,14 +1,13 @@
 namespace FellowshipSim.Core.Customization.CommonAbilities;
 
-public class Chickenize : Ability
+public class Chickenize : RelicPower
 {
     public const int AbilityId = 1478;
     public const string AbilityName = "Chickenize!";
     public const double CooldownSeconds = 180.0;
 
-    public Chickenize(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory.Relic)
+    public Chickenize(Hero owner) : base(owner, AbilityId, AbilityName, CooldownSeconds)
     {
-        SetCooldown(CooldownSeconds);
         IgnoresGcd = true;
     }
 

@@ -16,6 +16,11 @@ ability before the commit of its cooldown and its one application, 1395. In 15 R
 casts apply no 1395 to their living target, and in some of them the next Bursting Ice begins inside its cooldown
 (4Ln6PQZCRzc7Wpta fight 78 @ 252.915, D1fBhVPkwYKXWbpr fight 1 @ 123.825, GWChJ8P7tn6fHgV3 fight 22 @ 320.357).
 
+The game swings an auto attack on a server frame, so a logged swing is up to one frame before or after the swing time
+from the previous logged swing. Between swings at one Haste, in three Helena fights (1p7AXmHfwV9CYMxR fight 30,
+Prvc4XmbdHBaVRKy fight 12, xkGbdm8aNDwTcgjF fight 17), the offset at the 1st percentile is 25-30 ms late and at the 98th
+25-30 ms early. A server frame is 33.3 ms.
+
 ## Decision
 
 - `ReplayOptions.FreeDiceSeed` selects free dice. The engine rolls its own crits, procs and damage spread with this
@@ -28,6 +33,10 @@ casts apply no 1395 to their living target, and in some of them the next Burstin
   within a server frame is cancelled at its completion.
 - `ReplayOptions.GlobalCooldownToleranceSeconds` (0.1) lets a cast come this long before the engine's global cooldown
   ends.
+- `ReplayOptions.SwingToleranceSeconds` (`PeriodicEffect.ServerFrameSeconds`, 1/30) lets an auto attack
+  (`Ability.IsAutoAttack`) swing this long before the engine's swing time ends. `ReplayDriver.ReadyEarlySwing` readies the
+  swing, so the next swing's time starts at the logged swing. An earlier swing is forced: it is evidence of Haste the
+  replay misses.
 - `ReplayOptions.EnemyAriseLeadSeconds` (0.1): enemies join this long before their first event in the log.
 - `ReplayOptions.ChannelStopLeadSeconds` (0.010): a channel stops this long before its endchannel event.
 - `ReplayOptions.SameTickSeconds` (0.005) is the most two events of one server tick are logged apart.
@@ -41,6 +50,8 @@ casts apply no 1395 to their living target, and in some of them the next Burstin
 
 - `src/FellowshipSim.Engine/Replay/ReplayModel.cs`: `ReplayOptions.FreeDiceSeed`, `ReplayOptions.ForceCasts`,
   `ReplayOptions.CastProofDebuffIds`, `ReplayOptions.GlobalCooldownToleranceSeconds`,
+  `ReplayOptions.SwingToleranceSeconds`,
   `ReplayOptions.EnemyAriseLeadSeconds`, `ReplayOptions.ChannelStopLeadSeconds`, `ReplayOptions.SameTickSeconds`,
   `ReplayOptions.ProcAuraWindowSeconds`, `ReplayOptions.AuraToleranceSeconds`, `ReplayOptions.HealthCorrectionShare`
+- `src/FellowshipSim.Engine/Replay/ReplayDriver.cs`: `ReplayDriver.ReadyEarlySwing`
 - `src/FellowshipSim.Engine/Replay/HealthReplay.cs`: `HealthReplay`

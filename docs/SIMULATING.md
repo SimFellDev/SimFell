@@ -171,8 +171,8 @@ incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=6
 | `interval_sigma` | the log-normal sigma of the kind's intervals, from 0 to 3, in place of `interval_spread` | none |
 
 - **Amounts.** A hit is `amount` × the damage scale of the fight's difficulty × `damage_scale` × its spread roll, an
-  unmitigated amount: `enemy_difficulty` in a training fight (the game's difficulty number, 47 unless given, Eternal 27,
-  175.45), the dungeon's difficulty in a dungeon fight. An aura of the hero's on the hit's enemy with the outgoing damage
+  unmitigated amount: `enemy_difficulty` in a training fight (an Eternal level, 38 unless given, 173.77), the dungeon's
+  difficulty in a dungeon fight. An aura of the hero's on the hit's enemy with the outgoing damage
   attribute scales it. Each member's own terms take it once: the hero's damage-taken formula under the preset's flags and
   the school, a tank member's shares, a DPS member's mitigation, each member's sustain, and a Helena member's auras ([The party in a healer's
   sim](#the-party-in-a-healers-sim)).
@@ -331,7 +331,9 @@ FellowshipLogs fight link, a `.simc` file (the upload icon) or pasted dungeon te
 fight's enemy deaths and one player's damage events, dealt and taken: the fight's tank's, or with no tank, a damage
 dealer's (`Engine/Replay/DungeonReader`):
 
-- The difficulty is the Eternal level of the fight's `difficultyLevel` (50 is Eternal 30).
+- The difficulty is the fight's `difficultyLevel`, an Eternal level. An Adventure run is at level 1, with a `gameMode` of 2, 3
+  or 4 in its `dungeonstart` event, and its import has a problem in place of a dungeon. A run from before patch 5.2.0 has a
+  `gameMode` of 0, and its import has a problem too.
 - The enemies are the enemies that player hit or was hit by, and the enemies dying without either. Each enemy's
   `creature` is its game ID, and its name, hit points, Spirit Points and boss rank are its creature's in the game data; an enemy of no creature is left out and named
   in the dungeon's comment.
@@ -374,8 +376,8 @@ A `#` line is a comment. A comment above a `pull.X+=/` enemy group line belongs 
 pull line or after the last pull belongs to the pull, and any other comment belongs to the dungeon. A pull whose first
 group has a comment starts with its options line, or with an empty `pull.X=/` line.
 
-`difficulty` is an Eternal level, 0 for Base. Each difficulty multiplies creature health and damage by the game's scale
-for it: 1.31 at Base, 58.26 at Eternal 10 and 351.49 at Eternal 32 for health.
+`difficulty` is an Eternal level from 1 to 50, 14 unless given. Each difficulty multiplies creature health and damage by the game's scale
+for it: 2.6 at Eternal 1, 47.06 at Eternal 10 and 468.45 at Eternal 50 for health.
 
 `affixes` names the run's dungeon affixes, separated by commas. A text without it has none. The dungeon editor has a
 checkbox for each.
@@ -646,7 +648,7 @@ landing page has three parts:
 - **Welcome**: SimFell in two sentences, the content of a report, the `profiles/` folder of each report, and a request
   to open an issue about a profile or a number that looks wrong.
 - **Sim results**: the reports by patch, newest patch first. Each report has its name (`hr`) as a heading and one link
-  to its page. The link's text is the report's count of heroes and its fight (`12 heroes, Default, Eternal 10`), and
+  to its page. The link's text is the report's count of heroes and its fight (`12 heroes, Default, Eternal 14`), and
   the line under it has the iterations and the day of the sim.
 
 Every fact of a link comes from the report's record, `reports/<patch>.json`: the patch, the rows' heroes, the fight

@@ -140,6 +140,45 @@ public class DamageTakenTests
         Assert.Equal(ctx.HeroMember.Health.Max - taken.Amount, ctx.HeroMember.Health.Current, 6);
     }
 
+    [Theory]
+    [InlineData(0.0, 0.0, 0.0, 800.0)]
+    [InlineData(0.5, 500.0, 0.0, 300.0)]
+    [InlineData(1.0, 800.0, 200.0, 0.0)]
+    public void Absorbs_Take_The_Hit_After_The_Damage_Mitigation_Scale(double scale, double absorbed, double amount, double left)
+    {
+        var (ctx, script, enemy) = Fight();
+        Give(ctx, StatModifier.More(StatType.DamageMitigationScale, scale));
+        var absorb = new Absorb(ctx.Player, 1, 800, 1.0, SimTime.FromSeconds(10));
+        ctx.HeroMember.AddAbsorb(absorb);
+
+        var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, TestFlags.NoRoll));
+
+        Assert.Equal(absorbed, taken.Absorbed, 6);
+        Assert.Equal(amount, taken.Amount, 6);
+        Assert.Equal(1000 * (1 - scale), taken.Mitigated, 6);
+        Assert.Equal(left, absorb.Amount, 6);
+        if (scale == 0.0) Assert.Empty(script.AbsorbCritChances);
+    }
+
+    public static TheoryData<string> Immunities => ["Decree of the Sun", "The Mountain: Immune"];
+
+    [Theory]
+    [MemberData(nameof(Immunities))]
+    public void An_Immune_Hero_Keeps_Its_Absorbs(string name)
+    {
+        var (ctx, _, enemy) = Fight();
+        AuraDef[] immunities = [Core.Heroes.Xavian.Abilities.DecreeOfTheSun.Immunity, Core.Customization.ProtectiveEnchants.TheMountain.Immunity];
+        ctx.Player.Auras.Apply(immunities.Single(a => a.Name == name), SimTime.Zero);
+        var absorb = new Absorb(ctx.Player, 1, 800, 1.0, SimTime.FromSeconds(10));
+        ctx.HeroMember.AddAbsorb(absorb);
+        double health = ctx.HeroMember.Health.Current;
+
+        for (int i = 0; i < 3; i++) ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, TestFlags.NoRoll));
+
+        Assert.Equal(800, absorb.Amount, 6);
+        Assert.Equal(health, ctx.HeroMember.Health.Current, 6);
+    }
+
     [Fact]
     public void A_Hit_Divides_Over_Two_Absorbs_By_Their_Consumption_Scalers()
     {

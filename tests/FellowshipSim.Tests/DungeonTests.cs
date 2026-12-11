@@ -15,7 +15,7 @@ public class DungeonTests
     private static CharacterBuild Build(string hero = "Rime") => JsonSerializer.Deserialize<CharacterBuild>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"{hero.ToLowerInvariant()}_character.json")))!;
 
-    private static DungeonProfile Dungeon(params DungeonPull[] pulls) => new("Test", 600, pulls, DifficultyScaling.Base.Eternal);
+    private static DungeonProfile Dungeon(params DungeonPull[] pulls) => new("Test", 600, pulls, DifficultyScaling.Levels[0].Eternal);
 
     private const double TrashHitPoints = 10_000, BossHitPoints = 60_000;
 
@@ -78,6 +78,7 @@ public class DungeonTests
     {
         var dungeon = DefaultDungeons.Default;
         Assert.Equal(DefaultDungeons.DefaultName, dungeon.Name);
+        Assert.Equal(14, dungeon.Difficulty);
         Assert.Null(dungeon.Problem());
         Assert.Equal(dungeon.Format(), DungeonProfile.Parse(dungeon.Format()).Format());
         Assert.Contains(dungeon.Pulls, p => p.IsBoss && p.Final);
@@ -172,7 +173,7 @@ public class DungeonTests
             # Line one of the dungeon.
             # Line two of the dungeon.
             dungeon=X
-            difficulty=10
+            difficulty=14
             time_limit=1800
             # The imps first.
             # Pull 1's options.
@@ -205,7 +206,7 @@ public class DungeonTests
     {
         var dungeon = Dungeon(Trash(1, 3, 20), Boss(2, 30, final: true) with { DowntimeSeconds = 10 });
         var result = Fight(dungeon, FrostBolts).Result;
-        double health = (3 * TrashHitPoints + BossHitPoints) * DifficultyScaling.Base.Health;
+        double health = (3 * TrashHitPoints + BossHitPoints) * DifficultyScaling.Levels[0].Health;
         Assert.Equal(health / 60, result.PartyDps!.Value, 6);
         Assert.InRange(result.GroupDamageShare!.Value, 0.0001, 1.0);
         var party = result.Timeline!.PartyDps!;
@@ -312,7 +313,8 @@ public class DungeonTests
     [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,chain_with=2\npull.2=/duration=1,count=1,name=A,hit_points=1,chain_with=1", "in a circle through pull_with and chain_with")]
     [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,pull_with=2,chain_with=3\npull.2=/duration=1,count=1,name=A,hit_points=1\npull.3=/duration=1,count=1,name=A,hit_points=1,chain_with=2", "in a circle through pull_with and chain_with")]
     [InlineData("dungeon=X\ntime_limit=0\npull.1=/duration=1,count=1,name=A,hit_points=1", "The time limit is more than 0 seconds.")]
-    [InlineData("dungeon=X\ndifficulty=33\npull.1=/duration=1,count=1,name=A,hit_points=1", "The difficulty is an Eternal level from 0 (Base) to 32.")]
+    [InlineData("dungeon=X\ndifficulty=0\npull.1=/duration=1,count=1,name=A,hit_points=1", "The difficulty is an Eternal level from 1 to 50.")]
+    [InlineData("dungeon=X\ndifficulty=51\npull.1=/duration=1,count=1,name=A,hit_points=1", "The difficulty is an Eternal level from 1 to 50.")]
     public void A_Dungeon_Text_Names_What_Is_Wrong(string text, string problem)
     {
         var e = Assert.ThrowsAny<FormatException>(() => DungeonProfile.Parse(text));
@@ -441,12 +443,14 @@ public class DungeonTests
     {
         var dungeon = Dungeon(new DungeonPull("1", [new EnemyGroup(1, "Deathless Katrine", HitPoints: 29_075.305, Boss: true)], 60, Final: true))
             with { Difficulty = 27 };
-        Assert.Equal(226.36, dungeon.HealthScale);
-        Assert.Equal(175.45, dungeon.DamageScale);
+        Assert.Equal(124.97096, dungeon.HealthScale);
+        Assert.Equal(102.83, dungeon.DamageScale);
         var log = Fight(dungeon, FrostBolts);
-        Assert.Equal(6_581_643, log.Hits[0].Enemy.MaxHealth, 6_581_643 * 0.0001);
-        Assert.Equal(1.31, (dungeon with { Difficulty = 0 }).HealthScale);
-        Assert.Equal(["Base", "Eternal 1", "Eternal 32"], new[] { 0, 1, 32 }.Select(e => DifficultyScaling.At(e)!.Label));
+        Assert.Equal(29_075.305 * 124.97096, log.Hits[0].Enemy.MaxHealth, 1);
+        Assert.Equal(2.6, (dungeon with { Difficulty = 1 }).HealthScale);
+        Assert.Null(DifficultyScaling.At(0));
+        Assert.Null(DifficultyScaling.At(51));
+        Assert.Equal(["Eternal 1", "Eternal 32", "Eternal 50"], new[] { 1, 32, 50 }.Select(e => DifficultyScaling.At(e)!.Label));
     }
 
     [Fact]
@@ -792,7 +796,7 @@ public class DungeonTests
         Assert.Equal(2 * 54.6 + (123.2 - 12.5) + (98.4 - 20), pull.EnemySeconds, 9);
         Assert.Equal("""
             dungeon=X
-            difficulty=10
+            difficulty=14
             time_limit=1800
             pull.2=/duration=123.2,pull_with=3,offset_ms=2704
             pull.2+=/count=2,name=Frozen Remnant,spirit_points=1,hit_points=3373.88,dies=54.6
@@ -826,7 +830,7 @@ public class DungeonTests
         Assert.All(log.Hits.Where(h => h.Enemy.Name == "Early"), h => Assert.Equal(100 * (1 - h.Time / 10), h.HealthPct, 1e-6));
         Assert.Contains(log.Hits, h => h.Enemy.Name == "Late");
         Assert.All(log.Hits.Where(h => h.Enemy.Name == "Late"), h => Assert.Equal(100 * (1 - (h.Time - 4) / 26), h.HealthPct, 1e-6));
-        Assert.Equal(3 * TrashHitPoints * DifficultyScaling.Base.Health / 30, log.Result.PartyDps!.Value, 6);
+        Assert.Equal(3 * TrashHitPoints * DifficultyScaling.Levels[0].Health / 30, log.Result.PartyDps!.Value, 6);
     }
 
     [Fact]

@@ -140,13 +140,16 @@ public class GundeTalents
         sunderedScenario.Wait(Rend.TickSeconds);
         plainScenario.Wait(Rend.TickSeconds);
         var rend = sunderedScenario.Damage("Rend");
-        check.Equal(2, rend.Count, what: "Rend hits after the first tick: the tick, then Sundered Flesh's");
-        if (rend.Count == 2) check.Ratio(1.0, rend[1].Value / (healthAfterHit - rend[0].Value + 1.0));
+        var sundered = sunderedScenario.Ticks(3209);
+        check.Equal(1, rend.Count, what: "Rend hits after the first tick");
+        check.Equal(1, sundered.Count, what: "Sundered Flesh hits after the first tick");
+        if (rend.Count == 1 && sundered.Count == 1) check.Ratio(1.0, sundered[0].Value / (healthAfterHit - rend[0].Value + 1.0));
         check.Equal(1, plainScenario.Damage("Rend").Count, what: "Rend hits after the first tick without the talent");
 
         sunderedScenario.Wait(40);
         plainScenario.Wait(40);
-        check.Equal(plainScenario.Damage("Rend").Count + 1, sunderedScenario.Damage("Rend").Count, what: "Rend hits in the whole fight");
+        check.Equal(plainScenario.Damage("Rend").Count, sunderedScenario.Damage("Rend").Count, what: "Rend hits in the whole fight");
+        check.Equal(1, sunderedScenario.Ticks(3209).Count, what: "Sundered Flesh hits in the whole fight");
     }
 
     [Fact]

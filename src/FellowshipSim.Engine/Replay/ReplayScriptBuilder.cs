@@ -106,6 +106,7 @@ public static class ReplayScriptBuilder
         private bool _dungeonStarted;
         private RawSlice _affixes;
         private RawSlice _level;
+        private int? _gameMode;
         private bool _writesDifficulty;
 
         private readonly List<(int Type, RawSlice Amount, RawSlice Max)> _snapshot = new();
@@ -250,6 +251,7 @@ public static class ReplayScriptBuilder
                     _dungeonStarted = true;
                     _affixes = e.Affixes;
                     _level = e.Level;
+                    _gameMode = e.GameMode;
                     break;
             }
             SeeEnemies(in e);
@@ -926,10 +928,9 @@ public static class ReplayScriptBuilder
                 w.WriteEndArray();
             }
             else _affixes.WriteTo(w, Raw);
-            if (_writesDifficulty && !_level.IsNone)
+            if (_writesDifficulty && int.TryParse(_level.Of(Raw), out int level) && LoggedDifficulty.RowOf(level, _gameMode) != null)
             {
-                w.WritePropertyName("difficulty"u8);
-                _level.WriteTo(w, Raw);
+                w.WriteNumber("difficulty"u8, level);
             }
             w.WriteStartObject("player"u8);
             w.WriteNumber("id"u8, _playerId);

@@ -18,6 +18,8 @@ WP01).
 - Among an enemy's ready slots, the slot of the highest `Priority` casts.
 - `CreatureAbilitySlot.DifficultyUnlocked` is the game's difficulty number from which the slot is in use; 0 means every
   difficulty.
+- `CreatureAbilitySlot.RequiredPinnacleTier` is the Pinnacle tier of the slot (game data `requiredPinnacleTier`, `Hard` or
+  `Nightmare` in build 27271866); null means every tier.
 - `CreatureAbilitySlot.Interruptible` is the slot's asset property `IsAbilityInterruptable`. `CastInterruptible` and
   `ChannelInterruptible` are the ability's own flags.
 - `CreatureAbilitySlot.Padding` is the slot's `PostAbilityPadding`: no slot of the enemy casts for that time after this
@@ -34,6 +36,6 @@ WP01).
 ## Code
 
 - `src/FellowshipSim.Core/Domain/CreatureAbilitySlot.cs`: `CreatureAbilitySlot`, `PhaseTag`, `Priority`,
-  `DifficultyUnlocked`, `Interruptible`, `Padding`, `AutoAttack`, `Area`, `SubAbilities`, `Target`
+  `DifficultyUnlocked`, `RequiredPinnacleTier`, `Interruptible`, `Padding`, `AutoAttack`, `Area`, `SubAbilities`, `Target`
 - `src/FellowshipSim.Core/Domain/CreatureActivation.cs`: `CreatureActivation`
 - `src/FellowshipSim.Core/Domain/CreatureTargetRule.cs`: `CreatureTargetRule`

@@ -676,9 +676,14 @@ public class SimulationContext
             amount = DamageTakenFormula.Blocked(amount, MemberStat(member, StatType.BlockDamageReductionMultiplier), armor);
             blocked = Math.Max(0.0, before - amount);
         }
-        double external = member.TakeByExternalAbsorbs(amount, this);
-        double absorbed = external + member.TakeByAbsorbs(amount - external, this);
-        amount = Math.Max(amount * MemberStat(member, StatType.DamageMitigationScale) - absorbed, 0.0);
+        amount *= Math.Max(MemberStat(member, StatType.DamageMitigationScale), 0.0);
+        double absorbed = 0.0;
+        if (amount > 0)
+        {
+            double external = member.TakeByExternalAbsorbs(amount, this);
+            absorbed = external + member.TakeByAbsorbs(amount - external, this);
+            amount = Math.Max(amount - absorbed, 0.0);
+        }
         double reduced = member.ReduceHit(amount, this);
         amount -= reduced;
         absorbed += reduced;

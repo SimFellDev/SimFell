@@ -5,6 +5,8 @@ public partial class Stagger : MeikoAbility
     public Stagger(Meiko owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         SetCooldown(AbilityCooldown);
+        IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
         IgnoresGcd = true;
     }
 

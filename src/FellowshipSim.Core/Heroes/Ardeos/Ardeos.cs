@@ -9,7 +9,7 @@ public sealed partial class Ardeos : Hero, ITargetEffects
     public const double CindersPerBurningEmber = 100.0;
     public const int MaxBurningEmbers = 4;
 
-    public static readonly ResourceDef Cinders = new("Cinders", Max: HeroMaxResources);
+    public static readonly ResourceDef Cinders = new("Cinders", Max: HeroMaxResources, Initial: HeroResources);
 
     public static readonly TalentSlot[] TalentTree = TalentSlot.Tree(
         TalentSlot.InRow(1, 2,    SlowBurn.TalentId,           FrogSquad.TalentId,            GreatBallsOfFire.TalentId),

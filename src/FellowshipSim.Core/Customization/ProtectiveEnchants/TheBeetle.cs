@@ -4,7 +4,7 @@ public partial class TheBeetle : ProtectiveEnchant
 {
     public const double MaxHealthShare = 0.4;
 
-    public const double DamageReduction = 0.3;
+    public const double DamageReduction = 0.25;
 
     public const double CooldownSeconds = 20.0;
 
@@ -16,7 +16,7 @@ public partial class TheBeetle : ProtectiveEnchant
         var readyAt = SimTime.Zero;
         ctx.HeroMember.HitReductions += (member, amount, c) =>
         {
-            if (amount < MaxHealthShare * member.Health.Max || c.CurrentTime < readyAt) return 0.0;
+            if (amount <= MaxHealthShare * member.Health.Max || c.CurrentTime < readyAt) return 0.0;
             readyAt = c.CurrentTime + SimTime.FromSeconds(CooldownSeconds);
             return amount * DamageReduction;
         };

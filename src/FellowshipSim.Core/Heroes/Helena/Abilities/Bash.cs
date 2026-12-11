@@ -5,6 +5,8 @@ public partial class Bash : HelenaAbility
     public Bash(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         SetCooldown(AbilityCooldown);
+        IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
         IgnoresGcd = true;
     }
 

@@ -6,6 +6,9 @@ public partial class Attack : MeikoAbility
     {
         BaseCoefficient = Constants.AgilityCoefficient;
         SetCooldown(Constants.SwingTimer, scalesWithHaste: true);
+        IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
+        IsAutoAttack = true;
         IgnoresGcd = true;
     }
 

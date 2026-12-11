@@ -6,8 +6,10 @@ Status: Accepted
 
 - The game's gather of the target's attributes captures an attribute only under its flag (binary 0x1450DB100, formula
   0x145107A70, build 26320967).
-- In the native driver 0x1450DCF40, 0x1451078C0 at 0x1450DD3DE scales the sum of absorbed plus rest, then takes
-  max(total - sum of absorbed, 0) at 0x1450DD3E9.
+- In the native driver 0x14508F330 (0x14508F6A2 to 0x14508F73F, build 27271866), the absorbs take from the hit x
+  max(DamageMitigationScale, 0), and a scaled hit of 0 skips them.
+- Under Decree of the Sun (effect 2557) in JwTgytkjcd3YmxWH fight 19, the hits from 32,352,839 to 32,353,041 have an
+  `absorbed` of 0 and leave Xavian's absorb pool at 4,996.
 - The incoming chances apply each under its flag (native 0x1450DB760, then 0x1450E3100). Dodge, parry and block chances
   are 0 while the member casts or channels (binary 0x1450E324F). The enemy's crit chance is capped at 1 (0x1450DB7C1).
 - The heal formula 0x145107770 multiplies the spread (0x1451077A0), IncomingHealSign and IncomingHealMultiplier
@@ -37,10 +39,9 @@ Status: Accepted
      `EnemyPhysicalArea`) takes no pair.
   6. AoeMultiplier: x `AoeIncomingDamageMultiplier`.
   7. A blocked hit: `DamageTakenFormula.Blocked`.
-  8. The absorbs outside the member's list (`ExternalAbsorbs`) take their part, then the member's `Absorbs` take theirs
-     of the rest.
-  9. `DamageMitigationScale`: max(amount x the scale - the absorbed amount, 0), the amount being the one before the
-     absorbs.
+  8. `DamageMitigationScale`: x max(the scale, 0).
+  9. For an amount above 0, the absorbs outside the member's list (`ExternalAbsorbs`) take their part, then the member's
+     `Absorbs` take theirs of the rest.
   10. `Health.Lose` of the result.
 - A member with `TankShares` takes the hit with only the `DamageTakenFormula.TankShareFlags` flags the hit has. Its
   amount after the outcome is multiplied by the share of the hit's class (`DamageTakenShares.ClassOf`), and the share's

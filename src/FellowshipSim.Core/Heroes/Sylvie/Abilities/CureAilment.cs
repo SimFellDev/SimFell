@@ -6,6 +6,8 @@ public partial class CureAilment : SylvieAbility
     {
         ManaCost = AbilityCost;
         SetCooldown(AbilityCooldown);
+        IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
         TargetKind = AbilityTargetKind.LivingMember;
     }
 

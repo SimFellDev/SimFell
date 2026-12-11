@@ -339,7 +339,8 @@ public abstract class Hero : Actor
         if (enemy.SpiritPointValue <= 0 || healthFraction >= enemy.SpiritHealthFraction) return;
         double lost = enemy.SpiritHealthFraction - healthFraction;
         enemy.SpiritHealthFraction = healthFraction;
-        GainResource(SpiritPoints, lost * enemy.SpiritPointValue * SpiritFromDamageScaler, ctx);
+        double gained = lost * enemy.SpiritPointValue * SpiritFromDamageScaler;
+        GainResource(SpiritPoints, gained * Auras.Fold(StatType.SpiritGenerationDamage, 1.0), ctx);
     }
 
     public double SpiritPointsPerSpiritRefund { get; protected set; } = 1.0;
@@ -352,16 +353,31 @@ public abstract class Hero : Actor
 
     public void BeginFight(SimulationContext ctx)
     {
-        Action<SimulationContext>? regen = null;
-        void Regen(SimulationContext c)
-        {
-            GainResource(SpiritPoints, SpiritPointRegenAmount, c);
-            c.Schedule(SimTime.FromSeconds(SpiritPointRegenSeconds), regen, "Spirit Point regeneration");
-        }
-        regen = Regen;
-        ctx.Schedule(SimTime.FromSeconds(SpiritPointRegenSeconds), regen, "Spirit Point regeneration");
+        _regenerateSpirit ??= RegenerateSpirit;
+        ScheduleSpiritRegeneration(ctx);
         OnFightBegins(ctx);
         FightBegun?.Invoke(ctx);
+    }
+
+    private Action<SimulationContext>? _regenerateSpirit;
+    private ScheduledEvent? _spiritRegeneration;
+
+    private void RegenerateSpirit(SimulationContext ctx)
+    {
+        GainResource(SpiritPoints, SpiritPointRegenAmount, ctx);
+        ScheduleSpiritRegeneration(ctx);
+    }
+
+    private void ScheduleSpiritRegeneration(SimulationContext ctx)
+    {
+        double seconds = SpiritPointRegenSeconds * Auras.Fold(StatType.SpiritRegenPeriod, 1.0, ctx.CurrentTime);
+        _spiritRegeneration = ctx.Schedule(SimTime.FromSeconds(seconds), _regenerateSpirit!, "Spirit Point regeneration");
+    }
+
+    internal void RestartSpiritRegeneration(SimulationContext ctx)
+    {
+        _spiritRegeneration?.Cancel();
+        ScheduleSpiritRegeneration(ctx);
     }
 
     public event Action<SimulationContext>? FightBegun;

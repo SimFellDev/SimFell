@@ -41,6 +41,7 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         }
         else Problems.Add($"{UnknownValue}|Creature {creature.Id} ability {id} has no activation");
         if (entry.DifficultyUnlocked is { } unlocked && unlocked > 0) P("DifficultyUnlocked", Int((int)unlocked));
+        if (entry.RequiredPinnacleTier is { Length: > 0 } pinnacleTier) P("RequiredPinnacleTier", Literal(pinnacleTier));
         if (entry.Interruptible == true) P("Interruptible", "true");
         if (entry.EnabledByDefault == false) P("EnabledByDefault", "false");
         if (entry.ActivationTag is { Length: > 0 } activationTag) P("ActivationTag", Literal(activationTag));

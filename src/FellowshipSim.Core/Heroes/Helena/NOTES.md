@@ -63,6 +63,10 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   sec.
 - Skull Cracker (talent 214): Shield Throw has +20% critical strike chance and deals 100% increased damage to the first
   target it hits.
+- Attack: a 2.5s swing shortened by Haste. The median swings are 2.004s apart at 24.6% Haste and 1.670s at 49.2%
+  (1p7AXmHfwV9CYMxR fight 30, player 142), 1.603s at 56.4% and 1.336s at 86.4% (Prvc4XmbdHBaVRKy fight 12, player 2).
+  Times the Haste multiplier, each is 2.49-2.51s. Game data row `Hero.AutoAttack.DefaultSwingTimer` is 2.5, and
+  the logs give Helena the same value.
 - Attack: 1,024 of 11,385 swings are a miss or a dodge (log hit types 0 and 7), a hit of 0 damage.
 - A replay gives The Best Defense, Punishing Strikes and Second Wind at each gain of their buff in the log, and deals
   each Unscarred Soul hit the log has.

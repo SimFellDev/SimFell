@@ -26,7 +26,7 @@ public class AplSwitchTargetTests
     private static EnemyGroup Boss(double firstSeen = 0) => new(1, BossName, 45, HitPoints: BossHitPoints, Boss: true, FirstSeenSeconds: firstSeen);
 
     private static DungeonProfile Dungeon(double seconds, params EnemyGroup[] groups) =>
-        new("Test", 600, [new DungeonPull("1", groups, seconds, Final: groups.Any(g => g.Boss))], DifficultyScaling.Base.Eternal);
+        new("Test", 600, [new DungeonPull("1", groups, seconds, Final: groups.Any(g => g.Boss))], DifficultyScaling.Levels[0].Eternal);
 
     private static readonly DungeonProfile BossAfterTrash = Dungeon(30, Trash(dies: 20), Boss(firstSeen: 5));
 

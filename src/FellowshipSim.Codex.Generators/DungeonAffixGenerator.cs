@@ -151,7 +151,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
             }
             if (affix.Description is { Length: > 0 } description)
             {
-                string untagged = System.Text.RegularExpressions.Regex.Replace(description, "<[^>]*>", "").Replace("\r\n", "\n").Trim();
+                string untagged = System.Text.RegularExpressions.Regex.Replace(WithPlaceholders(description, affix.Placeholders), "<[^>]*>", "").Replace("\r\n", "\n").Trim();
                 fields.Add(new("AffixDescription", "string", Literal(untagged).Replace("\n", "\\n")));
             }
             var tunings = new List<TuningEntry>();
@@ -223,6 +223,24 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
             records.Add(new Record(affix.Id, name, PascalCase(name), new([.. fields]), new([.. tunings]), new([.. shared])));
         }
         return new Export(new([.. records]), buildDate);
+    }
+
+    private static string WithPlaceholders(string description, IReadOnlyList<Placeholder>? placeholders)
+    {
+        foreach (var placeholder in placeholders ?? [])
+        {
+            if (placeholder.Key is { Length: > 0 } key && PlaceholderText(placeholder) is { } text) description = description.Replace($"{{{key}}}", text);
+        }
+        return description;
+    }
+
+    private static string? PlaceholderText(Placeholder placeholder)
+    {
+        if (placeholder.Value is not { } value) return null;
+        string Percent(double share) => Number(Math.Round(share * 100, 4)) + "%";
+        if (placeholder.Format == "reduction") return Percent(1 - value);
+        if (placeholder.Percent == true) return Percent(placeholder.Multiplies == true ? value - 1 : value);
+        return placeholder.Unit == "seconds" ? Number(value) + " seconds" : Number(value);
     }
 
     private static string AbilityName(AbilityDocument ability, Dictionary<int, EffectDocument> effects)

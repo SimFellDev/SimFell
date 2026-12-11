@@ -6,6 +6,7 @@ public partial class BrainFreeze : RimeAbility
     {
         SetCooldown(AbilityCooldown);
         IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
         IgnoresGcd = true;
         Interrupts = true;
     }
