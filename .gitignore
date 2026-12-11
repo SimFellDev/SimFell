@@ -23,6 +23,9 @@ node_modules/
 # The CodeMirror bundle, built by FellowshipSim.UI's build from tools/codemirror
 src/FellowshipSim.UI/wwwroot/lib/codemirror/
 
+# The sim report's bundle, built by FellowshipSim.Reports's build from src/FellowshipSim.Reports/client
+src/FellowshipSim.Reports/client/dist/
+
 # The VS Code extension's bundle, its packaged language server and its packages (src/FellowshipSim.VsCode)
 src/FellowshipSim.VsCode/dist/
 src/FellowshipSim.VsCode/server/

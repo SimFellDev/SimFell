@@ -1,0 +1,22 @@
+{
+  "name": "simfell-report",
+  "private": true,
+  "description": "The sim report of FellowshipSim.Reports' pages: a Vue app as one script and one stylesheet in dist.",
+  "type": "module",
+  "scripts": {
+    "build": "vue-tsc --noEmit && vite build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.1",
+    "@vue/test-utils": "2.6.0",
+    "happy-dom": "21.0.4",
+    "typescript": "6.0.3",
+    "vite": "8.4.2",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.1"
+  }
+}

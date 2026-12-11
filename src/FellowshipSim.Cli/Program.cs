@@ -5,6 +5,7 @@ using System.Text.Json;
 using FellowshipSim.Cli;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Reports;
 
 var command = new SimfellCommand();
 command.SetAction(RunAsync);
@@ -123,7 +124,7 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
     return await WriteAsync(options.Format switch
     {
         CliOutputFormat.Json => JsonSerializer.Serialize(report, new JsonSerializerOptions(JsonSerializerOptions.Web) { WriteIndented = true }) + Environment.NewLine,
-        CliOutputFormat.Html => SimProfileReportWriter.Render(report),
+        CliOutputFormat.Html => SimProfileReportWriter.Render(report, results),
         _ => TextSummary.Format(report),
     }, options.OutputPath, output, error);
 }

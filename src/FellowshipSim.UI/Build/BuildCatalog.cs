@@ -104,20 +104,7 @@ public sealed class BuildCatalog
 
     public static string? GemIconUrl(GemColor color) => GameIcons.Gems.GetValueOrDefault(color.ToString());
 
-    private static readonly ConcurrentDictionary<int, string?> LogIdIcons = new();
-
-    public static string? IconUrl(int logId, string name) =>
-        LogIdIcons.GetOrAdd(logId, IconOfLogId) ?? GameIcons.Names.GetValueOrDefault(name);
-
-    private static string? IconOfLogId(int logId) => logId switch
-    {
-        >= LogIds.AugmentationOffset => Catalog.CreateAugmentation(logId - LogIds.AugmentationOffset, 1)?.Icon
-                                        ?? GameIcons.Augmentations.GetValueOrDefault(logId - LogIds.AugmentationOffset),
-        >= LogIds.TalentOffset => Catalog.CreateTalent(logId - LogIds.TalentOffset)?.Icon ?? GameIcons.Talents.GetValueOrDefault(logId - LogIds.TalentOffset),
-        >= LogIds.EffectOffset => GameIcons.Effects.GetValueOrDefault(logId - LogIds.EffectOffset),
-        > 0 => GameIcons.Abilities.GetValueOrDefault(logId),
-        _ => null,
-    };
+    public static string? IconUrl(int logId, string name) => LogIcons.Url(logId, name);
 
     public static string? GemIconUrl(GemItem gem) => GameIcons.GemItems.GetValueOrDefault(gem.Id);
 

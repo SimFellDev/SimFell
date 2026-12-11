@@ -546,7 +546,7 @@ setting. `simfell --help` writes the options with their descriptions. The option
   error
 - `--player <id|name>`: the player of `--import-fight`'s fight, by actor ID or name (required with `--import-fight`)
 - `--print-profile`: writes the profile the sim runs to stdout, options and imported lines included, and runs no sim
-- `--format <text|json|html>`: a text summary, the `SimResult` record as JSON, or a static page (default `text`)
+- `--format <text|json|html>`: a text summary, the `SimResult` record as JSON, or an HTML page (default `text`)
 - `--output <file>`: the file the result is written to, in a folder created when it does not exist (default: stdout)
 - `-h`, `--help`, `-?`: writes the options with their descriptions and runs no sim
 
@@ -589,9 +589,10 @@ profile. Progress on stderr names the profile and its place in the run, and Ctrl
   in place of a missing HPS or DTPS.
 - `json`: the `SimProfileReport` record. Each row has its hero, role, colour, portrait, profile name, DPS and its margin
   of error, HPS, DTPS, iterations and the whole profile text of its sim.
-- `html`: a static page with a bar chart for each stat, then a table with each row's role, profile name, DPS and its
-  margin of error, HPS, DTPS, iterations and profile text. One profile with `--format html` is the page with its one
-  row.
+- `html`: one HTML file with a bar chart for each stat, then a table with each row's role, profile name, DPS and its
+  margin of error, HPS, DTPS, iterations and profile text. A bar's tooltip has the spread of the profile's fights, and a
+  click on a bar or a hero opens the profile's sim report, at the page's address with `#<profile name>`. One profile with
+  `--format html` is the page with its one row.
 
 `--output <file>` writes the result to a file.
 

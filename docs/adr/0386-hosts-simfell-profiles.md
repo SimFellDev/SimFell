@@ -88,7 +88,7 @@ Status: Accepted
 - `src/FellowshipSim.Engine/SimProfileReport.cs`: `SimProfileReport.LabelOf`
 - `src/FellowshipSim.Engine/SimProfileReportRow.cs`: `SimProfileReportRow.Of`
 - `src/FellowshipSim.Engine/SimProfileReportHead.cs`: `SimProfileReportHead.Of`
-- `src/FellowshipSim.Engine/SimProfileReportWriter.cs`: `SimProfileReportWriter.Render`
+- `src/FellowshipSim.Reports/SimProfileReportWriter.cs`: `SimProfileReportWriter.Render`
 - `profiles/hr/`: the Halloween reset's profiles
 - `tests/FellowshipSim.Tests/ProfilesFolderTests.cs`: `ProfilesFolderTests`
 - `reports/`: the Halloween reset's report

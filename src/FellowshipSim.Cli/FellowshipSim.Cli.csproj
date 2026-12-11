@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FellowshipSim.Engine\FellowshipSim.Engine.csproj" />
+    <ProjectReference Include="..\FellowshipSim.Reports\FellowshipSim.Reports.csproj" />
   </ItemGroup>
 
 </Project>

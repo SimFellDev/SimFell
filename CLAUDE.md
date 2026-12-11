@@ -117,8 +117,14 @@ or the desktop app).
   as jobs with progress, a few at once, the rest queued. A `SimProfileReport` has the sims of several profiles: a
   `SimProfileReportRow` for each (hero, role, profile name, DPS, HPS and DTPS, and the profile text, so a sim of a
   row's `Profile` has the row's numbers), built by `SimProfileReportRow.Of` from a profile's text, its `SimProfile`
-  and its `SimResult`. `SimProfileReportWriter` writes it as one HTML page. Its head has the fight, iterations, target
+  and its `SimResult`. FellowshipSim.Reports's
+  `SimProfileReportWriter` writes it as one HTML page. Its head has the fight, iterations, target
   error and seed every row shares, read from the rows' profile texts (`SimProfileReportHead.Of`).
+- **FellowshipSim.Reports** writes the HTML page of a `SimProfileReport` (`SimProfileReportWriter`, ADR 0391): the bar
+  charts and the table in C#, and each profile's sim report in Vue and TypeScript from `client/`, with its
+  `SimReportData` as JSON in the page. Its build runs `client/`'s npm build and embeds `dist/report.js` and
+  `dist/report.css`. `client/src/simReport.ts` is `SimReportData`'s records as TypeScript: after a change to them, run
+  `SimReportTypesTests` with `SIMFELL_WRITE_REPORT_TYPES=1`. `npm test` in `client/` runs the client's tests.
 - **FellowshipSim.EngineServer** is `LocalSimEngine` over HTTP. A sim streams NDJSON (`SimStreamLine`). Every request
   needs the bearer `EngineKey`; AppHost generates it per run and gives it to FellowshipSim.Service alone.
 - **FellowshipSim.UI** (Razor class library) has every page, component and style, and the app services: `ReplayLibrary`

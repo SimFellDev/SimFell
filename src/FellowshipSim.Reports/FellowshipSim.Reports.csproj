@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FellowshipSim.Engine\FellowshipSim.Engine.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <ClientDir>$(MSBuildThisFileDirectory)client\</ClientDir>
+    <UIAssets>$(MSBuildThisFileDirectory)..\FellowshipSim.UI\wwwroot\</UIAssets>
+    <DefaultItemExcludes>$(DefaultItemExcludes);client\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ClientSource Include="$(ClientDir)src\**" Exclude="$(ClientDir)src\**\*.test.ts" />
+    <ClientSource Include="$(ClientDir)*.json;$(ClientDir)*.config.ts" />
+    <ClientSource Include="$(UIAssets)tooltip\tooltip.js;$(UIAssets)css\app.css;$(UIAssets)css\design-system.css" />
+    <EmbeddedResource Include="$(ClientDir)dist\report.js" LogicalName="report.js" />
+    <EmbeddedResource Include="$(ClientDir)dist\report.css" LogicalName="report.css" />
+  </ItemGroup>
+
+  <Target Name="InstallReportClient" Inputs="$(ClientDir)package.json;$(ClientDir)package-lock.json"
+          Outputs="$(ClientDir)node_modules\.package-lock.json">
+    <Exec Command="npm ci --ignore-scripts --no-audit --no-fund" WorkingDirectory="$(ClientDir)" />
+  </Target>
+
+  <Target Name="BuildReportClient" DependsOnTargets="InstallReportClient" BeforeTargets="BeforeBuild"
+          Inputs="@(ClientSource)" Outputs="$(ClientDir)dist\report.js;$(ClientDir)dist\report.css">
+    <Exec Command="npm run build" WorkingDirectory="$(ClientDir)" />
+  </Target>
+
+</Project>
