@@ -1,3 +1,5 @@
+#:property PublishAot=false
+
 using System.Formats.Tar;
 using System.IO.Compression;
 using System.Security.Cryptography;

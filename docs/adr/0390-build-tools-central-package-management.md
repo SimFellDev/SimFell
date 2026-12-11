@@ -19,8 +19,7 @@ net11.0 project.
   `tools/comments.cs` sets `ManagePackageVersionsCentrally` to `false` and has its own, later version.
 - The ASP.NET Core and Microsoft.Extensions packages of the .NET release are at the 10.0 version of the projects'
   `net10.0`.
-- The Aspire SDK's version is in `FellowshipSim.AppHost.csproj`'s `Sdk` attribute, and `aspire.config.json` has the same
-  version.
+- `FellowshipSim.AppHost` references the Aspire.Hosting packages, and `aspire.config.json` has their version.
 
 ## Code
 
