@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using FellowshipSim.Cli;
+using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
@@ -171,18 +172,28 @@ public sealed class CliProgramTests : IDisposable
     {
         string good = Write("good.simc", Character());
         string bad = Write("bad.simc", Character() + "iterations=many\n");
-        string silent = Write("silent.simc", new SimcProfile(BuildEditor.NewBuild("Rime"), "").Format());
         string nobody = Write("nobody.simc", "nobody=\"x\"\nactions=frost_bolt\n");
         string output = Path.Combine(_folder, "report.txt");
 
         Assert.Equal(1, Run("--profile", good, "--profile", Path.Combine(_folder, "missing.simc"), "--iterations", "2", "--output", output));
         Assert.Equal(1, Run("--profile", good, "--profile", bad, "--output", output));
-        Assert.Equal(1, Run("--profile", good, "--profile", silent, "--iterations", "2", "--output", output));
         Assert.Equal(1, Run("--profile", good, "--profile", nobody, "--iterations", "2", "--output", output));
         Assert.Equal(1, Run("--profile", Path.Combine(_folder, "missing.simc")));
         Assert.Equal(1, Run("--profile", bad));
-        Assert.Equal(1, Run("--profile", silent));
         Assert.False(File.Exists(output));
+    }
+
+    [Fact]
+    public void A_Profile_With_No_Actions_Line_Sims_Its_Heros_Default_Action_List()
+    {
+        string character = new SimcProfile(BuildEditor.NewBuild("Rime"), "").Format();
+        string path = Write("character.simc", character);
+        string output = Path.Combine(_folder, "printed.simc");
+
+        Assert.Equal(0, Run("--profile", path, "--iterations", "2", "--print-profile", "--output", output));
+
+        Assert.Equal(SimcProfile.Parse($"{character}\n{DefaultActionLists.Read("Rime", DefaultActionLists.DefaultName)}").ActionList,
+            SimProfile.Parse(File.ReadAllText(output)).Profile.ActionList);
     }
 
     [Theory]

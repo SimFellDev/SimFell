@@ -39,10 +39,10 @@ public class SimPageIncomingDamageTests
             var state = Page(hero);
             Assert.True(state.HasIncomingDamageFields, hero);
             Assert.True(state.IncomingDamageOn, hero);
-            Assert.Contains("incoming_damage=true", Lines(Text(state)));
+            Assert.DoesNotContain(Lines(Text(state)), l => l.StartsWith("incoming_damage"));
             state.IncomingDamage = false;
             Assert.False(state.IncomingDamageOn, hero);
-            Assert.DoesNotContain(Lines(Text(state)), l => l.StartsWith("incoming_damage"));
+            Assert.Contains("incoming_damage=false", Lines(Text(state)));
         }
 
         var dps = Page("Rime");
@@ -53,18 +53,19 @@ public class SimPageIncomingDamageTests
     }
 
     [Fact]
-    public void A_Profile_With_No_Incoming_Damage_Line_Has_The_Switch_Off()
+    public void A_Profile_With_Incoming_Damage_False_Has_The_Switch_Off_And_One_With_No_Line_Has_It_On()
     {
         var state = Reload(Text(Page("Helena", incomingDamage: false)));
         Assert.False(state.IncomingDamage);
         Assert.True(state.Deaths);
         Assert.Null(state.Party);
+        Assert.True(Reload(Text(Page("Helena"))).IncomingDamage);
     }
 
     [Fact]
     public void A_Dps_Hero_Profile_With_No_Incoming_Damage_Setting_Is_The_Text_Of_The_Page_Without_Them()
     {
-        var state = Page("Rime", incomingDamage: false);
+        var state = Page("Rime");
         string text = Text(state);
         string[] keys = [.. SimProfile.SettingNames.Where(k => k is "incoming_damage" or "deaths" or "enemy_difficulty" or "external_healing_interval"), SimProfile.Party,
             SimProfile.IncomingHit, .. SimProfile.PatternSettingNames];

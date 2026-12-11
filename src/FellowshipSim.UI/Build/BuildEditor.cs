@@ -190,13 +190,7 @@ public sealed class BuildEditor(CharacterBuild build)
     {
         Build.Gear = gear.OrderBy(p => p.Slot).ToList();
         var worn = Build.Gear.Select(p => (Piece: p, Item: GearItem.Find(Build.Hero, p.ItemId))).Where(w => w.Item != null).ToList();
-        var stats = worn.Aggregate(new GearStats(), (sum, w) => sum + w.Item!.StatsAt(w.Piece.Tempers));
-        Build.Stamina = stats.Stamina;
-        Build.PrimaryStat = stats.Primary;
-        Build.CritRating = stats.Crit;
-        Build.ExpertiseRating = stats.Expertise;
-        Build.HasteRating = stats.Haste;
-        Build.SpiritRating = stats.Spirit;
+        Build.SetGearStats();
         Build.MaxHealth = 0;
         Build.StatsFromOldProfile = false;
         int RelicOf(GearSlot slot) => worn.FirstOrDefault(w => w.Piece.Slot == slot).Piece is { } p && CoreCatalog.RelicItemOf(p.ItemId) != null ? p.ItemId : 0;

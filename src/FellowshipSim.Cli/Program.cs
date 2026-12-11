@@ -54,7 +54,7 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
         string text;
         try
         {
-            text = await File.ReadAllTextAsync(path, cancel);
+            text = CliOptions.WithDefaultActionList(path, await File.ReadAllTextAsync(path, cancel));
             (sim, bool currentPatch) = await (options with { ImportFightPath = fightPath }).ImportAsync(text, engine, cancel);
             if (!currentPatch) error.WriteLine($"simfell: {fightPath} is a fight of a patch before {FellowshipSim.Logs.GamePatch.Current.Name}, the patch the engine models.");
         }

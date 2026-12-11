@@ -22,7 +22,7 @@ SimFell runs in the following ways:
   with its margin of error, the fights by DPS, and the DPS of each ability. A `party_member=<name>,role=...,hero=...,stamina=...,armor=...`
   line of the profile adds a member to the hero's party, in any composition of up to four members; `party_member=none` is
   the hero alone. With incoming damage and no such line the party is the game's standard one: a tank, a healer and two
-  DPS heroes, the hero in the place of its role. With `incoming_damage=true` a tank's or a healer's training fight and
+  DPS heroes, the hero in the place of its role. With incoming damage (`incoming_damage`, on by default) a tank's or a healer's training fight and
   dungeon fight have a damage pattern of generic hits, each an `incoming_hit=<name>,target=...,school=...,preset=...,amount=...,interval=...`
   line (a built-in default list measured from logged fights with no line; a dungeon import writes the fight's own), at
   `enemy_difficulty=<n>` (38 unless given) in a training fight and the dungeon's difficulty in a dungeon fight, with

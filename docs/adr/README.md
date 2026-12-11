@@ -160,6 +160,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0135. A character build holds the gear's raw stats and its items by game ID](0135-core-import-character-build-raw-stats.md)
 - [0136. HeroImporter sets base stats from the build and binds in a fixed order](0136-core-import-hero-importer-bind-order.md)
 - [0137. Simc profiles hold the gear's raw stats and read older profiles as they are](0137-core-import-simc-profile-format.md)
+- [0393. A profile's stats come from its gear lines, and each stat from its last line](0393-core-import-stats-from-gear.md)
 
 ## Engine
 
@@ -173,6 +174,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0145. SimcFile splits a .simc file into an action list and a profile at the file's own offsets](0145-engine-simc-file-parts.md)
 - [0146. The standard party is the most common hero of each role in the whole-fight files](0146-engine-standard-party.md)
 - [0147. A sim to a target error reports its error so far and a fraction from the square-root law](0147-engine-target-error-progress.md)
+- [0394. A character profile sims with the engine's defaults: incoming damage on, the hero's Default action list](0394-engine-sim-defaults-for-character-profiles.md)
 
 ## Engine: Replay
 
@@ -293,6 +295,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0255. WorkerSimEngine runs sims and replays on sim workers off the page's thread](0255-hosts-worker-sim-engine.md)
 - [0386. simfell sims two or more --profile options in turn into one report, and each patch's folder of profiles/ has a profile of every hero](0386-hosts-simfell-profiles.md)
 - [0391. A report's page has each profile's sim report, a Vue app](0391-hosts-report-page-sim-reports.md)
+- [0392. The Reports workflow sims each folder of profiles/ for the site](0392-hosts-reports-simmed-in-ci.md)
 - [0387. simfell's command line is a System.CommandLine root command](0387-hosts-simfell-command-line.md)
 
 ## Build and tools

@@ -10,8 +10,8 @@ hit. The default list has no random line. A hit's name has no `,` or `=`.
 
 ## Decision
 
-- `SimPageState.IncomingDamage` is the `incoming_damage` setting. The page keeps it while a DPS hero shows and writes it
-  for a tank or healer alone.
+- `SimPageState.IncomingDamage` is the `incoming_damage` setting, on by default (ADR 0394). The page keeps it while a DPS
+  hero shows, and a DPS hero's fight has no incoming damage (`SimSettings.FightFor`).
 - `SimPageState.Party` holds the `party_member` lines. Null is none: the `StandardParty` of the hero's role when
   `IncomingDamage` is on.
 - `SimPageState.MemberShares` gives a tank member's shares: its line's `DamageTaken`, else its hero's

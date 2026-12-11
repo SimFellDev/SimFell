@@ -1,62 +1,26 @@
 tariq="winter-reset_tariq"
-primary_stat=254
-stamina=358
-armor=674
-crit_rating=169.01
-haste_rating=130.01
-expertise_rating=139.97
-spirit_rating=146.97
-stats_from_old_profile=true
-talents=them_bones/high_road/square_hammer/sledgehammer/mouth_for_war/bloodline/ride_the_lightning/far_beyond_driven/schism
-aspects=brave_machinations:2/ruby_storm:1/amethyst_splinters:2
-sigils=vengeful_soul:3/patient_soul:1/inspired_allegiance:1/kindling:2/hunters_focus:1
-protective_enchant=the_mountain:1/the_beetle:1/the_dragon:1
-glyphs=the_subduer:2/the_trickster:2/the_monarch:1
-gems=sapphire:1500/emerald:375/ruby:375/diamond:375
-legendary=executioners_grin,id=5900
-weapon=fateful_arms
-
-dungeon=Default
-pull.1=/count=4,name="Coldbrine Fiend",spirit_points=3,hit_points=7857.38
-pull.1+=/count=1,name="Eldrin Chronomancer",spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability="Temporal Manipulation",cooldown=30,cast_time=2
-pull.1+=/duration=45
-pull.2=/count=6,name="Ice Shardling",spirit_points=1,hit_points=3373.875
-pull.2+=/count=1,name="Glacial Colossus",spirit_points=6,hit_points=15144.95
-pull.2+=/duration=40,chain_with=1
-pull.3=/boss.1,name="Ancient Koros",spirit_points=45,hit_points=64028.65
-pull.3+=/duration=120,downtime=30
-pull.4=/count=4,name="Coldbrine Fiend",spirit_points=3,hit_points=7857.38
-pull.4+=/count=2,name="Eldrin Chronomancer",spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability="Temporal Manipulation",cooldown=30,cast_time=2
-pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
-pull.5=/count=2,name="Glacial Colossus",spirit_points=6,hit_points=15144.95
-pull.5+=/duration=35
-pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
-pull.6+=/duration=120,downtime=30,final=1
-
-actions+=/thunder_call
-actions+=/call_action_list,name=fated_strike_pre_sequence_into_fated_strike,if=cooldown.fated_strike.ready
-actions+=/raging_tempest,if=!(cooldown.fated_strike.remains <= 5 & weapon_trait.visions_of_grandeur) | !weapon.fated_strike | !weapon_trait.visions_of_grandeur
-actions+=/leap_smash,if=fury.deficit >= 15 | !talent.high_road
-actions+=/voidbringers_touch
-actions+=/sahrils_wrath,if=buff.thunder_call.up | buff.raging_tempest.up
-actions+=/focused_wrath,if=buff.focused_wrath.stack < 2 & (((buff.thunder_call.remains >= 8 | buff.raging_tempest.remains >= 8 | cooldown.thunder_call.remains <= buff.raging_tempest.remains) & !buff.the_philosopher.up & blessing.the_philosopher) | ((buff.thunder_call.up | buff.raging_tempest.up) & (buff.schism__hammer_storm.stack = 2 | (!talent.schism & !blessing.the_philosopher))))
-actions+=/culling_strike,if=active_enemies <= 20
-actions+=/call_action_list,name=spenders,if=!talent.schism
-actions+=/heavy_strike,if=fury.deficit >= 12
-actions+=/call_action_list,name=spenders,if=buff.thunder_call.up | buff.raging_tempest.up
-actions+=/chain_lightning,if=talent.thunderstruck
-actions+=/face_breaker,if=fury.deficit >= 7
-actions+=/chain_lightning
-actions+=/call_action_list,name=spenders
-actions+=/wild_swing,if=fury.deficit >= 3 & (!(buff.the_vehement.stack = 5) | !blessing.the_vehement | active_enemies = 1)
-actions.precombat+=/snapshot_stats
-actions.spenders+=/hammer_storm,if=talent.schism & buff.schism__hammer_storm.at_max_stacks & active_enemies > 1
-actions.spenders+=/hammer_storm,if=talent.schism & buff.schism__hammer_storm.up & active_enemies > 1 & debuff.slayers_mosh.remains > gcd & (buff.thunder_call.up | buff.raging_tempest.up)
-actions.spenders+=/hammer_storm,if=talent.schism & buff.schism__hammer_storm.up & active_enemies > 1 & (buff.thunder_call.remains < gcd * 2 | buff.raging_tempest.remains < gcd * 2)
-actions.spenders+=/hammer_storm,if=talent.schism & buff.schism__hammer_storm.up & active_enemies = 1 & buff.focused_wrath.up
-actions.spenders+=/hammer_storm,if=!talent.schism & active_enemies >= 3
-actions.spenders+=/skull_crusher,if=(talent.schism & !(buff.schism__hammer_storm.at_max_stacks & active_enemies > 1)) | (!talent.schism & active_enemies <= 2)
-actions.fated_strike_pre_sequence_into_fated_strike+=/hammer_storm,if=buff.schism__hammer_storm.at_max_stacks & fury > 85 & cooldown.leap_smash.ready & talent.high_road
-actions.fated_strike_pre_sequence_into_fated_strike+=/skull_crusher,if=fury > 85 & cooldown.leap_smash.ready & talent.high_road
-actions.fated_strike_pre_sequence_into_fated_strike+=/leap_smash,if=fury.deficit >= 15 & talent.high_road
-actions.fated_strike_pre_sequence_into_fated_strike+=/fated_strike
+talents=them_bones/high_road/crack_the_sky/square_hammer/mouth_for_war/bloodline/ride_the_lightning/far_beyond_driven/schism
+aspects=martial_initiative:1/visions_of_grandeur:2/amethyst_splinters:1/emerald_judgement:1
+sigils=hunters_focus:3/seized_opportunity:1
+protective_enchant=the_lake:1/the_beetle:1/the_gryphon:1
+glyphs=the_philosopher:4/the_trickster:4/the_mystic:4
+gems=emerald:500/ruby:500/sapphire:1200/topaz:500/amethyst:500
+gem_sockets=flawless_emerald/flawless_ruby/flawless_sapphire/flawless_sapphire
+gear_gem_bonuses=topaz:5/amethyst:5/sapphire:2
+stat_enchants=crit_spirit:12/haste_spirit:30/crit_haste:18/expertise_spirit:6
+stat_enchant_counts=crit_spirit:2/haste_spirit:5/crit_haste:3/expertise_spirit:1
+relic1=orb_of_hidden_riches,id=5921,tempers=8
+relic2=orb_of_inner_seas,id=5926,tempers=8
+legendary=slayers_mosh,id=5899
+weapon=fateful_arms,id=5984,tempers=8
+head=stormlord_helm,id=5899,tempers=0
+shoulders=shoulderguards_of_the_hunt,id=5959,tempers=8
+back=starlit_drape,id=5813,tempers=8
+chest=stormfury_harness,id=5835,tempers=8
+hands=arachnid_gauntlets,id=5872,tempers=8
+legs=stormstruck_legplates,id=5978,tempers=8
+feet=thundering_greaves,id=5855,tempers=8
+neck=hellcollar,id=5916,tempers=8
+wrist=demontooth_bracelet,id=6004,tempers=8
+ring1=loop_of_twisted_power,id=5941,tempers=8
+ring2=ring_of_elemental_corruption,id=5938,tempers=8

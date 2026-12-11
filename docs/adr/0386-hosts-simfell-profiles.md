@@ -50,22 +50,18 @@ Status: Accepted
   `SimProfileReportHead.Of` reads them from the rows' profile texts, for `SimProfileReportWriter.Render` and for the
   reports' landing page.
 - **Profiles.** `profiles/<patch>/<patch>_<hero>.simc` is a profile of a hero for a patch, so a patch's profiles are in
-  one folder. `profiles/winter-reset/` has the Winter Reset's (5.2.0). The profile's name is its file's name. Each file is a
-  whole sim input, so `simfell --profile` of one file sims the fight its row of the folder's report has: the
-  character's lines, the `Default` dungeon's lines, the action list, and `incoming_damage=true` for a tank or a healer.
-  That line alone gives the standard party (`StandardParty`) and the default damage pattern (`DamagePatternDefaults`).
-  Every file of a folder has the same dungeon lines, so the rows of the folder's report compare.
-- **Reports.** `reports/<patch>.html` and `reports/<patch>.json` are the committed report of `profiles/<patch>/`, so a
-  report has the numbers of the engine at its commit and a deployment copies files alone. `tools/write-reports.sh <patch>`
-  sims every file of the folder with 5,000 iterations and 4 threads, once for each file of the report.
-  `ReportsFolderTests` checks a report's rows by profile name against the folder's file names, and its page's rows
-  against its record's rows.
-- **Publication.** The Reports workflow deploys the repository's GitHub Pages site with GitHub's Pages actions, on a push
-  to `main` with a change to `reports/`, to `tools/reports-index.cs` or to the workflow's file. The reports are at
-  `https://simfelldev.github.io/SimFell/reports/`. `tools/reports-index.cs` writes the site's folder: a copy of each
-  report's page, the landing page `reports/index.html`, and a root `index.html` leading to `reports/`. A report's page
-  is one file with its numbers in it. The tool's reports are the `.json` files `git ls-files` names under `reports/`,
-  each with its committed `.html` file.
+  one folder. `profiles/winter-reset/` has the Winter Reset's (5.2.0). The profile's name is its file's name. Each file has
+  the character's lines alone, and its sim has the engine's defaults: its hero's built-in `Default` action list, the
+  built-in `Default` dungeon, and incoming damage for a tank or a healer with the standard party (`StandardParty`) and
+  the default damage pattern (`DamagePatternDefaults`) (ADR 0394). Every file of a folder sims the same dungeon, so the
+  rows of the folder's report compare.
+- **Reports.** `reports/<patch>.html` and `reports/<patch>.json` are the report of `profiles/<patch>/`.
+  `tools/write-reports.sh <patch>` sims every file of the folder with 5,000 iterations and 4 threads, once for each file
+  of the report. The Reports workflow writes them (ADR 0392).
+- **Publication.** The Reports workflow deploys the repository's GitHub Pages site with GitHub's Pages actions. The
+  reports are at `https://simfelldev.github.io/SimFell/reports/`. `tools/reports-index.cs` writes the site's folder: a
+  copy of each report's page, the landing page `reports/index.html`, and a root `index.html` leading to `reports/`. A
+  report's page is one file with its numbers in it.
 - **Landing page.** The landing page is SimulationCraft's home page in SimFell's style. It has the features page's
   header, type, colours and widths in its own `<style>`, so it is one file as the features page is. Its header links
   the app, the features page, `docs/SIMULATING.md`, the issues and the repository. Its welcome text has the README's
@@ -91,8 +87,6 @@ Status: Accepted
 - `src/FellowshipSim.Reports/SimProfileReportWriter.cs`: `SimProfileReportWriter.Render`
 - `profiles/winter-reset/`: the Winter Reset's profiles
 - `tests/FellowshipSim.Tests/ProfilesFolderTests.cs`: `ProfilesFolderTests`
-- `reports/`: the Winter Reset's report
 - `tools/write-reports.sh`
 - `tools/reports-index.cs`
 - `.github/workflows/reports.yml`
-- `tests/FellowshipSim.Tests/ReportsFolderTests.cs`: `ReportsFolderTests`

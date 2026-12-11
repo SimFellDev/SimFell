@@ -19,39 +19,3 @@ relic1=orb_of_inner_seas,id=5926
 relic2=orb_of_hidden_riches,id=5921
 legendary=devouring_flame,id=5900
 weapon=ashas_chronoshift_spire
-
-dungeon=Default
-pull.1=/count=4,name="Coldbrine Fiend",spirit_points=3,hit_points=7857.38
-pull.1+=/count=1,name="Eldrin Chronomancer",spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability="Temporal Manipulation",cooldown=30,cast_time=2
-pull.1+=/duration=45
-pull.2=/count=6,name="Ice Shardling",spirit_points=1,hit_points=3373.875
-pull.2+=/count=1,name="Glacial Colossus",spirit_points=6,hit_points=15144.95
-pull.2+=/duration=40,chain_with=1
-pull.3=/boss.1,name="Ancient Koros",spirit_points=45,hit_points=64028.65
-pull.3+=/duration=120,downtime=30
-pull.4=/count=4,name="Coldbrine Fiend",spirit_points=3,hit_points=7857.38
-pull.4+=/count=2,name="Eldrin Chronomancer",spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability="Temporal Manipulation",cooldown=30,cast_time=2
-pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
-pull.5=/count=2,name="Glacial Colossus",spirit_points=6,hit_points=15144.95
-pull.5+=/duration=35
-pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
-pull.6+=/duration=120,downtime=30,final=1
-
-actions.precombat=snapshot_stats
-actions.precombat+=/infernal_wave
-actions=apocalypse,target_if=max:target.health,if=(legendary.explosivo&target.time_to_die>=40|!dungeon_event.adds.exists|(dungeon_event.adds.in>=55|(active_enemies-active_dot.searing_blaze)>=1&legendary.explosivo|(active_enemies-active_dot.searing_blaze)>=3&!legendary.explosivo)&target.time_to_die>=15|active_enemies=1&legendary.explosivo&dungeon_event.adds.in>=40)&buff.apocalyptic_surge.stack<3
-actions+=/icicles_of_anzhyr,use_off_gcd=1,if=(!dungeon_event.adds.exists|active_enemies%2>=dungeon_event.adds.count|dungeon_event.adds.in>=12)&(active_dot.curse_of_anzhyr<active_enemies|!dungeon_event.adds.exists|dungeon_event.adds.in>=30)
-actions+=/fire_ball,if=full_recharge_time<=gcd.max*3|active_dot.fire_ball=0&(active_dot.engulfing_flames>0|cooldown.wildfire.remains<=gcd.max*3|!talent.slow_burn)|weapon.chronoshift&cooldown.chronoshift.up&!talent.slow_burn
-actions+=/fire_frogs,if=(active_enemies<12|talent.pyrophibian_frenzy)&cooldown.engulfing_flames.full_recharge_time>gcd.max
-actions+=/engulfing_flames,target_if=max:target.health,if=full_recharge_time<=(gcd.max*3+talent.rolling_flames*active_dot.searing_blaze*0.4)&(cooldown.wildfire.remains>=10|talent.rolling_flames)|cooldown.wildfire.remains<=gcd.max*4|buff.wildfire.up|cooldown.chronoshift.up&weapon.chronoshift
-actions+=/voidbringers_touch,use_off_gcd=1,target_if=max:target.health,if=buff.wildfire.up
-actions+=/wildfire,use_off_gcd=1,if=active_dot.engulfing_flames>0|cooldown.pyromania.up
-actions+=/pyromania,use_off_gcd=1,if=buff.wildfire.up
-actions+=/chronoshift,if=!cooldown.wildfire.up|dungeon_event.fight.remains<=30
-actions+=/incinerate,use_off_gcd=1,target_if=min:dot.engulfing_flames.remains-100*dot.engulfing_flames.ticking-100*target.time_to_die>=12,if=active_dot.engulfing_flames>=2&dot.engulfing_flames.remains<=5|!talent.rolling_flames&!weapon.chronoshift&active_dot.engulfing_flames>=2
-actions+=/infernal_wave,target_if=max:dot.engulfing_flames.stack,if=buff.cascading_inferno.stack>=18&talent.flare_up
-actions+=/detonate,if=active_dot.engulfing_flames>=1&cinders>=300|buff.wildfire.up
-actions+=/detonate,if=active_dot.searing_blaze>=6&active_dot.engulfing_flames>1
-actions+=/natures_fury
-actions+=/detonate,if=cinders>=360&active_dot.searing_blaze>=4
-actions+=/infernal_wave,target_if=max:target.health

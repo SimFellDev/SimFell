@@ -4,7 +4,16 @@ on:
   push:
     branches: [main]
     paths:
-      - reports/**
+      - profiles/**
+      - src/FellowshipSim.Cli/**
+      - src/FellowshipSim.Codex.Generators/**
+      - src/FellowshipSim.Core/**
+      - src/FellowshipSim.Core.Generators/**
+      - src/FellowshipSim.Engine/**
+      - src/FellowshipSim.Logs/**
+      - src/FellowshipSim.Reports/**
+      - src/Directory.*.props
+      - tools/write-reports.sh
       - tools/reports-index.cs
       - .github/workflows/reports.yml
   workflow_dispatch:
@@ -20,14 +29,28 @@ jobs:
   build:
     name: Build the site
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - uses: actions/configure-pages@v6
+      - name: Sim each folder of profiles
+        run: |
+          for folder in profiles/*/; do
+            tools/write-reports.sh "$(basename "$folder")"
+          done
       - name: Write the site's folder
         run: dotnet run tools/reports-index.cs -- site
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: reports
+          retention-days: 30
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

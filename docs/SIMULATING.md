@@ -3,10 +3,18 @@
 A profile is a `.simc` file: the hero, stats, talents, traits, blessings, gear and its `actions` lines, which are the
 action list. Keep profiles in `data/profiles/<Hero>/`.
 
+The stats are `primary_stat`, `stamina`, `armor`, `crit_rating`, `haste_rating`, `expertise_rating` and `spirit_rating`.
+Each gear line (`head=<item>,id=<item id>,tempers=<count>`, and `relic1`, `relic2` and `weapon` with an `id` and
+`tempers`) sets Stamina, the main stat and the four ratings to the sum of the gear read so far, each item at its
+tempers. A stat line sets its own stat. Each stat comes from whichever of its lines is last, so a stat line before the
+gear gives way to the gear, a stat line after the gear sets that stat alone, and a stat with no line has the gear's
+sum. Armor has no gear sum. A profile written by SimFell has the gear's stat lines after the gear, for each stat other
+than the gear's sum.
+
 A sim's profile also has the sim settings: `iterations`, `target_error`, `threads`, `seed`, `duration` and `targets` (training
 dummies), `length_variance` (a fraction), `health_follows_time`, `boss`, `starting_spirit`,
 `reaction_delays`, `proc_reaction` (seconds), `deaths` (`true` by default; `false` stops a party member's health at
-1), `incoming_damage` (`false` by default; for a hero with role tank or healer, and a problem with a DPS hero),
+1), `incoming_damage` (`true` by default; `false` turns off a tank's or a healer's incoming damage, and a DPS hero has none),
 `external_healing_interval` (seconds, [External healing required](#external-healing-required)), and
 `enemy_difficulty` and the damage pattern's settings ([The damage pattern](#the-damage-pattern)).
 `target_error` is SimulationCraft's: the sim ends once the margin of
@@ -575,13 +583,14 @@ Replace `PROFILE`, `REPORT_fightN` and `NAME` with your profile, the fight's fil
 ## Two or more profiles
 
 ```
-dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/winter-reset/winter-reset_rime.simc --profile profiles/winter-reset/winter-reset_xavian.simc --iterations 1000 --threads 4
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/winter-reset/winter-reset_rime.simc --profile profiles/winter-reset/winter-reset_xavian.simc --dungeon Default --iterations 1000 --threads 4
 ```
 
 With two or more `--profile` options, `simfell` sims the profiles in turn, each as its own sim with the same options, so
 a profile's row has the numbers of `simfell --profile <file>` with those options. The result is one row for each
 profile. Progress on stderr names the profile and its place in the run, and Ctrl+C cancels the run (exit code 130).
 `--import-fight`, `--player` and `--print-profile` are options of one profile, and a usage error with two or more.
+A profile with no `actions` line sims with its hero's built-in `Default` action list.
 
 `--format` is the result's format:
 
@@ -597,7 +606,7 @@ profile. Progress on stderr names the profile and its place in the run, and Ctrl
 `--output <file>` writes the result to a file.
 
 **Rows.** The rows are the profiles given, and two profiles of one hero are two rows. A row's profile text is the
-file's text, then the options' lines, then a line for each command-line default in use (`iterations=100`). A sim of that
+file's text, then its hero's `Default` action list when the file has no `actions` line, then the options' lines, then a line for each command-line default in use (`iterations=100`). A sim of that
 text has the row's numbers. A row's name is its hero. Two rows of one hero also have their profile's name, the name on
 the profile's hero line (`rime="winter-reset_rime"`).
 
@@ -605,7 +614,7 @@ the profile's hero line (`rime="winter-reset_rime"`).
 
 - **Damage per second** (`SimResult.MeanDps`): a bar for each row, highest first.
 - **Healing per second** (`MeanHps`): a bar for each healer and for each tank, highest first in each group. A healer's
-  or a tank's profile has HPS with the line `incoming_damage=true`.
+  or a tank's profile has HPS unless it has the line `incoming_damage=false`.
 - **Damage taken per second** (`MeanDtps`): a bar for each tank, lowest first.
 
 The page's head has the fight, the iterations, the target error and the seed where every row has the same one.
@@ -614,24 +623,25 @@ The page's head has the fight, the iterations, the target error and the seed whe
 
 `profiles/<patch>/<patch>_<hero>.simc` is a profile of a hero for a patch, as SimulationCraft's `profiles/` folder.
 `profiles/winter-reset/` has the Winter Reset's profiles (patch 5.2.0), one for each hero: `winter-reset_rime.simc`, `winter-reset_xavian.simc`
-and the rest. Each file is a whole sim input: the character's lines, the `Default` dungeon's lines, the action list, and
-`incoming_damage=true` for a tank or a healer. That line gives the standard party (`StandardParty`) and the default
-damage pattern (`DamagePatternDefaults`). The profile's name is the file's name without its extension.
+and the rest. Each file has the character's lines alone: stats, talents, traits, blessings and gear. Its sim has its
+hero's built-in `Default` action list, the built-in `Default` dungeon (`--dungeon Default`), and for a tank or a healer
+incoming damage, on by default, with the standard party (`StandardParty`) and the default damage pattern
+(`DamagePatternDefaults`). The profile's name is the file's name without its extension.
 
-Every file of a folder has the same dungeon lines, so the rows of a folder's profiles compare. Every file of the folder
-in one run, in bash:
+Every file of a folder sims the same dungeon, so the rows of a folder's profiles compare. Every file of the folder in one
+run, in bash:
 
 ```
 profiles=()
 for file in profiles/winter-reset/*.simc; do profiles+=(--profile "$file"); done
-dotnet run --project src/FellowshipSim.Cli -c Release -- "${profiles[@]}" --iterations 1000 --threads 4 --format html --output winter-reset.html
+dotnet run --project src/FellowshipSim.Cli -c Release -- "${profiles[@]}" --dungeon Default --iterations 1000 --threads 4 --format html --output winter-reset.html
 ```
 
 ### The reports folder
 
-`reports/<patch>.html` and `reports/<patch>.json` are the committed report of `profiles/<patch>/`: the page and the
+`reports/<patch>.html` and `reports/<patch>.json` are the report of `profiles/<patch>/`: the page and the
 `SimProfileReport` record of every file of the folder, at 5,000 iterations and 4 threads. `reports/winter-reset.html` and
-`reports/winter-reset.json` are the Winter Reset's. A report has the numbers of the engine at its commit.
+`reports/winter-reset.json` are the Winter Reset's. `reports/` is git-ignored.
 
 `tools/write-reports.sh <patch>` writes both files of a patch, in Git Bash or on Linux. It sims the folder once for each
 file:
@@ -640,7 +650,7 @@ file:
 tools/write-reports.sh winter-reset
 ```
 
-Commit the two files. A new patch's report is the same command with the name of its `profiles/` folder.
+A new patch's report is the same command with the name of its `profiles/` folder.
 
 The reports are published at https://simfelldev.github.io/SimFell/reports/, the repository's GitHub Pages site. That
 landing page has three parts:
@@ -653,17 +663,21 @@ landing page has three parts:
   the line under it has the iterations and the day of the sim.
 
 Every fact of a link comes from the report's record, `reports/<patch>.json`: the patch, the rows' heroes, the fight
-and the iterations every row has (`SimProfileReportHead`), and the day of `createdAt`. A new report is on the landing
-page once its two files are committed.
+and the iterations every row has (`SimProfileReportHead`), and the day of `createdAt`. A new folder of `profiles/` has
+its report on the landing page after the next run of the Reports workflow.
 
-The Reports workflow (`.github/workflows/reports.yml`) deploys the site on a push to `main` with a change to `reports/`,
-to `tools/reports-index.cs` or to the workflow's file, and from Actions > Reports > Run workflow.
+The Reports workflow (`.github/workflows/reports.yml`) runs `tools/write-reports.sh` for each folder of `profiles/`, then
+writes and deploys the site. It runs on a push to `main` with a change to `profiles/`, to a project of the CLI's build,
+to `tools/write-reports.sh`, to `tools/reports-index.cs` or to the workflow's file, and from Actions > Reports > Run
+workflow. Each run's `reports` artifact has its `reports/` folder.
 
 `tools/reports-index.cs` writes the site's folder: a copy of each report's page `reports/<patch>.html`, the landing
-page `reports/index.html`, and a root `index.html` leading to `reports/`. The same folder on your machine:
+page `reports/index.html`, and a root `index.html` leading to `reports/`. The same folder on your machine, after
+`tools/write-reports.sh`:
 
 ```
 dotnet run tools/reports-index.cs -- site
 ```
 
-The tool stops with an error when the folder named has a `reports/` folder already.
+The tool stops with an error when the folder named has a `reports/` folder already, when `reports/` has a file other
+than a report's page and record, or when a report has no row for a file of its `profiles/` folder.

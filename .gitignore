@@ -39,3 +39,6 @@ src/FellowshipSim.VsCode/LICENSE.txt
 # FellowshipSim.Core's generated source files: the Codex generators' files are committed (tools/regenerate-codex.sh).
 src/FellowshipSim.Core/Generated/*
 !src/FellowshipSim.Core/Generated/Codex/
+
+# The reports of profiles/, written by tools/write-reports.sh (the Reports workflow sims them for the site)
+/reports/

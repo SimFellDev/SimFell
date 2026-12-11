@@ -233,8 +233,8 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void The_Standard_Party_Applies_To_A_Sim_With_Incoming_Damage_And_No_Line()
     {
-        var off = Profile("", "Helena");
-        var on = Profile("incoming_damage=true", "Helena");
+        var off = Profile("incoming_damage=false", "Helena");
+        var on = Profile("", "Helena");
         var line = new PartyMemberLine("Gwen", Role.Tank);
 
         Assert.Empty(off.Settings.PartyFor(Role.Tank, "Helena"));

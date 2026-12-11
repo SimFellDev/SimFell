@@ -1,7 +1,6 @@
 #:project ../src/FellowshipSim.Engine/FellowshipSim.Engine.csproj
 #:property PublishAot=false
 
-using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Text;
@@ -133,11 +132,14 @@ string site = Path.GetFullPath(args[0]);
 string siteReports = Path.Combine(site, Folder);
 if (Directory.Exists(siteReports)) throw new InvalidOperationException($"{siteReports} exists: the site's folder has its {Folder}/ folder already.");
 
-string[] files = [.. Git("ls-files", "-z", "--", Folder).Split('\0', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal)];
+string reportsFolder = Path.Combine(root, Folder);
+if (!Directory.Exists(reportsFolder)) throw new InvalidOperationException($"{reportsFolder} does not exist: tools/write-reports.sh writes it.");
+if (Directory.GetDirectories(reportsFolder).FirstOrDefault() is { } folder) throw new InvalidOperationException($"{folder} is a folder in {Folder}/.");
+string[] files = [.. Directory.GetFiles(reportsFolder).Select(f => $"{Folder}/{Path.GetFileName(f)}").Order(StringComparer.Ordinal)];
 var records = files.Where(f => f.EndsWith(RecordExtension, StringComparison.Ordinal)).ToList();
-if (records.Count == 0) throw new InvalidOperationException($"{Folder}/ has no committed {RecordExtension} file.");
+if (records.Count == 0) throw new InvalidOperationException($"{Folder}/ has no {RecordExtension} file.");
 var pages = records.Select(r => r[..^RecordExtension.Length] + PageExtension).ToList();
-if (pages.Except(files).FirstOrDefault() is { } missing) throw new InvalidOperationException($"{missing} is not committed.");
+if (pages.Except(files).FirstOrDefault() is { } missing) throw new InvalidOperationException($"{missing} does not exist.");
 if (files.Except(records).Except(pages).FirstOrDefault() is { } other) throw new InvalidOperationException($"{other} is no report's {PageExtension} or {RecordExtension} file.");
 if (pages.Contains($"{Folder}/{Index}")) throw new InvalidOperationException($"{Folder}/{Index} has the landing page's name.");
 
@@ -147,6 +149,11 @@ foreach (string record in records)
     string name = record[(Folder.Length + 1)..^RecordExtension.Length];
     var report = JsonSerializer.Deserialize<SimProfileReport>(File.ReadAllText(Path.Combine(root, record)), JsonSerializerOptions.Web)
         ?? throw new InvalidOperationException($"{record} has no report.");
+    string profiles = Path.Combine(root, Profiles, name);
+    if (!Directory.Exists(profiles)) throw new InvalidOperationException($"{Profiles}/ has no {name} folder.");
+    var profileNames = Directory.GetFiles(profiles).Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal);
+    if (!profileNames.SequenceEqual(report.Rows.Select(r => r.ProfileName).Order(StringComparer.Ordinal)))
+        throw new InvalidOperationException($"{record} has no row for each file of {Profiles}/{name}/.");
     reports.Add((name, report));
 
     string copy = Path.Combine(siteReports, name + PageExtension);
@@ -233,17 +240,6 @@ string Heroes(SimProfileReport report)
 }
 
 string Count(int number, string one, string many) => $"{number.ToString("N0", inv)} {(number == 1 ? one : many)}";
-
-string Git(params string[] arguments)
-{
-    var start = new ProcessStartInfo("git") { RedirectStandardOutput = true, WorkingDirectory = root, StandardOutputEncoding = Encoding.UTF8 };
-    foreach (string argument in arguments) start.ArgumentList.Add(argument);
-    using var git = Process.Start(start) ?? throw new InvalidOperationException("git did not start.");
-    string output = git.StandardOutput.ReadToEnd();
-    git.WaitForExit();
-    if (git.ExitCode != 0) throw new InvalidOperationException($"git {string.Join(' ', arguments)} exited with {git.ExitCode}.");
-    return output;
-}
 
 static string Address(string path) => string.Join('/', path.Split('/').Select(Uri.EscapeDataString));
 

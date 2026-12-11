@@ -1,6 +1,9 @@
 using System.Text.Json;
 using FellowshipSim.Cli;
 using FellowshipSim.Core;
+using FellowshipSim.Core.APL;
+using FellowshipSim.Core.Dungeons;
+using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 
 namespace FellowshipSim.Tests;
@@ -53,17 +56,8 @@ public class ProfilesFolderTests
     }
 
     [Theory]
-    [MemberData(nameof(Folders))]
-    public void The_Files_Of_A_Folder_Have_The_Same_Dungeon(string folder)
-    {
-        var dungeons = Directory.GetFiles(Path.Combine(Root, folder)).Select(f => SimProfile.Load(f).Settings.Dungeon?.Format()).Distinct().ToList();
-
-        Assert.NotNull(Assert.Single(dungeons));
-    }
-
-    [Theory]
     [MemberData(nameof(Files))]
-    public void A_File_Is_Named_After_Its_Folder_And_A_Catalog_Hero_And_Parses_To_That_Hero_And_Name(string folder, string file)
+    public void A_File_Is_Named_After_Its_Folder_And_A_Catalog_Hero_And_Has_That_Heros_Character_Lines_Alone(string folder, string file)
     {
         Assert.EndsWith(Extension, file);
         string name = Path.GetFileNameWithoutExtension(file);
@@ -72,11 +66,10 @@ public class ProfilesFolderTests
         string hero = Assert.Single(Catalog.Heroes.Keys, h => h.ToLowerInvariant() == slug);
         string text = File.ReadAllText(Path.Combine(Root, folder, file));
 
-        Assert.Empty(SimProfile.Problems(text));
-        var profile = SimProfile.Parse(text).Profile;
+        var profile = SimcProfile.Parse(text);
         Assert.Equal(hero, profile.Build.Hero, StringComparer.OrdinalIgnoreCase);
         Assert.Equal(name, profile.Build.Name);
-        Assert.NotEmpty(profile.ActionList);
+        Assert.Empty(profile.ActionList);
         Assert.DoesNotContain("#", text);
     }
 
@@ -84,8 +77,8 @@ public class ProfilesFolderTests
     [MemberData(nameof(Files))]
     public void A_Files_Text_With_The_Options_Lines_Parses_To_The_Sim_Profile_The_Cli_Reads(string folder, string file)
     {
-        string text = File.ReadAllText(Path.Combine(Root, folder, file));
-        var options = CliOptions.Of(new SimfellCommand().Parse(["--profile", file, "--iterations", "10", "--threads", "1"], SimfellCommand.ParserConfiguration));
+        string text = CliOptions.WithDefaultActionList(file, File.ReadAllText(Path.Combine(Root, folder, file)));
+        var options = Options(file, "10");
 
         var read = options.Read(text);
         var parsed = SimProfile.Parse(options.Text(text));
@@ -96,13 +89,30 @@ public class ProfilesFolderTests
 
     [Theory]
     [MemberData(nameof(Files))]
-    public async Task A_File_Sims_10_Iterations_Of_Its_Own_Fight(string folder, string file)
+    public void A_Files_Sim_Has_Its_Heros_Default_Action_List_And_The_Default_Dungeon(string folder, string file)
     {
-        var sim = SimProfile.Parse(File.ReadAllText(Path.Combine(Root, folder, file)) + "\niterations=10\nthreads=1\n");
+        string text = File.ReadAllText(Path.Combine(Root, folder, file));
+        var sim = Options(file, "10").Read(CliOptions.WithDefaultActionList(file, text));
+
+        Assert.Equal(SimcProfile.Parse(DefaultActionLists.Read(sim.Profile.Build.Hero, DefaultActionLists.DefaultName)!.Insert(0, text + "\n")).ActionList,
+            sim.Profile.ActionList);
+        Assert.Equal(DefaultDungeons.Default.Format(), sim.Settings.Dungeon?.Format());
+        Assert.True(sim.Settings.IncomingDamage);
+    }
+
+    [Theory]
+    [MemberData(nameof(Files))]
+    public async Task A_File_Sims_10_Iterations_Of_The_Default_Dungeon(string folder, string file)
+    {
+        var sim = Options(file, "10").Read(CliOptions.WithDefaultActionList(file, File.ReadAllText(Path.Combine(Root, folder, file))));
 
         var result = await new LocalSimEngine().SimulateAsync(sim.Profile, sim.Settings);
 
         Assert.Equal(10, result.Iterations);
         Assert.True(result.MeanDps > 0, $"{file} did no damage");
     }
+
+    private static CliOptions Options(string file, string iterations) =>
+        CliOptions.Of(new SimfellCommand().Parse(["--profile", file, "--dungeon", DefaultDungeons.DefaultName, "--iterations", iterations, "--threads", "1"],
+            SimfellCommand.ParserConfiguration));
 }

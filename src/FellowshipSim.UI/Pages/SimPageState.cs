@@ -201,7 +201,7 @@ public sealed class SimPageState
 
     public bool IncomingDamageOn => IncomingDamage && HasIncomingDamageFields;
 
-    public bool IncomingDamage { get; set; }
+    public bool IncomingDamage { get; set; } = true;
 
     public bool Deaths { get; set; } = true;
 
@@ -427,7 +427,7 @@ public sealed class SimPageState
         TargetError: TargetError,
         Deaths: Deaths,
         Party: Party,
-        IncomingDamage: IncomingDamage && (role ?? HeroRole) != Role.Dps,
+        IncomingDamage: IncomingDamage,
         EnemyDifficulty: EnemyDifficulty,
         ExternalHealingInterval: ExternalHealingInterval,
         Pattern: PatternFor(role ?? HeroRole));

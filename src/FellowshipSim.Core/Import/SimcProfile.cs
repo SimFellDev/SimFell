@@ -85,7 +85,13 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
                     hero = BuildHeroes.Create(heroName);
                     continue;
                 }
+                int worn = build.Gear.Count;
                 Read(build, hero, key, value, percents);
+                if (build.Gear.Count > worn)
+                {
+                    build.SetGearStats();
+                    percents.Clear();
+                }
             }
             catch (FormatException e)
             {
@@ -238,13 +244,19 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
         var s = new StringBuilder();
         s.AppendLine($"{AplNames.Slug(build.Hero)}=\"{build.Name}\"");
         if (build.LogSource.Length > 0) s.AppendLine($"source={build.LogSource}");
-        s.AppendLine($"primary_stat={Text(build.PrimaryStat)}");
-        if (build.Stamina > 0) s.AppendLine($"stamina={Text(build.Stamina)}");
-        if (build.Armor > 0) s.AppendLine($"armor={Text(build.Armor)}");
-        s.AppendLine($"crit_rating={Text(build.CritRating)}");
-        s.AppendLine($"haste_rating={Text(build.HasteRating)}");
-        s.AppendLine($"expertise_rating={Text(build.ExpertiseRating)}");
-        s.AppendLine($"spirit_rating={Text(build.SpiritRating)}");
+        var totals = build.GearTotals();
+        (string Key, double Value, int Gear)[] gearStats =
+        [
+            (PrimaryStatKey, build.PrimaryStat, totals.Primary), (StaminaKey, build.Stamina, totals.Stamina),
+            (CritRatingKey, build.CritRating, totals.Crit), (HasteRatingKey, build.HasteRating, totals.Haste),
+            (ExpertiseRatingKey, build.ExpertiseRating, totals.Expertise), (SpiritRatingKey, build.SpiritRating, totals.Spirit),
+        ];
+        bool fromGear = build.Gear.Count > 0;
+        foreach (var (key, value, _) in gearStats)
+        {
+            if (!fromGear && (key != StaminaKey || value > 0)) s.AppendLine($"{key}={Text(value)}");
+            if (key == StaminaKey && build.Armor > 0) s.AppendLine($"{ArmorKey}={Text(build.Armor)}");
+        }
         if (build.StatsFromOldProfile) s.AppendLine("stats_from_old_profile=true");
         if (build.Talents.Count > 0)
         {
@@ -303,6 +315,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
             var item = GearItem.Find(build.Hero, piece.ItemId) ?? throw new InvalidOperationException($"{build.Hero} has no item {piece.ItemId}");
             s.AppendLine($"{GearSlots.Key(piece.Slot)}={AplNames.Slug(item.Name)},id={piece.ItemId},tempers={piece.Tempers}");
         }
+        foreach (var (key, value, _) in gearStats.Where(g => fromGear && g.Value != g.Gear)) s.AppendLine($"{key}={Text(value)}");
         if (ActionList.Length > 0)
         {
             s.AppendLine();

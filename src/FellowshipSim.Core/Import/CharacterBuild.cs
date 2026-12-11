@@ -38,6 +38,21 @@ public class CharacterBuild
 
     public List<GearPiece> Gear { get; set; } = new();
 
+    public GearStats GearTotals() =>
+        Gear.Select(p => GearItem.Find(Hero, p.ItemId) is { } item ? item.StatsAt(p.Tempers) : new GearStats())
+            .Aggregate(new GearStats(), (sum, stats) => sum + stats);
+
+    public void SetGearStats()
+    {
+        var stats = GearTotals();
+        Stamina = stats.Stamina;
+        PrimaryStat = stats.Primary;
+        CritRating = stats.Crit;
+        ExpertiseRating = stats.Expertise;
+        HasteRating = stats.Haste;
+        SpiritRating = stats.Spirit;
+    }
+
     public double EnchantRating(StatType rating) =>
         StatEnchants.Sum(e => Customization.StatEnchants.StatEnchant.Find(e.Id) is { } enchant
                               && (enchant.FirstRating == rating || enchant.SecondRating == rating) ? e.Rank : 0);

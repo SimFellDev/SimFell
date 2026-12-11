@@ -122,6 +122,39 @@ public class GearTests
         Assert.Null(editor.Item(GearSlot.Weapon));
     }
 
+    [Fact]
+    public void A_Profile_With_Gear_And_No_Stat_Line_Has_The_Items_Stats_Summed()
+    {
+        var build = SimcProfile.Parse("rime=\"x\"\nhead=bonebleached_headwrap,id=5885,tempers=8\nrelic1=orb_of_inner_seas,id=5926,tempers=8\n").Build;
+
+        Assert.Equal(new GearStats(38, 15, 19, 0, 0, 13) + GearItem.Find("Rime", 5926)!.StatsAt(8), Stats(build));
+    }
+
+    [Fact]
+    public void A_Stat_Line_Before_The_Gear_Gives_Way_To_The_Gear_And_One_After_It_Overrides_Its_Stat_Alone()
+    {
+        const string head = "head=bonebleached_headwrap,id=5885,tempers=8\n";
+
+        var before = SimcProfile.Parse("rime=\"x\"\nprimary_stat=500\ncrit_rating=300\narmor=600\n" + head).Build;
+        Assert.Equal(new GearStats(38, 15, 19, 0, 0, 13), Stats(before));
+        Assert.Equal(600, before.Armor);
+
+        var after = SimcProfile.Parse("rime=\"x\"\n" + head + "crit_rating=300\n").Build;
+        Assert.Equal(new GearStats(38, 15, 300, 0, 0, 13), Stats(after));
+    }
+
+    [Fact]
+    public void A_Profile_Writes_The_Stat_Lines_That_Differ_From_The_Gear_After_The_Gear()
+    {
+        var build = SimcProfile.Parse("rime=\"x\"\nhead=bonebleached_headwrap,id=5885,tempers=8\ncrit_rating=300\n").Build;
+
+        string text = new SimcProfile(build, "").Format();
+
+        Assert.DoesNotContain("primary_stat=", text);
+        Assert.True(text.IndexOf("crit_rating=300", StringComparison.Ordinal) > text.IndexOf("head=", StringComparison.Ordinal));
+        Assert.Equal(Stats(build), Stats(SimcProfile.Parse(text).Build));
+    }
+
     private static GearStats Stats(CharacterBuild b) =>
         new((int)b.Stamina, (int)b.PrimaryStat, (int)b.CritRating, (int)b.ExpertiseRating, (int)b.HasteRating, (int)b.SpiritRating);
 }

@@ -12,8 +12,9 @@ if [ ! -d "profiles/$patch" ]; then
   exit 1
 fi
 
+mkdir -p reports
 profiles=()
 for file in "profiles/$patch"/*.simc; do profiles+=(--profile "$file"); done
 for format in html json; do
-  dotnet run --project src/FellowshipSim.Cli -c Release -- "${profiles[@]}" --iterations 5000 --threads 4 --format "$format" --output "reports/$patch.$format"
+  dotnet run --project src/FellowshipSim.Cli -c Release -- "${profiles[@]}" --dungeon Default --iterations 5000 --threads 4 --format "$format" --output "reports/$patch.$format"
 done

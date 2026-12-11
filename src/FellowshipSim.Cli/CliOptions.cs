@@ -1,8 +1,11 @@
 using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
+using FellowshipSim.Core.APL;
+using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 using FellowshipSim.Engine.Replay;
+using FellowshipSim.Engine.Simc;
 
 namespace FellowshipSim.Cli;
 
@@ -61,6 +64,13 @@ public sealed record CliOptions(IReadOnlyList<string> ProfilePaths, IReadOnlyLis
         if (!sim.SettingKeys.Contains(SimProfile.Iterations)) lines.Add(Line(SimProfile.Iterations, sim.Settings.Iterations));
         if (!sim.SettingKeys.Contains(SimProfile.Duration) && sim.Settings.Dungeon == null) lines.Add(Line(SimProfile.Duration, sim.Settings.DurationSeconds));
         return string.Join('\n', lines);
+    }
+
+    public static string WithDefaultActionList(string? path, string profileText)
+    {
+        if (profileText.Split('\n').Any(l => SimcProfile.IsActionLine(l.Trim()))) return profileText;
+        if (SimcFile.Of(path, profileText).ProfileHero is not { } hero || DefaultActionLists.Read(hero, DefaultActionLists.DefaultName) is not { } list) return profileText;
+        return $"{profileText.TrimEnd()}\n\n{list}";
     }
 
     public static readonly SimSettings DefaultSettings = new(Iterations: 100, DurationSeconds: 300);

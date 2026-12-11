@@ -248,7 +248,7 @@ public class PartyHealthTests
         Assert.True(profile.Settings.IncomingDamage);
         Assert.True(profile.Settings.Fight.IncomingDamage);
         Assert.Contains(SimProfile.IncomingDamage, profile.SettingKeys);
-        Assert.Contains("incoming_damage=true", profile.Format());
+        Assert.DoesNotContain("incoming_damage=", profile.Format());
         Assert.True(SimProfile.Parse(profile.Format()).Settings.IncomingDamage);
         Assert.Equal(profile.Format(), SimProfile.Parse(profile.Format()).Format());
         Assert.Empty(SimProfile.Problems(profile.Format()));
@@ -256,9 +256,9 @@ public class PartyHealthTests
         var off = SimProfile.Parse($"{hero}=\"h\"\nincoming_damage=false\n");
         Assert.False(off.Settings.IncomingDamage);
         Assert.False(off.Settings.Fight.IncomingDamage);
-        Assert.DoesNotContain("incoming_damage=", off.Format());
-        Assert.False(SimProfile.Parse($"{hero}=\"h\"\n").Settings.IncomingDamage);
-        Assert.DoesNotContain("incoming_damage=", SimProfile.Parse($"{hero}=\"h\"\n").Format());
+        Assert.Contains("incoming_damage=false", off.Format());
+        Assert.False(SimProfile.Parse(off.Format()).Settings.IncomingDamage);
+        Assert.True(SimProfile.Parse($"{hero}=\"h\"\n").Settings.IncomingDamage);
     }
 
     [Fact]
@@ -275,15 +275,30 @@ public class PartyHealthTests
     [InlineData("rime")]
     [InlineData("mara")]
     [InlineData("elarion")]
-    public void Incoming_Damage_With_A_Dps_Hero_Is_A_Problem(string hero)
+    public void A_Dps_Heros_Fight_Has_No_Incoming_Damage_Or_Standard_Party_With_Incoming_Damage_On(string hero)
     {
         string text = $"{hero}=\"d\"\niterations=5\nincoming_damage=true\n";
 
-        var problem = Assert.Single(SimProfile.Problems(text));
-        Assert.Equal(3, problem.Line);
-        Assert.Equal(SimProfile.IncomingDamageDpsProblem, problem.Problem);
-        Assert.Throws<SimcLineException>(() => SimProfile.Parse(text));
-        Assert.Empty(SimProfile.Problems($"{hero}=\"d\"\nincoming_damage=false\n"));
+        Assert.Empty(SimProfile.Problems(text));
+        var sim = SimProfile.Parse(text);
+        Assert.True(sim.Settings.IncomingDamage);
+        var fight = sim.Settings.FightFor(sim.Profile);
+        Assert.False(fight.IncomingDamage);
+        Assert.Empty(fight.Party);
+    }
+
+    [Theory]
+    [InlineData("helena", true)]
+    [InlineData("vigour", true)]
+    [InlineData("rime", false)]
+    public void Incoming_Damage_Is_On_Without_A_Line_For_A_Tank_Or_A_Healer(string hero, bool takesHits)
+    {
+        var on = SimProfile.Parse($"{hero}=\"d\"\n");
+        var off = SimProfile.Parse($"{hero}=\"d\"\nincoming_damage=false\n");
+
+        Assert.True(on.Settings.IncomingDamage);
+        Assert.Equal(takesHits, on.Settings.FightFor(on.Profile).IncomingDamage);
+        Assert.False(off.Settings.FightFor(off.Profile).IncomingDamage);
     }
 
     [Fact]
