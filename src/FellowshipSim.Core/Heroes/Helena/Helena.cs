@@ -72,7 +72,7 @@ public sealed partial class Helena : Hero
     public double ToughnessShare => ResourceAmount(Toughness) / Toughness.Max;
 
     public double ToughnessStatMultiplier(SimTime now) =>
-        1.0 + 2.0 * (CritChance(now) + GetHaste(now) + Expertise(now) + SpiritPercent(now));
+        1.0 + SecondWind.Constants.MaxToughnessTotalSecondaryStatModifier * (CritChance(now) + GetHaste(now) + Expertise(now) + SpiritPercent(now));
 
     public void GainToughness(double strengthShare, SimulationContext ctx) =>
         GainResource(Toughness, strengthShare / ToughnessStatMultiplier(ctx.CurrentTime) * Toughness.Max, ctx);

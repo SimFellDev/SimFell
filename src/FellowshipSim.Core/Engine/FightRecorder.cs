@@ -333,6 +333,8 @@ internal sealed class FightRecorder
 
         public const double FullUptime = 0.999;
 
+        private const int ValuesPerSpan = 2;
+
         private readonly record struct AuraSpan(double Start, double End);
 
         public int Fights;
@@ -384,7 +386,8 @@ internal sealed class FightRecorder
             if (PartyDamageSum.Length < seconds) Array.Resize(ref PartyDamageSum, seconds);
             foreach (var enemy in enemies)
             {
-                double lost = enemy.HealthLost(end), hero = Math.Min(enemy.HeroDamage, lost);
+                var lost = enemy.HealthLost(end);
+                var hero = Math.Min(enemy.HeroDamage, lost);
                 PartyDamage += lost;
                 HeroPartyDamage += hero;
                 if (enemy.BossFight)
@@ -623,7 +626,7 @@ internal sealed class FightRecorder
 
         private static List<double> Union(List<double> spans)
         {
-            var ordered = Enumerable.Range(0, spans.Count / 2).Select(i => new AuraSpan(spans[2 * i], spans[2 * i + 1])).OrderBy(s => s.Start);
+            var ordered = Enumerable.Range(0, spans.Count / ValuesPerSpan).Select(i => new AuraSpan(spans[ValuesPerSpan * i], spans[ValuesPerSpan * i + 1])).OrderBy(s => s.Start);
             var merged = new List<double>();
             foreach (var (start, end) in ordered)
             {

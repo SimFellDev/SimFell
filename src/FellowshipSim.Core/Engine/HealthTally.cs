@@ -220,14 +220,16 @@ internal sealed class HealthTally
 
     public double? OverhealShare()
     {
-        double overheal = Healing.Values.Sum(h => h.Overheal), raw = Healing.Values.Sum(h => h.Amount + h.Overheal);
+        var overheal = Healing.Values.Sum(h => h.Overheal);
+        var raw = Healing.Values.Sum(h => h.Amount + h.Overheal);
         return raw > 0 ? overheal / raw : null;
     }
 
     public List<DamageTakenReport>? DamageTaken(int fights)
     {
         if (Taken.Count == 0) return null;
-        double fightCount = Math.Max(1, fights), total = Taken.Values.Sum(t => t.Amount);
+        double fightCount = Math.Max(1, fights);
+        var total = Taken.Values.Sum(t => t.Amount);
         return Taken.Values
             .OrderByDescending(t => t.Amount)
             .Select(t => new DamageTakenReport(t.Name, t.Id, t.Creature ?? "", t.Hits / fightCount, t.Unmitigated / fightCount, t.Mitigated / fightCount, t.Blocked / fightCount,

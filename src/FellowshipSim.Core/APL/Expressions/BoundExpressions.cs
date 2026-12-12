@@ -197,24 +197,25 @@ internal static class Polynomial
         Roots(Derivative(coefficients), low, high, turns);
         turns.Sort();
         turns.Add(high);
-        double start = low, fa = Evaluate(coefficients, low);
+        var start = low;
+        var startValue = Evaluate(coefficients, low);
         foreach (var turn in turns)
         {
-            var fb = Evaluate(coefficients, turn);
-            if (fb == 0.0) roots.Add(turn);
-            else if (fa != 0.0 && (fa < 0.0) != (fb < 0.0)) roots.Add(Halve(coefficients, start, fa, turn));
-            (start, fa) = (turn, fb);
+            var turnValue = Evaluate(coefficients, turn);
+            if (turnValue == 0.0) roots.Add(turn);
+            else if (startValue != 0.0 && (startValue < 0.0) != (turnValue < 0.0)) roots.Add(Halve(coefficients, start, startValue, turn));
+            (start, startValue) = (turn, turnValue);
         }
     }
 
-    private static double Halve(double[] coefficients, double low, double fa, double high)
+    private static double Halve(double[] coefficients, double low, double lowValue, double high)
     {
         for (var i = 0; i < HalvingSteps && high - low > LeastHalvingWidth; i++)
         {
             var middle = 0.5 * (low + high);
-            var fm = Evaluate(coefficients, middle);
-            if (fm == 0.0) return middle;
-            if ((fm < 0.0) == (fa < 0.0)) (low, fa) = (middle, fm);
+            var middleValue = Evaluate(coefficients, middle);
+            if (middleValue == 0.0) return middle;
+            if ((middleValue < 0.0) == (lowValue < 0.0)) (low, lowValue) = (middle, middleValue);
             else high = middle;
         }
         return 0.5 * (low + high);
@@ -595,9 +596,9 @@ internal sealed class BoundMinus(BoundExpression operand) : BoundExpression
     internal override bool EvaluateAt(SimulationContext ctx, SimTime time) => operand.NumericAt(ctx, time) != 0.0;
 }
 
-internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, BoundExpression right) : BoundExpression
+internal sealed class BoundBinary(BoundExpression left, BinaryOperator binaryOperator, BoundExpression right) : BoundExpression
 {
-    public override bool Evaluate(SimulationContext ctx) => op switch
+    public override bool Evaluate(SimulationContext ctx) => binaryOperator switch
     {
         BinaryOperator.And => left.Evaluate(ctx) && right.Evaluate(ctx),
         BinaryOperator.Or => left.Evaluate(ctx) || right.Evaluate(ctx),
@@ -612,7 +613,7 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
 
     public override double EvaluateNumeric(SimulationContext ctx)
     {
-        switch (op)
+        switch (binaryOperator)
         {
             case BinaryOperator.Add or BinaryOperator.Subtract or BinaryOperator.Multiply or BinaryOperator.Divide or BinaryOperator.Modulo:
                 var leftValue = left.EvaluateNumeric(ctx);
@@ -623,12 +624,12 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
         }
     }
 
-    private bool IsArithmetic => op is BinaryOperator.Add or BinaryOperator.Subtract or BinaryOperator.Multiply or BinaryOperator.Divide or BinaryOperator.Modulo;
+    private bool IsArithmetic => binaryOperator is BinaryOperator.Add or BinaryOperator.Subtract or BinaryOperator.Multiply or BinaryOperator.Divide or BinaryOperator.Modulo;
 
-    private bool IsComparison => op is BinaryOperator.Less or BinaryOperator.LessEqual or BinaryOperator.Greater
+    private bool IsComparison => binaryOperator is BinaryOperator.Less or BinaryOperator.LessEqual or BinaryOperator.Greater
         or BinaryOperator.GreaterEqual or BinaryOperator.Equal or BinaryOperator.NotEqual;
 
-    private double Arithmetic(double leftValue, double rightValue) => op switch
+    private double Arithmetic(double leftValue, double rightValue) => binaryOperator switch
     {
         BinaryOperator.Add => leftValue + rightValue,
         BinaryOperator.Subtract => leftValue - rightValue,
@@ -642,10 +643,10 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
         if (!IsArithmetic) return NextChange(ctx);
         var now = ctx.CurrentTime;
         var until = Crossing.Earlier(left.Until(ctx), right.Until(ctx));
-        if (op is not (BinaryOperator.Divide or BinaryOperator.Modulo)) return until;
+        if (binaryOperator is not (BinaryOperator.Divide or BinaryOperator.Modulo)) return until;
         var divisor = right.Curve(ctx);
         if (right.EvaluateNumeric(ctx) == 0.0) return divisor.IsConstant ? until : Crossing.Earlier(until, Crossing.Next(now));
-        if (op == BinaryOperator.Divide) return until;
+        if (binaryOperator == BinaryOperator.Divide) return until;
         var dividend = left.Curve(ctx);
         var whole = Math.Truncate(left.EvaluateNumeric(ctx) / right.EvaluateNumeric(ctx));
         var roots = new List<double>();
@@ -666,8 +667,8 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
         if (!IsArithmetic) return TimeCurve.Constant(EvaluateNumeric(ctx));
         var leftCurve = left.Curve(ctx);
         var rightCurve = right.Curve(ctx);
-        if (op is BinaryOperator.Divide or BinaryOperator.Modulo && right.EvaluateNumeric(ctx) == 0.0) return TimeCurve.Constant(0.0);
-        return op switch
+        if (binaryOperator is BinaryOperator.Divide or BinaryOperator.Modulo && right.EvaluateNumeric(ctx) == 0.0) return TimeCurve.Constant(0.0);
+        return binaryOperator switch
         {
             BinaryOperator.Add => leftCurve + rightCurve,
             BinaryOperator.Subtract => leftCurve - rightCurve,
@@ -680,7 +681,7 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
     internal override double NumericAt(SimulationContext ctx, SimTime time) =>
         IsArithmetic ? Arithmetic(left.NumericAt(ctx, time), right.NumericAt(ctx, time)) : EvaluateAt(ctx, time) ? 1.0 : 0.0;
 
-    internal override bool EvaluateAt(SimulationContext ctx, SimTime time) => op switch
+    internal override bool EvaluateAt(SimulationContext ctx, SimTime time) => binaryOperator switch
     {
         BinaryOperator.And => left.EvaluateAt(ctx, time) && right.EvaluateAt(ctx, time),
         BinaryOperator.Or => left.EvaluateAt(ctx, time) || right.EvaluateAt(ctx, time),
@@ -695,12 +696,12 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
 
     public override SimTime NextChange(SimulationContext ctx)
     {
-        if (op is BinaryOperator.And or BinaryOperator.Or) return Crossing.Earlier(left.NextChange(ctx), right.NextChange(ctx));
+        if (binaryOperator is BinaryOperator.And or BinaryOperator.Or) return Crossing.Earlier(left.NextChange(ctx), right.NextChange(ctx));
         if (!IsComparison) return base.NextChange(ctx);
         var until = Crossing.Earlier(left.Until(ctx), right.Until(ctx));
         if (left.IsLevel(ctx) && right.IsLevel(ctx)) return Crossing.Later(ctx.CurrentTime, until);
         var difference = left.Curve(ctx) - right.Curve(ctx);
-        return op is BinaryOperator.Equal or BinaryOperator.NotEqual
+        return binaryOperator is BinaryOperator.Equal or BinaryOperator.NotEqual
             ? Crossing.First(ctx, this, until, difference.NumeratorLess(-Tolerance.AplEquality), difference.NumeratorLess(Tolerance.AplEquality), difference.Denominator)
             : Crossing.First(ctx, this, until, difference.Numerator, difference.Denominator);
     }

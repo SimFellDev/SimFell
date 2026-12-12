@@ -65,10 +65,10 @@ public sealed class PeriodicEffect
 
     private ScheduledEvent? _movedTick;
 
-    private void Track(ScheduledEvent ev)
+    private void Track(ScheduledEvent scheduledEvent)
     {
         if (_fireSlot == null && _events.Count == _events.Capacity) _events.RemoveAll(static e => !e.IsPending);
-        _events.Add(ev);
+        _events.Add(scheduledEvent);
     }
 
     private void AddMovedTick(ScheduledEvent tick)
@@ -230,37 +230,37 @@ public sealed class PeriodicEffect
         Action<SimulationContext>? periodTick = null;
         Action<SimulationContext>? askPeriodTick = null;
 
-        void Fire(SimulationContext cc)
+        void Fire(SimulationContext context)
         {
-            if (cc.CurrentTime > nominalEnd || !effect.IsActive) return;
-            effect.TickPredicted?.Invoke(cc, effect, cc.CurrentTime);
-            FireTick(cc);
+            if (context.CurrentTime > nominalEnd || !effect.IsActive) return;
+            effect.TickPredicted?.Invoke(context, effect, context.CurrentTime);
+            FireTick(context);
         }
 
-        void FireTick(SimulationContext cc)
+        void FireTick(SimulationContext context)
         {
-            if (cc.CurrentTime > nominalEnd || !effect.IsActive) return;
-            lastTick = cc.CurrentTime;
+            if (context.CurrentTime > nominalEnd || !effect.IsActive) return;
+            lastTick = context.CurrentTime;
             effect.LastTickTime = lastTick;
-            effect.Tick(cc, 1.0);
-            if (effect.IsActive) ScheduleNext(cc);
+            effect.Tick(context, 1.0);
+            if (effect.IsActive) ScheduleNext(context);
         }
 
-        void Predict(SimulationContext cc)
+        void Predict(SimulationContext context)
         {
-            if (effect.IsActive) effect.TickPredicted?.Invoke(cc, effect, cc.CurrentTime);
+            if (effect.IsActive) effect.TickPredicted?.Invoke(context, effect, context.CurrentTime);
         }
 
         var tickMoved = false;
         HastedTimer? predictor = null;
-        void PeriodTick(SimulationContext cc)
+        void PeriodTick(SimulationContext context)
         {
-            if (cc.CurrentTime > nominalEnd || !effect.IsActive) return;
-            if (!tickMoved) effect.TickPredicted?.Invoke(cc, effect, cc.CurrentTime);
+            if (context.CurrentTime > nominalEnd || !effect.IsActive) return;
+            if (!tickMoved) effect.TickPredicted?.Invoke(context, effect, context.CurrentTime);
             tickMoved = false;
-            lastTick = cc.CurrentTime;
+            lastTick = context.CurrentTime;
             effect.LastTickTime = lastTick;
-            effect.Tick(cc, 1.0);
+            effect.Tick(context, 1.0);
         }
 
         void AskPeriodTick(SimulationContext context)
@@ -315,7 +315,8 @@ public sealed class PeriodicEffect
 
         var partial = 0.0;
         var deferred = false;
-        ScheduledEvent? durationEvent = null, endEvent = null;
+        ScheduledEvent? durationEvent = null;
+        ScheduledEvent? endEvent = null;
         void DurationRunsOut(SimulationContext context)
         {
             if (!effect.IsActive) return;
@@ -456,7 +457,7 @@ public sealed class PeriodicEffect
         if (!IsActive) return;
         IsActive = false;
         _nextHastedTick?.Cancel();
-        foreach (var ev in _events) ev.Cancel();
+        foreach (var scheduledEvent in _events) scheduledEvent.Cancel();
         _onEnd?.Invoke(ctx, clipped);
         Ended?.Invoke(ctx, this);
     }

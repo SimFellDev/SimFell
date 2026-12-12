@@ -21,7 +21,8 @@ public partial class CarrionOnslaught : Legendary
     {
         if (hero is not Gunde gunde || gunde.GetAbility<OwedInBlood>() is not { } owedInBlood || gunde.GetAbility<BloodArc>() is not { } bloodArc) return;
         owedInBlood.RaiseMaxStacks(Constants.InstantAoeWithBuffDamageAndOrbsNewMaxStackLimit);
-        int held = 0, consumed = 0;
+        var held = 0;
+        var consumed = 0;
         PeriodicEffect? dropping = null;
         SimulationContext? fight = null;
 

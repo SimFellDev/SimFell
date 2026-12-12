@@ -213,12 +213,12 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
         var debuffs = Auras(enemy.Auras.Active(now), now);
         if (hero is ITargetEffects effects)
         {
-            foreach (var name in effects.TargetEffectNames)
+            foreach (var aura in effects.TargetEffectAuras)
             {
-                if (debuffs.Any(d => d.Name == name)) continue;
-                if (effects.FindOn(enemy, AuraSlots.NameOfAura(name), now) is { } effect)
+                if (debuffs.Any(d => d.Name == aura.Name)) continue;
+                if (effects.FindOn(enemy, aura.AplName, now) is { } effect)
                 {
-                    debuffs.Add(new AplAuraValue(name, effect.Stacks, Remains(effect.ExpiresAt, now)));
+                    debuffs.Add(new AplAuraValue(aura.Name, effect.Stacks, Remains(effect.ExpiresAt, now)));
                 }
             }
         }

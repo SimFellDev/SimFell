@@ -13,7 +13,8 @@ public partial class ChronaTap : Talent
     public override void Bind(Hero hero)
     {
         var aeona = (Aeona)hero;
-        int stacks = 0, tap = 0;
+        var stacks = 0;
+        var tap = 0;
         var end = SimTime.Zero;
         SimulationContext? fight = null;
         aeona.ChronaSpent += (ctx, _) =>

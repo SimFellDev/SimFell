@@ -40,7 +40,8 @@ public sealed class DamageTakenHistory
     private int FirstIn(SimTime now, SimTime window)
     {
         var after = now.Milliseconds - window.Milliseconds;
-        int low = 0, high = _count;
+        var low = 0;
+        var high = _count;
         while (low < high)
         {
             var middle = (low + high) >>> 1;

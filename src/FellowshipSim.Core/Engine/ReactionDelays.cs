@@ -12,7 +12,7 @@ public sealed record ReactionDelays(
         CastTimeMedian: 0.0, CastTimeSigma: 0.0,
         ChannelMedian: 0.171, ChannelSigma: 0.89);
 
-    public SimTime Delay(ReactionHold hold, double u1, double u2)
+    public SimTime Delay(ReactionHold hold, double firstUniform, double secondUniform)
     {
         var (median, sigma) = hold switch
         {
@@ -21,7 +21,7 @@ public sealed record ReactionDelays(
             _ => new DelayDistribution(ChannelMedian, ChannelSigma),
         };
         if (median <= 0) return SimTime.Zero;
-        var standardNormal = Math.Sqrt(-2.0 * Math.Log(1.0 - u1)) * Math.Cos(2.0 * Math.PI * u2);
+        var standardNormal = Math.Sqrt(-2.0 * Math.Log(1.0 - firstUniform)) * Math.Cos(2.0 * Math.PI * secondUniform);
         return SimTime.FromSeconds(median * Math.Exp(sigma * standardNormal));
     }
 }

@@ -114,8 +114,8 @@ public sealed class AplVocabulary
             .Concat(hero.Abilities.Select(a => a.GetType()))
             .Concat(hero.Talents.Select(t => t.GetType()))
             .Concat(Catalog.GearTypes(heroName));
-        Auras = AuraDef.DeclaredOn(owners).Concat(hero.RuntimeAuras).Concat(gearAuras).Select(a => a.Name)
-            .Concat(hero is ITargetEffects effects ? effects.TargetEffectNames : [])
+        Auras = AuraDef.DeclaredOn(owners).Concat(hero.RuntimeAuras).Concat(gearAuras)
+            .Concat(hero is ITargetEffects effects ? effects.TargetEffectAuras : []).Select(a => a.Name)
             .Select(name => new AplName(AplNames.Slug(name), name))
             .DistinctBy(n => n.Slug).OrderBy(n => n.Slug, StringComparer.Ordinal).ToList();
         BuildNames = PropertyExpression.BuildScopes.Keys.ToDictionary(scope => scope, scope => Names(scope switch

@@ -15,13 +15,15 @@ public abstract class VigourAbility : Ability
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
-        double mana = Vigour.ManaHeld, cost = ManaCostNow(ctx);
+        var mana = Vigour.ManaHeld;
+        var cost = ManaCostNow(ctx);
         if (mana < cost)
         {
             refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {cost:0.#} Mana (have {mana:0.#})" : null);
             return false;
         }
-        double runes = Vigour.RunesHeld, runeCost = RuneCostNow(ctx);
+        var runes = Vigour.RunesHeld;
+        var runeCost = RuneCostNow(ctx);
         if (runes + Tolerance.Comparison < runeCost)
         {
             refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {runeCost:0.#} Radiant Runes (have {runes:0.##})" : null);

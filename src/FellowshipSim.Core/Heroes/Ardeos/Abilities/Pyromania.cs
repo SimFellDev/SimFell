@@ -42,7 +42,8 @@ public partial class Pyromania : ArdeosAbility
 
     private bool Before(DotTracker dots, EnemyTarget first, EnemyTarget second)
     {
-        bool firstHas = dots.Has(first, _dot!), secondHas = dots.Has(second, _dot!);
+        var firstHas = dots.Has(first, _dot!);
+        var secondHas = dots.Has(second, _dot!);
         return firstHas != secondHas ? !firstHas : first.CurrentHealth.CompareTo(second.CurrentHealth) > 0;
     }
 }

@@ -146,10 +146,10 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
                 comment.Add(line[1..].TrimStart());
                 continue;
             }
-            var eq = line.IndexOf('=');
-            if (eq <= 0) throw Error(lineNumber, line, "expected key=value");
-            var key = line[..eq].Trim();
-            var value = line[(eq + 1)..].Trim();
+            var equalsIndex = line.IndexOf('=');
+            if (equalsIndex <= 0) throw Error(lineNumber, line, "expected key=value");
+            var key = line[..equalsIndex].Trim();
+            var value = line[(equalsIndex + 1)..].Trim();
             try
             {
                 switch (key)
@@ -249,18 +249,22 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
         }
         int? count = boss ? 1 : null;
         string? name = null;
-        double cooldown = 0, castTime = EnemyCast.DefaultCastSeconds;
-        double? hitPoints = null, spirit = null, dies = null;
+        var cooldown = 0.0;
+        var castTime = EnemyCast.DefaultCastSeconds;
+        double? hitPoints = null;
+        double? spirit = null;
+        double? dies = null;
         int? creature = null;
         var firstSeen = 0.0;
-        bool priority = false, groupValues = false;
+        var priority = false;
+        var groupValues = false;
         string? ability = null;
         foreach (var option in parts)
         {
-            var eq = option.IndexOf('=');
-            if (eq <= 0) throw new FormatException($"expected option=value, not '{option}'");
-            var key = option[..eq].Trim();
-            var optionValue = option[(eq + 1)..].Trim();
+            var equalsIndex = option.IndexOf('=');
+            if (equalsIndex <= 0) throw new FormatException($"expected option=value, not '{option}'");
+            var key = option[..equalsIndex].Trim();
+            var optionValue = option[(equalsIndex + 1)..].Trim();
             switch (key)
             {
                 case CountKey when boss: throw new FormatException("a boss line is one boss, with no count");
@@ -354,7 +358,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
         if (pull.Join is { } join)
         {
             options.Add($"{PullWithKey}={join.Pull}");
-            if (join.OffsetMs is { } ms) options.Add($"{OffsetMsKey}={Invariant(ms)}");
+            if (join.OffsetMs is { } offset) options.Add($"{OffsetMsKey}={Invariant(offset)}");
             if (join.OffsetPct is { } pct) options.Add($"{OffsetPctKey}={Invariant(pct)}");
             if (join.AfterDeaths is { } deaths) options.Add($"{AfterDeathsKey}={deaths}");
             if (join.AfterDeathsTotal is { } total) options.Add($"{AfterDeathsTotalKey}={total}");

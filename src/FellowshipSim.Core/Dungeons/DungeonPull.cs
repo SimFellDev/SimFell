@@ -27,7 +27,8 @@ public sealed record DungeonPull(
         var target = percent / Percentage.PerFraction;
         var shares = Groups.SelectMany(g => new[] { g.FirstSeenSeconds / DurationSeconds, DiesSeconds(g) / DurationSeconds })
             .Distinct().Order().ToList();
-        double from = shares[0], health = AverageHealth(from);
+        var from = shares[0];
+        var health = AverageHealth(from);
         foreach (var to in shares.Skip(1))
         {
             var next = AverageHealth(to);
@@ -42,7 +43,8 @@ public sealed record DungeonPull(
         var health = 0.0;
         foreach (var group in Groups)
         {
-            double enters = group.FirstSeenSeconds / DurationSeconds, dies = DiesSeconds(group) / DurationSeconds;
+            var enters = group.FirstSeenSeconds / DurationSeconds;
+            var dies = DiesSeconds(group) / DurationSeconds;
             health += group.Count * Math.Clamp(1 - (share - enters) / (dies - enters), 0, 1);
         }
         return health / EnemyCount;

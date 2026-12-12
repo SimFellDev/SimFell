@@ -10,7 +10,7 @@ public readonly record struct SimTime(long Milliseconds) : IComparable<SimTime>
     public static SimTime Infinite => new(long.MaxValue);
 
     public static SimTime FromSeconds(double sec) => new((long)Math.Round(sec * MillisecondsPerSecond));
-    public static SimTime FromMilliseconds(long ms) => new(ms);
+    public static SimTime FromMilliseconds(long milliseconds) => new(milliseconds);
 
     public double TotalSeconds => Milliseconds / MillisecondsPerSecond;
     public double TotalMilliseconds => Milliseconds;

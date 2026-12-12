@@ -37,7 +37,8 @@ public partial class FluttercallJubilee : SylvieAbility
     public static void Even(SimulationContext ctx)
     {
         var party = ctx.Party;
-        double current = 0, max = 0;
+        var current = 0.0;
+        var max = 0.0;
         for (var i = 0; i < party.Count; i++)
         {
             if (party[i].Health.IsDead) continue;

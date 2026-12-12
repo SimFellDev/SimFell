@@ -69,14 +69,14 @@ public class SimulationKernel
 
     public SimTime? PeekNextTime() => _count > 0 ? _heap[0].Node.Time : null;
 
-    public bool TryDequeueDue(SimTime maxTime, out ScheduledEvent ev)
+    public bool TryDequeueDue(SimTime maxTime, out ScheduledEvent scheduledEvent)
     {
         if (TryDequeueNode(maxTime) is { } node)
         {
-            ev = new ScheduledEvent(node);
+            scheduledEvent = new ScheduledEvent(node);
             return true;
         }
-        ev = default;
+        scheduledEvent = default;
         return false;
     }
 
@@ -96,9 +96,9 @@ public class SimulationKernel
         return node;
     }
 
-    internal bool Reschedule(ref ScheduledEvent ev, SimTime time, Action<SimulationContext> action)
+    internal bool Reschedule(ref ScheduledEvent scheduledEvent, SimTime time, Action<SimulationContext> action)
     {
-        if (ev.NodeIfCurrent is not { } node) return false;
+        if (scheduledEvent.NodeIfCurrent is not { } node) return false;
         var index = node.HeapIndex;
         if (index < 0 || node.Hit != null) return false;
         node.Time = time;
@@ -106,7 +106,7 @@ public class SimulationKernel
         var entry = new Entry(time.Milliseconds, _sequence++, node);
         if (index > 0 && entry.Before(_heap[(index - 1) >> 1])) SiftUp(index, entry);
         else SiftDown(index, entry, _count);
-        ev = new ScheduledEvent(node);
+        scheduledEvent = new ScheduledEvent(node);
         return true;
     }
 

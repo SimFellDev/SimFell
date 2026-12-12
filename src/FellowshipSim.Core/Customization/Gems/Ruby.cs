@@ -85,7 +85,8 @@ public class Ruby : Gem
             var health = ctx.HeroMember.Health;
             if (health.Max <= 0) return;
             var threshold = node.Value(GemValue.HealthThreshold);
-            bool was = before / health.Max > threshold, now = health.Current / health.Max > threshold;
+            var was = before / health.Max > threshold;
+            var now = health.Current / health.Max > threshold;
             if (was == now) return;
             if (now) hero.Auras.Apply(aura, ctx.CurrentTime);
             else hero.Auras.Remove(aura, ctx.CurrentTime);

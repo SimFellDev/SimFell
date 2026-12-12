@@ -180,9 +180,9 @@ public sealed class DotTracker
         var ticks = tickAt < dot.ExpiresAt;
         var time = ticks ? tickAt : dot.ExpiresAt;
         var action = ticks ? dot.TickAction ??= c => TickDue(c, dot) : dot.ExpireAction ??= c => Expire(c, dot);
-        if (dot.Event is { } ev && ctx.Reschedule(ref ev, time, action))
+        if (dot.Event is { } scheduledEvent && ctx.Reschedule(ref scheduledEvent, time, action))
         {
-            dot.Event = ev;
+            dot.Event = scheduledEvent;
             return;
         }
         dot.Event = ctx.ScheduleAt(time, action, dot.Effect.Name);

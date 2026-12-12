@@ -111,7 +111,9 @@ public static class BuildShareLink
         var reader = new BitReader(code);
         var version = reader.EG(0);
         if (version is < 1 or > Version) throw new FormatException($"The share link is of version {version}; this SimFell reads versions 1 to {Version}.");
-        bool thousandths = reader.Bit(), old = reader.Bit(), health = reader.Bit();
+        var thousandths = reader.Bit();
+        var old = reader.Bit();
+        var health = reader.Bit();
         var extra = thousandths ? ThousandthsExtraOrder : 0;
         double ReadNumber(int order) => thousandths ? reader.EG(order + extra) / ThousandthsPerUnit : reader.EG(order);
         var build = new CharacterBuild
@@ -130,7 +132,8 @@ public static class BuildShareLink
         ReadSorted(reader, 0, 0, c => build.GearGemBonuses[Color(c)] = reader.Int(0));
         ReadSorted(reader, EnchantFirstOrder, 0, id =>
         {
-            int rating = reader.Int(EnchantRatingOrder), count = reader.Int(0);
+            var rating = reader.Int(EnchantRatingOrder);
+            var count = reader.Int(0);
             if (rating > 0) build.StatEnchants.Add(new BuildEntry(id, rating));
             if (count > 0) build.StatEnchantCounts[id] = count;
         });

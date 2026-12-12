@@ -188,3 +188,8 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   damage multiplier. No log has the talent.
 - Sword and Board (talent 209): Power Strike has a 50% chance to replenish 1 charge of Shield Slam and grant Empowered
   Shield Slam for 12 seconds. One log has the talent (D1fBhVPkwYKXWbpr fight 1).
+- The Toughness maximum is 7.7 × Strength × (1 + 2 × (Critical Strike + Haste + Expertise + Spirit)). Ability 977's
+  tooltip: "Your maximum Toughness value (770% of Strength) is equal to 770% strength. Every 1% of Critical Strike,
+  Haste, Expertise, and Spirit you have further increases the final amount by 2%". The 7.7 is the tuning value
+  `MaxToughnessStrengthScaler` and the 2 is `MaxToughnessTotalSecondaryStatModifier`, both in the `Constants` of Second
+  Wind (talent 219).

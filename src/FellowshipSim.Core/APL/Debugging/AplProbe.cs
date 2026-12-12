@@ -49,10 +49,10 @@ internal sealed class AplProbe
         for (var i = 0; i < operands.Length; i++)
         {
             var skip = skipped;
-            if (i == 1 && _logical is { } op)
+            if (i == 1 && _logical is { } logicalOperator)
             {
                 var left = _operands[0]._bound.Evaluate(ctx);
-                skip |= op == BinaryOperator.And ? !left : left;
+                skip |= logicalOperator == BinaryOperator.And ? !left : left;
             }
             operands[i] = _operands[i].Trace(ctx, skip);
         }

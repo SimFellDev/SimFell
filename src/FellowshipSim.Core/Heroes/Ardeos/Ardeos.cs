@@ -43,7 +43,7 @@ public sealed partial class Ardeos : Hero, ITargetEffects
 
     public Ardeos() => Dots = new DotTracker(this);
 
-    public IEnumerable<string> TargetEffectNames => AllDots.Select(d => d.Name);
+    public IEnumerable<AuraDef> TargetEffectAuras => AllDots.Select(d => d.Debuff);
 
     public TargetEffect? FindOn(EnemyTarget target, AuraName name, SimTime now, TargetEffectPick pick = TargetEffectPick.All)
     {

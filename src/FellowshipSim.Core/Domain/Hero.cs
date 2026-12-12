@@ -48,8 +48,9 @@ public abstract class Hero : Actor
     internal long CooldownRateInputs(SimTime now)
     {
         Auras.CleanExpired(now);
-        int recovery = Auras.StatVersion(StatType.CooldownRecovery), haste = Auras.StatVersion(StatType.Haste),
-            hasteRating = Auras.StatVersion(StatType.HasteRating);
+        var recovery = Auras.StatVersion(StatType.CooldownRecovery);
+        var haste = Auras.StatVersion(StatType.Haste);
+        var hasteRating = Auras.StatVersion(StatType.HasteRating);
         var stats = Stats;
         if (recovery != _rateRecovery || haste != _rateHaste || hasteRating != _rateHasteRating
             || CooldownAccelerations.Count != _rateAccelerations || CooldownRecoveryBonuses.Count != _rateBonuses

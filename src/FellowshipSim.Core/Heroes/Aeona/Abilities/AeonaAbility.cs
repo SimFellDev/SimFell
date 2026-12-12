@@ -47,7 +47,8 @@ public abstract class AeonaAbility : Ability
         var now = ctx.CurrentTime;
         if (!Aeona.CastsAreFree(now))
         {
-            double mana = Aeona.ManaHeld, manaCost = ManaCostAt(now);
+            var mana = Aeona.ManaHeld;
+            var manaCost = ManaCostAt(now);
             if (mana < manaCost)
             {
                 refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {manaCost:0.#} Mana (have {mana:0.#})" : null);

@@ -15,6 +15,9 @@ public sealed partial class AnomalousOrbs : DungeonAffix
 
     public const double PartyRecastStopSeconds = 2.15;
 
+    private static readonly AffixSpawn OrbSpawn = new(OrbName, AnomalousOrbGameCreature.BASE_HEALTH, RuleOrbSeconds, Priority: true,
+        AnomalousOrbGameCreature.SPIRIT_POINTS);
+
     public static readonly AuraDef Instability = AuraDef.Effect("Anomalous Instability", AnomalousInstabilityEffectId,
         modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, AnomalousInstabilityIncomingDamageMultiplier));
 
@@ -156,7 +159,7 @@ public sealed partial class AnomalousOrbs : DungeonAffix
         {
             var delay = ctx.Outcomes.RollDelay(Constants.OrbRandomMaxDelayBetweenIndividualOrbSpawn, ctx);
             ctx.Schedule(SimTime.FromSeconds(delay),
-                _ => run.Spawn(OrbName, AnomalousOrbGameCreature.BASE_HEALTH, RuleOrbSeconds, priority: true, AnomalousOrbGameCreature.SPIRIT_POINTS),
+                _ => run.Spawn(OrbSpawn),
                 "Anomalous Orb");
         }
     }

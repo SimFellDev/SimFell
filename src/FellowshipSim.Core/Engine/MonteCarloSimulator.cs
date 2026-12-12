@@ -55,7 +55,8 @@ public class MonteCarloSimulator
         };
         var reporter = progress == null ? null : new ProgressReporter(progress);
 
-        int chunkCount = ChunkCount(iterations, targetError), size = ChunkSize(iterations, targetError);
+        var chunkCount = ChunkCount(iterations, targetError);
+        var size = ChunkSize(iterations, targetError);
         var finished = new Totals?[chunkCount];
         var nextToMerge = 0;
         var resultChunks = chunkCount;
@@ -103,7 +104,9 @@ public class MonteCarloSimulator
         var worker = _idle.TryTake(out var idle) ? idle : NewWorker();
         try
         {
-            int size = ChunkSize(iterations, targetError), start = chunk * size, fights = Math.Min(iterations, start + size) - start;
+            var size = ChunkSize(iterations, targetError);
+            var start = chunk * size;
+            var fights = Math.Min(iterations, start + size) - start;
             var fightDamage = keepFightDamage ? new double[fights] : null;
             var fightDps = new double[fights];
             var totals = FightChunk(worker, chunk, size, duration, iterations, targetCount, firstSeed, fight ?? FightOptions.Default,
@@ -199,7 +202,7 @@ public class MonteCarloSimulator
             MeanDps = total.Mean,
             MinDps = total.Min,
             MaxDps = total.Max,
-            StandardDeviation = Math.Sqrt(total.M2 / total.Count),
+            StandardDeviation = Math.Sqrt(total.SquaredDeviations / total.Count),
             TotalMeanDamage = total.Count > 0 ? total.DamageSum / total.Count : 0,
             AbilityDpsBreakdown = MonteCarloResult.DpsByName(total.AbilityDamage, fights, totalSeconds),
             IterationDamage = fightDamage?[..fights] ?? [],
@@ -277,7 +280,8 @@ public class MonteCarloSimulator
         if (options.IncomingDamage && hero.Record.Role == Domain.Role.Tank) _ = new ExternalHealing(ctx, options.ExternalHealingInterval);
         ctx.FightEnd = duration;
 
-        double targetSeconds, bossSeconds;
+        double targetSeconds;
+        double bossSeconds;
         IReadOnlyList<PartyEnemy>? party = null;
         var end = duration;
         if (options.Dungeon is { } dungeon)
@@ -404,7 +408,7 @@ public class MonteCarloSimulator
     {
         public long Count;
         public double Mean;
-        public double M2;
+        public double SquaredDeviations;
         public double Min = double.PositiveInfinity;
         public double Max = double.NegativeInfinity;
         public double DamageSum, LengthSum;
@@ -423,7 +427,7 @@ public class MonteCarloSimulator
             Count++;
             var delta = dps - Mean;
             Mean += delta / Count;
-            M2 += delta * (dps - Mean);
+            SquaredDeviations += delta * (dps - Mean);
             Min = Math.Min(Min, dps);
             Max = Math.Max(Max, dps);
         }
@@ -445,14 +449,14 @@ public class MonteCarloSimulator
             AbilityDamage.Add(new SourceDamage(source, damage));
         }
 
-        public DpsMoments Moments => new(Count, Mean, M2);
+        public DpsMoments Moments => new(Count, Mean, SquaredDeviations);
 
         public TargetErrorMoments ErrorMoments => Report.Health.ExternalErrorMoments(LengthSum) ?? Moments;
 
         public void Merge(Totals other)
         {
             if (other.Count == 0) return;
-            (Count, Mean, M2) = Moments.Merge(other.Moments);
+            (Count, Mean, SquaredDeviations) = Moments.Merge(other.Moments);
             DamageSum += other.DamageSum;
             LengthSum += other.LengthSum;
             Min = Math.Min(Min, other.Min);
@@ -466,7 +470,7 @@ public class MonteCarloSimulator
             Index = index,
             Count = Count,
             Mean = Mean,
-            M2 = M2,
+            M2 = SquaredDeviations,
             Min = Min,
             Max = Max,
             DamageSum = DamageSum,
@@ -484,7 +488,7 @@ public class MonteCarloSimulator
             {
                 Count = chunk.Count,
                 Mean = chunk.Mean,
-                M2 = chunk.M2,
+                SquaredDeviations = chunk.M2,
                 Min = chunk.Min,
                 Max = chunk.Max,
                 DamageSum = chunk.DamageSum,

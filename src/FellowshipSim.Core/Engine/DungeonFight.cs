@@ -156,7 +156,7 @@ internal sealed class DungeonFight
 
         if (pull.Join is not { } join) return;
         if (join.Triggers == 0) JoinNow(state);
-        else if (join.OffsetMs is { } ms) _ctx.Schedule(SimTime.FromMilliseconds((long)Math.Round(ms * _varianceScale)), _ => JoinNow(state), "Pull with");
+        else if (join.OffsetMs is { } offset) _ctx.Schedule(SimTime.FromMilliseconds((long)Math.Round(offset * _varianceScale)), _ => JoinNow(state), "Pull with");
         else if (join.OffsetPct is { } pct)
         {
             var at = now + SimTime.FromSeconds(pull.DurationSeconds * _varianceScale * pull.DurationShareAtHealth(pct));
@@ -184,18 +184,18 @@ internal sealed class DungeonFight
         }
     }
 
-    private EnemyTarget? SpawnByAffix(string name, double hitPoints, double seconds, bool priority, double spirit)
+    private EnemyTarget? SpawnByAffix(AffixSpawn spawn)
     {
         var run = _current;
         if (run == null) return null;
         var state = run.Pulls.FirstOrDefault(p => p.Pull.Name == AffixPullName);
-        if (state == null) run.Pulls.Add(state = new PullState(new DungeonPull(AffixPullName, [], seconds)));
+        if (state == null) run.Pulls.Add(state = new PullState(new DungeonPull(AffixPullName, [], spawn.Seconds)));
         var now = _ctx.CurrentTime;
-        var dies = now + SimTime.FromSeconds(seconds);
-        var enemy = _ctx.AddEnemy(_affixEnemyId, _affixSlot++, name, maxHealth: hitPoints * _dungeon.HealthScale);
+        var dies = now + SimTime.FromSeconds(spawn.Seconds);
+        var enemy = _ctx.AddEnemy(_affixEnemyId, _affixSlot++, spawn.Name, maxHealth: spawn.HitPoints * _dungeon.HealthScale);
         enemy.Difficulty = _dungeon.Level;
-        enemy.IsPriority = priority;
-        enemy.SpiritPointValue = spirit;
+        enemy.IsPriority = spawn.Priority;
+        enemy.SpiritPointValue = spawn.Spirit;
         enemy.FollowTime(_ctx, now, dies);
         _ctx.ScheduleAt(dies, c => c.RemoveEnemy(enemy, defeated: true, died: true), "Enemy dies");
         state.Enemies.Add(enemy);
@@ -298,7 +298,9 @@ internal sealed class DungeonFight
 
     private void Refresh()
     {
-        bool trash = false, boss = false, final = false;
+        var trash = false;
+        var boss = false;
+        var final = false;
         if (_current != null)
         {
             foreach (var pull in _current.Pulls)
@@ -370,7 +372,8 @@ internal sealed class DungeonFight
         }
         else at = _downtimeEnd.TotalSeconds;
 
-        SimTime nextTrash = SimTime.Infinite, nextBoss = SimTime.Infinite;
+        var nextTrash = SimTime.Infinite;
+        var nextBoss = SimTime.Infinite;
         var first = _current != null ? _run + 1 : _run;
         for (var i = first; i < _plans.Count; i++)
         {

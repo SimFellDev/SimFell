@@ -92,7 +92,8 @@ public static partial class ListEdits
 
     private static int LastTopLevelComma(string line)
     {
-        int depth = 0, comma = -1;
+        var depth = 0;
+        var comma = -1;
         for (var i = 0; i < line.Length; i++)
         {
             switch (line[i])

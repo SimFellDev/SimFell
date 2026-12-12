@@ -14,7 +14,8 @@ public sealed record DpsDistribution(double Min, double Max, IReadOnlyList<int> 
     {
         if (fightDps.Count == 0) return null;
         double[] sorted = [.. fightDps.Order()];
-        double min = sorted[0], max = sorted[^1];
+        var min = sorted[0];
+        var max = sorted[^1];
         var bins = max > min ? Bins : 1;
         var counts = new int[bins];
         foreach (var dps in sorted) counts[Bin(dps, min, max, bins)]++;

@@ -177,18 +177,18 @@ public class SimulationContext
     public ScheduledEvent ScheduleAt(SimTime time, Action<SimulationContext> action, string label = "") =>
         Kernel.ScheduleAt(time < CurrentTime ? CurrentTime : time, action, label);
 
-    internal bool Reschedule(ref ScheduledEvent ev, SimTime time, Action<SimulationContext> action) =>
-        Kernel.Reschedule(ref ev, time < CurrentTime ? CurrentTime : time, action);
+    internal bool Reschedule(ref ScheduledEvent scheduledEvent, SimTime time, Action<SimulationContext> action) =>
+        Kernel.Reschedule(ref scheduledEvent, time < CurrentTime ? CurrentTime : time, action);
 
     public void RunUntil(SimTime time) => RunUntil(time, null);
 
     public bool RunUntil(SimTime time, Func<bool>? stop)
     {
-        while (Kernel.TryDequeueNode(time) is { } ev)
+        while (Kernel.TryDequeueNode(time) is { } scheduledEvent)
         {
-            if (ev.Time > CurrentTime) CurrentTime = ev.Time;
-            if (ev.Hit is { } hit) Land(hit);
-            else ev.Action!(this);
+            if (scheduledEvent.Time > CurrentTime) CurrentTime = scheduledEvent.Time;
+            if (scheduledEvent.Hit is { } hit) Land(hit);
+            else scheduledEvent.Action!(this);
             if (stop != null && stop()) return true;
         }
         if (time > CurrentTime) CurrentTime = time;
@@ -527,7 +527,8 @@ public class SimulationContext
     private HitRequest Request(PendingHit hit)
     {
         var numbers = hit.Compute(this);
-        double chance = 0.0, baseDamage = numbers.BaseDamage;
+        var chance = 0.0;
+        var baseDamage = numbers.BaseDamage;
         if (hit.CanCrit)
         {
             if (numbers.CritChance > 1.0 && numbers.CritMultiplier > 0.0)

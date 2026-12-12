@@ -10,7 +10,8 @@ public static class BadLuckProtection
 
     public static double StepFor(double averageChance) => Steps.GetOrAdd(averageChance, average =>
     {
-        double low = 0.0, high = 1.0;
+        var low = 0.0;
+        var high = 1.0;
         for (var i = 0; i < BisectionSteps; i++)
         {
             var mid = (low + high) / 2;
@@ -22,7 +23,8 @@ public static class BadLuckProtection
 
     public static double AverageChance(double step)
     {
-        double none = 1.0, rollsPerProc = 0.0;
+        var none = 1.0;
+        var rollsPerProc = 0.0;
         for (var n = 1; none > 0.0; n++)
         {
             var chance = Math.Min(1.0, n * step);

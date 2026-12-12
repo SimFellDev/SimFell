@@ -113,7 +113,8 @@ public static class AplListCheck
                 : key == AplActionLine.TargetAllyKey && ability && !vocabulary.AllyTargets.Contains(action!)
                     ? Span(lineTokens[index + 1], AplTokenKind.Unknown, $"`{action}` heals no ally; `{key}` has no effect.")
                     : Span(lineTokens[index + 1], AplTokenKind.Keyword));
-            int start = index + ArgumentValueOffset, end = start;
+            var start = index + ArgumentValueOffset;
+            var end = start;
             for (var depth = 0; end < lineTokens.Length && (depth > 0 || lineTokens[end].Kind != AplToken.Comma); end++)
             {
                 if (lineTokens[end].Kind == AplToken.LParen) depth++;

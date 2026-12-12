@@ -4,11 +4,11 @@ namespace FellowshipSim.Core.Dungeons.Affixes;
 
 internal sealed class AffixRun
 {
-    private readonly Func<string, double, double, bool, double, EnemyTarget?> _spawn;
+    private readonly Func<AffixSpawn, EnemyTarget?> _spawn;
     private readonly Func<bool> _inCombat, _bossFight;
 
     internal AffixRun(SimulationContext context, Hero hero, DungeonProfile dungeon, Func<bool> inCombat, Func<bool> bossFight,
-        Func<string, double, double, bool, double, EnemyTarget?> spawn)
+        Func<AffixSpawn, EnemyTarget?> spawn)
     {
         Context = context;
         Hero = hero;
@@ -36,8 +36,7 @@ internal sealed class AffixRun
 
     public event Action<SimulationContext, EnemyTarget>? EnemyEntered;
 
-    public EnemyTarget? Spawn(string name, double hitPoints, double seconds, bool priority, double spirit) =>
-        _spawn(name, hitPoints, seconds, priority, spirit);
+    public EnemyTarget? Spawn(AffixSpawn spawn) => _spawn(spawn);
 
     public event Action<SimulationContext>? Ended;
 

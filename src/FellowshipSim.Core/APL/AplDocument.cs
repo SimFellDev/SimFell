@@ -82,11 +82,11 @@ public static class AplDocument
         Expressions.IAplExpression? Argument(string key) =>
             syntax.Arguments.FirstOrDefault(a => a.Key.Equals(key, StringComparison.OrdinalIgnoreCase))?.Value;
         var name = Argument(AplVariable.NameKey) is Expressions.PropertyExpression path ? path.PropertyPath : "";
-        var op = Argument(AplVariable.OpKey) is Expressions.PropertyExpression opPath
+        var variableOperation = Argument(AplVariable.OpKey) is Expressions.PropertyExpression opPath
                  && Enum.TryParse<AplVariableOp>(opPath.PropertyPath, true, out var parsed) ? parsed : AplVariableOp.Set;
         var value = Argument(AplVariable.ValueKey);
         var @default = Argument(AplVariable.DefaultKey) is Expressions.ConstantExpression constant ? constant.Value : 0;
-        return new AplDocumentVariable(name, op, value != null ? AplFormatter.Format(value, AplOperatorStyle.Words) : null, @default);
+        return new AplDocumentVariable(name, variableOperation, value != null ? AplFormatter.Format(value, AplOperatorStyle.Words) : null, @default);
     }
 
     public static List<AplDocumentAction> Parse(string script)

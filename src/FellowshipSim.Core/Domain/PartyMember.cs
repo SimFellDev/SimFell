@@ -145,7 +145,8 @@ public sealed class PartyMember
             absorb.ScalerInHit = absorb.ConsumptionScaler
                 * (chance > 0 && ctx.Outcomes.RollAbsorbCrit(absorb, chance, ctx) ? DamageTakenFormula.AbsorbDeductionCritScaler : 1.0);
         }
-        double remaining = amount, absorbed = 0.0;
+        var remaining = amount;
+        var absorbed = 0.0;
         while (remaining > 0 && _absorbs.Count > 0)
         {
             var share = remaining / _absorbs.Count;
