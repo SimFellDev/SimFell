@@ -14,8 +14,8 @@
         </div>
         @if (Building && ConditionBuilder.Groups(Rows!).ToList() is { Count: > 0 } groups)
         {
-            bool allClosed = groups.All(g => g.Collapsed);
-            <button type="button" class="link-button" @onclick="() => Arrange(next => { foreach (var g in ConditionBuilder.Groups(next)) g.Collapsed = !allClosed; })">
+            var allClosed = groups.All(g => g.Collapsed);
+            <button type="button" class="link-button" @onclick="() => Arrange(next => { foreach (var conditionGroup in ConditionBuilder.Groups(next)) conditionGroup.Collapsed = !allClosed; })">
                 @(allClosed ? "Open all groups" : "Close all groups")
             </button>
         }
@@ -202,9 +202,9 @@
             <select @key="@($"{key}:{at}:comparison")" aria-label="Comparison" class="comparison" value="@comparison.Comparison"
                     @onchange="e => update(r => { if (string.IsNullOrEmpty((string?)e.Value)) r.Comparisons.RemoveAt(at); else r.Comparisons[at].Comparison = (string)e.Value!; })">
                 <option value=""></option>
-                @foreach (var c in ConditionBuilder.Comparisons)
+                @foreach (var comparisonSymbol in ConditionBuilder.Comparisons)
                 {
-                    <option @key="c" value="@c">@c</option>
+                    <option @key="comparisonSymbol" value="@comparisonSymbol">@comparisonSymbol</option>
                 }
             </select>
             RenderTerms(__builder, comparison.Terms, $"{key}:{at}:side", update, r => r.Comparisons[at].Terms, last, last ? addRow : null);
@@ -224,9 +224,9 @@
                 <select @key="@($"{termKey}:operator")" aria-label="Operator" class="operator" value="@(term.Operator ?? "")"
                         @onchange="e => update(r => { if (string.IsNullOrEmpty((string?)e.Value)) locate(r).RemoveAt(at); else locate(r)[at].Operator = (string)e.Value!; })">
                     <option value=""></option>
-                    @foreach (var o in ConditionBuilder.Operators)
+                    @foreach (var operatorSymbol in ConditionBuilder.Operators)
                     {
-                        <option @key="o" value="@o">@o</option>
+                        <option @key="operatorSymbol" value="@operatorSymbol">@operatorSymbol</option>
                     }
                 </select>
             }
@@ -236,17 +236,17 @@
                 @onchange="e => PickName(e, picked => AddToSide(picked, update, locate, addRow))">
             <option value=""></option>
             <optgroup label="Arithmetic">
-                @foreach (var o in ConditionBuilder.Operators)
+                @foreach (var operatorSymbol in ConditionBuilder.Operators)
                 {
-                    <option @key="o" value="@(OperatorPick + o)">@o</option>
+                    <option @key="operatorSymbol" value="@(OperatorPick + operatorSymbol)">@operatorSymbol</option>
                 }
             </optgroup>
             @if (lastSide)
             {
                 <optgroup label="Comparison">
-                    @foreach (var c in ConditionBuilder.Comparisons)
+                    @foreach (var comparisonSymbol in ConditionBuilder.Comparisons)
                     {
-                        <option @key="c" value="@(ComparisonPick + c)">@c</option>
+                        <option @key="comparisonSymbol" value="@(ComparisonPick + comparisonSymbol)">@comparisonSymbol</option>
                     }
                 </optgroup>
             }
@@ -290,9 +290,9 @@
                 {
                     <option value="@term.Prefix">@ConditionBuilder.PrefixLabel(term.Prefix)</option>
                 }
-                @foreach (var p in ConditionBuilder.Prefixes)
+                @foreach (var prefix in ConditionBuilder.Prefixes)
                 {
-                    <option @key="p" value="@p">@ConditionBuilder.PrefixLabel(p)</option>
+                    <option @key="prefix" value="@prefix">@ConditionBuilder.PrefixLabel(prefix)</option>
                 }
             </select>
         }

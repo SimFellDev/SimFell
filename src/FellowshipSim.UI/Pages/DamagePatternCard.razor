@@ -23,12 +23,12 @@
 
             @{
                 var kinds = State.Pattern.Kinds;
-                bool readOnly = State.PatternList == PatternList.Default;
+                var readOnly = State.PatternList == PatternList.Default;
             }
             <ol class="edit-rows">
-                @for (int i = 0; i < kinds.Count; i++)
+                @for (var i = 0; i < kinds.Count; i++)
                 {
-                    int index = i;
+                    var index = i;
                     <IncomingHitRow @key="index" Kind="kinds[index]" Index="index" Count="kinds.Count" ReadOnly="readOnly" Open="_open.Contains(index)"
                                     PatternSpread="State.Pattern.Spread" PatternIntervalSpread="State.Pattern.IntervalSpread"
                                     OnToggle="() => Toggle(index)"
@@ -65,12 +65,12 @@
                 <label class="field" data-tooltip="@SpreadTip">
                     Hit spread
                     <input type="number" min="0" max="2" step="any" @bind:get="State.Pattern.Spread"
-                           @bind:set="v => Change(() => State.Pattern = State.Pattern with { Spread = Math.Clamp(v, 0, 2) })" />
+                           @bind:set="v => Change(() => State.Pattern = State.Pattern with { Spread = Math.Clamp(v, 0, MostSpread) })" />
                 </label>
                 <label class="field" data-tooltip="@IntervalSpreadTip">
                     Interval spread
                     <input type="number" min="0" max="2" step="any" @bind:get="State.Pattern.IntervalSpread"
-                           @bind:set="v => Change(() => State.Pattern = State.Pattern with { IntervalSpread = Math.Clamp(v, 0, 2) })" />
+                           @bind:set="v => Change(() => State.Pattern = State.Pattern with { IntervalSpread = Math.Clamp(v, 0, MostSpread) })" />
                 </label>
             </div>
         </ChildContent>
@@ -84,6 +84,8 @@
                        OnImported="ImportedAsync" OnClose="() => _importOpen = false" />
 }
 @code {
+    private const double MostSpread = 2;
+
     [CascadingParameter] private ToastProvider Toasts { get; set; } = null!;
 
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
@@ -129,7 +131,8 @@
     private void Move(int from, int to)
     {
         State.MoveHit(from, to);
-        bool fromOpen = _open.Remove(from), toOpen = _open.Remove(to);
+        var fromOpen = _open.Remove(from);
+        var toOpen = _open.Remove(to);
         if (fromOpen) _open.Add(to);
         if (toOpen) _open.Add(from);
     }

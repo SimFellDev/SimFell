@@ -21,6 +21,9 @@ public static class ServiceApp
     private const string DataProtectionCategory = "Microsoft.AspNetCore.DataProtection";
     private const int MaximumReceiveMessageBytes = 1024 * 1024;
     private const int AppUpdateTimeoutSeconds = 10;
+    private const string ReviewFileRoute = "/reviews/{file}";
+    private const string SolutionFileName = "FellowshipSim.slnx";
+    private const string RepositoryDataFolder = "data";
 
     public static Version? AppVersion { get; } = AppUpdates.Parse(typeof(ServiceApp).Assembly
         .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
@@ -37,12 +40,12 @@ public static class ServiceApp
             ApplicationName = typeof(ServiceApp).Assembly.GetName().Name,
             ContentRootPath = localArgs ? AppContext.BaseDirectory : null,
         });
-        builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "settings.json"), optional: true);
+        builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, DataFolderNames.SettingsFile), optional: true);
         configure?.Invoke(builder);
         var local = IsLocal(builder.Configuration);
 
         var dataDirectory = builder.Configuration[DataDirectorySetting]
-            ?? (local ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FellowshipSim")
+            ?? (local ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataFolderNames.ProductFolder)
                 : DefaultDataDirectory(builder.Environment.ContentRootPath));
         if (local && string.IsNullOrEmpty(builder.Configuration[UrlsSetting])) builder.WebHost.UseUrls("http://127.0.0.1:0");
         if (local)
@@ -59,7 +62,7 @@ public static class ServiceApp
         builder.Services.AddSingleton<IReviewPages, ReviewPages>();
         builder.Services.AddSimFellUI(dataDirectory).AddSimFellWebShell();
 
-        builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataDirectory, "keys")));
+        builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataDirectory, DataFolderNames.KeysFolder)));
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(VisitorIdentity.ConfigureCookie);
         if (local)
         {
@@ -83,8 +86,8 @@ public static class ServiceApp
         app.MapDefaultEndpoints();
         app.UseAuthentication();
         app.Use(VisitorIdentity.IssueAsync);
-        if (local) app.MapGet("/reviews/{file}", OwnReviewFile);
-        else app.MapGet("/reviews/{file}", ReviewFileAsync);
+        if (local) app.MapGet(ReviewFileRoute, OwnReviewFile);
+        else app.MapGet(ReviewFileRoute, ReviewFileAsync);
         app.UseAntiforgery();
         app.MapStaticAssets();
         app.MapRazorComponents<App>()
@@ -126,8 +129,8 @@ public static class ServiceApp
     {
         for (var dir = new DirectoryInfo(contentRoot); dir != null; dir = dir.Parent)
         {
-            if (dir.GetFiles("FellowshipSim.slnx").Length > 0) return Path.Combine(dir.FullName, "data");
+            if (dir.GetFiles(SolutionFileName).Length > 0) return Path.Combine(dir.FullName, RepositoryDataFolder);
         }
-        return Path.Combine(contentRoot, "data");
+        return Path.Combine(contentRoot, RepositoryDataFolder);
     }
 }

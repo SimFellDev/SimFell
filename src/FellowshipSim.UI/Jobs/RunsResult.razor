@@ -17,7 +17,7 @@ else
         <div class="tile">
             <span>@BaseName</span>
             <strong>@FormatNumber(Base.Result.MeanDps) DPS</strong>
-            <em>@(BaseName == "Baseline" ? Base.Label : "what the others are measured against")</em>
+            <em>@(BaseName == BaselineName ? Base.Label : "what the others are measured against")</em>
         </div>
         <div class="tile">
             <span>Best change</span>
@@ -71,10 +71,10 @@ else
                     </tr>
                 </thead>
                 <tbody>
-                    @{ int rank = 0; }
+                    @{ var rank = 0; }
                     @foreach (var run in Runs.OrderByDescending(r => r.Result.MeanDps))
                     {
-                        bool isBase = run == Base;
+                        var isBase = run == Base;
                         if (!isBase) rank++;
                         <tr class="@(isBase ? "base" : "")">
                             <td>@(isBase ? "–" : rank.ToString(CultureInfo.CurrentCulture))</td>
@@ -130,12 +130,12 @@ else
                             </td>
                             <td class="change">
                                 <div class="track">
-                                    <i class="band" style="@Span(-Margin(Base) / Base.Result.MeanDps * 100, Margin(Base) / Base.Result.MeanDps * 100)"></i>
+                                    <i class="band" style="@Span(-Margin(Base) / Base.Result.MeanDps * Core.Domain.Percentage.PerFraction, Margin(Base) / Base.Result.MeanDps * Core.Domain.Percentage.PerFraction)"></i>
                                     <i class="zero" style="left: @FormatPosition(Position(0))%"></i>
                                     @if (!isBase)
                                     {
-                                        double change = Change(run);
-                                        double whisker = DifferenceMargin(run) / Base.Result.MeanDps * 100;
+                                        var change = Change(run);
+                                        var whisker = DifferenceMargin(run) / Base.Result.MeanDps * Core.Domain.Percentage.PerFraction;
                                         <i class="bar @Class(run)" style="@Span(Math.Min(0, change), Math.Max(0, change))"></i>
                                         <i class="whisker" style="@Span(change - whisker, change + whisker)"></i>
                                     }
@@ -169,6 +169,8 @@ else
 }
 
 @code {
+    private const string BaselineName = "Baseline";
+
     [CascadingParameter] private ToastProvider Toasts { get; set; } = null!;
 
     [Parameter, EditorRequired] public IReadOnlyList<SimRun> Runs { get; set; } = [];
@@ -188,7 +190,7 @@ else
 
     private SimRun Base => Runs[0];
 
-    private string BaseName => Base.Label == SimRun.CurrentBuildLabel ? SimRun.CurrentBuildLabel : "Baseline";
+    private string BaseName => Base.Label == SimRun.CurrentBuildLabel ? SimRun.CurrentBuildLabel : BaselineName;
 
     private IReadOnlyList<SimRun> Others => Runs.Skip(1).ToList();
 
@@ -224,10 +226,12 @@ else
 
     private ChangeRange Range()
     {
-        double low = 0, high = 0;
+        var low = 0.0;
+        var high = 0.0;
         foreach (var run in Others)
         {
-            double change = Change(run), whisker = DifferenceMargin(run) / Math.Max(1, Base.Result.MeanDps) * Core.Domain.Percentage.PerFraction;
+            var change = Change(run);
+            var whisker = DifferenceMargin(run) / Math.Max(1, Base.Result.MeanDps) * Core.Domain.Percentage.PerFraction;
             low = Math.Min(low, change - whisker);
             high = Math.Max(high, change + whisker);
         }

@@ -3,13 +3,15 @@
 @if (_newer is { } newer)
 {
     <div class="update" role="status">
-        <span>Your SimFell is out of date: @newer.Version.ToString(3) is out (you have @_updates!.Version!.ToString(3)).</span>
+        <span>Your SimFell is out of date: @newer.Version.ToString(VersionFieldCount) is out (you have @_updates!.Version!.ToString(VersionFieldCount)).</span>
         <a href="@newer.Url" target="_blank" rel="noopener">Download the latest</a>
         <button type="button" class="dismiss" aria-label="Hide until next start" @onclick="() => _newer = null">✕</button>
     </div>
 }
 
 @code {
+    private const int VersionFieldCount = 3;
+
     private AppUpdates? _updates;
     private AppRelease? _newer;
 

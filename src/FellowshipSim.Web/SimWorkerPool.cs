@@ -6,7 +6,7 @@ using Microsoft.JSInterop;
 
 namespace FellowshipSim.Web;
 
-public sealed class SimWorkerPool(IJSRuntime js)
+public sealed class SimWorkerPool(IJSRuntime jsRuntime)
 {
     private const string BuildStampKey = "BuildStamp";
     private const string ErrorPrefix = "Error: ";
@@ -18,7 +18,7 @@ public sealed class SimWorkerPool(IJSRuntime js)
         .FirstOrDefault(a => a.Key == BuildStampKey)?.Value ?? "0";
 
     private async Task<IJSObjectReference> PoolAsync() =>
-        _pool ??= await js.InvokeAsync<IJSObjectReference>("import", $"./sim/simPool.js?v={BuildStamp}");
+        _pool ??= await jsRuntime.InvokeAsync<IJSObjectReference>("import", $"./sim/simPool.jsRuntime?v={BuildStamp}");
 
     public async Task<int> SizeAsync() => await (await PoolAsync()).InvokeAsync<int>("size");
 
@@ -127,8 +127,8 @@ public sealed class SimWorkerPool(IJSRuntime js)
     public sealed class Sink(Func<int, TargetErrorMoments, int>? chunkDone, IProgress<string>? progress)
     {
         [JSInvokable]
-        public int OnChunk(int chunk, long count, double mean, double m2, double unmitigatedDamage, double seconds) =>
-            chunkDone?.Invoke(chunk, new TargetErrorMoments(new DpsMoments(count, mean, m2), unmitigatedDamage, seconds)) ?? -1;
+        public int OnChunk(int chunk, long count, double mean, double squaredDeviationSum, double unmitigatedDamage, double seconds) =>
+            chunkDone?.Invoke(chunk, new TargetErrorMoments(new DpsMoments(count, mean, squaredDeviationSum), unmitigatedDamage, seconds)) ?? -1;
 
         [JSInvokable]
         public void OnProgress(string text) => progress?.Report(text);

@@ -20,10 +20,10 @@
             <p class="field-error">@_error</p>
         }
         <ol class="rows">
-            @for (int i = 0; i < State.CompareRows.Count; i++)
+            @for (var i = 0; i < State.CompareRows.Count; i++)
             {
                 var row = State.CompareRows[i];
-                string hero = HeroOf(row);
+                var hero = HeroOf(row);
                 <li @key="row" class="compare-row @(i == 0 ? "base" : "")">
                     <span class="num">@(i + 1)</span>
                     <span class="hero">@hero</span>

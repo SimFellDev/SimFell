@@ -29,6 +29,8 @@ else
 }
 
 @code {
+    private const string ReplayAddress = "replay";
+
     [SupplyParameterFromQuery(Name = "review")] public string? Review { get; set; }
 
     public static string Href(string htmlFile) => $"replay?review={Uri.EscapeDataString(htmlFile)}";
@@ -43,6 +45,6 @@ else
     private void ShowTab(LogReplayTab tab)
     {
         State.Tab = tab;
-        if (!string.IsNullOrEmpty(Review)) Navigation.NavigateTo("replay");
+        if (!string.IsNullOrEmpty(Review)) Navigation.NavigateTo(ReplayAddress);
     }
 }

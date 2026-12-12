@@ -121,9 +121,9 @@
 
             <label class="wide">Enemies</label>
             <div class="wide">
-                @for (int g = 0; g < Pull.Groups.Count; g++)
+                @for (var g = 0; g < Pull.Groups.Count; g++)
                 {
-                    int index = g;
+                    var index = g;
                     <EnemyGroupBox @key="index" Group="Pull.Groups[index]" PullSeconds="Pull.DurationSeconds" CanDelete="Pull.Groups.Count > 1"
                                    OnChange="group => SetGroups(groups => groups[index] = group)"
                                    OnDuplicate="() => SetGroups(groups => groups.Insert(index + 1, groups[index]))"

@@ -46,7 +46,7 @@
                 <button type="button" class="secondary-button" @onclick="CancelPending">Cancel</button>
             </div>
         }
-        @if (State.Editor.Vocabulary is not { } v)
+        @if (State.Editor.Vocabulary is not { } vocabulary)
         {
             <Message Kind="State.Editor.Status.Kind">@State.Editor.Status.Text</Message>
         }
@@ -59,8 +59,8 @@
                     <div class="row toolbar">
                         <label class="field">
                             Hero
-                            <select @key="_pickerKey" @bind:get="v.Hero" @bind:set="SelectHero">
-                                @foreach (string hero in State.Heroes)
+                            <select @key="_pickerKey" @bind:get="vocabulary.Hero" @bind:set="SelectHero">
+                                @foreach (var hero in State.Heroes)
                                 {
                                     <option @key="hero">@hero</option>
                                 }
@@ -69,7 +69,7 @@
                         <input @ref="_nameInput" aria-label="Action list name" placeholder="Action list name" autocomplete="off" @bind="State.Name" />
                         <select @key="_pickerKey" aria-label="Saved action lists" @bind:get="State.SelectedSaved" @bind:set="PickSavedAsked">
                             <option value="">Load list...</option>
-                            @foreach (var saved in State.Saved.Where(s => s.Hero.Equals(v.Hero, StringComparison.OrdinalIgnoreCase)))
+                            @foreach (var saved in State.Saved.Where(s => s.Hero.Equals(vocabulary.Hero, StringComparison.OrdinalIgnoreCase)))
                             {
                                 <option @key="SavedValue(saved)" value="@SavedValue(saved)">@saved.Name@(saved.BuiltIn ? " (built in)" : saved.Shared ? " (shared)" : "")</option>
                             }
@@ -121,7 +121,7 @@
                     <div>
                         @foreach (var list in State.Editor.Lists)
                         {
-                            <ListSection @key="list.Name" Vocabulary="v" Lists="State.Editor.Lists" List="list" Open="State.Editor.Open" DragFrom="State.Editor.DragFrom" />
+                            <ListSection @key="list.Name" Vocabulary="vocabulary" Lists="State.Editor.Lists" List="list" Open="State.Editor.Open" DragFrom="State.Editor.DragFrom" />
                         }
                     </div>
                     <div class="row add-list">
@@ -131,7 +131,7 @@
                 }
                 else
                 {
-                    @TextPane(v)
+                    @TextPane(vocabulary)
                 }
             </CascadingValue>
         }
@@ -558,9 +558,9 @@
             using var reader = new StreamReader(fileChange.File.OpenReadStream(MaxFileBytes));
             text = await reader.ReadToEndAsync();
         }
-        catch (IOException ex)
+        catch (IOException exception)
         {
-            State.Editor.SetStatus(MessageState.Error(ex.Message));
+            State.Editor.SetStatus(MessageState.Error(exception.Message));
             return;
         }
         var name = ActionListStore.ValidName(Path.GetFileNameWithoutExtension(fileChange.File.Name), "Imported list");
@@ -703,7 +703,8 @@
             return;
         }
         var parts = value.Split('/');
-        string hero = parts.Length > HeroPart ? parts[HeroPart] : "", savedName = parts.Length > ListNamePart ? parts[ListNamePart] : "";
+        var hero = parts.Length > HeroPart ? parts[HeroPart] : "";
+        var savedName = parts.Length > ListNamePart ? parts[ListNamePart] : "";
         try
         {
             var list = await _savedLists.ReadAsync(new ActionListEntry(hero, savedName, Shared: parts[0] == SharedValue, BuiltIn: parts[0] == BuiltInValue));

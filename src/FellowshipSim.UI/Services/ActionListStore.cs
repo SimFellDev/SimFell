@@ -11,7 +11,7 @@ public sealed partial class ActionListStore(ReplayLibrary library, IBlobStore st
     private const string FileSearchPattern = "*" + FileExtension;
     private const int MostNameLength = 64;
 
-    public string SharedDirectory => Path.Combine(library.DataDirectory, "apls");
+    public string SharedDirectory => Path.Combine(library.DataDirectory, DataFolderNames.SharedActionListsFolder);
 
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9 _-]{0,63}$")]
     private static partial Regex NamePattern();

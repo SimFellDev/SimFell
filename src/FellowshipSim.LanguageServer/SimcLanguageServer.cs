@@ -189,7 +189,8 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         var data = new List<int>();
         if (check == null) return data;
         var lines = new LineMap(text);
-        int lastLine = 0, lastStart = 0;
+        var lastLine = 0;
+        var lastStart = 0;
         foreach (var token in check.Tokens.Where(t => t.Length > 0).OrderBy(t => t.Start))
         {
             var (line, start) = lines.PositionOf(token.Start);

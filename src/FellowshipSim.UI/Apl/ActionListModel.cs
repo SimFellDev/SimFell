@@ -25,13 +25,13 @@ public static partial class ActionListModel
 
     public static bool IsSwitchTargetAction(EditorAction action) => action.Ability == AplSwitchTarget.ActionName;
 
-    public static string VariableOpName(AplVariableOp op) => op switch
+    public static string VariableOpName(AplVariableOp operation) => operation switch
     {
         AplVariableOp.Set => "Set",
         AplVariableOp.Add => "Add to",
         AplVariableOp.Sub => "Subtract from",
         AplVariableOp.Reset => "Reset",
-        _ => throw new ArgumentOutOfRangeException(nameof(op), op, null)
+        _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, null)
     };
 
     public static string ListActionName(string name)

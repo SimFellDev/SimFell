@@ -58,9 +58,9 @@
                     <p class="hint">The members besides the hero. With no line the party is the standard one: a tank, a healer and two DPS heroes.</p>
                     <Message Kind="_status.Kind">@_status.Text</Message>
                     <ol class="edit-rows">
-                        @for (int i = 0; i < State.PartyMembers.Count; i++)
+                        @for (var i = 0; i < State.PartyMembers.Count; i++)
                         {
-                            int index = i;
+                            var index = i;
                             <PartyMemberRow @key="index" Member="State.PartyMembers[index]" Index="index" Open="_open.Contains(index)"
                                             OnToggle="() => Toggle(index)"
                                             OnChange="member => ChangeAsync(() => State.SetMember(index, member))"

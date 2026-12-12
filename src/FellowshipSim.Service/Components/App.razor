@@ -10,14 +10,21 @@
     <base href="/" />
     <link rel="preconnect" href="https://cdn.codex.fellowshipanalyzer.com" />
     <ResourcePreloader />
-    <link rel="stylesheet" href="@Assets["_content/FellowshipSim.UI/css/app.css"]" />
-    <link rel="stylesheet" href="@Assets["_content/FellowshipSim.UI/css/design-system.css"]" />
-    <link rel="stylesheet" href="@Assets["_content/FellowshipSim.UI/FellowshipSim.UI.bundle.scp.css"]" />
+    <link rel="stylesheet" href="@Assets[AppStylesheet]" />
+    <link rel="stylesheet" href="@Assets[DesignSystemStylesheet]" />
+    <link rel="stylesheet" href="@Assets[ComponentStylesBundle]" />
     <ImportMap />
     <HeadOutlet @rendermode="InteractiveServer" />
 </head>
 <body>
     <Routes @rendermode="InteractiveServer" />
-    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script src="@Assets[BlazorScript]"></script>
 </body>
 </html>
+
+@code {
+    private const string AppStylesheet = "_content/FellowshipSim.UI/css/app.css";
+    private const string DesignSystemStylesheet = "_content/FellowshipSim.UI/css/design-system.css";
+    private const string ComponentStylesBundle = "_content/FellowshipSim.UI/FellowshipSim.UI.bundle.scp.css";
+    private const string BlazorScript = "_framework/blazor.web.js";
+}

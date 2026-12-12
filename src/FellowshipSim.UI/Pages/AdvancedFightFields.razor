@@ -12,7 +12,7 @@
 <label class="field @(State.VaryLength ? "" : "off")">
     By ± %
     <input type="number" min="0" max="90" step="1" disabled="@(!State.VaryLength)"
-           @bind:get="State.LengthVariancePercent" @bind:set="v => State.LengthVariancePercent = Math.Clamp(v, 0, 90)" />
+           @bind:get="State.LengthVariancePercent" @bind:set="v => State.LengthVariancePercent = Math.Clamp(v, 0, MostLengthVariancePercent)" />
 </label>
 <div class="toggle-block">
     <label class="switch" data-tooltip="@HealthTip">
@@ -33,6 +33,8 @@
 </label>
 
 @code {
+    private const double MostLengthVariancePercent = 90;
+
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
 
     private const string DungeonLengthTip = "In a dungeon, this changes only the pull duration of enemies with no hit points.";

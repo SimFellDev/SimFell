@@ -10,6 +10,7 @@ namespace FellowshipSim.Cli;
 public sealed class SimfellCommand : RootCommand
 {
     public const string On = "on", Off = "off";
+    private const string FileHelpName = "file";
 
     public const string Summary = """
         Runs a Monte Carlo sim of a simc profile. The action list is the profile's actions lines, and its sim settings (iterations=, duration=, a dungeon's lines and the rest the Sim page writes) are the defaults of the options below: each sim setting option is a line added at the end of the profile, and the last line of a setting is the setting.
@@ -28,7 +29,7 @@ public sealed class SimfellCommand : RootCommand
     public Option<string[]> Profile { get; } = new("--profile")
     {
         Description = "Profile to simulate. A relative path is relative to the current directory. Repeatable, once for each profile.",
-        HelpName = "file",
+        HelpName = FileHelpName,
         Required = true,
         Arity = ArgumentArity.OneOrMore,
     };
@@ -107,7 +108,7 @@ public sealed class SimfellCommand : RootCommand
     public Option<string?> ImportFight { get; } = new("--import-fight")
     {
         Description = "The dungeon, party and damage pattern of a logged fight, from its whole-fight file (<report>_fight<N>.raw.json, every party member's events). They replace the profile's dungeon, party_member and incoming_hit lines, and the profile's character plays as --player. A tank or healer hero gets the party's incoming_hit lines and incoming_damage=true.",
-        HelpName = "file",
+        HelpName = FileHelpName,
         AllowMultipleArgumentsPerToken = true,
     };
 
@@ -135,7 +136,7 @@ public sealed class SimfellCommand : RootCommand
     public Option<string?> Output { get; } = new("--output")
     {
         Description = "Writes the result to this file, in a folder created when it does not exist (default: stdout).",
-        HelpName = "file",
+        HelpName = FileHelpName,
         AllowMultipleArgumentsPerToken = true,
     };
 

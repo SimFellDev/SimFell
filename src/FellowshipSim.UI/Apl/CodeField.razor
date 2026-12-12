@@ -10,7 +10,7 @@
         }
         @if (!string.IsNullOrWhiteSpace(Text))
         {
-            foreach (string problem in Problems)
+            foreach (var problem in Problems)
             {
                 <p @key="problem" class="field-warning">@problem</p>
             }

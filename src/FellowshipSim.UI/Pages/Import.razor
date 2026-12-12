@@ -25,11 +25,11 @@
     {
         @switch (job.Status)
         {
-            case SimJobStatus.Done when job.Result is ReviewSummary r:
+            case SimJobStatus.Done when job.Result is ReviewSummary review:
                 <Message Kind="MessageKind.Ok">
                     Done:
-                    <button type="button" class="link-button" @onclick="() => Views.ShowReview(r.HtmlFile, ReviewTitle.Replay(r))">
-                        open the review of @r.PlayerName in @r.FightName
+                    <button type="button" class="link-button" @onclick="() => Views.ShowReview(review.HtmlFile, ReviewTitle.Replay(review))">
+                        open the review of @review.PlayerName in @review.FightName
                     </button>
                 </Message>
                 break;

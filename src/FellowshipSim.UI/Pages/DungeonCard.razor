@@ -84,8 +84,8 @@
         <div class="affix-grid">
             @foreach (var affix in DungeonAffix.All)
             {
-                string key = affix.Key;
-                bool on = State.Dungeon.Affixes.Contains(key);
+                var key = affix.Key;
+                var on = State.Dungeon.Affixes.Contains(key);
                 <label @key="key" class="affix @(on ? "taken" : "")" data-tooltip="@affix.Description">
                     <input type="checkbox" @bind:get="on" @bind:set="v => SetAffix(key, v)" />
                     <GameIcon Url="@affix.Icon" Size="28" />
@@ -96,9 +96,9 @@
     </div>
 
     <ol class="pulls">
-        @for (int i = 0; i < Pulls.Count; i++)
+        @for (var i = 0; i < Pulls.Count; i++)
         {
-            int index = i;
+            var index = i;
             var pull = Pulls[i];
             <PullItem @key="index" Pull="pull" Pulls="Pulls" Index="index" Open="Editor.Open.Contains(pull.Name)" DragFrom="Editor.DragFrom"
                       OnChange="p => ChangePulls(ps => ps.Select((x, at) => at == index ? p : x).ToList())"
@@ -440,9 +440,9 @@
             using var reader = new StreamReader(fileChange.File.OpenReadStream(MaxDungeonBytes));
             _importText = await reader.ReadToEndAsync();
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            _importStatus = MessageState.Error(ex.Message);
+            _importStatus = MessageState.Error(exception.Message);
             return;
         }
         await ImportTextAsync();

@@ -14,7 +14,7 @@ public sealed class LogsSignIn(ReplayLibrary library, IHttpClientFactory httpCli
 
     private HttpClient Http => httpClients.CreateClient(LogsSettingsStore.HttpClientName);
 
-    private string TokenPath => Path.Combine(library.DataDirectory, "signin.json");
+    private string TokenPath => Path.Combine(library.DataDirectory, DataFolderNames.SignInFile);
 
     public bool CanSignIn => Launcher != null;
 

@@ -34,28 +34,28 @@
                 </div>
             }
             <div class="fights">
-                @foreach (var f in linked != null && !State.ShowAllFights ? [linked] : fights)
+                @foreach (var fight in linked != null && !State.ShowAllFights ? [linked] : fights)
                 {
-                    bool selected = f.Id == State.Picked?.FightId;
-                    <div @key="f.Id" class="fight @(selected ? "selected" : "")">
+                    var selected = fight.Id == State.Picked?.FightId;
+                    <div @key="fight.Id" class="fight @(selected ? "selected" : "")">
                         <div class="fight-head">
-                            <span class="fight-name">@f.Name</span>
+                            <span class="fight-name">@fight.Name</span>
                             <span class="meta">
-                                Fight @f.Id · @FormatDuration(f.DurationSeconds) · @(f.Kill ? "kill" : "wipe/ongoing")
+                                Fight @fight.Id · @FormatDuration(fight.DurationSeconds) · @(fight.Kill ? "kill" : "wipe/ongoing")
                             </span>
                         </div>
                         <div class="players">
-                            @foreach (var p in f.Players)
+                            @foreach (var player in fight.Players)
                             {
-                                bool picked = selected && p.Id == State.Picked?.PlayerId;
-                                bool pickable = Pickable(p);
-                                string kind = !pickable ? "player unsupported" : picked ? "player picked" : "player";
-                                <button @key="p.Id" type="button" class="@kind" aria-pressed="@picked"
+                                var picked = selected && player.Id == State.Picked?.PlayerId;
+                                var pickable = Pickable(player);
+                                var kind = !pickable ? "player unsupported" : picked ? "player picked" : "player";
+                                <button @key="player.Id" type="button" class="@kind" aria-pressed="@picked"
                                         disabled="@(!pickable || Busy)"
-                                        data-tooltip="@(pickable ? $"Pick {p.Name}'s {p.Hero}{(p.Downloaded ? " (downloaded)" : "")}" : $"{p.Hero} is not supported yet")"
-                                        @onclick="() => State.Picked = new PickedIds(f.Id, p.Id)">
-                                    <span class="player-name">@p.Name</span>
-                                    <span class="player-hero">@p.Hero</span>
+                                        data-tooltip="@(pickable ? $"Pick {player.Name}'s {player.Hero}{(player.Downloaded ? " (downloaded)" : "")}" : $"{player.Hero} is not supported yet")"
+                                        @onclick="() => State.Picked = new PickedIds(fight.Id, player.Id)">
+                                    <span class="player-name">@player.Name</span>
+                                    <span class="player-hero">@player.Hero</span>
                                 </button>
                             }
                         </div>

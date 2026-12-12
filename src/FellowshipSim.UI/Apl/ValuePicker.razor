@@ -35,18 +35,18 @@
             <input @ref="_search" class="search" type="text" role="combobox" aria-controls="@($"{_id}-list")" aria-expanded="true"
                    aria-autocomplete="list" aria-label="Search names" placeholder="Search names" spellcheck="false" autocomplete="off" />
             <ul @ref="_list" id="@($"{_id}-list")" role="listbox" aria-label="Values">
-                @{ int option = 0; }
+                @{ var option = 0; }
                 @foreach (var kind in Kinds.Where(k => k.Names.Count > 0))
                 {
                     <li @key="kind.Id" class="kind" role="presentation">
                         <div class="kind-head" role="presentation" data-tooltip="@kind.Description" data-tooltip-direction="right"><span class="swatch" style="@KindColour(kind)"></span>@kind.Label</div>
                         <ul role="group" aria-label="@kind.Label">
-                            @foreach (var n in kind.Names)
+                            @foreach (var name in kind.Names)
                             {
-                                string label = ConditionBuilder.NameLabel(kind, n);
-                                var pick = new ValuePick(kind.Id, n.Slug);
-                                <li @key="n.Slug" id="@($"{_id}-{option++}")" role="option" data-search="@($"{label} {n.Slug}".ToLowerInvariant())"
-                                    data-picked="@(pick == Value)" data-tooltip="@Describe(n)" data-tooltip-direction="right"
+                                var label = ConditionBuilder.NameLabel(kind, name);
+                                var pick = new ValuePick(kind.Id, name.Slug);
+                                <li @key="name.Slug" id="@($"{_id}-{option++}")" role="option" data-search="@($"{label} {name.Slug}".ToLowerInvariant())"
+                                    data-picked="@(pick == Value)" data-tooltip="@Describe(name)" data-tooltip-direction="right"
                                     @onmousedown="() => Pick(pick)" @onmousedown:preventDefault>
                                     <span style="@KindColour(kind)">@label</span>
                                 </li>
@@ -57,11 +57,11 @@
                 <li @key="@("other")" class="kind" role="presentation">
                     <div class="kind-head" role="presentation">Other</div>
                     <ul role="group" aria-label="Other">
-                        @foreach (var (kindId, label) in new[] { (ConditionBuilder.NumberKind, "Number"), (ConditionBuilder.GroupKind, "Group") })
+                        @foreach (var otherKind in OtherKinds)
                         {
-                            var pick = new ValuePick(kindId);
-                            <li @key="kindId" id="@($"{_id}-{option++}")" role="option" data-search="@label.ToLowerInvariant()" data-picked="@(pick == Value)"
-                                @onmousedown="() => Pick(pick)" @onmousedown:preventDefault>@label</li>
+                            var pick = new ValuePick(otherKind.Id);
+                            <li @key="otherKind.Id" id="@($"{_id}-{option++}")" role="option" data-search="@otherKind.Label.ToLowerInvariant()" data-picked="@(pick == Value)"
+                                @onmousedown="() => Pick(pick)" @onmousedown:preventDefault>@otherKind.Label</li>
                         }
                     </ul>
                 </li>
@@ -85,11 +85,11 @@
                     <li @key="@("prefix")" class="kind" role="presentation">
                         <div class="kind-head" role="presentation">Prefix</div>
                         <ul role="group" aria-label="Prefix">
-                            @foreach (string p in ConditionBuilder.Prefixes)
+                            @foreach (var prefix in ConditionBuilder.Prefixes)
                             {
-                                string label = "Add " + ConditionBuilder.PrefixLabel(p);
-                                <li @key="p" id="@($"{_id}-{option++}")" role="option" data-search="@label.ToLowerInvariant()"
-                                    @onmousedown="() => Pick(new ValuePick(ConditionBuilder.PrefixKind, Prefix: p))" @onmousedown:preventDefault>
+                                var label = "Add " + ConditionBuilder.PrefixLabel(prefix);
+                                <li @key="prefix" id="@($"{_id}-{option++}")" role="option" data-search="@label.ToLowerInvariant()"
+                                    @onmousedown="() => Pick(new ValuePick(ConditionBuilder.PrefixKind, Prefix: prefix))" @onmousedown:preventDefault>
                                     <span class="operator">@label</span>
                                 </li>
                             }
@@ -104,6 +104,10 @@
 
 @code {
     private static int s_count;
+
+    private readonly record struct OtherKind(string Id, string Label);
+
+    private static readonly OtherKind[] OtherKinds = [new(ConditionBuilder.NumberKind, "Number"), new(ConditionBuilder.GroupKind, "Group")];
 
     [Parameter, EditorRequired] public AplVocabulary Vocabulary { get; set; } = null!;
 

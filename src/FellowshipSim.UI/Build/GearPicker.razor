@@ -26,7 +26,7 @@
                 <span></span>
                 @foreach (var column in Columns)
                 {
-                    bool sorted = Sort == column;
+                    var sorted = Sort == column;
                     <button @key="column" type="button" class="sort @(sorted ? "active" : "") @(column == ItemColumn ? "first" : "")" aria-pressed="@sorted"
                             aria-label="@(column == ItemColumn ? "Sort by name" : $"Sort by {Label(column)}, highest first")"
                             @onclick="() => SortChanged.InvokeAsync(sorted ? ItemColumn : column)">
@@ -42,7 +42,7 @@
             }
             @foreach (var item in items)
             {
-                bool equipped = worn?.Id == item.Id;
+                var equipped = worn?.Id == item.Id;
                 <button @key="item.Id" type="button" role="option" class="picker-row item @(equipped ? "selected" : "")" aria-selected="@equipped"
                         @onclick="() => Pick(item.Id)">
                     <img class="item-icon @(item.Legendary ? "legendary" : "")" src="@item.Icon" alt="" width="36" height="36" loading="lazy" />
@@ -55,7 +55,7 @@
                     </span>
                     @foreach (var column in StatColumns)
                     {
-                        int value = Value(item, column);
+                        var value = Value(item, column);
                         <span @key="column" class="stat @(value == 0 ? "none" : value == highest[column] && column != GearStatColumn.Stamina ? "high" : "") @(Sort == column && value > 0 ? "sorted" : "")">
                             @(value == 0 ? "–" : value.ToString(CultureInfo.CurrentCulture))
                         </span>

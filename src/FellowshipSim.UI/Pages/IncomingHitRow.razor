@@ -37,7 +37,7 @@
                     Phase
                     <select @bind:get="Word(IncomingHitLine.PhaseNames, Kind.Phase)"
                             @bind:set="v => Set(Kind with { Phase = Enum.GetValues<IncomingHitPhase>()[At(IncomingHitLine.PhaseNames, v)] })">
-                        @foreach (string phase in IncomingHitLine.PhaseNames)
+                        @foreach (var phase in IncomingHitLine.PhaseNames)
                         {
                             <option @key="phase" value="@phase">@phase</option>
                         }
@@ -46,7 +46,7 @@
                 <label class="edit-field" data-tooltip="@TargetTip">
                     Target
                     <select @bind:get="Word(IncomingHitLine.TargetNames, Kind.Target)" @bind:set="SetTarget">
-                        @foreach (string target in IncomingHitLine.TargetNames)
+                        @foreach (var target in IncomingHitLine.TargetNames)
                         {
                             <option @key="target" value="@target">@target</option>
                         }
@@ -64,7 +64,7 @@
                     School
                     <select @bind:get="Word(IncomingHitLine.SchoolNames, Kind.School)"
                             @bind:set="v => Set(Kind with { School = Enum.GetValues<DamageSchool>()[At(IncomingHitLine.SchoolNames, v)] })">
-                        @foreach (string school in IncomingHitLine.SchoolNames)
+                        @foreach (var school in IncomingHitLine.SchoolNames)
                         {
                             <option @key="school" value="@school">@school</option>
                         }
@@ -73,7 +73,7 @@
                 <label class="edit-field wide" data-tooltip="The row of the game's EffectCalculationPresets with the flags of each member's damage-taken terms.">
                     Preset
                     <select @bind:get="Kind.Preset" @bind:set="v => Set(Kind with { Preset = v })">
-                        @foreach (string preset in IncomingHitLine.PresetNames)
+                        @foreach (var preset in IncomingHitLine.PresetNames)
                         {
                             <option @key="preset" value="@preset">@preset</option>
                         }

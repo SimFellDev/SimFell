@@ -17,10 +17,10 @@ public static class MauiProgram
         builder.Services.AddBlazorWebViewDeveloperTools();
 #endif
         builder.Configuration.AddUserSecrets(typeof(MauiProgram).Assembly);
-        builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "settings.json"), optional: true);
+        builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, DataFolderNames.SettingsFile), optional: true);
         builder.Configuration.AddEnvironmentVariables();
 
-        var dataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FellowshipSim");
+        var dataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataFolderNames.ProductFolder);
         builder.Services.AddSimFellUI(dataDirectory).AddSimFellDesktopShell();
         builder.Services.AddSingleton<IDataFolder>(new DesktopDataFolder(dataDirectory));
         builder.Services.AddSingleton<ISignInLauncher>(new LoopbackSignInLauncher(url => Launcher.Default.OpenAsync(new Uri(url))));

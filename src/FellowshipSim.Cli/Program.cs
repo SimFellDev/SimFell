@@ -33,7 +33,8 @@ return UsageExitCode;
 static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
 {
     var options = CliOptions.Of(parse);
-    TextWriter output = parse.InvocationConfiguration.Output, error = parse.InvocationConfiguration.Error;
+    var output = parse.InvocationConfiguration.Output;
+    var error = parse.InvocationConfiguration.Error;
 
     string[] paths = [.. options.ProfilePaths.Select(Path.GetFullPath)];
     if (paths.FirstOrDefault(p => !File.Exists(p)) is { } missing)

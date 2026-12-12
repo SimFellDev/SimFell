@@ -28,41 +28,41 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var r in Reviews)
+                        @foreach (var review in Reviews)
                         {
-                            double hits = r.LogHits != 0 ? (double)r.MatchedHits / r.LogHits : 0;
-                            double damage = r.LogDamage != 0 ? r.EngineDamage / r.LogDamage : 0;
-                            string date = r.FightDate is { } d ? d.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) : "";
-                            var fd = r.FreeDice;
-                            <tr @key="r.Id">
-                                <td><button type="button" class="link-button" @onclick="() => Views.ShowReview(r.HtmlFile, ReviewTitle.Replay(r))">@r.PlayerName</button></td>
-                                <td>@r.Hero</td>
-                                <td>@r.FightName <span class="meta">@r.ReportCode #@r.FightId</span></td>
+                            var hits = review.LogHits != 0 ? (double)review.MatchedHits / review.LogHits : 0;
+                            var damage = review.LogDamage != 0 ? review.EngineDamage / review.LogDamage : 0;
+                            var date = review.FightDate is { } fightDate ? fightDate.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) : "";
+                            var freeDice = review.FreeDice;
+                            <tr @key="review.Id">
+                                <td><button type="button" class="link-button" @onclick="() => Views.ShowReview(review.HtmlFile, ReviewTitle.Replay(review))">@review.PlayerName</button></td>
+                                <td>@review.Hero</td>
+                                <td>@review.FightName <span class="meta">@review.ReportCode #@review.FightId</span></td>
                                 <td>
                                     @date
-                                    @if (r.FightDate is { } logged && !GamePatch.Current.Covers(logged, null))
+                                    @if (review.FightDate is { } logged && !GamePatch.Current.Covers(logged, null))
                                     {
                                         <span class="old-patch" data-tooltip="@($"Logged before patch {GamePatch.Current.Name}, which the engine models: this review is no guide to the engine's accuracy now.")">old patch</span>
                                     }
                                 </td>
-                                <td class="num @RatioClass(hits, 0.02, 0.05)">@Percent(hits)</td>
-                                <td class="num @RatioClass(damage, 0.03, 0.08)">@Percent(damage)</td>
-                                @if (fd != null)
+                                <td class="num @RatioClass(hits, HitsGoodDifference, HitsWarnDifference)">@Percent(hits)</td>
+                                <td class="num @RatioClass(damage, DamageGoodDifference, DamageWarnDifference)">@Percent(damage)</td>
+                                @if (freeDice != null)
                                 {
-                                    double fdDamage = fd.EngineMean / fd.LogDamage;
-                                    <td class="num @RatioClass(fdDamage, 0.02, 0.05)"
-                                        data-tooltip="@($"{fd.Runs} runs, engine 5-95%: {Math.Round(fd.Engine5, MidpointRounding.AwayFromZero):N0} - {Math.Round(fd.Engine95, MidpointRounding.AwayFromZero):N0}")">
-                                        <button type="button" class="link-button" @onclick="() => Views.ShowReview(FreeDiceFile(r), ReviewTitle.FreeDice(r))">@Percent(fdDamage)</button>
+                                    var fdDamage = freeDice.EngineMean / freeDice.LogDamage;
+                                    <td class="num @RatioClass(fdDamage, FreeDiceGoodDifference, FreeDiceWarnDifference)"
+                                        data-tooltip="@($"{freeDice.Runs} runs, engine 5-95%: {Math.Round(freeDice.Engine5, MidpointRounding.AwayFromZero):N0} - {Math.Round(freeDice.Engine95, MidpointRounding.AwayFromZero):N0}")">
+                                        <button type="button" class="link-button" @onclick="() => Views.ShowReview(FreeDiceFile(review), ReviewTitle.FreeDice(review))">@Percent(fdDamage)</button>
                                     </td>
-                                    <td class="num @PlaceClass(fd.LogPercentile)">@(Math.Round(fd.LogPercentile * 100, MidpointRounding.AwayFromZero))%</td>
+                                    <td class="num @PlaceClass(freeDice.LogPercentile)">@(Math.Round(freeDice.LogPercentile * Core.Domain.Percentage.PerFraction, MidpointRounding.AwayFromZero))%</td>
                                 }
                                 else
                                 {
                                     <td class="num">-</td>
                                     <td class="num">-</td>
                                 }
-                                <td class="num">@r.PassedSteps/@r.TotalSteps</td>
-                                <td class="num">@r.ForcedCasts</td>
+                                <td class="num">@review.PassedSteps/@review.TotalSteps</td>
+                                <td class="num">@review.ForcedCasts</td>
                             </tr>
                         }
                     </tbody>
@@ -73,6 +73,13 @@
 </Card>
 
 @code {
+    private const double HitsGoodDifference = 0.02;
+    private const double HitsWarnDifference = 0.05;
+    private const double DamageGoodDifference = 0.03;
+    private const double DamageWarnDifference = 0.08;
+    private const double FreeDiceGoodDifference = 0.02;
+    private const double FreeDiceWarnDifference = 0.05;
+
     private static string FreeDiceFile(ReviewSummary review) => $"{review.Id}.freedice.html";
 
     [Parameter] public IReadOnlyList<ReviewSummary> Reviews { get; set; } = [];

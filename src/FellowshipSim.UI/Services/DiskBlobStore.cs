@@ -34,7 +34,7 @@ public sealed partial class DiskBlobStore(string root) : IBlobStore
     {
         var folder = PathOf(prefix);
         IReadOnlyList<string> keys = Directory.Exists(folder)
-            ? Directory.GetFiles(folder, "*", SearchOption.AllDirectories)
+            ? Directory.GetFiles(folder, DataFolderNames.AllFilesPattern, SearchOption.AllDirectories)
                 .Select(file => $"{prefix}/{Path.GetRelativePath(folder, file).Replace('\\', '/')}")
                 .ToList()
             : [];

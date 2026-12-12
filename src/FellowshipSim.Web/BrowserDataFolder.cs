@@ -1,8 +1,9 @@
+using FellowshipSim.UI.Services;
 using Microsoft.JSInterop;
 
 namespace FellowshipSim.Web;
 
-public sealed class BrowserDataFolder(IJSRuntime js)
+public sealed class BrowserDataFolder(IJSRuntime jsRuntime)
 {
     public const string Root = "/simfell";
 
@@ -12,7 +13,7 @@ public sealed class BrowserDataFolder(IJSRuntime js)
 
     private readonly record struct FileStamp(long Length, DateTime Written);
 
-    private static readonly string[] NotKept = ["fights/", "scripts/", "settings.json"];
+    private static readonly string[] NotKept = ["fights/", "scripts/", DataFolderNames.SettingsFile];
 
     private static readonly TimeSpan SaveEvery = TimeSpan.FromSeconds(2);
 
@@ -20,7 +21,7 @@ public sealed class BrowserDataFolder(IJSRuntime js)
     private IJSObjectReference? _storage;
 
     private async Task<IJSObjectReference> StorageAsync() =>
-        _storage ??= await js.InvokeAsync<IJSObjectReference>("import", "./storage.js");
+        _storage ??= await jsRuntime.InvokeAsync<IJSObjectReference>("import", "./storage.jsRuntime");
 
     public async Task RestoreAsync()
     {
@@ -63,7 +64,7 @@ public sealed class BrowserDataFolder(IJSRuntime js)
         Prune();
         var storage = await StorageAsync();
         var present = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var path in Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories))
+        foreach (var path in Directory.EnumerateFiles(Root, DataFolderNames.AllFilesPattern, SearchOption.AllDirectories))
         {
             var key = Path.GetRelativePath(Root, path).Replace('\\', '/');
             present.Add(key);
@@ -86,7 +87,7 @@ public sealed class BrowserDataFolder(IJSRuntime js)
             if (File.Exists(path)) File.Delete(path);
             else if (Directory.Exists(path)) foreach (var file in new DirectoryInfo(path).GetFiles()) file.Delete();
         }
-        var reviews = new DirectoryInfo(Path.Combine(Root, "reviews"));
+        var reviews = new DirectoryInfo(Path.Combine(Root, DataFolderNames.ReviewsFolder));
         if (!reviews.Exists) return;
         foreach (var old in reviews.GetFiles("*" + SummarySuffix).OrderByDescending(f => f.LastWriteTimeUtc).Skip(KeptReviews))
         {

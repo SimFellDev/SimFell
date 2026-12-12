@@ -9,6 +9,8 @@ namespace FellowshipSim.LanguageServer;
 public static partial class ExtensionContributes
 {
     public const string Language = "simc";
+    private const string AppCssFile = "app.css";
+    private const string DesignSystemCssFile = "design-system.css";
 
     private const string ContributesProperty = "contributes";
     private const string SemanticTokenTypesProperty = "semanticTokenTypes";
@@ -61,8 +63,8 @@ public static partial class ExtensionContributes
 
     public static Contribution Of(string cssFolder)
     {
-        var appCss = File.ReadAllText(Path.Combine(cssFolder, "app.css"));
-        var designSystem = File.ReadAllText(Path.Combine(cssFolder, "design-system.css"));
+        var appCss = File.ReadAllText(Path.Combine(cssFolder, AppCssFile));
+        var designSystem = File.ReadAllText(Path.Combine(cssFolder, DesignSystemCssFile));
         var properties = CustomProperty().Matches(appCss).ToDictionary(m => m.Groups[1].Value, m => m.Groups[ValueGroup].Value.Trim());
         var classes = TokenRule().Matches(designSystem).ToDictionary(m => m.Groups[1].Value, m => m.Groups[ValueGroup].Value);
 

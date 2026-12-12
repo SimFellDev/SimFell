@@ -6,7 +6,7 @@
     <label for="@($"{Id}-type")">Type</label>
     <select id="@($"{Id}-type")" value="@(ListAction || VariableAction || SwitchAction ? Action.Ability : "")" @onchange="e => ChangeType((string?)e.Value ?? string.Empty)">
         <option value="">Cast an ability</option>
-        @foreach (string name in Vocabulary.ListActions)
+        @foreach (var name in Vocabulary.ListActions)
         {
             <option @key="name" value="@name">@ActionListModel.ListActionName(name)</option>
         }
@@ -23,9 +23,9 @@
             {
                 <option value="">@(OtherLists.Count > 0 ? "Pick a list" : "Add an action list first")</option>
             }
-            @foreach (var l in OtherLists)
+            @foreach (var otherList in OtherLists)
             {
-                <option @key="l.Name" value="@l.Name">@l.Name</option>
+                <option @key="otherList.Name" value="@otherList.Name">@otherList.Name</option>
             }
         </select>
     }
@@ -36,7 +36,7 @@
             <input id="@($"{Id}-variable")" class="name" spellcheck="false" autocomplete="off" placeholder="Name"
                    list="@($"{Id}-variables")" @bind="VariableName" @bind:event="oninput" />
             <datalist id="@($"{Id}-variables")">
-                @foreach (string name in OtherVariables)
+                @foreach (var name in OtherVariables)
                 {
                     <option @key="name" value="@name"></option>
                 }
@@ -49,9 +49,9 @@
 
         <label for="@($"{Id}-op")">Op</label>
         <select id="@($"{Id}-op")" value="@Variable.Op.ToString()" @onchange="e => ChangeOp((string?)e.Value)">
-            @foreach (var op in Enum.GetValues<AplVariableOp>())
+            @foreach (var operation in Enum.GetValues<AplVariableOp>())
             {
-                <option @key="op" value="@op.ToString()">@ActionListModel.VariableOpName(op)</option>
+                <option @key="operation" value="@operation.ToString()">@ActionListModel.VariableOpName(operation)</option>
             }
         </select>
 
@@ -78,9 +78,9 @@
             {
                 <option value="@Action.Ability">@Action.Ability (not a @Vocabulary.Hero ability)</option>
             }
-            @foreach (var a in Vocabulary.Abilities)
+            @foreach (var ability in Vocabulary.Abilities)
             {
-                <option @key="a.Slug" value="@a.Slug">@a.Name</option>
+                <option @key="ability.Slug" value="@ability.Slug">@ability.Name</option>
             }
         </select>
     }
@@ -100,9 +100,9 @@
             {
                 <option value="">@(MemberTarget switch { AbilityTargetKind.LivingMember => "The hero", AbilityTargetKind.DeadMember => "First dead party member", _ => "Current target" })</option>
             }
-            @foreach (var s in Vocabulary.TargetSelections)
+            @foreach (var targetSelection in Vocabulary.TargetSelections)
             {
-                <option @key="s.Selection" value="@s.Selection.ToString()">@(MemberTarget != null ? AplTargetIf.MemberLabel(s.Selection) : s.Label)</option>
+                <option @key="targetSelection.Selection" value="@targetSelection.Selection.ToString()">@(MemberTarget != null ? AplTargetIf.MemberLabel(targetSelection.Selection) : targetSelection.Label)</option>
             }
         </select>
         <label hidden="@(Selection == null)">Target by</label>
@@ -258,8 +258,8 @@
 
     private void ChangeOp(string? value)
     {
-        var op = Enum.TryParse<AplVariableOp>(value, out var parsed) ? parsed : AplVariableOp.Set;
-        ChangeVariable(v => v with { Op = op });
+        var operation = Enum.TryParse<AplVariableOp>(value, out var parsed) ? parsed : AplVariableOp.Set;
+        ChangeVariable(v => v with { Op = operation });
     }
 
     private void ChangeDefault(string? value) =>

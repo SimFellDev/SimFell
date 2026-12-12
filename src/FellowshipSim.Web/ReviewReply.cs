@@ -43,8 +43,9 @@ public sealed record ReviewReply(ReviewArtifacts? Review, string? Error)
         if (head.Summary is not { } summary) return new ReviewReply(null, head.Error);
         var scriptJson = Next(ref bytes).ToArray();
         var html = Encoding.UTF8.GetString(Next(ref bytes));
-        string summaryText = Encoding.UTF8.GetString(Next(ref bytes)), hitsCsv = Encoding.UTF8.GetString(Next(ref bytes)),
-            findingsJson = Encoding.UTF8.GetString(Next(ref bytes));
+        var summaryText = Encoding.UTF8.GetString(Next(ref bytes));
+        var hitsCsv = Encoding.UTF8.GetString(Next(ref bytes));
+        var findingsJson = Encoding.UTF8.GetString(Next(ref bytes));
         return new ReviewReply(new ReviewArtifacts(summary, scriptJson, html, summaryText, hitsCsv, findingsJson), head.Error);
     }
 

@@ -13,7 +13,8 @@ public sealed class LoopbackSignInLauncher(Func<string, Task> openBrowser) : ISi
 
     public async Task<LogsUserToken?> SignInAsync(HttpClient http, string returnTo, CancellationToken ct)
     {
-        string verifier = FellowshipLogsSignIn.NewVerifier(), state = FellowshipLogsSignIn.NewState();
+        var verifier = FellowshipLogsSignIn.NewVerifier();
+        var state = FellowshipLogsSignIn.NewState();
         var listener = new TcpListener(IPAddress.Loopback, FellowshipLogsSignIn.LoopbackPort);
         try
         {

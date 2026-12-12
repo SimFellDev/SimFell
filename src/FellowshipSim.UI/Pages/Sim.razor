@@ -25,7 +25,7 @@
     <nav class="tabs" role="tablist" aria-label="Sim steps">
         @foreach (var tab in Enum.GetValues<SimTab>())
         {
-            bool selected = tab == State.Tab;
+            var selected = tab == State.Tab;
             <button @key="tab" type="button" role="tab" class="tab @(selected ? "selected" : "")" aria-selected="@selected" @onclick="() => State.Tab = tab">
                 <span class="long">@StepTitle(tab)</span>
                 <span class="short">@ShortStepTitle(tab)</span>
@@ -323,9 +323,9 @@
             State.ProfileText = await reader.ReadToEndAsync();
             await ImportProfileAsync();
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            State.ImportStatus = MessageState.Error(ex.Message);
+            State.ImportStatus = MessageState.Error(exception.Message);
         }
     }
 
