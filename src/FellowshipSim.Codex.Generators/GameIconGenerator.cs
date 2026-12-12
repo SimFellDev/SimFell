@@ -21,21 +21,21 @@ public sealed class GameIconGenerator : IIncrementalGenerator
         EntityType.Glyph, EntityType.WeaponPower, EntityType.LegendaryPower,
     ];
 
-    private static readonly IReadOnlyDictionary<EntityType, Func<EntityDocument, (string? Icon, int MaxRank)>> Types =
-        new Dictionary<EntityType, Func<EntityDocument, (string? Icon, int MaxRank)>>
+    private static readonly IReadOnlyDictionary<EntityType, Func<EntityDocument, IconRank>> Types =
+        new Dictionary<EntityType, Func<EntityDocument, IconRank>>
         {
-            [EntityType.Ability] = d => (((AbilityDocument)d).Icon, 0),
-            [EntityType.Effect] = d => (((EffectDocument)d).Icon, 0),
-            [EntityType.Talent] = d => (((TalentDocument)d).Icon, 0),
-            [EntityType.Aspect] = d => (((AugmentationDocument)d).Icon, ((AugmentationDocument)d).MaxRank ?? 0),
-            [EntityType.Sigil] = d => (((AugmentationDocument)d).Icon, ((AugmentationDocument)d).MaxRank ?? 0),
-            [EntityType.ProtectiveEnchant] = d => (((AugmentationDocument)d).Icon, ((AugmentationDocument)d).MaxRank ?? 0),
-            [EntityType.Enchant] = d => (((AugmentationDocument)d).Icon, 0),
-            [EntityType.Glyph] = d => (((GlyphDocument)d).Icon, ((GlyphDocument)d).MaxRank ?? 0),
-            [EntityType.WeaponPower] = d => (((WeaponPowerDocument)d).Icon, 0),
-            [EntityType.LegendaryPower] = d => (((LegendaryPowerDocument)d).Icon, 0),
-            [EntityType.Gem] = d => (((GemDocument)d).Icon, 0),
-            [EntityType.Hero] = d => (((HeroDocument)d).Portrait, 0),
+            [EntityType.Ability] = d => new IconRank(((AbilityDocument)d).Icon, 0),
+            [EntityType.Effect] = d => new IconRank(((EffectDocument)d).Icon, 0),
+            [EntityType.Talent] = d => new IconRank(((TalentDocument)d).Icon, 0),
+            [EntityType.Aspect] = d => new IconRank(((AugmentationDocument)d).Icon, ((AugmentationDocument)d).MaxRank ?? 0),
+            [EntityType.Sigil] = d => new IconRank(((AugmentationDocument)d).Icon, ((AugmentationDocument)d).MaxRank ?? 0),
+            [EntityType.ProtectiveEnchant] = d => new IconRank(((AugmentationDocument)d).Icon, ((AugmentationDocument)d).MaxRank ?? 0),
+            [EntityType.Enchant] = d => new IconRank(((AugmentationDocument)d).Icon, 0),
+            [EntityType.Glyph] = d => new IconRank(((GlyphDocument)d).Icon, ((GlyphDocument)d).MaxRank ?? 0),
+            [EntityType.WeaponPower] = d => new IconRank(((WeaponPowerDocument)d).Icon, 0),
+            [EntityType.LegendaryPower] = d => new IconRank(((LegendaryPowerDocument)d).Icon, 0),
+            [EntityType.Gem] = d => new IconRank(((GemDocument)d).Icon, 0),
+            [EntityType.Hero] = d => new IconRank(((HeroDocument)d).Portrait, 0),
         };
 
     private static readonly string[] Markers = [.. Types.Keys.Select(t => $"\"{EntityDocuments.Discriminator}\":\"{EntityTypes.Slug(t)}\"")];
@@ -43,6 +43,8 @@ public sealed class GameIconGenerator : IIncrementalGenerator
     private sealed record Record(EntityType Type, int Id, string Name, string Icon, bool Weapon, EquatableArray<string> Heroes, int MaxRank);
 
     private sealed record Export(EquatableArray<GameTable> Tables, string? BuildDate);
+
+    private readonly record struct IconRank(string? Icon, int MaxRank);
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {

@@ -22,14 +22,14 @@ internal static class CreatureClassNames
     {
         var result = new StringBuilder();
         var start = true;
-        foreach (var c in name)
+        foreach (var character in name)
         {
-            if (char.IsLetterOrDigit(c))
+            if (char.IsLetterOrDigit(character))
             {
-                result.Append(start ? char.ToUpperInvariant(c) : c);
+                result.Append(start ? char.ToUpperInvariant(character) : character);
                 start = false;
             }
-            else if (c != '\'') start = true;
+            else if (character != '\'') start = true;
         }
         return result.ToString();
     }

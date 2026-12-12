@@ -20,6 +20,22 @@ public sealed class ItemGenerator : IIncrementalGenerator
     private const string Namespace = "FellowshipSim.Core.Import";
 
     private const int StaminaIndex = 0;
+    private const int PrimaryAttributeIndex = 1;
+    private const int CritChanceIndex = 2;
+    private const int ExpertiseIndex = 3;
+    private const int HasteIndex = 4;
+    private const int SpiritIndex = 5;
+    private const int StatCount = 6;
+    private const int IgnoredStatIndex = -1;
+    private const int UnheldStatIndex = -2;
+    private const string StaminaStat = "Stamina";
+    private const string CritChanceStat = "CritChance";
+    private const string ExpertiseStat = "Expertise";
+    private const string HasteStat = "Haste";
+    private const string SpiritStat = "Spirit";
+    private const string ArmorStat = "Armor";
+    private const string ItemMarker = "\"$type\":\"item\"";
+    private const string WeaponPowerMarker = "\"$type\":\"weapon-power\"";
 
     private static readonly DiagnosticDescriptor UnheldStat = new(
         "CODEX040", "An item has a stat no build holds",
@@ -83,7 +99,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
         {
             ct.ThrowIfCancellationRequested();
             var text = line.ToString();
-            if (!text.Contains("\"$type\":\"item\"") && !text.Contains("\"$type\":\"weapon-power\"")) continue;
+            if (!text.Contains(ItemMarker) && !text.Contains(WeaponPowerMarker)) continue;
             EntityDocument? document;
             try
             {
@@ -155,21 +171,21 @@ public sealed class ItemGenerator : IIncrementalGenerator
 
     private static int[]? StatsOf(FellowshipExport export, ItemDocument item, int level, int tempers, string hero, List<Problem> problems)
     {
-        var stats = new int[6];
+        var stats = new int[StatCount];
         foreach (var line in export.Stats(item, new ItemScaling { ItemLevel = level, Upgrades = tempers }))
         {
             var at = line.Stat switch
             {
-                "Stamina" => StaminaIndex,
-                "CritChance" => 2,
-                "Expertise" => 3,
-                "Haste" => 4,
-                "Spirit" => 5,
-                "Armor" => -1,
-                { } stat when export.PrimaryAttributes.Contains(stat) => 1,
-                _ => -2,
+                StaminaStat => StaminaIndex,
+                CritChanceStat => CritChanceIndex,
+                ExpertiseStat => ExpertiseIndex,
+                HasteStat => HasteIndex,
+                SpiritStat => SpiritIndex,
+                ArmorStat => IgnoredStatIndex,
+                { } stat when export.PrimaryAttributes.Contains(stat) => PrimaryAttributeIndex,
+                _ => UnheldStatIndex,
             };
-            if (at == -2)
+            if (at == UnheldStatIndex)
             {
                 problems.Add(new Problem(UnheldStat.Id, new([item.Id.ToString(CultureInfo.InvariantCulture), (item.Name ?? "").Trim(), hero, line.Stat ?? line.DisplayName])));
                 return null;

@@ -20,6 +20,9 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
     private const string RelicPassiveType = "FellowshipSim.Core.Customization.RelicPassives.RelicPassive";
     private const string RelicPassiveNamespace = "FellowshipSim.Core.Customization.RelicPassives";
     private const string RelicItemType = "global::FellowshipSim.Core.Customization.RelicPassives.RelicItem";
+    private const string RelicPassiveMarker = "\"$type\":\"relic-passive\"";
+    private const string ItemMarker = "\"$type\":\"item\"";
+    private const string RelicPassiveItemsName = "RelicPassiveItems";
 
     private static readonly DiagnosticDescriptor NoRecord = new(
         "CODEX026", "A partial relic passive class names no relic passive record",
@@ -46,6 +49,10 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
 
     private sealed record RelicSlotItem(int Id, string Icon, int PassiveId);
 
+    private readonly record struct PassiveItem(int PassiveId, Item Item);
+
+    private readonly record struct SharedSlotName(string Name, string Items);
+
     private sealed record Export(EquatableArray<Record> Records, EquatableArray<RelicSlotItem> RelicSlotItems, EquatableArray<HeroSegment> Segments, string? BuildDate);
 
     private sealed record Declared(string Namespace, string Name, EquatableArray<string> Members, EquatableArray<string> Fields, Location? Location)
@@ -53,7 +60,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         public bool Equals(Declared? other) => other != null && Namespace == other.Namespace && Name == other.Name && Members.Equals(other.Members)
             && Fields.Equals(other.Fields);
 
-        public override int GetHashCode() => (Namespace, Name).GetHashCode();
+        public override int GetHashCode() => HashCode.Combine(Namespace, Name);
     }
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -63,8 +70,8 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax c && c.Modifiers.Any(SyntaxKind.PartialKeyword) && c.Parent is BaseNamespaceDeclarationSyntax
-                    && NamespaceOf(c) is { } ns && ns.StartsWith(RelicPassiveNamespace, StringComparison.Ordinal),
+                static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is BaseNamespaceDeclarationSyntax
+                    && NamespaceOf(declaration) is { } ns && ns.StartsWith(RelicPassiveNamespace, StringComparison.Ordinal),
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -109,7 +116,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         }
 
         var passives = new List<RelicPassiveDocument>();
-        var items = new List<(int PassiveId, Item Item)>();
+        var items = new List<PassiveItem>();
         var allItems = new List<ItemDocument>();
         if (entities != null)
         {
@@ -117,8 +124,8 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
             {
                 ct.ThrowIfCancellationRequested();
                 var text = line.ToString();
-                var passive = text.Contains("\"$type\":\"relic-passive\"");
-                var item = text.Contains("\"$type\":\"item\"");
+                var passive = text.Contains(RelicPassiveMarker);
+                var item = text.Contains(ItemMarker);
                 if (!passive && !item) continue;
                 EntityDocument? document;
                 try
@@ -131,48 +138,48 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
                 }
                 switch (document)
                 {
-                    case RelicPassiveDocument p when (p.Name ?? "").Trim().Length > 0:
-                        passives.Add(p);
+                    case RelicPassiveDocument passiveDocument when (passiveDocument.Name ?? "").Trim().Length > 0:
+                        passives.Add(passiveDocument);
                         break;
-                    case ItemDocument i:
-                        if (i.Grants is { Type: EntityType.RelicPassive } grants && (i.Name ?? "").Trim().Length > 0)
+                    case ItemDocument itemDocument:
+                        if (itemDocument.Grants is { Type: EntityType.RelicPassive } grants && (itemDocument.Name ?? "").Trim().Length > 0)
                         {
-                            items.Add((grants.Id, new Item(i.Id, i.Name!.Trim(), i.Slot ?? "", UrlOf(i.Icon))));
+                            items.Add(new PassiveItem(grants.Id, new Item(itemDocument.Id, itemDocument.Name!.Trim(), itemDocument.Slot ?? "", UrlOf(itemDocument.Icon))));
                         }
-                        allItems.Add(i);
+                        allItems.Add(itemDocument);
                         break;
                 }
             }
         }
 
         var records = new List<Record>();
-        foreach (var p in passives.OrderBy(p => p.Id))
+        foreach (var passiveDocument in passives.OrderBy(p => p.Id))
         {
-            var name = p.Name!.Trim();
-            var granting = items.Where(i => i.PassiveId == p.Id).Select(i => i.Item).Distinct().OrderBy(i => i.Id).ToList();
-            var fields = FieldsOf(p);
-            var keys = FieldTuning.KeysOf(p, fields.Select(f => f.Field).OfType<string>(), p);
+            var name = passiveDocument.Name!.Trim();
+            var granting = items.Where(i => i.PassiveId == passiveDocument.Id).Select(i => i.Item).Distinct().OrderBy(i => i.Id).ToList();
+            var fields = FieldsOf(passiveDocument);
+            var keys = FieldTuning.KeysOf(passiveDocument, fields.Select(f => f.Field).OfType<string>(), passiveDocument);
             var merged = new HashSet<string>(keys.Values.SelectMany(k => k), StringComparer.Ordinal);
-            records.Add(new Record(p.Id, name, PascalCase(name), new([.. granting]),
+            records.Add(new Record(passiveDocument.Id, name, PascalCase(name), new([.. granting]),
                 new([.. fields]),
-                new([.. TuningsOf(p).Where(t => !merged.Contains(t.Key))])));
+                new([.. TuningsOf(passiveDocument).Where(t => !merged.Contains(t.Key))])));
         }
         var relicSlots = new HashSet<string>(items.Select(i => i.Item.Slot), StringComparer.Ordinal);
         var relicSlotItems = allItems.Where(i => i.Slot is { } slot && relicSlots.Contains(slot) && i.Icon is { Length: > 0 }).OrderBy(i => i.Id)
-            .Select(i => new RelicSlotItem(i.Id, Textures.Url(i.Icon!), i.Grants is { Type: EntityType.RelicPassive } g ? g.Id : 0))
+            .Select(i => new RelicSlotItem(i.Id, Textures.Url(i.Icon!), i.Grants is { Type: EntityType.RelicPassive } grant ? grant.Id : 0))
             .ToList();
         return new Export(new([.. records]), new([.. relicSlotItems]), HeroSegments.Of(entities, ct), buildDate);
     }
 
-    private static List<Constant> FieldsOf(RelicPassiveDocument p)
+    private static List<Constant> FieldsOf(RelicPassiveDocument passive)
     {
         var fields = new List<Constant>();
-        if (p.Icon is { Length: > 0 } icon)
+        if (passive.Icon is { Length: > 0 } icon)
         {
             fields.Add(new Constant("RelicPassiveIcon", "string", Literal(Textures.Url(icon))));
         }
-        AddNumber(fields, "RelicPassiveCooldown", p.Cooldown, "cooldown");
-        if (p.ProcRolls is [{ ProcsPerMinute: { } ppm }])
+        AddNumber(fields, "RelicPassiveCooldown", passive.Cooldown, "cooldown");
+        if (passive.ProcRolls is [{ ProcsPerMinute: { } ppm }])
         {
             AddNumber(fields, "RelicPassiveProcsPerMinute", ppm);
         }
@@ -183,34 +190,34 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
 
     private static void AddNumber(List<Constant> fields, string name, double? value, string? field = null)
     {
-        if (value is not { } v) return;
-        var whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
-        fields.Add(new Constant(name, whole ? "int" : "double", whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), field));
+        if (value is not { } number) return;
+        var whole = number == Math.Floor(number) && Math.Abs(number) <= int.MaxValue;
+        fields.Add(new Constant(name, whole ? "int" : "double", whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number), field));
     }
 
-    private static List<TuningEntry> TuningsOf(RelicPassiveDocument p) =>
-        TuningNames.Entries(p.Tuning, v => ValueOf(v) is { } value ? new TuningLiteral(value.Type, value.Literal, false) : null);
+    private static List<TuningEntry> TuningsOf(RelicPassiveDocument passive) =>
+        TuningNames.Entries(passive.Tuning, ValueOf);
 
-    private static (string Type, string Literal)? ValueOf(object? value)
+    private static TuningLiteral? ValueOf(object? value)
     {
         if (value is not JsonElement element) return null;
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
                 var raw = element.GetRawText();
-                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
-                return ("double", Number(element.GetDouble()));
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral("int", whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral("double", Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return ("bool", element.ValueKind == JsonValueKind.True ? "true" : "false");
+                return new TuningLiteral("bool", element.ValueKind == JsonValueKind.True ? "true" : "false", false);
             case JsonValueKind.String:
-                return ("string", Literal(element.GetString() ?? ""));
+                return new TuningLiteral("string", Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
     }
 
-    private static List<Constant> ItemsOf(Record record, List<(string Name, string Items)> shared)
+    private static List<Constant> ItemsOf(Record record, List<SharedSlotName> shared)
     {
         var constants = new List<Constant>();
         foreach (var bySlot in record.Items.GroupBy(i => i.Slot))
@@ -222,9 +229,9 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
             if (ids.Count != 1 || names.Count != 1 || icons.Count != 1)
             {
                 var all = string.Join(", ", bySlot.Select(i => $"item {i.Id} ({i.Name})"));
-                shared.Add((prefix + "Id", all));
-                shared.Add((prefix + "Name", all));
-                shared.Add((prefix + "Icon", all));
+                shared.Add(new SharedSlotName(prefix + "Id", all));
+                shared.Add(new SharedSlotName(prefix + "Name", all));
+                shared.Add(new SharedSlotName(prefix + "Icon", all));
                 continue;
             }
             var item = bySlot.First();
@@ -242,61 +249,61 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
     {
         var byClass = export.Records.ToLookup(r => r.ClassName);
         var matched = new HashSet<int>();
-        foreach (var d in declared.GroupBy(d => (d.Namespace, d.Name)).Select(g => g.First())
+        foreach (var declaredClass in declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).Select(g => g.First())
                      .OrderBy(d => d.Namespace, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal))
         {
-            var candidates = byClass[d.Name].ToList();
+            var candidates = byClass[declaredClass.Name].ToList();
             if (candidates.Count == 0)
             {
-                context.ReportDiagnostic(Diagnostic.Create(NoRecord, d.Location, d.Name));
+                context.ReportDiagnostic(Diagnostic.Create(NoRecord, declaredClass.Location, declaredClass.Name));
                 continue;
             }
             if (candidates.Count != 1)
             {
-                context.ReportDiagnostic(Diagnostic.Create(SeveralRecords, d.Location, d.Name, string.Join(", ", candidates.Select(r => r.Id))));
+                context.ReportDiagnostic(Diagnostic.Create(SeveralRecords, declaredClass.Location, declaredClass.Name, string.Join(", ", candidates.Select(r => r.Id))));
                 continue;
             }
 
             var record = candidates[0];
             matched.Add(record.Id);
-            var members = new HashSet<string>(d.Members, StringComparer.Ordinal);
+            var members = new HashSet<string>(declaredClass.Members, StringComparer.Ordinal);
             var all = new List<Constant>
             {
                 new("RelicPassiveId", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
                 new("RelicPassiveName", "string", Literal(record.Name)),
             };
             all.AddRange(record.Fields);
-            var sharedSlots = new List<(string Name, string Items)>();
+            var sharedSlots = new List<SharedSlotName>();
             all.AddRange(ItemsOf(record, sharedSlots));
             foreach (var (name, items) in sharedSlots)
             {
-                context.ReportDiagnostic(Diagnostic.Create(SharedName, d.Location, record.Id, items, name));
+                context.ReportDiagnostic(Diagnostic.Create(SharedName, declaredClass.Location, record.Id, items, name));
             }
             var shared = new List<SharedTuningName>();
             var tunings = TuningNames.Of(record.Tunings, export.Segments, [], shared);
-            TuningNames.Report(context, d.Location, d.Name, $"relic passive {record.Id}", shared, d.Fields, tunings);
+            TuningNames.Report(context, declaredClass.Location, declaredClass.Name, $"relic passive {record.Id}", shared, declaredClass.Fields, tunings);
 
             var source = new StringBuilder()
                 .Append("// <auto-generated> by FellowshipSim.Codex.Generators from the game data")
                 .Append(export.BuildDate != null ? $" of {export.BuildDate}" : "").Append(". </auto-generated>\n")
                 .Append("#nullable enable\n")
-                .Append("namespace ").Append(d.Namespace).Append(";\n\n")
-                .Append("partial class ").Append(d.Name).Append("\n{\n");
+                .Append("namespace ").Append(declaredClass.Namespace).Append(";\n\n")
+                .Append("partial class ").Append(declaredClass.Name).Append("\n{\n");
             var first = true;
             foreach (var constant in all)
             {
                 if (members.Contains(constant.Name))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, d.Location, d.Name, constant.Name, record.Id));
+                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, declaredClass.Location, declaredClass.Name, constant.Name, record.Id));
                     continue;
                 }
                 if (!first) source.Append('\n');
                 first = false;
                 source.Append("    public const ").Append(constant.Type).Append(' ').Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n");
             }
-            if (members.Contains("RelicPassiveItems"))
+            if (members.Contains(RelicPassiveItemsName))
             {
-                context.ReportDiagnostic(Diagnostic.Create(DeclaredName, d.Location, d.Name, "RelicPassiveItems", record.Id));
+                context.ReportDiagnostic(Diagnostic.Create(DeclaredName, declaredClass.Location, declaredClass.Name, RelicPassiveItemsName, record.Id));
             }
             else
             {
@@ -312,9 +319,9 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
             }
             if (tunings.Count > 0)
             {
-                if (members.Contains("Constants"))
+                if (members.Contains(TuningNames.ConstantsName))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, d.Location, d.Name, "Constants", record.Id));
+                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, declaredClass.Location, declaredClass.Name, TuningNames.ConstantsName, record.Id));
                 }
                 else
                 {
@@ -322,7 +329,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
                 }
             }
             source.Append("}\n");
-            context.AddSource($"RelicPassives.{d.Name}.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
+            context.AddSource($"RelicPassives.{declaredClass.Name}.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
         }
 
         context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
@@ -337,14 +344,14 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
     {
         var result = new StringBuilder();
         var start = true;
-        foreach (var c in name)
+        foreach (var character in name)
         {
-            if (char.IsLetterOrDigit(c))
+            if (char.IsLetterOrDigit(character))
             {
-                result.Append(start ? char.ToUpperInvariant(c) : c);
+                result.Append(start ? char.ToUpperInvariant(character) : character);
                 start = false;
             }
-            else if (c != '\'') start = true;
+            else if (character != '\'') start = true;
         }
         return result.ToString();
     }

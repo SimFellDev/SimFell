@@ -18,6 +18,10 @@ public sealed class DungeonGenerator : IIncrementalGenerator
     private const string SettingsName = "settings.json";
     private const string Namespace = "FellowshipSim.Core.Domain";
     private const string ClassSuffix = "GameDungeon";
+    private const string DungeonMarker = "\"$type\":\"dungeon\"";
+    private const string CreatureMarker = "\"$type\":\"creature\"";
+    private const string ArraySuffix = "[]";
+    private const string PlacementsName = "DungeonPlacements";
 
     private static readonly DiagnosticDescriptor NoRecord = new(
         "CODEX034", "A partial dungeon class names no dungeon record",
@@ -33,7 +37,7 @@ public sealed class DungeonGenerator : IIncrementalGenerator
 
     private sealed record Constant(string Name, string Type, string Literal);
 
-    private sealed record Placement(string CreatureClass, double X, double Y, int? Patrol);
+    private sealed record Placement(string CreatureClass, double PositionX, double PositionY, int? Patrol);
 
     private sealed record Record(int Id, string Name, string ClassName, EquatableArray<Constant> Fields, EquatableArray<TuningEntry> Tunings,
         EquatableArray<Placement> Placements, EquatableArray<int> UnknownCreatures);
@@ -45,7 +49,7 @@ public sealed class DungeonGenerator : IIncrementalGenerator
         public bool Equals(Declared? other) => other != null && Namespace == other.Namespace && Name == other.Name && Members.Equals(other.Members)
             && Fields.Equals(other.Fields);
 
-        public override int GetHashCode() => (Namespace, Name).GetHashCode();
+        public override int GetHashCode() => HashCode.Combine(Namespace, Name);
     }
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -55,8 +59,8 @@ public sealed class DungeonGenerator : IIncrementalGenerator
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax c && c.Modifiers.Any(SyntaxKind.PartialKeyword) && c.Parent is BaseNamespaceDeclarationSyntax
-                    && c.Identifier.ValueText.EndsWith(ClassSuffix, StringComparison.Ordinal) && c.Identifier.ValueText != ClassSuffix,
+                static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is BaseNamespaceDeclarationSyntax
+                    && declaration.Identifier.ValueText.EndsWith(ClassSuffix, StringComparison.Ordinal) && declaration.Identifier.ValueText != ClassSuffix,
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -105,17 +109,17 @@ public sealed class DungeonGenerator : IIncrementalGenerator
             {
                 ct.ThrowIfCancellationRequested();
                 var text = line.ToString();
-                var dungeon = text.Contains("\"$type\":\"dungeon\"");
-                if (!dungeon && !text.Contains("\"$type\":\"creature\"")) continue;
+                var dungeon = text.Contains(DungeonMarker);
+                if (!dungeon && !text.Contains(CreatureMarker)) continue;
                 try
                 {
                     switch (JsonSerializer.Deserialize<EntityDocument>(text, EntityDocuments.Options))
                     {
-                        case DungeonDocument d:
-                            dungeons.Add(d);
+                        case DungeonDocument dungeonDocument:
+                            dungeons.Add(dungeonDocument);
                             break;
-                        case CreatureDocument c:
-                            creatures.Add(new NamedCreature(c.Id, (c.Name ?? "").Trim()));
+                        case CreatureDocument creatureDocument:
+                            creatures.Add(new NamedCreature(creatureDocument.Id, (creatureDocument.Name ?? "").Trim()));
                             break;
                     }
                 }
@@ -129,41 +133,41 @@ public sealed class DungeonGenerator : IIncrementalGenerator
         var shared = new HashSet<string>(dungeons.GroupBy(d => CreatureClassNames.PascalCase((d.Name ?? "").Trim())).Where(g => g.Count() > 1).Select(g => g.Key),
             StringComparer.Ordinal);
         var records = new List<Record>();
-        foreach (var d in dungeons.OrderBy(d => d.Id))
+        foreach (var dungeonDocument in dungeons.OrderBy(d => d.Id))
         {
-            var name = (d.Name ?? "").Trim();
+            var name = (dungeonDocument.Name ?? "").Trim();
             var className = CreatureClassNames.PascalCase(name);
-            if (className.Length == 0 || shared.Contains(className) || !char.IsLetter(className[0])) className = $"{(className.Length == 0 ? "Dungeon" : className)}{d.Id}";
+            if (className.Length == 0 || shared.Contains(className) || !char.IsLetter(className[0])) className = $"{(className.Length == 0 ? "Dungeon" : className)}{dungeonDocument.Id}";
             var placements = new List<Placement>();
             var unknown = new SortedSet<int>();
-            foreach (var p in d.Placements ?? [])
+            foreach (var placement in dungeonDocument.Placements ?? [])
             {
-                if (p.Creature == null || p.Position == null) continue;
-                if (creatureClass.TryGetValue(p.Creature.Id, out var c)) placements.Add(new Placement(c, p.Position.X, p.Position.Y, p.Patrol));
-                else unknown.Add(p.Creature.Id);
+                if (placement.Creature == null || placement.Position == null) continue;
+                if (creatureClass.TryGetValue(placement.Creature.Id, out var creatureClassName)) placements.Add(new Placement(creatureClassName, placement.Position.X, placement.Position.Y, placement.Patrol));
+                else unknown.Add(placement.Creature.Id);
             }
-            records.Add(new Record(d.Id, name, className + ClassSuffix, new([.. FieldsOf(d)]), new([.. TuningsOf(d)]), new([.. placements]),
+            records.Add(new Record(dungeonDocument.Id, name, className + ClassSuffix, new([.. FieldsOf(dungeonDocument)]), new([.. TuningsOf(dungeonDocument)]), new([.. placements]),
                 new([.. unknown])));
         }
         return new Export(new([.. records]), HeroSegments.Of(entities, ct), buildDate);
     }
 
-    private static List<Constant> FieldsOf(DungeonDocument d)
+    private static List<Constant> FieldsOf(DungeonDocument dungeon)
     {
         var fields = new List<Constant>();
-        AddString(fields, "Description", d.Description);
-        AddTexture(fields, "Icon", d.Icon);
-        AddTexture(fields, "Background", d.Background);
-        AddNumber(fields, "MaxPlayers", d.MaxPlayers);
-        AddNumber(fields, "QualifierTime", d.QualifierTime);
-        AddNumber(fields, "RequiredScore", d.RequiredScore);
-        AddNumber(fields, "MinimumHeroRank", d.MinimumHeroRank);
-        AddString(fields, "LevelType", d.LevelType);
-        AddBool(fields, "SeasonalPinnacle", d.SeasonalPinnacle);
-        AddBool(fields, "AvailableForCasual", d.AvailableForCasual);
-        AddNumber(fields, "MinimumDifficulty", d.MinimumDifficulty);
-        AddBool(fields, "EnabledInGame", d.EnabledInGame);
-        if (d.Difficulties is { Count: > 0 } difficulties)
+        AddString(fields, "Description", dungeon.Description);
+        AddTexture(fields, "Icon", dungeon.Icon);
+        AddTexture(fields, "Background", dungeon.Background);
+        AddNumber(fields, "MaxPlayers", dungeon.MaxPlayers);
+        AddNumber(fields, "QualifierTime", dungeon.QualifierTime);
+        AddNumber(fields, "RequiredScore", dungeon.RequiredScore);
+        AddNumber(fields, "MinimumHeroRank", dungeon.MinimumHeroRank);
+        AddString(fields, "LevelType", dungeon.LevelType);
+        AddBool(fields, "SeasonalPinnacle", dungeon.SeasonalPinnacle);
+        AddBool(fields, "AvailableForCasual", dungeon.AvailableForCasual);
+        AddNumber(fields, "MinimumDifficulty", dungeon.MinimumDifficulty);
+        AddBool(fields, "EnabledInGame", dungeon.EnabledInGame);
+        if (dungeon.Difficulties is { Count: > 0 } difficulties)
         {
             fields.Add(new Constant("DungeonDifficulties", "int[]",
                 "[" + string.Join(", ", difficulties.Select(v => v.ToString(CultureInfo.InvariantCulture))) + "]"));
@@ -173,47 +177,47 @@ public sealed class DungeonGenerator : IIncrementalGenerator
 
     private static void AddString(List<Constant> fields, string name, string? value)
     {
-        if (value is not { Length: > 0 } v) return;
-        fields.Add(new Constant("Dungeon" + name, "string", Literal(v)));
+        if (value is not { Length: > 0 } text) return;
+        fields.Add(new Constant("Dungeon" + name, "string", Literal(text)));
     }
 
     private static void AddTexture(List<Constant> fields, string name, string? texture)
     {
-        if (texture is not { Length: > 0 } t) return;
-        fields.Add(new Constant("Dungeon" + name, "string", Literal(Textures.Url(t))));
+        if (texture is not { Length: > 0 } textureText) return;
+        fields.Add(new Constant("Dungeon" + name, "string", Literal(Textures.Url(textureText))));
     }
 
     private static void AddBool(List<Constant> fields, string name, bool? value)
     {
-        if (value is not { } v) return;
-        fields.Add(new Constant("Dungeon" + name, "bool", v ? "true" : "false"));
+        if (value is not { } flag) return;
+        fields.Add(new Constant("Dungeon" + name, "bool", flag ? "true" : "false"));
     }
 
     private static void AddNumber(List<Constant> fields, string name, double? value)
     {
-        if (value is not { } v) return;
-        var whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
+        if (value is not { } number) return;
+        var whole = number == Math.Floor(number) && Math.Abs(number) <= int.MaxValue;
         fields.Add(new Constant("Dungeon" + name, whole ? "int" : "double",
-            whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v)));
+            whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number)));
     }
 
-    private static List<TuningEntry> TuningsOf(DungeonDocument d) =>
-        TuningNames.Entries(d.Tuning, v => ValueOf(v) is { } value ? new TuningLiteral(value.Type, value.Literal, false) : null);
+    private static List<TuningEntry> TuningsOf(DungeonDocument dungeon) =>
+        TuningNames.Entries(dungeon.Tuning, ValueOf);
 
-    private static (string Type, string Literal)? ValueOf(object? value)
+    private static TuningLiteral? ValueOf(object? value)
     {
         if (value is not JsonElement element) return null;
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
                 var raw = element.GetRawText();
-                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
-                return ("double", Number(element.GetDouble()));
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral("int", whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral("double", Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return ("bool", element.ValueKind == JsonValueKind.True ? "true" : "false");
+                return new TuningLiteral("bool", element.ValueKind == JsonValueKind.True ? "true" : "false", false);
             case JsonValueKind.String:
-                return ("string", Literal(element.GetString() ?? ""));
+                return new TuningLiteral("string", Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -223,14 +227,14 @@ public sealed class DungeonGenerator : IIncrementalGenerator
     {
         var byClass = export.Records.ToDictionary(r => r.ClassName, StringComparer.Ordinal);
         var parts = new Dictionary<string, Declared>(StringComparer.Ordinal);
-        foreach (var d in declared.GroupBy(d => (d.Namespace, d.Name)).Select(g => g.First()))
+        foreach (var declaredClass in declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).Select(g => g.First()))
         {
-            if (d.Namespace == Namespace && byClass.ContainsKey(d.Name))
+            if (declaredClass.Namespace == Namespace && byClass.ContainsKey(declaredClass.Name))
             {
-                parts[d.Name] = d;
+                parts[declaredClass.Name] = declaredClass;
                 continue;
             }
-            context.ReportDiagnostic(Diagnostic.Create(NoRecord, d.Location, d.Namespace, d.Name));
+            context.ReportDiagnostic(Diagnostic.Create(NoRecord, declaredClass.Location, declaredClass.Namespace, declaredClass.Name));
         }
 
         foreach (var record in export.Records)
@@ -266,28 +270,28 @@ public sealed class DungeonGenerator : IIncrementalGenerator
                     context.ReportDiagnostic(Diagnostic.Create(DeclaredName, location, record.ClassName, constant.Name, record.Id));
                     continue;
                 }
-                source.Append(constant.Type.EndsWith("[]", StringComparison.Ordinal) ? "    public static readonly " : "    public const ")
+                source.Append(constant.Type.EndsWith(ArraySuffix, StringComparison.Ordinal) ? "    public static readonly " : "    public const ")
                     .Append(constant.Type).Append(' ').Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n\n");
             }
-            if (members.Contains("DungeonPlacements"))
+            if (members.Contains(PlacementsName))
             {
-                context.ReportDiagnostic(Diagnostic.Create(DeclaredName, location, record.ClassName, "DungeonPlacements", record.Id));
+                context.ReportDiagnostic(Diagnostic.Create(DeclaredName, location, record.ClassName, PlacementsName, record.Id));
             }
             else
             {
                 source.Append("    public static readonly CodexPlacement[] DungeonPlacements =\n    [\n");
-                foreach (var p in record.Placements)
+                foreach (var placement in record.Placements)
                 {
-                    source.Append("        new(").Append(p.CreatureClass).Append(".ID, () => new ").Append(p.CreatureClass).Append("(), ").Append(Number(p.X)).Append(", ").Append(Number(p.Y))
-                        .Append(", ").Append(p.Patrol?.ToString(CultureInfo.InvariantCulture) ?? "null").Append("),\n");
+                    source.Append("        new(").Append(placement.CreatureClass).Append(".ID, () => new ").Append(placement.CreatureClass).Append("(), ").Append(Number(placement.PositionX)).Append(", ").Append(Number(placement.PositionY))
+                        .Append(", ").Append(placement.Patrol?.ToString(CultureInfo.InvariantCulture) ?? "null").Append("),\n");
                 }
                 source.Append("    ];\n\n");
             }
             if (tunings.Count > 0)
             {
-                if (members.Contains("Constants"))
+                if (members.Contains(TuningNames.ConstantsName))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, location, record.ClassName, "Constants", record.Id));
+                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, location, record.ClassName, TuningNames.ConstantsName, record.Id));
                 }
                 else
                 {

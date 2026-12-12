@@ -22,6 +22,15 @@ public sealed class HeroGenerator : IIncrementalGenerator
     private const string MainStatType = "global::FellowshipSim.Core.Domain.MainStat";
     private const string RoleType = "global::FellowshipSim.Core.Domain.Role";
     private const string HeroRecordType = "global::FellowshipSim.Core.Domain.GameHeroRecord";
+    private const string HeroMarker = "\"$type\":\"hero\"";
+    private const string TalentSlotMarker = "\"$type\":\"talent-slot\"";
+    private const string WeaponPowerMarker = "\"$type\":\"weapon-power\"";
+    private const string ItemMarker = "\"$type\":\"item\"";
+    private const string WeaponPowerGrantMarker = "\"grants\":{\"type\":\"weapon-power\"";
+    private const string HeroMainStatName = "HeroMainStat";
+    private const string HeroTalentTreeName = "HeroTalentTree";
+    private const string HeroWeaponsName = "HeroWeapons";
+    private const string HeroRecordName = "HeroRecord";
 
     private static readonly DiagnosticDescriptor NoHero = new(
         "CODEX030", "A partial hero class names no hero record",
@@ -37,6 +46,8 @@ public sealed class HeroGenerator : IIncrementalGenerator
 
     private sealed record Constant(string Name, string Type, string Literal);
 
+    private readonly record struct WeaponAbility(int Ability, string Name);
+
     private sealed record Record(int Id, string Name, string ClassName, EquatableArray<Constant> Fields, EquatableArray<TuningEntry> Tunings,
         string MainStat, EquatableArray<string> TalentTree, EquatableArray<TableEntry> Weapons, string HeroRecord);
 
@@ -47,7 +58,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
         public bool Equals(Declared? other) => other != null && Namespace == other.Namespace && Name == other.Name && Members.Equals(other.Members)
             && Fields.Equals(other.Fields);
 
-        public override int GetHashCode() => (Namespace, Name).GetHashCode();
+        public override int GetHashCode() => HashCode.Combine(Namespace, Name);
     }
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -57,8 +68,8 @@ public sealed class HeroGenerator : IIncrementalGenerator
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax c && c.Modifiers.Any(SyntaxKind.PartialKeyword) && c.Parent is BaseNamespaceDeclarationSyntax
-                    && NamespaceOf(c) is { } ns && ns.StartsWith(HeroesNamespace, StringComparison.Ordinal),
+                static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is BaseNamespaceDeclarationSyntax
+                    && NamespaceOf(declaration) is { } ns && ns.StartsWith(HeroesNamespace, StringComparison.Ordinal),
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -112,23 +123,23 @@ public sealed class HeroGenerator : IIncrementalGenerator
             {
                 ct.ThrowIfCancellationRequested();
                 var text = line.ToString();
-                if (!text.Contains("\"$type\":\"hero\"") && !text.Contains("\"$type\":\"talent-slot\"") && !text.Contains("\"$type\":\"weapon-power\"")
-                    && !(text.Contains("\"$type\":\"item\"") && text.Contains("\"grants\":{\"type\":\"weapon-power\""))) continue;
+                if (!text.Contains(HeroMarker) && !text.Contains(TalentSlotMarker) && !text.Contains(WeaponPowerMarker)
+                    && !(text.Contains(ItemMarker) && text.Contains(WeaponPowerGrantMarker))) continue;
                 try
                 {
                     switch (JsonSerializer.Deserialize<EntityDocument>(text, EntityDocuments.Options))
                     {
-                        case HeroDocument h when (h.Name ?? "").Trim().Length > 0:
-                            heroes.Add(h);
+                        case HeroDocument heroDocument when (heroDocument.Name ?? "").Trim().Length > 0:
+                            heroes.Add(heroDocument);
                             break;
-                        case TalentSlotDocument s:
-                            slots.Add(s);
+                        case TalentSlotDocument slotDocument:
+                            slots.Add(slotDocument);
                             break;
-                        case WeaponPowerDocument p when p.Grants?.FirstOrDefault(g => g.Type == EntityType.Ability) is { } ability:
-                            powerAbilities[p.Id] = ability.Id;
+                        case WeaponPowerDocument powerDocument when powerDocument.Grants?.FirstOrDefault(g => g.Type == EntityType.Ability) is { } ability:
+                            powerAbilities[powerDocument.Id] = ability.Id;
                             break;
-                        case ItemDocument { Grants.Type: EntityType.WeaponPower, Hero: not null } i:
-                            weaponItems.Add(i);
+                        case ItemDocument { Grants.Type: EntityType.WeaponPower, Hero: not null } itemDocument:
+                            weaponItems.Add(itemDocument);
                             break;
                     }
                 }
@@ -139,41 +150,41 @@ public sealed class HeroGenerator : IIncrementalGenerator
         }
 
         var records = new List<Record>();
-        foreach (var h in heroes.OrderBy(h => h.Id))
+        foreach (var heroDocument in heroes.OrderBy(h => h.Id))
         {
-            var name = h.Name!.Trim();
-            var fields = FieldsOf(h);
-            var tree = slots.Where(s => s.Hero.ToString() == h.Name).OrderBy(s => s.Row).ThenBy(s => s.Column)
+            var name = heroDocument.Name!.Trim();
+            var fields = FieldsOf(heroDocument);
+            var tree = slots.Where(s => s.Hero.ToString() == heroDocument.Name).OrderBy(s => s.Row).ThenBy(s => s.Column)
                 .Select(s => $"new({s.Row}, {s.Column}, {s.Cost}, {s.Talent.Id})");
-            var weapons = weaponItems.Where(i => i.Hero.ToString() == h.Name && powerAbilities.ContainsKey(i.Grants!.Id))
-                .Select(i => (Ability: powerAbilities[i.Grants!.Id], Name: i.Name ?? ""))
+            var weapons = weaponItems.Where(i => i.Hero.ToString() == heroDocument.Name && powerAbilities.ContainsKey(i.Grants!.Id))
+                .Select(i => new WeaponAbility(powerAbilities[i.Grants!.Id], i.Name ?? ""))
                 .GroupBy(w => w.Ability).Select(g => g.First()).OrderBy(w => w.Ability)
                 .Select(w => new TableEntry(w.Ability.ToString(CultureInfo.InvariantCulture), Literal(w.Name)));
-            var mainStatLiteral = fields.FirstOrDefault(f => f.Name == "HeroMainStat")?.Literal ?? "";
-            records.Add(new Record(h.Id, name, PascalCase(name), new([.. fields]), new([.. TuningsOf(h)]),
-                mainStatLiteral, new([.. tree]), new([.. weapons]), HeroRecordLiteral(h, name, mainStatLiteral)));
+            var mainStatLiteral = fields.FirstOrDefault(f => f.Name == HeroMainStatName)?.Literal ?? "";
+            records.Add(new Record(heroDocument.Id, name, PascalCase(name), new([.. fields]), new([.. TuningsOf(heroDocument)]),
+                mainStatLiteral, new([.. tree]), new([.. weapons]), HeroRecordLiteral(heroDocument, name, mainStatLiteral)));
         }
         return new Export(new([.. records]), HeroSegments.Of(entities, ct), buildDate);
     }
 
-    private static List<Constant> FieldsOf(HeroDocument h)
+    private static List<Constant> FieldsOf(HeroDocument hero)
     {
         var fields = new List<Constant>();
-        AddString(fields, "Title", h.Title);
-        if (h.MainStat is { } mainStat)
+        AddString(fields, "Title", hero.Title);
+        if (hero.MainStat is { } mainStat)
         {
-            fields.Add(new Constant("HeroMainStat", MainStatType, MainStatType + "." + mainStat));
+            fields.Add(new Constant(HeroMainStatName, MainStatType, MainStatType + "." + mainStat));
         }
-        AddString(fields, "Color", h.Color);
-        AddTexture(fields, "Portrait", h.Portrait);
-        AddString(fields, "Role", h.Role);
-        AddTexture(fields, "RoleIcon", h.RoleIcon);
-        AddNumber(fields, "OverallDifficulty", h.OverallDifficulty);
-        AddNumber(fields, "Offense", h.Offense);
-        AddNumber(fields, "Defense", h.Defense);
-        AddNumber(fields, "Control", h.Control);
-        if (h.EnabledInGame is { } enabled) fields.Add(new Constant("HeroEnabledInGame", "bool", enabled ? "true" : "false"));
-        foreach (var attribute in h.BaseAttributes ?? new Dictionary<string, double>())
+        AddString(fields, "Color", hero.Color);
+        AddTexture(fields, "Portrait", hero.Portrait);
+        AddString(fields, "Role", hero.Role);
+        AddTexture(fields, "RoleIcon", hero.RoleIcon);
+        AddNumber(fields, "OverallDifficulty", hero.OverallDifficulty);
+        AddNumber(fields, "Offense", hero.Offense);
+        AddNumber(fields, "Defense", hero.Defense);
+        AddNumber(fields, "Control", hero.Control);
+        if (hero.EnabledInGame is { } enabled) fields.Add(new Constant("HeroEnabledInGame", "bool", enabled ? "true" : "false"));
+        foreach (var attribute in hero.BaseAttributes ?? new Dictionary<string, double>())
         {
             var name = PascalCase(attribute.Key);
             if (name.Length == 0) continue;
@@ -182,11 +193,11 @@ public sealed class HeroGenerator : IIncrementalGenerator
         return fields;
     }
 
-    private static string HeroRecordLiteral(HeroDocument h, string name, string mainStat)
+    private static string HeroRecordLiteral(HeroDocument hero, string name, string mainStat)
     {
-        var attributes = h.BaseAttributes ?? new Dictionary<string, double>();
-        string Attribute(string key) => Number(attributes.TryGetValue(key, out var v) ? v : 0.0);
-        return $"new(Id: {h.Id}, Name: {Literal(name)}, Role: {RoleType}.{h.Role}, MainStat: {(mainStat.Length > 0 ? mainStat : "default")}, "
+        var attributes = hero.BaseAttributes ?? new Dictionary<string, double>();
+        string Attribute(string key) => Number(attributes.TryGetValue(key, out var value) ? value : 0.0);
+        return $"new(Id: {hero.Id}, Name: {Literal(name)}, Role: {RoleType}.{hero.Role}, MainStat: {(mainStat.Length > 0 ? mainStat : "default")}, "
             + $"BaseHealth: {Attribute("BaseHealth")}, StaminaToMaxHealthMultiplier: {Attribute("StaminaToMaxHealthMultiplier")}, "
             + $"DodgeChance: {Attribute("DodgeChance")}, ParryChance: {Attribute("ParryChance")}, BlockChance: {Attribute("BlockChance")}, "
             + $"DamageThreatMultiplier: {Attribute("DamageThreatMultiplier")}, HealThreatMultiplier: {Attribute("HealThreatMultiplier")}, "
@@ -195,45 +206,45 @@ public sealed class HeroGenerator : IIncrementalGenerator
 
     private static void AddString(List<Constant> fields, string name, string? value)
     {
-        if (value is not { Length: > 0 } v) return;
-        fields.Add(new Constant("Hero" + name, "string", Literal(v)));
+        if (value is not { Length: > 0 } text) return;
+        fields.Add(new Constant("Hero" + name, "string", Literal(text)));
     }
 
     private static void AddTexture(List<Constant> fields, string name, string? texture)
     {
-        if (texture is not { Length: > 0 } t) return;
-        fields.Add(new Constant("Hero" + name, "string", Literal(Textures.Url(t))));
+        if (texture is not { Length: > 0 } textureText) return;
+        fields.Add(new Constant("Hero" + name, "string", Literal(Textures.Url(textureText))));
     }
 
     private static void AddNumber(List<Constant> fields, string name, double? value)
     {
-        if (value is not { } v) return;
-        var whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
+        if (value is not { } number) return;
+        var whole = number == Math.Floor(number) && Math.Abs(number) <= int.MaxValue;
         fields.Add(new Constant("Hero" + name, whole ? "int" : "double",
-            whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v)));
+            whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number)));
     }
 
     private static List<TuningEntry> TuningsOf(HeroDocument hero)
     {
         var own = (hero.Tuning ?? new Dictionary<string, TuningReference>())
             .Where(t => t.Value.Owner is null || (t.Value.Owner.Type == EntityType.Hero && t.Value.Owner.Id == hero.Id));
-        return TuningNames.Entries(own, v => ValueOf(v) is { } value ? new TuningLiteral(value.Type, value.Literal, false) : null);
+        return TuningNames.Entries(own, ValueOf);
     }
 
-    private static (string Type, string Literal)? ValueOf(object? value)
+    private static TuningLiteral? ValueOf(object? value)
     {
         if (value is not JsonElement element) return null;
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
                 var raw = element.GetRawText();
-                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
-                return ("double", Number(element.GetDouble()));
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral("int", whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral("double", Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return ("bool", element.ValueKind == JsonValueKind.True ? "true" : "false");
+                return new TuningLiteral("bool", element.ValueKind == JsonValueKind.True ? "true" : "false", false);
             case JsonValueKind.String:
-                return ("string", Literal(element.GetString() ?? ""));
+                return new TuningLiteral("string", Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -243,24 +254,24 @@ public sealed class HeroGenerator : IIncrementalGenerator
     {
         var byClass = export.Records.ToLookup(r => r.ClassName);
         var matched = new HashSet<int>();
-        foreach (var d in declared.GroupBy(d => (d.Namespace, d.Name)).Select(g => g.First())
+        foreach (var declaredClass in declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).Select(g => g.First())
                      .OrderBy(d => d.Namespace, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal))
         {
-            var candidates = byClass[d.Name].ToList();
+            var candidates = byClass[declaredClass.Name].ToList();
             if (candidates.Count == 0)
             {
-                context.ReportDiagnostic(Diagnostic.Create(NoHero, d.Location, d.Name));
+                context.ReportDiagnostic(Diagnostic.Create(NoHero, declaredClass.Location, declaredClass.Name));
                 continue;
             }
             if (candidates.Count != 1)
             {
-                context.ReportDiagnostic(Diagnostic.Create(SeveralHeroes, d.Location, d.Name, string.Join(", ", candidates.Select(r => r.Id))));
+                context.ReportDiagnostic(Diagnostic.Create(SeveralHeroes, declaredClass.Location, declaredClass.Name, string.Join(", ", candidates.Select(r => r.Id))));
                 continue;
             }
 
             var record = candidates[0];
             matched.Add(record.Id);
-            var members = new HashSet<string>(d.Members, StringComparer.Ordinal);
+            var members = new HashSet<string>(declaredClass.Members, StringComparer.Ordinal);
             var constants = new List<Constant>
             {
                 new("HeroId", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
@@ -269,29 +280,29 @@ public sealed class HeroGenerator : IIncrementalGenerator
             constants.AddRange(record.Fields);
             var shared = new List<SharedTuningName>();
             var tunings = TuningNames.Of(record.Tunings, export.Segments, [record.Name], shared);
-            TuningNames.Report(context, d.Location, d.Name, $"hero {record.Id}", shared, d.Fields, tunings);
+            TuningNames.Report(context, declaredClass.Location, declaredClass.Name, $"hero {record.Id}", shared, declaredClass.Fields, tunings);
 
             var source = new StringBuilder()
                 .Append("// <auto-generated> by FellowshipSim.Codex.Generators from the game data")
                 .Append(export.BuildDate != null ? $" of {export.BuildDate}" : "").Append(". </auto-generated>\n")
                 .Append("#nullable enable\n")
-                .Append("namespace ").Append(d.Namespace).Append(";\n\n")
-                .Append("partial class ").Append(d.Name).Append("\n{\n");
+                .Append("namespace ").Append(declaredClass.Namespace).Append(";\n\n")
+                .Append("partial class ").Append(declaredClass.Name).Append("\n{\n");
             var first = true;
             foreach (var constant in constants)
             {
                 if (members.Contains(constant.Name))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, d.Location, d.Name, constant.Name, record.Id));
+                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, declaredClass.Location, declaredClass.Name, constant.Name, record.Id));
                     continue;
                 }
                 if (!first) source.Append('\n');
                 first = false;
                 source.Append("    public const ").Append(constant.Type).Append(' ').Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n");
             }
-            if (members.Contains("HeroTalentTree"))
+            if (members.Contains(HeroTalentTreeName))
             {
-                context.ReportDiagnostic(Diagnostic.Create(DeclaredName, d.Location, d.Name, "HeroTalentTree", record.Id));
+                context.ReportDiagnostic(Diagnostic.Create(DeclaredName, declaredClass.Location, declaredClass.Name, HeroTalentTreeName, record.Id));
             }
             else
             {
@@ -300,10 +311,10 @@ public sealed class HeroGenerator : IIncrementalGenerator
                 source.Append("    public static readonly global::FellowshipSim.Core.Domain.TalentSlot[] HeroTalentTree =\n    [\n")
                     .Append(string.Concat(record.TalentTree.Select(s => "        " + s + ",\n"))).Append("    ];\n");
             }
-            var weapons = !members.Contains("HeroWeapons");
+            var weapons = !members.Contains(HeroWeaponsName);
             if (!weapons)
             {
-                context.ReportDiagnostic(Diagnostic.Create(DeclaredName, d.Location, d.Name, "HeroWeapons", record.Id));
+                context.ReportDiagnostic(Diagnostic.Create(DeclaredName, declaredClass.Location, declaredClass.Name, HeroWeaponsName, record.Id));
             }
             else
             {
@@ -312,10 +323,10 @@ public sealed class HeroGenerator : IIncrementalGenerator
                 source.Append("    public static readonly global::System.Collections.Generic.IReadOnlyDictionary<int, string> HeroWeapons = ")
                     .Append(WeaponsLiteral(record, "    ")).Append(";\n");
             }
-            var heroRecord = !members.Contains("HeroRecord");
+            var heroRecord = !members.Contains(HeroRecordName);
             if (!heroRecord)
             {
-                context.ReportDiagnostic(Diagnostic.Create(DeclaredName, d.Location, d.Name, "HeroRecord", record.Id));
+                context.ReportDiagnostic(Diagnostic.Create(DeclaredName, declaredClass.Location, declaredClass.Name, HeroRecordName, record.Id));
             }
             else
             {
@@ -325,9 +336,9 @@ public sealed class HeroGenerator : IIncrementalGenerator
             }
             if (tunings.Count > 0)
             {
-                if (members.Contains("Constants"))
+                if (members.Contains(TuningNames.ConstantsName))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, d.Location, d.Name, "Constants", record.Id));
+                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, declaredClass.Location, declaredClass.Name, TuningNames.ConstantsName, record.Id));
                 }
                 else
                 {
@@ -337,7 +348,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
             if (weapons) source.Append("\n    public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;\n");
             if (heroRecord) source.Append("\n    public override ").Append(HeroRecordType).Append(" Record => HeroRecord;\n");
             source.Append("}\n");
-            context.AddSource($"Heroes.{d.Namespace.Substring(HeroesNamespace.Length)}.{d.Name}.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
+            context.AddSource($"Heroes.{declaredClass.Namespace.Substring(HeroesNamespace.Length)}.{declaredClass.Name}.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
         }
 
         var unmatched = export.Records.Where(r => !matched.Contains(r.Id)).OrderBy(r => r.Name, StringComparer.Ordinal).ToList();
@@ -374,14 +385,14 @@ public sealed class HeroGenerator : IIncrementalGenerator
     {
         var result = new StringBuilder();
         var start = true;
-        foreach (var c in name)
+        foreach (var character in name)
         {
-            if (char.IsLetterOrDigit(c))
+            if (char.IsLetterOrDigit(character))
             {
-                result.Append(start ? char.ToUpperInvariant(c) : c);
+                result.Append(start ? char.ToUpperInvariant(character) : character);
                 start = false;
             }
-            else if (c != '\'') start = true;
+            else if (character != '\'') start = true;
         }
         return result.ToString();
     }

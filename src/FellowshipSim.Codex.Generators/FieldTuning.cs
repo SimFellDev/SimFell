@@ -13,8 +13,8 @@ internal static class FieldTuning
         foreach (var source in (tuned.FieldSources ?? new Dictionary<string, Fellowship.SDK.Models.FieldSource>()).Values)
         {
             if (source.Kind != ConstantsRow || source.Rows.Count != 1 || source.Tuning is not { Count: > 0 } keys) continue;
-            var single = keys.Where(k => tuned.Tuning != null && tuned.Tuning.TryGetValue(k, out var t)
-                && t.Value is JsonElement { ValueKind: not JsonValueKind.Array }).ToList();
+            var single = keys.Where(k => tuned.Tuning != null && tuned.Tuning.TryGetValue(k, out var reference)
+                && reference.Value is JsonElement { ValueKind: not JsonValueKind.Array }).ToList();
             if (single.Count == 0) continue;
             if (!keysByRow.TryGetValue(source.Rows[0], out var row)) keysByRow[source.Rows[0]] = row = [];
             row.AddRange(single.Where(k => !row.Contains(k)));
