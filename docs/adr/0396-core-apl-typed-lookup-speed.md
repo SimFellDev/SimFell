@@ -15,13 +15,12 @@ Status: Accepted
 ## Decision
 
 - `DotTracker.On` reads an enemy's dot list from the enemy's slot for its tracker (`EnemyTarget.EffectTracker`,
-  `EnemyTarget.TrackedEffects`). This is the pull request's first commit, "Ardeos dot lookups by an enemy's slot and
-  interned dot names".
+  `EnemyTarget.TrackedEffects`).
 - An aura or dot read takes its `AuraName` from the bind. `FindActive` tests each candidate's `AuraDef.AplName` against
   it by reference, and Ardeos's `FindOn` tests each dot's `DamageOverTime.AplName` by reference. A cooldown is found by
   its `CooldownId`, an index of the hero's cooldowns.
 - The handles' share of the speed-up comes from these per-evaluation lookups, the aura and dot reads and the cooldown
-  reads together. The `AuraId` keys alone and the tally handles alone measure inside the runs' spread.
+  reads together.
 
 ## Measure
 
