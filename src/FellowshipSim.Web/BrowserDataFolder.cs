@@ -19,7 +19,7 @@ public sealed class BrowserDataFolder(IJSRuntime jsRuntime)
     private IJSObjectReference? _storage;
 
     private async Task<IJSObjectReference> StorageAsync() =>
-        _storage ??= await jsRuntime.InvokeAsync<IJSObjectReference>("import", "./storage.jsRuntime");
+        _storage ??= await jsRuntime.InvokeAsync<IJSObjectReference>("import", "./storage.js");
 
     public async Task RestoreAsync()
     {

@@ -6,7 +6,7 @@ public static class FileDownloads
 {
     public static async Task SaveAsync(IJSRuntime jsRuntime, string name, string extension, string text)
     {
-        await using var module = await jsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/FellowshipSim.UI/download.jsRuntime");
+        await using var module = await jsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/FellowshipSim.UI/download.js");
         await module.InvokeVoidAsync("save", FileName(name) + extension, text);
     }
 

@@ -18,7 +18,7 @@ public sealed class SimWorkerPool(IJSRuntime jsRuntime)
         .FirstOrDefault(a => a.Key == BuildStampKey)?.Value ?? "0";
 
     private async Task<IJSObjectReference> PoolAsync() =>
-        _pool ??= await jsRuntime.InvokeAsync<IJSObjectReference>("import", $"./sim/simPool.jsRuntime?v={BuildStamp}");
+        _pool ??= await jsRuntime.InvokeAsync<IJSObjectReference>("import", $"./sim/simPool.js?v={BuildStamp}");
 
     public async Task<int> SizeAsync() => await (await PoolAsync()).InvokeAsync<int>("size");
 
