@@ -1,3 +1,5 @@
+using FellowshipSim.Core;
+
 namespace FellowshipSim.Engine.Replay;
 
 public static class ReplayReview
@@ -18,7 +20,7 @@ public static class ReplayReview
             ?? throw new ArgumentException($"Player {playerId} did not take part in fight {RawFightHead.Read(raw.Span)[RawFightFile.Fight][FellowshipLogsFields.Id].Element}.");
         if (!ReplayDriver.SupportsHero(player.Hero))
         {
-            throw new NotSupportedException($"{player.Name} plays {player.Hero}, which is not supported yet (supported: {string.Join(", ", ReplayDriver.SupportedHeroes)}).");
+            throw new NotSupportedException($"{player.Name} plays {player.Hero}, which is not supported yet (supported: {string.Join(", ", Catalog.Heroes.Keys)}).");
         }
 
         progress?.Report("Building the replay script");

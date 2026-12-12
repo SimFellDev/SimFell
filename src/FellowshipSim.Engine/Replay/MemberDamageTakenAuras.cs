@@ -16,7 +16,7 @@ internal static class MemberDamageTakenAuras
         StatType[] stats = [StatType.IncomingDamageMultiplier, StatType.PhysicalIncomingDamageMultiplier, StatType.MagicalIncomingDamageMultiplier,
             StatType.PhysicalDamageReduction, StatType.MagicDamageReduction, StatType.AoeIncomingDamageMultiplier, StatType.DamageMitigationScale];
         bool Changes(AuraDef aura) => aura.LogId > 0 && aura.Modifiers.Any(m => stats.Contains(m.Type));
-        var healers = GameHeroData.Heroes.Where(h => h.Role == Role.Healer).Select(h => h.Name).ToHashSet();
+        var healers = GameHeroData.Heroes.Where(h => h.Role == Role.Healer).Select(h => h.Name).ToArray();
         var auras = new HashSet<int> { StormShield.Shield.LogId, MartialCommand.PartyBuff.LogId, GrandMelee.FriendlyAura.LogId };
         foreach (var buff in PartyBuffs.All) if (Changes(buff.Aura)) auras.Add(buff.Aura.LogId);
         foreach (var type in typeof(Hero).Assembly.GetTypes())
