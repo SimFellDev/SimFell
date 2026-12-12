@@ -54,8 +54,9 @@ Status: Accepted
   or two letters and a local's final digit, so a three-letter name passes it (`ctx`, the codebase's name of a
   `SimulationContext`). The `string-literal` rule's repeat count is three, so a word literal two times in a file passes
   it.
-- **The baseline.** `tools/convention-baseline.tsv` has no row: every rule has 0 sites in every project and every
-  `.razor` file, and one site fails `check`. `check` also fails on a parse error in any code unit and with no baseline
+- **The baseline.** `check` fails on a file with more sites of a rule than `tools/convention-baseline.tsv` lists for
+  it (0 for a file with no row), and on a row above its file's count. The baseline has no row: every rule has 0 sites
+  in every project and every `.razor` file, so a site in any file fails `check`. `check` also fails on a parse error in any code unit and with no baseline
   file. `check --update` lowers rows and adds none; `baseline` writes a first file of every site, and refuses an
   existing file or a tree with a parse error. An exception is a rule of the tool and a sentence of `CLAUDE.md`'s
   Conventions.

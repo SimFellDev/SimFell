@@ -57,8 +57,8 @@ dotnet run tools/comments.cs -- check --update
 A local is `var`. In a `.cs` file the build fails on an explicit local type (IDE0007). CI's Tests workflow also runs
 the convention check over every `.cs` and `.razor` file: an explicit local type in a `.razor` file, a local of several
 declarators, a tuple, a name of one letter or of two letters with no row of `tools/conventions-words.tsv`, a literal in
-place of a named constant and a string-keyed lookup in engine code are sites, and one site fails it. `count --sites all`
-lists each site with its file and line (`CLAUDE.md`, Conventions; ADR 0397):
+place of a named constant and a string-keyed lookup in engine code are sites. `tools/convention-baseline.tsv` has no
+row, so a site in any file fails the check. `count --sites all` lists each site with its file and line (`CLAUDE.md`, Conventions; ADR 0397):
 
 ```
 dotnet run tools/conventions.cs -- check

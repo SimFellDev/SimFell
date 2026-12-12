@@ -397,9 +397,11 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
 - A named `readonly record struct` or record replaces each tuple and anonymous type: a tuple type, a tuple expression,
   an anonymous object creation, `ValueTuple<...>`, `Tuple<...>`, `ValueTuple.Create`, `Tuple.Create` and
   `KeyValuePair.Create` (`System.Tuple.Create` too) and an `ItemN` member (`?.ItemN` too) are sites. The exceptions are a deconstruction's target and value
-  (`var (first, second) = pair`) and a `foreach` deconstruction (`foreach (var (key, value) in table)`). A type one
-  class uses is nested in that class; a type several classes use has its own file. `FellowshipSim.Core.Generators`
-  targets netstandard2.0, so its types are `readonly struct` with a constructor.
+  (`var (first, second) = pair`) and a `foreach` deconstruction (`foreach (var (key, value) in table)`). A record
+  in place of a tuple is nested in a class that uses it (`AuraSlots.LoggedAuraKey`) or has its own file named after
+  it (`FightLevels`), and a single-file script's records are in the script's file. `FellowshipSim.Core.Generators` targets netstandard2.0, and netstandard2.0 has no
+  `IsExternalInit` for a record's `init` accessors: a type in place of a tuple there is a `readonly struct` with a
+  constructor (`CatalogGenerator.KindBase`).
 - Engine work keys every lookup, set and list by a type the compiler checks: an enum (`GemValue`, `CreatureTag`), a
   `readonly record struct` ID (`AuraId`, `CooldownId`, `AuraSlots.LoggedAuraKey`), a record (`GameHeroRecord`), or a
   reference to the object itself (`AuraDef`, `Ability`, `DamageOverTime`, `EnemyTarget`) or to its handle (`AuraName`,
@@ -441,8 +443,9 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
   the other statements, the value of an attribute named with `@`, and the value of a component parameter of a type
   other than `string`. A file with `#if` or `#elif` is parsed with no symbol, with each symbol of its conditions, and
   with all of them. The rules are `var`, `tuple`, `name`, `number`, `string-literal` and `string-key`, each with the
-  exceptions above, and every exception is in the tool and in this text. `tools/convention-baseline.tsv` has no row:
-  one site fails the check. A parse error, a missing baseline file, and a row of `tools/conventions-edge.tsv` that
+  exceptions above, and every exception is in the tool and in this text. The check fails on a file with more sites of a
+  rule than `tools/convention-baseline.tsv` lists for it (0 for a file with no row), and on a row above its file's
+  count. The baseline has no row, so a site in any file fails the check. A parse error, a missing baseline file, and a row of `tools/conventions-edge.tsv` that
   names no file of Core or Engine or exempts a file with no `string-key` site fail it too. `check --update` lowers
   rows and adds none (ADR 0397).
 - The engine models one game patch, `GamePatch.Current` (`FellowshipSim.Logs/GamePatch.cs`): the day it went live and
