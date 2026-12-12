@@ -25,6 +25,14 @@ Status: Accepted
   - `TallyName`: one object per name under `Ordinal`, compared by reference, and `TallyName.Folded` the one object of
     its `OrdinalIgnoreCase` group. A fight's tally rows (`FightRecorder.Tally`, `HealthTally`, `SimulationContext`'s
     damage totals, `MonteCarloSimulator`'s totals) are keyed by it, by `AuraSpanKey` and by `HealthTally.TakenKey`.
+    `TallyName.Index` is its place in the order of the names made, and `SimulationContext`'s damage slots are an array
+    by the `Folded` name's index.
+  - `ProcKey`: one object per proc key under `OrdinalIgnoreCase`, a static field of the proc's owner.
+    `IOutcomeSource.RollProc`, `RealPpm`, `BadLuckProc`, `DefensiveProc` and `ControlledRandomBool` take it, and the
+    replay's `ProcEvidence` and `LogOutcomeSource.ProcStats` are keyed by it.
+  - `AuraSlots.LoggedAuraKey`: an aura's log ID and source ID, the key of a logged aura's slot.
+  - `GameHeroRecord`: `DpsMemberDamageTaken`, `TankMemberShares` and `TankMemberEffects` take the record a party
+    member is built with and switch on its `Id`. A hero with no record is a null record, the default arm.
   - `BadLuckProc` and `DungeonPull`, by reference.
   - The enums `GemValue` (a gem node's values) and `CreatureTag` (a creature target rule's tags, from the Codex
     generator), and the generated `HeroId` constants (The Wolf's and The Dune's multipliers).
@@ -34,15 +42,22 @@ Status: Accepted
   - `BoundExpression.BindProperty` resolves an aura, debuff or dot name to its `AuraName`, a cooldown, action, channel or
     `prev` name to its `Ability`, and a resource name to its `ResourceDef`. `AplProgram.Bind` resolves a list name
     through `AplActionLists.Named`. A name with no handle is a problem of its line in `AplListCheck`.
-  - A hit's `DamageContext.AbilityTallyName` comes from `SimulationContext`'s cache of 64 recent name instances, since a
-    hit's name is a string argument of each damage call. `HealthRecorder`'s taken and death cause names come from the
-    same cache (`RecentTallyNames`), and an absorb with no ability has its effect's name from a table by effect ID.
-    `TallyName.Of` reads a name's characters only on a miss of a cache.
+  - A hit's `TallyName` comes from its caller: an `Ability`'s own, or a static `TallyName` beside the name's constant.
+    `SimulationContext.ApplyDamage`, `RentHit` and `DealLoggedHit`, and `Ability.DealDamage`, `DealAoeDamage` and
+    `DealKeptHit` take it, and `DamageContext.AbilityTallyName` is the same object.
+  - An `IncomingHitKind` holds its name's `TallyName` and its preset's flags from construction, and an `Actor` holds its
+    name's `TallyName` from each set of the name. A sim's incoming hit carries its kind's `TallyName`, and
+    `HealthRecorder` keys a taken row by it and by the enemy's.
+  - A replay's names are the log's text. An unmatched logged hit resolves its name when the replay deals it, and
+    `HealthRecorder` resolves a logged incoming hit's name through `RecentTallyNames`, a cache of 64 recent name
+    instances. An absorb with no ability has its effect's name from a table by effect ID.
   - `MonteCarloChunk`, `SimResult` and the report records have names, as JSON. `Combine` gives each name of a
     chunk its `TallyName` before the merge.
 - **The edge.** `tools/conventions-edge.tsv` lists each file whose strings are the text of a profile or an action list,
   JSON, a combat log, UI display, or a name table a parser or binder resolves once, with its reason. A string-keyed
-  dictionary, set, list or `StringComparer` in FellowshipSim.Core or FellowshipSim.Engine is in those files alone.
+  dictionary, set, list or `StringComparer` in FellowshipSim.Core or FellowshipSim.Engine is in those files alone. Each
+  row names one file, apart from the action-list editor's folder and the `.simc` language folder. A replay file has a
+  row when it reads or writes a combat log's text, a replay script's JSON or a review page.
 - **The checker's rule.** `tools/conventions.cs`'s `string-key` rule counts, in FellowshipSim.Core and
   FellowshipSim.Engine outside the edge files:
   - `Dictionary`, `IDictionary`, `IReadOnlyDictionary`, `ConcurrentDictionary`, `FrozenDictionary`,
@@ -66,7 +81,11 @@ Status: Accepted
 - `src/FellowshipSim.Core/Domain/Ability.cs`: `Ability.CooldownId`, `Ability.TallyName`
 - `src/FellowshipSim.Core/Domain/PartyMember.cs`: `PartyMember.TallyName`
 - `src/FellowshipSim.Core/Domain/DamageContext.cs`: `DamageContext.AbilityTallyName`
-- `src/FellowshipSim.Core/Engine/TallyName.cs`, `RecentTallyNames.cs`, `SourceDamage.cs`
+- `src/FellowshipSim.Core/Domain/Actor.cs`: `Actor.TallyName`
+- `src/FellowshipSim.Core/Domain/DpsMemberDamageTaken.cs`, `TankMemberShares.cs`, `TankMemberEffects.cs`
+- `src/FellowshipSim.Core/Engine/TallyName.cs`, `RecentTallyNames.cs`, `SourceDamage.cs`, `PendingHit.cs`, `ProcKey.cs`
+- `src/FellowshipSim.Core/Engine/IncomingHitKind.cs`: `IncomingHitKind.TallyName`, `IncomingHitKind.Flags`
+- `src/FellowshipSim.Engine/Replay/ProcEvidence.cs`, `LogOutcomeSource.cs`, `LogCastCounts.cs`, `LogAuraTimeline.cs`
 - `src/FellowshipSim.Core/Engine/FightRecorder.cs`: `FightRecorder.AuraSpanKey`, `FightRecorder.Tally`
 - `src/FellowshipSim.Core/Engine/HealthTally.cs`: `HealthTally.TakenKey`
 - `src/FellowshipSim.Core/Engine/HealthRecorder.cs`, `SimulationContext.cs`: `SimulationContext.Deal`
