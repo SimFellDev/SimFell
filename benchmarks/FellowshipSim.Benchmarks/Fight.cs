@@ -17,6 +17,12 @@ public static class Fight
     private const string FrostBoltActionName = "frost_bolt";
     private const int EnemyIdOffset = 100;
     private const int TrainingDummyMaxHealth = 100_000_000;
+    private const string FixturesFolder = "Fixtures";
+    private const string SolutionFile = "FellowshipSim.slnx";
+    private const string BenchmarksFolder = "benchmarks";
+    private const string BenchmarksProject = "FellowshipSim.Benchmarks";
+    private const string TestsFolder = "tests";
+    private const string TestsProject = "FellowshipSim.Tests";
 
     public static readonly SimTime Duration = SimTime.FromSeconds(300);
 
@@ -98,14 +104,14 @@ public static class Fight
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
-            var local = Path.Combine(dir.FullName, "Fixtures", name);
+            var local = Path.Combine(dir.FullName, FixturesFolder, name);
             if (File.Exists(local)) return local;
-            if (File.Exists(Path.Combine(dir.FullName, "FellowshipSim.slnx")))
+            if (File.Exists(Path.Combine(dir.FullName, SolutionFile)))
             {
                 foreach (var path in new[]
                          {
-                             Path.Combine(dir.FullName, "benchmarks", "FellowshipSim.Benchmarks", "Fixtures", name),
-                             Path.Combine(dir.FullName, "tests", "FellowshipSim.Tests", "Fixtures", name),
+                             Path.Combine(dir.FullName, BenchmarksFolder, BenchmarksProject, FixturesFolder, name),
+                             Path.Combine(dir.FullName, TestsFolder, TestsProject, FixturesFolder, name),
                          })
                 {
                     if (File.Exists(path)) return path;

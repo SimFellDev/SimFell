@@ -9,6 +9,17 @@ const string WindowsRidPrefix = "win";
 const string MacRidPrefix = "osx";
 const UnixFileMode ExecutableFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
 const long BytesPerMegabyte = 1024 * 1024;
+const string BinFolder = "bin";
+const string PackageFolder = "package";
+const string AppFolder = "SimFell";
+const string RuntimeFolder = "Runtime";
+const string LauncherFolder = "launcher";
+const string LauncherFile = "SimFell.exe";
+const string ServiceExecutable = "FellowshipSim.Service";
+const string LicenseFile = "LICENSE";
+const string PackagedLicenseFile = "LICENSE.txt";
+const string SymbolFilePattern = "*.pdb";
+const string SolutionFile = "FellowshipSim.slnx";
 var rid = "win-x64";
 string? version = null;
 for (var i = 0; i < args.Length; i++)
@@ -23,9 +34,9 @@ for (var i = 0; i < args.Length; i++)
 var windows = rid.StartsWith(WindowsRidPrefix, StringComparison.Ordinal);
 
 var root = FindRoot();
-var package = Path.Combine(root, "bin", "package");
-var app = Path.Combine(package, "SimFell");
-var runtime = Path.Combine(app, "Runtime");
+var package = Path.Combine(root, BinFolder, PackageFolder);
+var app = Path.Combine(package, AppFolder);
+var runtime = Path.Combine(app, RuntimeFolder);
 var zip = Path.Combine(package, $"SimFell-{rid}.zip");
 
 if (Directory.Exists(app)) Directory.Delete(app, recursive: true);
@@ -38,9 +49,9 @@ Run([.. publish]);
 
 if (windows)
 {
-    var launcher = Path.Combine(package, "launcher");
+    var launcher = Path.Combine(package, LauncherFolder);
     Run("build", "src/FellowshipSim.Launcher", "-c", "Release", "-o", launcher);
-    File.Copy(Path.Combine(launcher, "SimFell.exe"), Path.Combine(app, "SimFell.exe"));
+    File.Copy(Path.Combine(launcher, LauncherFile), Path.Combine(app, LauncherFile));
     Directory.Delete(launcher, recursive: true);
 }
 else
@@ -52,13 +63,13 @@ else
     if (!OperatingSystem.IsWindows())
     {
         File.SetUnixFileMode(Path.Combine(app, name), ExecutableFileMode);
-        File.SetUnixFileMode(Path.Combine(runtime, "FellowshipSim.Service"), ExecutableFileMode);
+        File.SetUnixFileMode(Path.Combine(runtime, ServiceExecutable), ExecutableFileMode);
     }
 }
 
-File.Copy(Path.Combine(root, "LICENSE"), Path.Combine(app, "LICENSE.txt"));
+File.Copy(Path.Combine(root, LicenseFile), Path.Combine(app, PackagedLicenseFile));
 
-foreach (var pdb in Directory.EnumerateFiles(runtime, "*.pdb")) File.Delete(pdb);
+foreach (var pdb in Directory.EnumerateFiles(runtime, SymbolFilePattern)) File.Delete(pdb);
 
 if (File.Exists(zip)) File.Delete(zip);
 ZipFile.CreateFromDirectory(app, zip, CompressionLevel.Optimal, includeBaseDirectory: true);
@@ -79,7 +90,7 @@ static string FindRoot()
 {
     for (var dir = new DirectoryInfo(Directory.GetCurrentDirectory()); dir != null; dir = dir.Parent)
     {
-        if (File.Exists(Path.Combine(dir.FullName, "FellowshipSim.slnx"))) return dir.FullName;
+        if (File.Exists(Path.Combine(dir.FullName, SolutionFile))) return dir.FullName;
     }
     throw new InvalidOperationException("Run this from inside the SimFell checkout.");
 }

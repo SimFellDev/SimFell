@@ -11,6 +11,7 @@ if (args.Length < 1)
     return;
 }
 const int DefaultTop = 20;
+const int EngineMethodRowsPerTopRow = 2;
 const double BytesPerMegabyte = 1048576.0;
 const double PercentPerFraction = 100.0;
 const string EngineNamespacePrefix = "FellowshipSim.";
@@ -44,15 +45,15 @@ var leaf = new Dictionary<string, long>();
 var methodInclusive = new Dictionary<string, long>();
 var engineSamples = 0L;
 
-foreach (var ev in log.Events)
+foreach (var traceEvent in log.Events)
 {
-    if (ev is GCAllocationTickTraceData tick)
+    if (traceEvent is GCAllocationTickTraceData tick)
     {
         var type = tick.TypeName ?? "?";
         allocated[type] = allocated.GetValueOrDefault(type) + tick.AllocationAmount64;
         allocatedTotal += tick.AllocationAmount64;
         string? site = null;
-        for (var frame = ev.CallStack(); frame != null && site == null; frame = frame.Caller)
+        for (var frame = traceEvent.CallStack(); frame != null && site == null; frame = frame.Caller)
         {
             var method = frame.CodeAddress.FullMethodName;
             if (method != null && method.Contains(EngineNamespacePrefix)) site = method;
@@ -61,10 +62,10 @@ foreach (var ev in log.Events)
         allocatedAt[key] = allocatedAt.GetValueOrDefault(key) + tick.AllocationAmount64;
         continue;
     }
-    if (ev.ProviderName != SampleProfilerProvider || ev.EventName != ThreadSampleEvent) continue;
+    if (traceEvent.ProviderName != SampleProfilerProvider || traceEvent.EventName != ThreadSampleEvent) continue;
 
     var frames = new List<string>();
-    for (var frame = ev.CallStack(); frame != null; frame = frame.Caller)
+    for (var frame = traceEvent.CallStack(); frame != null; frame = frame.Caller)
     {
         frames.Add(frame.CodeAddress.FullMethodName ?? frame.CodeAddress.ModuleName ?? "?");
     }
@@ -119,7 +120,7 @@ foreach (var (method, samples) in leaf.OrderByDescending(kv => kv.Value).Take(to
 
 Console.WriteLine();
 Console.WriteLine("Top engine methods by inclusive samples:");
-foreach (var (method, samples) in methodInclusive.Where(kv => kv.Key.Contains(EngineNamespacePrefix)).OrderByDescending(kv => kv.Value).Take(top * 2))
+foreach (var (method, samples) in methodInclusive.Where(kv => kv.Key.Contains(EngineNamespacePrefix)).OrderByDescending(kv => kv.Value).Take(top * EngineMethodRowsPerTopRow))
 {
     Console.WriteLine($"  {samples * PercentPerFraction / Math.Max(1, engineSamples),5:F1}%  {method}");
 }

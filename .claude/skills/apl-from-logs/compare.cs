@@ -40,8 +40,10 @@ if (args.Length is < MinArguments or > MaxArguments)
     Console.Error.WriteLine("Usage: dotnet run .claude/skills/apl-from-logs/compare.cs -- <out dir> <action list file> [<iterations>=200] [<threads>=8]");
     return 1;
 }
-string outDir = Path.GetFullPath(args[0]), listPath = Path.GetFullPath(args[1]);
-int iterations = args.Length > IterationsArgument ? int.Parse(args[IterationsArgument]) : DefaultIterations, threads = args.Length > ThreadsArgument ? int.Parse(args[ThreadsArgument]) : DefaultThreads;
+var outDir = Path.GetFullPath(args[0]);
+var listPath = Path.GetFullPath(args[1]);
+var iterations = args.Length > IterationsArgument ? int.Parse(args[IterationsArgument]) : DefaultIterations;
+var threads = args.Length > ThreadsArgument ? int.Parse(args[ThreadsArgument]) : DefaultThreads;
 var meta = JsonNode.Parse(File.ReadAllText(Path.Combine(outDir, FightFile)))!;
 var log = JsonNode.Parse(File.ReadAllText(Path.Combine(outDir, LogFile)))!;
 var hero = (string)meta[HeroProperty]!;
@@ -73,25 +75,27 @@ var profile = SimProfile.Parse(text);
 var result = await engine.SimulateAsync(profile.Profile, profile.Settings);
 File.WriteAllText(Path.Combine(runs, $"{label}.json"), JsonSerializer.Serialize(result));
 
-double logSeconds = (double)log[FightSecondsProperty]!, simSeconds = result.DurationSeconds;
-var sb = new StringBuilder();
-sb.AppendLine($"{label}: {iterations} iterations, {simSeconds:F0} s fights against the log's {logSeconds:F0} s.");
+var logSeconds = (double)log[FightSecondsProperty]!;
+var simSeconds = result.DurationSeconds;
+var report = new StringBuilder();
+report.AppendLine($"{label}: {iterations} iterations, {simSeconds:F0} s fights against the log's {logSeconds:F0} s.");
 var simAlive = (profile.Settings.Dungeon?.Pulls.Sum(p => p.EnemySeconds) ?? 0) / simSeconds;
-sb.AppendLine($"Mean enemies alive: sim {simAlive:F1}, log {(double)log[MeanAliveProperty]!:F1}.");
-sb.AppendLine($"Hero DPS: sim {result.MeanDps:N0} ± {result.Margin:N0}, log {(double)log[HeroDamageProperty]! / logSeconds:N0} ({result.MeanDps / ((double)log[HeroDamageProperty]! / logSeconds) - 1:+0.0%;-0.0%}).");
-sb.AppendLine();
+report.AppendLine($"Mean enemies alive: sim {simAlive:F1}, log {(double)log[MeanAliveProperty]!:F1}.");
+report.AppendLine($"Hero DPS: sim {result.MeanDps:N0} ± {result.Margin:N0}, log {(double)log[HeroDamageProperty]! / logSeconds:N0} ({result.MeanDps / ((double)log[HeroDamageProperty]! / logSeconds) - 1:+0.0%;-0.0%}).");
+report.AppendLine();
 
 var logDamage = log[DamageProperty]!.AsArray().ToDictionary(d => (int)d![IdProperty]!, d => d!);
 var simDamage = (result.Abilities ?? []).GroupBy(a => a.Id).ToDictionary(g => g.Key, g => g.ToList());
-sb.AppendLine($"{"Damage",-34}{"ID",9}{"sim DPS",10}{"log DPS",10}{"sim hits/m",12}{"log hits/m",12}{"sim avg",10}{"log avg",10}{"sim crit",10}{"log crit",10}");
+report.AppendLine($"{"Damage",-34}{"ID",9}{"sim DPS",10}{"log DPS",10}{"sim hits/m",12}{"log hits/m",12}{"sim avg",10}{"log avg",10}{"sim crit",10}{"log crit",10}");
 foreach (var id in simDamage.Keys.Union(logDamage.Keys)
              .OrderByDescending(id => (simDamage.TryGetValue(id, out var simEntries) ? simEntries.Sum(a => a.Dps) : 0) + (logDamage.TryGetValue(id, out var logEntry) ? (double)logEntry[DamageProperty]! / logSeconds : 0)))
 {
     var simAbilities = simDamage.GetValueOrDefault(id) ?? [];
     var logAbility = logDamage.GetValueOrDefault(id);
-    double simHits = simAbilities.Sum(a => a.Hits), logHits = logAbility == null ? 0 : (double)logAbility[HitsProperty]!;
+    var simHits = simAbilities.Sum(a => a.Hits);
+    var logHits = logAbility == null ? 0 : (double)logAbility[HitsProperty]!;
     var name = logAbility != null ? (string)logAbility[NameProperty]! : string.Join(" + ", simAbilities.Select(a => a.Name).Distinct());
-    sb.AppendLine($"{name,-34}{id,9}{simAbilities.Sum(a => a.Dps),10:N0}{(logAbility == null ? 0 : (double)logAbility[DamageProperty]! / logSeconds),10:N0}" +
+    report.AppendLine($"{name,-34}{id,9}{simAbilities.Sum(a => a.Dps),10:N0}{(logAbility == null ? 0 : (double)logAbility[DamageProperty]! / logSeconds),10:N0}" +
                   $"{simHits / simSeconds * SimTime.SecondsPerMinute,12:F1}{logHits / logSeconds * SimTime.SecondsPerMinute,12:F1}" +
                   $"{(simHits > 0 ? simAbilities.Sum(a => a.Damage) / simHits : 0),10:N0}{(logHits > 0 ? (double)logAbility![DamageProperty]! / logHits : 0),10:N0}" +
                   $"{(simHits > 0 ? simAbilities.Sum(a => a.CritChance * a.Hits) / simHits : 0),10:P0}{(logHits > 0 ? (double)logAbility![CritsProperty]! / logHits : 0),10:P0}");
@@ -101,23 +105,23 @@ var byName = simDamage.Values.SelectMany(s => s).Select(a => new DamageShare(log
     .GroupBy(r => r.Name).Where(g => g.Select(r => r.Id).Distinct().Count() > 1).ToList();
 if (byName.Count > 0)
 {
-    sb.AppendLine("Damage names under more than one ID, in total:");
+    report.AppendLine("Damage names under more than one ID, in total:");
     foreach (var group in byName)
-        sb.AppendLine($"{group.Key,-34}{string.Join("+", group.Select(r => r.Id).Distinct()),18}{group.Sum(r => r.Sim),10:N0}{group.Sum(r => r.Log),10:N0}");
+        report.AppendLine($"{group.Key,-34}{string.Join("+", group.Select(r => r.Id).Distinct()),18}{group.Sum(r => r.Sim),10:N0}{group.Sum(r => r.Log),10:N0}");
 }
-sb.AppendLine();
+report.AppendLine();
 
 var logCasts = log[CastsProperty]!.AsArray().ToDictionary(c => (int)c![IdProperty]!, c => c!);
 var simCasts = (result.Casts ?? []).GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.ToList());
-sb.AppendLine($"Casts a minute (the sim's typical fight, {result.Casts?.Count ?? 0} casts):");
-sb.AppendLine($"{"Ability",-34}{"ID",9}{"sim",9}{"log",9}");
+report.AppendLine($"Casts a minute (the sim's typical fight, {result.Casts?.Count ?? 0} casts):");
+report.AppendLine($"{"Ability",-34}{"ID",9}{"sim",9}{"log",9}");
 foreach (var id in simCasts.Keys.Union(logCasts.Keys).OrderByDescending(id => logCasts.TryGetValue(id, out var logCastEntry) ? (int)logCastEntry[CountProperty]! : simCasts[id].Count))
 {
     var name = logCasts.TryGetValue(id, out var logCast) ? (string)logCast[NameProperty]! : string.Join(" + ", simCasts[id].Select(x => x.Name).Distinct());
-    sb.AppendLine($"{name,-34}{id,9}{(simCasts.TryGetValue(id, out var simCastList) ? simCastList.Count : 0) / simSeconds * SimTime.SecondsPerMinute,9:F2}{(logCast == null ? 0 : (int)logCast[CountProperty]!) / logSeconds * SimTime.SecondsPerMinute,9:F2}");
+    report.AppendLine($"{name,-34}{id,9}{(simCasts.TryGetValue(id, out var simCastList) ? simCastList.Count : 0) / simSeconds * SimTime.SecondsPerMinute,9:F2}{(logCast == null ? 0 : (int)logCast[CountProperty]!) / logSeconds * SimTime.SecondsPerMinute,9:F2}");
 }
-File.WriteAllText(Path.Combine(runs, $"{label}.txt"), sb.ToString());
-Console.Write(sb.ToString());
+File.WriteAllText(Path.Combine(runs, $"{label}.txt"), report.ToString());
+Console.Write(report.ToString());
 return 0;
 
 readonly record struct DamageShare(string Name, int Id, double Sim, double Log);

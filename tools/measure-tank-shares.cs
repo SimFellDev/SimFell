@@ -7,7 +7,9 @@ using FellowshipSim.Core.Import;
 using FellowshipSim.Engine.Replay;
 
 var root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
-var folder = args.Length > 0 ? args[0] : Path.Combine(root, "data", "fights");
+const string DataFolder = "data";
+const string FightsFolder = "fights";
+var folder = args.Length > 0 ? args[0] : Path.Combine(root, DataFolder, FightsFolder);
 var files = Directory.GetFiles(folder, FightFilePattern).Where(f => !Path.GetFileName(f).Contains(SliceMarker)).Order().ToList();
 
 var classes = new Dictionary<int, DamageTakenClass>();
@@ -29,7 +31,8 @@ var byHero = new Dictionary<string, Tally>();
 var unmapped = new Dictionary<string, UnmappedHits>();
 var revivals = new List<Revival>();
 var wipesWithoutResurrect = new List<string>();
-int avoidedImputed = 0, avoidedNoLanded = 0;
+var avoidedImputed = 0;
+var avoidedNoLanded = 0;
 foreach (var file in files)
 {
     var bytes = File.ReadAllBytes(file);
@@ -64,43 +67,46 @@ foreach (var file in files)
     var tanks = party.Members.Where(m => GameHeroData.ByName(m.Hero)?.Role == Role.Tank).ToDictionary(m => m.ActorId);
     var fightTallies = tanks.ToDictionary(t => t.Key, t => new Tally());
     var alive = party.Members.ToDictionary(m => m.ActorId, _ => true);
-    double? wipedAt = null, revivedFrom = null;
+    double? wipedAt = null;
+    double? revivedFrom = null;
     var resurrects = new List<string>();
     var start = fight.GetProperty(StartTimeProperty).GetDouble();
     foreach (var logEvent in events.EnumerateArray())
     {
         var type = Str(logEvent, TypeProperty);
-        int source = Int(logEvent, SourceIdProperty), target = Int(logEvent, TargetIdProperty), ability = Int(logEvent, AbilityGameIdProperty);
-        var ts = Num(logEvent, TimestampProperty);
+        var source = Int(logEvent, SourceIdProperty);
+        var target = Int(logEvent, TargetIdProperty);
+        var ability = Int(logEvent, AbilityGameIdProperty);
+        var timestamp = Num(logEvent, TimestampProperty);
         if (type == DeathType && alive.ContainsKey(target))
         {
             alive[target] = false;
-            if (alive.Values.All(a => !a)) wipedAt = ts;
+            if (alive.Values.All(a => !a)) wipedAt = timestamp;
         }
         else if (type == ResurrectType && alive.ContainsKey(target))
         {
             if (wipedAt is { } at)
             {
-                revivals.Add(new Revival($"{label} at {(at - start) / SimTime.MillisecondsPerSecond:F1} s", (ts - at) / SimTime.MillisecondsPerSecond));
+                revivals.Add(new Revival($"{label} at {(at - start) / SimTime.MillisecondsPerSecond:F1} s", (timestamp - at) / SimTime.MillisecondsPerSecond));
                 wipedAt = null;
                 revivedFrom = at;
             }
             alive[target] = true;
             if (revivedFrom is { } from)
-                resurrects.Add($"{(ts - from) / SimTime.MillisecondsPerSecond:F3} s resurrect of {party.Members.First(m => m.ActorId == target).Hero} (source {source}, ability {ability})");
+                resurrects.Add($"{(timestamp - from) / SimTime.MillisecondsPerSecond:F3} s resurrect of {party.Members.First(m => m.ActorId == target).Hero} (source {source}, ability {ability})");
         }
         else if (alive.TryGetValue(source, out var living) && !living && type != DeathType
             && logEvent.TryGetProperty(SourceResourcesProperty, out var res) && res.TryGetProperty(HitPointsProperty, out var hp) && hp.GetDouble() > 0)
         {
             if (wipedAt is { } at)
             {
-                revivals.Add(new Revival($"{label} at {(at - start) / SimTime.MillisecondsPerSecond:F1} s (first sign of life, {type})", (ts - at) / SimTime.MillisecondsPerSecond));
+                revivals.Add(new Revival($"{label} at {(at - start) / SimTime.MillisecondsPerSecond:F1} s (first sign of life, {type})", (timestamp - at) / SimTime.MillisecondsPerSecond));
                 wipedAt = null;
                 revivedFrom = at;
             }
             alive[source] = true;
             if (revivedFrom is { } from)
-                resurrects.Add($"{(ts - from) / SimTime.MillisecondsPerSecond:F3} s {party.Members.First(m => m.ActorId == source).Hero} alive at a {type} event");
+                resurrects.Add($"{(timestamp - from) / SimTime.MillisecondsPerSecond:F3} s {party.Members.First(m => m.ActorId == source).Hero} alive at a {type} event");
         }
         if (revivedFrom is { } back && alive.Values.All(a => a))
         {
@@ -112,7 +118,8 @@ foreach (var file in files)
         if (type == DamageType && !players.Contains(source) && source >= 0)
         {
             var damageClass = ClassOf(ability);
-            double amount = Num(logEvent, AmountProperty), absorbed = Num(logEvent, AbsorbedProperty);
+            var amount = Num(logEvent, AmountProperty);
+            var absorbed = Num(logEvent, AbsorbedProperty);
             if (IsAvoided(Int(logEvent, HitTypeProperty)))
             {
                 var avoidedHits = tally.Avoided.GetValueOrDefault(ability);

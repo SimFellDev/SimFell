@@ -9,7 +9,11 @@ using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Logs;
 
-var fights = Path.Combine((string)AppContext.GetData("EntryPointFileDirectoryPath")!, "..", "data", "fights");
+const string ParentFolder = "..";
+const string DataFolder = "data";
+const string FightsFolder = "fights";
+const string SliceFilePattern = "*_p*.raw.json";
+var fights = Path.Combine((string)AppContext.GetData("EntryPointFileDirectoryPath")!, ParentFolder, DataFolder, FightsFolder);
 var perHero = DefaultSlicesPerHero;
 var named = new List<string>();
 for (var i = 0; i < args.Length; i++)
@@ -21,7 +25,7 @@ for (var i = 0; i < args.Length; i++)
 
 var slicePattern = new Regex(@"^(?<report>[A-Za-z0-9]+)_fight(?<fight>\d+)_p(?<player>\d+)\.raw\.json$");
 var tankSlices = new List<TankSlice>();
-foreach (var path in named.Count > 0 ? [] : Directory.GetFiles(fights, "*_p*.raw.json").Order(StringComparer.Ordinal).ToArray())
+foreach (var path in named.Count > 0 ? [] : Directory.GetFiles(fights, SliceFilePattern).Order(StringComparer.Ordinal).ToArray())
 {
     var match = slicePattern.Match(Path.GetFileName(path));
     if (!match.Success) continue;

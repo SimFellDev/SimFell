@@ -135,6 +135,7 @@ public class HitBenchmarks
 public class EventQueueBenchmarks
 {
     private const int Events = 128;
+    private const string BenchmarkName = "Benchmark";
     private const int RandomSeed = 7;
     private const double EventWindowSeconds = 30.0;
     private const int CancelledEventMask = 3;
@@ -160,8 +161,8 @@ public class EventQueueBenchmarks
     {
         for (var i = 0; i < Events; i++)
         {
-            var ev = _kernel.ScheduleAt(_times[i], NoOp, "Benchmark");
-            if ((i & CancelledEventMask) == 0) ev.Cancel();
+            var scheduled = _kernel.ScheduleAt(_times[i], NoOp, BenchmarkName);
+            if ((i & CancelledEventMask) == 0) scheduled.Cancel();
         }
         var fired = 0;
         while (_kernel.TryDequeueDue(SimTime.Infinite, out _)) fired++;
@@ -174,7 +175,7 @@ public class EventQueueBenchmarks
         for (var i = 0; i < Events; i++)
         {
             var index = i;
-            _kernel.ScheduleAt(_times[i], _ => _fired += index, "Benchmark");
+            _kernel.ScheduleAt(_times[i], _ => _fired += index, BenchmarkName);
         }
         var fired = 0;
         while (_kernel.TryDequeueDue(SimTime.Infinite, out _)) fired++;
@@ -184,7 +185,7 @@ public class EventQueueBenchmarks
     [Benchmark]
     public SimTime? PeriodicEffectBeginStop()
     {
-        var effect = PeriodicEffect.Begin(_ctx, "Benchmark", PeriodicEffectDurationSeconds, 1.0, tickOnStart: false, partialFinalTick: true,
+        var effect = PeriodicEffect.Begin(_ctx, BenchmarkName, PeriodicEffectDurationSeconds, 1.0, tickOnStart: false, partialFinalTick: true,
             onTick: static (_, _) => { });
         effect.Stop(_ctx);
         return _ctx.Kernel.PeekNextTime();

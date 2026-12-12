@@ -54,7 +54,8 @@ if (link.FightId is not { } fightId)
 Directory.CreateDirectory(outDir);
 
 var configuration = new ConfigurationBuilder().AddUserSecrets("simfell").AddEnvironmentVariables().Build();
-string? id = configuration[ClientIdVariable], secret = configuration[ClientSecretVariable];
+var id = configuration[ClientIdVariable];
+var secret = configuration[ClientSecretVariable];
 if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(secret))
 {
     Console.Error.WriteLine($"No FellowshipLogs credentials: set {ClientIdVariable} and {ClientSecretVariable} " +

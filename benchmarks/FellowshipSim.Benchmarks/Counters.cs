@@ -46,7 +46,8 @@ public static class Counters
     {
         var hero = Fight.NewHero();
         var actions = Fight.Actions();
-        int casts = 0, hits = 0;
+        var casts = 0;
+        var hits = 0;
         hero.OnCastCompleted += (_, _, _) => casts++;
         hero.OnDamageDealt += (in _) => hits++;
         Console.WriteLine($"Fights on one hero, {Fight.Duration.TotalSeconds:F0} s, {targets} target(s)");

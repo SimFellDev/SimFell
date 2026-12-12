@@ -5,9 +5,12 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 
 if (args.Length != 1) throw new ArgumentException("Usage: dotnet run tools/bundle-browser-app.cs -- <the publish's wwwroot>");
+const string FrameworkFolder = "_framework";
+const string IndexFile = "index.html";
+const string AllFilesPattern = "*";
 var site = Path.GetFullPath(args[0]);
-var framework = Path.Combine(site, "_framework");
-var indexPath = Path.Combine(site, "index.html");
+var framework = Path.Combine(site, FrameworkFolder);
+var indexPath = Path.Combine(site, IndexFile);
 
 const string JavaScriptExtension = ".js";
 const string BrotliExtension = ".br";
@@ -17,7 +20,7 @@ var index = File.ReadAllText(indexPath);
 if (!index.Contains(EmptyMeta, StringComparison.Ordinal))
     throw new InvalidOperationException($"{indexPath} has no empty simfell-bundle meta: the folder has a bundle already, or is not the browser app's.");
 
-string[] files = [.. Directory.EnumerateFiles(framework, "*", SearchOption.AllDirectories)
+string[] files = [.. Directory.EnumerateFiles(framework, AllFilesPattern, SearchOption.AllDirectories)
     .Where(f => Path.GetExtension(f) is not (JavaScriptExtension or BrotliExtension or GzipExtension))
     .Order(StringComparer.Ordinal)];
 if (files.Length == 0) throw new InvalidOperationException($"{framework} has no runtime files to bundle.");

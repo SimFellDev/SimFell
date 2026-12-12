@@ -25,11 +25,15 @@ const string TooManyRequestsText = "returned 429";
 const string ServerErrorPattern = @"returned 5\d\d";
 const string ClientIdVariable = "FELLOWSHIPLOGS_CLIENT_ID";
 const string ClientSecretVariable = "FELLOWSHIPLOGS_CLIENT_SECRET";
+const string DataFolder = "data";
 
 var root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
-string? hero = null, dungeon = null;
+string? hero = null;
+string? dungeon = null;
 var party = false;
-int count = DefaultCount, maxPerPlayer = DefaultMaxPerPlayer, maxPages = DefaultMaxPages;
+var count = DefaultCount;
+var maxPerPlayer = DefaultMaxPerPlayer;
+var maxPages = DefaultMaxPages;
 for (var i = 0; i < args.Length; i++)
 {
     string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value.");
@@ -60,7 +64,7 @@ if (credentials == null)
 
 using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(RequestTimeoutMinutes) };
 var client = new FellowshipLogsClient(http, credentials.Value.Id, credentials.Value.Secret);
-var library = new ReplayLibrary(Path.Combine(root, "data"));
+var library = new ReplayLibrary(Path.Combine(root, DataFolder));
 Directory.CreateDirectory(library.FightsDirectory);
 var patch = GamePatch.Current;
 var releasedMs = new DateTimeOffset(patch.Released.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).ToUnixTimeMilliseconds();
