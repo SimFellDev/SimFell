@@ -30,7 +30,7 @@ namespace FellowshipSim.Engine.Replay;
 
 public static class ProcEvidence
 {
-    private const double FollowingSpacingFactor = 1.5;
+    public const double FollowingEarlyFactor = 0.75, FollowingLateFactor = 1.5;
 
     private const double FullResourceMargin = 0.5;
 
@@ -208,7 +208,7 @@ public static class ProcEvidence
         {
             if (hit.Time <= groupEnd && !evidence.EachHitProves) continue;
             groupEnd = hit.Time + PeriodicEffect.ServerFrameSeconds
-                       + evidence.FollowingHits * (FollowingSpacingFactor * evidence.FollowingSpacingSeconds + evidence.FollowingSlackSeconds);
+                       + evidence.FollowingHits * (FollowingLateFactor * evidence.FollowingSpacingSeconds + evidence.FollowingSlackSeconds);
             yield return new ProvenProc(hit.Time, hit.Target);
         }
     }

@@ -6,6 +6,8 @@ namespace FellowshipSim.Engine.Replay;
 
 internal sealed class HealthReplay
 {
+    private const double ReflectedSlackSeconds = 0.0005;
+
     private readonly ReplayScript _script;
     private readonly SimulationContext _ctx;
     private readonly Hero _hero;
@@ -53,12 +55,12 @@ internal sealed class HealthReplay
 
     private void MakeParty()
     {
-        var others = new List<(int Id, PartyMemberSpec Spec)>();
+        var others = new List<OtherMember>();
         foreach (var (key, player) in _script.Players.OrderBy(p => int.TryParse(p.Key, out var id) ? id : int.MaxValue))
         {
             if (!int.TryParse(key, out var id) || id == _playerId || player.Hero is not { } heroName) continue;
             if (GameHeroData.ByName(heroName) is not { } record) continue;
-            others.Add((id, new PartyMemberSpec(player.Name ?? heroName, record.Role, record.Name, player.Stamina, player.Armor)));
+            others.Add(new OtherMember(id, new PartyMemberSpec(player.Name ?? heroName, record.Role, record.Name, player.Stamina, player.Armor)));
         }
         _ctx.MakeParty(others.Select(o => o.Spec));
         for (var i = 0; i < others.Count; i++)
@@ -249,19 +251,19 @@ internal sealed class HealthReplay
 
     private sealed record Prepared(double AbsorbedPairSeconds, Func<LogHitTaken, HitTerms> Terms,
         Dictionary<LogHitTaken, double> ExternalParts, Dictionary<LogHitTaken, List<LogAbsorbed>> SharesOf,
-        Dictionary<LogHitTaken, List<LogAbsorbed>> AllSharesOf, List<(double Time, LogHitTaken? Hit, LogHeal? Heal)> Logged,
-        List<(double From, double To)> PausedSpans, IReadOnlySet<int> LoggedIds);
+        Dictionary<LogHitTaken, List<LogAbsorbed>> AllSharesOf, List<LoggedEvent> Logged,
+        List<TimeWindow> PausedSpans, IReadOnlySet<int> LoggedIds);
 
-    private static List<(double From, double To)> PausedSpansOf(ReplayScript script)
+    private static List<TimeWindow> PausedSpansOf(ReplayScript script)
     {
         var logId = LogIds.Effect(Core.Heroes.Aeona.Abilities.EpochBreak.MemberEffectId);
         var events = script.Observations.Auras.Where(a => a.AbilityId == logId && a.Target.Id == script.Player.Id).OrderBy(a => a.Time).ToList();
-        var spans = new List<(double, double)>();
+        var spans = new List<TimeWindow>();
         for (var i = 0; i < events.Count; i++)
         {
             if (!events[i].IsGain) continue;
             var end = events.Skip(i + 1).FirstOrDefault(a => a.IsLoss);
-            spans.Add((events[i].Time, end?.Time ?? events[i].Time + Core.Heroes.Aeona.Abilities.EpochBreak.AbilityDuration));
+            spans.Add(new TimeWindow(events[i].Time, end?.Time ?? events[i].Time + Core.Heroes.Aeona.Abilities.EpochBreak.AbilityDuration));
         }
         return spans;
     }
@@ -289,10 +291,10 @@ internal sealed class HealthReplay
             parts[hit] = loggedParts.Sum(p => p.Amount);
         }
         var logged = script.Observations.HitsTaken.Concat(script.Observations.HitsFromPlayers)
-            .Select((h, i) => (h.Time, Kind: 0, i, Hit: (LogHitTaken?)h, Heal: (LogHeal?)null))
-            .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => (h.Time, Kind: 1, i, Hit: (LogHitTaken?)null, Heal: (LogHeal?)h)))
-            .OrderBy(e => e.Time).ThenBy(e => e.Kind).ThenBy(e => e.i)
-            .Select(e => (e.Time, e.Hit, e.Heal)).ToList();
+            .Select((h, i) => new OrderedEvent(h.Time, 0, i, h, null))
+            .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => new OrderedEvent(h.Time, 1, i, null, h)))
+            .OrderBy(e => e.Time).ThenBy(e => e.Kind).ThenBy(e => e.Index)
+            .Select(e => new LoggedEvent(e.Time, e.Hit, e.Heal)).ToList();
         return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken), parts, shares, allShares, logged, PausedSpansOf(script), IncomingHitTerms.LoggedIds(script.Observations.HitsTaken));
     }
 
@@ -300,21 +302,21 @@ internal sealed class HealthReplay
     {
         var player = script.Player.Id;
         var hits = script.Observations.HitsTaken.Concat(script.Observations.HitsFromPlayers).OrderBy(h => h.Time).ToList();
-        var hitKeys = hits.Select(h => (h.Source, h.AbilityId)).ToHashSet();
+        var hitKeys = hits.Select(h => new SourceAbility(h.Source, h.AbilityId)).ToHashSet();
         var byHit = script.Observations.Absorbed
             .Where(a => a.Target == player)
             .GroupBy(a => HitKey(hitKeys, a.Attacker, a.HitAbilityId ?? 0))
             .ToDictionary(g => g.Key, g => g.OrderBy(a => a.Time).ToList());
         var claimed = new HashSet<LogAbsorbed>(ReferenceEqualityComparer.Instance);
         var shares = new Dictionary<LogHitTaken, List<LogAbsorbed>>(ReferenceEqualityComparer.Instance);
-        var first = new Dictionary<(UnitRef, int), int>();
+        var first = new Dictionary<SourceAbility, int>();
         var dealtTimes = script.Observations.Damage.Select(d => d.Time).Order().ToList();
         foreach (var hit in hits)
         {
-            if (!byHit.TryGetValue((hit.Source, hit.AbilityId), out var events)) continue;
-            var from = first.GetValueOrDefault((hit.Source, hit.AbilityId));
+            if (!byHit.TryGetValue(new SourceAbility(hit.Source, hit.AbilityId), out var events)) continue;
+            var from = first.GetValueOrDefault(new SourceAbility(hit.Source, hit.AbilityId));
             while (from < events.Count && events[from].Time < hit.Time - pairSeconds) from++;
-            first[(hit.Source, hit.AbilityId)] = from;
+            first[new SourceAbility(hit.Source, hit.AbilityId)] = from;
             var candidates = new List<LogAbsorbed>();
             for (var i = from; i < events.Count && events[i].Time <= hit.Time + pairSeconds; i++)
             {
@@ -323,14 +325,14 @@ internal sealed class HealthReplay
             var taken = new List<LogAbsorbed>();
             var reflected = IsReflected(hit, player, dealtTimes);
             var sum = 0.0;
-            foreach (var e in candidates.OrderBy(e => Math.Abs(e.Time - hit.Time)))
+            foreach (var absorbed in candidates.OrderBy(e => Math.Abs(e.Time - hit.Time)))
             {
-                if (reflected ? taken.Any(t => (t.Source, t.AbilityId) == (e.Source, e.AbilityId)) : sum + e.Amount > hit.Absorbed + taken.Count + 1) continue;
-                taken.Add(e);
-                sum += e.Amount;
+                if (reflected ? taken.Any(t => t.Source == absorbed.Source && t.AbilityId == absorbed.AbilityId) : sum + absorbed.Amount > hit.Absorbed + taken.Count + 1) continue;
+                taken.Add(absorbed);
+                sum += absorbed.Amount;
             }
             if (taken.Count == 0) continue;
-            foreach (var p in taken) claimed.Add(p);
+            foreach (var part in taken) claimed.Add(part);
             shares[hit] = taken.OrderBy(e => e.Time).ToList();
         }
         return shares;
@@ -341,15 +343,15 @@ internal sealed class HealthReplay
     private static bool IsReflected(LogHitTaken hit, int player, List<double> dealtTimes)
     {
         if (!hit.MitigationUnlogged || hit.Source.Id != player || HookEffects.Contains(hit.AbilityId)) return false;
-        var at = dealtTimes.BinarySearch(hit.Time - ReflectedSeconds - 0.0005);
+        var at = dealtTimes.BinarySearch(hit.Time - ReflectedSeconds - ReflectedSlackSeconds);
         if (at < 0) at = ~at;
-        return at < dealtTimes.Count && dealtTimes[at] <= hit.Time + ReflectedSeconds + 0.0005;
+        return at < dealtTimes.Count && dealtTimes[at] <= hit.Time + ReflectedSeconds + ReflectedSlackSeconds;
     }
 
-    private static (UnitRef, int) HitKey(HashSet<(UnitRef, int)> hitKeys, UnitRef attacker, int hitAbilityId) =>
-        !hitKeys.Contains((attacker, hitAbilityId)) && hitKeys.Contains((attacker, LogIds.Effect(hitAbilityId)))
-            ? (attacker, LogIds.Effect(hitAbilityId))
-            : (attacker, hitAbilityId);
+    private static SourceAbility HitKey(HashSet<SourceAbility> hitKeys, UnitRef attacker, int hitAbilityId) =>
+        !hitKeys.Contains(new SourceAbility(attacker, hitAbilityId)) && hitKeys.Contains(new SourceAbility(attacker, LogIds.Effect(hitAbilityId)))
+            ? new SourceAbility(attacker, LogIds.Effect(hitAbilityId))
+            : new SourceAbility(attacker, hitAbilityId);
 
     public static readonly IReadOnlySet<int> HookEffects = new HashSet<int> { 1002739, 1002666 };
 
@@ -372,11 +374,21 @@ internal sealed class HealthReplay
     private double HookParts(LogHitTaken hit) =>
         _prepared.AllSharesOf.TryGetValue(hit, out var parts) ? parts.Where(p => HookEffects.Contains(p.AbilityId)).Sum(p => p.Amount) : 0.0;
 
-    private IEnumerable<(int Id, bool ByHero, double Part)> ExternalShares(LogHitTaken hit, double taken)
+    private IEnumerable<ExternalShare> ExternalShares(LogHitTaken hit, double taken)
     {
         if (taken <= 0 || !_prepared.SharesOf.TryGetValue(hit, out var parts)) yield break;
         var logged = parts.Sum(p => p.Amount);
         if (logged <= 0) yield break;
-        foreach (var p in parts) yield return (p.AbilityId, p.Source == _playerId, taken * p.Amount / logged);
+        foreach (var part in parts) yield return new ExternalShare(part.AbilityId, part.Source == _playerId, taken * part.Amount / logged);
     }
+
+    private readonly record struct OtherMember(int Id, PartyMemberSpec Spec);
+
+    private readonly record struct LoggedEvent(double Time, LogHitTaken? Hit, LogHeal? Heal);
+
+    private readonly record struct OrderedEvent(double Time, int Kind, int Index, LogHitTaken? Hit, LogHeal? Heal);
+
+    private readonly record struct SourceAbility(UnitRef Source, int AbilityId);
+
+    private readonly record struct ExternalShare(int Id, bool ByHero, double Part);
 }

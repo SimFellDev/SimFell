@@ -4,12 +4,12 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
 {
     private readonly SimulationRng _rng;
     private readonly double[] _castTimes;
-    private readonly HashSet<(int Id, int Instance)>[] _engaged;
+    private readonly HashSet<EnemyInstance>[] _engaged;
     private readonly ReplayOptions _options;
     private readonly HitLedger _groups;
     private readonly ReplayScript _script;
 
-    private sealed record Engagement(double[] CastTimes, HashSet<(int Id, int Instance)>[] Engaged);
+    private sealed record Engagement(double[] CastTimes, HashSet<EnemyInstance>[] Engaged);
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ReplayScript, Engagement> Engagements = new();
 
@@ -21,21 +21,21 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         _groups = new HitLedger(script.Observations.Damage);
         (_castTimes, _engaged) = Engagements.GetValue(script, BuildEngagement);
         _hitsByKey = HitsByKey.GetValue(script, s => s.Observations.Damage.OrderBy(d => d.Time)
-            .GroupBy(d => (d.AbilityId, d.Target)).ToDictionary(g => g.Key, g => g.ToList()));
+            .GroupBy(d => new LogIdUnit(d.AbilityId, d.Target)).ToDictionary(g => g.Key, g => g.ToList()));
         _demise = Demises.GetValue(script, s => s.Commands.Where(c => c.Kind == CommandKind.EnemyDemise && c.Enemy != null)
             .GroupBy(c => new UnitRef(c.Enemy!.Id, c.Enemy.Instance)).ToDictionary(g => g.Key, g => g.Max(c => c.Time)));
         (_healsByKey, _absorbsByKey) = MemberEvents.GetValue(script, s => new MemberLog(
-            s.Observations.Heals.Where(h => h.Source == s.Player.Id).GroupBy(h => (h.AbilityId, h.Target))
+            s.Observations.Heals.Where(h => h.Source == s.Player.Id).GroupBy(h => new AbilityTarget(h.AbilityId, h.Target))
                 .ToDictionary(g => g.Key, g => g.OrderBy(h => h.Time).ToList()),
-            s.Observations.Absorbs.Where(a => a.Source == s.Player.Id && a.AuraType is LogAuraType.ApplyBuff or LogAuraType.RefreshBuff).GroupBy(a => (a.AbilityId, a.Target))
+            s.Observations.Absorbs.Where(a => a.Source == s.Player.Id && a.AuraType is LogAuraType.ApplyBuff or LogAuraType.RefreshBuff).GroupBy(a => new AbilityTarget(a.AbilityId, a.Target))
                 .ToDictionary(g => g.Key, g => g.Select(a => a.Time).Order().ToList())));
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ReplayScript, MemberLog> MemberEvents = new();
 
-    private sealed record MemberLog(Dictionary<(int AbilityId, int Target), List<LogHeal>> Heals, Dictionary<(int AbilityId, int Target), List<double>> Absorbs);
-    private readonly Dictionary<(int AbilityId, int Target), List<LogHeal>> _healsByKey;
-    private readonly Dictionary<(int AbilityId, int Target), List<double>> _absorbsByKey;
+    private sealed record MemberLog(Dictionary<AbilityTarget, List<LogHeal>> Heals, Dictionary<AbilityTarget, List<double>> Absorbs);
+    private readonly Dictionary<AbilityTarget, List<LogHeal>> _healsByKey;
+    private readonly Dictionary<AbilityTarget, List<double>> _absorbsByKey;
     private readonly HashSet<LogHeal> _claimedHeals = new(ReferenceEqualityComparer.Instance);
 
     internal IReadOnlyDictionary<PartyMember, int> MemberIds { get; set; } = new Dictionary<PartyMember, int>();
@@ -47,18 +47,18 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         foreach (var member in candidates)
         {
             if (member.Health.IsDead || !MemberIds.TryGetValue(member, out var target)) continue;
-            if (_healsByKey.TryGetValue((healLogId, target), out var list))
+            if (_healsByKey.TryGetValue(new AbilityTarget(healLogId, target), out var list))
             {
-                foreach (var h in list)
+                foreach (var logged in list)
                 {
-                    if (h.Time < now - window || _claimedHeals.Contains(h)) continue;
-                    if (h.Time > now + window) break;
-                    _claimedHeals.Add(h);
+                    if (logged.Time < now - window || _claimedHeals.Contains(logged)) continue;
+                    if (logged.Time > now + window) break;
+                    _claimedHeals.Add(logged);
                     selected.Add(member);
                     break;
                 }
             }
-            else if (_absorbsByKey.TryGetValue((healLogId, target), out var applied) && applied.Any(t => t >= now - window && t <= now + window))
+            else if (_absorbsByKey.TryGetValue(new AbilityTarget(healLogId, target), out var applied) && applied.Any(t => t >= now - window && t <= now + window))
             {
                 selected.Add(member);
             }
@@ -93,22 +93,22 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
 
     private bool ClaimLogHit(int damageLogId, UnitRef target, double from, double to)
     {
-        if (!_hitsByKey.TryGetValue((damageLogId, target), out var hits)) return false;
-        foreach (var h in hits)
+        if (!_hitsByKey.TryGetValue(new LogIdUnit(damageLogId, target), out var hits)) return false;
+        foreach (var logged in hits)
         {
-            if (h.Time > to) return false;
-            if (h.Time >= from && _landed.Add(h)) return true;
+            if (logged.Time > to) return false;
+            if (logged.Time >= from && _landed.Add(logged)) return true;
         }
         return false;
     }
 
     private bool HasLogHit(int damageLogId, UnitRef target, double from, double to)
     {
-        if (!_hitsByKey.TryGetValue((damageLogId, target), out var hits)) return false;
-        foreach (var h in hits)
+        if (!_hitsByKey.TryGetValue(new LogIdUnit(damageLogId, target), out var hits)) return false;
+        foreach (var logged in hits)
         {
-            if (h.Time > to) return false;
-            if (h.Time >= from) return true;
+            if (logged.Time > to) return false;
+            if (logged.Time >= from) return true;
         }
         return false;
     }
@@ -116,11 +116,11 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
     private static Engagement BuildEngagement(ReplayScript script)
     {
         var castTimes = script.Commands.Where(c => c.IsPlayerAction).Select(c => c.Time).Distinct().Order().ToArray();
-        var engaged = new HashSet<(int Id, int Instance)>[Math.Max(1, castTimes.Length)];
-        for (var i = 0; i < engaged.Length; i++) engaged[i] = new HashSet<(int Id, int Instance)>();
+        var engaged = new HashSet<EnemyInstance>[Math.Max(1, castTimes.Length)];
+        for (var i = 0; i < engaged.Length; i++) engaged[i] = new HashSet<EnemyInstance>();
         foreach (var hit in script.Observations.Damage)
         {
-            engaged[Window(castTimes, engaged.Length, hit.Time)].Add((hit.Target.Id, hit.Target.Instance));
+            engaged[Window(castTimes, engaged.Length, hit.Time)].Add(new EnemyInstance(hit.Target.Id, hit.Target.Instance));
         }
         return new Engagement(castTimes, engaged);
     }
@@ -129,9 +129,9 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
 
     private static int Window(double[] castTimes, int windows, double time)
     {
-        var i = Array.BinarySearch(castTimes, time);
-        if (i < 0) i = ~i - 1;
-        return Math.Clamp(i, 0, windows - 1);
+        var window = Array.BinarySearch(castTimes, time);
+        if (window < 0) window = ~window - 1;
+        return Math.Clamp(window, 0, windows - 1);
     }
 
     private List<EnemyTarget> Engaged(IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx)
@@ -140,7 +140,7 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         var list = new List<EnemyTarget>(Math.Min(candidates.Count, engaged.Count));
         for (var i = 0; i < candidates.Count; i++)
         {
-            if (engaged.Contains((candidates[i].Id, candidates[i].InstanceId))) list.Add(candidates[i]);
+            if (engaged.Contains(new EnemyInstance(candidates[i].Id, candidates[i].InstanceId))) list.Add(candidates[i]);
         }
         return list;
     }
@@ -176,20 +176,20 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
 
     public const double LoggedHitWindowSeconds = 0.1;
 
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ReplayScript, Dictionary<(int Id, UnitRef Target), List<LogDamage>>> HitsByKey = new();
-    private readonly Dictionary<(int Id, UnitRef Target), List<LogDamage>> _hitsByKey;
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ReplayScript, Dictionary<LogIdUnit, List<LogDamage>>> HitsByKey = new();
+    private readonly Dictionary<LogIdUnit, List<LogDamage>> _hitsByKey;
     private readonly HashSet<LogDamage> _taken = new();
 
     public override double LoggedHitAmount(int damageLogId, EnemyTarget target, SimulationContext ctx)
     {
-        if (!_hitsByKey.TryGetValue((damageLogId, new UnitRef(target.Id, target.InstanceId)), out var hits)) return 0.0;
+        if (!_hitsByKey.TryGetValue(new LogIdUnit(damageLogId, new UnitRef(target.Id, target.InstanceId)), out var hits)) return 0.0;
         var now = ctx.CurrentTime.TotalSeconds;
         LogDamage? best = null;
-        foreach (var h in hits)
+        foreach (var logged in hits)
         {
-            if (h.Time < now - LoggedHitWindowSeconds || _taken.Contains(h)) continue;
-            if (h.Time > now + LoggedHitWindowSeconds) break;
-            if (best == null || Math.Abs(h.Time - now) < Math.Abs(best.Time - now)) best = h;
+            if (logged.Time < now - LoggedHitWindowSeconds || _taken.Contains(logged)) continue;
+            if (logged.Time > now + LoggedHitWindowSeconds) break;
+            if (best == null || Math.Abs(logged.Time - now) < Math.Abs(best.Time - now)) best = logged;
         }
         if (best == null) return 0.0;
         _taken.Add(best);
