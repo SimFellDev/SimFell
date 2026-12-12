@@ -110,7 +110,7 @@ src/FellowshipSim.Core/APL/AplParser.cs	tuple	4
 src/FellowshipSim.Core/APL/AplParser.cs	name	7
 src/FellowshipSim.Core/APL/AplProgram.cs	tuple	2
 src/FellowshipSim.Core/APL/AplProgram.cs	number	4
-src/FellowshipSim.Core/APL/AplProgram.cs	string-key	1
+src/FellowshipSim.Core/APL/AplProgram.cs	string-key	3
 src/FellowshipSim.Core/APL/AplVocabulary.cs	tuple	33
 src/FellowshipSim.Core/APL/AplVocabulary.cs	name	1
 src/FellowshipSim.Core/APL/AplVocabulary.cs	number	4
@@ -140,7 +140,7 @@ src/FellowshipSim.Core/APL/Expressions/Expressions.cs	tuple	6
 src/FellowshipSim.Core/APL/Expressions/Expressions.cs	name	5
 src/FellowshipSim.Core/APL/Expressions/Expressions.cs	number	22
 src/FellowshipSim.Core/APL/Expressions/Expressions.cs	string-literal	2
-src/FellowshipSim.Core/APL/Expressions/Expressions.cs	string-key	19
+src/FellowshipSim.Core/APL/Expressions/Expressions.cs	string-key	20
 src/FellowshipSim.Core/Catalog.cs	tuple	23
 src/FellowshipSim.Core/Catalog.cs	string-key	4
 src/FellowshipSim.Core/Customization/Aspects/AmethystSplinters.cs	name	2
@@ -155,7 +155,7 @@ src/FellowshipSim.Core/Customization/Gems/Emerald.cs	number	12
 src/FellowshipSim.Core/Customization/Gems/Gem.cs	tuple	1
 src/FellowshipSim.Core/Customization/Gems/Gem.cs	name	3
 src/FellowshipSim.Core/Customization/Gems/Gem.cs	number	4
-src/FellowshipSim.Core/Customization/Gems/Gem.cs	string-key	3
+src/FellowshipSim.Core/Customization/Gems/Gem.cs	string-key	4
 src/FellowshipSim.Core/Customization/Gems/Ruby.cs	tuple	16
 src/FellowshipSim.Core/Customization/Gems/Ruby.cs	number	13
 src/FellowshipSim.Core/Customization/Gems/Sapphire.cs	tuple	18
