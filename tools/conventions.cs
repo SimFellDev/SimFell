@@ -880,8 +880,6 @@ static class Conventions
     const string CreateMethodName = "Create";
     const string ItemMemberPrefix = "Item";
     const string FuncTypeName = "Func";
-    const string LengthMemberName = nameof(Array.Length);
-    const string CountMemberName = "Count";
     const string AddMethodName = "Add";
     const string RouteMethodPrefix = "Map";
     const string NavigateMethodName = "NavigateTo";
@@ -1056,15 +1054,10 @@ static class Conventions
     {
         BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.DivideExpression) => value is Doubling && binary.Right == operand,
         AssignmentExpressionSyntax assignment when assignment.IsKind(SyntaxKind.DivideAssignmentExpression) => value is Doubling && assignment.Right == operand,
-        BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.MultiplyExpression) =>
-            value is Halving || Size(binary.Left == operand ? binary.Right : binary.Left),
-        AssignmentExpressionSyntax assignment when assignment.IsKind(SyntaxKind.MultiplyAssignmentExpression) =>
-            assignment.Right == operand && (value is Halving || Size(assignment.Left)),
+        BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.MultiplyExpression) => true,
+        AssignmentExpressionSyntax assignment when assignment.IsKind(SyntaxKind.MultiplyAssignmentExpression) => assignment.Right == operand,
         _ => false,
     };
-
-    static bool Size(ExpressionSyntax expression) =>
-        expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: LengthMemberName or CountMemberName };
 
     static bool InAttribute(SyntaxNode node) => node.Ancestors().Any(ancestor => ancestor is AttributeSyntax);
 
