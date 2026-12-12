@@ -21,12 +21,12 @@ public class RimeHasteBreakpoints
     {
         var tick = 0.5 / (1 + haste);
         var hits = FullTicks(3.0, tick) + PartialTick(3.0, tick, 0.1);
-        var f = StepFights.Rime(haste: haste);
+        var fight = StepFights.Rime(haste: haste);
 
-        f.Cast<BurstingIce>();
-        f.Wait(4.0);
+        fight.Cast<BurstingIce>();
+        fight.Wait(4.0);
 
-        Assert.Equal(hits, f.Damage<BurstingIce>().Count);
+        Assert.Equal(hits, fight.Damage<BurstingIce>().Count);
     }
 
     [Theory]
@@ -91,12 +91,12 @@ public class RimeHasteBreakpoints
         var talents = new List<int>();
         if (supreme) talents.Add(SupremeTorrent.TalentId);
         if (soulfrost) talents.Add(SoulfrostTorrent.TalentId);
-        var f = StepFights.Rime(haste: haste, talents: [.. talents]);
-        if (soulfrost) f.Apply(SoulfrostTorrent.Buff);
+        var fight = StepFights.Rime(haste: haste, talents: [.. talents]);
+        if (soulfrost) fight.Apply(SoulfrostTorrent.Buff);
 
-        f.Cast<FreezingTorrent>();
-        f.Wait(1.0);
+        fight.Cast<FreezingTorrent>();
+        fight.Wait(1.0);
 
-        Assert.Equal(hits, f.Damage<FreezingTorrent>().Count);
+        Assert.Equal(hits, fight.Damage<FreezingTorrent>().Count);
     }
 }

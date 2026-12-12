@@ -16,11 +16,11 @@ public class SigilPatientSoul
     [InlineData("Tariq", 4, 42)]
     public void Patient_Soul_Gives_Expertise_Rating_While_You_Stand_Still(string hero, int rank, double rating)
     {
-        var f = StepFights.Of(hero, augmentations: [new(PatientSoul.SigilId, rank)]);
+        var fight = StepFights.Of(hero, augmentations: [new(PatientSoul.SigilId, rank)]);
 
-        using var check = new Checks(f);
-        check.True(f.Has(PatientSoul.Buff));
-        check.Equal(rating * 0.0016, f.Expertise());
+        using var check = new Checks(fight);
+        check.True(fight.Has(PatientSoul.Buff));
+        check.Equal(rating * 0.0016, fight.Expertise());
     }
 
     [Fact]

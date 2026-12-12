@@ -13,9 +13,9 @@ public class GemSapphire
     [InlineData(600, 130)]
     public void Ancestral_Surge_Gives_More_Spirit_Points(double power, double spiritPoints)
     {
-        var f = Fight(power);
+        var fight = Fight(power);
 
-        Assert.Equal(spiritPoints, f.Max(Hero.SpiritPoints));
+        Assert.Equal(spiritPoints, fight.Max(Hero.SpiritPoints));
     }
 
     [Theory]
@@ -69,17 +69,17 @@ public class GemSapphire
     [InlineData(1500, 85)]
     public void Blessing_Of_The_Prophet_Makes_Your_Ultimate_Cost_X_Percent_Less(double power, double cost)
     {
-        var f = Fight(power);
+        var fight = Fight(power);
 
-        using var check = new Checks(f);
-        f.Set(Hero.SpiritPoints, cost - 1);
-        check.False(f.TryCast("Wrath of Winter").Succeeded);
-        f.Set(Hero.SpiritPoints, cost);
-        check.True(f.TryCast("Wrath of Winter").Succeeded);
+        using var check = new Checks(fight);
+        fight.Set(Hero.SpiritPoints, cost - 1);
+        check.False(fight.TryCast("Wrath of Winter").Succeeded);
+        fight.Set(Hero.SpiritPoints, cost);
+        check.True(fight.TryCast("Wrath of Winter").Succeeded);
 
-        f.Set(Hero.SpiritPoints, f.Max(Hero.SpiritPoints));
-        f.Cast("Wrath of Winter");
-        check.Equal(f.Max(Hero.SpiritPoints) - cost, f.Amount(Hero.SpiritPoints));
+        fight.Set(Hero.SpiritPoints, fight.Max(Hero.SpiritPoints));
+        fight.Cast("Wrath of Winter");
+        check.Equal(fight.Max(Hero.SpiritPoints) - cost, fight.Amount(Hero.SpiritPoints));
     }
 
     [Theory]
@@ -93,16 +93,16 @@ public class GemSapphire
     public void Blessing_Of_The_Prophet_Makes_Spirit_Of_Heroism_Last_Longer(string hero, string ultimate, double power,
         double seconds)
     {
-        var f = Fight(power, hero);
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
-        f.FillResources();
+        var fight = Fight(power, hero);
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+        fight.FillResources();
 
-        f.Cast(ultimate);
-        var end = f.CompletedAt(ultimate) + seconds;
+        fight.Cast(ultimate);
+        var end = fight.CompletedAt(ultimate) + seconds;
 
-        f.WaitUntil(end - 0.1);
-        Assert.True(f.Has(Hero.SpiritOfHeroism));
-        f.WaitUntil(end + 0.1);
-        Assert.False(f.Has(Hero.SpiritOfHeroism));
+        fight.WaitUntil(end - 0.1);
+        Assert.True(fight.Has(Hero.SpiritOfHeroism));
+        fight.WaitUntil(end + 0.1);
+        Assert.False(fight.Has(Hero.SpiritOfHeroism));
     }
 }

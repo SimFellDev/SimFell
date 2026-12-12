@@ -25,13 +25,13 @@ public class AspectRubyStorm
     [InlineData("Tariq", "Heavy Strike", 4, 0.070)]
     public void A_Ruby_Storm_Deals_A_Share_Of_Your_Health(string hero, string ability, int rank, double share)
     {
-        var f = Fight(hero, rank);
-        f.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
+        var fight = Fight(hero, rank);
+        fight.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
 
-        f.Cast(ability);
-        f.Wait(1);
+        fight.Cast(ability);
+        fight.Wait(1);
 
-        AssertRatio(share * f.Hero.ClassDamageTuning, f.Damage(Storm)[0].Value / f.Health());
+        AssertRatio(share * fight.Hero.ClassDamageTuning, fight.Damage(Storm)[0].Value / fight.Health());
     }
 
     [Fact]
@@ -39,11 +39,11 @@ public class AspectRubyStorm
     {
         double Storm1(double expertise)
         {
-            var f = Fight("Rime", rank: 4, expertise: expertise);
-            f.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
-            f.Cast("Frost Bolt");
-            f.Wait(1);
-            return f.Damage(Storm)[0].Value;
+            var fight = Fight("Rime", rank: 4, expertise: expertise);
+            fight.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
+            fight.Cast("Frost Bolt");
+            fight.Wait(1);
+            return fight.Damage(Storm)[0].Value;
         }
 
         AssertRatio(1.5, Storm1(0.5) / Storm1(0));
@@ -52,13 +52,13 @@ public class AspectRubyStorm
     [Fact]
     public void A_Ruby_Storm_Can_Crit()
     {
-        var f = Fight("Rime", rank: 4, crit: 1.0);
-        f.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
+        var fight = Fight("Rime", rank: 4, crit: 1.0);
+        fight.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
 
-        f.Cast("Frost Bolt");
-        f.Wait(1);
+        fight.Cast("Frost Bolt");
+        fight.Wait(1);
 
-        Assert.Equal(1.0, f.Damage(Storm)[0].CritChance);
+        Assert.Equal(1.0, fight.Damage(Storm)[0].CritChance);
     }
 
     [Fact]
@@ -66,12 +66,12 @@ public class AspectRubyStorm
     {
         double Storm1(bool blitz)
         {
-            var f = Fight("Rime", rank: 4);
-            f.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
-            if (blitz) f.Apply(IceBlitz.Buff);
-            f.Cast("Frost Bolt");
-            f.Wait(1);
-            return f.Damage(Storm)[0].Value;
+            var fight = Fight("Rime", rank: 4);
+            fight.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
+            if (blitz) fight.Apply(IceBlitz.Buff);
+            fight.Cast("Frost Bolt");
+            fight.Wait(1);
+            return fight.Damage(Storm)[0].Value;
         }
 
         AssertRatio(IceBlitz.BuffDamage, Storm1(true) / Storm1(false));
@@ -80,11 +80,11 @@ public class AspectRubyStorm
     [Fact]
     public void A_Cast_Rolls_Once_For_A_Ruby_Storm()
     {
-        var f = Fight("Rime", rank: 1);
-        var procs = f.ForceProcs(key => key == RubyStorm.ProcKey ? false : null);
+        var fight = Fight("Rime", rank: 1);
+        var procs = fight.ForceProcs(key => key == RubyStorm.ProcKey ? false : null);
 
-        f.Cast("Bursting Ice");
-        f.Wait(4);
+        fight.Cast("Bursting Ice");
+        fight.Wait(4);
 
         Assert.Single(procs.ChancesOf(RubyStorm.ProcKey));
     }
@@ -92,16 +92,16 @@ public class AspectRubyStorm
     [Fact]
     public void A_Ruby_Storm_Hits_Every_Enemy()
     {
-        var f = Fight("Rime", rank: 4, enemies: 3);
-        f.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
+        var fight = Fight("Rime", rank: 4, enemies: 3);
+        fight.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
 
-        f.Cast("Frost Bolt");
-        f.Wait(1);
+        fight.Cast("Frost Bolt");
+        fight.Wait(1);
 
-        var storms = f.FirstHitOnEachEnemy(Storm);
+        var storms = fight.FirstHitOnEachEnemy(Storm);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(3, storms.Count);
-        foreach (var storm in storms) check.Ratio(0.07 * f.Hero.ClassDamageTuning, storm / f.Health());
+        foreach (var storm in storms) check.Ratio(0.07 * fight.Hero.ClassDamageTuning, storm / fight.Health());
     }
 }

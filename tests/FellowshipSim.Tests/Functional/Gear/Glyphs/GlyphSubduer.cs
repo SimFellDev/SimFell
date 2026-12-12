@@ -7,14 +7,14 @@ public class GlyphSubduer
 {
     private static double FirstHit(string hero, string ability, string hit, int rank, double health)
     {
-        var f = StepFights.Of(hero, glyphs: StepFights.Ranked(TheSubduer.GlyphId, rank)).WithoutDamageSpread();
-        f.FillResources();
-        f.SetHealth(health);
+        var fight = StepFights.Of(hero, glyphs: StepFights.Ranked(TheSubduer.GlyphId, rank)).WithoutDamageSpread();
+        fight.FillResources();
+        fight.SetHealth(health);
 
-        f.Cast(ability);
-        f.Wait(8);
+        fight.Cast(ability);
+        fight.Wait(8);
 
-        return f.Damage(hit)[0].Value;
+        return fight.Damage(hit)[0].Value;
     }
 
     [Theory]
@@ -42,12 +42,12 @@ public class GlyphSubduer
     {
         double BoltHit(int rank)
         {
-            var f = StepFights.Of("Rime", glyphs: StepFights.Ranked(TheSubduer.GlyphId, rank)).WithoutDamageSpread();
-            f.SetHealth(health);
+            var fight = StepFights.Of("Rime", glyphs: StepFights.Ranked(TheSubduer.GlyphId, rank)).WithoutDamageSpread();
+            fight.SetHealth(health);
 
-            f.Cast("Frost Bolt");
+            fight.Cast("Frost Bolt");
 
-            return f.Damage("Frost Bolt")[0].Value;
+            return fight.Damage("Frost Bolt")[0].Value;
         }
 
         var plainHit = BoltHit(rank: 0);

@@ -10,11 +10,11 @@ public class WeaponFatedStrike
     [InlineData("Tariq", 1.0)]
     public void Fated_Strike_Hits_Its_Target_For_739_Percent_Main_Stat(string hero, double balancing)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: FatedStrike.AbilityId).WithoutDamageSpread();
+        var fight = StepFights.Of(hero, weaponAbilityId: FatedStrike.AbilityId).WithoutDamageSpread();
 
-        f.Cast<FatedStrike>();
+        fight.Cast<FatedStrike>();
 
-        AssertRatio(7.39 * balancing, f.Damage<FatedStrike>().Single().Value / f.MainStat());
+        AssertRatio(7.39 * balancing, fight.Damage<FatedStrike>().Single().Value / fight.MainStat());
     }
 
     [Theory]
@@ -26,14 +26,14 @@ public class WeaponFatedStrike
     [InlineData("Tariq", 6)]
     public void Fated_Strike_Cleaves_Nearby_Enemies_For_287_4_Percent_Reduced_Beyond_3(string hero, int enemies)
     {
-        var f = StepFights.Of(hero, enemies: enemies, weaponAbilityId: FatedStrike.AbilityId).WithoutDamageSpread();
+        var fight = StepFights.Of(hero, enemies: enemies, weaponAbilityId: FatedStrike.AbilityId).WithoutDamageSpread();
 
-        f.Cast<FatedStrike>();
+        fight.Cast<FatedStrike>();
 
-        var hits = f.FirstHitOnEachEnemy("Fated Strike");
+        var hits = fight.FirstHitOnEachEnemy("Fated Strike");
         var nearby = enemies - 1;
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(enemies, hits.Count);
         foreach (var cleave in hits.Skip(1))
         {
@@ -47,15 +47,15 @@ public class WeaponFatedStrike
     [InlineData("Tariq")]
     public void Fated_Strike_Gives_Glorious_Purpose_For_6_Seconds(string hero)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: FatedStrike.AbilityId);
+        var fight = StepFights.Of(hero, weaponAbilityId: FatedStrike.AbilityId);
 
-        f.Cast<FatedStrike>();
-        var start = f.CompletedAt("Fated Strike");
+        fight.Cast<FatedStrike>();
+        var start = fight.CompletedAt("Fated Strike");
 
-        f.WaitUntil(start + 6 - 0.1);
-        Assert.True(f.Has(FatedStrike.GloriousPurpose));
-        f.WaitUntil(start + 6 + 0.1);
-        Assert.False(f.Has(FatedStrike.GloriousPurpose));
+        fight.WaitUntil(start + 6 - 0.1);
+        Assert.True(fight.Has(FatedStrike.GloriousPurpose));
+        fight.WaitUntil(start + 6 + 0.1);
+        Assert.False(fight.Has(FatedStrike.GloriousPurpose));
     }
 
     [Theory]
@@ -64,18 +64,18 @@ public class WeaponFatedStrike
     [InlineData("Tariq", "Thunder Call", 45.0)]
     public void Glorious_Purpose_Makes_Other_Cooldowns_Recover_3_Times_As_Fast(string hero, string major, double cooldown)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: FatedStrike.AbilityId);
-        f.FillResources();
+        var fight = StepFights.Of(hero, weaponAbilityId: FatedStrike.AbilityId);
+        fight.FillResources();
 
-        f.Cast<FatedStrike>();
-        var purposeEnd = f.CompletedAt("Fated Strike") + 6;
-        f.Cast(major);
-        var start = f.CompletedAt(major);
+        fight.Cast<FatedStrike>();
+        var purposeEnd = fight.CompletedAt("Fated Strike") + 6;
+        fight.Cast(major);
+        var start = fight.CompletedAt(major);
         var end = purposeEnd + cooldown - 3 * (purposeEnd - start);
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(major));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(major));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(major));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(major));
     }
 }

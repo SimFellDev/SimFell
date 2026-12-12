@@ -8,6 +8,8 @@ namespace FellowshipSim.Tests.Functional;
 
 public class SigilHuntersFocus
 {
+    private readonly record struct HeroAbility(string Hero, string Ability);
+
     [Theory]
     [InlineData("Rime", "Frost Bolt", 1, 4)]
     [InlineData("Rime", "Frost Bolt", 2, 8)]
@@ -20,47 +22,47 @@ public class SigilHuntersFocus
     [InlineData("Tariq", "Heavy Strike", 4, 16)]
     public void Hunters_Focus_Targeted_Abilities_Give_Haste_Rating(string hero, string ability, int rank, double rating)
     {
-        var f = StepFights.Of(hero, augmentations: [new(HuntersFocus.SigilId, rank)]);
+        var fight = StepFights.Of(hero, augmentations: [new(HuntersFocus.SigilId, rank)]);
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.Equal(rating * 0.0016, f.Haste(), 1e-9);
+        Assert.Equal(rating * 0.0016, fight.Haste(), 1e-9);
     }
 
     [Fact]
     public void Hunters_Focus_Stacks_Up_To_5_Times()
     {
-        var f = StepFights.Of("Rime", augmentations: [new(HuntersFocus.SigilId, 1)]);
+        var fight = StepFights.Of("Rime", augmentations: [new(HuntersFocus.SigilId, 1)]);
 
-        for (var cast = 0; cast < 6; cast++) f.Cast("Frost Bolt");
+        for (var cast = 0; cast < 6; cast++) fight.Cast("Frost Bolt");
 
-        Assert.Equal(5 * 4 * 0.0016, f.Haste(), 1e-9);
+        Assert.Equal(5 * 4 * 0.0016, fight.Haste(), 1e-9);
     }
 
     [Fact]
     public void Hunters_Focus_Lasts_8_Seconds()
     {
-        var f = StepFights.Of("Rime", augmentations: [new(HuntersFocus.SigilId, 1)]);
+        var fight = StepFights.Of("Rime", augmentations: [new(HuntersFocus.SigilId, 1)]);
 
-        f.Cast("Frost Bolt");
-        var start = f.CompletedAt("Frost Bolt");
+        fight.Cast("Frost Bolt");
+        var start = fight.CompletedAt("Frost Bolt");
 
-        f.WaitUntil(start + 8 - 0.1);
-        Assert.Equal(4 * 0.0016, f.Haste(), 1e-9);
-        f.WaitUntil(start + 8 + 0.1);
-        Assert.Equal(0, f.Haste(), 1e-9);
+        fight.WaitUntil(start + 8 - 0.1);
+        Assert.Equal(4 * 0.0016, fight.Haste(), 1e-9);
+        fight.WaitUntil(start + 8 + 0.1);
+        Assert.Equal(0, fight.Haste(), 1e-9);
     }
 
     [Fact]
     public void Another_Enemy_Loses_The_Hunters_Focus_Stacks()
     {
-        var f = StepFights.Of("Rime", enemies: 2, augmentations: [new(HuntersFocus.SigilId, 1)]);
+        var fight = StepFights.Of("Rime", enemies: 2, augmentations: [new(HuntersFocus.SigilId, 1)]);
 
-        f.Cast("Frost Bolt");
-        f.Cast("Frost Bolt");
-        f.Cast("Frost Bolt", target: f.Enemies()[1]);
+        fight.Cast("Frost Bolt");
+        fight.Cast("Frost Bolt");
+        fight.Cast("Frost Bolt", target: fight.Enemies()[1]);
 
-        Assert.Equal(4 * 0.0016, f.Haste(), 1e-9);
+        Assert.Equal(4 * 0.0016, fight.Haste(), 1e-9);
     }
 
     private static readonly AuraDef FocusedHaste =
@@ -184,15 +186,15 @@ public class SigilHuntersFocus
     [InlineData("Rime", "Sahril's Aegis", false)]
     public void Hunters_Focus_Comes_From_Targeted_Offensive_Abilities_Only(string hero, string ability, bool gives)
     {
-        var f = StepFights.Of(hero, talents: TalentsFor(ability), weaponAbilityId: WeaponAbilities.GetValueOrDefault(ability),
+        var fight = StepFights.Of(hero, talents: TalentsFor(ability), weaponAbilityId: WeaponAbilities.GetValueOrDefault(ability),
             augmentations: [new(HuntersFocus.SigilId, 1)]);
-        f.FillResources();
-        Prepare(f, ability);
-        var before = f.Stacks(FocusedHaste);
+        fight.FillResources();
+        Prepare(fight, ability);
+        var before = fight.Stacks(FocusedHaste);
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.Equal(gives ? before + 1 : before, f.Stacks(FocusedHaste));
+        Assert.Equal(gives ? before + 1 : before, fight.Stacks(FocusedHaste));
     }
 
     private static readonly Dictionary<string, int> WeaponAbilities = typeof(NaturesFury).Assembly.GetTypes()
@@ -206,14 +208,14 @@ public class SigilHuntersFocus
         _ => null,
     };
 
-    private static void Prepare(StepDriver f, string ability)
+    private static void Prepare(StepDriver fight, string ability)
     {
         switch (ability)
         {
-            case "Detonate": f.Cast("Searing Blaze"); break;
-            case "Chain Lightning": f.Cast("Thunder Call"); break;
-            case "Culling Strike": f.SetHealth(0.3); break;
-            case "Stealth Backstab" or "Stealth Skittering Blades": f.Cast("Brooding Shadows"); break;
+            case "Detonate": fight.Cast("Searing Blaze"); break;
+            case "Chain Lightning": fight.Cast("Thunder Call"); break;
+            case "Culling Strike": fight.SetHealth(0.3); break;
+            case "Stealth Backstab" or "Stealth Skittering Blades": fight.Cast("Brooding Shadows"); break;
         }
     }
 
@@ -222,13 +224,13 @@ public class SigilHuntersFocus
     {
         var listed = typeof(SigilHuntersFocus).GetMethod(nameof(Hunters_Focus_Comes_From_Targeted_Offensive_Abilities_Only))!
             .GetCustomAttributes(typeof(InlineDataAttribute), false).Cast<InlineDataAttribute>()
-            .Select(row => ((string)row.GetData(null!).First()[0], (string)row.GetData(null!).First()[1])).ToHashSet();
+            .Select(row => new HeroAbility((string)row.GetData(null!).First()[0], (string)row.GetData(null!).First()[1])).ToHashSet();
         var missing = new[] { "Ardeos", "Rime", "Elarion", "Gunde", "Mara", "Tariq" }
-            .SelectMany(hero => StepFights.Of(hero).Hero.Abilities.Select(ability => (hero, ability.Name)))
-            .Concat(WeaponAbilities.Keys.Select(name => ("Rime", name)))
-            .Where(entry => !listed.Contains(entry) && !listed.Contains(("Rime", entry.Item2)) && !listed.Contains(("Xavian", entry.Item2)))
+            .SelectMany(hero => StepFights.Of(hero).Hero.Abilities.Select(ability => new HeroAbility(hero, ability.Name)))
+            .Concat(WeaponAbilities.Keys.Select(name => new HeroAbility("Rime", name)))
+            .Where(entry => !listed.Contains(entry) && !listed.Contains(new HeroAbility("Rime", entry.Ability)) && !listed.Contains(new HeroAbility("Xavian", entry.Ability)))
             .Distinct().ToList();
 
-        Assert.True(missing.Count == 0, "not listed: " + string.Join(", ", missing));
+        Assert.True(missing.Count == 0, "not listed: " + string.Join(", ", missing.Select(entry => $"({entry.Hero}, {entry.Ability})")));
     }
 }

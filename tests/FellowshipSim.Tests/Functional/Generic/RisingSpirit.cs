@@ -19,12 +19,12 @@ public class RisingSpirit
     [InlineData("Tariq", 5)]
     public void Each_Rising_Spirit_Stack_Gives_5_Percent_Main_Stat(string hero, int stacks)
     {
-        var f = StepFights.Of(hero);
-        var plainMainStat = f.MainStat();
+        var fight = StepFights.Of(hero);
+        var plainMainStat = fight.MainStat();
 
-        f.Apply(Hero.RisingSpirit, stacks: stacks);
+        fight.Apply(Hero.RisingSpirit, stacks: stacks);
 
-        AssertRatio(1 + 0.05 * stacks, f.MainStat() / plainMainStat);
+        AssertRatio(1 + 0.05 * stacks, fight.MainStat() / plainMainStat);
     }
 
     [Theory]
@@ -36,19 +36,19 @@ public class RisingSpirit
     [InlineData("Tariq", "Skull Crusher")]
     public void Rising_Spirit_Stops_At_10_Stacks(string hero, string spender)
     {
-        var f = StepFights.Of(hero);
-        var procs = f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
-        var plainMainStat = f.MainStat();
-        f.FillResources();
-        f.Apply(Hero.RisingSpirit, stacks: 10);
+        var fight = StepFights.Of(hero);
+        var procs = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
+        var plainMainStat = fight.MainStat();
+        fight.FillResources();
+        fight.Apply(Hero.RisingSpirit, stacks: 10);
 
-        f.Cast(spender);
-        f.Wait(0.5);
+        fight.Cast(spender);
+        fight.Wait(0.5);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.True(procs.ChancesOf(Hero.SpiritRefundProc).Count > 0, "a Spirit Refund");
-        check.Equal(10, f.Stacks(Hero.RisingSpirit));
-        check.Ratio(1.5, f.MainStat() / plainMainStat);
+        check.Equal(10, fight.Stacks(Hero.RisingSpirit));
+        check.Ratio(1.5, fight.MainStat() / plainMainStat);
     }
 
     [Theory]
@@ -60,14 +60,14 @@ public class RisingSpirit
     [InlineData("Tariq")]
     public void Rising_Spirit_Lasts_10_Seconds(string hero)
     {
-        var f = StepFights.Of(hero);
+        var fight = StepFights.Of(hero);
 
-        f.Apply(Hero.RisingSpirit);
+        fight.Apply(Hero.RisingSpirit);
 
-        f.WaitUntil(10 - 0.1);
-        Assert.True(f.Has(Hero.RisingSpirit));
-        f.WaitUntil(10 + 0.1);
-        Assert.False(f.Has(Hero.RisingSpirit));
+        fight.WaitUntil(10 - 0.1);
+        Assert.True(fight.Has(Hero.RisingSpirit));
+        fight.WaitUntil(10 + 0.1);
+        Assert.False(fight.Has(Hero.RisingSpirit));
     }
 
     [Theory]
@@ -79,19 +79,19 @@ public class RisingSpirit
     [InlineData("Tariq", "Skull Crusher")]
     public void A_Further_Spirit_Refund_Adds_2_Seconds_To_Rising_Spirit(string hero, string spender)
     {
-        var f = StepFights.Of(hero);
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
-        f.Apply(Hero.RisingSpirit);
+        var fight = StepFights.Of(hero);
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
+        fight.Apply(Hero.RisingSpirit);
 
-        f.WaitUntil(4);
-        f.FillResources();
-        f.Cast(spender);
+        fight.WaitUntil(4);
+        fight.FillResources();
+        fight.Cast(spender);
 
-        using var check = new Checks(f);
-        f.WaitUntil(12 - 0.1);
-        check.Equal(2, f.Stacks(Hero.RisingSpirit));
-        f.WaitUntil(12 + 0.1);
-        check.False(f.Has(Hero.RisingSpirit));
+        using var check = new Checks(fight);
+        fight.WaitUntil(12 - 0.1);
+        check.Equal(2, fight.Stacks(Hero.RisingSpirit));
+        fight.WaitUntil(12 + 0.1);
+        check.False(fight.Has(Hero.RisingSpirit));
     }
 
     [Theory]
@@ -103,22 +103,22 @@ public class RisingSpirit
     [InlineData("Tariq", "Skull Crusher")]
     public void Rising_Spirit_Lasts_At_Most_20_Seconds(string hero, string spender)
     {
-        var f = StepFights.Of(hero);
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
+        var fight = StepFights.Of(hero);
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
 
-        f.FillResources();
-        f.Cast(spender);
-        var firstCast = f.CompletedAt(spender);
-        while (f.Now.TotalSeconds < firstCast + 19)
+        fight.FillResources();
+        fight.Cast(spender);
+        var firstCast = fight.CompletedAt(spender);
+        while (fight.Now.TotalSeconds < firstCast + 19)
         {
-            f.FillResources();
-            f.CastWhenReady(spender);
+            fight.FillResources();
+            fight.CastWhenReady(spender);
         }
 
-        using var check = new Checks(f);
-        f.WaitUntil(firstCast + 20 - 0.1);
-        check.True(f.Has(Hero.RisingSpirit));
-        f.WaitUntil(firstCast + 20 + 0.1);
-        check.False(f.Has(Hero.RisingSpirit));
+        using var check = new Checks(fight);
+        fight.WaitUntil(firstCast + 20 - 0.1);
+        check.True(fight.Has(Hero.RisingSpirit));
+        fight.WaitUntil(firstCast + 20 + 0.1);
+        check.False(fight.Has(Hero.RisingSpirit));
     }
 }

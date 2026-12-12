@@ -12,7 +12,9 @@ public class GlyphMysticHealing
 {
     private const double Raised = 1 + 0.012 * 30 / 3;
 
-    private static (SimulationContext Ctx, Hero Hero, List<double> Heals) Fight(string heroName, int rank)
+    private readonly record struct HealingFight(SimulationContext Context, Hero Hero, List<double> Heals);
+
+    private static HealingFight Fight(string heroName, int rank)
     {
         var build = new CharacterBuild { Hero = heroName, PrimaryStat = 200, Stamina = 500, Glyphs = [.. StepFights.Ranked(TheMystic.GlyphId, rank)] };
         var hero = StatPins.Import(build, spirit: 0.3);
@@ -23,7 +25,7 @@ public class GlyphMysticHealing
         hero.BeginFight(ctx);
         var heals = new List<double>();
         hero.OnHealingDone += (done, _, _, _) => heals.Add(done.Raw);
-        return (ctx, hero, heals);
+        return new HealingFight(ctx, hero, heals);
     }
 
     private static double Ratio(string hero, Func<SimulationContext, Hero, List<double>, double> value)
@@ -46,7 +48,7 @@ public class GlyphMysticHealing
     [InlineData("Xavian", "Brilliant Flash", Raised)]
     public void The_Mystic_Raises_The_Heals_Of_Power_Abilities_Alone(string hero, string ability, double ratio)
     {
-        Ability Of(Hero h) => h.Abilities.Single(a => a.Name == ability);
+        Ability Of(Hero candidate) => candidate.Abilities.Single(a => a.Name == ability);
         AssertRatio(ratio, Ratio(hero, (ctx, h, _) => Of(h).Heal(ctx, ctx.HeroMember, 1.0).Raw));
         AssertRatio(ratio, Ratio(hero, (ctx, h, _) => Of(h).HealAmount(ctx, ctx.HeroMember, 100).Raw));
         AssertRatio(ratio, Ratio(hero, (ctx, h, _) => Of(h).HealHealthShare(ctx, ctx.HeroMember, 0.05).Raw));

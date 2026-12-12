@@ -16,14 +16,14 @@ public class MaraHasteBreakpoints
     {
         double duration = 12 + 3 * points;
         var tick = 3 / (1 + haste);
-        var f = StepFights.Mara(haste: haste).WithoutDamageSpread();
-        f.Set(Mara.ComboPoints, points);
+        var fight = StepFights.Mara(haste: haste).WithoutDamageSpread();
+        fight.Set(Mara.ComboPoints, points);
 
-        f.Cast<HemorrhagingStrike>();
-        f.Wait(duration + 5);
-        var ticks = f.Damage("Hemorrhage");
+        fight.Cast<HemorrhagingStrike>();
+        fight.Wait(duration + 5);
+        var ticks = fight.Damage("Hemorrhage");
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(FullTicks(duration, tick) + PartialTick(duration, tick, 0.1), ticks.Count);
         check.Equal(duration * (1 + haste) / 3, ticks.Sum(t => t.Value) / ticks[0].Value, 0.01);
     }
@@ -36,14 +36,14 @@ public class MaraHasteBreakpoints
     public void Seething_Poison_Ticks_Floor_Of_60_Over_Period_Times_1_Plus_Haste_Plus_A_Partial(double haste)
     {
         var tick = 2 / (1 + haste);
-        var f = StepFights.Mara(haste: haste);
+        var fight = StepFights.Mara(haste: haste);
 
-        f.Cast<BroodingShadows>();
-        f.Cast<WidowsBite>();
+        fight.Cast<BroodingShadows>();
+        fight.Cast<WidowsBite>();
 
-        f.Wait(65);
+        fight.Wait(65);
 
-        Assert.Equal(FullTicks(60, tick) + PartialTick(60, tick, 0.1), f.Damage("Seething Poison").Count);
+        Assert.Equal(FullTicks(60, tick) + PartialTick(60, tick, 0.1), fight.Damage("Seething Poison").Count);
     }
 
     [Fact]
@@ -52,11 +52,11 @@ public class MaraHasteBreakpoints
         var rolls = new List<DurationRoll>();
         for (var seed = 1; seed <= 20; seed++)
         {
-            var f = StepFights.Mara(seed: seed);
-            var durations = f.ForceDurations(_ => null);
+            var fight = StepFights.Mara(seed: seed);
+            var durations = fight.ForceDurations(_ => null);
 
-            f.Cast<BroodingShadows>();
-            f.Cast<StealthSkitteringBlades>();
+            fight.Cast<BroodingShadows>();
+            fight.Cast<StealthSkitteringBlades>();
 
             rolls.AddRange(durations.Rolls);
         }
@@ -81,16 +81,16 @@ public class MaraHasteBreakpoints
     public void Volatile_Poison_Ticks_Floor_Of_Duration_Over_Period_Plus_A_Partial(double duration, double haste)
     {
         var period = duration / 6 / (1 + haste);
-        var f = StepFights.Mara(haste: haste);
-        f.ForceDurations(_ => duration);
+        var fight = StepFights.Mara(haste: haste);
+        fight.ForceDurations(_ => duration);
 
-        f.Cast<BroodingShadows>();
-        f.Cast<StealthSkitteringBlades>();
+        fight.Cast<BroodingShadows>();
+        fight.Cast<StealthSkitteringBlades>();
 
-        f.Wait(10);
+        fight.Wait(10);
 
-        using var check = new Checks(f);
-        check.Equal(FullTicks(duration, period) + PartialTick(duration, period, 0.1), f.Ticks(VolatilePoison.EffectId).Count);
-        check.Equal(1, f.Ticks(VolatilePoison.EruptionEffectId).Count);
+        using var check = new Checks(fight);
+        check.Equal(FullTicks(duration, period) + PartialTick(duration, period, 0.1), fight.Ticks(VolatilePoison.EffectId).Count);
+        check.Equal(1, fight.Ticks(VolatilePoison.EruptionEffectId).Count);
     }
 }

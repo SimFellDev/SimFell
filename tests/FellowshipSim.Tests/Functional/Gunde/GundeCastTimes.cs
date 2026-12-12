@@ -25,11 +25,11 @@ public class GundeCastTimes
     [InlineData("Rupture", 0.5)]
     public void Takes_The_1_5_Second_Global_Cooldown_Over_1_Plus_Haste(string ability, double haste)
     {
-        var f = StepFights.Gunde(haste: haste);
+        var fight = StepFights.Gunde(haste: haste);
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        AssertSeconds(1.5 / (1 + haste), f.Seconds());
+        AssertSeconds(1.5 / (1 + haste), fight.Seconds());
     }
 
     [Theory]
@@ -43,11 +43,11 @@ public class GundeCastTimes
     [InlineData("Attack")]
     public void Off_Global_Cooldown_Abilities_Take_No_Time(string ability)
     {
-        var f = StepFights.Gunde(haste: 0.2);
-        f.Apply(OwedInBlood.Buff, stacks: 1);
+        var fight = StepFights.Gunde(haste: 0.2);
+        fight.Apply(OwedInBlood.Buff, stacks: 1);
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.Equal(0, f.Seconds());
+        Assert.Equal(0, fight.Seconds());
     }
 }

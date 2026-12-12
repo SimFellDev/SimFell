@@ -10,80 +10,80 @@ public class ArdeosEngulfingFlamesDuration
     [InlineData(true)]
     public void Engulfing_Flames_Lasts_9_Seconds(bool afterFireBall)
     {
-        var f = StepFights.Ardeos();
+        var fight = StepFights.Ardeos();
 
-        if (afterFireBall) f.Cast<FireBall>();
+        if (afterFireBall) fight.Cast<FireBall>();
 
-        f.Cast<EngulfingFlames>();
-        var end = f.CompletedAt("Engulfing Flames") + 9.0;
+        fight.Cast<EngulfingFlames>();
+        var end = fight.CompletedAt("Engulfing Flames") + 9.0;
 
-        f.WaitUntil(end - 0.1);
-        Assert.True(f.HasDebuff("Engulfing Flames"));
-        f.WaitUntil(end + 0.1);
-        Assert.False(f.HasDebuff("Engulfing Flames"));
+        fight.WaitUntil(end - 0.1);
+        Assert.True(fight.HasDebuff("Engulfing Flames"));
+        fight.WaitUntil(end + 0.1);
+        Assert.False(fight.HasDebuff("Engulfing Flames"));
     }
 
     [Fact]
     public void Undying_Flame_Makes_Engulfing_Flames_Last_12_Seconds()
     {
-        var f = StepFights.Ardeos(talents: [UndyingFlame.TalentId]);
+        var fight = StepFights.Ardeos(talents: [UndyingFlame.TalentId]);
 
-        f.Cast<EngulfingFlames>();
-        var end = f.CompletedAt("Engulfing Flames") + 12.0;
+        fight.Cast<EngulfingFlames>();
+        var end = fight.CompletedAt("Engulfing Flames") + 12.0;
 
-        f.WaitUntil(end - 0.1);
-        Assert.True(f.HasDebuff("Engulfing Flames"));
-        f.WaitUntil(end + 0.1);
-        Assert.False(f.HasDebuff("Engulfing Flames"));
+        fight.WaitUntil(end - 0.1);
+        Assert.True(fight.HasDebuff("Engulfing Flames"));
+        fight.WaitUntil(end + 0.1);
+        Assert.False(fight.HasDebuff("Engulfing Flames"));
     }
 
     [Fact]
     public void With_Slow_Burn_A_Fire_Ball_Cast_Before_Engulfing_Flames_Makes_It_Last_11_5_Seconds()
     {
-        var f = StepFights.Ardeos(talents: [SlowBurn.TalentId]);
+        var fight = StepFights.Ardeos(talents: [SlowBurn.TalentId]);
 
-        f.Cast<FireBall>();
+        fight.Cast<FireBall>();
 
-        f.Cast<EngulfingFlames>();
-        var end = f.CompletedAt("Engulfing Flames") + 11.5;
+        fight.Cast<EngulfingFlames>();
+        var end = fight.CompletedAt("Engulfing Flames") + 11.5;
 
-        f.WaitUntil(end - 0.05);
-        Assert.True(f.HasDebuff("Engulfing Flames"));
-        f.WaitUntil(end + 0.05);
-        Assert.False(f.HasDebuff("Engulfing Flames"));
+        fight.WaitUntil(end - 0.05);
+        Assert.True(fight.HasDebuff("Engulfing Flames"));
+        fight.WaitUntil(end + 0.05);
+        Assert.False(fight.HasDebuff("Engulfing Flames"));
     }
 
     [Fact]
     public void With_Slow_Burn_A_Fire_Ball_Cast_After_Engulfing_Flames_Makes_It_Last_11_Seconds()
     {
-        var f = StepFights.Ardeos(talents: [SlowBurn.TalentId]);
+        var fight = StepFights.Ardeos(talents: [SlowBurn.TalentId]);
 
-        f.Cast<EngulfingFlames>();
-        var end = f.CompletedAt("Engulfing Flames") + 11.0;
-        f.WaitUntil(1.75);
-        f.Cast<FireBall>();
+        fight.Cast<EngulfingFlames>();
+        var end = fight.CompletedAt("Engulfing Flames") + 11.0;
+        fight.WaitUntil(1.75);
+        fight.Cast<FireBall>();
 
-        f.WaitUntil(end - 0.05);
-        Assert.True(f.HasDebuff("Engulfing Flames"));
-        f.WaitUntil(end + 0.05);
-        Assert.False(f.HasDebuff("Engulfing Flames"));
+        fight.WaitUntil(end - 0.05);
+        Assert.True(fight.HasDebuff("Engulfing Flames"));
+        fight.WaitUntil(end + 0.05);
+        Assert.False(fight.HasDebuff("Engulfing Flames"));
     }
 
     [Fact]
     public void Slow_Burn_And_Wildfire_Make_Engulfing_Flames_Last_12_5_Seconds()
     {
-        var f = StepFights.Ardeos(talents: [SlowBurn.TalentId]);
+        var fight = StepFights.Ardeos(talents: [SlowBurn.TalentId]);
 
-        f.Cast<FireBall>();
-        f.WaitUntil(1.75);
+        fight.Cast<FireBall>();
+        fight.WaitUntil(1.75);
 
-        f.Cast<EngulfingFlames>();
-        var end = f.CompletedAt("Engulfing Flames") + 12.5;
-        f.Cast<Wildfire>();
+        fight.Cast<EngulfingFlames>();
+        var end = fight.CompletedAt("Engulfing Flames") + 12.5;
+        fight.Cast<Wildfire>();
 
-        f.WaitUntil(end - 0.05);
-        Assert.True(f.HasDebuff("Engulfing Flames"));
-        f.WaitUntil(end + 0.05);
-        Assert.False(f.HasDebuff("Engulfing Flames"));
+        fight.WaitUntil(end - 0.05);
+        Assert.True(fight.HasDebuff("Engulfing Flames"));
+        fight.WaitUntil(end + 0.05);
+        Assert.False(fight.HasDebuff("Engulfing Flames"));
     }
 }

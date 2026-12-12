@@ -4,17 +4,17 @@ namespace FellowshipSim.Tests.Functional;
 
 public static class GundeRend
 {
-    public static double Dealt(StepDriver f, EnemyTarget? enemy = null)
+    public static double Dealt(StepDriver fight, EnemyTarget? enemy = null)
     {
-        f.Wait(40);
-        return f.Damage("Rend").Where(tick => tick.Target == (enemy ?? f.Enemy).Name).Sum(tick => tick.Value);
+        fight.Wait(40);
+        return fight.Damage("Rend").Where(tick => tick.Target == (enemy ?? fight.Enemy).Name).Sum(tick => tick.Value);
     }
 
     public static double Of(Action<StepDriver> casts, int[]? talents = null)
     {
-        var f = StepFights.Gunde(talents: talents).WithoutDamageSpread();
-        casts(f);
-        return Dealt(f);
+        var fight = StepFights.Gunde(talents: talents).WithoutDamageSpread();
+        casts(fight);
+        return Dealt(fight);
     }
 
     public static double Added(Action<StepDriver> before, Action<StepDriver> ability, out StepDriver withAbility, int[]? talents = null)

@@ -9,9 +9,9 @@ public class AspectVisionsOfGrandeur
 {
     private static StepDriver Fight(string hero, int weaponId, int rank)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: StepFights.Ranked(VisionsOfGrandeur.AspectId, rank));
-        f.Set(Hero.SpiritPoints, 0);
-        return f;
+        var fight = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: StepFights.Ranked(VisionsOfGrandeur.AspectId, rank));
+        fight.Set(Hero.SpiritPoints, 0);
+        return fight;
     }
 
     [Theory]
@@ -59,28 +59,28 @@ public class AspectVisionsOfGrandeur
     public void Visions_Of_Grandeur_Ultimate_Takes_A_Share_Off_The_Weapon_Abilitys_Cooldown(string hero, string ultimate, int weaponId,
         string weapon, double cooldown, int rank, double share)
     {
-        var f = Fight(hero, weaponId, rank);
+        var fight = Fight(hero, weaponId, rank);
 
-        f.Cast(weapon);
-        f.FillResources();
-        f.Cast(ultimate);
-        var end = f.CompletedAt(weapon) + cooldown * (1 - share);
+        fight.Cast(weapon);
+        fight.FillResources();
+        fight.Cast(ultimate);
+        var end = fight.CompletedAt(weapon) + cooldown * (1 - share);
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(weapon));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(weapon));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(weapon));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(weapon));
     }
 
     [Fact]
     public void Visions_Of_Grandeur_Rank_4_Ultimate_Makes_The_Weapon_Ability_Ready()
     {
-        var f = Fight("Rime", Chronoshift.AbilityId, rank: 4);
+        var fight = Fight("Rime", Chronoshift.AbilityId, rank: 4);
 
-        f.Cast("Chronoshift");
-        f.FillResources();
-        f.Cast("Wrath of Winter");
+        fight.Cast("Chronoshift");
+        fight.FillResources();
+        fight.Cast("Wrath of Winter");
 
-        Assert.True(f.IsReady("Chronoshift"));
+        Assert.True(fight.IsReady("Chronoshift"));
     }
 }

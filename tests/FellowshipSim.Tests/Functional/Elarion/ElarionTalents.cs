@@ -7,19 +7,19 @@ public class ElarionTalents
 {
     private static double PlainMultishotArrow()
     {
-        var f = StepFights.Elarion().WithoutDamageSpread();
+        var fight = StepFights.Elarion().WithoutDamageSpread();
 
-        f.Cast<Multishot>();
-        return f.Damage<Multishot>().First().Value;
+        fight.Cast<Multishot>();
+        return fight.Damage<Multishot>().First().Value;
     }
 
     private static List<StepEvent> EmpoweredMultishotArrows(params int[] talents)
     {
-        var f = StepFights.Elarion(talents: talents).WithoutDamageSpread();
+        var fight = StepFights.Elarion(talents: talents).WithoutDamageSpread();
 
-        f.Cast<SkystridersSupremacy>();
-        f.Cast<Multishot>();
-        return f.Damage<Multishot>();
+        fight.Cast<SkystridersSupremacy>();
+        fight.Cast<Multishot>();
+        return fight.Damage<Multishot>();
     }
 
     [Fact]
@@ -45,17 +45,17 @@ public class ElarionTalents
     [Fact]
     public void Impending_Heartseeker_Is_Used_Up_By_One_Barrage()
     {
-        var f = StepFights.Elarion().WithoutDamageSpread();
-        f.Apply(ImpendingHeartseeker.Buff);
+        var fight = StepFights.Elarion().WithoutDamageSpread();
+        fight.Apply(ImpendingHeartseeker.Buff);
 
-        f.Cast<HeartseekerBarrage>();
+        fight.Cast<HeartseekerBarrage>();
 
-        using var check = new Checks(f);
-        check.False(f.Has(ImpendingHeartseeker.Buff));
+        using var check = new Checks(fight);
+        check.False(fight.Has(ImpendingHeartseeker.Buff));
 
-        f.ResetCooldown<HeartseekerBarrage>();
-        f.Cast<HeartseekerBarrage>();
-        var secondArrows = f.Damage<HeartseekerBarrage>().Skip(10).ToList();
+        fight.ResetCooldown<HeartseekerBarrage>();
+        fight.Cast<HeartseekerBarrage>();
+        var secondArrows = fight.Damage<HeartseekerBarrage>().Skip(10).ToList();
         check.Equal(10, secondArrows.Count);
         for (var i = 1; i < secondArrows.Count; i++) check.Ratio(1.0, secondArrows[i].Value / secondArrows[0].Value, what: $"arrow {i + 1}");
     }
@@ -63,13 +63,13 @@ public class ElarionTalents
     [Fact]
     public void Impending_Heartseeker_Lasts_15_Seconds()
     {
-        var f = StepFights.Elarion();
-        f.Apply(ImpendingHeartseeker.Buff);
+        var fight = StepFights.Elarion();
+        fight.Apply(ImpendingHeartseeker.Buff);
 
-        f.WaitUntil(14.9);
-        Assert.True(f.Has(ImpendingHeartseeker.Buff));
-        f.WaitUntil(15.1);
-        Assert.False(f.Has(ImpendingHeartseeker.Buff));
+        fight.WaitUntil(14.9);
+        Assert.True(fight.Has(ImpendingHeartseeker.Buff));
+        fight.WaitUntil(15.1);
+        Assert.False(fight.Has(ImpendingHeartseeker.Buff));
     }
 
     [Fact]
@@ -98,33 +98,33 @@ public class ElarionTalents
     [Fact]
     public void The_Barrage_Resets_And_Impending_Heartseeker_Starts_When_The_Celestial_Shot_Hits()
     {
-        var f = StepFights.Elarion(talents: [ImpendingHeartseeker.TalentId]);
-        f.Cast<HeartseekerBarrage>();
-        f.Apply(CelestialShot.Impetus);
+        var fight = StepFights.Elarion(talents: [ImpendingHeartseeker.TalentId]);
+        fight.Cast<HeartseekerBarrage>();
+        fight.Apply(CelestialShot.Impetus);
 
-        f.Cast<CelestialShot>();
-        f.Wait(1.0);
-        var hit = f.Damage<CelestialShot>().Single().Time.TotalSeconds;
+        fight.Cast<CelestialShot>();
+        fight.Wait(1.0);
+        var hit = fight.Damage<CelestialShot>().Single().Time.TotalSeconds;
 
-        using var check = new Checks(f);
-        check.True(f.IsReady<HeartseekerBarrage>());
-        f.WaitUntil(hit + 15.0 - 0.1);
-        check.True(f.Has(ImpendingHeartseeker.Buff));
-        f.WaitUntil(hit + 15.0 + 0.1);
-        check.False(f.Has(ImpendingHeartseeker.Buff));
+        using var check = new Checks(fight);
+        check.True(fight.IsReady<HeartseekerBarrage>());
+        fight.WaitUntil(hit + 15.0 - 0.1);
+        check.True(fight.Has(ImpendingHeartseeker.Buff));
+        fight.WaitUntil(hit + 15.0 + 0.1);
+        check.False(fight.Has(ImpendingHeartseeker.Buff));
     }
 
     [Fact]
     public void Fusillade_Adds_20_Percent_Crit_Chance_To_Heartseeker_Barrage_Only()
     {
-        var f = StepFights.Elarion(crit: 0.15, talents: [Fusillade.TalentId]);
+        var fight = StepFights.Elarion(crit: 0.15, talents: [Fusillade.TalentId]);
 
-        f.Cast<FocusedShot>();
-        f.Cast<HeartseekerBarrage>();
+        fight.Cast<FocusedShot>();
+        fight.Cast<HeartseekerBarrage>();
 
-        using var check = new Checks(f);
-        check.Equal(0.15, f.Damage<FocusedShot>().First().CritChance);
-        check.Equal(0.35, f.Damage<HeartseekerBarrage>().First().CritChance);
+        using var check = new Checks(fight);
+        check.Equal(0.15, fight.Damage<FocusedShot>().First().CritChance);
+        check.Equal(0.35, fight.Damage<HeartseekerBarrage>().First().CritChance);
     }
 
     [Theory]
@@ -134,14 +134,14 @@ public class ElarionTalents
     [InlineData(true, 3, 1)]
     public void Piercing_Seekers_Makes_Each_Barrage_Arrow_Ricochet_To_1_More_Enemy(bool piercing, int enemies, int ricochetsPerArrow)
     {
-        var f = StepFights.Elarion(enemies: enemies, talents: piercing ? [PiercingSeekers.TalentId] : []);
+        var fight = StepFights.Elarion(enemies: enemies, talents: piercing ? [PiercingSeekers.TalentId] : []);
 
-        f.Cast<HeartseekerBarrage>();
-        f.Wait(0.5);
-        var hits = f.Damage<HeartseekerBarrage>();
-        var arrows = hits.Count(hit => hit.Target == f.Enemy.Name);
+        fight.Cast<HeartseekerBarrage>();
+        fight.Wait(0.5);
+        var hits = fight.Damage<HeartseekerBarrage>();
+        var arrows = hits.Count(hit => hit.Target == fight.Enemy.Name);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(10, arrows);
         check.Equal(arrows * ricochetsPerArrow, hits.Count - arrows, what: "ricochets");
     }
@@ -149,14 +149,14 @@ public class ElarionTalents
     [Fact]
     public void Piercing_Seekers_Ricochets_Deal_70_Percent_Of_The_Arrow()
     {
-        var f = StepFights.Elarion(enemies: 2, talents: [PiercingSeekers.TalentId]).WithoutDamageSpread();
+        var fight = StepFights.Elarion(enemies: 2, talents: [PiercingSeekers.TalentId]).WithoutDamageSpread();
 
-        f.Cast<HeartseekerBarrage>();
-        f.Wait(0.5);
-        var arrows = f.Damage<HeartseekerBarrage>().Where(hit => hit.Target == f.Enemy.Name).ToList();
-        var ricochets = f.Damage<HeartseekerBarrage>().Where(hit => hit.Target != f.Enemy.Name).ToList();
+        fight.Cast<HeartseekerBarrage>();
+        fight.Wait(0.5);
+        var arrows = fight.Damage<HeartseekerBarrage>().Where(hit => hit.Target == fight.Enemy.Name).ToList();
+        var ricochets = fight.Damage<HeartseekerBarrage>().Where(hit => hit.Target != fight.Enemy.Name).ToList();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(arrows.Count, ricochets.Count);
         for (var k = 0; k < ricochets.Count; k++) check.Ratio(0.7, ricochets[k].Value / arrows[k].Value, what: $"ricochet {k + 1}");
     }
@@ -166,11 +166,11 @@ public class ElarionTalents
     [InlineData(true, 0.5)]
     public void Lunar_Fury_Doubles_Heartseeker_Barrages_Salvo_Chance(bool lunarFury, double chance)
     {
-        var f = StepFights.Elarion(talents: lunarFury ? [LunarFury.TalentId] : []);
-        var procs = f.ForceProcs(key => key == LunarlightSalvo.ProcKey ? false : null);
-        f.Apply(LunarlightMark.Debuff, stacks: 1, on: f.Enemy);
+        var fight = StepFights.Elarion(talents: lunarFury ? [LunarFury.TalentId] : []);
+        var procs = fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? false : null);
+        fight.Apply(LunarlightMark.Debuff, stacks: 1, on: fight.Enemy);
 
-        f.Cast<HeartseekerBarrage>();
+        fight.Cast<HeartseekerBarrage>();
 
         Assert.Equal(chance, procs.ChancesOf(LunarlightSalvo.ProcKey)[0], 1e-9);
     }
@@ -221,19 +221,19 @@ public class ElarionTalents
     [Fact]
     public void Final_Crescendo_Makes_Every_3rd_Highwind_Arrow_Deal_Double_And_Strike_9_Enemies()
     {
-        var f = StepFights.Elarion(enemies: 10, talents: [FinalCrescendo.TalentId]).WithoutDamageSpread();
+        var fight = StepFights.Elarion(enemies: 10, talents: [FinalCrescendo.TalentId]).WithoutDamageSpread();
         var hitsPerCast = new List<int>();
 
         for (var i = 0; i < 3; i++)
         {
-            var before = f.Damage<HighwindArrow>().Count;
-            f.Cast<HighwindArrow>();
-            f.Wait(1.0);
-            hitsPerCast.Add(f.Damage<HighwindArrow>().Count - before);
+            var before = fight.Damage<HighwindArrow>().Count;
+            fight.Cast<HighwindArrow>();
+            fight.Wait(1.0);
+            hitsPerCast.Add(fight.Damage<HighwindArrow>().Count - before);
         }
-        var hits = f.Damage<HighwindArrow>();
+        var hits = fight.Damage<HighwindArrow>();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(3, hitsPerCast[0]);
         check.Equal(3, hitsPerCast[1]);
         check.Equal(9, hitsPerCast[2]);
@@ -243,15 +243,15 @@ public class ElarionTalents
     [Fact]
     public void Final_Crescendo_Starts_Again_After_The_Empowered_Arrow()
     {
-        var f = StepFights.Elarion(talents: [FinalCrescendo.TalentId]);
+        var fight = StepFights.Elarion(talents: [FinalCrescendo.TalentId]);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         for (var i = 0; i < 3; i++)
         {
-            check.Equal(i, f.Stacks(FinalCrescendo.Buff), what: $"stacks before cast {i + 1}");
-            f.Cast<HighwindArrow>();
+            check.Equal(i, fight.Stacks(FinalCrescendo.Buff), what: $"stacks before cast {i + 1}");
+            fight.Cast<HighwindArrow>();
         }
-        check.Equal(0, f.Stacks(FinalCrescendo.Buff));
+        check.Equal(0, fight.Stacks(FinalCrescendo.Buff));
     }
 
     [Fact]
@@ -282,103 +282,103 @@ public class ElarionTalents
     [InlineData(3, 0)]
     public void Strikers_Aim_Gives_2_Percent_Expertise_Per_Ricochet_That_Finds_No_Enemy(int enemies, int stacks)
     {
-        var f = StepFights.Elarion(enemies: enemies, talents: [StrikersAim.TalentId]);
-        var expertiseBefore = f.Expertise();
+        var fight = StepFights.Elarion(enemies: enemies, talents: [StrikersAim.TalentId]);
+        var expertiseBefore = fight.Expertise();
 
-        f.Cast<HighwindArrow>();
-        f.Wait(0.5);
+        fight.Cast<HighwindArrow>();
+        fight.Wait(0.5);
 
-        using var check = new Checks(f);
-        check.Equal(stacks, f.Stacks(StrikersAim.Buff));
-        check.Equal(0.02 * stacks, f.Expertise() - expertiseBefore);
+        using var check = new Checks(fight);
+        check.Equal(stacks, fight.Stacks(StrikersAim.Buff));
+        check.Equal(0.02 * stacks, fight.Expertise() - expertiseBefore);
     }
 
     [Fact]
     public void Strikers_Aim_Gives_A_Stack_For_Each_Of_Final_Crescendos_8_Ricochets()
     {
-        var f = StepFights.Elarion(talents: [StrikersAim.TalentId, FinalCrescendo.TalentId]);
-        f.Apply(FinalCrescendo.Buff, stacks: 2);
-        var expertiseBefore = f.Expertise();
+        var fight = StepFights.Elarion(talents: [StrikersAim.TalentId, FinalCrescendo.TalentId]);
+        fight.Apply(FinalCrescendo.Buff, stacks: 2);
+        var expertiseBefore = fight.Expertise();
 
-        f.Cast<HighwindArrow>();
-        f.Wait(0.5);
+        fight.Cast<HighwindArrow>();
+        fight.Wait(0.5);
 
-        using var check = new Checks(f);
-        check.Equal(8, f.Stacks(StrikersAim.Buff));
-        check.Equal(0.16, f.Expertise() - expertiseBefore);
+        using var check = new Checks(fight);
+        check.Equal(8, fight.Stacks(StrikersAim.Buff));
+        check.Equal(0.16, fight.Expertise() - expertiseBefore);
     }
 
     [Fact]
     public void Strikers_Aim_Loses_1_Stack_Every_2_Seconds()
     {
-        var f = StepFights.Elarion(talents: [StrikersAim.TalentId]);
+        var fight = StepFights.Elarion(talents: [StrikersAim.TalentId]);
 
-        f.Cast<HighwindArrow>();
-        f.Wait(0.5);
-        var gained = f.Damage<HighwindArrow>().Single().Time.TotalSeconds;
+        fight.Cast<HighwindArrow>();
+        fight.Wait(0.5);
+        var gained = fight.Damage<HighwindArrow>().Single().Time.TotalSeconds;
 
-        using var check = new Checks(f);
-        f.WaitUntil(gained + 2.0 - 0.1);
-        check.Equal(2, f.Stacks(StrikersAim.Buff));
-        f.WaitUntil(gained + 2.0 + 0.1);
-        check.Equal(1, f.Stacks(StrikersAim.Buff));
-        f.WaitUntil(gained + 4.0 - 0.1);
-        check.Equal(1, f.Stacks(StrikersAim.Buff));
-        f.WaitUntil(gained + 4.0 + 0.1);
-        check.Equal(0, f.Stacks(StrikersAim.Buff));
+        using var check = new Checks(fight);
+        fight.WaitUntil(gained + 2.0 - 0.1);
+        check.Equal(2, fight.Stacks(StrikersAim.Buff));
+        fight.WaitUntil(gained + 2.0 + 0.1);
+        check.Equal(1, fight.Stacks(StrikersAim.Buff));
+        fight.WaitUntil(gained + 4.0 - 0.1);
+        check.Equal(1, fight.Stacks(StrikersAim.Buff));
+        fight.WaitUntil(gained + 4.0 + 0.1);
+        check.Equal(0, fight.Stacks(StrikersAim.Buff));
     }
 
     [Fact]
     public void Strikers_Aim_Is_Not_Reapplied_When_The_Missed_Ricochets_Do_Not_Exceed_The_Stacks()
     {
-        var f = StepFights.Elarion(haste: 0.5, talents: [StrikersAim.TalentId]);
+        var fight = StepFights.Elarion(haste: 0.5, talents: [StrikersAim.TalentId]);
 
-        f.Cast<HighwindArrow>();
-        f.Cast<HighwindArrow>();
-        f.Wait(0.5);
-        var arrows = f.Damage<HighwindArrow>();
+        fight.Cast<HighwindArrow>();
+        fight.Cast<HighwindArrow>();
+        fight.Wait(0.5);
+        var arrows = fight.Damage<HighwindArrow>();
         var firstGained = arrows[0].Time.TotalSeconds;
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.True(arrows[1].Time.TotalSeconds < firstGained + 2.0, "the second arrow lands before a stack goes");
-        f.WaitUntil(firstGained + 2.0 - 0.1);
-        check.Equal(2, f.Stacks(StrikersAim.Buff));
-        f.WaitUntil(firstGained + 2.0 + 0.1);
-        check.Equal(1, f.Stacks(StrikersAim.Buff));
+        fight.WaitUntil(firstGained + 2.0 - 0.1);
+        check.Equal(2, fight.Stacks(StrikersAim.Buff));
+        fight.WaitUntil(firstGained + 2.0 + 0.1);
+        check.Equal(1, fight.Stacks(StrikersAim.Buff));
     }
 
     [Fact]
     public void Strikers_Aim_Is_Reapplied_When_The_Missed_Ricochets_Exceed_The_Stacks()
     {
-        var f = StepFights.Elarion(haste: 0.5, talents: [StrikersAim.TalentId]);
+        var fight = StepFights.Elarion(haste: 0.5, talents: [StrikersAim.TalentId]);
 
-        f.Cast<HighwindArrow>();
-        f.WaitUntil(f.Damage<HighwindArrow>().Single().Time.TotalSeconds + 2.1);
-        f.Cast<HighwindArrow>();
-        f.Wait(0.5);
-        var secondGained = f.Damage<HighwindArrow>()[1].Time.TotalSeconds;
+        fight.Cast<HighwindArrow>();
+        fight.WaitUntil(fight.Damage<HighwindArrow>().Single().Time.TotalSeconds + 2.1);
+        fight.Cast<HighwindArrow>();
+        fight.Wait(0.5);
+        var secondGained = fight.Damage<HighwindArrow>()[1].Time.TotalSeconds;
 
-        using var check = new Checks(f);
-        check.Equal(2, f.Stacks(StrikersAim.Buff));
-        f.WaitUntil(secondGained + 2.0 - 0.1);
-        check.Equal(2, f.Stacks(StrikersAim.Buff));
-        f.WaitUntil(secondGained + 2.0 + 0.1);
-        check.Equal(1, f.Stacks(StrikersAim.Buff));
+        using var check = new Checks(fight);
+        check.Equal(2, fight.Stacks(StrikersAim.Buff));
+        fight.WaitUntil(secondGained + 2.0 - 0.1);
+        check.Equal(2, fight.Stacks(StrikersAim.Buff));
+        fight.WaitUntil(secondGained + 2.0 + 0.1);
+        check.Equal(1, fight.Stacks(StrikersAim.Buff));
     }
 
     [Fact]
     public void Fervent_Supremacy_Gives_4_Empowered_Multishots_One_Used_By_Each()
     {
-        var f = StepFights.Elarion(talents: [FerventSupremacy.TalentId]);
+        var fight = StepFights.Elarion(talents: [FerventSupremacy.TalentId]);
 
-        f.Cast<SkystridersSupremacy>();
+        fight.Cast<SkystridersSupremacy>();
 
-        using var check = new Checks(f);
-        check.Equal(4, f.Stacks(FerventSupremacy.Buff));
+        using var check = new Checks(fight);
+        check.Equal(4, fight.Stacks(FerventSupremacy.Buff));
         foreach (var left in new[] { 3, 2, 1, 0 })
         {
-            f.Cast<Multishot>();
-            check.Equal(left, f.Stacks(FerventSupremacy.Buff), what: $"charges after a Multishot, {left} expected");
+            fight.Cast<Multishot>();
+            check.Equal(left, fight.Stacks(FerventSupremacy.Buff), what: $"charges after a Multishot, {left} expected");
         }
     }
 
@@ -414,21 +414,21 @@ public class ElarionTalents
     public void A_Supremacy_Empowers_A_Multishot_Before_A_Focused_Expanse_Charge(bool fervent)
     {
         int[] talents = fervent ? [FocusedExpanse.TalentId, FerventSupremacy.TalentId] : [FocusedExpanse.TalentId];
-        var f = StepFights.Elarion(talents: talents);
-        f.Apply(FocusedExpanse.Buff);
-        f.Cast<SkystridersSupremacy>();
+        var fight = StepFights.Elarion(talents: talents);
+        fight.Apply(FocusedExpanse.Buff);
+        fight.Cast<SkystridersSupremacy>();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         for (var i = 0; i < (fervent ? 4 : 1); i++)
         {
-            f.Cast<Multishot>();
-            check.Equal(1, f.Stacks(FocusedExpanse.Buff), what: $"Focused Expanse charges after Multishot {i + 1}");
+            fight.Cast<Multishot>();
+            check.Equal(1, fight.Stacks(FocusedExpanse.Buff), what: $"Focused Expanse charges after Multishot {i + 1}");
         }
-        check.Equal(fervent ? 0 : 1, f.Stacks(fervent ? FerventSupremacy.Buff : SkystridersSupremacy.Buff), what: "Supremacy stacks left");
+        check.Equal(fervent ? 0 : 1, fight.Stacks(fervent ? FerventSupremacy.Buff : SkystridersSupremacy.Buff), what: "Supremacy stacks left");
 
         if (!fervent) return;
-        f.Cast<Multishot>();
-        check.Equal(0, f.Stacks(FocusedExpanse.Buff), what: "Focused Expanse charges after the fifth Multishot");
+        fight.Cast<Multishot>();
+        check.Equal(0, fight.Stacks(FocusedExpanse.Buff), what: "Focused Expanse charges after the fifth Multishot");
     }
 
     [Theory]
@@ -440,38 +440,38 @@ public class ElarionTalents
 
         double ShotDamage(params int[] talents)
         {
-            var f = StepFights.Elarion(talents: talents).WithoutDamageSpread();
+            var fight = StepFights.Elarion(talents: talents).WithoutDamageSpread();
 
-            f.Cast(shot);
-            return f.Damage(shot).Single().Value;
+            fight.Cast(shot);
+            return fight.Damage(shot).Single().Value;
         }
     }
 
     [Fact]
     public void Lunarlight_Affinity_Adds_20_Percent_Crit_Chance_To_Lunarlight_Salvo()
     {
-        var f = StepFights.Elarion(crit: 0.15, talents: [LunarlightAffinity.TalentId]);
-        f.ForceProcs(key => key == LunarlightSalvo.ProcKey ? true : null);
-        f.Apply(LunarlightMark.Debuff, stacks: 3, on: f.Enemy);
+        var fight = StepFights.Elarion(crit: 0.15, talents: [LunarlightAffinity.TalentId]);
+        fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? true : null);
+        fight.Apply(LunarlightMark.Debuff, stacks: 3, on: fight.Enemy);
 
-        f.Cast<FocusedShot>();
+        fight.Cast<FocusedShot>();
 
-        Assert.Equal(0.35, f.Damage("Lunarlight Salvo").First().CritChance, 1e-9);
+        Assert.Equal(0.35, fight.Damage("Lunarlight Salvo").First().CritChance, 1e-9);
     }
 
     [Fact]
     public void Lunarlight_Affinity_Starfall_Volley_Salvos_Do_Not_Take_A_Stack()
     {
-        var f = StepFights.Elarion(talents: [LunarlightAffinity.TalentId]);
-        f.ForceProcs(key => key == LunarlightSalvo.KeptMarkProcKey ? true : null);
-        f.Apply(LunarlightMark.Debuff, stacks: 1, on: f.Enemy);
+        var fight = StepFights.Elarion(talents: [LunarlightAffinity.TalentId]);
+        fight.ForceProcs(key => key == LunarlightSalvo.KeptMarkProcKey ? true : null);
+        fight.Apply(LunarlightMark.Debuff, stacks: 1, on: fight.Enemy);
 
-        f.Cast<StarfallVolley>();
-        f.Wait(10.0);
+        fight.Cast<StarfallVolley>();
+        fight.Wait(10.0);
 
-        using var check = new Checks(f);
-        check.True(f.Damage("Lunarlight Salvo").Count > 1);
-        check.Equal(1, f.Stacks(LunarlightMark.Debuff, on: f.Enemy));
+        using var check = new Checks(fight);
+        check.True(fight.Damage("Lunarlight Salvo").Count > 1);
+        check.Equal(1, fight.Stacks(LunarlightMark.Debuff, on: fight.Enemy));
     }
 
     [Theory]
@@ -481,11 +481,11 @@ public class ElarionTalents
     [InlineData(1.00, 0.15)]
     public void Last_Lights_Adds_20_Percent_Crit_Chance_Below_30_Percent_Health(double health, double critChance)
     {
-        var f = StepFights.Elarion(crit: 0.15, talents: [LastLights.TalentId]);
-        f.SetHealth(health);
+        var fight = StepFights.Elarion(crit: 0.15, talents: [LastLights.TalentId]);
+        fight.SetHealth(health);
 
-        f.Cast<FocusedShot>();
+        fight.Cast<FocusedShot>();
 
-        Assert.Equal(critChance, f.Damage<FocusedShot>().First().CritChance, 1e-9);
+        Assert.Equal(critChance, fight.Damage<FocusedShot>().First().CritChance, 1e-9);
     }
 }

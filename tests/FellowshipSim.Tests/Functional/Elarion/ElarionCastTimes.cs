@@ -15,11 +15,11 @@ public class ElarionCastTimes
     [InlineData("Highwind Arrow", 2.0, 0.5)]
     public void A_Cast_Takes_Its_Cast_Time_Over_1_Plus_Haste(string ability, double castTime, double haste)
     {
-        var f = StepFights.Elarion(haste: haste);
+        var fight = StepFights.Elarion(haste: haste);
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        AssertSeconds(castTime / (1 + haste), f.Seconds());
+        AssertSeconds(castTime / (1 + haste), fight.Seconds());
     }
 
     [Theory]
@@ -34,11 +34,11 @@ public class ElarionCastTimes
     [InlineData("Starfall Volley", 0.5)]
     public void An_Instant_Takes_The_Global_Cooldown_Of_1_5_Seconds_Over_1_Plus_Haste(string ability, double haste)
     {
-        var f = StepFights.Elarion(haste: haste);
+        var fight = StepFights.Elarion(haste: haste);
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        AssertSeconds(1.5 / (1 + haste), f.Seconds());
+        AssertSeconds(1.5 / (1 + haste), fight.Seconds());
     }
 
     [Theory]
@@ -47,11 +47,11 @@ public class ElarionCastTimes
     [InlineData("Skystrider's Supremacy")]
     public void Off_Global_Cooldown_Abilities_Take_No_Time(string ability)
     {
-        var f = StepFights.Elarion(haste: 0.2);
+        var fight = StepFights.Elarion(haste: 0.2);
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        AssertSeconds(0.0, f.Seconds());
+        AssertSeconds(0.0, fight.Seconds());
     }
 
     [Theory]
@@ -63,11 +63,11 @@ public class ElarionCastTimes
     [InlineData(true, 0.5)]
     public void Heartseeker_Barrage_Channels_For_2_Seconds_Or_2_5_With_Fusillade_Whatever_Your_Haste(bool fusillade, double haste)
     {
-        var f = StepFights.Elarion(haste: haste, talents: fusillade ? [Fusillade.TalentId] : []);
+        var fight = StepFights.Elarion(haste: haste, talents: fusillade ? [Fusillade.TalentId] : []);
 
-        f.Cast<HeartseekerBarrage>();
+        fight.Cast<HeartseekerBarrage>();
 
-        AssertSeconds(fusillade ? 2.5 : 2.0, f.Seconds());
+        AssertSeconds(fusillade ? 2.5 : 2.0, fight.Seconds());
     }
 
     [Theory]
@@ -76,12 +76,12 @@ public class ElarionCastTimes
     [InlineData(0.5)]
     public void Event_Horizon_Takes_0_7_Seconds_Over_1_Plus_Haste(double haste)
     {
-        var f = StepFights.Elarion(haste: haste);
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Elarion(haste: haste);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast<EventHorizon>();
+        fight.Cast<EventHorizon>();
 
-        AssertSeconds(0.7 / (1 + haste), f.Seconds());
+        AssertSeconds(0.7 / (1 + haste), fight.Seconds());
     }
 
     [Theory]
@@ -90,16 +90,16 @@ public class ElarionCastTimes
     [InlineData(0.5)]
     public void Resurgent_Winds_Makes_The_Next_Highwind_Arrow_Instant(double haste)
     {
-        var f = StepFights.Elarion(haste: haste, talents: [ResurgentWinds.TalentId]);
-        f.ForceProcs(key => key == ResurgentWinds.ProcKey ? false : null);
-        f.Apply(ResurgentWinds.Buff);
+        var fight = StepFights.Elarion(haste: haste, talents: [ResurgentWinds.TalentId]);
+        fight.ForceProcs(key => key == ResurgentWinds.ProcKey ? false : null);
+        fight.Apply(ResurgentWinds.Buff);
 
-        f.Cast<HighwindArrow>();
-        var instantArrowEnd = f.Seconds();
-        f.Cast<HighwindArrow>();
-        var castArrowEnd = f.Seconds();
+        fight.Cast<HighwindArrow>();
+        var instantArrowEnd = fight.Seconds();
+        fight.Cast<HighwindArrow>();
+        var castArrowEnd = fight.Seconds();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Seconds(1.5 / (1 + haste), instantArrowEnd);
         check.Seconds(2.0 / (1 + haste), castArrowEnd - instantArrowEnd);
     }

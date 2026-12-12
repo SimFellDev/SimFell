@@ -13,18 +13,18 @@ public class RelicUndyingHeart
     [InlineData("Tariq", "Heavy Strike")]
     public void Undying_Heart_Gives_25_Percent_Haste_For_20_Seconds(string hero, string ability)
     {
-        var f = StepFights.Of(hero, relics: [UndyingHeart.RelicItemId]);
-        f.ForceProcs(key => key == UndyingHeart.ProcKey ? true : null);
-        f.FillResources();
+        var fight = StepFights.Of(hero, relics: [UndyingHeart.RelicItemId]);
+        fight.ForceProcs(key => key == UndyingHeart.ProcKey ? true : null);
+        fight.FillResources();
 
-        f.Cast(ability);
-        var start = f.CompletedAt(ability);
+        fight.Cast(ability);
+        var start = fight.CompletedAt(ability);
 
-        using var check = new Checks(f);
-        check.Equal(0.25, f.Haste());
-        f.WaitUntil(start + 20 - 0.1);
-        check.True(f.Has(UndyingHeart.Buff));
-        f.WaitUntil(start + 20 + 0.1);
-        check.False(f.Has(UndyingHeart.Buff));
+        using var check = new Checks(fight);
+        check.Equal(0.25, fight.Haste());
+        fight.WaitUntil(start + 20 - 0.1);
+        check.True(fight.Has(UndyingHeart.Buff));
+        fight.WaitUntil(start + 20 + 0.1);
+        check.False(fight.Has(UndyingHeart.Buff));
     }
 }

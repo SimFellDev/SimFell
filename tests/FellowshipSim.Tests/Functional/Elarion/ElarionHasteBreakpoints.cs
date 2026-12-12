@@ -18,12 +18,12 @@ public class ElarionHasteBreakpoints
     {
         var tick = 1.0 / (1 + haste);
         var hits = 1 + FullTicks(8.0, tick);
-        var f = StepFights.Elarion(haste: haste);
+        var fight = StepFights.Elarion(haste: haste);
 
-        f.Cast<StarfallVolley>();
-        f.Wait(12.0);
+        fight.Cast<StarfallVolley>();
+        fight.Wait(12.0);
 
-        Assert.Equal(hits, f.Damage<StarfallVolley>().Count);
+        Assert.Equal(hits, fight.Damage<StarfallVolley>().Count);
     }
 
     [Fact]
@@ -31,14 +31,14 @@ public class ElarionHasteBreakpoints
     {
         var tick = 1.0 / (1 + 0.21 + 0.3);
         var hits = 1 + FullTicks(8.0, tick);
-        var f = StepFights.Elarion(haste: 0.21);
+        var fight = StepFights.Elarion(haste: 0.21);
 
-        f.Cast<SkystridersGrace>();
-        f.WaitUntil(16.0);
-        f.Cast<StarfallVolley>();
-        f.Wait(12.0);
+        fight.Cast<SkystridersGrace>();
+        fight.WaitUntil(16.0);
+        fight.Cast<StarfallVolley>();
+        fight.Wait(12.0);
 
-        Assert.Equal(hits, f.Damage<StarfallVolley>().Count);
+        Assert.Equal(hits, fight.Damage<StarfallVolley>().Count);
     }
 
     [Theory]
@@ -68,12 +68,12 @@ public class ElarionHasteBreakpoints
         var channel = fusillade ? 2.5 : 2.0;
         var tick = 0.2 / (1 + haste);
         var arrows = FullTicks(channel, tick);
-        var f = StepFights.Elarion(haste: haste, talents: fusillade ? [Fusillade.TalentId] : []);
+        var fight = StepFights.Elarion(haste: haste, talents: fusillade ? [Fusillade.TalentId] : []);
 
-        f.Cast<HeartseekerBarrage>();
-        f.Wait(1.0);
+        fight.Cast<HeartseekerBarrage>();
+        fight.Wait(1.0);
 
-        Assert.Equal(arrows, f.Damage<HeartseekerBarrage>().Count);
+        Assert.Equal(arrows, fight.Damage<HeartseekerBarrage>().Count);
     }
 
     [Theory]
@@ -88,15 +88,15 @@ public class ElarionHasteBreakpoints
     {
         var gcd = 1.5 / (1 + haste);
         var empowered = 1 + FullTicks(4.0, gcd);
-        var f = StepFights.Elarion(haste: haste);
+        var fight = StepFights.Elarion(haste: haste);
 
-        f.Cast<SkystridersSupremacy>();
-        for (var i = 0; i < empowered; i++) f.Cast<Multishot>();
-        var empoweredArrows = f.Damage<Multishot>().Count;
-        f.Cast<Multishot>();
-        var nextArrows = f.Damage<Multishot>().Count - empoweredArrows;
+        fight.Cast<SkystridersSupremacy>();
+        for (var i = 0; i < empowered; i++) fight.Cast<Multishot>();
+        var empoweredArrows = fight.Damage<Multishot>().Count;
+        fight.Cast<Multishot>();
+        var nextArrows = fight.Damage<Multishot>().Count - empoweredArrows;
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(3 * empowered, empoweredArrows);
         check.Equal(1, nextArrows);
     }

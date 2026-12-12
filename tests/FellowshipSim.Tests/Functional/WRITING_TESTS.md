@@ -47,7 +47,7 @@ The whole suite runs in well under a second, since every fight is a few seconds 
 - `Cast<T>()` casts and returns once the hero is free again (cast, channel and global cooldown over). `TryCast` returns the refusal
   instead of throwing.
 - `StartCast<T>()` starts a cast and returns at once, with the cast under way: to try another cast in the middle of it
-  (`f.StartCast<FocusedShot>(); f.Wait(0.5); f.TryCast<EventHorizon>()`). `Wait` lets the cast go on. Use it extremely rarely: only in
+  (`fight.StartCast<FocusedShot>(); fight.Wait(0.5); fight.TryCast<EventHorizon>()`). `Wait` lets the cast go on. Use it extremely rarely: only in
   a test whose very point is that one action blocks another.
 - `CastWhenReady` waits out exactly the ability's cooldown first, for a test that casts one ability again and again. A loop that casts
   until something happens has a bound (`for (int cast = 0; cast < 50 && ...; cast++)`), so a broken rule fails instead of hanging.
@@ -118,14 +118,14 @@ Nothing outside the tests uses the harness. Its own tests are `Harness/StepDrive
 [Fact]
 public void Frost_Bolt_Gives_3_Anima_When_The_Cast_Completes()
 {
-    var f = StepFights.Rime();
-    Assert.Equal(0, f.Amount(Rime.Anima));
+    var fight = StepFights.Rime();
+    Assert.Equal(0, fight.Amount(Rime.Anima));
 
-    f.Cast<FrostBolt>();
+    fight.Cast<FrostBolt>();
 
-    using var check = new Checks(f);
-    check.Equal(3, f.Amount(Rime.Anima));
-    check.Seconds(f.CompletedAt("Frost Bolt"), f.Gains("Anima").Single().Time.TotalSeconds);
+    using var check = new Checks(fight);
+    check.Equal(3, fight.Amount(Rime.Anima));
+    check.Seconds(fight.CompletedAt("Frost Bolt"), fight.Gains("Anima").Single().Time.TotalSeconds);
 }
 ```
 
@@ -140,12 +140,12 @@ public void Frost_Bolt_Gives_3_Anima_When_The_Cast_Completes()
      come after a set-up cast stays with the casts.
 
   ```csharp
-  var f = StepFights.Rime(haste: haste, talents: [.. talents]);
+  var fight = StepFights.Rime(haste: haste, talents: [.. talents]);
 
-  f.Cast<FlightOfTheNavir>();
-  if (soulfrost) f.Apply(SoulfrostTorrent.Buff);
+  fight.Cast<FlightOfTheNavir>();
+  if (soulfrost) fight.Apply(SoulfrostTorrent.Buff);
 
-  f.Cast<FreezingTorrent>();
+  fight.Cast<FreezingTorrent>();
   ```
 
   Each fight of a test with several fights follows the same shape. A scenario that checks a rule over time (a buff, then its end)
@@ -159,12 +159,12 @@ public void Frost_Bolt_Gives_3_Anima_When_The_Cast_Completes()
   `StepFights.Ranked(TheMonarch.GlyphId, rank)` is a glyph, aspect or sigil at a rank, or nothing at rank 0.
 - **The main stat is `mainStat`, never Intellect, Strength or Agility.** Every hero's main stat works the same way, and what the game calls
   it is cosmetic. Realistic values are around 100–200.
-- **Set-up shortcuts** for state are fine and expected: `f.Set(Hero.SpiritPoints, 100)`, `f.Apply(GlacialAssault.Buff, stacks: 4)`,
-  `f.RimeOf().WinterOrbs = 2`, `f.ResetCooldown<StarfallVolley>()`, `f.Remove(Chronoshift.Barrier)`. Use the hero's own class (`f.RimeOf()`) only for the hero's own state.
-  `f.Defeat(enemy)` kills an enemy, since the engine's enemies die on a schedule, never from damage. `f.SetHealth(0.26)` wounds one.
+- **Set-up shortcuts** for state are fine and expected: `fight.Set(Hero.SpiritPoints, 100)`, `fight.Apply(GlacialAssault.Buff, stacks: 4)`,
+  `fight.RimeOf().WinterOrbs = 2`, `fight.ResetCooldown<StarfallVolley>()`, `fight.Remove(Chronoshift.Barrier)`. Use the hero's own class (`fight.RimeOf()`) only for the hero's own state.
+  `fight.Defeat(enemy)` kills an enemy, since the engine's enemies die on a schedule, never from damage. `fight.SetHealth(0.26)` wounds one.
 - **Real sources, not engine values.** An effect comes from what gives it in the game: a talent, a gem's power
   (`gemPower: new() { [GemColor.Emerald] = 1500 }` for Blessing of the Commander - II), a weapon. Never set an engine stat
-  (`f.Hero.Stats.CooldownReductionPct = 0.1`) or add an engine hook with made-up values, or the test would pass on a rule no player can
+  (`fight.Hero.Stats.CooldownReductionPct = 0.1`) or add an engine hook with made-up values, or the test would pass on a rule no player can
   meet.
 
 ## Dice
@@ -173,9 +173,9 @@ Never depend on a seed. Force every random outcome the test reads:
 
 | Outcome | How |
 |---|---|
-| a proc (talent, Spirit Refund, bad luck protection...) | `f.ForceProcs(key => key == Avalanche.ProcKey ? true : null)` |
-| a cast's crits | `f.Cast<FrostBolt>(crit: true)` |
-| the ±10% damage spread | `f.WithoutDamageSpread()` |
+| a proc (talent, Spirit Refund, bad luck protection...) | `fight.ForceProcs(key => key == Avalanche.ProcKey ? true : null)` |
+| a cast's crits | `fight.Cast<FrostBolt>(crit: true)` |
+| the ±10% damage spread | `fight.WithoutDamageSpread()` |
 
 - **To test a chance, read it rather than roll it.** `ForceProcs` returns the procs it watches, and `procs.ChancesOf(Avalanche.ProcKey)`
   lists the chance of each roll. Force the proc to `false` when only its chance matters. Damage events carry their `CritChance`.
@@ -186,38 +186,38 @@ Never depend on a seed. Force every random outcome the test reads:
 ## Asserting
 
 ```csharp
-var f = StepFights.Rime();
-Assert.Equal(0, f.Amount(Rime.Anima));
+var fight = StepFights.Rime();
+Assert.Equal(0, fight.Amount(Rime.Anima));
 
-f.Cast<FrostBolt>();
+fight.Cast<FrostBolt>();
 
-Assert.Equal(3, f.Amount(Rime.Anima));
+Assert.Equal(3, fight.Amount(Rime.Anima));
 ```
 
 - **Read state through the verbs** (`Has`, `Stacks`, `Amount`, `Haste`, `Spirit`, `Expertise`, `MainStat`, `Health`, `GemPower`, `IsReady`,
-  `Charges`, `AccelerationRate`, `Enemies`, `HasDebuff("Searing Blaze")`), not through `f.Hero....(…, f.Now)` or `f.Context...`. When a
-  set-up line already sets the starting state (`f.RimeOf().WinterOrbs = orbs`), don't assert it again.
+  `Charges`, `AccelerationRate`, `Enemies`, `HasDebuff("Searing Blaze")`), not through `fight.Hero....(…, fight.Now)` or `fight.Context...`. When a
+  set-up line already sets the starting state (`fight.RimeOf().WinterOrbs = orbs`), don't assert it again.
 - **Events are for timing, order and per-hit values.** `Cast` returns only once the hero is free again, so state cannot show the middle of
-  a cast: `Assert.Equal(f.CompletedAt("Frost Bolt"), f.Gains("Anima").Single().Time.TotalSeconds)`.
+  a cast: `Assert.Equal(fight.CompletedAt("Frost Bolt"), fight.Gains("Anima").Single().Time.TotalSeconds)`.
 - **Read events through the named queries** (`Damage`, `AllDamage`, `DamageBetween`, `Crits`, `DirectHits`, `Ticks`, `Gains`, `Spends`,
-  `Overflows`, `CastsStarted`, `CastsCompleted`, `AurasRemoved`, `CompletedAt`, `LastCastDuration`). Never filter `f.Events` in a test.
+  `Overflows`, `CastsStarted`, `CastsCompleted`, `AurasRemoved`, `CompletedAt`, `LastCastDuration`). Never filter `fight.Events` in a test.
 - **A misspelled hit name is silent.**
   - Casts and resources are looked up in the hero's own lists, and a name the hero does not have throws.
   - Auras are named by their definition (`BurstingIce.WintersEmbrace`), so a typo does not compile.
-  - Hits cannot be checked: the engine keeps no list of hit names, so `f.Damage("Frost Swalows")` returns an empty list, as if nothing hit.
+  - Hits cannot be checked: the engine keeps no list of hit names, so `fight.Damage("Frost Swalows")` returns an empty list, as if nothing hit.
 
   A test that expects 0 hits of a name must also see that name hit somewhere. `Cascading_Blitz_Sends_A_Swallow_For_Each_Anima_During_Ice_Blitz`
   expects 3 swallows with Ice Blitz and 0 without.
 
-**Several checks in one test.** `using var check = new Checks(f);` records each failed check instead of stopping, then fails the test with
-all of them, each with its line, its expression and the fight's time (`line 140, at 20.100s: f.Has(IceBlitz.Buff) is true`). It has
+**Several checks in one test.** `using var check = new Checks(fight);` records each failed check instead of stopping, then fails the test with
+all of them, each with its line, its expression and the fight's time (`line 140, at 20.100s: fight.Has(IceBlitz.Buff) is true`). It has
 `True`, `False`, `Equal`, `Ratio` and `Seconds`. If the test throws after a check failed, it reports the failed checks rather than the
 exception.
 
 - Use `Checks` when the test checks several clauses of a rule. A single clause stays a plain `Assert`, and so does a before/after pair
   around one end time (see Time boundaries), which is one clause.
 - `Checks` is test tooling, so it stays out of the scenario. Declare it as the first line of the first block that checks, after a blank
-  line, never among the set-up or the actions. Lines that measure (`var comets = f.Damage<IceComet>();`, `double end = ...`) come before
+  line, never among the set-up or the actions. Lines that measure (`var comets = fight.Damage<IceComet>();`, `double end = ...`) come before
   it, with the actions.
 - Add a `what:` label only when the expression does not say what the value is (in a loop).
 
@@ -226,28 +226,28 @@ exception.
 Check a duration by its effect on either side of its end:
 
 ```csharp
-f.Cast(ability);
-double end = f.CompletedAt(ability) + cooldown;
+fight.Cast(ability);
+double end = fight.CompletedAt(ability) + cooldown;
 
-f.WaitUntil(end - 0.1);
-Assert.False(f.IsReady(ability));
-f.WaitUntil(end + 0.1);
-Assert.True(f.IsReady(ability));
+fight.WaitUntil(end - 0.1);
+Assert.False(fight.IsReady(ability));
+fight.WaitUntil(end + 0.1);
+Assert.True(fight.IsReady(ability));
 ```
 
 - This applies to buffs, debuffs, cooldowns and charges alike.
-- **Measure from what starts the effect.** Most effects start when the cast completes (`f.CompletedAt(...)`), not at 0.
-- `WaitUntil(t)` takes a time on the fight clock. Use `Wait(seconds)` only to let things land (`f.Wait(cometFalls)`).
+- **Measure from what starts the effect.** Most effects start when the cast completes (`fight.CompletedAt(...)`), not at 0.
+- `WaitUntil(t)` takes a time on the fight clock. Use `Wait(seconds)` only to let things land (`fight.Wait(cometFalls)`).
 - Avoid hastes that land exactly on a breakpoint, unless the breakpoint is the point.
 - A channel's cast completes when the channel starts, so `LastCastDuration` is 0 for it. Its length is the time the cast returns
-  (`f.Seconds()` after `f.Cast<FreezingTorrent>()` at 0s).
+  (`fight.Seconds()` after `fight.Cast<FreezingTorrent>()` at 0s).
 
 ### Hit timing
 
 Precise timing is irrelevant almost all the time. Test how long a buff, debuff, cooldown or window lasts, as above: that decides what
 lands in it. Do not test when a hit lands within a cast (the spacing of spins within a cast, an extra strike's delay, a proc's or
 a summon's first attack, a travel time), unless the user asks for that test. A small time offset is out of the sim's current scope: it
-does not model flight time for most abilities. Waiting long enough for the hits to land (`f.Wait(cometFalls)`) is fine.
+does not model flight time for most abilities. Waiting long enough for the hits to land (`fight.Wait(cometFalls)`) is fine.
 
 ## Damage
 
@@ -266,7 +266,7 @@ double blitzBoltDamage = blitzScenario.Damage<FrostBolt>().Single().Value;
 AssertRatio(1.2, blitzBoltDamage / plainBoltDamage);
 ```
 
-- **Name each fight after what sets it apart**, with a `Scenario` suffix (`plainScenario`, `blitzScenario`). `f` is for a test with a
+- **Name each fight after what sets it apart**, with a `Scenario` suffix (`plainScenario`, `blitzScenario`). `fight` is for a test with a
   single fight. Name each damage as soon as it is read (`plainBoltDamage`), so the assertion reads as the rule. Long names are fine.
 - **When the fights differ by one parameter**, a local function that builds and runs one fight is clearer than two copies:
   `AssertRatio(1.3, FirstPulse(Burstbolter.TalentId) / FirstPulse())`.
@@ -297,17 +297,17 @@ Use one vocabulary per test:
 
 | The test is about... | Name the ability by... | Example |
 |---|---|---|
-| one specific ability | its type | `f.Cast<FrostBolt>()`, `f.Damage<FrostBolt>()` |
-| one rule over a list of abilities | its game name | `[InlineData("Bursting Ice", 10.0)]`, then `f.Cast(ability)` |
-| one rule over several heroes | (hero, ability) game names | `[InlineData("Tariq", "Skull Crusher")]`, then `StepFights.Of(hero)` and `f.Cast(ability)` |
+| one specific ability | its type | `fight.Cast<FrostBolt>()`, `fight.Damage<FrostBolt>()` |
+| one rule over a list of abilities | its game name | `[InlineData("Bursting Ice", 10.0)]`, then `fight.Cast(ability)` |
+| one rule over several heroes | (hero, ability) game names | `[InlineData("Tariq", "Skull Crusher")]`, then `StepFights.Of(hero)` and `fight.Cast(ability)` |
 
 A game name with a typo fails loudly, listing the hero's abilities. Hits that no ability is named after (Frost Swallows, Coalescing Frost)
-are read by their game name: `f.Damage("Frost Swallows")`.
+are read by their game name: `fight.Damage("Frost Swallows")`.
 
 ## Helpers
 
 - Use the harness first. A pattern needed in several files belongs in `Harness/`, not copied from file to file.
-- A local helper earns its place when it is used several times in its file and its name says what it does (`ColdSnapWhenReady(f)`). A
+- A local helper earns its place when it is used several times in its file and its name says what it does (`ColdSnapWhenReady(fight)`). A
   helper that only wraps a harness call is noise.
 - A helper sets up or measures. It never hides the assert. The one exception to "never hides the act" is the fight-building local
   function of Damage, where the test is the comparison.
@@ -323,6 +323,6 @@ written test, never a placeholder with `Assert.Fail`.
 
 ## Open questions
 
-- **Hero-specific state** (`f.RimeOf().WinterOrbs = 2`): keep the hero's own property, or use a generic
-  `f.Set(Rime.WinterOrbsResource, 2)`?
+- **Hero-specific state** (`fight.RimeOf().WinterOrbs = 2`): keep the hero's own property, or use a generic
+  `fight.Set(Rime.WinterOrbsResource, 2)`?
 - **Hits that are not named after their ability:** should they get typed accessors, or stay as strings?

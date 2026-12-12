@@ -14,21 +14,21 @@ public class RelicDragonboneDice
     [InlineData("Tariq", "Heavy Strike")]
     public void Dragonbone_Dice_Critical_Strikes_Give_18_Percent_Main_Stat_For_14_Seconds(string hero, string ability)
     {
-        var f = StepFights.Of(hero, relics: [DragonboneDice.RelicItemId]);
-        f.ForceProcs(key => key == DragonboneDice.ProcKey ? true : null);
-        var plainMainStat = f.MainStat();
-        f.FillResources();
+        var fight = StepFights.Of(hero, relics: [DragonboneDice.RelicItemId]);
+        fight.ForceProcs(key => key == DragonboneDice.ProcKey ? true : null);
+        var plainMainStat = fight.MainStat();
+        fight.FillResources();
 
-        f.Cast(ability, crit: true);
-        f.Wait(1);
-        var start = f.Damage(ability).Last().Time.TotalSeconds;
+        fight.Cast(ability, crit: true);
+        fight.Wait(1);
+        var start = fight.Damage(ability).Last().Time.TotalSeconds;
 
-        using var check = new Checks(f);
-        check.Ratio(1.18, f.MainStat() / plainMainStat);
-        f.WaitUntil(start + 14 - 0.1);
-        check.True(f.Has(DragonboneDice.Buff));
-        f.WaitUntil(start + 14 + 0.1);
-        check.False(f.Has(DragonboneDice.Buff));
+        using var check = new Checks(fight);
+        check.Ratio(1.18, fight.MainStat() / plainMainStat);
+        fight.WaitUntil(start + 14 - 0.1);
+        check.True(fight.Has(DragonboneDice.Buff));
+        fight.WaitUntil(start + 14 + 0.1);
+        check.False(fight.Has(DragonboneDice.Buff));
     }
 
     [Theory]
@@ -36,11 +36,11 @@ public class RelicDragonboneDice
     [InlineData(false)]
     public void Dragonbone_Dice_Rolls_On_Critical_Strikes_Only(bool crit)
     {
-        var f = StepFights.Of("Rime", relics: [DragonboneDice.RelicItemId]);
-        var procs = f.ForceProcs(key => key == DragonboneDice.ProcKey ? false : null);
+        var fight = StepFights.Of("Rime", relics: [DragonboneDice.RelicItemId]);
+        var procs = fight.ForceProcs(key => key == DragonboneDice.ProcKey ? false : null);
 
-        f.Cast<FrostBolt>(crit: crit);
-        f.Wait(1);
+        fight.Cast<FrostBolt>(crit: crit);
+        fight.Wait(1);
 
         Assert.Equal(crit, procs.ChancesOf(DragonboneDice.ProcKey).Count > 0);
     }

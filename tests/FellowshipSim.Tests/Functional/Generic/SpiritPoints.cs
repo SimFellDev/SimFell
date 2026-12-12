@@ -19,16 +19,16 @@ public class SpiritPoints
     [InlineData("Tariq", 0.3)]
     public void Spirit_Points_Come_Back_1_Every_3_Seconds_Whatever_The_Spirit(string hero, double spirit)
     {
-        var f = StepFights.Of(hero, spirit: spirit);
-        f.Set(Hero.SpiritPoints, 50);
+        var fight = StepFights.Of(hero, spirit: spirit);
+        fight.Set(Hero.SpiritPoints, 50);
 
-        using var check = new Checks(f);
-        f.WaitUntil(3 - 0.1);
-        check.Equal(50, f.Amount(Hero.SpiritPoints));
-        f.WaitUntil(3 + 0.1);
-        check.Equal(51, f.Amount(Hero.SpiritPoints));
-        f.WaitUntil(12 + 0.1);
-        check.Equal(54, f.Amount(Hero.SpiritPoints));
+        using var check = new Checks(fight);
+        fight.WaitUntil(3 - 0.1);
+        check.Equal(50, fight.Amount(Hero.SpiritPoints));
+        fight.WaitUntil(3 + 0.1);
+        check.Equal(51, fight.Amount(Hero.SpiritPoints));
+        fight.WaitUntil(12 + 0.1);
+        check.Equal(54, fight.Amount(Hero.SpiritPoints));
     }
 
     [Theory]
@@ -40,11 +40,11 @@ public class SpiritPoints
     [InlineData("Tariq")]
     public void Regained_Spirit_Points_Stop_At_100(string hero)
     {
-        var f = StepFights.Of(hero);
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Of(hero);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Wait(7);
+        fight.Wait(7);
 
-        Assert.Equal(100, f.Amount(Hero.SpiritPoints));
+        Assert.Equal(100, fight.Amount(Hero.SpiritPoints));
     }
 }

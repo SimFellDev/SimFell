@@ -10,11 +10,11 @@ public class WeaponSahrilsWrath
     [InlineData("Tariq", 1.0)]
     public void Sahrils_Wrath_Deals_2109_Percent_Main_Stat(string hero, double balancing)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: SahrilsWrath.AbilityId).WithoutDamageSpread();
+        var fight = StepFights.Of(hero, weaponAbilityId: SahrilsWrath.AbilityId).WithoutDamageSpread();
 
-        f.Cast<SahrilsWrath>();
+        fight.Cast<SahrilsWrath>();
 
-        AssertRatio(21.09 * balancing, f.Damage<SahrilsWrath>().Single().Value / f.MainStat());
+        AssertRatio(21.09 * balancing, fight.Damage<SahrilsWrath>().Single().Value / fight.MainStat());
     }
 
     [Theory]
@@ -28,11 +28,11 @@ public class WeaponSahrilsWrath
     {
         List<double> HitOnEachEnemy(int enemies)
         {
-            var f = StepFights.Of(hero, enemies: enemies, weaponAbilityId: SahrilsWrath.AbilityId).WithoutDamageSpread();
+            var fight = StepFights.Of(hero, enemies: enemies, weaponAbilityId: SahrilsWrath.AbilityId).WithoutDamageSpread();
 
-            f.Cast<SahrilsWrath>();
+            fight.Cast<SahrilsWrath>();
 
-            return f.FirstHitOnEachEnemy("Sahril's Wrath");
+            return fight.FirstHitOnEachEnemy("Sahril's Wrath");
         }
 
         var aloneHit = HitOnEachEnemy(1).Single();
@@ -58,15 +58,15 @@ public class WeaponSahrilsWrath
     [InlineData("Tariq", 7)]
     public void Sahrils_Wrath_Gives_A_Sundering_Wrath_Stack_Per_Enemy_Hit_Up_To_5_For_6_Percent_Crit_Each(string hero, int enemies)
     {
-        var f = StepFights.Of(hero, enemies: enemies, weaponAbilityId: SahrilsWrath.AbilityId);
+        var fight = StepFights.Of(hero, enemies: enemies, weaponAbilityId: SahrilsWrath.AbilityId);
 
-        f.Cast<SahrilsWrath>();
+        fight.Cast<SahrilsWrath>();
 
         var stacks = Math.Min(enemies, 5);
 
-        using var check = new Checks(f);
-        check.Equal(stacks, f.Stacks(SahrilsWrath.SunderingWrath));
-        check.Equal(0.06 * stacks, f.CritChance());
+        using var check = new Checks(fight);
+        check.Equal(stacks, fight.Stacks(SahrilsWrath.SunderingWrath));
+        check.Equal(0.06 * stacks, fight.CritChance());
     }
 
     [Theory]
@@ -75,14 +75,14 @@ public class WeaponSahrilsWrath
     [InlineData("Tariq")]
     public void Sundering_Wrath_Lasts_20_Seconds(string hero)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: SahrilsWrath.AbilityId);
+        var fight = StepFights.Of(hero, weaponAbilityId: SahrilsWrath.AbilityId);
 
-        f.Cast<SahrilsWrath>();
-        var start = f.CompletedAt("Sahril's Wrath");
+        fight.Cast<SahrilsWrath>();
+        var start = fight.CompletedAt("Sahril's Wrath");
 
-        f.WaitUntil(start + 20 - 0.1);
-        Assert.True(f.Has(SahrilsWrath.SunderingWrath));
-        f.WaitUntil(start + 20 + 0.1);
-        Assert.False(f.Has(SahrilsWrath.SunderingWrath));
+        fight.WaitUntil(start + 20 - 0.1);
+        Assert.True(fight.Has(SahrilsWrath.SunderingWrath));
+        fight.WaitUntil(start + 20 + 0.1);
+        Assert.False(fight.Has(SahrilsWrath.SunderingWrath));
     }
 }

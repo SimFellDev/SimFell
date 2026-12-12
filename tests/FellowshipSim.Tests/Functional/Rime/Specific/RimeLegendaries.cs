@@ -11,18 +11,18 @@ public class RimeLegendaries
     [InlineData(true, 5.0)]
     public void Skandis_Decree_Makes_Bursting_Ice_Last_5_Seconds(bool legendary, double duration)
     {
-        var f = StepFights.Rime(legendaries: legendary ? [SkandisDecree.LegsItemId] : null);
+        var fight = StepFights.Rime(legendaries: legendary ? [SkandisDecree.LegsItemId] : null);
 
-        f.Cast<BurstingIce>();
-        var end = f.CompletedAt("Bursting Ice") + duration;
+        fight.Cast<BurstingIce>();
+        var end = fight.CompletedAt("Bursting Ice") + duration;
 
-        using var check = new Checks(f);
-        f.WaitUntil(end - 0.1);
-        check.True(f.Has(BurstingIce.Debuff, on: f.Enemy));
-        check.True(f.Has(BurstingIce.WintersEmbrace));
-        f.WaitUntil(end + 0.1);
-        check.False(f.Has(BurstingIce.Debuff, on: f.Enemy));
-        check.False(f.Has(BurstingIce.WintersEmbrace));
+        using var check = new Checks(fight);
+        fight.WaitUntil(end - 0.1);
+        check.True(fight.Has(BurstingIce.Debuff, on: fight.Enemy));
+        check.True(fight.Has(BurstingIce.WintersEmbrace));
+        fight.WaitUntil(end + 0.1);
+        check.False(fight.Has(BurstingIce.Debuff, on: fight.Enemy));
+        check.False(fight.Has(BurstingIce.WintersEmbrace));
     }
 
     [Theory]
@@ -34,42 +34,42 @@ public class RimeLegendaries
     {
         var tick = 0.5 / (1 + haste);
         var pulses = FullTicks(5.0, tick) + PartialTick(5.0, tick, 0.1);
-        var f = StepFights.Rime(haste: haste, legendaries: [SkandisDecree.LegsItemId]);
+        var fight = StepFights.Rime(haste: haste, legendaries: [SkandisDecree.LegsItemId]);
 
-        f.Cast<BurstingIce>();
-        f.Wait(6.0);
+        fight.Cast<BurstingIce>();
+        fight.Wait(6.0);
 
-        Assert.Equal(pulses, f.Damage<BurstingIce>().Count);
+        Assert.Equal(pulses, fight.Damage<BurstingIce>().Count);
     }
 
     [Fact]
     public void Each_Freezing_Torrent_Tick_Gives_A_Frostwyrms_Spite_Stack_For_15_Seconds()
     {
-        var f = StepFights.Rime(legendaries: [FrostwyrmsSpite.HeadItemId]);
+        var fight = StepFights.Rime(legendaries: [FrostwyrmsSpite.HeadItemId]);
 
-        f.Cast<FreezingTorrent>();
-        f.Wait(1.0);
+        fight.Cast<FreezingTorrent>();
+        fight.Wait(1.0);
 
-        var ticks = f.Damage<FreezingTorrent>();
+        var ticks = fight.Damage<FreezingTorrent>();
         var end = ticks.Last().Time.TotalSeconds + 15.0;
 
-        using var check = new Checks(f);
-        check.Equal(ticks.Count, f.Stacks(FrostwyrmsSpite.Buff));
-        f.WaitUntil(end - 0.1);
-        check.Equal(ticks.Count, f.Stacks(FrostwyrmsSpite.Buff));
-        f.WaitUntil(end + 0.1);
-        check.Equal(0, f.Stacks(FrostwyrmsSpite.Buff));
+        using var check = new Checks(fight);
+        check.Equal(ticks.Count, fight.Stacks(FrostwyrmsSpite.Buff));
+        fight.WaitUntil(end - 0.1);
+        check.Equal(ticks.Count, fight.Stacks(FrostwyrmsSpite.Buff));
+        fight.WaitUntil(end + 0.1);
+        check.Equal(0, fight.Stacks(FrostwyrmsSpite.Buff));
     }
 
     [Fact]
     public void Frostwyrms_Spite_Stacks_Up_To_30()
     {
-        var f = StepFights.Rime(legendaries: [FrostwyrmsSpite.HeadItemId]);
-        f.Apply(FrostwyrmsSpite.Buff, stacks: 28);
+        var fight = StepFights.Rime(legendaries: [FrostwyrmsSpite.HeadItemId]);
+        fight.Apply(FrostwyrmsSpite.Buff, stacks: 28);
 
-        f.Cast<FreezingTorrent>();
+        fight.Cast<FreezingTorrent>();
 
-        Assert.Equal(30, f.Stacks(FrostwyrmsSpite.Buff));
+        Assert.Equal(30, fight.Stacks(FrostwyrmsSpite.Buff));
     }
 
     [Theory]
@@ -80,13 +80,13 @@ public class RimeLegendaries
     {
         double ColdSnapHit(int stacks, out int stacksLeft)
         {
-            var f = StepFights.Rime(legendaries: [FrostwyrmsSpite.HeadItemId]).WithoutDamageSpread();
-            if (stacks > 0) f.Apply(FrostwyrmsSpite.Buff, stacks: stacks);
+            var fight = StepFights.Rime(legendaries: [FrostwyrmsSpite.HeadItemId]).WithoutDamageSpread();
+            if (stacks > 0) fight.Apply(FrostwyrmsSpite.Buff, stacks: stacks);
 
-            f.Cast<ColdSnap>();
+            fight.Cast<ColdSnap>();
 
-            stacksLeft = f.Stacks(FrostwyrmsSpite.Buff);
-            return f.Damage<ColdSnap>().Single().Value;
+            stacksLeft = fight.Stacks(FrostwyrmsSpite.Buff);
+            return fight.Damage<ColdSnap>().Single().Value;
         }
 
         var plainHit = ColdSnapHit(0, out _);
@@ -103,17 +103,17 @@ public class RimeLegendaries
     [InlineData(5, 3, 2)]
     public void Cold_Snap_Hits_One_More_Enemy_Per_Stack_Consumed(int stacks, int enemies, int extraHits)
     {
-        var f = StepFights.Rime(enemies: enemies, legendaries: [FrostwyrmsSpite.HeadItemId]);
-        f.Apply(FrostwyrmsSpite.Buff, stacks: stacks);
+        var fight = StepFights.Rime(enemies: enemies, legendaries: [FrostwyrmsSpite.HeadItemId]);
+        fight.Apply(FrostwyrmsSpite.Buff, stacks: stacks);
 
-        f.Cast<ColdSnap>();
+        fight.Cast<ColdSnap>();
 
-        var spiteHits = f.Damage(FrostwyrmsSpite.DamageName);
+        var spiteHits = fight.Damage(FrostwyrmsSpite.DamageName);
 
-        using var check = new Checks(f);
-        check.Equal(1, f.Damage<ColdSnap>().Count);
+        using var check = new Checks(fight);
+        check.Equal(1, fight.Damage<ColdSnap>().Count);
         check.Equal(extraHits, spiteHits.Count);
-        check.True(spiteHits.All(hit => hit.Target != f.Enemy.Name), "no extra hit on the target");
+        check.True(spiteHits.All(hit => hit.Target != fight.Enemy.Name), "no extra hit on the target");
         check.Equal(extraHits, spiteHits.Select(hit => hit.Target).Distinct().Count(), what: "enemies hit once each");
     }
 
@@ -124,16 +124,16 @@ public class RimeLegendaries
     [InlineData(8)]
     public void Each_Extra_Hit_Deals_Cold_Snaps_Damage_Reduced_Beyond_3_Enemies(int extraEnemies)
     {
-        var f = StepFights.Rime(enemies: extraEnemies + 1, legendaries: [FrostwyrmsSpite.HeadItemId]).WithoutDamageSpread();
-        f.Apply(FrostwyrmsSpite.Buff, stacks: extraEnemies);
+        var fight = StepFights.Rime(enemies: extraEnemies + 1, legendaries: [FrostwyrmsSpite.HeadItemId]).WithoutDamageSpread();
+        fight.Apply(FrostwyrmsSpite.Buff, stacks: extraEnemies);
 
-        f.Cast<ColdSnap>();
+        fight.Cast<ColdSnap>();
 
-        var targetHit = f.Damage<ColdSnap>().Single().Value;
-        var spiteHits = f.Damage(FrostwyrmsSpite.DamageName);
+        var targetHit = fight.Damage<ColdSnap>().Single().Value;
+        var spiteHits = fight.Damage(FrostwyrmsSpite.DamageName);
         var expected = extraEnemies > 3 ? Math.Sqrt(3.0 / extraEnemies) : 1.0;
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(extraEnemies, spiteHits.Count);
         foreach (var hit in spiteHits) check.Ratio(expected, hit.Value / targetHit, what: $"extra hit on {hit.Target}");
     }
@@ -141,25 +141,25 @@ public class RimeLegendaries
     [Fact]
     public void Cold_Snaps_Extra_Hits_Give_No_Winter_Orb()
     {
-        var f = StepFights.Rime(enemies: 4, legendaries: [FrostwyrmsSpite.HeadItemId]);
-        f.Apply(FrostwyrmsSpite.Buff, stacks: 3);
+        var fight = StepFights.Rime(enemies: 4, legendaries: [FrostwyrmsSpite.HeadItemId]);
+        fight.Apply(FrostwyrmsSpite.Buff, stacks: 3);
 
-        f.Cast<ColdSnap>();
+        fight.Cast<ColdSnap>();
 
-        using var check = new Checks(f);
-        check.Equal(3, f.Damage(FrostwyrmsSpite.DamageName).Count);
-        check.Equal(1, f.RimeOf().WinterOrbs);
+        using var check = new Checks(fight);
+        check.Equal(3, fight.Damage(FrostwyrmsSpite.DamageName).Count);
+        check.Equal(1, fight.RimeOf().WinterOrbs);
     }
 
     [Fact]
     public void Winters_Blessing_Gives_2_Stacks_Of_Undulating_Spirit()
     {
-        var f = StepFights.Rime(legendaries: [UndulatingSpirit.ChestItemId]);
-        Assert.Equal(0, f.Stacks(UndulatingSpirit.Buff));
+        var fight = StepFights.Rime(legendaries: [UndulatingSpirit.ChestItemId]);
+        Assert.Equal(0, fight.Stacks(UndulatingSpirit.Buff));
 
-        f.Cast<WintersBlessing>();
+        fight.Cast<WintersBlessing>();
 
-        Assert.Equal(2, f.Stacks(UndulatingSpirit.Buff));
+        Assert.Equal(2, fight.Stacks(UndulatingSpirit.Buff));
     }
 
     [Theory]
@@ -167,56 +167,56 @@ public class RimeLegendaries
     [InlineData("Ice Comet")]
     public void A_Winter_Orb_Spender_Uses_A_Stack_And_Always_Triggers_A_Spirit_Refund(string spender)
     {
-        var f = StepFights.Rime(legendaries: [UndulatingSpirit.ChestItemId]);
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
-        f.RimeOf().WinterOrbs = 2;
+        var fight = StepFights.Rime(legendaries: [UndulatingSpirit.ChestItemId]);
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+        fight.RimeOf().WinterOrbs = 2;
 
-        f.Cast<WintersBlessing>();
+        fight.Cast<WintersBlessing>();
 
-        f.Cast(spender);
-        f.Wait(0.5);
+        fight.Cast(spender);
+        fight.Wait(0.5);
 
-        using var check = new Checks(f);
-        check.Equal(1, f.Stacks(UndulatingSpirit.Buff));
-        check.Equal(2, f.RimeOf().WinterOrbs);
-        check.Equal(1, f.Stacks(Hero.RisingSpirit));
+        using var check = new Checks(fight);
+        check.Equal(1, fight.Stacks(UndulatingSpirit.Buff));
+        check.Equal(2, fight.RimeOf().WinterOrbs);
+        check.Equal(1, fight.Stacks(Hero.RisingSpirit));
     }
 
     [Fact]
     public void A_Spender_Uses_A_Stack_Instead_Of_Rolling_For_A_Spirit_Refund()
     {
-        var f = StepFights.Rime(legendaries: [UndulatingSpirit.ChestItemId]);
-        var procs = f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
-        f.RimeOf().WinterOrbs = 2;
+        var fight = StepFights.Rime(legendaries: [UndulatingSpirit.ChestItemId]);
+        var procs = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
+        fight.RimeOf().WinterOrbs = 2;
 
-        f.Cast<WintersBlessing>();
+        fight.Cast<WintersBlessing>();
 
-        f.Cast<GlacialBlast>();
-        f.Wait(0.5);
+        fight.Cast<GlacialBlast>();
+        fight.Wait(0.5);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(0, procs.ChancesOf(Hero.SpiritRefundProc).Count, what: "Spirit Refund rolls");
-        check.Equal(1, f.Stacks(UndulatingSpirit.Buff));
-        check.Equal(2, f.RimeOf().WinterOrbs);
-        check.Equal(1, f.Stacks(Hero.RisingSpirit));
+        check.Equal(1, fight.Stacks(UndulatingSpirit.Buff));
+        check.Equal(2, fight.RimeOf().WinterOrbs);
+        check.Equal(1, fight.Stacks(Hero.RisingSpirit));
     }
 
     [Fact]
     public void Two_Stacks_Give_Two_Certain_Spirit_Refunds()
     {
-        var f = StepFights.Rime(legendaries: [UndulatingSpirit.ChestItemId]);
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
-        f.RimeOf().WinterOrbs = 5;
+        var fight = StepFights.Rime(legendaries: [UndulatingSpirit.ChestItemId]);
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+        fight.RimeOf().WinterOrbs = 5;
 
-        f.Cast<WintersBlessing>();
+        fight.Cast<WintersBlessing>();
 
-        for (var i = 0; i < 3; i++) f.Cast<GlacialBlast>();
-        f.Wait(0.5);
+        for (var i = 0; i < 3; i++) fight.Cast<GlacialBlast>();
+        fight.Wait(0.5);
 
-        using var check = new Checks(f);
-        check.Equal(0, f.Stacks(UndulatingSpirit.Buff));
-        check.Equal(3, f.RimeOf().WinterOrbs);
-        check.Equal(2, f.Stacks(Hero.RisingSpirit));
+        using var check = new Checks(fight);
+        check.Equal(0, fight.Stacks(UndulatingSpirit.Buff));
+        check.Equal(3, fight.RimeOf().WinterOrbs);
+        check.Equal(2, fight.Stacks(Hero.RisingSpirit));
     }
 
     [Theory]
@@ -225,12 +225,12 @@ public class RimeLegendaries
     [InlineData("Bursting Ice")]
     public void An_Ability_That_Spends_No_Winter_Orbs_Uses_No_Stack(string ability)
     {
-        var f = StepFights.Rime(legendaries: [UndulatingSpirit.ChestItemId]);
+        var fight = StepFights.Rime(legendaries: [UndulatingSpirit.ChestItemId]);
 
-        f.Cast<WintersBlessing>();
+        fight.Cast<WintersBlessing>();
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.Equal(2, f.Stacks(UndulatingSpirit.Buff));
+        Assert.Equal(2, fight.Stacks(UndulatingSpirit.Buff));
     }
 }

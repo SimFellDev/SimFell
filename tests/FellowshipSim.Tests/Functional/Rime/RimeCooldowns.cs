@@ -22,15 +22,15 @@ public class RimeCooldowns
     [InlineData("Flight of the Navir", 60.0, 0.4)]
     public void Cooldowns_Other_Than_Cold_Snap_Are_Not_Hasted(string ability, double cooldown, double haste)
     {
-        var f = StepFights.Rime(haste: haste);
+        var fight = StepFights.Rime(haste: haste);
 
-        f.Cast(ability);
-        var end = f.CompletedAt(ability) + cooldown;
+        fight.Cast(ability);
+        var end = fight.CompletedAt(ability) + cooldown;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(ability));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(ability));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(ability));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(ability));
     }
 
     [Theory]
@@ -39,35 +39,35 @@ public class RimeCooldowns
     [InlineData(0.4)]
     public void Cold_Snap_Has_A_Hasted_Cooldown(double haste)
     {
-        var f = StepFights.Rime(haste: haste);
+        var fight = StepFights.Rime(haste: haste);
 
-        f.Cast<ColdSnap>();
-        var end = f.CompletedAt("Cold Snap") + 12.0 / (1 + haste);
+        fight.Cast<ColdSnap>();
+        var end = fight.CompletedAt("Cold Snap") + 12.0 / (1 + haste);
 
-        Assert.Equal(1 + haste, f.AccelerationRate<ColdSnap>());
-        f.WaitUntil(end - 0.1);
-        Assert.Equal(1, f.Charges<ColdSnap>());
-        f.WaitUntil(end + 0.1);
-        Assert.Equal(2, f.Charges<ColdSnap>());
+        Assert.Equal(1 + haste, fight.AccelerationRate<ColdSnap>());
+        fight.WaitUntil(end - 0.1);
+        Assert.Equal(1, fight.Charges<ColdSnap>());
+        fight.WaitUntil(end + 0.1);
+        Assert.Equal(2, fight.Charges<ColdSnap>());
     }
 
     [Fact]
     public void Cold_Snap_Charges_Come_Back_One_At_A_Time()
     {
-        var f = StepFights.Rime();
+        var fight = StepFights.Rime();
 
-        f.Cast<ColdSnap>();
-        f.Cast<ColdSnap>();
+        fight.Cast<ColdSnap>();
+        fight.Cast<ColdSnap>();
 
-        using var check = new Checks(f);
-        f.WaitUntil(11.9);
-        check.Equal(0, f.Charges<ColdSnap>());
-        f.WaitUntil(12.1);
-        check.Equal(1, f.Charges<ColdSnap>());
-        f.WaitUntil(23.9);
-        check.Equal(1, f.Charges<ColdSnap>());
-        f.WaitUntil(24.1);
-        check.Equal(2, f.Charges<ColdSnap>());
+        using var check = new Checks(fight);
+        fight.WaitUntil(11.9);
+        check.Equal(0, fight.Charges<ColdSnap>());
+        fight.WaitUntil(12.1);
+        check.Equal(1, fight.Charges<ColdSnap>());
+        fight.WaitUntil(23.9);
+        check.Equal(1, fight.Charges<ColdSnap>());
+        fight.WaitUntil(24.1);
+        check.Equal(2, fight.Charges<ColdSnap>());
     }
 
     [Theory]
@@ -75,16 +75,16 @@ public class RimeCooldowns
     [InlineData(0.3)]
     public void Blessing_Of_The_Commander_And_Haste_Combine_On_Cold_Snap(double haste)
     {
-        var f = StepFights.Rime(haste: haste, gemPower: new() { [GemColor.Emerald] = 1500 });
+        var fight = StepFights.Rime(haste: haste, gemPower: new() { [GemColor.Emerald] = 1500 });
 
-        f.Cast<ColdSnap>();
-        var end = f.CompletedAt("Cold Snap") + 12.0 * (1 - 0.12) / (1 + haste);
+        fight.Cast<ColdSnap>();
+        var end = fight.CompletedAt("Cold Snap") + 12.0 * (1 - 0.12) / (1 + haste);
 
-        Assert.Equal(1 + haste, f.AccelerationRate<ColdSnap>());
-        f.WaitUntil(end - 0.1);
-        Assert.Equal(1, f.Charges<ColdSnap>());
-        f.WaitUntil(end + 0.1);
-        Assert.Equal(2, f.Charges<ColdSnap>());
+        Assert.Equal(1 + haste, fight.AccelerationRate<ColdSnap>());
+        fight.WaitUntil(end - 0.1);
+        Assert.Equal(1, fight.Charges<ColdSnap>());
+        fight.WaitUntil(end + 0.1);
+        Assert.Equal(2, fight.Charges<ColdSnap>());
     }
 
     [Theory]
@@ -98,97 +98,97 @@ public class RimeCooldowns
     [InlineData("Rising Talons", 5, true)]
     public void Wisdom_Of_The_North_Takes_0_3_Seconds_Off_Per_Orb_Spent(string spender, int orbs, bool icyTalons)
     {
-        var f = StepFights.Rime(talents: icyTalons ? [WisdomOfTheNorth.TalentId, IcyTalons.TalentId] : [WisdomOfTheNorth.TalentId]);
+        var fight = StepFights.Rime(talents: icyTalons ? [WisdomOfTheNorth.TalentId, IcyTalons.TalentId] : [WisdomOfTheNorth.TalentId]);
 
-        foreach (var major in Majors) f.Cast(major);
-        f.RimeOf().WinterOrbs = orbs;
+        foreach (var major in Majors) fight.Cast(major);
+        fight.RimeOf().WinterOrbs = orbs;
 
-        f.Cast(spender);
+        fight.Cast(spender);
         var end = 60.0 - 0.3 * orbs;
 
-        using var check = new Checks(f);
-        f.WaitUntil(end - 0.1);
-        foreach (var major in Majors) check.False(f.IsReady(major), $"{major} ready");
-        f.WaitUntil(end + 0.1);
-        foreach (var major in Majors) check.True(f.IsReady(major), $"{major} ready");
+        using var check = new Checks(fight);
+        fight.WaitUntil(end - 0.1);
+        foreach (var major in Majors) check.False(fight.IsReady(major), $"{major} ready");
+        fight.WaitUntil(end + 0.1);
+        foreach (var major in Majors) check.True(fight.IsReady(major), $"{major} ready");
     }
 
     [Fact]
     public void Wisdom_Of_The_North_Takes_0_3_Seconds_Off_For_An_Orb_Lost_Over_The_Maximum()
     {
-        var f = StepFights.Rime(talents: [WisdomOfTheNorth.TalentId]);
+        var fight = StepFights.Rime(talents: [WisdomOfTheNorth.TalentId]);
 
-        foreach (var major in Majors) f.Cast(major);
-        f.RimeOf().WinterOrbs = 5;
+        foreach (var major in Majors) fight.Cast(major);
+        fight.RimeOf().WinterOrbs = 5;
 
-        f.Cast<ColdSnap>();
+        fight.Cast<ColdSnap>();
         var end = 60.0 - 0.3;
 
-        using var check = new Checks(f);
-        f.WaitUntil(end - 0.1);
-        foreach (var major in Majors) check.False(f.IsReady(major), $"{major} ready");
-        f.WaitUntil(end + 0.1);
-        foreach (var major in Majors) check.True(f.IsReady(major), $"{major} ready");
+        using var check = new Checks(fight);
+        fight.WaitUntil(end - 0.1);
+        foreach (var major in Majors) check.False(fight.IsReady(major), $"{major} ready");
+        fight.WaitUntil(end + 0.1);
+        foreach (var major in Majors) check.True(fight.IsReady(major), $"{major} ready");
     }
 
     [Fact]
     public void Wisdom_Of_The_North_And_Harrowing_Ice_Reductions_On_Flight_Of_The_Navir_Add_Up()
     {
-        var f = StepFights.Rime(talents: [WisdomOfTheNorth.TalentId, HarrowingIce.TalentId]);
+        var fight = StepFights.Rime(talents: [WisdomOfTheNorth.TalentId, HarrowingIce.TalentId]);
 
-        f.Cast<FlightOfTheNavir>();
-        f.Apply(HarrowingIce.Buff, stacks: 30);
+        fight.Cast<FlightOfTheNavir>();
+        fight.Apply(HarrowingIce.Buff, stacks: 30);
 
-        f.Cast<BurstingIce>();
-        f.Wait(1.0);
-        f.RimeOf().WinterOrbs = 2;
-        f.Cast<GlacialBlast>();
-        var end = f.CompletedAt("Flight of the Navir") + 60.0 - 5.0 - 0.3 * 2;
+        fight.Cast<BurstingIce>();
+        fight.Wait(1.0);
+        fight.RimeOf().WinterOrbs = 2;
+        fight.Cast<GlacialBlast>();
+        var end = fight.CompletedAt("Flight of the Navir") + 60.0 - 5.0 - 0.3 * 2;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady<FlightOfTheNavir>());
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady<FlightOfTheNavir>());
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady<FlightOfTheNavir>());
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady<FlightOfTheNavir>());
     }
 
     [Fact]
     public void A_Free_Glacial_Assault_Talon_Strike_Counts_As_5_Orbs_Spent_For_Wisdom_Of_The_North()
     {
-        var f = StepFights.Rime(talents: [WisdomOfTheNorth.TalentId, GlacialAssault.TalentId, IcyTalons.TalentId]);
+        var fight = StepFights.Rime(talents: [WisdomOfTheNorth.TalentId, GlacialAssault.TalentId, IcyTalons.TalentId]);
 
-        f.Cast<IceBlitz>();
-        f.Apply(GlacialAssault.Buff, stacks: 4);
+        fight.Cast<IceBlitz>();
+        fight.Apply(GlacialAssault.Buff, stacks: 4);
 
-        f.Cast<TalonStrike>();
-        var end = f.CompletedAt("Ice Blitz") + 60.0 - 0.3 * 5;
+        fight.Cast<TalonStrike>();
+        var end = fight.CompletedAt("Ice Blitz") + 60.0 - 0.3 * 5;
 
-        using var check = new Checks(f);
-        check.Equal(0, f.RimeOf().WinterOrbs);
-        f.WaitUntil(end - 0.1);
-        check.False(f.IsReady<IceBlitz>());
-        f.WaitUntil(end + 0.1);
-        check.True(f.IsReady<IceBlitz>());
+        using var check = new Checks(fight);
+        check.Equal(0, fight.RimeOf().WinterOrbs);
+        fight.WaitUntil(end - 0.1);
+        check.False(fight.IsReady<IceBlitz>());
+        fight.WaitUntil(end + 0.1);
+        check.True(fight.IsReady<IceBlitz>());
     }
 
     [Fact]
     public void Orbs_Refunded_By_Spirit_Do_Not_Reduce_Cooldowns_Again()
     {
-        var f = StepFights.Rime(talents: [WisdomOfTheNorth.TalentId], spirit: 0.2);
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
+        var fight = StepFights.Rime(talents: [WisdomOfTheNorth.TalentId], spirit: 0.2);
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
 
-        f.Cast<IceBlitz>();
-        f.RimeOf().WinterOrbs = 3;
+        fight.Cast<IceBlitz>();
+        fight.RimeOf().WinterOrbs = 3;
 
-        f.Cast<GlacialBlast>();
-        f.Wait(0.3);
-        var end = f.CompletedAt("Ice Blitz") + 60.0 - 0.3 * 2;
+        fight.Cast<GlacialBlast>();
+        fight.Wait(0.3);
+        var end = fight.CompletedAt("Ice Blitz") + 60.0 - 0.3 * 2;
 
-        using var check = new Checks(f);
-        check.Equal(3, f.RimeOf().WinterOrbs);
-        f.WaitUntil(end - 0.1);
-        check.False(f.IsReady<IceBlitz>());
-        f.WaitUntil(end + 0.1);
-        check.True(f.IsReady<IceBlitz>());
+        using var check = new Checks(fight);
+        check.Equal(3, fight.RimeOf().WinterOrbs);
+        fight.WaitUntil(end - 0.1);
+        check.False(fight.IsReady<IceBlitz>());
+        fight.WaitUntil(end + 0.1);
+        check.True(fight.IsReady<IceBlitz>());
     }
 
     [Theory]
@@ -196,33 +196,33 @@ public class RimeCooldowns
     [InlineData(0.5)]
     public void Chilling_Finesse_Takes_0_2_Seconds_Off_Bursting_Ice_Per_Torrent_Tick(double haste)
     {
-        var f = StepFights.Rime(haste: haste, talents: [ChillingFinesse.TalentId]);
+        var fight = StepFights.Rime(haste: haste, talents: [ChillingFinesse.TalentId]);
 
-        f.Cast<BurstingIce>();
+        fight.Cast<BurstingIce>();
 
-        f.Cast<FreezingTorrent>();
-        var ticks = f.Damage<FreezingTorrent>().Count;
-        var end = f.CompletedAt("Bursting Ice") + 10.0 - 0.2 * ticks;
+        fight.Cast<FreezingTorrent>();
+        var ticks = fight.Damage<FreezingTorrent>().Count;
+        var end = fight.CompletedAt("Bursting Ice") + 10.0 - 0.2 * ticks;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady<BurstingIce>());
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady<BurstingIce>());
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady<BurstingIce>());
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady<BurstingIce>());
     }
 
     [Fact]
     public void Chilling_Finesse_Takes_1_5_Seconds_Off_Freezing_Torrent_When_Cold_Snap_Is_Cast()
     {
-        var f = StepFights.Rime(talents: [ChillingFinesse.TalentId]);
+        var fight = StepFights.Rime(talents: [ChillingFinesse.TalentId]);
 
-        f.Cast<FreezingTorrent>();
+        fight.Cast<FreezingTorrent>();
 
-        f.Cast<ColdSnap>();
-        var end = f.CompletedAt("Freezing Torrent") + 15.0 - 1.5;
+        fight.Cast<ColdSnap>();
+        var end = fight.CompletedAt("Freezing Torrent") + 15.0 - 1.5;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady<FreezingTorrent>());
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady<FreezingTorrent>());
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady<FreezingTorrent>());
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady<FreezingTorrent>());
     }
 }

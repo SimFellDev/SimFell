@@ -14,16 +14,16 @@ public class ElarionCooldowns
     [InlineData("Skystrider's Grace", 120.0, 0.3)]
     public void Each_Cooldown_Lasts_Its_Time_Whatever_Your_Haste(string ability, double cooldown, double haste)
     {
-        var f = StepFights.Elarion(haste: haste);
+        var fight = StepFights.Elarion(haste: haste);
 
-        f.Cast(ability);
-        AssertSeconds(0.0, f.CompletedAt(ability));
-        var end = f.CompletedAt(ability) + cooldown;
+        fight.Cast(ability);
+        AssertSeconds(0.0, fight.CompletedAt(ability));
+        var end = fight.CompletedAt(ability) + cooldown;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(ability));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(ability));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(ability));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(ability));
     }
 
     [Theory]
@@ -33,17 +33,17 @@ public class ElarionCooldowns
     [InlineData(0.3)]
     public void Highwind_Arrow_Charges_Recharge_In_15_Seconds_Over_1_Plus_Haste(double haste)
     {
-        var f = StepFights.Elarion(haste: haste);
+        var fight = StepFights.Elarion(haste: haste);
 
-        f.Cast<HighwindArrow>();
-        var end = f.CompletedAt("Highwind Arrow") + 15.0 / (1 + haste);
+        fight.Cast<HighwindArrow>();
+        var end = fight.CompletedAt("Highwind Arrow") + 15.0 / (1 + haste);
 
-        using var check = new Checks(f);
-        check.Equal(1 + haste, f.AccelerationRate<HighwindArrow>());
-        f.WaitUntil(end - 0.1);
-        check.Equal(2, f.Charges<HighwindArrow>());
-        f.WaitUntil(end + 0.1);
-        check.Equal(3, f.Charges<HighwindArrow>());
+        using var check = new Checks(fight);
+        check.Equal(1 + haste, fight.AccelerationRate<HighwindArrow>());
+        fight.WaitUntil(end - 0.1);
+        check.Equal(2, fight.Charges<HighwindArrow>());
+        fight.WaitUntil(end + 0.1);
+        check.Equal(3, fight.Charges<HighwindArrow>());
     }
 
     [Theory]
@@ -55,21 +55,21 @@ public class ElarionCooldowns
     [InlineData(3, true)]
     public void Skylit_Grace_Takes_9_6_Seconds_Off_Skystriders_Grace_Per_Volley(int volleys, bool overlapping)
     {
-        var f = StepFights.Elarion(talents: [SkylitGrace.TalentId]);
+        var fight = StepFights.Elarion(talents: [SkylitGrace.TalentId]);
 
-        f.Cast<SkystridersGrace>();
+        fight.Cast<SkystridersGrace>();
         for (var i = 0; i < volleys; i++)
         {
-            if (i > 0 && overlapping) f.ResetCooldown<StarfallVolley>();
-            else if (i > 0) f.WaitUntil(f.CompletedAt("Starfall Volley") + 40.1);
-            f.Cast<StarfallVolley>();
+            if (i > 0 && overlapping) fight.ResetCooldown<StarfallVolley>();
+            else if (i > 0) fight.WaitUntil(fight.CompletedAt("Starfall Volley") + 40.1);
+            fight.Cast<StarfallVolley>();
         }
-        var end = f.CompletedAt("Skystrider's Grace") + 120.0 - volleys * 8.0 * 1.2;
+        var end = fight.CompletedAt("Skystrider's Grace") + 120.0 - volleys * 8.0 * 1.2;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady<SkystridersGrace>());
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady<SkystridersGrace>());
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady<SkystridersGrace>());
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady<SkystridersGrace>());
     }
 
     [Theory]
@@ -77,25 +77,25 @@ public class ElarionCooldowns
     [InlineData("Multishot")]
     public void Skyward_Munitions_Takes_1_Second_Off_Highwind_Arrow_And_Heartseeker_Barrage(string spender)
     {
-        var f = StepFights.Elarion(talents: [SkywardMunitions.TalentId]);
-        f.ForceProcs(key => key == CelestialShot.ImpetusProcKey ? false : null);
+        var fight = StepFights.Elarion(talents: [SkywardMunitions.TalentId]);
+        fight.ForceProcs(key => key == CelestialShot.ImpetusProcKey ? false : null);
 
-        f.Cast<HighwindArrow>();
-        f.Cast<HeartseekerBarrage>();
+        fight.Cast<HighwindArrow>();
+        fight.Cast<HeartseekerBarrage>();
 
-        f.Cast(spender);
-        var arrowEnd = f.CompletedAt("Highwind Arrow") + 15.0 - 1.0;
-        var barrageEnd = f.CompletedAt("Heartseeker Barrage") + 20.0 - 1.0;
+        fight.Cast(spender);
+        var arrowEnd = fight.CompletedAt("Highwind Arrow") + 15.0 - 1.0;
+        var barrageEnd = fight.CompletedAt("Heartseeker Barrage") + 20.0 - 1.0;
 
-        using var check = new Checks(f);
-        f.WaitUntil(arrowEnd - 0.1);
-        check.Equal(2, f.Charges<HighwindArrow>());
-        f.WaitUntil(arrowEnd + 0.1);
-        check.Equal(3, f.Charges<HighwindArrow>());
-        f.WaitUntil(barrageEnd - 0.1);
-        check.False(f.IsReady<HeartseekerBarrage>());
-        f.WaitUntil(barrageEnd + 0.1);
-        check.True(f.IsReady<HeartseekerBarrage>());
+        using var check = new Checks(fight);
+        fight.WaitUntil(arrowEnd - 0.1);
+        check.Equal(2, fight.Charges<HighwindArrow>());
+        fight.WaitUntil(arrowEnd + 0.1);
+        check.Equal(3, fight.Charges<HighwindArrow>());
+        fight.WaitUntil(barrageEnd - 0.1);
+        check.False(fight.IsReady<HeartseekerBarrage>());
+        fight.WaitUntil(barrageEnd + 0.1);
+        check.True(fight.IsReady<HeartseekerBarrage>());
     }
 
     [Theory]
@@ -104,18 +104,18 @@ public class ElarionCooldowns
     [InlineData(3, 3)]
     public void Swift_Reload_Takes_0_5_Seconds_Off_Highwind_Arrow_Per_Hit(int enemies, int hits)
     {
-        var f = StepFights.Elarion(enemies: enemies, talents: [SwiftReload.TalentId]);
+        var fight = StepFights.Elarion(enemies: enemies, talents: [SwiftReload.TalentId]);
 
-        f.Cast<HighwindArrow>();
-        f.Wait(1.0);
-        var end = f.CompletedAt("Highwind Arrow") + 15.0 - 0.5 * hits;
+        fight.Cast<HighwindArrow>();
+        fight.Wait(1.0);
+        var end = fight.CompletedAt("Highwind Arrow") + 15.0 - 0.5 * hits;
 
-        using var check = new Checks(f);
-        check.Equal(hits, f.Damage<HighwindArrow>().Count);
-        f.WaitUntil(end - 0.1);
-        check.Equal(2, f.Charges<HighwindArrow>());
-        f.WaitUntil(end + 0.1);
-        check.Equal(3, f.Charges<HighwindArrow>());
+        using var check = new Checks(fight);
+        check.Equal(hits, fight.Damage<HighwindArrow>().Count);
+        fight.WaitUntil(end - 0.1);
+        check.Equal(2, fight.Charges<HighwindArrow>());
+        fight.WaitUntil(end + 0.1);
+        check.Equal(3, fight.Charges<HighwindArrow>());
     }
 
     [Theory]
@@ -125,17 +125,17 @@ public class ElarionCooldowns
     [InlineData(3, 1)]
     public void Rising_Moon_Takes_2_Seconds_Off_Lunarlight_Mark_Per_Highwind_Arrow_Cast(int arrows, int enemies)
     {
-        var f = StepFights.Elarion(enemies: enemies, talents: [RisingMoon.TalentId]);
+        var fight = StepFights.Elarion(enemies: enemies, talents: [RisingMoon.TalentId]);
 
-        f.Cast<LunarlightMark>();
-        for (var i = 0; i < arrows; i++) f.Cast<HighwindArrow>();
-        f.Wait(1.0);
-        var end = f.CompletedAt("Lunarlight Mark") + 40.0 - 2.0 * arrows;
+        fight.Cast<LunarlightMark>();
+        for (var i = 0; i < arrows; i++) fight.Cast<HighwindArrow>();
+        fight.Wait(1.0);
+        var end = fight.CompletedAt("Lunarlight Mark") + 40.0 - 2.0 * arrows;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady<LunarlightMark>());
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady<LunarlightMark>());
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady<LunarlightMark>());
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady<LunarlightMark>());
     }
 
     [Theory]
@@ -143,15 +143,15 @@ public class ElarionCooldowns
     [InlineData(true, 35.0)]
     public void Skystriders_Supremacy_Has_A_45_Second_Cooldown_35_With_Fervent_Supremacy(bool fervent, double cooldown)
     {
-        var f = StepFights.Elarion(talents: fervent ? [FerventSupremacy.TalentId] : []);
+        var fight = StepFights.Elarion(talents: fervent ? [FerventSupremacy.TalentId] : []);
 
-        f.Cast<SkystridersSupremacy>();
-        var end = f.CompletedAt("Skystrider's Supremacy") + cooldown;
+        fight.Cast<SkystridersSupremacy>();
+        var end = fight.CompletedAt("Skystrider's Supremacy") + cooldown;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady<SkystridersSupremacy>());
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady<SkystridersSupremacy>());
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady<SkystridersSupremacy>());
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady<SkystridersSupremacy>());
     }
 
     [Theory]
@@ -159,33 +159,33 @@ public class ElarionCooldowns
     [InlineData(4)]
     public void Repeating_Stars_Takes_1_5_Seconds_Off_Starfall_Volley_Per_Multishot(int enemies)
     {
-        var f = StepFights.Elarion(enemies: enemies, talents: [RepeatingStars.TalentId]);
+        var fight = StepFights.Elarion(enemies: enemies, talents: [RepeatingStars.TalentId]);
 
-        f.Cast<StarfallVolley>();
+        fight.Cast<StarfallVolley>();
 
-        f.Cast<Multishot>();
-        var end = f.CompletedAt("Starfall Volley") + 40.0 - 1.5;
+        fight.Cast<Multishot>();
+        var end = fight.CompletedAt("Starfall Volley") + 40.0 - 1.5;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady<StarfallVolley>());
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady<StarfallVolley>());
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady<StarfallVolley>());
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady<StarfallVolley>());
     }
 
     [Fact]
     public void Repeating_Stars_Takes_3_Seconds_Off_Starfall_Volley_Per_Empowered_Multishot()
     {
-        var f = StepFights.Elarion(talents: [RepeatingStars.TalentId]);
+        var fight = StepFights.Elarion(talents: [RepeatingStars.TalentId]);
 
-        f.Cast<StarfallVolley>();
-        f.Cast<SkystridersSupremacy>();
+        fight.Cast<StarfallVolley>();
+        fight.Cast<SkystridersSupremacy>();
 
-        f.Cast<Multishot>();
-        var end = f.CompletedAt("Starfall Volley") + 40.0 - 3.0;
+        fight.Cast<Multishot>();
+        var end = fight.CompletedAt("Starfall Volley") + 40.0 - 3.0;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady<StarfallVolley>());
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady<StarfallVolley>());
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady<StarfallVolley>());
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady<StarfallVolley>());
     }
 }

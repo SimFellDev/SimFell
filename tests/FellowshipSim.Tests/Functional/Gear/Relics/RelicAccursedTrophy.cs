@@ -15,33 +15,33 @@ public class RelicAccursedTrophy
     [InlineData("Tariq", "Raging Tempest")]
     public void Accursed_Trophy_Ultimate_Gives_20_Percent_Main_Stat_For_20_Seconds(string hero, string ultimate)
     {
-        var f = StepFights.Of(hero, relics: [AccursedTrophy.RelicItemId]);
-        var plainMainStat = f.MainStat();
-        f.FillResources();
+        var fight = StepFights.Of(hero, relics: [AccursedTrophy.RelicItemId]);
+        var plainMainStat = fight.MainStat();
+        fight.FillResources();
 
-        f.Cast(ultimate);
-        var start = f.CompletedAt(ultimate);
+        fight.Cast(ultimate);
+        var start = fight.CompletedAt(ultimate);
 
-        using var check = new Checks(f);
-        check.Ratio(1.2, f.MainStat() / plainMainStat);
-        f.WaitUntil(start + 20 - 0.1);
-        check.True(f.Has(AccursedTrophy.Buff));
-        f.WaitUntil(start + 20 + 0.1);
-        check.False(f.Has(AccursedTrophy.Buff));
+        using var check = new Checks(fight);
+        check.Ratio(1.2, fight.MainStat() / plainMainStat);
+        fight.WaitUntil(start + 20 - 0.1);
+        check.True(fight.Has(AccursedTrophy.Buff));
+        fight.WaitUntil(start + 20 + 0.1);
+        check.False(fight.Has(AccursedTrophy.Buff));
     }
 
     [Fact]
     public void Accursed_Trophy_A_Second_Ultimate_Gives_A_Second_Stack_Of_Drakheims_Absolution()
     {
-        var f = StepFights.Of("Rime", relics: [AccursedTrophy.RelicItemId]);
-        f.FillResources();
+        var fight = StepFights.Of("Rime", relics: [AccursedTrophy.RelicItemId]);
+        fight.FillResources();
 
-        f.Cast<WrathOfWinter>();
-        f.Set(Hero.SpiritPoints, 100);
+        fight.Cast<WrathOfWinter>();
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast<WrathOfWinter>();
+        fight.Cast<WrathOfWinter>();
 
-        Assert.Equal(2, f.Stacks(AccursedTrophy.Buff));
+        Assert.Equal(2, fight.Stacks(AccursedTrophy.Buff));
     }
 
     [Theory]
@@ -51,11 +51,11 @@ public class RelicAccursedTrophy
     [InlineData("Ice Blitz")]
     public void Only_The_Ultimate_Gives_Drakheims_Absolution(string ability)
     {
-        var f = StepFights.Of("Rime", relics: [AccursedTrophy.RelicItemId]);
-        f.FillResources();
+        var fight = StepFights.Of("Rime", relics: [AccursedTrophy.RelicItemId]);
+        fight.FillResources();
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.False(f.Has(AccursedTrophy.Buff));
+        Assert.False(fight.Has(AccursedTrophy.Buff));
     }
 }

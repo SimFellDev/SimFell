@@ -15,28 +15,28 @@ public class GemEmerald
     [InlineData(600, 0.15)]
     public void First_Strike_Gives_Expertise_On_Your_First_Hit(double power, double bonus)
     {
-        var f = Fight(power);
-        var expertiseBefore = f.Expertise();
+        var fight = Fight(power);
+        var expertiseBefore = fight.Expertise();
 
-        f.Cast("Frost Bolt");
-        f.Wait(1);
+        fight.Cast("Frost Bolt");
+        fight.Wait(1);
 
-        Assert.Equal(bonus, f.Expertise() - expertiseBefore, 1e-9);
+        Assert.Equal(bonus, fight.Expertise() - expertiseBefore, 1e-9);
     }
 
     [Fact]
     public void First_Strike_Lasts_15_Seconds()
     {
-        var f = Fight(80);
+        var fight = Fight(80);
 
-        f.Cast("Frost Bolt");
-        f.Wait(1);
-        var end = f.Damage("Frost Bolt")[0].Time.TotalSeconds + 15;
+        fight.Cast("Frost Bolt");
+        fight.Wait(1);
+        var end = fight.Damage("Frost Bolt")[0].Time.TotalSeconds + 15;
 
-        f.WaitUntil(end - 0.1);
-        Assert.True(f.Has(FirstStrike));
-        f.WaitUntil(end + 0.1);
-        Assert.False(f.Has(FirstStrike));
+        fight.WaitUntil(end - 0.1);
+        Assert.True(fight.Has(FirstStrike));
+        fight.WaitUntil(end + 0.1);
+        Assert.False(fight.Has(FirstStrike));
     }
 
     [Theory]
@@ -44,16 +44,16 @@ public class GemEmerald
     [InlineData(false)]
     public void Only_Your_First_Hit_On_Each_Enemy_Gives_First_Strike(bool newEnemy)
     {
-        var f = Fight(80, enemies: 2);
+        var fight = Fight(80, enemies: 2);
 
-        f.Cast("Frost Bolt");
-        f.Wait(1);
-        var firstEnd = f.Damage("Frost Bolt")[0].Time.TotalSeconds + 15;
-        f.WaitUntil(10);
-        f.Cast("Frost Bolt", target: newEnemy ? f.Enemies()[1] : f.Enemy);
+        fight.Cast("Frost Bolt");
+        fight.Wait(1);
+        var firstEnd = fight.Damage("Frost Bolt")[0].Time.TotalSeconds + 15;
+        fight.WaitUntil(10);
+        fight.Cast("Frost Bolt", target: newEnemy ? fight.Enemies()[1] : fight.Enemy);
 
-        f.WaitUntil(firstEnd + 0.1);
-        Assert.Equal(newEnemy, f.Has(FirstStrike));
+        fight.WaitUntil(firstEnd + 0.1);
+        Assert.Equal(newEnemy, fight.Has(FirstStrike));
     }
 
     [Theory]
@@ -90,15 +90,15 @@ public class GemEmerald
     public void Blessing_Of_The_Commander_Makes_Your_Cooldowns_X_Percent_Shorter(string hero, string major, double cooldown,
         double power, double cut)
     {
-        var f = Fight(power, hero);
-        f.FillResources();
+        var fight = Fight(power, hero);
+        fight.FillResources();
 
-        f.Cast(major);
-        var end = f.CompletedAt(major) + cooldown * (1 - cut);
+        fight.Cast(major);
+        var end = fight.CompletedAt(major) + cooldown * (1 - cut);
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(major));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(major));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(major));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(major));
     }
 }

@@ -9,11 +9,11 @@ public class SigilKindling
     private static StepDriver Fight(string hero, int rank = 1, double haste = 0, double crit = 0, double expertise = 0, int enemies = 1,
         int procs = 1)
     {
-        var f = StepFights.Of(hero, haste: haste, crit: crit, expertise: expertise, enemies: enemies,
+        var fight = StepFights.Of(hero, haste: haste, crit: crit, expertise: expertise, enemies: enemies,
             augmentations: [new(Kindling.SigilId, rank)]).WithoutDamageSpread();
         var rolls = 0;
-        f.ForceProcs(key => key == Kindling.ProcKey ? rolls++ < procs : null);
-        return f;
+        fight.ForceProcs(key => key == Kindling.ProcKey ? rolls++ < procs : null);
+        return fight;
     }
 
     [Theory]
@@ -28,13 +28,13 @@ public class SigilKindling
     [InlineData("Tariq", "Heavy Strike", 4, 2.40, 1.0)]
     public void A_Kindling_Tick_Deals_A_Share_Of_Main_Stat(string hero, string ability, int rank, double coefficient, double balancing)
     {
-        var f = Fight(hero, rank);
-        f.FillResources();
+        var fight = Fight(hero, rank);
+        fight.FillResources();
 
-        f.Cast(ability);
-        f.Wait(12);
+        fight.Cast(ability);
+        fight.Wait(12);
 
-        AssertRatio(coefficient * balancing, f.Damage(Burn)[0].Value / f.MainStat());
+        AssertRatio(coefficient * balancing, fight.Damage(Burn)[0].Value / fight.MainStat());
     }
 
     [Theory]
@@ -43,16 +43,16 @@ public class SigilKindling
     [InlineData(0.5)]
     public void Kindling_Ticks_Every_1_5_Hasted_Seconds_For_9_Seconds(double haste)
     {
-        var f = Fight("Rime", haste: haste);
+        var fight = Fight("Rime", haste: haste);
 
-        f.Cast("Frost Bolt");
-        f.Wait(12);
+        fight.Cast("Frost Bolt");
+        fight.Wait(12);
 
-        var lit = f.Damage("Frost Bolt")[0].Time.TotalSeconds;
+        var lit = fight.Damage("Frost Bolt")[0].Time.TotalSeconds;
         var period = 1.5 / (1 + haste);
-        var ticks = f.Damage(Burn);
+        var ticks = fight.Damage(Burn);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(FullTicks(9, period) + PartialTick(9, period, 0.1), ticks.Count);
         for (var i = 0; i < FullTicks(9, period); i++)
         {
@@ -66,12 +66,12 @@ public class SigilKindling
     [InlineData(0.2)]
     public void Kindling_Deals_9_Seconds_Of_Ticks(double haste)
     {
-        var f = Fight("Rime", haste: haste);
+        var fight = Fight("Rime", haste: haste);
 
-        f.Cast("Frost Bolt");
-        f.Wait(12);
+        fight.Cast("Frost Bolt");
+        fight.Wait(12);
 
-        var ticks = f.Damage(Burn);
+        var ticks = fight.Damage(Burn);
 
         AssertRatio(9 / (1.5 / (1 + haste)), ticks.Sum(tick => tick.Value) / ticks[0].Value);
     }
@@ -79,24 +79,24 @@ public class SigilKindling
     [Fact]
     public void Kindling_Deals_6_Ticks_Of_69_Percent_Main_Stat()
     {
-        var f = Fight("Rime");
+        var fight = Fight("Rime");
 
-        f.Cast("Frost Bolt");
-        f.Wait(12);
+        fight.Cast("Frost Bolt");
+        fight.Wait(12);
 
-        AssertRatio(6 * 0.69 * 1.04, f.Damage(Burn).Sum(tick => tick.Value) / f.MainStat());
+        AssertRatio(6 * 0.69 * 1.04, fight.Damage(Burn).Sum(tick => tick.Value) / fight.MainStat());
     }
 
     [Fact]
     public void Kindling_Ticks_Can_Crit()
     {
-        var f = Fight("Rime", crit: 0.3);
+        var fight = Fight("Rime", crit: 0.3);
 
-        f.Cast("Frost Bolt");
-        f.Wait(12);
+        fight.Cast("Frost Bolt");
+        fight.Wait(12);
 
-        Assert.NotEmpty(f.Damage(Burn));
-        Assert.All(f.Damage(Burn), tick => Assert.Equal(0.3, tick.CritChance, 1e-9));
+        Assert.NotEmpty(fight.Damage(Burn));
+        Assert.All(fight.Damage(Burn), tick => Assert.Equal(0.3, tick.CritChance, 1e-9));
     }
 
     [Fact]
@@ -104,12 +104,12 @@ public class SigilKindling
     {
         double FirstTick(double expertise)
         {
-            var f = Fight("Rime", expertise: expertise);
+            var fight = Fight("Rime", expertise: expertise);
 
-            f.Cast("Frost Bolt");
-            f.Wait(4);
+            fight.Cast("Frost Bolt");
+            fight.Wait(4);
 
-            return f.Damage(Burn)[0].Value;
+            return fight.Damage(Burn)[0].Value;
         }
 
         AssertRatio(1.1, FirstTick(expertise: 0.1) / FirstTick(expertise: 0));
@@ -118,18 +118,18 @@ public class SigilKindling
     [Fact]
     public void A_New_Kindling_Restarts_The_Burn_And_Keeps_Its_Rhythm()
     {
-        var f = Fight("Rime", procs: 2);
+        var fight = Fight("Rime", procs: 2);
 
-        f.Cast("Frost Bolt");
-        f.Cast("Frost Bolt");
-        f.Wait(12);
+        fight.Cast("Frost Bolt");
+        fight.Cast("Frost Bolt");
+        fight.Wait(12);
 
-        var bolts = f.Damage("Frost Bolt");
+        var bolts = fight.Damage("Frost Bolt");
         var first = bolts[0].Time.TotalSeconds;
         var second = bolts[1].Time.TotalSeconds;
-        var ticks = f.Damage(Burn);
+        var ticks = fight.Damage(Burn);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(FullTicks(second + 9 - first, 1.5), ticks.Count);
         for (var i = 0; i < ticks.Count; i++)
         {
@@ -141,12 +141,12 @@ public class SigilKindling
     [Fact]
     public void Each_Enemy_Burns_On_Its_Own()
     {
-        var f = Fight("Rime", enemies: 2, procs: 2);
+        var fight = Fight("Rime", enemies: 2, procs: 2);
 
-        f.Cast("Frost Bolt", target: f.Enemies()[0]);
-        f.Cast("Frost Bolt", target: f.Enemies()[1]);
-        f.Wait(12);
+        fight.Cast("Frost Bolt", target: fight.Enemies()[0]);
+        fight.Cast("Frost Bolt", target: fight.Enemies()[1]);
+        fight.Wait(12);
 
-        Assert.Equal(2, f.FirstHitOnEachEnemy(Burn).Count);
+        Assert.Equal(2, fight.FirstHitOnEachEnemy(Burn).Count);
     }
 }

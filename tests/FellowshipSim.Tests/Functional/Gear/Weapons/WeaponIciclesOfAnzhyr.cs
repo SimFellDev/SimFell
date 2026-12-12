@@ -10,16 +10,16 @@ public class WeaponIciclesOfAnzhyr
     [InlineData("Elarion", 1.08)]
     public void Each_Icicles_Wave_Deals_144_Percent_Main_Stat(string hero, double balancing)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
+        var fight = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
 
-        f.Cast<IciclesOfAnzhyr>();
-        f.Wait(3);
+        fight.Cast<IciclesOfAnzhyr>();
+        fight.Wait(3);
 
-        var waves = f.Damage<IciclesOfAnzhyr>();
+        var waves = fight.Damage<IciclesOfAnzhyr>();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(3, waves.Count);
-        foreach (var wave in waves) check.Ratio(1.44 * balancing, wave.Value / f.MainStat(), what: $"wave at {wave.Time.TotalSeconds:F3}s");
+        foreach (var wave in waves) check.Ratio(1.44 * balancing, wave.Value / fight.MainStat(), what: $"wave at {wave.Time.TotalSeconds:F3}s");
     }
 
     [Theory]
@@ -33,12 +33,12 @@ public class WeaponIciclesOfAnzhyr
     {
         List<double> FirstWaveOnEachEnemy(int enemies)
         {
-            var f = StepFights.Of(hero, enemies: enemies, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
+            var fight = StepFights.Of(hero, enemies: enemies, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
 
-            f.Cast<IciclesOfAnzhyr>();
-            f.Wait(3);
+            fight.Cast<IciclesOfAnzhyr>();
+            fight.Wait(3);
 
-            return f.FirstHitOnEachEnemy("Icicles of An'zhyr");
+            return fight.FirstHitOnEachEnemy("Icicles of An'zhyr");
         }
 
         var aloneWave = FirstWaveOnEachEnemy(1).Single();
@@ -55,18 +55,18 @@ public class WeaponIciclesOfAnzhyr
     [InlineData("Elarion")]
     public void The_Final_Icicles_Wave_Curses_Its_Enemies_For_Good(string hero)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId);
+        var fight = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId);
 
-        f.Cast<IciclesOfAnzhyr>();
-        var finalWave = f.CompletedAt("Icicles of An'zhyr") + 2.27;
+        fight.Cast<IciclesOfAnzhyr>();
+        var finalWave = fight.CompletedAt("Icicles of An'zhyr") + 2.27;
 
-        using var check = new Checks(f);
-        f.WaitUntil(finalWave - 0.1);
-        check.False(f.Has(IciclesOfAnzhyr.Curse, on: f.Enemy));
-        f.WaitUntil(finalWave + 0.1);
-        check.True(f.Has(IciclesOfAnzhyr.Curse, on: f.Enemy));
-        f.WaitUntil(100);
-        check.True(f.Has(IciclesOfAnzhyr.Curse, on: f.Enemy));
+        using var check = new Checks(fight);
+        fight.WaitUntil(finalWave - 0.1);
+        check.False(fight.Has(IciclesOfAnzhyr.Curse, on: fight.Enemy));
+        fight.WaitUntil(finalWave + 0.1);
+        check.True(fight.Has(IciclesOfAnzhyr.Curse, on: fight.Enemy));
+        fight.WaitUntil(100);
+        check.True(fight.Has(IciclesOfAnzhyr.Curse, on: fight.Enemy));
     }
 
     [Theory]
@@ -78,18 +78,18 @@ public class WeaponIciclesOfAnzhyr
     [InlineData("Elarion", 0.5)]
     public void Curse_Of_Anzhyr_Deals_38_4_Percent_Every_3_Hasted_Seconds(string hero, double haste)
     {
-        var f = StepFights.Of(hero, haste: haste, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
+        var fight = StepFights.Of(hero, haste: haste, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
 
-        f.Cast<IciclesOfAnzhyr>();
-        f.Wait(30);
+        fight.Cast<IciclesOfAnzhyr>();
+        fight.Wait(30);
 
-        var waves = f.Damage<IciclesOfAnzhyr>();
-        var ticks = f.Damage("Curse of An'zhyr");
+        var waves = fight.Damage<IciclesOfAnzhyr>();
+        var ticks = fight.Damage("Curse of An'zhyr");
         var finalWave = waves[^1].Time.TotalSeconds;
         var period = 3.0 / (1 + haste);
 
-        using var check = new Checks(f);
-        check.Equal(FullTicks(f.Seconds() - finalWave, period), ticks.Count);
+        using var check = new Checks(fight);
+        check.Equal(FullTicks(fight.Seconds() - finalWave, period), ticks.Count);
         for (var i = 0; i < ticks.Count; i++)
         {
             check.Seconds(finalWave + (i + 1) * period, ticks[i].Time.TotalSeconds, what: $"tick {i + 1}");
@@ -103,16 +103,16 @@ public class WeaponIciclesOfAnzhyr
     [InlineData("Elarion")]
     public void A_Cursed_Enemy_Takes_3_Times_The_Damage_From_Icicles(string hero)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
+        var fight = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
 
-        f.Cast<IciclesOfAnzhyr>();
-        f.Wait(40);
-        f.Cast<IciclesOfAnzhyr>();
-        f.Wait(3);
+        fight.Cast<IciclesOfAnzhyr>();
+        fight.Wait(40);
+        fight.Cast<IciclesOfAnzhyr>();
+        fight.Wait(3);
 
-        var waves = f.Damage<IciclesOfAnzhyr>();
+        var waves = fight.Damage<IciclesOfAnzhyr>();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(6, waves.Count);
         foreach (var wave in waves.Skip(3))
         {
@@ -128,19 +128,19 @@ public class WeaponIciclesOfAnzhyr
     {
         double FirstHit(bool cursed)
         {
-            var f = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
-            f.FillResources();
+            var fight = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
+            fight.FillResources();
 
             if (cursed)
             {
-                f.Cast<IciclesOfAnzhyr>();
-                f.Wait(3);
+                fight.Cast<IciclesOfAnzhyr>();
+                fight.Wait(3);
             }
 
-            f.Cast(ability);
-            f.Wait(1);
+            fight.Cast(ability);
+            fight.Wait(1);
 
-            return f.Damage(ability)[0].Value;
+            return fight.Damage(ability)[0].Value;
         }
 
         AssertRatio(1.0, FirstHit(cursed: true) / FirstHit(cursed: false));

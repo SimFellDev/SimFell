@@ -16,11 +16,11 @@ public class WeaponChronoshift
     [InlineData("Elarion", 0.5)]
     public void Chronoshifts_Cast_Takes_1_Second_Shortened_By_Haste(string hero, double haste)
     {
-        var f = StepFights.Of(hero, haste: haste, weaponAbilityId: Chronoshift.AbilityId);
+        var fight = StepFights.Of(hero, haste: haste, weaponAbilityId: Chronoshift.AbilityId);
 
-        f.Cast<Chronoshift>();
+        fight.Cast<Chronoshift>();
 
-        AssertSeconds(1.0 / (1 + haste), f.LastCastDuration("Chronoshift"));
+        AssertSeconds(1.0 / (1 + haste), fight.LastCastDuration("Chronoshift"));
     }
 
     [Theory]
@@ -29,11 +29,11 @@ public class WeaponChronoshift
     [InlineData("Elarion", 1.08)]
     public void A_Chronoshift_Pulse_Deals_576_9_Percent_Main_Stat(string hero, double balancing)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: Chronoshift.AbilityId).WithoutDamageSpread();
+        var fight = StepFights.Of(hero, weaponAbilityId: Chronoshift.AbilityId).WithoutDamageSpread();
 
-        f.Cast<Chronoshift>();
+        fight.Cast<Chronoshift>();
 
-        AssertRatio(5.769 * balancing, f.Damage<Chronoshift>()[0].Value / f.MainStat());
+        AssertRatio(5.769 * balancing, fight.Damage<Chronoshift>()[0].Value / fight.MainStat());
     }
 
     [Theory]
@@ -47,11 +47,11 @@ public class WeaponChronoshift
     {
         List<double> FirstPulseOnEachEnemy(int enemies)
         {
-            var f = StepFights.Of(hero, enemies: enemies, weaponAbilityId: Chronoshift.AbilityId).WithoutDamageSpread();
+            var fight = StepFights.Of(hero, enemies: enemies, weaponAbilityId: Chronoshift.AbilityId).WithoutDamageSpread();
 
-            f.Cast<Chronoshift>();
+            fight.Cast<Chronoshift>();
 
-            return f.FirstHitOnEachEnemy("Chronoshift");
+            return fight.FirstHitOnEachEnemy("Chronoshift");
         }
 
         var alonePulse = FirstPulseOnEachEnemy(1).Single();
@@ -74,16 +74,16 @@ public class WeaponChronoshift
     [InlineData("Elarion", 0.5)]
     public void Chronoshift_Pulses_As_The_Channel_Starts_Then_Every_1_5_Hasted_Seconds_And_As_It_Ends(string hero, double haste)
     {
-        var f = StepFights.Of(hero, haste: haste, weaponAbilityId: Chronoshift.AbilityId);
+        var fight = StepFights.Of(hero, haste: haste, weaponAbilityId: Chronoshift.AbilityId);
 
-        f.Cast<Chronoshift>();
-        f.Wait(1);
+        fight.Cast<Chronoshift>();
+        fight.Wait(1);
 
-        var start = f.CompletedAt("Chronoshift");
+        var start = fight.CompletedAt("Chronoshift");
         var period = 1.5 / (1 + haste);
-        var pulses = f.Damage<Chronoshift>();
+        var pulses = fight.Damage<Chronoshift>();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(1 + FullTicks(3.0, period) + PartialTick(3.0, period), pulses.Count);
         for (var i = 0; i <= FullTicks(3.0, period); i++)
         {
@@ -98,12 +98,12 @@ public class WeaponChronoshift
     [InlineData("Elarion")]
     public void Chronoshifts_Last_Pulse_Deals_Its_Share_Of_A_Pulse(string hero)
     {
-        var f = StepFights.Of(hero, haste: 0.2, weaponAbilityId: Chronoshift.AbilityId).WithoutDamageSpread();
+        var fight = StepFights.Of(hero, haste: 0.2, weaponAbilityId: Chronoshift.AbilityId).WithoutDamageSpread();
 
-        f.Cast<Chronoshift>();
-        f.Wait(1);
+        fight.Cast<Chronoshift>();
+        fight.Wait(1);
 
-        var pulses = f.Damage<Chronoshift>();
+        var pulses = fight.Damage<Chronoshift>();
         var period = 1.5 / 1.2;
         var share = (3.0 - FullTicks(3.0, period) * period) / period;
 
@@ -116,16 +116,16 @@ public class WeaponChronoshift
     [InlineData("Elarion")]
     public void Ashas_Arcane_Embrace_Lasts_The_3_Second_Channel(string hero)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: Chronoshift.AbilityId);
+        var fight = StepFights.Of(hero, weaponAbilityId: Chronoshift.AbilityId);
 
-        f.StartCast<Chronoshift>();
-        f.Wait(1.5);
-        var start = f.CompletedAt("Chronoshift");
+        fight.StartCast<Chronoshift>();
+        fight.Wait(1.5);
+        var start = fight.CompletedAt("Chronoshift");
 
-        f.WaitUntil(start + 3 - 0.1);
-        Assert.True(f.Has(Chronoshift.Barrier));
-        f.WaitUntil(start + 3 + 0.1);
-        Assert.False(f.Has(Chronoshift.Barrier));
+        fight.WaitUntil(start + 3 - 0.1);
+        Assert.True(fight.Has(Chronoshift.Barrier));
+        fight.WaitUntil(start + 3 + 0.1);
+        Assert.False(fight.Has(Chronoshift.Barrier));
     }
 
     [Theory]
@@ -134,16 +134,16 @@ public class WeaponChronoshift
     [InlineData("Elarion", "Lunarlight Mark", 40.0)]
     public void Ashas_Arcane_Embrace_Makes_Other_Cooldowns_Recover_8_Times_As_Fast(string hero, string major, double cooldown)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: Chronoshift.AbilityId);
-        f.FillResources();
+        var fight = StepFights.Of(hero, weaponAbilityId: Chronoshift.AbilityId);
+        fight.FillResources();
 
-        f.Cast(major);
-        f.Cast<Chronoshift>();
-        var end = f.CompletedAt(major) + cooldown - 3 * (8 - 1);
+        fight.Cast(major);
+        fight.Cast<Chronoshift>();
+        var end = fight.CompletedAt(major) + cooldown - 3 * (8 - 1);
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(major));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(major));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(major));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(major));
     }
 }

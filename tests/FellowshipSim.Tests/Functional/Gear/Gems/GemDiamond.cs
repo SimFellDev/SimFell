@@ -7,25 +7,25 @@ public class GemDiamond
     private static StepDriver Fight(double power, int enemies = 1) =>
         StepFights.Of("Rime", enemies: enemies, gemPower: new() { [GemColor.Diamond] = power });
 
-    private static void Defeat(StepDriver f, int count)
+    private static void Defeat(StepDriver fight, int count)
     {
-        foreach (var enemy in f.Enemies().Take(count).ToList()) f.Defeat(enemy);
+        foreach (var enemy in fight.Enemies().Take(count).ToList()) fight.Defeat(enemy);
     }
 
     [Fact]
     public void Harmonious_Soul_Gives_0_6_Percent_Crit_Haste_Expertise_And_Spirit_Per_Kill()
     {
-        var f = Fight(80, enemies: 4);
-        double critBefore = f.CritChance(), hasteBefore = f.Haste(), expertiseBefore = f.Expertise(), spiritBefore = f.Spirit();
+        var fight = Fight(80, enemies: 4);
+        double critBefore = fight.CritChance(), hasteBefore = fight.Haste(), expertiseBefore = fight.Expertise(), spiritBefore = fight.Spirit();
 
-        Defeat(f, 3);
+        Defeat(fight, 3);
 
-        using var check = new Checks(f);
-        check.Equal(3, f.Stacks(Diamond.HarmoniousSoulSmall));
-        check.Equal(3 * 0.006, f.CritChance() - critBefore);
-        check.Equal(3 * 0.006, f.Haste() - hasteBefore);
-        check.Equal(3 * 0.006, f.Expertise() - expertiseBefore);
-        check.Equal(3 * 0.006, f.Spirit() - spiritBefore);
+        using var check = new Checks(fight);
+        check.Equal(3, fight.Stacks(Diamond.HarmoniousSoulSmall));
+        check.Equal(3 * 0.006, fight.CritChance() - critBefore);
+        check.Equal(3 * 0.006, fight.Haste() - hasteBefore);
+        check.Equal(3 * 0.006, fight.Expertise() - expertiseBefore);
+        check.Equal(3 * 0.006, fight.Spirit() - spiritBefore);
     }
 
     [Theory]
@@ -33,44 +33,44 @@ public class GemDiamond
     [InlineData(600, 12)]
     public void Harmonious_Soul_Stacks_Up_To_Its_Cap(double power, int maxStacks)
     {
-        var f = Fight(power, enemies: maxStacks + 2);
+        var fight = Fight(power, enemies: maxStacks + 2);
         var soul = power < 600 ? Diamond.HarmoniousSoulSmall : Diamond.HarmoniousSoulMedium;
 
-        Defeat(f, maxStacks + 2);
+        Defeat(fight, maxStacks + 2);
 
-        Assert.Equal(maxStacks, f.Stacks(soul));
+        Assert.Equal(maxStacks, fight.Stacks(soul));
     }
 
     [Fact]
     public void Harmonious_Soul_Loses_One_Stack_Every_5_Seconds()
     {
-        var f = Fight(80, enemies: 4);
+        var fight = Fight(80, enemies: 4);
 
-        Defeat(f, 4);
+        Defeat(fight, 4);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         for (var lost = 0; lost < 4; lost++)
         {
-            f.WaitUntil(5 * (lost + 1) - 0.1);
-            check.Equal(4 - lost, f.Stacks(Diamond.HarmoniousSoulSmall), what: $"before {5 * (lost + 1)}s");
-            f.WaitUntil(5 * (lost + 1) + 0.1);
-            check.Equal(4 - lost - 1, f.Stacks(Diamond.HarmoniousSoulSmall), what: $"after {5 * (lost + 1)}s");
+            fight.WaitUntil(5 * (lost + 1) - 0.1);
+            check.Equal(4 - lost, fight.Stacks(Diamond.HarmoniousSoulSmall), what: $"before {5 * (lost + 1)}s");
+            fight.WaitUntil(5 * (lost + 1) + 0.1);
+            check.Equal(4 - lost - 1, fight.Stacks(Diamond.HarmoniousSoulSmall), what: $"after {5 * (lost + 1)}s");
         }
     }
 
     [Fact]
     public void A_Kill_Restarts_Harmonious_Souls_5_Seconds()
     {
-        var f = Fight(80, enemies: 2);
+        var fight = Fight(80, enemies: 2);
 
-        f.Defeat(f.Enemies()[0]);
-        f.WaitUntil(3);
-        f.Defeat(f.Enemies()[1]);
+        fight.Defeat(fight.Enemies()[0]);
+        fight.WaitUntil(3);
+        fight.Defeat(fight.Enemies()[1]);
 
-        f.WaitUntil(3 + 5 - 0.1);
-        Assert.Equal(2, f.Stacks(Diamond.HarmoniousSoulSmall));
-        f.WaitUntil(3 + 5 + 0.1);
-        Assert.Equal(1, f.Stacks(Diamond.HarmoniousSoulSmall));
+        fight.WaitUntil(3 + 5 - 0.1);
+        Assert.Equal(2, fight.Stacks(Diamond.HarmoniousSoulSmall));
+        fight.WaitUntil(3 + 5 + 0.1);
+        Assert.Equal(1, fight.Stacks(Diamond.HarmoniousSoulSmall));
     }
 
     [Theory]

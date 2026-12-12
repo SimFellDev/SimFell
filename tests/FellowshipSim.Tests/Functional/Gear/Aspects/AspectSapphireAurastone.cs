@@ -6,15 +6,15 @@ public class AspectSapphireAurastone
 {
     private const string Pulse = "Sapphire Aurastone Damage";
 
-    private static double UltimateThenHits(StepDriver f, string ultimate, string ability, double seconds)
+    private static double UltimateThenHits(StepDriver fight, string ultimate, string ability, double seconds)
     {
-        f.FillResources();
-        f.Cast(ultimate);
-        var start = f.CompletedAt(ultimate);
-        while (f.Seconds() < start + seconds)
+        fight.FillResources();
+        fight.Cast(ultimate);
+        var start = fight.CompletedAt(ultimate);
+        while (fight.Seconds() < start + seconds)
         {
-            f.FillResources();
-            f.CastWhenReady(ability);
+            fight.FillResources();
+            fight.CastWhenReady(ability);
         }
         return start;
     }
@@ -32,23 +32,23 @@ public class AspectSapphireAurastone
     public void A_Sapphire_Aurastone_Pulse_Deals_A_Share_Of_Your_Damage(string hero, string ultimate, string ability, int rank,
         double share)
     {
-        var f = StepFights.Of(hero, augmentations: [new(SapphireAurastone.AspectId, rank)]).WithoutDamageSpread();
-        f.FillResources();
+        var fight = StepFights.Of(hero, augmentations: [new(SapphireAurastone.AspectId, rank)]).WithoutDamageSpread();
+        fight.FillResources();
 
-        f.Cast(ultimate);
-        var start = f.CompletedAt(ultimate);
-        f.FillResources();
-        f.Cast(ability);
-        f.WaitUntil(start + 6.5);
-        f.FillResources();
-        f.Cast(ability);
-        f.WaitUntil(start + 9.5);
+        fight.Cast(ultimate);
+        var start = fight.CompletedAt(ultimate);
+        fight.FillResources();
+        fight.Cast(ability);
+        fight.WaitUntil(start + 6.5);
+        fight.FillResources();
+        fight.Cast(ability);
+        fight.WaitUntil(start + 9.5);
 
-        var pulses = f.Damage(Pulse);
-        var dealtBetween = f.DamageBetween(pulses[0].Time, pulses[1].Time, except: Pulse).Sum(hit => hit.Value);
+        var pulses = fight.Damage(Pulse);
+        var dealtBetween = fight.DamageBetween(pulses[0].Time, pulses[1].Time, except: Pulse).Sum(hit => hit.Value);
 
-        using var check = new Checks(f);
-        check.False(f.AllDamage().Any(hit => hit.Name != Pulse && (hit.Time == pulses[0].Time || hit.Time == pulses[1].Time)),
+        using var check = new Checks(fight);
+        check.False(fight.AllDamage().Any(hit => hit.Name != Pulse && (hit.Time == pulses[0].Time || hit.Time == pulses[1].Time)),
             "a hit lands with a pulse");
         check.True(dealtBetween > 0, "damage dealt between the pulses");
         check.Ratio(share, pulses[1].Value / dealtBetween);
@@ -57,14 +57,14 @@ public class AspectSapphireAurastone
     [Fact]
     public void The_Sapphire_Aurastone_Pulses_At_6_Seconds_Then_Every_3_While_Spirit_Of_Heroism_Lasts()
     {
-        var f = StepFights.Of("Rime", augmentations: [new(SapphireAurastone.AspectId, 4)]);
+        var fight = StepFights.Of("Rime", augmentations: [new(SapphireAurastone.AspectId, 4)]);
 
-        var start = UltimateThenHits(f, "Wrath of Winter", "Frost Bolt", seconds: 19.5);
-        f.WaitUntil(start + 25);
+        var start = UltimateThenHits(fight, "Wrath of Winter", "Frost Bolt", seconds: 19.5);
+        fight.WaitUntil(start + 25);
 
-        var pulses = f.Damage(Pulse);
+        var pulses = fight.Damage(Pulse);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(5, pulses.Count);
         for (var i = 0; i < pulses.Count; i++) check.Equal(start + 6 + 3 * i, pulses[i].Time.TotalSeconds, 0.05, what: $"pulse {i + 1}");
     }
@@ -72,13 +72,13 @@ public class AspectSapphireAurastone
     [Fact]
     public void A_Sapphire_Aurastone_Pulse_Is_Split_Evenly()
     {
-        var f = StepFights.Of("Rime", enemies: 3, augmentations: [new(SapphireAurastone.AspectId, 4)]).WithoutDamageSpread();
+        var fight = StepFights.Of("Rime", enemies: 3, augmentations: [new(SapphireAurastone.AspectId, 4)]).WithoutDamageSpread();
 
-        UltimateThenHits(f, "Wrath of Winter", "Frost Bolt", seconds: 7);
+        UltimateThenHits(fight, "Wrath of Winter", "Frost Bolt", seconds: 7);
 
-        var pulses = f.FirstHitOnEachEnemy(Pulse);
+        var pulses = fight.FirstHitOnEachEnemy(Pulse);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(3, pulses.Count);
         foreach (var pulse in pulses) check.Ratio(1.0, pulse / pulses[0]);
     }
@@ -86,10 +86,10 @@ public class AspectSapphireAurastone
     [Fact]
     public void A_Sapphire_Aurastone_Pulse_Never_Crits()
     {
-        var f = StepFights.Of("Rime", crit: 1.0, augmentations: [new(SapphireAurastone.AspectId, 4)]);
+        var fight = StepFights.Of("Rime", crit: 1.0, augmentations: [new(SapphireAurastone.AspectId, 4)]);
 
-        UltimateThenHits(f, "Wrath of Winter", "Frost Bolt", seconds: 7);
+        UltimateThenHits(fight, "Wrath of Winter", "Frost Bolt", seconds: 7);
 
-        Assert.Equal(0, f.Damage(Pulse)[0].CritChance, 1e-9);
+        Assert.Equal(0, fight.Damage(Pulse)[0].CritChance, 1e-9);
     }
 }

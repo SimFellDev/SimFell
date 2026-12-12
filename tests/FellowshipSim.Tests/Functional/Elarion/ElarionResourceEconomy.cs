@@ -11,11 +11,11 @@ public class ElarionResourceEconomy
 
     private static StepDriver UnderEventHorizon(double haste)
     {
-        var f = StepFights.Elarion(haste: haste);
-        f.Set(Hero.SpiritPoints, 100);
-        f.Cast<EventHorizon>();
-        f.Set(Elarion.Focus, 100);
-        return f;
+        var fight = StepFights.Elarion(haste: haste);
+        fight.Set(Hero.SpiritPoints, 100);
+        fight.Cast<EventHorizon>();
+        fight.Set(Elarion.Focus, 100);
+        return fight;
     }
 
     [Theory]
@@ -24,65 +24,65 @@ public class ElarionResourceEconomy
     [InlineData(0.5)]
     public void Focus_Regenerates_5_Per_Second_Raised_By_Haste(double haste)
     {
-        var f = StepFights.Elarion(haste: haste);
-        f.Set(Elarion.Focus, 0);
+        var fight = StepFights.Elarion(haste: haste);
+        fight.Set(Elarion.Focus, 0);
 
-        f.Wait(4.0);
+        fight.Wait(4.0);
 
-        Assert.Equal(4.0 * 5 * (1 + haste), f.Amount(Elarion.Focus), 1e-9);
+        Assert.Equal(4.0 * 5 * (1 + haste), fight.Amount(Elarion.Focus), 1e-9);
     }
 
     [Fact]
     public void Focus_Regeneration_Stops_At_100()
     {
-        var f = StepFights.Elarion();
-        f.Set(Elarion.Focus, 95);
+        var fight = StepFights.Elarion();
+        fight.Set(Elarion.Focus, 95);
 
-        f.Wait(10.0);
+        fight.Wait(10.0);
 
-        Assert.Equal(100, f.Amount(Elarion.Focus), 1e-9);
+        Assert.Equal(100, fight.Amount(Elarion.Focus), 1e-9);
     }
 
     [Fact]
     public void Focus_Gains_Stop_At_100()
     {
-        var f = StepFights.Elarion();
-        f.Set(Elarion.Focus, 90);
+        var fight = StepFights.Elarion();
+        fight.Set(Elarion.Focus, 90);
 
-        f.Cast<FocusedShot>();
+        fight.Cast<FocusedShot>();
 
-        using var check = new Checks(f);
-        check.Equal(100, f.Amount(Elarion.Focus));
-        check.Equal(90 + 5 * 1.5 + 20 - 100, f.Overflows("Focus").Single().Value);
+        using var check = new Checks(fight);
+        check.Equal(100, fight.Amount(Elarion.Focus));
+        check.Equal(90 + 5 * 1.5 + 20 - 100, fight.Overflows("Focus").Single().Value);
     }
 
     [Fact]
     public void An_Ability_Cannot_Be_Cast_Without_Enough_Focus()
     {
-        var f = StepFights.Elarion();
-        f.Set(Elarion.Focus, 10);
+        var fight = StepFights.Elarion();
+        fight.Set(Elarion.Focus, 10);
 
-        var attempt = f.TryCast<CelestialShot>();
+        var attempt = fight.TryCast<CelestialShot>();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.False(attempt.Succeeded);
-        check.Equal(10, f.Amount(Elarion.Focus));
-        check.Equal(0, f.Seconds());
+        check.Equal(10, fight.Amount(Elarion.Focus));
+        check.Equal(0, fight.Seconds());
     }
 
     [Fact]
     public void Focused_Shot_Gives_20_Focus_When_The_Cast_Completes()
     {
-        var f = StepFights.Elarion();
-        f.Set(Elarion.Focus, 0);
+        var fight = StepFights.Elarion();
+        fight.Set(Elarion.Focus, 0);
 
-        f.Cast<FocusedShot>();
+        fight.Cast<FocusedShot>();
 
-        var gain = f.Gains("Focus").Single();
+        var gain = fight.Gains("Focus").Single();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(20, gain.Value);
-        check.Seconds(f.CompletedAt("Focused Shot"), gain.Time.TotalSeconds);
+        check.Seconds(fight.CompletedAt("Focused Shot"), gain.Time.TotalSeconds);
     }
 
     [Theory]
@@ -91,12 +91,12 @@ public class ElarionResourceEconomy
     [InlineData(0.5)]
     public void Focused_Shot_Nets_27_5_Focus(double haste)
     {
-        var f = StepFights.Elarion(haste: haste);
-        f.Set(Elarion.Focus, 0);
+        var fight = StepFights.Elarion(haste: haste);
+        fight.Set(Elarion.Focus, 0);
 
-        f.Cast<FocusedShot>();
+        fight.Cast<FocusedShot>();
 
-        Assert.Equal(20 + 5 * 1.5, f.Amount(Elarion.Focus), NetTolerance);
+        Assert.Equal(20 + 5 * 1.5, fight.Amount(Elarion.Focus), NetTolerance);
     }
 
     [Theory]
@@ -104,12 +104,12 @@ public class ElarionResourceEconomy
     [InlineData(true, 10.0)]
     public void Deadly_Focus_Halves_Focused_Shots_Focus_To_10(bool deadlyFocus, double gain)
     {
-        var f = StepFights.Elarion(talents: deadlyFocus ? [DeadlyFocus.TalentId] : []);
-        f.Set(Elarion.Focus, 0);
+        var fight = StepFights.Elarion(talents: deadlyFocus ? [DeadlyFocus.TalentId] : []);
+        fight.Set(Elarion.Focus, 0);
 
-        f.Cast<FocusedShot>();
+        fight.Cast<FocusedShot>();
 
-        Assert.Equal(gain, f.Gains("Focus").Single().Value);
+        Assert.Equal(gain, fight.Gains("Focus").Single().Value);
     }
 
     [Theory]
@@ -120,21 +120,21 @@ public class ElarionResourceEconomy
     [InlineData("Starfall Volley", 30.0)]
     public void Each_Spender_Costs_Its_Focus(string ability, double cost)
     {
-        var f = StepFights.Elarion();
+        var fight = StepFights.Elarion();
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.Equal(cost, f.Spends("Focus").Single().Value);
+        Assert.Equal(cost, fight.Spends("Focus").Single().Value);
     }
 
     [Fact]
     public void Highwind_Arrow_Costs_Its_Focus_When_The_Cast_Completes()
     {
-        var f = StepFights.Elarion();
+        var fight = StepFights.Elarion();
 
-        f.Cast<HighwindArrow>();
+        fight.Cast<HighwindArrow>();
 
-        AssertSeconds(f.CompletedAt("Highwind Arrow"), f.Spends("Focus").Single().Time.TotalSeconds);
+        AssertSeconds(fight.CompletedAt("Highwind Arrow"), fight.Spends("Focus").Single().Time.TotalSeconds);
     }
 
     [Theory]
@@ -149,11 +149,11 @@ public class ElarionResourceEconomy
     [InlineData("Starfall Volley", 30.0, 0.5)]
     public void An_Instant_Spender_Costs_Its_Focus_Less_7_5_Net(string ability, double cost, double haste)
     {
-        var f = StepFights.Elarion(haste: haste);
+        var fight = StepFights.Elarion(haste: haste);
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.Equal(100 - cost + 5 * 1.5, f.Amount(Elarion.Focus), NetTolerance);
+        Assert.Equal(100 - cost + 5 * 1.5, fight.Amount(Elarion.Focus), NetTolerance);
     }
 
     [Theory]
@@ -182,50 +182,50 @@ public class ElarionResourceEconomy
     [InlineData(0.5)]
     public void Heartseeker_Barrage_Costs_30_Focus_And_Regenerates_With_Haste(double haste)
     {
-        var f = StepFights.Elarion(haste: haste);
+        var fight = StepFights.Elarion(haste: haste);
 
-        f.Cast<HeartseekerBarrage>();
+        fight.Cast<HeartseekerBarrage>();
 
-        Assert.Equal(100 - 30 + 5 * (1 + haste) * 2.0, f.Amount(Elarion.Focus), NetTolerance);
+        Assert.Equal(100 - 30 + 5 * (1 + haste) * 2.0, fight.Amount(Elarion.Focus), NetTolerance);
     }
 
     [Fact]
     public void Celestial_Impetus_Makes_The_Next_Celestial_Shot_Free()
     {
-        var f = StepFights.Elarion();
-        var procs = f.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
-        f.Apply(CelestialShot.Impetus);
+        var fight = StepFights.Elarion();
+        var procs = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+        fight.Apply(CelestialShot.Impetus);
 
-        f.Cast<CelestialShot>();
+        fight.Cast<CelestialShot>();
 
-        using var check = new Checks(f);
-        check.Equal(0, f.Spends("Focus").Count, what: "Focus spends of the free Celestial Shot");
+        using var check = new Checks(fight);
+        check.Equal(0, fight.Spends("Focus").Count, what: "Focus spends of the free Celestial Shot");
         check.Equal(0, procs.ChancesOf(Hero.SpiritRefundProc).Count, what: "Spirit Refund rolls of the free Celestial Shot");
 
-        f.Cast<CelestialShot>();
+        fight.Cast<CelestialShot>();
 
-        check.Equal(2, f.Damage<CelestialShot>().Count, what: "Celestial Shots");
-        check.Equal(15, f.Spends("Focus").Single().Value);
+        check.Equal(2, fight.Damage<CelestialShot>().Count, what: "Celestial Shots");
+        check.Equal(15, fight.Spends("Focus").Single().Value);
         check.Equal(1, procs.ChancesOf(Hero.SpiritRefundProc).Count, what: "Spirit Refund rolls once a Celestial Shot spends");
     }
 
     [Fact]
     public void Resurgent_Winds_Makes_The_Next_Highwind_Arrow_Free()
     {
-        var f = StepFights.Elarion(talents: [ResurgentWinds.TalentId]);
-        var procs = f.ForceProcs(key => key == ResurgentWinds.ProcKey || key == Hero.SpiritRefundProc ? false : null);
-        f.Apply(ResurgentWinds.Buff);
+        var fight = StepFights.Elarion(talents: [ResurgentWinds.TalentId]);
+        var procs = fight.ForceProcs(key => key == ResurgentWinds.ProcKey || key == Hero.SpiritRefundProc ? false : null);
+        fight.Apply(ResurgentWinds.Buff);
 
-        f.Cast<HighwindArrow>();
+        fight.Cast<HighwindArrow>();
 
-        using var check = new Checks(f);
-        check.Equal(0, f.Spends("Focus").Count, what: "Focus spends of the free Highwind Arrow");
+        using var check = new Checks(fight);
+        check.Equal(0, fight.Spends("Focus").Count, what: "Focus spends of the free Highwind Arrow");
         check.Equal(0, procs.ChancesOf(Hero.SpiritRefundProc).Count, what: "Spirit Refund rolls of the free Highwind Arrow");
 
-        f.Cast<HighwindArrow>();
+        fight.Cast<HighwindArrow>();
 
-        check.Equal(2, f.CastsCompleted("Highwind Arrow").Count, what: "Highwind Arrows");
-        check.Equal(30, f.Spends("Focus").Single().Value);
+        check.Equal(2, fight.CastsCompleted("Highwind Arrow").Count, what: "Highwind Arrows");
+        check.Equal(30, fight.Spends("Focus").Single().Value);
         check.Equal(1, procs.ChancesOf(Hero.SpiritRefundProc).Count, what: "Spirit Refund rolls once a Highwind Arrow spends");
     }
 
@@ -235,19 +235,19 @@ public class ElarionResourceEconomy
     [InlineData("Focused Expanse", 2)]
     public void An_Empowered_Multishot_Costs_10_Focus_Instead_Of_20(string empowerment, int empoweredMultishots)
     {
-        var f = StepFights.Elarion(talents: empowerment switch
+        var fight = StepFights.Elarion(talents: empowerment switch
         {
             "Fervent Supremacy" => [FerventSupremacy.TalentId],
             "Focused Expanse" => [FocusedExpanse.TalentId],
             _ => [],
         });
 
-        if (empowerment == "Focused Expanse") f.Apply(FocusedExpanse.Buff, stacks: 2);
-        else f.Cast<SkystridersSupremacy>();
-        for (var i = 0; i < empoweredMultishots + 1; i++) f.Cast<Multishot>();
+        if (empowerment == "Focused Expanse") fight.Apply(FocusedExpanse.Buff, stacks: 2);
+        else fight.Cast<SkystridersSupremacy>();
+        for (var i = 0; i < empoweredMultishots + 1; i++) fight.Cast<Multishot>();
 
         double[] costs = [.. Enumerable.Repeat(10.0, empoweredMultishots), 20.0];
-        Assert.Equal(costs, f.Spends("Focus").Select(spend => spend.Value));
+        Assert.Equal(costs, fight.Spends("Focus").Select(spend => spend.Value));
     }
 
     [Theory]
@@ -258,30 +258,30 @@ public class ElarionResourceEconomy
     [InlineData("Starfall Volley", 15.0)]
     public void Event_Horizon_Halves_Every_Focus_Cost(string ability, double cost)
     {
-        var f = StepFights.Elarion();
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Elarion();
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast<EventHorizon>();
+        fight.Cast<EventHorizon>();
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.Equal(cost, f.Spends("Focus").Single().Value);
+        Assert.Equal(cost, fight.Spends("Focus").Single().Value);
     }
 
     [Fact]
     public void Event_Horizon_Halved_Costs_End_After_20_Seconds()
     {
-        var f = StepFights.Elarion();
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Elarion();
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast<EventHorizon>();
-        var end = f.CompletedAt("Event Horizon") + 20.0;
+        fight.Cast<EventHorizon>();
+        var end = fight.CompletedAt("Event Horizon") + 20.0;
 
-        f.WaitUntil(end - 0.1);
-        f.Cast<CelestialShot>();
-        f.Cast<CelestialShot>();
+        fight.WaitUntil(end - 0.1);
+        fight.Cast<CelestialShot>();
+        fight.Cast<CelestialShot>();
 
-        Assert.Equal([7.5, 15.0], f.Spends("Focus").Select(spend => spend.Value));
+        Assert.Equal([7.5, 15.0], fight.Spends("Focus").Select(spend => spend.Value));
     }
 
     [Theory]
@@ -290,16 +290,16 @@ public class ElarionResourceEconomy
     [InlineData(0.5)]
     public void An_Empowered_Multishot_Costs_5_Focus_Under_Event_Horizon(double haste)
     {
-        var f = UnderEventHorizon(haste);
+        var fight = UnderEventHorizon(haste);
 
-        f.Cast<SkystridersSupremacy>();
-        f.Set(Elarion.Focus, 50);
+        fight.Cast<SkystridersSupremacy>();
+        fight.Set(Elarion.Focus, 50);
 
-        f.Cast<Multishot>();
+        fight.Cast<Multishot>();
 
-        using var check = new Checks(f);
-        check.Equal(5, f.Spends("Focus").Single().Value);
-        check.Equal(50 - 5 + 7.5, f.Amount(Elarion.Focus), NetTolerance);
+        using var check = new Checks(fight);
+        check.Equal(5, fight.Spends("Focus").Single().Value);
+        check.Equal(50 - 5 + 7.5, fight.Amount(Elarion.Focus), NetTolerance);
     }
 
     [Theory]
@@ -314,11 +314,11 @@ public class ElarionResourceEconomy
     [InlineData("Starfall Volley", 100.0, 15.0, 0.5)]
     public void A_Spender_Under_Event_Horizon_Costs_Half_Its_Focus_Less_7_5_Net(string ability, double focus, double halvedCost, double haste)
     {
-        var f = UnderEventHorizon(haste);
-        f.Set(Elarion.Focus, focus);
+        var fight = UnderEventHorizon(haste);
+        fight.Set(Elarion.Focus, focus);
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.Equal(focus - halvedCost + 5 * 1.5, f.Amount(Elarion.Focus), NetTolerance);
+        Assert.Equal(focus - halvedCost + 5 * 1.5, fight.Amount(Elarion.Focus), NetTolerance);
     }
 }

@@ -15,16 +15,16 @@ public class GundeCooldowns
     [InlineData("Grim Carve", 15, 0.2)]
     public void Hasted_Cooldowns_Follow_Haste(string ability, double cooldown, double haste)
     {
-        var f = StepFights.Gunde(haste: haste);
+        var fight = StepFights.Gunde(haste: haste);
 
-        f.Cast(ability);
-        var end = f.CompletedAt(ability) + cooldown / (1 + haste);
+        fight.Cast(ability);
+        var end = fight.CompletedAt(ability) + cooldown / (1 + haste);
 
-        Assert.Equal(1.0, f.AccelerationRate(ability));
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(ability));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(ability));
+        Assert.Equal(1.0, fight.AccelerationRate(ability));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(ability));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(ability));
     }
 
     [Theory]
@@ -44,34 +44,34 @@ public class GundeCooldowns
     [InlineData("Reckless Abandon", 30, 0.5)]
     public void Fixed_Cooldowns_Ignore_Haste(string ability, double cooldown, double haste)
     {
-        var f = StepFights.Gunde(haste: haste);
-        f.Apply(OwedInBlood.Buff, stacks: 1);
+        var fight = StepFights.Gunde(haste: haste);
+        fight.Apply(OwedInBlood.Buff, stacks: 1);
 
-        f.Cast(ability);
-        var end = f.CompletedAt(ability) + cooldown;
+        fight.Cast(ability);
+        var end = fight.CompletedAt(ability) + cooldown;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(ability));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(ability));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(ability));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(ability));
     }
 
     [Fact]
     public void Warbound_Has_2_Charges_Of_8_Seconds_Ignoring_Haste()
     {
-        var f = StepFights.Gunde(haste: 0.5);
-        Assert.Equal(2, f.Charges<Warbound>());
+        var fight = StepFights.Gunde(haste: 0.5);
+        Assert.Equal(2, fight.Charges<Warbound>());
 
-        f.Cast<Warbound>();
-        var end = f.CompletedAt("Warbound") + 8.0;
-        f.Cast<Warbound>();
+        fight.Cast<Warbound>();
+        var end = fight.CompletedAt("Warbound") + 8.0;
+        fight.Cast<Warbound>();
 
-        using var check = new Checks(f);
-        check.False(f.TryCast<Warbound>().Succeeded);
-        f.WaitUntil(end - 0.1);
-        check.False(f.IsReady<Warbound>());
-        f.WaitUntil(end + 0.1);
-        check.True(f.IsReady<Warbound>());
+        using var check = new Checks(fight);
+        check.False(fight.TryCast<Warbound>().Succeeded);
+        fight.WaitUntil(end - 0.1);
+        check.False(fight.IsReady<Warbound>());
+        fight.WaitUntil(end + 0.1);
+        check.True(fight.IsReady<Warbound>());
     }
 
     [Theory]
@@ -79,14 +79,14 @@ public class GundeCooldowns
     [InlineData(0.2)]
     public void The_Auto_Attack_Swings_Every_Second_Over_1_Plus_Haste(double haste)
     {
-        var f = StepFights.Gunde(haste: haste);
+        var fight = StepFights.Gunde(haste: haste);
 
-        f.Cast<Attack>();
-        var end = f.CompletedAt("Attack") + 1.0 / (1 + haste);
+        fight.Cast<Attack>();
+        var end = fight.CompletedAt("Attack") + 1.0 / (1 + haste);
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady<Attack>());
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady<Attack>());
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady<Attack>());
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady<Attack>());
     }
 }

@@ -18,19 +18,19 @@ public class TariqCooldowns
     [InlineData("Leap Smash", 20, 0.2)]
     public void Hasted_Cooldowns_Follow_Haste(string ability, double cooldown, double haste)
     {
-        var f = StepFights.Tariq(haste: haste);
-        f.SetHealth(0.2);
+        var fight = StepFights.Tariq(haste: haste);
+        fight.SetHealth(0.2);
 
-        f.Cast<ThunderCall>();
+        fight.Cast<ThunderCall>();
 
-        f.Cast(ability);
-        var end = f.CompletedAt(ability) + cooldown / (1 + haste);
+        fight.Cast(ability);
+        var end = fight.CompletedAt(ability) + cooldown / (1 + haste);
 
-        Assert.Equal(1.0, f.AccelerationRate(ability));
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(ability));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(ability));
+        Assert.Equal(1.0, fight.AccelerationRate(ability));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(ability));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(ability));
     }
 
     [Theory]
@@ -42,14 +42,14 @@ public class TariqCooldowns
     [InlineData("Hammer Storm", 0.5)]
     public void Wild_Swing_Skull_Crusher_And_Hammer_Storm_Are_Ready_When_The_Global_Cooldown_Ends(string ability, double haste)
     {
-        var f = StepFights.Tariq(haste: haste);
-        f.Set(Tariq.Fury, 100);
+        var fight = StepFights.Tariq(haste: haste);
+        fight.Set(Tariq.Fury, 100);
 
-        f.Cast(ability);
-        Assert.Equal(1.0, f.AccelerationRate(ability));
-        f.Cast(ability);
+        fight.Cast(ability);
+        Assert.Equal(1.0, fight.AccelerationRate(ability));
+        fight.Cast(ability);
 
-        Assert.Equal(2, f.CastsCompleted(ability).Count);
+        Assert.Equal(2, fight.CastsCompleted(ability).Count);
     }
 
     [Theory]
@@ -59,14 +59,14 @@ public class TariqCooldowns
     [InlineData("Focused Wrath", 90, 0.5)]
     public void Fixed_Cooldowns_Ignore_Haste(string ability, double cooldown, double haste)
     {
-        var f = StepFights.Tariq(haste: haste);
+        var fight = StepFights.Tariq(haste: haste);
 
-        f.Cast(ability);
-        var end = f.CompletedAt(ability) + cooldown;
+        fight.Cast(ability);
+        var end = fight.CompletedAt(ability) + cooldown;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(ability));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(ability));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(ability));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(ability));
     }
 }

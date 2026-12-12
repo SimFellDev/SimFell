@@ -8,9 +8,9 @@ public class GlyphMonarch
 {
     private static double AccelerationRate(string hero, string ability, int rank, double haste, int weaponId = 0)
     {
-        var f = StepFights.Of(hero, haste: haste, weaponAbilityId: weaponId, glyphs: StepFights.Ranked(TheMonarch.GlyphId, rank));
+        var fight = StepFights.Of(hero, haste: haste, weaponAbilityId: weaponId, glyphs: StepFights.Ranked(TheMonarch.GlyphId, rank));
 
-        return f.AccelerationRate(ability);
+        return fight.AccelerationRate(ability);
     }
 
     [Theory]

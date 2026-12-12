@@ -15,18 +15,18 @@ public class ArdeosSearingBlazeDuration
     [InlineData(1.0)]
     public void Recasting_Searing_Blaze_Adds_30_Seconds_To_Its_Time_Left_Up_To_39(double leftAtRecast)
     {
-        var f = StepFights.Ardeos();
+        var fight = StepFights.Ardeos();
 
-        f.Cast<SearingBlaze>();
-        f.WaitUntil(f.CompletedAt("Searing Blaze") + 30.0 - leftAtRecast);
+        fight.Cast<SearingBlaze>();
+        fight.WaitUntil(fight.CompletedAt("Searing Blaze") + 30.0 - leftAtRecast);
 
-        f.Cast<SearingBlaze>();
-        var end = f.CompletedAt("Searing Blaze") + Math.Min(39.0, 30.0 + leftAtRecast);
+        fight.Cast<SearingBlaze>();
+        var end = fight.CompletedAt("Searing Blaze") + Math.Min(39.0, 30.0 + leftAtRecast);
 
-        f.WaitUntil(end - 0.1);
-        Assert.True(f.HasDebuff("Searing Blaze"));
-        f.WaitUntil(end + 0.1);
-        Assert.False(f.HasDebuff("Searing Blaze"));
+        fight.WaitUntil(end - 0.1);
+        Assert.True(fight.HasDebuff("Searing Blaze"));
+        fight.WaitUntil(end + 0.1);
+        Assert.False(fight.HasDebuff("Searing Blaze"));
     }
 
     [Theory]
@@ -34,21 +34,21 @@ public class ArdeosSearingBlazeDuration
     [InlineData(10.0)]
     public void Incinerate_After_A_Recast_Brings_Searing_Blaze_Up_To_Its_Refreshed_Duration(double leftAtRecast)
     {
-        var f = StepFights.Ardeos();
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Ardeos();
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast<SearingBlaze>();
-        f.WaitUntil(f.CompletedAt("Searing Blaze") + 30.0 - leftAtRecast);
-        f.Cast<SearingBlaze>();
+        fight.Cast<SearingBlaze>();
+        fight.WaitUntil(fight.CompletedAt("Searing Blaze") + 30.0 - leftAtRecast);
+        fight.Cast<SearingBlaze>();
         var maximum = Math.Min(39.0, 30.0 + leftAtRecast);
 
-        f.Cast<Incinerate>();
-        var end = f.DirectHits<Incinerate>().Last().Time.TotalSeconds + maximum;
+        fight.Cast<Incinerate>();
+        var end = fight.DirectHits<Incinerate>().Last().Time.TotalSeconds + maximum;
 
-        f.WaitUntil(end - 0.1);
-        Assert.True(f.HasDebuff("Searing Blaze"));
-        f.WaitUntil(end + 0.1);
-        Assert.False(f.HasDebuff("Searing Blaze"));
+        fight.WaitUntil(end - 0.1);
+        Assert.True(fight.HasDebuff("Searing Blaze"));
+        fight.WaitUntil(end + 0.1);
+        Assert.False(fight.HasDebuff("Searing Blaze"));
     }
 
     [Theory]
@@ -56,23 +56,23 @@ public class ArdeosSearingBlazeDuration
     [InlineData(10.0)]
     public void Backdraft_After_A_Recast_Brings_Searing_Blaze_Up_To_Its_Refreshed_Duration(double leftAtRecast)
     {
-        var f = StepFights.Ardeos(talents: [Backdraft.TalentId]);
+        var fight = StepFights.Ardeos(talents: [Backdraft.TalentId]);
 
-        f.Cast<SearingBlaze>();
-        f.WaitUntil(f.CompletedAt("Searing Blaze") + 30.0 - leftAtRecast);
-        f.Cast<SearingBlaze>();
+        fight.Cast<SearingBlaze>();
+        fight.WaitUntil(fight.CompletedAt("Searing Blaze") + 30.0 - leftAtRecast);
+        fight.Cast<SearingBlaze>();
         var maximum = Math.Min(39.0, 30.0 + leftAtRecast);
 
         for (var i = 0; i < 3; i++)
         {
-            f.Set(Ardeos.Cinders, 100);
-            f.Cast<Detonate>();
+            fight.Set(Ardeos.Cinders, 100);
+            fight.Cast<Detonate>();
         }
-        var end = f.CompletedAt("Detonate") + maximum;
+        var end = fight.CompletedAt("Detonate") + maximum;
 
-        f.WaitUntil(end - 0.1);
-        Assert.True(f.HasDebuff("Searing Blaze"));
-        f.WaitUntil(end + 0.1);
-        Assert.False(f.HasDebuff("Searing Blaze"));
+        fight.WaitUntil(end - 0.1);
+        Assert.True(fight.HasDebuff("Searing Blaze"));
+        fight.WaitUntil(end + 0.1);
+        Assert.False(fight.HasDebuff("Searing Blaze"));
     }
 }

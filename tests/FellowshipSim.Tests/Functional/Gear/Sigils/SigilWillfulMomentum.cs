@@ -8,11 +8,11 @@ public class SigilWillfulMomentum
 {
     private static StepDriver Fight(string hero, int rank)
     {
-        var f = StepFights.Of(hero, augmentations: StepFights.Ranked(WillfulMomentum.SigilId, rank));
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
-        f.FillResources();
-        f.Set(Hero.SpiritPoints, 0);
-        return f;
+        var fight = StepFights.Of(hero, augmentations: StepFights.Ranked(WillfulMomentum.SigilId, rank));
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
+        fight.FillResources();
+        fight.Set(Hero.SpiritPoints, 0);
+        return fight;
     }
 
     [Theory]
@@ -27,9 +27,9 @@ public class SigilWillfulMomentum
     [InlineData("Tariq", 4, 23)]
     public void Willful_Momentum_Adds_Spirit_Rating(string hero, int rank, double rating)
     {
-        var f = StepFights.Of(hero, augmentations: [new(WillfulMomentum.SigilId, rank)]);
+        var fight = StepFights.Of(hero, augmentations: [new(WillfulMomentum.SigilId, rank)]);
 
-        Assert.Equal(rating * 0.0016, f.Spirit(), 1e-9);
+        Assert.Equal(rating * 0.0016, fight.Spirit(), 1e-9);
     }
 
     [Theory]
@@ -67,14 +67,14 @@ public class SigilWillfulMomentum
     {
         double FirstHit(bool refund)
         {
-            var f = StepFights.Of(hero, augmentations: StepFights.Ranked(WillfulMomentum.SigilId, rank)).WithoutDamageSpread();
-            f.ForceProcs(key => key == Hero.SpiritRefundProc ? refund : null);
-            f.FillResources();
-            f.Set(Hero.SpiritPoints, 0);
-            if (spender == "Detonate") f.Cast("Searing Blaze");
-            f.Cast(spender);
-            f.Wait(3);
-            return f.Damage(spender)[0].Value;
+            var fight = StepFights.Of(hero, augmentations: StepFights.Ranked(WillfulMomentum.SigilId, rank)).WithoutDamageSpread();
+            fight.ForceProcs(key => key == Hero.SpiritRefundProc ? refund : null);
+            fight.FillResources();
+            fight.Set(Hero.SpiritPoints, 0);
+            if (spender == "Detonate") fight.Cast("Searing Blaze");
+            fight.Cast(spender);
+            fight.Wait(3);
+            return fight.Damage(spender)[0].Value;
         }
 
         AssertRatio((1 + 0.05) * (1 + bonus), FirstHit(refund: true) / FirstHit(refund: false));
@@ -83,16 +83,16 @@ public class SigilWillfulMomentum
     [Fact]
     public void Willful_Momentum_Lasts_4_Seconds()
     {
-        var f = Fight("Rime", rank: 1);
+        var fight = Fight("Rime", rank: 1);
 
-        f.Cast("Glacial Blast");
-        f.Wait(0.5);
-        var start = f.Gains("Spirit").Last().Time.TotalSeconds;
+        fight.Cast("Glacial Blast");
+        fight.Wait(0.5);
+        var start = fight.Gains("Spirit").Last().Time.TotalSeconds;
 
-        f.WaitUntil(start + 4 - 0.1);
-        Assert.True(f.Has(WillfulMomentum.Buff));
-        f.WaitUntil(start + 4 + 0.1);
-        Assert.False(f.Has(WillfulMomentum.Buff));
+        fight.WaitUntil(start + 4 - 0.1);
+        Assert.True(fight.Has(WillfulMomentum.Buff));
+        fight.WaitUntil(start + 4 + 0.1);
+        Assert.False(fight.Has(WillfulMomentum.Buff));
     }
 
     [Fact]
@@ -101,13 +101,13 @@ public class SigilWillfulMomentum
         var plainScenario = Fight("Rime", rank: 0);
         var momentumScenario = Fight("Rime", rank: 1);
 
-        foreach (var f in new[] { plainScenario, momentumScenario })
+        foreach (var fight in new[] { plainScenario, momentumScenario })
         {
-            f.Cast("Glacial Blast");
-            f.FillResources();
-            f.Set(Hero.SpiritPoints, 0);
-            f.Cast("Glacial Blast");
-            f.Wait(0.5);
+            fight.Cast("Glacial Blast");
+            fight.FillResources();
+            fight.Set(Hero.SpiritPoints, 0);
+            fight.Cast("Glacial Blast");
+            fight.Wait(0.5);
         }
         var start = momentumScenario.Gains("Spirit").Last().Time.TotalSeconds;
 

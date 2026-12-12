@@ -30,15 +30,15 @@ public class WeaponCooldowns
     public void A_Weapon_Abilitys_Cooldown_Is_Not_Shortened_By_Haste_Or_Cooldown_Recovery(string hero, int weaponId, string weapon,
         double cooldown)
     {
-        var f = StepFights.Of(hero, haste: 0.5, weaponAbilityId: weaponId);
+        var fight = StepFights.Of(hero, haste: 0.5, weaponAbilityId: weaponId);
 
-        f.Cast(weapon);
-        var end = f.CompletedAt(weapon) + cooldown;
+        fight.Cast(weapon);
+        var end = fight.CompletedAt(weapon) + cooldown;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(weapon));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(weapon));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(weapon));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(weapon));
     }
 
     [Theory]
@@ -50,15 +50,15 @@ public class WeaponCooldowns
     [InlineData("Gunde", SahrilsWrath.AbilityId, "Sahril's Wrath", 120.0)]
     public void Blessing_Of_The_Commander_Shortens_A_Weapon_Abilitys_Cooldown(string hero, int weaponId, string weapon, double cooldown)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: weaponId, gemPower: new() { [GemColor.Emerald] = 1500 });
+        var fight = StepFights.Of(hero, weaponAbilityId: weaponId, gemPower: new() { [GemColor.Emerald] = 1500 });
 
-        f.Cast(weapon);
-        var end = f.CompletedAt(weapon) + cooldown * (1 - 0.12);
+        fight.Cast(weapon);
+        var end = fight.CompletedAt(weapon) + cooldown * (1 - 0.12);
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(weapon));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(weapon));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(weapon));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(weapon));
     }
 
     [Theory]
@@ -76,13 +76,13 @@ public class WeaponCooldowns
     [InlineData("Tariq", SahrilsWrath.AbilityId, "Sahril's Wrath", "Heavy Strike")]
     public void A_Weapon_Ability_Can_Be_Cast_During_The_Global_Cooldown(string hero, int weaponId, string weapon, string instant)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: weaponId);
-        f.FillResources();
+        var fight = StepFights.Of(hero, weaponAbilityId: weaponId);
+        fight.FillResources();
 
-        f.StartCast(f.Ability(instant));
+        fight.StartCast(fight.Ability(instant));
 
-        using var check = new Checks(f);
-        check.False(f.IsFree);
-        check.True(f.TryCast(weapon).Succeeded);
+        using var check = new Checks(fight);
+        check.False(fight.IsFree);
+        check.True(fight.TryCast(weapon).Succeeded);
     }
 }

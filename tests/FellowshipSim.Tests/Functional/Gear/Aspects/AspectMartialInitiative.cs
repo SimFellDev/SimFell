@@ -18,18 +18,18 @@ public class AspectMartialInitiative
     public void Martial_Initiative_Weapon_Ability_Gives_10_Percent_Main_Stat_For_A_Share_Of_Its_Cooldown(string hero, int weaponId,
         string weapon, double cooldown, int rank, double share)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: [new(MartialInitiative.AspectId, rank)]);
-        var plainMainStat = f.MainStat();
+        var fight = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: [new(MartialInitiative.AspectId, rank)]);
+        var plainMainStat = fight.MainStat();
 
-        f.Cast(weapon);
-        var end = f.CompletedAt(weapon) + share * cooldown;
+        fight.Cast(weapon);
+        var end = fight.CompletedAt(weapon) + share * cooldown;
 
-        using var check = new Checks(f);
-        check.Ratio(1.1, f.MainStat() / plainMainStat);
-        f.WaitUntil(end - 0.1);
-        check.True(f.Has(MartialInitiative.Buff));
-        f.WaitUntil(end + 0.1);
-        check.False(f.Has(MartialInitiative.Buff));
+        using var check = new Checks(fight);
+        check.Ratio(1.1, fight.MainStat() / plainMainStat);
+        fight.WaitUntil(end - 0.1);
+        check.True(fight.Has(MartialInitiative.Buff));
+        fight.WaitUntil(end + 0.1);
+        check.False(fight.Has(MartialInitiative.Buff));
     }
 
     [Theory]
@@ -38,11 +38,11 @@ public class AspectMartialInitiative
     [InlineData("Wrath of Winter")]
     public void Only_The_Weapon_Ability_Gives_Martial_Initiative(string ability)
     {
-        var f = StepFights.Of("Rime", weaponAbilityId: IciclesOfAnzhyr.AbilityId, augmentations: [new(MartialInitiative.AspectId, 4)]);
-        f.FillResources();
+        var fight = StepFights.Of("Rime", weaponAbilityId: IciclesOfAnzhyr.AbilityId, augmentations: [new(MartialInitiative.AspectId, 4)]);
+        fight.FillResources();
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.False(f.Has(MartialInitiative.Buff));
+        Assert.False(fight.Has(MartialInitiative.Buff));
     }
 }

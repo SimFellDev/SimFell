@@ -16,28 +16,28 @@ public class GlyphTrickster
     [InlineData("Tariq", "Skull Crusher", 4, 0.10)]
     public void The_Trickster_Power_Abilities_Give_Crit_Chance(string hero, string power, int rank, double critChance)
     {
-        var f = StepFights.Of(hero, glyphs: [new(TheTrickster.GlyphId, rank)]);
-        f.FillResources();
+        var fight = StepFights.Of(hero, glyphs: [new(TheTrickster.GlyphId, rank)]);
+        fight.FillResources();
 
-        f.Cast(power);
+        fight.Cast(power);
 
-        Assert.Equal(critChance, f.CritChance(), 1e-9);
+        Assert.Equal(critChance, fight.CritChance(), 1e-9);
     }
 
     [Fact]
     public void The_Tricksters_Crit_Chance_Lasts_4_Seconds()
     {
-        var f = StepFights.Of("Rime", glyphs: [new(TheTrickster.GlyphId, 4)]);
-        f.FillResources();
+        var fight = StepFights.Of("Rime", glyphs: [new(TheTrickster.GlyphId, 4)]);
+        fight.FillResources();
 
-        f.Cast("Glacial Blast");
-        var start = f.CastsStarted("Glacial Blast").Last().Time.TotalSeconds;
+        fight.Cast("Glacial Blast");
+        var start = fight.CastsStarted("Glacial Blast").Last().Time.TotalSeconds;
 
-        using var check = new Checks(f);
-        f.WaitUntil(start + 4 - 0.1);
-        check.Equal(0.10, f.CritChance());
-        f.WaitUntil(start + 4 + 0.1);
-        check.Equal(0, f.CritChance());
+        using var check = new Checks(fight);
+        fight.WaitUntil(start + 4 - 0.1);
+        check.Equal(0.10, fight.CritChance());
+        fight.WaitUntil(start + 4 + 0.1);
+        check.Equal(0, fight.CritChance());
     }
 
     [Theory]
@@ -48,29 +48,29 @@ public class GlyphTrickster
     [InlineData("Frigid Winds")]
     public void Only_Power_Abilities_Give_The_Tricksters_Crit_Chance(string ability)
     {
-        var f = StepFights.Of("Rime", glyphs: [new(TheTrickster.GlyphId, 4)]);
-        f.FillResources();
+        var fight = StepFights.Of("Rime", glyphs: [new(TheTrickster.GlyphId, 4)]);
+        fight.FillResources();
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.Equal(0, f.CritChance());
+        Assert.Equal(0, fight.CritChance());
     }
 
     [Fact]
     public void A_Second_Power_Ability_Refreshes_The_Trickster()
     {
-        var f = StepFights.Of("Rime", glyphs: [new(TheTrickster.GlyphId, 4)]);
-        f.FillResources();
+        var fight = StepFights.Of("Rime", glyphs: [new(TheTrickster.GlyphId, 4)]);
+        fight.FillResources();
 
-        f.Cast("Ice Comet");
-        f.Cast("Glacial Blast");
-        var start = f.CastsStarted("Glacial Blast").Last().Time.TotalSeconds;
+        fight.Cast("Ice Comet");
+        fight.Cast("Glacial Blast");
+        var start = fight.CastsStarted("Glacial Blast").Last().Time.TotalSeconds;
 
-        using var check = new Checks(f);
-        check.Equal(0.10, f.CritChance());
-        f.WaitUntil(start + 4 - 0.1);
-        check.Equal(0.10, f.CritChance());
-        f.WaitUntil(start + 4 + 0.1);
-        check.Equal(0, f.CritChance());
+        using var check = new Checks(fight);
+        check.Equal(0.10, fight.CritChance());
+        fight.WaitUntil(start + 4 - 0.1);
+        check.Equal(0.10, fight.CritChance());
+        fight.WaitUntil(start + 4 + 0.1);
+        check.Equal(0, fight.CritChance());
     }
 }

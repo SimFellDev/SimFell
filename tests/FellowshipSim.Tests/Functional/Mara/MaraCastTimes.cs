@@ -33,15 +33,15 @@ public class MaraCastTimes
     [InlineData("Stealth Skittering Blades", 0.5)]
     public void Takes_The_1_Second_Global_Cooldown_Whatever_The_Haste(string ability, double haste)
     {
-        var f = StepFights.Mara(haste: haste);
-        if (ability is "Queen's Fang" or "Arachnid Assault" or "Hemorrhaging Strike") f.Set(Mara.ComboPoints, 3);
+        var fight = StepFights.Mara(haste: haste);
+        if (ability is "Queen's Fang" or "Arachnid Assault" or "Hemorrhaging Strike") fight.Set(Mara.ComboPoints, 3);
 
-        if (ability is "Stealth Backstab" or "Stealth Skittering Blades") f.Cast<BroodingShadows>();
-        var start = f.Seconds();
+        if (ability is "Stealth Backstab" or "Stealth Skittering Blades") fight.Cast<BroodingShadows>();
+        var start = fight.Seconds();
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        AssertSeconds(1.0, f.Seconds() - start, tolerance: 0.001);
+        AssertSeconds(1.0, fight.Seconds() - start, tolerance: 0.001);
     }
 
     [Theory]
@@ -51,12 +51,12 @@ public class MaraCastTimes
     [InlineData("Matriarch Macabre")]
     public void Off_Global_Cooldown_Abilities_Take_No_Time(string ability)
     {
-        var f = StepFights.Mara(haste: 0.2);
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Mara(haste: 0.2);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.Equal(0, f.Seconds());
+        Assert.Equal(0, fight.Seconds());
     }
 
 }

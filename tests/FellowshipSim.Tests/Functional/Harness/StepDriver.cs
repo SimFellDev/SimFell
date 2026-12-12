@@ -50,8 +50,8 @@ public sealed class StepDriver
 
     public EnemyTarget AddEnemy(double maxHealth = 100_000_000)
     {
-        var n = Context.AllEnemies.Count + 1;
-        return Context.AddEnemy(100 + n, n, $"Training Mob {n}", maxHealth);
+        var number = Context.AllEnemies.Count + 1;
+        return Context.AddEnemy(100 + number, number, $"Training Mob {number}", maxHealth);
     }
 
     public T Ability<T>() where T : Ability =>

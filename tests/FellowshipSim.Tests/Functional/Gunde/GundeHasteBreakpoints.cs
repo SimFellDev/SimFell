@@ -11,12 +11,12 @@ public class GundeHasteBreakpoints
     [InlineData(1.0)]
     public void Rend_Has_10_Ticks_Whatever_The_Haste(double haste)
     {
-        var f = StepFights.Gunde(haste: haste);
+        var fight = StepFights.Gunde(haste: haste);
 
-        f.Cast<Rupture>();
-        f.Wait(31);
+        fight.Cast<Rupture>();
+        fight.Wait(31);
 
-        Assert.Equal(10, f.Damage("Rend").Count);
+        Assert.Equal(10, fight.Damage("Rend").Count);
     }
 
     [Theory]
@@ -25,14 +25,14 @@ public class GundeHasteBreakpoints
     [InlineData(1.0)]
     public void Slaughter_Has_10_Ticks_Whatever_The_Haste(double haste)
     {
-        var f = StepFights.Gunde(haste: haste);
+        var fight = StepFights.Gunde(haste: haste);
 
-        f.Cast<ReaversEdge>();
+        fight.Cast<ReaversEdge>();
 
-        f.Cast<Slaughter>();
-        f.Wait(4);
+        fight.Cast<Slaughter>();
+        fight.Wait(4);
 
-        Assert.Equal(10, f.Ticks(Slaughter.DotEffectId).Count);
+        Assert.Equal(10, fight.Ticks(Slaughter.DotEffectId).Count);
     }
 
     [Theory]
@@ -41,15 +41,15 @@ public class GundeHasteBreakpoints
     [InlineData(1.0)]
     public void Spins_And_Pulses_Do_Not_Change_With_Haste(double haste)
     {
-        var f = StepFights.Gunde(haste: haste);
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Gunde(haste: haste);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast<GrimCarve>();
-        f.Cast<BloodboundSpirit>();
-        f.Wait(8);
+        fight.Cast<GrimCarve>();
+        fight.Cast<BloodboundSpirit>();
+        fight.Wait(8);
 
-        using var check = new Checks(f);
-        check.Equal(3, f.Damage("Grim Carve").Count);
-        check.Equal(5, f.Damage("Bloodbound Spirit").Count);
+        using var check = new Checks(fight);
+        check.Equal(3, fight.Damage("Grim Carve").Count);
+        check.Equal(5, fight.Damage("Bloodbound Spirit").Count);
     }
 }

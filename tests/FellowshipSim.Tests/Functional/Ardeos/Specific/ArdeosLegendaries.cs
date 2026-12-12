@@ -11,20 +11,20 @@ public class ArdeosLegendaries
 
     private static double FirstDetonateHit(bool devouringFlame, int engulfingFlames)
     {
-        var f = StepFights.Ardeos(
+        var fight = StepFights.Ardeos(
             legendaries: devouringFlame ? [DevouringFlame.LegsItemId] : null,
             mainStat: devouringFlame ? 0 : 10).WithoutDamageSpread();
 
         for (var i = 0; i < engulfingFlames; i++)
         {
-            f.ResetCooldown<EngulfingFlames>();
-            f.Cast<EngulfingFlames>();
+            fight.ResetCooldown<EngulfingFlames>();
+            fight.Cast<EngulfingFlames>();
         }
-        f.Set(Ardeos.Cinders, 100);
+        fight.Set(Ardeos.Cinders, 100);
 
-        f.Cast<Detonate>();
+        fight.Cast<Detonate>();
 
-        return f.Damage<Detonate>()[0].Value;
+        return fight.Damage<Detonate>()[0].Value;
     }
 
     [Theory]
@@ -38,16 +38,16 @@ public class ArdeosLegendaries
         AssertRatio(engulfingFlames * Math.Pow(1.07, engulfingFlames), legendaryHit / baseHit);
     }
 
-    private static List<double> FrogAndToadHits(StepDriver f) =>
-        f.Ticks(FireFrogAttack.DamageEffectId).Select(hit => hit.Value).Order().ToList();
+    private static List<double> FrogAndToadHits(StepDriver fight) =>
+        fight.Ticks(FireFrogAttack.DamageEffectId).Select(hit => hit.Value).Order().ToList();
 
     [Fact]
     public void Fire_Toad_Gives_Each_Fire_Frog_A_20_Percent_Chance_To_Come_As_A_Toad()
     {
-        var f = StepFights.Ardeos(legendaries: [FireToad.HeadItemId]);
-        var procs = f.ForceProcs(key => key == FireFrogs.ToadProcKey ? false : null);
+        var fight = StepFights.Ardeos(legendaries: [FireToad.HeadItemId]);
+        var procs = fight.ForceProcs(key => key == FireFrogs.ToadProcKey ? false : null);
 
-        f.Cast<FireFrogs>();
+        fight.Cast<FireFrogs>();
 
         Assert.Equal([0.2, 0.2, 0.2, 0.2, 0.2], procs.ChancesOf(FireFrogs.ToadProcKey));
     }
@@ -55,30 +55,30 @@ public class ArdeosLegendaries
     [Fact]
     public void Fire_Toad_Makes_Fire_Frogs_Conjure_One_Toad_Besides_Its_Frogs()
     {
-        var f = StepFights.Ardeos(legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
-        f.ForceProcs(key => key == FireFrogs.ToadProcKey ? false : null);
+        var fight = StepFights.Ardeos(legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
+        fight.ForceProcs(key => key == FireFrogs.ToadProcKey ? false : null);
 
-        f.Cast<FireFrogs>();
-        f.Wait(6.0);
-        var hits = FrogAndToadHits(f);
+        fight.Cast<FireFrogs>();
+        fight.Wait(6.0);
+        var hits = FrogAndToadHits(fight);
         var frogHit = hits[0];
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(15, hits.Count(hit => Math.Abs(hit - frogHit) < 1e-9));
         check.Equal(1, hits.Count(hit => hit > frogHit * 1.5));
         check.Equal(16, hits.Count);
     }
 
-    private static void Explode(StepDriver f, EnemyTarget target) => f.Ability<FireFrogs>().ToadExplosion!(f.Context, target);
+    private static void Explode(StepDriver fight, EnemyTarget target) => fight.Ability<FireFrogs>().ToadExplosion!(fight.Context, target);
 
     [Fact]
     public void Fire_Toad_Explodes_On_Its_Target_For_9_Times_A_Frog_Attack()
     {
-        var f = StepFights.Ardeos(legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
+        var fight = StepFights.Ardeos(legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
 
-        f.HitWith(f.Ability<FireFrogs>().Attack, f.Enemy);
-        Explode(f, f.Enemy);
-        var hits = FrogAndToadHits(f);
+        fight.HitWith(fight.Ability<FireFrogs>().Attack, fight.Enemy);
+        Explode(fight, fight.Enemy);
+        var hits = FrogAndToadHits(fight);
 
         AssertRatio(9.0, hits[^1] / hits[0]);
     }
@@ -90,11 +90,11 @@ public class ArdeosLegendaries
     public void Fire_Toad_Explosion_Hits_The_Enemies_Near_Its_Target_For_5_Times_Sqrt_1_Over_N(int enemies)
     {
         var share = 5.0 * Math.Sqrt(1.0 / enemies);
-        var f = StepFights.Ardeos(enemies: enemies, legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
+        var fight = StepFights.Ardeos(enemies: enemies, legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
 
-        f.HitWith(f.Ability<FireFrogs>().Attack, f.Enemy);
-        Explode(f, f.Enemy);
-        var hits = FrogAndToadHits(f);
+        fight.HitWith(fight.Ability<FireFrogs>().Attack, fight.Enemy);
+        Explode(fight, fight.Enemy);
+        var hits = FrogAndToadHits(fight);
         var frogHit = hits[0];
         var nearbyHits = hits.Where(hit => Math.Abs(hit / frogHit - share) < 0.001).ToList();
 
@@ -106,11 +106,11 @@ public class ArdeosLegendaries
     {
         double ExplosionHit(params int[] talents)
         {
-            var f = StepFights.Ardeos(talents: talents, legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
+            var fight = StepFights.Ardeos(talents: talents, legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
 
-            Explode(f, f.Enemy);
+            Explode(fight, fight.Enemy);
 
-            return f.Ticks(FireFrogAttack.DamageEffectId).Single().Value;
+            return fight.Ticks(FireFrogAttack.DamageEffectId).Single().Value;
         }
 
         AssertRatio(1.2, ExplosionHit(FrogSquad.TalentId) / ExplosionHit());
@@ -121,12 +121,12 @@ public class ArdeosLegendaries
     {
         double NearbyHit(params int[] talents)
         {
-            var f = StepFights.Ardeos(enemies: 4, talents: talents, legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
-            var nearby = f.Enemies()[1];
+            var fight = StepFights.Ardeos(enemies: 4, talents: talents, legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
+            var nearby = fight.Enemies()[1];
 
-            Explode(f, f.Enemy);
+            Explode(fight, fight.Enemy);
 
-            return f.Ticks(FireFrogAttack.DamageEffectId).Single(hit => hit.Target == nearby.Name).Value;
+            return fight.Ticks(FireFrogAttack.DamageEffectId).Single(hit => hit.Target == nearby.Name).Value;
         }
 
         AssertRatio(1.2, NearbyHit(FrogSquad.TalentId) / NearbyHit());
@@ -135,28 +135,28 @@ public class ArdeosLegendaries
     [Fact]
     public void Fire_Toad_Explodes_Once_On_Its_Target_And_Every_Nearby_Enemy()
     {
-        var f = StepFights.Ardeos(enemies: 4, legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
+        var fight = StepFights.Ardeos(enemies: 4, legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
 
-        Explode(f, f.Enemy);
-        var hits = f.Ticks(FireFrogAttack.DamageEffectId);
+        Explode(fight, fight.Enemy);
+        var hits = fight.Ticks(FireFrogAttack.DamageEffectId);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(4, hits.Count);
-        foreach (var enemy in f.Enemies())
+        foreach (var enemy in fight.Enemies())
             check.Equal(1, hits.Count(hit => hit.Target == enemy.Name), what: $"explosions on {enemy.Name}");
     }
 
     [Fact]
     public void A_Fire_Frog_That_Comes_As_A_Toad_Explodes_Once()
     {
-        var f = StepFights.Ardeos(legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
-        f.ForceProcs(key => key == FireFrogs.ToadProcKey ? true : null);
+        var fight = StepFights.Ardeos(legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
+        fight.ForceProcs(key => key == FireFrogs.ToadProcKey ? true : null);
 
-        f.Cast<FireFrogs>();
-        f.Wait(6.0);
-        var hits = FrogAndToadHits(f);
+        fight.Cast<FireFrogs>();
+        fight.Wait(6.0);
+        var hits = FrogAndToadHits(fight);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(6, hits.Count);
         check.Ratio(1.0, hits[^1] / hits[0]);
     }
@@ -164,58 +164,58 @@ public class ArdeosLegendaries
     [Fact]
     public void Fire_Toad_Explosion_Leaves_The_Fire_Frogs_Burn()
     {
-        var f = StepFights.Ardeos(legendaries: [FireToad.HeadItemId]);
+        var fight = StepFights.Ardeos(legendaries: [FireToad.HeadItemId]);
 
-        Explode(f, f.Enemy);
-        f.Wait(6.0);
+        Explode(fight, fight.Enemy);
+        fight.Wait(6.0);
 
-        Assert.NotEmpty(f.Ticks(FireFrogsDot.EffectId));
+        Assert.NotEmpty(fight.Ticks(FireFrogsDot.EffectId));
     }
 
     [Fact]
     public void Explosivo_Gives_Apocalypse_2_Charges()
     {
-        var f = StepFights.Ardeos(legendaries: [Explosivo.ChestItemId]);
+        var fight = StepFights.Ardeos(legendaries: [Explosivo.ChestItemId]);
 
-        Assert.Equal(2, f.Charges<Apocalypse>());
+        Assert.Equal(2, fight.Charges<Apocalypse>());
     }
 
     [Fact]
     public void Explosivo_Leaves_Apocalypses_Burn_On_Every_Enemy()
     {
-        var f = StepFights.Ardeos(enemies: 3, legendaries: [Explosivo.ChestItemId]);
+        var fight = StepFights.Ardeos(enemies: 3, legendaries: [Explosivo.ChestItemId]);
 
-        f.Cast<Apocalypse>();
+        fight.Cast<Apocalypse>();
 
-        using var check = new Checks(f);
-        foreach (var enemy in f.Enemies())
-            check.True(f.HasDebuff(Explosivo.DamageName, enemy), what: $"burn on {enemy.Name}");
+        using var check = new Checks(fight);
+        foreach (var enemy in fight.Enemies())
+            check.True(fight.HasDebuff(Explosivo.DamageName, enemy), what: $"burn on {enemy.Name}");
     }
 
     [Fact]
     public void Explosivos_Burn_Deals_50_Percent_Of_The_Apocalypse_Hit()
     {
-        var f = StepFights.Ardeos(legendaries: [Explosivo.ChestItemId]).WithoutDamageSpread();
+        var fight = StepFights.Ardeos(legendaries: [Explosivo.ChestItemId]).WithoutDamageSpread();
 
-        f.Cast<Apocalypse>();
-        f.Wait(15);
+        fight.Cast<Apocalypse>();
+        fight.Wait(15);
 
-        AssertRatio(0.5, f.Damage(Explosivo.DamageName).Sum(tick => tick.Value) / f.Damage<Apocalypse>().Single().Value);
+        AssertRatio(0.5, fight.Damage(Explosivo.DamageName).Sum(tick => tick.Value) / fight.Damage<Apocalypse>().Single().Value);
     }
 
     [Fact]
     public void Explosivos_Burns_Accumulate()
     {
-        var f = StepFights.Ardeos(legendaries: [Explosivo.ChestItemId]).WithoutDamageSpread();
+        var fight = StepFights.Ardeos(legendaries: [Explosivo.ChestItemId]).WithoutDamageSpread();
 
-        f.Cast<Apocalypse>();
-        f.Cast<Apocalypse>();
-        f.Wait(15);
+        fight.Cast<Apocalypse>();
+        fight.Cast<Apocalypse>();
+        fight.Wait(15);
 
-        var hits = f.Damage<Apocalypse>();
-        using var check = new Checks(f);
+        var hits = fight.Damage<Apocalypse>();
+        using var check = new Checks(fight);
         check.Equal(2, hits.Count, what: "Apocalypse hits");
-        check.Ratio(0.5, f.Damage(Explosivo.DamageName).Sum(tick => tick.Value) / hits.Sum(hit => hit.Value));
+        check.Ratio(0.5, fight.Damage(Explosivo.DamageName).Sum(tick => tick.Value) / hits.Sum(hit => hit.Value));
     }
 
     [Fact]
@@ -224,13 +224,13 @@ public class ArdeosLegendaries
         var rate = 1.0;
         double RechargeRemainingAfter(bool fireBall)
         {
-            var f = StepFights.Ardeos(legendaries: [Explosivo.ChestItemId]);
-            f.FillResources();
-            f.Cast<Apocalypse>();
-            if (fireBall) f.Cast<FireBall>();
-            f.WaitUntil(10);
-            rate = f.AccelerationRate<Apocalypse>();
-            return f.RechargeRemaining<Apocalypse>();
+            var fight = StepFights.Ardeos(legendaries: [Explosivo.ChestItemId]);
+            fight.FillResources();
+            fight.Cast<Apocalypse>();
+            if (fireBall) fight.Cast<FireBall>();
+            fight.WaitUntil(10);
+            rate = fight.AccelerationRate<Apocalypse>();
+            return fight.RechargeRemaining<Apocalypse>();
         }
 
         var without = RechargeRemainingAfter(fireBall: false);

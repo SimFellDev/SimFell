@@ -8,10 +8,10 @@ public class GlyphPhilosopher
 {
     private static StepDriver Fight(string hero, int rank, double spirit)
     {
-        var f = StepFights.Of(hero, spirit: spirit, glyphs: StepFights.Ranked(ThePhilosopher.GlyphId, rank));
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
-        f.FillResources();
-        return f;
+        var fight = StepFights.Of(hero, spirit: spirit, glyphs: StepFights.Ranked(ThePhilosopher.GlyphId, rank));
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+        fight.FillResources();
+        return fight;
     }
 
     [Theory]
@@ -46,15 +46,15 @@ public class GlyphPhilosopher
     [Fact]
     public void The_Philosopher_Lasts_8_Seconds()
     {
-        var f = Fight("Rime", rank: 4, spirit: 0.4);
+        var fight = Fight("Rime", rank: 4, spirit: 0.4);
 
-        f.Cast("Ice Blitz");
-        var start = f.CompletedAt("Ice Blitz");
+        fight.Cast("Ice Blitz");
+        var start = fight.CompletedAt("Ice Blitz");
 
-        f.WaitUntil(start + 8 - 0.1);
-        Assert.True(f.Has(ThePhilosopher.Buff));
-        f.WaitUntil(start + 8 + 0.1);
-        Assert.False(f.Has(ThePhilosopher.Buff));
+        fight.WaitUntil(start + 8 - 0.1);
+        Assert.True(fight.Has(ThePhilosopher.Buff));
+        fight.WaitUntil(start + 8 + 0.1);
+        Assert.False(fight.Has(ThePhilosopher.Buff));
     }
 
     [Theory]
@@ -65,27 +65,27 @@ public class GlyphPhilosopher
     [InlineData("Frigid Winds")]
     public void Only_Major_Abilities_Give_The_Philosopher(string ability)
     {
-        var f = Fight("Rime", rank: 4, spirit: 0.4);
+        var fight = Fight("Rime", rank: 4, spirit: 0.4);
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.False(f.Has(ThePhilosopher.Buff));
+        Assert.False(fight.Has(ThePhilosopher.Buff));
     }
 
     [Fact]
     public void The_Philosophers_Has_Pandemic_Time_Extension_On_Refresh()
     {
-        var f = Fight("Rime", rank: 4, spirit: 0.4);
+        var fight = Fight("Rime", rank: 4, spirit: 0.4);
 
-        f.Cast("Ice Blitz");
-        var first = f.CompletedAt("Ice Blitz");
-        f.Cast("Winter's Blessing");
-        var second = f.CompletedAt("Winter's Blessing");
+        fight.Cast("Ice Blitz");
+        var first = fight.CompletedAt("Ice Blitz");
+        fight.Cast("Winter's Blessing");
+        var second = fight.CompletedAt("Winter's Blessing");
         var end = second + 8 * 1.3;
 
-        f.WaitUntil(end - 0.1);
-        Assert.True(f.Has(ThePhilosopher.Buff));
-        f.WaitUntil(end + 0.1);
-        Assert.False(f.Has(ThePhilosopher.Buff));
+        fight.WaitUntil(end - 0.1);
+        Assert.True(fight.Has(ThePhilosopher.Buff));
+        fight.WaitUntil(end + 0.1);
+        Assert.False(fight.Has(ThePhilosopher.Buff));
     }
 }

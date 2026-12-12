@@ -17,39 +17,39 @@ public class GlyphWayfarer
     [InlineData("Tariq", "Wild Swing", 4, 0.25)]
     public void The_Wayfarer_Gives_Haste_From_Your_First_Ability(string hero, string basic, int rank, double haste)
     {
-        var f = StepFights.Of(hero, glyphs: [new(TheWayfarer.GlyphId, rank)]);
+        var fight = StepFights.Of(hero, glyphs: [new(TheWayfarer.GlyphId, rank)]);
 
-        f.Cast(basic);
+        fight.Cast(basic);
 
-        using var check = new Checks(f);
-        check.True(f.Has(TheWayfarer.Buff));
-        check.Equal(haste, f.Haste());
+        using var check = new Checks(fight);
+        check.True(fight.Has(TheWayfarer.Buff));
+        check.Equal(haste, fight.Haste());
     }
 
     [Fact]
     public void The_Wayfarer_Lasts_14_Seconds()
     {
-        var f = StepFights.Of("Rime", glyphs: [new(TheWayfarer.GlyphId, 4)]);
+        var fight = StepFights.Of("Rime", glyphs: [new(TheWayfarer.GlyphId, 4)]);
 
-        f.Cast("Frost Bolt");
+        fight.Cast("Frost Bolt");
 
-        f.WaitUntil(14 - 0.1);
-        Assert.True(f.Has(TheWayfarer.Buff));
-        f.WaitUntil(14 + 0.1);
-        Assert.False(f.Has(TheWayfarer.Buff));
+        fight.WaitUntil(14 - 0.1);
+        Assert.True(fight.Has(TheWayfarer.Buff));
+        fight.WaitUntil(14 + 0.1);
+        Assert.False(fight.Has(TheWayfarer.Buff));
     }
 
     [Fact]
     public void The_Wayfarer_Comes_Again_Every_60_Seconds()
     {
-        var f = StepFights.Of("Rime", glyphs: [new(TheWayfarer.GlyphId, 4)]);
+        var fight = StepFights.Of("Rime", glyphs: [new(TheWayfarer.GlyphId, 4)]);
 
-        f.Cast("Frost Bolt");
+        fight.Cast("Frost Bolt");
 
-        f.WaitUntil(60 - 0.1);
-        Assert.False(f.Has(TheWayfarer.Buff));
-        f.WaitUntil(60 + 0.1);
-        Assert.True(f.Has(TheWayfarer.Buff));
+        fight.WaitUntil(60 - 0.1);
+        Assert.False(fight.Has(TheWayfarer.Buff));
+        fight.WaitUntil(60 + 0.1);
+        Assert.True(fight.Has(TheWayfarer.Buff));
     }
 
     [Theory]
@@ -61,16 +61,16 @@ public class GlyphWayfarer
     [InlineData("Tariq", "Heavy Strike", 8.0)]
     public void A_Core_Ability_Brings_The_Next_Wayfarer_Closer(string hero, string core, double cooldown)
     {
-        var f = StepFights.Of(hero, glyphs: [new(TheWayfarer.GlyphId, 1)]);
-        f.FillResources();
+        var fight = StepFights.Of(hero, glyphs: [new(TheWayfarer.GlyphId, 1)]);
+        fight.FillResources();
 
-        f.Cast(core);
+        fight.Cast(core);
         var next = 60 - Math.Clamp(cooldown * 4 / 30, 0.2, 8);
 
-        f.WaitUntil(next - 0.1);
-        Assert.False(f.Has(TheWayfarer.Buff));
-        f.WaitUntil(next + 0.1);
-        Assert.True(f.Has(TheWayfarer.Buff));
+        fight.WaitUntil(next - 0.1);
+        Assert.False(fight.Has(TheWayfarer.Buff));
+        fight.WaitUntil(next + 0.1);
+        Assert.True(fight.Has(TheWayfarer.Buff));
     }
 
     [Theory]
@@ -79,30 +79,30 @@ public class GlyphWayfarer
     [InlineData("Frigid Winds")]
     public void Only_Core_Abilities_Bring_The_Next_Wayfarer_Closer(string ability)
     {
-        var f = StepFights.Of("Rime", glyphs: [new(TheWayfarer.GlyphId, 1)]);
-        f.FillResources();
+        var fight = StepFights.Of("Rime", glyphs: [new(TheWayfarer.GlyphId, 1)]);
+        fight.FillResources();
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        f.WaitUntil(60 - 0.1);
-        Assert.False(f.Has(TheWayfarer.Buff));
-        f.WaitUntil(60 + 0.1);
-        Assert.True(f.Has(TheWayfarer.Buff));
+        fight.WaitUntil(60 - 0.1);
+        Assert.False(fight.Has(TheWayfarer.Buff));
+        fight.WaitUntil(60 + 0.1);
+        Assert.True(fight.Has(TheWayfarer.Buff));
     }
 
     [Fact]
     public void Each_Core_Cast_Brings_The_Next_Wayfarer_Closer()
     {
-        var f = StepFights.Of("Rime", glyphs: [new(TheWayfarer.GlyphId, 1)]);
+        var fight = StepFights.Of("Rime", glyphs: [new(TheWayfarer.GlyphId, 1)]);
 
-        f.Cast("Bursting Ice");
-        f.ResetCooldown<BurstingIce>();
-        f.Cast("Bursting Ice");
+        fight.Cast("Bursting Ice");
+        fight.ResetCooldown<BurstingIce>();
+        fight.Cast("Bursting Ice");
         var next = 60 - 2 * 10.0 * 4 / 30;
 
-        f.WaitUntil(next - 0.1);
-        Assert.False(f.Has(TheWayfarer.Buff));
-        f.WaitUntil(next + 0.1);
-        Assert.True(f.Has(TheWayfarer.Buff));
+        fight.WaitUntil(next - 0.1);
+        Assert.False(fight.Has(TheWayfarer.Buff));
+        fight.WaitUntil(next + 0.1);
+        Assert.True(fight.Has(TheWayfarer.Buff));
     }
 }

@@ -10,13 +10,13 @@ public class GlyphSinister
 {
     private static StepEvent FirstHit(string hero, string ability, int rank, bool? crit)
     {
-        var f = StepFights.Of(hero, crit: 0.2, glyphs: StepFights.Ranked(TheSinister.GlyphId, rank)).WithoutDamageSpread();
-        f.FillResources();
+        var fight = StepFights.Of(hero, crit: 0.2, glyphs: StepFights.Ranked(TheSinister.GlyphId, rank)).WithoutDamageSpread();
+        fight.FillResources();
 
-        f.Cast(ability, crit: crit);
-        f.Wait(3);
+        fight.Cast(ability, crit: crit);
+        fight.Wait(3);
 
-        return f.Damage(ability)[0];
+        return fight.Damage(ability)[0];
     }
 
     [Theory]
@@ -72,23 +72,23 @@ public class GlyphSinister
     [InlineData(false, 0.2)]
     public void The_Sinister_Reaches_A_Cast_Bursting_Ice_But_Not_A_Bursting_Swallows_Pulse(bool cast, double critChance)
     {
-        var f = StepFights.Of("Rime", crit: 0.2, talents: [BurstingSwallows.TalentId], glyphs: [new(TheSinister.GlyphId, 4)]);
-        f.ForceProcs(key => key == BurstingSwallows.ProcKey ? true : null);
+        var fight = StepFights.Of("Rime", crit: 0.2, talents: [BurstingSwallows.TalentId], glyphs: [new(TheSinister.GlyphId, 4)]);
+        fight.ForceProcs(key => key == BurstingSwallows.ProcKey ? true : null);
 
         if (cast)
         {
-            f.Cast("Bursting Ice");
+            fight.Cast("Bursting Ice");
         }
         else
         {
-            f.FillResources();
-            f.Cast("Frost Bolt");
+            fight.FillResources();
+            fight.Cast("Frost Bolt");
         }
-        f.Wait(3);
+        fight.Wait(3);
 
-        var pulses = f.Damage("Bursting Ice");
+        var pulses = fight.Damage("Bursting Ice");
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.True(pulses.Count > 0);
         foreach (var pulse in pulses) check.Equal(critChance, pulse.CritChance, what: $"pulse at {pulse.Time.TotalSeconds:F3}s");
     }
@@ -98,15 +98,15 @@ public class GlyphSinister
     [InlineData(false, 0.2)]
     public void The_Sinister_Reaches_A_Cast_Fire_Frogs_But_Not_A_Pyrophibian_Frenzy_Frog(bool cast, double critChance)
     {
-        var f = StepFights.Of("Ardeos", crit: 0.2, talents: [PyrophibianFrenzy.TalentId], glyphs: [new(TheSinister.GlyphId, 4)]);
-        f.ForceProcs(key => key == PyrophibianFrenzy.ProcKey ? !cast : null);
+        var fight = StepFights.Of("Ardeos", crit: 0.2, talents: [PyrophibianFrenzy.TalentId], glyphs: [new(TheSinister.GlyphId, 4)]);
+        fight.ForceProcs(key => key == PyrophibianFrenzy.ProcKey ? !cast : null);
 
-        f.Cast(cast ? "Fire Frogs" : "Searing Blaze");
-        f.Wait(6);
+        fight.Cast(cast ? "Fire Frogs" : "Searing Blaze");
+        fight.Wait(6);
 
-        var attacks = f.Ticks(FireFrogAttack.DamageEffectId);
+        var attacks = fight.Ticks(FireFrogAttack.DamageEffectId);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.True(attacks.Count > 0);
         foreach (var attack in attacks) check.Equal(critChance, attack.CritChance, what: $"attack at {attack.Time.TotalSeconds:F3}s");
     }

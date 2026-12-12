@@ -24,15 +24,15 @@ public class TariqCastTimes
     [InlineData("Hammer Storm", 0.5)]
     public void Takes_The_1_5_Second_Global_Cooldown_Over_1_Plus_Haste(string ability, double haste)
     {
-        var f = StepFights.Tariq(haste: haste);
-        if (ability is "Hammer Storm") f.Set(Tariq.Fury, 100);
+        var fight = StepFights.Tariq(haste: haste);
+        if (ability is "Hammer Storm") fight.Set(Tariq.Fury, 100);
 
-        if (ability is "Chain Lightning") f.Cast<ThunderCall>();
-        var start = f.Seconds();
+        if (ability is "Chain Lightning") fight.Cast<ThunderCall>();
+        var start = fight.Seconds();
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        AssertSeconds(1.5 / (1 + haste), f.Seconds() - start, tolerance: 0.001);
+        AssertSeconds(1.5 / (1 + haste), fight.Seconds() - start, tolerance: 0.001);
     }
 
     [Theory]
@@ -41,12 +41,12 @@ public class TariqCastTimes
     [InlineData(0.5)]
     public void Skull_Crusher_Takes_The_1_Second_Shortened_Global_Cooldown_Over_1_Plus_Haste(double haste)
     {
-        var f = StepFights.Tariq(haste: haste);
-        f.Set(Tariq.Fury, 100);
+        var fight = StepFights.Tariq(haste: haste);
+        fight.Set(Tariq.Fury, 100);
 
-        f.Cast<SkullCrusher>();
+        fight.Cast<SkullCrusher>();
 
-        AssertSeconds(1.0 / (1 + haste), f.Seconds(), tolerance: 0.001);
+        AssertSeconds(1.0 / (1 + haste), fight.Seconds(), tolerance: 0.001);
     }
 
     [Theory]
@@ -57,12 +57,12 @@ public class TariqCastTimes
     [InlineData("Raging Tempest")]
     public void Off_Global_Cooldown_Abilities_Take_No_Time(string ability)
     {
-        var f = StepFights.Tariq(haste: 0.2);
-        f.SetHealth(0.2);
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Tariq(haste: 0.2);
+        fight.SetHealth(0.2);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        Assert.Equal(0, f.Seconds());
+        Assert.Equal(0, fight.Seconds());
     }
 }

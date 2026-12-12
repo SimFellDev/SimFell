@@ -17,8 +17,8 @@ public class RelicCovetousGreed
     public void Covetous_Greed_Raises_Gem_Power_By_25_Percent_Rounded_Down(string hero, int slot, double power)
     {
         int[] relics = slot == 1 ? [CovetousGreed.RelicItemId] : [0, CovetousGreed.RelicItemId];
-        var f = StepFights.Of(hero, relics: relics, gemPower: new() { [GemColor.Ruby] = power });
+        var fight = StepFights.Of(hero, relics: relics, gemPower: new() { [GemColor.Ruby] = power });
 
-        Assert.Equal(Math.Floor(power * 1.25), f.GemPower(GemColor.Ruby));
+        Assert.Equal(Math.Floor(power * 1.25), fight.GemPower(GemColor.Ruby));
     }
 }

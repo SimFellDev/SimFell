@@ -12,33 +12,33 @@ public class GundeResourceEconomy
     [Fact(Skip = "Per the user: low importance")]
     public void A_Fight_Starts_With_No_Owed_In_Blood()
     {
-        var f = StepFights.Gunde();
+        var fight = StepFights.Gunde();
 
-        Assert.Equal(0, f.Stacks(OwedInBlood.Buff));
+        Assert.Equal(0, fight.Stacks(OwedInBlood.Buff));
     }
 
     [Fact]
     public void Gunde_Has_No_Resource_Of_His_Own()
     {
-        var f = StepFights.Gunde();
+        var fight = StepFights.Gunde();
 
-        Assert.Equal(0, f.Amount(Hero.SpiritPoints));
-        foreach (var resource in f.Hero.ResourceDefs) Assert.Empty(f.Spends(resource.Name));
+        Assert.Equal(0, fight.Amount(Hero.SpiritPoints));
+        foreach (var resource in fight.Hero.ResourceDefs) Assert.Empty(fight.Spends(resource.Name));
     }
 
     [Fact]
     public void A_Rend_Tick_Can_Spawn_A_Blood_Feather()
     {
-        var f = StepFights.Gunde();
-        f.Remove(OwedInBlood.Buff);
-        f.ForceProcs(key => key == FeatherProc ? true : null);
+        var fight = StepFights.Gunde();
+        fight.Remove(OwedInBlood.Buff);
+        fight.ForceProcs(key => key == FeatherProc ? true : null);
 
-        f.Cast<ReaversEdge>();
+        fight.Cast<ReaversEdge>();
 
-        f.WaitUntil(2.5);
-        Assert.Equal(0, f.Stacks(OwedInBlood.Buff));
-        f.WaitUntil(3.6);
-        Assert.Equal(1, f.Stacks(OwedInBlood.Buff));
+        fight.WaitUntil(2.5);
+        Assert.Equal(0, fight.Stacks(OwedInBlood.Buff));
+        fight.WaitUntil(3.6);
+        Assert.Equal(1, fight.Stacks(OwedInBlood.Buff));
     }
 
     [Theory]
@@ -55,14 +55,14 @@ public class GundeResourceEconomy
         double feathers = 0, ticks = 0;
         for (var seed = 1; seed <= 300; seed++)
         {
-            var f = StepFights.Gunde(enemies: enemies, seed: seed);
-            var procs = f.ForceProcs(_ => null);
-            f.Cast<ReaversEdge>();
+            var fight = StepFights.Gunde(enemies: enemies, seed: seed);
+            var procs = fight.ForceProcs(_ => null);
+            fight.Cast<ReaversEdge>();
             procs.Rolls.Clear();
-            f.Remove(OwedInBlood.Buff);
-            f.WaitUntil(28.5);
-            ticks += f.Damage("Rend").Count;
-            feathers += f.Stacks(OwedInBlood.Buff);
+            fight.Remove(OwedInBlood.Buff);
+            fight.WaitUntil(28.5);
+            ticks += fight.Damage("Rend").Count;
+            feathers += fight.Stacks(OwedInBlood.Buff);
         }
 
         Assert.Equal(9 * enemies * 300, ticks);
@@ -72,14 +72,14 @@ public class GundeResourceEconomy
     [Fact]
     public void A_Rend_Ticks_Rolls_Are_Pseudo_Random()
     {
-        var f = StepFights.Gunde(enemies: 2);
-        var procs = f.ForceProcs(key => key == FeatherProc ? false : null);
+        var fight = StepFights.Gunde(enemies: 2);
+        var procs = fight.ForceProcs(key => key == FeatherProc ? false : null);
 
-        f.Cast<ReaversEdge>();
-        f.Wait(3.1);
+        fight.Cast<ReaversEdge>();
+        fight.Wait(3.1);
 
         var chances = procs.ChancesOf(FeatherProc);
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(2, chances.Count);
         check.Equal(1 - 0.64523506, chances[0], 1e-9);
         check.Equal(1 - 0.64523506 * 0.64523506, chances[1], 1e-9);
@@ -90,13 +90,13 @@ public class GundeResourceEconomy
     {
         StepDriver Fight(int enemies, Func<int, bool> success)
         {
-            var f = StepFights.Gunde(enemies: enemies, talents: [DeepRend.TalentId]);
-            f.Remove(OwedInBlood.Buff);
+            var fight = StepFights.Gunde(enemies: enemies, talents: [DeepRend.TalentId]);
+            fight.Remove(OwedInBlood.Buff);
             var rolls = 0;
-            f.ForceProcs(key => key == FeatherProc ? success(rolls++) : null);
-            f.Cast<ReaversEdge>();
-            f.Wait(3.5);
-            return f;
+            fight.ForceProcs(key => key == FeatherProc ? success(rolls++) : null);
+            fight.Cast<ReaversEdge>();
+            fight.Wait(3.5);
+            return fight;
         }
 
         using var check = new Checks();
@@ -108,11 +108,11 @@ public class GundeResourceEconomy
     [Fact]
     public void Deep_Rends_Roll_Comes_Before_The_Ticks_Own()
     {
-        var f = StepFights.Gunde(talents: [DeepRend.TalentId]);
-        var procs = f.ForceProcs(key => key == FeatherProc ? false : null);
+        var fight = StepFights.Gunde(talents: [DeepRend.TalentId]);
+        var procs = fight.ForceProcs(key => key == FeatherProc ? false : null);
 
-        f.Cast<ReaversEdge>();
-        f.Wait(3);
+        fight.Cast<ReaversEdge>();
+        fight.Wait(3);
 
         Assert.Equal([1 - 0.98435807, 1.0], procs.ChancesOf(FeatherProc));
     }
@@ -120,20 +120,20 @@ public class GundeResourceEconomy
     [Fact]
     public void Blood_Feathers_Stop_At_20_Alive()
     {
-        var f = StepFights.Gunde();
-        f.Remove(OwedInBlood.Buff);
-        var gunde = (FellowshipSim.Core.Heroes.Gunde.Gunde)f.Hero;
+        var fight = StepFights.Gunde();
+        fight.Remove(OwedInBlood.Buff);
+        var gunde = (FellowshipSim.Core.Heroes.Gunde.Gunde)fight.Hero;
 
-        for (var i = 0; i < 19; i++) gunde.CollectFeathers(f.Context, 1);
-        gunde.CollectFeathers(f.Context, 3);
-        gunde.CollectFeathers(f.Context, 1);
-        f.Wait(0.9);
-        gunde.CollectFeathers(f.Context, 1);
-        f.Wait(0.2);
-        gunde.CollectFeathers(f.Context, 1);
-        f.Wait(1);
+        for (var i = 0; i < 19; i++) gunde.CollectFeathers(fight.Context, 1);
+        gunde.CollectFeathers(fight.Context, 3);
+        gunde.CollectFeathers(fight.Context, 1);
+        fight.Wait(0.9);
+        gunde.CollectFeathers(fight.Context, 1);
+        fight.Wait(0.2);
+        gunde.CollectFeathers(fight.Context, 1);
+        fight.Wait(1);
 
-        Assert.Equal(23, f.Stacks(OwedInBlood.Buff));
+        Assert.Equal(23, fight.Stacks(OwedInBlood.Buff));
     }
 
     [Theory]
@@ -141,61 +141,61 @@ public class GundeResourceEconomy
     [InlineData(true)]
     public void An_Enemys_Death_Has_A_25_Percent_Chance_Of_A_Blood_Feather_With_Or_Without_Rend(bool rend)
     {
-        var f = StepFights.Gunde(enemies: 2);
-        f.Remove(OwedInBlood.Buff);
-        var procs = f.ForceProcs(key => key == FeatherProc ? true : null);
+        var fight = StepFights.Gunde(enemies: 2);
+        fight.Remove(OwedInBlood.Buff);
+        var procs = fight.ForceProcs(key => key == FeatherProc ? true : null);
 
-        if (rend) f.Cast<ReaversEdge>();
+        if (rend) fight.Cast<ReaversEdge>();
         procs.Rolls.Clear();
 
-        f.Defeat(f.Enemy);
-        f.Wait(1);
+        fight.Defeat(fight.Enemy);
+        fight.Wait(1);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.True(procs.ChancesOf(FeatherProc).Any(chance => Math.Abs(chance - (1 - 0.90424562)) < 1e-9), "the first roll of 25%");
-        check.Equal(1, f.Stacks(OwedInBlood.Buff));
+        check.Equal(1, fight.Stacks(OwedInBlood.Buff));
     }
 
     [Fact]
     public void Feathers_Stop_Adding_Stacks_At_150()
     {
-        var f = StepFights.Gunde(spirit: 0.2);
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
-        f.Apply(OwedInBlood.Buff, stacks: 150);
+        var fight = StepFights.Gunde(spirit: 0.2);
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
+        fight.Apply(OwedInBlood.Buff, stacks: 150);
 
-        f.Cast<ReaversEdge>();
-        f.Wait(1);
+        fight.Cast<ReaversEdge>();
+        fight.Wait(1);
 
-        Assert.Equal(150, f.Stacks(OwedInBlood.Buff));
+        Assert.Equal(150, fight.Stacks(OwedInBlood.Buff));
     }
 
     [Fact]
     public void Owed_In_Blood_Needs_A_Stack()
     {
-        var f = StepFights.Gunde();
-        f.Remove(OwedInBlood.Buff);
-        f.Wait(0.01);
+        var fight = StepFights.Gunde();
+        fight.Remove(OwedInBlood.Buff);
+        fight.Wait(0.01);
 
-        using var check = new Checks(f);
-        check.False(f.TryCast<OwedInBlood>().Succeeded);
-        f.Apply(OwedInBlood.Buff, stacks: 1);
-        check.True(f.TryCast<OwedInBlood>().Succeeded);
+        using var check = new Checks(fight);
+        check.False(fight.TryCast<OwedInBlood>().Succeeded);
+        fight.Apply(OwedInBlood.Buff, stacks: 1);
+        check.True(fight.TryCast<OwedInBlood>().Succeeded);
     }
 
     [Fact]
     public void Owed_In_Blood_Stacks_Last_90_Seconds_Up_To_150()
     {
-        var f = StepFights.Gunde();
-        for (var i = 0; i < 200; i++) f.Hero.Auras.Apply(OwedInBlood.Buff, f.Now);
+        var fight = StepFights.Gunde();
+        for (var i = 0; i < 200; i++) fight.Hero.Auras.Apply(OwedInBlood.Buff, fight.Now);
 
-        var end = f.Seconds() + 90;
+        var end = fight.Seconds() + 90;
 
-        using var check = new Checks(f);
-        check.Equal(150, f.Stacks(OwedInBlood.Buff));
-        f.WaitUntil(end - 0.1);
-        check.Equal(150, f.Stacks(OwedInBlood.Buff));
-        f.WaitUntil(end + 0.1);
-        check.Equal(0, f.Stacks(OwedInBlood.Buff));
+        using var check = new Checks(fight);
+        check.Equal(150, fight.Stacks(OwedInBlood.Buff));
+        fight.WaitUntil(end - 0.1);
+        check.Equal(150, fight.Stacks(OwedInBlood.Buff));
+        fight.WaitUntil(end + 0.1);
+        check.Equal(0, fight.Stacks(OwedInBlood.Buff));
     }
 
     [Theory]
@@ -207,13 +207,13 @@ public class GundeResourceEconomy
     [InlineData(1, 0)]
     public void Gundes_Death_Removes_Half_Of_Owed_In_Blood(int stacks, int left)
     {
-        var f = StepFights.Gunde();
-        f.Remove(OwedInBlood.Buff);
-        f.Apply(OwedInBlood.Buff, stacks: stacks);
+        var fight = StepFights.Gunde();
+        fight.Remove(OwedInBlood.Buff);
+        fight.Apply(OwedInBlood.Buff, stacks: stacks);
 
-        f.Hero.TriggerDied(f.Context);
+        fight.Hero.TriggerDied(fight.Context);
 
-        Assert.Equal(left, f.Stacks(OwedInBlood.Buff));
+        Assert.Equal(left, fight.Stacks(OwedInBlood.Buff));
     }
 
     [Theory]
@@ -221,26 +221,26 @@ public class GundeResourceEconomy
     [InlineData(1)]
     public void Gundes_Death_Removes_No_Owed_In_Blood_With_Bloodcraze(int stacks)
     {
-        var f = StepFights.Gunde(talents: [Bloodcraze.TalentId]);
-        f.Remove(OwedInBlood.Buff);
-        f.Apply(OwedInBlood.Buff, stacks: stacks);
+        var fight = StepFights.Gunde(talents: [Bloodcraze.TalentId]);
+        fight.Remove(OwedInBlood.Buff);
+        fight.Apply(OwedInBlood.Buff, stacks: stacks);
 
-        f.Hero.TriggerDied(f.Context);
+        fight.Hero.TriggerDied(fight.Context);
 
-        Assert.Equal(stacks, f.Stacks(OwedInBlood.Buff));
+        Assert.Equal(stacks, fight.Stacks(OwedInBlood.Buff));
     }
 
     [Fact]
     public void An_Enemys_Death_Removes_No_Owed_In_Blood()
     {
-        var f = StepFights.Gunde(enemies: 2);
-        f.Remove(OwedInBlood.Buff);
-        f.Apply(OwedInBlood.Buff, stacks: 10);
+        var fight = StepFights.Gunde(enemies: 2);
+        fight.Remove(OwedInBlood.Buff);
+        fight.Apply(OwedInBlood.Buff, stacks: 10);
 
-        f.Defeat(f.Enemies()[1]);
-        f.Wait(1);
+        fight.Defeat(fight.Enemies()[1]);
+        fight.Wait(1);
 
-        Assert.Equal(10, f.Stacks(OwedInBlood.Buff));
+        Assert.Equal(10, fight.Stacks(OwedInBlood.Buff));
     }
 
     [Fact]
@@ -248,12 +248,12 @@ public class GundeResourceEconomy
     {
         double Rend(bool dies)
         {
-            var f = StepFights.Gunde();
-            f.Remove(OwedInBlood.Buff);
-            f.Apply(OwedInBlood.Buff, stacks: 10);
-            if (dies) f.Hero.TriggerDied(f.Context);
-            f.Cast<OwedInBlood>();
-            return ((FellowshipSim.Core.Heroes.Gunde.Gunde)f.Hero).Rend.RawTotal(f.Enemy);
+            var fight = StepFights.Gunde();
+            fight.Remove(OwedInBlood.Buff);
+            fight.Apply(OwedInBlood.Buff, stacks: 10);
+            if (dies) fight.Hero.TriggerDied(fight.Context);
+            fight.Cast<OwedInBlood>();
+            return ((FellowshipSim.Core.Heroes.Gunde.Gunde)fight.Hero).Rend.RawTotal(fight.Enemy);
         }
 
         Assert.Equal(Rend(dies: false), Rend(dies: true), 6);
@@ -262,16 +262,16 @@ public class GundeResourceEconomy
     [Fact]
     public void A_Spirit_Refund_Creates_5_Blood_Feathers_And_A_Spirit_Point()
     {
-        var f = StepFights.Gunde(spirit: 0.2);
-        f.Remove(OwedInBlood.Buff);
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
+        var fight = StepFights.Gunde(spirit: 0.2);
+        fight.Remove(OwedInBlood.Buff);
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
 
-        f.Cast<ReaversEdge>();
-        f.Wait(1);
+        fight.Cast<ReaversEdge>();
+        fight.Wait(1);
 
-        using var check = new Checks(f);
-        check.Equal(5, f.Stacks(OwedInBlood.Buff));
-        check.Equal(1, f.Amount(Hero.SpiritPoints), 0.01);
+        using var check = new Checks(fight);
+        check.Equal(5, fight.Stacks(OwedInBlood.Buff));
+        check.Equal(1, fight.Amount(Hero.SpiritPoints), 0.01);
     }
 
     [Theory]
@@ -284,12 +284,12 @@ public class GundeResourceEconomy
     [InlineData("Bloodbound Spirit")]
     public void Each_Cast_That_Applies_Rend_Rolls_One_Spirit_Refund(string ability)
     {
-        var f = StepFights.Gunde(enemies: 3, spirit: 0.2);
-        var procs = f.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
-        f.FillResources();
+        var fight = StepFights.Gunde(enemies: 3, spirit: 0.2);
+        var procs = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+        fight.FillResources();
 
-        f.Cast(ability);
-        f.Wait(5);
+        fight.Cast(ability);
+        fight.Wait(5);
 
         Assert.Single(procs.ChancesOf(Hero.SpiritRefundProc));
     }
@@ -297,18 +297,18 @@ public class GundeResourceEconomy
     [Fact]
     public void Abilities_That_Apply_No_Rend_Do_Not_Roll_A_Spirit_Refund()
     {
-        var f = StepFights.Gunde(spirit: 0.2);
-        var procs = f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
+        var fight = StepFights.Gunde(spirit: 0.2);
+        var procs = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
 
-        f.Apply(OwedInBlood.Buff, stacks: 10);
-        f.Cast<OwedInBlood>();
+        fight.Apply(OwedInBlood.Buff, stacks: 10);
+        fight.Cast<OwedInBlood>();
 
-        f.Cast<Attack>();
-        f.Cast<Warbound>();
-        f.Cast<Slaughter>();
+        fight.Cast<Attack>();
+        fight.Cast<Warbound>();
+        fight.Cast<Slaughter>();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(0, procs.ChancesOf(Hero.SpiritRefundProc).Count, what: "Spirit Refund rolls");
-        check.Equal(0, f.Amount(Hero.SpiritPoints), 0.01);
+        check.Equal(0, fight.Amount(Hero.SpiritPoints), 0.01);
     }
 }

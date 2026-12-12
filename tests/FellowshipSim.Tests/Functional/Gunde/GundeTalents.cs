@@ -9,44 +9,44 @@ public class GundeTalents
 {
     private static double PlainHit<T>() where T : Ability
     {
-        var f = StepFights.Gunde().WithoutDamageSpread();
-        f.Cast<T>();
-        f.Wait(0.3);
-        return f.Damage<T>().First().Value;
+        var fight = StepFights.Gunde().WithoutDamageSpread();
+        fight.Cast<T>();
+        fight.Wait(0.3);
+        return fight.Damage<T>().First().Value;
     }
 
     [Fact]
     public void Deaths_Arc_Resets_Blood_Arc_And_Gives_The_Next_One_100_Percent_Crit()
     {
-        var f = StepFights.Gunde(talents: [DeathsArc.TalentId]);
-        var procs = f.ForceProcs(key => key == DeathsArc.ProcKey ? true : null);
+        var fight = StepFights.Gunde(talents: [DeathsArc.TalentId]);
+        var procs = fight.ForceProcs(key => key == DeathsArc.ProcKey ? true : null);
 
-        f.Cast<BloodArc>();
+        fight.Cast<BloodArc>();
 
         Assert.All(procs.ChancesOf(DeathsArc.ProcKey), chance => Assert.Equal(0.3, chance, 1e-9));
-        Assert.True(f.IsReady<BloodArc>());
+        Assert.True(fight.IsReady<BloodArc>());
 
-        f.Cast<BloodArc>();
+        fight.Cast<BloodArc>();
 
-        var hits = f.Damage<BloodArc>();
+        var hits = fight.Damage<BloodArc>();
         Assert.Equal(1.0, hits[1].CritChance - hits[0].CritChance, 1e-9);
     }
 
     [Fact]
     public void Deaths_Arcs_Crit_Is_Used_Up_By_One_Blood_Arc()
     {
-        var f = StepFights.Gunde(talents: [DeathsArc.TalentId]);
-        f.ForceProcs(key => key == DeathsArc.ProcKey ? true : null);
+        var fight = StepFights.Gunde(talents: [DeathsArc.TalentId]);
+        fight.ForceProcs(key => key == DeathsArc.ProcKey ? true : null);
 
-        f.Cast<BloodArc>();
-        f.ForceProcs(key => key == DeathsArc.ProcKey ? false : null);
+        fight.Cast<BloodArc>();
+        fight.ForceProcs(key => key == DeathsArc.ProcKey ? false : null);
 
-        f.Cast<BloodArc>();
-        f.Wait(9);
-        f.Cast<BloodArc>();
+        fight.Cast<BloodArc>();
+        fight.Wait(9);
+        fight.Cast<BloodArc>();
 
-        var hits = f.Damage<BloodArc>();
-        using var check = new Checks(f);
+        var hits = fight.Damage<BloodArc>();
+        using var check = new Checks(fight);
         check.Equal(1.0, hits[1].CritChance - hits[0].CritChance);
         check.Equal(0.0, hits[2].CritChance - hits[0].CritChance);
     }
@@ -54,13 +54,13 @@ public class GundeTalents
     [Fact]
     public void Ravens_Precision_Explodes_On_Every_Blood_Feather()
     {
-        var f = StepFights.Gunde(talents: [RavensPrecision.TalentId]).WithoutDamageSpread();
-        f.ForceProcs(key => key == Core.Heroes.Gunde.Gunde.FeatherProcKey ? true : null);
+        var fight = StepFights.Gunde(talents: [RavensPrecision.TalentId]).WithoutDamageSpread();
+        fight.ForceProcs(key => key == Core.Heroes.Gunde.Gunde.FeatherProcKey ? true : null);
 
-        f.Cast<ReaversEdge>();
-        f.Wait(3.0);
+        fight.Cast<ReaversEdge>();
+        fight.Wait(3.0);
 
-        var explosions = f.Ticks(RavensPrecision.DamageEffectId);
+        var explosions = fight.Ticks(RavensPrecision.DamageEffectId);
         Assert.Single(explosions);
         Assert.True(explosions[0].Value > 0);
     }
@@ -70,11 +70,11 @@ public class GundeTalents
     {
         double Explosion(int enemies)
         {
-            var f = StepFights.Gunde(enemies: enemies, talents: [RavensPrecision.TalentId]).WithoutDamageSpread();
-            f.ForceProcs(key => key == Core.Heroes.Gunde.Gunde.FeatherProcKey ? true : null);
-            f.Cast<ReaversEdge>();
-            f.Wait(3.0);
-            return f.Ticks(RavensPrecision.DamageEffectId)[0].Value;
+            var fight = StepFights.Gunde(enemies: enemies, talents: [RavensPrecision.TalentId]).WithoutDamageSpread();
+            fight.ForceProcs(key => key == Core.Heroes.Gunde.Gunde.FeatherProcKey ? true : null);
+            fight.Cast<ReaversEdge>();
+            fight.Wait(3.0);
+            return fight.Ticks(RavensPrecision.DamageEffectId)[0].Value;
         }
 
         AssertRatio(Math.Sqrt(5.0 / 10.0), Explosion(10) / Explosion(5));
@@ -83,20 +83,20 @@ public class GundeTalents
     [Fact]
     public void Grim_Harvest_Resets_Grim_Carve_And_Gives_The_Next_One_100_Percent_Crit()
     {
-        var f = StepFights.Gunde(talents: [GrimHarvest.TalentId]);
-        f.ForceProcs(key => key == GrimHarvest.ProcKey ? false : null);
+        var fight = StepFights.Gunde(talents: [GrimHarvest.TalentId]);
+        fight.ForceProcs(key => key == GrimHarvest.ProcKey ? false : null);
 
-        f.Cast<GrimCarve>();
-        f.Wait(1.5);
-        f.ForceProcs(key => key == GrimHarvest.ProcKey ? true : null);
-        f.Cast<HeartSplitter>();
+        fight.Cast<GrimCarve>();
+        fight.Wait(1.5);
+        fight.ForceProcs(key => key == GrimHarvest.ProcKey ? true : null);
+        fight.Cast<HeartSplitter>();
 
-        Assert.True(f.IsReady<GrimCarve>());
+        Assert.True(fight.IsReady<GrimCarve>());
 
-        f.Cast<GrimCarve>();
-        f.Wait(1.5);
+        fight.Cast<GrimCarve>();
+        fight.Wait(1.5);
 
-        var spins = f.Damage<GrimCarve>();
+        var spins = fight.Damage<GrimCarve>();
         Assert.Equal(1.0, spins[3].CritChance - spins[0].CritChance, 1e-9);
     }
 
@@ -107,10 +107,10 @@ public class GundeTalents
     [InlineData("Rupture")]
     public void Grim_Harvest_Rolls_A_6_Percent_Chance_On_Each_Cast(string ability)
     {
-        var f = StepFights.Gunde(talents: [GrimHarvest.TalentId]);
-        var procs = f.ForceProcs(_ => null);
+        var fight = StepFights.Gunde(talents: [GrimHarvest.TalentId]);
+        var procs = fight.ForceProcs(_ => null);
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
         var chances = procs.ChancesOf(GrimHarvest.ProcKey);
         Assert.Single(chances);
@@ -123,11 +123,11 @@ public class GundeTalents
         var plainHit = PlainHit<ReaversEdge>();
         StepDriver Fight(int[] talents)
         {
-            var f = StepFights.Gunde(talents: talents).WithoutDamageSpread();
-            f.Enemy.MaxHealth = 1.4 * plainHit;
-            f.Enemy.CurrentHealth = 1.4 * plainHit;
-            f.Cast<ReaversEdge>();
-            return f;
+            var fight = StepFights.Gunde(talents: talents).WithoutDamageSpread();
+            fight.Enemy.MaxHealth = 1.4 * plainHit;
+            fight.Enemy.CurrentHealth = 1.4 * plainHit;
+            fight.Cast<ReaversEdge>();
+            return fight;
         }
 
         var sunderedScenario = Fight([SunderedFlesh.TalentId]);
@@ -156,17 +156,17 @@ public class GundeTalents
     public void Crimson_Strikes_Empowers_The_Next_Rend_Ability_By_15_Percent_Until_Used()
     {
         var plainReaverDamage = PlainHit<ReaversEdge>();
-        var f = StepFights.Gunde(talents: [CrimsonStrikes.TalentId]).WithoutDamageSpread();
+        var fight = StepFights.Gunde(talents: [CrimsonStrikes.TalentId]).WithoutDamageSpread();
 
-        f.Cast<BloodArc>();
-        f.Wait(20);
+        fight.Cast<BloodArc>();
+        fight.Wait(20);
 
-        f.Cast<ReaversEdge>();
-        f.Wait(5);
-        f.Cast<ReaversEdge>();
+        fight.Cast<ReaversEdge>();
+        fight.Wait(5);
+        fight.Cast<ReaversEdge>();
 
-        var hits = f.Damage<ReaversEdge>();
-        using var check = new Checks(f);
+        var hits = fight.Damage<ReaversEdge>();
+        using var check = new Checks(fight);
         check.Ratio(1.15, hits[0].Value / plainReaverDamage);
         check.Ratio(1.0, hits[1].Value / plainReaverDamage);
     }
@@ -175,14 +175,14 @@ public class GundeTalents
     public void Crimson_Strikes_Empowers_Every_Spin_Of_Grim_Carve()
     {
         var plainSpinDamage = PlainHit<GrimCarve>();
-        var f = StepFights.Gunde(talents: [CrimsonStrikes.TalentId]).WithoutDamageSpread();
+        var fight = StepFights.Gunde(talents: [CrimsonStrikes.TalentId]).WithoutDamageSpread();
 
-        f.Cast<BloodArc>();
+        fight.Cast<BloodArc>();
 
-        f.Cast<GrimCarve>();
-        f.Wait(1.5);
+        fight.Cast<GrimCarve>();
+        fight.Wait(1.5);
 
-        Assert.All(f.Damage<GrimCarve>(), spin => AssertRatio(1.15, spin.Value / plainSpinDamage));
+        Assert.All(fight.Damage<GrimCarve>(), spin => AssertRatio(1.15, spin.Value / plainSpinDamage));
     }
 
     [Fact]
@@ -216,10 +216,10 @@ public class GundeTalents
     public void Crimson_Strikes_And_Serrated_Edge_Empower_The_Same_Cast()
     {
         var plainReaverDamage = PlainHit<ReaversEdge>();
-        var rend = GundeRend.Added(f => f.Cast<BloodArc>(), f => f.Cast<ReaversEdge>(), out var f, [CrimsonStrikes.TalentId]);
-        var reaverDamage = f.Damage<ReaversEdge>().First().Value;
+        var rend = GundeRend.Added(fight => fight.Cast<BloodArc>(), fight => fight.Cast<ReaversEdge>(), out var fight, [CrimsonStrikes.TalentId]);
+        var reaverDamage = fight.Damage<ReaversEdge>().First().Value;
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Ratio(1.15, reaverDamage / plainReaverDamage);
         check.Ratio(0.7, rend / reaverDamage);
     }
@@ -227,14 +227,14 @@ public class GundeTalents
     [Fact]
     public void Deep_Rend_Ticks_10_Percent_Faster_For_10_Percent_More()
     {
-        var f = StepFights.Gunde(talents: [DeepRend.TalentId]).WithoutDamageSpread();
+        var fight = StepFights.Gunde(talents: [DeepRend.TalentId]).WithoutDamageSpread();
 
-        f.Cast<Rupture>();
-        var applied = 0.5 * f.Damage<Rupture>().First().Value;
-        f.Wait(32);
+        fight.Cast<Rupture>();
+        var applied = 0.5 * fight.Damage<Rupture>().First().Value;
+        fight.Wait(32);
 
-        var ticks = f.Damage("Rend");
-        using var check = new Checks(f);
+        var ticks = fight.Damage("Rend");
+        using var check = new Checks(fight);
         check.Equal(11, ticks.Count);
         for (var i = 0; i < Math.Min(11, ticks.Count); i++)
             check.Equal(2.733 * (i + 1), ticks[i].Time.TotalSeconds, 0.05, what: $"tick {i + 1}");
@@ -250,27 +250,27 @@ public class GundeTalents
             fight.Cast<OwedInBlood>();
         }
         var plainRend = GundeRend.Of(TenStacks);
-        var f = StepFights.Gunde(talents: [DeepRend.TalentId]).WithoutDamageSpread();
-        TenStacks(f);
-        var deepRend = GundeRend.Dealt(f);
+        var fight = StepFights.Gunde(talents: [DeepRend.TalentId]).WithoutDamageSpread();
+        TenStacks(fight);
+        var deepRend = GundeRend.Dealt(fight);
 
-        using var check = new Checks(f);
-        check.Equal(11, f.Damage("Rend").Count);
+        using var check = new Checks(fight);
+        check.Equal(11, fight.Damage("Rend").Count);
         check.Ratio(1.0, deepRend / plainRend);
     }
 
     [Fact]
     public void Slaughter_Counts_Deep_Rends_Extra_Damage()
     {
-        var f = StepFights.Gunde(talents: [DeepRend.TalentId]).WithoutDamageSpread();
+        var fight = StepFights.Gunde(talents: [DeepRend.TalentId]).WithoutDamageSpread();
 
-        f.Cast<ReaversEdge>();
-        var applied = 0.5 * f.Damage<ReaversEdge>().First().Value;
+        fight.Cast<ReaversEdge>();
+        var applied = 0.5 * fight.Damage<ReaversEdge>().First().Value;
 
-        f.Cast<Slaughter>();
-        f.Wait(3.5);
+        fight.Cast<Slaughter>();
+        fight.Wait(3.5);
 
-        AssertRatio(1.6 * 1.1, f.Ticks(Slaughter.DotEffectId).Sum(tick => tick.Value) / applied);
+        AssertRatio(1.6 * 1.1, fight.Ticks(Slaughter.DotEffectId).Sum(tick => tick.Value) / applied);
     }
 
     [Fact]
@@ -279,10 +279,10 @@ public class GundeTalents
         var plainSplitterDamage = PlainHit<HeartSplitter>();
         double CritChance(double health)
         {
-            var f = StepFights.Gunde(talents: [DarkeningHearts.TalentId]);
-            f.SetHealth(health);
-            f.Cast<HeartSplitter>();
-            return f.Damage<HeartSplitter>()[0].CritChance;
+            var fight = StepFights.Gunde(talents: [DarkeningHearts.TalentId]);
+            fight.SetHealth(health);
+            fight.Cast<HeartSplitter>();
+            return fight.Damage<HeartSplitter>()[0].CritChance;
         }
 
         var darkeningScenario = StepFights.Gunde(talents: [DarkeningHearts.TalentId]).WithoutDamageSpread();
@@ -298,12 +298,12 @@ public class GundeTalents
     [Fact]
     public void Rupture_Gives_2_Stacks_Of_Murder_Of_Crows()
     {
-        var f = StepFights.Gunde(talents: [MurderOfCrows.TalentId]);
-        Assert.Equal(0, f.Stacks(MurderOfCrows.Buff));
+        var fight = StepFights.Gunde(talents: [MurderOfCrows.TalentId]);
+        Assert.Equal(0, fight.Stacks(MurderOfCrows.Buff));
 
-        f.Cast("Rupture");
+        fight.Cast("Rupture");
 
-        Assert.Equal(2, f.Stacks(MurderOfCrows.Buff));
+        Assert.Equal(2, fight.Stacks(MurderOfCrows.Buff));
     }
 
     [Theory]
@@ -314,57 +314,57 @@ public class GundeTalents
     [InlineData("Heart Splitter")]
     public void An_Ability_That_Applies_Rend_Uses_A_Stack_And_Always_Triggers_A_Spirit_Refund(string ability)
     {
-        var f = StepFights.Gunde(talents: [MurderOfCrows.TalentId]);
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
-        f.FillResources();
+        var fight = StepFights.Gunde(talents: [MurderOfCrows.TalentId]);
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+        fight.FillResources();
 
-        f.Cast("Rupture");
+        fight.Cast("Rupture");
 
-        f.Cast(ability);
-        f.Wait(1);
+        fight.Cast(ability);
+        fight.Wait(1);
 
-        using var check = new Checks(f);
-        check.Equal(1, f.Stacks(MurderOfCrows.Buff));
-        check.Equal(1, f.Stacks(Hero.RisingSpirit));
+        using var check = new Checks(fight);
+        check.Equal(1, fight.Stacks(MurderOfCrows.Buff));
+        check.Equal(1, fight.Stacks(Hero.RisingSpirit));
     }
 
     [Fact]
     public void An_Ability_Uses_A_Stack_Instead_Of_Rolling_For_A_Spirit_Refund()
     {
-        var f = StepFights.Gunde(talents: [MurderOfCrows.TalentId]);
-        var procs = f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
-        f.FillResources();
+        var fight = StepFights.Gunde(talents: [MurderOfCrows.TalentId]);
+        var procs = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
+        fight.FillResources();
 
-        f.Cast("Rupture");
-        f.Wait(1);
+        fight.Cast("Rupture");
+        fight.Wait(1);
         var rupturesRolls = procs.ChancesOf(Hero.SpiritRefundProc).Count;
 
-        f.Cast("Double Strike");
-        f.Wait(1);
+        fight.Cast("Double Strike");
+        fight.Wait(1);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(rupturesRolls, procs.ChancesOf(Hero.SpiritRefundProc).Count, what: "Spirit Refund rolls");
-        check.Equal(1, f.Stacks(MurderOfCrows.Buff));
-        check.Equal(2, f.Stacks(Hero.RisingSpirit));
+        check.Equal(1, fight.Stacks(MurderOfCrows.Buff));
+        check.Equal(2, fight.Stacks(Hero.RisingSpirit));
     }
 
     [Fact]
     public void Two_Stacks_Give_Two_Certain_Spirit_Refunds()
     {
-        var f = StepFights.Gunde(talents: [MurderOfCrows.TalentId]);
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
-        f.FillResources();
+        var fight = StepFights.Gunde(talents: [MurderOfCrows.TalentId]);
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+        fight.FillResources();
 
-        f.Cast("Rupture");
+        fight.Cast("Rupture");
 
-        f.Cast("Double Strike");
-        f.Cast("Blood Arc");
-        f.Cast("Heart Splitter");
-        f.Wait(1);
+        fight.Cast("Double Strike");
+        fight.Cast("Blood Arc");
+        fight.Cast("Heart Splitter");
+        fight.Wait(1);
 
-        using var check = new Checks(f);
-        check.Equal(0, f.Stacks(MurderOfCrows.Buff));
-        check.Equal(2, f.Stacks(Hero.RisingSpirit));
+        using var check = new Checks(fight);
+        check.Equal(0, fight.Stacks(MurderOfCrows.Buff));
+        check.Equal(2, fight.Stacks(Hero.RisingSpirit));
     }
 
     [Theory]
@@ -372,94 +372,94 @@ public class GundeTalents
     [InlineData("Reign in Blood")]
     public void An_Ability_That_Applies_No_Rend_Uses_No_Stack(string ability)
     {
-        var f = StepFights.Gunde(talents: [MurderOfCrows.TalentId]);
-        f.FillResources();
+        var fight = StepFights.Gunde(talents: [MurderOfCrows.TalentId]);
+        fight.FillResources();
 
-        f.Cast("Rupture");
+        fight.Cast("Rupture");
 
-        f.Cast(ability);
-        f.Wait(1);
+        fight.Cast(ability);
+        fight.Wait(1);
 
-        Assert.Equal(2, f.Stacks(MurderOfCrows.Buff));
+        Assert.Equal(2, fight.Stacks(MurderOfCrows.Buff));
     }
 
     [Fact]
     public void Massacre_Gives_A_Quarter_Percent_Spirit_Per_Rend_Consumed_For_8_Seconds()
     {
-        var f = StepFights.Gunde(enemies: 3, talents: [Massacre.TalentId]);
+        var fight = StepFights.Gunde(enemies: 3, talents: [Massacre.TalentId]);
 
-        f.Cast<ReaversEdge>();
+        fight.Cast<ReaversEdge>();
 
-        f.Cast<Slaughter>();
-        var end = f.CompletedAt("Slaughter") + 8;
+        fight.Cast<Slaughter>();
+        var end = fight.CompletedAt("Slaughter") + 8;
 
-        using var check = new Checks(f);
-        check.Equal(0.0075, f.Spirit(), 1e-9);
-        f.WaitUntil(end - 0.1);
-        check.Equal(0.0075, f.Spirit(), 1e-9);
-        f.WaitUntil(end + 0.1);
-        check.Equal(0.0, f.Spirit(), 1e-9);
+        using var check = new Checks(fight);
+        check.Equal(0.0075, fight.Spirit(), 1e-9);
+        fight.WaitUntil(end - 0.1);
+        check.Equal(0.0075, fight.Spirit(), 1e-9);
+        fight.WaitUntil(end + 0.1);
+        check.Equal(0.0, fight.Spirit(), 1e-9);
     }
 
     [Fact]
     public void Slayers_Grin_Takes_0_4_Seconds_Off_Rupture_Per_Feather()
     {
-        var f = StepFights.Gunde(spirit: 0.2, talents: [SlayersGrin.TalentId]);
+        var fight = StepFights.Gunde(spirit: 0.2, talents: [SlayersGrin.TalentId]);
         var feathers = 0;
-        f.ForceProcs(key => key == Core.Heroes.Gunde.Gunde.FeatherProcKey ? feathers++ < 5 : null);
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+        fight.ForceProcs(key => key == Core.Heroes.Gunde.Gunde.FeatherProcKey ? feathers++ < 5 : null);
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
 
-        f.Cast<Rupture>();
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
+        fight.Cast<Rupture>();
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
 
-        f.Cast<ReaversEdge>();
+        fight.Cast<ReaversEdge>();
 
-        var end = f.CompletedAt("Rupture") + 60 - 2;
+        var end = fight.CompletedAt("Rupture") + 60 - 2;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady<Rupture>());
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady<Rupture>());
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady<Rupture>());
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady<Rupture>());
     }
 
     [Fact]
     public void Frenzied_Reign_Adds_25_Percent_To_Rend_During_Reign_In_Blood()
     {
-        var f = StepFights.Gunde(talents: [FrenziedReign.TalentId]);
+        var fight = StepFights.Gunde(talents: [FrenziedReign.TalentId]);
 
-        f.Cast<ReignInBlood>();
+        fight.Cast<ReignInBlood>();
 
-        f.Cast<DoubleStrike>();
-        var rend = GundeRend.Dealt(f);
+        fight.Cast<DoubleStrike>();
+        var rend = GundeRend.Dealt(fight);
 
-        AssertRatio(1.05, rend / f.Damage<DoubleStrike>().Sum(hit => hit.Value));
+        AssertRatio(1.05, rend / fight.Damage<DoubleStrike>().Sum(hit => hit.Value));
     }
 
     [Fact]
     public void Heart_Splitter_Under_Every_Rend_Bonus_Applies_185_Percent()
     {
-        var rend = GundeRend.Added(f =>
+        var rend = GundeRend.Added(fight =>
         {
-            f.Cast<BloodArc>();
-            f.Cast<ReignInBlood>();
-        }, f => f.Cast<HeartSplitter>(), out var f, [FrenziedReign.TalentId, SuperiorSerration.TalentId]);
+            fight.Cast<BloodArc>();
+            fight.Cast<ReignInBlood>();
+        }, fight => fight.Cast<HeartSplitter>(), out var fight, [FrenziedReign.TalentId, SuperiorSerration.TalentId]);
 
-        AssertRatio(1.85, rend / f.Damage<HeartSplitter>().First().Value);
+        AssertRatio(1.85, rend / fight.Damage<HeartSplitter>().First().Value);
     }
 
     [Fact]
     public void Bloodbath_Triples_Reign_In_Blood_Cooldown_Recovery_For_3_Seconds()
     {
-        var f = StepFights.Gunde(talents: [Bloodbath.TalentId]);
+        var fight = StepFights.Gunde(talents: [Bloodbath.TalentId]);
 
-        f.Cast<ReignInBlood>();
-        var end = f.CompletedAt("Reign in Blood") + 90 - 2 * 3;
-        f.Cast<GrimCarve>();
+        fight.Cast<ReignInBlood>();
+        var end = fight.CompletedAt("Reign in Blood") + 90 - 2 * 3;
+        fight.Cast<GrimCarve>();
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady<ReignInBlood>());
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady<ReignInBlood>());
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady<ReignInBlood>());
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady<ReignInBlood>());
     }
 
     [Theory]
@@ -477,12 +477,12 @@ public class GundeTalents
             fight.Wait(7);
             return fight;
         }
-        var f = Fight(stacks);
+        var fight = Fight(stacks);
         var twoStacksPulses = Fight(2).Ticks(Bloodcraze.DamageEffectId);
 
-        var pulses = f.Ticks(Bloodcraze.DamageEffectId);
+        var pulses = fight.Ticks(Bloodcraze.DamageEffectId);
         Assert.Equal(2, pulses.Count);
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(3.0, pulses[0].Time.TotalSeconds, 0.05);
         check.Equal(6.0, pulses[1].Time.TotalSeconds, 0.05);
         for (var i = 0; i < pulses.Count; i++)
@@ -523,9 +523,9 @@ public class GundeTalents
     {
         double Explosion(int enemies)
         {
-            var f = StepFights.Gunde(enemies: enemies, talents: [Oathshatter.TalentId]).WithoutDamageSpread();
-            f.Cast<HeartSplitter>(crit: true);
-            return f.Damage("Exsanguinate").First(hit => hit.Target != f.Enemy.Name).Value;
+            var fight = StepFights.Gunde(enemies: enemies, talents: [Oathshatter.TalentId]).WithoutDamageSpread();
+            fight.Cast<HeartSplitter>(crit: true);
+            return fight.Damage("Exsanguinate").First(hit => hit.Target != fight.Enemy.Name).Value;
         }
 
         AssertRatio(Math.Sqrt(10.0 / 12.0), Explosion(13) / Explosion(9));
@@ -535,40 +535,40 @@ public class GundeTalents
     public void Carnage_Takes_1_Second_Off_Four_Cooldowns_Per_Spin_And_Adds_25_Percent_Damage()
     {
         var plainSpinDamage = PlainHit<GrimCarve>();
-        var f = StepFights.Gunde(talents: [Carnage.TalentId]).WithoutDamageSpread();
+        var fight = StepFights.Gunde(talents: [Carnage.TalentId]).WithoutDamageSpread();
 
-        f.Cast<Rupture>();
-        var ruptureEnd = f.CompletedAt("Rupture") + 60 - 3;
-        f.Cast<HeartSplitter>();
-        var heartSplitterEnd = f.CompletedAt("Heart Splitter") + 12 - 3;
-        f.Cast<BloodArc>();
-        var bloodArcEnd = f.CompletedAt("Blood Arc") + 9 - 3;
+        fight.Cast<Rupture>();
+        var ruptureEnd = fight.CompletedAt("Rupture") + 60 - 3;
+        fight.Cast<HeartSplitter>();
+        var heartSplitterEnd = fight.CompletedAt("Heart Splitter") + 12 - 3;
+        fight.Cast<BloodArc>();
+        var bloodArcEnd = fight.CompletedAt("Blood Arc") + 9 - 3;
 
-        f.Cast<GrimCarve>();
-        f.Wait(1.5);
+        fight.Cast<GrimCarve>();
+        fight.Wait(1.5);
 
-        using var check = new Checks(f);
-        foreach (var spin in f.Damage<GrimCarve>()) check.Ratio(1.25, spin.Value / plainSpinDamage, what: $"spin at {spin.Time.TotalSeconds:F3}s");
-        f.WaitUntil(bloodArcEnd - 0.1);
-        check.False(f.IsReady<BloodArc>());
-        f.WaitUntil(bloodArcEnd + 0.1);
-        check.True(f.IsReady<BloodArc>());
-        f.WaitUntil(heartSplitterEnd - 0.1);
-        check.False(f.IsReady<HeartSplitter>());
-        f.WaitUntil(heartSplitterEnd + 0.1);
-        check.True(f.IsReady<HeartSplitter>());
-        f.WaitUntil(ruptureEnd - 0.1);
-        check.False(f.IsReady<Rupture>());
-        f.WaitUntil(ruptureEnd + 0.1);
-        check.True(f.IsReady<Rupture>());
+        using var check = new Checks(fight);
+        foreach (var spin in fight.Damage<GrimCarve>()) check.Ratio(1.25, spin.Value / plainSpinDamage, what: $"spin at {spin.Time.TotalSeconds:F3}s");
+        fight.WaitUntil(bloodArcEnd - 0.1);
+        check.False(fight.IsReady<BloodArc>());
+        fight.WaitUntil(bloodArcEnd + 0.1);
+        check.True(fight.IsReady<BloodArc>());
+        fight.WaitUntil(heartSplitterEnd - 0.1);
+        check.False(fight.IsReady<HeartSplitter>());
+        fight.WaitUntil(heartSplitterEnd + 0.1);
+        check.True(fight.IsReady<HeartSplitter>());
+        fight.WaitUntil(ruptureEnd - 0.1);
+        check.False(fight.IsReady<Rupture>());
+        fight.WaitUntil(ruptureEnd + 0.1);
+        check.True(fight.IsReady<Rupture>());
     }
 
     [Fact]
     public void Superior_Serration_Makes_Serrated_Edge_Add_30_Percent()
     {
-        var rend = GundeRend.Added(f => f.Cast<BloodArc>(), f => f.Cast<ReaversEdge>(), out var f, [SuperiorSerration.TalentId]);
+        var rend = GundeRend.Added(fight => fight.Cast<BloodArc>(), fight => fight.Cast<ReaversEdge>(), out var fight, [SuperiorSerration.TalentId]);
 
-        AssertRatio(0.8, rend / f.Damage<ReaversEdge>().First().Value);
+        AssertRatio(0.8, rend / fight.Damage<ReaversEdge>().First().Value);
     }
 
     [Theory]
@@ -577,16 +577,16 @@ public class GundeTalents
     public void Ancestral_Instinct_Gives_6_Percent_Main_Stat_For_6_Seconds(double offset, double multiplier)
     {
         var plainWarboundDamage = PlainHit<Warbound>();
-        var f = StepFights.Gunde(talents: [AncestralInstinct.TalentId]).WithoutDamageSpread();
-        var procs = f.ForceProcs(key => key == AncestralInstinct.ProcKey ? true : null);
+        var fight = StepFights.Gunde(talents: [AncestralInstinct.TalentId]).WithoutDamageSpread();
+        var procs = fight.ForceProcs(key => key == AncestralInstinct.ProcKey ? true : null);
 
-        f.Cast<ReaversEdge>();
-        f.WaitUntil(f.CompletedAt("Reaver's Edge") + 6 + offset);
-        f.Cast<Warbound>();
+        fight.Cast<ReaversEdge>();
+        fight.WaitUntil(fight.CompletedAt("Reaver's Edge") + 6 + offset);
+        fight.Cast<Warbound>();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         foreach (var chance in procs.ChancesOf(AncestralInstinct.ProcKey)) check.Equal(0.4, chance, what: "Ancestral Instinct's chance");
-        check.Ratio(multiplier, f.Damage<Warbound>().First().Value / plainWarboundDamage);
+        check.Ratio(multiplier, fight.Damage<Warbound>().First().Value / plainWarboundDamage);
     }
 
     [Theory]
@@ -595,27 +595,27 @@ public class GundeTalents
     public void Harvesters_Toll_Adds_7_5_Percent_Damage_For_10_Seconds(double offset, double multiplier)
     {
         double plainRuptureDamage = PlainHit<Rupture>(), plainWarboundDamage = PlainHit<Warbound>();
-        var f = StepFights.Gunde(talents: [HarvestersToll.TalentId]).WithoutDamageSpread();
+        var fight = StepFights.Gunde(talents: [HarvestersToll.TalentId]).WithoutDamageSpread();
 
-        f.Cast<Rupture>();
-        f.WaitUntil(f.CompletedAt("Rupture") + 10 + offset);
-        f.Cast<Warbound>();
+        fight.Cast<Rupture>();
+        fight.WaitUntil(fight.CompletedAt("Rupture") + 10 + offset);
+        fight.Cast<Warbound>();
 
-        using var check = new Checks(f);
-        check.Ratio(1.075, f.Damage<Rupture>().First().Value / plainRuptureDamage);
-        check.Ratio(multiplier, f.Damage<Warbound>().First().Value / plainWarboundDamage);
+        using var check = new Checks(fight);
+        check.Ratio(1.075, fight.Damage<Rupture>().First().Value / plainRuptureDamage);
+        check.Ratio(multiplier, fight.Damage<Warbound>().First().Value / plainWarboundDamage);
     }
 
     [Fact]
     public void Exsanguinate_Takes_No_Damage_Multipliers()
     {
-        var f = StepFights.Gunde(talents: [HarvestersToll.TalentId, DarkeningHearts.TalentId]).WithoutDamageSpread();
+        var fight = StepFights.Gunde(talents: [HarvestersToll.TalentId, DarkeningHearts.TalentId]).WithoutDamageSpread();
 
-        f.Cast<Rupture>();
+        fight.Cast<Rupture>();
 
-        f.Cast<HeartSplitter>();
-        var rend = 0.5 * f.Damage<Rupture>().First().Value + f.Damage<HeartSplitter>().First().Value;
+        fight.Cast<HeartSplitter>();
+        var rend = 0.5 * fight.Damage<Rupture>().First().Value + fight.Damage<HeartSplitter>().First().Value;
 
-        AssertRatio(0.3, f.Damage("Exsanguinate").First().Value / rend);
+        AssertRatio(0.3, fight.Damage("Exsanguinate").First().Value / rend);
     }
 }

@@ -13,16 +13,16 @@ public class Ultimate
     [InlineData("Tariq", "Raging Tempest")]
     public void The_Ultimate_Costs_100_Spirit_Points(string hero, string ultimate)
     {
-        var f = StepFights.Of(hero);
+        var fight = StepFights.Of(hero);
 
-        f.Set(Hero.SpiritPoints, 99);
+        fight.Set(Hero.SpiritPoints, 99);
 
-        using var check = new Checks(f);
-        check.False(f.TryCast(ultimate).Succeeded);
+        using var check = new Checks(fight);
+        check.False(fight.TryCast(ultimate).Succeeded);
 
-        f.Set(Hero.SpiritPoints, 100);
-        f.Cast(ultimate);
-        check.Equal(f.Gains("Spirit").Sum(gain => gain.Value), f.Amount(Hero.SpiritPoints));
+        fight.Set(Hero.SpiritPoints, 100);
+        fight.Cast(ultimate);
+        check.Equal(fight.Gains("Spirit").Sum(gain => gain.Value), fight.Amount(Hero.SpiritPoints));
     }
 
     [Theory]
@@ -46,23 +46,23 @@ public class Ultimate
     [InlineData("Tariq", "Raging Tempest", 0.45)]
     public void The_Ultimate_Gives_Spirit_Of_Heroism_Adding_30_Percent_Haste_For_20_Seconds(string hero, string ultimate, double haste)
     {
-        var f = StepFights.Of(hero, haste: haste);
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Of(hero, haste: haste);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        using var check = new Checks(f);
-        check.Equal(haste, f.Haste());
+        using var check = new Checks(fight);
+        check.Equal(haste, fight.Haste());
 
-        f.Cast(ultimate);
-        var start = f.CompletedAt(ultimate);
-        check.True(f.Has(Hero.SpiritOfHeroism));
-        check.Equal(haste + 0.3, f.Haste());
+        fight.Cast(ultimate);
+        var start = fight.CompletedAt(ultimate);
+        check.True(fight.Has(Hero.SpiritOfHeroism));
+        check.Equal(haste + 0.3, fight.Haste());
 
-        f.WaitUntil(start + 19.9);
-        check.True(f.Has(Hero.SpiritOfHeroism));
-        check.Equal(haste + 0.3, f.Haste());
-        f.WaitUntil(start + 20.1);
-        check.False(f.Has(Hero.SpiritOfHeroism));
-        check.Equal(haste, f.Haste());
+        fight.WaitUntil(start + 19.9);
+        check.True(fight.Has(Hero.SpiritOfHeroism));
+        check.Equal(haste + 0.3, fight.Haste());
+        fight.WaitUntil(start + 20.1);
+        check.False(fight.Has(Hero.SpiritOfHeroism));
+        check.Equal(haste, fight.Haste());
     }
 
     [Theory]
@@ -74,14 +74,14 @@ public class Ultimate
     [InlineData("Tariq", "Raging Tempest")]
     public void The_Ultimate_Has_No_Cooldown(string hero, string ultimate)
     {
-        var f = StepFights.Of(hero);
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Of(hero);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast(ultimate);
+        fight.Cast(ultimate);
 
-        f.Set(Hero.SpiritPoints, 100);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        Assert.True(f.TryCast(ultimate).Succeeded);
+        Assert.True(fight.TryCast(ultimate).Succeeded);
     }
 
     [Theory]
@@ -93,21 +93,21 @@ public class Ultimate
     [InlineData("Tariq", "Raging Tempest")]
     public void Recasting_During_Spirit_Of_Heroism_Restarts_Its_20_Seconds(string hero, string ultimate)
     {
-        var f = StepFights.Of(hero);
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Of(hero);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast(ultimate);
-        var first = f.CompletedAt(ultimate);
+        fight.Cast(ultimate);
+        var first = fight.CompletedAt(ultimate);
 
-        f.WaitUntil(first + 10);
-        f.Set(Hero.SpiritPoints, 100);
-        f.Cast(ultimate);
-        var second = f.CompletedAt(ultimate);
+        fight.WaitUntil(first + 10);
+        fight.Set(Hero.SpiritPoints, 100);
+        fight.Cast(ultimate);
+        var second = fight.CompletedAt(ultimate);
 
-        using var check = new Checks(f);
-        f.WaitUntil(second + 19.9);
-        check.True(f.Has(Hero.SpiritOfHeroism));
-        f.WaitUntil(second + 20.1);
-        check.False(f.Has(Hero.SpiritOfHeroism));
+        using var check = new Checks(fight);
+        fight.WaitUntil(second + 19.9);
+        check.True(fight.Has(Hero.SpiritOfHeroism));
+        fight.WaitUntil(second + 20.1);
+        check.False(fight.Has(Hero.SpiritOfHeroism));
     }
 }

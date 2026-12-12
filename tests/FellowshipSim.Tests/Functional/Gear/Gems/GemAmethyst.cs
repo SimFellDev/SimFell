@@ -58,11 +58,11 @@ public class GemAmethyst
     {
         double FirstCriticalHit(double gemPower)
         {
-            var f = Fight(gemPower, hero);
-            f.FillResources();
-            f.Cast(ability, crit: true);
-            f.Wait(1);
-            return f.Damage(ability)[0].Value;
+            var fight = Fight(gemPower, hero);
+            fight.FillResources();
+            fight.Cast(ability, crit: true);
+            fight.Wait(1);
+            return fight.Damage(ability)[0].Value;
         }
 
         AssertRatio(ratio, FirstCriticalHit(power) / FirstCriticalHit(power - 1));

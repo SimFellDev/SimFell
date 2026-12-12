@@ -17,18 +17,18 @@ public class SigilInspiredAllegiance
     [InlineData("Tariq", "Heavy Strike", 4, 17)]
     public void Inspired_Allegiance_Gives_Haste_Rating_For_8_Seconds(string hero, string ability, int rank, double rating)
     {
-        var f = StepFights.Of(hero, augmentations: [new(InspiredAllegiance.SigilId, rank)]);
-        f.ForceProcs(key => key == InspiredAllegiance.ProcKey ? true : null);
+        var fight = StepFights.Of(hero, augmentations: [new(InspiredAllegiance.SigilId, rank)]);
+        fight.ForceProcs(key => key == InspiredAllegiance.ProcKey ? true : null);
 
-        f.Cast(ability);
-        var start = f.CompletedAt(ability);
+        fight.Cast(ability);
+        var start = fight.CompletedAt(ability);
 
-        using var check = new Checks(f);
-        check.Equal(rating * 0.0016, f.Haste());
-        f.WaitUntil(start + 8 - 0.1);
-        check.True(f.Has(InspiredAllegiance.Buff));
-        f.WaitUntil(start + 8 + 0.1);
-        check.False(f.Has(InspiredAllegiance.Buff));
+        using var check = new Checks(fight);
+        check.Equal(rating * 0.0016, fight.Haste());
+        fight.WaitUntil(start + 8 - 0.1);
+        check.True(fight.Has(InspiredAllegiance.Buff));
+        fight.WaitUntil(start + 8 + 0.1);
+        check.False(fight.Has(InspiredAllegiance.Buff));
     }
 
     [Theory]
@@ -44,19 +44,19 @@ public class SigilInspiredAllegiance
     public void Inspired_Allegiance_Shortens_The_Weapon_Abilitys_Cooldown(string hero, string ability, int weaponId, string weapon,
         double cooldown, int rank, double seconds)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: [new(InspiredAllegiance.SigilId, rank)]);
+        var fight = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: [new(InspiredAllegiance.SigilId, rank)]);
         var armed = false;
-        f.ForceProcs(key => key == InspiredAllegiance.ProcKey ? armed : null);
-        f.FillResources();
+        fight.ForceProcs(key => key == InspiredAllegiance.ProcKey ? armed : null);
+        fight.FillResources();
 
-        f.Cast(weapon);
+        fight.Cast(weapon);
         armed = true;
-        f.Cast(ability);
-        var end = f.CompletedAt(weapon) + cooldown - seconds;
+        fight.Cast(ability);
+        var end = fight.CompletedAt(weapon) + cooldown - seconds;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(weapon));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(weapon));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(weapon));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(weapon));
     }
 }

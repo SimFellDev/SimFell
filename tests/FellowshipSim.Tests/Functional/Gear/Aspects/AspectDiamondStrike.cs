@@ -20,59 +20,59 @@ public class AspectDiamondStrike
     public void A_Diamond_Strike_Beam_Deals_A_Share_Of_Main_Stat(string hero, string ability, int rank, double coefficient,
         double balancing)
     {
-        var f = StepFights.Of(hero, augmentations: [new(DiamondStrike.AspectId, rank)]).WithoutDamageSpread();
-        f.ForceProcs(key => key == DiamondStrike.ProcKey ? true : null);
+        var fight = StepFights.Of(hero, augmentations: [new(DiamondStrike.AspectId, rank)]).WithoutDamageSpread();
+        fight.ForceProcs(key => key == DiamondStrike.ProcKey ? true : null);
 
-        f.Cast(ability);
-        f.Wait(1);
+        fight.Cast(ability);
+        fight.Wait(1);
 
-        AssertRatio(coefficient * balancing, f.Damage(Beam)[0].Value / f.MainStat());
+        AssertRatio(coefficient * balancing, fight.Damage(Beam)[0].Value / fight.MainStat());
     }
 
     [Fact]
     public void Each_Diamond_Strike_Beam_Amplifies_The_Next_By_40_Percent_Up_To_5_Stacks()
     {
-        var f = StepFights.Of("Rime", augmentations: [new(DiamondStrike.AspectId, 1)]).WithoutDamageSpread();
-        f.ForceProcs(key => key == DiamondStrike.ProcKey ? true : null);
+        var fight = StepFights.Of("Rime", augmentations: [new(DiamondStrike.AspectId, 1)]).WithoutDamageSpread();
+        fight.ForceProcs(key => key == DiamondStrike.ProcKey ? true : null);
 
-        for (var cast = 0; cast < 8; cast++) f.Cast("Frost Bolt");
-        f.Wait(1);
+        for (var cast = 0; cast < 8; cast++) fight.Cast("Frost Bolt");
+        fight.Wait(1);
 
-        var beams = f.Damage(Beam);
+        var beams = fight.Damage(Beam);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.True(beams.Count >= 8, "at least one beam per bolt");
-        check.Equal(f.DamageBetween(except: Beam).Count, beams.Count, what: "one beam per hit, the bolts' and the others'");
+        check.Equal(fight.DamageBetween(except: Beam).Count, beams.Count, what: "one beam per hit, the bolts' and the others'");
         for (var i = 1; i < beams.Count; i++) check.Ratio(1 + 0.4 * Math.Min(i, 5), beams[i].Value / beams[0].Value, what: $"beam {i + 1}");
     }
 
     [Fact]
     public void Diamond_Strikes_Amplification_Lasts_20_Seconds()
     {
-        var f = StepFights.Of("Rime", augmentations: [new(DiamondStrike.AspectId, 1)]);
+        var fight = StepFights.Of("Rime", augmentations: [new(DiamondStrike.AspectId, 1)]);
         var rolls = 0;
-        f.ForceProcs(key => key == DiamondStrike.ProcKey ? rolls++ == 0 : null);
+        fight.ForceProcs(key => key == DiamondStrike.ProcKey ? rolls++ == 0 : null);
 
-        f.Cast("Frost Bolt");
-        var start = f.Damage(Beam).Single().Time.TotalSeconds;
+        fight.Cast("Frost Bolt");
+        var start = fight.Damage(Beam).Single().Time.TotalSeconds;
 
-        f.WaitUntil(start + 20 - 0.1);
-        Assert.True(f.Has(DiamondStrike.Amplified, on: f.Enemy));
-        f.WaitUntil(start + 20 + 0.1);
-        Assert.False(f.Has(DiamondStrike.Amplified, on: f.Enemy));
+        fight.WaitUntil(start + 20 - 0.1);
+        Assert.True(fight.Has(DiamondStrike.Amplified, on: fight.Enemy));
+        fight.WaitUntil(start + 20 + 0.1);
+        Assert.False(fight.Has(DiamondStrike.Amplified, on: fight.Enemy));
     }
 
     [Fact]
     public void Diamond_Strikes_Amplification_Is_On_One_Enemy()
     {
-        var f = StepFights.Of("Rime", enemies: 2, augmentations: [new(DiamondStrike.AspectId, 1)]).WithoutDamageSpread();
-        f.ForceProcs(key => key == DiamondStrike.ProcKey ? true : null);
+        var fight = StepFights.Of("Rime", enemies: 2, augmentations: [new(DiamondStrike.AspectId, 1)]).WithoutDamageSpread();
+        fight.ForceProcs(key => key == DiamondStrike.ProcKey ? true : null);
 
-        for (var cast = 0; cast < 3; cast++) f.Cast("Frost Bolt", target: f.Enemies()[0]);
-        f.Cast("Frost Bolt", target: f.Enemies()[1]);
-        f.Wait(1);
+        for (var cast = 0; cast < 3; cast++) fight.Cast("Frost Bolt", target: fight.Enemies()[0]);
+        fight.Cast("Frost Bolt", target: fight.Enemies()[1]);
+        fight.Wait(1);
 
-        var firstBeamOnEachEnemy = f.FirstHitOnEachEnemy(Beam);
+        var firstBeamOnEachEnemy = fight.FirstHitOnEachEnemy(Beam);
 
         AssertRatio(1.0, firstBeamOnEachEnemy[1] / firstBeamOnEachEnemy[0]);
     }
@@ -84,14 +84,14 @@ public class AspectDiamondStrike
     {
         double FirstBeam(int stacks)
         {
-            var f = StepFights.Of("Rime", enemies: 1 + stacks, augmentations: [new(DiamondStrike.AspectId, 1)],
+            var fight = StepFights.Of("Rime", enemies: 1 + stacks, augmentations: [new(DiamondStrike.AspectId, 1)],
                 gemPower: new() { [GemColor.Diamond] = 100 }).WithoutDamageSpread();
-            f.ForceProcs(key => key == DiamondStrike.ProcKey ? true : null);
+            fight.ForceProcs(key => key == DiamondStrike.ProcKey ? true : null);
 
-            foreach (var enemy in f.Enemies().Skip(1).ToList()) f.Defeat(enemy);
-            f.Cast("Frost Bolt");
+            foreach (var enemy in fight.Enemies().Skip(1).ToList()) fight.Defeat(enemy);
+            fight.Cast("Frost Bolt");
 
-            return f.Damage(Beam)[0].Value;
+            return fight.Damage(Beam)[0].Value;
         }
 
         AssertRatio((1 + 0.35 * stacks) * (1 + 0.006 * stacks), FirstBeam(stacks) / FirstBeam(stacks: 0));
@@ -100,16 +100,16 @@ public class AspectDiamondStrike
     [Fact]
     public void Diamond_Strikes_Amplification_Multiplies_With_Its_Harmonious_Soul_Bonus()
     {
-        var f = StepFights.Of("Rime", enemies: 3, augmentations: [new(DiamondStrike.AspectId, 1)],
+        var fight = StepFights.Of("Rime", enemies: 3, augmentations: [new(DiamondStrike.AspectId, 1)],
             gemPower: new() { [GemColor.Diamond] = 100 }).WithoutDamageSpread();
-        f.ForceProcs(key => key == DiamondStrike.ProcKey ? true : null);
+        fight.ForceProcs(key => key == DiamondStrike.ProcKey ? true : null);
 
-        foreach (var enemy in f.Enemies().Skip(1).ToList()) f.Defeat(enemy);
-        f.Cast("Frost Bolt");
-        f.Cast("Frost Bolt");
-        f.Wait(1);
+        foreach (var enemy in fight.Enemies().Skip(1).ToList()) fight.Defeat(enemy);
+        fight.Cast("Frost Bolt");
+        fight.Cast("Frost Bolt");
+        fight.Wait(1);
 
-        var beams = f.Damage(Beam);
+        var beams = fight.Damage(Beam);
 
         AssertRatio(1.4, beams[1].Value / beams[0].Value);
     }

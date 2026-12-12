@@ -13,17 +13,17 @@ public class WeaponVoidbringersTouch
     [InlineData("Tariq", "Skull Crusher")]
     public void Voidbringers_Touch_Erupts_After_15_Seconds(string hero, string ability)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: VoidbringersTouch.AbilityId);
-        f.FillResources();
+        var fight = StepFights.Of(hero, weaponAbilityId: VoidbringersTouch.AbilityId);
+        fight.FillResources();
 
-        f.Cast<VoidbringersTouch>();
-        var start = f.CompletedAt("Voidbringer's Touch");
-        f.Cast(ability);
+        fight.Cast<VoidbringersTouch>();
+        var start = fight.CompletedAt("Voidbringer's Touch");
+        fight.Cast(ability);
 
-        f.WaitUntil(start + 15 - 0.1);
-        Assert.Empty(f.Damage<VoidbringersTouch>());
-        f.WaitUntil(start + 15 + 0.1);
-        Assert.Single(f.Damage<VoidbringersTouch>());
+        fight.WaitUntil(start + 15 - 0.1);
+        Assert.Empty(fight.Damage<VoidbringersTouch>());
+        fight.WaitUntil(start + 15 + 0.1);
+        Assert.Single(fight.Damage<VoidbringersTouch>());
     }
 
     [Theory]
@@ -35,17 +35,17 @@ public class WeaponVoidbringersTouch
     [InlineData("Tariq", "Skull Crusher", 1.0)]
     public void Voidbringers_Touch_Erupts_For_10_Percent_Of_Your_Damage_As_A_Critical_Strike(string hero, string ability, double balancing)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: VoidbringersTouch.AbilityId).WithoutDamageSpread();
-        f.FillResources();
+        var fight = StepFights.Of(hero, weaponAbilityId: VoidbringersTouch.AbilityId).WithoutDamageSpread();
+        fight.FillResources();
 
-        f.Cast<VoidbringersTouch>();
-        f.Cast(ability);
-        f.Wait(20);
+        fight.Cast<VoidbringersTouch>();
+        fight.Cast(ability);
+        fight.Wait(20);
 
-        var eruption = f.Damage<VoidbringersTouch>().Single();
-        var stored = 0.10 * f.DamageBetween(before: eruption.Time).Sum(hit => hit.Value);
+        var eruption = fight.Damage<VoidbringersTouch>().Single();
+        var stored = 0.10 * fight.DamageBetween(before: eruption.Time).Sum(hit => hit.Value);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(1.0, eruption.CritChance);
         check.Ratio(stored * 2 * balancing, eruption.Value, what: "the eruption, over the 10% stored");
     }
@@ -59,19 +59,19 @@ public class WeaponVoidbringersTouch
     [InlineData("Tariq", "Skull Crusher", 1.0)]
     public void Voidbringers_Touch_Stores_Damage_Dealt_To_Other_Enemies(string hero, string ability, double balancing)
     {
-        var f = StepFights.Of(hero, enemies: 2, weaponAbilityId: VoidbringersTouch.AbilityId).WithoutDamageSpread();
-        f.FillResources();
+        var fight = StepFights.Of(hero, enemies: 2, weaponAbilityId: VoidbringersTouch.AbilityId).WithoutDamageSpread();
+        fight.FillResources();
 
-        f.Cast<VoidbringersTouch>(target: f.Enemies()[0]);
-        f.Cast(ability, target: f.Enemies()[1]);
-        f.Wait(20);
+        fight.Cast<VoidbringersTouch>(target: fight.Enemies()[0]);
+        fight.Cast(ability, target: fight.Enemies()[1]);
+        fight.Wait(20);
 
-        var eruption = f.Damage<VoidbringersTouch>().Single();
-        var stored = 0.10 * f.DamageBetween(before: eruption.Time).Sum(hit => hit.Value);
+        var eruption = fight.Damage<VoidbringersTouch>().Single();
+        var stored = 0.10 * fight.DamageBetween(before: eruption.Time).Sum(hit => hit.Value);
 
-        using var check = new Checks(f);
-        check.True(f.Damage(ability).All(hit => hit.Target == f.Enemies()[1].Name));
-        check.True(eruption.Target == f.Enemies()[0].Name);
+        using var check = new Checks(fight);
+        check.True(fight.Damage(ability).All(hit => hit.Target == fight.Enemies()[1].Name));
+        check.True(eruption.Target == fight.Enemies()[0].Name);
         check.Ratio(stored * 2 * balancing, eruption.Value, what: "the eruption, over the 10% stored");
     }
 
@@ -84,17 +84,17 @@ public class WeaponVoidbringersTouch
     [InlineData("Tariq", "Skull Crusher")]
     public void Voidbringers_Touch_Erupts_As_Soon_As_It_Holds_4250_Percent_Main_Stat(string hero, string ability)
     {
-        var f = StepFights.Of(hero, expertise: 100, weaponAbilityId: VoidbringersTouch.AbilityId);
+        var fight = StepFights.Of(hero, expertise: 100, weaponAbilityId: VoidbringersTouch.AbilityId);
 
-        f.Cast<VoidbringersTouch>();
-        var start = f.CompletedAt("Voidbringer's Touch");
-        for (var cast = 0; cast < 50 && f.Damage<VoidbringersTouch>().Count == 0; cast++)
+        fight.Cast<VoidbringersTouch>();
+        var start = fight.CompletedAt("Voidbringer's Touch");
+        for (var cast = 0; cast < 50 && fight.Damage<VoidbringersTouch>().Count == 0; cast++)
         {
-            f.FillResources();
-            f.Cast(ability);
+            fight.FillResources();
+            fight.Cast(ability);
         }
 
-        Assert.True(f.Damage<VoidbringersTouch>().Single().Time.TotalSeconds < start + 15 - 0.1);
+        Assert.True(fight.Damage<VoidbringersTouch>().Single().Time.TotalSeconds < start + 15 - 0.1);
     }
 
     [Theory]
@@ -106,18 +106,18 @@ public class WeaponVoidbringersTouch
     [InlineData("Tariq", "Skull Crusher", 1.0)]
     public void An_Eruption_At_The_Cap_Deals_4250_Percent_Main_Stat_Raised_By_Expertise(string hero, string ability, double balancing)
     {
-        var f = StepFights.Of(hero, expertise: 100, weaponAbilityId: VoidbringersTouch.AbilityId).WithoutDamageSpread();
+        var fight = StepFights.Of(hero, expertise: 100, weaponAbilityId: VoidbringersTouch.AbilityId).WithoutDamageSpread();
 
-        f.Cast<VoidbringersTouch>();
-        for (var cast = 0; cast < 50 && f.Damage<VoidbringersTouch>().Count == 0; cast++)
+        fight.Cast<VoidbringersTouch>();
+        for (var cast = 0; cast < 50 && fight.Damage<VoidbringersTouch>().Count == 0; cast++)
         {
-            f.FillResources();
-            f.Cast(ability);
+            fight.FillResources();
+            fight.Cast(ability);
         }
 
-        var eruption = f.Damage<VoidbringersTouch>().Single().Value;
+        var eruption = fight.Damage<VoidbringersTouch>().Single().Value;
 
-        AssertRatio(42.5 * 2 * (1 + 100) * balancing, eruption / f.MainStat());
+        AssertRatio(42.5 * 2 * (1 + 100) * balancing, eruption / fight.MainStat());
     }
 
     [Theory]
@@ -129,18 +129,18 @@ public class WeaponVoidbringersTouch
     [InlineData("Tariq", "Skull Crusher")]
     public void Voidbringers_Touch_Erupts_At_Once_When_It_Holds_More_Than_Its_Enemys_Health(string hero, string ability)
     {
-        var f = StepFights.Of(hero, enemies: 2, weaponAbilityId: VoidbringersTouch.AbilityId);
-        f.FillResources();
+        var fight = StepFights.Of(hero, enemies: 2, weaponAbilityId: VoidbringersTouch.AbilityId);
+        fight.FillResources();
 
-        f.Cast<VoidbringersTouch>(target: f.Enemies()[0]);
-        f.SetHealth(1e-8, on: f.Enemies()[0]);
-        f.Cast(ability, target: f.Enemies()[1]);
-        f.Wait(1);
+        fight.Cast<VoidbringersTouch>(target: fight.Enemies()[0]);
+        fight.SetHealth(1e-8, on: fight.Enemies()[0]);
+        fight.Cast(ability, target: fight.Enemies()[1]);
+        fight.Wait(1);
 
-        var eruption = f.Damage<VoidbringersTouch>().Single();
+        var eruption = fight.Damage<VoidbringersTouch>().Single();
 
-        using var check = new Checks(f);
-        check.True(eruption.Target == f.Enemies()[0].Name);
-        check.Seconds(f.Damage(ability)[0].Time.TotalSeconds, eruption.Time.TotalSeconds);
+        using var check = new Checks(fight);
+        check.True(eruption.Target == fight.Enemies()[0].Name);
+        check.Seconds(fight.Damage(ability)[0].Time.TotalSeconds, eruption.Time.TotalSeconds);
     }
 }

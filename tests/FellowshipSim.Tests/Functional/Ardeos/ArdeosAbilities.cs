@@ -15,17 +15,17 @@ public class ArdeosAbilities
     [InlineData(0.2)]
     public void Recasting_Searing_Blaze_Leaves_Its_Tick_Rhythm_Alone(double haste)
     {
-        var f = StepFights.Ardeos(haste: haste);
+        var fight = StepFights.Ardeos(haste: haste);
 
-        f.Cast<SearingBlaze>();
+        fight.Cast<SearingBlaze>();
 
-        f.Cast<SearingBlaze>();
-        f.Wait(12);
+        fight.Cast<SearingBlaze>();
+        fight.Wait(12);
 
-        var ticks = f.Ticks(SearingBlazeDot.EffectId);
+        var ticks = fight.Ticks(SearingBlazeDot.EffectId);
         var period = 2.0 / (1 + haste);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.True(ticks.Count > 0);
         foreach (var tick in ticks)
         {
@@ -37,13 +37,13 @@ public class ArdeosAbilities
     [Fact]
     public void Two_Engulfing_Flames_Tick_6_Times_Each()
     {
-        var f = StepFights.Ardeos();
+        var fight = StepFights.Ardeos();
 
-        f.Cast<EngulfingFlames>();
-        f.Cast<EngulfingFlames>();
-        f.Wait(20);
+        fight.Cast<EngulfingFlames>();
+        fight.Cast<EngulfingFlames>();
+        fight.Wait(20);
 
-        Assert.Equal(12, f.Ticks(EngulfingFlamesDot.EffectId).Count);
+        Assert.Equal(12, fight.Ticks(EngulfingFlamesDot.EffectId).Count);
     }
 
     [Theory]
@@ -56,14 +56,14 @@ public class ArdeosAbilities
     {
         List<StepEvent> DetonateHits(double haste = 0, double expertise = 0, double mainStat = 0)
         {
-            var f = StepFights.Ardeos(haste: haste, expertise: expertise, mainStat: mainStat).WithoutDamageSpread();
+            var fight = StepFights.Ardeos(haste: haste, expertise: expertise, mainStat: mainStat).WithoutDamageSpread();
 
-            f.Cast<SearingBlaze>();
-            f.Set(Ardeos.Cinders, 100);
+            fight.Cast<SearingBlaze>();
+            fight.Set(Ardeos.Cinders, 100);
 
-            f.Cast<Detonate>();
+            fight.Cast<Detonate>();
 
-            return f.Damage<Detonate>();
+            return fight.Damage<Detonate>();
         }
 
         var plainHit = DetonateHits()[0].Value;
@@ -78,18 +78,18 @@ public class ArdeosAbilities
     [Fact]
     public void Detonate_Hits_Each_Enemy_With_An_Effect_3_Times_And_No_Other()
     {
-        var f = StepFights.Ardeos(enemies: 5);
+        var fight = StepFights.Ardeos(enemies: 5);
 
-        f.Cast<SearingBlaze>(target: f.Enemies()[1]);
-        f.Cast<SearingBlaze>(target: f.Enemies()[2]);
-        f.Set(Ardeos.Cinders, 100);
+        fight.Cast<SearingBlaze>(target: fight.Enemies()[1]);
+        fight.Cast<SearingBlaze>(target: fight.Enemies()[2]);
+        fight.Set(Ardeos.Cinders, 100);
 
-        f.Cast<Detonate>(target: f.Enemies()[0]);
+        fight.Cast<Detonate>(target: fight.Enemies()[0]);
 
-        using var check = new Checks(f);
-        check.Equal(6, f.Damage<Detonate>().Count);
-        check.Equal(3, f.Damage<Detonate>().Count(hit => hit.Target == f.Enemies()[1].Name));
-        check.Equal(3, f.Damage<Detonate>().Count(hit => hit.Target == f.Enemies()[2].Name));
+        using var check = new Checks(fight);
+        check.Equal(6, fight.Damage<Detonate>().Count);
+        check.Equal(3, fight.Damage<Detonate>().Count(hit => hit.Target == fight.Enemies()[1].Name));
+        check.Equal(3, fight.Damage<Detonate>().Count(hit => hit.Target == fight.Enemies()[2].Name));
     }
 
     [Fact]
@@ -97,15 +97,15 @@ public class ArdeosAbilities
     {
         List<StepEvent> DetonateHits(bool wildfire)
         {
-            var f = StepFights.Ardeos().WithoutDamageSpread();
+            var fight = StepFights.Ardeos().WithoutDamageSpread();
 
-            f.Cast<SearingBlaze>();
-            f.Set(Ardeos.Cinders, 100);
-            if (wildfire) f.Cast<Wildfire>();
+            fight.Cast<SearingBlaze>();
+            fight.Set(Ardeos.Cinders, 100);
+            if (wildfire) fight.Cast<Wildfire>();
 
-            f.Cast<Detonate>();
+            fight.Cast<Detonate>();
 
-            return f.Damage<Detonate>();
+            return fight.Damage<Detonate>();
         }
 
         var plainHit = DetonateHits(wildfire: false)[0].Value;
@@ -122,19 +122,19 @@ public class ArdeosAbilities
     [InlineData("Fire Ball", 12.0)]
     public void Incinerate_Never_Extends_An_Effect_Past_Its_Full_Duration(string effect, double duration)
     {
-        var f = StepFights.Ardeos();
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Ardeos();
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast(effect);
+        fight.Cast(effect);
 
-        f.Cast<Incinerate>();
-        var lastHit = f.DirectHits<Incinerate>().Last().Time.TotalSeconds;
+        fight.Cast<Incinerate>();
+        var lastHit = fight.DirectHits<Incinerate>().Last().Time.TotalSeconds;
         var end = lastHit + duration;
 
-        f.WaitUntil(end - 0.1);
-        Assert.True(f.HasDebuff(effect));
-        f.WaitUntil(end + 0.1);
-        Assert.False(f.HasDebuff(effect));
+        fight.WaitUntil(end - 0.1);
+        Assert.True(fight.HasDebuff(effect));
+        fight.WaitUntil(end + 0.1);
+        Assert.False(fight.HasDebuff(effect));
     }
 
     [Theory(Skip = "The engine deals half damage on the partial last hit: to check in game before changing it")]
@@ -143,14 +143,14 @@ public class ArdeosAbilities
     [InlineData(0.4)]
     public void Incinerates_Partial_Last_Hit_Deals_Full_Damage(double haste)
     {
-        var f = StepFights.Ardeos(haste: haste).WithoutDamageSpread();
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Ardeos(haste: haste).WithoutDamageSpread();
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast<Incinerate>();
+        fight.Cast<Incinerate>();
 
-        var hits = f.DirectHits<Incinerate>();
+        var hits = fight.DirectHits<Incinerate>();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         foreach (var hit in hits) check.Ratio(1.0, hit.Value / hits[0].Value, what: $"hit at {hit.Time.TotalSeconds:F3}s");
     }
 }

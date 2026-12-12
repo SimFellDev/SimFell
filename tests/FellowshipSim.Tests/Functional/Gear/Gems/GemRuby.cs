@@ -52,12 +52,12 @@ public class GemRuby
     {
         double FirstHit(double gemPower)
         {
-            var f = Fight(gemPower, hero);
-            f.Boss(true);
-            f.FillResources();
-            f.Cast(ability);
-            f.Wait(1);
-            return f.Damage(ability)[0].Value;
+            var fight = Fight(gemPower, hero);
+            fight.Boss(true);
+            fight.FillResources();
+            fight.Cast(ability);
+            fight.Wait(1);
+            return fight.Damage(ability)[0].Value;
         }
 
         AssertRatio(ratio, FirstHit(power) / FirstHit(power - 1));
@@ -70,11 +70,11 @@ public class GemRuby
     {
         double FirstHit(double gemPower)
         {
-            var f = Fight(gemPower);
-            f.Boss(false);
-            f.Cast("Frost Bolt");
-            f.Wait(1);
-            return f.Damage("Frost Bolt")[0].Value;
+            var fight = Fight(gemPower);
+            fight.Boss(false);
+            fight.Cast("Frost Bolt");
+            fight.Wait(1);
+            return fight.Damage("Frost Bolt")[0].Value;
         }
 
         AssertRatio(1.0, FirstHit(power) / FirstHit(power - 1));
@@ -83,24 +83,24 @@ public class GemRuby
     [Fact]
     public void Blessing_Of_The_Conqueror_Follows_The_Boss_In_Combat()
     {
-        var f = Fight(450);
-        f.Boss(false);
+        var fight = Fight(450);
+        fight.Boss(false);
 
-        f.Cast("Frost Bolt");
-        f.Wait(1);
-        var without = f.Damage("Frost Bolt")[0].Value;
+        fight.Cast("Frost Bolt");
+        fight.Wait(1);
+        var without = fight.Damage("Frost Bolt")[0].Value;
 
-        f.Boss(true);
-        f.Cast("Frost Bolt");
-        f.Wait(2);
-        var with = f.Damage("Frost Bolt")[1].Value;
+        fight.Boss(true);
+        fight.Cast("Frost Bolt");
+        fight.Wait(2);
+        var with = fight.Damage("Frost Bolt")[1].Value;
 
-        f.Boss(false);
-        f.Cast("Frost Bolt");
-        f.Wait(2);
-        var after = f.Damage("Frost Bolt")[2].Value;
+        fight.Boss(false);
+        fight.Cast("Frost Bolt");
+        fight.Wait(2);
+        var after = fight.Damage("Frost Bolt")[2].Value;
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Ratio(1.05, with / without);
         check.Ratio(1.0, after / without);
     }

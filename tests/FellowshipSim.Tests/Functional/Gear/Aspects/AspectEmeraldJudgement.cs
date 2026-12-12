@@ -9,10 +9,10 @@ public class AspectEmeraldJudgement
 
     private static StepDriver Fight(string hero = "Rime", double crit = 0, double expertise = 0, int enemies = 1)
     {
-        var f = StepFights.Of(hero, crit: crit, expertise: expertise, enemies: enemies, augmentations: [new(EmeraldJudgement.AspectId, 1)])
+        var fight = StepFights.Of(hero, crit: crit, expertise: expertise, enemies: enemies, augmentations: [new(EmeraldJudgement.AspectId, 1)])
             .WithoutDamageSpread();
-        f.ForceProcs(key => key == EmeraldJudgement.ProcKey ? true : null);
-        return f;
+        fight.ForceProcs(key => key == EmeraldJudgement.ProcKey ? true : null);
+        return fight;
     }
 
     [Theory]
@@ -24,22 +24,22 @@ public class AspectEmeraldJudgement
     [InlineData("Tariq", "Heavy Strike", 1.0)]
     public void An_Emerald_Spike_Deals_800_Percent_Main_Stat(string hero, string ability, double balancing)
     {
-        var f = Fight(hero);
+        var fight = Fight(hero);
 
-        f.Cast(ability);
-        f.Wait(1);
+        fight.Cast(ability);
+        fight.Wait(1);
 
-        AssertRatio(8.0 * balancing, f.Damage(Spike)[0].Value / f.MainStat());
+        AssertRatio(8.0 * balancing, fight.Damage(Spike)[0].Value / fight.MainStat());
     }
 
     [Fact]
     public void An_Emerald_Spike_Can_Crit()
     {
-        var f = Fight(crit: 0.3);
+        var fight = Fight(crit: 0.3);
 
-        f.Cast("Frost Bolt", crit: false);
+        fight.Cast("Frost Bolt", crit: false);
 
-        Assert.Equal(0.3, f.Damage(Spike)[0].CritChance, 1e-9);
+        Assert.Equal(0.3, fight.Damage(Spike)[0].CritChance, 1e-9);
     }
 
     [Fact]
@@ -47,11 +47,11 @@ public class AspectEmeraldJudgement
     {
         double FirstSpike(double expertise)
         {
-            var f = Fight(expertise: expertise);
+            var fight = Fight(expertise: expertise);
 
-            f.Cast("Frost Bolt");
+            fight.Cast("Frost Bolt");
 
-            return f.Damage(Spike)[0].Value;
+            return fight.Damage(Spike)[0].Value;
         }
 
         AssertRatio(1.1, FirstSpike(expertise: 0.1) / FirstSpike(expertise: 0));
@@ -60,43 +60,43 @@ public class AspectEmeraldJudgement
     [Fact]
     public void An_Emerald_Spike_Does_Not_Bring_Another()
     {
-        var f = Fight();
+        var fight = Fight();
 
-        for (var cast = 0; cast < 3; cast++) f.Cast("Frost Bolt");
+        for (var cast = 0; cast < 3; cast++) fight.Cast("Frost Bolt");
 
-        var spikes = f.Damage(Spike).Count;
-        Assert.Equal(f.AllDamage().Count - spikes, spikes);
+        var spikes = fight.Damage(Spike).Count;
+        Assert.Equal(fight.AllDamage().Count - spikes, spikes);
     }
 
     [Fact]
     public void An_Emerald_Spike_Erupts_Under_The_Enemy_Hit()
     {
-        var f = Fight(enemies: 2);
+        var fight = Fight(enemies: 2);
 
-        f.Cast("Frost Bolt", target: f.Enemies()[1]);
+        fight.Cast("Frost Bolt", target: fight.Enemies()[1]);
 
-        Assert.Equal(f.Enemies()[1].Name, f.Damage(Spike).Single().Target);
+        Assert.Equal(fight.Enemies()[1].Name, fight.Damage(Spike).Single().Target);
     }
 
     [Fact]
     public void An_Emerald_Spike_Starts_First_Strike_Again()
     {
         var firstStrike = Emerald.AllNodes[0].Grants!;
-        var f = StepFights.Of("Rime", augmentations: [new(EmeraldJudgement.AspectId, 1)], gemPower: new() { [GemColor.Emerald] = 80 });
+        var fight = StepFights.Of("Rime", augmentations: [new(EmeraldJudgement.AspectId, 1)], gemPower: new() { [GemColor.Emerald] = 80 });
         var spike = false;
-        f.ForceProcs(key => key == EmeraldJudgement.ProcKey ? spike : null);
+        fight.ForceProcs(key => key == EmeraldJudgement.ProcKey ? spike : null);
 
-        f.Cast("Frost Bolt");
-        f.WaitUntil(10);
+        fight.Cast("Frost Bolt");
+        fight.WaitUntil(10);
         spike = true;
-        f.Cast("Frost Bolt");
-        f.Wait(1);
+        fight.Cast("Frost Bolt");
+        fight.Wait(1);
         spike = false;
-        var end = f.Damage(Spike).Single().Time.TotalSeconds + 15;
+        var end = fight.Damage(Spike).Single().Time.TotalSeconds + 15;
 
-        f.WaitUntil(end - 0.1);
-        Assert.True(f.Has(firstStrike));
-        f.WaitUntil(end + 0.1);
-        Assert.False(f.Has(firstStrike));
+        fight.WaitUntil(end - 0.1);
+        Assert.True(fight.Has(firstStrike));
+        fight.WaitUntil(end + 0.1);
+        Assert.False(fight.Has(firstStrike));
     }
 }

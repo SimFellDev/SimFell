@@ -9,15 +9,15 @@ public class ArdeosCooldowns
     [InlineData("Wildfire")]
     public void Fire_Frogs_And_Wildfire_Have_A_45_Second_Cooldown(string ability)
     {
-        var f = StepFights.Ardeos();
+        var fight = StepFights.Ardeos();
 
-        f.Cast(ability);
-        var end = f.CompletedAt(ability) + 45.0;
+        fight.Cast(ability);
+        var end = fight.CompletedAt(ability) + 45.0;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(ability));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(ability));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(ability));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(ability));
     }
 
     [Theory]
@@ -25,16 +25,16 @@ public class ArdeosCooldowns
     [InlineData(0.2)]
     public void Engulfing_Flames_Has_2_Charges_Of_20_Seconds_Whatever_Your_Haste(double haste)
     {
-        var f = StepFights.Ardeos(haste: haste);
-        Assert.Equal(2, f.Charges<EngulfingFlames>());
+        var fight = StepFights.Ardeos(haste: haste);
+        Assert.Equal(2, fight.Charges<EngulfingFlames>());
 
-        f.Cast<EngulfingFlames>();
-        var end = f.CompletedAt("Engulfing Flames") + 20.0;
+        fight.Cast<EngulfingFlames>();
+        var end = fight.CompletedAt("Engulfing Flames") + 20.0;
 
-        f.WaitUntil(end - 0.1);
-        Assert.Equal(1, f.Charges<EngulfingFlames>());
-        f.WaitUntil(end + 0.1);
-        Assert.Equal(2, f.Charges<EngulfingFlames>());
+        fight.WaitUntil(end - 0.1);
+        Assert.Equal(1, fight.Charges<EngulfingFlames>());
+        fight.WaitUntil(end + 0.1);
+        Assert.Equal(2, fight.Charges<EngulfingFlames>());
     }
 
     [Theory]
@@ -42,16 +42,16 @@ public class ArdeosCooldowns
     [InlineData(0.2)]
     public void Fire_Ball_Has_2_Charges_Recharging_In_30_Seconds_Over_1_Plus_Haste(double haste)
     {
-        var f = StepFights.Ardeos(haste: haste);
-        Assert.Equal(2, f.Charges<FireBall>());
+        var fight = StepFights.Ardeos(haste: haste);
+        Assert.Equal(2, fight.Charges<FireBall>());
 
-        f.Cast<FireBall>();
-        var end = f.CompletedAt("Fire Ball") + 30.0 / (1 + haste);
+        fight.Cast<FireBall>();
+        var end = fight.CompletedAt("Fire Ball") + 30.0 / (1 + haste);
 
-        Assert.Equal(1 + haste, f.AccelerationRate<FireBall>());
-        f.WaitUntil(end - 0.1);
-        Assert.Equal(1, f.Charges<FireBall>());
-        f.WaitUntil(end + 0.1);
-        Assert.Equal(2, f.Charges<FireBall>());
+        Assert.Equal(1 + haste, fight.AccelerationRate<FireBall>());
+        fight.WaitUntil(end - 0.1);
+        Assert.Equal(1, fight.Charges<FireBall>());
+        fight.WaitUntil(end + 0.1);
+        Assert.Equal(2, fight.Charges<FireBall>());
     }
 }

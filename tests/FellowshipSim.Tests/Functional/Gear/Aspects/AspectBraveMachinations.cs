@@ -18,12 +18,12 @@ public class AspectBraveMachinations
     public void Brave_Machinations_Raises_The_Weapon_Abilitys_Crit_Chance(string hero, int weaponId, string weapon, int rank,
         double critChance)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: [new(BraveMachinations.AspectId, rank)]);
+        var fight = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: [new(BraveMachinations.AspectId, rank)]);
 
-        f.Cast(weapon, crit: false);
-        f.Wait(3);
+        fight.Cast(weapon, crit: false);
+        fight.Wait(3);
 
-        Assert.Equal(critChance, f.Damage(weapon)[0].CritChance, 1e-9);
+        Assert.Equal(critChance, fight.Damage(weapon)[0].CritChance, 1e-9);
     }
 
     [Theory]
@@ -40,63 +40,63 @@ public class AspectBraveMachinations
     public void A_Weapon_Critical_Strike_Takes_A_Share_Of_Its_Cooldown_Off(string hero, int weaponId, string weapon, double cooldown,
         int rank, double cut, bool crit)
     {
-        var f = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: [new(BraveMachinations.AspectId, rank)]);
+        var fight = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: [new(BraveMachinations.AspectId, rank)]);
 
-        f.Cast(weapon, crit: crit);
-        var end = f.CompletedAt(weapon) + cooldown * (1 - (crit ? cut : 0));
+        fight.Cast(weapon, crit: crit);
+        var end = fight.CompletedAt(weapon) + cooldown * (1 - (crit ? cut : 0));
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(weapon));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(weapon));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(weapon));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(weapon));
     }
 
     [Fact]
     public void Brave_Machinations_Takes_The_Cooldown_Off_Once_Per_Cast()
     {
-        var f = StepFights.Of("Rime", enemies: 3, weaponAbilityId: IciclesOfAnzhyr.AbilityId,
+        var fight = StepFights.Of("Rime", enemies: 3, weaponAbilityId: IciclesOfAnzhyr.AbilityId,
             augmentations: [new(BraveMachinations.AspectId, 4)]);
 
-        f.Cast("Icicles of An'zhyr", crit: true);
-        var end = f.CompletedAt("Icicles of An'zhyr") + 40 * (1 - 0.30);
+        fight.Cast("Icicles of An'zhyr", crit: true);
+        var end = fight.CompletedAt("Icicles of An'zhyr") + 40 * (1 - 0.30);
 
-        f.WaitUntil(end - 0.1);
-        using var check = new Checks(f);
-        check.Equal(9, f.Damage("Icicles of An'zhyr").Count(hit => hit.IsCrit), what: "crits");
-        check.False(f.IsReady("Icicles of An'zhyr"));
-        f.WaitUntil(end + 0.1);
-        check.True(f.IsReady("Icicles of An'zhyr"));
+        fight.WaitUntil(end - 0.1);
+        using var check = new Checks(fight);
+        check.Equal(9, fight.Damage("Icicles of An'zhyr").Count(hit => hit.IsCrit), what: "crits");
+        check.False(fight.IsReady("Icicles of An'zhyr"));
+        fight.WaitUntil(end + 0.1);
+        check.True(fight.IsReady("Icicles of An'zhyr"));
     }
 
     [Fact]
     public void Voidbringers_Touch_Always_Takes_Brave_Machinations_Cooldown_Off()
     {
-        var f = StepFights.Of("Rime", weaponAbilityId: VoidbringersTouch.AbilityId, augmentations: [new(BraveMachinations.AspectId, 4)]);
+        var fight = StepFights.Of("Rime", weaponAbilityId: VoidbringersTouch.AbilityId, augmentations: [new(BraveMachinations.AspectId, 4)]);
 
-        f.Cast<VoidbringersTouch>();
-        f.Cast("Frost Bolt");
-        var end = f.CompletedAt("Voidbringer's Touch") + 90 * (1 - 0.30);
+        fight.Cast<VoidbringersTouch>();
+        fight.Cast("Frost Bolt");
+        var end = fight.CompletedAt("Voidbringer's Touch") + 90 * (1 - 0.30);
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady("Voidbringer's Touch"));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady("Voidbringer's Touch"));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady("Voidbringer's Touch"));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady("Voidbringer's Touch"));
     }
 
     [Fact]
     public void A_Critical_Strike_Of_The_Icicles_Curse_Takes_Nothing_Off()
     {
-        var f = StepFights.Of("Rime", crit: 1.0, weaponAbilityId: IciclesOfAnzhyr.AbilityId,
+        var fight = StepFights.Of("Rime", crit: 1.0, weaponAbilityId: IciclesOfAnzhyr.AbilityId,
             augmentations: [new(BraveMachinations.AspectId, 4)]);
 
-        f.Cast<IciclesOfAnzhyr>(crit: false);
-        var end = f.CompletedAt("Icicles of An'zhyr") + 40;
+        fight.Cast<IciclesOfAnzhyr>(crit: false);
+        var end = fight.CompletedAt("Icicles of An'zhyr") + 40;
 
-        using var check = new Checks(f);
-        f.WaitUntil(end - 0.1);
-        check.True(f.Damage("Curse of An'zhyr").Any(tick => tick.IsCrit));
-        check.False(f.IsReady("Icicles of An'zhyr"));
-        f.WaitUntil(end + 0.1);
-        check.True(f.IsReady("Icicles of An'zhyr"));
+        using var check = new Checks(fight);
+        fight.WaitUntil(end - 0.1);
+        check.True(fight.Damage("Curse of An'zhyr").Any(tick => tick.IsCrit));
+        check.False(fight.IsReady("Icicles of An'zhyr"));
+        fight.WaitUntil(end + 0.1);
+        check.True(fight.IsReady("Icicles of An'zhyr"));
     }
 }

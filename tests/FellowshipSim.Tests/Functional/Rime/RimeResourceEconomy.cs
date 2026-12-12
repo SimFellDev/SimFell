@@ -10,65 +10,65 @@ public class RimeResourceEconomy
     [Fact]
     public void Frost_Bolt_Gives_3_Anima_When_The_Cast_Completes()
     {
-        var f = StepFights.Rime();
-        Assert.Equal(0, f.Amount(Rime.Anima));
+        var fight = StepFights.Rime();
+        Assert.Equal(0, fight.Amount(Rime.Anima));
 
-        f.Cast<FrostBolt>();
+        fight.Cast<FrostBolt>();
 
-        using var check = new Checks(f);
-        check.Equal(3, f.Amount(Rime.Anima));
-        check.Seconds(f.CompletedAt("Frost Bolt"), f.Gains("Anima").Single().Time.TotalSeconds);
+        using var check = new Checks(fight);
+        check.Equal(3, fight.Amount(Rime.Anima));
+        check.Seconds(fight.CompletedAt("Frost Bolt"), fight.Gains("Anima").Single().Time.TotalSeconds);
     }
 
     [Fact]
     public void Nine_Anima_Make_A_Winter_Orb_And_Anima_Starts_Again_From_0()
     {
-        var f = StepFights.Rime();
+        var fight = StepFights.Rime();
 
-        f.Cast<FrostBolt>();
-        f.Cast<FrostBolt>();
+        fight.Cast<FrostBolt>();
+        fight.Cast<FrostBolt>();
 
-        using var check = new Checks(f);
-        check.Equal(0, f.RimeOf().WinterOrbs, what: "orbs at 6 Anima");
-        f.Cast<FrostBolt>();
-        check.Equal(1, f.RimeOf().WinterOrbs);
-        check.Equal(0, f.Amount(Rime.Anima));
+        using var check = new Checks(fight);
+        check.Equal(0, fight.RimeOf().WinterOrbs, what: "orbs at 6 Anima");
+        fight.Cast<FrostBolt>();
+        check.Equal(1, fight.RimeOf().WinterOrbs);
+        check.Equal(0, fight.Amount(Rime.Anima));
     }
 
     [Fact]
     public void Anima_Past_9_Is_Kept_After_The_Orb()
     {
-        var f = StepFights.Rime();
-        f.Set(Rime.Anima, 8);
+        var fight = StepFights.Rime();
+        fight.Set(Rime.Anima, 8);
 
-        f.Cast<FrostBolt>();
+        fight.Cast<FrostBolt>();
 
-        using var check = new Checks(f);
-        check.Equal(1, f.RimeOf().WinterOrbs);
-        check.Equal(2, f.Amount(Rime.Anima));
+        using var check = new Checks(fight);
+        check.Equal(1, fight.RimeOf().WinterOrbs);
+        check.Equal(2, fight.Amount(Rime.Anima));
     }
 
     [Fact]
     public void Cold_Snap_Gives_1_Winter_Orb()
     {
-        var f = StepFights.Rime();
+        var fight = StepFights.Rime();
 
-        f.Cast<ColdSnap>();
+        fight.Cast<ColdSnap>();
 
-        Assert.Equal(1, f.RimeOf().WinterOrbs);
+        Assert.Equal(1, fight.RimeOf().WinterOrbs);
     }
 
     [Fact]
     public void Winter_Orbs_Stop_At_5()
     {
-        var f = StepFights.Rime();
-        f.RimeOf().WinterOrbs = 5;
+        var fight = StepFights.Rime();
+        fight.RimeOf().WinterOrbs = 5;
 
-        f.Cast<ColdSnap>();
+        fight.Cast<ColdSnap>();
 
-        using var check = new Checks(f);
-        check.Equal(5, f.RimeOf().WinterOrbs);
-        check.Equal(1, f.Overflows("Winter Orbs").Count, what: "orbs lost");
+        using var check = new Checks(fight);
+        check.Equal(5, fight.RimeOf().WinterOrbs);
+        check.Equal(1, fight.Overflows("Winter Orbs").Count, what: "orbs lost");
     }
 
     [Theory]
@@ -76,12 +76,12 @@ public class RimeResourceEconomy
     [InlineData("Ice Comet")]
     public void Glacial_Blast_And_Ice_Comet_Cost_2_Winter_Orbs(string spender)
     {
-        var f = StepFights.Rime();
-        f.RimeOf().WinterOrbs = 3;
+        var fight = StepFights.Rime();
+        fight.RimeOf().WinterOrbs = 3;
 
-        f.Cast(spender);
+        fight.Cast(spender);
 
-        Assert.Equal(1, f.RimeOf().WinterOrbs);
+        Assert.Equal(1, fight.RimeOf().WinterOrbs);
     }
 
     [Theory]
@@ -89,14 +89,14 @@ public class RimeResourceEconomy
     [InlineData("Ice Comet")]
     public void Glacial_Blast_And_Ice_Comet_Cannot_Be_Cast_With_1_Winter_Orb(string spender)
     {
-        var f = StepFights.Rime();
-        f.RimeOf().WinterOrbs = 1;
+        var fight = StepFights.Rime();
+        fight.RimeOf().WinterOrbs = 1;
 
-        var attempt = f.TryCast(spender);
+        var attempt = fight.TryCast(spender);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.False(attempt.Succeeded);
-        check.Equal(1, f.RimeOf().WinterOrbs);
+        check.Equal(1, fight.RimeOf().WinterOrbs);
     }
 
     [Theory]
@@ -112,15 +112,15 @@ public class RimeResourceEconomy
     [InlineData("Rising Talons", 5)]
     public void Icy_Talons_Spenders_Use_Up_All_Winter_Orbs_And_Strike_Once_Per_Orb(string spender, int orbs)
     {
-        var f = StepFights.Rime(talents: [IcyTalons.TalentId]);
-        f.RimeOf().WinterOrbs = orbs;
+        var fight = StepFights.Rime(talents: [IcyTalons.TalentId]);
+        fight.RimeOf().WinterOrbs = orbs;
 
-        f.Cast(spender);
-        f.Wait(5.0);
+        fight.Cast(spender);
+        fight.Wait(5.0);
 
-        using var check = new Checks(f);
-        check.Equal(0, f.RimeOf().WinterOrbs);
-        check.Equal(orbs, f.Damage(spender).Count, what: "strikes");
+        using var check = new Checks(fight);
+        check.Equal(0, fight.RimeOf().WinterOrbs);
+        check.Equal(orbs, fight.Damage(spender).Count, what: "strikes");
     }
 
     [Theory]
@@ -128,9 +128,9 @@ public class RimeResourceEconomy
     [InlineData("Rising Talons")]
     public void Icy_Talons_Spenders_Cannot_Be_Cast_With_0_Winter_Orbs(string spender)
     {
-        var f = StepFights.Rime(talents: [IcyTalons.TalentId]);
+        var fight = StepFights.Rime(talents: [IcyTalons.TalentId]);
 
-        Assert.False(f.TryCast(spender).Succeeded);
+        Assert.False(fight.TryCast(spender).Succeeded);
     }
 
     [Theory]
@@ -140,15 +140,15 @@ public class RimeResourceEconomy
     [InlineData(0.5, 3)]
     public void Bursting_Ice_Gives_1_Anima_Per_Pulse_Whatever_The_Number_Of_Enemies(double haste, int enemies)
     {
-        var f = StepFights.Rime(haste: haste, enemies: enemies);
+        var fight = StepFights.Rime(haste: haste, enemies: enemies);
 
-        f.Cast<BurstingIce>();
-        f.Wait(4.0);
+        fight.Cast<BurstingIce>();
+        fight.Wait(4.0);
 
-        var pulses = f.Damage<BurstingIce>().Select(hit => hit.Time).Distinct().Count();
-        var gains = f.Gains("Anima");
+        var pulses = fight.Damage<BurstingIce>().Select(hit => hit.Time).Distinct().Count();
+        var gains = fight.Gains("Anima");
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(pulses, gains.Count, what: "Anima gains");
         check.True(gains.All(gain => gain.Value == 1), "every gain is 1 Anima");
     }
@@ -167,16 +167,16 @@ public class RimeResourceEconomy
         var talents = new List<int>();
         if (supreme) talents.Add(SupremeTorrent.TalentId);
         if (soulfrost) talents.Add(SoulfrostTorrent.TalentId);
-        var f = StepFights.Rime(haste: haste, talents: [.. talents]);
-        if (soulfrost) f.Apply(SoulfrostTorrent.Buff);
+        var fight = StepFights.Rime(haste: haste, talents: [.. talents]);
+        if (soulfrost) fight.Apply(SoulfrostTorrent.Buff);
 
-        f.Cast<FreezingTorrent>();
-        f.Wait(1.0);
+        fight.Cast<FreezingTorrent>();
+        fight.Wait(1.0);
 
-        var ticks = f.Damage<FreezingTorrent>().Count;
-        var gains = f.Gains("Anima");
+        var ticks = fight.Damage<FreezingTorrent>().Count;
+        var gains = fight.Gains("Anima");
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(ticks, gains.Count, what: "Anima gains");
         check.True(gains.All(gain => gain.Value == 1), "every gain is 1 Anima");
     }
@@ -187,18 +187,18 @@ public class RimeResourceEconomy
     [InlineData(0.4)]
     public void Wrath_Of_Winter_Gives_A_Winter_Orb_Every_4_Seconds_Over_1_Plus_Haste(double haste)
     {
-        var f = StepFights.Rime(haste: haste);
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Rime(haste: haste);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast<WrathOfWinter>();
-        f.Wait(20.0);
+        fight.Cast<WrathOfWinter>();
+        fight.Wait(20.0);
 
-        var orbs = f.Gains("Winter Orbs").Take(5).ToList();
+        var orbs = fight.Gains("Winter Orbs").Take(5).ToList();
         var period = 4.0 / (1 + haste + 0.3);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(5, orbs.Count, what: "orbs gained");
-        check.Seconds(f.CompletedAt("Wrath of Winter"), orbs[0].Time.TotalSeconds, what: "the first orb's time");
+        check.Seconds(fight.CompletedAt("Wrath of Winter"), orbs[0].Time.TotalSeconds, what: "the first orb's time");
         for (var i = 1; i < orbs.Count; i++)
             check.Seconds(period, (orbs[i].Time - orbs[i - 1].Time).TotalSeconds, what: $"time between orb {i} and orb {i + 1}");
     }
@@ -209,19 +209,19 @@ public class RimeResourceEconomy
     [InlineData(5)]
     public void Burstbolter_Gives_1_Anima_When_The_Frost_Bolt_Hits(int enemies)
     {
-        var f = StepFights.Rime(enemies: enemies, talents: [Burstbolter.TalentId]);
+        var fight = StepFights.Rime(enemies: enemies, talents: [Burstbolter.TalentId]);
 
-        f.Cast<FrostBolt>();
-        f.Wait(1.0);
+        fight.Cast<FrostBolt>();
+        fight.Wait(1.0);
 
-        var gains = f.Gains("Anima");
+        var gains = fight.Gains("Anima");
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(2, gains.Count, what: "Anima gains");
         check.Equal(3, gains[0].Value, what: "the cast's Anima");
-        check.Seconds(f.CompletedAt("Frost Bolt"), gains[0].Time.TotalSeconds, what: "the cast's Anima time");
+        check.Seconds(fight.CompletedAt("Frost Bolt"), gains[0].Time.TotalSeconds, what: "the cast's Anima time");
         check.Equal(1, gains[1].Value, what: "Burstbolter's Anima");
-        check.Seconds(f.Damage<FrostBolt>().Single().Time.TotalSeconds, gains[1].Time.TotalSeconds, what: "Burstbolter's Anima time");
+        check.Seconds(fight.Damage<FrostBolt>().Single().Time.TotalSeconds, gains[1].Time.TotalSeconds, what: "Burstbolter's Anima time");
     }
 
     [Theory]
@@ -229,14 +229,14 @@ public class RimeResourceEconomy
     [InlineData(false, 0)]
     public void Bursting_Swallows_Gives_1_Anima_Per_Swallow_That_Triggers_It(bool triggers, int anima)
     {
-        var f = StepFights.Rime(talents: [BurstingSwallows.TalentId]);
-        f.ForceProcs(key => key == BurstingSwallows.ProcKey ? triggers : null);
+        var fight = StepFights.Rime(talents: [BurstingSwallows.TalentId]);
+        fight.ForceProcs(key => key == BurstingSwallows.ProcKey ? triggers : null);
 
-        f.Cast<ColdSnap>();
-        f.Wait(3.0);
+        fight.Cast<ColdSnap>();
+        fight.Wait(3.0);
 
-        using var check = new Checks(f);
-        check.Equal(3, f.Damage("Frost Swallows").Count);
-        check.Equal(anima, f.Amount(Rime.Anima));
+        using var check = new Checks(fight);
+        check.Equal(3, fight.Damage("Frost Swallows").Count);
+        check.Equal(anima, fight.Amount(Rime.Anima));
     }
 }

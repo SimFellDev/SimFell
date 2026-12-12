@@ -16,30 +16,30 @@ public class GemTopaz
     [InlineData(600, 0.26, 0.09)]
     public void Adrenaline_Rush_Gives_Haste_On_Hitting_An_Enemy_At_30_Percent_Health(double power, double health, double bonus)
     {
-        var f = Fight(power);
-        f.SetHealth(health);
-        var hasteBefore = f.Haste();
+        var fight = Fight(power);
+        fight.SetHealth(health);
+        var hasteBefore = fight.Haste();
 
-        f.Cast("Frost Bolt");
-        f.Wait(1);
+        fight.Cast("Frost Bolt");
+        fight.Wait(1);
 
-        Assert.Equal(bonus, f.Haste() - hasteBefore, 1e-9);
+        Assert.Equal(bonus, fight.Haste() - hasteBefore, 1e-9);
     }
 
     [Fact]
     public void Adrenaline_Rush_Lasts_10_Seconds()
     {
-        var f = Fight(80);
-        f.SetHealth(0.26);
+        var fight = Fight(80);
+        fight.SetHealth(0.26);
 
-        f.Cast("Frost Bolt");
-        f.Wait(1);
-        var end = f.Damage("Frost Bolt")[0].Time.TotalSeconds + 10;
+        fight.Cast("Frost Bolt");
+        fight.Wait(1);
+        var end = fight.Damage("Frost Bolt")[0].Time.TotalSeconds + 10;
 
-        f.WaitUntil(end - 0.1);
-        Assert.True(f.Has(AdrenalineRush));
-        f.WaitUntil(end + 0.1);
-        Assert.False(f.Has(AdrenalineRush));
+        fight.WaitUntil(end - 0.1);
+        Assert.True(fight.Has(AdrenalineRush));
+        fight.WaitUntil(end + 0.1);
+        Assert.False(fight.Has(AdrenalineRush));
     }
 
     [Theory]

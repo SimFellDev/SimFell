@@ -20,12 +20,12 @@ public class RimeCastTimes
     [InlineData("Wrath of Winter", 1.5, 0.4)]
     public void A_Cast_Takes_Its_Cast_Time_Over_1_Plus_Haste(string ability, double castTime, double haste)
     {
-        var f = StepFights.Rime(haste: haste);
-        f.FillResources();
+        var fight = StepFights.Rime(haste: haste);
+        fight.FillResources();
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        AssertSeconds(castTime / (1 + haste), f.Seconds());
+        AssertSeconds(castTime / (1 + haste), fight.Seconds());
     }
 
     [Theory]
@@ -37,12 +37,12 @@ public class RimeCastTimes
     [InlineData("Ice Comet", 0.4)]
     public void An_Instant_Takes_The_Global_Cooldown_Of_1_5_Seconds_Over_1_Plus_Haste(string ability, double haste)
     {
-        var f = StepFights.Rime(haste: haste);
-        f.FillResources();
+        var fight = StepFights.Rime(haste: haste);
+        fight.FillResources();
 
-        f.Cast(ability);
+        fight.Cast(ability);
 
-        AssertSeconds(1.5 / (1 + haste), f.Seconds());
+        AssertSeconds(1.5 / (1 + haste), fight.Seconds());
     }
 
     [Theory]
@@ -51,12 +51,12 @@ public class RimeCastTimes
     [InlineData(0.4)]
     public void Greater_Glacial_Blast_Makes_Glacial_Blast_A_2_Second_Cast_Over_1_Plus_Haste(double haste)
     {
-        var f = StepFights.Rime(haste: haste, talents: [GreaterGlacialBlast.TalentId]);
-        f.RimeOf().WinterOrbs = 2;
+        var fight = StepFights.Rime(haste: haste, talents: [GreaterGlacialBlast.TalentId]);
+        fight.RimeOf().WinterOrbs = 2;
 
-        f.Cast<GlacialBlast>();
+        fight.Cast<GlacialBlast>();
 
-        AssertSeconds(2.0 / (1 + haste), f.Seconds());
+        AssertSeconds(2.0 / (1 + haste), fight.Seconds());
     }
 
     [Theory]
@@ -68,10 +68,10 @@ public class RimeCastTimes
     [InlineData(true, 2.8, 0.4)]
     public void Haste_Does_Not_Shorten_Freezing_Torrent(bool supreme, double channel, double haste)
     {
-        var f = StepFights.Rime(haste: haste, talents: supreme ? [SupremeTorrent.TalentId] : []);
+        var fight = StepFights.Rime(haste: haste, talents: supreme ? [SupremeTorrent.TalentId] : []);
 
-        f.Cast<FreezingTorrent>();
+        fight.Cast<FreezingTorrent>();
 
-        AssertSeconds(channel, f.Seconds());
+        AssertSeconds(channel, fight.Seconds());
     }
 }

@@ -8,14 +8,14 @@ public class GlyphMystic
 {
     private static double FirstHit(string hero, string ability, int rank, double spirit)
     {
-        var f = StepFights.Of(hero, spirit: spirit, glyphs: StepFights.Ranked(TheMystic.GlyphId, rank)).WithoutDamageSpread();
-        f.FillResources();
+        var fight = StepFights.Of(hero, spirit: spirit, glyphs: StepFights.Ranked(TheMystic.GlyphId, rank)).WithoutDamageSpread();
+        fight.FillResources();
 
-        if (ability == "Detonate") f.Cast("Searing Blaze");
-        f.Cast(ability);
-        f.Wait(3);
+        if (ability == "Detonate") fight.Cast("Searing Blaze");
+        fight.Cast(ability);
+        fight.Wait(3);
 
-        return f.Damage(ability)[0].Value;
+        return fight.Damage(ability)[0].Value;
     }
 
     [Theory]

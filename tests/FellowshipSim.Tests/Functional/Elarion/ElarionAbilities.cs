@@ -10,25 +10,25 @@ public class ElarionAbilities
     [InlineData("Celestial Shot")]
     public void Single_Target_Abilities_Hit_Only_The_Chosen_Enemy(string ability)
     {
-        var f = StepFights.Elarion(enemies: 3);
-        var second = f.Enemies()[1];
+        var fight = StepFights.Elarion(enemies: 3);
+        var second = fight.Enemies()[1];
 
-        f.Cast(ability, target: second);
-        f.Wait(1.0);
+        fight.Cast(ability, target: second);
+        fight.Wait(1.0);
 
-        Assert.Equal([second.Name], f.Damage(ability).Select(hit => hit.Target));
+        Assert.Equal([second.Name], fight.Damage(ability).Select(hit => hit.Target));
     }
 
     [Fact]
     public void Multishot_Hits_Every_Enemy_For_The_Same_Damage()
     {
-        var f = StepFights.Elarion(enemies: 3).WithoutDamageSpread();
+        var fight = StepFights.Elarion(enemies: 3).WithoutDamageSpread();
 
-        f.Cast<Multishot>();
+        fight.Cast<Multishot>();
 
-        var hits = f.Damage<Multishot>();
+        var hits = fight.Damage<Multishot>();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(3, hits.Select(hit => hit.Target).Distinct().Count());
         check.Equal(3, hits.Count);
         foreach (var hit in hits) check.Ratio(1.0, hit.Value / hits[0].Value, what: $"arrow on {hit.Target}");
@@ -41,38 +41,38 @@ public class ElarionAbilities
     [InlineData(4, 4)]
     public void An_Empowered_Multishot_Fires_At_Least_3_Arrows(int enemies, int arrows)
     {
-        var f = StepFights.Elarion(enemies: enemies);
+        var fight = StepFights.Elarion(enemies: enemies);
 
-        f.Cast<SkystridersSupremacy>();
-        f.Cast<Multishot>();
+        fight.Cast<SkystridersSupremacy>();
+        fight.Cast<Multishot>();
 
-        Assert.Equal(arrows, f.Damage<Multishot>().Count);
+        Assert.Equal(arrows, fight.Damage<Multishot>().Count);
     }
 
     [Fact]
     public void Celestial_Impetus_Holds_At_Most_2_Charges()
     {
-        var f = StepFights.Elarion();
-        f.ForceProcs(key => key == CelestialShot.ImpetusProcKey ? true : null);
+        var fight = StepFights.Elarion();
+        fight.ForceProcs(key => key == CelestialShot.ImpetusProcKey ? true : null);
 
-        f.Cast<FocusedShot>();
-        f.Cast<FocusedShot>();
-        f.Cast<FocusedShot>();
-        f.Wait(1.0);
+        fight.Cast<FocusedShot>();
+        fight.Cast<FocusedShot>();
+        fight.Cast<FocusedShot>();
+        fight.Wait(1.0);
 
-        Assert.Equal(2, f.Stacks(CelestialShot.Impetus));
+        Assert.Equal(2, fight.Stacks(CelestialShot.Impetus));
     }
 
     [Fact]
     public void A_Celestial_Shot_Using_Celestial_Impetus_Marks_Its_Target_With_3_Stacks()
     {
-        var f = StepFights.Elarion();
-        f.ForceProcs(key => key == LunarlightSalvo.ProcKey ? false : null);
-        f.Apply(CelestialShot.Impetus);
+        var fight = StepFights.Elarion();
+        fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? false : null);
+        fight.Apply(CelestialShot.Impetus);
 
-        f.Cast<CelestialShot>();
+        fight.Cast<CelestialShot>();
 
-        Assert.Equal(3, f.Stacks(LunarlightMark.Debuff, on: f.Enemy));
+        Assert.Equal(3, fight.Stacks(LunarlightMark.Debuff, on: fight.Enemy));
     }
 
     [Theory]
@@ -82,28 +82,28 @@ public class ElarionAbilities
     [InlineData(8, 3)]
     public void Highwind_Arrow_Hits_Its_Target_And_Ricochets_To_Up_To_2_More(int enemies, int hits)
     {
-        var f = StepFights.Elarion(enemies: enemies);
+        var fight = StepFights.Elarion(enemies: enemies);
 
-        f.Cast<HighwindArrow>();
-        f.Wait(1.0);
+        fight.Cast<HighwindArrow>();
+        fight.Wait(1.0);
 
-        using var check = new Checks(f);
-        check.Equal(hits, f.Damage<HighwindArrow>().Count);
-        check.Equal(hits, f.Damage<HighwindArrow>().Select(hit => hit.Target).Distinct().Count());
-        check.Equal(1, f.Damage<HighwindArrow>().Count(hit => hit.Target == f.Enemy.Name));
+        using var check = new Checks(fight);
+        check.Equal(hits, fight.Damage<HighwindArrow>().Count);
+        check.Equal(hits, fight.Damage<HighwindArrow>().Select(hit => hit.Target).Distinct().Count());
+        check.Equal(1, fight.Damage<HighwindArrow>().Count(hit => hit.Target == fight.Enemy.Name));
     }
 
     [Fact]
     public void Highwind_Arrow_Ricochets_Deal_50_Percent_Of_The_First_Hit()
     {
-        var f = StepFights.Elarion(enemies: 3).WithoutDamageSpread();
+        var fight = StepFights.Elarion(enemies: 3).WithoutDamageSpread();
 
-        f.Cast<HighwindArrow>();
-        f.Wait(1.0);
+        fight.Cast<HighwindArrow>();
+        fight.Wait(1.0);
 
-        var hits = f.Damage<HighwindArrow>();
+        var hits = fight.Damage<HighwindArrow>();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Ratio(0.5, hits[1].Value / hits[0].Value);
         check.Ratio(0.5, hits[2].Value / hits[0].Value);
     }
@@ -111,14 +111,14 @@ public class ElarionAbilities
     [Fact]
     public void Every_Heartseeker_Barrage_Arrow_Deals_The_Same_Damage()
     {
-        var f = StepFights.Elarion().WithoutDamageSpread();
+        var fight = StepFights.Elarion().WithoutDamageSpread();
 
-        f.Cast<HeartseekerBarrage>();
-        f.Wait(1.0);
+        fight.Cast<HeartseekerBarrage>();
+        fight.Wait(1.0);
 
-        var arrows = f.Damage<HeartseekerBarrage>();
+        var arrows = fight.Damage<HeartseekerBarrage>();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.True(arrows.Count > 1);
         for (var i = 1; i < arrows.Count; i++) check.Ratio(1.0, arrows[i].Value / arrows[0].Value, what: $"arrow {i + 1}");
     }
@@ -126,35 +126,35 @@ public class ElarionAbilities
     [Fact]
     public void A_Heartseeker_Barrage_Salvo_Can_Erupt_On_The_Enemies_Near_Its_Target()
     {
-        var f = StepFights.Elarion(enemies: 12);
-        f.ForceProcs(key => key == LunarlightSalvo.ProcKey ? true
+        var fight = StepFights.Elarion(enemies: 12);
+        fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? true
             : key == LunarlightSalvo.EruptProcKey ? true
             : null);
-        f.Apply(LunarlightMark.Debuff, stacks: 1, on: f.Enemy);
+        fight.Apply(LunarlightMark.Debuff, stacks: 1, on: fight.Enemy);
 
-        f.Cast<HeartseekerBarrage>();
-        f.Wait(1.0);
+        fight.Cast<HeartseekerBarrage>();
+        fight.Wait(1.0);
 
-        var eruption = f.Damage("Lunarlight Salvo: Erupt");
+        var eruption = fight.Damage("Lunarlight Salvo: Erupt");
 
-        using var check = new Checks(f);
-        check.Equal(1, f.Damage("Lunarlight Salvo").Count);
+        using var check = new Checks(fight);
+        check.Equal(1, fight.Damage("Lunarlight Salvo").Count);
         check.Equal(11, eruption.Count);
         check.Equal(11, eruption.Select(hit => hit.Target).Distinct().Count());
-        check.False(eruption.Any(hit => hit.Target == f.Enemy.Name));
+        check.False(eruption.Any(hit => hit.Target == fight.Enemy.Name));
     }
 
     [Fact]
     public void Every_Starfall_Volley_Strike_Hits_Every_Enemy()
     {
-        var f = StepFights.Elarion(enemies: 5);
+        var fight = StepFights.Elarion(enemies: 5);
 
-        f.Cast<StarfallVolley>();
-        f.Wait(10.0);
+        fight.Cast<StarfallVolley>();
+        fight.Wait(10.0);
 
-        var hitsPerEnemy = f.Damage<StarfallVolley>().GroupBy(hit => hit.Target).Select(g => g.Count()).ToList();
+        var hitsPerEnemy = fight.Damage<StarfallVolley>().GroupBy(hit => hit.Target).Select(g => g.Count()).ToList();
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.Equal(5, hitsPerEnemy.Count, what: "enemies hit");
         check.True(hitsPerEnemy[0] > 1);
         check.Equal(1, hitsPerEnemy.Distinct().Count(), what: "different hit counts");
@@ -188,30 +188,30 @@ public class ElarionAbilities
     [Fact]
     public void Skystriders_Grace_Gives_30_Percent_Haste_For_20_Seconds()
     {
-        var f = StepFights.Elarion();
+        var fight = StepFights.Elarion();
 
-        f.Cast<SkystridersGrace>();
-        var start = f.CompletedAt("Skystrider's Grace");
+        fight.Cast<SkystridersGrace>();
+        var start = fight.CompletedAt("Skystrider's Grace");
 
-        using var check = new Checks(f);
-        check.Equal(0.3, f.Haste());
-        f.WaitUntil(start + 19.9);
-        check.Equal(0.3, f.Haste());
-        f.WaitUntil(start + 20.1);
-        check.Equal(0.0, f.Haste());
+        using var check = new Checks(fight);
+        check.Equal(0.3, fight.Haste());
+        fight.WaitUntil(start + 19.9);
+        check.Equal(0.3, fight.Haste());
+        fight.WaitUntil(start + 20.1);
+        check.Equal(0.0, fight.Haste());
     }
 
     [Fact]
     public void Lunarlight_Mark_Marks_Up_To_12_Enemies_With_3_Stacks()
     {
-        var f = StepFights.Elarion(enemies: 20);
+        var fight = StepFights.Elarion(enemies: 20);
 
-        f.Cast<LunarlightMark>();
+        fight.Cast<LunarlightMark>();
 
-        var stacks = f.Enemies().Select(enemy => f.Stacks(LunarlightMark.Debuff, on: enemy)).ToList();
+        var stacks = fight.Enemies().Select(enemy => fight.Stacks(LunarlightMark.Debuff, on: enemy)).ToList();
 
-        using var check = new Checks(f);
-        check.Equal(3, f.Stacks(LunarlightMark.Debuff, on: f.Enemy));
+        using var check = new Checks(fight);
+        check.Equal(3, fight.Stacks(LunarlightMark.Debuff, on: fight.Enemy));
         check.Equal(12, stacks.Count(s => s == 3));
         check.Equal(8, stacks.Count(s => s == 0));
     }
@@ -219,18 +219,18 @@ public class ElarionAbilities
     [Fact]
     public void A_Spirit_Refund_Marks_The_Target_With_5_Stacks_And_2_Other_Enemies_With_2()
     {
-        var f = StepFights.Elarion(enemies: 4);
-        f.ForceProcs(key => key == Hero.SpiritRefundProc ? true
+        var fight = StepFights.Elarion(enemies: 4);
+        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true
             : key == LunarlightSalvo.ProcKey ? false
             : null);
 
-        f.Cast<CelestialShot>();
-        f.Wait(0.5);
+        fight.Cast<CelestialShot>();
+        fight.Wait(0.5);
 
-        var others = f.Enemies().Where(enemy => enemy != f.Enemy).Select(enemy => f.Stacks(LunarlightMark.Debuff, on: enemy)).ToList();
+        var others = fight.Enemies().Where(enemy => enemy != fight.Enemy).Select(enemy => fight.Stacks(LunarlightMark.Debuff, on: enemy)).ToList();
 
-        using var check = new Checks(f);
-        check.Equal(5, f.Stacks(LunarlightMark.Debuff, on: f.Enemy));
+        using var check = new Checks(fight);
+        check.Equal(5, fight.Stacks(LunarlightMark.Debuff, on: fight.Enemy));
         check.Equal(2, others.Count(s => s == 2));
         check.Equal(1, others.Count(s => s == 0));
     }
@@ -265,21 +265,21 @@ public class ElarionAbilities
     [Fact]
     public void Event_Horizon_Cannot_Interrupt_Another_Cast()
     {
-        var f = StepFights.Elarion();
+        var fight = StepFights.Elarion();
 
-        f.Set(Hero.SpiritPoints, 100);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.StartCast<FocusedShot>();
-        f.Wait(0.5);
+        fight.StartCast<FocusedShot>();
+        fight.Wait(0.5);
 
-        var attempt = f.TryCast<EventHorizon>();
-        f.Wait(2.0);
+        var attempt = fight.TryCast<EventHorizon>();
+        fight.Wait(2.0);
 
-        using var check = new Checks(f);
+        using var check = new Checks(fight);
         check.False(attempt.Succeeded);
         check.True(attempt.Reason?.Contains("already casting") == true, "refused as already casting");
-        check.Equal(1, f.Damage<FocusedShot>().Count);
-        check.False(f.Has(EventHorizon.Buff));
+        check.Equal(1, fight.Damage<FocusedShot>().Count);
+        check.False(fight.Has(EventHorizon.Buff));
     }
 
     [Theory]
@@ -289,12 +289,12 @@ public class ElarionAbilities
     [InlineData(48)]
     public void Multishot_Loses_Damage_Past_12_Enemies(int enemies)
     {
-        StepDriver Fight(int n)
+        StepDriver Fight(int enemyCount)
         {
-            var f = StepFights.Elarion(enemies: n).WithoutDamageSpread();
+            var fight = StepFights.Elarion(enemies: enemyCount).WithoutDamageSpread();
 
-            f.Cast<Multishot>();
-            return f;
+            fight.Cast<Multishot>();
+            return fight;
         }
 
         var alone = Fight(1).FirstHitOnEachEnemy("Multishot").Single();
@@ -315,13 +315,13 @@ public class ElarionAbilities
     [InlineData(48)]
     public void Starfall_Volley_Loses_Damage_Past_12_Enemies(int enemies)
     {
-        StepDriver Fight(int n)
+        StepDriver Fight(int enemyCount)
         {
-            var f = StepFights.Elarion(enemies: n).WithoutDamageSpread();
+            var fight = StepFights.Elarion(enemies: enemyCount).WithoutDamageSpread();
 
-            f.Cast<StarfallVolley>();
-            f.Wait(1.0);
-            return f;
+            fight.Cast<StarfallVolley>();
+            fight.Wait(1.0);
+            return fight;
         }
 
         var alone = Fight(1).FirstHitOnEachEnemy("Starfall Volley").Single();
