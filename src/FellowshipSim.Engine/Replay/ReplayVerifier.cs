@@ -2,6 +2,8 @@ namespace FellowshipSim.Engine.Replay;
 
 public sealed class ReplayVerifier
 {
+    public const string TickTimeSubject = "tick time";
+
     private const double LogAuraLookBackSeconds = 0.001;
 
     private readonly ReplayOptions _options;
@@ -193,7 +195,7 @@ public sealed class ReplayVerifier
         var range = new ExpectedRange(predicted.TotalSeconds - tolerance, predicted.TotalSeconds + tolerance, "s");
         if (range.Contains(logTime)) return;
         Report(ctx, IssueCategory.Ticks, IssueEntity.Damage(effect.DamageLogId, effect.Name), $"{effect.Name} ticks at {logTime:F3} in the log; the engine predicts {predicted}",
-            $"tick time: {effect.Name}", range, logTime, EngineState.Capture(ctx, effect.Target));
+            $"{TickTimeSubject}: {effect.Name}", range, logTime, EngineState.Capture(ctx, effect.Target));
     }
 
     public void CheckTickCount(SimulationContext ctx, PeriodicEffect effect, int reserved)

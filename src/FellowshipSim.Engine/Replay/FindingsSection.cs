@@ -9,21 +9,27 @@ internal static class FindingsSection
 {
     private const int TimelineBins = 120;
 
-    public static HashSet<int> Render(StringBuilder sb, IReadOnlyList<Finding> findings, ReplayResult r)
+    private const double MinBarHeight = 2.0;
+
+    private const int StateDigits = 4;
+
+    private const string StatesProperty = "s", AurasProperty = "a";
+
+    public static HashSet<int> Render(StringBuilder sb, IReadOnlyList<Finding> findings, ReplayResult result)
     {
         var linkedSteps = new HashSet<int>();
-        var states = new List<(ReplayIssue Issue, EngineState State)>();
+        var states = new List<IssueState>();
         var issues = findings.Sum(f => f.Issues.Count);
         sb.Append($"<h2>Findings ({findings.Count:N0})</h2><div class=\"muted\">{issues:N0} issues, one finding for each damage ID, resource, aura, ability and proc, in the order of work of docs/REPLAY_ACCURACY.md. A row opens to its numbers and examples. Findings JSON has these findings for /replay-fix.</div>");
 
-        if (r.UnmodeledAbilities.Count > 0 || r.UnmodeledCustomizations.Count > 0)
+        if (result.UnmodeledAbilities.Count > 0 || result.UnmodeledCustomizations.Count > 0)
         {
             sb.Append("<h3>Unmodeled content</h3><div class=\"panel\">");
-            if (r.UnmodeledAbilities.Count > 0)
+            if (result.UnmodeledAbilities.Count > 0)
             {
-                sb.Append($"<div>Abilities: {E(string.Join(", ", r.UnmodeledAbilities.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} ({kv.Value:N0} casts)")))}</div>");
+                sb.Append($"<div>Abilities: {Html(string.Join(", ", result.UnmodeledAbilities.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} ({kv.Value:N0} casts)")))}</div>");
             }
-            if (r.UnmodeledCustomizations.Count > 0) sb.Append($"<div>Customizations: {E(string.Join(", ", r.UnmodeledCustomizations))}</div>");
+            if (result.UnmodeledCustomizations.Count > 0) sb.Append($"<div>Customizations: {Html(string.Join(", ", result.UnmodeledCustomizations))}</div>");
             sb.Append("</div>");
         }
 
@@ -33,7 +39,7 @@ internal static class FindingsSection
             if (collapsed) sb.Append($"<details class=\"panel\"><summary>{GroupTitle(group.Key)} ({group.Count():N0})</summary>");
             else sb.Append($"<h3>{GroupTitle(group.Key)} ({group.Count():N0})</h3><div class=\"muted\">{GroupNote(group.Key)}</div>");
             sb.Append($"<div class=\"{(collapsed ? "scroll" : "panel scroll")}\"><table class=\"findings\"><thead><tr><th>Subject</th><th class=num>ID</th><th class=num>Impact</th><th class=num>Issues</th><th>Numbers</th><th class=num>First</th></tr></thead><tbody>");
-            foreach (var finding in group) RenderFinding(sb, finding, r, states, linkedSteps);
+            foreach (var finding in group) RenderFinding(sb, finding, result, states, linkedSteps);
             sb.Append("</tbody></table></div>");
             if (collapsed) sb.Append("</details>");
         }
@@ -74,51 +80,51 @@ internal static class FindingsSection
         _ => "",
     };
 
-    private static void RenderFinding(StringBuilder sb, Finding f, ReplayResult r, List<(ReplayIssue Issue, EngineState State)> states, HashSet<int> linkedSteps)
+    private static void RenderFinding(StringBuilder sb, Finding finding, ReplayResult result, List<IssueState> states, HashSet<int> linkedSteps)
     {
-        sb.Append($"<tr class=\"finding\" tabindex=\"0\"><td>{E(f.Name)}</td><td class=num>{(f.Entity.Id > 0 ? f.Entity.Id : "—")}</td>");
-        sb.Append($"<td class=num>{(f.Impact is { } impact ? impact.ToString("0.00%", CultureInfo.InvariantCulture) : "—")}</td><td class=num>{f.Issues.Count:N0}</td>");
-        sb.Append($"<td class=\"wrap\">{E(f.Headline)}</td><td class=num>{(f.Issues.Count > 0 ? $"{f.Issues.Min(i => i.Time):F1}s" : "—")}</td></tr>");
+        sb.Append($"<tr class=\"finding\" tabindex=\"0\"><td>{Html(finding.Name)}</td><td class=num>{(finding.Entity.Id > 0 ? finding.Entity.Id : "—")}</td>");
+        sb.Append($"<td class=num>{(finding.Impact is { } impact ? impact.ToString("0.00%", CultureInfo.InvariantCulture) : "—")}</td><td class=num>{finding.Issues.Count:N0}</td>");
+        sb.Append($"<td class=\"wrap\">{Html(finding.Headline)}</td><td class=num>{(finding.Issues.Count > 0 ? $"{finding.Issues.Min(i => i.Time):F1}s" : "—")}</td></tr>");
 
         sb.Append("<tr class=\"finding-detail\" hidden><td colspan=\"6\">");
-        if (f.Issues.Count > 0)
+        if (finding.Issues.Count > 0)
         {
             sb.Append("<strong>Issues over the fight</strong>");
-            Timeline(sb, f.Issues, r.DurationSeconds);
+            Timeline(sb, finding.Issues, result.DurationSeconds);
         }
-        if (f.Facts.Count > 0)
+        if (finding.Facts.Count > 0)
         {
             sb.Append("<ul>");
-            foreach (var fact in f.Facts) sb.Append($"<li>{E(fact)}</li>");
+            foreach (var fact in finding.Facts) sb.Append($"<li>{Html(fact)}</li>");
             sb.Append("</ul>");
         }
-        if (f.Splits.Count > 0)
+        if (finding.Splits.Count > 0)
         {
             sb.Append("<strong>Conditions dividing the ratio</strong><div class=\"scroll\"><table><thead><tr><th>Condition</th><th class=num>Ratio with</th><th class=num>Hits</th><th class=num>Ratio without</th><th class=num>Hits</th></tr></thead><tbody>");
-            foreach (var s in f.Splits)
+            foreach (var split in finding.Splits)
             {
-                sb.Append($"<tr><td class=\"wrap\">{E(s.Condition)}</td><td class=num>{s.RatioWith:F3}</td><td class=num>{s.HitsWith:N0}</td><td class=num>{s.RatioWithout:F3}</td><td class=num>{s.HitsWithout:N0}</td></tr>");
+                sb.Append($"<tr><td class=\"wrap\">{Html(split.Condition)}</td><td class=num>{split.RatioWith:F3}</td><td class=num>{split.HitsWith:N0}</td><td class=num>{split.RatioWithout:F3}</td><td class=num>{split.HitsWithout:N0}</td></tr>");
             }
             sb.Append("</tbody></table></div>");
         }
-        if (f.Examples.Count > 0)
+        if (finding.Examples.Count > 0)
         {
             sb.Append("<div class=\"muted\">");
-            sb.Append(E(string.Join(" · ", f.Issues.GroupBy(ReplayFindings.Kind).OrderByDescending(g => g.Count()).Select(g => $"{g.Count():N0} {g.Key}"))));
+            sb.Append(Html(string.Join(" · ", finding.Issues.GroupBy(ReplayFindings.Kind).OrderByDescending(g => g.Count()).Select(g => $"{g.Count():N0} {g.Key}"))));
             sb.Append("</div><div class=\"scroll\"><table class=\"issues\"><thead><tr><th class=num>Time</th><th class=num>Step</th><th>Example</th><th class=num>Expected</th><th class=num>Observed</th><th class=num>Deviation</th><th class=num>Relative</th><th></th></tr></thead><tbody>");
-            foreach (var i in f.Examples)
+            foreach (var example in finding.Examples)
             {
-                linkedSteps.Add(i.Step);
-                var unit = i.Expected?.Unit ?? "";
-                sb.Append($"<tr><td class=num>{i.Time:F3}</td><td class=num><a href=\"#step-{i.Step}\">{i.Step}</a></td><td class=\"wrap\">{E(i.Message)}</td>");
-                sb.Append($"<td class=num>{(i.Expected is { } e ? E(e.ToString()) : "—")}</td>");
-                sb.Append($"<td class=num>{(i.Observed is { } o ? E(ExpectedRange.Format(o, unit)) : "—")}</td>");
-                sb.Append($"<td class=num>{(i.Deviation is { } d ? E((d > 0 ? "+" : "") + ExpectedRange.Format(d, unit)) : "—")}</td>");
-                sb.Append($"<td class=num>{(i.RelativeDeviation is { } rel ? rel.ToString("+0.0%;-0.0%;0.0%", CultureInfo.InvariantCulture) : "—")}</td>");
-                if (i.State is { } state)
+                linkedSteps.Add(example.Step);
+                var unit = example.Expected?.Unit ?? "";
+                sb.Append($"<tr><td class=num>{example.Time:F3}</td><td class=num><a href=\"#step-{example.Step}\">{example.Step}</a></td><td class=\"wrap\">{Html(example.Message)}</td>");
+                sb.Append($"<td class=num>{(example.Expected is { } expected ? Html(expected.ToString()) : "—")}</td>");
+                sb.Append($"<td class=num>{(example.Observed is { } observed ? Html(ExpectedRange.Format(observed, unit)) : "—")}</td>");
+                sb.Append($"<td class=num>{(example.Deviation is { } deviation ? Html((deviation > 0 ? "+" : "") + ExpectedRange.Format(deviation, unit)) : "—")}</td>");
+                sb.Append($"<td class=num>{(example.RelativeDeviation is { } rel ? rel.ToString("+0.0%;-0.0%;0.0%", CultureInfo.InvariantCulture) : "—")}</td>");
+                if (example.State is { } state)
                 {
                     sb.Append($"<td><button class=\"state\" data-s=\"{states.Count}\">Engine state</button></td></tr>");
-                    states.Add((i, state));
+                    states.Add(new IssueState(example, state));
                 }
                 else sb.Append("<td></td></tr>");
             }
@@ -138,123 +144,123 @@ internal static class FindingsSection
         for (var i = 0; i < TimelineBins; i++)
         {
             if (bins[i] == 0) continue;
-            var height = Math.Max(2.0, Height * bins[i] / peak);
+            var height = Math.Max(MinBarHeight, Height * bins[i] / peak);
             sb.Append(FormattableString.Invariant($"<rect x=\"{i}\" y=\"{Height - height:F1}\" width=\"0.9\" height=\"{height:F1}\"/>"));
         }
-        sb.Append($"</svg><div class=\"timeline-axis muted\"><span>0:00</span><span>{(int)seconds / 60}:{(int)seconds % 60:00}</span></div>");
+        sb.Append($"</svg><div class=\"timeline-axis muted\"><span>0:00</span><span>{(int)seconds / SimTime.SecondsPerMinute}:{(int)seconds % SimTime.SecondsPerMinute:00}</span></div>");
     }
 
-    private static string StatesJson(List<(ReplayIssue Issue, EngineState State)> states)
+    private static string StatesJson(List<IssueState> states)
     {
-        var auraIndex = new Dictionary<(string Name, int LogId, IReadOnlyList<StatModifier> Modifiers), int>();
-        var auraList = new List<(string Name, int LogId, IReadOnlyList<StatModifier> Modifiers)>();
+        var auraIndex = new Dictionary<AuraKey, int>();
+        var auraList = new List<AuraKey>();
         using var stream = new MemoryStream();
-        using (var w = new Utf8JsonWriter(stream))
+        using (var writer = new Utf8JsonWriter(stream))
         {
-            void Number(double v) => w.WriteNumberValue(Math.Round(v, 4));
-            void NullableNumber(double? v) { if (v is { } x) Number(x); else w.WriteNullValue(); }
+            void Number(double value) => writer.WriteNumberValue(Math.Round(value, StateDigits));
+            void NullableNumber(double? value) { if (value is { } number) Number(number); else writer.WriteNullValue(); }
             void Auras(IReadOnlyList<EngineAura> auras)
             {
-                w.WriteStartArray();
-                foreach (var a in auras)
+                writer.WriteStartArray();
+                foreach (var aura in auras)
                 {
-                    var key = (a.Name, a.LogId, a.Modifiers);
+                    var key = new AuraKey(aura.Name, aura.LogId, aura.Modifiers);
                     if (!auraIndex.TryGetValue(key, out var index))
                     {
                         auraIndex[key] = index = auraList.Count;
                         auraList.Add(key);
                     }
-                    w.WriteStartArray();
-                    w.WriteNumberValue(index);
-                    w.WriteNumberValue(a.Stacks);
-                    NullableNumber(a.SecondsLeft);
-                    w.WriteEndArray();
+                    writer.WriteStartArray();
+                    writer.WriteNumberValue(index);
+                    writer.WriteNumberValue(aura.Stacks);
+                    NullableNumber(aura.SecondsLeft);
+                    writer.WriteEndArray();
                 }
-                w.WriteEndArray();
+                writer.WriteEndArray();
             }
 
-            w.WriteStartObject();
-            w.WritePropertyName("s");
-            w.WriteStartArray();
-            foreach (var (issue, s) in states)
+            writer.WriteStartObject();
+            writer.WritePropertyName(StatesProperty);
+            writer.WriteStartArray();
+            foreach (var (issue, state) in states)
             {
-                w.WriteStartArray();
-                Number(s.Time);
-                w.WriteStringValue(issue.Message);
+                writer.WriteStartArray();
+                Number(state.Time);
+                writer.WriteStringValue(issue.Message);
 
-                var h = s.Hero;
-                w.WriteStartArray();
-                foreach (var v in new[] { h.PrimaryAttribute, h.CritChance, h.CritChanceAgainstTarget, h.CritMultiplier, h.Haste, h.Expertise, h.Spirit, h.DamageScale, h.GlobalCooldownEnd }) Number(v);
-                w.WriteStringValue(string.Join(", ", h.Resources.Select(x => $"{x.Name} {x.Current.ToString("0.##", CultureInfo.InvariantCulture)}/{x.Max.ToString("0.##", CultureInfo.InvariantCulture)}")));
-                w.WriteStringValue(h.CurrentCast);
-                w.WriteStringValue(h.CurrentChannel);
-                w.WriteNumberValue(h.ActiveEnemies);
-                Auras(h.Auras);
-                w.WriteEndArray();
+                var hero = state.Hero;
+                writer.WriteStartArray();
+                foreach (var value in new[] { hero.PrimaryAttribute, hero.CritChance, hero.CritChanceAgainstTarget, hero.CritMultiplier, hero.Haste, hero.Expertise, hero.Spirit, hero.DamageScale, hero.GlobalCooldownEnd }) Number(value);
+                writer.WriteStringValue(string.Join(", ", hero.Resources.Select(x => $"{x.Name} {x.Current.ToString("0.##", CultureInfo.InvariantCulture)}/{x.Max.ToString("0.##", CultureInfo.InvariantCulture)}")));
+                writer.WriteStringValue(hero.CurrentCast);
+                writer.WriteStringValue(hero.CurrentChannel);
+                writer.WriteNumberValue(hero.ActiveEnemies);
+                Auras(hero.Auras);
+                writer.WriteEndArray();
 
-                if (s.Target is { } t)
+                if (state.Target is { } target)
                 {
-                    w.WriteStartArray();
-                    w.WriteStringValue($"{t.Name} ({t.Id}.{t.InstanceId})");
-                    Number(t.HealthFraction);
-                    Number(t.IncomingDamageMultiplier);
-                    Auras(t.Auras);
-                    w.WriteEndArray();
+                    writer.WriteStartArray();
+                    writer.WriteStringValue($"{target.Name} ({target.Id}.{target.InstanceId})");
+                    Number(target.HealthFraction);
+                    Number(target.IncomingDamageMultiplier);
+                    Auras(target.Auras);
+                    writer.WriteEndArray();
                 }
-                else w.WriteNullValue();
+                else writer.WriteNullValue();
 
-                if (s.Hit is { } x)
+                if (state.Hit is { } hit)
                 {
-                    w.WriteStartArray();
-                    w.WriteStringValue($"{x.AbilityName} ({x.AbilityId})");
-                    Number(x.BaseDamage);
-                    NullableNumber(x.HitDamageMultiplier);
-                    NullableNumber(x.AbilityDamageMultiplier);
-                    Number(x.TargetDamageMultiplier);
-                    Number(x.CritChance);
-                    NullableNumber(x.CastCritChance);
-                    NullableNumber(x.ExtraCritChance);
-                    Number(x.CritMultiplier);
-                    Number(x.TickFraction);
-                    w.WriteBooleanValue(x.Snapshot == true);
-                    Number(x.ReleaseTime);
-                    NullableNumber(x.LandingTime);
-                    w.WriteEndArray();
+                    writer.WriteStartArray();
+                    writer.WriteStringValue($"{hit.AbilityName} ({hit.AbilityId})");
+                    Number(hit.BaseDamage);
+                    NullableNumber(hit.HitDamageMultiplier);
+                    NullableNumber(hit.AbilityDamageMultiplier);
+                    Number(hit.TargetDamageMultiplier);
+                    Number(hit.CritChance);
+                    NullableNumber(hit.CastCritChance);
+                    NullableNumber(hit.ExtraCritChance);
+                    Number(hit.CritMultiplier);
+                    Number(hit.TickFraction);
+                    writer.WriteBooleanValue(hit.Snapshot == true);
+                    Number(hit.ReleaseTime);
+                    NullableNumber(hit.LandingTime);
+                    writer.WriteEndArray();
                 }
-                else w.WriteNullValue();
+                else writer.WriteNullValue();
 
-                if (s.Cast is { } c)
+                if (state.Cast is { } cast)
                 {
-                    w.WriteStartArray();
-                    w.WriteStringValue(c.Ability);
-                    Number(c.CastTime);
-                    Number(c.GlobalCooldown);
-                    w.WriteBooleanValue(c.GlobalCooldownScalesWithHaste);
-                    Number(c.CooldownLeft);
-                    w.WriteNumberValue(c.Charges);
-                    Number(c.CooldownRate);
-                    w.WriteStringValue(c.Refusal);
-                    w.WriteEndArray();
+                    writer.WriteStartArray();
+                    writer.WriteStringValue(cast.Ability);
+                    Number(cast.CastTime);
+                    Number(cast.GlobalCooldown);
+                    writer.WriteBooleanValue(cast.GlobalCooldownScalesWithHaste);
+                    Number(cast.CooldownLeft);
+                    writer.WriteNumberValue(cast.Charges);
+                    Number(cast.CooldownRate);
+                    writer.WriteStringValue(cast.Refusal);
+                    writer.WriteEndArray();
                 }
-                else w.WriteNullValue();
-                w.WriteEndArray();
+                else writer.WriteNullValue();
+                writer.WriteEndArray();
             }
-            w.WriteEndArray();
+            writer.WriteEndArray();
 
-            w.WritePropertyName("a");
-            w.WriteStartArray();
+            writer.WritePropertyName(AurasProperty);
+            writer.WriteStartArray();
             foreach (var (name, logId, modifiers) in auraList)
             {
-                w.WriteStartArray();
-                w.WriteStringValue(name);
-                w.WriteNumberValue(logId);
-                w.WriteStartArray();
-                foreach (var m in modifiers) w.WriteStringValue($"{m.Type} {m.Op} {m.Value.ToString("0.####", CultureInfo.InvariantCulture)}");
-                w.WriteEndArray();
-                w.WriteEndArray();
+                writer.WriteStartArray();
+                writer.WriteStringValue(name);
+                writer.WriteNumberValue(logId);
+                writer.WriteStartArray();
+                foreach (var modifier in modifiers) writer.WriteStringValue($"{modifier.Type} {modifier.Op} {modifier.Value.ToString("0.####", CultureInfo.InvariantCulture)}");
+                writer.WriteEndArray();
+                writer.WriteEndArray();
             }
-            w.WriteEndArray();
-            w.WriteEndObject();
+            writer.WriteEndArray();
+            writer.WriteEndObject();
         }
         return Encoding.UTF8.GetString(stream.ToArray());
     }
@@ -282,5 +288,9 @@ if(next&&next.classList.contains('state-row')){next.remove();return}
 const r=document.createElement('tr');r.className='state-row';r.innerHTML='<td colspan="8">'+draw(d.s[+b.dataset.s])+'</td>';row.after(r)})})();
 """;
 
-    private static string E(string s) => WebUtility.HtmlEncode(s);
+    private static string Html(string text) => WebUtility.HtmlEncode(text);
+
+    private readonly record struct IssueState(ReplayIssue Issue, EngineState State);
+
+    private readonly record struct AuraKey(string Name, int LogId, IReadOnlyList<StatModifier> Modifiers);
 }

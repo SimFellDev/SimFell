@@ -21,38 +21,45 @@ public static class ReplayFindings
     private const int PairingMinimumReleases = 8;
     private const double CancellingShare = 0.25;
     private const int DriftAbilitiesShown = 3;
+    private const double UniformVarianceDivisor = 3.0;
+    private const double MedianFraction = 0.5, NinetiethPercentile = 0.9;
+    private const int MinReleaseHits = 2;
+    private const int MinSampleCount = 2;
+    private const int SplitRatioDigits = 3;
+    private const int CancellingPair = 2;
+    private const int PreviousStepIndexOffset = 2;
 
-    public static IReadOnlyList<Finding> From(ReplayResult r)
+    public static IReadOnlyList<Finding> From(ReplayResult result)
     {
-        var issues = IssuesOf(r);
+        var issues = IssuesOf(result);
         var byEntity = issues.GroupBy(i => i.Entity.Key).ToDictionary(g => g.Key, g => g.ToList());
-        var hitsById = r.AllHits.ToLookup(h => h.AbilityId);
-        var logById = r.LogDamage.ToLookup(d => d.AbilityId);
-        var logTotal = r.LogDamage.Sum(d => d.UnblockedAmount);
+        var hitsById = result.AllHits.ToLookup(h => h.AbilityId);
+        var logById = result.LogDamage.ToLookup(d => d.AbilityId);
+        var logTotal = result.LogDamage.Sum(d => d.UnblockedAmount);
 
         var findings = new List<Finding>();
         foreach (var id in hitsById.Select(g => g.Key).Union(logById.Select(g => g.Key)))
         {
             var entity = IssueEntity.Damage(id, hitsById[id].FirstOrDefault()?.AbilityName ?? logById[id].First().AbilityName);
             byEntity.Remove(entity.Key, out var own);
-            if (Damage(entity, hitsById[id].ToList(), logById[id].ToList(), own ?? [], logTotal, r.Options) is { } finding) findings.Add(finding);
+            if (Damage(entity, hitsById[id].ToList(), logById[id].ToList(), own ?? [], logTotal, result.Options) is { } finding) findings.Add(finding);
         }
         foreach (var own in byEntity.Values)
         {
             var entity = own[0].Entity;
             findings.Add(entity.Kind switch
             {
-                IssueEntityKind.DamageId => Damage(entity, [], [], own, logTotal, r.Options)!,
-                IssueEntityKind.Resource => Drift(entity, FindingGroup.Resources, own, r, r.Steps.Sum(s => s.Resources.Count(c => c.Resource == entity.Name))),
-                IssueEntityKind.Aura => Drift(entity, FindingGroup.Auras, own, r, r.Steps.Sum(s => s.Auras.Count(a => a.Aura == entity.Name))),
-                IssueEntityKind.Proc => Proc(entity, own, r),
+                IssueEntityKind.DamageId => Damage(entity, [], [], own, logTotal, result.Options)!,
+                IssueEntityKind.Resource => Drift(entity, FindingGroup.Resources, own, result, result.Steps.Sum(s => s.Resources.Count(c => c.Resource == entity.Name))),
+                IssueEntityKind.Aura => Drift(entity, FindingGroup.Auras, own, result, result.Steps.Sum(s => s.Auras.Count(a => a.Aura == entity.Name))),
+                IssueEntityKind.Proc => Proc(entity, own, result),
                 _ => Plain(entity, FindingGroup.CastsAndCooldowns, own),
             });
         }
         return findings.OrderBy(f => f.Group).ThenByDescending(f => f.Impact ?? 0).ThenByDescending(f => f.Issues.Count).ToList();
     }
 
-    public static IReadOnlyList<ReplayIssue> IssuesOf(ReplayResult r) => r.Issues.Count > 0 ? r.Issues : r.Steps.SelectMany(s => s.Issues).ToList();
+    public static IReadOnlyList<ReplayIssue> IssuesOf(ReplayResult result) => result.Issues.Count > 0 ? result.Issues : result.Steps.SelectMany(s => s.Issues).ToList();
 
 
 
@@ -72,7 +79,7 @@ public static class ReplayFindings
 
         var inScope = share >= TargetDamageShare;
         var ratioDeviation = StandardDeviation(matched.Select(h => h.Ratio!.Value).ToList());
-        var spreadDeviation = options.DamageSpread / Math.Sqrt(3.0);
+        var spreadDeviation = options.DamageSpread / Math.Sqrt(UniformVarianceDivisor);
         var scattered = ratioDeviation > spreadDeviation * ScatterFactor && outOfRange.Count > matched.Count * HitCountTolerance;
         bool normalOff = inScope && IsOff(normal), critOff = inScope && IsOff(crit);
         var calibrationOff = normalOff || critOff || inScope && scattered;
@@ -109,7 +116,7 @@ public static class ReplayFindings
         var missingGroups = Events(missing.Select(h => h.Log!.Time), options.GroupSecondsOf(entity.Id));
         var tickOffsets = Ticks(ticks);
         var lags = matched.Select(h => h.Log!.Time - h.EngineTime).Order().ToList();
-        double lagMedian = Percentile(lags, 0.5), lag90 = Percentile(lags, 0.9);
+        double lagMedian = Percentile(lags, MedianFraction), lag90 = Percentile(lags, NinetiethPercentile);
 
         var facts = new List<string>();
         if (matched.Count > 1)
@@ -172,7 +179,7 @@ public static class ReplayFindings
     }
 
     private static List<double> ReleaseTotals(List<HitPair> matched) =>
-        matched.GroupBy(h => h.EngineTime).Where(g => g.Count() >= 2)
+        matched.GroupBy(h => h.EngineTime).Where(g => g.Count() >= MinReleaseHits)
             .Select(g => g.Sum(h => h.Log!.UnblockedAmount) / g.Sum(h => h.EngineAmount)).ToList();
 
     private static double Stake(List<HitPair> hits) =>
@@ -180,7 +187,7 @@ public static class ReplayFindings
 
     private static bool IsOff(List<HitPair> hits)
     {
-        if (hits.Count < 2) return false;
+        if (hits.Count < MinSampleCount) return false;
         var ratios = hits.Select(h => h.Ratio!.Value).ToList();
         var offset = Math.Abs(1.0 - ratios.Average());
         return offset > CalibrationTolerance && offset > CalibrationStandardErrors * StandardDeviation(ratios) / Math.Sqrt(ratios.Count);
@@ -218,11 +225,11 @@ public static class ReplayFindings
     {
         var minimum = Math.Max(SplitMinimumHits, (int)(matched.Count * SplitMinimumShare));
         if (matched.Count < minimum * 2) return [];
-        var sides = new Dictionary<string, (int N, double Sum, double Squares)>();
+        var sides = new Dictionary<string, SideSums>();
         void Add(string condition, double ratio)
         {
-            var (n, sum, squares) = sides.GetValueOrDefault(condition);
-            sides[condition] = (n + 1, sum + ratio, squares + ratio * ratio);
+            var (count, sum, squares) = sides.GetValueOrDefault(condition);
+            sides[condition] = new SideSums(count + 1, sum + ratio, squares + ratio * ratio);
         }
         double totalSum = 0, totalSquares = 0;
         foreach (var hit in matched)
@@ -240,22 +247,22 @@ public static class ReplayFindings
             foreach (var condition in AuraConditions(state.Hero.Auras, "on the hero")) Add(condition, ratio);
         }
 
-        var splits = new List<(DamageSplit Split, double Within)>();
-        foreach (var (condition, (n, sum, squares)) in sides)
+        var splits = new List<WithinSplit>();
+        foreach (var (condition, (count, sum, squares)) in sides)
         {
-            var rest = matched.Count - n;
-            if (n < minimum || rest < minimum) continue;
+            var rest = matched.Count - count;
+            if (count < minimum || rest < minimum) continue;
             double restSum = totalSum - sum, restSquares = totalSquares - squares;
-            double meanWith = sum / n, meanWithout = restSum / rest;
-            double varianceWith = Math.Max(0.0, squares / n - meanWith * meanWith), varianceWithout = Math.Max(0.0, restSquares / rest - meanWithout * meanWithout);
+            double meanWith = sum / count, meanWithout = restSum / rest;
+            double varianceWith = Math.Max(0.0, squares / count - meanWith * meanWith), varianceWithout = Math.Max(0.0, restSquares / rest - meanWithout * meanWithout);
             var difference = Math.Abs(meanWith - meanWithout);
-            var standardError = Math.Sqrt(varianceWith / n + varianceWithout / rest);
+            var standardError = Math.Sqrt(varianceWith / count + varianceWithout / rest);
             if (difference < SplitMinimumDifference || difference < SplitStandardErrors * standardError) continue;
-            var within = Math.Sqrt((varianceWith * n + varianceWithout * rest) / matched.Count);
-            splits.Add((new DamageSplit(condition, n, meanWith, rest, meanWithout), within));
+            var within = Math.Sqrt((varianceWith * count + varianceWithout * rest) / matched.Count);
+            splits.Add(new WithinSplit(new DamageSplit(condition, count, meanWith, rest, meanWithout), within));
         }
         return splits.OrderBy(s => s.Within)
-            .DistinctBy(s => (s.Split.HitsWith, Math.Round(s.Split.RatioWith, 3)))
+            .DistinctBy(s => new SplitKey(s.Split.HitsWith, Math.Round(s.Split.RatioWith, SplitRatioDigits)))
             .Take(SplitsShown).Select(s => s.Split).ToList();
     }
 
@@ -264,16 +271,16 @@ public static class ReplayFindings
 
     private static TickOffsets? Ticks(List<ReplayIssue> ticks)
     {
-        var offsets = ticks.Where(i => i.Subject?.StartsWith("tick time") == true).Select(i => Offset(i)).Order().ToList();
-        return offsets.Count == 0 ? null : new TickOffsets(offsets.Count, Percentile(offsets, 0.5), (double)offsets.Count(o => o > 0) / offsets.Count);
+        var offsets = ticks.Where(i => i.Subject?.StartsWith(ReplayVerifier.TickTimeSubject) == true).Select(i => Offset(i)).Order().ToList();
+        return offsets.Count == 0 ? null : new TickOffsets(offsets.Count, Percentile(offsets, MedianFraction), (double)offsets.Count(o => o > 0) / offsets.Count);
     }
 
     private static string TickFact(TickOffsets ticks, ReplayOptions options) =>
-        Invariant($"{ticks.Count:N0} log ticks outside the engine's tick time by {options.TickTimeToleranceSeconds * 1000:F0}ms or more: median offset {ticks.MedianSeconds * 1000:+0;-0;0}ms, {ticks.LateShare:0%} of them late.");
+        Invariant($"{ticks.Count:N0} log ticks outside the engine's tick time by {options.TickTimeToleranceSeconds * SimTime.MillisecondsPerSecond:F0}ms or more: median offset {ticks.MedianSeconds * SimTime.MillisecondsPerSecond:+0;-0;0}ms, {ticks.LateShare:0%} of them late.");
 
-    private static Finding Drift(IssueEntity entity, FindingGroup group, List<ReplayIssue> issues, ReplayResult r, int checks)
+    private static Finding Drift(IssueEntity entity, FindingGroup group, List<ReplayIssue> issues, ReplayResult result, int checks)
     {
-        var offsets = issues.Select(i => (Issue: i, Offset: Offset(i))).ToList();
+        var offsets = issues.Select(i => new IssueOffset(i, Offset(i))).ToList();
         double net = offsets.Sum(o => o.Offset), gross = offsets.Sum(o => Math.Abs(o.Offset));
         var cancelling = 0;
         for (var i = 1; i < offsets.Count; i++)
@@ -281,15 +288,15 @@ public static class ReplayFindings
             var (before, after) = (offsets[i - 1], offsets[i]);
             var adjacent = after.Issue.Step - before.Issue.Step == 1 && before.Offset * after.Offset < 0;
             if (!adjacent || Math.Abs(before.Offset + after.Offset) > CancellingShare * Math.Max(Math.Abs(before.Offset), Math.Abs(after.Offset))) continue;
-            cancelling += 2;
+            cancelling += CancellingPair;
             i++;
         }
 
         var facts = new List<string>();
         if (cancelling > 0) facts.Add(Invariant($"{cancelling:N0} of them cancel on adjacent steps."));
         var abilities = offsets
-            .Where(o => o.Issue.Step >= 2 && o.Issue.Step - 2 < r.Steps.Count)
-            .GroupBy(o => r.Steps[o.Issue.Step - 2].AbilityName)
+            .Where(o => o.Issue.Step >= PreviousStepIndexOffset && o.Issue.Step - PreviousStepIndexOffset < result.Steps.Count)
+            .GroupBy(o => result.Steps[o.Issue.Step - PreviousStepIndexOffset].AbilityName)
             .Select(g => new DriftAbility(g.Key, g.Count(), g.Sum(o => o.Offset)))
             .OrderByDescending(a => Math.Abs(a.Net)).Take(DriftAbilitiesShown).ToList();
         if (abilities.Count > 0)
@@ -307,9 +314,9 @@ public static class ReplayFindings
     private static Finding Plain(IssueEntity entity, FindingGroup group, List<ReplayIssue> issues) =>
         new(entity, entity.Name, group, null, Kinds(issues), [], [], issues, Examples(issues));
 
-    private static Finding Proc(IssueEntity entity, List<ReplayIssue> issues, ReplayResult r)
+    private static Finding Proc(IssueEntity entity, List<ReplayIssue> issues, ReplayResult result)
     {
-        var metrics = r.ProcStats.FirstOrDefault(p => p.Key == entity.Name) is { } stats ? new ProcMetrics(stats.Rolls, stats.ExpectedProcs, stats.Procs) : null;
+        var metrics = result.ProcStats.FirstOrDefault(p => p.Key == entity.Name) is { } stats ? new ProcMetrics(stats.Rolls, stats.ExpectedProcs, stats.Procs) : null;
         var facts = metrics == null ? new List<string>() : [Invariant($"{metrics.Rolls:N0} rolls, {metrics.ExpectedProcs:F1} expected procs, {metrics.Procs:N0} log procs.")];
         return new Finding(entity, entity.Name, FindingGroup.Procs, null, Kinds(issues), facts, [], issues, Examples(issues)) { Proc = metrics };
     }
@@ -342,11 +349,19 @@ public static class ReplayFindings
 
     private static double StandardDeviation(List<double> values)
     {
-        if (values.Count < 2) return 0;
+        if (values.Count < MinSampleCount) return 0;
         var mean = values.Average();
         return Math.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / values.Count);
     }
 
     private static double Percentile(List<double> sorted, double fraction) =>
         sorted.Count == 0 ? 0 : sorted[Math.Min(sorted.Count - 1, (int)(sorted.Count * fraction))];
+
+    private readonly record struct SideSums(int Count, double Sum, double Squares);
+
+    private readonly record struct WithinSplit(DamageSplit Split, double Within);
+
+    private readonly record struct SplitKey(int HitsWith, double RatioWith);
+
+    private readonly record struct IssueOffset(ReplayIssue Issue, double Offset);
 }
