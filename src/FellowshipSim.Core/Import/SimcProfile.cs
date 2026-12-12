@@ -26,7 +26,9 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
 
     public const string CritPercentKey = "crit", HastePercentKey = "haste", ExpertisePercentKey = "expertise", SpiritPercentKey = "spirit";
 
-    private const string IdOption = "id", TempersOption = "tempers", PositionalOption = "";
+    public const string IdOption = "id", TempersOption = "tempers";
+
+    private const string PositionalOption = "";
 
     private readonly record struct NamedId(string Name, int Id);
 

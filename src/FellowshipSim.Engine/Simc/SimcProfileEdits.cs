@@ -17,8 +17,6 @@ namespace FellowshipSim.Engine.Simc;
 
 public static partial class SimcProfileEdits
 {
-    private const string CreatureKey = "name";
-    private const string Id = "id", Tempers = "tempers";
     private const string LineSpace = " \t", EqualsSign = "=", PlusEquals = "+=";
 
     private static readonly string[] Bools = [SimcProfile.TrueText, SimcProfile.FalseText];
@@ -144,7 +142,7 @@ public static partial class SimcProfileEdits
         }
 
         if (GearLineItems(key, file.ProfileHero) is not { } gear) return null;
-        return value.Contains(',') ? value[(value.LastIndexOf(',') + 1)..].Contains('=') ? null : [Option(Id), Option(Tempers)] : gear;
+        return value.Contains(',') ? value[(value.LastIndexOf(',') + 1)..].Contains('=') ? null : [Option(SimcProfile.IdOption), Option(SimcProfile.TempersOption)] : gear;
     }
 
     private static Completion Option(string key) => Item(key, AplTokenKind.Keyword, $"{key}=");
@@ -179,13 +177,13 @@ public static partial class SimcProfileEdits
     {
         if (GearSlots.All.FirstOrDefault(s => GearSlots.Key(s) == key) is GearSlot.Relic1 or GearSlot.Relic2)
         {
-            return Catalog.AllRelicItems.Select(r => Item(AplNames.Slug(r.Name), AplTokenKind.Named, $"{AplNames.Slug(r.Name)},{Id}={r.Id}", r.Name)).ToList();
+            return Catalog.AllRelicItems.Select(r => Item(AplNames.Slug(r.Name), AplTokenKind.Named, $"{AplNames.Slug(r.Name)},{SimcProfile.IdOption}={r.Id}", r.Name)).ToList();
         }
         if (hero == null) return key == SimcProfile.LegendaryKey || GearSlots.All.Any(s => GearSlots.Key(s) == key) ? [] : null;
         if (key == SimcProfile.LegendaryKey)
         {
             return (GameHeroData.Legendaries.GetValueOrDefault(hero) ?? new Dictionary<int, string>())
-                .Select(l => Item(AplNames.Slug(BuildHeroes.LegendaryName(hero, l.Key) ?? l.Value), AplTokenKind.Named, $"{AplNames.Slug(BuildHeroes.LegendaryName(hero, l.Key) ?? l.Value)},{Id}={l.Key}", l.Value))
+                .Select(l => Item(AplNames.Slug(BuildHeroes.LegendaryName(hero, l.Key) ?? l.Value), AplTokenKind.Named, $"{AplNames.Slug(BuildHeroes.LegendaryName(hero, l.Key) ?? l.Value)},{SimcProfile.IdOption}={l.Key}", l.Value))
                 .ToList();
         }
         if (!GearSlots.All.Any(s => GearSlots.Key(s) == key)) return null;
@@ -194,7 +192,7 @@ public static partial class SimcProfileEdits
         return GearItem.Of(hero).Where(i => i.Kind == GearSlots.Kind(slot)).Select(i =>
         {
             var name = slot == GearSlot.Weapon ? WeaponName(i) : AplNames.Slug(i.Name);
-            return Item(name, AplTokenKind.Named, $"{name},{Id}={i.Id},{Tempers}=0", $"{i.Name}, item level {i.ItemLevel}");
+            return Item(name, AplTokenKind.Named, $"{name},{SimcProfile.IdOption}={i.Id},{SimcProfile.TempersOption}=0", $"{i.Name}, item level {i.ItemLevel}");
         }).ToList();
     }
 
@@ -231,7 +229,7 @@ public static partial class SimcProfileEdits
             var self = key[DungeonProfile.PullPrefix.Length..];
             return List(PullNames(file).Where(p => p != self).Select(p => Item(p, AplTokenKind.List)).ToList(), partial, text, at, always);
         }
-        return name == CreatureKey ? Creatures(partial, at, valueStart + start + eq + 1, always) : null;
+        return name == DungeonProfile.NameKey ? Creatures(partial, at, valueStart + start + eq + 1, always) : null;
     }
 
     private static CompletionList? PartyList(string text, int at, string value, bool always) =>
