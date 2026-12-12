@@ -157,8 +157,8 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         var hero = HeroImporter.Import(build);
         var gains = new List<double>();
         var ends = new List<double>();
-        hero.Auras.OnGained += (aura, _, now) => { if (aura.Def.Key == ShadowWard.Buff.Key) gains.Add(now.TotalSeconds); };
-        hero.Auras.OnRemoved += (aura, now) => { if (aura.Def.Key == ShadowWard.Buff.Key) ends.Add(now.TotalSeconds); };
+        hero.Auras.OnGained += (aura, _, now) => { if (aura.Id == ShadowWard.Buff.Id) gains.Add(now.TotalSeconds); };
+        hero.Auras.OnRemoved += (aura, now) => { if (aura.Id == ShadowWard.Buff.Id) ends.Add(now.TotalSeconds); };
 
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions+=/shadow_ward\nactions+=/backstab"))
             .Run(SimTime.FromSeconds(100), 1, 1, degreeOfParallelism: 1);
@@ -180,7 +180,7 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         {
             if (ability is not WebCrack) return;
             casts.Add(now.TotalSeconds);
-            stunEnds.Add(target!.Auras.Active(now).Single(a => a.Def.Key == WebCrack.Stun.Key).ExpiresAt.TotalSeconds);
+            stunEnds.Add(target!.Auras.Active(now).Single(a => a.Id == WebCrack.Stun.Id).ExpiresAt.TotalSeconds);
         };
 
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions+=/web_crack\nactions+=/backstab"))

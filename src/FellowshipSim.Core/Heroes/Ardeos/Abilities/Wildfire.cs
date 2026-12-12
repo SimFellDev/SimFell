@@ -13,7 +13,7 @@ public partial class Wildfire : ArdeosAbility
         SetCooldown(AbilityCooldown);
         IgnoresGcd = true;
         owner.Dots.RateMultipliers.Add(now => owner.Auras.HasAura(Buff, now) ? TickRateMultiplier : 1.0);
-        owner.Dots.RateAuraKeys.Add(Buff.Key);
+        owner.Dots.RateAuraIds.Add(Buff.Id);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

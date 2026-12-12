@@ -17,7 +17,7 @@ public partial class SkylitGrace : Talent
         starfall.VolleyBegan += ctx => VolleysChanged(hero, starfall, ctx);
         starfall.VolleyEnded += ctx => VolleysChanged(hero, starfall, ctx);
         hero.CooldownAccelerations.Add((ability, now) => ability == grace ? Acceleration * hero.Auras.GetStacks(Buff, now) : 0.0);
-        hero.CooldownAccelerationAuraKeys.Add(Buff.Key);
+        hero.CooldownAccelerationAuraIds.Add(Buff.Id);
     }
 
     private static void VolleysChanged(Hero hero, StarfallVolley starfall, SimulationContext ctx)

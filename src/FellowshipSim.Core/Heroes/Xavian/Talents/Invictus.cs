@@ -25,7 +25,7 @@ public partial class Invictus : Talent
         xavian.SolarShield.UsedUp += ctx => hero.Auras.Remove(Armor, ctx.CurrentTime);
         hero.CooldownRecoveryBonuses.Add(now =>
             hero.Auras.HasAura(SolarShield.Buff, now) ? Constants.SecondaryStatBoostsHasteHasteToCooldownRecoveryScaler * hero.GetHaste(now) : 0.0);
-        hero.CooldownAccelerationAuraKeys.Add(SolarShield.Buff.Key);
+        hero.CooldownAccelerationAuraIds.Add(SolarShield.Buff.Id);
         hero.OnSpiritRefund += (_, _, ctx) =>
             hero.ReduceCooldown<SolarShield>(SimTime.FromSeconds(Constants.SecondaryStatBoostsSpiritSpiritRefundCooldownReduction), ctx.CurrentTime);
     }

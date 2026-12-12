@@ -17,7 +17,7 @@ public partial class EventHorizon : ElarionAbility
         GlobalCooldownScalesWithHaste = true;
         owner.FocusCostMultipliers.Add(now => owner.Auras.HasAura(Buff, now) ? Constants.ResourceCostMultiplier : 1.0);
         owner.CooldownRecoveryCompounds.Add(now => owner.Auras.HasAura(Buff, now) ? 1.0 + owner.GetHaste(now) : 1.0);
-        owner.CooldownAccelerationAuraKeys.Add(Buff.Key);
+        owner.CooldownAccelerationAuraIds.Add(Buff.Id);
     }
 
     public override void Connect()

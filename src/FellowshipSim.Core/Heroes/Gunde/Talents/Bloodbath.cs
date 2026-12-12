@@ -18,6 +18,6 @@ public partial class Bloodbath : Talent
             if (ability is GrimCarve) hero.Auras.Apply(Buff, now);
         };
         hero.CooldownAccelerations.Add((ability, now) => ability is ReignInBlood && hero.Auras.HasAura(Buff, now) ? Constants.TargetedAoeProjectileTalentCooldownAccelerationAdditionalCooldownRecovery : 0.0);
-        hero.CooldownAccelerationAuraKeys.Add(Buff.Key);
+        hero.CooldownAccelerationAuraIds.Add(Buff.Id);
     }
 }

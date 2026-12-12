@@ -23,13 +23,13 @@ public partial class OwedInBlood : GundeAbility
         IgnoresGcd = true;
         owner.Auras.OnGained += (aura, before, now) =>
         {
-            if (aura.Key != Buff.Key) return;
+            if (aura.Id != Buff.Id) return;
             double strength = owner.PrimaryAttribute(now);
             _saved = SavedAfterPickup(before == 0 ? 0.0 : _saved, Math.Max(0, aura.Stacks - before), strength, Held.MaxStacks);
         };
         owner.Auras.OnRemoved += (aura, now) =>
         {
-            if (aura.Key != Buff.Key) return;
+            if (aura.Id != Buff.Id) return;
             _removed = (aura.Stacks, _saved, now);
             _saved = 0.0;
         };

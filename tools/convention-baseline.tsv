@@ -176,7 +176,6 @@ src/FellowshipSim.Core/Customization/Sigils/Kindling.cs	number	1
 src/FellowshipSim.Core/Customization/WeaponAbilities/IciclesOfAnzhyr.cs	name	1
 src/FellowshipSim.Core/Domain/Aura.cs	name	4
 src/FellowshipSim.Core/Domain/Aura.cs	number	2
-src/FellowshipSim.Core/Domain/Aura.cs	string-key	10
 src/FellowshipSim.Core/Domain/AuraSlots.cs	string-key	2
 src/FellowshipSim.Core/Domain/BadLuckProtection.cs	number	1
 src/FellowshipSim.Core/Domain/CodexPlacement.cs	name	2
@@ -194,7 +193,7 @@ src/FellowshipSim.Core/Domain/EnemyTarget.cs	number	4
 src/FellowshipSim.Core/Domain/Hero.cs	tuple	1
 src/FellowshipSim.Core/Domain/Hero.cs	name	16
 src/FellowshipSim.Core/Domain/Hero.cs	number	3
-src/FellowshipSim.Core/Domain/Hero.cs	string-key	7
+src/FellowshipSim.Core/Domain/Hero.cs	string-key	5
 src/FellowshipSim.Core/Domain/ResourcePool.cs	tuple	2
 src/FellowshipSim.Core/Domain/ResourcePool.cs	name	4
 src/FellowshipSim.Core/Domain/ResourcePool.cs	number	2
@@ -225,7 +224,7 @@ src/FellowshipSim.Core/Engine/FightOptions.cs	number	2
 src/FellowshipSim.Core/Engine/FightRecorder.cs	tuple	18
 src/FellowshipSim.Core/Engine/FightRecorder.cs	name	8
 src/FellowshipSim.Core/Engine/FightRecorder.cs	number	5
-src/FellowshipSim.Core/Engine/FightRecorder.cs	string-key	5
+src/FellowshipSim.Core/Engine/FightRecorder.cs	string-key	2
 src/FellowshipSim.Core/Engine/HastedTimer.cs	name	1
 src/FellowshipSim.Core/Engine/HastedTimer.cs	number	2
 src/FellowshipSim.Core/Engine/HealthTally.cs	name	13
@@ -261,7 +260,6 @@ src/FellowshipSim.Core/Heroes/Aeona/Talents/EchoesOfDivinity.cs	name	1
 src/FellowshipSim.Core/Heroes/Aeona/Talents/Erasure.cs	name	5
 src/FellowshipSim.Core/Heroes/Ardeos/Abilities/Detonate.cs	number	1
 src/FellowshipSim.Core/Heroes/Ardeos/Abilities/DotTracker.cs	number	2
-src/FellowshipSim.Core/Heroes/Ardeos/Abilities/DotTracker.cs	string-key	2
 src/FellowshipSim.Core/Heroes/Ardeos/Abilities/Pyromania.cs	name	2
 src/FellowshipSim.Core/Heroes/Ardeos/Ardeos.cs	number	1
 src/FellowshipSim.Core/Heroes/Elarion/Abilities/ElarionAbility.cs	tuple	2

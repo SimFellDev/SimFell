@@ -172,7 +172,7 @@ internal sealed class FightRecorder
 
     private AuraState? Active(AuraWatch watch, Aura aura)
     {
-        if (!KeysOf(watch).TryGetValue(aura.Key, out var key) || key.Active is not { } state) return null;
+        if (!KeysOf(watch).TryGetValue(aura.Id, out var key) || key.Active is not { } state) return null;
         if (!ReferenceEquals(state.Aura, aura))
         {
             _active.Remove(state.Aura);
@@ -192,7 +192,7 @@ internal sealed class FightRecorder
             Restack(state, aura, now);
             return;
         }
-        if (!KeysOf(watch).TryGetValue(aura.Key, out var key)) watch.Keys[aura.Key] = key = new AuraKeyState();
+        if (!KeysOf(watch).TryGetValue(aura.Id, out var key)) watch.Keys[aura.Id] = key = new AuraKeyState();
         AuraTally tally;
         if (ReferenceEquals(key.TallyOf, _tally) && ReferenceEquals(key.TallyName, aura.Name)) tally = key.Tally!;
         else
@@ -242,7 +242,7 @@ internal sealed class FightRecorder
 
     private static SimTime Earlier(SimTime a, SimTime b) => a < b ? a : b;
 
-    private Dictionary<string, AuraKeyState> KeysOf(AuraWatch watch)
+    private Dictionary<AuraId, AuraKeyState> KeysOf(AuraWatch watch)
     {
         if (watch.Generation != _generation)
         {
@@ -256,7 +256,7 @@ internal sealed class FightRecorder
     {
         public bool OnTarget { get; } = onTarget;
         public int Generation = -1;
-        public readonly Dictionary<string, AuraKeyState> Keys = new(StringComparer.Ordinal);
+        public readonly Dictionary<AuraId, AuraKeyState> Keys = new();
     }
 
     private sealed class AuraKeyState

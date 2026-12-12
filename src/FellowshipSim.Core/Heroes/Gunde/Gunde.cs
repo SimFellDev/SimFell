@@ -108,7 +108,7 @@ public sealed partial class Gunde : Hero
         };
         Auras.OnGained += (aura, before, now) =>
         {
-            if (aura.Key == OwedInBlood.Buff.Key && aura.Stacks >= before && SimContext is { } ctx && now > SimTime.Zero) FeatherCollected?.Invoke(ctx);
+            if (aura.Id == OwedInBlood.Buff.Id && aura.Stacks >= before && SimContext is { } ctx && now > SimTime.Zero) FeatherCollected?.Invoke(ctx);
         };
     }
 

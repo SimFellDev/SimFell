@@ -32,7 +32,7 @@ public abstract class Hero : Actor
 
     private void AuraChanged(Aura aura, SimTime now)
     {
-        bool acceleration = CooldownAccelerationAuraKeys.Count > 0 && CooldownAccelerationAuraKeys.Contains(aura.Key);
+        var acceleration = CooldownAccelerationAuraIds.Count > 0 && CooldownAccelerationAuraIds.Contains(aura.Id);
         if (acceleration) _accelerationAuraChanges++;
         if (!acceleration && !aura.Def.Changes(CooldownRateStats)) return;
         foreach (var state in Cooldowns.Values) state.Advance(now);
@@ -168,7 +168,7 @@ public abstract class Hero : Actor
 
     public List<Func<SimTime, double>> CooldownRecoveryCompounds { get; } = new();
 
-    public HashSet<string> CooldownAccelerationAuraKeys { get; } = new(StringComparer.Ordinal);
+    public HashSet<AuraId> CooldownAccelerationAuraIds { get; } = new();
 
     public double SpiritOfHeroismDurationBonus { get; set; }
 

@@ -46,8 +46,8 @@ public partial class DeadlyScheme : Talent
         hero.Auras.OnRemoved += (aura, at) =>
         {
             if (_changing) return;
-            if (aura.Def.Key == Stacks.Key || (aura.Def.Key == Active.Key && at < aura.ExpiresAt)) _energy = 0;
-            else if (aura.Def.Key == Active.Key && HeldStacks > 0)
+            if (aura.Id == Stacks.Id || (aura.Id == Active.Id && at < aura.ExpiresAt)) _energy = 0;
+            else if (aura.Id == Active.Id && HeldStacks > 0)
             {
                 _changing = true;
                 hero.Auras.Apply(Stacks, at, setStacks: HeldStacks);
@@ -56,7 +56,7 @@ public partial class DeadlyScheme : Talent
         };
         hero.Auras.OnGained += (aura, _, _) =>
         {
-            if (_changing || aura.Def.Key != Stacks.Key) return;
+            if (_changing || aura.Id != Stacks.Id) return;
             _fight = hero.SimContext;
             _energy = aura.Stacks * Constants.ResourcePerStack + _energy % Constants.ResourcePerStack;
         };

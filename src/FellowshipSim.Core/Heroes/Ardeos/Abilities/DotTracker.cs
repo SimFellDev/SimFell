@@ -19,7 +19,7 @@ public sealed class DotTracker
 
     public List<Func<SimTime, double>> RateMultipliers { get; } = new();
 
-    public HashSet<string> RateAuraKeys { get; } = new(StringComparer.Ordinal);
+    public HashSet<AuraId> RateAuraIds { get; } = new();
 
     public event Action<SimulationContext, DotInstance>? Applied;
 
@@ -155,7 +155,7 @@ public sealed class DotTracker
     private void AuraChanged(Aura aura, SimTime now)
     {
         if (_fight == null || _active.Count == 0) return;
-        if (!aura.Def.Changes(HasteStats) && !RateAuraKeys.Contains(aura.Key)) return;
+        if (!aura.Def.Changes(HasteStats) && !RateAuraIds.Contains(aura.Id)) return;
         foreach (var dot in _active)
         {
             double rate = Rate(dot.Effect, now);

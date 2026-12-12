@@ -25,7 +25,7 @@ public partial class KillEmAll : Talent
             hero.Auras.Apply(Buff, now, setStacks: Constants.AlwaysHitWindowBuffBuffMaxStacks);
         };
         hero.CooldownAccelerations.Add((ability, now) => ability == heavyStrike && hero.Auras.HasAura(Buff, now) ? CooldownAcceleration : 0.0);
-        hero.CooldownAccelerationAuraKeys.Add(Buff.Key);
+        hero.CooldownAccelerationAuraIds.Add(Buff.Id);
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability != heavyStrike || !hero.Auras.HasAura(Buff, cast.Time)) return;
