@@ -149,11 +149,18 @@ public class SimulationContext
 
     public void MakeParty(IEnumerable<PartyMemberSpec> specs)
     {
+        var party = specs.ToList();
+        MakeParty(party, [.. party.Select(spec => Import.GameHeroData.ByName(spec.Hero))]);
+    }
+
+    internal void MakeParty(IReadOnlyList<PartyMemberSpec> specs, IReadOnlyList<GameHeroRecord?> records)
+    {
         _party.RemoveRange(1, _party.Count - 1);
         var healer = Player.Record.Role == Role.Healer;
-        foreach (var spec in specs)
+        for (var index = 0; index < specs.Count; index++)
         {
-            var record = Import.GameHeroData.ByName(spec.Hero)
+            var spec = specs[index];
+            var record = records[index]
                 ?? throw new ArgumentException($"Party member {spec.Name} has hero {spec.Hero}, which has no hero record", nameof(specs));
             _party.Add(new PartyMember(spec, new PartyActor(spec, record), record, healer));
         }
@@ -486,7 +493,7 @@ public class SimulationContext
 
     public double ApplyDamage(Hero source, EnemyTarget? target, double baseDamage, int abilityId, TallyName abilityName,
         bool canCrit, double critChance, double critMultiplier, bool? forcedCrit = null, bool snapshot = false,
-        string? abilityGroup = null)
+        TallyName? abilityGroup = null)
     {
         var hit = RentHit(source, target, abilityId, abilityName, canCrit, forcedCrit, onLanded: null, snapshot);
         hit.FromNumbers(new HitNumbers(baseDamage, critChance, critMultiplier));
@@ -566,7 +573,7 @@ public class SimulationContext
         CurrentHit = outer;
 
         var critChance = landed.ForcedCrit is { } forced ? (forced ? 1.0 : 0.0) : landed.CanCrit ? landed.CritChance : 0.0;
-        Deal(hit.Source, hit.Target, hit.AbilityId, hit.TallyName, dealt, outcome.IsCrit, critChance, hit.Group ?? hit.Ability?.Name);
+        Deal(hit.Source, hit.Target, hit.AbilityId, hit.TallyName, dealt, outcome.IsCrit, critChance, hit.Group ?? hit.Ability?.TallyName);
         Outcomes.HitFinished(this);
         onLanded?.Invoke(this, dealt);
         ReturnHit(hit);
@@ -584,7 +591,7 @@ public class SimulationContext
         Deal(source, target, abilityId, abilityName, amount, isCrit, isCrit ? 1.0 : 0.0);
 
     private void Deal(Hero source, EnemyTarget? target, int abilityId, TallyName tallyName, double dealt, bool isCrit, double critChance,
-        string? abilityGroup = null)
+        TallyName? abilityGroup = null)
     {
         TotalDamage += dealt;
         var slot = DamageSlot(tallyName);

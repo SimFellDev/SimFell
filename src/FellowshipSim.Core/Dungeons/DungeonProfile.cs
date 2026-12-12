@@ -8,7 +8,12 @@ namespace FellowshipSim.Core.Dungeons;
 public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadOnlyList<DungeonPull> Pulls,
     int Difficulty = DungeonProfile.DefaultDifficulty, string? Comment = null, IReadOnlyList<string>? Affixes = null)
 {
-    public IReadOnlyList<string> Affixes { get; init; } = Affixes ?? [];
+    public IReadOnlyList<string> Affixes { get; init { field = value; DungeonAffixes = AffixesOf(value); } } = Affixes ?? [];
+
+    internal IReadOnlyList<DungeonAffix> DungeonAffixes { get; private init; } = AffixesOf(Affixes);
+
+    private static IReadOnlyList<DungeonAffix> AffixesOf(IReadOnlyList<string>? keys) =>
+        keys is not { Count: > 0 } ? [] : [.. keys.Select(DungeonAffix.ByKey).OfType<DungeonAffix>()];
 
     public const string AffixesKey = "affixes";
 

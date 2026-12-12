@@ -144,7 +144,7 @@ internal sealed class FightRecorder
         _hits?.Add(new HitReport(hit.Timestamp.TotalSeconds, hit.AbilityName, hit.AbilityId, hit.Amount, hit.IsCrit));
         var source = _lastSource!;
         if (source.Id == 0) source.Id = hit.AbilityId;
-        if (source.Group == null && hit.AbilityGroup is { } group && group != hit.AbilityName) source.Group = TallyName.Of(group);
+        if (source.Group == null && hit.AbilityGroup is { } group && group != hit.AbilityTallyName) source.Group = group;
         source.Damage += hit.Amount;
         source.Hits++;
         source.Crits += hit.CritChance >= 0 ? hit.CritChance : hit.IsCrit ? 1.0 : 0.0;

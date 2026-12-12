@@ -4,6 +4,7 @@ public static class BreakerOfChains
 {
     public const int EffectId = 2122;
     public const string CreatureName = "Slavebind Totem";
+    internal static readonly TallyName CreatureTallyName = TallyName.Of(CreatureName);
     public const double BuffSeconds = 12.0;
     public const double CooldownRecovery = 1.3;
 

@@ -16,7 +16,7 @@ public sealed class PendingHit
     public bool Snapshot { get; private set; }
 
     public Ability? Ability { get; private set; }
-    public string? Group { get; internal set; }
+    public TallyName? Group { get; internal set; }
     public double DamageMultiplier { get; private set; }
     public double CastCritChance { get; private set; }
     public double ExtraCritChance { get; private set; }

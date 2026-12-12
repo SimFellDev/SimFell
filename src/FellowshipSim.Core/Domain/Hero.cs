@@ -23,7 +23,7 @@ public abstract class Hero : Actor
         OnEnemyDefeated += (ctx, enemy) => EarnSpiritPoints(enemy, 0.0, ctx);
         OnEnemyDefeated += (ctx, enemy) =>
         {
-            if (enemy.Name == BreakerOfChains.CreatureName) Auras.Apply(BreakerOfChains.Buff, ctx.CurrentTime);
+            if (enemy.TallyName == BreakerOfChains.CreatureTallyName) Auras.Apply(BreakerOfChains.Buff, ctx.CurrentTime);
         };
         Auras.OnGained += (aura, _, now) => AuraChanged(aura, now);
         Auras.OnRemoved += (aura, now) => AuraChanged(aura, now);
@@ -636,7 +636,7 @@ public abstract class Hero : Actor
     {
         for (var index = 0; index < _cooldownAbilities.Count; index++)
         {
-            if (string.Equals(_cooldownAbilities[index].Name, ability.Name, StringComparison.OrdinalIgnoreCase)) return new CooldownId(index);
+            if (_cooldownAbilities[index].TallyName.Folded == ability.TallyName.Folded) return new CooldownId(index);
         }
         _cooldownAbilities.Add(ability);
         return new CooldownId(_cooldownAbilities.Count - 1);

@@ -9,6 +9,8 @@ public sealed partial class AnomalousOrbs : DungeonAffix
 
     public const string OrbName = AnomalousOrbGameCreature.NAME;
 
+    private static readonly TallyName OrbTallyName = TallyName.Of(OrbName);
+
     public const double RuleOrbSeconds = 13.0;
 
     public const double PartyFirstStopSeconds = 2.15;
@@ -77,7 +79,7 @@ public sealed partial class AnomalousOrbs : DungeonAffix
         var orbs = new Dictionary<EnemyTarget, Orb>(ReferenceEqualityComparer.Instance);
         run.EnemyEntered += (c, enemy) =>
         {
-            if (enemy.Name != OrbName || orbs.ContainsKey(enemy)) return;
+            if (enemy.TallyName != OrbTallyName || orbs.ContainsKey(enemy)) return;
             enemy.IsPriority = true;
             orbs[enemy] = new Orb(enemy, Colours[Math.Min(Colours.Length - 1, (int)c.Outcomes.RollDelay(Colours.Length, c))], c);
         };
@@ -88,7 +90,7 @@ public sealed partial class AnomalousOrbs : DungeonAffix
             if (!orb.Detonated) hero.Auras.Apply(Residue[orb.Colour], c.CurrentTime);
         };
 
-        if (run.Dungeon.Pulls.Any(p => p.Groups.Any(g => g.Name == OrbName))) return;
+        if (run.Dungeon.Pulls.Any(p => p.Groups.Any(g => g.TallyName == OrbTallyName))) return;
         _ = new ModifierTimer(run, Constants.SpawnTimeMin, Constants.SpawnTimeMax, paused: true, c => SpawnWave(run, c));
     }
 
@@ -154,7 +156,7 @@ public sealed partial class AnomalousOrbs : DungeonAffix
 
     private static void SpawnWave(AffixRun run, SimulationContext ctx)
     {
-        if (!run.BossFight && !ctx.ActiveEnemies.Any(e => !e.IsBoss && e.Name != OrbName)) return;
+        if (!run.BossFight && !ctx.ActiveEnemies.Any(e => !e.IsBoss && e.TallyName != OrbTallyName)) return;
         for (var i = 0; i < Constants.NumOfOrbs; i++)
         {
             var delay = ctx.Outcomes.RollDelay(Constants.OrbRandomMaxDelayBetweenIndividualOrbSpawn, ctx);

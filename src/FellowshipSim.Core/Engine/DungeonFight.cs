@@ -69,7 +69,7 @@ internal sealed class DungeonFight
 
     public DungeonFightResult Run()
     {
-        foreach (var key in _dungeon.Affixes) DungeonAffix.ByKey(key)?.Begin(_affixes);
+        foreach (var affix in _dungeon.DungeonAffixes) affix.Begin(_affixes);
         if (_partyRules) foreach (var member in _ctx.Party) member.Died += _memberDied;
         for (_run = 0; _run < _plans.Count; _run++)
         {
@@ -188,8 +188,8 @@ internal sealed class DungeonFight
     {
         var run = _current;
         if (run == null) return null;
-        var state = run.Pulls.FirstOrDefault(p => p.Pull.Name == AffixPullName);
-        if (state == null) run.Pulls.Add(state = new PullState(new DungeonPull(AffixPullName, [], spawn.Seconds)));
+        var state = run.AffixPull;
+        if (state == null) run.Pulls.Add(state = run.AffixPull = new PullState(new DungeonPull(AffixPullName, [], spawn.Seconds)));
         var now = _ctx.CurrentTime;
         var dies = now + SimTime.FromSeconds(spawn.Seconds);
         var enemy = _ctx.AddEnemy(_affixEnemyId, _affixSlot++, spawn.Name, maxHealth: spawn.HitPoints * _dungeon.HealthScale);
@@ -415,6 +415,7 @@ internal sealed class DungeonFight
         public readonly List<PullState> Pulls = [];
         public readonly List<Entry> Entering = [];
         public int Alive, Deaths, Count;
+        public PullState? AffixPull;
     }
 
     private sealed class PullState(DungeonPull pull)

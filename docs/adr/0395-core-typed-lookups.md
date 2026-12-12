@@ -48,6 +48,15 @@ Status: Accepted
   - An `IncomingHitKind` has its name's `TallyName` and its preset's flags from construction, and an `Actor` has its
     name's `TallyName` from the first read after each set of the name. A sim's incoming hit has its kind's `TallyName`,
     and `HealthRecorder` keys a taken row by it and by the enemy's.
+  - An `EnemyGroup` has its name's `TallyName` from construction. `AnomalousOrbs` and Breaker of Chains (`Hero`) test an
+    enemy by its `Actor.TallyName`, `VexirasVenom` a hit by its `AbilityTallyName`, and `Hero.CooldownIdOf` another
+    hero's ability by its `TallyName.Folded`. A hit's group is a `TallyName` (`PendingHit.Group`,
+    `DamageContext.AbilityGroup`), and `FightRecorder` tests it against the hit's name by reference. A dungeon fight's
+    affix pull is its run's `AffixPull`.
+  - `DungeonProfile`'s construction and each set of its `Affixes` resolve the affix keys to their `DungeonAffix` objects
+    in order (`DungeonProfile.DungeonAffixes`), and a key with no affix has none. `DungeonFight.Run` begins each.
+  - `FightOptions`'s set of `Party` resolves each member's hero to its `GameHeroRecord` (`FightOptions.PartyRecords`),
+    and each fight's `SimulationContext.MakeParty` takes the records with the members.
   - A replay's names are the log's text. An unmatched logged hit resolves its name when the replay deals it, and
     `HealthRecorder` resolves a logged incoming hit's name through `RecentTallyNames`, a cache of 64 recent name
     instances. An absorb with no ability has its effect's name from a table by effect ID.
@@ -98,6 +107,11 @@ Status: Accepted
 - `src/FellowshipSim.Core/Domain/DpsMemberDamageTaken.cs`, `TankMemberShares.cs`, `TankMemberEffects.cs`
 - `src/FellowshipSim.Core/Engine/TallyName.cs`, `RecentTallyNames.cs`, `SourceDamage.cs`, `PendingHit.cs`, `ProcKey.cs`
 - `src/FellowshipSim.Core/Engine/IncomingHitKind.cs`: `IncomingHitKind.TallyName`, `IncomingHitKind.Flags`
+- `src/FellowshipSim.Core/Dungeons/EnemyGroup.cs`: `EnemyGroup.TallyName`
+- `src/FellowshipSim.Core/Dungeons/DungeonProfile.cs`: `DungeonProfile.DungeonAffixes`
+- `src/FellowshipSim.Core/Engine/FightOptions.cs`: `FightOptions.PartyRecords`
+- `src/FellowshipSim.Core/Engine/DungeonFight.cs`: `DungeonFight.Run`, `DungeonFight.SpawnByAffix`
+- `src/FellowshipSim.Core/Domain/Hero.cs`: `Hero.CooldownIdOf`
 - `src/FellowshipSim.Engine/Replay/ProcEvidence.cs`, `LogOutcomeSource.cs`, `LogCastCounts.cs`, `LogAuraTimeline.cs`
 - `src/FellowshipSim.Core/Engine/FightRecorder.cs`: `FightRecorder.AuraSpanKey`, `FightRecorder.Tally`
 - `src/FellowshipSim.Core/Engine/HealthTally.cs`: `HealthTally.TakenKey`

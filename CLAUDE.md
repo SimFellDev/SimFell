@@ -397,10 +397,12 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
   reference to the object itself (`AuraDef`, `Ability`, `DamageOverTime`, `EnemyTarget`) or to its handle (`AuraName`,
   `TallyName`, `ProcKey`). A string is a runtime value at the edge: the text of a `.simc` profile or action list, JSON,
   a combat log, and UI display. The parser, binder or importer resolves each name of a profile or action list to its
-  typed handle once, at parse, bind or import time, and a name with no handle is a problem of its line. A fight's tally
-  rows are keyed by `TallyName`, one object per name. An `Ability`, an `AuraDef`, a `PartyMember` and an
-  `IncomingHitKind` have theirs from construction, an `Actor` from the first read after each set of its name, and a hit
-  has its caller's. A proc roll is keyed by its `ProcKey`, a static field of its owner. A replay's names are the log's
+  typed handle once, at parse, bind or import time, and a name with no handle is a problem of its line. A
+  `DungeonProfile` has its affixes' `DungeonAffix` objects from construction (`DungeonAffixes`), and a `FightOptions`
+  its party members' `GameHeroRecord`s from the set of its `Party` (`PartyRecords`). A fight's tally rows are keyed by
+  `TallyName`, one object per name. An `Ability`, an `AuraDef`, a `PartyMember`, an `IncomingHitKind` and an
+  `EnemyGroup` have theirs from construction, an `Actor` from the first read after each set of its name, and a hit and
+  its group have their caller's. Engine work tests an enemy's, a hit's or an ability's name by its `TallyName`. A proc roll is keyed by its `ProcKey`, a static field of its owner. A replay's names are the log's
   text: the replay resolves an unmatched logged hit's name when it deals the hit, and `HealthRecorder` resolves a logged
   incoming hit's name through `RecentTallyNames`, a cache of 64 recent name instances (ADR 0395).
 

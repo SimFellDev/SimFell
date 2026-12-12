@@ -52,6 +52,6 @@ public partial class HeartSplitter : GundeAbility
         if (damage <= 0.0) return;
         Exsanguinated?.Invoke(ctx, target, damage, crit);
         ctx.ApplyDamage(Owner, target, damage, LogIds.Effect(ExsanguinateEffectId), ExsanguinateTallyName, canCrit: false, 0.0, 1.0,
-            abilityGroup: Name);
+            abilityGroup: TallyName);
     }
 }

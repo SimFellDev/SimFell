@@ -13,6 +13,10 @@ public sealed record EnemyGroup(
     double? DiesSeconds = null,
     int? CreatureId = null)
 {
+    public string Name { get; init { field = value; TallyName = TallyName.Of(value); } } = Name;
+
+    internal TallyName TallyName { get; private init; } = TallyName.Of(Name);
+
     public double? Health => HitPoints ?? Creature?.BaseHealth;
 
     public double Spirit => SpiritPoints ?? Creature?.SpiritPoints ?? 0;

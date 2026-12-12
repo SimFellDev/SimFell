@@ -7,7 +7,12 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 {
     public static readonly FightOptions Default = new();
 
-    public IReadOnlyList<PartyMemberSpec> Party { get; init; } = [];
+    public IReadOnlyList<PartyMemberSpec> Party { get; init { field = value; PartyRecords = RecordsOf(value); } } = [];
+
+    internal IReadOnlyList<GameHeroRecord?> PartyRecords { get; private init; } = [];
+
+    private static IReadOnlyList<GameHeroRecord?> RecordsOf(IReadOnlyList<PartyMemberSpec> party) =>
+        [.. party.Select(member => Import.GameHeroData.ByName(member.Hero))];
 
     public bool Deaths { get; init; } = true;
 

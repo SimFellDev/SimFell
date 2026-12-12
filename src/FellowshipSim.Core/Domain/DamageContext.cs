@@ -11,7 +11,7 @@ public readonly record struct DamageContext(
     SimTime Timestamp,
     SimulationContext? SimContext = null,
     double CritChance = -1,
-    string? AbilityGroup = null
+    TallyName? AbilityGroup = null
 );
 
 public delegate void DamageDealtHandler(in DamageContext hit);

@@ -22,7 +22,7 @@ public partial class Oathshatter : Talent
             foreach (var enemy in others)
             {
                 ctx.ApplyDamage(hero, enemy, damage * Constants.AoeDamageScaler * falloff, id, HeartSplitter.ExsanguinateTallyName, canCrit: false, 0.0, 1.0,
-                    abilityGroup: heartSplitter.Name);
+                    abilityGroup: heartSplitter.TallyName);
             }
         };
     }
