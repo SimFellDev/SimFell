@@ -12,17 +12,15 @@ public class HealerPartyTests
 {
     private static readonly DamageTakenShares Shares = new(0.1, 0.2, 0.3);
 
-    private readonly record struct HealerFightSetup(SimulationContext Ctx, EnemyTarget Enemy);
-
     private readonly record struct PullLook(double At, double TankShare, bool ArcherDead);
 
     private readonly record struct RevivalLook(double At, bool AllAlive, bool AllFull, double Spirit);
 
-    private static HealerFightSetup HealerFight()
+    private static EnemyFightSetup HealerFight()
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }));
         ctx.MakeParty([new("Tanky", Role.Tank, "Xavian", 500, 900, Shares), new("Archer", Role.Dps, "Elarion", 450, 539)]);
-        return new HealerFightSetup(ctx, ctx.AddEnemy(1, 1, "Imp", maxHealth: 1_000_000));
+        return new EnemyFightSetup(ctx, ctx.AddEnemy(1, 1, "Imp", maxHealth: 1_000_000));
     }
 
     private static IncomingHit Hit(EnemyTarget enemy, EffectCalculationPreset preset, DamageSchool school, double amount) =>

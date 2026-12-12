@@ -10,13 +10,11 @@ public class HealerSimDeathTermsTests
 {
     private static readonly DamageTakenShares Shares = new(0.1, 0.2, 0.3);
 
-    private readonly record struct HealerFightSetup(SimulationContext Ctx, EnemyTarget Enemy);
-
-    private static HealerFightSetup HealerFight(string tankHero = "Xavian")
+    private static EnemyFightSetup HealerFight(string tankHero = "Xavian")
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }));
         ctx.MakeParty([new("Tanky", Role.Tank, tankHero, 500, 900, Shares), new("Archer", Role.Dps, "Elarion", 450, 539, OwnDamageTaken: DpsMemberDamageTaken.For("Elarion"))]);
-        return new HealerFightSetup(ctx, ctx.AddEnemy(1, 1, "Imp", maxHealth: 1_000_000));
+        return new EnemyFightSetup(ctx, ctx.AddEnemy(1, 1, "Imp", maxHealth: 1_000_000));
     }
 
     private static IncomingHit Magic(EnemyTarget enemy) => new(enemy, 5, "Strike", 1000, DamageSchool.Magic, EffectCalculationPresets.EnemyMagicalDirect.Flags);

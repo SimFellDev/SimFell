@@ -17,8 +17,6 @@ public class SylvieTests
 
     private readonly record struct SylvieFight(SimulationContext Ctx, Sylvie Hero, ScriptedHeals Script);
 
-    private readonly record struct RecordedHeal(int Id, double Raw, PartyMember Member, double Time);
-
     private static SylvieFight Fight(params int[] talents) => Fight(talents, []);
 
     private static SylvieFight Fight(int[] talents, int[] legendaries,

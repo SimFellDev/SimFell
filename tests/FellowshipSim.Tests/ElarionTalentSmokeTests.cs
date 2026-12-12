@@ -12,8 +12,6 @@ namespace FellowshipSim.Tests;
 
 public class ElarionTalentSmokeTests(ITestOutputHelper output)
 {
-    private readonly record struct SmokeRun(MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained);
-
     private const string Apl = """
         actions+=/shoot
         actions+=/event_horizon
@@ -130,7 +128,7 @@ public class ElarionTalentSmokeTests(ITestOutputHelper output)
         };
     }
 
-    private static SmokeRun Run(IEnumerable<int> talentIds, int targets,
+    private static TalentSmokeRun Run(IEnumerable<int> talentIds, int targets,
         int iterations = 10, int? legendaryItemId = null)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
@@ -147,6 +145,6 @@ public class ElarionTalentSmokeTests(ITestOutputHelper output)
         };
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
-        return new SmokeRun(result, hero, gained);
+        return new TalentSmokeRun(result, hero, gained);
     }
 }

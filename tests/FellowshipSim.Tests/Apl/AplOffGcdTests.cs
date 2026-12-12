@@ -8,8 +8,6 @@ namespace FellowshipSim.Tests.Apl;
 
 public class AplOffGcdTests
 {
-    private readonly record struct CastAt(string Name, double Time);
-
     [Theory]
     [InlineData("ice_blitz,use_off_gcd=1", true, false)]
     [InlineData("ice_blitz,use_while_casting=1", false, true)]

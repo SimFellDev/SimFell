@@ -98,7 +98,7 @@ public static class HelenaTankFights
         var fight = root.GetProperty("fight");
         var seconds = (fight.GetProperty("endTime").GetDouble() - fight.GetProperty("startTime").GetDouble()) / 1000.0;
         var players = fight.GetProperty("friendlyPlayers").EnumerateArray().Select(p => p.GetInt32()).ToHashSet();
-        var sums = new Dictionary<int, HitTally>();
+        var sums = new Dictionary<int, UnmitigatedHitTally>();
         foreach (var logEvent in root.GetProperty("events").EnumerateArray())
         {
             if (logEvent.GetProperty("type").GetString() != "damage") continue;
@@ -106,11 +106,11 @@ public static class HelenaTankFights
             if (!logEvent.TryGetProperty("sourceID", out var sourceElement) || players.Contains(sourceElement.GetInt32())) continue;
             var ability = logEvent.TryGetProperty("abilityGameID", out var abilityElement) ? abilityElement.GetInt32() : 0;
             var row = sums.GetValueOrDefault(ability);
-            if (logEvent.TryGetProperty("unmitigatedAmount", out var unmitigatedElement) && unmitigatedElement.GetDouble() > 0) row = new(row.Sum + unmitigatedElement.GetDouble(), row.Hits + 1, row.Avoided);
-            else row = new(row.Sum, row.Hits, row.Avoided + 1);
+            if (logEvent.TryGetProperty("unmitigatedAmount", out var unmitigatedElement) && unmitigatedElement.GetDouble() > 0) row = new(row.Sum + unmitigatedElement.GetDouble(), row.Landed + 1, row.Avoided);
+            else row = new(row.Sum, row.Landed, row.Avoided + 1);
             sums[ability] = row;
         }
-        var total = sums.Values.Sum(r => r.Sum + (r.Hits > 0 ? r.Avoided * r.Sum / r.Hits : 0.0));
+        var total = sums.Values.Sum(r => r.Sum + (r.Landed > 0 ? r.Avoided * r.Sum / r.Landed : 0.0));
         return total / seconds;
     }
 
@@ -138,8 +138,6 @@ public static class HelenaTankFights
     public static CharacterBuild Build(byte[] raw, int player) => CharacterReader.FromCombatantInfo(CombatantInfo(raw, player), "Helena", "Helena");
 
     private readonly record struct SimulatorRun(MonteCarloSimulator Simulator, Dictionary<int, long> Casts);
-
-    private readonly record struct HitTally(double Sum, int Hits, int Avoided);
 
     private static SimulatorRun Simulator(CharacterBuild build, string actions)
     {

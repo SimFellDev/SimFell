@@ -191,9 +191,7 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
 
     private readonly record struct AuraGain(string Name, int Stacks);
 
-    private readonly record struct TalentRun(MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained);
-
-    private static TalentRun Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
+    private static TalentSmokeRun Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
         int[]? legendaryItemIds = null)
     {
         var hero = Import(talentIds, legendaryItemIds);

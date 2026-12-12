@@ -62,9 +62,7 @@ public class PerkEnchantTests
         Assert.Equal(24.3, rate * (helena.CooldownOf(shieldsUp).NextChargeAt - ctx.CurrentTime).TotalSeconds, 2);
     }
 
-    private readonly record struct FightRun(SimulationContext Context, EnemyTarget Enemy);
-
-    private static FightRun Fight(string hero, params int[] enchantIds)
+    private static EnemyFightSetup Fight(string hero, params int[] enchantIds)
     {
         var build = new CharacterBuild { Hero = hero, Stamina = 500, PrimaryStat = 200 };
         build.Augmentations.AddRange(enchantIds.Select(id => new BuildEntry(id)));
@@ -73,7 +71,7 @@ public class PerkEnchantTests
         var ctx = new SimulationContext(player) { Deaths = true };
         ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
         player.BeginFight(ctx);
-        return new FightRun(ctx, ctx.AddEnemy(1, 1, "Enemy"));
+        return new EnemyFightSetup(ctx, ctx.AddEnemy(1, 1, "Enemy"));
     }
 
     private static void Cast(SimulationContext ctx, Ability ability, EnemyTarget enemy)

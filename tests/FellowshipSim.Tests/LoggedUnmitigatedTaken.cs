@@ -6,9 +6,7 @@ public sealed class LoggedUnmitigatedTaken
 {
     private readonly record struct HitKey(string Member, int Ability);
 
-    private readonly record struct HitTally(double Sum, int Landed, int Avoided);
-
-    private readonly Dictionary<HitKey, HitTally> _hits = [];
+    private readonly Dictionary<HitKey, UnmitigatedHitTally> _hits = [];
 
     public void Add(string member, int ability, JsonElement damage)
     {

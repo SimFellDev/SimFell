@@ -14,8 +14,6 @@ public class VigourTests
 {
     private readonly record struct VigourFight(SimulationContext Ctx, Vigour Hero, ScriptedHeals Script);
 
-    private readonly record struct RecordedHeal(int Id, double Raw, PartyMember Member, double Time);
-
     private readonly record struct RecordedHit(int Id, double Amount, bool Crit);
 
     private static VigourFight Fight(params int[] talents) => Fight(talents, []);

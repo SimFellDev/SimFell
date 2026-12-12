@@ -12,9 +12,7 @@ public class RelicPowerAndEnchantTests
 {
     private const EffectCalculationFlags None = TestFlags.NoRoll;
 
-    private readonly record struct FightRun(SimulationContext Context, EnemyTarget Enemy);
-
-    private static FightRun Fight(double armor = 0, params int[] enchantIds)
+    private static EnemyFightSetup Fight(double armor = 0, params int[] enchantIds)
     {
         var build = new CharacterBuild { Hero = "Rime", Armor = armor, Stamina = 500 };
         build.Augmentations.AddRange(enchantIds.Select(id => new BuildEntry(id)));
@@ -24,7 +22,7 @@ public class RelicPowerAndEnchantTests
         ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
         hero.BeginFight(ctx);
         ctx.MakeParty([new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 0)]);
-        return new FightRun(ctx, ctx.AddEnemy(1, 1, "Enemy"));
+        return new EnemyFightSetup(ctx, ctx.AddEnemy(1, 1, "Enemy"));
     }
 
     private static IncomingHit Hit(EnemyTarget enemy, double amount, EffectCalculationFlags flags = None, DamageSchool school = DamageSchool.Physical) =>

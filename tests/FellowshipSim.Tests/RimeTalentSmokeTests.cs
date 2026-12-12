@@ -66,9 +66,7 @@ public class RimeTalentSmokeTests(ITestOutputHelper output)
         Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
     }
 
-    private readonly record struct TalentRun(MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained);
-
-    private static TalentRun Run(IEnumerable<int> talentIds, int targets, int iterations = 10)
+    private static TalentSmokeRun Run(IEnumerable<int> talentIds, int targets, int iterations = 10)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "rime_character.json")))!;
@@ -78,6 +76,6 @@ public class RimeTalentSmokeTests(ITestOutputHelper output)
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
-        return new TalentRun(result, hero, gained);
+        return new TalentSmokeRun(result, hero, gained);
     }
 }

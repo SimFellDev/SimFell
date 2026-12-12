@@ -110,8 +110,6 @@ public class AeonaSimTests(ITestOutputHelper output)
         File.AppendAllLines(Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp15-aeona", "sims.txt"), [line]);
     }
 
-    private readonly record struct CheckRow(string Check, double Sim, double Log, double Limit);
-
     private sealed record LogSide(JsonObject Combatant, double Seconds, double Hps, double RawHps, double Dps, double Deaths,
         Dictionary<string, double> CastsPerMinute, Dictionary<string, double> UnmitigatedTakenPerSecond, double StaggeredPerSecond,
         double StaggerTicksPerSecond, string Name)

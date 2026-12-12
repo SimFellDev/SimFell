@@ -9,9 +9,7 @@ namespace FellowshipSim.Tests;
 
 public class GemPowerTests
 {
-    private readonly record struct ArenaFight(SimulationContext Ctx, EnemyTarget Enemy);
-
-    private static ArenaFight Fight(CharacterBuild build, bool deaths = true)
+    private static EnemyFightSetup Fight(CharacterBuild build, bool deaths = true)
     {
         build.Hero = "Rime";
         build.Stamina = 500;
@@ -22,7 +20,7 @@ public class GemPowerTests
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
         hero.ResetForIteration();
         hero.BeginFight(ctx);
-        return new ArenaFight(ctx, enemy);
+        return new EnemyFightSetup(ctx, enemy);
     }
 
     private static CharacterBuild Gem(GemColor color, double power)
@@ -80,7 +78,7 @@ public class GemPowerTests
         var record = ctx.Player.Record;
         Assert.Equal(record.BaseMaxHealth(ctx.Player.Stats.Stamina * multiplier), ctx.HeroMember.Health.Max, 6);
         Assert.Equal(ctx.Player.Stats.Stamina * multiplier, ctx.Player.Stats.TotalStamina, 6);
-        Assert.True(ctx.HeroMember.Health.Max > plain.Ctx.HeroMember.Health.Max);
+        Assert.True(ctx.HeroMember.Health.Max > plain.Context.HeroMember.Health.Max);
     }
 
     [Theory]

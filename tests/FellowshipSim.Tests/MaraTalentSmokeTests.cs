@@ -374,9 +374,7 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
 
     private const string EnergyGained = "energy gained";
 
-    private readonly record struct TalentRun(MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained);
-
-    private static TalentRun Run(IEnumerable<int> talentIds, int targets,
+    private static TalentSmokeRun Run(IEnumerable<int> talentIds, int targets,
         int iterations = 10, int? legendaryItemId = null, string apl = Apl, Action<Hero>? watch = null)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(

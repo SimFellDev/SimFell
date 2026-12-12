@@ -8,8 +8,6 @@ namespace FellowshipSim.Tests;
 
 public class ArdeosGlobalCooldownTests
 {
-    private readonly record struct CastAt(string Name, double Time);
-
     [Fact]
     public void Incinerate_Starts_During_The_Global_Cooldown()
     {
