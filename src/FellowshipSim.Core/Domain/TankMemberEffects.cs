@@ -1,4 +1,3 @@
-using FellowshipSim.Core.Import;
 using GrandMelee = FellowshipSim.Core.Heroes.Helena.Abilities.GrandMelee;
 using Helena = FellowshipSim.Core.Heroes.Helena.Helena;
 using MartialCommand = FellowshipSim.Core.Heroes.Helena.Talents.MartialCommand;
@@ -15,7 +14,7 @@ public static class TankMemberEffects
 
     public static double MeanMultiplier(double multiplier, double share) => 1 - (1 - multiplier) * share;
 
-    public static TankMemberEffect? For(string hero) => GameHeroData.ByName(hero)?.Id switch
+    public static TankMemberEffect? For(GameHeroRecord? hero) => hero?.Id switch
     {
         Helena.HeroId => new(MeanMultiplier(MartialCommand.AllyMultiplierAtTopLevel, HelenaMartialCommandShare),
             MeanMultiplier(GrandMelee.Constants.FriendlyAuraIncomingMagicDamageScaler, HelenaGrandMeleeShare)),

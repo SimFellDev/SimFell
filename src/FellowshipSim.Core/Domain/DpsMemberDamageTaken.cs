@@ -4,7 +4,6 @@ using FellowshipSim.Core.Heroes.Gunde;
 using FellowshipSim.Core.Heroes.Mara;
 using FellowshipSim.Core.Heroes.Rime;
 using FellowshipSim.Core.Heroes.Tariq;
-using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Core.Domain;
 
@@ -34,7 +33,7 @@ public static class DpsMemberDamageTaken
 
     public const double TariqSustain = 0.8923;
 
-    public static double For(string hero) => GameHeroData.ByName(hero)?.Id switch
+    public static double For(GameHeroRecord? hero) => hero?.Id switch
     {
         Ardeos.HeroId => ArdeosMitigation,
         Elarion.HeroId => ElarionMitigation,
@@ -45,7 +44,7 @@ public static class DpsMemberDamageTaken
         _ => 1.0,
     };
 
-    public static double SustainFor(string hero) => GameHeroData.ByName(hero)?.Id switch
+    public static double SustainFor(GameHeroRecord? hero) => hero?.Id switch
     {
         Ardeos.HeroId => ArdeosSustain,
         Elarion.HeroId => ElarionSustain,

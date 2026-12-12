@@ -32,7 +32,7 @@ public static class PartyReader
     {
         double? sustain = member.HitCount >= MinSustainHits && member.BeforeAbsorbs > 0 && member.Answered / member.BeforeAbsorbs is >= 0 and <= 1 and var answered
             ? Math.Round(answered, ShareDigits) : null;
-        if (line.Role != Role.Tank || TankMemberShares.For(member.Hero) is not { } hero) return line with { Sustain = sustain };
+        if (line.Role != Role.Tank || TankMemberShares.For(GameHeroData.ByName(member.Hero)) is not { } hero) return line with { Sustain = sustain };
         double Share(DamageTakenClass damageClass, double fallback) => member.LandedOutside[(int)damageClass] >= MinClassHits && member.UnmitigatedOutside[(int)damageClass] > 0
             ? Math.Round(member.BeforeAbsorbsOutside[(int)damageClass] / member.UnmitigatedOutside[(int)damageClass], ShareDigits) : fallback;
         var shares = new DamageTakenShares(Share(DamageTakenClass.PhysicalAutoAttack, hero.PhysicalAutoAttack), Share(DamageTakenClass.Physical, hero.Physical), Share(DamageTakenClass.Magic, hero.Magic));

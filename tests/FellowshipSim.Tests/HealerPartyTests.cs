@@ -53,7 +53,7 @@ public class HealerPartyTests
         Assert.Equal(TankMemberShares.Meiko, PartyMemberLine.Parse("T,hero=Meiko").Resolve(1000, 800).DamageTaken);
         Assert.Equal(Shares, PartyMemberLine.Parse("T,hero=Meiko,damage_taken=0.1/0.2/0.3").Resolve(1000, 800).DamageTaken);
         Assert.Null(PartyMemberLine.Parse("H,role=healer").Resolve(1000, 800).DamageTaken);
-        Assert.All(GameHeroData.Heroes.Where(h => h.Role == Role.Tank), h => Assert.NotNull(TankMemberShares.For(h.Name)));
+        Assert.All(GameHeroData.Heroes.Where(h => h.Role == Role.Tank), h => Assert.NotNull(TankMemberShares.For(h)));
         Assert.Equal(new DamageTakenShares(0.1006, 0.1405, 0.3328), TankMemberShares.Helena);
         Assert.Equal(new DamageTakenShares(0.0766, 0.1534, 0.2376), TankMemberShares.Meiko);
         Assert.Equal(new DamageTakenShares(0.0702, 0.1942, 0.2711), TankMemberShares.Xavian);

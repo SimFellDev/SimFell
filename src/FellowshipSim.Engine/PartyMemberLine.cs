@@ -47,15 +47,15 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
         var hero = Hero ?? StandardParty.HeroOf(Role ?? PartyRole.Dps);
         var record = GameHeroData.ByName(hero) ?? throw new ArgumentException($"'{hero}' has no hero record");
         var role = Role ?? record.Role;
-        var shares = role == PartyRole.Tank ? DamageTaken ?? TankMemberShares.For(record.Name) : null;
+        var shares = role == PartyRole.Tank ? DamageTaken ?? TankMemberShares.For(record) : null;
         var sustain = Sustain ?? role switch
         {
-            PartyRole.Tank => TankMemberShares.SustainFor(record.Name),
-            PartyRole.Dps => DpsMemberDamageTaken.SustainFor(record.Name),
+            PartyRole.Tank => TankMemberShares.SustainFor(record),
+            PartyRole.Dps => DpsMemberDamageTaken.SustainFor(record),
             _ => 1.0,
         };
         return new PartyMemberSpec(Name, role, record.Name, Stamina ?? heroStamina, Armor ?? heroArmor, shares,
-            role == PartyRole.Dps ? DpsMemberDamageTaken.For(record.Name) : 1.0, sustain,
+            role == PartyRole.Dps ? DpsMemberDamageTaken.For(record) : 1.0, sustain,
             PrimaryStat ?? heroStats?.PrimaryStat ?? 0, CritRating ?? heroStats?.CritRating ?? 0, HasteRating ?? heroStats?.HasteRating ?? 0,
             ExpertiseRating ?? heroStats?.ExpertiseRating ?? 0, SpiritRating ?? heroStats?.SpiritRating ?? 0);
     }

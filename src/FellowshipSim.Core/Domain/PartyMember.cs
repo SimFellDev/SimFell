@@ -10,7 +10,7 @@ public sealed class PartyMember
         Record = record;
         TakesDamage = takesDamage;
         Health = new Health(this);
-        AllyEffects = actor is not Hero && takesDamage && spec.Role == Role.Tank ? TankMemberEffects.For(spec.Hero) : null;
+        AllyEffects = actor is not Hero && takesDamage && spec.Role == Role.Tank ? TankMemberEffects.For(record) : null;
         OwnDamageTaken = actor is not Hero && takesDamage ? spec.OwnDamageTaken : 1.0;
         Sustain = actor is not Hero && takesDamage ? spec.Sustain : 1.0;
     }

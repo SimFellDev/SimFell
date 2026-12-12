@@ -13,7 +13,7 @@ public class HealerSimDeathTermsTests
     private static EnemyFightSetup HealerFight(string tankHero = "Xavian")
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }));
-        ctx.MakeParty([new("Tanky", Role.Tank, tankHero, 500, 900, Shares), new("Archer", Role.Dps, "Elarion", 450, 539, OwnDamageTaken: DpsMemberDamageTaken.For("Elarion"))]);
+        ctx.MakeParty([new("Tanky", Role.Tank, tankHero, 500, 900, Shares), new("Archer", Role.Dps, "Elarion", 450, 539, OwnDamageTaken: DpsMemberDamageTaken.For(GameHeroData.ByName("Elarion")))]);
         return new EnemyFightSetup(ctx, ctx.AddEnemy(1, 1, "Imp", maxHealth: 1_000_000));
     }
 
@@ -24,24 +24,24 @@ public class HealerSimDeathTermsTests
     [Fact]
     public void A_Dps_Members_Mitigation_And_Sustain_Are_Their_Numbers()
     {
-        Assert.Equal(0.7220, DpsMemberDamageTaken.For("Ardeos"), 12);
-        Assert.Equal(0.6069, DpsMemberDamageTaken.For("elarion"), 12);
-        Assert.Equal(0.7143, DpsMemberDamageTaken.For("Gunde"), 12);
-        Assert.Equal(0.6225, DpsMemberDamageTaken.For("Mara"), 12);
-        Assert.Equal(0.6034, DpsMemberDamageTaken.For("Rime"), 12);
-        Assert.Equal(0.5433, DpsMemberDamageTaken.For("Tariq"), 12);
-        Assert.Equal(1, DpsMemberDamageTaken.For("Helena"));
+        Assert.Equal(0.7220, DpsMemberDamageTaken.For(GameHeroData.ByName("Ardeos")), 12);
+        Assert.Equal(0.6069, DpsMemberDamageTaken.For(GameHeroData.ByName("elarion")), 12);
+        Assert.Equal(0.7143, DpsMemberDamageTaken.For(GameHeroData.ByName("Gunde")), 12);
+        Assert.Equal(0.6225, DpsMemberDamageTaken.For(GameHeroData.ByName("Mara")), 12);
+        Assert.Equal(0.6034, DpsMemberDamageTaken.For(GameHeroData.ByName("Rime")), 12);
+        Assert.Equal(0.5433, DpsMemberDamageTaken.For(GameHeroData.ByName("Tariq")), 12);
+        Assert.Equal(1, DpsMemberDamageTaken.For(GameHeroData.ByName("Helena")));
         Assert.Equal([0.8424, 0.8835, 0.8769, 0.8608, 0.8470, 0.8923],
-            new[] { "Ardeos", "Elarion", "Gunde", "Mara", "Rime", "Tariq" }.Select(DpsMemberDamageTaken.SustainFor));
-        Assert.Equal([0.6245, 0.7611, 0.4279], new[] { "Helena", "Meiko", "Xavian" }.Select(TankMemberShares.SustainFor));
-        Assert.Equal(DpsMemberDamageTaken.For("Elarion"), PartyMemberLine.Parse("A,hero=Elarion").Resolve(500, 500).OwnDamageTaken);
+            new[] { "Ardeos", "Elarion", "Gunde", "Mara", "Rime", "Tariq" }.Select(name => DpsMemberDamageTaken.SustainFor(GameHeroData.ByName(name))));
+        Assert.Equal([0.6245, 0.7611, 0.4279], new[] { "Helena", "Meiko", "Xavian" }.Select(name => TankMemberShares.SustainFor(GameHeroData.ByName(name))));
+        Assert.Equal(DpsMemberDamageTaken.For(GameHeroData.ByName("Elarion")), PartyMemberLine.Parse("A,hero=Elarion").Resolve(500, 500).OwnDamageTaken);
         Assert.Equal(0.8835, PartyMemberLine.Parse("A,hero=Elarion").Resolve(500, 500).Sustain);
         Assert.Equal(0.6245, PartyMemberLine.Parse("T,hero=Helena").Resolve(500, 500).Sustain);
         Assert.Equal(0.5, PartyMemberLine.Parse("T,hero=Helena,sustain=0.5").Resolve(500, 500).Sustain);
         Assert.Equal(1.0, PartyMemberLine.Parse("H,role=healer").Resolve(500, 500).Sustain);
         Assert.Equal(1.0, PartyMemberLine.Parse("T,hero=Helena").Resolve(500, 500).OwnDamageTaken);
         Assert.Equal(1.0, PartyMemberLine.Parse("H,role=healer").Resolve(500, 500).OwnDamageTaken);
-        Assert.All(GameHeroData.Heroes.Where(h => h.Role == Role.Dps), h => Assert.NotEqual(1, DpsMemberDamageTaken.For(h.Name)));
+        Assert.All(GameHeroData.Heroes.Where(h => h.Role == Role.Dps), h => Assert.NotEqual(1, DpsMemberDamageTaken.For(h)));
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class HealerSimDeathTermsTests
     public void A_Dps_Member_In_Another_Heros_Sim_Takes_No_Share()
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Rime" }));
-        ctx.MakeParty([new("Archer", Role.Dps, "Elarion", 450, 539, OwnDamageTaken: DpsMemberDamageTaken.For("Elarion"))]);
+        ctx.MakeParty([new("Archer", Role.Dps, "Elarion", 450, 539, OwnDamageTaken: DpsMemberDamageTaken.For(GameHeroData.ByName("Elarion")))]);
 
         Assert.False(ctx.Party[1].TakesDamage);
         Assert.Equal(1.0, ctx.Party[1].OwnDamageTaken);
@@ -89,11 +89,11 @@ public class HealerSimDeathTermsTests
     [Fact]
     public void A_Helena_Members_Auras_Scale_The_Other_Members_Hits_While_It_Lives()
     {
-        var effect = TankMemberEffects.For("Helena")!;
+        var effect = TankMemberEffects.For(GameHeroData.ByName("Helena"))!;
         Assert.Equal(0.93436, effect.AllyDamageTaken, 5);
         Assert.Equal(0.98874, effect.AllyMagicDamageTaken, 5);
-        Assert.Equal(1.0, TankMemberEffects.For("Meiko")!.AllyDamageTaken);
-        Assert.Equal(1.0, TankMemberEffects.For("Xavian")!.AllyMagicDamageTaken);
+        Assert.Equal(1.0, TankMemberEffects.For(GameHeroData.ByName("Meiko"))!.AllyDamageTaken);
+        Assert.Equal(1.0, TankMemberEffects.For(GameHeroData.ByName("Xavian"))!.AllyMagicDamageTaken);
 
         var (ctx, enemy) = HealerFight("Helena");
         var physical = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 5, "Strike", 1000, DamageSchool.Physical, TestFlags.NoRoll));

@@ -287,7 +287,7 @@ public class DamagePatternTests(ITestOutputHelper output)
     [Fact]
     public void A_Dps_Members_Hit_Takes_Its_Own_Share_And_Its_Armor_Once()
     {
-        var share = DpsMemberDamageTaken.For("Elarion");
+        var share = DpsMemberDamageTaken.For(GameHeroData.ByName("Elarion"));
         var party = new PartyMemberSpec[] { new("Archer", Role.Dps, "Elarion", 450, 539, OwnDamageTaken: share) };
         var taken = Fights(Of(Kind("physical", IncomingHitTarget.NotTank, preset: "EnemyPhysicalArea", school: DamageSchool.Physical),
             Kind("magic", IncomingHitTarget.NotTank)), 1, 3, Vigour, party, setup: ctx => ctx.HeroMember.Health.Restore(0, ctx));
@@ -305,7 +305,7 @@ public class DamagePatternTests(ITestOutputHelper output)
     [Fact]
     public void A_Healer_Member_And_A_Helena_Members_Auras_Act_Once()
     {
-        var effect = TankMemberEffects.For("Helena")!;
+        var effect = TankMemberEffects.For(GameHeroData.ByName("Helena"))!;
         var party = new PartyMemberSpec[] { new("Tanky", Role.Tank, "Helena", 600, 700, new DamageTakenShares(0.1, 0.2, 0.3)), new("Mender", Role.Healer, "Vigour", 450, 300) };
         var taken = Fights(Of(Kind("magic", IncomingHitTarget.All)), 1, 3, Vigour, party);
         var raw = 100 * D47;

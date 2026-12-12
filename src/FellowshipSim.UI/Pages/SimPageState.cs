@@ -214,7 +214,7 @@ public sealed class SimPageState
 
     public static Role MemberRole(PartyMemberLine member) => member.Role ?? RoleOf(MemberHero(member));
 
-    public static DamageTakenShares? MemberShares(PartyMemberLine member) => member.DamageTaken ?? TankMemberShares.For(MemberHero(member));
+    public static DamageTakenShares? MemberShares(PartyMemberLine member) => member.DamageTaken ?? TankMemberShares.For(GameHeroData.ByName(MemberHero(member)));
 
     public void SetMember(int index, PartyMemberLine member)
     {
