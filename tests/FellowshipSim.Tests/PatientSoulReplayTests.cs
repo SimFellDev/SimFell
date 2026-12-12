@@ -41,7 +41,7 @@ public class PatientSoulReplayTests
         Assert.Equal(1002149, standing.LogId);
         Assert.Equal(1002150, persisting.LogId);
         foreach (var aura in new[] { standing, persisting })
-            Assert.Contains(aura.Modifiers, m => m.Type == StatType.MaxHealth && m.Op == ModifierOp.MultiplyCompound && m.Value == 1.05);
+            Assert.Contains(aura.Modifiers, m => m.Type == StatType.MaxHealth && m.Operation == ModifierOp.MultiplyCompound && m.Value == 1.05);
     }
 
     [Fact]

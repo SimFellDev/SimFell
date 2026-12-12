@@ -46,7 +46,7 @@ public enum ModifierOp
     MultiplyCompound,
 }
 
-public readonly record struct StatModifier(StatType Type, double Value, ModifierOp Op = ModifierOp.Additive)
+public readonly record struct StatModifier(StatType Type, double Value, ModifierOp Operation = ModifierOp.Additive)
 {
     public static StatModifier Add(StatType type, double value) => new(type, value, ModifierOp.Additive);
     public static StatModifier Increased(StatType type, double multiplier) => new(type, multiplier, ModifierOp.MultiplyAdditive);
@@ -62,7 +62,7 @@ public struct ModifierFold
 
     public void Accept(in StatModifier mod, int stacks)
     {
-        switch (mod.Op)
+        switch (mod.Operation)
         {
             case ModifierOp.Additive:
                 _add += mod.Value * stacks;

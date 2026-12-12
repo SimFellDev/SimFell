@@ -272,7 +272,7 @@ public class AplEditorTests
         Assert.Equal(actions, AplDocument.Parse(written!));
 
         var variables = AplParser.ParseScript(written!).Actions.Select(a => a.Variable!).ToList();
-        Assert.Equal([AplVariableOp.Set, AplVariableOp.Add, AplVariableOp.Reset, AplVariableOp.Set], variables.Select(v => v.Op));
+        Assert.Equal([AplVariableOp.Set, AplVariableOp.Add, AplVariableOp.Reset, AplVariableOp.Set], variables.Select(v => v.Operation));
         Assert.Equal([2, 0, 0, 0], variables.Select(v => v.Default));
     }
 

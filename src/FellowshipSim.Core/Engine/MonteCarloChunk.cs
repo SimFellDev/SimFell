@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace FellowshipSim.Core.Engine;
 
 public sealed class MonteCarloChunk
@@ -6,7 +8,8 @@ public sealed class MonteCarloChunk
 
     public long Count { get; init; }
     public double Mean { get; init; }
-    public double M2 { get; init; }
+    [JsonPropertyName("m2")]
+    public double SquaredDeviations { get; init; }
     public double Min { get; init; }
     public double Max { get; init; }
 

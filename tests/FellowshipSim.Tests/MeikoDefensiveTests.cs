@@ -86,7 +86,7 @@ public class MeikoDefensiveTests
         meiko.GetAbility<StoneShield>()!.Execute(ctx, enemy);
         Assert.True(meiko.Auras.HasAura(ResonanceOfEarth.Buff, ctx.CurrentTime));
         Assert.Equal(8.0, ResonanceOfEarth.Buff.Duration.TotalSeconds, 9);
-        Assert.Contains(ResonanceOfEarth.Buff.Modifiers, m => m is { Type: StatType.IncomingDamageMultiplier, Value: 0.8, Op: ModifierOp.MultiplyCompound });
+        Assert.Contains(ResonanceOfEarth.Buff.Modifiers, m => m is { Type: StatType.IncomingDamageMultiplier, Value: 0.8, Operation: ModifierOp.MultiplyCompound });
     }
 
     [Fact]

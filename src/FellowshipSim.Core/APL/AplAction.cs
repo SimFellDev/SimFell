@@ -146,7 +146,7 @@ public enum AplVariableOp
     Reset,
 }
 
-public sealed record AplVariable(string Name, AplVariableOp Op, IAplExpression? Value, double Default)
+public sealed record AplVariable(string Name, AplVariableOp Operation, IAplExpression? Value, double Default)
 {
     public const string ActionName = "variable";
     public const string NameKey = "name";
@@ -164,5 +164,5 @@ public sealed record AplVariable(string Name, AplVariableOp Op, IAplExpression? 
     };
 
     public override string ToString() =>
-        $"{NameKey}={Name}" + (Value != null ? $",{ValueKey}={Value}" : "") + $",{OpKey}={Op.ToString().ToLowerInvariant()}";
+        $"{NameKey}={Name}" + (Value != null ? $",{ValueKey}={Value}" : "") + $",{OpKey}={Operation.ToString().ToLowerInvariant()}";
 }

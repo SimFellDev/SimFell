@@ -470,7 +470,7 @@ public class MonteCarloSimulator
             Index = index,
             Count = Count,
             Mean = Mean,
-            M2 = SquaredDeviations,
+            SquaredDeviations = SquaredDeviations,
             Min = Min,
             Max = Max,
             DamageSum = DamageSum,
@@ -488,7 +488,7 @@ public class MonteCarloSimulator
             {
                 Count = chunk.Count,
                 Mean = chunk.Mean,
-                SquaredDeviations = chunk.M2,
+                SquaredDeviations = chunk.SquaredDeviations,
                 Min = chunk.Min,
                 Max = chunk.Max,
                 DamageSum = chunk.DamageSum,

@@ -255,7 +255,7 @@ internal static class FindingsSection
                 writer.WriteStringValue(name);
                 writer.WriteNumberValue(logId);
                 writer.WriteStartArray();
-                foreach (var modifier in modifiers) writer.WriteStringValue($"{modifier.Type} {modifier.Op} {modifier.Value.ToString("0.####", CultureInfo.InvariantCulture)}");
+                foreach (var modifier in modifiers) writer.WriteStringValue($"{modifier.Type} {modifier.Operation} {modifier.Value.ToString("0.####", CultureInfo.InvariantCulture)}");
                 writer.WriteEndArray();
                 writer.WriteEndArray();
             }

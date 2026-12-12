@@ -8,7 +8,7 @@
     }
     @if (ActionListModel.IsVariableAction(Action) && Action.Variable is { } variable && !string.IsNullOrWhiteSpace(variable.Name))
     {
-        RenderClause(__builder, variable.Op.ToString().ToLowerInvariant(), variable.Name.Trim(), variable.Op == AplVariableOp.Reset ? null : _value);
+        RenderClause(__builder, variable.Operation.ToString().ToLowerInvariant(), variable.Name.Trim(), variable.Operation == AplVariableOp.Reset ? null : _value);
     }
     @if (!string.IsNullOrWhiteSpace(_condition.Text))
     {

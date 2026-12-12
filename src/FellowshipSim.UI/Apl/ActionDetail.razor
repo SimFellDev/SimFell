@@ -48,15 +48,15 @@
         </div>
 
         <label for="@($"{Id}-op")">Op</label>
-        <select id="@($"{Id}-op")" value="@Variable.Op.ToString()" @onchange="e => ChangeOp((string?)e.Value)">
+        <select id="@($"{Id}-op")" value="@Variable.Operation.ToString()" @onchange="e => ChangeOp((string?)e.Value)">
             @foreach (var operation in Enum.GetValues<AplVariableOp>())
             {
                 <option @key="operation" value="@operation.ToString()">@ActionListModel.VariableOpName(operation)</option>
             }
         </select>
 
-        <label hidden="@(Variable.Op == AplVariableOp.Reset)">Value</label>
-        <div hidden="@(Variable.Op == AplVariableOp.Reset)">
+        <label hidden="@(Variable.Operation == AplVariableOp.Reset)">Value</label>
+        <div hidden="@(Variable.Operation == AplVariableOp.Reset)">
             <ConditionField Vocabulary="Vocabulary" Value="@Variable.Value" Label="Value" Lead=""
                             Placeholder="@($"Example: {Vocabulary.Resources.FirstOrDefault()?.Slug ?? "active_enemies"} + 1")"
                             OnChange="value => ChangeVariable(v => v with { Value = value })" />
@@ -259,7 +259,7 @@
     private void ChangeOp(string? value)
     {
         var operation = Enum.TryParse<AplVariableOp>(value, out var parsed) ? parsed : AplVariableOp.Set;
-        ChangeVariable(v => v with { Op = operation });
+        ChangeVariable(v => v with { Operation = operation });
     }
 
     private void ChangeDefault(string? value) =>

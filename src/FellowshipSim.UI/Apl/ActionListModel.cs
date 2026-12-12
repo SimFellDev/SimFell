@@ -46,7 +46,7 @@ public static partial class ActionListModel
         if (IsVariableAction(action))
         {
             var variable = action.Variable ?? new AplDocumentVariable("");
-            return $"{VariableOpName(variable.Op)} variable: {(string.IsNullOrWhiteSpace(variable.Name) ? "name it" : variable.Name.Trim())}";
+            return $"{VariableOpName(variable.Operation)} variable: {(string.IsNullOrWhiteSpace(variable.Name) ? "name it" : variable.Name.Trim())}";
         }
         if (IsSwitchTargetAction(action)) return AplSwitchTarget.Label;
         var name = AbilityName(vocabulary, action.Ability);

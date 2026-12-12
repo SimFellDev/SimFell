@@ -63,7 +63,7 @@ public partial class BurstingIce : RimeAbility
             var mods = WintersEmbrace.Modifiers;
             for (var i = 0; i < mods.Count; i++)
             {
-                if (mods[i].Type == StatType.DamageScale && mods[i].Op == ModifierOp.MultiplyCompound) scale /= mods[i].Value;
+                if (mods[i].Type == StatType.DamageScale && mods[i].Operation == ModifierOp.MultiplyCompound) scale /= mods[i].Value;
             }
         }
         return scale;

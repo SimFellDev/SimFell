@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json.Serialization;
 using Superpower;
 
 namespace FellowshipSim.Core.APL;
@@ -18,7 +19,7 @@ public sealed record AplDocumentAction(
     string? InterruptIf = null,
     bool InterruptImmediate = false);
 
-public sealed record AplDocumentVariable(string Name, AplVariableOp Op = AplVariableOp.Set, string? Value = null, double Default = 0);
+public sealed record AplDocumentVariable(string Name, [property: JsonPropertyName("op")] AplVariableOp Operation = AplVariableOp.Set, string? Value = null, double Default = 0);
 
 public sealed record AplDocumentError(int Action, string Field, string Message);
 
@@ -201,14 +202,14 @@ public static class AplDocument
             yield return new AplArgument(AplVariable.NameKey, new Expressions.PropertyExpression(variable.Name));
         }
         if (variable == null) yield break;
-        if (variable.Op != AplVariableOp.Reset)
+        if (variable.Operation != AplVariableOp.Reset)
         {
             if (string.IsNullOrWhiteSpace(variable.Value)) errors.Add(new AplDocumentError(action, ValueField, "Enter the variable's value."));
             else if (ParseField(action, ValueField, variable.Value, errors) is { } value) yield return new AplArgument(AplVariable.ValueKey, value);
         }
-        if (variable.Op != AplVariableOp.Set)
+        if (variable.Operation != AplVariableOp.Set)
         {
-            yield return new AplArgument(AplVariable.OpKey, new Expressions.PropertyExpression(variable.Op.ToString().ToLowerInvariant()));
+            yield return new AplArgument(AplVariable.OpKey, new Expressions.PropertyExpression(variable.Operation.ToString().ToLowerInvariant()));
         }
         if (variable.Default != 0) yield return new AplArgument(AplVariable.DefaultKey, new Expressions.ConstantExpression(variable.Default));
     }

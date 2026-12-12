@@ -257,7 +257,7 @@ public sealed class ReplayVerifier
         step.EngineHaste = _hero.GetHaste(ctx.CurrentTime);
         step.HasteSources = _hero.Auras.Active(ctx.CurrentTime)
             .SelectMany(a => a.Modifiers.Where(m => m.Type is StatType.Haste or StatType.HasteRating)
-                .Select(m => $"{a.Name} x{a.Stacks}: {m.Type} {m.Op} {m.Value:0.####}"))
+                .Select(m => $"{a.Name} x{a.Stacks}: {m.Type} {m.Operation} {m.Value:0.####}"))
             .ToList();
     }
 

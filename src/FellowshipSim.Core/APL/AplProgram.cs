@@ -131,7 +131,7 @@ public sealed class AplProgram
             var slot = variables.Slot(variable.Name);
             slot.Default = variable.Default;
             var value = variable.Value == null ? null : BoundExpression.Bind(variable.Value, hero, variables);
-            return new BoundAplVariable(slot, variable.Op, value, condition);
+            return new BoundAplVariable(slot, variable.Operation, value, condition);
         }
         if (action.ListAction is { } listAction)
         {

@@ -412,7 +412,7 @@ public static class ReplayFindingsDocument
         if (aura.SecondsLeft is { } left) text.Append(CultureInfo.InvariantCulture, $" {left:0.0}s");
         if (aura.Modifiers.Count > 0)
         {
-            text.Append(": ").AppendJoin(", ", aura.Modifiers.Select(m => string.Create(CultureInfo.InvariantCulture, $"{m.Type} {m.Op} {m.Value:0.####}")));
+            text.Append(": ").AppendJoin(", ", aura.Modifiers.Select(m => string.Create(CultureInfo.InvariantCulture, $"{m.Type} {m.Operation} {m.Value:0.####}")));
         }
         return text.ToString();
     }

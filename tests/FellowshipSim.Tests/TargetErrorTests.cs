@@ -41,7 +41,7 @@ public class TargetErrorTests
         var merged = new DpsMoments();
         for (var i = 0; i < chunks.Count; i++)
         {
-            merged = merged.Merge(new DpsMoments(chunks[i].Count, chunks[i].Mean, chunks[i].M2));
+            merged = merged.Merge(new DpsMoments(chunks[i].Count, chunks[i].Mean, chunks[i].SquaredDeviations));
             if (merged.Reached(Target)) return i + 1;
         }
         return chunks.Count;
@@ -87,7 +87,7 @@ public class TargetErrorTests
         var chunks = AllChunks();
         var settings = new SimSettings(MostFights, 60, FirstSeed: 3, LengthVariance: 0.2, TargetError: Target);
         var progress = new SimChunkProgress(settings);
-        foreach (var chunk in chunks.AsEnumerable().Reverse()) progress.Add(chunk.Index, new DpsMoments(chunk.Count, chunk.Mean, chunk.M2));
+        foreach (var chunk in chunks.AsEnumerable().Reverse()) progress.Add(chunk.Index, new DpsMoments(chunk.Count, chunk.Mean, chunk.SquaredDeviations));
         Assert.Equal(ChunksReaching(chunks), progress.ResultChunks);
         Assert.True(progress.Progress.Fraction == 1);
     }
@@ -104,7 +104,7 @@ public class TargetErrorTests
             var chunk = Simulator().RunChunk(chunks.Count, Duration, most, firstSeed: 3, fight: Fight, targetError: Target);
             Assert.Equal(DpsMoments.TargetErrorMinimumFights, chunk.Count);
             chunks.Add(chunk);
-            merged = merged.Merge(new DpsMoments(chunk.Count, chunk.Mean, chunk.M2));
+            merged = merged.Merge(new DpsMoments(chunk.Count, chunk.Mean, chunk.SquaredDeviations));
         }
         var whole = Simulator().Run(Duration, most, firstSeed: 3, degreeOfParallelism: 4, fight: Fight, targetError: Target);
         var combined = MonteCarloSimulator.Combine(chunks, Duration, most, targetError: Target);

@@ -135,7 +135,7 @@ public abstract class Gem
         if (before != _baseNodes) NodesChanged(_hero, before, null);
     }
 
-    private static StatModifier Inverse(StatModifier modifier) => modifier.Op switch
+    private static StatModifier Inverse(StatModifier modifier) => modifier.Operation switch
     {
         ModifierOp.Additive => modifier with { Value = -modifier.Value },
         ModifierOp.MultiplyAdditive => modifier with { Value = MultiplyAdditiveInverseSum - modifier.Value },
