@@ -17,7 +17,7 @@ public sealed partial class Elarion : Hero
     public const int RefundNearbyMarkStacks = 2;
     public const int RefundNearbyEnemies = 2;
 
-    public const string RefundMarkTargetProcKey = "lunarlight_mark_refund_target";
+    public static readonly ProcKey RefundMarkTargetProcKey = ProcKey.Of("lunarlight_mark_refund_target");
 
     public static readonly TalentSlot[] TalentTree = TalentSlot.Tree(
         TalentSlot.InRow(1, 2,    FocusedExpanse.TalentId,     PiercingSeekers.TalentId,      ResurgentWinds.TalentId),

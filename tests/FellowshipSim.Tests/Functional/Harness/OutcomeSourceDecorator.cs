@@ -7,7 +7,7 @@ public abstract class OutcomeSourceDecorator(IOutcomeSource inner) : IOutcomeSou
 {
     protected IOutcomeSource Inner { get; } = inner;
 
-    public virtual bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) =>
+    public virtual bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) =>
         Inner.RollProc(procKey, chance, ctx, target);
 
     public virtual IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) =>

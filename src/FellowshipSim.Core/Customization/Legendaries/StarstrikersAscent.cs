@@ -5,7 +5,7 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 public partial class StarstrikersAscent : Legendary
 {
-    public const string ProcKey = "starstrikers_ascent";
+    public static readonly ProcKey ProcKey = ProcKey.Of("starstrikers_ascent");
 
     public override void Bind(Hero hero)
     {

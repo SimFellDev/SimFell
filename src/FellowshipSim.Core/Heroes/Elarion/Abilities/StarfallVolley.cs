@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Elarion.Abilities;
 
 public partial class StarfallVolley : ElarionAbility
 {
-    public const string ArrowProcKey = "starfall_volley_arrow";
+    public static readonly ProcKey ArrowProcKey = ProcKey.Of("starfall_volley_arrow");
 
     public double ExtraDurationSeconds { get; set; }
 

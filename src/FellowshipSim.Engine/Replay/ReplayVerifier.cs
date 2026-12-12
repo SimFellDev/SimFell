@@ -206,7 +206,7 @@ public sealed class ReplayVerifier
             $"tick count: {effect.Name}", range, reserved, EngineState.Capture(ctx, effect.Target));
     }
 
-    public void CheckProc(SimulationContext ctx, string procKey, double chance, bool procced, EnemyTarget? target)
+    public void CheckProc(SimulationContext ctx, ProcKey procKey, double chance, bool procced, EnemyTarget? target)
     {
         if (!procced || chance > 0.0) return;
         Report(ctx, IssueCategory.Procs, IssueEntity.Proc(procKey), $"Log shows '{procKey}' procced at {ctx.CurrentTime.TotalSeconds:F3} but the engine's chance was {chance:P1}",

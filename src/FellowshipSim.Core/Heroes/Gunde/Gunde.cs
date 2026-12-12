@@ -17,7 +17,7 @@ public sealed partial class Gunde : Hero
 
     public const double FeatherPickupSeconds = 0.5;
 
-    public const string FeatherProcKey = "blood_feather";
+    public static readonly ProcKey FeatherProcKey = ProcKey.Of("blood_feather");
 
     public static readonly TalentSlot[] TalentTree = TalentSlot.Tree(
         TalentSlot.InRow(1, 2,    DeathsArc.TalentId,         RavensPrecision.TalentId,    GrimHarvest.TalentId),

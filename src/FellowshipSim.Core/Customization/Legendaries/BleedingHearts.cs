@@ -8,7 +8,7 @@ public partial class BleedingHearts : Legendary
     public const double ExtraStrikeDelaySeconds = 0.23;
     public const double HighHealthThreshold = 0.8;
     public const double HighHealthCritChance = 1.0;
-    public const string ProcKey = "bleeding_hearts";
+    public static readonly ProcKey ProcKey = ProcKey.Of("bleeding_hearts");
 
     public override void Bind(Hero hero)
     {

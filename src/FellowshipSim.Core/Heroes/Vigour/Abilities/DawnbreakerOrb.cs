@@ -20,7 +20,7 @@ public partial class DawnbreakerOrb : VigourAbility
 
     public const double OutwardHitsPerEnemy = 0.885, TurnHitsPerEnemy = 0.087, ReturnHitsPerEnemy = 0.699;
 
-    public const string OrbHitProcKey = "dawnbreaker_orb_hit";
+    public static readonly ProcKey OrbHitProcKey = ProcKey.Of("dawnbreaker_orb_hit");
 
     public bool ReturnPass { get; set; }
 

@@ -9,7 +9,7 @@ public partial class EmeraldJudgement : Aspect
     public const int DamageEffectId = 93;
     public const string DamageName = "Emerald Judgement";
     public const double Coefficient = 8.0;
-    public const string ProcKey = "emerald_judgement";
+    public static readonly ProcKey ProcKey = ProcKey.Of("emerald_judgement");
     public override int Id => AspectId;
     public override string Name => AspectName;
 

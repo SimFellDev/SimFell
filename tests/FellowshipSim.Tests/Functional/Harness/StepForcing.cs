@@ -5,7 +5,7 @@ namespace FellowshipSim.Tests.Functional;
 
 public static class StepForcing
 {
-    public static ForcedProcs ForceProcs(this StepDriver driver, Func<string, bool?> force)
+    public static ForcedProcs ForceProcs(this StepDriver driver, Func<ProcKey, bool?> force)
     {
         var procs = new ForcedProcs(driver.Context.Outcomes, force);
         driver.Context.Outcomes = procs;

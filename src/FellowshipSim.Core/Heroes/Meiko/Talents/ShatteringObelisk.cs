@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Heroes.Meiko.Talents;
 
 public partial class ShatteringObelisk : Talent
 {
-    public const string ProcKey = "shattering_obelisk";
+    public static readonly ProcKey ProcKey = ProcKey.Of("shattering_obelisk");
     public const int PulseEffectId = 2261;
     public const int MaxPulses = 2;
 

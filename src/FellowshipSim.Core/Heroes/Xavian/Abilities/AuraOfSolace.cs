@@ -5,7 +5,7 @@ public partial class AuraOfSolace : XavianAbility
     public const int DamageEffectId = 2669;
     public const double PulseSeconds = 1.5;
     public const double TargetThreshold = 8;
-    public const string PulseProcKey = "aura_of_solace_pulse";
+    public static readonly ProcKey PulseProcKey = ProcKey.Of("aura_of_solace_pulse");
 
     public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, 2667,
         modifiers: StatModifier.Add(StatType.ParryChance, Constants.ParryChanceIncrease));

@@ -9,7 +9,7 @@ public partial class BurstingSwallows : Talent
     public override string Name => TalentName;
     public override int Id => TalentId;
 
-    public const string ProcKey = "bursting_swallows";
+    public static readonly ProcKey ProcKey = ProcKey.Of("bursting_swallows");
 
     public override void Bind(Hero hero)
     {

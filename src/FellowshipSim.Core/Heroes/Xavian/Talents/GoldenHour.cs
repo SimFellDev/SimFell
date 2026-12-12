@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Heroes.Xavian.Talents;
 
 public partial class GoldenHour : Talent
 {
-    public const string ProcKey = "golden_hour";
+    public static readonly ProcKey ProcKey = ProcKey.Of("golden_hour");
     public const int BuffEffectId = 2661;
     public const int OmegaStacks = 1;
 

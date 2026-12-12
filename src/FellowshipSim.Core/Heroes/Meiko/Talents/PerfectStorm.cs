@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Heroes.Meiko.Talents;
 
 public partial class PerfectStorm : Talent
 {
-    public const string ProcKey = "perfect_storm";
+    public static readonly ProcKey ProcKey = ProcKey.Of("perfect_storm");
     public const int DamageId = 2310;
 
     public override string Name => TalentName;

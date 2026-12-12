@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
 public partial class VenomousDelight : Talent
 {
-    public const string ProcKey = "venomous_delight";
+    public static readonly ProcKey ProcKey = ProcKey.Of("venomous_delight");
 
     public override string Name => TalentName;
     public override int Id => TalentId;

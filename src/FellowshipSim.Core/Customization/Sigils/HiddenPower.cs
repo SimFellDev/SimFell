@@ -7,7 +7,7 @@ public partial class HiddenPower : Sigil
     public const double StackSeconds = 60.0;
     public const int StacksNeeded = 5;
     public const double BuffSeconds = 15.0;
-    public const string ProcKey = "hidden_power";
+    public static readonly ProcKey ProcKey = ProcKey.Of("hidden_power");
 
     public static readonly AuraDef Stack = AuraDef.Effect("Hidden Power", StackEffectId, StackSeconds, StacksNeeded) with { KeepsOnDeath = true, IsProc = true };
 

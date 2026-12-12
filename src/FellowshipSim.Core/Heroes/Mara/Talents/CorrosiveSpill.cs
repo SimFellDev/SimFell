@@ -5,7 +5,7 @@ namespace FellowshipSim.Core.Heroes.Mara.Talents;
 public partial class CorrosiveSpill : Talent
 {
     public const int DamageEffectId = 2310;
-    public const string ProcKey = "corrosive_spill";
+    public static readonly ProcKey ProcKey = ProcKey.Of("corrosive_spill");
 
     public override string Name => TalentName;
     public override int Id => TalentId;

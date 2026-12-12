@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 public partial class Pyromania : ArdeosAbility
 {
-    public const string TargetProcKey = "pyromania_target";
+    public static readonly ProcKey TargetProcKey = ProcKey.Of("pyromania_target");
 
     public Pyromania(Ardeos owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {

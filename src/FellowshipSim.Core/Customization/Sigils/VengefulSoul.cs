@@ -4,7 +4,7 @@ public partial class VengefulSoul : Sigil
 {
     public const int BuffEffectId = 2163;
     public const double BuffSeconds = 8.0;
-    public const string ProcKey = "vengeful_soul";
+    public static readonly ProcKey ProcKey = ProcKey.Of("vengeful_soul");
 
     public static readonly AuraDef Buff = AuraDef.Effect("Vengeful Soul", BuffEffectId, BuffSeconds) with { IsProc = true };
 

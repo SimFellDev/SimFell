@@ -9,7 +9,7 @@ public partial class SoulfrostTorrent : Talent
     public const double DamageScaleBase = 1.0;
 
     public static double TickDamageScale(Hero hero, SimTime now) => DamageScaleBase + hero.CritChance(now);
-    public const string ProcKey = "soulfrost_torrent";
+    public static readonly ProcKey ProcKey = ProcKey.Of("soulfrost_torrent");
 
     public static readonly AuraDef Buff = AuraDef.Effect("Soulfrost Torrent", EffectId, Constants.BuffDuration) with { IsProc = true };
 

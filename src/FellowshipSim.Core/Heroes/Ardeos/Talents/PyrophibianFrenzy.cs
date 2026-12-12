@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
 public partial class PyrophibianFrenzy : Talent
 {
-    public const string ProcKey = "pyrophibian_frenzy";
+    public static readonly ProcKey ProcKey = ProcKey.Of("pyrophibian_frenzy");
     public const double FirstAttackSeconds = 1.25;
 
     public override string Name => TalentName;

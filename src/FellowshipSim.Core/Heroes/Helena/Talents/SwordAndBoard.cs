@@ -7,7 +7,7 @@ public class SwordAndBoard : Talent
     public const int TalentId = 209;
     public const string TalentName = "Sword & Board";
     public const double Chance = 0.5;
-    public const string ProcKey = "sword_and_board";
+    public static readonly ProcKey ProcKey = ProcKey.Of("sword_and_board");
 
     public override string Name => TalentName;
     public override int Id => TalentId;

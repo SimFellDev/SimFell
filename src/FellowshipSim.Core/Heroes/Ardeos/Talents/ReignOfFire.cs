@@ -6,7 +6,7 @@ public partial class ReignOfFire : Talent
 {
     public const int EffectId = 2301;
     public const int MaxStacks = 2;
-    public const string ProcKey = "reign_of_fire";
+    public static readonly ProcKey ProcKey = ProcKey.Of("reign_of_fire");
 
     public static readonly AuraDef Buff = AuraDef.Effect("Reign of Fire", EffectId, Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcBuffDuration, MaxStacks) with { IsProc = true };
 

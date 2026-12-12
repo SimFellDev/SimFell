@@ -5,7 +5,7 @@ public partial class Attack : HelenaAbility
     public const double SwingSeconds = 2.5;
 
     public const double AvoidChance = 0.09;
-    public const string AvoidedProcKey = "helena_attack_avoided";
+    public static readonly ProcKey AvoidedProcKey = ProcKey.Of("helena_attack_avoided");
 
     public Attack(Helena owner) : base(owner, AbilityId, AbilityName)
     {

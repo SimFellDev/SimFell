@@ -9,8 +9,8 @@ public partial class Avalanche : Talent
     public const double CometSpacingSeconds = 5.0 / 30.0;
     public const int CometsFromStrikingTwice = 1;
     public const int CometsFromStrikingTrice = 2;
-    public const string ProcKey = "avalanche";
-    public const string SecondProcKey = "avalanche_second";
+    public static readonly ProcKey ProcKey = ProcKey.Of("avalanche");
+    public static readonly ProcKey SecondProcKey = ProcKey.Of("avalanche_second");
 
     public override string Name => TalentName;
     public override int Id => TalentId;

@@ -3,12 +3,12 @@ namespace FellowshipSim.Core.Heroes.Elarion.Abilities;
 public sealed partial class LunarlightSalvo : Ability
 {
     public const int DamageEffectId = 1877;
-    public const string ProcKey = "lunarlight_salvo";
-    public const string KeptMarkProcKey = "lunarlight_salvo_kept_mark";
+    public static readonly ProcKey ProcKey = ProcKey.Of("lunarlight_salvo");
+    public static readonly ProcKey KeptMarkProcKey = ProcKey.Of("lunarlight_salvo_kept_mark");
 
     public const int EruptEffectId = 2832;
     public const string EruptName = "Lunarlight Salvo: Erupt";
-    public const string EruptProcKey = "lunarlight_salvo_erupt";
+    public static readonly ProcKey EruptProcKey = ProcKey.Of("lunarlight_salvo_erupt");
 
     public List<Func<int, double>> ChanceMultipliers { get; } = new();
 

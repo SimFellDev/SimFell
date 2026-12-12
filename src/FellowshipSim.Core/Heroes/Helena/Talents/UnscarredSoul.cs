@@ -5,7 +5,7 @@ namespace FellowshipSim.Core.Heroes.Helena.Talents;
 public partial class UnscarredSoul : Talent
 {
     public const int ReflectEffectId = 2340;
-    public const string ProcKey = "unscarred_soul";
+    public static readonly ProcKey ProcKey = ProcKey.Of("unscarred_soul");
 
     public override string Name => TalentName;
     public override int Id => TalentId;

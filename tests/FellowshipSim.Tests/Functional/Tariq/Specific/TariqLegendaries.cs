@@ -66,7 +66,7 @@ public class TariqLegendaries
     public void Executioners_Grin_Culling_Strike_Costs_No_Fury_And_Rolls_No_Spirit_Refund()
     {
         var fight = StepFights.Tariq(spirit: 0.2, legendaries: [ExecutionersGrin.LegsItemId]);
-        var procs = fight.ForceProcs(key => key is ExecutionersGrin.ProcKey or Hero.SpiritRefundProc ? false : null);
+        var procs = fight.ForceProcs(key => key == ExecutionersGrin.ProcKey || key == Hero.SpiritRefundProc ? false : null);
         fight.Set(Tariq.Fury, 50);
         fight.SetHealth(0.2);
         fight.Apply(ExecutionersGrin.Buff);

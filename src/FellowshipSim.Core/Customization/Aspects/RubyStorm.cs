@@ -3,7 +3,7 @@ namespace FellowshipSim.Core.Customization.Aspects;
 public partial class RubyStorm : Aspect
 {
     public const int DamageEffectId = 90;
-    public const string ProcKey = "ruby_storm";
+    public static readonly ProcKey ProcKey = ProcKey.Of("ruby_storm");
 
     public override int Id => AspectId;
     public override string Name => AspectName;

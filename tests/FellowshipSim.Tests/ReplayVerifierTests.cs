@@ -295,7 +295,7 @@ public class ReplayVerifierTests
     [InlineData(0.0, true, true)]
     public void Proc_With_Zero_Chance(double chance, bool procced, bool flagged)
     {
-        _verifier.CheckProc(_ctx, "test_proc", chance, procced, _enemy);
+        _verifier.CheckProc(_ctx, ProcKey.Of("test_proc"), chance, procced, _enemy);
         var issue = Only(IssueCategory.Procs);
         if (!flagged) { Assert.Null(issue); return; }
         AssertIssue(issue, 0, 0, 1, 1, null);

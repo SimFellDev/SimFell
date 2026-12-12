@@ -3,7 +3,7 @@ namespace FellowshipSim.Core.Heroes.Helena.Talents;
 public partial class SecondWind : Talent
 {
     public const int BuffEffectId = 1215;
-    public const string ProcKey = "second_wind";
+    public static readonly ProcKey ProcKey = ProcKey.Of("second_wind");
 
     public const double MaxHealthShare = 0.3;
 

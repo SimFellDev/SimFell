@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Heroes.Tariq.Talents;
 
 public partial class ThemBones : Talent
 {
-    public const string ProcKey = "them_bones";
+    public static readonly ProcKey ProcKey = ProcKey.Of("them_bones");
 
     public override string Name => TalentName;
     public override int Id => TalentId;

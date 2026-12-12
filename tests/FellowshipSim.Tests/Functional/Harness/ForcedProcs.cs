@@ -3,13 +3,13 @@ using FellowshipSim.Core.Engine;
 
 namespace FellowshipSim.Tests.Functional;
 
-public sealed class ForcedProcs(IOutcomeSource inner, Func<string, bool?> forceProc) : OutcomeSourceDecorator(inner)
+public sealed class ForcedProcs(IOutcomeSource inner, Func<ProcKey, bool?> forceProc) : OutcomeSourceDecorator(inner)
 {
     public List<ProcRoll> Rolls { get; } = new();
 
-    public List<double> ChancesOf(string key) => Rolls.Where(r => r.Key == key).Select(r => r.Chance).ToList();
+    public List<double> ChancesOf(ProcKey key) => Rolls.Where(r => r.Key == key).Select(r => r.Chance).ToList();
 
-    public override bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
+    public override bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
     {
         Rolls.Add(new ProcRoll(procKey, chance));
         return forceProc(procKey) ?? Inner.RollProc(procKey, chance, ctx, target);

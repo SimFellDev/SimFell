@@ -24,7 +24,7 @@ public class BadLuckProtectionTests
         var step = BadLuckProtection.StepFor(0.35);
         var procs = new Dictionary<string, int> { ["a"] = 0, ["b"] = 0 };
         var misses = new Dictionary<string, int> { ["a"] = 0, ["b"] = 0 };
-        var rolled = new Dictionary<string, BadLuckProc> { ["a"] = new("a"), ["b"] = new("b") };
+        var rolled = new Dictionary<string, BadLuckProc> { ["a"] = new(ProcKey.Of("a")), ["b"] = new(ProcKey.Of("b")) };
         const int Rolls = 20000;
         for (var i = 0; i < Rolls; i++)
         {

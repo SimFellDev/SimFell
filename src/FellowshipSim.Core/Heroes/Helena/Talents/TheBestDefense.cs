@@ -5,7 +5,7 @@ namespace FellowshipSim.Core.Heroes.Helena.Talents;
 public partial class TheBestDefense : Talent
 {
     public const int BuffEffectId = 1231;
-    public const string ProcKey = "the_best_defense";
+    public static readonly ProcKey ProcKey = ProcKey.Of("the_best_defense");
 
     public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.DamageCooldownResetDuration);
 

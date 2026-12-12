@@ -7,7 +7,7 @@ public partial class FromTheShadows : Legendary
 {
     public const int CloneComboPoints = 6;
     public const double ClonePower = 1.0;
-    public const string ProcKey = "from_the_shadows";
+    public static readonly ProcKey ProcKey = ProcKey.Of("from_the_shadows");
 
     public override void Bind(Hero hero)
     {

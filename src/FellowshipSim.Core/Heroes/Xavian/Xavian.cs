@@ -131,7 +131,7 @@ public sealed partial class Xavian : Hero
     public const int SolarisTargetThreshold = 5;
 
     public const int SolarisEffectId = 2553;
-    public const string SolarisProcKey = "solaris";
+    public static readonly ProcKey SolarisProcKey = ProcKey.Of("solaris");
     public static int SolarisLogId => LogIds.Effect(SolarisEffectId);
 
     private void DealSolaris(SimulationContext ctx, EnemyTarget? _)

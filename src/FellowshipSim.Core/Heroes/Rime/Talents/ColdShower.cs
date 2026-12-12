@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Heroes.Rime.Talents;
 
 public partial class ColdShower : Talent
 {
-    public const string ProcKey = "cold_shower";
+    public static readonly ProcKey ProcKey = ProcKey.Of("cold_shower");
 
     public const double ImpactDelaySeconds = 10.0 / 30.0;
 

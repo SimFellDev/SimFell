@@ -12,14 +12,14 @@ public class RealPpm
     public double BasePpm { get; }
     public SimTime LastProcAttemptTime { get; private set; } = SimTime.Zero;
 
-    public string ProcKey { get; }
+    public ProcKey ProcKey { get; }
 
     private readonly bool _usesHaste;
     private readonly Func<SimTime, double>? _rateScale;
     private SimTime _lastProc = SimTime.Zero;
     private bool _procced;
 
-    public RealPpm(string procKey, double basePpm, bool usesHaste = true, Func<SimTime, double>? rateScale = null)
+    public RealPpm(ProcKey procKey, double basePpm, bool usesHaste = true, Func<SimTime, double>? rateScale = null)
     {
         ProcKey = procKey;
         BasePpm = basePpm;

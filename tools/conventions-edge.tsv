@@ -11,6 +11,7 @@ src/FellowshipSim.Engine/SimProfile.cs	A sim profile's lines and setting names.
 src/FellowshipSim.Engine/IncomingHitLine.cs	A profile's incoming_hit line.
 src/FellowshipSim.Engine/PartyMemberLine.cs	A profile's party member line.
 src/FellowshipSim.Core/Engine/TallyName.cs	The one table from a tally row's name to its TallyName, the key of every tally a fight writes.
+src/FellowshipSim.Core/Engine/ProcKey.cs	The one table from a proc key's text to its ProcKey, read once at each key's declaration.
 src/FellowshipSim.Core/Engine/MonteCarloChunk.cs	A chunk's totals by name: JSON between the browser app's workers.
 src/FellowshipSim.Core/Engine/MonteCarloResult.cs	A run's result by name, for SimResult and its JSON.
 src/FellowshipSim.Engine/SimResult.cs	A sim's result: JSON between processes and browser workers.

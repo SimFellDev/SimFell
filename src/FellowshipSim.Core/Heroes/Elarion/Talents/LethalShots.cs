@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Heroes.Elarion.Talents;
 
 public partial class LethalShots : Talent
 {
-    public const string ProcKey = "lethal_shots";
+    public static readonly ProcKey ProcKey = ProcKey.Of("lethal_shots");
 
     public override string Name => TalentName;
     public override int Id => TalentId;

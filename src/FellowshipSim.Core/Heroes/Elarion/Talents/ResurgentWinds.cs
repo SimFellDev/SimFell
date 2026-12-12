@@ -6,7 +6,7 @@ public partial class ResurgentWinds : Talent
 {
     public const int BuffEffectId = 2074;
     public const int MaxStacks = 2;
-    public const string ProcKey = "resurgent_winds";
+    public static readonly ProcKey ProcKey = ProcKey.Of("resurgent_winds");
 
     public static readonly AuraDef Buff = AuraDef.Effect("Resurgent Winds", BuffEffectId, Constants.InstantNoCooldownProcDuration, MaxStacks) with { IsProc = true };
 

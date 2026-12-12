@@ -8,8 +8,8 @@ public partial class Schism : Talent
     public const int MaxStacks = 2;
     public const int SkullCrusherEffectId = 1746;
     public const int HammerStormEffectId = 1747;
-    public const string SkullCrusherProcKey = "schism_skull_crusher";
-    public const string HammerStormProcKey = "schism_hammer_storm";
+    public static readonly ProcKey SkullCrusherProcKey = ProcKey.Of("schism_skull_crusher");
+    public static readonly ProcKey HammerStormProcKey = ProcKey.Of("schism_hammer_storm");
     public static readonly BadLuckProc SkullCrusherProc = new(SkullCrusherProcKey);
     public static readonly BadLuckProc HammerStormProc = new(HammerStormProcKey);
 

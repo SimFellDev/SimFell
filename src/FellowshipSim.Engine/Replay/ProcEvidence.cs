@@ -36,7 +36,7 @@ public static class ProcEvidence
 
     private const double RiseShareOfGain = 0.7, GainSlackShare = 0.3;
 
-    public sealed record Evidence(string ProcKey, int LogId, double DelaySeconds = 0.0, double MinDelaySeconds = 0.0, int StackJump = 0,
+    public sealed record Evidence(ProcKey ProcKey, int LogId, double DelaySeconds = 0.0, double MinDelaySeconds = 0.0, int StackJump = 0,
         int FollowingHits = 0, double FollowingSpacingSeconds = 0.0, double FollowingSlackSeconds = 0.0, ResourceDef? Resource = null, double ResourceGain = 0.0,
         Func<Hero, SimTime, double>? ResourceRegen = null, Func<Hero, int, double>? ResourceSpent = null, int ResourceGainsAtOnce = 1,
         IReadOnlyList<int>? HitTypes = null, int StackLossLogId = 0, bool StackLoss = true,
@@ -158,9 +158,9 @@ public static class ProcEvidence
         new(Quickening.ProcKey, Quickening.Buff.LogId),
     ];
 
-    private static readonly Dictionary<string, Evidence> ByKey = All.ToDictionary(e => e.ProcKey);
+    private static readonly Dictionary<ProcKey, Evidence> ByKey = All.ToDictionary(e => e.ProcKey);
 
-    public static Evidence? For(string procKey) => ByKey.GetValueOrDefault(procKey);
+    public static Evidence? For(ProcKey procKey) => ByKey.GetValueOrDefault(procKey);
 
     public const double ResourceEvidenceWindowSeconds = 1.5;
 

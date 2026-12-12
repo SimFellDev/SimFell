@@ -7,7 +7,7 @@ public partial class ExecutionersGrin : Legendary
     public const int BuffEffectId = 2267;
     public const int MaxStacks = 2;
     public const double FurySpent = 30.0;
-    public const string ProcKey = "executioners_grin";
+    public static readonly ProcKey ProcKey = ProcKey.Of("executioners_grin");
 
     public static readonly AuraDef Buff = AuraDef.Effect("Executioner's Grin", BuffEffectId, Constants.BuffDuration, MaxStacks) with { IsProc = true };
 

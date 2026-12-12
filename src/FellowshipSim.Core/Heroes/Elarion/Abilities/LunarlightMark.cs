@@ -5,7 +5,7 @@ public partial class LunarlightMark : ElarionAbility
     public const int ExtraTargets = 11;
     public const int DebuffEffectId = 1876;
 
-    public const string TargetProcKey = "lunarlight_mark_target";
+    public static readonly ProcKey TargetProcKey = ProcKey.Of("lunarlight_mark_target");
 
     public static readonly AuraDef Debuff = AuraDef.Effect("Lunarlight Mark", DebuffEffectId, AbilityDuration, Constants.MaxStacks);
 

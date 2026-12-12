@@ -5,7 +5,7 @@ namespace FellowshipSim.Core.Heroes.Mara.Talents;
 public partial class SeethingBurst : Talent
 {
     public const int DamageEffectId = 3144;
-    public const string ProcKey = "seething_burst";
+    public static readonly ProcKey ProcKey = ProcKey.Of("seething_burst");
 
     public override string Name => TalentName;
     public override int Id => TalentId;

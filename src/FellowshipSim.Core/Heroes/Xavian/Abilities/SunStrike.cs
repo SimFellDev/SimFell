@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Xavian.Abilities;
 
 public partial class SunStrike : XavianAbility
 {
-    public const string ProcKey = "sun_strike_swift_reprieval";
+    public static readonly ProcKey ProcKey = ProcKey.Of("sun_strike_swift_reprieval");
 
     public const int SunstruckEffectId = 2664;
     public const double SunstruckSeconds = 30.0;

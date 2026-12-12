@@ -7,7 +7,7 @@ public partial class FocusedExpanse : Talent
     public const int BuffEffectId = 2271;
     public const double BuffSeconds = 15.0;
     public const int MaxCharges = 2;
-    public const string ProcKey = "focused_expanse";
+    public static readonly ProcKey ProcKey = ProcKey.Of("focused_expanse");
 
     public static readonly AuraDef Buff = AuraDef.Effect("Focused Expanse", BuffEffectId, BuffSeconds, MaxCharges) with { IsProc = true };
 

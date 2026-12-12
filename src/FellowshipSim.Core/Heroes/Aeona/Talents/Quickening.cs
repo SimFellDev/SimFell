@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
 public partial class Quickening : Talent
 {
-    public const string ProcKey = "aeona_quickening";
+    public static readonly ProcKey ProcKey = ProcKey.Of("aeona_quickening");
     public const int BuffEffectId = 2674;
 
     public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, maxStacks: Constants.MaxProcs) with { IsProc = true };

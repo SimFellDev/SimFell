@@ -4,8 +4,8 @@ namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
 public partial class SpontaneousCombustion : Talent
 {
-    public const string SearingBlazeProcKey = "spontaneous_combustion_searing_blaze";
-    public const string EngulfingFlamesProcKey = "spontaneous_combustion_engulfing_flames";
+    public static readonly ProcKey SearingBlazeProcKey = ProcKey.Of("spontaneous_combustion_searing_blaze");
+    public static readonly ProcKey EngulfingFlamesProcKey = ProcKey.Of("spontaneous_combustion_engulfing_flames");
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -16,6 +16,6 @@ public partial class SpontaneousCombustion : Talent
         Empower(hero.GetAbility<EngulfingFlames>()?.Dot, EngulfingFlamesProcKey);
     }
 
-    private static void Empower(DamageOverTime? dot, string procKey) =>
+    private static void Empower(DamageOverTime? dot, ProcKey procKey) =>
         dot?.TickCritChanceBonuses.Add((ctx, instance) => ctx.Outcomes.RollProc(procKey, Constants.Chance, ctx, instance.Target) ? Constants.CritChanceAdded : 0.0);
 }

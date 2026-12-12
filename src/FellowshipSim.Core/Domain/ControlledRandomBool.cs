@@ -31,7 +31,7 @@ public sealed class ControlledRandomBool
         _index = 0;
     }
 
-    public bool Roll(SimulationContext ctx, string procKey, double chance, EnemyTarget? target = null)
+    public bool Roll(SimulationContext ctx, ProcKey procKey, double chance, EnemyTarget? target = null)
     {
         if (chance != _chance)
         {

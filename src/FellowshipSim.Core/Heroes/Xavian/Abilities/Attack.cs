@@ -3,7 +3,7 @@ namespace FellowshipSim.Core.Heroes.Xavian.Abilities;
 public partial class Attack : XavianAbility
 {
     public const double AvoidChance = 0.083;
-    public const string AvoidedProcKey = "xavian_attack_avoided";
+    public static readonly ProcKey AvoidedProcKey = ProcKey.Of("xavian_attack_avoided");
 
     public Attack(Xavian owner) : base(owner, AbilityId, AbilityName)
     {

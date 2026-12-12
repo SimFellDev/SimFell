@@ -86,7 +86,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
 
     public int MissedHits { get; private set; }
 
-    public Dictionary<string, ProcRollStats> ProcStats { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<ProcKey, ProcRollStats> ProcStats { get; } = new();
 
     public IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx)
     {
@@ -376,11 +376,11 @@ public sealed class LogOutcomeSource : IOutcomeSource
         _verifier.CheckTickCount(ctx, effect, reserved);
     }
 
-    public bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
+    public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
     {
         if (!ProcStats.TryGetValue(procKey, out var stats))
         {
-            stats = new ProcRollStats(procKey);
+            stats = new ProcRollStats(procKey.Name);
             ProcStats[procKey] = stats;
         }
         stats.Rolls++;

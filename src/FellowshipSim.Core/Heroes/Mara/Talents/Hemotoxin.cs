@@ -7,7 +7,7 @@ public partial class Hemotoxin : Talent
     public const int PoisonEffectId = 2337;
     public const int BurstEffectId = 2338;
     public const int MaxStacks = 3;
-    public const string ProcKey = "hemotoxin";
+    public static readonly ProcKey ProcKey = ProcKey.Of("hemotoxin");
 
     public override string Name => TalentName;
     public override int Id => TalentId;

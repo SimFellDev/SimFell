@@ -7,7 +7,7 @@ public class BloodAndThunder : Talent
     public const int TalentId = 74;
     public const string TalentName = "Blood & Thunder";
     public const double ProcChance = 0.20;
-    public const string ProcKey = "blood_and_thunder";
+    public static readonly ProcKey ProcKey = ProcKey.Of("blood_and_thunder");
 
     public override string Name => TalentName;
     public override int Id => TalentId;

@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Heroes.Tariq.Talents;
 
 public partial class AceOfSpades : Talent
 {
-    public const string ProcKey = "ace_of_spades";
+    public static readonly ProcKey ProcKey = ProcKey.Of("ace_of_spades");
 
     public override string Name => TalentName;
     public override int Id => TalentId;

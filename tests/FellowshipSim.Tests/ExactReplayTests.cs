@@ -52,7 +52,7 @@ public class ExactReplayTests
     private sealed class Recording(IOutcomeSource inner) : IOutcomeSource
     {
         public List<HitOutcome> Outcomes { get; } = new();
-        public bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => inner.RollProc(procKey, chance, ctx, target);
+        public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => inner.RollProc(procKey, chance, ctx, target);
         public IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) => inner.SelectTargets(damageLogId, candidates, ctx);
         public EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null) => inner.ChooseTarget(damageLogId, candidates, ctx, preferred);
         public HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx)

@@ -5,7 +5,7 @@ namespace FellowshipSim.Core.Heroes.Helena.Talents;
 public partial class PunishingStrikes : Talent
 {
     public const int BuffEffectId = 3095;
-    public const string ProcKey = "punishing_strikes";
+    public static readonly ProcKey ProcKey = ProcKey.Of("punishing_strikes");
 
     public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, maxStacks: Constants.MaxStacks);
 

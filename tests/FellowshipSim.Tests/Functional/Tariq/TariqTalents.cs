@@ -524,7 +524,7 @@ public class TariqTalents
     {
         var fight = StepFights.Tariq(talents: [SquareHammer.TalentId, FarBeyondDriven.TalentId, KillEmAll.TalentId, BloodAndThunder.TalentId]);
         fight.Set(Tariq.Fury, 100);
-        var procs = fight.ForceProcs(key => key is KillEmAll.ProcKey or BloodAndThunder.ProcKey ? false : null);
+        var procs = fight.ForceProcs(key => key == KillEmAll.ProcKey || key == BloodAndThunder.ProcKey ? false : null);
 
         fight.Cast<HeavyStrike>();
 
@@ -611,7 +611,7 @@ public class TariqTalents
         var plainCrusherDamage = PlainHit<SkullCrusher>();
         var fight = WithTalent(Schism.TalentId).WithoutDamageSpread();
         fight.Set(Tariq.Fury, 200);
-        var procs = fight.ForceProcs(key => key is Schism.SkullCrusherProcKey or Schism.HammerStormProcKey ? true : null);
+        var procs = fight.ForceProcs(key => key == Schism.SkullCrusherProcKey || key == Schism.HammerStormProcKey ? true : null);
 
         fight.Cast<SkullCrusher>();
         Assert.Equal(1, fight.Stacks(Schism.HammerStormBuff));
@@ -665,7 +665,7 @@ public class TariqTalents
     public void Schism_Does_Not_Boost_The_Same_Spender()
     {
         var fight = WithTalent(Schism.TalentId);
-        fight.ForceProcs(key => key is Schism.SkullCrusherProcKey or Schism.HammerStormProcKey ? true : null);
+        fight.ForceProcs(key => key == Schism.SkullCrusherProcKey || key == Schism.HammerStormProcKey ? true : null);
 
         fight.Cast<SkullCrusher>();
 
@@ -679,7 +679,7 @@ public class TariqTalents
     {
         var plainDamage = PlainHit<SkullCrusher>();
         var fight = WithTalent(Schism.TalentId).WithoutDamageSpread();
-        fight.ForceProcs(key => key is Schism.SkullCrusherProcKey or Schism.HammerStormProcKey ? false : null);
+        fight.ForceProcs(key => key == Schism.SkullCrusherProcKey || key == Schism.HammerStormProcKey ? false : null);
         fight.Apply(Schism.SkullCrusherBuff);
 
         fight.Cast<FocusedWrath>();
@@ -704,7 +704,7 @@ public class TariqTalents
 
         var schismScenario = StepFights.Tariq(talents: [Schism.TalentId]).WithoutDamageSpread();
         schismScenario.Set(Tariq.Fury, 100);
-        schismScenario.ForceProcs(key => key is Schism.SkullCrusherProcKey or Schism.HammerStormProcKey ? false : null);
+        schismScenario.ForceProcs(key => key == Schism.SkullCrusherProcKey || key == Schism.HammerStormProcKey ? false : null);
         schismScenario.Apply(Schism.HammerStormBuff);
 
         schismScenario.Cast<HammerStorm>();

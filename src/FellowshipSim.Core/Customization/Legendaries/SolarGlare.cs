@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 public partial class SolarGlare : Legendary
 {
-    public const string ProcKey = "solar_glare";
+    public static readonly ProcKey ProcKey = ProcKey.Of("solar_glare");
     public const int DebuffEffectId = 2727;
 
     public static readonly AuraDef Debuff = AuraDef.Effect("Blinding Horizon", DebuffEffectId, Constants.DamageReductionDuration);

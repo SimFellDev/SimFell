@@ -5,7 +5,7 @@ public partial class Kindling : Sigil
     public const int DamageEffectId = 104;
     public const double DurationSeconds = 9.0;
     public const double TickSeconds = 1.5;
-    public const string ProcKey = "kindling";
+    public static readonly ProcKey ProcKey = ProcKey.Of("kindling");
 
     public override int Id => SigilId;
     public override string Name => SigilName;

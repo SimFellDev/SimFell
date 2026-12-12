@@ -245,12 +245,9 @@ public class MaraResourceEconomy
         var enemies = source is "Volatile Poison" or "Seething Burst" or "Corrosive Spill" or "Hemotoxin burst" ? 3 : 1;
         var fight = StepFights.Mara(enemies: enemies, talents: talents,
             legendaries: source == "Vexira's Venom" ? [VexirasVenom.LegsItemId] : null);
-        var rolls = fight.ForceProcs(key => key switch
-        {
-            VenomousDelight.ProcKey => false,
-            CorrosiveSpill.ProcKey or SeethingBurst.ProcKey or Hemotoxin.ProcKey => true,
-            _ => null,
-        });
+        var rolls = fight.ForceProcs(key => key == VenomousDelight.ProcKey ? false
+            : key == CorrosiveSpill.ProcKey || key == SeethingBurst.ProcKey || key == Hemotoxin.ProcKey ? true
+            : null);
 
         switch (source)
         {

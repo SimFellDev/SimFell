@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Vigour.Talents;
 
 public partial class ExpansiveMind : Talent
 {
-    public const string ProcKey = "expansive_mind";
+    public static readonly ProcKey ProcKey = ProcKey.Of("expansive_mind");
     public const int BuffEffectId = 1294;
 
     public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.ManaRegenBuffDuration,

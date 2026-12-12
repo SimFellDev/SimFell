@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Xavian.Abilities;
 
 public partial class Omnistrike : XavianAbility
 {
-    public const string ProcKey = "omnistrike_swift_reprieval";
+    public static readonly ProcKey ProcKey = ProcKey.Of("omnistrike_swift_reprieval");
 
     public const double SunstruckManaBase = 100;
     public const double SunstruckManaPerAdditionalStack = 50;

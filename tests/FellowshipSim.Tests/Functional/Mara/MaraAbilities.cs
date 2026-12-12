@@ -557,7 +557,7 @@ public class MaraAbilities
             _ => Array.Empty<int>(),
         };
         var fight = StepFights.Mara(haste: haste, talents: talents).WithoutDamageSpread();
-        fight.ForceProcs(key => key is CorrosiveSpill.ProcKey or SeethingBurst.ProcKey ? true : null);
+        fight.ForceProcs(key => key == CorrosiveSpill.ProcKey || key == SeethingBurst.ProcKey ? true : null);
 
         switch (effect)
         {

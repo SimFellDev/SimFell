@@ -34,7 +34,7 @@ public readonly record struct HitOutcome(bool IsCrit, SimTime LandingDelay = def
 
 public interface IOutcomeSource
 {
-    bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null);
+    bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null);
 
     IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx);
 
@@ -82,7 +82,7 @@ public class RandomOutcomeSource : IOutcomeSource
         _rng = rng;
     }
 
-    public bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => _rng.Roll(chance);
+    public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => _rng.Roll(chance);
 
     public virtual IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) => candidates;
 

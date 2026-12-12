@@ -300,7 +300,7 @@ public class ArdeosTalents
         List<StepEvent> DetonateHits(params int[] talents)
         {
             var fight = StepFights.Ardeos(talents: talents).WithoutDamageSpread();
-            fight.ForceProcs(key => key is SpontaneousCombustion.SearingBlazeProcKey or SpontaneousCombustion.EngulfingFlamesProcKey
+            fight.ForceProcs(key => key == SpontaneousCombustion.SearingBlazeProcKey || key == SpontaneousCombustion.EngulfingFlamesProcKey
                 ? false : null);
 
             fight.Cast<SearingBlaze>();

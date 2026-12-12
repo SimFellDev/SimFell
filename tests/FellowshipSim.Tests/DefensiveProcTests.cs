@@ -51,7 +51,7 @@ public class DefensiveProcTests
 
     private static readonly UnitRef Player = new(1, 1);
 
-    private static List<DefensiveProcFire> Fired(ReplayScript script, string procKey)
+    private static List<DefensiveProcFire> Fired(ReplayScript script, ProcKey procKey)
     {
         var hero = ReplayDriver.CreateHero(script);
         var fired = new List<DefensiveProcFire>();
@@ -148,7 +148,7 @@ public class DefensiveProcTests
     public void With_Each_Hit_Proves_Every_Hit_In_A_Server_Frame_Is_A_Proof()
     {
         var script = Script(new ReplayObservations { Damage = [Hit(5.0, Dummy), Hit(5.01, Other), Hit(8.0, Other)] });
-        var grouped = new ProcEvidence.Evidence("test", ProofId);
+        var grouped = new ProcEvidence.Evidence(ProcKey.Of("test"), ProofId);
         var each = grouped with { EachHitProves = true };
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Rime", PrimaryStat = 1000 });
         var groupedProcs = ProcEvidence.Times(script, grouped, hero).ToList();

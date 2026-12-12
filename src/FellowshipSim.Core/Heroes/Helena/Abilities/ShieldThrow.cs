@@ -5,9 +5,9 @@ public partial class ShieldThrow : HelenaAbility
     public const double FirstHitSeconds = 0.3;
     public const double ShockwaveReductionSeconds = 3.0;
 
-    public const string BounceProcKey = "shield_throw_bounce";
+    public static readonly ProcKey BounceProcKey = ProcKey.Of("shield_throw_bounce");
 
-    public const string FirstHitProcKey = "shield_throw_first_hit";
+    public static readonly ProcKey FirstHitProcKey = ProcKey.Of("shield_throw_first_hit");
 
     public List<Func<SimulationContext, double>> FirstHitMultipliers { get; } = new();
 

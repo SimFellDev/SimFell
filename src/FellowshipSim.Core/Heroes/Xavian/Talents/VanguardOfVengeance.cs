@@ -4,8 +4,8 @@ public partial class VanguardOfVengeance : Talent
 {
     public const int BuffEffectId = 2652;
     public const int CounterAttackEffectId = 2651;
-    public const string CounterAttackProcKey = "counter_attack";
-    public const string StackProcKey = "vanguard_of_vengeance_parry";
+    public static readonly ProcKey CounterAttackProcKey = ProcKey.Of("counter_attack");
+    public static readonly ProcKey StackProcKey = ProcKey.Of("vanguard_of_vengeance_parry");
 
     public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.BuffDuration, Constants.BuffStackCap,
         StatModifier.Add(StatType.Spirit, Constants.BuffAdditionalSpiritPerStack));

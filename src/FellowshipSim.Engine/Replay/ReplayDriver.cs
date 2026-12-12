@@ -646,7 +646,7 @@ public sealed class ReplayDriver
                 {
                     var enemy = target == null ? _hero.CurrentTarget : c.FindEnemy(target.Id, target.Instance) ?? _hero.CurrentTarget;
                     if (c.Outcomes.RollProc(proc.ProcKey, 1.0, c, enemy)) proc.Fire(c, enemy);
-                }, proc.ProcKey);
+                }, proc.ProcKey.Name);
             }
         }
     }

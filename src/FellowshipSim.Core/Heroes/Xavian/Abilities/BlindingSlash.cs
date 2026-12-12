@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Xavian.Abilities;
 
 public partial class BlindingSlash : XavianAbility
 {
-    public const string ProcKey = "blinding_slash_swift_reprieval";
+    public static readonly ProcKey ProcKey = ProcKey.Of("blinding_slash_swift_reprieval");
 
     public const int BlindedEffectId = 2555;
     public const double BlindedSeconds = 800.0;

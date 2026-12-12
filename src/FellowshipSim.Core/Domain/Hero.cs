@@ -104,7 +104,7 @@ public abstract class Hero : Actor
 
     public IReadOnlyList<DefensiveProc> DefensiveProcs => _defensiveProcs;
 
-    public void AddDefensiveProc(string procKey, Action<SimulationContext, EnemyTarget?> fire, bool simTriggered = false) =>
+    public void AddDefensiveProc(ProcKey procKey, Action<SimulationContext, EnemyTarget?> fire, bool simTriggered = false) =>
         _defensiveProcs.Add(new DefensiveProc(procKey, fire, simTriggered));
 
     public double DealDefensiveProcHit(SimulationContext ctx, EnemyTarget enemy, int damageLogId, string abilityName) =>
@@ -134,7 +134,7 @@ public abstract class Hero : Actor
     public void RaiseMemberEffect(int logId, PartyMember member, double amount, SimulationContext ctx) =>
         OnMemberEffect?.Invoke(logId, member, amount, ctx);
 
-    public void AddLoggedPulse(string procKey, Action<SimulationContext, EnemyTarget?> pulse) => AddDefensiveProc(procKey, pulse);
+    public void AddLoggedPulse(ProcKey procKey, Action<SimulationContext, EnemyTarget?> pulse) => AddDefensiveProc(procKey, pulse);
 
     public List<AuraDef> BossAuras { get; } = new();
 
@@ -451,7 +451,7 @@ public abstract class Hero : Actor
 
     public ResourceDef? SpiritRefundResource { get; protected set; }
 
-    public const string SpiritRefundProc = "spirit_refund";
+    public static readonly ProcKey SpiritRefundProc = ProcKey.Of("spirit_refund");
     public const double SpiritRefundDelaySeconds = 0.2;
 
     public const int RisingSpiritEffectId = 3115;

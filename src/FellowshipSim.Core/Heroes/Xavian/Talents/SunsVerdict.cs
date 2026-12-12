@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Heroes.Xavian.Talents;
 
 public partial class SunsVerdict : Talent
 {
-    public const string ProcKey = "suns_verdict";
+    public static readonly ProcKey ProcKey = ProcKey.Of("suns_verdict");
     public const int BuffEffectId = 2648;
     public const int BeamEffectId = 2647;
 

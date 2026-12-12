@@ -7,9 +7,9 @@ public partial class FireFrogs : ArdeosAbility
     public const double FrogStaggerSeconds = 0.15;
     public const double AttackIntervalSeconds = 20.0 / 30.0;
 
-    public const string ConjuredProcKey = "fire_frogs_conjured";
+    public static readonly ProcKey ConjuredProcKey = ProcKey.Of("fire_frogs_conjured");
 
-    public const string ToadProcKey = "fire_toad";
+    public static readonly ProcKey ToadProcKey = ProcKey.Of("fire_toad");
 
     public FireFrogAttack Attack { get; }
 

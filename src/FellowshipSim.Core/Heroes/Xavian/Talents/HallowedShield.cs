@@ -3,7 +3,7 @@ namespace FellowshipSim.Core.Heroes.Xavian.Talents;
 public partial class HallowedShield : Talent
 {
     public const int BuffEffectId = 2649;
-    public const string ProcKey = "hallowed_shield_parry";
+    public static readonly ProcKey ProcKey = ProcKey.Of("hallowed_shield_parry");
 
     public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.ParryBoostDuration, Constants.ParryBoostStackCap);
 

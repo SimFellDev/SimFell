@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
 public partial class CausticWounds : Talent
 {
-    public const string ProcKey = "caustic_wounds";
+    public static readonly ProcKey ProcKey = ProcKey.Of("caustic_wounds");
 
     public override string Name => TalentName;
     public override int Id => TalentId;

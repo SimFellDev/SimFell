@@ -3,7 +3,7 @@ namespace FellowshipSim.Core.Customization.RelicPassives;
 public partial class DragonboneDice : RelicPassive
 {
     public const int BuffEffectId = 3268;
-    public const string ProcKey = "dragonbone_dice";
+    public static readonly ProcKey ProcKey = ProcKey.Of("dragonbone_dice");
 
     public static readonly AuraDef Buff = AuraDef.Effect("Draconic Might", BuffEffectId, Constants.BuffDuration,
         modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, Constants.PowerIncreaseFactor)) with { IsProc = true };

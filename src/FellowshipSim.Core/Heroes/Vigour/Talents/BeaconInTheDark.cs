@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Vigour.Talents;
 
 public partial class BeaconInTheDark : Talent
 {
-    public const string ProcKey = "beacon_in_the_dark";
+    public static readonly ProcKey ProcKey = ProcKey.Of("beacon_in_the_dark");
     public const int BuffEffectId = 1307;
     public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId) with { IsProc = true };
 

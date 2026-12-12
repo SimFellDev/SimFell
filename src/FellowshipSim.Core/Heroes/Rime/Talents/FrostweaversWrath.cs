@@ -6,7 +6,7 @@ public partial class FrostweaversWrath : Talent
 {
     public const int EffectId = 2305;
     public const int MaxStacks = 2;
-    public const string ProcKey = "frostweavers_wrath";
+    public static readonly ProcKey ProcKey = ProcKey.Of("frostweavers_wrath");
 
     public static readonly AuraDef Buff = AuraDef.Effect("Frostweaver's Wrath", EffectId, Constants.BuffDuration, MaxStacks) with { IsProc = true };
 

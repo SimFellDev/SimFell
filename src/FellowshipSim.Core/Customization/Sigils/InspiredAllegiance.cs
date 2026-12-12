@@ -4,7 +4,7 @@ public partial class InspiredAllegiance : Sigil
 {
     public const int BuffEffectId = 2112;
     public const double BuffSeconds = 8.0;
-    public const string ProcKey = "inspired_allegiance";
+    public static readonly ProcKey ProcKey = ProcKey.Of("inspired_allegiance");
 
     public static readonly AuraDef Buff = AuraDef.Effect(SigilName, BuffEffectId, BuffSeconds) with { KeepsOnDeath = true, IsProc = true };
 

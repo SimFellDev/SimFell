@@ -6,7 +6,7 @@ public partial class DiamondStrike : Aspect
 {
     public const int DamageEffectId = 96;
     public const int AmplifyEffectId = 95;
-    public const string ProcKey = "diamond_strike";
+    public static readonly ProcKey ProcKey = ProcKey.Of("diamond_strike");
     public const double AmplifySeconds = 20.0;
     public const int AmplifyMaxStacks = 5;
     public const double DamagePerAmplifyStack = 0.40;

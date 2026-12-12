@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Gunde;
 using FellowshipSim.Core.Heroes.Gunde.Abilities;
 using FellowshipSim.Core.Heroes.Gunde.Talents;
@@ -7,7 +8,7 @@ namespace FellowshipSim.Tests.Functional;
 
 public class GundeResourceEconomy
 {
-    private const string FeatherProc = "blood_feather";
+    private static readonly ProcKey FeatherProc = ProcKey.Of("blood_feather");
 
     [Fact(Skip = "Per the user: low importance")]
     public void A_Fight_Starts_With_No_Owed_In_Blood()

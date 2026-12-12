@@ -5,7 +5,7 @@ namespace FellowshipSim.Core.Heroes.Gunde.Talents;
 public partial class DeathsArc : Talent
 {
     public const int EffectId = 3208;
-    public const string ProcKey = "deaths_arc";
+    public static readonly ProcKey ProcKey = ProcKey.Of("deaths_arc");
 
     public static readonly AuraDef Buff = AuraDef.Effect(TalentName, EffectId, Constants.EmpoweredDuration) with { IsProc = true };
 

@@ -277,7 +277,7 @@ What the base class gives you:
 | An aura's state | `Owner.Auras.GetStacks(Buff, now)`, `Get(Buff, now)`, `HasAura(Buff, now)`, `Remove`, `ConsumeStack` and `Extend`, by the `AuraDef` or its `AuraId` (`Buff.Id`) |
 | A cooldown's state | `Owner.FindCooldown(ability)` (null until `CooldownOf` makes the ability's state), `IsCooldownReady(ability, now)`, `GetCooldownRemains(ability, now)` and `ReduceCooldown(ability, amount, now)`, by the `Ability`. A hero's abilities of one name have one `CooldownId` |
 | Spending or gaining a resource | `Owner.SpendResource(resource, amount, ctx)`, `Owner.GainResource(resource, amount, ctx.CurrentTime)` |
-| A chance to proc | `ctx.Outcomes.RollProc(ProcKey, chance, ctx)` with a `public const string ProcKey` naming the proc. A buff the proc applies has `with { IsProc = true }`: an action list sees its gain after the proc reaction time |
+| A chance to proc | `ctx.Outcomes.RollProc(ProcKey, chance, ctx)` with a `public static readonly ProcKey ProcKey = ProcKey.Of("<name>")` naming the proc. A buff the proc applies has `with { IsProc = true }`: an action list sees its gain after the proc reaction time |
 | Procs per minute | `new RealPpm(ProcKey, ppm).Roll(hero, ctx)` |
 | Something later | `ctx.Schedule(SimTime.FromSeconds(seconds), c => ..., "label")` |
 
