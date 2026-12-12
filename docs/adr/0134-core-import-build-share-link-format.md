@@ -19,7 +19,7 @@ Chronoshift (1558). The dungeon items have IDs from 5800 to 6010; Harbinger of W
 ## Decision
 
 - The code is bits as URL-safe base 64, with 0 bits padding the last character. Numbers are Exp-Golomb (EG) of a given
-  order, and a list's count is order 0. `BitWriter.EG` writes the code of order k for v as v + 2^k in binary, after as
+  order, and a list's count is order 0. `BitWriter.ExpGolomb` writes the code of order k for v as v + 2^k in binary, after as
   many 0 bits as that binary has bits beyond k + 1.
 - Version 1: EG0 the version, then 3 bits: values in thousandths, stats from an old profile, max health given. Then the
   primary stat, stamina, armor and the crit, haste, expertise and spirit ratings, each EG7 (EG17 in thousandths), then max
@@ -45,4 +45,4 @@ Chronoshift (1558). The dungeon items have IDs from 5800 to 6010; Harbinger of W
 
 - `src/FellowshipSim.Core/Import/BuildShareLink.cs`: `BuildShareLink.Create`, `BuildShareLink.Code`,
   `BuildShareLink.TryRead`, `BuildShareLink.RelicBase`, `BuildShareLink.LegendaryBase`, `BuildShareLink.WeaponBase`,
-  `BuildShareLink.GearBase`, `BuildShareLink.MaxListItems`, `BitWriter.EG`
+  `BuildShareLink.GearBase`, `BuildShareLink.MaxListItems`, `BitWriter.ExpGolomb`

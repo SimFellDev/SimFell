@@ -24,7 +24,7 @@ crits rolled. Thunder Call: Hammer Storm is a hit under another name, dealt by H
 - `Ability.DealAoeDamage` loops over the target list by index.
 - `DamageContext` goes to handlers by `in` (`DamageDealtHandler`).
 - `DamageContext.CritChance` is the hit's chance to crit: 0 when it cannot crit, -1 when unknown.
-- `DamageContext.AbilityGroup` is the name of the ability that dealt the hit (`Ability.DealDamage`), null for a hit of no
+- `DamageContext.AbilityGroup` is the `TallyName` of the ability that dealt the hit (`Ability.DealDamage`), null for a hit of no
   ability. A hit under another name belongs to that ability's group.
 
 ## Code
