@@ -11,15 +11,15 @@ public partial class BrilliantFlare : XavianAbility
         TargetKind = AbilityTargetKind.LivingMember;
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         var now = ctx.CurrentTime;
         if (Xavian.SwiftReprievals(now) > 0 || Xavian.Auras.HasAura(OmegaReprieval.Buff, now))
         {
-            reason = explain ? $"{Name} is Brilliant Flash while Swift Reprieval or Omega Reprieval is held" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} is Brilliant Flash while Swift Reprieval or Omega Reprieval is held" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

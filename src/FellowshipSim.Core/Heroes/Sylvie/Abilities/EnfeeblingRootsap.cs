@@ -15,14 +15,14 @@ public partial class EnfeeblingRootsap : SylvieAbility
         IgnoresGcd = true;
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (Sylvie.Garden.UncommandedVines(ctx.CurrentTime) == 0)
         {
-            reason = explain ? $"{Name} needs a Prickly Vine" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs a Prickly Vine" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

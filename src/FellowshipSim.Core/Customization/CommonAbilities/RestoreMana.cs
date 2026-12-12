@@ -31,14 +31,14 @@ public class RestoreMana : RelicPower
         }
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (Mana == null)
         {
-            reason = explain ? $"{Owner.Name} has no Mana" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Owner.Name} has no Mana" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

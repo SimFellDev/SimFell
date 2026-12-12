@@ -16,14 +16,14 @@ public class RelicTeleport : Ability
         IgnoresGcd = true;
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (Owner.Auras.HasAura(PortalSickness, ctx.CurrentTime))
         {
-            reason = explain ? $"{Name} waits for Portal Sickness to end" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} waits for Portal Sickness to end" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override SimTime NextCastChange(SimulationContext ctx) =>

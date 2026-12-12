@@ -21,15 +21,15 @@ public partial class CullingStrike : TariqAbility
 
     private bool HasFreeStrike(SimTime now) => FreeStrike != null && Owner.Auras.HasAura(FreeStrike, now);
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         var target = Owner.CurrentTarget;
         if (target != null && target.HealthFraction > ExecuteHealthFraction && !HasFreeStrike(ctx.CurrentTime))
         {
-            reason = explain ? $"{Name} needs a target at 30% health or less (target at {target.HealthPercent:0}%)" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs a target at 30% health or less (target at {target.HealthPercent:0}%)" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

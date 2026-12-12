@@ -8,14 +8,14 @@ public partial class FinalStratagem : MaraAbility
         IgnoresGcd = true;
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (Mara.HasMacabreStratagem)
         {
-            reason = explain ? $"{Name} is replaced by Macabre Stratagem" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} is replaced by Macabre Stratagem" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

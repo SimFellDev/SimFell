@@ -150,16 +150,16 @@ public abstract class Ability
 
     public bool CanCast(SimulationContext ctx) => CanCast(ctx, explain: false, out _);
 
-    public bool CanCast(SimulationContext ctx, out string? reason) => CanCast(ctx, explain: true, out reason);
+    public bool CanCast(SimulationContext ctx, out CastRefusal refusal) => CanCast(ctx, explain: true, out refusal);
 
-    protected virtual bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected virtual bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (Cooldown > SimTime.Zero && Owner.CooldownOf(this).ChargesAt(ctx.CurrentTime) == 0)
         {
-            reason = explain ? $"{Name} on cooldown ({Owner.GetCooldownRemains(this, ctx.CurrentTime):F2}s remaining)" : null;
+            refusal = new(CastRefusalKind.Cooldown, explain ? $"{Name} on cooldown ({Owner.GetCooldownRemains(this, ctx.CurrentTime):F2}s remaining)" : null);
             return false;
         }
-        reason = null;
+        refusal = default;
         return true;
     }
 

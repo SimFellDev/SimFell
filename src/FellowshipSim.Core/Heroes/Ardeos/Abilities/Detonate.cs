@@ -30,14 +30,14 @@ public partial class Detonate : ArdeosAbility
 
     public void ModifyGlobalCooldownFromStrandOfEternity() => GlobalCooldownSeconds = GlobalCooldownWithLegendary;
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (FreeCastBuff(ctx.CurrentTime) == null && Owner.ResourceAmount(Ardeos.Cinders) < CinderCost - Tolerance.Comparison)
         {
-            reason = explain ? $"{Name} needs a Burning Ember ({Owner.ResourceAmount(Ardeos.Cinders):0.#} Cinders)" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs a Burning Ember ({Owner.ResourceAmount(Ardeos.Cinders):0.#} Cinders)" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

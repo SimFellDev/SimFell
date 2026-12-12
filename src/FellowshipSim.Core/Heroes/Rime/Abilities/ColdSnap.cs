@@ -15,14 +15,14 @@ public partial class ColdSnap : RimeAbility
 
     public override void Connect() => _flightOfTheNavir = Rime.GetAbility<FlightOfTheNavir>();
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (Rime.Auras.HasAura(NavirsKeeper.Buff, ctx.CurrentTime))
         {
-            reason = null;
+            refusal = default;
             return true;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

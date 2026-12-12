@@ -32,14 +32,14 @@ public partial class Shroomsplosion : SylvieAbility
         else Owner.Auras.Remove(Mature, ctx.CurrentTime);
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (Sylvie.Garden.MatureBoomshrooms(ctx.CurrentTime) == 0)
         {
-            reason = explain ? $"{Name} needs a mature Boomshroom" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs a mature Boomshroom" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

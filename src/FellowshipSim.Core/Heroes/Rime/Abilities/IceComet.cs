@@ -21,22 +21,22 @@ public partial class IceComet : RimeAbility
         TargetedOffensive = true;
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason) =>
-        MeetsRequirements(explain, out reason) && base.CanCast(ctx, explain, out reason);
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal) =>
+        MeetsRequirements(explain, out refusal) && base.CanCast(ctx, explain, out refusal);
 
-    protected virtual bool MeetsRequirements(bool explain, out string? reason)
+    protected virtual bool MeetsRequirements(bool explain, out CastRefusal refusal)
     {
         if (Rime.HasIcyTalons)
         {
-            reason = explain ? $"{Name} is replaced by Rising Talons (Icy Talons)" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} is replaced by Rising Talons (Icy Talons)" : null);
             return false;
         }
         if (Rime.WinterOrbs < AbilityCost)
         {
-            reason = explain ? $"{Name} needs {AbilityCost} Winter Orbs (have {Rime.WinterOrbs})" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {AbilityCost} Winter Orbs (have {Rime.WinterOrbs})" : null);
             return false;
         }
-        reason = null;
+        refusal = default;
         return true;
     }
 

@@ -300,23 +300,23 @@ public class SimulationContext
 
     private CastAttempt Activate(Hero hero, Ability ability, EnemyTarget? target, bool force, PartyMember? member)
     {
-        if (!force && hero == Player && HeroMember.Health.IsDead) return CastAttempt.Rejected("dead");
-        if (!ability.CanCast(this, out var reason))
+        if (!force && hero == Player && HeroMember.Health.IsDead) return CastAttempt.Rejected(CastRefusalKind.Dead, "dead");
+        if (!ability.CanCast(this, out var refusal))
         {
-            if (!force) return CastAttempt.Rejected(reason ?? "cannot cast");
+            if (!force) return CastAttempt.Rejected(refusal.Kind, refusal.Reason ?? "cannot cast");
             if (ability.Cooldown > SimTime.Zero) hero.CooldownOf(ability).GrantCharge(CurrentTime);
         }
 
         if (hero.CurrentCast != null && !ability.IgnoresGcd)
         {
-            return CastAttempt.Rejected($"already casting {hero.CurrentCast.Ability.Name}");
+            return CastAttempt.Rejected(CastRefusalKind.AlreadyCasting, $"already casting {hero.CurrentCast.Ability.Name}");
         }
 
         var running = hero.CurrentCast?.Ability ?? hero.CurrentChannel?.Ability;
         if (running != null && ability.IgnoresGcd && !force
             && (ability.IsChanneled || ability.GetAdjustedCastTime(CurrentTime) > SimTime.Zero))
         {
-            return CastAttempt.Rejected($"already casting {running.Name}");
+            return CastAttempt.Rejected(CastRefusalKind.AlreadyCasting, $"already casting {running.Name}");
         }
 
         if (!ability.IgnoresGcd)
@@ -324,11 +324,11 @@ public class SimulationContext
             var left = (hero.GlobalCooldownEndTime - CurrentTime).TotalSeconds;
             if (left > GlobalCooldownToleranceSeconds && !force && !ability.UsableDuringGcd)
             {
-                return CastAttempt.Rejected($"on global cooldown ({left:F2}s remaining)");
+                return CastAttempt.Rejected(CastRefusalKind.GlobalCooldown, $"on global cooldown ({left:F2}s remaining)");
             }
             if (CurrentTime < ReactionEndTime && !force && !ability.UsableDuringGcd)
             {
-                return CastAttempt.Rejected($"reacting ({(ReactionEndTime - CurrentTime).TotalSeconds:F3}s remaining)");
+                return CastAttempt.Rejected(CastRefusalKind.Reacting, $"reacting ({(ReactionEndTime - CurrentTime).TotalSeconds:F3}s remaining)");
             }
             StopChannel(hero);
             var gcd = ability.GlobalCooldownSeconds ?? hero.GlobalCooldownSeconds;
@@ -828,11 +828,13 @@ public enum CastStatus
     Rejected
 }
 
-public readonly record struct CastAttempt(CastStatus Status, SimTime CastTime, string? Reason)
+public readonly record struct CastAttempt(CastStatus Status, SimTime CastTime, CastRefusal Refusal)
 {
-    public static CastAttempt Resolved(SimTime castTime) => new(CastStatus.Resolved, castTime, null);
-    public static CastAttempt Casting(SimTime castTime) => new(CastStatus.Casting, castTime, null);
-    public static CastAttempt Rejected(string reason) => new(CastStatus.Rejected, SimTime.Zero, reason);
+    public static CastAttempt Resolved(SimTime castTime) => new(CastStatus.Resolved, castTime, default);
+    public static CastAttempt Casting(SimTime castTime) => new(CastStatus.Casting, castTime, default);
+    public static CastAttempt Rejected(CastRefusalKind kind, string reason) => new(CastStatus.Rejected, SimTime.Zero, new CastRefusal(kind, reason));
+
+    public string? Reason => Refusal.Reason;
 
     public bool Succeeded => Status != CastStatus.Rejected;
 }

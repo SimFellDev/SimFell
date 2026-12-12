@@ -13,19 +13,19 @@ public partial class TalonStrike : GlacialBlast
 
     public override SimTime GetAdjustedCastTime(SimTime now = default) => SimTime.Zero;
 
-    protected override bool MeetsRequirements(bool explain, out string? reason)
+    protected override bool MeetsRequirements(bool explain, out CastRefusal refusal)
     {
         if (!Rime.HasIcyTalons)
         {
-            reason = explain ? $"{Name} needs Icy Talons" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs Icy Talons" : null);
             return false;
         }
         if (Rime.WinterOrbs < 1 && !GlacialAssaultReady)
         {
-            reason = explain ? $"{Name} needs a Winter Orb" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs a Winter Orb" : null);
             return false;
         }
-        reason = null;
+        refusal = default;
         return true;
     }
 

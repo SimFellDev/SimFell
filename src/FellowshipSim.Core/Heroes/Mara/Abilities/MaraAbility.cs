@@ -19,17 +19,17 @@ public abstract class MaraAbility : Ability
 
     protected bool HasCreepingDeath { get; set; }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         var now = ctx.CurrentTime;
         if (RequiresStealth && !Mara.IsStealthed(now))
         {
-            reason = explain ? $"{Name} needs Stealth" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs Stealth" : null);
             return false;
         }
         if (UnusableInStealth && Mara.IsStealthed(now))
         {
-            reason = explain ? $"{Name} cannot be used in Stealth" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} cannot be used in Stealth" : null);
             return false;
         }
         if (EnergyCost > 0)
@@ -37,11 +37,11 @@ public abstract class MaraAbility : Ability
             var energy = Mara.EnergyAt(now);
             if (energy < EnergyCost)
             {
-                reason = explain ? $"{Name} needs {EnergyCost:0} Energy (have {energy:0.#})" : null;
+                refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {EnergyCost:0} Energy (have {energy:0.#})" : null);
                 return false;
             }
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     protected void Pay(SimulationContext ctx)

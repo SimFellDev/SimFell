@@ -20,14 +20,14 @@ public partial class FleetingHour : AeonaAbility
 
     public bool IsActive(SimTime now) => Owner.Auras.HasAura(Buff, now);
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (IsActive(ctx.CurrentTime))
         {
-            reason = explain ? $"{Name} is active" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} is active" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

@@ -25,14 +25,14 @@ public partial class ChainLightning : TariqAbility
 
     internal void SetCharges(int charges) => SetCooldown(AbilityCooldown, charges, scalesWithHaste: true);
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (!Tariq.IsCharged(ctx.CurrentTime))
         {
-            reason = explain ? $"{Name} needs Thunder Call" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs Thunder Call" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

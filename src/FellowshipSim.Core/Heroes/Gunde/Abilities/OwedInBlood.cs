@@ -64,14 +64,14 @@ public partial class OwedInBlood : GundeAbility
         return held > 0 ? held : _removed.At == now ? _removed.Stacks : 0;
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (Stacks(ctx.CurrentTime) == 0)
         {
-            reason = explain ? $"{Name} needs a stack of Owed in Blood" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs a stack of Owed in Blood" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

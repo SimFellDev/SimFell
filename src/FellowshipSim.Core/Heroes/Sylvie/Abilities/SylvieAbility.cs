@@ -11,16 +11,16 @@ public abstract class SylvieAbility : Ability
 
     public virtual double ManaCostNow(SimTime now) => Sylvie.ManaCostOf(this, ManaCost, now);
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         var cost = ManaCostNow(ctx.CurrentTime);
         var mana = Sylvie.ManaHeld;
         if (mana < cost)
         {
-            reason = explain ? $"{Name} needs {cost:0.#} Mana (have {mana:0.#})" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {cost:0.#} Mana (have {mana:0.#})" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     protected void PayMana(SimulationContext ctx)

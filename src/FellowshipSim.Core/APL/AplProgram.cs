@@ -759,11 +759,11 @@ public sealed class BoundAplAction : BoundAplStep
     {
         if (_candidates != null)
         {
-            if (!TrySelectMember(ctx, out var member)) return CastAttempt.Rejected("no party member");
+            if (!TrySelectMember(ctx, out var member)) return CastAttempt.Rejected(CastRefusalKind.NoPartyMember, "no party member");
             var enemies = ctx.ActiveEnemies;
             return ctx.BeginCast(_hero, Ability, ctx.Player.CurrentTarget ?? (enemies.Count > 0 ? enemies[0] : null), member: member);
         }
-        if (!TrySelectTarget(ctx, out var target)) return CastAttempt.Rejected("no target");
+        if (!TrySelectTarget(ctx, out var target)) return CastAttempt.Rejected(CastRefusalKind.NoTarget, "no target");
         if (target == null)
         {
             target = ctx.AddEnemy(1, 1, "Target Dummy");

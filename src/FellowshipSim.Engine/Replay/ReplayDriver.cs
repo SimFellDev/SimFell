@@ -6,8 +6,6 @@ namespace FellowshipSim.Engine.Replay;
 
 public sealed class ReplayDriver
 {
-    private const string CooldownRefusalWord = "cooldown";
-
     private const double CompletedCastWindowSeconds = 3.0;
 
     private const int ExternalAuraMaxStacks = 99;
@@ -461,7 +459,7 @@ public sealed class ReplayDriver
     {
         var attempt = _ctx.BeginCast(_hero, ability, target, member: member);
         if (attempt.Succeeded) return attempt;
-        if (cmd.Kind == CommandKind.BeginCast && end?.Kind == CommandKind.CancelCast && attempt.Reason?.Contains(CooldownRefusalWord) == true)
+        if (cmd.Kind == CommandKind.BeginCast && end?.Kind == CommandKind.CancelCast && attempt.Refusal.Kind is CastRefusalKind.Cooldown or CastRefusalKind.GlobalCooldown)
         {
             _handledCommands.Add(end);
             step.Note = $"Press while not ready ({attempt.Reason}); the log never completed it";

@@ -11,7 +11,7 @@ public abstract class ElarionAbility : Ability
 
     public virtual double CostAt(SimTime now) => FocusCost * Elarion.FocusCostMultiplier(now);
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         var cost = CostAt(ctx.CurrentTime);
         if (cost > 0)
@@ -19,11 +19,11 @@ public abstract class ElarionAbility : Ability
             var focus = Elarion.FocusAt(ctx.CurrentTime);
             if (focus < cost)
             {
-                reason = explain ? $"{Name} needs {cost:0.#} Focus (have {focus:0.#})" : null;
+                refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {cost:0.#} Focus (have {focus:0.#})" : null);
                 return false;
             }
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     protected void Pay(SimulationContext ctx, double cost)

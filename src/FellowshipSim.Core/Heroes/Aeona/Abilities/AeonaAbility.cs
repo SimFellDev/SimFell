@@ -42,7 +42,7 @@ public abstract class AeonaAbility : Ability
 
     public bool IsChronaSpender => ChronaCost > 0;
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         var now = ctx.CurrentTime;
         if (!Aeona.CastsAreFree(now))
@@ -50,17 +50,17 @@ public abstract class AeonaAbility : Ability
             double mana = Aeona.ManaHeld, manaCost = ManaCostAt(now);
             if (mana < manaCost)
             {
-                reason = explain ? $"{Name} needs {manaCost:0.#} Mana (have {mana:0.#})" : null;
+                refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {manaCost:0.#} Mana (have {mana:0.#})" : null);
                 return false;
             }
             var chrona = Aeona.ChronaHeld;
             if (IsChronaSpender && chrona < ChronaCost && !Aeona.ChronaSpenderIsFree(ctx, spend: false))
             {
-                reason = explain ? $"{Name} needs {ChronaCost:0.#} Chrona (have {chrona:0.#})" : null;
+                refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {ChronaCost:0.#} Chrona (have {chrona:0.#})" : null);
                 return false;
             }
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     protected void PayCosts(SimulationContext ctx)

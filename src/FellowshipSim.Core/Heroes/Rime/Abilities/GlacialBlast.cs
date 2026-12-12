@@ -35,22 +35,22 @@ public partial class GlacialBlast : RimeAbility
         return SimTime.FromSeconds(seconds / (1.0 + Owner.GetHaste(now) + castHaste));
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason) =>
-        MeetsRequirements(explain, out reason) && base.CanCast(ctx, explain, out reason);
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal) =>
+        MeetsRequirements(explain, out refusal) && base.CanCast(ctx, explain, out refusal);
 
-    protected virtual bool MeetsRequirements(bool explain, out string? reason)
+    protected virtual bool MeetsRequirements(bool explain, out CastRefusal refusal)
     {
         if (Rime.HasIcyTalons)
         {
-            reason = explain ? $"{Name} is replaced by Talon Strike (Icy Talons)" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} is replaced by Talon Strike (Icy Talons)" : null);
             return false;
         }
         if (Rime.WinterOrbs < AbilityCost && !GlacialAssaultReady)
         {
-            reason = explain ? $"{Name} needs {AbilityCost} Winter Orbs (have {Rime.WinterOrbs})" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {AbilityCost} Winter Orbs (have {Rime.WinterOrbs})" : null);
             return false;
         }
-        reason = null;
+        refusal = default;
         return true;
     }
 

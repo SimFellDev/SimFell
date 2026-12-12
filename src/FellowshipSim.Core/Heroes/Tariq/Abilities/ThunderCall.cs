@@ -12,14 +12,14 @@ public partial class ThunderCall : TariqAbility
         IgnoresGcd = true;
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (Owner.Auras.HasAura(RagingTempest.Buff, ctx.CurrentTime))
         {
-            reason = explain ? $"{Name} cannot be cast during Raging Tempest" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} cannot be cast during Raging Tempest" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

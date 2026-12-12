@@ -64,9 +64,9 @@ public class SweepingStrikeBleed : HelenaAbility
 
     public override void Execute(SimulationContext ctx, EnemyTarget target) { }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
-        reason = explain ? $"{Name} is applied by Sweeping Strike" : null;
+        refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} is applied by Sweeping Strike" : null);
         return false;
     }
 }

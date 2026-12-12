@@ -158,8 +158,8 @@ public sealed class ReplayVerifier
         var refusals = new List<ReplayIssue>();
         var now = ctx.CurrentTime;
         var time = now.TotalSeconds;
-        var canCast = ability.CanCast(ctx, out var reason);
-        var state = EngineState.Capture(ctx, _hero.CurrentTarget, cast: ability, refusal: reason);
+        var canCast = ability.CanCast(ctx, out var refusal);
+        var state = EngineState.Capture(ctx, _hero.CurrentTarget, cast: ability, refusal: refusal.Reason);
 
         if (!ability.IgnoresGcd && !ability.UsableDuringGcd)
         {
@@ -184,7 +184,7 @@ public sealed class ReplayVerifier
 
         if (!canCast && !onCooldown)
         {
-            refusals.Add(Issue(ctx, IssueCategory.Casts, IssueEntity.Ability(ability.Name), $"Engine refuses {ability.Name}: {reason}", $"refused: {ability.Name}", null, null, state));
+            refusals.Add(Issue(ctx, IssueCategory.Casts, IssueEntity.Ability(ability.Name), $"Engine refuses {ability.Name}: {refusal.Reason}", $"refused: {ability.Name}", null, null, state));
         }
         return refusals;
     }

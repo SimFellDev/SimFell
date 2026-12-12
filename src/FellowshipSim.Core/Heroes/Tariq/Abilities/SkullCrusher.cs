@@ -15,8 +15,8 @@ public partial class SkullCrusher : TariqAbility
         GlobalCooldownSeconds = AbilityGlobalCooldown;
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason) =>
-        CanPay(ctx, FocusedWrath.Cost(Tariq, AbilityCost, ctx.CurrentTime), explain, out reason);
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal) =>
+        CanPay(ctx, FocusedWrath.Cost(Tariq, AbilityCost, ctx.CurrentTime), explain, out refusal);
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {

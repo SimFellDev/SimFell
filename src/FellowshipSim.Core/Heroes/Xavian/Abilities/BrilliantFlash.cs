@@ -21,15 +21,15 @@ public partial class BrilliantFlash : XavianAbility
         BaseCoefficient = Constants.DamageStrengthCoefficient;
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         var now = ctx.CurrentTime;
         if (Xavian.SwiftReprievals(now) == 0 && !Xavian.Auras.HasAura(OmegaReprieval.Buff, now))
         {
-            reason = explain ? $"{Name} needs Swift Reprieval or Omega Reprieval" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs Swift Reprieval or Omega Reprieval" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

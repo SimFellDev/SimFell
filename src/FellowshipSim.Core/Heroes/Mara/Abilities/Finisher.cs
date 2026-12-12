@@ -13,14 +13,14 @@ public abstract class Finisher : MaraAbility
 
     public event Action<SimulationContext, EnemyTarget, int>? Finished;
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (Mara.ComboPointsHeld < 1)
         {
-            reason = explain ? $"{Name} needs a Combo Point" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs a Combo Point" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

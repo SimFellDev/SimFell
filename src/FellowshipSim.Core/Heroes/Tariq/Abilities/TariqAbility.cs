@@ -7,15 +7,15 @@ public abstract class TariqAbility : Ability
 
     protected Tariq Tariq => (Tariq)Owner;
 
-    protected bool CanPay(SimulationContext ctx, double cost, bool explain, out string? reason)
+    protected bool CanPay(SimulationContext ctx, double cost, bool explain, out CastRefusal refusal)
     {
         var fury = Owner.ResourceAmount(Tariq.Fury);
         if (fury < cost)
         {
-            reason = explain ? $"{Name} needs {cost:0.#} Fury (have {fury:0.#})" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {cost:0.#} Fury (have {fury:0.#})" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     protected void DealToEach(SimulationContext ctx, IReadOnlyList<EnemyTarget> struck, double threshold, double damageMultiplier = 1.0,

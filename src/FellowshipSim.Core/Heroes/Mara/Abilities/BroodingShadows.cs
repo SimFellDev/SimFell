@@ -18,14 +18,14 @@ public partial class BroodingShadows : MaraAbility
 
     public void ResetState() => _paddingEndsAt = SimTime.Zero;
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (ctx.CurrentTime < _paddingEndsAt)
         {
-            reason = explain ? $"{Name} in its padding cooldown ({(_paddingEndsAt - ctx.CurrentTime).TotalSeconds:F2}s remaining)" : null;
+            refusal = new(CastRefusalKind.Cooldown, explain ? $"{Name} in its padding cooldown ({(_paddingEndsAt - ctx.CurrentTime).TotalSeconds:F2}s remaining)" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override SimTime NextCastChange(SimulationContext ctx) =>
