@@ -20,7 +20,7 @@ public partial class Shockwave : HelenaAbility
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
         AoeTargetThreshold = Constants.TargetCountThreshold;
         DamageLogId = LogIds.Effect(DamageEffectId);
-        VeteranOfWarReductions.Add((typeof(ShieldsUp), ShieldsUpReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldsUp), ShieldsUpReductionSeconds));
     }
 
     public void Explode(SimulationContext ctx, EnemyTarget target)

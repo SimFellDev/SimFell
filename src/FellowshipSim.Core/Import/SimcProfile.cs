@@ -17,14 +17,21 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
     public const string PrimaryStatKey = "primary_stat", StaminaKey = "stamina", ArmorKey = "armor", CritRatingKey = "crit_rating",
         HasteRatingKey = "haste_rating", ExpertiseRatingKey = "expertise_rating", SpiritRatingKey = "spirit_rating";
 
+    public const string SourceKey = "source", StatsFromOldProfileKey = "stats_from_old_profile", TalentsKey = "talents",
+        AspectsKey = "aspects", SigilsKey = "sigils", ProtectiveEnchantKey = "protective_enchant", GlyphsKey = "glyphs", GemsKey = "gems",
+        GemSocketsKey = "gem_sockets", GearGemBonusesKey = "gear_gem_bonuses", StatEnchantsKey = "stat_enchants",
+        StatEnchantCountsKey = "stat_enchant_counts", LegendaryKey = "legendary";
+
+    public const string TrueText = "true", FalseText = "false";
+
     public static IReadOnlyList<string> StatKeys { get; } =
         [PrimaryStatKey, StaminaKey, ArmorKey, CritRatingKey, HasteRatingKey, ExpertiseRatingKey, SpiritRatingKey];
 
     public static IReadOnlyList<string> Keys { get; } = new[]
     {
-        "source", PrimaryStatKey, StaminaKey, ArmorKey, CritRatingKey, HasteRatingKey, ExpertiseRatingKey, SpiritRatingKey,
-        "stats_from_old_profile", "talents", "aspects", "sigils", "protective_enchant", "glyphs", "gems", "gem_sockets",
-        "gear_gem_bonuses", "stat_enchants", "stat_enchant_counts", "legendary",
+        SourceKey, PrimaryStatKey, StaminaKey, ArmorKey, CritRatingKey, HasteRatingKey, ExpertiseRatingKey, SpiritRatingKey,
+        StatsFromOldProfileKey, TalentsKey, AspectsKey, SigilsKey, ProtectiveEnchantKey, GlyphsKey, GemsKey, GemSocketsKey,
+        GearGemBonusesKey, StatEnchantsKey, StatEnchantCountsKey, LegendaryKey,
     }.Concat(GearSlots.All.Select(GearSlots.Key)).ToList();
 
     public static SimcProfile Load(string path) => Parse(File.ReadAllText(path));
@@ -115,7 +122,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
     {
         switch (key)
         {
-            case "source": build.LogSource = value; break;
+            case SourceKey: build.LogSource = value; break;
             case PrimaryStatKey: build.PrimaryStat = Number(value); break;
             case StaminaKey: build.Stamina = Number(value); break;
             case ArmorKey: build.Armor = Number(value); break;
@@ -123,7 +130,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
             case HasteRatingKey: build.HasteRating = Number(value); break;
             case ExpertiseRatingKey: build.ExpertiseRating = Number(value); break;
             case SpiritRatingKey: build.SpiritRating = Number(value); break;
-            case "stats_from_old_profile": build.StatsFromOldProfile = value == "true"; break;
+            case StatsFromOldProfileKey: build.StatsFromOldProfile = value == TrueText; break;
             case "crit":
                 percents.Add("crit");
                 build.CritRating = StatDiminishingReturns.ToRating(Percent(value) - StatBlock.BaseCritChance);
@@ -140,21 +147,21 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
                 percents.Add("spirit");
                 build.SpiritRating = StatDiminishingReturns.ToRating(Percent(value) - StatBlock.BaseSpirit);
                 break;
-            case "talents":
+            case TalentsKey:
                 var tree = hero.TalentTreeSlots.Select(s => (Name: BuildHeroes.TalentName(build.Hero, s.TalentId), Id: s.TalentId))
                     .Where(t => t.Name != null).Select(t => (t.Name!, t.Id));
                 foreach (var name in List(value)) build.Talents.Add(IdOf(name, tree, "talent"));
                 break;
-            case "aspects": AddAugmentations<Aspect>(build, value, "aspect"); break;
-            case "sigils": AddAugmentations<Sigil>(build, value, "sigil"); break;
-            case "protective_enchant": AddAugmentations<ProtectiveEnchant>(build, value, "protective enchant"); break;
-            case "glyphs":
+            case AspectsKey: AddAugmentations<Aspect>(build, value, "aspect"); break;
+            case SigilsKey: AddAugmentations<Sigil>(build, value, "sigil"); break;
+            case ProtectiveEnchantKey: AddAugmentations<ProtectiveEnchant>(build, value, "protective enchant"); break;
+            case GlyphsKey:
                 foreach (var (name, rank) in Ranked(value))
                 {
                     build.Glyphs.Add(new BuildEntry(IdOf(name, Catalog.AllGlyphs.Select(g => (g.Name, g.Id)), "glyph"), rank));
                 }
                 break;
-            case "gems":
+            case GemsKey:
                 foreach (var entry in List(value))
                 {
                     var (name, power) = Pair(entry);
@@ -163,13 +170,13 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
                     build.GemPower[colors[0]] = power;
                 }
                 break;
-            case "gem_sockets":
+            case GemSocketsKey:
                 foreach (var name in List(value))
                 {
                     build.SocketedGemIds.Add((GemItem.All.FirstOrDefault(g => AplNames.Slug(g.Name) == name) ?? throw new FormatException($"no gem '{name}'")).Id);
                 }
                 break;
-            case "gear_gem_bonuses":
+            case GearGemBonusesKey:
                 foreach (var (name, count) in Ranked(value))
                 {
                     var colors = Enum.GetValues<GemColor>().Where(c => AplNames.Slug(c.ToString()) == name).ToList();
@@ -177,14 +184,14 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
                     build.GearGemBonuses[colors[0]] = count;
                 }
                 break;
-            case "stat_enchants":
+            case StatEnchantsKey:
                 foreach (var (name, rating) in Ranked(value))
                 {
                     var enchant = StatEnchant.All.FirstOrDefault(e => e.Key == name) ?? throw new FormatException($"no stat enchant '{name}'");
                     build.StatEnchants.Add(new BuildEntry(enchant.Id, rating));
                 }
                 break;
-            case "stat_enchant_counts":
+            case StatEnchantCountsKey:
                 foreach (var (name, count) in Ranked(value))
                 {
                     var enchant = StatEnchant.All.FirstOrDefault(e => e.Key == name) ?? throw new FormatException($"no stat enchant '{name}'");
@@ -199,7 +206,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
                 build.Relic2ItemId = RelicItemId(value);
                 AddWornWithTempers(build, GearSlot.Relic2, value);
                 break;
-            case "legendary":
+            case LegendaryKey:
             {
                 var options = Options(value);
                 var itemId = (int)Number(options.GetValueOrDefault("id") ?? throw new FormatException("a legendary is <power>,id=<item id>"));
@@ -270,9 +277,9 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
             var ofKind = augmentations.Where(a => a.Augmentation is T).ToList();
             if (ofKind.Count > 0) s.AppendLine($"{key}={string.Join('/', ofKind.Select(a => $"{AplNames.Slug(a.Augmentation.Name)}:{a.Entry.Rank}"))}");
         }
-        AppendAugmentations<Aspect>("aspects");
-        AppendAugmentations<Sigil>("sigils");
-        AppendAugmentations<ProtectiveEnchant>("protective_enchant");
+        AppendAugmentations<Aspect>(AspectsKey);
+        AppendAugmentations<Sigil>(SigilsKey);
+        AppendAugmentations<ProtectiveEnchant>(ProtectiveEnchantKey);
         if (build.Glyphs.Count > 0)
         {
             s.AppendLine($"glyphs={string.Join('/', build.Glyphs.Select(g => $"{AplNames.Slug(Catalog.CreateGlyph(g.Id, g.Rank)?.Name ?? throw new InvalidOperationException($"Glyph {g.Id} is not in the catalog"))}:{g.Rank}"))}");
@@ -415,7 +422,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
     {
         var trimmed = text.Trim();
         if (!trimmed.EndsWith('%')) throw new FormatException($"'{text}' is not a percentage such as 24%");
-        return Number(trimmed[..^1]) / 100.0;
+        return Number(trimmed[..^1]) / Percentage.PerFraction;
     }
 
     private static string Text(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);

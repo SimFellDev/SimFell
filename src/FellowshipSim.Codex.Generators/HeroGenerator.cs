@@ -217,7 +217,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
     {
         var own = (hero.Tuning ?? new Dictionary<string, TuningReference>())
             .Where(t => t.Value.Owner is null || (t.Value.Owner.Type == EntityType.Hero && t.Value.Owner.Id == hero.Id));
-        return TuningNames.Entries(own, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
+        return TuningNames.Entries(own, v => ValueOf(v) is { } value ? new TuningLiteral(value.Type, value.Literal, false) : null);
     }
 
     private static (string Type, string Literal)? ValueOf(object? value)
@@ -267,7 +267,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
                 new("HeroName", "string", Literal(record.Name)),
             };
             constants.AddRange(record.Fields);
-            var shared = new List<(string Name, string First, string Second)>();
+            var shared = new List<SharedTuningName>();
             var tunings = TuningNames.Of(record.Tunings, export.Segments, [record.Name], shared);
             TuningNames.Report(context, d.Location, d.Name, $"hero {record.Id}", shared, d.Fields, tunings);
 

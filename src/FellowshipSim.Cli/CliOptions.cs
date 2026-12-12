@@ -20,13 +20,13 @@ public sealed record CliOptions(IReadOnlyList<string> ProfilePaths, IReadOnlyLis
             parse.GetValue(command.Player), parse.GetValue(command.PrintProfile), parse.GetValue(command.Output));
     }
 
-    public async Task<(SimProfile Sim, bool CurrentPatch)> ImportAsync(string profileText, LocalSimEngine engine, CancellationToken ct = default)
+    public async Task<ImportedSim> ImportAsync(string profileText, LocalSimEngine engine, CancellationToken ct = default)
     {
         var sim = Read(profileText);
-        if (ImportFightPath == null) return (sim, true);
+        if (ImportFightPath == null) return new ImportedSim(sim, true);
         var fight = await File.ReadAllBytesAsync(ImportFightPath, ct);
         var imported = await engine.ImportFightAsync(fight, PlayerId(fight, Player!), sim.Profile, sim.Settings, ct);
-        return imported.Text is { } text ? (SimProfile.Parse(text), imported.CurrentPatch ?? true) : throw new SimEngineException(imported.Problem ?? "The fight gave no profile.");
+        return imported.Text is { } text ? new ImportedSim(SimProfile.Parse(text), imported.CurrentPatch ?? true) : throw new SimEngineException(imported.Problem ?? "The fight gave no profile.");
     }
 
     public static int PlayerId(ReadOnlyMemory<byte> wholeFight, string player)

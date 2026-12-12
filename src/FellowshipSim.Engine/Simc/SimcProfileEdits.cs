@@ -17,13 +17,10 @@ namespace FellowshipSim.Engine.Simc;
 
 public static partial class SimcProfileEdits
 {
-    private const string StatsFromOldProfile = "stats_from_old_profile";
-    private const string Talents = "talents";
-    private const string Legendary = "legendary";
     private const string CreatureKey = "name";
     private const string Id = "id", Tempers = "tempers";
 
-    private static readonly string[] Bools = ["true", "false"];
+    private static readonly string[] Bools = [SimcProfile.TrueText, SimcProfile.FalseText];
 
     [GeneratedRegex(@"[A-Za-z0-9_]*\z")]
     private static partial Regex PartBefore();
@@ -127,7 +124,7 @@ public static partial class SimcProfileEdits
     private static IReadOnlyList<Completion>? ValueItems(SimcFile file, string key, string value, out string partial)
     {
         partial = PartBefore().Match(value).Value;
-        if (SimProfile.BoolSettingNames.Contains(key) || key == StatsFromOldProfile) return Words(Bools);
+        if (SimProfile.BoolSettingNames.Contains(key) || key == SimcProfile.StatsFromOldProfileKey) return Words(Bools);
         if (key == SimProfile.Dungeon) return Words([.. DefaultDungeons.Names, .. GameDungeon.All.Where(d => d.Name.Length > 0 && d.Placements.Count > 0).Select(d => d.Name)]);
         if (key == DungeonProfile.AffixesKey)
         {
@@ -161,18 +158,18 @@ public static partial class SimcProfileEdits
 
         switch (key)
         {
-            case Talents when hero != null:
+            case SimcProfile.TalentsKey when hero != null:
                 var tree = BuildHeroes.Create(hero).TalentTreeSlots.Select(s => BuildHeroes.TalentName(hero, s.TalentId)).OfType<string>();
                 return tree.Select(n => Item(AplNames.Slug(n), AplTokenKind.Named, null, n)).DistinctBy(i => i.Text).ToList();
-            case Talents:
+            case SimcProfile.TalentsKey:
                 return null;
-            case "aspects": return Ranked(Slugs(Catalog.AllAugmentations.OfType<Aspect>()));
-            case "sigils": return Ranked(Slugs(Catalog.AllAugmentations.OfType<Sigil>()));
-            case "protective_enchant": return Ranked(Slugs(Catalog.AllAugmentations.OfType<ProtectiveEnchant>()));
-            case "glyphs": return Ranked(Catalog.AllGlyphs.Select(g => AplNames.Slug(g.Name)));
-            case "gems" or "gear_gem_bonuses": return Ranked(colours);
-            case "gem_sockets": return GemItem.All.Select(g => Item(AplNames.Slug(g.Name), AplTokenKind.Named, null, g.Name)).ToList();
-            case "stat_enchants" or "stat_enchant_counts": return Ranked(StatEnchant.All.Select(e => e.Key));
+            case SimcProfile.AspectsKey: return Ranked(Slugs(Catalog.AllAugmentations.OfType<Aspect>()));
+            case SimcProfile.SigilsKey: return Ranked(Slugs(Catalog.AllAugmentations.OfType<Sigil>()));
+            case SimcProfile.ProtectiveEnchantKey: return Ranked(Slugs(Catalog.AllAugmentations.OfType<ProtectiveEnchant>()));
+            case SimcProfile.GlyphsKey: return Ranked(Catalog.AllGlyphs.Select(g => AplNames.Slug(g.Name)));
+            case SimcProfile.GemsKey or SimcProfile.GearGemBonusesKey: return Ranked(colours);
+            case SimcProfile.GemSocketsKey: return GemItem.All.Select(g => Item(AplNames.Slug(g.Name), AplTokenKind.Named, null, g.Name)).ToList();
+            case SimcProfile.StatEnchantsKey or SimcProfile.StatEnchantCountsKey: return Ranked(StatEnchant.All.Select(e => e.Key));
             default: return null;
         }
     }
@@ -183,8 +180,8 @@ public static partial class SimcProfileEdits
         {
             return Catalog.AllRelicItems.Select(r => Item(AplNames.Slug(r.Name), AplTokenKind.Named, $"{AplNames.Slug(r.Name)},{Id}={r.Id}", r.Name)).ToList();
         }
-        if (hero == null) return key == Legendary || GearSlots.All.Any(s => GearSlots.Key(s) == key) ? [] : null;
-        if (key == Legendary)
+        if (hero == null) return key == SimcProfile.LegendaryKey || GearSlots.All.Any(s => GearSlots.Key(s) == key) ? [] : null;
+        if (key == SimcProfile.LegendaryKey)
         {
             return (GameHeroData.Legendaries.GetValueOrDefault(hero) ?? new Dictionary<int, string>())
                 .Select(l => Item(AplNames.Slug(BuildHeroes.LegendaryName(hero, l.Key) ?? l.Value), AplTokenKind.Named, $"{AplNames.Slug(BuildHeroes.LegendaryName(hero, l.Key) ?? l.Value)},{Id}={l.Key}", l.Value))

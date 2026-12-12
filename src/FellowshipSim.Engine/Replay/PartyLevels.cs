@@ -8,7 +8,7 @@ namespace FellowshipSim.Engine.Replay;
 
 internal static class PartyLevels
 {
-    public static (IReadOnlyList<MemberLevels> Members, double Seconds) Read(ReadOnlyMemory<byte> wholeFight, int simulatedPlayer,
+    public static FightLevels Read(ReadOnlyMemory<byte> wholeFight, int simulatedPlayer,
         IReadOnlySet<int>? excludedAuras = null)
     {
         var party = FightParty.Read(wholeFight);
@@ -81,7 +81,7 @@ internal static class PartyLevels
                 if (!h.Avoided) m.LandedOutside[c]++;
                 if (!h.Avoided) m.FormulaOutside += h.Unmitigated * ((h.Flags & EffectCalculationFlags.Armor) != 0 ? DamageTakenFormula.ArmorMultiplier(armor[h.Target]) : 1.0);
             }
-            if (h.BeforeAbsorbs > 0) m.Hits.Add(((ms - start) / 1000, h.BeforeAbsorbs));
+            if (h.BeforeAbsorbs > 0) m.Hits.Add(new TimedHit((ms - start) / 1000, h.BeforeAbsorbs));
             if (h.Avoided || h.Immune) continue;
             if (h.Absorbed <= 0)
             {
@@ -95,7 +95,7 @@ internal static class PartyLevels
                 m.AbsorbedSpent[2] += h.Absorbed;
             }
         }
-        return ([.. members.Values], (end - start) / 1000);
+        return new FightLevels([.. members.Values], (end - start) / 1000);
     }
 
     private static List<(double Start, double End)> Merge(List<(double Start, double End)> windows)

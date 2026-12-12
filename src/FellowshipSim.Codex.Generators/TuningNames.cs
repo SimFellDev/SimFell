@@ -16,7 +16,7 @@ internal static class TuningNames
         "Codex", DiagnosticSeverity.Error, true);
 
     public static List<TuningEntry> Entries(IEnumerable<KeyValuePair<string, TuningReference>>? tuning,
-        Func<object?, (string Type, string Literal, bool ByRank)?> valueOf)
+        Func<object?, TuningLiteral?> valueOf)
     {
         var entries = new List<TuningEntry>();
         foreach (var t in tuning ?? [])
@@ -62,7 +62,7 @@ internal static class TuningNames
     }
 
     public static List<TuningConstant> Of(IEnumerable<TuningEntry> entries, IEnumerable<HeroSegment> segments, IReadOnlyCollection<string> ownHeroes,
-        List<(string Name, string First, string Second)> shared)
+        List<SharedTuningName> shared)
     {
         var all = entries.Select((e, i) => (Entry: e, Order: i)).ToList();
         var byValue = all
@@ -88,7 +88,7 @@ internal static class TuningNames
                 }
                 else
                 {
-                    shared.Add((name, other.Keys.Split([", "], StringSplitOptions.None)[0], first.Key));
+                    shared.Add(new SharedTuningName(name, other.Keys.Split([", "], StringSplitOptions.None)[0], first.Key));
                 }
                 continue;
             }
@@ -99,7 +99,7 @@ internal static class TuningNames
     }
 
     public static void Report(SourceProductionContext context, Location? location, string className, string owner,
-        IEnumerable<(string Name, string First, string Second)> shared, IEnumerable<string> fields, IEnumerable<TuningConstant> constants)
+        IEnumerable<SharedTuningName> shared, IEnumerable<string> fields, IEnumerable<TuningConstant> constants)
     {
         foreach (var (name, first, second) in shared)
         {

@@ -31,7 +31,7 @@ public class DungeonReaderTests
     private static CodexPlacement KorosPlacement => Dungeon.Placements.Single(p => p.CreatureId == Koros);
 
     private static string Contact(int actor, int instance, double firstMs, CodexPlacement at, double lastMs, double offset = 0) =>
-        Contact(actor, instance, firstMs, at.Y + offset, at.X, lastMs);
+        Contact(actor, instance, firstMs, at.PositionY + offset, at.PositionX, lastMs);
 
     private static string Contact(int actor, int instance, double firstMs, double x, double y, double lastMs) =>
         string.Create(CultureInfo.InvariantCulture,

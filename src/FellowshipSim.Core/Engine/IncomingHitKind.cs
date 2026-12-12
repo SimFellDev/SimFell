@@ -8,5 +8,5 @@ public sealed record IncomingHitKind(string Name, IncomingHitTarget Target, Dama
 
     public EffectCalculationFlags Flags => EffectCalculationPresets.ByName(Preset)?.Flags ?? EffectCalculationFlags.None;
 
-    public double HitsAnEvent => Burst * (Periodic ? Math.Floor(Duration / Period + 1e-9) : 1);
+    public double HitsAnEvent => Burst * (Periodic ? Math.Floor(Duration / Period + Tolerance.Comparison) : 1);
 }

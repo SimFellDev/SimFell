@@ -32,8 +32,8 @@ public sealed class ReplayDriver
         _ledger = new HitLedger(_options.FreeDiceSeed.HasValue ? [] : script.Observations.Damage);
         _logAuras = FreeDice ? null : new LogAuraTimeline(script.Observations.Auras.Where(a => a.Target.Id == script.Player.Id), ModeledAuras.LogIds(hero),
             logId => hero.Auras.Active(_ctx.CurrentTime).FirstOrDefault(a => a.LogId == logId)?.Stacks ?? 0,
-            script.Observations.Heals.Where(h => h.Tick && h.Target == script.Player.Id).Select(h => (h.AbilityId, h.Source, h.Time))
-                .Concat(script.Observations.HitsTaken.Where(h => h.Tick).Select(h => (h.AbilityId, h.Source.Id, h.Time))));
+            script.Observations.Heals.Where(h => h.Tick && h.Target == script.Player.Id).Select(h => new PlayerTick(h.AbilityId, h.Source, h.Time))
+                .Concat(script.Observations.HitsTaken.Where(h => h.Tick).Select(h => new PlayerTick(h.AbilityId, h.Source.Id, h.Time))));
         _verifier = new ReplayVerifier(script, _options, hero, _logAuras);
         _oracle = new LogOutcomeSource(script, _options, _ledger, _verifier);
         _ctx.Outcomes = _options.FreeDiceSeed is { } seed
@@ -121,7 +121,7 @@ public sealed class ReplayDriver
             {
                 if (member != c.HeroMember) return;
                 var (sum, count) = _memberEffects.GetValueOrDefault(id);
-                _memberEffects[id] = (sum + amount, count + 1);
+                _memberEffects[id] = new MemberEffectTally(sum + amount, count + 1);
             };
         }
 
@@ -720,7 +720,7 @@ public sealed class ReplayDriver
         }
     }
 
-    private readonly Dictionary<int, (double Amount, int Count)> _memberEffects = new();
+    private readonly Dictionary<int, MemberEffectTally> _memberEffects = new();
 
     private void FollowMemberAbsorbed()
     {
@@ -868,7 +868,7 @@ public sealed class LogAuraTimeline
     private readonly Dictionary<int, string> _names = new();
 
     public LogAuraTimeline(IEnumerable<LogAura> playerAuraEvents, IEnumerable<int> modeledLogIds, Func<int, int> engineStacks,
-        IEnumerable<(int AbilityId, int Source, double Time)>? playerTicks = null)
+        IEnumerable<PlayerTick>? playerTicks = null)
     {
         _engineStacks = engineStacks;
         _events = WithoutReplacedRemovals(InhibitedAuras.Read(playerAuraEvents.OrderBy(e => e.Time).ToList()), playerTicks ?? []);
@@ -884,7 +884,7 @@ public sealed class LogAuraTimeline
 
     public const double ReplacedRemovalSeconds = 0.005;
 
-    private static List<LogAura> WithoutReplacedRemovals(List<LogAura> events, IEnumerable<(int AbilityId, int Source, double Time)> playerTicks)
+    private static List<LogAura> WithoutReplacedRemovals(List<LogAura> events, IEnumerable<PlayerTick> playerTicks)
     {
         var ticks = playerTicks.GroupBy(t => (t.AbilityId, t.Source)).ToDictionary(g => g.Key, g => g.Select(t => t.Time).Order().ToList());
         if (ticks.Count == 0) return events;

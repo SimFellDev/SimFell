@@ -26,12 +26,12 @@ public static class Fight
 
     public static AplActionLists Actions(bool idle) => idle ? IdleActions() : Actions();
 
-    public static (int Targets, bool Idle)? MonteCarloWorkload(string workload) => workload switch
+    public static MonteCarloWorkloadSetup? MonteCarloWorkload(string workload) => workload switch
     {
-        "mc" => (1, false),
-        "mc8" => (8, false),
-        "mc-idle" => (1, true),
-        "mc8-idle" => (8, true),
+        "mc" => new MonteCarloWorkloadSetup(1, false),
+        "mc8" => new MonteCarloWorkloadSetup(8, false),
+        "mc-idle" => new MonteCarloWorkloadSetup(1, true),
+        "mc8-idle" => new MonteCarloWorkloadSetup(8, true),
         _ => null,
     };
 
@@ -75,13 +75,13 @@ public static class Fight
         }
     }
 
-    public static (Hero Hero, SimulationContext Context, AplActionLists Actions) AtMidFight(int targets)
+    public static MidFightState AtMidFight(int targets)
     {
         var hero = NewHero();
         var ctx = Start(hero, targets);
         var actions = Actions();
         RunTo(hero, ctx, actions, MidFight);
-        return (hero, ctx, actions);
+        return new MidFightState(hero, ctx, actions);
     }
 
     private static string FixturePath(string name)

@@ -17,7 +17,7 @@ public partial class SolarBurn : Talent
         var xavian = (Xavian)hero;
         var dot = new XavianDot(xavian, DotEffectId, "Sunburn", Constants.AtTargetInstantAoeTalentAddsDotDotPeriod, Constants.AtTargetInstantAoeTalentAddsDotDotDuration);
         hero.Register(dot.Debuff);
-        xavian.EnemyAuraDependencies.Add((dot.Debuff, SelfReduction));
+        xavian.EnemyAuraDependencies.Add(new(dot.Debuff, SelfReduction));
         xavian.SolarBlades.MainTargetHit += (ctx, enemy, dealt) => dot.Apply(ctx, enemy, dealt * Constants.AtTargetInstantAoeTalentAddsDotDotDamageScaler);
     }
 }

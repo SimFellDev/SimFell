@@ -537,6 +537,6 @@ public class AuraContainer
     public double GetUptimePercent(AuraId id, SimTime totalCombatDuration)
     {
         if (totalCombatDuration.Milliseconds <= 0) return 0.0;
-        return (double)_uptimeMs.GetValueOrDefault(id, 0L) / totalCombatDuration.Milliseconds * 100.0;
+        return (double)_uptimeMs.GetValueOrDefault(id, 0L) / totalCombatDuration.Milliseconds * Percentage.PerFraction;
     }
 }

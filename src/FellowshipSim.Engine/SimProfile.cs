@@ -446,8 +446,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     private static bool Bool(string value) => value switch
     {
-        "true" => true,
-        "false" => false,
+        SimcProfile.TrueText => true,
+        SimcProfile.FalseText => false,
         _ => throw new FormatException($"'{value}' is not true or false"),
     };
 
@@ -455,5 +455,5 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
 
-    private static string Text(bool value) => value ? "true" : "false";
+    private static string Text(bool value) => value ? SimcProfile.TrueText : SimcProfile.FalseText;
 }

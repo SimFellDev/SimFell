@@ -7,7 +7,7 @@ public abstract class HelenaAbility : Ability
 
     protected Helena Helena => (Helena)Owner;
 
-    public List<(Type Target, double Seconds)> VeteranOfWarReductions { get; } = new();
+    public List<VeteranOfWarReduction> VeteranOfWarReductions { get; } = new();
 
     protected void ApplyVeteranOfWar(SimulationContext ctx) => Helena.VeteranOfWar(ctx, this);
 

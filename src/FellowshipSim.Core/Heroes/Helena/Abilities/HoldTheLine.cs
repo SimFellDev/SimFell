@@ -44,10 +44,10 @@ public partial class HoldTheLine : HelenaAbility
     {
         SetCooldown(AbilityCooldown);
         IgnoresGcd = true;
-        VeteranOfWarReductions.Add((typeof(ShieldSlam), ReductionSeconds));
-        VeteranOfWarReductions.Add((typeof(ShieldThrow), ReductionSeconds));
-        VeteranOfWarReductions.Add((typeof(ShieldsUp), ReductionSeconds));
-        VeteranOfWarReductions.Add((typeof(Shockwave), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldSlam), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldThrow), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldsUp), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(Shockwave), ReductionSeconds));
     }
 
     public void UseChargesWithHaste(int charges) => SetCooldown(AbilityCooldown, charges, scalesWithHaste: true);

@@ -48,23 +48,23 @@ public static class IncomingHitTerms
 
     public static IReadOnlySet<int> LoggedIds(IReadOnlyList<LogHitTaken> hits) => hits.Select(h => h.AbilityId).ToHashSet();
 
-    public static (DamageSchool School, EffectCalculationFlags Flags) Of(CreatureAbilityHit hit) =>
-        (hit.School ?? DamageSchool.Physical, hit.TargetFlags);
+    public static HitTerms Of(CreatureAbilityHit hit) =>
+        new HitTerms(hit.School ?? DamageSchool.Physical, hit.TargetFlags);
 
-    public static Func<LogHitTaken, (DamageSchool School, EffectCalculationFlags Flags)> For(IReadOnlyList<LogHitTaken> hits, Action<LogHitTaken>? fallbacks = null)
+    public static Func<LogHitTaken, HitTerms> For(IReadOnlyList<LogHitTaken> hits, Action<LogHitTaken>? fallbacks = null)
     {
         var logRule = LogRule(hits);
         var logged = LoggedIds(hits);
         return hit =>
         {
             if (CreatureHitOf(hit.AbilityId, logged) is { } creatureHit) return Of(creatureHit);
-            if (hit.AbilityId == ThornsAbilityId) return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalDirect.Flags);
+            if (hit.AbilityId == ThornsAbilityId) return new HitTerms(DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalDirect.Flags);
             fallbacks?.Invoke(hit);
             return logRule(hit);
         };
     }
 
-    public static Func<LogHitTaken, (DamageSchool School, EffectCalculationFlags Flags)> LogRule(IReadOnlyList<LogHitTaken> hits)
+    public static Func<LogHitTaken, HitTerms> LogRule(IReadOnlyList<LogHitTaken> hits)
     {
         var avoided = new HashSet<int>();
         var blocked = new HashSet<int>();
@@ -75,11 +75,11 @@ public static class IncomingHitTerms
         }
         return hit =>
         {
-            if (hit.AbilityType == MagicAbilityType) return (DamageSchool.Magic, MagicLogRuleFlags);
-            if (hit.Tick) return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalOT.Flags);
-            if (avoided.Contains(hit.AbilityId)) return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags);
-            if (blocked.Contains(hit.AbilityId)) return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalDirect.Flags);
-            return (DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalArea.Flags);
+            if (hit.AbilityType == MagicAbilityType) return new HitTerms(DamageSchool.Magic, MagicLogRuleFlags);
+            if (hit.Tick) return new HitTerms(DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalOT.Flags);
+            if (avoided.Contains(hit.AbilityId)) return new HitTerms(DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags);
+            if (blocked.Contains(hit.AbilityId)) return new HitTerms(DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalDirect.Flags);
+            return new HitTerms(DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalArea.Flags);
         };
     }
 

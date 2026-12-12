@@ -18,7 +18,7 @@
 
     [Parameter] public string Placeholder { get; set; } = "";
 
-    [Parameter] public EventCallback<(string Text, IReadOnlyList<SimProfileProblem> Problems)> OnChange { get; set; }
+    [Parameter] public EventCallback<ProfileLinesEdit> OnChange { get; set; }
 
     private ElementReference _field;
     private IJSObjectReference? _module, _handle;
@@ -77,7 +77,7 @@
     {
         _editorText = value;
         Check(value);
-        await OnChange.InvokeAsync((value, Problems));
+        await OnChange.InvokeAsync(new ProfileLinesEdit(value, Problems));
     }
 
     [JSInvokable]

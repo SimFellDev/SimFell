@@ -9,8 +9,8 @@ public partial class MeasuredStrike : HelenaAbility
         TargetedOffensive = true;
         BaseCoefficient = Constants.StrengthCoefficient;
         AoeTargetThreshold = Constants.DamageScalingTargetCountThreshold;
-        VeteranOfWarReductions.Add((typeof(ShieldSlam), ReductionSeconds));
-        VeteranOfWarReductions.Add((typeof(ShieldThrow), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldSlam), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldThrow), ReductionSeconds));
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

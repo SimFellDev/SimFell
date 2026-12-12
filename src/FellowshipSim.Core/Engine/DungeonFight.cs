@@ -67,7 +67,7 @@ internal sealed class DungeonFight
         return _bossFight ? active.FirstOrDefault(e => e.IsBoss) ?? active[0] : active[0];
     }
 
-    public (SimTime End, double TargetSeconds, double BossSeconds, IReadOnlyList<PartyEnemy> Enemies) Run()
+    public DungeonFightResult Run()
     {
         foreach (var key in _dungeon.Affixes) DungeonAffix.ByKey(key)?.Begin(_affixes);
         if (_partyRules) foreach (var member in _ctx.Party) member.Died += _memberDied;
@@ -110,7 +110,7 @@ internal sealed class DungeonFight
         _ctx.EnemyDemising -= Demising;
         if (_partyRules) foreach (var member in _ctx.Party) member.Died -= _memberDied;
         _affixes.RaiseEnded();
-        return (end, _targetSeconds, _bossSeconds, enemies);
+        return new DungeonFightResult(end, _targetSeconds, _bossSeconds, enemies);
     }
 
     private bool Fight(RunState run)

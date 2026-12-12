@@ -152,7 +152,7 @@ public abstract class Hero : Actor
 
     public HashSet<int> DotDamageIds { get; } = new();
 
-    public (int DamageLogId, HastedTimer Timer)? QueueFlushingTick { get; set; }
+    public FlushingTick? QueueFlushingTick { get; set; }
 
     public List<Func<EnemyTarget, SimTime, double>> TargetCritChanceBonuses { get; } = new();
 
@@ -754,7 +754,7 @@ public sealed class CooldownState
     public int MaxCharges { get; }
     private bool Recharging => _charges < MaxCharges;
 
-    public SimTime NextChargeAt => _last + SimTime.FromSeconds(_remaining / Math.Max(1e-9, _rate));
+    public SimTime NextChargeAt => _last + SimTime.FromSeconds(_remaining / Math.Max(Tolerance.Comparison, _rate));
 
     public int ChargesAt(SimTime now)
     {
@@ -833,7 +833,7 @@ public sealed class CooldownState
             while (t < now && Recharging)
             {
                 var span = (now - t).TotalSeconds;
-                var rate = Math.Max(1e-9, _rate);
+                var rate = Math.Max(Tolerance.Comparison, _rate);
                 var charged = t + SimTime.FromSeconds(_remaining / rate);
                 if (charged > now)
                 {

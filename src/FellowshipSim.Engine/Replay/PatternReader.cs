@@ -44,9 +44,9 @@ public static class PatternReader
         return Group(reading, hits, terms, BaseOf, Periodic, PhaseSeconds, tank, creatureOf, fight!, p.Start);
     }
 
-    private static double PhaseTime(List<(double Start, double End)> windows, List<(double Start, double End)>? less, double t)
+    private static double PhaseTime(List<TimeWindow> windows, List<TimeWindow>? less, double t)
     {
-        static double Before(List<(double Start, double End)> w, double t) => w.Sum(x => Math.Max(0, Math.Min(t, x.End) - x.Start));
+        static double Before(List<TimeWindow> w, double t) => w.Sum(x => Math.Max(0, Math.Min(t, x.End) - x.Start));
         return Before(windows, t) - (less == null ? 0 : Before(less, t));
     }
 
@@ -74,23 +74,23 @@ public static class PatternReader
 
     private sealed record Prepared(List<Hit> Hits, Dictionary<Hit, (DamageSchool School, string Preset, CreatureAbilityHit? Creature)> Terms,
         Dictionary<(int, long), double> Landed, double BossSeconds, double TrashSeconds, int? Tank, Dictionary<int, int> CreatureOf, double Difficulty,
-        List<(double Start, double End)> BossWindows, List<(double Start, double End)> CombatWindows, double Start);
+        List<TimeWindow> BossWindows, List<TimeWindow> CombatWindows, double Start);
 
-    internal static IReadOnlyList<(double Start, double End)> BossWindows(ReadOnlyMemory<byte> wholeFight)
+    internal static IReadOnlyList<TimeWindow> BossWindows(ReadOnlyMemory<byte> wholeFight)
     {
         string? fight = null;
         return Prepare(wholeFight, FightParty.Read(wholeFight), ref fight).BossWindows;
     }
 
-    internal static (IReadOnlyList<(double Start, double End)> Boss, IReadOnlyList<(double Start, double End)> Combat, double Seconds) PhaseWindows(
+    internal static FightPhaseWindows PhaseWindows(
         ReadOnlyMemory<byte> wholeFight)
     {
         string? fight = null;
         var p = Prepare(wholeFight, FightParty.Read(wholeFight), ref fight);
         var head = RawFightHead.Read(wholeFight.Span);
         var end = Num(head["fight"]["endTime"]);
-        return ([.. p.BossWindows.Select(w => ((w.Start - p.Start) / 1000, (w.End - p.Start) / 1000))],
-            [.. p.CombatWindows.Select(w => ((w.Start - p.Start) / 1000, (w.End - p.Start) / 1000))], (end - p.Start) / 1000);
+        return new FightPhaseWindows([.. p.BossWindows.Select(w => new TimeWindow((w.Start - p.Start) / 1000, (w.End - p.Start) / 1000))],
+            [.. p.CombatWindows.Select(w => new TimeWindow((w.Start - p.Start) / 1000, (w.End - p.Start) / 1000))], (end - p.Start) / 1000);
     }
 
     private static Prepared Prepare(ReadOnlyMemory<byte> wholeFight, FightParty party, ref string? fight)
@@ -115,16 +115,16 @@ public static class PatternReader
             var key = ((int)Num(d["id"]), Int(d["instance"]) ?? 1);
             if (!deaths.ContainsKey(key)) deaths[key] = Num(d["timestamp"]);
         }
-        var combat = new List<(double, double)>();
-        var bosses = new List<(double, double)>();
+        var combat = new List<TimeWindow>();
+        var bosses = new List<TimeWindow>();
         foreach (var c in root["enemy_contacts"].Items)
         {
             var key = ((int)Num(c["id"]), Int(c["instance"]) ?? 1);
             var creature = GameCreatures.ById(creatureOf.GetValueOrDefault(key.Item1));
             if (creature == null) continue;
             double first = Num(c["first"]), last = deaths.TryGetValue(key, out var died) ? Math.Max(died, Num(c["last"])) : Num(c["last"]);
-            combat.Add((first, last));
-            if (creature.Rank == CreatureRank.Boss) bosses.Add((first, last));
+            combat.Add(new TimeWindow(first, last));
+            if (creature.Rank == CreatureRank.Boss) bosses.Add(new TimeWindow(first, last));
         }
         var combatWindows = Merge(combat);
         var bossWindows = Merge(bosses);
@@ -207,7 +207,7 @@ public static class PatternReader
                 var (school, preset, _) = terms[h];
                 group.Presets[preset] = group.Presets.GetValueOrDefault(preset) + 1;
                 group.Schools[school] = group.Schools.GetValueOrDefault(school) + 1;
-                group.SchoolPresets[(school, preset)] = group.SchoolPresets.GetValueOrDefault((school, preset)) + 1;
+                group.SchoolPresets[new SchoolPreset(school, preset)] = group.SchoolPresets.GetValueOrDefault(new SchoolPreset(school, preset)) + 1;
             }
             if (applications != null)
             {
@@ -297,18 +297,18 @@ public static class PatternReader
         return reading;
     }
 
-    private static bool In(List<(double Start, double End)> windows, double t)
+    private static bool In(List<TimeWindow> windows, double t)
     {
         foreach (var (start, end) in windows) if (t >= start && t <= end) return true;
         return false;
     }
 
-    private static List<(double Start, double End)> Merge(List<(double Start, double End)> windows)
+    private static List<TimeWindow> Merge(List<TimeWindow> windows)
     {
-        var merged = new List<(double Start, double End)>();
+        var merged = new List<TimeWindow>();
         foreach (var w in windows.OrderBy(w => w.Start))
         {
-            if (merged.Count > 0 && w.Start <= merged[^1].End) merged[^1] = (merged[^1].Start, Math.Max(merged[^1].End, w.End));
+            if (merged.Count > 0 && w.Start <= merged[^1].End) merged[^1] = new TimeWindow(merged[^1].Start, Math.Max(merged[^1].End, w.End));
             else merged.Add(w);
         }
         return merged;

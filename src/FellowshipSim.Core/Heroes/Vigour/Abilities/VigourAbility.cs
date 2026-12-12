@@ -22,7 +22,7 @@ public abstract class VigourAbility : Ability
             return false;
         }
         double runes = Vigour.RunesHeld, runeCost = RuneCostNow(ctx);
-        if (runes + 1e-9 < runeCost)
+        if (runes + Tolerance.Comparison < runeCost)
         {
             reason = explain ? $"{Name} needs {runeCost:0.#} Radiant Runes (have {runes:0.##})" : null;
             return false;

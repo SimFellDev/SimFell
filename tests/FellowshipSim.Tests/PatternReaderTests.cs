@@ -73,7 +73,7 @@ public class PatternReaderTests(ITestOutputHelper output)
             if (e.Type != RawEventType.Damage || e.SourceId is not { } source || e.TargetId is not { } target) return;
             if (!enemies.Contains(source) || !members.Contains(target) || (long)e.AbilityGameId == IncomingHitTerms.ThornsAbilityId) return;
             var at = (e.Timestamp - start) / 1000;
-            bool In(IReadOnlyList<(double Start, double End)> windows) => windows.Any(w => at >= w.Start && at <= w.End);
+            bool In(IReadOnlyList<TimeWindow> windows) => windows.Any(w => at >= w.Start && at <= w.End);
             if (!In(combat)) return;
             var unmitigated = e.UnmitigatedAmount.IsNone ? 0 : double.Parse(e.UnmitigatedAmount.Of(raw), System.Globalization.CultureInfo.InvariantCulture);
             var avoided = e.HitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry || unmitigated <= 0;

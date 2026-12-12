@@ -42,8 +42,7 @@ public sealed class LocalSimEngine : ISimEngine
 
     public Task<AplDocumentText> WriteActionListAsync(IReadOnlyList<AplDocumentAction> actions, CancellationToken ct = default)
     {
-        var (text, errors) = AplDocument.Write(actions);
-        return Task.FromResult(new AplDocumentText(text, errors));
+        return Task.FromResult(AplDocument.Write(actions));
     }
 
     public async Task<ReviewArtifacts> ReviewAsync(Stream rawFight, int playerId, IProgress<string>? progress = null,

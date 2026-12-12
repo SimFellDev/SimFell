@@ -156,5 +156,5 @@ public abstract class Gem
 
     public GemNode? NodeInSlot(int slot) => Nodes.FirstOrDefault(n => n.Slot == slot);
 
-    protected static Dictionary<GemValue, double> V(params GemNodeValue[] values) => values.ToDictionary(value => value.Key, value => value.Value);
+    protected static Dictionary<GemValue, double> NodeValues(params GemNodeValue[] values) => values.ToDictionary(value => value.Key, value => value.Value);
 }

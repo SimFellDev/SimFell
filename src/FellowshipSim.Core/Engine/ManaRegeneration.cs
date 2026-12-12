@@ -31,7 +31,7 @@ public sealed class ManaRegeneration
     public double TickPeriod(SimTime now)
     {
         var seconds = _hero.Auras.HasAura(_hero.SpiritOfHeroismAura, now) ? TickSeconds * SpiritOfHeroismTickTimeMultiplier : TickSeconds;
-        var frames = Math.Ceiling(seconds / PeriodicEffect.ServerFrameSeconds - 1e-9);
+        var frames = Math.Ceiling(seconds / PeriodicEffect.ServerFrameSeconds - Tolerance.Comparison);
         return Math.Max(1.0, frames) * PeriodicEffect.ServerFrameSeconds;
     }
 

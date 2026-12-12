@@ -156,7 +156,7 @@ public sealed class ReplayStep
 
 public sealed record ResourceCheck(string Resource, double Engine, double Log, double Tolerance)
 {
-    public bool Matches => Math.Abs(Engine - Log) <= Tolerance + 1e-9;
+    public bool Matches => Math.Abs(Engine - Log) <= Tolerance + Core.Engine.Tolerance.Comparison;
 }
 
 public sealed record AuraCheck(string Aura, int EngineStacks, int LogStacks, int LogId = 0)
@@ -209,7 +209,7 @@ public sealed class ReplayResult
     public Dictionary<int, double> ExternalAbsorbed { get; } = new();
     public Dictionary<int, double> EngineAbsorbed { get; } = new();
     public List<int> MemberEffectIds { get; } = new();
-    public Dictionary<int, (double Amount, int Count)> EngineMemberEffects { get; } = new();
+    public Dictionary<int, MemberEffectTally> EngineMemberEffects { get; } = new();
     public List<LogSelfDamage> LogSelfDamage { get; } = new();
     public List<HealthReading> HealthReadings { get; } = new();
 

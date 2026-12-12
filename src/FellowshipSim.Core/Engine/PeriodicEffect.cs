@@ -91,10 +91,10 @@ public sealed class PeriodicEffect
 
         var start = ctx.CurrentTime;
         var end = start + SimTime.FromSeconds(durationSeconds);
-        var fullTicks = (int)Math.Floor((durationSeconds + 1e-6) / periodSeconds);
+        var fullTicks = (int)Math.Floor((durationSeconds + Tolerance.Rounding) / periodSeconds);
         var firstTick = tickOnStart && tickDelaySeconds > 0 ? 0 : 1;
         var remainder = durationSeconds - fullTicks * periodSeconds;
-        var partial = partialFinalTick && remainder >= Math.Max(minPartialSeconds, 1e-6);
+        var partial = partialFinalTick && remainder >= Math.Max(minPartialSeconds, Tolerance.Rounding);
         var tickNow = tickOnStart && tickDelaySeconds <= 0;
         var events = Math.Max(0, fullTicks - firstTick + 1) + (partial ? 1 : 0) + 1 + (damageLogId != 0 ? 1 : 0);
         var effect = new PeriodicEffect(name, start, end, periodSeconds, onTick, onEnd, ctx.Player, damageLogId, target, hastedBy: null,
@@ -329,7 +329,7 @@ public sealed class PeriodicEffect
                 ? timer.ElapsedBaseSeconds / (1.0 + hero.GetHaste(c.CurrentTime))
                 : (c.CurrentTime - lastTick).TotalSeconds;
             timer?.Cancel();
-            if (partialFinalTick && fraction > 0 && elapsed >= MinHastedPartialTickSeconds - 1e-9)
+            if (partialFinalTick && fraction > 0 && elapsed >= MinHastedPartialTickSeconds - Tolerance.Comparison)
             {
                 partial = Math.Min(fraction, 1.0);
             }

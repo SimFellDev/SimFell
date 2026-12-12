@@ -18,7 +18,7 @@ public sealed class ActionListsState(ISimEngine engine)
 
     public string Name { get; set; } = "";
 
-    public (string Name, string Text)? TextList { get; set; }
+    public ActionListText? TextList { get; set; }
 
     public string NewList { get; set; } = "";
 

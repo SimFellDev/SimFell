@@ -218,7 +218,7 @@ public sealed class WeaponGenerator : IIncrementalGenerator
     }
 
     private static List<TuningEntry> TuningsOf(WeaponPowerDocument power) =>
-        TuningNames.Entries(power.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
+        TuningNames.Entries(power.Tuning, v => ValueOf(v) is { } value ? new TuningLiteral(value.Type, value.Literal, false) : null);
 
     private static (string Type, string Literal)? ValueOf(object? value)
     {
@@ -289,7 +289,7 @@ public sealed class WeaponGenerator : IIncrementalGenerator
                     all.Add(new("WeaponPowerAbilityIcon", "string", Literal(power.AbilityIcon)));
                 }
             }
-            var shared = new List<(string Name, string First, string Second)>();
+            var shared = new List<SharedTuningName>();
             var tunings = d.IsAbility ? TuningNames.Of(power.Tunings, export.Segments, [], shared) : [];
             TuningNames.Report(context, d.Location, d.Name, owner, shared, d.Fields, tunings);
 

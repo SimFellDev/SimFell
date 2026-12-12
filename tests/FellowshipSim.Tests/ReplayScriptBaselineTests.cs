@@ -20,7 +20,7 @@ public class ReplayScriptBaselineTests(ITestOutputHelper output)
         }
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         var expected = File.ReadAllLines(Baseline).Select(l => l.Split('\t'))
-            .ToDictionary(p => (p[0], int.Parse(p[1]), int.Parse(p[2])), p => string.Join('\t', p[3..]));
+            .ToDictionary(p => new DownloadedFight(p[0], int.Parse(p[1]), int.Parse(p[2])), p => string.Join('\t', p[3..]));
         var differences = new List<string>();
         var compared = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
@@ -28,7 +28,7 @@ public class ReplayScriptBaselineTests(ITestOutputHelper output)
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId))
             {
-                if (!expected.Remove((reportCode, fightId, player.Id), out var want)) continue;
+                if (!expected.Remove(new DownloadedFight(reportCode, fightId, player.Id), out var want)) continue;
                 string got;
                 try
                 {

@@ -193,7 +193,7 @@ public sealed class CreatureGenerator : IIncrementalGenerator
         }
 
         var membersOf = declared.GroupBy(d => d.Name).ToDictionary(g => g.Key, g => g.First());
-        var classNameOf = CreatureClassNames.Of(export.Creatures.Select(c => (c.Id, c.Name)));
+        var classNameOf = CreatureClassNames.Of(export.Creatures.Select(c => new NamedCreature(c.Id, c.Name)));
         var classNames = new List<string>();
         foreach (var creature in export.Creatures)
         {

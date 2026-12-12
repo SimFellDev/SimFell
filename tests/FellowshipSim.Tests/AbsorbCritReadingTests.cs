@@ -12,7 +12,7 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
     [Fact]
     public void A_Fall_With_No_Crit_Reads_No_Crit()
     {
-        var crits = AbsorbCritReading.Read([(1_001_321, 4894), (1_002_551, 4894)], 17353, 12458, Half);
+        var crits = AbsorbCritReading.Read([new(1_001_321, 4894), new(1_002_551, 4894)], 17353, 12458, Half);
         Assert.NotNull(crits);
         Assert.False(crits[1_001_321]);
         Assert.False(crits[1_002_551]);
@@ -21,7 +21,7 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
     [Fact]
     public void A_Fall_Of_A_Quarter_Reads_The_Crit()
     {
-        var crits = AbsorbCritReading.Read([(1, 4000), (2, 1000)], 10000, 10000 - 4000 * 0.25 - 1000 * 0.5, Half);
+        var crits = AbsorbCritReading.Read([new(1, 4000), new(2, 1000)], 10000, 10000 - 4000 * 0.25 - 1000 * 0.5, Half);
         Assert.NotNull(crits);
         Assert.True(crits[1]);
         Assert.False(crits[2]);
@@ -30,7 +30,7 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
     [Fact]
     public void Equal_Parts_With_One_Crit_Leave_Both_Open()
     {
-        var crits = AbsorbCritReading.Read([(1, 2000), (2, 2000)], 10000, 10000 - 2000 * 0.25 - 2000 * 0.5, Half);
+        var crits = AbsorbCritReading.Read([new(1, 2000), new(2, 2000)], 10000, 10000 - 2000 * 0.25 - 2000 * 0.5, Half);
         Assert.NotNull(crits);
         Assert.Empty(crits);
     }
@@ -38,8 +38,8 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
     [Fact]
     public void An_Absorb_With_No_Scaler_Or_No_Fit_Reads_Nothing()
     {
-        Assert.Null(AbsorbCritReading.Read([(1, 2000)], 10000, 9000, _ => null));
-        Assert.Null(AbsorbCritReading.Read([(1, 2000)], 10000, 9700, Half));
+        Assert.Null(AbsorbCritReading.Read([new(1, 2000)], 10000, 9000, _ => null));
+        Assert.Null(AbsorbCritReading.Read([new(1, 2000)], 10000, 9700, Half));
     }
 
     [Theory]

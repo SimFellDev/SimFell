@@ -205,7 +205,7 @@ internal static class Polynomial
 
     private static double Halve(double[] p, double a, double fa, double b)
     {
-        for (var i = 0; i < 200 && b - a > 1e-6; i++)
+        for (var i = 0; i < 200 && b - a > Tolerance.Rounding; i++)
         {
             var middle = 0.5 * (a + b);
             var fm = Evaluate(p, middle);
@@ -268,7 +268,7 @@ internal abstract class BoundEventValue : BoundNumeric
 
 internal sealed class BoundConstant(double value) : BoundExpression
 {
-    public override bool Evaluate(SimulationContext ctx) => Math.Abs(value) > 0.00001;
+    public override bool Evaluate(SimulationContext ctx) => Math.Abs(value) > Tolerance.AplTruth;
     public override double EvaluateNumeric(SimulationContext ctx) => value;
     internal override SimTime Until(SimulationContext ctx) => SimTime.Infinite;
     internal override double NumericAt(SimulationContext ctx, SimTime time) => value;
@@ -597,8 +597,8 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
         BinaryOperator.LessEqual => left.EvaluateNumeric(ctx) <= right.EvaluateNumeric(ctx),
         BinaryOperator.Greater => left.EvaluateNumeric(ctx) > right.EvaluateNumeric(ctx),
         BinaryOperator.GreaterEqual => left.EvaluateNumeric(ctx) >= right.EvaluateNumeric(ctx),
-        BinaryOperator.Equal => Math.Abs(left.EvaluateNumeric(ctx) - right.EvaluateNumeric(ctx)) < 0.0001,
-        BinaryOperator.NotEqual => Math.Abs(left.EvaluateNumeric(ctx) - right.EvaluateNumeric(ctx)) >= 0.0001,
+        BinaryOperator.Equal => Math.Abs(left.EvaluateNumeric(ctx) - right.EvaluateNumeric(ctx)) < Tolerance.AplEquality,
+        BinaryOperator.NotEqual => Math.Abs(left.EvaluateNumeric(ctx) - right.EvaluateNumeric(ctx)) >= Tolerance.AplEquality,
         _ => EvaluateNumeric(ctx) != 0.0,
     };
 
@@ -680,8 +680,8 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
         BinaryOperator.LessEqual => left.NumericAt(ctx, time) <= right.NumericAt(ctx, time),
         BinaryOperator.Greater => left.NumericAt(ctx, time) > right.NumericAt(ctx, time),
         BinaryOperator.GreaterEqual => left.NumericAt(ctx, time) >= right.NumericAt(ctx, time),
-        BinaryOperator.Equal => Math.Abs(left.NumericAt(ctx, time) - right.NumericAt(ctx, time)) < 0.0001,
-        BinaryOperator.NotEqual => Math.Abs(left.NumericAt(ctx, time) - right.NumericAt(ctx, time)) >= 0.0001,
+        BinaryOperator.Equal => Math.Abs(left.NumericAt(ctx, time) - right.NumericAt(ctx, time)) < Tolerance.AplEquality,
+        BinaryOperator.NotEqual => Math.Abs(left.NumericAt(ctx, time) - right.NumericAt(ctx, time)) >= Tolerance.AplEquality,
         _ => NumericAt(ctx, time) != 0.0,
     };
 
@@ -693,7 +693,7 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
         if (left.IsLevel(ctx) && right.IsLevel(ctx)) return Crossing.Later(ctx.CurrentTime, until);
         var difference = left.Curve(ctx) - right.Curve(ctx);
         return op is BinaryOperator.Equal or BinaryOperator.NotEqual
-            ? Crossing.First(ctx, this, until, difference.NumeratorLess(-0.0001), difference.NumeratorLess(0.0001), difference.Denominator)
+            ? Crossing.First(ctx, this, until, difference.NumeratorLess(-Tolerance.AplEquality), difference.NumeratorLess(Tolerance.AplEquality), difference.Denominator)
             : Crossing.First(ctx, this, until, difference.Numerator, difference.Denominator);
     }
 }

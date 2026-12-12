@@ -146,7 +146,7 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
     private static string UrlOf(string? texture) => texture is { Length: > 0 } ? Textures.Url(texture) : "";
 
     private static List<TuningEntry> TuningsOf(LegendaryPowerDocument power) =>
-        TuningNames.Entries(power.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
+        TuningNames.Entries(power.Tuning, v => ValueOf(v) is { } value ? new TuningLiteral(value.Type, value.Literal, false) : null);
 
     private static (string Type, string Literal)? ValueOf(object? value)
     {
@@ -202,7 +202,7 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
             }
             var icon = power.Items.Where(i => i.Icon.Length > 0).Select(i => PascalCase(i.Slot) + "ItemIcon").FirstOrDefault()
                 ?? (power.Icon.Length > 0 ? "PowerIcon" : null);
-            var shared = new List<(string Name, string First, string Second)>();
+            var shared = new List<SharedTuningName>();
             var tunings = TuningNames.Of(power.Tunings, export.Segments, heroes, shared);
             var part = classes[power.ClassName];
             TuningNames.Report(context, part.Location, power.ClassName, $"legendary power {power.Id}", shared, part.Fields, tunings);

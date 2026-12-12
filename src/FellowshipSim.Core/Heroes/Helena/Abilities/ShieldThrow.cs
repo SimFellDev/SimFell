@@ -20,7 +20,7 @@ public partial class ShieldThrow : HelenaAbility
         TargetedOffensive = true;
         BaseCoefficient = Constants.StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        VeteranOfWarReductions.Add((typeof(Shockwave), ShockwaveReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(Shockwave), ShockwaveReductionSeconds));
         owner.OnDamageDealtBy(DamageLogId, (in DamageContext hit) =>
         {
             if (hit.SimContext is { } ctx && hit.Amount > 0)

@@ -176,7 +176,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
     }
 
     private static List<TuningEntry> TuningsOf(TalentDocument talent) =>
-        TuningNames.Entries(talent.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
+        TuningNames.Entries(talent.Tuning, v => ValueOf(v) is { } value ? new TuningLiteral(value.Type, value.Literal, false) : null);
 
     private static (string Type, string Literal)? ValueOf(object? value)
     {
@@ -225,7 +225,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
                 new("TalentName", "string", Literal(record.Name)),
             };
             constants.AddRange(record.Fields);
-            var shared = new List<(string Name, string First, string Second)>();
+            var shared = new List<SharedTuningName>();
             var tunings = TuningNames.Of(record.Tunings, export.Segments, [d.Hero], shared);
             TuningNames.Report(context, d.Location, d.Name, $"talent {record.Id}", shared, d.Fields, tunings);
 

@@ -30,7 +30,7 @@ public sealed class PatternGroup(string name, IncomingHitTarget target, int coun
 
     public Dictionary<DamageSchool, int> Schools { get; } = [];
 
-    public Dictionary<(DamageSchool School, string Preset), int> SchoolPresets { get; } = [];
+    public Dictionary<SchoolPreset, int> SchoolPresets { get; } = [];
 
     public HashSet<string> Fights { get; } = [];
 

@@ -216,7 +216,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
     }
 
     private static List<TuningEntry> TuningsOf(AbilityDocument ability) =>
-        TuningNames.Entries(ability.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
+        TuningNames.Entries(ability.Tuning, v => ValueOf(v) is { } value ? new TuningLiteral(value.Type, value.Literal, false) : null);
 
     private static (string Type, string Literal)? ValueOf(object? value)
     {
@@ -321,7 +321,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
                 && (b.Key == k.Key || (k.OwnerAbility == baseRecord.Id && b.Key == k.Name)))).Select(k => k.Key), StringComparer.Ordinal);
             tuningEntries = [.. tuningEntries.Where(t => !inheritedKeys.Contains(t.Key))];
         }
-        var shared = new List<(string Name, string First, string Second)>();
+        var shared = new List<SharedTuningName>();
         var tunings = TuningNames.Of(tuningEntries, export.Segments, [d.Hero], shared);
         TuningNames.Report(context, d.Location, d.Name, $"ability {record.Id}", shared, d.Fields, tunings);
 

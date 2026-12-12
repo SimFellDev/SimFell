@@ -203,7 +203,7 @@ public class XavianDefensiveTests
     {
         var ctx = Fight(SolarBurn.TalentId);
         var xavian = (Xavian)ctx.Player;
-        xavian.EnemyAuraDependencies.Add((SolarGlare.Debuff, SolarGlare.SelfReduction));
+        xavian.EnemyAuraDependencies.Add(new(SolarGlare.Debuff, SolarGlare.SelfReduction));
         var enemy = ctx.ActiveEnemies[0];
         var other = ctx.AddEnemy(2, 1_000_000, "Other");
         var sunburn = xavian.EnemyAuraDependencies.First(d => d.Self == SolarBurn.SelfReduction).Debuff;

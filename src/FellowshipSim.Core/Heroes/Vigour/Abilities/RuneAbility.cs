@@ -16,7 +16,7 @@ public abstract class RuneAbility : VigourAbility
 
     public List<Func<SimulationContext, double>> PowerMultipliers { get; } = new();
 
-    private bool HasGrandDesignRunes => Vigour.RunesHeld + 1e-9 >= GrandDesignRunes;
+    private bool HasGrandDesignRunes => Vigour.RunesHeld + Tolerance.Comparison >= GrandDesignRunes;
 
     private bool GrandProliferationNow(SimTime now) => GrandProliferation && Vigour.Auras.HasAura(RunicProliferation.Buff, now);
 

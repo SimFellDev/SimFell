@@ -8,7 +8,7 @@ public sealed record IssueEntity(IssueEntityKind Kind, int Id, string Name)
     public static IssueEntity Ability(string name) => new(IssueEntityKind.Ability, 0, name);
     public static IssueEntity Proc(string key) => new(IssueEntityKind.Proc, 0, key);
 
-    public (IssueEntityKind Kind, int Id, string Name) Key => (Kind, Id, Id != 0 ? "" : Name);
+    public IssueEntityKey Key => new(Kind, Id, Id != 0 ? "" : Name);
 
     public string KeyText => $"{Kind}:{(Id != 0 ? Id.ToString(System.Globalization.CultureInfo.InvariantCulture) : Name)}";
 }

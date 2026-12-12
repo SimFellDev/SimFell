@@ -205,7 +205,7 @@ public class MonteCarloSimulator
             GroupDamageShare = total.Report.PartyDamage > 0 ? total.Report.HeroPartyDamage / total.Report.PartyDamage : null,
             GroupDamageShareBossFights = total.Report.PartyBossFightDamage > 0
                 ? total.Report.HeroPartyBossFightDamage / total.Report.PartyBossFightDamage : null,
-            GroupDamageShareTrash = trashPartyDamage > total.Report.PartyDamage * 1e-9
+            GroupDamageShareTrash = trashPartyDamage > total.Report.PartyDamage * Tolerance.Comparison
                 ? (total.Report.HeroPartyDamage - total.Report.HeroPartyBossFightDamage) / trashPartyDamage : null,
             MeanDtps = health.MeanDtps(seconds),
             MeanUnmitigatedDtps = health.MeanUnmitigatedDtps(seconds),

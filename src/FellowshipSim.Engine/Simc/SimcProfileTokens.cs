@@ -8,7 +8,6 @@ namespace FellowshipSim.Engine.Simc;
 public static class SimcProfileTokens
 {
     private const string Punctuation = "=/,:%";
-    private const string SourceKey = "source";
 
     public static List<AplTokenSpan> Of(SimcFile file, string text, bool comments)
     {
@@ -34,7 +33,7 @@ public static class SimcProfileTokens
         var keyEnd = start + key.Length;
         Add(start, keyEnd, SimcProfile.HeroOf(key) != null || key.StartsWith(DungeonProfile.PullPrefix, StringComparison.Ordinal) ? AplTokenKind.List : AplTokenKind.Keyword);
         Add(keyEnd, eq + 1, AplTokenKind.Operator);
-        if (key == SourceKey)
+        if (key == SimcProfile.SourceKey)
         {
             var end = line.TrimEnd().Length;
             if (end > eq + 1) Add(eq + 1 + (line.Length - eq - 1 - line[(eq + 1)..].TrimStart().Length), end, AplTokenKind.Named);
@@ -71,7 +70,7 @@ public static class SimcProfileTokens
     }
 
     private static AplTokenKind KindOf(string word, bool beforeEquals) =>
-        beforeEquals || word is "true" or "false" || word.StartsWith(DungeonProfile.BossPrefix, StringComparison.Ordinal) ? AplTokenKind.Keyword
+        beforeEquals || word is SimcProfile.TrueText or SimcProfile.FalseText || word.StartsWith(DungeonProfile.BossPrefix, StringComparison.Ordinal) ? AplTokenKind.Keyword
         : double.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out _) ? AplTokenKind.Number
         : AplTokenKind.Named;
 }

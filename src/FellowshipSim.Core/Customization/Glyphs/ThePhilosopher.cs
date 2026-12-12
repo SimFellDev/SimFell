@@ -17,7 +17,7 @@ public partial class ThePhilosopher : Glyph
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (ability.Category != AbilityCategory.Major) return;
-            var spiritPercent = Math.Min(hero.SpiritPercent(now), Constants.SpiritThreshold) * 100.0;
+            var spiritPercent = Math.Min(hero.SpiritPercent(now), Constants.SpiritThreshold) * Percentage.PerFraction;
             var bonus = Constants.IncreasePerSpirit * spiritPercent / spiritPerStep;
             hero.Auras.Apply(Buff.WithModifiers(
                 StatModifier.Add(StatType.Haste, bonus),

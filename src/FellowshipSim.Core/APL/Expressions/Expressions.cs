@@ -8,7 +8,7 @@ public class ConstantExpression : IAplExpression
 
     public ConstantExpression(double value) => Value = value;
 
-    public bool Evaluate(Hero hero, SimulationContext ctx) => Math.Abs(Value) > 0.00001;
+    public bool Evaluate(Hero hero, SimulationContext ctx) => Math.Abs(Value) > Tolerance.AplTruth;
 
     public double EvaluateNumeric(Hero hero, SimulationContext ctx) => Value;
 
@@ -150,7 +150,7 @@ public class PropertyExpression : IAplExpression
 
     public const string AbsorbValue = "absorb";
 
-    public static double HealthPercent(PartyMember member) => member.Health.Share * 100.0;
+    public static double HealthPercent(PartyMember member) => member.Health.Share * Percentage.PerFraction;
 
     public static double Deficit(PartyMember member) => member.Health.Max - member.Health.Current;
 
@@ -227,7 +227,7 @@ public class PropertyExpression : IAplExpression
             var taken = History(member, beforeAbsorbs).Taken(time, window);
             if (!percent) return taken;
             var max = member.Health.Max;
-            return max > 0 ? 100.0 * taken / max : 0.0;
+            return max > 0 ? Percentage.PerFraction * taken / max : 0.0;
         }
 
         private static DamageTakenHistory History(PartyMember member, bool beforeAbsorbs) => beforeAbsorbs ? member.HitHistory : member.DamageHistory;
@@ -291,17 +291,17 @@ public class PropertyExpression : IAplExpression
 
     public static IReadOnlyList<AplNumberedValue> Numbered { get; } = [.. IncomingDamageValues.Select(v => v.Value), PartyBelow];
 
-    public static (AplNumberedValue Value, int N)? NumberedOf(string path)
+    public static AplNumberedPath? NumberedOf(string path)
     {
         foreach (var value in Numbered)
         {
-            if (value.NumberOf(path) is { } n) return (value, n);
+            if (value.NumberOf(path) is { } n) return new AplNumberedPath(value, n);
         }
         return null;
     }
 
     public static AplDoc? NamedDoc(string path) =>
-        Named.TryGetValue(path, out var named) ? named.Doc : NumberedOf(path) is { } numbered ? numbered.Value.DocOf(numbered.N) : null;
+        Named.TryGetValue(path, out var named) ? named.Doc : NumberedOf(path) is { } numbered ? numbered.Value.DocOf(numbered.Number) : null;
 
     public static PartyMember MemberOf(SimulationContext ctx) => ctx.AplMember ?? ctx.HeroMember;
 
@@ -384,7 +384,7 @@ public class PropertyExpression : IAplExpression
     };
 
     public static double ChannelPercent(ActiveChannel channel, SimTime time) =>
-        100.0 * (time - channel.Ticks.Start).TotalSeconds / (channel.Ticks.End - channel.Ticks.Start).TotalSeconds;
+        Percentage.PerFraction * (time - channel.Ticks.Start).TotalSeconds / (channel.Ticks.End - channel.Ticks.Start).TotalSeconds;
 
     public static ActiveChannel? ChannelOf(Hero hero, Ability? ability) =>
         ability != null && hero.CurrentChannel is { } channel && channel.Ability == ability ? channel : null;
@@ -642,8 +642,8 @@ public class BinaryOpExpression : IAplExpression
             BinaryOperator.LessEqual => Left.EvaluateNumeric(hero, ctx) <= Right.EvaluateNumeric(hero, ctx),
             BinaryOperator.Greater => Left.EvaluateNumeric(hero, ctx) > Right.EvaluateNumeric(hero, ctx),
             BinaryOperator.GreaterEqual => Left.EvaluateNumeric(hero, ctx) >= Right.EvaluateNumeric(hero, ctx),
-            BinaryOperator.Equal => Math.Abs(Left.EvaluateNumeric(hero, ctx) - Right.EvaluateNumeric(hero, ctx)) < 0.0001,
-            BinaryOperator.NotEqual => Math.Abs(Left.EvaluateNumeric(hero, ctx) - Right.EvaluateNumeric(hero, ctx)) >= 0.0001,
+            BinaryOperator.Equal => Math.Abs(Left.EvaluateNumeric(hero, ctx) - Right.EvaluateNumeric(hero, ctx)) < Tolerance.AplEquality,
+            BinaryOperator.NotEqual => Math.Abs(Left.EvaluateNumeric(hero, ctx) - Right.EvaluateNumeric(hero, ctx)) >= Tolerance.AplEquality,
             BinaryOperator.Add or BinaryOperator.Subtract or BinaryOperator.Multiply or BinaryOperator.Divide or BinaryOperator.Modulo =>
                 EvaluateNumeric(hero, ctx) != 0.0,
             _ => throw new InvalidOperationException($"Unsupported APL binary operator: '{Operator}'")

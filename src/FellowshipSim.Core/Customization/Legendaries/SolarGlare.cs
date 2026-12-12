@@ -16,7 +16,7 @@ public partial class SolarGlare : Legendary
     {
         if (hero is not Xavian xavian) return;
         var solarBlades = xavian.SolarBlades;
-        xavian.EnemyAuraDependencies.Add((Debuff, SelfReduction));
+        xavian.EnemyAuraDependencies.Add(new(Debuff, SelfReduction));
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability != solarBlades || hero.SimContext is not { } ctx) return;

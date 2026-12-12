@@ -252,7 +252,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
     }
 
     private static List<TuningEntry> TuningsOf(AbilityDocument ability, string prefix) =>
-        TuningNames.Entries(ability.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null)
+        TuningNames.Entries(ability.Tuning, v => ValueOf(v) is { } value ? new TuningLiteral(value.Type, value.Literal, false) : null)
             .Select(e => e with { NameKey = prefix + e.NameKey })
             .ToList();
 
@@ -312,7 +312,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 context.ReportDiagnostic(Diagnostic.Create(SharedEffectName, d.Location, record.Id, parts[1], parts[0] + "EffectId"));
             }
             var members = new HashSet<string>(d.Members, StringComparer.Ordinal);
-            var sharedTunings = new List<(string Name, string First, string Second)>();
+            var sharedTunings = new List<SharedTuningName>();
             var tunings = TuningNames.Of(record.Tunings, [], [], sharedTunings);
             TuningNames.Report(context, d.Location, d.Name, $"dungeon affix {record.Id}", sharedTunings, d.Fields, tunings);
 

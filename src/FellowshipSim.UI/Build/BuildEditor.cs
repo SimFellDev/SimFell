@@ -292,7 +292,7 @@ public sealed class BuildEditor(CharacterBuild build)
 
     public int GearUsed(EnchantSlot slot) => Used(slot) - WeaponUsed(slot);
 
-    public static int StatEnchantsFor(double rating) => (int)Math.Ceiling(rating / EnchantSlots.RatingPerStatEnchant - 1e-9);
+    public static int StatEnchantsFor(double rating) => (int)Math.Ceiling(rating / EnchantSlots.RatingPerStatEnchant - Tolerance.Comparison);
 
     public int StatEnchantCount(int id) =>
         Build.StatEnchantCounts.TryGetValue(id, out var count) && StatEnchantRating(id) > 0 ? count : StatEnchantsFor(StatEnchantRating(id));

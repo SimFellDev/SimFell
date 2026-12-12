@@ -82,7 +82,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
         }
     }
 
-    internal static IEnumerable<(string Path, int Player, string Hero)> Slices()
+    internal static IEnumerable<FightSlice> Slices()
     {
         foreach (var path in WholeFightFiles.All())
         {
@@ -95,7 +95,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
             foreach (var m in FightParty.Read(raw).Members)
             {
                 if (!m.HasCombatantInfo || GameHeroData.ByName(m.Hero)?.Role is not (Role.Tank or Role.Healer)) continue;
-                if (slices.Contains($"{stem}_p{m.ActorId}.raw.json")) yield return (path, m.ActorId, m.Hero);
+                if (slices.Contains($"{stem}_p{m.ActorId}.raw.json")) yield return new FightSlice(path, m.ActorId, m.Hero);
             }
         }
     }
@@ -187,7 +187,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
         return rows;
     }
 
-    private static IEnumerable<double> Windows(List<(double At, double Amount)> hits, double seconds, double maxHealth, int width = 5)
+    private static IEnumerable<double> Windows(List<TimedHit> hits, double seconds, double maxHealth, int width = 5)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();
         int lo = 0, hi = 0;
@@ -214,7 +214,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
         public double L1, L2, L3, L4, Seconds;
         public int Falls;
         public bool AtOne;
-        public List<(double At, double Amount)> Hits { get; } = [];
+        public List<TimedHit> Hits { get; } = [];
 
         public double[] ByClass { get; } = new double[6];
     }
@@ -278,7 +278,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
                             into.L2 += before;
                             into.L3 += after;
                             into.L4 += taken.Amount;
-                            if (before > 0) into.Hits.Add((cc.CurrentTime.TotalSeconds, before));
+                            if (before > 0) into.Hits.Add(new TimedHit(cc.CurrentTime.TotalSeconds, before));
                             if (m.Health.Current <= 1 && !into.AtOne) { into.Falls++; into.AtOne = true; }
                             else if (m.Health.Current > 1) into.AtOne = false;
                         };

@@ -149,8 +149,12 @@ public class DefensiveProcTests
         var grouped = new ProcEvidence.Evidence("test", ProofId);
         var each = grouped with { EachHitProves = true };
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Rime", PrimaryStat = 1000 });
-        Assert.Equal([(5.0, (UnitRef?)Dummy), (8.0, Other)], ProcEvidence.Times(script, grouped, hero));
-        Assert.Equal([(5.0, (UnitRef?)Dummy), (5.01, Other), (8.0, Other)], ProcEvidence.Times(script, each, hero));
+        var groupedProcs = ProcEvidence.Times(script, grouped, hero).ToList();
+        Assert.Equal([5.0, 8.0], groupedProcs.Select(p => p.Time));
+        Assert.Equal([Dummy, Other], groupedProcs.Select(p => p.Target));
+        var eachProcs = ProcEvidence.Times(script, each, hero).ToList();
+        Assert.Equal([5.0, 5.01, 8.0], eachProcs.Select(p => p.Time));
+        Assert.Equal([Dummy, Other, Other], eachProcs.Select(p => p.Target));
     }
 
     private static LogDamage Hit(double time, UnitRef target, double amount = 1000) =>

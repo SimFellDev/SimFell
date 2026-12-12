@@ -17,7 +17,7 @@ public sealed partial class Rend : GundeAbility
 
     private int Ticks => (int)Math.Round(TicksPerApplication * TickRate);
 
-    private double TickPeriodSeconds => Math.Ceiling(TickSeconds / TickRate / PeriodicEffect.ServerFrameSeconds - 1e-6) * PeriodicEffect.ServerFrameSeconds;
+    private double TickPeriodSeconds => Math.Ceiling(TickSeconds / TickRate / PeriodicEffect.ServerFrameSeconds - Tolerance.Rounding) * PeriodicEffect.ServerFrameSeconds;
 
     public event Action<SimulationContext, EnemyTarget, int>? Ticked;
 

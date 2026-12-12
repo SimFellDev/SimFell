@@ -114,7 +114,7 @@ public static class HelenaTankFights
         return total / seconds;
     }
 
-    public static (Rates Rates, MonteCarloResult Result) Sim(string wholeFightPath, int player, string actions, int iterations, int threads)
+    public static HelenaTankSim Sim(string wholeFightPath, int player, string actions, int iterations, int threads)
     {
         var raw = File.ReadAllBytes(wholeFightPath);
         var build = Build(raw, player);
@@ -124,7 +124,7 @@ public static class HelenaTankFights
         var (simulator, casts) = Simulator(build, actions);
         var result = simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations, 1, 1, threads,
             fight: profile.Settings.FightFor(profile.Profile));
-        return (RatesOf(result, casts), result);
+        return new HelenaTankSim(RatesOf(result, casts), result);
     }
 
     public static Rates Training(string wholeFightPath, int player, string actions, int iterations, int threads)

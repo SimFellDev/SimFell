@@ -73,7 +73,7 @@
         }
     }
 
-    private sealed record Section(string Id, string Title, string? Hint, IReadOnlyList<(string Syntax, AplDoc Doc)> Rows);
+    private sealed record Section(string Id, string Title, string? Hint, IReadOnlyList<AplSyntaxDoc> Rows);
 
     private static readonly IReadOnlyList<Section> Sections = Build();
 
@@ -84,23 +84,23 @@
             new("action-line", "Action lines", null, AplActionOptions.All),
             new("operators", "Operators", "Operators apply in this order: prefixes, then *, % and %%, then + and -, then comparisons, then and, then or. Parentheses change the order.",
             [
-                .. Enum.GetValues<UnaryOperator>().Select(op => (op.Symbol() + "x", op.Doc())),
-                .. Enum.GetValues<BinaryOperator>().Select(op => ($"a {op.Symbol()} b", op.Doc())),
+                .. Enum.GetValues<UnaryOperator>().Select(op => new AplSyntaxDoc(op.Symbol() + "x", op.Doc())),
+                .. Enum.GetValues<BinaryOperator>().Select(op => new AplSyntaxDoc($"a {op.Symbol()} b", op.Doc())),
             ]),
             new("functions", "Functions", "A function is written as its name and its values in parentheses, with a comma between each two values.",
-                [.. Enum.GetValues<AplFunction>().Select(function => (function.Doc().Label, new AplDoc(function.Name(), function.Doc().Description)))]),
+                [.. Enum.GetValues<AplFunction>().Select(function => new AplSyntaxDoc(function.Doc().Label, new AplDoc(function.Name(), function.Doc().Description)))]),
             new("scopes", "Scopes", null,
             [
                 .. PropertyExpression.Scopes.Keys.Select(scope =>
-                    ($"{scope}.<{(scope is PropertyExpression.CooldownScope or PropertyExpression.ActionScope ? "ability" : "aura")}>.<property>",
+                    new AplSyntaxDoc($"{scope}.<{(scope is PropertyExpression.CooldownScope or PropertyExpression.ActionScope ? "ability" : "aura")}>.<property>",
                         PropertyExpression.ScopeDocs[scope])),
-                ($"{PropertyExpression.ActiveDotScope}.<aura>", PropertyExpression.ScopeDocs[PropertyExpression.ActiveDotScope]),
-                ($"{PropertyExpression.VariableScope}.<name>", PropertyExpression.ScopeDocs[PropertyExpression.VariableScope]),
-                ($"{PropertyExpression.PrevScope}.<ability>", PropertyExpression.ScopeDocs[PropertyExpression.PrevScope]),
-                ($"{PropertyExpression.PrevGcdScope}.<ability>", PropertyExpression.ScopeDocs[PropertyExpression.PrevGcdScope]),
-                ($"{PropertyExpression.MemberScope}.<value>", PropertyExpression.ScopeDocs[PropertyExpression.MemberScope]),
-                ($"{PropertyExpression.MemberBuffScope}.<aura>.<property>", PropertyExpression.ScopeDocs[PropertyExpression.MemberBuffScope]),
-                .. PropertyExpression.BuildScopes.Select(scope => ($"{scope.Key}.<name>", scope.Value.Doc)),
+                new AplSyntaxDoc($"{PropertyExpression.ActiveDotScope}.<aura>", PropertyExpression.ScopeDocs[PropertyExpression.ActiveDotScope]),
+                new AplSyntaxDoc($"{PropertyExpression.VariableScope}.<name>", PropertyExpression.ScopeDocs[PropertyExpression.VariableScope]),
+                new AplSyntaxDoc($"{PropertyExpression.PrevScope}.<ability>", PropertyExpression.ScopeDocs[PropertyExpression.PrevScope]),
+                new AplSyntaxDoc($"{PropertyExpression.PrevGcdScope}.<ability>", PropertyExpression.ScopeDocs[PropertyExpression.PrevGcdScope]),
+                new AplSyntaxDoc($"{PropertyExpression.MemberScope}.<value>", PropertyExpression.ScopeDocs[PropertyExpression.MemberScope]),
+                new AplSyntaxDoc($"{PropertyExpression.MemberBuffScope}.<aura>.<property>", PropertyExpression.ScopeDocs[PropertyExpression.MemberBuffScope]),
+                .. PropertyExpression.BuildScopes.Select(scope => new AplSyntaxDoc($"{scope.Key}.<name>", scope.Value.Doc)),
             ]),
             new("aura", "Buff, debuff and dot properties", "buff refers to the hero. debuff and dot refer to the current target.",
                 Properties(PropertyExpression.BuffScope, "aura")),
@@ -113,27 +113,27 @@
             new("cooldown", "Cooldown properties", null, Properties(PropertyExpression.CooldownScope, "ability")),
             new("action", "Action properties", null, Properties(PropertyExpression.ActionScope, "ability")),
             new("action-values", ConditionBuilder.ThisAction.Label, ConditionBuilder.ThisAction.Description,
-                [.. PropertyExpression.ActionValues.Keys.Select(path => (path, PropertyExpression.ActionValueDoc(path)!))]),
+                [.. PropertyExpression.ActionValues.Keys.Select(path => new AplSyntaxDoc(path, PropertyExpression.ActionValueDoc(path)!))]),
             new("resources", "Resources", ConditionBuilder.Resource.Description,
             [
-                ("<resource>", PropertyExpression.ResourceCurrent),
-                (PropertyExpression.ResourcePrefix + "<resource>", PropertyExpression.ResourceCurrent),
-                ("<resource>" + PropertyExpression.DeficitSuffix, PropertyExpression.ResourceDeficit),
+                new AplSyntaxDoc("<resource>", PropertyExpression.ResourceCurrent),
+                new AplSyntaxDoc(PropertyExpression.ResourcePrefix + "<resource>", PropertyExpression.ResourceCurrent),
+                new AplSyntaxDoc("<resource>" + PropertyExpression.DeficitSuffix, PropertyExpression.ResourceDeficit),
             ]),
             new("fight-values", "Fight values", ConditionBuilder.FightValue.Description,
             [
-                .. PropertyExpression.Named.Select(named => (named.Key, named.Value.Doc)),
-                .. PropertyExpression.Numbered.Select(numbered => (numbered.Syntax, numbered.Doc)),
+                .. PropertyExpression.Named.Select(named => new AplSyntaxDoc(named.Key, named.Value.Doc)),
+                .. PropertyExpression.Numbered.Select(numbered => new AplSyntaxDoc(numbered.Syntax, numbered.Doc)),
             ]),
             new("member", "Party member values", PropertyExpression.ScopeDocs[PropertyExpression.MemberScope].Description,
             [
-                .. PropertyExpression.MemberValues.Select(value => ($"{PropertyExpression.MemberScope}.{value.Key}", value.Value.Doc)),
+                .. PropertyExpression.MemberValues.Select(value => new AplSyntaxDoc($"{PropertyExpression.MemberScope}.{value.Key}", value.Value.Doc)),
                 .. PropertyExpression.MemberAuraProperties.Select(property =>
-                    ($"{PropertyExpression.MemberBuffScope}.<aura>.{property}", PropertyExpression.PropertyDoc(PropertyExpression.MemberBuffScope, property)!)),
+                    new AplSyntaxDoc($"{PropertyExpression.MemberBuffScope}.<aura>.{property}", PropertyExpression.PropertyDoc(PropertyExpression.MemberBuffScope, property)!)),
             ]),
         ];
     }
 
-    private static IReadOnlyList<(string Syntax, AplDoc Doc)> Properties(string scope, string name) =>
-        [.. PropertyExpression.Scopes[scope].Select(property => ($"{scope}.<{name}>.{property}", PropertyExpression.PropertyDoc(scope, property)!))];
+    private static IReadOnlyList<AplSyntaxDoc> Properties(string scope, string name) =>
+        [.. PropertyExpression.Scopes[scope].Select(property => new AplSyntaxDoc($"{scope}.<{name}>.{property}", PropertyExpression.PropertyDoc(scope, property)!))];
 }

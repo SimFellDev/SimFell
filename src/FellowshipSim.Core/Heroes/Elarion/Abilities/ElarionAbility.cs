@@ -31,7 +31,7 @@ public abstract class ElarionAbility : Ability
         if (cost > 0) Elarion.SpendFocus(cost, ctx);
     }
 
-    protected (double Damage, double Crit) CastBonuses => (CastDamageMultiplier, CurrentCast?.CritChance ?? 0.0);
+    protected CastBonuses CastBonuses => new(CastDamageMultiplier, CurrentCast?.CritChance ?? 0.0);
 
     public virtual void ResetState() { }
 }

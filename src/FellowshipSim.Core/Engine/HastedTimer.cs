@@ -154,13 +154,13 @@ public sealed class HastedTimer
             var haste = _hero.GetHaste(now);
             if (_executing)
             {
-                if (Math.Abs(haste - _haste) >= 1e-12) _rearmedInTick = true;
+                if (Math.Abs(haste - _haste) >= Tolerance.Change) _rearmedInTick = true;
                 _haste = haste;
                 return;
             }
             _remainingBase -= (now - _lastUpdate).TotalSeconds * (1.0 + _haste);
             _lastUpdate = now;
-            if (Math.Abs(haste - _haste) < 1e-12 && _event is { IsPending: true }) return;
+            if (Math.Abs(haste - _haste) < Tolerance.Change && _event is { IsPending: true }) return;
             if (_period && _ctx.AbilityActivation != 0 && _ctx.AbilityActivation != _shiftedActivation)
             {
                 _shiftedActivation = _ctx.AbilityActivation;

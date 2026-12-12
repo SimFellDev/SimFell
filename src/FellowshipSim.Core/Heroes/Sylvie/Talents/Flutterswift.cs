@@ -10,7 +10,7 @@ public partial class Flutterswift : Talent
     public override void Bind(Hero hero)
     {
         var heal = ((Sylvie)hero).FluttercallHeal;
-        heal.FastStart = ((double)Abilities.FluttercallHeal.Constants.HotTickPeriod / Constants.PinkButterflySimpleTalentIncreasedTickSpeedTickPeriodIncrease,
+        heal.FastStart = new((double)Abilities.FluttercallHeal.Constants.HotTickPeriod / Constants.PinkButterflySimpleTalentIncreasedTickSpeedTickPeriodIncrease,
             Constants.PinkButterflySimpleTalentIncreasedTickSpeedDuration);
         hero.OnCastCompleted += (ability, _, now) =>
         {

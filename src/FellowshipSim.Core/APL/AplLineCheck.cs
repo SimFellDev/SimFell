@@ -5,4 +5,4 @@ internal sealed record AplLineCheck(
     string? Error,
     int ErrorAt,
     string? List,
-    IReadOnlyList<(int Token, string Name)> ListNames);
+    IReadOnlyList<AplListNameToken> ListNames);

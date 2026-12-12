@@ -22,7 +22,7 @@ public static class FreeDiceReportWriter
                   "If the engine is right, the log should look like a typical run (somewhere near the middle).</div>");
 
         var place = r.LogPercentile;
-        var placeClass = place is >= 0.1 and <= 0.9 ? "ok" : place is >= 0.03 and <= 0.97 ? "warn" : "bad";
+        var placeClass = place is >= FreeDicePlace.TypicalLow and <= FreeDicePlace.TypicalHigh ? "ok" : place is >= FreeDicePlace.UnusualLow and <= FreeDicePlace.UnusualHigh ? "warn" : "bad";
         sb.Append("<div class=\"panel grid\">");
         Stat(sb, "Log damage", N(r.LogDamage), "");
         Stat(sb, "Engine average", $"{N(r.Mean)} <span class=\"{RatioClass(r.Mean / r.LogDamage, 0.02, 0.05)}\">({P(r.Mean / r.LogDamage)} of log)</span>", "");

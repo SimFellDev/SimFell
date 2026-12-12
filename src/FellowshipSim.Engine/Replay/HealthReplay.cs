@@ -247,7 +247,7 @@ internal sealed class HealthReplay
         return enemy;
     }
 
-    private sealed record Prepared(double AbsorbedPairSeconds, Func<LogHitTaken, (DamageSchool School, EffectCalculationFlags Flags)> Terms,
+    private sealed record Prepared(double AbsorbedPairSeconds, Func<LogHitTaken, HitTerms> Terms,
         Dictionary<LogHitTaken, double> ExternalParts, Dictionary<LogHitTaken, List<LogAbsorbed>> SharesOf,
         Dictionary<LogHitTaken, List<LogAbsorbed>> AllSharesOf, List<(double Time, LogHitTaken? Hit, LogHeal? Heal)> Logged,
         List<(double From, double To)> PausedSpans, IReadOnlySet<int> LoggedIds);
@@ -356,7 +356,7 @@ internal sealed class HealthReplay
     private Dictionary<int, bool>? AbsorbCrits(LogHitTaken hit)
     {
         if (hit.AbsorbBefore is not { } before || hit.AbsorbLeft is not { } after || !_prepared.AllSharesOf.TryGetValue(hit, out var shares)) return null;
-        var parts = shares.Where(p => !HookEffects.Contains(p.AbilityId)).GroupBy(p => p.AbilityId).Select(g => (g.Key, g.Sum(p => p.Amount))).ToList();
+        var parts = shares.Where(p => !HookEffects.Contains(p.AbilityId)).GroupBy(p => p.AbilityId).Select(g => new AbsorbPart(g.Key, g.Sum(p => p.Amount))).ToList();
         var now = _ctx.CurrentTime;
         double? ScalerOf(int logId)
         {

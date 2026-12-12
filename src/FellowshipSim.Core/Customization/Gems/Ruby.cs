@@ -17,19 +17,19 @@ public class Ruby : Gem
 
     public static readonly GemNode[] AllNodes =
     [
-        new(296, 1, "Might of the Minotaur", 80, V(new(GemValue.PrimaryStatIncrease, 0.02), new(GemValue.HealthThreshold, 0.8)),
+        new(296, 1, "Might of the Minotaur", 80, NodeValues(new(GemValue.PrimaryStatIncrease, 0.02), new(GemValue.HealthThreshold, 0.8)),
             AuraDef.Effect("Might of the Minotaur", 1921, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, 1.02))),
-        new(278, 2, "Champion's Heart", 150, V(new(GemValue.StaminaBonus, 6), new(GemValue.PrimaryStatBonus, 2))),
-        new(310, 3, "Unyielding Vitality", 220, V(new(GemValue.HealPercent, 0.007), new(GemValue.Seconds, 2))),
-        new(300, 4, "Titan's Blood", 300, V(new GemNodeValue(GemValue.StaminaIncrease, 0.03))),
-        new(330, 5, "Blessing of the Conqueror", 450, V(new GemNodeValue(GemValue.DamageIncrease, 0.05)),
+        new(278, 2, "Champion's Heart", 150, NodeValues(new(GemValue.StaminaBonus, 6), new(GemValue.PrimaryStatBonus, 2))),
+        new(310, 3, "Unyielding Vitality", 220, NodeValues(new(GemValue.HealPercent, 0.007), new(GemValue.Seconds, 2))),
+        new(300, 4, "Titan's Blood", 300, NodeValues(new GemNodeValue(GemValue.StaminaIncrease, 0.03))),
+        new(330, 5, "Blessing of the Conqueror", 450, NodeValues(new GemNodeValue(GemValue.DamageIncrease, 0.05)),
             AuraDef.Effect("Essence of the Conqueror", 1951, modifiers: Conqueror(1.05))),
-        new(297, 6, "Might of the Minotaur - II", 600, V(new(GemValue.PrimaryStatIncrease, 0.06), new(GemValue.HealthThreshold, 0.8)),
+        new(297, 6, "Might of the Minotaur - II", 600, NodeValues(new(GemValue.PrimaryStatIncrease, 0.06), new(GemValue.HealthThreshold, 0.8)),
             AuraDef.Effect("Might of the Minotaur - II", 1922, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, 1.06))),
-        new(279, 7, "Champion's Heart - II", 800, V(new(GemValue.StaminaBonus, 18), new(GemValue.PrimaryStatBonus, 6))),
-        new(311, 8, "Unyielding Vitality - II", 1000, V(new(GemValue.HealPercent, 0.021), new(GemValue.Seconds, 2))),
-        new(301, 9, "Titan's Blood - II", 1250, V(new GemNodeValue(GemValue.StaminaIncrease, 0.09))),
-        new(331, 10, "Blessing of the Conqueror - II", 1500, V(new GemNodeValue(GemValue.DamageIncrease, 0.15)),
+        new(279, 7, "Champion's Heart - II", 800, NodeValues(new(GemValue.StaminaBonus, 18), new(GemValue.PrimaryStatBonus, 6))),
+        new(311, 8, "Unyielding Vitality - II", 1000, NodeValues(new(GemValue.HealPercent, 0.021), new(GemValue.Seconds, 2))),
+        new(301, 9, "Titan's Blood - II", 1250, NodeValues(new GemNodeValue(GemValue.StaminaIncrease, 0.09))),
+        new(331, 10, "Blessing of the Conqueror - II", 1500, NodeValues(new GemNodeValue(GemValue.DamageIncrease, 0.15)),
             AuraDef.Effect("Essence of the Conqueror - II", 1952, modifiers: Conqueror(1.15))),
     ];
 

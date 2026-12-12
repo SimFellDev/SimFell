@@ -263,7 +263,7 @@ public sealed class ReplayVerifier
     {
         var check = new ResourceCheck(resource, engine, log, tolerance);
         step.Resources.Add(check);
-        var range = new ExpectedRange(engine - tolerance - 1e-9, engine + tolerance + 1e-9, resource);
+        var range = new ExpectedRange(engine - tolerance - Tolerance.Comparison, engine + tolerance + Tolerance.Comparison, resource);
         if (range.Contains(log)) return;
         Report(ctx, IssueCategory.Resources, IssueEntity.Resource(resource), $"Pre-cast {resource}: engine {engine:0.##} vs log {log:0.##}",
             $"{resource} {(engine > log ? "too high" : "too low")}", range, log, EngineState.Capture(ctx, _hero.CurrentTarget));

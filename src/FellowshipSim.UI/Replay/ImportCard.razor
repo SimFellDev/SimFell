@@ -53,7 +53,7 @@
                                 <button @key="p.Id" type="button" class="@kind" aria-pressed="@picked"
                                         disabled="@(!pickable || Busy)"
                                         data-tooltip="@(pickable ? $"Pick {p.Name}'s {p.Hero}{(p.Downloaded ? " (downloaded)" : "")}" : $"{p.Hero} is not supported yet")"
-                                        @onclick="() => State.Picked = (f.Id, p.Id)">
+                                        @onclick="() => State.Picked = new PickedIds(f.Id, p.Id)">
                                     <span class="player-name">@p.Name</span>
                                     <span class="player-hero">@p.Hero</span>
                                 </button>
@@ -125,7 +125,7 @@
                 ? $"{loaded.Title} ({loaded.Code}): {linkedFight.Name}, fight {linkedFight.Id}. {PickHint}"
                 : $"{loaded.Title} ({loaded.Code}): {loaded.Fights.Count} fights. {PickHint}");
             State.Report = loaded;
-            if (loaded.SelectedFightId is { } linkFight && loaded.SelectedPlayerId is { } linkPlayer) State.Picked = (linkFight, linkPlayer);
+            if (loaded.SelectedFightId is { } linkFight && loaded.SelectedPlayerId is { } linkPlayer) State.Picked = new PickedIds(linkFight, linkPlayer);
         }
         catch (Exception e)
         {

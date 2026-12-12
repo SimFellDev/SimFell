@@ -14,12 +14,12 @@ public sealed class LineMap
         }
     }
 
-    public (int Line, int Character) PositionOf(int offset)
+    public LinePosition PositionOf(int offset)
     {
         offset = Math.Clamp(offset, 0, _length);
         var line = _starts.BinarySearch(offset);
         if (line < 0) line = ~line - 1;
-        return (line, offset - _starts[line]);
+        return new LinePosition(line, offset - _starts[line]);
     }
 
     public int OffsetOf(int line, int character) =>

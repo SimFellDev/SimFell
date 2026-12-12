@@ -91,15 +91,15 @@ public sealed class PatternReading
             var casts = hosts.Where(h => h.Value == group).SelectMany(h => h.Key.CastList).ToList();
             var landed = casts.SelectMany(c => c.Hits).Where(h => !h.Avoided).Select(h => h.Base).ToList();
             var amount = landed.Average();
-            var amounts = new List<(double Value, double Weight)>();
-            var gaps = new List<(double Value, double Weight)>();
+            var amounts = new List<WeightedValue>();
+            var gaps = new List<WeightedValue>();
             foreach (var fight in casts.GroupBy(c => c.Fight))
             {
                 var own = fight.SelectMany(c => c.Hits).Where(h => !h.Avoided).Select(h => h.Base).ToList();
-                amounts.AddRange(own.Select(a => (a, 1.0 / own.Count)));
+                amounts.AddRange(own.Select(a => new WeightedValue(a, 1.0 / own.Count)));
                 var times = fight.Select(c => c.PhaseSeconds).Order().ToList();
                 var between = times.Zip(times.Skip(1), (a, b) => b - a).ToList();
-                if (between.Count > 0 && between.Average() is > 0 and var mean) gaps.AddRange(between.Select(g => (g / mean, 1.0 / between.Count)));
+                if (between.Count > 0 && between.Average() is > 0 and var mean) gaps.AddRange(between.Select(g => new WeightedValue(g / mean, 1.0 / between.Count)));
             }
             var spread = Math.Round(Math.Min(SpreadOfCv * WeightedCoefficientOfVariation(amounts), MaxSpread), 2);
             double? sigma = gaps.Count >= MinGaps && WeightedCoefficientOfVariation(gaps) is > 0 and var cv
@@ -140,7 +140,7 @@ public sealed class PatternReading
 
     public const int MinGaps = 2;
 
-    public static double WeightedCoefficientOfVariation(IReadOnlyCollection<(double Value, double Weight)> values)
+    public static double WeightedCoefficientOfVariation(IReadOnlyCollection<WeightedValue> values)
     {
         var total = values.Sum(v => v.Weight);
         if (values.Count < 2 || total <= 0) return 0;

@@ -78,7 +78,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
 
         Table(sb, report, views);
         sb.Append("</div>\n");
-        return ReportHtml.End(sb, views.Values.Select(v => (v.Key, SimReportData.Of(report.LabelOf(v.Row), v.Row.Hero, v.Row.Profile, v.Result))), hidden: true);
+        return ReportHtml.End(sb, views.Values.Select(v => new EmbeddedReport(v.Key, SimReportData.Of(report.LabelOf(v.Row), v.Row.Hero, v.Row.Profile, v.Result))), hidden: true);
     }
 
     private static void Head(StringBuilder sb, SimProfileReport report)

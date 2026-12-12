@@ -158,7 +158,7 @@ public static class ProcEvidence
 
     public const double ResourceEvidenceWindowSeconds = 1.5;
 
-    public static IEnumerable<(double Time, UnitRef? Target)> Times(ReplayScript script, Evidence evidence, Hero hero)
+    public static IEnumerable<ProvenProc> Times(ReplayScript script, Evidence evidence, Hero hero)
     {
         var player = script.Player.Id;
         if (evidence.Resource != null)
@@ -166,14 +166,14 @@ public static class ProcEvidence
             foreach (var rise in ResourceRises(script.Observations.Resources.OrderBy(r => r.Time).ToList(), evidence, hero))
             {
                 var regenPerSecond = evidence.ResourceRegen?.Invoke(hero, SimTime.FromSeconds(rise.From)) ?? 0.0;
-                if (ResourceGains(rise, evidence, regenPerSecond) > 0) yield return (rise.From, null);
+                if (ResourceGains(rise, evidence, regenPerSecond) > 0) yield return new ProvenProc(rise.From, null);
             }
             yield break;
         }
         var debuffs = script.Observations.Auras.Where(a => a.AbilityId == evidence.LogId && a.Source.Id == player && a.Target.Id != player);
         if (evidence.EnemyDebuffApplied)
         {
-            foreach (var a in debuffs.Where(a => a.Type is "applydebuff" or "refreshdebuff").OrderBy(a => a.Time)) yield return (a.Time, a.Target);
+            foreach (var a in debuffs.Where(a => a.Type is "applydebuff" or "refreshdebuff").OrderBy(a => a.Time)) yield return new ProvenProc(a.Time, a.Target);
             yield break;
         }
         if (evidence.StackJump > 0)
@@ -182,7 +182,7 @@ public static class ProcEvidence
             {
                 foreach (var gains in StackChanges(group).Gains.GroupBy(g => g.Event.Time))
                 {
-                    if (gains.Sum(g => g.Added) >= evidence.StackJump) yield return (gains.Key, group.Key);
+                    if (gains.Sum(g => g.Added) >= evidence.StackJump) yield return new ProvenProc(gains.Key, group.Key);
                 }
             }
             yield break;
@@ -193,7 +193,7 @@ public static class ProcEvidence
             foreach (var gain in auras.Where(a => a.IsGain && (evidence.NotCausedByAbilityId == 0 || a.ExtraAbilityId != evidence.NotCausedByAbilityId))
                          .OrderBy(a => a.Time))
             {
-                yield return (gain.Time, null);
+                yield return new ProvenProc(gain.Time, null);
             }
             yield break;
         }
@@ -203,7 +203,7 @@ public static class ProcEvidence
             if (hit.Time <= groupEnd && !evidence.EachHitProves) continue;
             groupEnd = hit.Time + PeriodicEffect.ServerFrameSeconds
                        + evidence.FollowingHits * (1.5 * evidence.FollowingSpacingSeconds + evidence.FollowingSlackSeconds);
-            yield return (hit.Time, hit.Target);
+            yield return new ProvenProc(hit.Time, hit.Target);
         }
     }
 
@@ -244,18 +244,18 @@ public static class ProcEvidence
 
     public readonly record struct ResourceRise(double From, double To, double Amount, bool FromCast, bool ToMaximum);
 
-    public static (List<(LogAura Event, int Added)> Gains, List<double> Losses) StackChanges(IEnumerable<LogAura> events)
+    public static AuraStackChanges StackChanges(IEnumerable<LogAura> events)
     {
         var stacks = 0;
-        var gains = new List<(LogAura Event, int Added)>();
+        var gains = new List<StackGain>();
         var losses = new List<double>();
         foreach (var a in events.OrderBy(a => a.Time))
         {
             var now = a.Type is "removedebuff" or "removebuff" ? 0 : a.Stack ?? (a.IsGain ? Math.Max(stacks, 1) : stacks);
-            if (a.IsGain && now > stacks) gains.Add((a, now - stacks));
+            if (a.IsGain && now > stacks) gains.Add(new StackGain(a, now - stacks));
             if (a.IsLoss && now < stacks) losses.Add(a.Time);
             stacks = now;
         }
-        return (gains, losses);
+        return new AuraStackChanges(gains, losses);
     }
 }

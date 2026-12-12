@@ -13,8 +13,8 @@ public partial class PowerStrike : HelenaAbility
         TargetedOffensive = true;
         BaseCoefficient = Constants.StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        VeteranOfWarReductions.Add((typeof(ShieldSlam), ReductionSeconds));
-        VeteranOfWarReductions.Add((typeof(ShieldThrow), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldSlam), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldThrow), ReductionSeconds));
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

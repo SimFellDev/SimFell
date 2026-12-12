@@ -47,7 +47,7 @@ public class EnemyTarget : Actor
 
     public bool HealthFollowsTime => _clock != null;
 
-    public double HealthPercent => HealthFraction * 100.0;
+    public double HealthPercent => HealthFraction * Percentage.PerFraction;
     public double HealthFraction => MaxHealth > 0 ? CurrentHealth / MaxHealth : 0.0;
 
     public double SpiritPointValue { get; set; }

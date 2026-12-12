@@ -282,8 +282,9 @@ public class AplConditionTests
         Assert.Contains("newest.refreshable", PropertyExpression.Scopes[PropertyExpression.DotScope]);
         Assert.DoesNotContain("oldest.remains", PropertyExpression.Scopes[PropertyExpression.BuffScope]);
         Assert.NotNull(PropertyExpression.PropertyDoc(PropertyExpression.DebuffScope, "oldest.remains"));
-        Assert.Equal((AplTokenKind.Debuff, (string?)null),
-            AplVocabulary.For("Ardeos").Classify(new PropertyExpression("debuff.engulfing_flames.newest.remains")));
+        var classification = AplVocabulary.For("Ardeos").Classify(new PropertyExpression("debuff.engulfing_flames.newest.remains"));
+        Assert.Equal(AplTokenKind.Debuff, classification.Kind);
+        Assert.Null(classification.Problem);
     }
 
     private static (Hero Hero, SimulationContext Ctx) Fight(string heroName = "Rime")

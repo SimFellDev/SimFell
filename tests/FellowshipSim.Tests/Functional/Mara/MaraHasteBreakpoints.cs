@@ -49,7 +49,7 @@ public class MaraHasteBreakpoints
     [Fact]
     public void Volatile_Poison_Rolls_A_Duration_Between_6_And_8_Seconds()
     {
-        var rolls = new List<(double Min, double Max, double Seconds)>();
+        var rolls = new List<DurationRoll>();
         for (var seed = 1; seed <= 20; seed++)
         {
             var f = StepFights.Mara(seed: seed);

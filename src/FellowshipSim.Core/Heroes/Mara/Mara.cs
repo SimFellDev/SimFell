@@ -134,7 +134,7 @@ public sealed partial class Mara : Hero
         var hasteFactor = 1.0 + GetHaste(now);
         _energyRate = EnergyRate(now, hasteFactor);
         var tickRate = EnergyTickRate(now, hasteFactor);
-        if (now == _energyRegeneratedAt && Math.Abs(tickRate - _energyTickRate) > 1e-9)
+        if (now == _energyRegeneratedAt && Math.Abs(tickRate - _energyTickRate) > Tolerance.Comparison)
         {
             _energyRegeneratedAt = now + SimTime.FromSeconds(EnergyLostToTimerRestartSeconds);
         }

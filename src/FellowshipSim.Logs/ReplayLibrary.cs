@@ -178,11 +178,11 @@ public sealed partial class ReplayLibrary
         return File.Exists(path) ? JsonSerializer.Deserialize<FreeDiceSummary>(File.ReadAllText(path)) : null;
     }
 
-    public IReadOnlyList<(string ReportCode, int FightId, int PlayerId)> ListDownloadedFights() =>
+    public IReadOnlyList<DownloadedFight> ListDownloadedFights() =>
         Directory.GetFiles(FightsDirectory, "*.raw.json")
             .Select(f => RawFightName().Match(Path.GetFileName(f)))
             .Where(m => m.Success)
-            .Select(m => (m.Groups[1].Value, int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value)))
+            .Select(m => new DownloadedFight(m.Groups[1].Value, int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value)))
             .ToList();
 
     [GeneratedRegex(@"^(.+)_fight(\d+)_p(\d+)\.raw\.json$")]

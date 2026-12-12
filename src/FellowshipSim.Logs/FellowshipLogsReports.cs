@@ -180,8 +180,8 @@ public static class FellowshipLogsReports
         return new JsonObject
         {
             ["report_code"] = reportCode,
-            ["report_start_time"] = report["startTime"]?.DeepClone(),
-            ["log_version"] = report["masterData"]?["logVersion"]?.DeepClone(),
+            [RawFightFile.ReportStartTime] = report["startTime"]?.DeepClone(),
+            [RawFightFile.LogVersion] = report["masterData"]?["logVersion"]?.DeepClone(),
             ["fight"] = dungeonFight,
             ["affixes"] = dungeonStart?["affixes"] is JsonArray affixes ? affixes.DeepClone() : new JsonArray(),
             ["enemy_deaths"] = deaths,
@@ -326,11 +326,11 @@ public static class FellowshipLogsReports
         await using var writer = new Utf8JsonWriter(output);
         writer.WriteStartObject();
         writer.WriteString("report_code", reportCode);
-        Write(writer, "report_start_time", report["startTime"]);
+        Write(writer, RawFightFile.ReportStartTime, report["startTime"]);
         Write(writer, "fight", fight);
         Write(writer, "master_data", report["masterData"]);
         writer.WriteNull("character");
-        writer.WriteStartArray("events");
+        writer.WriteStartArray(RawFightFile.Events);
         int written = 0, next = 0;
         await ReadEventsAsync(client, reportCode, fightId, new EventStream(playerId, "All", "Friendlies", ""), start, end,
             async (answer, events) =>
@@ -366,12 +366,12 @@ public static class FellowshipLogsReports
         await using var writer = new Utf8JsonWriter(output);
         writer.WriteStartObject();
         writer.WriteString("report_code", reportCode);
-        Write(writer, "report_start_time", report["startTime"]);
+        Write(writer, RawFightFile.ReportStartTime, report["startTime"]);
         Write(writer, "fight", fight);
         Write(writer, "master_data", report["masterData"]);
         Write(writer, "playerDetails", report["playerDetails"]);
         writer.WriteNull("character");
-        writer.WriteStartArray("events");
+        writer.WriteStartArray(RawFightFile.Events);
         var written = 0;
         await ReadEventsAsync(client, reportCode, fightId, new EventStream(0, "All", "Friendlies", ""), start, end,
             async (answer, events) =>

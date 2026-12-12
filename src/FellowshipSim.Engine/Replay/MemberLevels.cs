@@ -41,7 +41,7 @@ internal sealed class MemberLevels(int actorId, string hero, Role role, double m
     public int[] LandedOutside { get; } = new int[3];
     public int HitCount { get; set; }
 
-    public List<(double At, double Amount)> Hits { get; } = [];
+    public List<TimedHit> Hits { get; } = [];
 
     public double[] Unabsorbed { get; } = new double[2];
     public double[] AbsorbedSpent { get; } = new double[3];

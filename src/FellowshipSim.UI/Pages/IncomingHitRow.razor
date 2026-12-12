@@ -12,11 +12,11 @@
         @if (!ReadOnly)
         {
             <button type="button" class="icon-button" data-tooltip="Move up" aria-label="Move @Kind.Name up" disabled="@(Index == 0)"
-                    @onclick="() => OnMove.InvokeAsync((Index, Index - 1))">
+                    @onclick="() => OnMove.InvokeAsync(new RowMove(Index, Index - 1))">
                 <Icon Shape="IconShape.Up" />
             </button>
             <button type="button" class="icon-button" data-tooltip="Move down" aria-label="Move @Kind.Name down" disabled="@(Index == Count - 1)"
-                    @onclick="() => OnMove.InvokeAsync((Index, Index + 1))">
+                    @onclick="() => OnMove.InvokeAsync(new RowMove(Index, Index + 1))">
                 <Icon Shape="IconShape.Down" />
             </button>
             <button type="button" class="icon-button danger-button" data-tooltip="Delete hit" aria-label="Delete hit @Kind.Name" @onclick="OnDelete">
@@ -170,7 +170,7 @@
 
     [Parameter] public EventCallback<IncomingHitKind> OnChange { get; set; }
 
-    [Parameter] public EventCallback<(int From, int To)> OnMove { get; set; }
+    [Parameter] public EventCallback<RowMove> OnMove { get; set; }
 
     [Parameter] public EventCallback OnDelete { get; set; }
 

@@ -225,7 +225,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         LogSeries(lines, (_, h) => amount(h), party);
 
     private static Dictionary<int, List<MemberHit>> Generate(string variant, List<LineData> lines, IReadOnlyList<FightPartyMember> party, int? tank,
-        IReadOnlyList<(double Start, double End)> boss, IReadOnlyList<(double Start, double End)> trash, Random rng)
+        IReadOnlyList<TimeWindow> boss, IReadOnlyList<TimeWindow> trash, Random rng)
     {
         var series = party.ToDictionary(m => m.ActorId, _ => new List<MemberHit>());
         for (var li = 0; li < lines.Count; li++)
@@ -349,7 +349,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         }
     }
 
-    private static double Map(IReadOnlyList<(double Start, double End)> windows, double active)
+    private static double Map(IReadOnlyList<TimeWindow> windows, double active)
     {
         foreach (var (start, end) in windows)
         {
@@ -359,18 +359,18 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         return windows.Count > 0 ? windows[^1].End : 0;
     }
 
-    private static List<(double Start, double End)> Subtract(IReadOnlyList<(double Start, double End)> from, IReadOnlyList<(double Start, double End)> less)
+    private static List<TimeWindow> Subtract(IReadOnlyList<TimeWindow> from, IReadOnlyList<TimeWindow> less)
     {
-        var result = new List<(double Start, double End)>();
+        var result = new List<TimeWindow>();
         foreach (var (start, end) in from)
         {
             var at = start;
             foreach (var (ls, le) in less.Where(l => l.End > start && l.Start < end).OrderBy(l => l.Start))
             {
-                if (ls > at) result.Add((at, ls));
+                if (ls > at) result.Add(new TimeWindow(at, ls));
                 at = Math.Max(at, le);
             }
-            if (at < end) result.Add((at, end));
+            if (at < end) result.Add(new TimeWindow(at, end));
         }
         return result;
     }

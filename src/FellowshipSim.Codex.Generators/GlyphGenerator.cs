@@ -142,16 +142,16 @@ public sealed class GlyphGenerator : IIncrementalGenerator
 
     private static List<TuningEntry> TuningsOf(GlyphDocument g) => TuningNames.Entries(g.Tuning, ValueOf);
 
-    private static (string Type, string Literal, bool ByRank)? ValueOf(object? value)
+    private static TuningLiteral? ValueOf(object? value)
     {
         if (value is not JsonElement element) return null;
-        if (element.ValueKind != JsonValueKind.Array) return ScalarOf(element) is { } scalar ? (scalar.Type, scalar.Literal, false) : null;
+        if (element.ValueKind != JsonValueKind.Array) return ScalarOf(element) is { } scalar ? new TuningLiteral(scalar.Type, scalar.Literal, false) : null;
         var ranks = element.EnumerateArray().ToList();
         if (ranks.Count == 0 || ranks.Any(r => r.ValueKind != JsonValueKind.Number)) return null;
         var numbers = ranks.Select(r => r.GetDouble()).ToList();
-        if (numbers.Distinct().Count() > 1) return ("double[]", string.Join(", ", numbers.Select(Number)), true);
+        if (numbers.Distinct().Count() > 1) return new TuningLiteral("double[]", string.Join(", ", numbers.Select(Number)), true);
         var whole = ranks.All(r => r.TryGetInt32(out _) && r.GetRawText().IndexOfAny(['.', 'e', 'E']) < 0);
-        return whole ? ("int", ((int)numbers[0]).ToString(CultureInfo.InvariantCulture), false) : ("double", Number(numbers[0]), false);
+        return whole ? new TuningLiteral("int", ((int)numbers[0]).ToString(CultureInfo.InvariantCulture), false) : new TuningLiteral("double", Number(numbers[0]), false);
     }
 
     private static (string Type, string Literal)? ScalarOf(JsonElement element)
@@ -200,7 +200,7 @@ public sealed class GlyphGenerator : IIncrementalGenerator
                 new("GlyphName", "string", Literal(record.Name)),
             };
             all.AddRange(record.Fields);
-            var shared = new List<(string Name, string First, string Second)>();
+            var shared = new List<SharedTuningName>();
             var tunings = TuningNames.Of(record.Tunings, export.Segments, [], shared);
             TuningNames.Report(context, d.Location, d.Name, $"glyph {record.Id}", shared, d.Fields, tunings);
 

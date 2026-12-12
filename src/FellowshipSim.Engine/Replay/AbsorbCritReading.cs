@@ -10,7 +10,7 @@ public static class AbsorbCritReading
 
     public const double ToleranceBase = 2.0;
 
-    public static Dictionary<int, bool>? Read(IReadOnlyList<(int Id, double Part)> parts, double before, double after, Func<int, double?> scalerOf)
+    public static Dictionary<int, bool>? Read(IReadOnlyList<AbsorbPart> parts, double before, double after, Func<int, double?> scalerOf)
     {
         var n = parts.Count;
         if (n == 0 || n > MostAbsorbs) return null;

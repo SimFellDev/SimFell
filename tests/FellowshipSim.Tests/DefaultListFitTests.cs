@@ -142,15 +142,15 @@ public class DefaultListFitTests(ITestOutputHelper output)
             var host = all.Folded().Keys.Single(g => g.Name == k.Name && g.Target == k.Target && g.Phase == k.Phase
                 && (k.Target is IncomingHitTarget.Tank or IncomingHitTarget.All || g.Count == k.Count));
             var casts = hosts.Where(h => h.Value == host).SelectMany(h => h.Key.CastList).ToList();
-            var amounts = new List<(double Value, double Weight)>();
-            var gaps = new List<(double Value, double Weight)>();
+            var amounts = new List<WeightedValue>();
+            var gaps = new List<WeightedValue>();
             foreach (var fight in casts.GroupBy(c => c.Fight))
             {
                 var landed = fight.SelectMany(c => c.Hits).Where(h => !h.Avoided).Select(h => h.Base).ToList();
-                amounts.AddRange(landed.Select(a => (a, weight(landed.Count))));
+                amounts.AddRange(landed.Select(a => new WeightedValue(a, weight(landed.Count))));
                 var t = fight.Select(c => c.PhaseSeconds).Order().ToList();
                 var own = t.Zip(t.Skip(1), (a, b) => b - a).ToList();
-                if (own.Count > 0 && own.Average() is > 0 and var mean) gaps.AddRange(own.Select(g => (g / mean, weight(own.Count))));
+                if (own.Count > 0 && own.Average() is > 0 and var mean) gaps.AddRange(own.Select(g => new WeightedValue(g / mean, weight(own.Count))));
             }
             var cv = PatternReading.WeightedCoefficientOfVariation(gaps);
             return k with
@@ -203,8 +203,8 @@ public class DefaultListFitTests(ITestOutputHelper output)
         return $"no death in {share:P1}, deaths a fight {(result.Deaths?.Deaths ?? 0) + (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0):F2}";
     }
 
-    private sealed record Fight(IReadOnlyList<FightPartyMember> Party, int? Tank, List<(double Start, double End)> Boss, List<(double Start, double End)> Trash,
-        List<(double Start, double End)> Combat, double Damage, double Start)
+    private sealed record Fight(IReadOnlyList<FightPartyMember> Party, int? Tank, List<TimeWindow> Boss, List<TimeWindow> Trash,
+        List<TimeWindow> Combat, double Damage, double Start)
     {
         public static Fight Read(byte[] raw)
         {
@@ -297,7 +297,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
         }
     }
 
-    private static double Map(List<(double Start, double End)> windows, double active)
+    private static double Map(List<TimeWindow> windows, double active)
     {
         foreach (var (start, end) in windows)
         {
@@ -307,23 +307,23 @@ public class DefaultListFitTests(ITestOutputHelper output)
         return windows.Count > 0 ? windows[^1].End : 0;
     }
 
-    private static List<(double Start, double End)> Subtract(IReadOnlyList<(double Start, double End)> from, IReadOnlyList<(double Start, double End)> less)
+    private static List<TimeWindow> Subtract(IReadOnlyList<TimeWindow> from, IReadOnlyList<TimeWindow> less)
     {
-        var result = new List<(double Start, double End)>();
+        var result = new List<TimeWindow>();
         foreach (var (start, end) in from)
         {
             var at = start;
             foreach (var (ls, le) in less.Where(l => l.End > start && l.Start < end).OrderBy(l => l.Start))
             {
-                if (ls > at) result.Add((at, ls));
+                if (ls > at) result.Add(new TimeWindow(at, ls));
                 at = Math.Max(at, le);
             }
-            if (at < end) result.Add((at, end));
+            if (at < end) result.Add(new TimeWindow(at, end));
         }
         return result;
     }
 
-    private static IEnumerable<double> Sums(List<MemberHit> hits, List<(double Start, double End)> windows, int width)
+    private static IEnumerable<double> Sums(List<MemberHit> hits, List<TimeWindow> windows, int width)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();
         foreach (var (wStart, wEnd) in windows)

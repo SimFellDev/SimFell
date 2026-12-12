@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Dungeons;
 
 public readonly record struct DeathCount(double Value, bool Percent = false)
 {
-    public int Of(int enemies) => Percent ? (int)Math.Ceiling(enemies * Value / 100.0 - 1e-9) : (int)Value;
+    public int Of(int enemies) => Percent ? (int)Math.Ceiling(enemies * Value / Percentage.PerFraction - Tolerance.Comparison) : (int)Value;
 
     public string? Problem() => Percent
         ? Value > 0 && Value <= 100 ? null : "a death percent is more than 0 and at most 100"

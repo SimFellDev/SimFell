@@ -68,7 +68,9 @@ public class RawEventTests
     {
         var e = Read("""{"timestamp":5,"type":"damage","sourceID":108,"targetID":69,"sourceResources":{"hitPoints":28262,"x":-5786,"y":-14637},"targetResources":{"hitPoints":1}}""");
 
-        Assert.Equal((true, -5786.0, -14637.0), (e.SourceResources.HasPosition, e.SourceResources.X, e.SourceResources.Y));
+        Assert.True(e.SourceResources.HasPosition);
+        Assert.Equal(-5786.0, e.SourceResources.PositionX);
+        Assert.Equal(-14637.0, e.SourceResources.PositionY);
         Assert.False(e.TargetResources.HasPosition);
     }
 }

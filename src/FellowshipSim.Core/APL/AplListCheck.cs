@@ -61,7 +61,7 @@ public static class AplListCheck
         if (!tokenized.HasValue) return new AplLineCheck([], tokenized.FormatErrorMessageFragment(), tokenized.ErrorPosition.Absolute, null, []);
 
         var tokens = new List<AplTokenSpan>();
-        var listNames = new List<(int Token, string Name)>();
+        var listNames = new List<AplListNameToken>();
         var lineTokens = tokenized.Value.ToArray();
         static AplTokenSpan Span(Token<AplToken> token, AplTokenKind kind, string? problem = null) =>
             new(token.Position.Absolute, token.Span.Length, kind, problem);
@@ -115,7 +115,7 @@ public static class AplListCheck
             var value = lineTokens[start..end];
             if (key == AplActionLine.ListNameKey && action != null && AplListActions.Parse(action) != null)
             {
-                listNames.Add((tokens.Count, value[0].ToStringValue()));
+                listNames.Add(new AplListNameToken(tokens.Count, value[0].ToStringValue()));
                 tokens.Add(Span(value[0], AplTokenKind.List));
             }
             else if (key == AplVariable.NameKey && action == AplVariable.ActionName)

@@ -98,7 +98,7 @@ public sealed class DungeonGenerator : IIncrementalGenerator
         }
 
         var dungeons = new List<DungeonDocument>();
-        var creatures = new List<(int Id, string Name)>();
+        var creatures = new List<NamedCreature>();
         if (entities != null)
         {
             foreach (var line in entities.Lines)
@@ -115,7 +115,7 @@ public sealed class DungeonGenerator : IIncrementalGenerator
                             dungeons.Add(d);
                             break;
                         case CreatureDocument c:
-                            creatures.Add((c.Id, (c.Name ?? "").Trim()));
+                            creatures.Add(new NamedCreature(c.Id, (c.Name ?? "").Trim()));
                             break;
                     }
                 }
@@ -198,7 +198,7 @@ public sealed class DungeonGenerator : IIncrementalGenerator
     }
 
     private static List<TuningEntry> TuningsOf(DungeonDocument d) =>
-        TuningNames.Entries(d.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
+        TuningNames.Entries(d.Tuning, v => ValueOf(v) is { } value ? new TuningLiteral(value.Type, value.Literal, false) : null);
 
     private static (string Type, string Literal)? ValueOf(object? value)
     {
@@ -249,7 +249,7 @@ public sealed class DungeonGenerator : IIncrementalGenerator
                 new("DungeonName", "string", Literal(record.Name)),
             };
             constants.AddRange(record.Fields);
-            var shared = new List<(string Name, string First, string Second)>();
+            var shared = new List<SharedTuningName>();
             var tunings = TuningNames.Of(record.Tunings, export.Segments, [], shared);
             TuningNames.Report(context, location, record.ClassName, $"dungeon {record.Id}", shared, part?.Fields ?? new EquatableArray<string>([]), tunings);
 

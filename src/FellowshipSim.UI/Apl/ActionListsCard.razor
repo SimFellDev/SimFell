@@ -299,7 +299,7 @@
 
     private async Task LoadText(string name, string text)
     {
-        State.TextList = (name, text);
+        State.TextList = new ActionListText(name, text);
         _loading = true;
         try
         {

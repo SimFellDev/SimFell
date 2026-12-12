@@ -14,7 +14,7 @@ public static class ReportHtml
         return sb;
     }
 
-    public static string End(StringBuilder sb, IEnumerable<(string Key, SimReportData Data)> reports, bool hidden)
+    public static string End(StringBuilder sb, IEnumerable<EmbeddedReport> reports, bool hidden)
     {
         sb.Append("<div id=\"report\"").Append(hidden ? " hidden" : "").Append("></div>\n</main>\n<div class=\"tooltip\" id=\"app-tooltip\" role=\"tooltip\" hidden></div>\n");
         foreach (var (key, data) in reports)

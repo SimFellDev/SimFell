@@ -19,7 +19,7 @@ public partial class ShieldSlam : HelenaAbility
         BaseCoefficient = Constants.StrengthCoefficient;
         SetCooldown(AbilityCooldown, AbilityCharges, scalesWithHaste: true);
         AoeTargetThreshold = Constants.TargetCountThreshold;
-        VeteranOfWarReductions.Add((typeof(Shockwave), ShockwaveReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(Shockwave), ShockwaveReductionSeconds));
     }
 
     public override double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0)

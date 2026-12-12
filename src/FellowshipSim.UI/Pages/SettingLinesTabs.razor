@@ -47,7 +47,7 @@ else
         StateHasChanged();
     }
 
-    private async Task TextChanged((string Text, IReadOnlyList<SimProfileProblem> Problems) edit)
+    private async Task TextChanged(ProfileLinesEdit edit)
     {
         _text = edit.Text;
         if (edit.Problems.Count > 0) return;

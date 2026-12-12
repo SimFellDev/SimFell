@@ -12,7 +12,7 @@ public partial class TheMystic : Glyph
         var perStep = ForRank(PowerPerStepByRank);
         double Power(Ability ability, SimTime now) =>
             ability.Category == AbilityCategory.Power
-                ? 1.0 + perStep * (Math.Min(hero.SpiritPercent(now), Constants.SpiritThreshold) * 100.0 / Constants.SpiritAmountPerPowerInPercentage)
+                ? 1.0 + perStep * (Math.Min(hero.SpiritPercent(now), Constants.SpiritThreshold) * Percentage.PerFraction / Constants.SpiritAmountPerPowerInPercentage)
                 : 1.0;
         hero.AbilityDamageMultipliers.Add(Power);
         hero.AbilityHealMultipliers.Add(Power);

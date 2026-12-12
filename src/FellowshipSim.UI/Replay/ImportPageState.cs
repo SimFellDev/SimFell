@@ -10,7 +10,7 @@ public sealed class ImportPageState
 
     public Report? Report { get; set; }
 
-    public (int FightId, int PlayerId)? Picked { get; set; }
+    public PickedIds? Picked { get; set; }
 
     public bool ShowAllFights { get; set; }
 

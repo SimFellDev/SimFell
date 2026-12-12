@@ -25,11 +25,11 @@ public static partial class CodeEdits
         return new CompletionList(items, from, to);
     }
 
-    public static (int From, int To) PartAt(string text, int at)
+    public static CodePart PartAt(string text, int at)
     {
         at = Math.Min(at, text.Length);
         var partial = PartBefore().Match(text[..at]).Value;
         var rest = PartAfter().Match(text[at..]).Value;
-        return (at - partial.Length, at + rest.Length);
+        return new CodePart(at - partial.Length, at + rest.Length);
     }
 }

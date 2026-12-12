@@ -24,7 +24,7 @@ public sealed record DungeonPull(
 
     public double DurationShareAtHealth(double percent)
     {
-        var target = percent / 100.0;
+        var target = percent / Percentage.PerFraction;
         var shares = Groups.SelectMany(g => new[] { g.FirstSeenSeconds / DurationSeconds, DiesSeconds(g) / DurationSeconds })
             .Distinct().Order().ToList();
         double from = shares[0], health = AverageHealth(from);

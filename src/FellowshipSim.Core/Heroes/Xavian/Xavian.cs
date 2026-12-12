@@ -81,7 +81,7 @@ public sealed partial class Xavian : Hero
             if (!FollowsLog && member.IsHero && done is { Overheal: > 0, NotReflectable: false }) Solaris.Strike(ctx, done.Overheal);
         };
         Solaris = new SolarisDamage(this);
-        EnemyAuraDependencies.Add((BlindingSlash.Blinded, BlindedParry));
+        EnemyAuraDependencies.Add(new EnemyAuraDependency(BlindingSlash.Blinded, BlindedParry));
     }
 
     public const double BlindedParryChance = 0.20;
@@ -89,7 +89,7 @@ public sealed partial class Xavian : Hero
     public static readonly AuraDef BlindedParry = AuraDef.Internal("Blinded: Parry", 0, BlindingSlash.BlindedMaxStacks,
         StatModifier.Add(StatType.ParryChance, BlindedParryChance));
 
-    public List<(AuraDef Debuff, AuraDef Self)> EnemyAuraDependencies { get; } = new();
+    public List<EnemyAuraDependency> EnemyAuraDependencies { get; } = new();
 
     private void FollowEnemyAuras(EnemyTarget attacker, SimulationContext ctx)
     {

@@ -29,7 +29,7 @@ public static class DungeonPacks
                 for (var j = 0; j < placements.Count; j++)
                 {
                     if (pack[j] >= 0 || placements[j].Patrol != null) continue;
-                    if (Distance(placements[j].X, placements[j].Y, at.X, at.Y) > Spacing) continue;
+                    if (Distance(placements[j].PositionX, placements[j].PositionY, at.PositionX, at.PositionY) > Spacing) continue;
                     pack[j] = packs;
                     open.Push(j);
                 }

@@ -185,7 +185,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
     }
 
     private static List<TuningEntry> TuningsOf(AugmentationDocument a) =>
-        TuningNames.Entries(a.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
+        TuningNames.Entries(a.Tuning, v => ValueOf(v) is { } value ? new TuningLiteral(value.Type, value.Literal, false) : null);
 
     private static List<TuningEntry> RanksOf(AugmentationDocument a)
     {
@@ -250,7 +250,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
                 new(record.Type + "Name", "string", Literal(record.Name)),
             };
             all.AddRange(record.Fields);
-            var shared = new List<(string Name, string First, string Second)>();
+            var shared = new List<SharedTuningName>();
             var tunings = TuningNames.Of(record.Tunings, export.Segments, [], shared);
             TuningNames.Report(context, d.Location, d.Name, owner, shared, d.Fields, tunings);
 

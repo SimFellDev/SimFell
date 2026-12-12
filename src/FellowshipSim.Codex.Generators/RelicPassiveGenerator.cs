@@ -189,7 +189,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
     }
 
     private static List<TuningEntry> TuningsOf(RelicPassiveDocument p) =>
-        TuningNames.Entries(p.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
+        TuningNames.Entries(p.Tuning, v => ValueOf(v) is { } value ? new TuningLiteral(value.Type, value.Literal, false) : null);
 
     private static (string Type, string Literal)? ValueOf(object? value)
     {
@@ -272,7 +272,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
             {
                 context.ReportDiagnostic(Diagnostic.Create(SharedName, d.Location, record.Id, items, name));
             }
-            var shared = new List<(string Name, string First, string Second)>();
+            var shared = new List<SharedTuningName>();
             var tunings = TuningNames.Of(record.Tunings, export.Segments, [], shared);
             TuningNames.Report(context, d.Location, d.Name, $"relic passive {record.Id}", shared, d.Fields, tunings);
 

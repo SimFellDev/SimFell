@@ -12,7 +12,7 @@ public partial class FluttercallHeal : SylvieAbility
 
     public bool Overcharged { get; set; }
 
-    public (double Period, double Seconds)? FastStart { get; set; }
+    public FastStart? FastStart { get; set; }
 
     public List<Func<PartyMember, SimTime, double>> HealMultipliers { get; } = new();
 

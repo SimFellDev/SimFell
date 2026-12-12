@@ -12,7 +12,7 @@ internal struct RawUnitResources
     public bool HasAbsorb;
     public double Absorb;
     public bool HasPosition;
-    public double X, Y;
+    public double PositionX, PositionY;
     public RawSlice Resources;
 
     public static RawUnitResources Read(ref Utf8JsonReader reader, int offset)
@@ -45,13 +45,13 @@ internal struct RawUnitResources
             {
                 reader.Read();
                 hasX = reader.TokenType == JsonTokenType.Number;
-                resources.X = RawEvent.Num(ref reader);
+                resources.PositionX = RawEvent.Num(ref reader);
             }
             else if (reader.ValueTextEquals("y"u8))
             {
                 reader.Read();
                 hasY = reader.TokenType == JsonTokenType.Number;
-                resources.Y = RawEvent.Num(ref reader);
+                resources.PositionY = RawEvent.Num(ref reader);
             }
             else if (reader.ValueTextEquals("resources"u8))
             {

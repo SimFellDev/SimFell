@@ -96,7 +96,7 @@ public partial class BurstingIce : RimeAbility
             onTick: (c, fraction) =>
             {
                 DealPulse(c, target, fraction);
-                if (debuff?.PeriodTimer is { IsActive: true } timer) hero.QueueFlushingTick = (DamageLogId, timer);
+                if (debuff?.PeriodTimer is { IsActive: true } timer) hero.QueueFlushingTick = new FlushingTick(DamageLogId, timer);
             },
             onEnd: (c, _) =>
             {

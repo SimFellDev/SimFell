@@ -29,11 +29,11 @@
                       @bind="CommentText" @bind:event="oninput"></textarea>
         }
         <button type="button" class="icon-button move" data-tooltip="Move up" aria-label="Move pull @Pull.Name up" disabled="@(Index == 0)"
-                @onclick="() => OnMove.InvokeAsync((Index, Index - 1))">
+                @onclick="() => OnMove.InvokeAsync(new RowMove(Index, Index - 1))">
             <Icon Shape="IconShape.Up" />
         </button>
         <button type="button" class="icon-button move" data-tooltip="Move down" aria-label="Move pull @Pull.Name down" disabled="@(Index == Pulls.Count - 1)"
-                @onclick="() => OnMove.InvokeAsync((Index, Index + 1))">
+                @onclick="() => OnMove.InvokeAsync(new RowMove(Index, Index + 1))">
             <Icon Shape="IconShape.Down" />
         </button>
         <button type="button" class="icon-button move" data-tooltip="Duplicate pull" aria-label="Duplicate pull @Pull.Name"
@@ -153,7 +153,7 @@
 
     [Parameter] public EventCallback OnToggle { get; set; }
 
-    [Parameter] public EventCallback<(int From, int To)> OnMove { get; set; }
+    [Parameter] public EventCallback<RowMove> OnMove { get; set; }
 
     [Parameter] public EventCallback OnDuplicate { get; set; }
 
@@ -307,6 +307,6 @@
         _entered = 0;
         var from = DragFrom;
         await OnDrag.InvokeAsync(null);
-        if (from is { } f && f != Index) await OnMove.InvokeAsync((f, Index));
+        if (from is { } f && f != Index) await OnMove.InvokeAsync(new RowMove(f, Index));
     }
 }

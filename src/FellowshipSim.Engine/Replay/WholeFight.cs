@@ -49,7 +49,7 @@ public static class WholeFight
                 }
             }
             if (!enemy.HasPosition) return;
-            contacts[key] = (t, enemy.X, enemy.Y, Math.Max(known.Last, t));
+            contacts[key] = (t, enemy.PositionX, enemy.PositionY, Math.Max(known.Last, t));
         }
 
         using var _ = start;

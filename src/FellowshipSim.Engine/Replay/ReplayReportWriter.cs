@@ -53,8 +53,8 @@ public static class ReplayReportWriter
 
     public static void Write(ReplayResult r, string path, string? navigation = null) => File.WriteAllText(path, Render(r, navigation));
 
-    public static (double Engine, double Log) DamageTotals(ReplayResult r) =>
-        (r.EngineTotalDamage, r.LogDamage.Sum(d => d.UnblockedAmount));
+    public static ReplayDamageTotals DamageTotals(ReplayResult r) =>
+        new(r.EngineTotalDamage, r.LogDamage.Sum(d => d.UnblockedAmount));
 
     private static bool IsEngineHit(HitPair h) => h.Log == null || h.LandedTime.HasValue;
 

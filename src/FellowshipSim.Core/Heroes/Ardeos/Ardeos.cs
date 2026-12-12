@@ -74,7 +74,7 @@ public sealed partial class Ardeos : Hero, ITargetEffects
             : new TargetEffect(picked.ExpiresAt, picked.Stacks, maxStacks, SimTime.FromSeconds(effect.Duration));
     }
 
-    public int BurningEmbers => (int)Math.Floor(ResourceAmount(Cinders) / CindersPerBurningEmber + 1e-9);
+    public int BurningEmbers => (int)Math.Floor(ResourceAmount(Cinders) / CindersPerBurningEmber + Tolerance.Comparison);
 
     public override void Initialize()
     {

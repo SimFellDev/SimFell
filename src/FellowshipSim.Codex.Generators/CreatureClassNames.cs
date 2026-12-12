@@ -4,7 +4,7 @@ namespace FellowshipSim.Codex.Generators;
 
 internal static class CreatureClassNames
 {
-    public static Dictionary<int, string> Of(IEnumerable<(int Id, string Name)> creatures)
+    public static Dictionary<int, string> Of(IEnumerable<NamedCreature> creatures)
     {
         var all = creatures.ToList();
         var shared = new HashSet<string>(all.GroupBy(c => PascalCase(c.Name)).Where(g => g.Count() > 1).Select(g => g.Key), StringComparer.Ordinal);

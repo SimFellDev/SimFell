@@ -68,7 +68,7 @@ public static class DungeonReader
             for (var i = 0; i < placements.Count; i++)
             {
                 if (taken[i] || placements[i].CreatureId != creature.Id) continue;
-                var distance = DungeonPacks.Distance(placements[i].X, placements[i].Y, x, y);
+                var distance = DungeonPacks.Distance(placements[i].PositionX, placements[i].PositionY, x, y);
                 if (distance <= nearestDistance) (nearest, nearestDistance) = (i, distance);
                 if (packOpened.TryGetValue(packOf[i], out var opened) && first - opened <= PackOpenSeconds && distance < openDistance)
                 {

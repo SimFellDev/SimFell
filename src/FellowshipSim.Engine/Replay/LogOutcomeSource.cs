@@ -60,7 +60,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
 
     private readonly Dictionary<UnitRef, double> _demise = new();
     private readonly Dictionary<(int AbilityId, int Target), List<double>> _absorbsByKey = new();
-    private readonly Dictionary<(int LogId, UnitRef Target), List<(LogAura Event, int Added)>> _enemyStackGains = new();
+    private readonly Dictionary<(int LogId, UnitRef Target), List<StackGain>> _enemyStackGains = new();
     private readonly Dictionary<(int LogId, UnitRef Target), List<LogAura>> _enemyDebuffApplications = new();
     private readonly HashSet<LogAura> _claimedDebuffApplications = new();
 
@@ -209,7 +209,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
     private IReadOnlyList<LogHeal> _logHeals = [];
     private Dictionary<(int AbilityId, int Target), List<LogHeal>> _healsByKey = new();
     private readonly HashSet<LogHeal> _claimedHeals = new(ReferenceEqualityComparer.Instance);
-    private (HealRequest Request, LogHeal? Log) _lastHeal;
+    private LoggedHealRequest _lastHeal;
 
     public HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx)
     {
@@ -226,7 +226,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
             }
         }
         if (match != null) _claimedHeals.Add(match);
-        _lastHeal = (heal, match);
+        _lastHeal = new LoggedHealRequest(heal, match);
         return new HealOutcome(heal.CanCrit && match?.Crit == true, 1.0);
     }
 
@@ -256,7 +256,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
         return selected;
     }
 
-    internal (HealRequest Request, LogHeal? Log) TakeHeal()
+    internal LoggedHealRequest TakeHeal()
     {
         var last = _lastHeal;
         _lastHeal = default;
