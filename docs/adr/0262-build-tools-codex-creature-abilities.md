@@ -64,5 +64,5 @@ school test checks a tag under `EffectType.Physical` first, then one under `Effe
 - `src/FellowshipSim.Codex.Generators/CreatureGenerator.cs`: `CreatureGenerator.WriteRanks`, `CreatureGenerator.WriteTargetTags`
 - `src/FellowshipSim.Codex.Generators/CreatureAbilityText.cs`: `CreatureAbilityText.ChannelRow`,
   `CreatureAbilityText.School`, `CreatureAbilityText.Coefficient`, `CreatureAbilityText.ScaledAttribute`,
-  `CreatureAbilityText.AttributeOfKey`, `CreatureAbilityText.TargetTag`
+  `CreatureAbilityText.AttributeOfKey`, `CreatureAbilityText.NameTargetTags`, `CreatureAbilityText.AddTargetTags`
 - `src/FellowshipSim.Core/Generated/Codex/Creature/CreatureTag.g.cs`: `CreatureTag`

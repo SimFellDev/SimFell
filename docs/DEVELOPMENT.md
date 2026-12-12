@@ -146,8 +146,9 @@ dotnet run --project src/FellowshipSim.Web
 ```
 
 The **Release** workflow (Actions, run by hand) with **Web app** checked publishes it ahead-of-time compiled to
-https://simfelldev.github.io, from the public SimFellDev/simfelldev.github.io. It needs the secret `SIMFELL_PAGES`, a
-fine-grained token with "Contents: Read and write" on that repository alone. The site has the .NET runtime's files as
+https://simfelldev.github.io, from the public SimFellDev/simfelldev.github.io. It pushes with a token of the SimFell
+GitHub App (`actions/create-github-app-token`, the variable `SIMFELL_APP_CLIENT_ID` and the secret `SIMFELL_APP_KEY`) for
+that repository alone. The site has the .NET runtime's files as
 one bundle, `_framework/simfell.<SHA-256>.tar.gz` (`tools/bundle-browser-app.cs`), named in `index.html`. The loading
 page downloads it, checks its hash and starts the app from it, and each sim worker starts from the browser's copy. A
 start that fails shows a dialog with Reload and Reset cache, or Install update when the site has a newer version. **Desktop app and VS Code extension**

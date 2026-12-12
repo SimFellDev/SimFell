@@ -261,7 +261,7 @@ What the base class gives you:
 | Need | Use |
 |---|---|
 | Cooldown, charges, haste-scaled cooldown | `SetCooldown(seconds, charges, scalesWithHaste)` in the constructor, `TriggerCooldown(ctx)` when cast |
-| Channel | `SetChannel(duration, tickPeriod)`, then override `OnChannelTick` / `OnChannelEnd` |
+| Channel | `SetChannel(durationSeconds, tickPeriodSeconds)`, then override `OnChannelTick` / `OnChannelEnd` |
 | Usable during the global cooldown | `IgnoresGcd = true` |
 | Can it be cast now (costs, requirements) | override `CanCast(ctx, explain, out CastRefusal refusal)`: a wait for the ability to be ready is `CastRefusalKind.Cooldown`, any other refusal `Requirement`. A replay reads a refused press as not ready by the kind |
 | One hit | `DealDamage(ctx, target, damageMultiplier, canCrit, ..., onLanded, extraCritChance)` |
@@ -346,7 +346,7 @@ Hooks every hero has:
 | `hero.PassiveAuras` | always-on auras (stat bonuses) |
 | `hero.SituationalAuras` | auras that depend on what the engine does not simulate (your health, standing still, a boss fight): up all fight in a sim, following the log in a replay |
 | `hero.OnSpiritRefund`, `hero.SpiritOfHeroismStarted`, `hero.SpiritOfHeroismEnded` | a Spirit Refund triggers / Spirit of Heroism starts or ends |
-| `ability.BonusCoefficient`, `ability.CritPowerMultiplier`, `ability.CritChanceBonus` | extra Main Stat damage, crit power and crit chance on one ability's hits |
+| `ability.CritPowerMultiplier`, `ability.CritChanceBonus` | crit power and crit chance on one ability's hits |
 | `hero.GuaranteedSpiritRefunds` | effects that make the next Spirit Refund certain |
 
 "Your next X critically strikes" and similar buffs use `hero.OnCastResolving`: check the ability, use up the buff and add
@@ -357,7 +357,7 @@ An ability that reacts to another ability's hits subscribes to its `Hit` event i
 hero's abilities exist (Rime: Ice Blitz extending on every Frost Swallow hit).
 
 When a talent needs a moment the general hooks do not cover, give the ability an event for it and raise it at that
-moment (Rime: `BurstingIce.Pulsed`, `FrostBolt.Landed`, `IceComet.CometCast`), or a list the talent adds to
+moment (Rime: `BurstingIce.Pulsed`, `FrostBolt.Landed`, `IceComet.Struck`), or a list the talent adds to
 (`BurstingIce.PulseDamageMultipliers`, `GlacialBlast.CastHasteBonuses`). If a talent
 changes how a spell works rather than adding to it (Icy Talons replacing two abilities), set a clearly named property
 on the hero or ability from the talent's `Bind` and let the ability read it. An ability that replaces another and
@@ -386,8 +386,8 @@ All found by the catalog through their ID constants; add the file and it is used
 | Buff from another player | `FellowshipSim.Engine/Replay/PartyBuffs.cs` | the buff's effect ID (optionally scaled by the giver's sigil rank) |
 
 Percentage bonuses to crit, haste, expertise or spirit go in `hero.Stats.Bonus*` (they apply in replays too: logs only give
-ratings). Flat or percentage Main Stat bonuses apply only when `!hero.Stats.UsesSheetValues`, since a logged Main Stat
-already includes them. A protective enchant derives from `ProtectiveEnchant`, which has no effect on the hero's damage. An enchant that changes
+ratings). Flat and percentage Main Stat bonuses go in the hero's stats: a build has the gear's raw stats, and the
+engine adds the base stats and every bonus. A protective enchant derives from `ProtectiveEnchant`, which has no effect on the hero's damage. An enchant that changes
 the damage the hero takes binds a passive aura (`hero.PassiveAuras.Add`: The Gryphon, The Lake and The Oak, with the
 modifiers of their effects), or a handler on the hero's party member bound in `hero.FightBegun`, which the fight's
 `SimulationContext` is the argument of: `PartyMember.HitReductions` (The Beetle) and `PartyMember.BeforeDeath` (The

@@ -6,11 +6,9 @@ Status: Accepted
 
 - An action list's bound expressions read auras, dots and cooldowns at each evaluation, and a sim evaluates them at
   each decision of each fight.
-- In `upstream/main` 3b63153d, `DotTracker.On` finds an enemy's dots in a dictionary by the enemy, with the last enemy
-  cached. Each aura or dot read passes a slug string to `AuraContainer.FindActive`, and `FindActive` compares the slug
-  with the slug and the key of each active aura (`AplSlug == slug || Key == slug`). Ardeos's `ITargetEffects.FindOn`
-  compares the slug with each dot's `AplSlug`. `Ability.CanCast` finds its cooldown state in `Hero.Cooldowns` by the
-  ability's name under `OrdinalIgnoreCase`, a hash of the name's characters at each check.
+- Each evaluation finds an enemy's dots (`DotTracker.On`), an aura or dot by its name (`AuraContainer.FindActive`,
+  Ardeos's `ITargetEffects.FindOn`) and an ability's cooldown state (`Ability.CanCast`). A lookup that reads a name's
+  characters costs a hash or a comparison of the characters at each evaluation.
 
 ## Decision
 
