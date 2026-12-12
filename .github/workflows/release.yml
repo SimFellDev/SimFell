@@ -35,11 +35,18 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       tagged: ${{ steps.version.outputs.tagged }}
     steps:
+      - id: releases-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.SIMFELL_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SIMFELL_APP_KEY }}
+          owner: SimFellDev
+          repositories: SimFell-Releases
       - id: version
         name: The commit's version, or the next one
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASES_TOKEN: ${{ secrets.SIMFELL_RELEASE }}
+          RELEASES_TOKEN: ${{ steps.releases-token.outputs.token }}
           INCREASE: ${{ inputs.increase }}
           DESKTOP: ${{ inputs.desktop }}
           WEB: ${{ inputs.web }}
@@ -134,9 +141,16 @@ jobs:
         with:
           path: zips
           merge-multiple: true
+      - id: releases-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.SIMFELL_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SIMFELL_APP_KEY }}
+          owner: SimFellDev
+          repositories: SimFell-Releases
       - name: Release on SimFellDev/SimFell-Releases as the latest
         env:
-          GH_TOKEN: ${{ secrets.SIMFELL_RELEASE }}
+          GH_TOKEN: ${{ steps.releases-token.outputs.token }}
           NOTES: ${{ inputs.notes }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
@@ -189,9 +203,16 @@ jobs:
           touch .nojekyll
           cp index.html 404.html
 
+      - id: pages-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.SIMFELL_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SIMFELL_APP_KEY }}
+          owner: SimFellDev
+          repositories: simfelldev.github.io
       - name: Push to SimFellDev/simfelldev.github.io
         env:
-          TOKEN: ${{ secrets.SIMFELL_PAGES }}
+          TOKEN: ${{ steps.pages-token.outputs.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/SimFellDev/simfelldev.github.io.git" site
