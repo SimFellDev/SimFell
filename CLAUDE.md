@@ -19,11 +19,17 @@ tools/regenerate-codex.sh
 dotnet run tools/comments.cs -- check
 dotnet run tools/comments.cs -- check --update
 
-# the convention check (CI's check): every rule of conventions 2 to 5 at zero sites, as tools/convention-baseline.tsv has no row
+# the convention check (CI's check): every rule at zero sites, as tools/convention-baseline.tsv has no row; then the
+# baseline lowered after sites are removed (it adds no row)
 dotnet run tools/conventions.cs -- check
+dotnet run tools/conventions.cs -- check --update
 
-# each convention rule's sites by project, and each site; --root counts another tree
+# each convention rule's sites by project, and each site with its file and line (a rule's name or all); --root counts
+# another tree
 dotnet run tools/conventions.cs -- count --sites all
+
+# a first baseline of every site, with tools/convention-baseline.tsv deleted
+dotnet run tools/conventions.cs -- baseline
 
 # the solution (the desktop app needs the maui workload)
 dotnet build -c Release
@@ -228,7 +234,9 @@ or the desktop app).
   `Constants` member's name (CODEX039). `FellowshipSim.Codex.Generators` writes each creature's `<Name>GameCreature` class from it, with the constants
 `STRENGTH`, `AGILITY`, `INTELLECT`, `ARMOR` and `RESIST`, and the static `Passives`, `PassiveAbilities`, `FoundIn` and
 `Abilities` (a `CreatureAbilitySlot` for each ability the record's `abilities[]` names: timers, priority, activation, target
-rule, `Hits` and `Applies`), and the `CreatureTag` enum of the target rules' tags; a member of a hand-written half with a
+rule, `Hits` and `Applies`), and the `CreatureTag` enum of the target rules' tags (`Generated/Codex/Creature/CreatureTag.g.cs`,
+with a member for each tag; `CithrelGameCreature.g.cs` and `WarlordBroggGameCreature.g.cs` name their target rules' tags by
+it); a member of a hand-written half with a
 generated member's name is CODEX052. Its
 `GameSettingsGenerator` writes `EffectCalculationPresets`, `ThreatSettings`, `AiGlobals`, `PartyScaling`,
 `DungeonModifierScales` and `DifficultyScaling.Levels` from `settings.json` (CODEX058 for a hand-written member with a generated
@@ -330,42 +338,102 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
 - Combat log IDs are game IDs plus an offset: effects + 1,000,000, talents + 2,000,000, traits + 3,000,000
   (`Domain/LogIds.cs`). Logs match blessings by name.
 - Each hero's `Heroes/<Hero>/NOTES.md` lists the mechanics the combat logs showed for that hero.
-- A local uses `var` wherever its initializer has the declared type. A numeric literal is written in that type (`0.0`,
-  `0f`, `0L`). The build fails on an explicit type: `.editorconfig` has the three `csharp_style_var_*` rules at
-  `error`, and `Directory.Build.props` has `EnforceCodeStyleInBuild`.
-- A numeric literal in code is a named constant. The exceptions are `0`, `1`, `-1`, a `2` or `0.5` that halves or
-  doubles, a named argument's value (`count: 2`), an interpolation's alignment (`{value,8}`), attribute arguments, an
-  enum member's value, the initializers of `const` fields and locals, of `static readonly` fields and of static
-  get-only properties, and test data (the files under `tests/`). A lambda or local function in such an initializer is
-  code. A string outside those initializers and test data is a named constant when code compares it, switches on it,
-  keys a lookup with it, reads or writes it as a JSON property name, uses it as a file, folder, route or variable name,
-  or repeats it. Constants are at the top of the class. Floating-point comparison tolerances are in `Tolerance`. The log
+- A local uses `var` wherever its initializer has the declared type, and a numeric literal has that type (`0.0`,
+  `0f`, `0L`). A local declaration or a `for` header has one declarator; a `const` local is outside the rule. In a
+  `.cs` file the build enforces `var`: `.editorconfig` has the three `csharp_style_var_*` rules at `error` for
+  `[*.cs]`, and `Directory.Build.props` has `EnforceCodeStyleInBuild`. An explicit local type is error IDE0007 in every
+  project and in every single-file script under the repository root. `tools/conventions.cs`'s `var` rule has the other
+  two forms: a local declaration or `for` header with two or more declarators, in any file; and in a `.razor` file, a
+  `foreach` with a type other than `var`, and a local declaration or `for` header with a type other than `var` and one
+  declarator. The `.razor` form has an exception: an initializer of `null`, `default`, target-typed `new()`, a
+  collection expression, an array initializer, a lambda, an anonymous method or `stackalloc`, and a conditional or
+  switch expression with such a branch.
+- A numeric literal other than `0` and `1` is a named constant (`-1` is the literal `1`). The exceptions are a `2` or
+  `0.5` that halves or doubles (either factor of `*`, the right side of `*=`, and a `2` as the divisor of `/` or the
+  right side of `/=`, under a minus sign too), a named argument's value in an invocation's or object creation's
+  arguments (`count: 2`), an interpolation's alignment (`{value,8}`), an attribute's argument, an enum member's value,
+  the initializer of a `const` field or local, of a `static readonly` field and of a static get-only property, a
+  component parameter's value of one numeric literal in a `.razor` file (`<GameIcon Size="36" />`), and test data (the
+  files under `tests/`). A lambda or local function in such an initializer is code. A string literal (UTF-8 `"..."u8`
+  too) outside those initializers and test data is a named constant where code:
+  - compares it: an operand of `==` or `!=`, a constant pattern or `case` label, and any argument or the receiver of
+    `Equals`, `StartsWith`, `EndsWith`, `Contains`, `Compare` and `CompareOrdinal`;
+  - keys a lookup with it: an indexer's argument, the first argument of `ContainsKey`, `TryGetValue`,
+    `GetValueOrDefault`, `TryAdd`, `GetOrAdd`, `AddOrUpdate`, `Remove`, `TryRemove`, `GetProperty` and
+    `TryGetProperty` and of an `Add` of two or more arguments, and the key of a collection initializer's
+    `{ key, value }`;
+  - writes a JSON property name: the first argument of `WriteString`, `WriteNumber`, `WriteBoolean`, `WriteNull`,
+    `WriteStartObject`, `WriteStartArray`, `WritePropertyName` and `WriteBase64String`;
+  - reads JSON text: the first argument of `ValueTextEquals` and `NameEquals`;
+  - names a file, a folder or a search pattern: any argument of a method of `Path`, `File` or `Directory`, and of
+    `new FileInfo(...)` and `new DirectoryInfo(...)`;
+  - names a route (the first argument of a method named `Map...` and of `NavigateTo`) or an environment variable (the
+    first argument of `Environment.GetEnvironmentVariable` and `Environment.SetEnvironmentVariable`);
+  - repeats it: a word literal (letters, digits and underscores, a letter or underscore first) three or more times in
+    its file, outside attributes, markup's C# and the forms above. A format string of one letter and up to two digits
+    (`"N0"`, `"F3"`) is no word literal.
+
+  Floating-point comparison tolerances are in `Tolerance`. The log
   strings the replay compares are enums (`LogAuraType`, `LogEventType`, `CommandKind`, `EnemyRemovalReason`). Each
   enum's text table (`LogAuraTypes`, `LogEventTypes`, `CommandKindText`, `EnemyRemovalReasonText`) has the log's string
   of each member, and the enum's converter reads the strings from it. `ReplayScriptBuilder` writes the kinds and reasons
   from `CommandKindText` and `EnemyRemovalReasonText`, and the aura and event types as the log's own text.
-- Every name has two or more letters and is a word, except a `for` counter, a lambda's or anonymous method's parameter
-  and a type parameter. A local that a `for` of its block steps is a `for` counter.
-- A named `readonly record struct` or record replaces each tuple and anonymous type. The exceptions are a
-  deconstruction's target and value (`var (first, second) = pair`, `foreach (var (key, value) in table)`). A type one
+- A declared name has three or more letters, or two letters whose lower case is a row of
+  `tools/conventions-words.tsv`: the name of a local, field, parameter, `out` or pattern designation, `foreach`,
+  `catch` or query variable, type, delegate, method, local function, property, event, enum member or `using` alias. A
+  name of one letter (`x`, `_x`) or of one letter and digits (`x1`, `H10`) is a site. The exceptions are a `for`
+  counter, a lambda's or anonymous method's parameter and a type parameter. A `for` counter is a variable of a `for`
+  header that the `for`'s incrementors name, or a local of the same block that a `for`'s incrementors name. A row of
+  the word list is a two-letter name, a tab and the reason the name is a word (`of`, `to`) or a term of the game data,
+  the logs or .NET (`id`, `hp`, `ct`).
+- A named `readonly record struct` or record replaces each tuple and anonymous type: a tuple type, a tuple expression,
+  an anonymous object creation, `ValueTuple<...>`, `Tuple<...>`, `ValueTuple.Create`, `Tuple.Create`,
+  `KeyValuePair.Create` and an `ItemN` member are sites. The exceptions are a deconstruction's target and value
+  (`var (first, second) = pair`) and a `foreach` deconstruction (`foreach (var (key, value) in table)`). A type one
   class uses is nested in that class; a type several classes use has its own file. `FellowshipSim.Core.Generators`
   targets netstandard2.0, so its types are `readonly struct` with a constructor.
 - Engine work keys every lookup, set and list by a type the compiler checks: an enum (`GemValue`, `CreatureTag`), a
-  `readonly record struct` ID (`AuraId`, `CooldownId`), or a reference to the object itself (`AuraDef`, `Ability`,
-  `DamageOverTime`, `EnemyTarget`) or to its handle (`AuraName`, `TallyName`, `ProcKey`). A string is a runtime value at
-  the edge: the text of a `.simc` profile or action list, JSON, a combat log, and UI display. The parser, binder or
-  importer resolves each name to its typed handle once, at parse, bind or import time, and a name with no handle is a
-  problem of its line. A fight's tally rows are keyed by `TallyName`, one object per name; an `Ability`, an `AuraDef`
-  and a `PartyMember` have theirs from construction. A proc roll is keyed by its `ProcKey`, a static field of its owner,
-  and a hit's name is its caller's `TallyName`. `Dictionary<string, …>`, `HashSet<string>`, `List<string>` and
-  `StringComparer` are in the edge files alone, and `tools/conventions-edge.tsv` lists each edge file with its reason.
-  `dotnet run tools/conventions.cs -- check` counts each of them outside those files as a `string-key` site (ADR 0395).
-- `dotnet run tools/conventions.cs -- check` is CI's check of the five conventions, over every `.cs` file and the
-  markup's C# and `@code` of every `.razor` file outside `Generated/`, `obj/`, `bin/` and `node_modules/`. Its rules are
-  `var` (a local with several declarators, and an explicit local type in a `.razor` file), `tuple`, `name`, `number`,
-  `string-literal` and `string-key`, each with the exceptions above. `tools/convention-baseline.tsv` has each file's
-  count of sites by rule. A file above or below its row fails the check, and so does a row of
-  `tools/conventions-edge.tsv` that matches no file or exempts a file with no `string-key` site (ADR 0397).
+  `readonly record struct` ID (`AuraId`, `CooldownId`, `AuraSlots.LoggedAuraKey`), a record (`GameHeroRecord`), or a
+  reference to the object itself (`AuraDef`, `Ability`, `DamageOverTime`, `EnemyTarget`) or to its handle (`AuraName`,
+  `TallyName`, `ProcKey`). A string is a runtime value at the edge: the text of a `.simc` profile or action list, JSON,
+  a combat log, and UI display. The parser, binder or importer resolves each name of a profile or action list to its
+  typed handle once, at parse, bind or import time, and a name with no handle is a problem of its line. A fight's tally
+  rows are keyed by `TallyName`, one object per name. An `Ability`, an `AuraDef`, a `PartyMember` and an
+  `IncomingHitKind` have theirs from construction, an `Actor` from the first read after each set of its name, and a hit
+  has its caller's. A proc roll is keyed by its `ProcKey`, a static field of its owner. A replay's names are the log's
+  text: the replay resolves an unmatched logged hit's name when it deals the hit, and `HealthRecorder` resolves a logged
+  incoming hit's name through `RecentTallyNames`, a cache of 64 recent name instances (ADR 0395).
+
+  `tools/conventions.cs`'s `string-key` rule counts these sites in `src/FellowshipSim.Core/` and
+  `src/FellowshipSim.Engine/`, outside the files of `tools/conventions-edge.tsv`:
+  - `Dictionary`, `IReadOnlyDictionary`, `ConcurrentDictionary`, `IDictionary`, `FrozenDictionary`,
+    `ImmutableDictionary`, `SortedDictionary`, `SortedList`, `OrderedDictionary`, `ReadOnlyDictionary` and `ILookup`
+    with a `string` key;
+  - `HashSet`, `List`, `IReadOnlyList`, `ISet`, `IReadOnlySet`, `FrozenSet`, `ImmutableHashSet`, `IList`,
+    `ImmutableArray`, `IEnumerable`, `ICollection`, `IReadOnlyCollection`, `SortedSet`, `Queue`, `Stack`, `LinkedList`
+    and `ImmutableList` of `string`, apart from a local `List<string>` of joined text (every read an `Add`, a `Count` or
+    an argument of `string.Join` or `string.Concat`);
+  - `Func<string, ...>` and each `StringComparer` name;
+  - a `ToDictionary`, `ToHashSet`, `ToLookup`, `ToFrozenDictionary`, `ToFrozenSet`, `ToImmutableDictionary`,
+    `ToImmutableHashSet`, `GroupBy`, `DistinctBy` or `CountBy` call with a key selector of a string (a literal, an
+    interpolation, `nameof`, `ToString()`, `.Name`, `.Slug`, or the `.Key` of a source with a string key), or after a
+    `Select` to one;
+  - a `string[]` field, property or record parameter that a `Contains`, `IndexOf`, `Any`, `Exists` or `BinarySearch`
+    call reads.
+
+  A row of `tools/conventions-edge.tsv` is the path of one file of Core or Engine with a `string-key` site, a tab and
+  the reason its strings are the edge's (ADR 0395).
+- `dotnet run tools/conventions.cs -- check` is CI's check of these conventions: the Comments job of
+  `.github/workflows/tests.yml` runs it after the comment lint. It reads every `.cs` and `.razor` file `git ls-files`
+  lists, outside `Generated/`, `obj/`, `bin/`, `node_modules/` and `.git/`. A `.razor` file's C# is its `@code` and
+  `@functions`, and its markup's C#: `@(...)`, an implicit expression, an `@{ }` block, `@if`, `@for`, `@foreach` and
+  the other statements, the value of an attribute named with `@`, and the value of a component parameter of a type
+  other than `string`. A file with `#if` or `#elif` is parsed with no symbol, with each symbol of its conditions, and
+  with all of them. The rules are `var`, `tuple`, `name`, `number`, `string-literal` and `string-key`, each with the
+  exceptions above, and every exception is in the tool and in this text. `tools/convention-baseline.tsv` has no row:
+  one site fails the check. A parse error, a missing baseline file, and a row of `tools/conventions-edge.tsv` that
+  matches no file of Core or Engine or exempts a file with no `string-key` site fail it too. `check --update` lowers
+  rows and adds none (ADR 0397).
 - The engine models one game patch, `GamePatch.Current` (`FellowshipSim.Logs/GamePatch.cs`): the day it went live and
   its combat-log format version (the report's `logVersion`). A log from an earlier day or with a lower `logVersion` is
   flagged as old patch on import and in the reviews, and still runs. When a patch changes a mechanic, the engine takes

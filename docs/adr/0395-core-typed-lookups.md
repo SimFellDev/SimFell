@@ -53,6 +53,9 @@ Status: Accepted
     instances. An absorb with no ability has its effect's name from a table by effect ID.
   - `MonteCarloChunk`, `SimResult` and the report records have names, as JSON. `Combine` gives each name of a
     chunk its `TallyName` before the merge.
+  - `RuneOfRenewal.Buff` builds an `AuraDef` at each access, and `Sapphire.ResonatingSoulAura` at each call of the
+    gem's health update. Each construction resolves the aura's `TallyName` through `TallyName.Of` and registers its key
+    and slug in `AuraSlots`: 330 constructions a fight for Vigour, and 15 to 29 for a hero with the gem.
 - **The edge.** `tools/conventions-edge.tsv` lists each file whose strings are the text of a profile or an action list,
   JSON, a combat log, UI display, or a name table a parser or binder resolves once, with its reason. A string-keyed
   dictionary, set, list or `StringComparer` in FellowshipSim.Core or FellowshipSim.Engine is in those files alone. Each
@@ -61,23 +64,28 @@ Status: Accepted
 - **The checker's rule.** `tools/conventions.cs`'s `string-key` rule counts, in FellowshipSim.Core and
   FellowshipSim.Engine outside the edge files:
   - `Dictionary`, `IDictionary`, `IReadOnlyDictionary`, `ConcurrentDictionary`, `FrozenDictionary`,
-    `ImmutableDictionary` and `SortedDictionary` with a `string` key;
-  - `HashSet`, `ISet`, `IReadOnlySet`, `FrozenSet`, `ImmutableHashSet`, `List`, `IList`, `IReadOnlyList` and
-    `ImmutableArray` of `string`;
+    `ImmutableDictionary`, `SortedDictionary`, `SortedList`, `OrderedDictionary`, `ReadOnlyDictionary` and `ILookup`
+    with a `string` key;
+  - `HashSet`, `ISet`, `IReadOnlySet`, `FrozenSet`, `ImmutableHashSet`, `List`, `IList`, `IReadOnlyList`,
+    `ImmutableArray`, `IEnumerable`, `ICollection`, `IReadOnlyCollection`, `SortedSet`, `Queue`, `Stack`, `LinkedList`
+    and `ImmutableList` of `string`;
+  - `Func<string, ...>`;
   - a `string[]` field, property or record parameter a `Contains`, `IndexOf`, `Any`, `Exists` or `BinarySearch` call of
     the file reads;
-  - a `ToDictionary`, `ToHashSet`, `ToLookup`, `ToFrozenDictionary`, `ToFrozenSet`, `ToImmutableDictionary` or
-    `ToImmutableHashSet` call with a key selector of a string literal, an interpolated string, `nameof`, `ToString()`,
-    `.Name`, `.Slug` or `.Key` (a `ToHashSet` reads its `Select`'s selector). A `.Key` is no site when its source has
-    a key of another type: a `GroupBy`, `ToDictionary`, `ToLookup` or `CountBy` with another key selector, a `Select`
-    with another type's key, a method of the file or a declaration of the file with another key or element type, or
-    a `var` local of the file whose initializer is such a source. `Where`, `OrderBy`, `Distinct`, `Skip`, `Take`,
+  - a `ToDictionary`, `ToHashSet`, `ToLookup`, `ToFrozenDictionary`, `ToFrozenSet`, `ToImmutableDictionary`,
+    `ToImmutableHashSet`, `GroupBy`, `DistinctBy` or `CountBy` call with a key selector of a string literal, an
+    interpolated string, `nameof`, `ToString()`, `.Name`, `.Slug` or `.Key` (a `ToHashSet` reads its
+    `Select`'s selector). A `.Key` is no site when its source has a key of another type: a `GroupBy`, `ToDictionary`,
+    `ToLookup` or `CountBy` with another key selector, a `Select` with another type's key, a method of the file or a
+    declaration of the file with another key or element type, or a `var` local of the file whose initializer is such a
+    source. `Where`, `OrderBy`, `Distinct`, `Skip`, `Take`,
     `ToList` and their kind keep their source's key;
   - each `StringComparer` name. A call passing a `StringComparer` is one site, at the `StringComparer`.
 
   A local `List<string>` whose every read is an `Add`, a `Count` or an argument of `string.Join` or `string.Concat` is
   text, and no site.
-- CI runs `dotnet run tools/conventions.cs -- check` against `tools/convention-baseline.tsv`.
+- CI runs `dotnet run tools/conventions.cs -- check`. `tools/convention-baseline.tsv` has no row, so one `string-key`
+  site outside the edge files fails it (ADR 0397).
 
 ## Code
 
@@ -98,6 +106,8 @@ Status: Accepted
 - `src/FellowshipSim.Core/APL/AplProgram.cs`: `AplProgram.Bind`, `AplProgram.BindTraced`
 - `src/FellowshipSim.Core/APL/AplActionLists.cs`: `AplActionLists.Named`, `AplActionLists.Default`
 - `src/FellowshipSim.Core/Customization/Gems/GemValue.cs`, `GemNodeValue.cs`
+- `src/FellowshipSim.Core/Heroes/Vigour/Abilities/RuneOfRenewal.cs`: `RuneOfRenewal.Buff`
+- `src/FellowshipSim.Core/Customization/Gems/Sapphire.cs`: `Sapphire.ResonatingSoulAura`
 - `src/FellowshipSim.Core/Generated/Codex/Creature/CreatureTag.g.cs`
 - `tools/conventions.cs`: `Conventions.StringKeyed`, `Conventions.KeysByString`, `Conventions.KeyedByOtherType`,
   `Conventions.JoinedText`, `Conventions.MembershipList`

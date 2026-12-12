@@ -319,7 +319,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0270. TraceSummary attributes samples by full method name](0270-build-tools-trace-summary.md)
 - [0271. worker-memory.mjs runs a sim worker as the browser app does](0271-build-tools-worker-memory-harness.md)
 - [0390. NuGet package versions are central, in Directory.Packages.props](0390-build-tools-central-package-management.md)
-- [0397. Conventions 1 to 4: the build checks `var`, and tools/conventions.cs checks the rest](0397-build-tools-code-conventions-check.md)
+- [0397. The code conventions: the build checks `var` in a `.cs` file, and tools/conventions.cs checks the rest](0397-build-tools-code-conventions-check.md)
 
 ## Tests
 

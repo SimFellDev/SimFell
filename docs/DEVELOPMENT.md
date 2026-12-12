@@ -54,10 +54,11 @@ you delete comments, lower it and commit it with the deletion:
 dotnet run tools/comments.cs -- check --update
 ```
 
-A local is `var`, and the build fails on an explicit type (IDE0007). CI's Tests workflow also runs the convention
-check: a tuple, a one-letter name, a literal in place of a named constant or a string-keyed lookup in engine code is a
-site, and one site fails it. `count --sites all` lists each site with its file and line (`CLAUDE.md`, Conventions;
-ADR 0397):
+A local is `var`. In a `.cs` file the build fails on an explicit local type (IDE0007). CI's Tests workflow also runs
+the convention check over every `.cs` and `.razor` file: an explicit local type in a `.razor` file, a local of several
+declarators, a tuple, a name of one letter or of two letters with no row of `tools/conventions-words.tsv`, a literal in
+place of a named constant and a string-keyed lookup in engine code are sites, and one site fails it. `count --sites all`
+lists each site with its file and line (`CLAUDE.md`, Conventions; ADR 0397):
 
 ```
 dotnet run tools/conventions.cs -- check

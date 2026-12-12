@@ -15,9 +15,9 @@ the log, and the log has no aura for an affix's lasting change to the hero (Ulti
   `DungeonAffix.ById` finds an affix by it.
 - `AffixRun.EnemyEntered` is raised for each enemy entering combat: an enemy of the dungeon's text and an enemy an affix
   spawned through `AffixRun.Spawn`.
-- `AffixRun.Spawn` takes the enemy's hit points before the difficulty's scale (`DungeonFight.SpawnByAffix` multiplies
-  them by the dungeon's health scale), its Spirit Points, and the seconds until it dies. It returns null when no run is
-  in progress.
+- `AffixRun.Spawn` takes an `AffixSpawn`: the enemy's name, its hit points before the difficulty's scale
+  (`DungeonFight.SpawnByAffix` multiplies them by the dungeon's health scale), the seconds until it dies, its priority
+  and its Spirit Points. It returns null when no run is in progress.
 - `AffixRun.Ended` is raised as the fight ends. Each affix undoes there what it did to the hero, because the same hero
   fights the next fight (`Ultimatum.Begin`, `AnomalousOrbs.Begin`).
 - `DungeonAffix.ApplyToHero` applies the affix's lasting change to the hero when the log has no aura for it. A replay
@@ -26,5 +26,6 @@ the log, and the log has no aura for an affix's lasting change to the hero (Ulti
 ## Code
 
 - `src/FellowshipSim.Core/Dungeons/Affixes/AffixRun.cs`: `AffixRun.EnemyEntered`, `AffixRun.Spawn`, `AffixRun.Ended`
+- `src/FellowshipSim.Core/Dungeons/Affixes/AffixSpawn.cs`: `AffixSpawn`
 - `src/FellowshipSim.Core/Dungeons/Affixes/DungeonAffix.cs`: `DungeonAffix.Id`, `DungeonAffix.ApplyToHero`
 - `src/FellowshipSim.Core/Engine/DungeonFight.cs`: `DungeonFight.SpawnByAffix`

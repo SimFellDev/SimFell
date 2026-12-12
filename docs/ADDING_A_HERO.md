@@ -286,7 +286,7 @@ Action lists (APL) refer to abilities by their name in snake case (`focused_shot
 ability's name to its `Ability`, a resource's name to its `ResourceDef` (its `AplName` or one of its `Aliases`), and a
 buff's, debuff's or dot's name to its `AuraName`, the handle of every `AuraDef` of that slug. A hero with effects of its
 own on enemies (`ITargetEffects`, Ardeos's damage over time) finds one by that `AuraName` in `FindOn` and lists the
-effects' names in `TargetEffectNames`. A name with no handle is a problem of its line in the action list's check.
+effects' `AuraDef`s in `TargetEffectAuras`. A name with no handle is a problem of its line in the action list's check.
 
 A sim's result has a row per name, keyed by a `TallyName`: one object per name. `Ability.TallyName`,
 `AuraDef.TallyName` and `PartyMember.TallyName` are set at construction, and a hit's row is its
