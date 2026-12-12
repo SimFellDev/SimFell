@@ -16,8 +16,6 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class HeroGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string HeroesNamespace = "FellowshipSim.Core.Heroes.";
     private const string HeroType = "FellowshipSim.Core.Domain.Hero";
     private const string MainStatType = "global::FellowshipSim.Core.Domain.MainStat";
@@ -27,6 +25,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
     private const string HeroTalentTreeName = "HeroTalentTree";
     private const string HeroWeaponsName = "HeroWeapons";
     private const string HeroRecordName = "HeroRecord";
+    private const string FieldPrefix = "Hero";
 
     private static readonly DiagnosticDescriptor NoHero = new(
         "CODEX030", "A partial hero class names no hero record",
@@ -60,12 +59,12 @@ public sealed class HeroGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is BaseNamespaceDeclarationSyntax
-                    && NamespaceOf(declaration) is { } ns && ns.StartsWith(HeroesNamespace, StringComparison.Ordinal),
+                    && NamespaceOf(declaration) is { } namespaceName && namespaceName.StartsWith(HeroesNamespace, StringComparison.Ordinal),
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -76,7 +75,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
     {
         for (var parent = node.Parent; parent != null; parent = parent.Parent)
         {
-            if (parent is BaseNamespaceDeclarationSyntax ns) return ns.Name.ToString();
+            if (parent is BaseNamespaceDeclarationSyntax namespaceDeclaration) return namespaceDeclaration.Name.ToString();
         }
         return null;
     }
@@ -99,8 +98,8 @@ public sealed class HeroGenerator : IIncrementalGenerator
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
 
         string? buildDate = null;
         if (settings != null)
@@ -179,7 +178,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
         AddNumber(fields, "Offense", hero.Offense);
         AddNumber(fields, "Defense", hero.Defense);
         AddNumber(fields, "Control", hero.Control);
-        if (hero.EnabledInGame is { } enabled) fields.Add(new Constant("HeroEnabledInGame", "bool", enabled ? "true" : "false"));
+        if (hero.EnabledInGame is { } enabled) fields.Add(new Constant("HeroEnabledInGame", CSharpTypes.Bool, enabled ? "true" : "false"));
         foreach (var attribute in hero.BaseAttributes ?? new Dictionary<string, double>())
         {
             var name = PascalCase(attribute.Key);
@@ -203,20 +202,20 @@ public sealed class HeroGenerator : IIncrementalGenerator
     private static void AddString(List<Constant> fields, string name, string? value)
     {
         if (value is not { Length: > 0 } text) return;
-        fields.Add(new Constant("Hero" + name, "string", Literal(text)));
+        fields.Add(new Constant(FieldPrefix + name, CSharpTypes.String, Literal(text)));
     }
 
     private static void AddTexture(List<Constant> fields, string name, string? texture)
     {
         if (texture is not { Length: > 0 } textureText) return;
-        fields.Add(new Constant("Hero" + name, "string", Literal(Textures.Url(textureText))));
+        fields.Add(new Constant(FieldPrefix + name, CSharpTypes.String, Literal(Textures.Url(textureText))));
     }
 
     private static void AddNumber(List<Constant> fields, string name, double? value)
     {
         if (value is not { } number) return;
         var whole = number == Math.Floor(number) && Math.Abs(number) <= int.MaxValue;
-        fields.Add(new Constant("Hero" + name, whole ? "int" : "double",
+        fields.Add(new Constant(FieldPrefix + name, whole ? CSharpTypes.Int : CSharpTypes.Double,
             whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number)));
     }
 
@@ -234,13 +233,13 @@ public sealed class HeroGenerator : IIncrementalGenerator
         {
             case JsonValueKind.Number:
                 var raw = element.GetRawText();
-                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral("int", whole.ToString(CultureInfo.InvariantCulture), false);
-                return new TuningLiteral("double", Number(element.GetDouble()), false);
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral(CSharpTypes.Int, whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral("bool", element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
             case JsonValueKind.String:
-                return new TuningLiteral("string", Literal(element.GetString() ?? ""), false);
+                return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -270,8 +269,8 @@ public sealed class HeroGenerator : IIncrementalGenerator
             var members = new HashSet<string>(declaredClass.Members, StringComparer.Ordinal);
             var constants = new List<Constant>
             {
-                new("HeroId", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
-                new("HeroName", "string", Literal(record.Name)),
+                new("HeroId", CSharpTypes.Int, record.Id.ToString(CultureInfo.InvariantCulture)),
+                new("HeroName", CSharpTypes.String, Literal(record.Name)),
             };
             constants.AddRange(record.Fields);
             var shared = new List<SharedTuningName>();
@@ -350,13 +349,13 @@ public sealed class HeroGenerator : IIncrementalGenerator
         var unmatched = export.Records.Where(r => !matched.Contains(r.Id)).OrderBy(r => r.Name, StringComparer.Ordinal).ToList();
         context.AddSource("GameHeroData.g.cs", SourceText.From(GameTables.Write("GameHeroData",
         [
-            new GameTable("MainStats", "string", MainStatType, true,
+            new GameTable("MainStats", CSharpTypes.String, MainStatType, true,
                 new([.. unmatched.Where(r => r.MainStat.Length > 0).Select(r => new TableEntry(Literal(r.Name), r.MainStat))])),
-            new GameTable("TalentTrees", "string",
+            new GameTable("TalentTrees", CSharpTypes.String,
                 "global::FellowshipSim.Core.Domain.TalentSlot[]", true,
                 new([.. unmatched.Select(r => new TableEntry(Literal(r.Name),
                     "\n        [\n" + string.Concat(r.TalentTree.Select(s => "            " + s + ",\n")) + "        ]"))])),
-            new GameTable("Weapons", "string",
+            new GameTable("Weapons", CSharpTypes.String,
                 "global::System.Collections.Generic.IReadOnlyDictionary<int, string>", true,
                 new([.. unmatched.Select(r => new TableEntry(Literal(r.Name), WeaponsLiteral(r, "        ")))])),
         ], export.BuildDate), Encoding.UTF8));

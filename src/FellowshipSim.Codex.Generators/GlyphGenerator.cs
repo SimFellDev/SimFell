@@ -14,8 +14,6 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class GlyphGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string GlyphType = "FellowshipSim.Core.Customization.Glyphs.Glyph";
     private const string GlyphNamespace = "FellowshipSim.Core.Customization.Glyphs";
     private const string GlyphMarker = "\"$type\":\"glyph\"";
@@ -52,12 +50,12 @@ public sealed class GlyphGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is BaseNamespaceDeclarationSyntax
-                    && NamespaceOf(declaration) is { } ns && ns.StartsWith(GlyphNamespace, StringComparison.Ordinal),
+                    && NamespaceOf(declaration) is { } namespaceName && namespaceName.StartsWith(GlyphNamespace, StringComparison.Ordinal),
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -68,7 +66,7 @@ public sealed class GlyphGenerator : IIncrementalGenerator
     {
         for (var parent = node.Parent; parent != null; parent = parent.Parent)
         {
-            if (parent is BaseNamespaceDeclarationSyntax ns) return ns.Name.ToString();
+            if (parent is BaseNamespaceDeclarationSyntax namespaceDeclaration) return namespaceDeclaration.Name.ToString();
         }
         return null;
     }
@@ -91,8 +89,8 @@ public sealed class GlyphGenerator : IIncrementalGenerator
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
 
         string? buildDate = null;
         if (settings != null)
@@ -131,15 +129,15 @@ public sealed class GlyphGenerator : IIncrementalGenerator
         var fields = new List<Member>();
         if (glyph.Icon is { Length: > 0 } icon)
         {
-            fields.Add(new Member(GlyphIconName, "string", Literal(Textures.Url(icon))));
+            fields.Add(new Member(GlyphIconName, CSharpTypes.String, Literal(Textures.Url(icon))));
         }
         if (glyph.MaxRank is { } maxRank)
         {
-            fields.Add(new Member("GlyphMaxRank", "int", maxRank.ToString(CultureInfo.InvariantCulture)));
+            fields.Add(new Member("GlyphMaxRank", CSharpTypes.Int, maxRank.ToString(CultureInfo.InvariantCulture)));
         }
         if (glyph.AbilityRank is { } abilityRank)
         {
-            fields.Add(new Member("GlyphAbilityRank", "int", abilityRank.ToString(CultureInfo.InvariantCulture)));
+            fields.Add(new Member("GlyphAbilityRank", CSharpTypes.Int, abilityRank.ToString(CultureInfo.InvariantCulture)));
         }
         return fields;
     }
@@ -155,7 +153,7 @@ public sealed class GlyphGenerator : IIncrementalGenerator
         var numbers = ranks.Select(r => r.GetDouble()).ToList();
         if (numbers.Distinct().Count() > 1) return new TuningLiteral("double[]", string.Join(", ", numbers.Select(Number)), true);
         var whole = ranks.All(r => r.TryGetInt32(out _) && r.GetRawText().IndexOfAny(['.', 'e', 'E']) < 0);
-        return whole ? new TuningLiteral("int", ((int)numbers[0]).ToString(CultureInfo.InvariantCulture), false) : new TuningLiteral("double", Number(numbers[0]), false);
+        return whole ? new TuningLiteral(CSharpTypes.Int, ((int)numbers[0]).ToString(CultureInfo.InvariantCulture), false) : new TuningLiteral(CSharpTypes.Double, Number(numbers[0]), false);
     }
 
     private static TuningLiteral? ScalarOf(JsonElement element)
@@ -164,13 +162,13 @@ public sealed class GlyphGenerator : IIncrementalGenerator
         {
             case JsonValueKind.Number:
                 var raw = element.GetRawText();
-                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral("int", whole.ToString(CultureInfo.InvariantCulture), false);
-                return new TuningLiteral("double", Number(element.GetDouble()), false);
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral(CSharpTypes.Int, whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral("bool", element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
             case JsonValueKind.String:
-                return new TuningLiteral("string", Literal(element.GetString() ?? ""), false);
+                return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -200,8 +198,8 @@ public sealed class GlyphGenerator : IIncrementalGenerator
             var members = new HashSet<string>(declaredClass.Members, StringComparer.Ordinal);
             var all = new List<Member>
             {
-                new("GlyphId", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
-                new("GlyphName", "string", Literal(record.Name)),
+                new("GlyphId", CSharpTypes.Int, record.Id.ToString(CultureInfo.InvariantCulture)),
+                new("GlyphName", CSharpTypes.String, Literal(record.Name)),
             };
             all.AddRange(record.Fields);
             var shared = new List<SharedTuningName>();
@@ -253,7 +251,7 @@ public sealed class GlyphGenerator : IIncrementalGenerator
             .Select(r => new TableEntry(r.Id.ToString(CultureInfo.InvariantCulture), r.Icon!));
         context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
         [
-            new GameTable("Glyphs", "int", "string", false, new([.. unmatched])),
+            new GameTable("Glyphs", CSharpTypes.Int, CSharpTypes.String, false, new([.. unmatched])),
         ], export.BuildDate), Encoding.UTF8));
     }
 

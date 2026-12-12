@@ -14,14 +14,14 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class DungeonGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string Namespace = "FellowshipSim.Core.Domain";
     private const string ClassSuffix = "GameDungeon";
     private const string DungeonMarker = "\"$type\":\"dungeon\"";
     private const string CreatureMarker = "\"$type\":\"creature\"";
     private const string ArraySuffix = "[]";
     private const string PlacementsName = "DungeonPlacements";
+    private const string FieldPrefix = "Dungeon";
+    private const string FallbackClassName = "Dungeon";
 
     private static readonly DiagnosticDescriptor NoRecord = new(
         "CODEX034", "A partial dungeon class names no dungeon record",
@@ -55,7 +55,7 @@ public sealed class DungeonGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
@@ -71,7 +71,7 @@ public sealed class DungeonGenerator : IIncrementalGenerator
     {
         for (var parent = node.Parent; parent != null; parent = parent.Parent)
         {
-            if (parent is BaseNamespaceDeclarationSyntax ns) return ns.Name.ToString();
+            if (parent is BaseNamespaceDeclarationSyntax namespaceDeclaration) return namespaceDeclaration.Name.ToString();
         }
         return null;
     }
@@ -91,8 +91,8 @@ public sealed class DungeonGenerator : IIncrementalGenerator
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
 
         string? buildDate = null;
         if (settings != null)
@@ -137,7 +137,7 @@ public sealed class DungeonGenerator : IIncrementalGenerator
         {
             var name = (dungeonDocument.Name ?? "").Trim();
             var className = CreatureClassNames.PascalCase(name);
-            if (className.Length == 0 || shared.Contains(className) || !char.IsLetter(className[0])) className = $"{(className.Length == 0 ? "Dungeon" : className)}{dungeonDocument.Id}";
+            if (className.Length == 0 || shared.Contains(className) || !char.IsLetter(className[0])) className = $"{(className.Length == 0 ? FallbackClassName : className)}{dungeonDocument.Id}";
             var placements = new List<Placement>();
             var unknown = new SortedSet<int>();
             foreach (var placement in dungeonDocument.Placements ?? [])
@@ -178,26 +178,26 @@ public sealed class DungeonGenerator : IIncrementalGenerator
     private static void AddString(List<Constant> fields, string name, string? value)
     {
         if (value is not { Length: > 0 } text) return;
-        fields.Add(new Constant("Dungeon" + name, "string", Literal(text)));
+        fields.Add(new Constant(FieldPrefix + name, CSharpTypes.String, Literal(text)));
     }
 
     private static void AddTexture(List<Constant> fields, string name, string? texture)
     {
         if (texture is not { Length: > 0 } textureText) return;
-        fields.Add(new Constant("Dungeon" + name, "string", Literal(Textures.Url(textureText))));
+        fields.Add(new Constant(FieldPrefix + name, CSharpTypes.String, Literal(Textures.Url(textureText))));
     }
 
     private static void AddBool(List<Constant> fields, string name, bool? value)
     {
         if (value is not { } flag) return;
-        fields.Add(new Constant("Dungeon" + name, "bool", flag ? "true" : "false"));
+        fields.Add(new Constant(FieldPrefix + name, CSharpTypes.Bool, flag ? "true" : "false"));
     }
 
     private static void AddNumber(List<Constant> fields, string name, double? value)
     {
         if (value is not { } number) return;
         var whole = number == Math.Floor(number) && Math.Abs(number) <= int.MaxValue;
-        fields.Add(new Constant("Dungeon" + name, whole ? "int" : "double",
+        fields.Add(new Constant(FieldPrefix + name, whole ? CSharpTypes.Int : CSharpTypes.Double,
             whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number)));
     }
 
@@ -211,13 +211,13 @@ public sealed class DungeonGenerator : IIncrementalGenerator
         {
             case JsonValueKind.Number:
                 var raw = element.GetRawText();
-                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral("int", whole.ToString(CultureInfo.InvariantCulture), false);
-                return new TuningLiteral("double", Number(element.GetDouble()), false);
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral(CSharpTypes.Int, whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral("bool", element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
             case JsonValueKind.String:
-                return new TuningLiteral("string", Literal(element.GetString() ?? ""), false);
+                return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -249,8 +249,8 @@ public sealed class DungeonGenerator : IIncrementalGenerator
 
             var constants = new List<Constant>
             {
-                new("DungeonId", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
-                new("DungeonName", "string", Literal(record.Name)),
+                new("DungeonId", CSharpTypes.Int, record.Id.ToString(CultureInfo.InvariantCulture)),
+                new("DungeonName", CSharpTypes.String, Literal(record.Name)),
             };
             constants.AddRange(record.Fields);
             var shared = new List<SharedTuningName>();

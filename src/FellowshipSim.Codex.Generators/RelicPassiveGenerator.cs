@@ -16,8 +16,6 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class RelicPassiveGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string RelicPassiveType = "FellowshipSim.Core.Customization.RelicPassives.RelicPassive";
     private const string RelicPassiveNamespace = "FellowshipSim.Core.Customization.RelicPassives";
     private const string RelicItemType = "global::FellowshipSim.Core.Customization.RelicPassives.RelicItem";
@@ -66,12 +64,12 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is BaseNamespaceDeclarationSyntax
-                    && NamespaceOf(declaration) is { } ns && ns.StartsWith(RelicPassiveNamespace, StringComparison.Ordinal),
+                    && NamespaceOf(declaration) is { } namespaceName && namespaceName.StartsWith(RelicPassiveNamespace, StringComparison.Ordinal),
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -82,7 +80,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
     {
         for (var parent = node.Parent; parent != null; parent = parent.Parent)
         {
-            if (parent is BaseNamespaceDeclarationSyntax ns) return ns.Name.ToString();
+            if (parent is BaseNamespaceDeclarationSyntax namespaceDeclaration) return namespaceDeclaration.Name.ToString();
         }
         return null;
     }
@@ -105,8 +103,8 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
 
         string? buildDate = null;
         if (settings != null)
@@ -176,7 +174,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         var fields = new List<Constant>();
         if (passive.Icon is { Length: > 0 } icon)
         {
-            fields.Add(new Constant("RelicPassiveIcon", "string", Literal(Textures.Url(icon))));
+            fields.Add(new Constant("RelicPassiveIcon", CSharpTypes.String, Literal(Textures.Url(icon))));
         }
         AddNumber(fields, "RelicPassiveCooldown", passive.Cooldown, "cooldown");
         if (passive.ProcRolls is [{ ProcsPerMinute: { } ppm }])
@@ -192,7 +190,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
     {
         if (value is not { } number) return;
         var whole = number == Math.Floor(number) && Math.Abs(number) <= int.MaxValue;
-        fields.Add(new Constant(name, whole ? "int" : "double", whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number), field));
+        fields.Add(new Constant(name, whole ? CSharpTypes.Int : CSharpTypes.Double, whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number), field));
     }
 
     private static List<TuningEntry> TuningsOf(RelicPassiveDocument passive) =>
@@ -205,13 +203,13 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         {
             case JsonValueKind.Number:
                 var raw = element.GetRawText();
-                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral("int", whole.ToString(CultureInfo.InvariantCulture), false);
-                return new TuningLiteral("double", Number(element.GetDouble()), false);
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral(CSharpTypes.Int, whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral("bool", element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
             case JsonValueKind.String:
-                return new TuningLiteral("string", Literal(element.GetString() ?? ""), false);
+                return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -235,11 +233,11 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
                 continue;
             }
             var item = bySlot.First();
-            constants.Add(new Constant(prefix + "Id", "int", item.Id.ToString(CultureInfo.InvariantCulture)));
-            constants.Add(new Constant(prefix + "Name", "string", Literal(item.Name)));
+            constants.Add(new Constant(prefix + "Id", CSharpTypes.Int, item.Id.ToString(CultureInfo.InvariantCulture)));
+            constants.Add(new Constant(prefix + "Name", CSharpTypes.String, Literal(item.Name)));
             if (item.Icon.Length > 0)
             {
-                constants.Add(new Constant(prefix + "Icon", "string", Literal(item.Icon)));
+                constants.Add(new Constant(prefix + "Icon", CSharpTypes.String, Literal(item.Icon)));
             }
         }
         return constants;
@@ -269,8 +267,8 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
             var members = new HashSet<string>(declaredClass.Members, StringComparer.Ordinal);
             var all = new List<Constant>
             {
-                new("RelicPassiveId", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
-                new("RelicPassiveName", "string", Literal(record.Name)),
+                new("RelicPassiveId", CSharpTypes.Int, record.Id.ToString(CultureInfo.InvariantCulture)),
+                new("RelicPassiveName", CSharpTypes.String, Literal(record.Name)),
             };
             all.AddRange(record.Fields);
             var sharedSlots = new List<SharedSlotName>();
@@ -334,7 +332,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
 
         context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
         [
-            new GameTable("RelicItems", "int", "string", false,
+            new GameTable("RelicItems", CSharpTypes.Int, CSharpTypes.String, false,
                 new([.. export.RelicSlotItems.Where(i => !matched.Contains(i.PassiveId))
                     .Select(i => new TableEntry(i.Id.ToString(CultureInfo.InvariantCulture), Literal(i.Icon)))])),
         ], export.BuildDate), Encoding.UTF8));

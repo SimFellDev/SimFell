@@ -148,10 +148,10 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         else Problems.Add($"{UnknownValue}|Creature {creature.Id} ability {id} has no activation");
         if (entry.DifficultyUnlocked is { } unlocked && unlocked > 0) AppendProperty("DifficultyUnlocked", Int((int)unlocked));
         if (entry.RequiredPinnacleTier is { Length: > 0 } pinnacleTier) AppendProperty("RequiredPinnacleTier", Literal(pinnacleTier));
-        if (entry.Interruptible == true) AppendProperty("Interruptible", "true");
-        if (entry.EnabledByDefault == false) AppendProperty("EnabledByDefault", "false");
+        if (entry.Interruptible == true) AppendProperty("Interruptible", CSharpKeywords.True);
+        if (entry.EnabledByDefault == false) AppendProperty("EnabledByDefault", CSharpKeywords.False);
         if (entry.ActivationTag is { Length: > 0 } activationTag) AppendProperty("ActivationTag", Literal(activationTag));
-        if (entry.PreserveCooldownBetweenPhases == true) AppendProperty("PreserveCooldownBetweenPhases", "true");
+        if (entry.PreserveCooldownBetweenPhases == true) AppendProperty("PreserveCooldownBetweenPhases", CSharpKeywords.True);
         Timer(slot, "InitialCooldown", entry.InitialCooldown, creature.Id, id);
         Timer(slot, "Cooldown", entry.Cooldown, creature.Id, id);
         Timer(slot, "InterruptCooldown", entry.InterruptCooldown, creature.Id, id);
@@ -193,10 +193,10 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         if (ability.MaxTargets is { } max) AppendProperty("MaxTargets", Int((int)max));
         if (ability.CastInterruptible is { } castInterruptible) AppendProperty("CastInterruptible", Bool(castInterruptible));
         if (ability.ChannelInterruptible is { } channelInterruptible) AppendProperty("ChannelInterruptible", Bool(channelInterruptible));
-        if (ability.AutoAttack == true) AppendProperty("AutoAttack", "true");
-        if (ability.Area == true) AppendProperty("Area", "true");
-        if (ability.Projectile == true) AppendProperty("Projectile", "true");
-        if (ability.ChangeTargetOnTaunt == true) AppendProperty("ChangeTargetOnTaunt", "true");
+        if (ability.AutoAttack == true) AppendProperty("AutoAttack", CSharpKeywords.True);
+        if (ability.Area == true) AppendProperty("Area", CSharpKeywords.True);
+        if (ability.Projectile == true) AppendProperty("Projectile", CSharpKeywords.True);
+        if (ability.ChangeTargetOnTaunt == true) AppendProperty("ChangeTargetOnTaunt", CSharpKeywords.True);
         if (Target(ability) is { } target) AppendProperty("Target", target);
 
         var hits = new List<string>();
@@ -464,17 +464,17 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
             if (member != null && !tags.Contains($"CreatureEffectTags.{member}")) tags.Add($"CreatureEffectTags.{member}");
         }
         var modifiers = (effect.Modifiers ?? []).Where(m => m.Value != null && (m.Attribute ?? "").Length > 0)
-            .Select(m => $"new({Literal(m.Attribute!)}, {(m.Op != null ? Literal(m.Op) : "null")}, {Number(m.Value!.Value)})").ToList();
-        return $"new({Int(effect.Id)}, {(effect.Name is { Length: > 0 } name ? Literal(name.Trim()) : "null")}, {(tags.Count > 0 ? string.Join(" | ", tags) : "CreatureEffectTags.None")}, "
-            + $"{(effect.Duration is { } duration && effect.Infinite != true ? Number(duration) : "null")}, {(effect.Period is { } period ? Number(period) : "null")}, "
-            + $"{(effect.MaxStacks is { } stacks ? Int(stacks) : "null")}, [{string.Join(", ", modifiers)}])";
+            .Select(m => $"new({Literal(m.Attribute!)}, {(m.Op != null ? Literal(m.Op) : CSharpKeywords.Null)}, {Number(m.Value!.Value)})").ToList();
+        return $"new({Int(effect.Id)}, {(effect.Name is { Length: > 0 } name ? Literal(name.Trim()) : CSharpKeywords.Null)}, {(tags.Count > 0 ? string.Join(" | ", tags) : "CreatureEffectTags.None")}, "
+            + $"{(effect.Duration is { } duration && effect.Infinite != true ? Number(duration) : CSharpKeywords.Null)}, {(effect.Period is { } period ? Number(period) : CSharpKeywords.Null)}, "
+            + $"{(effect.MaxStacks is { } stacks ? Int(stacks) : CSharpKeywords.Null)}, [{string.Join(", ", modifiers)}])";
     }
 
     public static string Int(int value) => value.ToString(CultureInfo.InvariantCulture);
 
     public static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 
-    public static string Bool(bool value) => value ? "true" : "false";
+    public static string Bool(bool value) => value ? CSharpKeywords.True : CSharpKeywords.False;
 
     public static string Literal(string value) =>
         "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "\\r").Replace("\n", "\\n") + "\"";

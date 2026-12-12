@@ -16,8 +16,6 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class CreatureGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string Namespace = "FellowshipSim.Core.Domain";
     private const string TargetTagsFileName = "CreatureTag.g.cs";
     private const string GameCreatureSuffix = "GameCreature";
@@ -76,12 +74,12 @@ public sealed class CreatureGenerator : IIncrementalGenerator
     {
         context.RegisterPostInitializationOutput(WriteRanks);
         var files = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect();
         var export = files.Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is FileScopedNamespaceDeclarationSyntax
-                    { Name: { } ns } && ns.ToString() == Namespace,
+                    { Name: { } namespaceName } && namespaceName.ToString() == Namespace,
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -104,10 +102,10 @@ public sealed class CreatureGenerator : IIncrementalGenerator
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
         var problems = new List<string>();
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
-        if (entities == null) problems.Add($"{MissingProblem}{ProblemSeparator}{EntitiesName}");
-        if (settings == null) problems.Add($"{MissingProblem}{ProblemSeparator}{SettingsName}");
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
+        if (entities == null) problems.Add($"{MissingProblem}{ProblemSeparator}{ExportFiles.Entities}");
+        if (settings == null) problems.Add($"{MissingProblem}{ProblemSeparator}{ExportFiles.Settings}");
 
         string? buildDate = null;
         if (settings != null)
@@ -187,7 +185,7 @@ public sealed class CreatureGenerator : IIncrementalGenerator
                     context.ReportDiagnostic(Diagnostic.Create(MissingExport, Location.None, parts[MissingFilePart]));
                     break;
                 case LineProblem:
-                    context.ReportDiagnostic(Diagnostic.Create(UnreadableLine, Location.None, EntitiesName, parts[LineNumberPart], parts[LineMessagePart]));
+                    context.ReportDiagnostic(Diagnostic.Create(UnreadableLine, Location.None, ExportFiles.Entities, parts[LineNumberPart], parts[LineMessagePart]));
                     break;
                 default:
                     var descriptor = parts[ProblemCodePart] switch

@@ -16,8 +16,6 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class LegendaryGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string Namespace = "FellowshipSim.Core.Customization.Legendaries";
     private const string LegendaryPowerMarker = "\"$type\":\"legendary-power\"";
     private const string LegendaryPowerGrantMarker = "\"grants\":{\"type\":\"legendary-power\"";
@@ -48,7 +46,7 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
@@ -64,15 +62,15 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
     {
         for (var parent = node.Parent; parent != null; parent = parent.Parent)
         {
-            if (parent is BaseNamespaceDeclarationSyntax ns) return ns.Name.ToString();
+            if (parent is BaseNamespaceDeclarationSyntax namespaceDeclaration) return namespaceDeclaration.Name.ToString();
         }
         return null;
     }
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
 
         string? buildDate = null;
         if (settings != null)
@@ -141,8 +139,8 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
             result.Add(new Power(powerDocument.Id, name, UrlOf(powerDocument.Icon), PascalCase(name), new([.. granting]), new([.. TuningsOf(powerDocument)])));
         }
         return new Export(new([.. result]), new([.. powerIcons]),
-            new([new GameTable("LegendaryItems", "string", "string", true, new([.. itemIcons]))]),
-            new([new GameTable("Legendaries", "string",
+            new([new GameTable("LegendaryItems", CSharpTypes.String, CSharpTypes.String, true, new([.. itemIcons]))]),
+            new([new GameTable("Legendaries", CSharpTypes.String,
                 "global::System.Collections.Generic.IReadOnlyDictionary<int, string>", true, new([.. legendaries]))]),
             HeroSegments.Of(entities, ct), buildDate);
     }
@@ -159,13 +157,13 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
         {
             case JsonValueKind.Number:
                 var raw = element.GetRawText();
-                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral("int", whole.ToString(CultureInfo.InvariantCulture), false);
-                return new TuningLiteral("double", Number(element.GetDouble()), false);
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral(CSharpTypes.Int, whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral("bool", element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
             case JsonValueKind.String:
-                return new TuningLiteral("string", Literal(element.GetString() ?? ""), false);
+                return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -227,7 +225,7 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
         var matched = new HashSet<string>(export.Powers.Where(p => classes.ContainsKey(p.ClassName)).Select(p => p.Id.ToString(CultureInfo.InvariantCulture)));
         context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
         [
-            new GameTable("LegendaryPowers", "int", "string", false,
+            new GameTable("LegendaryPowers", CSharpTypes.Int, CSharpTypes.String, false,
                 new([.. export.PowerIcons.Where(p => !matched.Contains(p.Key))])),
             .. export.ItemTables,
         ], export.BuildDate), Encoding.UTF8));

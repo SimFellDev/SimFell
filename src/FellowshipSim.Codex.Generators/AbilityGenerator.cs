@@ -16,8 +16,6 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class AbilityGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string HeroesNamespace = "FellowshipSim.Core.Heroes.";
     private const string AbilityType = "FellowshipSim.Core.Domain.Ability";
 
@@ -76,12 +74,12 @@ public sealed class AbilityGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is BaseNamespaceDeclarationSyntax
-                    && NamespaceOf(declaration) is { } ns && ns.StartsWith(HeroesNamespace, StringComparison.Ordinal),
+                    && NamespaceOf(declaration) is { } namespaceName && namespaceName.StartsWith(HeroesNamespace, StringComparison.Ordinal),
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -92,7 +90,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
     {
         for (var parent = node.Parent; parent != null; parent = parent.Parent)
         {
-            if (parent is BaseNamespaceDeclarationSyntax ns) return ns.Name.ToString();
+            if (parent is BaseNamespaceDeclarationSyntax namespaceDeclaration) return namespaceDeclaration.Name.ToString();
         }
         return null;
     }
@@ -115,18 +113,18 @@ public sealed class AbilityGenerator : IIncrementalGenerator
             foreach (var member in t.GetMembers()) members.Add(member.Name);
         }
         if (!ability) return null;
-        var ns = NamespaceOf(node)!;
-        var hero = ns.Substring(HeroesNamespace.Length).Split('.')[0];
+        var namespaceName = NamespaceOf(node)!;
+        var hero = namespaceName.Substring(HeroesNamespace.Length).Split('.')[0];
         var own = type.GetMembers().Where(m => !m.IsImplicitlyDeclared).Select(m => m.Name).Distinct().OrderBy(m => m, StringComparer.Ordinal);
         if (type.BaseType?.SpecialType == SpecialType.System_Object) bases.Clear();
-        return new Declared(ns, type.Name, hero, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. own]),
+        return new Declared(namespaceName, type.Name, hero, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. own]),
             new([.. TuningNames.FieldsOf(type)]), new([.. bases]), recordId, node.Identifier.GetLocation());
     }
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
 
         string? buildDate = null;
         if (settings != null)
@@ -183,7 +181,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         var fields = new List<Constant>();
         if (ability.Icon is { Length: > 0 } icon)
         {
-            fields.Add(new Constant("AbilityIcon", "string", Literal(Textures.Url(icon))));
+            fields.Add(new Constant("AbilityIcon", CSharpTypes.String, Literal(Textures.Url(icon))));
         }
         if (ability.Category is { } category)
         {
@@ -199,7 +197,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         AddNumber(fields, "ChannelTime", "channelTime", ability.ChannelTime);
         AddNumber(fields, "ChannelTick", "channelTick", ability.ChannelTick);
         AddNumber(fields, "Cost", "cost", ability.Cost);
-        if (ability.Resource is { Length: > 0 } resource) fields.Add(new Constant("AbilityResource", "string", Literal(resource)));
+        if (ability.Resource is { Length: > 0 } resource) fields.Add(new Constant("AbilityResource", CSharpTypes.String, Literal(resource)));
         AddNumber(fields, "Duration", "duration", ability.Duration);
         AddNumber(fields, "Period", "period", ability.Period);
         AddNumber(fields, "Range", "range", ability.Range);
@@ -213,14 +211,14 @@ public sealed class AbilityGenerator : IIncrementalGenerator
     {
         if (value is not { } number) return;
         var whole = number == Math.Floor(number) && Math.Abs(number) <= int.MaxValue;
-        fields.Add(new Constant("Ability" + name, whole ? "int" : "double",
+        fields.Add(new Constant("Ability" + name, whole ? CSharpTypes.Int : CSharpTypes.Double,
             whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number), field));
     }
 
     private static void AddBool(List<Constant> fields, string name, string field, bool? value)
     {
         if (value is not { } flag) return;
-        fields.Add(new Constant("Ability" + name, "bool", flag ? "true" : "false", field));
+        fields.Add(new Constant("Ability" + name, CSharpTypes.Bool, flag ? "true" : "false", field));
     }
 
     private static List<TuningEntry> TuningsOf(AbilityDocument ability) =>
@@ -233,13 +231,13 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         {
             case JsonValueKind.Number:
                 var raw = element.GetRawText();
-                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral("int", whole.ToString(CultureInfo.InvariantCulture), false);
-                return new TuningLiteral("double", Number(element.GetDouble()), false);
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral(CSharpTypes.Int, whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral("bool", element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
             case JsonValueKind.String:
-                return new TuningLiteral("string", Literal(element.GetString() ?? ""), false);
+                return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -305,8 +303,8 @@ public sealed class AbilityGenerator : IIncrementalGenerator
     {
         var constants = new List<Constant>
         {
-            new(AbilityIdName, "int", record.Id.ToString(CultureInfo.InvariantCulture)),
-            new("AbilityName", "string", Literal(record.Name)),
+            new(AbilityIdName, CSharpTypes.Int, record.Id.ToString(CultureInfo.InvariantCulture)),
+            new("AbilityName", CSharpTypes.String, Literal(record.Name)),
         };
         constants.AddRange(record.Fields);
         return constants;

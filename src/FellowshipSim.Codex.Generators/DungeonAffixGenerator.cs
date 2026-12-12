@@ -16,8 +16,6 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class DungeonAffixGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string AffixType = "FellowshipSim.Core.Dungeons.Affixes.DungeonAffix";
     private const string AffixNamespace = "FellowshipSim.Core.Dungeons.Affixes";
     private const string DungeonAffixLineStart = "{\"$type\":\"dungeon-affix\"";
@@ -62,12 +60,12 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is BaseNamespaceDeclarationSyntax
-                    && NamespaceOf(declaration) is { } ns && ns.StartsWith(AffixNamespace, StringComparison.Ordinal),
+                    && NamespaceOf(declaration) is { } namespaceName && namespaceName.StartsWith(AffixNamespace, StringComparison.Ordinal),
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -78,7 +76,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
     {
         for (var parent = node.Parent; parent != null; parent = parent.Parent)
         {
-            if (parent is BaseNamespaceDeclarationSyntax ns) return ns.Name.ToString();
+            if (parent is BaseNamespaceDeclarationSyntax namespaceDeclaration) return namespaceDeclaration.Name.ToString();
         }
         return null;
     }
@@ -101,8 +99,8 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
 
         string? buildDate = null;
         if (settings != null)
@@ -150,17 +148,17 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
             var name = affix.Name!.Trim();
             var fields = new List<Constant>
             {
-                new("AffixId", "int", Int(affix.Id)),
-                new("AffixName", "string", Literal(name)),
+                new("AffixId", CSharpTypes.Int, Int(affix.Id)),
+                new("AffixName", CSharpTypes.String, Literal(name)),
             };
             if (affix.Icon is { Length: > 0 } icon)
             {
-                fields.Add(new(AffixIconName, "string", Literal(Textures.Url(icon))));
+                fields.Add(new(AffixIconName, CSharpTypes.String, Literal(Textures.Url(icon))));
             }
             if (affix.Description is { Length: > 0 } description)
             {
                 var untagged = System.Text.RegularExpressions.Regex.Replace(WithPlaceholders(description, affix.Placeholders), "<[^>]*>", "").Replace("\r\n", "\n").Trim();
-                fields.Add(new(AffixDescriptionName, "string", Literal(untagged).Replace("\n", "\\n")));
+                fields.Add(new(AffixDescriptionName, CSharpTypes.String, Literal(untagged).Replace("\n", "\\n")));
             }
             var tunings = new List<TuningEntry>();
             var effectIds = new List<int>();
@@ -176,7 +174,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
             var granted = (affix.Grants ?? []).Where(g => g.Type == EntityType.Ability).ToList();
             if (granted is [{ } grant] && abilities.TryGetValue(grant.Id, out var ability))
             {
-                fields.Add(new("AffixAbilityId", "int", Int(ability.Id)));
+                fields.Add(new("AffixAbilityId", CSharpTypes.Int, Int(ability.Id)));
                 AddEffects(ability.Applies);
                 AddEffects(ability.Parts);
                 tunings.AddRange(TuningsOf(ability, ""));
@@ -199,7 +197,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                     tunings.AddRange(TuningsOf(creatureAbility, abilityName + "."));
                     if (!(creature.Abilities ?? []).Contains(entry)) continue;
                     var prefix = PascalCase(abilityName);
-                    fields.Add(new(prefix + "AbilityId", "int", Int(creatureAbility.Id)));
+                    fields.Add(new(prefix + "AbilityId", CSharpTypes.Int, Int(creatureAbility.Id)));
                     AddNumber(fields, prefix + "CastTime", creatureAbility.CastTime);
                     AddCooldown(fields, prefix + "InitialCooldown", entry.InitialCooldown);
                     AddCooldown(fields, prefix + "Cooldown", entry.Cooldown);
@@ -219,9 +217,9 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 }
                 var effect = group.First();
                 var prefix = group.Key;
-                fields.Add(new(prefix + "EffectId", "int", Int(effect.Id)));
+                fields.Add(new(prefix + "EffectId", CSharpTypes.Int, Int(effect.Id)));
                 if (effect.Infinite != true) AddNumber(fields, prefix + "Duration", effect.Duration);
-                if (effect.MaxStacks is { } stacks) fields.Add(new(prefix + "MaxStacks", "int", Int(stacks)));
+                if (effect.MaxStacks is { } stacks) fields.Add(new(prefix + "MaxStacks", CSharpTypes.Int, Int(stacks)));
                 var modifiers = (effect.Modifiers ?? []).Where(m => m.Value != null && (m.Attribute ?? "").Length > 0).ToList();
                 foreach (var modifier in modifiers.GroupBy(m => m.Attribute!).Where(g => g.Count() == 1).Select(g => g.First()))
                 {
@@ -271,13 +269,13 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         {
             case JsonValueKind.Number:
                 var raw = element.GetRawText();
-                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral("int", Int(whole), false);
-                return new TuningLiteral("double", Number(element.GetDouble()), false);
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral(CSharpTypes.Int, Int(whole), false);
+                return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral("bool", element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
             case JsonValueKind.String:
-                return new TuningLiteral("string", Literal(element.GetString() ?? ""), false);
+                return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -287,7 +285,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
     {
         if (value is not { } number) return;
         var whole = number == Math.Floor(number) && Math.Abs(number) <= int.MaxValue;
-        fields.Add(new Constant(name, whole ? "int" : "double", whole ? Int((int)number) : Number(number)));
+        fields.Add(new Constant(name, whole ? CSharpTypes.Int : CSharpTypes.Double, whole ? Int((int)number) : Number(number)));
     }
 
     private static void AddCooldown(List<Constant> fields, string name, PhaseCooldown? cooldown)
@@ -342,7 +340,8 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 first = false;
                 source.Append("    public const ").Append(constant.Type).Append(' ').Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n");
             }
-            bool hasIcon = record.Fields.Any(f => f.Name == AffixIconName), hasDescription = record.Fields.Any(f => f.Name == AffixDescriptionName);
+            var hasIcon = record.Fields.Any(f => f.Name == AffixIconName);
+            var hasDescription = record.Fields.Any(f => f.Name == AffixDescriptionName);
             source.Append(first ? "" : "\n")
                 .Append("    public override string? Icon => ").Append(hasIcon ? AffixIconName : "null").Append(";\n\n")
                 .Append("    public override string Description => ").Append(hasDescription ? AffixDescriptionName : "\"\"").Append(";\n");

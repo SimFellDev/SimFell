@@ -14,14 +14,13 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class AugmentationGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string CustomizationNamespace = "FellowshipSim.Core.Customization.";
     private const string AugmentationType = "FellowshipSim.Core.Customization.Augmentations.Augmentation";
     private const string AspectMarker = "\"$type\":\"aspect\"";
     private const string SigilMarker = "\"$type\":\"sigil\"";
     private const string ProtectiveEnchantMarker = "\"$type\":\"protective-enchant\"";
     private const string TraitKeyPrefix = "Trait";
+    private const string IconSuffix = "Icon";
     private const int TraitPrefixSegmentCount = 2;
 
     private static readonly AugmentationKind[] Kinds =
@@ -65,12 +64,12 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is BaseNamespaceDeclarationSyntax
-                    && NamespaceOf(declaration) is { } ns && ns.StartsWith(CustomizationNamespace, StringComparison.Ordinal),
+                    && NamespaceOf(declaration) is { } namespaceName && namespaceName.StartsWith(CustomizationNamespace, StringComparison.Ordinal),
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -81,7 +80,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
     {
         for (var parent = node.Parent; parent != null; parent = parent.Parent)
         {
-            if (parent is BaseNamespaceDeclarationSyntax ns) return ns.Name.ToString();
+            if (parent is BaseNamespaceDeclarationSyntax namespaceDeclaration) return namespaceDeclaration.Name.ToString();
         }
         return null;
     }
@@ -110,8 +109,8 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
 
         string? buildDate = null;
         if (settings != null)
@@ -173,7 +172,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
         var fields = new List<Member>();
         if (augmentation.Icon is { Length: > 0 } icon)
         {
-            fields.Add(new Member(type + "Icon", "string", Literal(Textures.Url(icon))));
+            fields.Add(new Member(type + IconSuffix, CSharpTypes.String, Literal(Textures.Url(icon))));
         }
         AddNumber(fields, type + "MaxRank", augmentation.MaxRank, "maxRank");
         AddNumber(fields, type + "RandomChance", augmentation.RandomChance, "randomChance");
@@ -190,7 +189,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
     {
         if (value is not { } number) return;
         var whole = number == Math.Floor(number) && Math.Abs(number) <= int.MaxValue;
-        fields.Add(new Member(name, whole ? "int" : "double", whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number), field));
+        fields.Add(new Member(name, whole ? CSharpTypes.Int : CSharpTypes.Double, whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number), field));
     }
 
     private static List<TuningEntry> TuningsOf(AugmentationDocument augmentation) =>
@@ -216,13 +215,13 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
         {
             case JsonValueKind.Number:
                 var raw = element.GetRawText();
-                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral("int", whole.ToString(CultureInfo.InvariantCulture), false);
-                return new TuningLiteral("double", Number(element.GetDouble()), false);
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral(CSharpTypes.Int, whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral("bool", element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
             case JsonValueKind.String:
-                return new TuningLiteral("string", Literal(element.GetString() ?? ""), false);
+                return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -255,8 +254,8 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
             var members = new HashSet<string>(declaredClass.Members, StringComparer.Ordinal);
             var all = new List<Member>
             {
-                new(record.Type + "Id", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
-                new(record.Type + "Name", "string", Literal(record.Name)),
+                new(record.Type + "Id", CSharpTypes.Int, record.Id.ToString(CultureInfo.InvariantCulture)),
+                new(record.Type + "Name", CSharpTypes.String, Literal(record.Name)),
             };
             all.AddRange(record.Fields);
             var shared = new List<SharedTuningName>();
@@ -294,7 +293,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
                     TuningNames.Write(source, tunings, false, !first);
                 }
             }
-            if (written.Contains(record.Type + "Icon"))
+            if (written.Contains(record.Type + IconSuffix))
             {
                 source.Append("\n    public override string? Icon => ").Append(record.Type).Append("Icon;\n");
             }
@@ -303,12 +302,12 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
         }
 
         var unmatched = export.Records.Where(r => !matched.Contains(r.Id)).OrderBy(r => r.Id)
-            .Select(r => new AugmentationIcon(r.Id, r.Fields.FirstOrDefault(f => f.Name == r.Type + "Icon")?.Literal))
+            .Select(r => new AugmentationIcon(r.Id, r.Fields.FirstOrDefault(f => f.Name == r.Type + IconSuffix)?.Literal))
             .Where(r => r.Icon != null)
             .Select(r => new TableEntry(r.Id.ToString(CultureInfo.InvariantCulture), r.Icon!));
         context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
         [
-            new GameTable("Augmentations", "int", "string", false, new([.. unmatched])),
+            new GameTable("Augmentations", CSharpTypes.Int, CSharpTypes.String, false, new([.. unmatched])),
         ], export.BuildDate), Encoding.UTF8));
     }
 

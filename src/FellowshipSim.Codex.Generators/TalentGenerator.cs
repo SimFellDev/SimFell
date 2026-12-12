@@ -16,8 +16,6 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class TalentGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string HeroesNamespace = "FellowshipSim.Core.Heroes.";
     private const string TalentType = "FellowshipSim.Core.Domain.Talent";
     private const string TalentMarker = "\"$type\":\"talent\"";
@@ -55,12 +53,12 @@ public sealed class TalentGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is BaseNamespaceDeclarationSyntax
-                    && NamespaceOf(declaration) is { } ns && ns.StartsWith(HeroesNamespace, StringComparison.Ordinal),
+                    && NamespaceOf(declaration) is { } namespaceName && namespaceName.StartsWith(HeroesNamespace, StringComparison.Ordinal),
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -71,7 +69,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
     {
         for (var parent = node.Parent; parent != null; parent = parent.Parent)
         {
-            if (parent is BaseNamespaceDeclarationSyntax ns) return ns.Name.ToString();
+            if (parent is BaseNamespaceDeclarationSyntax namespaceDeclaration) return namespaceDeclaration.Name.ToString();
         }
         return null;
     }
@@ -88,16 +86,16 @@ public sealed class TalentGenerator : IIncrementalGenerator
             foreach (var member in t.GetMembers()) members.Add(member.Name);
         }
         if (!talent) return null;
-        var ns = NamespaceOf(node)!;
-        var hero = ns.Substring(HeroesNamespace.Length).Split('.')[0];
-        return new Declared(ns, type.Name, hero, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. TuningNames.FieldsOf(type)]),
+        var namespaceName = NamespaceOf(node)!;
+        var hero = namespaceName.Substring(HeroesNamespace.Length).Split('.')[0];
+        return new Declared(namespaceName, type.Name, hero, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. TuningNames.FieldsOf(type)]),
             node.Identifier.GetLocation());
     }
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
 
         string? buildDate = null;
         if (settings != null)
@@ -160,7 +158,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
         var fields = new List<Constant>();
         if (talent.Icon is { Length: > 0 } icon)
         {
-            fields.Add(new Constant(TalentIconName, "string", Literal(Textures.Url(icon))));
+            fields.Add(new Constant(TalentIconName, CSharpTypes.String, Literal(Textures.Url(icon))));
         }
         AddNumber(fields, "Cooldown", "cooldown", talent.Cooldown);
         AddNumber(fields, "Cost", "cost", talent.Cost);
@@ -174,7 +172,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
     {
         if (value is not { } number) return;
         var whole = number == Math.Floor(number) && Math.Abs(number) <= int.MaxValue;
-        fields.Add(new Constant("Talent" + name, whole ? "int" : "double",
+        fields.Add(new Constant("Talent" + name, whole ? CSharpTypes.Int : CSharpTypes.Double,
             whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number), field));
     }
 
@@ -188,13 +186,13 @@ public sealed class TalentGenerator : IIncrementalGenerator
         {
             case JsonValueKind.Number:
                 var raw = element.GetRawText();
-                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral("int", whole.ToString(CultureInfo.InvariantCulture), false);
-                return new TuningLiteral("double", Number(element.GetDouble()), false);
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral(CSharpTypes.Int, whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral("bool", element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
             case JsonValueKind.String:
-                return new TuningLiteral("string", Literal(element.GetString() ?? ""), false);
+                return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -224,8 +222,8 @@ public sealed class TalentGenerator : IIncrementalGenerator
             var members = new HashSet<string>(declaredClass.Members, StringComparer.Ordinal);
             var constants = new List<Constant>
             {
-                new("TalentId", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
-                new("TalentName", "string", Literal(record.Name)),
+                new("TalentId", CSharpTypes.Int, record.Id.ToString(CultureInfo.InvariantCulture)),
+                new("TalentName", CSharpTypes.String, Literal(record.Name)),
             };
             constants.AddRange(record.Fields);
             var shared = new List<SharedTuningName>();
@@ -275,12 +273,12 @@ public sealed class TalentGenerator : IIncrementalGenerator
         string Key(Listed listed) => listed.Id.ToString(CultureInfo.InvariantCulture);
         context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
         [
-            new GameTable("Talents", "int", "string", false,
+            new GameTable("Talents", CSharpTypes.Int, CSharpTypes.String, false,
                 new([.. unmatched.Where(t => t.Icon.Length > 0).Select(t => new TableEntry(Key(t), Literal(t.Icon)))])),
         ], export.BuildDate), Encoding.UTF8));
         context.AddSource("GameHeroData.g.cs", SourceText.From(GameTables.Write("GameHeroData",
         [
-            new GameTable("TalentNames", "int", "string", false,
+            new GameTable("TalentNames", CSharpTypes.Int, CSharpTypes.String, false,
                 new([.. unmatched.Where(t => t.InSlot).Select(t => new TableEntry(Key(t), Literal(t.Name)))])),
         ], export.BuildDate), Encoding.UTF8));
     }

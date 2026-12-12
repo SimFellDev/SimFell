@@ -16,14 +16,13 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class WeaponGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string CustomizationNamespace = "FellowshipSim.Core.Customization.";
     private const string WeaponNamespacePrefix = "FellowshipSim.Core.Customization.Weapon";
     private const string WeaponAbilitiesNamespace = "FellowshipSim.Core.Customization.WeaponAbilities";
     private const string WeaponType = "FellowshipSim.Core.Customization.Weapons.Weapon";
     private const string AbilityType = "FellowshipSim.Core.Domain.Ability";
     private const string AbilityEntityType = "Ability";
+    private const string FieldPrefix = "Ability";
     private const string WeaponPowerAbilityIconName = "WeaponPowerAbilityIcon";
 
     private static readonly DiagnosticDescriptor NoRecord = new(
@@ -62,12 +61,12 @@ public sealed class WeaponGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is BaseNamespaceDeclarationSyntax
-                    && NamespaceOf(declaration) is { } ns && ns.StartsWith(WeaponNamespacePrefix, StringComparison.Ordinal),
+                    && NamespaceOf(declaration) is { } namespaceName && namespaceName.StartsWith(WeaponNamespacePrefix, StringComparison.Ordinal),
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -78,7 +77,7 @@ public sealed class WeaponGenerator : IIncrementalGenerator
     {
         for (var parent = node.Parent; parent != null; parent = parent.Parent)
         {
-            if (parent is BaseNamespaceDeclarationSyntax ns) return ns.Name.ToString();
+            if (parent is BaseNamespaceDeclarationSyntax namespaceDeclaration) return namespaceDeclaration.Name.ToString();
         }
         return null;
     }
@@ -87,8 +86,9 @@ public sealed class WeaponGenerator : IIncrementalGenerator
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(node, ct) is not INamedTypeSymbol type) return null;
-        var ns = NamespaceOf(node)!;
-        bool weapon = false, ability = false;
+        var namespaceName = NamespaceOf(node)!;
+        var weapon = false;
+        var ability = false;
         var members = new HashSet<string>(StringComparer.Ordinal) { type.Name };
         for (var t = type; t != null; t = t.BaseType)
         {
@@ -96,19 +96,19 @@ public sealed class WeaponGenerator : IIncrementalGenerator
             if (!SymbolEqualityComparer.Default.Equals(t, type))
             {
                 if (name == WeaponType) weapon = true;
-                if (name == AbilityType && ns == WeaponAbilitiesNamespace) ability = true;
+                if (name == AbilityType && namespaceName == WeaponAbilitiesNamespace) ability = true;
             }
             foreach (var member in t.GetMembers()) members.Add(member.Name);
         }
         if (!weapon && !ability) return null;
-        return new Declared(ns, type.Name, ability, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. TuningNames.FieldsOf(type)]),
+        return new Declared(namespaceName, type.Name, ability, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. TuningNames.FieldsOf(type)]),
             node.Identifier.GetLocation());
     }
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
 
         string? buildDate = null;
         if (settings != null)
@@ -182,7 +182,7 @@ public sealed class WeaponGenerator : IIncrementalGenerator
         var fields = new List<Constant>();
         if (ability.Icon is { Length: > 0 } icon)
         {
-            fields.Add(new Constant("AbilityIcon", "string", Literal(Textures.Url(icon))));
+            fields.Add(new Constant("AbilityIcon", CSharpTypes.String, Literal(Textures.Url(icon))));
         }
         if (ability.Category is { } category)
         {
@@ -198,7 +198,7 @@ public sealed class WeaponGenerator : IIncrementalGenerator
         AddNumber(fields, "ChannelTime", "channelTime", ability.ChannelTime);
         AddNumber(fields, "ChannelTick", "channelTick", ability.ChannelTick);
         AddNumber(fields, "Cost", "cost", ability.Cost);
-        if (ability.Resource is { Length: > 0 } resource) fields.Add(new Constant("AbilityResource", "string", Literal(resource)));
+        if (ability.Resource is { Length: > 0 } resource) fields.Add(new Constant("AbilityResource", CSharpTypes.String, Literal(resource)));
         AddNumber(fields, "Duration", "duration", ability.Duration);
         AddNumber(fields, "Period", "period", ability.Period);
         AddNumber(fields, "Range", "range", ability.Range);
@@ -212,14 +212,14 @@ public sealed class WeaponGenerator : IIncrementalGenerator
     {
         if (value is not { } number) return;
         var whole = number == Math.Floor(number) && Math.Abs(number) <= int.MaxValue;
-        fields.Add(new Constant("Ability" + name, whole ? "int" : "double",
+        fields.Add(new Constant(FieldPrefix + name, whole ? CSharpTypes.Int : CSharpTypes.Double,
             whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number), field));
     }
 
     private static void AddBool(List<Constant> fields, string name, string field, bool? value)
     {
         if (value is not { } flag) return;
-        fields.Add(new Constant("Ability" + name, "bool", flag ? "true" : "false", field));
+        fields.Add(new Constant(FieldPrefix + name, CSharpTypes.Bool, flag ? "true" : "false", field));
     }
 
     private static List<TuningEntry> TuningsOf(WeaponPowerDocument power) =>
@@ -232,13 +232,13 @@ public sealed class WeaponGenerator : IIncrementalGenerator
         {
             case JsonValueKind.Number:
                 var raw = element.GetRawText();
-                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral("int", whole.ToString(CultureInfo.InvariantCulture), false);
-                return new TuningLiteral("double", Number(element.GetDouble()), false);
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral(CSharpTypes.Int, whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral("bool", element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
             case JsonValueKind.String:
-                return new TuningLiteral("string", Literal(element.GetString() ?? ""), false);
+                return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -273,25 +273,25 @@ public sealed class WeaponGenerator : IIncrementalGenerator
             var owner = $"weapon power {power.Id}";
             var all = new List<Constant>
             {
-                new("WeaponPowerId", "int", power.Id.ToString(CultureInfo.InvariantCulture)),
-                new("WeaponPowerName", "string", Literal(power.Name)),
+                new("WeaponPowerId", CSharpTypes.Int, power.Id.ToString(CultureInfo.InvariantCulture)),
+                new("WeaponPowerName", CSharpTypes.String, Literal(power.Name)),
             };
             if (power.Icon.Length > 0)
             {
-                all.Add(new("WeaponPowerIcon", "string", Literal(power.Icon)));
+                all.Add(new("WeaponPowerIcon", CSharpTypes.String, Literal(power.Icon)));
             }
             if (declaredClass.IsAbility)
             {
-                all.Add(new("AbilityId", "int", power.AbilityId.ToString(CultureInfo.InvariantCulture)));
-                all.Add(new("AbilityName", "string", Literal(power.AbilityName)));
+                all.Add(new("AbilityId", CSharpTypes.Int, power.AbilityId.ToString(CultureInfo.InvariantCulture)));
+                all.Add(new("AbilityName", CSharpTypes.String, Literal(power.AbilityName)));
                 all.AddRange(power.AbilityFields);
             }
             else
             {
-                all.Add(new("WeaponPowerAbilityId", "int", power.AbilityId.ToString(CultureInfo.InvariantCulture)));
+                all.Add(new("WeaponPowerAbilityId", CSharpTypes.Int, power.AbilityId.ToString(CultureInfo.InvariantCulture)));
                 if (power.AbilityIcon.Length > 0)
                 {
-                    all.Add(new(WeaponPowerAbilityIconName, "string", Literal(power.AbilityIcon)));
+                    all.Add(new(WeaponPowerAbilityIconName, CSharpTypes.String, Literal(power.AbilityIcon)));
                 }
             }
             var shared = new List<SharedTuningName>();
@@ -342,12 +342,12 @@ public sealed class WeaponGenerator : IIncrementalGenerator
         string Key(WeaponAbility weaponAbility) => weaponAbility.Id.ToString(CultureInfo.InvariantCulture);
         context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
         [
-            new GameTable("WeaponAbilities", "int", "string", false,
+            new GameTable("WeaponAbilities", CSharpTypes.Int, CSharpTypes.String, false,
                 new([.. export.WeaponAbilities.Where(a => a.Icon.Length > 0 && !withIcon.Contains(a.Id)).Select(a => new TableEntry(Key(a), Literal(a.Icon)))])),
         ], export.BuildDate), Encoding.UTF8));
         context.AddSource("GameHeroData.g.cs", SourceText.From(GameTables.Write("GameHeroData",
         [
-            new GameTable("WeaponAbilityNames", "int", "string", false,
+            new GameTable("WeaponAbilityNames", CSharpTypes.Int, CSharpTypes.String, false,
                 new([.. export.WeaponAbilities.Select(a => new TableEntry(Key(a), Literal(a.Name)))])),
         ], export.BuildDate), Encoding.UTF8));
     }
