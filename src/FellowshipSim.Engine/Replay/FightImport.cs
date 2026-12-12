@@ -14,9 +14,9 @@ public static class FightImport
             var imported = SimProfile.FromFight(profile, takesHits ? settings with { IncomingDamage = true } : settings, wholeFight, playerId);
             return new ImportedProfile(imported.Format(), null, CurrentPatch(wholeFight));
         }
-        catch (Exception e) when (e is ArgumentException or FormatException or JsonException)
+        catch (Exception exception) when (exception is ArgumentException or FormatException or JsonException)
         {
-            return new ImportedProfile(null, e.Message, null);
+            return new ImportedProfile(null, exception.Message, null);
         }
     }
 
@@ -38,7 +38,7 @@ public static class FightImport
 
     internal static bool CurrentPatch(ReadOnlyMemory<byte> wholeFight)
     {
-        var start = RawFightHead.Read(wholeFight.Span)["report_start_time"];
+        var start = RawFightHead.Read(wholeFight.Span)[RawFightFile.ReportStartTime];
         return start.IsNull || GamePatch.Current.Covers(DateTimeOffset.FromUnixTimeMilliseconds((long)RawFightValue.Num(start)).UtcDateTime, null);
     }
 }

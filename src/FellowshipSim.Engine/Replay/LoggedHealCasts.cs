@@ -16,9 +16,9 @@ public static class LoggedHealCasts
         var until = next < 0 ? double.MaxValue : events.Casts[next] - frameSeconds;
         var first = Array.FindIndex(events.Heals, h => h.Time >= from);
         if (first < 0 || events.Heals[first] is not { } heal || heal.Time > until) return null;
-        var i = Array.BinarySearch(events.Hits, from);
-        if (i < 0) i = ~i;
-        if (i < events.Hits.Length && events.Hits[i] <= heal.Time + frameSeconds) return null;
+        var at = Array.BinarySearch(events.Hits, from);
+        if (at < 0) at = ~at;
+        if (at < events.Hits.Length && events.Hits[at] <= heal.Time + frameSeconds) return null;
         return heal.Target;
     }
 

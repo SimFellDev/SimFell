@@ -4,7 +4,7 @@ namespace FellowshipSim.Engine.Replay;
 
 internal static class RawEvents
 {
-    public delegate void EventAction(in RawEvent e);
+    public delegate void EventAction(in RawEvent rawEvent);
 
     public static void ForEach(ReadOnlyMemory<byte> raw, int eventsStart, EventAction action)
     {
@@ -14,8 +14,8 @@ internal static class RawEvents
         {
             if (reader.TokenType is JsonTokenType.StartArray) reader.Skip();
             if (reader.TokenType != JsonTokenType.StartObject) continue;
-            var e = RawEvent.Read(ref reader, eventsStart);
-            action(in e);
+            var rawEvent = RawEvent.Read(ref reader, eventsStart);
+            action(in rawEvent);
         }
     }
 }

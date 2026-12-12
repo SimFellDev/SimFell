@@ -26,66 +26,66 @@ internal struct RawEvent
 
     public static RawEvent Read(ref Utf8JsonReader reader, int offset)
     {
-        var e = new RawEvent { Start = offset + (int)reader.TokenStartIndex, SourceInstance = 1, TargetInstance = 1, AttackerInstance = 1 };
+        var rawEvent = new RawEvent { Start = offset + (int)reader.TokenStartIndex, SourceInstance = 1, TargetInstance = 1, AttackerInstance = 1 };
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
-            if (reader.ValueTextEquals("timestamp"u8)) { reader.Read(); e.Timestamp = Num(ref reader); }
-            else if (reader.ValueTextEquals("type"u8)) { reader.Read(); ReadType(ref reader, offset, ref e); }
-            else if (reader.ValueTextEquals("sourceID"u8)) { reader.Read(); e.SourceId = Int(ref reader); }
-            else if (reader.ValueTextEquals("targetID"u8)) { reader.Read(); e.TargetId = Int(ref reader); }
-            else if (reader.ValueTextEquals("sourceInstance"u8)) { reader.Read(); e.SourceInstance = Int(ref reader) ?? 1; }
-            else if (reader.ValueTextEquals("targetInstance"u8)) { reader.Read(); e.TargetInstance = Int(ref reader) ?? 1; }
-            else if (reader.ValueTextEquals("attackerID"u8)) { reader.Read(); e.AttackerId = Int(ref reader); }
-            else if (reader.ValueTextEquals("attackerInstance"u8)) { reader.Read(); e.AttackerInstance = Int(ref reader) ?? 1; }
+            if (reader.ValueTextEquals("timestamp"u8)) { reader.Read(); rawEvent.Timestamp = Num(ref reader); }
+            else if (reader.ValueTextEquals("type"u8)) { reader.Read(); ReadType(ref reader, offset, ref rawEvent); }
+            else if (reader.ValueTextEquals("sourceID"u8)) { reader.Read(); rawEvent.SourceId = Int(ref reader); }
+            else if (reader.ValueTextEquals("targetID"u8)) { reader.Read(); rawEvent.TargetId = Int(ref reader); }
+            else if (reader.ValueTextEquals("sourceInstance"u8)) { reader.Read(); rawEvent.SourceInstance = Int(ref reader) ?? 1; }
+            else if (reader.ValueTextEquals("targetInstance"u8)) { reader.Read(); rawEvent.TargetInstance = Int(ref reader) ?? 1; }
+            else if (reader.ValueTextEquals("attackerID"u8)) { reader.Read(); rawEvent.AttackerId = Int(ref reader); }
+            else if (reader.ValueTextEquals("attackerInstance"u8)) { reader.Read(); rawEvent.AttackerInstance = Int(ref reader) ?? 1; }
             else if (reader.ValueTextEquals("abilityGameID"u8))
             {
                 reader.Read();
-                e.AbilityGameId = Num(ref reader);
-                e.AbilityGameIdText = RawSlice.Read(ref reader, offset);
+                rawEvent.AbilityGameId = Num(ref reader);
+                rawEvent.AbilityGameIdText = RawSlice.Read(ref reader, offset);
             }
-            else if (reader.ValueTextEquals("sourceResources"u8)) { reader.Read(); e.SourceResources = RawUnitResources.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("targetResources"u8)) { reader.Read(); e.TargetResources = RawUnitResources.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("sourceResources"u8)) { reader.Read(); rawEvent.SourceResources = RawUnitResources.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("targetResources"u8)) { reader.Read(); rawEvent.TargetResources = RawUnitResources.Read(ref reader, offset); }
             else if (reader.ValueTextEquals("hitType"u8))
             {
                 reader.Read();
-                e.HitType = Int(ref reader);
-                e.HitTypeText = RawSlice.Read(ref reader, offset);
+                rawEvent.HitType = Int(ref reader);
+                rawEvent.HitTypeText = RawSlice.Read(ref reader, offset);
             }
-            else if (reader.ValueTextEquals("amount"u8)) { reader.Read(); e.Amount = RawSlice.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("unmitigatedAmount"u8)) { reader.Read(); e.UnmitigatedAmount = RawSlice.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("mitigated"u8)) { reader.Read(); e.Mitigated = RawSlice.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("absorbed"u8)) { reader.Read(); e.Absorbed = RawSlice.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("blocked"u8)) { reader.Read(); e.Blocked = RawSlice.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("overkill"u8)) { reader.Read(); e.Overkill = RawSlice.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("tick"u8)) { reader.Read(); e.Tick = reader.TokenType == JsonTokenType.True; }
-            else if (reader.ValueTextEquals("fake"u8)) { reader.Read(); e.Fake = reader.TokenType == JsonTokenType.True; }
-            else if (reader.ValueTextEquals("activation"u8)) { reader.Read(); e.Activation = reader.TokenType == JsonTokenType.True; }
-            else if (reader.ValueTextEquals("melee"u8)) { reader.Read(); e.Melee = reader.TokenType == JsonTokenType.True; }
-            else if (reader.ValueTextEquals("overheal"u8)) { reader.Read(); e.Overheal = RawSlice.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("absorb"u8)) { reader.Read(); e.Absorb = RawSlice.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("stack"u8)) { reader.Read(); e.Stack = RawSlice.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("duration"u8)) { reader.Read(); e.Duration = RawSlice.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("extraAbilityGameID"u8)) { reader.Read(); e.ExtraAbilityGameId = RawSlice.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("affixes"u8)) { reader.Read(); e.Affixes = RawSlice.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("level"u8)) { reader.Read(); e.Level = RawSlice.Read(ref reader, offset); }
-            else if (reader.ValueTextEquals("gameMode"u8)) { reader.Read(); e.GameMode = Int(ref reader); }
+            else if (reader.ValueTextEquals("amount"u8)) { reader.Read(); rawEvent.Amount = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("unmitigatedAmount"u8)) { reader.Read(); rawEvent.UnmitigatedAmount = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("mitigated"u8)) { reader.Read(); rawEvent.Mitigated = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("absorbed"u8)) { reader.Read(); rawEvent.Absorbed = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("blocked"u8)) { reader.Read(); rawEvent.Blocked = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("overkill"u8)) { reader.Read(); rawEvent.Overkill = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("tick"u8)) { reader.Read(); rawEvent.Tick = reader.TokenType == JsonTokenType.True; }
+            else if (reader.ValueTextEquals("fake"u8)) { reader.Read(); rawEvent.Fake = reader.TokenType == JsonTokenType.True; }
+            else if (reader.ValueTextEquals("activation"u8)) { reader.Read(); rawEvent.Activation = reader.TokenType == JsonTokenType.True; }
+            else if (reader.ValueTextEquals("melee"u8)) { reader.Read(); rawEvent.Melee = reader.TokenType == JsonTokenType.True; }
+            else if (reader.ValueTextEquals("overheal"u8)) { reader.Read(); rawEvent.Overheal = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("absorb"u8)) { reader.Read(); rawEvent.Absorb = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("stack"u8)) { reader.Read(); rawEvent.Stack = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("duration"u8)) { reader.Read(); rawEvent.Duration = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("extraAbilityGameID"u8)) { reader.Read(); rawEvent.ExtraAbilityGameId = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("affixes"u8)) { reader.Read(); rawEvent.Affixes = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("level"u8)) { reader.Read(); rawEvent.Level = RawSlice.Read(ref reader, offset); }
+            else if (reader.ValueTextEquals("gameMode"u8)) { reader.Read(); rawEvent.GameMode = Int(ref reader); }
             else reader.Read();
             if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
         }
-        e.Length = offset + (int)reader.BytesConsumed - e.Start;
-        return e;
+        rawEvent.Length = offset + (int)reader.BytesConsumed - rawEvent.Start;
+        return rawEvent;
     }
 
-    private static void ReadType(ref Utf8JsonReader reader, int offset, ref RawEvent e)
+    private static void ReadType(ref Utf8JsonReader reader, int offset, ref RawEvent rawEvent)
     {
         if (reader.TokenType != JsonTokenType.String)
         {
-            e.Type = RawEventType.Other;
-            e.TypeText = default;
+            rawEvent.Type = RawEventType.Other;
+            rawEvent.TypeText = default;
             return;
         }
-        e.TypeText = RawSlice.Read(ref reader, offset);
-        e.Type = reader.ValueTextEquals("damage"u8) ? RawEventType.Damage
+        rawEvent.TypeText = RawSlice.Read(ref reader, offset);
+        rawEvent.Type = reader.ValueTextEquals("damage"u8) ? RawEventType.Damage
             : reader.ValueTextEquals("heal"u8) ? RawEventType.Heal
             : reader.ValueTextEquals("absorbed"u8) ? RawEventType.Absorbed
             : reader.ValueTextEquals("cast"u8) ? RawEventType.Cast
@@ -110,7 +110,7 @@ internal struct RawEvent
     }
 
     public static double Num(ref Utf8JsonReader reader) =>
-        reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var d) ? d : 0;
+        reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var number) ? number : 0;
 
     public static int? Int(ref Utf8JsonReader reader) => reader.TokenType switch
     {

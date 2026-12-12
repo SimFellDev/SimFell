@@ -16,14 +16,14 @@ internal readonly record struct RawFightValue(JsonElement Element)
         ? Element.EnumerateArray().Where(i => i.ValueKind != JsonValueKind.Null).Select(i => new RawFightValue(i))
         : [];
 
-    public static string Str(RawFightValue v) => v.Element.ValueKind == JsonValueKind.String ? v.Element.GetString()! : "";
+    public static string Str(RawFightValue value) => value.Element.ValueKind == JsonValueKind.String ? value.Element.GetString()! : "";
 
-    public static int? Int(RawFightValue v) =>
-        v.Element.ValueKind is JsonValueKind.Number or JsonValueKind.String or JsonValueKind.True or JsonValueKind.False ? (int)Num(v) : null;
+    public static int? Int(RawFightValue value) =>
+        value.Element.ValueKind is JsonValueKind.Number or JsonValueKind.String or JsonValueKind.True or JsonValueKind.False ? (int)Num(value) : null;
 
-    public static double Num(RawFightValue v) => v.Element.ValueKind == JsonValueKind.Number && v.Element.TryGetDouble(out var d) ? d : 0;
+    public static double Num(RawFightValue value) => value.Element.ValueKind == JsonValueKind.Number && value.Element.TryGetDouble(out var number) ? number : 0;
 
-    public static bool True(RawFightValue v) => v.Element.ValueKind == JsonValueKind.True;
+    public static bool True(RawFightValue value) => value.Element.ValueKind == JsonValueKind.True;
 
-    public static JsonNode? Copy(RawFightValue v) => v.IsNull ? null : JsonNode.Parse(v.Element.GetRawText());
+    public static JsonNode? Copy(RawFightValue value) => value.IsNull ? null : JsonNode.Parse(value.Element.GetRawText());
 }

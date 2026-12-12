@@ -38,9 +38,9 @@ public class LogHitTaken
 
     public double? ResourceShare(int logType)
     {
-        double? at = ResourceSharesAt != null && ResourceSharesAt.TryGetValue(logType, out var a) ? a : null;
-        double? before = ResourceSharesBefore != null && ResourceSharesBefore.TryGetValue(logType, out var b) ? b : null;
-        return at is { } x && before is { } y ? Math.Max(x, y) : at ?? before;
+        double? at = ResourceSharesAt != null && ResourceSharesAt.TryGetValue(logType, out var atShare) ? atShare : null;
+        double? before = ResourceSharesBefore != null && ResourceSharesBefore.TryGetValue(logType, out var beforeShare) ? beforeShare : null;
+        return at is { } atValue && before is { } beforeValue ? Math.Max(atValue, beforeValue) : at ?? before;
     }
 
     public bool SumHolds => Math.Abs(Unmitigated - (HealthAmount + Mitigated + Absorbed)) <= 1.0;

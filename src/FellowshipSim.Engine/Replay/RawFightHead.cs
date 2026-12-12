@@ -4,7 +4,7 @@ namespace FellowshipSim.Engine.Replay;
 
 internal sealed class RawFightHead
 {
-    private static readonly string[] Names = ["report_code", "report_start_time", "fight", "master_data"];
+    private static readonly string[] Names = [RawFightFile.ReportCode, RawFightFile.ReportStartTime, RawFightFile.Fight, RawFightFile.MasterData];
 
     private readonly JsonElement[] _values = new JsonElement[Names.Length];
 
@@ -28,16 +28,16 @@ internal sealed class RawFightHead
                 reader.Skip();
                 continue;
             }
-            var i = Names.Length - 1;
-            while (i >= 0 && !reader.ValueTextEquals(Names[i])) i--;
+            var at = Names.Length - 1;
+            while (at >= 0 && !reader.ValueTextEquals(Names[at])) at--;
             reader.Read();
-            if (i < 0)
+            if (at < 0)
             {
                 reader.Skip();
                 continue;
             }
-            if (head._values[i].ValueKind == JsonValueKind.Undefined) seen++;
-            head._values[i] = JsonDocument.ParseValue(ref reader).RootElement;
+            if (head._values[at].ValueKind == JsonValueKind.Undefined) seen++;
+            head._values[at] = JsonDocument.ParseValue(ref reader).RootElement;
         }
         return head;
     }

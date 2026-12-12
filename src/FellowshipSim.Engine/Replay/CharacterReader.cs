@@ -11,6 +11,8 @@ public static class CharacterReader
 {
     public const int MaxAugmentationRank = 4;
 
+    private const int LegendaryQuality = 6;
+
     private const string CritAttribute = "Critical Strike", HasteAttribute = "Haste", ExpertiseAttribute = "Expertise",
         SpiritAttribute = "Spirit", StaminaAttribute = "Stamina";
     private static readonly string[] PrimaryAttributes = ["Strength", "Agility", "Intellect"];
@@ -18,11 +20,11 @@ public static class CharacterReader
     public static CharacterBuild FromCombatantInfo(JsonObject combatant, string playerName, string hero)
     {
         var gear = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
-        foreach (var item in combatant["gear"]?.AsArray() ?? [])
+        foreach (var item in combatant[CombatantInfoFields.Gear]?.AsArray() ?? [])
         {
-            foreach (var attribute in item?["attributes"]?.AsArray() ?? [])
+            foreach (var attribute in item?[CombatantInfoFields.Attributes]?.AsArray() ?? [])
             {
-                if (Str(attribute?["name"]) is { } name) gear[name] = gear.GetValueOrDefault(name) + Num(attribute?["value"]);
+                if (Str(attribute?[FellowshipLogsFields.Name]) is { } name) gear[name] = gear.GetValueOrDefault(name) + Num(attribute?[CombatantInfoFields.Value]);
             }
         }
 
@@ -32,68 +34,68 @@ public static class CharacterReader
             Hero = hero,
             PrimaryStat = PrimaryAttributes.Max(gear.GetValueOrDefault),
             Stamina = gear.GetValueOrDefault(StaminaAttribute),
-            MaxHealth = Num(combatant["health"]),
-            Armor = Num(combatant["armor"]),
+            MaxHealth = Num(combatant[CombatantInfoFields.Health]),
+            Armor = Num(combatant[CombatantInfoFields.Armor]),
             CritRating = gear.GetValueOrDefault(CritAttribute),
             HasteRating = gear.GetValueOrDefault(HasteAttribute),
             ExpertiseRating = gear.GetValueOrDefault(ExpertiseAttribute),
             SpiritRating = gear.GetValueOrDefault(SpiritAttribute),
         };
 
-        foreach (var t in combatant["talents"]?.AsArray() ?? [])
+        foreach (var talent in combatant[CombatantInfoFields.Talents]?.AsArray() ?? [])
         {
-            var id = (int)Num(t?["id"]) - LogIds.TalentOffset;
+            var id = (int)Num(talent?[FellowshipLogsFields.Id]) - LogIds.TalentOffset;
             if (id > 0) build.Talents.Add(id);
         }
 
-        var augmentations = new List<(int Id, int Rank, string? Name)>();
-        var glyphs = new List<(int Id, int Rank, string? Name)>();
-        var statEnchants = new List<(int Id, int Rank, string? Name)>();
+        var augmentations = new List<RankedEntry>();
+        var glyphs = new List<RankedEntry>();
+        var statEnchants = new List<RankedEntry>();
         var statEnchantCounts = new Dictionary<int, int>();
-        foreach (var item in combatant["gear"]?.AsArray() ?? [])
+        foreach (var item in combatant[CombatantInfoFields.Gear]?.AsArray() ?? [])
         {
             if (item == null) continue;
-            var itemId = (int)Num(item["id"]);
+            var itemId = (int)Num(item[FellowshipLogsFields.Id]);
             if (Catalog.RelicItemOf(itemId) != null)
             {
                 if (build.Relic1ItemId == 0) build.Relic1ItemId = itemId;
                 else build.Relic2ItemId = itemId;
             }
-            foreach (var t in item["traits"]?.AsArray() ?? [])
+            foreach (var trait in item[CombatantInfoFields.Traits]?.AsArray() ?? [])
             {
-                var id = (int)Num(t?["id"]) - LogIds.AugmentationOffset;
-                var rank = (int)Num(t?["rank"], 1);
+                var id = (int)Num(trait?[FellowshipLogsFields.Id]) - LogIds.AugmentationOffset;
+                var rank = (int)Num(trait?[CombatantInfoFields.Rank], 1);
                 if (StatEnchant.Find(id) != null)
                 {
-                    AddRank(statEnchants, id, rank, Str(t?["name"]));
+                    AddRank(statEnchants, id, rank, Str(trait?[FellowshipLogsFields.Name]));
                     statEnchantCounts[id] = statEnchantCounts.GetValueOrDefault(id) + (int)Math.Ceiling(rank / StatEnchantSlotRating);
                 }
-                else AddRank(augmentations, id, rank, Str(t?["name"]));
+                else AddRank(augmentations, id, rank, Str(trait?[FellowshipLogsFields.Name]));
             }
-            foreach (var b in item["blessings"]?.AsArray() ?? [])
+            foreach (var blessing in item[CombatantInfoFields.Blessings]?.AsArray() ?? [])
             {
-                var name = Str(b?["name"]) ?? "";
-                var i = glyphs.FindIndex(x => x.Name == name);
-                if (i < 0) glyphs.Add((Catalog.GlyphIdByName(name), (int)Num(b?["level"], 1), name));
-                else glyphs[i] = (glyphs[i].Id, glyphs[i].Rank + (int)Num(b?["level"], 1), name);
+                var name = Str(blessing?[FellowshipLogsFields.Name]) ?? "";
+                var at = glyphs.FindIndex(x => x.Name == name);
+                if (at < 0) glyphs.Add(new RankedEntry(Catalog.GlyphIdByName(name), (int)Num(blessing?[CombatantInfoFields.Level], 1), name));
+                else glyphs[at] = new RankedEntry(glyphs[at].Id, glyphs[at].Rank + (int)Num(blessing?[CombatantInfoFields.Level], 1), name);
             }
-            if (GemItem.Find((int)Num(item["gem"]?["id"])) is { } gem) build.SocketedGemIds.Add(gem.Id);
-            foreach (var bonus in item["gemPowers"]?.AsArray() ?? [])
+            if (GemItem.Find((int)Num(item[CombatantInfoFields.Gem]?[FellowshipLogsFields.Id])) is { } gem) build.SocketedGemIds.Add(gem.Id);
+            foreach (var bonus in item[CombatantInfoFields.GemPowers]?.AsArray() ?? [])
             {
-                if (Enum.TryParse(Str(bonus?["name"]), out GemColor color)) build.GearGemBonuses[color] = build.GearGemBonuses.GetValueOrDefault(color) + 1;
+                if (Enum.TryParse(Str(bonus?[FellowshipLogsFields.Name]), out GemColor color)) build.GearGemBonuses[color] = build.GearGemBonuses.GetValueOrDefault(color) + 1;
             }
-            if (Num(item["quality"]) >= 6) build.LegendaryItemIds.Add(itemId);
+            if (Num(item[CombatantInfoFields.Quality]) >= LegendaryQuality) build.LegendaryItemIds.Add(itemId);
             if (GearItem.Find(hero, itemId) is { } worn
                 && GearSlots.Of(worn.Kind).Where(s => build.Gear.All(g => g.Slot != s)).ToList() is [var slot, ..])
             {
-                build.Gear.Add(new GearPiece(slot, itemId, (int)Num(item["upgrades"])));
+                build.Gear.Add(new GearPiece(slot, itemId, (int)Num(item[CombatantInfoFields.Upgrades])));
             }
         }
 
-        foreach (var t in (combatant["weaponTraits"]?.AsArray() ?? []).Concat(combatant["neckTraits"]?.AsArray() ?? []))
+        foreach (var trait in (combatant[CombatantInfoFields.WeaponTraits]?.AsArray() ?? []).Concat(combatant[CombatantInfoFields.NeckTraits]?.AsArray() ?? []))
         {
-            var id = (int)Num(t?["id"]);
-            var points = (int)Num(t?["points"]);
+            var id = (int)Num(trait?[FellowshipLogsFields.Id]);
+            var points = (int)Num(trait?[CombatantInfoFields.Points]);
             if (points <= 0) continue;
             if (id >= LogIds.AugmentationOffset && StatEnchant.Find(id - LogIds.AugmentationOffset) != null)
             {
@@ -119,26 +121,28 @@ public static class CharacterReader
 
     private const double StatEnchantSlotRating = 6.0;
 
-    private static void AddRank(List<(int Id, int Rank, string? Name)> list, int id, int rank, string? name, bool cap = false)
+    private static void AddRank(List<RankedEntry> list, int id, int rank, string? name, bool cap = false)
     {
         if (id <= 0) return;
-        var i = list.FindIndex(e => e.Id == id);
-        if (i < 0)
+        var at = list.FindIndex(e => e.Id == id);
+        if (at < 0)
         {
-            list.Add((id, cap ? Math.Min(MaxAugmentationRank, rank) : rank, name));
+            list.Add(new RankedEntry(id, cap ? Math.Min(MaxAugmentationRank, rank) : rank, name));
             return;
         }
-        var total = list[i].Rank + rank;
-        list[i] = (id, cap ? Math.Min(MaxAugmentationRank, total) : total, list[i].Name ?? name);
+        var total = list[at].Rank + rank;
+        list[at] = new RankedEntry(id, cap ? Math.Min(MaxAugmentationRank, total) : total, list[at].Name ?? name);
     }
 
-    private static string? Str(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+    private static string? Str(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
-    private static double Num(JsonNode? n, double fallback = 0)
+    private static double Num(JsonNode? node, double fallback = 0)
     {
-        if (n is not JsonValue v) return fallback;
-        if (v.TryGetValue<double>(out var d)) return d;
-        if (v.TryGetValue<long>(out var l)) return l;
+        if (node is not JsonValue value) return fallback;
+        if (value.TryGetValue<double>(out var number)) return number;
+        if (value.TryGetValue<long>(out var whole)) return whole;
         return fallback;
     }
+
+    private readonly record struct RankedEntry(int Id, int Rank, string? Name);
 }

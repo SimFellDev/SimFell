@@ -2,8 +2,10 @@ using System.Buffers;
 
 namespace FellowshipSim.Engine.Replay;
 
-internal sealed class ScriptBuffer(int firstChunk = 4096) : IBufferWriter<byte>
+internal sealed class ScriptBuffer(int firstChunk = ScriptBuffer.DefaultFirstChunk) : IBufferWriter<byte>
 {
+    public const int DefaultFirstChunk = 4096;
+
     private const int MaxChunk = 1 << 20;
 
     private readonly List<byte[]> _chunks = [];
@@ -36,16 +38,16 @@ internal sealed class ScriptBuffer(int firstChunk = 4096) : IBufferWriter<byte>
 
     public void CopyTo(long start, Span<byte> destination)
     {
-        var i = _starts.BinarySearch(start);
-        if (i < 0) i = ~i - 1;
+        var chunk = _starts.BinarySearch(start);
+        if (chunk < 0) chunk = ~chunk - 1;
         while (destination.Length > 0)
         {
-            var from = (int)(start - _starts[i]);
-            var count = Math.Min(_lengths[i] - from, destination.Length);
-            _chunks[i].AsSpan(from, count).CopyTo(destination);
+            var from = (int)(start - _starts[chunk]);
+            var count = Math.Min(_lengths[chunk] - from, destination.Length);
+            _chunks[chunk].AsSpan(from, count).CopyTo(destination);
             destination = destination[count..];
             start += count;
-            i++;
+            chunk++;
         }
     }
 

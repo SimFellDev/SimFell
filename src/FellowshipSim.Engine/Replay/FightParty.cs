@@ -14,12 +14,12 @@ public sealed class FightParty
     public static FightParty Read(ReadOnlyMemory<byte> wholeFight)
     {
         var head = RawFightHead.Read(wholeFight.Span);
-        var players = head["fight"]["friendlyPlayers"].Items.Select(p => (int)Num(p)).ToHashSet();
-        if (!head["master_data"]["actors"].IsArray) throw new ArgumentException("The raw fight has no actors.");
+        var players = head[RawFightFile.Fight][FellowshipLogsFields.FriendlyPlayers].Items.Select(p => (int)Num(p)).ToHashSet();
+        if (!head[RawFightFile.MasterData][FellowshipLogsFields.Actors].IsArray) throw new ArgumentException("The raw fight has no actors.");
         if (head.EventsStart < 0) throw new ArgumentException("The raw fight has no events.");
-        var actors = head["master_data"]["actors"].Items
-            .Where(a => players.Contains((int)Num(a["id"])) && Str(a["type"]) == "Player")
-            .ToDictionary(a => (int)Num(a["id"]));
+        var actors = head[RawFightFile.MasterData][FellowshipLogsFields.Actors].Items
+            .Where(a => players.Contains((int)Num(a[FellowshipLogsFields.Id])) && LogActorTypes.Of(Str(a[FellowshipLogsFields.Type])) == LogActorType.Player)
+            .ToDictionary(a => (int)Num(a[FellowshipLogsFields.Id]));
 
         var members = new SortedDictionary<int, FightPartyMember>();
         var maxHealth = new Dictionary<int, double>();
@@ -30,14 +30,14 @@ public sealed class FightParty
             if (e.Type != RawEventType.CombatantInfo || e.SourceId is not { } id || members.ContainsKey(id) || !actors.TryGetValue(id, out var actor)) return;
             using var document = JsonDocument.Parse(wholeFight[e.Start..(e.Start + e.Length)]);
             var info = new RawFightValue(document.RootElement);
-            members[id] = new FightPartyMember(id, Str(actor["name"]), Str(actor["subType"]), Num(info["health"]), Num(info["armor"]),
-                Num(info["stamina"]), Num(info["crit"]), Num(info["haste"]), Num(info["expertise"]), Num(info["spirit"]),
-                PrimaryStat: Math.Max(Num(info["strength"]), Math.Max(Num(info["agility"]), Num(info["intellect"]))));
+            members[id] = new FightPartyMember(id, Str(actor[FellowshipLogsFields.Name]), Str(actor[FellowshipLogsFields.SubType]), Num(info[CombatantInfoFields.Health]), Num(info[CombatantInfoFields.Armor]),
+                Num(info[CombatantInfoFields.Stamina]), Num(info[CombatantInfoFields.Crit]), Num(info[CombatantInfoFields.Haste]), Num(info[CombatantInfoFields.Expertise]), Num(info[CombatantInfoFields.Spirit]),
+                PrimaryStat: Math.Max(Num(info[CombatantInfoFields.Strength]), Math.Max(Num(info[CombatantInfoFields.Agility]), Num(info[CombatantInfoFields.Intellect]))));
         });
         foreach (var (id, actor) in actors)
         {
-            if (members.ContainsKey(id) || GameHeroData.ByName(Str(actor["subType"])) == null) continue;
-            members[id] = new FightPartyMember(id, Str(actor["name"]), Str(actor["subType"]), maxHealth.GetValueOrDefault(id), 0, 0, 0, 0, 0, 0,
+            if (members.ContainsKey(id) || GameHeroData.ByName(Str(actor[FellowshipLogsFields.SubType])) == null) continue;
+            members[id] = new FightPartyMember(id, Str(actor[FellowshipLogsFields.Name]), Str(actor[FellowshipLogsFields.SubType]), maxHealth.GetValueOrDefault(id), 0, 0, 0, 0, 0, 0,
                 HasCombatantInfo: false);
         }
         return new FightParty(members.Values.ToList());

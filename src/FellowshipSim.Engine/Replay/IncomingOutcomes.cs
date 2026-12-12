@@ -6,8 +6,8 @@ public sealed record IncomingOutcomes(double Hits, double Misses, double Dodges,
 {
     public static readonly IncomingOutcomes None = new(0, 0, 0, 0, 0, 0);
 
-    public IncomingOutcomes Add(IncomingOutcomes o) =>
-        new(Hits + o.Hits, Misses + o.Misses, Dodges + o.Dodges, Parries + o.Parries, Blocks + o.Blocks, Crits + o.Crits);
+    public IncomingOutcomes Add(IncomingOutcomes other) =>
+        new(Hits + other.Hits, Misses + other.Misses, Dodges + other.Dodges, Parries + other.Parries, Blocks + other.Blocks, Crits + other.Crits);
 
     public IncomingOutcomes Scale(double factor) =>
         new(Hits * factor, Misses * factor, Dodges * factor, Parries * factor, Blocks * factor, Crits * factor);
@@ -21,9 +21,9 @@ public sealed record IncomingOutcomes(double Hits, double Misses, double Dodges,
         var left = 1.0;
         double Take(double chance)
         {
-            var p = Math.Clamp(chance, 0.0, left);
-            left -= p;
-            return p;
+            var taken = Math.Clamp(chance, 0.0, left);
+            left -= taken;
+            return taken;
         }
         double miss = Take(chances.Miss), dodge = Take(chances.Dodge), parry = Take(chances.Parry), block = Take(chances.Block), crit = Take(chances.Crit);
         return new(1, miss, dodge, parry, block, crit);

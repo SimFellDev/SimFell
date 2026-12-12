@@ -17,8 +17,8 @@ public static class DungeonPacks
             if (pack[i] >= 0) continue;
             if (placements[i].Patrol is { } patrol)
             {
-                if (!patrols.TryGetValue(patrol, out var p)) patrols[patrol] = p = packs++;
-                pack[i] = p;
+                if (!patrols.TryGetValue(patrol, out var patrolPack)) patrols[patrol] = patrolPack = packs++;
+                pack[i] = patrolPack;
                 continue;
             }
             pack[i] = packs;

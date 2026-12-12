@@ -46,9 +46,9 @@ public sealed class PatternGroup(string name, IncomingHitTarget target, int coun
         BurstGaps.AddRange(other.BurstGaps);
         Periods.AddRange(other.Periods);
         Durations.AddRange(other.Durations);
-        foreach (var (k, v) in other.Presets) Presets[k] = Presets.GetValueOrDefault(k) + v;
-        foreach (var (k, v) in other.Schools) Schools[k] = Schools.GetValueOrDefault(k) + v;
-        foreach (var (k, v) in other.SchoolPresets) SchoolPresets[k] = SchoolPresets.GetValueOrDefault(k) + v;
+        foreach (var (preset, count) in other.Presets) Presets[preset] = Presets.GetValueOrDefault(preset) + count;
+        foreach (var (school, count) in other.Schools) Schools[school] = Schools.GetValueOrDefault(school) + count;
+        foreach (var (schoolPreset, count) in other.SchoolPresets) SchoolPresets[schoolPreset] = SchoolPresets.GetValueOrDefault(schoolPreset) + count;
         Fights.UnionWith(other.Fights);
         CastList.AddRange(other.CastList);
     }
@@ -57,6 +57,6 @@ public sealed class PatternGroup(string name, IncomingHitTarget target, int coun
     {
         if (values.Count == 0) return double.NaN;
         var sorted = values.Order().ToList();
-        return sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
+        return int.IsOddInteger(sorted.Count) ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
     }
 }

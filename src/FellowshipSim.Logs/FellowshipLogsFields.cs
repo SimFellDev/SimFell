@@ -37,6 +37,8 @@ public static class FellowshipLogsFields
     public const string Affixes = "affixes";
     public const string Events = "events";
     public const string NextPageTimestamp = "nextPageTimestamp";
+    public const string Level = "level";
+    public const string EncounterId = "encounterID";
     public const string PositionX = "x";
     public const string PositionY = "y";
 }

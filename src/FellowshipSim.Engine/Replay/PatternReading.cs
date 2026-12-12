@@ -5,7 +5,13 @@ namespace FellowshipSim.Engine.Replay;
 
 public sealed class PatternReading
 {
-    private readonly Dictionary<(string, IncomingHitTarget, int, IncomingHitPhase), PatternGroup> _groups = [];
+    private const int SpreadDigits = 2, SigmaDigits = 2, BurstGapDigits = 2, IntervalDigits = 3;
+
+    private const int MinBurst = 2;
+
+    private const int MinSampleCount = 2;
+
+    private readonly Dictionary<GroupKey, PatternGroup> _groups = [];
 
     public IReadOnlyList<PatternGroup> Groups => [.. _groups.Values
         .OrderBy(g => g.Phase).ThenBy(g => PatternReader.KindNames.ToList().IndexOf(g.Name)).ThenBy(g => g.Target).ThenBy(g => g.Count)];
@@ -39,7 +45,7 @@ public sealed class PatternReading
 
     internal PatternGroup Group(string name, IncomingHitTarget target, int count, IncomingHitPhase phase)
     {
-        var key = (name, target, count, phase);
+        var key = new GroupKey(name, target, count, phase);
         if (!_groups.TryGetValue(key, out var group)) _groups[key] = group = new PatternGroup(name, target, count, phase);
         return group;
     }
@@ -68,7 +74,7 @@ public sealed class PatternReading
         return all;
     }
 
-    public double BaseRate(PatternGroup group) => Seconds(group.Phase) is > 0 and var s ? group.BaseAmount / s : 0;
+    public double BaseRate(PatternGroup group) => Seconds(group.Phase) is > 0 and var seconds ? group.BaseAmount / seconds : 0;
 
     public double MembersACast(IncomingHitTarget target, int count, IncomingHitPhase phase) => target switch
     {
@@ -101,15 +107,15 @@ public sealed class PatternReading
                 var between = times.Zip(times.Skip(1), (a, b) => b - a).ToList();
                 if (between.Count > 0 && between.Average() is > 0 and var mean) gaps.AddRange(between.Select(g => new WeightedValue(g / mean, 1.0 / between.Count)));
             }
-            var spread = Math.Round(Math.Min(SpreadOfCv * WeightedCoefficientOfVariation(amounts), MaxSpread), 2);
+            var spread = Math.Round(Math.Min(SpreadOfCv * WeightedCoefficientOfVariation(amounts), MaxSpread), SpreadDigits);
             double? sigma = gaps.Count >= MinGaps && WeightedCoefficientOfVariation(gaps) is > 0 and var cv
-                ? Math.Round(Math.Min(Math.Sqrt(Math.Log(1 + cv * cv)), IncomingHitLine.MaxIntervalSigma), 2) : null;
+                ? Math.Round(Math.Min(Math.Sqrt(Math.Log(1 + cv * cv)), IncomingHitLine.MaxIntervalSigma), SigmaDigits) : null;
             var burst = 1;
             var burstGap = 0.0;
-            if (group.Bursts.Count > 0 && PatternGroup.Median(group.Bursts.Select(b => (double)b).ToList()) is >= 2 and var median)
+            if (group.Bursts.Count > 0 && PatternGroup.Median(group.Bursts.Select(b => (double)b).ToList()) is >= MinBurst and var median)
             {
                 burst = (int)Math.Round(median);
-                burstGap = Math.Round(PatternGroup.Median(group.BurstGaps), 2);
+                burstGap = Math.Round(PatternGroup.Median(group.BurstGaps), BurstGapDigits);
             }
             double period = 0, duration = 0;
             if (group.Periods.Count > 0)
@@ -129,21 +135,21 @@ public sealed class PatternReading
                 kind = kind with { Amount = Math.Round(rate * duration / (MembersACast(kind.Target, kind.Count, kind.Phase) * kind.HitsAnEvent), 1) };
                 interval = duration;
             }
-            kinds.Add(kind with { Interval = Math.Round(interval, 3) });
+            kinds.Add(kind with { Interval = Math.Round(interval, IntervalDigits) });
         }
         return kinds;
     }
 
     public static readonly double SpreadOfCv = 2 * Math.Sqrt(3);
 
-    public const double MaxSpread = 2;
+    public const double MaxSpread = IncomingHitLine.MaxSpread;
 
     public const int MinGaps = 2;
 
     public static double WeightedCoefficientOfVariation(IReadOnlyCollection<WeightedValue> values)
     {
         var total = values.Sum(v => v.Weight);
-        if (values.Count < 2 || total <= 0) return 0;
+        if (values.Count < MinSampleCount || total <= 0) return 0;
         var mean = values.Sum(v => v.Value * v.Weight) / total;
         var variance = values.Sum(v => v.Weight * (v.Value - mean) * (v.Value - mean)) / total * values.Count / (values.Count - 1);
         return mean > 0 ? Math.Sqrt(variance) / mean : 0;
@@ -151,7 +157,7 @@ public sealed class PatternReading
 
     public static double CoefficientOfVariation(IReadOnlyCollection<double> values)
     {
-        if (values.Count < 2) return 0;
+        if (values.Count < MinSampleCount) return 0;
         var mean = values.Average();
         return mean > 0 ? Math.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / (values.Count - 1)) / mean : 0;
     }
@@ -172,17 +178,19 @@ public sealed class PatternReading
         {
             var groups = phase.ToList();
             var total = groups.Sum(BaseRate);
-            bool Big(PatternGroup g) => g.Amounts.Count > 0 && BaseRate(g) >= FoldShare * total;
-            foreach (var g in groups)
+            bool Big(PatternGroup candidate) => candidate.Amounts.Count > 0 && BaseRate(candidate) >= FoldShare * total;
+            foreach (var group in groups)
             {
-                var host = Big(g) ? g
-                    : groups.Where(h => Big(h) && h.Target == g.Target && h.Name == g.Name).MaxBy(BaseRate)
-                      ?? groups.Where(h => Big(h) && h.Target == g.Target).MaxBy(BaseRate)
-                      ?? groups.Where(h => Big(h) && h.Name == g.Name).MaxBy(BaseRate)
-                      ?? (g.Amounts.Count > 0 ? g : null);
-                if (host != null) hosts[g] = host;
+                var host = Big(group) ? group
+                    : groups.Where(h => Big(h) && h.Target == group.Target && h.Name == group.Name).MaxBy(BaseRate)
+                      ?? groups.Where(h => Big(h) && h.Target == group.Target).MaxBy(BaseRate)
+                      ?? groups.Where(h => Big(h) && h.Name == group.Name).MaxBy(BaseRate)
+                      ?? (group.Amounts.Count > 0 ? group : null);
+                if (host != null) hosts[group] = host;
             }
         }
         return hosts;
     }
+
+    private readonly record struct GroupKey(string Name, IncomingHitTarget Target, int Count, IncomingHitPhase Phase);
 }

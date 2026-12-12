@@ -22,7 +22,7 @@ internal static class MemberDamageTakenAuras
         foreach (var type in typeof(Hero).Assembly.GetTypes())
         {
             var healerClass = type.Namespace is { } ns && healers.Any(h => ns.StartsWith($"FellowshipSim.Core.Heroes.{h}"));
-            var legendary = type.Namespace == "FellowshipSim.Core.Customization.Legendaries";
+            var legendary = type.Namespace == typeof(Core.Customization.Legendaries.Legendary).Namespace;
             if (!healerClass && !legendary) continue;
             foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Static))
             {

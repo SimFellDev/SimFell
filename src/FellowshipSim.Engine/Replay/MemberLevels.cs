@@ -4,6 +4,12 @@ namespace FellowshipSim.Engine.Replay;
 
 internal sealed class MemberLevels(int actorId, string hero, Role role, double maxHealth, bool simulated)
 {
+    public const int ClassCount = 3;
+
+    public const int UnmitigatedPart = 0, AmountPart = 1, AbsorbedPart = 2;
+
+    private const int UnabsorbedParts = 2, AbsorbedSpentParts = 3;
+
     public int ActorId { get; } = actorId;
     public string Hero { get; } = hero;
     public Role Role { get; } = role;
@@ -30,19 +36,19 @@ internal sealed class MemberLevels(int actorId, string hero, Role role, double m
 
     public double Answered => BeforeAbsorbs - OtherHeals - OtherAbsorbs;
 
-    public double[] UnmitigatedByClass { get; } = new double[3];
-    public double[] BeforeAbsorbsByClass { get; } = new double[3];
+    public double[] UnmitigatedByClass { get; } = new double[ClassCount];
+    public double[] BeforeAbsorbsByClass { get; } = new double[ClassCount];
 
-    public double[] UnmitigatedOutside { get; } = new double[3];
-    public double[] BeforeAbsorbsOutside { get; } = new double[3];
+    public double[] UnmitigatedOutside { get; } = new double[ClassCount];
+    public double[] BeforeAbsorbsOutside { get; } = new double[ClassCount];
 
     public double FormulaOutside { get; set; }
 
-    public int[] LandedOutside { get; } = new int[3];
+    public int[] LandedOutside { get; } = new int[ClassCount];
     public int HitCount { get; set; }
 
     public List<TimedHit> Hits { get; } = [];
 
-    public double[] Unabsorbed { get; } = new double[2];
-    public double[] AbsorbedSpent { get; } = new double[3];
+    public double[] Unabsorbed { get; } = new double[UnabsorbedParts];
+    public double[] AbsorbedSpent { get; } = new double[AbsorbedSpentParts];
 }

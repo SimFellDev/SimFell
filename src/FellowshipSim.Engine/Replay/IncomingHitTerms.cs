@@ -68,10 +68,10 @@ public static class IncomingHitTerms
     {
         var avoided = new HashSet<int>();
         var blocked = new HashSet<int>();
-        foreach (var h in hits)
+        foreach (var hit in hits)
         {
-            if (h.HitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry) avoided.Add(h.AbilityId);
-            else if (h.HitType == (int)RawHitType.Block) blocked.Add(h.AbilityId);
+            if (hit.HitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry) avoided.Add(hit.AbilityId);
+            else if (hit.HitType == (int)RawHitType.Block) blocked.Add(hit.AbilityId);
         }
         return hit =>
         {

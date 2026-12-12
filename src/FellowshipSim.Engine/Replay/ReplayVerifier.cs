@@ -2,11 +2,13 @@ namespace FellowshipSim.Engine.Replay;
 
 public sealed class ReplayVerifier
 {
+    private const double LogAuraLookBackSeconds = 0.001;
+
     private readonly ReplayOptions _options;
     private readonly ReplayScript _script;
     private readonly Hero _hero;
     private readonly LogAuraTimeline? _logAuras;
-    private readonly Dictionary<int, (SimTime Time, int Stacks)> _engineRemoved = new();
+    private readonly Dictionary<int, RemovedAura> _engineRemoved = new();
 
     public ReplayVerifier(ReplayScript script, ReplayOptions options, Hero hero, LogAuraTimeline? logAuras = null)
     {
@@ -14,7 +16,7 @@ public sealed class ReplayVerifier
         _options = options;
         _hero = hero;
         _logAuras = logAuras;
-        if (logAuras != null) hero.Auras.OnRemoved += (aura, at) => { if (aura.LogId > 0 && IsOwn(aura)) _engineRemoved[aura.LogId] = (at, aura.Stacks); };
+        if (logAuras != null) hero.Auras.OnRemoved += (aura, at) => { if (aura.LogId > 0 && IsOwn(aura)) _engineRemoved[aura.LogId] = new RemovedAura(at, aura.Stacks); };
     }
 
     public ReplayStep? CurrentStep { get; set; }
@@ -233,7 +235,7 @@ public sealed class ReplayVerifier
             .ToDictionary(g => g.Key, g => g.Max(a => a.Stacks));
 
         var tol = _options.AuraToleranceSeconds;
-        var shown = _logAuras.TrackedStateAt(cmd.Time - 0.001);
+        var shown = _logAuras.TrackedStateAt(cmd.Time - LogAuraLookBackSeconds);
         var window = _logAuras.ChangeTimesBetween(cmd.Time - tol, cmd.Time + tol)
             .Prepend(cmd.Time - tol)
             .Select(t => _logAuras.TrackedStateAt(t)).ToList();
@@ -249,7 +251,7 @@ public sealed class ReplayVerifier
             CheckAura(ctx, step, _logAuras.NameOf(id), engine, log, id);
         }
 
-        step.UntrackedLogAuras = _logAuras.UntrackedActiveAt(cmd.Time - 0.001);
+        step.UntrackedLogAuras = _logAuras.UntrackedActiveAt(cmd.Time - LogAuraLookBackSeconds);
         step.EngineHaste = _hero.GetHaste(ctx.CurrentTime);
         step.HasteSources = _hero.Auras.Active(ctx.CurrentTime)
             .SelectMany(a => a.Modifiers.Where(m => m.Type is StatType.Haste or StatType.HasteRating)
@@ -305,4 +307,6 @@ public sealed class ReplayVerifier
         AllHits.Add(pair);
         CurrentStep?.Hits.Add(pair);
     }
+
+    private readonly record struct RemovedAura(SimTime Time, int Stacks);
 }

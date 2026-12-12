@@ -28,16 +28,16 @@ public sealed record EngineState(double Time, EngineHero Hero, EngineTarget? Tar
             target.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, now));
 
         EngineHit? hitState = null;
-        if (hit is { } h)
+        if (hit is { } logged)
         {
-            var pending = ctx.CurrentHit is { } current && current.AbilityId == h.AbilityId && current.Target == h.Target ? current : null;
+            var pending = ctx.CurrentHit is { } current && current.AbilityId == logged.AbilityId && current.Target == logged.Target ? current : null;
             hitState = new EngineHit(
-                h.AbilityName, h.AbilityId, h.BaseDamage,
+                logged.AbilityName, logged.AbilityId, logged.BaseDamage,
                 pending?.Ability != null ? pending.DamageMultiplier : null,
                 pending?.Ability is { } ability ? hero.AbilityDamageMultiplier(ability, now) : null,
-                hero.DamageMultiplierAgainst(h.Target, now),
-                h.CritChance, pending?.CastCritChance, pending?.ExtraCritChance, h.CritMultiplier, h.TickFraction, pending?.Snapshot,
-                releasedAt ?? h.Time.TotalSeconds, landedAt);
+                hero.DamageMultiplierAgainst(logged.Target, now),
+                logged.CritChance, pending?.CastCritChance, pending?.ExtraCritChance, logged.CritMultiplier, logged.TickFraction, pending?.Snapshot,
+                releasedAt ?? logged.Time.TotalSeconds, landedAt);
         }
 
         EngineCast? castState = null;

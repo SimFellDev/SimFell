@@ -21,54 +21,58 @@ public static class DungeonReader
 
     public const double LineSeconds = 2;
 
+    private const double ProfileTimeStep = 0.1;
+
+    private const int HitPointDigits = 2;
+
     public static DungeonProfile FromFight(JsonElement dungeonFight)
     {
         var raw = new RawFightValue(dungeonFight);
-        var fight = raw["fight"];
+        var fight = raw[RawFightFile.Fight];
         if (fight.Element.ValueKind != JsonValueKind.Object) throw new ArgumentException("The fight is missing.");
-        double start = Num(fight["startTime"]), end = Num(fight["endTime"]);
-        var gameDifficulty = Int(fight["difficultyLevel"]) ?? throw new ArgumentException("The fight has no difficulty level.");
-        var difficulty = LoggedDifficulty.Of(gameDifficulty, Int(fight["gameMode"]))?.Eternal
-            ?? throw new ArgumentException(LoggedDifficulty.Problem(gameDifficulty, Int(fight["gameMode"])));
-        double Seconds(RawFightValue time) => (Num(time) - start) / 1000;
+        double start = Num(fight[FellowshipLogsFields.StartTime]), end = Num(fight[FellowshipLogsFields.EndTime]);
+        var gameDifficulty = Int(fight[FellowshipLogsFields.DifficultyLevel]) ?? throw new ArgumentException("The fight has no difficulty level.");
+        var difficulty = LoggedDifficulty.Of(gameDifficulty, Int(fight[FellowshipLogsFields.GameMode]))?.Eternal
+            ?? throw new ArgumentException(LoggedDifficulty.Problem(gameDifficulty, Int(fight[FellowshipLogsFields.GameMode])));
+        double Seconds(RawFightValue time) => (Num(time) - start) / SimTime.MillisecondsPerSecond;
 
-        var creatureOf = fight["enemyNPCs"].Items.ToDictionary(n => (int)Num(n["id"]), n => Int(n["gameID"]) ?? 0);
+        var creatureOf = fight[FellowshipLogsFields.EnemyNpcs].Items.ToDictionary(n => (int)Num(n[FellowshipLogsFields.Id]), n => Int(n[FellowshipLogsFields.GameId]) ?? 0);
         var leftOut = new SortedSet<string>(StringComparer.Ordinal);
-        var deaths = new Dictionary<(int, int), double>();
-        var names = new Dictionary<(int, int), string>();
-        foreach (var death in raw["enemy_deaths"].Items.OrderBy(d => Num(d["timestamp"])))
+        var deaths = new Dictionary<EnemyInstance, double>();
+        var names = new Dictionary<EnemyInstance, string>();
+        foreach (var death in raw[DungeonFightFile.EnemyDeaths].Items.OrderBy(d => Num(d[FellowshipLogsFields.Timestamp])))
         {
-            var key = ((int)Num(death["id"]), Int(death["instance"]) ?? 1);
-            if (!creatureOf.ContainsKey(key.Item1) || !deaths.TryAdd(key, Seconds(death["timestamp"]))) continue;
-            names[key] = Str(death["name"]).TrimEnd(' ', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+            var key = new EnemyInstance((int)Num(death[FellowshipLogsFields.Id]), Int(death[FellowshipLogsFields.Instance]) ?? 1);
+            if (!creatureOf.ContainsKey(key.Id) || !deaths.TryAdd(key, Seconds(death[FellowshipLogsFields.Timestamp]))) continue;
+            names[key] = Str(death[FellowshipLogsFields.Name]).TrimEnd(' ', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
         }
-        CodexCreature? Creature((int Id, int Instance) key)
+        CodexCreature? Creature(EnemyInstance key)
         {
             if (GameCreatures.ById(creatureOf[key.Id]) is { } creature) return creature;
             leftOut.Add(names.TryGetValue(key, out var name) && name.Length > 0 ? name : $"actor {key.Id}");
             return null;
         }
 
-        var placements = GameDungeon.ById(Int(fight["gameZone"]["id"]) ?? 0)?.Placements ?? [];
+        var placements = GameDungeon.ById(Int(fight[FellowshipLogsFields.GameZone][FellowshipLogsFields.Id]) ?? 0)?.Placements ?? [];
         var packOf = DungeonPacks.Of(placements);
         var taken = new bool[placements.Count];
         var packOpened = new Dictionary<int, double>();
         var groups = new Dictionary<string, Group>();
-        var lastSpawn = new Dictionary<int, (double At, string Group)>();
-        var met = new HashSet<(int, int)>();
-        foreach (var contact in raw["enemy_contacts"].Items.OrderBy(c => Num(c["first"])))
+        var lastSpawn = new Dictionary<int, Spawn>();
+        var met = new HashSet<EnemyInstance>();
+        foreach (var contact in raw[DungeonFightFile.EnemyContacts].Items.OrderBy(c => Num(c[DungeonFightFile.First])))
         {
-            var key = ((int)Num(contact["id"]), Int(contact["instance"]) ?? 1);
-            if (!creatureOf.ContainsKey(key.Item1) || !met.Add(key) || Creature(key) is not { } creature) continue;
-            var first = Seconds(contact["first"]);
-            var last = deaths.TryGetValue(key, out var died) ? died : Seconds(contact["last"]);
-            double x = Num(contact["y"]), y = Num(contact["x"]);
+            var key = new EnemyInstance((int)Num(contact[FellowshipLogsFields.Id]), Int(contact[FellowshipLogsFields.Instance]) ?? 1);
+            if (!creatureOf.ContainsKey(key.Id) || !met.Add(key) || Creature(key) is not { } creature) continue;
+            var first = Seconds(contact[DungeonFightFile.First]);
+            var last = deaths.TryGetValue(key, out var died) ? died : Seconds(contact[DungeonFightFile.Last]);
+            double positionX = Num(contact[FellowshipLogsFields.PositionY]), positionY = Num(contact[FellowshipLogsFields.PositionX]);
             int nearest = -1, open = -1;
             double nearestDistance = PlacementRange, openDistance = double.MaxValue;
             for (var i = 0; i < placements.Count; i++)
             {
                 if (taken[i] || placements[i].CreatureId != creature.Id) continue;
-                var distance = DungeonPacks.Distance(placements[i].PositionX, placements[i].PositionY, x, y);
+                var distance = DungeonPacks.Distance(placements[i].PositionX, placements[i].PositionY, positionX, positionY);
                 if (distance <= nearestDistance) (nearest, nearestDistance) = (i, distance);
                 if (packOpened.TryGetValue(packOf[i], out var opened) && first - opened <= PackOpenSeconds && distance < openDistance)
                 {
@@ -84,11 +88,11 @@ public static class DungeonReader
             }
             else
             {
-                group = lastSpawn.TryGetValue(creature.Id, out var spawn) && first - spawn.At <= SpawnSeconds ? spawn.Group : $"spawn {key}";
-                lastSpawn[creature.Id] = (first, group);
+                group = lastSpawn.TryGetValue(creature.Id, out var spawn) && first - spawn.At <= SpawnSeconds ? spawn.Group : $"spawn ({key.Id}, {key.Instance})";
+                lastSpawn[creature.Id] = new Spawn(first, group);
             }
-            if (!groups.TryGetValue(group, out var g)) groups[group] = g = new Group(first);
-            g.Add(creature, first, last);
+            if (!groups.TryGetValue(group, out var existing)) groups[group] = existing = new Group(first);
+            existing.Add(creature, first, last);
         }
         if (groups.Count == 0) throw new ArgumentException("The fight has no enemy the player met.");
         foreach (var (key, died) in deaths)
@@ -105,16 +109,16 @@ public static class DungeonReader
         {
             var pull = pulls[i];
             var name = (i + 1).ToString(CultureInfo.InvariantCulture);
-            var duration = Math.Max(0.1, Math.Round(pull.End - pull.Start, 1));
-            var creatures = pull.Enemies.GroupBy(e => e.Creature.Id).Select(g => (g.First().Creature, Enemies: g.ToList())).ToList();
+            var duration = Math.Max(ProfileTimeStep, Math.Round(pull.End - pull.Start, 1));
+            var creatures = pull.Enemies.GroupBy(e => e.Creature.Id).Select(g => new CreatureEnemies(g.First().Creature, g.ToList())).ToList();
             var enemyGroups = creatures
-                .SelectMany(c => Lines(c.Creature, c.Enemies.Select(e => ((e.First ?? pull.Start) - pull.Start, e.Last - pull.Start)), duration))
+                .SelectMany(c => Lines(c.Creature, c.Enemies.Select(e => new EnemySpan((e.First ?? pull.Start) - pull.Start, e.Last - pull.Start)), duration))
                 .OrderBy(g => g.Boss)
                 .ToList();
             var downtime = 0.0;
             if (i > 0 && pull.Start < inCombatUntil)
             {
-                var offset = Math.Round((pull.Start - pulls[i - 1].Start) * 1000);
+                var offset = Math.Round((pull.Start - pulls[i - 1].Start) * SimTime.MillisecondsPerSecond);
                 profilePulls[^1] = profilePulls[^1] with { Join = new PullJoin(name, OffsetMs: offset) };
             }
             else if (i > 0) downtime = Math.Round(pull.Start - inCombatUntil, 1);
@@ -125,21 +129,21 @@ public static class DungeonReader
                 Final: i == lastBossPull, Comment: $"{label}, {Clock(pull.Start)} in the log"));
         }
 
-        var seconds = (end - start) / 1000;
-        var timeLimit = Math.Max(DungeonProfile.DefaultTimeLimitSeconds, Math.Ceiling(seconds * TimeLimitShare / 60) * 60);
-        var zone = Str(fight["gameZone"]["name"]);
-        var damageOf = raw["contact_player"].IsNull ? "the party's" : $"{Str(raw["contact_player"]["name"])}'s";
-        var comment = $"From FellowshipLogs report {Str(raw["report_code"])}, fight {Num(fight["id"])} ({Clock(seconds)}), " +
+        var seconds = (end - start) / SimTime.MillisecondsPerSecond;
+        var timeLimit = Math.Max(DungeonProfile.DefaultTimeLimitSeconds, Math.Ceiling(seconds * TimeLimitShare / SimTime.SecondsPerMinute) * SimTime.SecondsPerMinute);
+        var zone = Str(fight[FellowshipLogsFields.GameZone][FellowshipLogsFields.Name]);
+        var damageOf = raw[DungeonFightFile.ContactPlayer].IsNull ? "the party's" : $"{Str(raw[DungeonFightFile.ContactPlayer][FellowshipLogsFields.Name])}'s";
+        var comment = $"From FellowshipLogs report {Str(raw[RawFightFile.ReportCode])}, fight {Num(fight[FellowshipLogsFields.Id])} ({Clock(seconds)}), " +
                          $"with {damageOf} damage events.";
         if (leftOut.Count > 0) comment += $"\nEnemies without game data: {string.Join(", ", leftOut)}.";
-        var affixes = raw["affixes"].Items.Select(a => DungeonAffix.ById(Int(a) ?? 0)?.Key).OfType<string>().Distinct().ToList();
-        return new DungeonProfile(zone.Length > 0 ? zone : Str(fight["name"]), timeLimit, profilePulls, difficulty, comment, affixes);
+        var affixes = raw[FellowshipLogsFields.Affixes].Items.Select(a => DungeonAffix.ById(Int(a) ?? 0)?.Key).OfType<string>().Distinct().ToList();
+        return new DungeonProfile(zone.Length > 0 ? zone : Str(fight[FellowshipLogsFields.Name]), timeLimit, profilePulls, difficulty, comment, affixes);
     }
 
-    private static IEnumerable<EnemyGroup> Lines(CodexCreature creature, IEnumerable<(double FirstSeen, double Dies)> enemies, double duration)
+    private static IEnumerable<EnemyGroup> Lines(CodexCreature creature, IEnumerable<EnemySpan> enemies, double duration)
     {
         var boss = IsBoss(creature);
-        var lines = new List<List<(double FirstSeen, double Dies)>>();
+        var lines = new List<List<EnemySpan>>();
         foreach (var enemy in enemies.OrderBy(e => e.FirstSeen).ThenBy(e => e.Dies))
         {
             var line = boss ? null : lines.FirstOrDefault(l => l.All(other =>
@@ -152,31 +156,39 @@ public static class DungeonReader
             double firstSeen = Math.Round(line.Average(e => e.FirstSeen), 1), dies = Math.Min(duration, Math.Round(line.Average(e => e.Dies), 1));
             if (dies <= firstSeen)
             {
-                dies = Math.Max(dies, 0.1);
-                firstSeen = Math.Min(firstSeen, Math.Round(dies - 0.1, 1));
+                dies = Math.Max(dies, ProfileTimeStep);
+                firstSeen = Math.Min(firstSeen, Math.Round(dies - ProfileTimeStep, 1));
             }
             yield return new EnemyGroup(line.Count, creature.Name, creature.SpiritPoints, creature.Id == AnomalousOrbGameCreature.ID,
-                HitPoints: Math.Round(creature.BaseHealth, 2), Boss: boss, FirstSeenSeconds: firstSeen, DiesSeconds: dies == duration ? null : dies,
+                HitPoints: Math.Round(creature.BaseHealth, HitPointDigits), Boss: boss, FirstSeenSeconds: firstSeen, DiesSeconds: dies == duration ? null : dies,
                 CreatureId: creature.Id);
         }
     }
 
     private static bool IsBoss(CodexCreature creature) => creature.Rank == CreatureRank.Boss;
 
-    private static string Clock(double seconds) => $"{(int)(seconds / 60)}:{(int)(seconds % 60):00}";
+    private static string Clock(double seconds) => $"{(int)(seconds / SimTime.SecondsPerMinute)}:{(int)(seconds % SimTime.SecondsPerMinute):00}";
 
     private sealed class Group(double start)
     {
-        public readonly List<(CodexCreature Creature, double? First, double Last)> Enemies = [];
+        public readonly List<GroupEnemy> Enemies = [];
         public double Start = start, End = start;
 
         public void Add(CodexCreature creature, double? first, double last)
         {
-            Enemies.Add((creature, first, last));
+            Enemies.Add(new GroupEnemy(creature, first, last));
             Start = Math.Min(Start, first ?? last);
             End = Math.Max(End, last);
         }
 
-        public double Distance(double t) => t < Start ? Start - t : t > End ? t - End : 0;
+        public double Distance(double time) => time < Start ? Start - time : time > End ? time - End : 0;
     }
+
+    private readonly record struct Spawn(double At, string Group);
+
+    private readonly record struct EnemySpan(double FirstSeen, double Dies);
+
+    private readonly record struct CreatureEnemies(CodexCreature Creature, List<GroupEnemy> Enemies);
+
+    private readonly record struct GroupEnemy(CodexCreature Creature, double? First, double Last);
 }
