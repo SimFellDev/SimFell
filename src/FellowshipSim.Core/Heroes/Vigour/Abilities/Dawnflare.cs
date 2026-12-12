@@ -31,7 +31,7 @@ public partial class Dawnflare : VigourAbility
         if (target is { IsSleeping: false })
         {
             var multiplier = 1.0;
-            foreach (var m in DamageMultipliers) multiplier *= m(ctx);
+            foreach (var damageMultiplier in DamageMultipliers) multiplier *= damageMultiplier(ctx);
             var damage = DealDamage(ctx, target, multiplier);
             Dealt?.Invoke(ctx, damage);
         }

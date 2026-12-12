@@ -6,9 +6,11 @@ public partial class FluttercallHeal : SylvieAbility
 
     public const double AssignedSeconds = 1_000_000;
 
+    private readonly record struct AssignedFlutterfly(PartyMember Member, PeriodicEffect Ticks, SimTime Since);
+
     public static readonly AuraDef Assigned = AuraDef.Effect(AbilityName, HealEffectId);
 
-    private readonly List<(PartyMember Member, PeriodicEffect Ticks, SimTime Since)> _assigned = new();
+    private readonly List<AssignedFlutterfly> _assigned = new();
 
     public bool Overcharged { get; set; }
 
@@ -33,7 +35,7 @@ public partial class FluttercallHeal : SylvieAbility
 
     public bool HasFlutterfly(PartyMember member)
     {
-        foreach (var a in _assigned) if (ReferenceEquals(a.Member, member)) return true;
+        foreach (var flutterfly in _assigned) if (ReferenceEquals(flutterfly.Member, member)) return true;
         return false;
     }
 
@@ -63,8 +65,8 @@ public partial class FluttercallHeal : SylvieAbility
         var fast = FastStart;
         var ticks = PeriodicEffect.BeginHasted(ctx, Owner, Name, AssignedSeconds, fast?.Period ?? BasePeriod, tickOnStart: false,
             partialFinalTick: false, onTick: (c, _) => Tick(c, member));
-        if (fast is { } f) ctx.Schedule(SimTime.FromSeconds(f.Seconds), _ => { if (ticks.IsActive) ticks.ChangePeriod(BasePeriod); }, "Flutterswift ends");
-        _assigned.Add((member, ticks, ctx.CurrentTime));
+        if (fast is { } fastStart) ctx.Schedule(SimTime.FromSeconds(fastStart.Seconds), _ => { if (ticks.IsActive) ticks.ChangePeriod(BasePeriod); }, "Flutterswift ends");
+        _assigned.Add(new(member, ticks, ctx.CurrentTime));
         member.Actor.Auras.Apply(Assigned, ctx.CurrentTime);
     }
 

@@ -12,14 +12,18 @@ public enum GemColor
 
 public sealed record GemNode(int Id, int Node, string Name, double RequiredPower, IReadOnlyDictionary<GemValue, double> Values, AuraDef? Grants = null)
 {
-    public int Slot => (Node - 1) % 5 + 1;
-    public bool IsRankTwo => Node > 5;
+    public int Slot => (Node - 1) % Gem.SlotsPerRank + 1;
+    public bool IsRankTwo => Node > Gem.SlotsPerRank;
     public double Value(GemValue key) => Values.TryGetValue(key, out var value) ? value : throw new KeyNotFoundException($"Gem node {Name} has no value {key}");
 }
 
 public abstract class Gem
 {
     public const int ActiveGemNodes = 5;
+
+    public const int SlotsPerRank = 5;
+
+    public const double MultiplyAdditiveInverseSum = 2.0;
 
     public const double OvercapPower = 1500;
     public const double OvercapBonusPerPower = 0.00005;
@@ -94,7 +98,7 @@ public abstract class Gem
                 if (node.Grants != null) hero.Register(node.Grants);
                 if (_boundSlots.Add(node.Slot)) BindLater(hero, node, now);
             }
-            for (var slot = 1; slot <= 5; slot++)
+            for (var slot = 1; slot <= SlotsPerRank; slot++)
             {
                 var old = before.FirstOrDefault(n => n.Slot == slot);
                 var next = after.FirstOrDefault(n => n.Slot == slot);
@@ -131,11 +135,11 @@ public abstract class Gem
         if (before != _baseNodes) NodesChanged(_hero, before, null);
     }
 
-    private static StatModifier Inverse(StatModifier m) => m.Op switch
+    private static StatModifier Inverse(StatModifier modifier) => modifier.Op switch
     {
-        ModifierOp.Additive => m with { Value = -m.Value },
-        ModifierOp.MultiplyAdditive => m with { Value = 2.0 - m.Value },
-        _ => m with { Value = 1.0 / m.Value },
+        ModifierOp.Additive => modifier with { Value = -modifier.Value },
+        ModifierOp.MultiplyAdditive => modifier with { Value = MultiplyAdditiveInverseSum - modifier.Value },
+        _ => modifier with { Value = 1.0 / modifier.Value },
     };
 
     private static void SwapGrant(Hero hero, GemNode? old, GemNode? next, SimTime now)

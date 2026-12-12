@@ -8,12 +8,15 @@ public partial class CoalescingFrost : Talent
     public const int DamageEffectId = 2300;
     public const double DurationSeconds = 3.0;
     public const double CritDoubleStackChance = 0.5;
+    public const int CritDoubleStackAmount = 2;
     public const string DoubleStackProc = "coalescing_frost_double";
 
     public override string Name => TalentName;
     public override int Id => TalentId;
 
-    private readonly Dictionary<EnemyTarget, (int Stacks, int Version)> _stacks = new();
+    private readonly record struct StackState(int Stacks, int Version);
+
+    private readonly Dictionary<EnemyTarget, StackState> _stacks = new();
     private SimulationContext? _fight;
     private Eruption? _eruption;
 
@@ -41,10 +44,10 @@ public partial class CoalescingFrost : Talent
             _fight = ctx;
         }
 
-        var added = crit && ctx.Outcomes.RollProc(DoubleStackProc, CritDoubleStackChance, ctx, target) ? 2 : 1;
+        var added = crit && ctx.Outcomes.RollProc(DoubleStackProc, CritDoubleStackChance, ctx, target) ? CritDoubleStackAmount : 1;
         var (stacks, version) = _stacks.GetValueOrDefault(target);
         var expected = version + 1;
-        _stacks[target] = (stacks + added, expected);
+        _stacks[target] = new(stacks + added, expected);
         ctx.Schedule(SimTime.FromSeconds(DurationSeconds), c =>
         {
             if (_stacks.TryGetValue(target, out var current) && current.Version == expected) Erupt(c, target, dying: false);

@@ -16,9 +16,9 @@ public partial class BurstingSwallows : Talent
         var burstingIce = hero.GetAbility<BurstingIce>();
         if (burstingIce == null) return;
         var swallows = new FrostSwallows?[] { hero.GetAbility<FrostSwallows>(), hero.GetAbility<FlightOfTheNavir>()?.Swallows };
-        foreach (var s in swallows.OfType<FrostSwallows>())
+        foreach (var frostSwallows in swallows.OfType<FrostSwallows>())
         {
-            s.Hit += (in hit) =>
+            frostSwallows.Hit += (in hit) =>
             {
                 var ctx = hit.SimContext;
                 if (ctx == null || hit.Target == null) return;

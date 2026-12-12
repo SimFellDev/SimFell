@@ -2,6 +2,12 @@ namespace FellowshipSim.Core.Customization.Gems;
 
 public class Emerald : Gem
 {
+    public const int FirstStrikeSlot = 1;
+    public const int VanguardsResolveSlot = 2;
+    public const int SentinelsBastionSlot = 3;
+    public const int TacticiansAccumenSlot = 4;
+    public const int BlessingOfTheCommanderSlot = 5;
+
     public const int FirstStrikeEffectId = 1943;
     public const int FirstStrikeIIEffectId = 1944;
     public const double FirstStrikeSeconds = 15.0;
@@ -33,20 +39,20 @@ public class Emerald : Gem
     {
         switch (node.Slot)
         {
-            case 1:
+            case FirstStrikeSlot:
                 BindFirstStrike(hero, node);
                 return true;
-            case 2:
+            case VanguardsResolveSlot:
                 hero.Stats.ExpertiseRating += node.Value(GemValue.ExpertiseBonus);
                 hero.Stats.Stamina += node.Value(GemValue.StaminaBonus);
                 return true;
-            case 4:
+            case TacticiansAccumenSlot:
                 hero.Stats.BonusExpertise += node.Value(GemValue.ExpertiseBonus);
                 return true;
-            case 5:
+            case BlessingOfTheCommanderSlot:
                 hero.Stats.CooldownReductionPct += node.Value(GemValue.CooldownReduction);
                 return true;
-            case 3:
+            case SentinelsBastionSlot:
                 BindSentinelsBastion(hero);
                 return true;
             default:
@@ -58,16 +64,18 @@ public class Emerald : Gem
 
     public const double SentinelsBastionConsumptionScaler = 0.5;
 
+    public const double SentinelsBastionPeriodSeconds = 60.0;
+
     private bool _bastionBound;
 
     private void BindSentinelsBastion(Hero hero)
     {
         if (_bastionBound) return;
         _bastionBound = true;
-        var abilities = AllNodes.Where(n => n.Slot == 3).ToDictionary(n => n, n => new GemAbility(hero, n.Id, n.Name));
-        var chain = new GridChain(hero, 60.0, (ctx, elapsed) =>
+        var abilities = AllNodes.Where(n => n.Slot == SentinelsBastionSlot).ToDictionary(n => n, n => new GemAbility(hero, n.Id, n.Name));
+        var chain = new GridChain(hero, SentinelsBastionPeriodSeconds, (ctx, elapsed) =>
         {
-            if (NodeInSlot(3) is not { } node) return;
+            if (NodeInSlot(SentinelsBastionSlot) is not { } node) return;
             MaxHealthHeal.Absorb(ctx, hero, node.IsRankTwo ? SentinelsBastionIIEffectId : SentinelsBastionEffectId,
                 node.Value(GemValue.ShieldPercent), node.Value(GemValue.ShieldDuration) - elapsed, SentinelsBastionConsumptionScaler, abilities[node]);
         }, "Sentinel's Bastion", runsAtWindowStart: true);
@@ -90,23 +98,23 @@ public class Emerald : Gem
 
     protected override void BindLater(Hero hero, GemNode node, SimTime now)
     {
-        if (node.Slot == 1) BindFirstStrike(hero, node);
-        if (node.Slot == 3) BindSentinelsBastion(hero);
+        if (node.Slot == FirstStrikeSlot) BindFirstStrike(hero, node);
+        if (node.Slot == SentinelsBastionSlot) BindSentinelsBastion(hero);
     }
 
     protected override void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now)
     {
-        FirstStrike = NodeInSlot(1)?.Grants is { } strike ? hero.Register(strike) : null;
-        var commander = NodeInSlot(5);
-        var old = before.FirstOrDefault(n => n.Slot == 5);
+        FirstStrike = NodeInSlot(FirstStrikeSlot)?.Grants is { } strike ? hero.Register(strike) : null;
+        var commander = NodeInSlot(BlessingOfTheCommanderSlot);
+        var old = before.FirstOrDefault(n => n.Slot == BlessingOfTheCommanderSlot);
         if (old != commander)
             hero.Stats.CooldownReductionPct += (commander?.Value(GemValue.CooldownReduction) ?? 0.0) - (old?.Value(GemValue.CooldownReduction) ?? 0.0);
     }
 
     protected override IEnumerable<StatModifier> StatEffects(GemNode node) => node.Slot switch
     {
-        2 => [StatModifier.Add(StatType.ExpertiseRating, node.Value(GemValue.ExpertiseBonus))],
-        4 => [StatModifier.Add(StatType.Expertise, node.Value(GemValue.ExpertiseBonus))],
+        VanguardsResolveSlot => [StatModifier.Add(StatType.ExpertiseRating, node.Value(GemValue.ExpertiseBonus))],
+        TacticiansAccumenSlot => [StatModifier.Add(StatType.Expertise, node.Value(GemValue.ExpertiseBonus))],
         _ => [],
     };
 }

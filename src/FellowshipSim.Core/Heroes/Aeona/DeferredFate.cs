@@ -68,7 +68,7 @@ public sealed class DeferredFate
     private static double Held(Pool pool)
     {
         var sum = 0.0;
-        foreach (var p in pool.Parts) sum += p.FirstTick + p.PerTick * (p.TicksLeft - 1);
+        foreach (var part in pool.Parts) sum += part.FirstTick + part.PerTick * (part.TicksLeft - 1);
         return sum;
     }
 
@@ -114,10 +114,10 @@ public sealed class DeferredFate
         var amount = 0.0;
         for (var i = pool.Parts.Count - 1; i >= 0; i--)
         {
-            var p = pool.Parts[i];
-            amount += p.FirstTick;
-            p.FirstTick = p.PerTick;
-            if (--p.TicksLeft <= 0) pool.Parts.RemoveAt(i);
+            var part = pool.Parts[i];
+            amount += part.FirstTick;
+            part.FirstTick = part.PerTick;
+            if (--part.TicksLeft <= 0) pool.Parts.RemoveAt(i);
         }
         if (amount > 0)
         {
@@ -140,10 +140,10 @@ public sealed class DeferredFate
         if (held <= 0) return 0.0;
         var taken = Math.Min(amount, held);
         var keep = (held - taken) / held;
-        foreach (var p in pool.Parts)
+        foreach (var part in pool.Parts)
         {
-            p.FirstTick *= keep;
-            p.PerTick *= keep;
+            part.FirstTick *= keep;
+            part.PerTick *= keep;
         }
         if (keep <= 0) pool.Parts.Clear();
         return taken;

@@ -5,6 +5,10 @@ public partial class OwedInBlood : GundeAbility
     public const int BuffEffectId = 3245;
     public const double BuffSeconds = 90.0;
 
+    private const double RoundToNearestOffset = 0.5;
+
+    private readonly record struct RemovedStacks(int Stacks, double Saved, SimTime At);
+
     public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, BuffSeconds, Constants.MaxStacks);
 
     public AuraDef Held { get; private set; } = Buff;
@@ -13,7 +17,7 @@ public partial class OwedInBlood : GundeAbility
 
     public event Action<SimulationContext, EnemyTarget, int>? Spent;
 
-    private (int Stacks, double Saved, SimTime At) _removed;
+    private RemovedStacks _removed;
 
     private double _saved;
 
@@ -30,7 +34,7 @@ public partial class OwedInBlood : GundeAbility
         owner.Auras.OnRemoved += (aura, now) =>
         {
             if (aura.Id != Buff.Id) return;
-            _removed = (aura.Stacks, _saved, now);
+            _removed = new(aura.Stacks, _saved, now);
             _saved = 0.0;
         };
     }
@@ -47,7 +51,7 @@ public partial class OwedInBlood : GundeAbility
 
     internal void LoseStacksOnDeath(SimTime now)
     {
-        var lost = (int)Math.Floor(Gunde.Auras.GetStacks(Buff, now) * StackShareLostOnDeath + 0.5);
+        var lost = (int)Math.Floor(Gunde.Auras.GetStacks(Buff, now) * StackShareLostOnDeath + RoundToNearestOffset);
         if (lost > 0) Gunde.Auras.ConsumeStack(Buff, now, lost);
     }
 

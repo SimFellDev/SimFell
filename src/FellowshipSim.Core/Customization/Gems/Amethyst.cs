@@ -2,6 +2,12 @@ namespace FellowshipSim.Core.Customization.Gems;
 
 public class Amethyst : Gem
 {
+    public const int SealedFateSlot = 1;
+    public const int BerserkersZealSlot = 2;
+    public const int ReapersReprieveSlot = 3;
+    public const int KillerInstinctSlot = 4;
+    public const int BlessingOfTheDeathdealerSlot = 5;
+
     public const double ReapersReprieveSeconds = 1.5;
 
     public const int ReapersReprieveEffectId = 1930;
@@ -29,21 +35,21 @@ public class Amethyst : Gem
     {
         switch (node.Slot)
         {
-            case 1:
+            case SealedFateSlot:
                 BindSealedFate(hero, node);
                 return true;
-            case 2:
+            case BerserkersZealSlot:
                 hero.Stats.CritRating += node.Value(GemValue.CritBonus);
                 hero.Stats.Stamina += node.Value(GemValue.StaminaBonus);
                 return true;
-            case 4:
+            case KillerInstinctSlot:
                 hero.Stats.BonusCritChance += node.Value(GemValue.CritChanceBonus);
                 return true;
-            case 5:
+            case BlessingOfTheDeathdealerSlot:
                 hero.PassiveAuras.Add(AuraDef.Internal(node.Name, 0, 1,
                     StatModifier.More(StatType.CritMultiplier, 1.0 + node.Value(GemValue.CritPowerBonus))));
                 return true;
-            case 3:
+            case ReapersReprieveSlot:
                 BindReapersReprieve(hero);
                 return true;
             default:
@@ -68,7 +74,7 @@ public class Amethyst : Gem
         };
         hero.OnEnemyDefeated += (ctx, _) =>
         {
-            if (NodeInSlot(3) is not { } node) return;
+            if (NodeInSlot(ReapersReprieveSlot) is not { } node) return;
             foreach (var tick in _reprieveTicks) tick.Cancel();
             _reprieveTicks.Clear();
             _reprieveStart = ctx.CurrentTime;
@@ -112,17 +118,17 @@ public class Amethyst : Gem
 
     protected override void BindLater(Hero hero, GemNode node, SimTime now)
     {
-        if (node.Slot == 1) BindSealedFate(hero, node);
-        if (node.Slot == 3) BindReapersReprieve(hero);
+        if (node.Slot == SealedFateSlot) BindSealedFate(hero, node);
+        if (node.Slot == ReapersReprieveSlot) BindReapersReprieve(hero);
     }
 
-    protected override void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now) => SetSealedFate(NodeInSlot(1));
+    protected override void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now) => SetSealedFate(NodeInSlot(SealedFateSlot));
 
     protected override IEnumerable<StatModifier> StatEffects(GemNode node) => node.Slot switch
     {
-        2 => [StatModifier.Add(StatType.CritRating, node.Value(GemValue.CritBonus))],
-        4 => [StatModifier.Add(StatType.CritChance, node.Value(GemValue.CritChanceBonus))],
-        5 => [StatModifier.More(StatType.CritMultiplier, 1.0 + node.Value(GemValue.CritPowerBonus))],
+        BerserkersZealSlot => [StatModifier.Add(StatType.CritRating, node.Value(GemValue.CritBonus))],
+        KillerInstinctSlot => [StatModifier.Add(StatType.CritChance, node.Value(GemValue.CritChanceBonus))],
+        BlessingOfTheDeathdealerSlot => [StatModifier.More(StatType.CritMultiplier, 1.0 + node.Value(GemValue.CritPowerBonus))],
         _ => [],
     };
 }

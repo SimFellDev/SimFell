@@ -16,7 +16,7 @@ public partial class QueensFang : Finisher
         var multiplier = ComboPointMultiplier(points);
         var clones = Mara.Matriarch.KeepCast(this, ctx, multiplier * CastDamageMultiplier, CurrentCast?.CritChance ?? 0.0);
         var own = 1.0;
-        foreach (var m in OwnHitMultipliers) own *= m(ctx);
+        foreach (var hitMultiplier in OwnHitMultipliers) own *= hitMultiplier(ctx);
         DealDamage(ctx, target, damageMultiplier: multiplier * own);
         Mara.Matriarch.Imitate(ctx, 1, (c, _) =>
         {

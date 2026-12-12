@@ -2,6 +2,12 @@ namespace FellowshipSim.Core.Customization.Gems;
 
 public class Topaz : Gem
 {
+    public const int AdrenalineRushSlot = 1;
+    public const int ThiefsAlacritySlot = 2;
+    public const int RoguesResurgenceSlot = 3;
+    public const int FelineGraceSlot = 4;
+    public const int BlessingOfTheVirtuosoSlot = 5;
+
     public const double AdrenalineRushSeconds = 10.0;
 
     public const int RoguesResurgenceEffectId = 1966;
@@ -33,21 +39,21 @@ public class Topaz : Gem
     {
         switch (node.Slot)
         {
-            case 1:
+            case AdrenalineRushSlot:
                 BindAdrenalineRush(hero, node);
                 return true;
-            case 4:
+            case FelineGraceSlot:
                 hero.Stats.BonusHaste += node.Value(GemValue.HasteBonus);
                 return true;
-            case 2:
+            case ThiefsAlacritySlot:
                 hero.Stats.HasteRating += node.Value(GemValue.HasteBonus);
                 hero.Stats.Stamina += node.Value(GemValue.StaminaBonus);
                 return true;
-            case 5:
+            case BlessingOfTheVirtuosoSlot:
                 hero.PassiveAuras.Add(node.Grants!);
                 BindVirtuoso(hero, node);
                 return true;
-            case 3:
+            case RoguesResurgenceSlot:
                 BindRogues(hero);
                 return true;
             default:
@@ -65,7 +71,7 @@ public class Topaz : Gem
         _roguesBound = true;
         hero.OnHealthChanged += (before, ctx) =>
         {
-            if (hero.FollowsLog || NodeInSlot(3) is not { } node) return;
+            if (hero.FollowsLog || NodeInSlot(RoguesResurgenceSlot) is not { } node) return;
             var health = ctx.HeroMember.Health;
             if (health.IsDead || health.Current >= before || health.Current / health.Max >= node.Value(GemValue.HealthThreshold)) return;
             var now = ctx.CurrentTime;
@@ -77,9 +83,9 @@ public class Topaz : Gem
 
     protected override void BindLater(Hero hero, GemNode node, SimTime now)
     {
-        if (node.Slot == 1) BindAdrenalineRush(hero, node);
-        if (node.Slot == 3) BindRogues(hero);
-        if (node.Slot == 5) BindVirtuoso(hero, node);
+        if (node.Slot == AdrenalineRushSlot) BindAdrenalineRush(hero, node);
+        if (node.Slot == RoguesResurgenceSlot) BindRogues(hero);
+        if (node.Slot == BlessingOfTheVirtuosoSlot) BindVirtuoso(hero, node);
     }
 
     private AuraDef? _rush, _essence;
@@ -119,22 +125,22 @@ public class Topaz : Gem
 
     private void SetRanks()
     {
-        _rush = NodeInSlot(1)?.Grants;
-        _rushThreshold = NodeInSlot(1)?.Value(GemValue.HealthThreshold) ?? 0.0;
-        _essence = NodeInSlot(5)?.Grants;
+        _rush = NodeInSlot(AdrenalineRushSlot)?.Grants;
+        _rushThreshold = NodeInSlot(AdrenalineRushSlot)?.Value(GemValue.HealthThreshold) ?? 0.0;
+        _essence = NodeInSlot(BlessingOfTheVirtuosoSlot)?.Grants;
     }
 
     protected override void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now)
     {
         SetRanks();
-        if (now is { } time && _essence != null && before.All(n => n.Slot != 5) && !hero.Auras.HasAura(hero.SpiritOfHeroismAura, time))
+        if (now is { } time && _essence != null && before.All(n => n.Slot != BlessingOfTheVirtuosoSlot) && !hero.Auras.HasAura(hero.SpiritOfHeroismAura, time))
             hero.Auras.Apply(_essence, time);
     }
 
     protected override IEnumerable<StatModifier> StatEffects(GemNode node) => node.Slot switch
     {
-        2 => [StatModifier.Add(StatType.HasteRating, node.Value(GemValue.HasteBonus))],
-        4 => [StatModifier.Add(StatType.Haste, node.Value(GemValue.HasteBonus))],
+        ThiefsAlacritySlot => [StatModifier.Add(StatType.HasteRating, node.Value(GemValue.HasteBonus))],
+        FelineGraceSlot => [StatModifier.Add(StatType.Haste, node.Value(GemValue.HasteBonus))],
         _ => [],
     };
 }

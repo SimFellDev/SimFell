@@ -176,10 +176,10 @@ public sealed partial class Xavian : Hero
 
     protected override void OnFightBegins(SimulationContext ctx)
     {
-        void Tick(SimulationContext c)
+        void Tick(SimulationContext tickContext)
         {
-            GainMana(ManaPerSecond(c) * HeroManaRegenTickTime, c);
-            c.Schedule(SimTime.FromSeconds(HeroManaRegenTickTime), Tick, "Mana regeneration");
+            GainMana(ManaPerSecond(tickContext) * HeroManaRegenTickTime, tickContext);
+            tickContext.Schedule(SimTime.FromSeconds(HeroManaRegenTickTime), Tick, "Mana regeneration");
         }
         ctx.Schedule(SimTime.FromSeconds(HeroManaRegenTickTime), Tick, "Mana regeneration");
     }

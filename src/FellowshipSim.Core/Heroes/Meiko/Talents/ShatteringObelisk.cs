@@ -6,6 +6,7 @@ public partial class ShatteringObelisk : Talent
 {
     public const string ProcKey = "shattering_obelisk";
     public const int PulseEffectId = 2261;
+    public const int MaxPulses = 2;
 
     public static int PulseLogId => LogIds.Effect(PulseEffectId);
 
@@ -35,7 +36,7 @@ public partial class ShatteringObelisk : Talent
         {
             gathered += Constants.IncomingDamageToDamagePercentageOfDamageTaken * taken;
             var share = bulwark.SiblingHealth / bulwark.SiblingMaxHealth;
-            if (pulses < 2 && share > 0 && share <= 1 - (pulses + 1) * Constants.IncomingDamageToDamageHealthThresholdDifference)
+            if (pulses < MaxPulses && share > 0 && share <= 1 - (pulses + 1) * Constants.IncomingDamageToDamageHealthThresholdDifference)
             {
                 pulses++;
                 Pulse(hero, ctx, gathered);

@@ -37,7 +37,7 @@ public partial class HeartBloom : SylvieAbility
         get
         {
             var sum = 0.0;
-            foreach (var b in _blooms) sum += b.Stored;
+            foreach (var bloom in _blooms) sum += bloom.Stored;
             return sum;
         }
     }

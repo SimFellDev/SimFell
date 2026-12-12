@@ -48,12 +48,12 @@ public partial class Shroomsplosion : SylvieAbility
         Owner.Auras.Remove(Mature, ctx.CurrentTime);
         for (var i = 0; i < shrooms; i++)
         {
-            void Explode(SimulationContext c)
+            void Explode(SimulationContext explodeContext)
             {
-                var at = target is { IsSleeping: false } && c.ActiveEnemies.Contains(target) ? target : c.ActiveEnemies.Count > 0 ? c.ActiveEnemies[0] : null;
+                var at = target is { IsSleeping: false } && explodeContext.ActiveEnemies.Contains(target) ? target : explodeContext.ActiveEnemies.Count > 0 ? explodeContext.ActiveEnemies[0] : null;
                 if (at == null) return;
-                DealAoeDamage(c, c.ActiveEnemies.Count > 0 ? c.ActiveEnemies : [at]);
-                Exploded?.Invoke(c, at);
+                DealAoeDamage(explodeContext, explodeContext.ActiveEnemies.Count > 0 ? explodeContext.ActiveEnemies : [at]);
+                Exploded?.Invoke(explodeContext, at);
             }
             if (i == 0) Explode(ctx);
             else ctx.Schedule(SimTime.FromSeconds(i * Constants.SendOutDelayBetweenMinion), Explode, AbilityName);

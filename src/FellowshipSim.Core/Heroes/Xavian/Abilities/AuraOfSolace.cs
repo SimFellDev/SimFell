@@ -36,11 +36,11 @@ public partial class AuraOfSolace : XavianAbility
         Xavian.Auras.Apply(Buff, now);
         if (Xavian.PulsesFollowLog) return;
 
-        void Chain(SimulationContext c)
+        void Chain(SimulationContext chainContext)
         {
-            if (aura != _aura || !IsActive(c.CurrentTime)) return;
-            Pulse(c);
-            c.Schedule(SimTime.FromSeconds(PulseSeconds), Chain, AbilityName);
+            if (aura != _aura || !IsActive(chainContext.CurrentTime)) return;
+            Pulse(chainContext);
+            chainContext.Schedule(SimTime.FromSeconds(PulseSeconds), Chain, AbilityName);
         }
         ctx.Schedule(SimTime.FromSeconds(PulseSeconds), Chain, AbilityName);
     }

@@ -9,7 +9,7 @@ public sealed record PullJoin(string Pull, double? OffsetMs = null, double? Offs
     {
         { Triggers: > 1 } => "pull_with has one trigger at most (offset_ms, offset_pct, after_deaths, after_deaths_total)",
         { OffsetMs: { } ms } when !(ms >= 0) => "offset_ms is 0 or more",
-        { OffsetPct: { } pct } when !(pct > 0 && pct < 100) => "offset_pct is more than 0 and less than 100",
+        { OffsetPct: { } pct } when !(pct > 0 && pct < Percentage.PerFraction) => "offset_pct is more than 0 and less than 100",
         { AfterDeaths: { } deaths } when deaths.Problem() is { } problem => $"after_deaths: {problem}",
         { AfterDeathsTotal: { } deaths } when deaths.Problem() is { } problem => $"after_deaths_total: {problem}",
         _ => null,

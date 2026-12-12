@@ -3,6 +3,7 @@ namespace FellowshipSim.Core.Customization.Aspects;
 public partial class VisionsOfGrandeur : Aspect
 {
     public const double SpiritPointsPer30sOfCooldown = 2.5;
+    public const double CooldownSecondsPerSpiritPointRate = 30.0;
 
     public override int Id => AspectId;
     public override string Name => AspectName;
@@ -14,7 +15,7 @@ public partial class VisionsOfGrandeur : Aspect
         {
             if (ability == hero.WeaponAbility && hero.SimContext is { } ctx)
             {
-                hero.GainResource(Hero.SpiritPoints, SpiritPointsPer30sOfCooldown * ability.Cooldown.TotalSeconds / 30.0, ctx);
+                hero.GainResource(Hero.SpiritPoints, SpiritPointsPer30sOfCooldown * ability.Cooldown.TotalSeconds / CooldownSecondsPerSpiritPointRate, ctx);
             }
         };
         hero.OnCastCompleted += (ability, _, now) =>

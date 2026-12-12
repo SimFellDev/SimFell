@@ -53,16 +53,16 @@ public partial class ShiningHalo : XavianAbility
         Pulse(ctx);
         Xavian.RaiseOffensiveAbilityUsed(ctx, this);
 
-        void Next(SimulationContext c)
+        void Next(SimulationContext haloContext)
         {
             if (halo != _halo) return;
-            if (c.CurrentTime > _endsAt)
+            if (haloContext.CurrentTime > _endsAt)
             {
-                c.Player.Auras.Remove(Buff, c.CurrentTime);
+                haloContext.Player.Auras.Remove(Buff, haloContext.CurrentTime);
                 return;
             }
-            Pulse(c);
-            c.Schedule(SimTime.FromSeconds(Constants.AoePeriod), Next, AbilityName);
+            Pulse(haloContext);
+            haloContext.Schedule(SimTime.FromSeconds(Constants.AoePeriod), Next, AbilityName);
         }
         ctx.Schedule(SimTime.FromSeconds(Constants.AoePeriod), Next, AbilityName);
     }

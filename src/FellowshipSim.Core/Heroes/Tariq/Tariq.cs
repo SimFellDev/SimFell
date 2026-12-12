@@ -57,10 +57,10 @@ public sealed partial class Tariq : Hero
     {
         if (FuryPerSecond <= 0) return;
         var period = SimTime.FromSeconds(Bloodline.Constants.PassiveResourceGenerationPeriod);
-        void Regen(SimulationContext c)
+        void Regen(SimulationContext tickContext)
         {
-            if (c.ActiveEnemies.Count > 0) GainFury(FuryPerSecond, c);
-            c.Schedule(period, Regen, Bloodline.TalentName);
+            if (tickContext.ActiveEnemies.Count > 0) GainFury(FuryPerSecond, tickContext);
+            tickContext.Schedule(period, Regen, Bloodline.TalentName);
         }
         ctx.Schedule(period, Regen, Bloodline.TalentName);
     }

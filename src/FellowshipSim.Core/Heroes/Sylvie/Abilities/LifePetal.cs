@@ -46,8 +46,8 @@ public partial class LifePetal : SylvieAbility
 
     public static double Wane(double elapsedSeconds)
     {
-        var t = Math.Clamp(elapsedSeconds / Constants.LifeTime, LeastElapsedShare, 1.0);
-        return 1.0 + (Constants.LowestPossibleHealScale - 1.0) * t;
+        var elapsedShare = Math.Clamp(elapsedSeconds / Constants.LifeTime, LeastElapsedShare, 1.0);
+        return 1.0 + (Constants.LowestPossibleHealScale - 1.0) * elapsedShare;
     }
 
     private void Tick(SimulationContext ctx, SimTime sprouted, double power)

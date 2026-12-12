@@ -36,14 +36,14 @@ public class Hemorrhage : MaraDot
     private double ApplicationPeriodScaler()
     {
         var scaler = ListenerPeriodScaler();
-        foreach (var m in AbilityPeriodMultipliers) scaler *= m;
+        foreach (var periodMultiplier in AbilityPeriodMultipliers) scaler *= periodMultiplier;
         return scaler;
     }
 
     private double ListenerPeriodScaler()
     {
         var scaler = 1.0;
-        foreach (var m in ApplicationPeriodMultipliers) scaler *= m;
+        foreach (var periodMultiplier in ApplicationPeriodMultipliers) scaler *= periodMultiplier;
         return scaler;
     }
 

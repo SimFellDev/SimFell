@@ -24,17 +24,17 @@ public partial class Erasure : Talent
 
     public static double FreshTick(double added)
     {
-        double d = TalentDuration, p = Constants.TickInterval;
-        return added / (Math.Floor(d / p) + d % p / p);
+        double duration = TalentDuration, tickInterval = Constants.TickInterval;
+        return added / (Math.Floor(duration / tickInterval) + duration % tickInterval / tickInterval);
     }
 
     public static double RefreshedTick(double perTick, double added, double secondsLeft, double periodLeft, double periodElapsed)
     {
-        double d = TalentDuration, p = Constants.TickInterval;
-        var x = Math.Clamp(secondsLeft - periodLeft, 0.0, MostSecondsLeft);
-        var share = secondsLeft >= periodLeft ? x % p / p : (periodElapsed + secondsLeft) / p;
-        var ticksLeft = Math.Ceiling(x / p) + share + (share == 0 ? 1 : 0);
-        return (ticksLeft * perTick + added) / (Math.Floor(d / p) + (d - periodLeft) % p / p);
+        double duration = TalentDuration, tickInterval = Constants.TickInterval;
+        var secondsAfterPeriod = Math.Clamp(secondsLeft - periodLeft, 0.0, MostSecondsLeft);
+        var share = secondsLeft >= periodLeft ? secondsAfterPeriod % tickInterval / tickInterval : (periodElapsed + secondsLeft) / tickInterval;
+        var ticksLeft = Math.Ceiling(secondsAfterPeriod / tickInterval) + share + (share == 0 ? 1 : 0);
+        return (ticksLeft * perTick + added) / (Math.Floor(duration / tickInterval) + (duration - periodLeft) % tickInterval / tickInterval);
     }
 
     public override void Bind(Hero hero)

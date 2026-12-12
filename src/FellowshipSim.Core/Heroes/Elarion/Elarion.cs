@@ -107,7 +107,7 @@ public sealed partial class Elarion : Hero
     public double FocusCostMultiplier(SimTime now)
     {
         var multiplier = 1.0;
-        foreach (var m in FocusCostMultipliers) multiplier *= m(now);
+        foreach (var costMultiplier in FocusCostMultipliers) multiplier *= costMultiplier(now);
         return multiplier;
     }
 
@@ -127,10 +127,10 @@ public sealed partial class Elarion : Hero
     {
         _focusRegeneratedAt = ctx.CurrentTime;
         _focusRate = FocusRate(ctx.CurrentTime);
-        void Tick(SimulationContext c)
+        void Tick(SimulationContext tickContext)
         {
-            RegenerateFocus(c.CurrentTime);
-            c.Schedule(SimTime.FromSeconds(FocusTickSeconds), Tick, "Focus regeneration");
+            RegenerateFocus(tickContext.CurrentTime);
+            tickContext.Schedule(SimTime.FromSeconds(FocusTickSeconds), Tick, "Focus regeneration");
         }
         ctx.Schedule(SimTime.FromSeconds(FocusTickSeconds), Tick, "Focus regeneration");
     }

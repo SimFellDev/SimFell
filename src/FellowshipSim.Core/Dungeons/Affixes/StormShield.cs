@@ -13,7 +13,7 @@ public sealed partial class StormShield : DungeonAffix
 
     internal override void Begin(AffixRun run)
     {
-        void Bolt(SimulationContext c) => run.Hero.Auras.Apply(StormsFury, c.CurrentTime);
+        void Bolt(SimulationContext ctx) => run.Hero.Auras.Apply(StormsFury, ctx.CurrentTime);
         _ = new ModifierTimer(run, Constants.SpawnPeriodMin, Constants.SpawnPeriodMax, paused: false, c =>
         {
             run.Hero.Auras.Apply(Shield, c.CurrentTime);

@@ -25,7 +25,7 @@ public partial class GlacialBlast : RimeAbility
         TargetedOffensive = true;
     }
 
-    protected bool GlacialAssaultReady => Rime.GlacialAssaultStacks >= 4;
+    protected bool GlacialAssaultReady => Rime.GlacialAssaultStacks >= GlacialAssault.Constants.InstantAndBonusDamageMaxStacks;
 
     public override SimTime GetAdjustedCastTime(SimTime now = default)
     {

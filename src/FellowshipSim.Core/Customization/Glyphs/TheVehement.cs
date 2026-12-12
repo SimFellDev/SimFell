@@ -8,6 +8,8 @@ public partial class TheVehement : Glyph
 
     public const double MarkSeconds = 3.0;
 
+    private readonly record struct CastMark(SimulationContext? Fight, SimTime Time);
+
     public override int Id => GlyphId;
     public override string Name => GlyphName;
 
@@ -19,13 +21,13 @@ public partial class TheVehement : Glyph
         var damageId = LogIds.Effect(DamageEffectId);
         const string damageName = DamageName;
         var basicIds = hero.Abilities.Where(a => a.Category == AbilityCategory.Basic).Select(a => a.DamageLogId).ToHashSet();
-        var marks = new Dictionary<int, Queue<(SimulationContext? Fight, SimTime Time)>>();
+        var marks = new Dictionary<int, Queue<CastMark>>();
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability.Category != AbilityCategory.Basic) return;
             var id = cast.Ability.DamageLogId;
             if (!marks.TryGetValue(id, out var queue)) marks[id] = queue = new();
-            queue.Enqueue((cast.SimContext, cast.Time));
+            queue.Enqueue(new(cast.SimContext, cast.Time));
         };
         hero.OnDamageDealt += (in dmg) =>
         {
@@ -50,7 +52,7 @@ public partial class TheVehement : Glyph
         };
     }
 
-    private static bool TakeMark(Queue<(SimulationContext? Fight, SimTime Time)> queue, SimulationContext fight, SimTime now)
+    private static bool TakeMark(Queue<CastMark> queue, SimulationContext fight, SimTime now)
     {
         while (queue.TryDequeue(out var mark))
         {

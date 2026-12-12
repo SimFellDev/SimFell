@@ -26,9 +26,9 @@ public partial class IceBlitz : RimeAbility
     public override void Connect()
     {
         var swallows = new FrostSwallows?[] { Rime.GetAbility<FrostSwallows>(), Rime.GetAbility<FlightOfTheNavir>()?.Swallows };
-        foreach (var s in swallows.OfType<FrostSwallows>())
+        foreach (var frostSwallows in swallows.OfType<FrostSwallows>())
         {
-            s.Hit += (in _) => Rime.Auras.Extend(Buff, SimTime.FromSeconds(ExtensionPerSwallowSeconds));
+            frostSwallows.Hit += (in _) => Rime.Auras.Extend(Buff, SimTime.FromSeconds(ExtensionPerSwallowSeconds));
         }
     }
 }

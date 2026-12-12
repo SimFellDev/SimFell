@@ -174,10 +174,10 @@ public sealed partial class Helena : Hero
         OnDamageTaken += (taken, _, ctx) =>
         {
             if (taken.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry) return;
-            var r = BaseReduction(_toughnessTier);
+            var reduction = BaseReduction(_toughnessTier);
             var damage = taken.Amount + taken.Absorbed;
-            if (r <= 0 || damage <= 0) return;
-            var prevented = damage * r / (1.0 - r);
+            if (reduction <= 0 || damage <= 0) return;
+            var prevented = damage * reduction / (1.0 - reduction);
             ToughnessReduced?.Invoke(prevented, ctx);
             if (taken.Outcome == IncomingHitOutcome.Block || ToughnessLossProtected(ctx.CurrentTime)) return;
             LoseToughness(prevented, ctx);

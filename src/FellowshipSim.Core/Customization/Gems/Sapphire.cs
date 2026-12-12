@@ -2,6 +2,12 @@ namespace FellowshipSim.Core.Customization.Gems;
 
 public class Sapphire : Gem
 {
+    public const int AncestralSurgeSlot = 1;
+    public const int MysticsIntuitionSlot = 2;
+    public const int ResonatingSoulSlot = 3;
+    public const int OraclesForesightSlot = 4;
+    public const int BlessingOfTheProphetSlot = 5;
+
     public const int AncestralSurgeEffectId = 1919;
     public const int AncestralSurgeIIEffectId = 1920;
 
@@ -55,23 +61,23 @@ public class Sapphire : Gem
     {
         switch (node.Slot)
         {
-            case 1:
+            case AncestralSurgeSlot:
                 hero.AddMaxSpiritPoints(node.Value(GemValue.SpiritPointsBonus));
                 hero.SpiritOfHeroismAuras.Add(hero.Register(node.Grants!));
                 return true;
-            case 2:
+            case MysticsIntuitionSlot:
                 hero.Stats.SpiritRating += node.Value(GemValue.SpiritBonus);
                 hero.Stats.Stamina += node.Value(GemValue.StaminaBonus);
                 return true;
-            case 4:
+            case OraclesForesightSlot:
                 hero.Stats.BonusSpirit += node.Value(GemValue.SpiritBonus);
                 return true;
-            case 5:
+            case BlessingOfTheProphetSlot:
                 hero.SpiritAbilityCostReduction += node.Value(GemValue.CostReduction);
                 HeroismDurationBonus = node.Value(GemValue.DurationBonus);
                 hero.SpiritOfHeroismDurationBonus += HeroismDurationBonus;
                 return true;
-            case 3:
+            case ResonatingSoulSlot:
                 BindResonatingSoul(hero);
                 return true;
             default:
@@ -96,26 +102,26 @@ public class Sapphire : Gem
     }
 
     private double ReplayFactor(PartyMember member) =>
-        NodeInSlot(3) is { } node ? ResonatingSoulMultiplier(node, member.Health.Share) : 1.0;
+        NodeInSlot(ResonatingSoulSlot) is { } node ? ResonatingSoulMultiplier(node, member.Health.Share) : 1.0;
 
     private AuraDef? _resonatingAura;
 
     private void UpdateResonatingSoul(Hero hero, SimulationContext ctx)
     {
         if (_resonatingAura != null) hero.Auras.Remove(_resonatingAura, ctx.CurrentTime);
-        _resonatingAura = NodeInSlot(3) is { } node ? ResonatingSoulAura(node, ctx.HeroMember.Health.Share) : null;
+        _resonatingAura = NodeInSlot(ResonatingSoulSlot) is { } node ? ResonatingSoulAura(node, ctx.HeroMember.Health.Share) : null;
         if (_resonatingAura != null) hero.Auras.Apply(_resonatingAura, ctx.CurrentTime);
     }
 
     protected override void BindLater(Hero hero, GemNode node, SimTime now)
     {
-        if (node.Slot == 3) BindResonatingSoul(hero);
+        if (node.Slot == ResonatingSoulSlot) BindResonatingSoul(hero);
     }
 
     protected override void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now)
     {
-        var oldSurge = before.FirstOrDefault(n => n.Slot == 1);
-        var surge = NodeInSlot(1);
+        var oldSurge = before.FirstOrDefault(n => n.Slot == AncestralSurgeSlot);
+        var surge = NodeInSlot(AncestralSurgeSlot);
         if (oldSurge != surge)
         {
             if (oldSurge != null)
@@ -130,8 +136,8 @@ public class Sapphire : Gem
             }
         }
         if (now != null && _resonatingBound && !hero.FollowsLog && hero.SimContext is { } ctx) UpdateResonatingSoul(hero, ctx);
-        var oldProphet = before.FirstOrDefault(n => n.Slot == 5);
-        var prophet = NodeInSlot(5);
+        var oldProphet = before.FirstOrDefault(n => n.Slot == BlessingOfTheProphetSlot);
+        var prophet = NodeInSlot(BlessingOfTheProphetSlot);
         if (oldProphet != prophet)
         {
             if (oldProphet != null)
@@ -151,8 +157,8 @@ public class Sapphire : Gem
 
     protected override IEnumerable<StatModifier> StatEffects(GemNode node) => node.Slot switch
     {
-        2 => [StatModifier.Add(StatType.SpiritRating, node.Value(GemValue.SpiritBonus))],
-        4 => [StatModifier.Add(StatType.Spirit, node.Value(GemValue.SpiritBonus))],
+        MysticsIntuitionSlot => [StatModifier.Add(StatType.SpiritRating, node.Value(GemValue.SpiritBonus))],
+        OraclesForesightSlot => [StatModifier.Add(StatType.Spirit, node.Value(GemValue.SpiritBonus))],
         _ => [],
     };
 }

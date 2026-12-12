@@ -2,6 +2,12 @@ namespace FellowshipSim.Core.Customization.Gems;
 
 public class Ruby : Gem
 {
+    public const int MightOfTheMinotaurSlot = 1;
+    public const int ChampionsHeartSlot = 2;
+    public const int UnyieldingVitalitySlot = 3;
+    public const int TitansBloodSlot = 4;
+    public const int BlessingOfTheConquerorSlot = 5;
+
     public const double UnyieldingVitalitySeconds = 2.0;
 
     public const int UnyieldingVitalityEffectId = 1932;
@@ -34,7 +40,7 @@ public class Ruby : Gem
     ];
 
     public static readonly IReadOnlyList<AuraDef> SituationalNodeAuras =
-        AllNodes.Where(n => n.Slot is 1 or 5).Select(n => n.Grants!).ToArray();
+        AllNodes.Where(n => n.Slot is MightOfTheMinotaurSlot or BlessingOfTheConquerorSlot).Select(n => n.Grants!).ToArray();
 
     public override GemColor Color => GemColor.Ruby;
     protected override IReadOnlyList<GemNode> NodeTable => AllNodes;
@@ -43,22 +49,22 @@ public class Ruby : Gem
     {
         switch (node.Slot)
         {
-            case 1:
+            case MightOfTheMinotaurSlot:
                 hero.SituationalAuras.Add(node.Grants!);
                 BindMight(hero);
                 return true;
-            case 3:
+            case UnyieldingVitalitySlot:
                 BindUnyielding(hero);
                 return true;
-            case 5:
+            case BlessingOfTheConquerorSlot:
                 hero.SituationalAuras.Add(node.Grants!);
                 hero.BossAuras.Add(node.Grants!);
                 return true;
-            case 2:
+            case ChampionsHeartSlot:
                 hero.Stats.PrimaryStat += node.Value(GemValue.PrimaryStatBonus);
                 hero.Stats.Stamina += node.Value(GemValue.StaminaBonus);
                 return true;
-            case 4:
+            case TitansBloodSlot:
                 hero.Stats.StaminaMultiplier *= 1.0 + node.Value(GemValue.StaminaIncrease);
                 return true;
             default:
@@ -75,7 +81,7 @@ public class Ruby : Gem
         hero.OnHealthChanged += (before, ctx) =>
         {
             if (hero.FollowsLog) return;
-            if (NodeInSlot(1) is not { Grants: { } aura } node || !hero.SituationalAuras.Contains(aura)) return;
+            if (NodeInSlot(MightOfTheMinotaurSlot) is not { Grants: { } aura } node || !hero.SituationalAuras.Contains(aura)) return;
             var health = ctx.HeroMember.Health;
             if (health.Max <= 0) return;
             var threshold = node.Value(GemValue.HealthThreshold);
@@ -92,7 +98,7 @@ public class Ruby : Gem
         _unyieldingBound = true;
         var chain = new GridChain(hero, UnyieldingVitalitySeconds, (ctx, _) =>
         {
-            if (NodeInSlot(3) is { } node) MaxHealthHeal.Instant(ctx, hero, node.Value(GemValue.HealPercent), notReflectable: true);
+            if (NodeInSlot(UnyieldingVitalitySlot) is { } node) MaxHealthHeal.Instant(ctx, hero, node.Value(GemValue.HealPercent), notReflectable: true);
         }, "Unyielding Vitality", runsAtWindowStart: false);
         hero.OnHealthChanged += (_, ctx) =>
         {
@@ -103,13 +109,13 @@ public class Ruby : Gem
 
     protected override void BindLater(Hero hero, GemNode node, SimTime now)
     {
-        if (node.Slot == 1) BindMight(hero);
-        if (node.Slot == 3) BindUnyielding(hero);
+        if (node.Slot == MightOfTheMinotaurSlot) BindMight(hero);
+        if (node.Slot == UnyieldingVitalitySlot) BindUnyielding(hero);
     }
 
     protected override void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now)
     {
-        foreach (var slot in new[] { 1, 5 })
+        foreach (var slot in new[] { MightOfTheMinotaurSlot, BlessingOfTheConquerorSlot })
         {
             var old = before.FirstOrDefault(n => n.Slot == slot)?.Grants;
             var next = NodeInSlot(slot)?.Grants;
@@ -117,31 +123,31 @@ public class Ruby : Gem
             if (old != null)
             {
                 hero.SituationalAuras.Remove(old);
-                if (slot == 5) hero.BossAuras.Remove(old);
+                if (slot == BlessingOfTheConquerorSlot) hero.BossAuras.Remove(old);
             }
             if (next != null)
             {
                 hero.SituationalAuras.Add(next);
-                if (slot == 5) hero.BossAuras.Add(next);
+                if (slot == BlessingOfTheConquerorSlot) hero.BossAuras.Add(next);
             }
             if (now is not { } time || old != null || next == null) continue;
-            if (slot == 1 && (hero.FollowsLog || hero.SimContext?.HeroMember.Health is not { } health || health.Max <= 0
-                    || health.Current / health.Max > NodeInSlot(1)!.Value(GemValue.HealthThreshold)))
+            if (slot == MightOfTheMinotaurSlot && (hero.FollowsLog || hero.SimContext?.HeroMember.Health is not { } health || health.Max <= 0
+                    || health.Current / health.Max > NodeInSlot(MightOfTheMinotaurSlot)!.Value(GemValue.HealthThreshold)))
                 hero.Auras.Apply(hero.Register(next), time);
         }
     }
 
     protected override IEnumerable<StatModifier> StatEffects(GemNode node) => node.Slot switch
     {
-        2 => [StatModifier.Add(StatType.PrimaryAttribute, node.Value(GemValue.PrimaryStatBonus)), .. ChampionsHeartStamina(node)],
-        4 => [StatModifier.More(StatType.Stamina, 1.0 + node.Value(GemValue.StaminaIncrease))],
+        ChampionsHeartSlot => [StatModifier.Add(StatType.PrimaryAttribute, node.Value(GemValue.PrimaryStatBonus)), .. ChampionsHeartStamina(node)],
+        TitansBloodSlot => [StatModifier.More(StatType.Stamina, 1.0 + node.Value(GemValue.StaminaIncrease))],
         _ => [],
     };
 
     private IEnumerable<StatModifier> ChampionsHeartStamina(GemNode node)
     {
         if (BoundHero is not { } hero) yield break;
-        var without = hero.Stats.Stamina - (BaseNodeInSlot(2)?.Value(GemValue.StaminaBonus) ?? 0.0);
+        var without = hero.Stats.Stamina - (BaseNodeInSlot(ChampionsHeartSlot)?.Value(GemValue.StaminaBonus) ?? 0.0);
         if (without > 0) yield return StatModifier.More(StatType.Stamina, (without + node.Value(GemValue.StaminaBonus)) / without);
     }
 }

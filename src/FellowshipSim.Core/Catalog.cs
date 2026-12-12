@@ -9,6 +9,20 @@ namespace FellowshipSim.Core;
 
 public static partial class Catalog
 {
+    private readonly record struct TalentClass(Type Type, Func<Talent> New);
+
+    private readonly record struct AugmentationClass(int Id, Type Type, Func<int, Augmentation> New);
+
+    private readonly record struct GlyphClass(int Id, string Name, Type Type, Func<int, Glyph> New);
+
+    private readonly record struct WeaponClass(int Id, Type Type, Func<Weapon> New);
+
+    private readonly record struct RelicPassiveClass(int Id, Type Type, Func<RelicPassive> New);
+
+    private readonly record struct LegendaryClass(string Hero, Type Type, Func<Legendary> New, IReadOnlyList<int> ItemIds);
+
+    private readonly record struct LegendaryKey(string Hero, int ItemId);
+
     public static IReadOnlyDictionary<string, Type> Heroes { get; } = HeroClasses.ToDictionary(h => h.Name, h => h.Type, StringComparer.OrdinalIgnoreCase);
 
     public static bool HasHero(string name) => Heroes.ContainsKey(name);
@@ -22,7 +36,7 @@ public static partial class Catalog
 
     private static Dictionary<int, Func<Talent>> TalentsByIdOf()
     {
-        var byId = new Dictionary<int, (Type Type, Func<Talent> New)>();
+        var byId = new Dictionary<int, TalentClass>();
         foreach (var create in TalentConstructors)
         {
             var talent = create();
@@ -31,18 +45,18 @@ public static partial class Catalog
             {
                 throw new InvalidOperationException($"{talent.GetType().Name} and {other.Type.Name} share the talent ID {talent.Id}.");
             }
-            byId[talent.Id] = (talent.GetType(), create);
+            byId[talent.Id] = new(talent.GetType(), create);
         }
         return byId.ToDictionary(e => e.Key, e => e.Value.New);
     }
 
     public static Talent? CreateTalent(int id) => TalentsById.TryGetValue(id, out var create) ? create() : null;
 
-    private static readonly (int Id, Type Type, Func<int, Augmentation> New)[] AugmentationClasses = AugmentationClassesOf();
+    private static readonly AugmentationClass[] AugmentationClasses = AugmentationClassesOf();
 
-    private static (int Id, Type Type, Func<int, Augmentation> New)[] AugmentationClassesOf()
+    private static AugmentationClass[] AugmentationClassesOf()
     {
-        var classes = new List<(int Id, Type Type, Func<int, Augmentation> New)>();
+        var classes = new List<AugmentationClass>();
         foreach (var create in AugmentationConstructors)
         {
             var augmentation = create(1);
@@ -51,7 +65,7 @@ public static partial class Catalog
             {
                 throw new InvalidOperationException($"{augmentation.GetType().Name} and {other.Name} share the augmentation ID {augmentation.Id}.");
             }
-            classes.Add((augmentation.Id, augmentation.GetType(), create));
+            classes.Add(new(augmentation.Id, augmentation.GetType(), create));
         }
         return [.. classes];
     }
@@ -60,11 +74,11 @@ public static partial class Catalog
 
     public static Augmentation? CreateAugmentation(int id, int rank) => AugmentationsById.TryGetValue(id, out var create) ? create(rank) : null;
 
-    private static readonly (int Id, string Name, Type Type, Func<int, Glyph> New)[] GlyphClasses = GlyphClassesOf();
+    private static readonly GlyphClass[] GlyphClasses = GlyphClassesOf();
 
-    private static (int Id, string Name, Type Type, Func<int, Glyph> New)[] GlyphClassesOf()
+    private static GlyphClass[] GlyphClassesOf()
     {
-        var classes = new List<(int Id, string Name, Type Type, Func<int, Glyph> New)>();
+        var classes = new List<GlyphClass>();
         foreach (var create in GlyphConstructors)
         {
             var glyph = create(1);
@@ -73,7 +87,7 @@ public static partial class Catalog
             {
                 throw new InvalidOperationException($"{glyph.GetType().Name} and {other.Name} share the glyph ID {glyph.Id}.");
             }
-            classes.Add((glyph.Id, glyph.Name, glyph.GetType(), create));
+            classes.Add(new(glyph.Id, glyph.Name, glyph.GetType(), create));
         }
         return [.. classes];
     }
@@ -84,11 +98,11 @@ public static partial class Catalog
 
     public static Glyph? CreateGlyph(int id, int rank) => GlyphsById.TryGetValue(id, out var create) ? create(rank) : null;
 
-    private static readonly (int Id, Type Type, Func<Weapon> New)[] WeaponClasses = WeaponClassesOf();
+    private static readonly WeaponClass[] WeaponClasses = WeaponClassesOf();
 
-    private static (int Id, Type Type, Func<Weapon> New)[] WeaponClassesOf()
+    private static WeaponClass[] WeaponClassesOf()
     {
-        var classes = new List<(int Id, Type Type, Func<Weapon> New)>();
+        var classes = new List<WeaponClass>();
         foreach (var create in WeaponConstructors)
         {
             var weapon = create();
@@ -97,7 +111,7 @@ public static partial class Catalog
             {
                 throw new InvalidOperationException($"{weapon.GetType().Name} and {other.Name} share the weapon ability ID {weapon.WeaponAbilityId}.");
             }
-            classes.Add((weapon.WeaponAbilityId, weapon.GetType(), create));
+            classes.Add(new(weapon.WeaponAbilityId, weapon.GetType(), create));
         }
         return [.. classes];
     }
@@ -106,11 +120,11 @@ public static partial class Catalog
 
     public static Weapon? CreateWeapon(int weaponAbilityId) => WeaponsById.TryGetValue(weaponAbilityId, out var create) ? create() : null;
 
-    private static readonly (int Id, Type Type, Func<RelicPassive> New)[] RelicPassiveClasses = RelicPassiveClassesOf();
+    private static readonly RelicPassiveClass[] RelicPassiveClasses = RelicPassiveClassesOf();
 
-    private static (int Id, Type Type, Func<RelicPassive> New)[] RelicPassiveClassesOf()
+    private static RelicPassiveClass[] RelicPassiveClassesOf()
     {
-        var classes = new List<(int Id, Type Type, Func<RelicPassive> New)>();
+        var classes = new List<RelicPassiveClass>();
         foreach (var create in RelicPassiveConstructors)
         {
             var relicPassive = create();
@@ -119,7 +133,7 @@ public static partial class Catalog
             {
                 throw new InvalidOperationException($"{relicPassive.GetType().Name} and {other.Name} share the relic passive ID {relicPassive.Id}.");
             }
-            classes.Add((relicPassive.Id, relicPassive.GetType(), create));
+            classes.Add(new(relicPassive.Id, relicPassive.GetType(), create));
         }
         return [.. classes];
     }
@@ -136,20 +150,20 @@ public static partial class Catalog
 
     public static int GlyphIdByName(string name) => GlyphIdsByName.TryGetValue(name, out var id) ? id : 0;
 
-    private static readonly (string Hero, Type Type, Func<Legendary> New, IReadOnlyList<int> ItemIds)[] LegendaryClasses =
+    private static readonly LegendaryClass[] LegendaryClasses =
     [
         .. LegendaryConstructors.Select(create =>
         {
             var legendary = create();
-            return (legendary.HeroName.ToLowerInvariant(), legendary.GetType(), create, legendary.ItemIds);
+            return new LegendaryClass(legendary.HeroName.ToLowerInvariant(), legendary.GetType(), create, legendary.ItemIds);
         }),
     ];
 
-    private static readonly Dictionary<(string Hero, int ItemId), Func<Legendary>> LegendariesByItem =
-        LegendaryClasses.SelectMany(l => l.ItemIds.Select(itemId => (Key: (l.Hero, itemId), l.New))).ToDictionary(e => e.Key, e => e.New);
+    private static readonly Dictionary<LegendaryKey, Func<Legendary>> LegendariesByItem =
+        LegendaryClasses.SelectMany(l => l.ItemIds.Select(itemId => KeyValuePair.Create(new LegendaryKey(l.Hero, itemId), l.New))).ToDictionary(e => e.Key, e => e.Value);
 
     public static Legendary? CreateLegendary(string hero, int itemId) =>
-        LegendariesByItem.TryGetValue((hero.ToLowerInvariant(), itemId), out var create) ? create() : null;
+        LegendariesByItem.TryGetValue(new(hero.ToLowerInvariant(), itemId), out var create) ? create() : null;
 
     public static IEnumerable<Legendary> Legendaries(string hero) =>
         LegendaryClasses.Where(l => l.Hero == hero.ToLowerInvariant()).Select(l => l.New());

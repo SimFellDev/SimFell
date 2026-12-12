@@ -32,7 +32,7 @@ public partial class Multishot : ElarionAbility
         var empowering = EmpoweringBuffs.FirstOrDefault(b => b.IsUp(now));
         var empowered = empowering != null;
         var multiplier = 1.0;
-        foreach (var m in DamageMultipliers) multiplier *= m(now, empowered);
+        foreach (var damageMultiplier in DamageMultipliers) multiplier *= damageMultiplier(now, empowered);
         empowering?.Use(now);
         var enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);

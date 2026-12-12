@@ -52,28 +52,28 @@ public partial class HighwindArrow : ElarionAbility
         var struck = new HashSet<EnemyTarget>();
         if (target != null) struck.Add(target);
 
-        void Ricochet(SimulationContext c, int left)
+        void Ricochet(SimulationContext ricochetContext, int left)
         {
-            var candidates = c.ActiveEnemies.Where(e => !struck.Contains(e)).ToList();
-            var next = candidates.Count == 0 ? null : c.Outcomes.ChooseTarget(DamageLogId, candidates, c);
+            var candidates = ricochetContext.ActiveEnemies.Where(e => !struck.Contains(e)).ToList();
+            var next = candidates.Count == 0 ? null : ricochetContext.Outcomes.ChooseTarget(DamageLogId, candidates, ricochetContext);
             if (next == null || !candidates.Contains(next))
             {
-                RicochetsMissed?.Invoke(c, left);
+                RicochetsMissed?.Invoke(ricochetContext, left);
                 return;
             }
             struck.Add(next);
-            DealDamage(c, next, damageMultiplier: castDamage * multiplier * Constants.BounceDamageMultiplierAfterFirstHit, extraCritChance: castCrit,
+            DealDamage(ricochetContext, next, damageMultiplier: castDamage * multiplier * Constants.BounceDamageMultiplierAfterFirstHit, extraCritChance: castCrit,
                 onLanded: (cc, _) => After(cc, left - 1));
         }
 
-        void After(SimulationContext c, int left)
+        void After(SimulationContext ricochetContext, int left)
         {
             if (left <= 0)
             {
-                RicochetsMissed?.Invoke(c, 0);
+                RicochetsMissed?.Invoke(ricochetContext, 0);
                 return;
             }
-            Ricochet(c, left);
+            Ricochet(ricochetContext, left);
         }
 
         if (target != null) DealDamage(ctx, target, damageMultiplier: multiplier, onLanded: (c, _) => After(c, ricochets));

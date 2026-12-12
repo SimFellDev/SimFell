@@ -127,7 +127,7 @@ public sealed partial class Aeona : Hero
     public double RelayHealMultiplier(SimTime now)
     {
         var multiplier = 1.0;
-        foreach (var m in RelayHealMultipliers) multiplier *= m(now);
+        foreach (var relayMultiplier in RelayHealMultipliers) multiplier *= relayMultiplier(now);
         return multiplier;
     }
 

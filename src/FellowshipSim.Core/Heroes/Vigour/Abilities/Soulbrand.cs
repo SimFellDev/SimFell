@@ -31,10 +31,12 @@ public partial class Soulbrand : RuneAbility
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
     }
 
+    private readonly record struct BrandState(PeriodicEffect Effect, double Power);
+
     private readonly Remnant _remnant;
     private readonly Tick _tick;
 
-    private readonly Dictionary<EnemyTarget, (PeriodicEffect Effect, double Power)> _brands = new();
+    private readonly Dictionary<EnemyTarget, BrandState> _brands = new();
     private SimulationContext? _fight;
 
     public double DurationMultiplier { get; set; } = 1.0;
@@ -73,7 +75,7 @@ public partial class Soulbrand : RuneAbility
         };
     }
 
-    public bool Brands(EnemyTarget enemy) => _brands.TryGetValue(enemy, out var b) && b.Effect.IsActive;
+    public bool Brands(EnemyTarget enemy) => _brands.TryGetValue(enemy, out var brand) && brand.Effect.IsActive;
 
     public void Extend(SimulationContext ctx, double seconds)
     {
@@ -112,7 +114,7 @@ public partial class Soulbrand : RuneAbility
         _remnant.DealDamage(ctx, enemy, power);
         if (_brands.TryGetValue(enemy, out var old) && old.Effect.IsActive && old.Effect.Refresh(ctx, DurationSeconds))
         {
-            _brands[enemy] = (old.Effect, power);
+            _brands[enemy] = new(old.Effect, power);
             enemy.Auras.Apply(Debuff.WithDuration(DurationSeconds), ctx.CurrentTime);
             return;
         }
@@ -124,17 +126,17 @@ public partial class Soulbrand : RuneAbility
             onTick: (c, fraction) =>
             {
                 if (enemy.IsSleeping) return;
-                var p = _brands.TryGetValue(enemy, out var b) ? b.Power : power;
-                _tick.DealDamage(c, enemy, p * fraction);
+                var brandPower = _brands.TryGetValue(enemy, out var brand) ? brand.Power : power;
+                _tick.DealDamage(c, enemy, brandPower * fraction);
                 Vigour.GainRunes(Constants.ResourceFractionGainPerTick * fraction, c);
                 Vigour.GainMana(Constants.ManaGainPerTick * Vigour.HeroMaxMana * fraction, c);
             },
             onEnd: (c, _) =>
             {
-                if (_brands.TryGetValue(enemy, out var b) && b.Effect == effect) _brands.Remove(enemy);
+                if (_brands.TryGetValue(enemy, out var brand) && brand.Effect == effect) _brands.Remove(enemy);
                 enemy.Auras.Remove(Debuff, c.CurrentTime);
             },
             damageLogId: DotLogId, target: enemy, damageOverTime: true);
-        _brands[enemy] = (effect, power);
+        _brands[enemy] = new(effect, power);
     }
 }

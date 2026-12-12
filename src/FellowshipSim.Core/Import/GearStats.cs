@@ -8,6 +8,6 @@ public readonly record struct GearStats(int Stamina, int Primary, int Crit, int 
         return new(Up(Stamina, stamina), Up(Primary, amount), Up(Crit, amount), Up(Expertise, amount), Up(Haste, amount), Up(Spirit, amount));
     }
 
-    public static GearStats operator +(GearStats a, GearStats b) => new(a.Stamina + b.Stamina, a.Primary + b.Primary,
-        a.Crit + b.Crit, a.Expertise + b.Expertise, a.Haste + b.Haste, a.Spirit + b.Spirit);
+    public static GearStats operator +(GearStats left, GearStats right) => new(left.Stamina + right.Stamina, left.Primary + right.Primary,
+        left.Crit + right.Crit, left.Expertise + right.Expertise, left.Haste + right.Haste, left.Spirit + right.Spirit);
 }

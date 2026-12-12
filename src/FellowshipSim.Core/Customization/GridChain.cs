@@ -28,17 +28,17 @@ public sealed class GridChain
         long next;
         if (_runsAtWindowStart)
         {
-            _run(ctx, (now - window) / 1000.0);
+            _run(ctx, (now - window) / SimTime.MillisecondsPerSecond);
             next = window + period;
         }
         else next = now == window && now > 0 ? now : window + period;
         ctx.ScheduleAt(SimTime.FromMilliseconds(next), c => Run(c, ctx), _name);
     }
 
-    private void Run(SimulationContext c, SimulationContext fight)
+    private void Run(SimulationContext ctx, SimulationContext fight)
     {
         if (!ReferenceEquals(_started, fight)) return;
-        _run(c, 0.0);
-        c.ScheduleAt(c.CurrentTime + SimTime.FromSeconds(Period), x => Run(x, fight), _name);
+        _run(ctx, 0.0);
+        ctx.ScheduleAt(ctx.CurrentTime + SimTime.FromSeconds(Period), x => Run(x, fight), _name);
     }
 }
