@@ -4,6 +4,7 @@ public partial class TheVehement : Glyph
 {
     public const int DamageEffectId = 3193;
     public const string DamageName = "The Vehement's Disdain";
+    private static readonly TallyName DamageTallyName = TallyName.Of(DamageName);
     public const int CounterEffectId = 3194;
 
     public const double MarkSeconds = 3.0;
@@ -19,7 +20,6 @@ public partial class TheVehement : Glyph
         const double critCap = Constants.CritChanceThreshold;
         var counter = hero.Register(AuraDef.Effect(GlyphName, CounterEffectId, maxStacks: threshold - 1));
         var damageId = LogIds.Effect(DamageEffectId);
-        const string damageName = DamageName;
         var basicIds = hero.Abilities.Where(a => a.Category == AbilityCategory.Basic).Select(a => a.DamageLogId).ToHashSet();
         var marks = new Dictionary<int, Queue<CastMark>>();
         hero.OnCastResolving += cast =>
@@ -47,7 +47,7 @@ public partial class TheVehement : Glyph
             var damage = dmg.Amount * (1.0 + Math.Min(hero.CritChance(dmg.Timestamp), critCap)) * falloff;
             foreach (var enemy in enemies)
             {
-                ctx.ApplyDamage(hero, enemy, damage, damageId, damageName, canCrit: false, 0.0, 1.0);
+                ctx.ApplyDamage(hero, enemy, damage, damageId, DamageTallyName, canCrit: false, 0.0, 1.0);
             }
         };
     }

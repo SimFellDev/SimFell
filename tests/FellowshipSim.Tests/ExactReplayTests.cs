@@ -160,7 +160,7 @@ public class ExactReplayTests
         public void Tick(SimulationContext ctx)
         {
             Fired.Add(ctx.CurrentTime.TotalSeconds);
-            ctx.ApplyDamage(Hero, Enemy, 100, TickId, "Test Dot", canCrit: false, 0.0, 1.0);
+            ctx.ApplyDamage(Hero, Enemy, 100, TickId, TallyName.Of("Test Dot"), canCrit: false, 0.0, 1.0);
         }
     }
 
@@ -248,7 +248,7 @@ public class ExactReplayTests
                 fight.Fired.Add(c.CurrentTime.TotalSeconds);
                 foreach (var enemy in c.Outcomes.SelectTargets(TickId, [fight.Enemy, other], c))
                 {
-                    c.ApplyDamage(fight.Hero, enemy, 100 * fraction, TickId, "Test Pulse", canCrit: false, 0.0, 1.0);
+                    c.ApplyDamage(fight.Hero, enemy, 100 * fraction, TickId, TallyName.Of("Test Pulse"), canCrit: false, 0.0, 1.0);
                 }
             }, damageLogId: TickId);
 
@@ -309,7 +309,7 @@ public class ExactReplayTests
             onTick: (c, _) =>
             {
                 fired[key].Add(c.CurrentTime.TotalSeconds);
-                c.ApplyDamage(fight.Hero, fight.Enemy, 100, TickId, "Test Dot", canCrit: false, 0.0, 1.0);
+                c.ApplyDamage(fight.Hero, fight.Enemy, 100, TickId, TallyName.Of("Test Dot"), canCrit: false, 0.0, 1.0);
             }, damageLogId: TickId, target: fight.Enemy);
         Dot("a");
         fight.Ctx.ScheduleAt(SimTime.FromSeconds(0.5), _ => Dot("b"));

@@ -5,6 +5,8 @@ namespace FellowshipSim.Core.Heroes.Meiko.Talents;
 
 public partial class ForbiddenTechnique : Talent
 {
+    private static readonly TallyName TalentTallyName = TallyName.Of(TalentName);
+
     public const int DebuffEffectId = 1508;
     public const int EruptionEffectId = 1509;
     public const int ReductionEffectId = 3140;
@@ -138,7 +140,7 @@ public partial class ForbiddenTechnique : Talent
         _erupting = true;
         for (var i = 0; i < struck.Count; i++)
         {
-            ctx.ApplyDamage(hero, struck[i], amount * falloff, eruptionId, TalentName, canCrit: false, 0.0, 1.0);
+            ctx.ApplyDamage(hero, struck[i], amount * falloff, eruptionId, TalentTallyName, canCrit: false, 0.0, 1.0);
         }
         _erupting = false;
     }

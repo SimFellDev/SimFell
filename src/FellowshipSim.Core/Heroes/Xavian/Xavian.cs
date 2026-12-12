@@ -118,7 +118,7 @@ public sealed partial class Xavian : Hero
                 var struck = c.Outcomes.SelectTargets(SolarisLogId, c.ActiveEnemies, c);
                 var falloff = struck.Count > SolarisTargetThreshold ? Math.Sqrt(SolarisTargetThreshold / (double)struck.Count) : 1.0;
                 for (var i = 0; i < struck.Count; i++)
-                    c.ApplyDamage(Owner, struck[i], amount * falloff * Owner.DamageMultiplierAgainst(struck[i], c.CurrentTime), SolarisLogId, Name,
+                    c.ApplyDamage(Owner, struck[i], amount * falloff * Owner.DamageMultiplierAgainst(struck[i], c.CurrentTime), SolarisLogId, TallyName,
                         canCrit: false, 0.0, 1.0, forcedCrit: false);
             }, Name);
         }
@@ -132,13 +132,14 @@ public sealed partial class Xavian : Hero
 
     public const int SolarisEffectId = 2553;
     public static readonly ProcKey SolarisProcKey = ProcKey.Of("solaris");
+    private static readonly TallyName SolarisName = TallyName.Of("Solaris");
     public static int SolarisLogId => LogIds.Effect(SolarisEffectId);
 
     private void DealSolaris(SimulationContext ctx, EnemyTarget? _)
     {
         foreach (var enemy in ctx.Outcomes.SelectTargets(SolarisLogId, ctx.ActiveEnemies, ctx))
         {
-            DealDefensiveProcHit(ctx, enemy, SolarisLogId, "Solaris");
+            DealDefensiveProcHit(ctx, enemy, SolarisLogId, SolarisName);
         }
     }
 

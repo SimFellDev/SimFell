@@ -10,7 +10,7 @@ public partial class RupturedSoul : Talent
         {
             var nearby = ctx.ActiveEnemies.Where(e => e != dying).ToList();
             foreach (var enemy in ctx.Outcomes.SelectTargets(DamageLogId, nearby, ctx))
-                ctx.ApplyDamage(Owner, enemy, amount, DamageLogId, Name, canCrit: false, 0.0, 1.0);
+                ctx.ApplyDamage(Owner, enemy, amount, DamageLogId, TallyName, canCrit: false, 0.0, 1.0);
         }
     }
 

@@ -55,7 +55,7 @@ public partial class LashingStormkick : MeikoFinisher
         Kicked?.Invoke(ctx, target, multiplier);
     }
 
-    public void Kick(SimulationContext ctx, EnemyTarget target, double damageMultiplier, int? damageId = null, string? name = null)
+    public void Kick(SimulationContext ctx, EnemyTarget target, double damageMultiplier, int? damageId = null, TallyName? name = null)
     {
         _kicking = true;
         DealAoeDamage(ctx, ctx.ActiveEnemies.Count == 0 ? [target] : ctx.ActiveEnemies, damageMultiplier, overrideId: damageId, overrideName: name);

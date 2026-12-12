@@ -27,7 +27,7 @@ public class ForbiddenTechniqueTests
 
     private static void Strike(SimulationContext ctx, Meiko meiko, EnemyTarget enemy, int times)
     {
-        for (var i = 0; i < times; i++) ctx.ApplyDamage(meiko, enemy, 10, 1112, "Earthfist Barrage", canCrit: false, 0.0, 1.0);
+        for (var i = 0; i < times; i++) ctx.ApplyDamage(meiko, enemy, 10, 1112, TallyName.Of("Earthfist Barrage"), canCrit: false, 0.0, 1.0);
     }
 
     private static void AssertReduction(double expected, SimulationContext ctx)
@@ -131,7 +131,7 @@ public class ForbiddenTechniqueTests
         Mark(ctx, meiko, enemy);
         ctx.RunUntil(SimTime.FromSeconds(6.5));
         var eruptions = Eruptions(meiko);
-        ctx.ApplyDamage(meiko, enemy, 1000, damageId, "Al'zerac's Shackle", canCrit: false, 0.0, 1.0);
+        ctx.ApplyDamage(meiko, enemy, 1000, damageId, TallyName.Of("Al'zerac's Shackle"), canCrit: false, 0.0, 1.0);
         ctx.RunUntil(SimTime.FromSeconds(12.1));
         Assert.Empty(eruptions);
     }
@@ -268,7 +268,7 @@ public class ForbiddenTechniqueTests
         var (ctx, meiko, enemy) = Fight();
         Mark(ctx, meiko, enemy);
         var eruptions = Eruptions(meiko);
-        meiko.OnDamageDealtBy(1001509, (in DamageContext _) => ctx.ApplyDamage(meiko, enemy, 500, 1000093, "Emerald Judgement", canCrit: false, 0.0, 1.0));
+        meiko.OnDamageDealtBy(1001509, (in DamageContext _) => ctx.ApplyDamage(meiko, enemy, 500, 1000093, TallyName.Of("Emerald Judgement"), canCrit: false, 0.0, 1.0));
         ctx.RunUntil(SimTime.FromSeconds(12.1));
         Assert.Single(eruptions);
     }

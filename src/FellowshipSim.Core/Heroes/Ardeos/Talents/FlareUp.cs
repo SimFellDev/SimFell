@@ -6,6 +6,7 @@ public partial class FlareUp : Talent
 {
     public const int DamageEffectId = 1810;
     public const string DamageName = "Flare Up";
+    private static readonly TallyName DamageTallyName = TallyName.Of(DamageName);
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -26,7 +27,7 @@ public partial class FlareUp : Talent
             var damage = hit.Amount * Constants.DamageFraction * falloff;
             foreach (var enemy in struck)
             {
-                ctx.ApplyDamage(hero, enemy, damage, LogIds.Effect(DamageEffectId), DamageName, canCrit: false, 0.0, 1.0);
+                ctx.ApplyDamage(hero, enemy, damage, LogIds.Effect(DamageEffectId), DamageTallyName, canCrit: false, 0.0, 1.0);
             }
         };
     }

@@ -8,6 +8,7 @@ public partial class AmethystSplinters : Aspect
 {
     public const int DotEffectId = 101;
     public const string DotName = "Amethyst Splinter";
+    private static readonly TallyName DotTallyName = TallyName.Of(DotName);
     public const double DurationSeconds = 8.0;
     public const double TickPeriodSeconds = 2.0;
     public const double BaseTicks = DurationSeconds / TickPeriodSeconds;
@@ -31,7 +32,7 @@ public partial class AmethystSplinters : Aspect
                         Effect?.Stop(c);
                         return;
                     }
-                    c.ApplyDamage(hero, target, TickValue * fraction, logId, DotName, canCrit: false, 0.0, 1.0);
+                    c.ApplyDamage(hero, target, TickValue * fraction, logId, DotTallyName, canCrit: false, 0.0, 1.0);
                 },
                 damageLogId: logId, target: target, damageOverTime: true);
         }

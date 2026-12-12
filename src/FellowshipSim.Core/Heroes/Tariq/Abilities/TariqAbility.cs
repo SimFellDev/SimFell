@@ -19,7 +19,7 @@ public abstract class TariqAbility : Ability
     }
 
     protected void DealToEach(SimulationContext ctx, IReadOnlyList<EnemyTarget> struck, double threshold, double damageMultiplier = 1.0,
-        string? overrideName = null, int? overrideId = null, double extraCritChance = 0.0)
+        TallyName? overrideName = null, int? overrideId = null, double extraCritChance = 0.0)
     {
         var falloff = threshold > 0 && struck.Count > threshold ? Math.Sqrt(threshold / struck.Count) : 1.0;
         for (var i = 0; i < struck.Count; i++)

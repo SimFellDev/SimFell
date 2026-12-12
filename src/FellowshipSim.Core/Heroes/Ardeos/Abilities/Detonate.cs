@@ -61,7 +61,7 @@ public partial class Detonate : ArdeosAbility
             {
                 ctx.Schedule(SimTime.FromSeconds(FirstHitSeconds + i * Constants.BetweenHitDelay), c =>
                 {
-                    if (!enemy.IsSleeping) c.ApplyDamage(Owner, enemy, damage, DamageLogId, Name, canCrit: true, critChance, critMultiplier);
+                    if (!enemy.IsSleeping) c.ApplyDamage(Owner, enemy, damage, DamageLogId, TallyName, canCrit: true, critChance, critMultiplier);
                 }, Name);
             }
         }

@@ -102,9 +102,9 @@ public class EngineGrowthTests
     public void Hits_With_A_New_String_Of_One_Name_Have_One_Damage_Entry()
     {
         var (hero, ctx) = Fight("Rime");
-        for (var i = 0; i < 500; i++) ctx.ApplyDamage(hero, ctx.AllEnemies[0], 10, canCrit: false, abilityName: new string("Test Hit"));
+        for (var i = 0; i < 500; i++) ctx.ApplyDamage(hero, ctx.AllEnemies[0], 10, canCrit: false, abilityName: TallyName.Of(new string("Test Hit")));
         Assert.Equal(ctx.TotalDamage, Assert.Single(ctx.AbilityDamage, d => d.Source.Name == "Test Hit").Damage, 6);
-        Assert.Equal(1, CountOf(ctx, "_damageSlotBySource"));
+        Assert.Equal(1, CountOf(ctx, "_damageBySource"));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

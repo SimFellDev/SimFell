@@ -4,6 +4,8 @@ namespace FellowshipSim.Core.Heroes.Meiko.Talents;
 
 public partial class ShatteringObelisk : Talent
 {
+    private static readonly TallyName TalentTallyName = TallyName.Of(TalentName);
+
     public static readonly ProcKey ProcKey = ProcKey.Of("shattering_obelisk");
     public const int PulseEffectId = 2261;
     public const int MaxPulses = 2;
@@ -19,7 +21,7 @@ public partial class ShatteringObelisk : Talent
         {
             foreach (var enemy in ctx.Outcomes.SelectTargets(PulseLogId, ctx.ActiveEnemies, ctx))
             {
-                hero.DealDefensiveProcHit(ctx, enemy, PulseLogId, TalentName);
+                hero.DealDefensiveProcHit(ctx, enemy, PulseLogId, TalentTallyName);
             }
         });
         if (hero.GetAbility<TwinSoulsBulwark>() is not { } bulwark) return;
@@ -60,6 +62,6 @@ public partial class ShatteringObelisk : Talent
         if (enemies.Count == 0) return;
         double threshold = Constants.IncomingDamageToDamageTargetCountDamageScalingThreshold;
         var falloff = enemies.Count > threshold ? Math.Sqrt(threshold / enemies.Count) : 1.0;
-        foreach (var enemy in enemies) ctx.ApplyDamage(hero, enemy, amount * falloff, PulseLogId, TalentName, canCrit: false, 0.0, 1.0);
+        foreach (var enemy in enemies) ctx.ApplyDamage(hero, enemy, amount * falloff, PulseLogId, TalentTallyName, canCrit: false, 0.0, 1.0);
     }
 }

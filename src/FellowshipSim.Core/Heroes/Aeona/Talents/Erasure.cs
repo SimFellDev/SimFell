@@ -4,6 +4,8 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
 public partial class Erasure : Talent
 {
+    private static readonly TallyName TalentTallyName = TallyName.Of(TalentName);
+
     public const int EffectId = 2735;
 
     public const double MostSecondsLeft = 10000.0;
@@ -75,7 +77,7 @@ public partial class Erasure : Talent
                 tickOnStart: false, partialFinalTick: true, onTick: (c, fraction) =>
                 {
                     if (target.IsSleeping) return;
-                    var done = c.ApplyDamage(aeona, target, pool.PerTick * fraction, DamageLogId, TalentName, canCrit: false, 0.0, 1.0, forcedCrit: false);
+                    var done = c.ApplyDamage(aeona, target, pool.PerTick * fraction, DamageLogId, TalentTallyName, canCrit: false, 0.0, 1.0, forcedCrit: false);
                     aeona.MassRelay(c, oblivion, done, Oblivion.Constants.DamageToHealModifier);
                 }, damageLogId: DamageLogId, target: target);
         };

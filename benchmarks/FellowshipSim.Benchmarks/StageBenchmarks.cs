@@ -118,7 +118,7 @@ public class HitBenchmarks
     [Benchmark]
     [InvocationCount(HitsPerIteration)]
     public double ApplyDamageFixedNumbers() =>
-        _ctx.ApplyDamage(_hero, _target, HitDamage, _frostBolt.DamageLogId, _frostBolt.Name, canCrit: true, critChance: 0.3, critMultiplier: 2.0);
+        _ctx.ApplyDamage(_hero, _target, HitDamage, _frostBolt.DamageLogId, _frostBolt.TallyName, canCrit: true, critChance: 0.3, critMultiplier: 2.0);
 
     [Benchmark]
     [InvocationCount(HitsPerIteration)]

@@ -11,6 +11,10 @@ public partial class EverlastingSpirit : Legendary
 
     public static int PulseLogId => LogIds.Effect(PulseEffectId);
 
+    private readonly TallyName _pulseName;
+
+    public EverlastingSpirit() => _pulseName = TallyName.Of(Name);
+
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<Serenity>() is not { } serenity) return;
@@ -30,7 +34,7 @@ public partial class EverlastingSpirit : Legendary
         for (var i = 0; i < enemies.Count; i++)
         {
             var enemy = enemies[i];
-            ctx.ApplyDamage(hero, enemy, PulseLogId, Name, canCrit: true, x => new SimulationContext.HitNumbers(
+            ctx.ApplyDamage(hero, enemy, PulseLogId, _pulseName, canCrit: true, x => new SimulationContext.HitNumbers(
                 coefficient * falloff * hero.PrimaryAttribute(x.CurrentTime) * (1.0 + hero.Expertise(x.CurrentTime)) * hero.DamageScale(x.CurrentTime),
                 hero.CritChanceAgainst(enemy, x.CurrentTime), hero.CritMultiplier(x.CurrentTime)));
         }

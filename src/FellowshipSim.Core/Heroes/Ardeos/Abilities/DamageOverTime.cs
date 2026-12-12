@@ -64,7 +64,7 @@ public abstract class DamageOverTime : Ability
             var amount = dot.TickAmount * fraction;
             var critChance = Owner.CritChanceAgainst(target, now) + CritChanceBonus + extraCrit;
             var critMultiplier = CritMultiplierAt(now);
-            ctx.ApplyDamage(Owner, target, DamageLogId, Name, TicksCanCrit, _ => new SimulationContext.HitNumbers(amount, critChance, critMultiplier));
+            ctx.ApplyDamage(Owner, target, DamageLogId, TallyName, TicksCanCrit, _ => new SimulationContext.HitNumbers(amount, critChance, critMultiplier));
         }
         else
         {

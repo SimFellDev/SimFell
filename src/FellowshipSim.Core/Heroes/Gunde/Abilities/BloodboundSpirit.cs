@@ -64,7 +64,7 @@ public partial class BloodboundSpirit : GundeAbility
                 BaseDamage = cast.BaseDamage * falloff * Owner.DamageMultiplierAgainst(enemy, now),
                 CritChance = cast.CritChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now),
             };
-            ctx.ApplyDamage(Owner, enemy, DamageLogId, Name, canCrit: true, _ => hit, onLanded: (c, dealt) => rend.Landed(c, enemy, dealt), snapshot: true);
+            ctx.ApplyDamage(Owner, enemy, DamageLogId, TallyName, canCrit: true, _ => hit, onLanded: (c, dealt) => rend.Landed(c, enemy, dealt), snapshot: true);
         }
     }
 }

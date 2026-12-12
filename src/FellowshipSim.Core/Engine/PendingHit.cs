@@ -2,12 +2,15 @@ namespace FellowshipSim.Core.Engine;
 
 public sealed class PendingHit
 {
+    private static readonly TallyName NoName = TallyName.Of(string.Empty);
+
     internal PendingHit() { }
 
     public Hero Source { get; private set; } = null!;
     public EnemyTarget? Target { get; private set; }
     public int AbilityId { get; private set; }
-    public string AbilityName { get; private set; } = "";
+    public TallyName TallyName { get; private set; } = NoName;
+    public string AbilityName => TallyName.Name;
     public bool CanCrit { get; private set; }
     public bool? ForcedCrit { get; private set; }
     public bool Snapshot { get; private set; }
@@ -28,13 +31,13 @@ public sealed class PendingHit
     internal HitOutcome Outcome { get; set; }
     internal HastedTimer? Tick { get; set; }
 
-    internal void Begin(Hero source, EnemyTarget? target, int abilityId, string abilityName, bool canCrit, bool? forcedCrit,
+    internal void Begin(Hero source, EnemyTarget? target, int abilityId, TallyName abilityName, bool canCrit, bool? forcedCrit,
         Action<SimulationContext, double>? onLanded, bool snapshot)
     {
         Source = source;
         Target = target;
         AbilityId = abilityId;
-        AbilityName = abilityName;
+        TallyName = abilityName;
         CanCrit = canCrit;
         ForcedCrit = forcedCrit;
         OnLanded = onLanded;
@@ -70,7 +73,7 @@ public sealed class PendingHit
     {
         Source = null!;
         Target = null;
-        AbilityName = "";
+        TallyName = NoName;
         OnLanded = null;
         Ability = null;
         Group = null;

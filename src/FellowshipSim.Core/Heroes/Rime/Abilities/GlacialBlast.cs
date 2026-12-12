@@ -4,6 +4,8 @@ namespace FellowshipSim.Core.Heroes.Rime.Abilities;
 
 public partial class GlacialBlast : RimeAbility
 {
+    private static readonly TallyName GlacialAssaultName = TallyName.Of("Glacial Assault");
+
     public const double GlacialAssaultMultiplier = 1.40;
     public const double GlacialAssaultExplosionFraction = 0.30;
     public const int GlacialAssaultExplosionId = 2023;
@@ -81,7 +83,7 @@ public partial class GlacialBlast : RimeAbility
         var damage = initialDamage * GlacialAssaultExplosionFraction * falloff;
         foreach (var enemy in nearby)
         {
-            ctx.ApplyDamage(Owner, enemy, damage, GlacialAssaultExplosionId, "Glacial Assault", canCrit: false, 0.0, 1.0);
+            ctx.ApplyDamage(Owner, enemy, damage, GlacialAssaultExplosionId, GlacialAssaultName, canCrit: false, 0.0, 1.0);
         }
     }
 }

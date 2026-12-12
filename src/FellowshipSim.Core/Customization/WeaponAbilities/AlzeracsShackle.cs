@@ -122,7 +122,7 @@ public partial class AlzeracsShackle : Ability
         public void Deal(SimulationContext ctx, EnemyTarget enemy, Numbers numbers, double fraction)
         {
             var now = ctx.CurrentTime;
-            ctx.ApplyDamage(Owner, enemy, numbers.Damage * fraction * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, Name, canCrit: true,
+            ctx.ApplyDamage(Owner, enemy, numbers.Damage * fraction * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, TallyName, canCrit: true,
                 numbers.CritChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), numbers.CritMultiplier, snapshot: true);
         }
 

@@ -8,6 +8,7 @@ public partial class FrostwyrmsSpite : Legendary
     public const int BuffEffectId = 2264;
     public const int DamageEffectId = 2265;
     public const string DamageName = "Frostwyrm's Spite";
+    private static readonly TallyName DamageTallyName = TallyName.Of(DamageName);
 
     public static readonly AuraDef Buff = AuraDef.Effect("Frostwyrm's Spite", BuffEffectId, Constants.StackBuffForInstantSingleDamageBuffDuration, Constants.StackBuffForInstantSingleDamageMaxNumStacks);
 
@@ -42,7 +43,7 @@ public partial class FrostwyrmsSpite : Legendary
             for (var i = 0; i < struck; i++)
             {
                 coldSnap.DealDamage(ctx, selected[i], damageMultiplier: DamageMultiplier(stacks) * falloff,
-                    overrideName: DamageName, overrideId: LogIds.Effect(DamageEffectId));
+                    overrideName: DamageTallyName, overrideId: LogIds.Effect(DamageEffectId));
             }
         };
     }

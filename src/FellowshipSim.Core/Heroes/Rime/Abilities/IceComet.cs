@@ -85,7 +85,7 @@ public partial class IceComet : RimeAbility
         foreach (var enemy in struck)
         {
             var now = ctx.CurrentTime;
-            ctx.ApplyDamage(Owner, enemy, damage * falloff * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, Name, canCrit: true,
+            ctx.ApplyDamage(Owner, enemy, damage * falloff * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, TallyName, canCrit: true,
                 critChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), critMultiplier, snapshot: true);
         }
     }

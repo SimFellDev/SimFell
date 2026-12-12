@@ -93,7 +93,7 @@ public sealed partial class Rend : GundeAbility
             target.Auras.Remove(Debuff, ctx.CurrentTime);
         }
 
-        ctx.ApplyDamage(Gunde, target, damage * Gunde.DamageMultiplierAgainst(target, ctx.CurrentTime), AbilityId, AbilityName, canCrit: false, 0.0, 1.0,
+        ctx.ApplyDamage(Gunde, target, damage * Gunde.DamageMultiplierAgainst(target, ctx.CurrentTime), AbilityId, TallyName, canCrit: false, 0.0, 1.0,
             forcedCrit: false);
         UpdateDebuff(target, ctx.CurrentTime);
         Ticked?.Invoke(ctx, target, enemiesWithRend);

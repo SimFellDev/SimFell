@@ -4,6 +4,7 @@ public partial class SapphireAurastone : Aspect
 {
     public const int DamageEffectId = 2347;
     public const string DamageName = "Sapphire Aurastone Damage";
+    private static readonly TallyName DamageTallyName = TallyName.Of(DamageName);
     public const double PulseSeconds = 3.0;
     public const double FirstPulseSeconds = 6.0;
 
@@ -28,7 +29,7 @@ public partial class SapphireAurastone : Aspect
                 stored = 0.0;
                 foreach (var enemy in struck)
                 {
-                    ctx.ApplyDamage(hero, enemy, each, logId, DamageName, canCrit: false, 0.0, 1.0);
+                    ctx.ApplyDamage(hero, enemy, each, logId, DamageTallyName, canCrit: false, 0.0, 1.0);
                 }
             }
             ctx.Schedule(SimTime.FromSeconds(PulseSeconds), c => Pulse(c, id), DamageName);

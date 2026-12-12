@@ -5,6 +5,7 @@ public partial class HammerStorm : TariqAbility
     public const int MaxSpins = 3;
     public const double SpinRamp = 1.35;
     public const string LightningName = "Thunder Call: Hammer Storm";
+    private static readonly TallyName LightningTallyName = TallyName.Of(LightningName);
 
     private int _spins;
     private int _channel;
@@ -66,6 +67,6 @@ public partial class HammerStorm : TariqAbility
         if (!hero.IsCharged(ctx.CurrentTime)) return;
         DealToEach(ctx, ctx.Outcomes.SelectTargets(DamageLogId, area, ctx), Constants.LightningTargetThresholdForDamageScale,
             multiplier * Constants.LightningStrengthCoefficient / Constants.StrengthCoefficient,
-            overrideName: LightningName, extraCritChance: _castCritChance + hero.LightningCritChance);
+            overrideName: LightningTallyName, extraCritChance: _castCritChance + hero.LightningCritChance);
     }
 }

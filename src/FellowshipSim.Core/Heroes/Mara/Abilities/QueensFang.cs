@@ -2,6 +2,8 @@ namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
 public partial class QueensFang : Finisher
 {
+    private static readonly TallyName CloneTallyName = TallyName.Of(MatriarchMacabre.CloneHitName(AbilityName));
+
     public QueensFang(Mara owner) : base(owner, AbilityId, AbilityName)
     {
         TargetedOffensive = true;
@@ -20,10 +22,10 @@ public partial class QueensFang : Finisher
         DealDamage(ctx, target, damageMultiplier: multiplier * own);
         Mara.Matriarch.Imitate(ctx, 1, (c, _) =>
         {
-            if (!target.IsSleeping) DealKeptHit(c, target, Mara.Matriarch.StrikeNumbers(c, clones, target), MatriarchMacabre.CloneHitName(Name));
+            if (!target.IsSleeping) DealKeptHit(c, target, Mara.Matriarch.StrikeNumbers(c, clones, target), CloneTallyName);
         });
     }
 
     public void CloneStrike(SimulationContext ctx, EnemyTarget target, int points, double power) =>
-        DealDamage(ctx, target, damageMultiplier: ComboPointMultiplier(points) * power, overrideName: MatriarchMacabre.CloneHitName(Name));
+        DealDamage(ctx, target, damageMultiplier: ComboPointMultiplier(points) * power, overrideName: CloneTallyName);
 }

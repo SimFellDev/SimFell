@@ -41,7 +41,7 @@ public class GemNodeActivationTests
         {
             ctx.RunUntil(now);
             hero.Auras.Remove(rush, now);
-            ctx.ApplyDamage(hero, enemy, 1.0, 1, "Test", canCrit: false, 0.0, 1.0);
+            ctx.ApplyDamage(hero, enemy, 1.0, 1, TallyName.Of("Test"), canCrit: false, 0.0, 1.0);
             return hero.Auras.HasAura(rush, now);
         }));
     }

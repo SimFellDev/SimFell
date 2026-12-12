@@ -18,7 +18,7 @@ public abstract class AeonaAbility : Ability
 
     protected void DealReported(SimulationContext ctx, EnemyTarget target, SimulationContext.HitNumbers numbers)
     {
-        var hit = ctx.RentHit(Owner, target, DamageLogId, Name, canCrit: true, forcedCrit: null,
+        var hit = ctx.RentHit(Owner, target, DamageLogId, TallyName, canCrit: true, forcedCrit: null,
             onLanded: (c, dealt) => { if (dealt > 0) Dealt?.Invoke(c, target, dealt, _landingCrit); }, snapshot: true);
         hit.FromAbility(this, 1.0, 0.0, 0.0);
         hit.KeepNumbers(numbers);

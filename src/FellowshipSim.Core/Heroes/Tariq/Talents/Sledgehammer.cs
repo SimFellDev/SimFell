@@ -4,6 +4,8 @@ namespace FellowshipSim.Core.Heroes.Tariq.Talents;
 
 public partial class Sledgehammer : Talent
 {
+    private static readonly TallyName TalentTallyName = TallyName.Of(TalentName);
+
     public const int DamageId = 2061;
 
     public override string Name => TalentName;
@@ -20,7 +22,7 @@ public partial class Sledgehammer : Talent
             var falloff = nearby.Count > Constants.TargetThresholdForDamageScale ? Math.Sqrt((double)Constants.TargetThresholdForDamageScale / nearby.Count) : 1.0;
             for (var i = 0; i < nearby.Count; i++)
             {
-                ctx.ApplyDamage(hero, nearby[i], dealt * Constants.DamageScaler * falloff, DamageId, TalentName, canCrit: false, 0.0, 1.0);
+                ctx.ApplyDamage(hero, nearby[i], dealt * Constants.DamageScaler * falloff, DamageId, TalentTallyName, canCrit: false, 0.0, 1.0);
             }
         };
     }

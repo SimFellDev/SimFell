@@ -5,6 +5,7 @@ public partial class HeartSplitter : GundeAbility
     public const double RendShareOfDamage = 1.0;
     public const int ExsanguinateEffectId = 3239;
     public const string ExsanguinateName = "Exsanguinate";
+    public static readonly TallyName ExsanguinateTallyName = TallyName.Of(ExsanguinateName);
     public const double ExsanguinateShare = 0.3;
 
     public List<Func<EnemyTarget, double>> TargetCritChanceBonuses { get; } = new();
@@ -50,7 +51,7 @@ public partial class HeartSplitter : GundeAbility
         var damage = ExsanguinateShare * Gunde.Rend.Remaining(target);
         if (damage <= 0.0) return;
         Exsanguinated?.Invoke(ctx, target, damage, crit);
-        ctx.ApplyDamage(Owner, target, damage, LogIds.Effect(ExsanguinateEffectId), ExsanguinateName, canCrit: false, 0.0, 1.0,
+        ctx.ApplyDamage(Owner, target, damage, LogIds.Effect(ExsanguinateEffectId), ExsanguinateTallyName, canCrit: false, 0.0, 1.0,
             abilityGroup: Name);
     }
 }

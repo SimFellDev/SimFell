@@ -7,6 +7,7 @@ public partial class VexirasVenom : Legendary
 {
     public const int EffectId = 2364;
     public const string EffectName = "Vexira's Venom";
+    private static readonly TallyName EffectTallyName = TallyName.Of(EffectName);
     public const double TicksPerVenom = (double)Constants.Duration / Constants.TickInterval;
 
     public override void Bind(Hero hero)
@@ -77,7 +78,7 @@ public partial class VexirasVenom : Legendary
                         return;
                     }
                     if (fraction < 1.0) fraction = Math.Min(1.0, fraction + (c.CurrentTime - applied.EndsAt).TotalSeconds / applied.Effect!.PeriodSecondsAt(c.CurrentTime));
-                    c.ApplyDamage(owner, target, applied.TickValue * fraction, DamageLogId, EffectName, canCrit: false, 0.0, 1.0);
+                    c.ApplyDamage(owner, target, applied.TickValue * fraction, DamageLogId, EffectTallyName, canCrit: false, 0.0, 1.0);
                 },
                 (c, _) =>
                 {

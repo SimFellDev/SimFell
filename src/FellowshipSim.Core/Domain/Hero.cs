@@ -107,7 +107,7 @@ public abstract class Hero : Actor
     public void AddDefensiveProc(ProcKey procKey, Action<SimulationContext, EnemyTarget?> fire, bool simTriggered = false) =>
         _defensiveProcs.Add(new DefensiveProc(procKey, fire, simTriggered));
 
-    public double DealDefensiveProcHit(SimulationContext ctx, EnemyTarget enemy, int damageLogId, string abilityName) =>
+    public double DealDefensiveProcHit(SimulationContext ctx, EnemyTarget enemy, int damageLogId, TallyName abilityName) =>
         ctx.ApplyDamage(this, enemy, ctx.Outcomes.LoggedHitAmount(damageLogId, enemy, ctx), damageLogId, abilityName, canCrit: false, 0.0, 1.0);
 
     public bool PulsesFollowLog { get; set; }

@@ -116,7 +116,7 @@ public class DefensiveProcTests
         var hero = ReplayDriver.CreateHero(script);
         var dealt = new List<double>();
         hero.OnDamageDealt += (in dmg) => { if (dmg.AbilityId == ProofId) dealt.Add(dmg.Amount); };
-        hero.AddDefensiveProc(RubyStorm.ProcKey, (ctx, enemy) => hero.DealDefensiveProcHit(ctx, enemy!, ProofId, RubyStorm.AspectName));
+        hero.AddDefensiveProc(RubyStorm.ProcKey, (ctx, enemy) => hero.DealDefensiveProcHit(ctx, enemy!, ProofId, TallyName.Of(RubyStorm.AspectName)));
         var result = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
 
         Assert.Equal([1234.0, 5678.0], dealt);

@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace FellowshipSim.Core.Engine;
@@ -11,11 +10,8 @@ public class SimulationContext
     private readonly List<EnemyTarget> _enemies = new();
 
     private readonly List<SourceDamage> _damageBySource = new();
-    private readonly Dictionary<TallyName, int> _damageSlotBySource = new();
-    private const int RecentDamageNames = 64;
-    private readonly string?[] _recentDamageNames = new string?[RecentDamageNames];
-    private readonly int[] _recentDamageSlots = new int[RecentDamageNames];
-    private readonly TallyName?[] _recentDamageTallyNames = new TallyName?[RecentDamageNames];
+    private int[] _damageSlotByName = [];
+    private static readonly TallyName DirectHitName = TallyName.Of("Direct Hit");
 
     public Hero Player { get; }
     public SimTime CurrentTime { get; private set; } = SimTime.Zero;
@@ -116,13 +112,15 @@ public class SimulationContext
 
     private int DamageSlot(TallyName source)
     {
-        if (!_damageSlotBySource.TryGetValue(source.Folded, out var slot))
+        var index = source.Folded.Index;
+        if (index >= _damageSlotByName.Length) Array.Resize(ref _damageSlotByName, Math.Max(index + 1, 2 * _damageSlotByName.Length));
+        ref var stored = ref _damageSlotByName[index];
+        if (stored == 0)
         {
-            slot = _damageBySource.Count;
             _damageBySource.Add(new SourceDamage(source, 0.0));
-            _damageSlotBySource[source.Folded] = slot;
+            stored = _damageBySource.Count;
         }
-        return slot;
+        return stored - 1;
     }
 
     public SimulationContext(Hero player)
@@ -477,7 +475,7 @@ public class SimulationContext
 
     public readonly record struct HitNumbers(double BaseDamage, double CritChance, double CritMultiplier);
 
-    public double ApplyDamage(Hero source, EnemyTarget? target, int abilityId, string abilityName, bool canCrit,
+    public double ApplyDamage(Hero source, EnemyTarget? target, int abilityId, TallyName abilityName, bool canCrit,
         Func<SimulationContext, HitNumbers> compute, bool? forcedCrit = null, Action<SimulationContext, double>? onLanded = null,
         bool snapshot = false)
     {
@@ -486,7 +484,7 @@ public class SimulationContext
         return ApplyDamage(hit);
     }
 
-    public double ApplyDamage(Hero source, EnemyTarget? target, double baseDamage, int abilityId, string abilityName,
+    public double ApplyDamage(Hero source, EnemyTarget? target, double baseDamage, int abilityId, TallyName abilityName,
         bool canCrit, double critChance, double critMultiplier, bool? forcedCrit = null, bool snapshot = false,
         string? abilityGroup = null)
     {
@@ -498,7 +496,7 @@ public class SimulationContext
 
     private readonly Stack<PendingHit> _hitPool = new();
 
-    internal PendingHit RentHit(Hero source, EnemyTarget? target, int abilityId, string abilityName, bool canCrit, bool? forcedCrit,
+    internal PendingHit RentHit(Hero source, EnemyTarget? target, int abilityId, TallyName abilityName, bool canCrit, bool? forcedCrit,
         Action<SimulationContext, double>? onLanded, bool snapshot)
     {
         var hit = _hitPool.TryPop(out var pooled) ? pooled : new PendingHit();
@@ -567,7 +565,7 @@ public class SimulationContext
         CurrentHit = outer;
 
         var critChance = landed.ForcedCrit is { } forced ? (forced ? 1.0 : 0.0) : landed.CanCrit ? landed.CritChance : 0.0;
-        Deal(hit.Source, hit.Target, hit.AbilityId, hit.AbilityName, dealt, outcome.IsCrit, critChance, hit.Group ?? hit.Ability?.Name);
+        Deal(hit.Source, hit.Target, hit.AbilityId, hit.TallyName, dealt, outcome.IsCrit, critChance, hit.Group ?? hit.Ability?.Name);
         Outcomes.HitFinished(this);
         onLanded?.Invoke(this, dealt);
         ReturnHit(hit);
@@ -581,29 +579,14 @@ public class SimulationContext
         return inTick;
     }
 
-    public void DealLoggedHit(Hero source, EnemyTarget target, int abilityId, string abilityName, double amount, bool isCrit) =>
+    public void DealLoggedHit(Hero source, EnemyTarget target, int abilityId, TallyName abilityName, double amount, bool isCrit) =>
         Deal(source, target, abilityId, abilityName, amount, isCrit, isCrit ? 1.0 : 0.0);
 
-    private void Deal(Hero source, EnemyTarget? target, int abilityId, string abilityName, double dealt, bool isCrit, double critChance,
+    private void Deal(Hero source, EnemyTarget? target, int abilityId, TallyName tallyName, double dealt, bool isCrit, double critChance,
         string? abilityGroup = null)
     {
         TotalDamage += dealt;
-        var recent = RuntimeHelpers.GetHashCode(abilityName) & (RecentDamageNames - 1);
-        int slot;
-        TallyName tallyName;
-        if (ReferenceEquals(_recentDamageNames[recent], abilityName))
-        {
-            slot = _recentDamageSlots[recent];
-            tallyName = _recentDamageTallyNames[recent]!;
-        }
-        else
-        {
-            tallyName = TallyName.Of(abilityName);
-            slot = DamageSlot(tallyName);
-            _recentDamageNames[recent] = abilityName;
-            _recentDamageSlots[recent] = slot;
-            _recentDamageTallyNames[recent] = tallyName;
-        }
+        var slot = DamageSlot(tallyName);
         ref var entry = ref CollectionsMarshal.AsSpan(_damageBySource)[slot];
         entry = entry with { Damage = entry.Damage + dealt };
         if (target != null)
@@ -611,7 +594,7 @@ public class SimulationContext
             target.HeroDamage += dealt;
             if (target.MaxHealth > 0) target.CurrentHealth = Math.Max(0.0, target.CurrentHealth - dealt);
         }
-        source.TriggerDamageDealt(new DamageContext(source, target, abilityId, abilityName, tallyName, dealt, isCrit, CurrentTime, this, critChance, abilityGroup));
+        source.TriggerDamageDealt(new DamageContext(source, target, abilityId, tallyName.Name, tallyName, dealt, isCrit, CurrentTime, this, critChance, abilityGroup));
     }
 
     private void ReturnHit(PendingHit hit)
@@ -626,10 +609,10 @@ public class SimulationContext
         double baseDamage,
         bool canCrit = true,
         double bonusCritChance = 0.0,
-        string abilityName = "Direct Hit",
+        TallyName? abilityName = null,
         int abilityId = 0,
         bool? forcedCrit = null) =>
-        ApplyDamage(source, target, abilityId, abilityName, canCrit,
+        ApplyDamage(source, target, abilityId, abilityName ?? DirectHitName, canCrit,
             c => new HitNumbers(baseDamage, source.CritChanceAgainst(target, c.CurrentTime) + bonusCritChance, source.CritMultiplier(c.CurrentTime)),
             forcedCrit);
 
@@ -771,9 +754,8 @@ public class SimulationContext
         Kernel.Clear();
         Player.Auras.RunOutIn(this);
         TotalDamage = 0;
+        foreach (var source in _damageBySource) _damageSlotByName[source.Source.Folded.Index] = 0;
         _damageBySource.Clear();
-        _damageSlotBySource.Clear();
-        Array.Clear(_recentDamageNames);
         foreach (var enemy in _enemies)
         {
             enemy.Auras.ClearAll();

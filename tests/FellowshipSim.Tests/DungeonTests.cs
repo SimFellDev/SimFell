@@ -230,7 +230,7 @@ public class DungeonTests
         enemy.FollowTime(ctx, SimTime.Zero, SimTime.FromSeconds(100));
         var before = hero.ResourceAmount(Hero.SpiritPoints);
         ctx.RunUntil(SimTime.FromSeconds(50));
-        for (var i = 0; i < 6; i++) ctx.DealLoggedHit(hero, enemy, 1, "Hit", 500, false);
+        for (var i = 0; i < 6; i++) ctx.DealLoggedHit(hero, enemy, 1, TallyName.Of("Hit"), 500, false);
         Assert.Equal(1, hero.ResourceAmount(Hero.SpiritPoints) - before, 6);
         ctx.RunUntil(SimTime.FromSeconds(100));
         ctx.RemoveEnemy(enemy, defeated: true);

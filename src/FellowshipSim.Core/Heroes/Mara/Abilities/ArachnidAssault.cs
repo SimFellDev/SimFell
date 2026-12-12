@@ -2,6 +2,8 @@ namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
 public partial class ArachnidAssault : Finisher
 {
+    private static readonly TallyName CloneTallyName = TallyName.Of(MatriarchMacabre.CloneHitName(AbilityName));
+
     public ArachnidAssault(Mara owner) : base(owner, AbilityId, AbilityName)
     {
         BaseCoefficient = Constants.AgilityCoefficient;
@@ -27,7 +29,7 @@ public partial class ArachnidAssault : Finisher
                 {
                     if (enemy.IsSleeping) return;
                     var next = cc.Outcomes.ChooseTarget(DamageLogId, struck, cc, preferred: enemy) ?? enemy;
-                    DealKeptHit(cc, next, Mara.Matriarch.StrikeNumbers(cc, clones, next), MatriarchMacabre.CloneHitName(Name));
+                    DealKeptHit(cc, next, Mara.Matriarch.StrikeNumbers(cc, clones, next), CloneTallyName);
                 }, Name);
             }
         });

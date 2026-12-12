@@ -57,7 +57,7 @@ public partial class Hemotoxin : Talent
         public Burst(Mara owner) : base(owner, LogIds.Effect(BurstEffectId), TalentName) { }
 
         public void Strike(SimulationContext ctx, EnemyTarget target, double damage) =>
-            ctx.ApplyDamage(Owner, target, damage, DamageLogId, Name, canCrit: true, Owner.CritChanceAgainst(target, ctx.CurrentTime),
+            ctx.ApplyDamage(Owner, target, damage, DamageLogId, TallyName, canCrit: true, Owner.CritChanceAgainst(target, ctx.CurrentTime),
                 CritMultiplierAt(ctx.CurrentTime));
 
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }

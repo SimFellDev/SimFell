@@ -15,6 +15,7 @@ public class HeavyStrike : TariqAbility
     public const int CleaveEffectId = 2755;
     public const int LightningEffectId = 1779;
     public const string LightningName = "Thunder Call: Heavy Strike";
+    private static readonly TallyName LightningTallyName = TallyName.Of(LightningName);
 
     public event Action<SimulationContext, EnemyTarget>? Struck;
 
@@ -39,7 +40,7 @@ public class HeavyStrike : TariqAbility
         if (hero.IsCharged(ctx.CurrentTime))
         {
             DealAoeDamage(ctx, WildSwing.AreaAround(ctx, target), damageMultiplier: LightningCoefficient / Coefficient,
-                overrideName: LightningName, overrideId: LogIds.Effect(LightningEffectId));
+                overrideName: LightningTallyName, overrideId: LogIds.Effect(LightningEffectId));
         }
         Struck?.Invoke(ctx, target);
     }

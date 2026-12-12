@@ -250,7 +250,7 @@ public abstract class Ability
             CritMultiplierAt(now));
     }
 
-    public double DealKeptHit(SimulationContext ctx, EnemyTarget target, SimulationContext.HitNumbers numbers, string name)
+    public double DealKeptHit(SimulationContext ctx, EnemyTarget target, SimulationContext.HitNumbers numbers, TallyName name)
     {
         var hit = ctx.RentHit(Owner, target, DamageLogId, name, canCrit: true, forcedCrit: null, onLanded: null, snapshot: true);
         hit.FromAbility(this, 1.0, 0.0, 0.0);
@@ -258,12 +258,12 @@ public abstract class Ability
         return ctx.ApplyDamage(hit);
     }
 
-    public virtual double DealDamage(SimulationContext ctx, EnemyTarget target, double damageMultiplier = 1.0, bool canCrit = true, string? overrideName = null, int? overrideId = null, bool? forcedCrit = null,
+    public virtual double DealDamage(SimulationContext ctx, EnemyTarget target, double damageMultiplier = 1.0, bool canCrit = true, TallyName? overrideName = null, int? overrideId = null, bool? forcedCrit = null,
         Action<SimulationContext, double>? onLanded = null, double extraCritChance = 0.0)
     {
         var castCrit = CurrentCast?.CritChance ?? 0.0;
         var castDamage = CastDamageMultiplier;
-        var hit = ctx.RentHit(Owner, target, overrideId ?? DamageLogId, overrideName ?? Name, canCrit, forcedCrit, onLanded, SnapshotsDamage);
+        var hit = ctx.RentHit(Owner, target, overrideId ?? DamageLogId, overrideName ?? TallyName, canCrit, forcedCrit, onLanded, SnapshotsDamage);
         hit.FromAbility(this, damageMultiplier * castDamage, castCrit, extraCritChance);
         return ctx.ApplyDamage(hit);
     }
@@ -314,7 +314,7 @@ public abstract class Ability
         return healed;
     }
 
-    public virtual double DealAoeDamage(SimulationContext ctx, IEnumerable<EnemyTarget> targets, double damageMultiplier = 1.0, bool canCrit = true, string? overrideName = null, int? overrideId = null, bool? forcedCrit = null,
+    public virtual double DealAoeDamage(SimulationContext ctx, IEnumerable<EnemyTarget> targets, double damageMultiplier = 1.0, bool canCrit = true, TallyName? overrideName = null, int? overrideId = null, bool? forcedCrit = null,
         double extraCritChance = 0.0)
     {
         var targetList = ctx.Outcomes.SelectTargets(overrideId ?? DamageLogId, targets as IReadOnlyList<EnemyTarget> ?? targets.ToList(), ctx);

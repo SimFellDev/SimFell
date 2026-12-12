@@ -21,7 +21,7 @@ public partial class Oathshatter : Talent
             var falloff = others.Count > Constants.TargetThresholdScaling ? Math.Sqrt((double)Constants.TargetThresholdScaling / others.Count) : 1.0;
             foreach (var enemy in others)
             {
-                ctx.ApplyDamage(hero, enemy, damage * Constants.AoeDamageScaler * falloff, id, HeartSplitter.ExsanguinateName, canCrit: false, 0.0, 1.0,
+                ctx.ApplyDamage(hero, enemy, damage * Constants.AoeDamageScaler * falloff, id, HeartSplitter.ExsanguinateTallyName, canCrit: false, 0.0, 1.0,
                     abilityGroup: heartSplitter.Name);
             }
         };

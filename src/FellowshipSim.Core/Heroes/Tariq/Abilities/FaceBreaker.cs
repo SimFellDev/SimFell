@@ -31,7 +31,7 @@ public partial class FaceBreaker : TariqAbility
         var damage = dealt * SplashFraction * falloff;
         for (var i = 0; i < nearby.Count; i++)
         {
-            ctx.ApplyDamage(Owner, nearby[i], damage, SplashId, AbilityName, canCrit: false, 0.0, 1.0);
+            ctx.ApplyDamage(Owner, nearby[i], damage, SplashId, TallyName, canCrit: false, 0.0, 1.0);
         }
     }
 }

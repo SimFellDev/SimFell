@@ -77,7 +77,7 @@ public partial class ShiningHalo : XavianAbility
         for (var i = 0; i < struck.Count; i++)
         {
             var enemy = struck[i];
-            total += ctx.ApplyDamage(Owner, enemy, _snapshot.BaseDamage * falloff * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, Name,
+            total += ctx.ApplyDamage(Owner, enemy, _snapshot.BaseDamage * falloff * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, TallyName,
                 canCrit: true, _snapshot.CritChance, _snapshot.CritMultiplier);
         }
         Pulsed?.Invoke(ctx, total);

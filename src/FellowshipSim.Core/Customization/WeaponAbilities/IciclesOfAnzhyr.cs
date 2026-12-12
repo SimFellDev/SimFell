@@ -9,6 +9,7 @@ public partial class IciclesOfAnzhyr : Ability
 
     public const int CurseEffectId = 2286;
     public const string CurseName = "Curse of An'zhyr";
+    private static readonly TallyName CurseTallyName = TallyName.Of(CurseName);
     public const double CurseCoefficient = 0.384;
 
     public static readonly AuraDef Curse = AuraDef.Effect(CurseName, CurseEffectId);
@@ -61,7 +62,7 @@ public partial class IciclesOfAnzhyr : Ability
             var cursed = enemy.Auras.HasAura(Curse, ctx.CurrentTime);
             var multiplier = falloff * (cursed ? CursedDamageMultiplier : 1.0);
             var now = ctx.CurrentTime;
-            ctx.ApplyDamage(Owner, enemy, damage * multiplier * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, Name, canCrit: true,
+            ctx.ApplyDamage(Owner, enemy, damage * multiplier * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, TallyName, canCrit: true,
                 critChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), critMultiplier, snapshot: true);
             if (final)
             {
@@ -84,7 +85,7 @@ public partial class IciclesOfAnzhyr : Ability
                 return;
             }
             var now = tickContext.CurrentTime;
-            tickContext.ApplyDamage(Owner, enemy, snap.Damage * Owner.DamageMultiplierAgainst(enemy, now), _curse.DamageLogId, CurseName, canCrit: true,
+            tickContext.ApplyDamage(Owner, enemy, snap.Damage * Owner.DamageMultiplierAgainst(enemy, now), _curse.DamageLogId, CurseTallyName, canCrit: true,
                 snap.CritChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), snap.CritMultiplier, snapshot: true);
         }
         timer = HastedTimer.StartPeriod(ctx, Owner, Constants.DebuffTickInterval, Tick, CurseName, _curse.DamageLogId);
