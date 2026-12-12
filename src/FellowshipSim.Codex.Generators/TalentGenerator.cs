@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
@@ -20,7 +21,6 @@ public sealed class TalentGenerator : IIncrementalGenerator
     private const string HeroesNamespace = "FellowshipSim.Core.Heroes.";
     private const string TalentType = "FellowshipSim.Core.Domain.Talent";
     private const string TalentMarker = "\"$type\":\"talent\"";
-    private const string TalentSlotMarker = "\"$type\":\"talent-slot\"";
     private const string TalentIconName = "TalentIcon";
 
     private static readonly DiagnosticDescriptor NoTalent = new(

@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
@@ -42,7 +43,6 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         "Codex", DiagnosticSeverity.Error, true);
 
     private const string AbilityAttributeType = "FellowshipSim.Core.Domain.AbilityAttribute";
-    private const string AbilityMarker = "\"$type\":\"ability\"";
     private const string AbilityIdName = "AbilityId";
 
     private sealed record Constant(string Name, string Type, string Literal, string? Field = null);

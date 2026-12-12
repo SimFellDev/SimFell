@@ -439,10 +439,6 @@ public static class FellowshipLogsReports
 
     private readonly record struct DamageSide(string DataType, string EnemySide);
 
-    private readonly record struct EnemyInstance(int Id, int Instance);
-
-    private readonly record struct EnemyContact(double First, double PositionX, double PositionY, double Last);
-
     private readonly record struct HeldEvent(double Timestamp, byte[] Value);
 
     private sealed record ReportVariables(

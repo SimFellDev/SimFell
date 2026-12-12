@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
@@ -22,11 +23,6 @@ public sealed class HeroGenerator : IIncrementalGenerator
     private const string MainStatType = "global::FellowshipSim.Core.Domain.MainStat";
     private const string RoleType = "global::FellowshipSim.Core.Domain.Role";
     private const string HeroRecordType = "global::FellowshipSim.Core.Domain.GameHeroRecord";
-    private const string HeroMarker = "\"$type\":\"hero\"";
-    private const string TalentSlotMarker = "\"$type\":\"talent-slot\"";
-    private const string WeaponPowerMarker = "\"$type\":\"weapon-power\"";
-    private const string ItemMarker = "\"$type\":\"item\"";
-    private const string WeaponPowerGrantMarker = "\"grants\":{\"type\":\"weapon-power\"";
     private const string HeroMainStatName = "HeroMainStat";
     private const string HeroTalentTreeName = "HeroTalentTree";
     private const string HeroWeaponsName = "HeroWeapons";

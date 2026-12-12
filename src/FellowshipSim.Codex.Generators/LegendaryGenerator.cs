@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
@@ -19,8 +20,6 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
     private const string SettingsName = "settings.json";
     private const string Namespace = "FellowshipSim.Core.Customization.Legendaries";
     private const string LegendaryPowerMarker = "\"$type\":\"legendary-power\"";
-    private const string HeroMarker = "\"$type\":\"hero\"";
-    private const string ItemMarker = "\"$type\":\"item\"";
     private const string LegendaryPowerGrantMarker = "\"grants\":{\"type\":\"legendary-power\"";
     private const string LegendaryRarityMarker = "\"rarity\":\"Legendary\"";
 

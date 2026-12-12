@@ -11,7 +11,7 @@ public static class AplParser
 {
     private const string DoubleEqualSymbol = "==";
 
-    private const string AppendSymbol = "+=";
+    public const string AppendSymbol = "+=";
 
     private readonly record struct ParsedArgument(string Key, AplTargetSelection? Selection, IAplExpression Value);
 

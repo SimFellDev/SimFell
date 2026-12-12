@@ -4,6 +4,7 @@ using System.Text.Json;
 using Fellowship.SDK;
 using Fellowship.SDK.Documents;
 using Fellowship.SDK.Models;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
@@ -20,7 +21,6 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
     private const double ComparisonTolerance = 1e-9;
     private const string TimerBasedActivation = "TimerBased";
     private const string DisabledTimer = "Disabled";
-    private const string FixedValueTimer = "FixedValue";
     private const string RandomRangeTimer = "RandomRange";
     private const string CustomCalculationTimer = "CustomCalculation";
     private const string DefaultThreatMode = "ThreatSorted";

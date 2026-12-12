@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
@@ -22,10 +23,6 @@ public sealed class WeaponGenerator : IIncrementalGenerator
     private const string WeaponAbilitiesNamespace = "FellowshipSim.Core.Customization.WeaponAbilities";
     private const string WeaponType = "FellowshipSim.Core.Customization.Weapons.Weapon";
     private const string AbilityType = "FellowshipSim.Core.Domain.Ability";
-    private const string WeaponPowerMarker = "\"$type\":\"weapon-power\"";
-    private const string AbilityMarker = "\"$type\":\"ability\"";
-    private const string ItemMarker = "\"$type\":\"item\"";
-    private const string WeaponPowerGrantMarker = "\"grants\":{\"type\":\"weapon-power\"";
     private const string AbilityEntityType = "Ability";
     private const string WeaponPowerAbilityIconName = "WeaponPowerAbilityIcon";
 

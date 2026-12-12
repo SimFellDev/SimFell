@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
@@ -20,9 +21,6 @@ public sealed class CreatureGenerator : IIncrementalGenerator
     private const string Namespace = "FellowshipSim.Core.Domain";
     private const string TargetTagsFileName = "CreatureTag.g.cs";
     private const string GameCreatureSuffix = "GameCreature";
-    private const string CreatureLineStart = "{\"$type\":\"creature\"";
-    private const string AbilityLineStart = "{\"$type\":\"ability\"";
-    private const string EffectLineStart = "{\"$type\":\"effect\"";
     private const string MissingProblem = "missing";
     private const string LineProblem = "line";
     private const string ProblemKind = "problem";

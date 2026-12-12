@@ -122,7 +122,5 @@ public static class WholeFight
         return JsonDocument.Parse(output.ToArray());
     }
 
-    private readonly record struct EnemyContact(double First, double PositionX, double PositionY, double Last);
-
     private readonly record struct EnemyDeath(int Id, int Instance, double Timestamp);
 }

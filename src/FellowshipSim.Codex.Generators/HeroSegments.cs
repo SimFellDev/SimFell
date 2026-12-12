@@ -1,11 +1,11 @@
 using System.Text.Json;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
 internal static class HeroSegments
 {
-    private const string HeroTypeText = "\"$type\":\"hero\"";
     private const string TuningObjectText = "\"tuning\":{";
     private const string TuningProperty = "tuning";
     private const string HeroesProperty = "heroes";
@@ -26,7 +26,7 @@ internal static class HeroSegments
         {
             ct.ThrowIfCancellationRequested();
             var text = line.ToString();
-            var hero = text.Contains(HeroTypeText);
+            var hero = text.Contains(HeroMarker);
             if (!hero && !text.Contains(TuningObjectText)) continue;
             JsonDocument document;
             try

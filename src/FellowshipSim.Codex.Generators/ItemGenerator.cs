@@ -8,6 +8,7 @@ using Fellowship.SDK.Documents;
 using Fellowship.SDK.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
@@ -34,8 +35,6 @@ public sealed class ItemGenerator : IIncrementalGenerator
     private const string HasteStat = "Haste";
     private const string SpiritStat = "Spirit";
     private const string ArmorStat = "Armor";
-    private const string ItemMarker = "\"$type\":\"item\"";
-    private const string WeaponPowerMarker = "\"$type\":\"weapon-power\"";
 
     private static readonly DiagnosticDescriptor UnheldStat = new(
         "CODEX040", "An item has a stat no build holds",

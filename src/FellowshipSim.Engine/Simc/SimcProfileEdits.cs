@@ -17,7 +17,7 @@ namespace FellowshipSim.Engine.Simc;
 
 public static partial class SimcProfileEdits
 {
-    private const string LineSpace = " \t", EqualsSign = "=", PlusEquals = "+=";
+    private const string LineSpace = " \t", EqualsSign = "=";
 
     private static readonly string[] Bools = [SimcProfile.TrueText, SimcProfile.FalseText];
 
@@ -87,7 +87,7 @@ public static partial class SimcProfileEdits
         if (part.Contains('.')) return actions;
 
         var used = file.Profile.Split('\n').Select(l => SimProfile.KeyOf(l.Trim())).ToHashSet();
-        var endsAtEquals = text.AsSpan(at).TrimStart(LineSpace).StartsWith(EqualsSign) || text.AsSpan(at).TrimStart(LineSpace).StartsWith(PlusEquals);
+        var endsAtEquals = text.AsSpan(at).TrimStart(LineSpace).StartsWith(EqualsSign) || text.AsSpan(at).TrimStart(LineSpace).StartsWith(AplParser.AppendSymbol);
         Completion Key(string key, AplTokenKind kind) => Item(key, kind, endsAtEquals ? null : $"{key}=");
 
         var items = new List<Completion>();

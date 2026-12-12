@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
@@ -20,10 +21,6 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
     private const string AffixType = "FellowshipSim.Core.Dungeons.Affixes.DungeonAffix";
     private const string AffixNamespace = "FellowshipSim.Core.Dungeons.Affixes";
     private const string DungeonAffixLineStart = "{\"$type\":\"dungeon-affix\"";
-    private const string AbilityLineStart = "{\"$type\":\"ability\"";
-    private const string EffectLineStart = "{\"$type\":\"effect\"";
-    private const string CreatureLineStart = "{\"$type\":\"creature\"";
-    private const string FixedValueTimer = "FixedValue";
     private const string ReductionFormat = "reduction";
     private const string SecondsUnit = "seconds";
     private const string AffixIconName = "AffixIcon";

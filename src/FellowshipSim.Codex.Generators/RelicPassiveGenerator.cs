@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
@@ -21,7 +22,6 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
     private const string RelicPassiveNamespace = "FellowshipSim.Core.Customization.RelicPassives";
     private const string RelicItemType = "global::FellowshipSim.Core.Customization.RelicPassives.RelicItem";
     private const string RelicPassiveMarker = "\"$type\":\"relic-passive\"";
-    private const string ItemMarker = "\"$type\":\"item\"";
     private const string RelicPassiveItemsName = "RelicPassiveItems";
 
     private static readonly DiagnosticDescriptor NoRecord = new(

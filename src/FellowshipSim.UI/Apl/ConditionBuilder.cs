@@ -6,7 +6,8 @@ namespace FellowshipSim.UI.Apl;
 
 public static class ConditionBuilder
 {
-    public static readonly IReadOnlyList<string> Comparisons = [">=", ">", "=", "!=", "<=", "<"];
+    public static readonly IReadOnlyList<string> Comparisons =
+        [.. new[] { BinaryOperator.GreaterEqual, BinaryOperator.Greater, BinaryOperator.Equal, BinaryOperator.NotEqual, BinaryOperator.LessEqual, BinaryOperator.Less }.Select(o => o.Symbol())];
 
     public static readonly IReadOnlyList<string> Operators =
         [.. new[] { BinaryOperator.Add, BinaryOperator.Subtract, BinaryOperator.Multiply, BinaryOperator.Divide, BinaryOperator.Modulo }.Select(o => o.Symbol())];
