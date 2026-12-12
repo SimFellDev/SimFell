@@ -313,7 +313,8 @@ public static class FellowshipLogsReports
             r => r[FellowshipLogsFields.Fights]?.AsArray().FirstOrDefault() is { } first && first[FellowshipLogsFields.StartTime] is JsonValue && first[FellowshipLogsFields.EndTime] is JsonValue ? r : null,
             $"fight {fightId} of report '{reportCode}'", ct);
         var fight = report[FellowshipLogsFields.Fights]!.AsArray()[0]!;
-        double start = fight[FellowshipLogsFields.StartTime]!.GetValue<double>(), end = fight[FellowshipLogsFields.EndTime]!.GetValue<double>();
+        var start = fight[FellowshipLogsFields.StartTime]!.GetValue<double>();
+        var end = fight[FellowshipLogsFields.EndTime]!.GetValue<double>();
 
         var held = new List<HeldEvent>();
         foreach (var stream in FightStreams)
@@ -338,7 +339,8 @@ public static class FellowshipLogsReports
         Write(writer, RawFightFile.MasterData, report[FellowshipLogsFields.MasterData]);
         writer.WriteNull(RawFightFile.Character);
         writer.WriteStartArray(RawFightFile.Events);
-        int written = 0, next = 0;
+        var written = 0;
+        var next = 0;
         await ReadEventsAsync(client, reportCode, fightId, new EventStream(playerId, AllDataType, FriendliesHostility, ""), start, end,
             async (answer, events) =>
             {
@@ -368,7 +370,8 @@ public static class FellowshipLogsReports
             r => r[FellowshipLogsFields.Fights]?.AsArray().FirstOrDefault() is { } first && first[FellowshipLogsFields.StartTime] is JsonValue && first[FellowshipLogsFields.EndTime] is JsonValue ? r : null,
             $"fight {fightId} of report '{reportCode}'", ct);
         var fight = report[FellowshipLogsFields.Fights]!.AsArray()[0]!;
-        double start = fight[FellowshipLogsFields.StartTime]!.GetValue<double>(), end = fight[FellowshipLogsFields.EndTime]!.GetValue<double>();
+        var start = fight[FellowshipLogsFields.StartTime]!.GetValue<double>();
+        var end = fight[FellowshipLogsFields.EndTime]!.GetValue<double>();
 
         await using var writer = new Utf8JsonWriter(output);
         writer.WriteStartObject();

@@ -3,6 +3,7 @@ namespace FellowshipSim.Logs;
 public static class FellowshipLogsFields
 {
     public const string Data = "data";
+    public const string Errors = "errors";
     public const string ReportData = "reportData";
     public const string Report = "report";
     public const string CharacterData = "characterData";

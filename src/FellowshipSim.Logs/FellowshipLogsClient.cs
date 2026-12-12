@@ -76,7 +76,8 @@ public sealed class FellowshipLogsClient
         var hasData = false;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
-            bool errors = reader.ValueTextEquals("errors"u8), data = reader.ValueTextEquals("data"u8);
+            var errors = reader.ValueTextEquals(FellowshipLogsFields.Errors);
+            var data = reader.ValueTextEquals(FellowshipLogsFields.Data);
             reader.Read();
             var start = (int)reader.TokenStartIndex;
             if (data) hasData = reader.TokenType != JsonTokenType.Null;

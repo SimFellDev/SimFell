@@ -42,7 +42,8 @@ public static class FellowshipLogsCharacters
                 var player = (fight[FellowshipLogsFields.FriendlyPlayers]?.AsArray() ?? []).Select(x => x!.GetValue<int>())
                     .Where(players.ContainsKey).Select(id => players[id]).FirstOrDefault();
                 if (player == null) continue;
-                double start = fight[FellowshipLogsFields.StartTime]!.GetValue<double>(), end = fight[FellowshipLogsFields.EndTime]!.GetValue<double>();
+                var start = fight[FellowshipLogsFields.StartTime]!.GetValue<double>();
+                var end = fight[FellowshipLogsFields.EndTime]!.GetValue<double>();
                 fights.Add(new CharacterFight(
                     report[FellowshipLogsFields.Code]!.GetValue<string>(), report[FellowshipLogsFields.StartTime]?.GetValue<long>() ?? 0,
                     report[FellowshipLogsFields.MasterData]?[FellowshipLogsFields.LogVersion]?.GetValue<int?>(), fight[FellowshipLogsFields.Id]!.GetValue<int>(), fight[FellowshipLogsFields.Name]?.GetValue<string>() ?? "",
