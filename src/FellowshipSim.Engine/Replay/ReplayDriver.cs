@@ -6,6 +6,14 @@ namespace FellowshipSim.Engine.Replay;
 
 public sealed class ReplayDriver
 {
+    private const string CooldownRefusalWord = "cooldown";
+
+    private const double CompletedCastWindowSeconds = 3.0;
+
+    private const int ExternalAuraMaxStacks = 99;
+
+    private const double FirstReadingLeadSeconds = 0.001;
+
     private readonly Hero _hero;
     private readonly ReplayScript _script;
     private readonly ReplayOptions _options;
@@ -15,7 +23,7 @@ public sealed class ReplayDriver
     private readonly ReplayVerifier _verifier;
     private readonly Dictionary<int, string> _externalAurasOnPlayer = new();
     private readonly HashSet<ReplayCommand> _handledCommands = new();
-    private (Ability Ability, double Time)? _lastCompletedCast;
+    private CompletedCast? _lastCompletedCast;
 
     public ReplayDriver(Hero hero, ReplayScript script, ReplayOptions? options = null)
     {
@@ -40,7 +48,7 @@ public sealed class ReplayDriver
             ? new FreeDiceOutcomeSource(script, new SimulationRng(seed), _options)
             : _oracle;
         if (_options.FreeDiceSeed is { } partySeed) _ctx.PartyRng.Seed(SimulationRng.SeedHash(partySeed));
-        _hero.OnCastCompleted += (ability, _, now) => _lastCompletedCast = (ability, now.TotalSeconds);
+        _hero.OnCastCompleted += (ability, _, now) => _lastCompletedCast = new CompletedCast(ability, now.TotalSeconds);
         _hero.PulsesFollowLog = true;
         if (_replaysHealth)
         {
@@ -125,13 +133,13 @@ public sealed class ReplayDriver
             };
         }
 
-        double When(ReplayCommand c) => c.Kind switch
+        double When(ReplayCommand command) => command.Kind switch
         {
-            CommandKind.EnemyArise => c.Time - _options.EnemyAriseLeadSeconds,
-            CommandKind.StopChannel => c.Time - _options.ChannelStopLeadSeconds,
-            _ => c.Time,
+            CommandKind.EnemyArise => command.Time - _options.EnemyAriseLeadSeconds,
+            CommandKind.StopChannel => command.Time - _options.ChannelStopLeadSeconds,
+            _ => command.Time,
         };
-        var order = OrderOf(_script, (_options.EnemyAriseLeadSeconds, _options.ChannelStopLeadSeconds), When);
+        var order = OrderOf(_script, new CommandLeads(_options.EnemyAriseLeadSeconds, _options.ChannelStopLeadSeconds), When);
         var commands = order.Commands;
         var result = new ReplayResult
         {
@@ -219,26 +227,26 @@ public sealed class ReplayDriver
             result.LogAbsorbed.AddRange(_script.Observations.Absorbed);
             if (_script.Observations.SelfDamage is { } self) result.LogSelfDamage.AddRange(self);
         }
-        foreach (var s in result.Steps)
+        foreach (var resultStep in result.Steps)
         {
-            foreach (var a in s.UntrackedLogAuras) result.UntrackedLogAuras[a] = result.UntrackedLogAuras.GetValueOrDefault(a) + 1;
+            foreach (var name in resultStep.UntrackedLogAuras) result.UntrackedLogAuras[name] = result.UntrackedLogAuras.GetValueOrDefault(name) + 1;
         }
         return result;
     }
 
-    private sealed record CommandOrder((double Arise, double ChannelStop) Leads, List<ReplayCommand> Commands, Dictionary<ReplayCommand, ReplayCommand> CastEnds,
+    private sealed record CommandOrder(CommandLeads Leads, List<ReplayCommand> Commands, Dictionary<ReplayCommand, ReplayCommand> CastEnds,
         int PlayerActions, Dictionary<string, int> LogCasts);
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ReplayScript, CommandOrder> _orders = new();
 
-    private static CommandOrder OrderOf(ReplayScript script, (double Arise, double ChannelStop) leads, Func<ReplayCommand, double> when)
+    private static CommandOrder OrderOf(ReplayScript script, CommandLeads leads, Func<ReplayCommand, double> when)
     {
         if (_orders.TryGetValue(script, out var cached) && cached.Leads == leads) return cached;
         var commands = script.Commands.OrderBy(when).ToList();
         var logCasts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (var c in commands.Where(c => c.Kind is CommandKind.Cast or CommandKind.CompleteCast))
+        foreach (var cast in commands.Where(c => c.Kind is CommandKind.Cast or CommandKind.CompleteCast))
         {
-            logCasts[c.AbilityName] = logCasts.GetValueOrDefault(c.AbilityName) + 1;
+            logCasts[cast.AbilityName] = logCasts.GetValueOrDefault(cast.AbilityName) + 1;
         }
         var order = new CommandOrder(leads, commands, MatchCastEnds(commands), commands.Count(c => c.IsPlayerAction), logCasts);
         _orders.AddOrUpdate(script, order);
@@ -453,7 +461,7 @@ public sealed class ReplayDriver
     {
         var attempt = _ctx.BeginCast(_hero, ability, target, member: member);
         if (attempt.Succeeded) return attempt;
-        if (cmd.Kind == CommandKind.BeginCast && end?.Kind == CommandKind.CancelCast && attempt.Reason?.Contains("cooldown") == true)
+        if (cmd.Kind == CommandKind.BeginCast && end?.Kind == CommandKind.CancelCast && attempt.Reason?.Contains(CooldownRefusalWord) == true)
         {
             _handledCommands.Add(end);
             step.Note = $"Press while not ready ({attempt.Reason}); the log never completed it";
@@ -470,9 +478,9 @@ public sealed class ReplayDriver
         var since = cmd.Time - tick.Timer.LastTick.TotalSeconds;
         if (since < 0 || since > PeriodicEffect.ServerFrameSeconds + _options.SameTickSeconds) return null;
         var times = LogHitTimes(tick.DamageLogId);
-        var i = Array.BinarySearch(times, cmd.Time);
-        if (i < 0) i = ~i - 1;
-        return i >= 0 && cmd.Time - times[i] <= _options.SameTickSeconds ? tick.Timer : null;
+        var at = Array.BinarySearch(times, cmd.Time);
+        if (at < 0) at = ~at - 1;
+        return at >= 0 && cmd.Time - times[at] <= _options.SameTickSeconds ? tick.Timer : null;
     }
 
     private readonly Dictionary<int, double[]> _logHitTimes = new();
@@ -506,7 +514,7 @@ public sealed class ReplayDriver
             return;
         }
 
-        if (_lastCompletedCast is { } done && done.Ability.IsAbility(cmd.AbilityId) && cmd.Time - done.Time < 3.0)
+        if (_lastCompletedCast is { } done && done.Ability.IsAbility(cmd.AbilityId) && cmd.Time - done.Time < CompletedCastWindowSeconds)
         {
             return;
         }
@@ -550,16 +558,16 @@ public sealed class ReplayDriver
         Core.Dungeons.Affixes.AnomalousOrbs.SetResidue(_hero, colour, count, _ctx.CurrentTime);
     }
 
-    private readonly Dictionary<(int LogId, int Source), AuraDef?> _externalDefs = new();
+    private readonly Dictionary<AuraSource, AuraDef?> _externalDefs = new();
 
     private AuraDef? ExternalAuraDef(int logId, int sourceId)
     {
-        if (_externalDefs.TryGetValue((logId, sourceId), out var cached)) return cached;
+        if (_externalDefs.TryGetValue(new AuraSource(logId, sourceId), out var cached)) return cached;
         AuraDef? def = null;
         if (PartyBuffs.Find(logId) is { } buff
             && (buff.GiverTalentId is not { } talent || _script.Players.TryGetValue(sourceId.ToString(), out var giver) && giver.Talents.Contains(talent)))
         {
-            def = buff.Aura with { Duration = SimTime.Infinite, MaxStacks = 99, SourceId = sourceId };
+            def = buff.Aura with { Duration = SimTime.Infinite, MaxStacks = ExternalAuraMaxStacks, SourceId = sourceId };
             if (buff.ValueByGiverRank is { } byRank && _script.Players.TryGetValue(sourceId.ToString(), out var source))
             {
                 var rank = source.GearTraits.GetValueOrDefault(buff.SigilName!)
@@ -568,7 +576,7 @@ public sealed class ReplayDriver
                 def = def with { Modifiers = def.Modifiers.Select(m => m with { Value = value }).ToArray() };
             }
         }
-        _externalDefs[(logId, sourceId)] = def;
+        _externalDefs[new AuraSource(logId, sourceId)] = def;
         return def;
     }
 
@@ -588,7 +596,7 @@ public sealed class ReplayDriver
         if (first == null) return;
         var value = logged.EngineAmount(first.Resources[logged.LogResourceType.ToString()]);
         var resource = logged.Resource;
-        _ctx.ScheduleAt(SimTime.FromSeconds(Math.Max(from, first.Time - 0.001)), c =>
+        _ctx.ScheduleAt(SimTime.FromSeconds(Math.Max(from, first.Time - FirstReadingLeadSeconds)), c =>
         {
             _hero.RegenerateResources(c.CurrentTime);
             var state = _hero.Resources.Get(resource);
@@ -660,16 +668,16 @@ public sealed class ReplayDriver
             {
                 _hero.Auras.Apply(aura, SimTime.Zero);
             }
-            foreach (var e in events)
+            foreach (var auraEvent in events)
             {
-                _ctx.Schedule(SimTime.FromSeconds(Math.Max(0.0, e.Time)), c =>
+                _ctx.Schedule(SimTime.FromSeconds(Math.Max(0.0, auraEvent.Time)), c =>
                 {
-                    if (e.AuraType is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff) c.Player.Auras.Remove(aura, c.CurrentTime);
-                    else if (e.IsGain || e.Stack != null)
+                    if (auraEvent.AuraType is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff) c.Player.Auras.Remove(aura, c.CurrentTime);
+                    else if (auraEvent.IsGain || auraEvent.Stack != null)
                     {
                         var held = c.Player.Auras.GetStacks(aura, c.CurrentTime);
-                        var refresh = e.AuraType is LogAuraType.RefreshBuff or LogAuraType.RefreshDebuff;
-                        c.Player.Auras.Apply(aura, c.CurrentTime, setStacks: e.Stack ?? (refresh && held > 0 ? held : 1));
+                        var refresh = auraEvent.AuraType is LogAuraType.RefreshBuff or LogAuraType.RefreshDebuff;
+                        c.Player.Auras.Apply(aura, c.CurrentTime, setStacks: auraEvent.Stack ?? (refresh && held > 0 ? held : 1));
                     }
                 }, $"{aura.Name} (log)");
             }
@@ -685,12 +693,12 @@ public sealed class ReplayDriver
                 .Where(a => a.AbilityId == aura.LogId && a.Target.Id == _script.Player.Id)
                 .OrderBy(a => a.Time).ToList();
             if (events.FirstOrDefault() is { IsLoss: true }) _hero.Auras.Apply(held, SimTime.Zero);
-            foreach (var e in events)
+            foreach (var auraEvent in events)
             {
-                _ctx.Schedule(SimTime.FromSeconds(e.Time + _options.SameTickSeconds), c =>
+                _ctx.Schedule(SimTime.FromSeconds(auraEvent.Time + _options.SameTickSeconds), c =>
                 {
-                    if (e.IsLoss) c.Player.Auras.Remove(held, c.CurrentTime);
-                    else if (e.IsGain) c.Player.Auras.Apply(held, c.CurrentTime);
+                    if (auraEvent.IsLoss) c.Player.Auras.Remove(held, c.CurrentTime);
+                    else if (auraEvent.IsGain) c.Player.Auras.Apply(held, c.CurrentTime);
                 }, $"{aura.Name} (log)");
             }
         }
@@ -708,12 +716,12 @@ public sealed class ReplayDriver
                 var ordered = events.OrderBy(a => a.Time).ToList();
                 var unbounded = aura with { Duration = SimTime.Infinite };
                 if (ordered[0].IsLoss) member.Actor.Auras.Apply(unbounded, SimTime.Zero);
-                foreach (var e in ordered)
+                foreach (var auraEvent in ordered)
                 {
-                    _ctx.Schedule(SimTime.FromSeconds(Math.Max(0.0, e.Time)), c =>
+                    _ctx.Schedule(SimTime.FromSeconds(Math.Max(0.0, auraEvent.Time)), c =>
                     {
-                        if (e.IsLoss) member.Actor.Auras.Remove(unbounded, c.CurrentTime);
-                        else if (e.IsGain) member.Actor.Auras.Apply(unbounded, c.CurrentTime);
+                        if (auraEvent.IsLoss) member.Actor.Auras.Remove(unbounded, c.CurrentTime);
+                        else if (auraEvent.IsGain) member.Actor.Auras.Apply(unbounded, c.CurrentTime);
                     }, $"{aura.Name} (log)");
                 }
             }
@@ -739,7 +747,7 @@ public sealed class ReplayDriver
     {
         var before = _hero.Auras.Fold(StatType.Stamina, 1.0);
         foreach (var events in _script.Commands.Where(c => c.Kind == CommandKind.ExternalAura && c.Target?.Id == _script.Player.Id)
-                     .GroupBy(c => (c.AbilityId, Source: c.Source?.Id ?? 0)))
+                     .GroupBy(c => new AuraSource(c.AbilityId, c.Source?.Id ?? 0)))
         {
             var first = events.OrderBy(c => c.Time).First();
             if (first.AuraType is not (LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff)) continue;
@@ -773,7 +781,7 @@ public sealed class ReplayDriver
         Kind = cmd.Kind.LogText(),
         AbilityId = cmd.AbilityId,
         AbilityName = cmd.AbilityName,
-        Target = cmd.Target is { Id: > 0 } t ? t.ToString() : null,
+        Target = cmd.Target is { Id: > 0 } target ? target.ToString() : null,
         ActiveEnemies = _ctx.ActiveEnemies.Count(),
         ExternalAurasOnPlayer = FreeDice ? [] : _externalAurasOnPlayer.Values.Distinct().OrderBy(n => n).ToList(),
     };
@@ -859,6 +867,12 @@ public sealed class ReplayDriver
         }
         return result;
     }
+
+    private readonly record struct CompletedCast(Ability Ability, double Time);
+
+    private readonly record struct CommandLeads(double Arise, double ChannelStop);
+
+    private readonly record struct AuraSource(int LogId, int Source);
 }
 
 public sealed class LogAuraTimeline
@@ -873,9 +887,9 @@ public sealed class LogAuraTimeline
         _engineStacks = engineStacks;
         _events = WithoutReplacedRemovals(InhibitedAuras.Read(playerAuraEvents.OrderBy(e => e.Time).ToList()), playerTicks ?? []);
         _tracked = modeledLogIds.ToHashSet();
-        foreach (var e in _events)
+        foreach (var auraEvent in _events)
         {
-            if (_names.TryAdd(e.AbilityId, e.AbilityName) && e.AuraType is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff) _initial[e.AbilityId] = 1;
+            if (_names.TryAdd(auraEvent.AbilityId, auraEvent.AbilityName) && auraEvent.AuraType is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff) _initial[auraEvent.AbilityId] = 1;
         }
     }
 
@@ -886,28 +900,28 @@ public sealed class LogAuraTimeline
 
     private static List<LogAura> WithoutReplacedRemovals(List<LogAura> events, IEnumerable<PlayerTick> playerTicks)
     {
-        var ticks = playerTicks.GroupBy(t => (t.AbilityId, t.Source)).ToDictionary(g => g.Key, g => g.Select(t => t.Time).Order().ToList());
+        var ticks = playerTicks.GroupBy(t => new TickSource(t.AbilityId, t.Source)).ToDictionary(g => g.Key, g => g.Select(t => t.Time).Order().ToList());
         if (ticks.Count == 0) return events;
         var dropped = new HashSet<LogAura>();
         for (var i = 0; i < events.Count; i++)
         {
             var removal = events[i];
             if (removal.AuraType is not (LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff)) continue;
-            if (!ticks.TryGetValue((removal.AbilityId, removal.Source.Id), out var times)) continue;
+            if (!ticks.TryGetValue(new TickSource(removal.AbilityId, removal.Source.Id), out var times)) continue;
             var replaced = false;
             for (var j = i - 1; j >= 0 && removal.Time - events[j].Time <= ReplacedRemovalSeconds; j--)
             {
-                var e = events[j];
-                if (e.AbilityId == removal.AbilityId && e.Source.Id == removal.Source.Id && e.AuraType is LogAuraType.ApplyBuff or LogAuraType.ApplyDebuff) { replaced = true; break; }
+                var auraEvent = events[j];
+                if (auraEvent.AbilityId == removal.AbilityId && auraEvent.Source.Id == removal.Source.Id && auraEvent.AuraType is LogAuraType.ApplyBuff or LogAuraType.ApplyDebuff) { replaced = true; break; }
             }
             if (!replaced) continue;
             var next = double.PositiveInfinity;
             for (var j = i + 1; j < events.Count; j++)
                 if (events[j].AbilityId == removal.AbilityId) { next = events[j].Time; break; }
-            var k = times.BinarySearch(removal.Time);
-            k = k < 0 ? ~k : k + 1;
-            while (k < times.Count && times[k] <= removal.Time) k++;
-            if (k < times.Count && times[k] < next) dropped.Add(removal);
+            var tick = times.BinarySearch(removal.Time);
+            tick = tick < 0 ? ~tick : tick + 1;
+            while (tick < times.Count && times[tick] <= removal.Time) tick++;
+            if (tick < times.Count && times[tick] < next) dropped.Add(removal);
         }
         return dropped.Count == 0 ? events : events.Where(e => !dropped.Contains(e)).ToList();
     }
@@ -925,12 +939,12 @@ public sealed class LogAuraTimeline
     public bool GainedAfterAbsence(int logId, double time, double seconds)
     {
         var gained = false;
-        foreach (var e in _events)
+        foreach (var auraEvent in _events)
         {
-            if (e.AbilityId != logId || e.Time < time - seconds) continue;
-            if (e.Time > time + seconds) break;
-            if (e.Time < time - ShownBeforeCastSeconds) return false;
-            gained |= e.AuraType is LogAuraType.ApplyBuff or LogAuraType.ApplyDebuff;
+            if (auraEvent.AbilityId != logId || auraEvent.Time < time - seconds) continue;
+            if (auraEvent.Time > time + seconds) break;
+            if (auraEvent.Time < time - ShownBeforeCastSeconds) return false;
+            gained |= auraEvent.AuraType is LogAuraType.ApplyBuff or LogAuraType.ApplyDebuff;
         }
         return gained && StacksAt(time - seconds).GetValueOrDefault(logId) == 0;
     }
@@ -943,22 +957,24 @@ public sealed class LogAuraTimeline
     private Dictionary<int, int> StacksAt(double time)
     {
         var stacks = new Dictionary<int, int>(_initial);
-        foreach (var e in _events)
+        foreach (var auraEvent in _events)
         {
-            if (e.Time > time) break;
-            switch (e.AuraType)
+            if (auraEvent.Time > time) break;
+            switch (auraEvent.AuraType)
             {
                 case LogAuraType.ApplyBuff or LogAuraType.ApplyDebuff or LogAuraType.ApplyBuffStack or LogAuraType.ApplyDebuffStack or LogAuraType.RemoveBuffStack or LogAuraType.RemoveDebuffStack:
-                    stacks[e.AbilityId] = e.Stack == InhibitedAuras.StackNotLogged ? _engineStacks(e.AbilityId) : e.Stack ?? 1;
+                    stacks[auraEvent.AbilityId] = auraEvent.Stack == InhibitedAuras.StackNotLogged ? _engineStacks(auraEvent.AbilityId) : auraEvent.Stack ?? 1;
                     break;
                 case LogAuraType.RefreshBuff or LogAuraType.RefreshDebuff:
-                    if (stacks.GetValueOrDefault(e.AbilityId) == 0) stacks[e.AbilityId] = e.Stack ?? 1;
+                    if (stacks.GetValueOrDefault(auraEvent.AbilityId) == 0) stacks[auraEvent.AbilityId] = auraEvent.Stack ?? 1;
                     break;
                 case LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff:
-                    stacks[e.AbilityId] = 0;
+                    stacks[auraEvent.AbilityId] = 0;
                     break;
             }
         }
         return stacks;
     }
+
+    private readonly record struct TickSource(int AbilityId, int Source);
 }
