@@ -4,17 +4,17 @@ namespace FellowshipSim.Core.Domain;
 
 internal static class AuraSlots
 {
-    private const char LoggedKeyPrefix = '#';
     private const int Unassigned = -1;
 
     private static readonly ConcurrentDictionary<string, Entry> Entries = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<LoggedAuraKey, Slot> LoggedSlots = new();
     private static int _count;
 
     public static int Count => Volatile.Read(ref _count);
 
     public static AuraId Of(AuraName aplName, string name, int logId, int sourceId)
     {
-        var id = EntryOf(KeyOf(name, logId, sourceId)).Id;
+        var id = (logId > 0 ? LoggedSlotOf(new LoggedAuraKey(logId, Math.Max(sourceId, 0))) : EntryOf(name)).Id;
         aplName.Include(id);
         return id;
     }
@@ -26,14 +26,14 @@ internal static class AuraSlots
     private static Entry EntryOf(string text) =>
         Entries.TryGetValue(text, out var entry) ? entry : Entries.GetOrAdd(text, static key => new Entry(key));
 
-    private static string KeyOf(string name, int logId, int sourceId) =>
-        logId > 0 ? (sourceId > 0 ? $"{LoggedKeyPrefix}{logId}@{sourceId}" : $"{LoggedKeyPrefix}{logId}") : name;
+    private static Slot LoggedSlotOf(LoggedAuraKey key) =>
+        LoggedSlots.TryGetValue(key, out var slot) ? slot : LoggedSlots.GetOrAdd(key, static _ => new Slot());
 
-    private sealed class Entry(string text)
+    private readonly record struct LoggedAuraKey(int LogId, int SourceId);
+
+    private class Slot
     {
         private int _slot = Unassigned;
-        private AuraName? _slugName;
-        private AuraName? _auraName;
 
         public AuraId Id
         {
@@ -45,6 +45,12 @@ internal static class AuraSlots
                 return new AuraId(assigned == Unassigned ? _slot : assigned);
             }
         }
+    }
+
+    private sealed class Entry(string text) : Slot
+    {
+        private AuraName? _slugName;
+        private AuraName? _auraName;
 
         public AuraName SlugName =>
             Volatile.Read(ref _slugName) ?? Interlocked.CompareExchange(ref _slugName, new AuraName(text), null) ?? _slugName!;
