@@ -163,11 +163,11 @@ public static class ReplayFindingsDocument
         Number(writer, ReplayFindingsFields.DurationSeconds, fight.Result.DurationSeconds, SecondsDigits);
         writer.WriteStartObject(ReplayFindingsFields.Files);
 
-        writer.WriteString(ReplayFindingsFields.Summary, $"data/reviews/{id}.summary.txt");
-        writer.WriteString(ReplayFindingsFields.Hits, $"data/reviews/{id}.hits.csv");
-        writer.WriteString(ReplayFindingsFields.Page, $"data/reviews/{id}.html");
-        writer.WriteString(ReplayFindingsFields.Script, $"data/scripts/{id}.replay.json");
-        writer.WriteString(ReplayFindingsFields.RawFight, $"data/fights/{id}.raw.json");
+        writer.WriteString(ReplayFindingsFields.Summary, $"{DataFolderNames.RepositoryDataFolder}/{DataFolderNames.ReviewsFolder}/{id}.summary.txt");
+        writer.WriteString(ReplayFindingsFields.Hits, $"{DataFolderNames.RepositoryDataFolder}/{DataFolderNames.ReviewsFolder}/{id}.hits.csv");
+        writer.WriteString(ReplayFindingsFields.Page, $"{DataFolderNames.RepositoryDataFolder}/{DataFolderNames.ReviewsFolder}/{id}.html");
+        writer.WriteString(ReplayFindingsFields.Script, $"{DataFolderNames.RepositoryDataFolder}/{DataFolderNames.ScriptsFolder}/{id}.replay.json");
+        writer.WriteString(ReplayFindingsFields.RawFight, $"{DataFolderNames.RepositoryDataFolder}/{DataFolderNames.FightsFolder}/{id}{DataFolderNames.RawFightSuffix}");
         writer.WriteEndObject();
         writer.WriteEndObject();
     }

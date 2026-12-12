@@ -1,11 +1,11 @@
 using System.Text.Json;
+using FellowshipSim.Logs;
 
 namespace FellowshipSim.UI.Services;
 
 public sealed class SimResultLibrary(IBlobStore store)
 {
     private const string ResultExtension = ".json";
-    private const string SummarySuffix = ".summary.json";
 
     public const int DefaultKeep = 20;
 
@@ -41,9 +41,9 @@ public sealed class SimResultLibrary(IBlobStore store)
     public async Task<IReadOnlyList<SavedSimSummary>> ListAsync(Visitor visitor, CancellationToken ct = default)
     {
         var sims = new List<SavedSimSummary>();
-        foreach (var key in await store.ListAsync(visitor.Key("results"), ct))
+        foreach (var key in await store.ListAsync(visitor.Key(DataFolderNames.ResultsFolder), ct))
         {
-            if (!key.EndsWith(ResultExtension, StringComparison.Ordinal) || key.EndsWith(SummarySuffix, StringComparison.Ordinal)) continue;
+            if (!key.EndsWith(ResultExtension, StringComparison.Ordinal) || key.EndsWith(DataFolderNames.SummarySuffix, StringComparison.Ordinal)) continue;
             var id = Path.GetFileNameWithoutExtension(key);
             if (await ReadSummaryAsync(visitor, id, ct) is { } summary)
             {
@@ -61,7 +61,7 @@ public sealed class SimResultLibrary(IBlobStore store)
     }
 
     private async Task<bool> HasAsync(Visitor visitor, string id, CancellationToken ct) =>
-        DiskBlobStore.IsSegment(id) && (await store.ListAsync(visitor.Key("results"), ct)).Contains(KeyOf(visitor, id));
+        DiskBlobStore.IsSegment(id) && (await store.ListAsync(visitor.Key(DataFolderNames.ResultsFolder), ct)).Contains(KeyOf(visitor, id));
 
     private async Task RemoveAsync(Visitor visitor, string id, CancellationToken ct)
     {
@@ -75,9 +75,9 @@ public sealed class SimResultLibrary(IBlobStore store)
     private Task WriteSummaryAsync(Visitor visitor, SavedSimSummary summary, CancellationToken ct) =>
         store.WriteAsync(SummaryKeyOf(visitor, summary.Id), JsonSerializer.Serialize(summary, JsonSerializerOptions.Web), ct);
 
-    private static string KeyOf(Visitor visitor, string id) => visitor.Key($"results/{id}{ResultExtension}");
+    private static string KeyOf(Visitor visitor, string id) => visitor.Key($"{DataFolderNames.ResultsFolder}/{id}{ResultExtension}");
 
-    private static string SummaryKeyOf(Visitor visitor, string id) => visitor.Key($"results/{id}{SummarySuffix}");
+    private static string SummaryKeyOf(Visitor visitor, string id) => visitor.Key($"{DataFolderNames.ResultsFolder}/{id}{DataFolderNames.SummarySuffix}");
 
     private static T? Parse<T>(string json) where T : class
     {

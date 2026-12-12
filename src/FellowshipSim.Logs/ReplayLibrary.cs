@@ -39,16 +39,6 @@ public sealed partial class ReplayLibrary
 
     private const int PlayerIdGroup = 3;
 
-    public const string FightsFolder = "fights";
-
-    public const string ScriptsFolder = "scripts";
-
-    public const string ReviewsFolder = "reviews";
-
-    public const string RawFightSuffix = ".raw.json";
-
-    public const string SummarySuffix = ".summary.json";
-
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
     public ReplayLibrary(string dataDirectory)
@@ -60,14 +50,14 @@ public sealed partial class ReplayLibrary
     }
 
     public string DataDirectory { get; }
-    public string FightsDirectory => Path.Combine(DataDirectory, FightsFolder);
-    public string ScriptsDirectory => Path.Combine(DataDirectory, ScriptsFolder);
-    public string ReviewsDirectory => Path.Combine(DataDirectory, ReviewsFolder);
+    public string FightsDirectory => Path.Combine(DataDirectory, DataFolderNames.FightsFolder);
+    public string ScriptsDirectory => Path.Combine(DataDirectory, DataFolderNames.ScriptsFolder);
+    public string ReviewsDirectory => Path.Combine(DataDirectory, DataFolderNames.ReviewsFolder);
 
     public static string ReviewId(string reportCode, int fightId, int playerId) => $"{reportCode}_fight{fightId}_p{playerId}";
 
     private string RawFightPath(string reportCode, int fightId, int playerId) =>
-        Path.Combine(FightsDirectory, $"{ReviewId(reportCode, fightId, playerId)}{RawFightSuffix}");
+        Path.Combine(FightsDirectory, $"{ReviewId(reportCode, fightId, playerId)}{DataFolderNames.RawFightSuffix}");
 
     public bool HasRawFight(string reportCode, int fightId, int playerId) => File.Exists(RawFightPath(reportCode, fightId, playerId));
 
@@ -122,7 +112,7 @@ public sealed partial class ReplayLibrary
     public static string PartyFightId(string reportCode, int fightId) => $"{reportCode}_fight{fightId}";
 
     private string PartyFightPath(string reportCode, int fightId) =>
-        Path.Combine(FightsDirectory, $"{PartyFightId(reportCode, fightId)}{RawFightSuffix}");
+        Path.Combine(FightsDirectory, $"{PartyFightId(reportCode, fightId)}{DataFolderNames.RawFightSuffix}");
 
     public bool HasPartyFight(string reportCode, int fightId) => File.Exists(PartyFightPath(reportCode, fightId));
 
@@ -166,7 +156,7 @@ public sealed partial class ReplayLibrary
         var id = review.Summary.Id;
         File.WriteAllBytes(Path.Combine(ScriptsDirectory, $"{id}.replay.json"), review.ScriptJson);
         File.WriteAllText(Path.Combine(ReviewsDirectory, review.Summary.HtmlFile), review.Html);
-        File.WriteAllText(Path.Combine(ReviewsDirectory, $"{id}{SummarySuffix}"), JsonSerializer.Serialize(review.Summary, Indented));
+        File.WriteAllText(Path.Combine(ReviewsDirectory, $"{id}{DataFolderNames.SummarySuffix}"), JsonSerializer.Serialize(review.Summary, Indented));
 
         File.WriteAllText(Path.Combine(ReviewsDirectory, $"{id}.summary.txt"), review.SummaryText);
         File.WriteAllText(Path.Combine(ReviewsDirectory, $"{id}.hits.csv"), review.HitsCsv);
@@ -174,7 +164,7 @@ public sealed partial class ReplayLibrary
     }
 
     public IReadOnlyList<ReviewSummary> ListReviews() =>
-        Directory.GetFiles(ReviewsDirectory, $"*{SummarySuffix}")
+        Directory.GetFiles(ReviewsDirectory, $"*{DataFolderNames.SummarySuffix}")
             .Select(f => JsonSerializer.Deserialize<ReviewSummary>(File.ReadAllText(f)))
             .Where(s => s != null && File.Exists(Path.Combine(ReviewsDirectory, s.HtmlFile)))
             .Select(s => s! with { FreeDice = LoadFreeDice(s.Id) })
@@ -183,7 +173,7 @@ public sealed partial class ReplayLibrary
 
     public ReviewSummary? GetReview(string id)
     {
-        var path = Path.Combine(ReviewsDirectory, $"{Path.GetFileName(id)}{SummarySuffix}");
+        var path = Path.Combine(ReviewsDirectory, $"{Path.GetFileName(id)}{DataFolderNames.SummarySuffix}");
         if (!File.Exists(path) || JsonSerializer.Deserialize<ReviewSummary>(File.ReadAllText(path)) is not { } summary) return null;
         return File.Exists(Path.Combine(ReviewsDirectory, summary.HtmlFile)) ? summary with { FreeDice = LoadFreeDice(summary.Id) } : null;
     }
@@ -195,7 +185,7 @@ public sealed partial class ReplayLibrary
     }
 
     public IReadOnlyList<DownloadedFight> ListDownloadedFights() =>
-        Directory.GetFiles(FightsDirectory, $"*{RawFightSuffix}")
+        Directory.GetFiles(FightsDirectory, $"*{DataFolderNames.RawFightSuffix}")
             .Select(f => RawFightName().Match(Path.GetFileName(f)))
             .Where(m => m.Success)
             .Select(m => new DownloadedFight(m.Groups[ReportCodeGroup].Value, int.Parse(m.Groups[FightIdGroup].Value), int.Parse(m.Groups[PlayerIdGroup].Value)))

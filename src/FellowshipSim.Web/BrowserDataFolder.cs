@@ -1,4 +1,4 @@
-using FellowshipSim.UI.Services;
+using FellowshipSim.Logs;
 using Microsoft.JSInterop;
 
 namespace FellowshipSim.Web;
@@ -9,11 +9,9 @@ public sealed class BrowserDataFolder(IJSRuntime jsRuntime)
 
     public const int KeptReviews = 10;
 
-    private const string SummarySuffix = ".summary.json";
-
     private readonly record struct FileStamp(long Length, DateTime Written);
 
-    private static readonly string[] NotKept = ["fights/", "scripts/", DataFolderNames.SettingsFile];
+    private static readonly string[] NotKept = [$"{DataFolderNames.FightsFolder}/", $"{DataFolderNames.ScriptsFolder}/", DataFolderNames.SettingsFile];
 
     private static readonly TimeSpan SaveEvery = TimeSpan.FromSeconds(2);
 
@@ -89,9 +87,9 @@ public sealed class BrowserDataFolder(IJSRuntime jsRuntime)
         }
         var reviews = new DirectoryInfo(Path.Combine(Root, DataFolderNames.ReviewsFolder));
         if (!reviews.Exists) return;
-        foreach (var old in reviews.GetFiles("*" + SummarySuffix).OrderByDescending(f => f.LastWriteTimeUtc).Skip(KeptReviews))
+        foreach (var old in reviews.GetFiles(DataFolderNames.AllFilesPattern + DataFolderNames.SummarySuffix).OrderByDescending(f => f.LastWriteTimeUtc).Skip(KeptReviews))
         {
-            var id = old.Name[..^SummarySuffix.Length];
+            var id = old.Name[..^DataFolderNames.SummarySuffix.Length];
             foreach (var file in reviews.GetFiles($"{id}.*")) file.Delete();
         }
     }

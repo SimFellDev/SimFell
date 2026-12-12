@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Dungeons;
+using FellowshipSim.Logs;
 
 namespace FellowshipSim.UI.Services;
 
@@ -10,7 +11,7 @@ public sealed class DungeonStore(IBlobStore store)
 
     public async Task<IReadOnlyList<DungeonEntry>> ListAsync(Visitor visitor, CancellationToken ct = default)
     {
-        var prefix = visitor.Key("dungeons");
+        var prefix = visitor.Key(DataFolderNames.DungeonsFolder);
         var own = (await store.ListAsync(prefix, ct))
             .Where(key => key.EndsWith(Extension, StringComparison.Ordinal) && key.LastIndexOf('/') == prefix.Length)
             .Select(key => new DungeonEntry(key[(prefix.Length + 1)..^Extension.Length]))
@@ -35,5 +36,5 @@ public sealed class DungeonStore(IBlobStore store)
     public Task DeleteAsync(Visitor visitor, DungeonEntry entry, CancellationToken ct = default) =>
         !entry.BuiltIn && ActionListStore.IsStoredName(entry.Name) ? store.DeleteAsync(KeyOf(visitor, entry.Name), ct) : Task.CompletedTask;
 
-    private static string KeyOf(Visitor visitor, string name) => visitor.Key($"dungeons/{name}{Extension}");
+    private static string KeyOf(Visitor visitor, string name) => visitor.Key($"{DataFolderNames.DungeonsFolder}/{name}{Extension}");
 }

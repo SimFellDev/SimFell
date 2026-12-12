@@ -23,7 +23,6 @@ public static class ServiceApp
     private const int AppUpdateTimeoutSeconds = 10;
     private const string ReviewFileRoute = "/reviews/{file}";
     private const string SolutionFileName = "FellowshipSim.slnx";
-    private const string RepositoryDataFolder = "data";
 
     public static Version? AppVersion { get; } = AppUpdates.Parse(typeof(ServiceApp).Assembly
         .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
@@ -129,8 +128,8 @@ public static class ServiceApp
     {
         for (var dir = new DirectoryInfo(contentRoot); dir != null; dir = dir.Parent)
         {
-            if (dir.GetFiles(SolutionFileName).Length > 0) return Path.Combine(dir.FullName, RepositoryDataFolder);
+            if (dir.GetFiles(SolutionFileName).Length > 0) return Path.Combine(dir.FullName, DataFolderNames.RepositoryDataFolder);
         }
-        return Path.Combine(contentRoot, RepositoryDataFolder);
+        return Path.Combine(contentRoot, DataFolderNames.RepositoryDataFolder);
     }
 }

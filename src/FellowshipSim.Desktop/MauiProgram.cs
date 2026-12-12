@@ -1,4 +1,5 @@
 using FellowshipSim.Engine;
+using FellowshipSim.Logs;
 using FellowshipSim.UI;
 using FellowshipSim.UI.Services;
 using Microsoft.Extensions.Configuration;

@@ -11,7 +11,7 @@ public sealed partial class ActionListStore(ReplayLibrary library, IBlobStore st
     private const string FileSearchPattern = "*" + FileExtension;
     private const int MostNameLength = 64;
 
-    public string SharedDirectory => Path.Combine(library.DataDirectory, DataFolderNames.SharedActionListsFolder);
+    public string SharedDirectory => Path.Combine(library.DataDirectory, DataFolderNames.ActionListsFolder);
 
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9 _-]{0,63}$")]
     private static partial Regex NamePattern();
@@ -32,7 +32,7 @@ public sealed partial class ActionListStore(ReplayLibrary library, IBlobStore st
         var entries = new List<ActionListEntry>();
         foreach (var hero in heroes)
         {
-            var prefix = visitor.Key($"apls/{hero}");
+            var prefix = visitor.Key($"{DataFolderNames.ActionListsFolder}/{hero}");
             entries.AddRange((await store.ListAsync(prefix, ct))
                 .Where(key => key.EndsWith(FileExtension, StringComparison.Ordinal) && key.LastIndexOf('/') == prefix.Length)
                 .Select(key => new ActionListEntry(hero, key[(prefix.Length + 1)..^FileExtension.Length])));
@@ -61,5 +61,5 @@ public sealed partial class ActionListStore(ReplayLibrary library, IBlobStore st
 
     public string PathOf(string hero, string name) => Path.Combine(SharedDirectory, hero, $"{name}{FileExtension}");
 
-    private static string KeyOf(Visitor visitor, string hero, string name) => visitor.Key($"apls/{hero}/{name}{FileExtension}");
+    private static string KeyOf(Visitor visitor, string hero, string name) => visitor.Key($"{DataFolderNames.ActionListsFolder}/{hero}/{name}{FileExtension}");
 }
