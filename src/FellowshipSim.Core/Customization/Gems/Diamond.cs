@@ -40,18 +40,18 @@ public class Diamond : Gem
 
     public static readonly GemNode[] AllNodes =
     [
-        new(338, 1, "Harmonious Soul", 80, NodeValues(new(GemValue.StatBonus, HarmoniousSoulStatPerStack), new(GemValue.Duration, HarmoniousSoulSeconds), new(GemValue.MaxStacks, 4), new(GemValue.StackLoss, 1))),
-        new(298, 2, "Stoic's Teachings", 150, NodeValues(new(GemValue.ArmorBonus, 40), new(GemValue.PrimaryStatBonus, 4))),
-        new(302, 3, "Tranquil Resolve", 220, NodeValues(new(GemValue.DamageReduction, 0.08), new(GemValue.Duration, TranquilResolveSeconds), new(GemValue.Cooldown, TranquilResolveCooldownSeconds)),
+        new(338, HarmoniousSoulSlot, "Harmonious Soul", 80, NodeValues(new(GemValue.StatBonus, HarmoniousSoulStatPerStack), new(GemValue.Duration, HarmoniousSoulSeconds), new(GemValue.MaxStacks, 4), new(GemValue.StackLoss, 1))),
+        new(298, StoicsTeachingsSlot, "Stoic's Teachings", 150, NodeValues(new(GemValue.ArmorBonus, 40), new(GemValue.PrimaryStatBonus, 4))),
+        new(302, TranquilResolveSlot, "Tranquil Resolve", 220, NodeValues(new(GemValue.DamageReduction, 0.08), new(GemValue.Duration, TranquilResolveSeconds), new(GemValue.Cooldown, TranquilResolveCooldownSeconds)),
             TranquilResolveAura("Tranquil Resolve", 1927, 0.08)),
-        new(292, 4, "Ancient's Wisdom", 300, NodeValues(new GemNodeValue(GemValue.PrimaryStatBonus, 1.02))),
-        new(290, 5, "Blessing of the Artisan", 450, NodeValues(new GemNodeValue(GemValue.CooldownReduction, 0.08))),
-        new(339, 6, "Harmonious Soul - II", 600, NodeValues(new(GemValue.StatBonus, HarmoniousSoulStatPerStack), new(GemValue.Duration, HarmoniousSoulSeconds), new(GemValue.MaxStacks, 12), new(GemValue.StackLoss, 1))),
-        new(299, 7, "Stoic's Teachings - II", 800, NodeValues(new(GemValue.ArmorBonus, 120), new(GemValue.PrimaryStatBonus, 12))),
-        new(303, 8, "Tranquil Resolve - II", 1000, NodeValues(new(GemValue.DamageReduction, 0.24), new(GemValue.Duration, TranquilResolveSeconds), new(GemValue.Cooldown, TranquilResolveCooldownSeconds)),
+        new(292, AncientsWisdomSlot, "Ancient's Wisdom", 300, NodeValues(new GemNodeValue(GemValue.PrimaryStatBonus, 1.02))),
+        new(290, BlessingOfTheArtisanSlot, "Blessing of the Artisan", 450, NodeValues(new GemNodeValue(GemValue.CooldownReduction, 0.08))),
+        new(339, HarmoniousSoulSlot + SlotsPerRank, "Harmonious Soul - II", 600, NodeValues(new(GemValue.StatBonus, HarmoniousSoulStatPerStack), new(GemValue.Duration, HarmoniousSoulSeconds), new(GemValue.MaxStacks, 12), new(GemValue.StackLoss, 1))),
+        new(299, StoicsTeachingsSlot + SlotsPerRank, "Stoic's Teachings - II", 800, NodeValues(new(GemValue.ArmorBonus, 120), new(GemValue.PrimaryStatBonus, 12))),
+        new(303, TranquilResolveSlot + SlotsPerRank, "Tranquil Resolve - II", 1000, NodeValues(new(GemValue.DamageReduction, 0.24), new(GemValue.Duration, TranquilResolveSeconds), new(GemValue.Cooldown, TranquilResolveCooldownSeconds)),
             TranquilResolveAura("Tranquil Resolve - II", 1928, 0.24)),
-        new(293, 9, "Ancient's Wisdom - II", 1250, NodeValues(new GemNodeValue(GemValue.PrimaryStatBonus, 1.06))),
-        new(291, 10, "Blessing of the Artisan - II", 1500, NodeValues(new GemNodeValue(GemValue.CooldownReduction, 0.24))),
+        new(293, AncientsWisdomSlot + SlotsPerRank, "Ancient's Wisdom - II", 1250, NodeValues(new GemNodeValue(GemValue.PrimaryStatBonus, 1.06))),
+        new(291, BlessingOfTheArtisanSlot + SlotsPerRank, "Blessing of the Artisan - II", 1500, NodeValues(new GemNodeValue(GemValue.CooldownReduction, 0.24))),
     ];
 
     public static readonly IReadOnlyList<AuraDef> TranquilResolveAuras = AllNodes.Where(n => n.Slot == TranquilResolveSlot).Select(n => n.Grants!).ToArray();

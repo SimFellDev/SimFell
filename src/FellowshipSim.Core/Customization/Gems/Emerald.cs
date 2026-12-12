@@ -14,18 +14,18 @@ public class Emerald : Gem
 
     public static readonly GemNode[] AllNodes =
     [
-        new(322, 1, "First Strike", 80, NodeValues(new(GemValue.ExpertiseBonus, 0.05), new(GemValue.Duration, FirstStrikeSeconds)),
+        new(322, FirstStrikeSlot, "First Strike", 80, NodeValues(new(GemValue.ExpertiseBonus, 0.05), new(GemValue.Duration, FirstStrikeSeconds)),
             AuraDef.Effect("First Strike", FirstStrikeEffectId, FirstStrikeSeconds, modifiers: StatModifier.Add(StatType.Expertise, 0.05))),
-        new(282, 2, "Vanguard's Resolve", 150, NodeValues(new(GemValue.StaminaBonus, 4), new(GemValue.ExpertiseBonus, 8))),
-        new(346, 3, "Sentinel's Bastion", 220, NodeValues(new(GemValue.Cooldown, 60), new(GemValue.ShieldPercent, 0.05), new(GemValue.ShieldDuration, 60))),
-        new(328, 4, "Tactician's Accumen", 300, NodeValues(new GemNodeValue(GemValue.ExpertiseBonus, 0.02))),
-        new(342, 5, "Blessing of the Commander", 450, NodeValues(new GemNodeValue(GemValue.CooldownReduction, 0.04))),
-        new(323, 6, "First Strike - II", 600, NodeValues(new(GemValue.ExpertiseBonus, 0.15), new(GemValue.Duration, FirstStrikeSeconds)),
+        new(282, VanguardsResolveSlot, "Vanguard's Resolve", 150, NodeValues(new(GemValue.StaminaBonus, 4), new(GemValue.ExpertiseBonus, 8))),
+        new(346, SentinelsBastionSlot, "Sentinel's Bastion", 220, NodeValues(new(GemValue.Cooldown, 60), new(GemValue.ShieldPercent, 0.05), new(GemValue.ShieldDuration, 60))),
+        new(328, TacticiansAccumenSlot, "Tactician's Accumen", 300, NodeValues(new GemNodeValue(GemValue.ExpertiseBonus, 0.02))),
+        new(342, BlessingOfTheCommanderSlot, "Blessing of the Commander", 450, NodeValues(new GemNodeValue(GemValue.CooldownReduction, 0.04))),
+        new(323, FirstStrikeSlot + SlotsPerRank, "First Strike - II", 600, NodeValues(new(GemValue.ExpertiseBonus, 0.15), new(GemValue.Duration, FirstStrikeSeconds)),
             AuraDef.Effect("First Strike - II", FirstStrikeIIEffectId, FirstStrikeSeconds, modifiers: StatModifier.Add(StatType.Expertise, 0.15))),
-        new(283, 7, "Vanguard's Resolve - II", 800, NodeValues(new(GemValue.StaminaBonus, 12), new(GemValue.ExpertiseBonus, 24))),
-        new(347, 8, "Sentinel's Bastion - II", 1000, NodeValues(new(GemValue.Cooldown, 60), new(GemValue.ShieldPercent, 0.15), new(GemValue.ShieldDuration, 60))),
-        new(329, 9, "Tactician's Accumen - II", 1250, NodeValues(new GemNodeValue(GemValue.ExpertiseBonus, 0.06))),
-        new(343, 10, "Blessing of the Commander - II", 1500, NodeValues(new GemNodeValue(GemValue.CooldownReduction, 0.12))),
+        new(283, VanguardsResolveSlot + SlotsPerRank, "Vanguard's Resolve - II", 800, NodeValues(new(GemValue.StaminaBonus, 12), new(GemValue.ExpertiseBonus, 24))),
+        new(347, SentinelsBastionSlot + SlotsPerRank, "Sentinel's Bastion - II", 1000, NodeValues(new(GemValue.Cooldown, 60), new(GemValue.ShieldPercent, 0.15), new(GemValue.ShieldDuration, 60))),
+        new(329, TacticiansAccumenSlot + SlotsPerRank, "Tactician's Accumen - II", 1250, NodeValues(new GemNodeValue(GemValue.ExpertiseBonus, 0.06))),
+        new(343, BlessingOfTheCommanderSlot + SlotsPerRank, "Blessing of the Commander - II", 1500, NodeValues(new GemNodeValue(GemValue.CooldownReduction, 0.12))),
     ];
 
     public static readonly AuraDef FirstStrikeTriggered = AuraDef.Internal("first_strike_triggered", 0);

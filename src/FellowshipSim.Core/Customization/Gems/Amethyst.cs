@@ -16,16 +16,16 @@ public class Amethyst : Gem
 
     public static readonly GemNode[] AllNodes =
     [
-        new(531, 1, "Sealed Fate", 80, NodeValues(new(GemValue.HealthThreshold, 0.5), new(GemValue.CritChanceBonus, 0.05))),
-        new(284, 2, "Berserker's Zeal", 150, NodeValues(new(GemValue.StaminaBonus, 4), new(GemValue.CritBonus, 8))),
-        new(306, 3, "Reaper's Reprieve", 220, NodeValues(new(GemValue.HealPercent, 0.12), new(GemValue.Duration, 18))),
-        new(332, 4, "Killer Instinct", 300, NodeValues(new GemNodeValue(GemValue.CritChanceBonus, 0.02))),
-        new(334, 5, "Blessing of the Deathdealer", 450, NodeValues(new GemNodeValue(GemValue.CritPowerBonus, 0.02))),
-        new(532, 6, "Sealed Fate - II", 600, NodeValues(new(GemValue.HealthThreshold, 0.5), new(GemValue.CritChanceBonus, 0.15))),
-        new(285, 7, "Berserker's Zeal - II", 800, NodeValues(new(GemValue.StaminaBonus, 12), new(GemValue.CritBonus, 24))),
-        new(307, 8, "Reaper's Reprieve - II", 1000, NodeValues(new(GemValue.HealPercent, 0.36), new(GemValue.Duration, 18))),
-        new(333, 9, "Killer Instinct - II", 1250, NodeValues(new GemNodeValue(GemValue.CritChanceBonus, 0.06))),
-        new(335, 10, "Blessing of the Deathdealer - II", 1500, NodeValues(new GemNodeValue(GemValue.CritPowerBonus, 0.06))),
+        new(531, SealedFateSlot, "Sealed Fate", 80, NodeValues(new(GemValue.HealthThreshold, 0.5), new(GemValue.CritChanceBonus, 0.05))),
+        new(284, BerserkersZealSlot, "Berserker's Zeal", 150, NodeValues(new(GemValue.StaminaBonus, 4), new(GemValue.CritBonus, 8))),
+        new(306, ReapersReprieveSlot, "Reaper's Reprieve", 220, NodeValues(new(GemValue.HealPercent, 0.12), new(GemValue.Duration, 18))),
+        new(332, KillerInstinctSlot, "Killer Instinct", 300, NodeValues(new GemNodeValue(GemValue.CritChanceBonus, 0.02))),
+        new(334, BlessingOfTheDeathdealerSlot, "Blessing of the Deathdealer", 450, NodeValues(new GemNodeValue(GemValue.CritPowerBonus, 0.02))),
+        new(532, SealedFateSlot + SlotsPerRank, "Sealed Fate - II", 600, NodeValues(new(GemValue.HealthThreshold, 0.5), new(GemValue.CritChanceBonus, 0.15))),
+        new(285, BerserkersZealSlot + SlotsPerRank, "Berserker's Zeal - II", 800, NodeValues(new(GemValue.StaminaBonus, 12), new(GemValue.CritBonus, 24))),
+        new(307, ReapersReprieveSlot + SlotsPerRank, "Reaper's Reprieve - II", 1000, NodeValues(new(GemValue.HealPercent, 0.36), new(GemValue.Duration, 18))),
+        new(333, KillerInstinctSlot + SlotsPerRank, "Killer Instinct - II", 1250, NodeValues(new GemNodeValue(GemValue.CritChanceBonus, 0.06))),
+        new(335, BlessingOfTheDeathdealerSlot + SlotsPerRank, "Blessing of the Deathdealer - II", 1500, NodeValues(new GemNodeValue(GemValue.CritPowerBonus, 0.06))),
     ];
 
     public override GemColor Color => GemColor.Amethyst;
