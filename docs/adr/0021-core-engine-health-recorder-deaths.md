@@ -16,11 +16,13 @@ Status: Accepted
 - A death is pending (`_pendingDeath`) until the killing hit's event, and takes its cause from that hit.
 - `HealthRecorder.OnExternalDied` counts a tank's sim death toward the fight's deaths with no time dead and the hero at full
   health. Its ability is the killing hit's.
-- `HealthRecorder.Name` is a member's spec name, or its hero's name for a member with no spec name.
+- `PartyMember.TallyName` is the `TallyName` of a member's spec name, or of its hero's name for a member with no spec
+  name. `HealthRecorder.Name` is its `Name`.
 - `MonteCarloChunk.TakenTotals` is one enemy ability's hits added up, or one member's hits with `Id` 0 and no `Creature`.
 
 ## Code
 
 - `src/FellowshipSim.Core/Engine/HealthRecorder.cs`: `HealthRecorder.OnDamageTaken`, `HealthRecorder.OnExternalDied`,
   `HealthRecorder.Name`, `HealthRecorder._pendingDeath`
+- `src/FellowshipSim.Core/Domain/PartyMember.cs`: `PartyMember.TallyName`
 - `src/FellowshipSim.Core/Engine/MonteCarloChunk.cs`: `MonteCarloChunk.TakenTotals`

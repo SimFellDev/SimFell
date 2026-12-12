@@ -22,6 +22,8 @@ Amethyst with Covetous Greed.
 
 - `Diamond.AllNodes`, `Ruby.AllNodes`, `Topaz.AllNodes` and the other colours' `AllNodes` hold the gem-ability records'
   values.
+- A node's values are `GemNode.Values` by `GemValue`, from `Gem.V`'s `GemNodeValue` entries, and `GemNode.Value` reads
+  one. A node a gem has no model of is in `Gem.UnmodeledNodes`.
 - `GemNode.Slot` is `(Node - 1) % 5 + 1`, and `GemNode.IsRankTwo` is `Node > 5`. `Gem.ActiveNodesAt` takes the highest
   `Gem.ActiveGemNodes` (5) nodes whose `RequiredPower` is at or below the gem power.
 - `Gem.OvercapPower` (1500) and `Gem.OvercapBonusPerPower` hold the overcap bonus's threshold and rate.
@@ -31,8 +33,11 @@ Amethyst with Covetous Greed.
 
 ## Code
 
-- `src/FellowshipSim.Core/Customization/Gems/Gem.cs`: `GemNode`, `GemNode.Slot`, `GemNode.IsRankTwo`,
+- `src/FellowshipSim.Core/Customization/Gems/Gem.cs`: `GemNode`, `GemNode.Values`, `GemNode.Value`, `GemNode.Slot`,
+  `GemNode.IsRankTwo`, `Gem.V`, `Gem.UnmodeledNodes`,
   `Gem.ActiveGemNodes`, `Gem.ActiveNodesAt`, `Gem.OvercapPower`, `Gem.OvercapBonusPerPower`
+- `src/FellowshipSim.Core/Customization/Gems/GemValue.cs`: `GemValue`
+- `src/FellowshipSim.Core/Customization/Gems/GemNodeValue.cs`: `GemNodeValue`
 - `src/FellowshipSim.Core/Customization/Gems/GemItem.cs`: `GemItem`, `GemItem.Sockets`, `GemItem.GearBonusPower`,
   `GemItem.All`, `GemItem.PowerByColor`
 - `src/FellowshipSim.Core/Customization/Gems/Diamond.cs`: `Diamond.AllNodes`

@@ -1,0 +1,79 @@
+# 0395. Engine lookups are keyed by typed handles, and a string is the edge's
+
+Status: Accepted
+
+## Context
+
+- A string key's lookup hashes the key's characters, and a misspelled key is a missing row at run time. A typed key's
+  lookup hashes a number or a reference, and a misspelled key is a build error.
+- The engine's names are the text of a `.simc` profile and its action list, JSON between processes and browser workers,
+  a combat log's strings, and the game data's names.
+- One aura key's `AuraId` can belong to definitions of two names, a `with` copy of a new `SourceId` gives one name
+  several IDs, hit names include damage over time, ability groups and `Direct Hit` with no `Ability`, and two party
+  members can share a name. A tally row's identity in a result is its name.
+
+## Decision
+
+- **Handles.** Engine work keys every lookup, set and list by a type the compiler checks:
+  - `AuraId` (`AuraDef.Id`): the slot of an aura's key. `AuraContainer`, `Hero.CooldownAccelerationAuraIds`,
+    `DotTracker.RateAuraIds` and the recorder's aura watch are keyed by it.
+  - `AuraName`: the handle of an action-list slug, with every `AuraId` of an `AuraDef` of that slug, an ID registered
+    after a program's bind included. `AuraContainer.FindActive`, `AuraSearch`, `AuraLookup` and `ITargetEffects.FindOn`
+    take it.
+  - `CooldownId` (`Ability.CooldownId`): one per name of a hero's abilities under `OrdinalIgnoreCase`. `Hero.Cooldowns`
+    is keyed by it, and `FindCooldown`, `IsCooldownReady`, `GetCooldownRemains` and `ReduceCooldown` take the `Ability`.
+  - `TallyName`: one object per name under `Ordinal`, compared by reference, and `TallyName.Folded` the one object of
+    its `OrdinalIgnoreCase` group. A fight's tally rows (`FightRecorder.Tally`, `HealthTally`, `SimulationContext`'s
+    damage totals, `MonteCarloSimulator`'s totals) are keyed by it, by `AuraSpanKey` and by `HealthTally.TakenKey`.
+  - `BadLuckProc` and `DungeonPull`, by reference.
+  - The enums `GemValue` (a gem node's values) and `CreatureTag` (a creature target rule's tags, from the Codex
+    generator), and the generated `HeroId` constants (The Wolf's and The Dune's multipliers).
+- **Where a name becomes a handle.**
+  - `AuraDef`'s construction registers its key in `AuraSlots` and sets `Id`, `AplName` and `TallyName`.
+  - `Ability`'s construction sets `CooldownId` and `TallyName`, and `PartyMember`'s sets `TallyName`.
+  - `BoundExpression.BindProperty` resolves an aura, debuff or dot name to its `AuraName`, a cooldown, action, channel or
+    `prev` name to its `Ability`, and a resource name to its `ResourceDef`. `AplProgram.Bind` resolves a list name
+    through `AplActionLists.Named`. A name with no handle is a problem of its line in `AplListCheck`.
+  - A hit's `DamageContext.AbilityTallyName` comes from `SimulationContext`'s cache of 64 recent name instances, since a
+    hit's name is a string argument of each damage call. `HealthRecorder`'s taken and death cause names come from the
+    same cache (`RecentTallyNames`), and an absorb with no ability has its effect's name from a table by effect ID.
+    `TallyName.Of` reads a name's characters only on a miss of a cache.
+  - `MonteCarloChunk`, `SimResult` and the report records have names, as JSON. `Combine` gives each name of a
+    chunk its `TallyName` before the merge.
+- **The edge.** `tools/conventions-edge.tsv` lists each file whose strings are the text of a profile or an action list,
+  JSON, a combat log, UI display, or a name table a parser or binder resolves once, with its reason. A string-keyed
+  dictionary, set, list or `StringComparer` in FellowshipSim.Core or FellowshipSim.Engine is in those files alone.
+- **The checker's rule.** `tools/conventions.cs`'s `string-key` rule counts, in FellowshipSim.Core and
+  FellowshipSim.Engine outside the edge files:
+  - `Dictionary`, `IDictionary`, `IReadOnlyDictionary`, `ConcurrentDictionary`, `FrozenDictionary`,
+    `ImmutableDictionary` and `SortedDictionary` with a `string` key;
+  - `HashSet`, `ISet`, `IReadOnlySet`, `FrozenSet`, `ImmutableHashSet`, `List`, `IList`, `IReadOnlyList` and
+    `ImmutableArray` of `string`;
+  - a `string[]` field, property or record parameter a `Contains`, `IndexOf`, `Any`, `Exists` or `BinarySearch` call of
+    the file reads;
+  - a `ToDictionary`, `ToHashSet`, `ToLookup`, `ToFrozenDictionary`, `ToFrozenSet`, `ToImmutableDictionary` or
+    `ToImmutableHashSet` call with a key selector of a string literal, an interpolated string, `nameof`, `ToString()`,
+    `.Name`, `.Slug` or `.Key` (a `ToHashSet` reads its `Select`'s selector). A `.Key` is no site when the file
+    declares its source with a key or element of another type, or when its source is a `GroupBy` or a `Select` with
+    another type's key;
+  - each `StringComparer` name. A call passing a `StringComparer` is one site, at the `StringComparer`.
+- CI runs `dotnet run tools/conventions.cs -- check`, and `tools/convention-baseline.tsv` has no `string-key` row.
+
+## Code
+
+- `src/FellowshipSim.Core/Domain/AuraId.cs`, `AuraName.cs`, `CooldownId.cs`, `AuraSlots.cs`, `BadLuckProc.cs`
+- `src/FellowshipSim.Core/Domain/Aura.cs`: `AuraDef.Id`, `AuraDef.AplName`, `AuraDef.TallyName`, `AuraContainer`
+- `src/FellowshipSim.Core/Domain/Ability.cs`: `Ability.CooldownId`, `Ability.TallyName`
+- `src/FellowshipSim.Core/Domain/PartyMember.cs`: `PartyMember.TallyName`
+- `src/FellowshipSim.Core/Domain/DamageContext.cs`: `DamageContext.AbilityTallyName`
+- `src/FellowshipSim.Core/Engine/TallyName.cs`, `RecentTallyNames.cs`, `SourceDamage.cs`
+- `src/FellowshipSim.Core/Engine/FightRecorder.cs`: `FightRecorder.AuraSpanKey`, `FightRecorder.Tally`
+- `src/FellowshipSim.Core/Engine/HealthTally.cs`: `HealthTally.TakenKey`
+- `src/FellowshipSim.Core/Engine/HealthRecorder.cs`, `SimulationContext.cs`: `SimulationContext.Deal`
+- `src/FellowshipSim.Core/APL/Expressions/BoundExpressions.cs`: `BoundExpression.BindProperty`
+- `src/FellowshipSim.Core/APL/AplProgram.cs`: `AplProgram.Bind`, `AplProgram.BindTraced`
+- `src/FellowshipSim.Core/APL/AplActionLists.cs`: `AplActionLists.Named`, `AplActionLists.Default`
+- `src/FellowshipSim.Core/Customization/Gems/GemValue.cs`, `GemNodeValue.cs`
+- `src/FellowshipSim.Core/Generated/Codex/Creature/CreatureTag.g.cs`
+- `tools/conventions.cs`: `Conventions.StringKeyed`, `Conventions.KeysByString`, `Conventions.MembershipList`
+- `tools/conventions-edge.tsv`, `tools/convention-baseline.tsv`

@@ -14,7 +14,7 @@ reads its rate on nearly every `CooldownState.Advance`, and nearly every read fi
   recharges, and charges recharge one at a time. The timer holds cooldown-seconds and drains at a rate, 1 for real time.
   The rate changes during a recharge (cooldown recovery, and haste for a charge ability).
 - `Hero.AuraChanged` runs on every aura gained or removed. An aura with a modifier of `StatType.CooldownRecovery`,
-  `StatType.Haste` or `StatType.HasteRating`, or an aura in `CooldownAccelerationAuraKeys`, advances every cooldown state
+  `StatType.Haste` or `StatType.HasteRating`, or an aura in `CooldownAccelerationAuraIds`, advances every cooldown state
   to now at the old rate, so the new rate applies from that moment. Any other aura leaves the recharges.
 - `Hero.CooldownRateInputs` returns a version. The version changes when one of these changes: the auras' stat versions
   of cooldown recovery, haste and haste rating, the count of `CooldownAccelerations`, `CooldownRecoveryBonuses` and

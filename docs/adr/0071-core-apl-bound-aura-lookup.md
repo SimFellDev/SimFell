@@ -11,15 +11,15 @@ reaction time (`SimulationContext.ProcReactionTime`).
 ## Decision
 
 - `BoundAura` reads a property of an aura on the hero (buff) or of an effect on the current target (debuff: an aura, or
-  an effect the hero keeps, `ITargetEffects`). It finds the aura by its action-list name, as `PropertyExpression` does.
+  an effect the hero keeps, `ITargetEffects`). It finds the aura by the `AuraName` of its action-list name.
 - `BoundAura.Find` returns the aura as the action lists see it (`Aura.Seen`, delayed by the reaction time), and the time
   they see a proc's last gain when that time is after now (`Aura.SeenGainAt`).
 - `BoundAura.Until` is the expiry of the aura found now. Another aura of the name appears only in an event, or when the
   action lists see a proc's gain. A `refreshable` read also changes at the first millisecond the aura is in its refresh
   window (`BoundAura.UntilSeen`).
-- `BoundMemberAura` reads an aura on the party member `member.*` reads (`member.buff.<aura>.up`, or `.remains`), found as
-  `PropertyExpression.MemberAura` finds it. Its remaining time falls a second per second to its expiry. Another aura of
-  the name appears only in an event, or when the action lists see a proc's gain on the hero.
+- `BoundMemberAura` reads an aura on the party member `member.*` reads (`member.buff.<aura>.up`, or `.remains`), found by
+  its `AuraName`. Its remaining time falls a second per second to its expiry. Another aura of the name appears only in
+  an event, or when the action lists see a proc's gain on the hero.
 - `AuraLookup.On` first asks the hero's `ITargetEffects` and then takes the enemy's aura of that name. An aura has one
   application, so the `pick` argument leaves its result the same.
 
@@ -28,4 +28,4 @@ reaction time (`SimulationContext.ProcReactionTime`).
 - `src/FellowshipSim.Core/APL/Expressions/BoundExpressions.cs`: `BoundAura`, `BoundAura.Find`, `BoundAura.Until`,
   `BoundAura.UntilSeen`
 - `src/FellowshipSim.Core/APL/Expressions/BoundMemberAura.cs`: `BoundMemberAura`
-- `src/FellowshipSim.Core/APL/Expressions/Expressions.cs`: `AuraLookup.On`, `PropertyExpression.MemberAura`
+- `src/FellowshipSim.Core/APL/Expressions/AuraLookup.cs`: `AuraLookup.On`

@@ -229,7 +229,8 @@ or the desktop app).
   `Constants` member's name (CODEX039). `FellowshipSim.Codex.Generators` writes each creature's `<Name>GameCreature` class from it, with the constants
 `STRENGTH`, `AGILITY`, `INTELLECT`, `ARMOR` and `RESIST`, and the static `Passives`, `PassiveAbilities`, `FoundIn` and
 `Abilities` (a `CreatureAbilitySlot` for each ability the record's `abilities[]` names: timers, priority, activation, target
-rule, `Hits` and `Applies`); a member of a hand-written half with a generated member's name is CODEX052. Its
+rule, `Hits` and `Applies`), and the `CreatureTag` enum of the target rules' tags; a member of a hand-written half with a
+generated member's name is CODEX052. Its
 `GameSettingsGenerator` writes `EffectCalculationPresets`, `ThreatSettings`, `AiGlobals`, `PartyScaling`,
 `DungeonModifierScales` and `DifficultyScaling.Levels` from `settings.json` (CODEX058 for a hand-written member with a generated
 member's name). Its `DungeonGenerator`
@@ -330,6 +331,16 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
 - Combat log IDs are game IDs plus an offset: effects + 1,000,000, talents + 2,000,000, traits + 3,000,000
   (`Domain/LogIds.cs`). Logs match blessings by name.
 - Each hero's `Heroes/<Hero>/NOTES.md` lists the mechanics the combat logs showed for that hero.
+- Engine work keys every lookup, set and list by a type the compiler checks: an enum (`GemValue`, `CreatureTag`), a
+  `readonly record struct` ID (`AuraId`, `CooldownId`), or a reference to the object itself (`AuraDef`, `Ability`,
+  `DamageOverTime`, `EnemyTarget`) or to its handle (`AuraName`, `TallyName`). A string is a runtime value at the edge:
+  the text of a `.simc` profile or action list, JSON, a combat log, and UI display. The parser, binder or importer
+  resolves each name to its typed handle once, at parse, bind or import time, and a name with no handle is a problem of
+  its line. A fight's tally rows are keyed by `TallyName`, one object per name; an `Ability`, an `AuraDef` and a
+  `PartyMember` have theirs from construction. `Dictionary<string, …>`, `HashSet<string>`, `List<string>` and
+  `StringComparer` are in the edge files alone, and `tools/conventions-edge.tsv` lists each edge file with its reason.
+  `dotnet run tools/conventions.cs -- check` counts each of them outside those files as a `string-key` site, and
+  `tools/convention-baseline.tsv` has no `string-key` row (ADR 0395).
 - The engine models one game patch, `GamePatch.Current` (`FellowshipSim.Logs/GamePatch.cs`): the day it went live and
   its combat-log format version (the report's `logVersion`). A log from an earlier day or with a lower `logVersion` is
   flagged as old patch on import and in the reviews, and still runs. When a patch changes a mechanic, the engine takes

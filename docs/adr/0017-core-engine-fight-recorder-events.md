@@ -10,9 +10,9 @@ instance of the same key.
 
 ## Decision
 
-- `FightRecorder._lastSource` keeps the last damage source, and `FightRecorder.Active` finds an active aura by the `Aura`
-  instance itself. Both are speed measures.
-- `FightRecorder.KeysOf` finds each watched container's aura keys by the key string alone, because a tuple key runs slowly
+- `FightRecorder._lastSource` keeps the last damage source by its `DamageContext.AbilityTallyName`, and
+  `FightRecorder.Active` finds an active aura by the `Aura` instance itself. Both are speed measures.
+- `FightRecorder.KeysOf` finds each watched container's aura keys by the `AuraId` alone, because a tuple key runs slowly
   in the browser build's interpreter.
 - `FightRecorder._castStarts` holds the start time of each cast still going. A cast enters the cast list at its start
   time once it completes. A cast with a cast time is therefore ordered before anything used as it finished (an off-GCD

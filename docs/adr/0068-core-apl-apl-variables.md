@@ -18,5 +18,5 @@ runs many fights, each with its own `SimulationContext`.
 ## Code
 
 - `src/FellowshipSim.Core/APL/Expressions/Expressions.cs`: `PropertyExpression.EvaluateNumeric`
-- `src/FellowshipSim.Core/APL/Expressions/BoundExpressions.cs`: `BoundExpression.Bind`, `BoundVariables`,
-  `BoundVariableSlot`, `BoundVariable`
+- `src/FellowshipSim.Core/APL/Expressions/BoundVariables.cs`: `BoundVariables`
+- `src/FellowshipSim.Core/APL/Expressions/BoundExpressions.cs`: `BoundExpression.Bind`, `BoundVariableSlot`, `BoundVariable`

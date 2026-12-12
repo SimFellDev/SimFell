@@ -10,7 +10,7 @@ Status: Accepted
 ## Decision
 
 - `EngineState.Capture` takes `ctx.CurrentHit` as the pending hit.
-- `EngineState.Capture` reads `hero.Cooldowns` with `GetValueOrDefault`.
+- `EngineState.Capture` reads each cast's cooldown with `Hero.FindCooldown`. `FindCooldown` creates no state.
 
 ## Code
 

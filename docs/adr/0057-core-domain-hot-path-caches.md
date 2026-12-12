@@ -21,7 +21,7 @@ every decision. These reads dominate a sim's time, and their inputs change far l
 - `Hero` keeps each derived stat (Main Stat, crit chance, haste, Expertise, Spirit) in a `DerivedStat` until an aura with
   a modifier of one of its two stats changes or the stat block changes. A hit then reads them without folding auras or
   applying diminishing returns again. The kept value equals the value a new computation gives.
-- `ResourceDef.AplNames` is a static cache and no field of the record, because a field joins the record's equality.
+- `ResourceDef.AplName` is set at the record's construction from its `Name`, so equal names give equal fields.
 - `ResourcePool` finds a resource by reference in `_byReference` before the dictionary. A hero has a few resources,
   callers pass the declared `ResourceDef`, and the dictionary hashes and compares a record's fields. `_byReference` is
   rebuilt on every change to the dictionary.
@@ -30,4 +30,5 @@ every decision. These reads dominate a sim's time, and their inputs change far l
 
 - `src/FellowshipSim.Core/Domain/Hero.cs`: `Hero.OnDamageDealt`, `Hero.DamageDealtSubscriber`, `Hero.TriggerDamageDealt`,
   `Hero.DamageDealtSubscribers`, `Hero.IsCurrent`, `Hero.DerivedStat`
-- `src/FellowshipSim.Core/Domain/ResourcePool.cs`: `ResourceDef.AplNames`, `ResourcePool.TryGet`, `ResourcePool.Set`
+- `src/FellowshipSim.Core/Domain/ResourceDef.cs`: `ResourceDef.AplName`
+- `src/FellowshipSim.Core/Domain/ResourcePool.cs`: `ResourcePool.TryGet`, `ResourcePool.Set`

@@ -6,6 +6,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 
 - [0001. Catalog builds its class lists at build time and reads each ID from an instance](0001-core-catalog-class-lists-and-ids.md)
 - [0002. Generated/Codex has one short-named folder per Codex generator](0002-core-codex-generated-folder-layout.md)
+- [0395. Engine lookups are keyed by typed handles, and a string is the edge's](0395-core-typed-lookups.md)
 
 ## Core: Engine
 
@@ -95,6 +96,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0080. NextChange is the earliest time a decision's outcome can change with no event](0080-core-apl-next-change.md)
 - [0081. Polynomial roots by turning points, and crossings by whole milliseconds](0081-core-apl-polynomial-roots-and-crossing.md)
 - [0082. Property paths resolve in one order, with SimulationCraft's names](0082-core-apl-property-path-resolution.md)
+- [0396. Bound expressions' aura, dot and cooldown lookups by handle: an Ardeos sim 7 to 10% faster](0396-core-apl-typed-lookup-speed.md)
 
 ## Core: Customization
 

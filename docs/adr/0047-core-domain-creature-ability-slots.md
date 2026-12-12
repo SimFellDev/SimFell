@@ -31,11 +31,13 @@ WP01).
   decides how a slot starts a cast.
 - `CreatureTargetRule` is the ability's `TargetAcquisitionPolicy` and `TargetSelectionPolicy` (game data
   `targetAcquisition` and `targetSelection`). An ability with no policy in the asset has a null `CreatureAbilitySlot.Target`.
-  Each property initializer of `CreatureTargetRule` is its policy class's native constructor default.
+  Each property initializer of `CreatureTargetRule` is its policy class's native constructor default. `PreferredTags` and
+  `AvoidedTags` are `CreatureTag` members (ADR 0262).
 
 ## Code
 
 - `src/FellowshipSim.Core/Domain/CreatureAbilitySlot.cs`: `CreatureAbilitySlot`, `PhaseTag`, `Priority`,
   `DifficultyUnlocked`, `RequiredPinnacleTier`, `Interruptible`, `Padding`, `AutoAttack`, `Area`, `SubAbilities`, `Target`
 - `src/FellowshipSim.Core/Domain/CreatureActivation.cs`: `CreatureActivation`
-- `src/FellowshipSim.Core/Domain/CreatureTargetRule.cs`: `CreatureTargetRule`
+- `src/FellowshipSim.Core/Domain/CreatureTargetRule.cs`: `CreatureTargetRule`, `CreatureTargetRule.PreferredTags`,
+  `CreatureTargetRule.AvoidedTags`

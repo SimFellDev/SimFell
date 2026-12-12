@@ -29,10 +29,11 @@ Status: Accepted
 - `TheDune.BuffEffectId` is 2855, and each row's value is a constant: `TheDune.MagicalIncomingDamageMultiplier`,
   `TheDune.HelenaMagicalIncomingDamageMultiplier`, `TheDune.MeikoMagicalIncomingDamageMultiplier`,
   `TheDune.XavianMagicalIncomingDamageMultiplier`, `TheDune.AeonaMagicalIncomingDamageMultiplier` and
-  `TheDune.VigourSylvieMagicalIncomingDamageMultiplier`. `TheDune.MultiplierByHero` maps each hero to its row.
+  `TheDune.VigourSylvieMagicalIncomingDamageMultiplier`. `TheDune.MultiplierOf` has each hero's row in a switch on
+  the hero's generated `HeroId` constant.
 - `TheDune.Bind` adds the hero's aura to `Hero.LoggedSituationalAuras`. A replay applies and removes the aura at the log's
   events. A sim leaves it unapplied.
 
 ## Code
 
-- `src/FellowshipSim.Core/Customization/ProtectiveEnchants/TheDune.cs`: `TheDune.BuffEffectId`, `TheDune.MultiplierByHero`, `TheDune.BuffOf`, `TheDune.Bind`
+- `src/FellowshipSim.Core/Customization/ProtectiveEnchants/TheDune.cs`: `TheDune.BuffEffectId`, `TheDune.MultiplierOf`, `TheDune.BuffOf`, `TheDune.Bind`

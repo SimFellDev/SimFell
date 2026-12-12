@@ -25,10 +25,11 @@ Status: Accepted
 
 - `TheWolf.BuffEffectId` is 2857, and each tier is a constant: `TheWolf.BigIncomingDamageMultiplier`,
   `TheWolf.MediumIncomingDamageMultiplier`, `TheWolf.SmallIncomingDamageMultiplier` and
-  `TheWolf.XSmallIncomingDamageMultiplier`. `TheWolf.MultiplierByHero` maps each hero to its tier.
+  `TheWolf.XSmallIncomingDamageMultiplier`. `TheWolf.MultiplierOf` has each hero's tier in a switch on the
+  hero's generated `HeroId` constant.
 - `TheWolf.Bind` adds the hero's aura to `Hero.LoggedSituationalAuras`. A replay applies and removes the aura at the log's
   events. A sim leaves it unapplied.
 
 ## Code
 
-- `src/FellowshipSim.Core/Customization/ProtectiveEnchants/TheWolf.cs`: `TheWolf.BuffEffectId`, `TheWolf.MultiplierByHero`, `TheWolf.BuffOf`, `TheWolf.Bind`
+- `src/FellowshipSim.Core/Customization/ProtectiveEnchants/TheWolf.cs`: `TheWolf.BuffEffectId`, `TheWolf.MultiplierOf`, `TheWolf.BuffOf`, `TheWolf.Bind`

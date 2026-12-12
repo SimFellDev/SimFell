@@ -24,6 +24,10 @@ school test checks a tag under `EffectType.Physical` first, then one under `Effe
   export value with no member in the `FellowshipSim.Core.Domain` enums; CODEX054, a hit with no coefficient; CODEX055, a
   slot phase with no tag; CODEX056, an effect with several coefficients.
 - `CreatureGenerator.WriteRanks` writes the SDK's `CreatureRank` values as an enum of the generated code's own.
+- `CreatureGenerator.WriteTargetTags` writes the `CreatureTag` enum: a member for each tag of the export's target
+  selections (`preferredTags`, `avoidedTags`), named after the tag without its `CustomAssetTags.` prefix, its segments in
+  Pascal case (`FKBossElfDragonMultiDashPreferNonTank`). A slot's `CreatureTargetRule.PreferredTags` and `AvoidedTags`
+  have these members. Two tags of one member are a CODEX053 problem.
 - `CreatureAbilityText` writes a slot initializer for each `abilities[]` entry naming an ability. Hits are the ability's
   effects with a calculation preset or a damage or healing role. Applied effects are every other effect the ability
   reaches through `applies`, `parts` and the `applies` of those effects. Problems go to `Problems` as `code|message`
@@ -55,7 +59,8 @@ school test checks a tag under `EffectType.Physical` first, then one under `Effe
 
 ## Code
 
-- `src/FellowshipSim.Codex.Generators/CreatureGenerator.cs`: `CreatureGenerator.WriteRanks`
+- `src/FellowshipSim.Codex.Generators/CreatureGenerator.cs`: `CreatureGenerator.WriteRanks`, `CreatureGenerator.WriteTargetTags`
 - `src/FellowshipSim.Codex.Generators/CreatureAbilityText.cs`: `CreatureAbilityText.ChannelRow`,
   `CreatureAbilityText.School`, `CreatureAbilityText.Coefficient`, `CreatureAbilityText.ScaledAttribute`,
-  `CreatureAbilityText.AttributeOfKey`
+  `CreatureAbilityText.AttributeOfKey`, `CreatureAbilityText.TargetTag`
+- `src/FellowshipSim.Core/Generated/Codex/Creature/CreatureTag.g.cs`: `CreatureTag`

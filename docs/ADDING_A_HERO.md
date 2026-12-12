@@ -274,13 +274,23 @@ What the base class gives you:
 | Damage logged under an effect ID | `DamageLogId = LogIds.Effect(effectId)` |
 | A hasted damage-over-time or pulsing effect | `PeriodicEffect.BeginHasted(...)` (handles haste changes and the partial final tick), with `damageLogId` and, for an effect on one enemy, `target`: an exact replay fires each tick at its log tick |
 | A buff | `public static readonly AuraDef Buff = AuraDef.Effect(name, effectId, seconds, maxStacks, modifiers)`, then `Owner.Auras.Apply(Buff, ctx.CurrentTime)` (an aura built at runtime, e.g. from a rank, is passed to `hero.Register(aura)` so it is listed too) |
+| An aura's state | `Owner.Auras.GetStacks(Buff, now)`, `Get(Buff, now)`, `HasAura(Buff, now)`, `Remove`, `ConsumeStack` and `Extend`, by the `AuraDef` or its `AuraId` (`Buff.Id`) |
+| A cooldown's state | `Owner.FindCooldown(ability)` (null until `CooldownOf` makes the ability's state), `IsCooldownReady(ability, now)`, `GetCooldownRemains(ability, now)` and `ReduceCooldown(ability, amount, now)`, by the `Ability`. A hero's abilities of one name have one `CooldownId` |
 | Spending or gaining a resource | `Owner.SpendResource(resource, amount, ctx)`, `Owner.GainResource(resource, amount, ctx.CurrentTime)` |
 | A chance to proc | `ctx.Outcomes.RollProc(ProcKey, chance, ctx)` with a `public const string ProcKey` naming the proc. A buff the proc applies has `with { IsProc = true }`: an action list sees its gain after the proc reaction time |
 | Procs per minute | `new RealPpm(ProcKey, ppm).Roll(hero, ctx)` |
 | Something later | `ctx.Schedule(SimTime.FromSeconds(seconds), c => ..., "label")` |
 
 Action lists (APL) refer to abilities by their name in snake case (`focused_shot`), to resources by name
-(`focus`, `resource.focus`) and to buffs as `buff.<name>.stack`.
+(`focus`, `resource.focus`) and to buffs as `buff.<name>.stack`. The binder resolves each name to its handle once: an
+ability's name to its `Ability`, a resource's name to its `ResourceDef` (its `AplName` or one of its `Aliases`), and a
+buff's, debuff's or dot's name to its `AuraName`, the handle of every `AuraDef` of that slug. A hero with effects of its
+own on enemies (`ITargetEffects`, Ardeos's damage over time) finds one by that `AuraName` in `FindOn` and lists the
+effects' names in `TargetEffectNames`. A name with no handle is a problem of its line in the action list's check.
+
+A sim's result has a row per name, keyed by a `TallyName`: one object per name. `Ability.TallyName`,
+`AuraDef.TallyName` and `PartyMember.TallyName` are set at construction, and a hit's row is its
+`DamageContext.AbilityTallyName`.
 
 ## 3. Talents
 
