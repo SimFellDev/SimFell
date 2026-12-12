@@ -16,9 +16,42 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
 
     private static readonly string[] DamageRoles = ["Damage", "Dot", "DoT", "Heal", "Hot"];
 
+    private const string TagPrefix = "CustomAssetTags.";
+
     private readonly Dictionary<int, string> _bodies = [];
 
+    private readonly SortedDictionary<string, string> _targetTags = new(StringComparer.Ordinal);
+
     public List<string> Problems { get; } = [];
+
+    public IEnumerable<string> TargetTagMembers => _targetTags.Values;
+
+    private string TargetTag(string tag)
+    {
+        if (!_targetTags.TryGetValue(tag, out var member))
+        {
+            member = TagMember(tag);
+            if (_targetTags.ContainsValue(member)) Problems.Add($"{UnknownValue}|The target tags {tag} and {_targetTags.First(entry => entry.Value == member).Key} have one CreatureTag member {member}");
+            _targetTags[tag] = member;
+        }
+        return $"CreatureTag.{member}";
+    }
+
+    private static string TagMember(string tag)
+    {
+        var member = new StringBuilder();
+        bool start = true;
+        foreach (char character in tag.StartsWith(TagPrefix, StringComparison.Ordinal) ? tag.Substring(TagPrefix.Length) : tag)
+        {
+            if (char.IsLetterOrDigit(character))
+            {
+                member.Append(start ? char.ToUpperInvariant(character) : character);
+                start = false;
+            }
+            else start = true;
+        }
+        return member.ToString();
+    }
 
     public string Slot(CreatureDocument creature, CreatureAbility entry)
     {
@@ -189,8 +222,8 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
             if (selection.ThreatMode is { Length: > 0 } threat && threat != "ThreatSorted") fields.Add($"ThreatMode = CreatureThreatMode.{threat}");
             if (selection.HealthOrder is { Length: > 0 } order && order != "LeastHealthLeft") fields.Add($"HealthOrder = CreatureHealthOrder.{order}");
             if (selection.PreferredRole is { Length: > 0 } role && role != "ROLE_TANK") fields.Add($"PreferredRole = Role.{RoleName(role)}");
-            if (selection.PreferredTags is { Count: > 0 } preferred) fields.Add($"PreferredTags = [{string.Join(", ", preferred.Select(Literal))}]");
-            if (selection.AvoidedTags is { Count: > 0 } avoided) fields.Add($"AvoidedTags = [{string.Join(", ", avoided.Select(Literal))}]");
+            if (selection.PreferredTags is { Count: > 0 } preferred) fields.Add($"PreferredTags = [{string.Join(", ", preferred.Select(TargetTag))}]");
+            if (selection.AvoidedTags is { Count: > 0 } avoided) fields.Add($"AvoidedTags = [{string.Join(", ", avoided.Select(TargetTag))}]");
             if (selection.MinNumberOfTargets is { } min && min != 1) fields.Add($"MinTargets = {Int((int)min)}");
             if (selection.MaxNumberOfTargets is { } max && max != 1) fields.Add($"MaxTargets = {Int((int)max)}");
         }

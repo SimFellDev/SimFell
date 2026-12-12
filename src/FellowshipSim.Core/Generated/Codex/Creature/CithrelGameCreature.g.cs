@@ -83,7 +83,7 @@ public partial class CithrelGameCreature : GameCreature
             Cooldown = SlotTimer.Of(25),
             Range = 9999,
             MaxTargets = 2,
-            Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomPreferTagActorSet, AvoidedTags = ["CustomAssetTags.FK.BossElfDragon.MultiDash.PreferNonTank"], MaxTargets = 2 },
+            Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomPreferTagActorSet, AvoidedTags = [CreatureTag.FKBossElfDragonMultiDashPreferNonTank], MaxTargets = 2 },
             Applies =
             [
                 new(940, "Blood Marked", CreatureEffectTags.None, null, null, null, []),
@@ -228,7 +228,7 @@ public partial class CithrelGameCreature : GameCreature
             Cooldown = SlotTimer.Of(20),
             Range = 9999,
             MaxTargets = 2,
-            Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomPreferTagActorSet, AvoidedTags = ["CustomAssetTags.FK.BossElfDragon.MultiDash.PreferNonTank"], MaxTargets = 2 },
+            Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomPreferTagActorSet, AvoidedTags = [CreatureTag.FKBossElfDragonMultiDashPreferNonTank], MaxTargets = 2 },
             Applies =
             [
                 new(940, "Blood Marked", CreatureEffectTags.None, null, null, null, []),

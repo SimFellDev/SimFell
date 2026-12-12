@@ -122,12 +122,12 @@ public class HitBenchmarks
     [Benchmark]
     [InvocationCount(HitsPerIteration)]
     public void DamageDealtFanOut() =>
-        _hero.TriggerDamageDealt(new DamageContext(_hero, _target, _frostBolt.DamageLogId, _frostBolt.Name, 1000.0, false, _ctx.CurrentTime, _ctx));
+        _hero.TriggerDamageDealt(new DamageContext(_hero, _target, _frostBolt.DamageLogId, _frostBolt.Name, _frostBolt.TallyName, 1000.0, false, _ctx.CurrentTime, _ctx));
 
     [Benchmark]
     [InvocationCount(HitsPerIteration)]
     public void DamageDealtFanOutNoTarget() =>
-        _hero.TriggerDamageDealt(new DamageContext(_hero, null, _frostBolt.DamageLogId, _frostBolt.Name, 0.0, false, _ctx.CurrentTime, _ctx));
+        _hero.TriggerDamageDealt(new DamageContext(_hero, null, _frostBolt.DamageLogId, _frostBolt.Name, _frostBolt.TallyName, 0.0, false, _ctx.CurrentTime, _ctx));
 }
 
 [MemoryDiagnoser]

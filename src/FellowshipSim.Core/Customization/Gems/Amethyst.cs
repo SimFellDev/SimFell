@@ -10,16 +10,16 @@ public class Amethyst : Gem
 
     public static readonly GemNode[] AllNodes =
     [
-        new(531, 1, "Sealed Fate", 80, V(("HealthThreshold", 0.5), ("CritChanceBonus", 0.05))),
-        new(284, 2, "Berserker's Zeal", 150, V(("StaminaBonus", 4), ("CritBonus", 8))),
-        new(306, 3, "Reaper's Reprieve", 220, V(("HealPercent", 0.12), ("Duration", 18))),
-        new(332, 4, "Killer Instinct", 300, V(("CritChanceBonus", 0.02))),
-        new(334, 5, "Blessing of the Deathdealer", 450, V(("CritPowerBonus", 0.02))),
-        new(532, 6, "Sealed Fate - II", 600, V(("HealthThreshold", 0.5), ("CritChanceBonus", 0.15))),
-        new(285, 7, "Berserker's Zeal - II", 800, V(("StaminaBonus", 12), ("CritBonus", 24))),
-        new(307, 8, "Reaper's Reprieve - II", 1000, V(("HealPercent", 0.36), ("Duration", 18))),
-        new(333, 9, "Killer Instinct - II", 1250, V(("CritChanceBonus", 0.06))),
-        new(335, 10, "Blessing of the Deathdealer - II", 1500, V(("CritPowerBonus", 0.06))),
+        new(531, 1, "Sealed Fate", 80, V(new(GemValue.HealthThreshold, 0.5), new(GemValue.CritChanceBonus, 0.05))),
+        new(284, 2, "Berserker's Zeal", 150, V(new(GemValue.StaminaBonus, 4), new(GemValue.CritBonus, 8))),
+        new(306, 3, "Reaper's Reprieve", 220, V(new(GemValue.HealPercent, 0.12), new(GemValue.Duration, 18))),
+        new(332, 4, "Killer Instinct", 300, V(new GemNodeValue(GemValue.CritChanceBonus, 0.02))),
+        new(334, 5, "Blessing of the Deathdealer", 450, V(new GemNodeValue(GemValue.CritPowerBonus, 0.02))),
+        new(532, 6, "Sealed Fate - II", 600, V(new(GemValue.HealthThreshold, 0.5), new(GemValue.CritChanceBonus, 0.15))),
+        new(285, 7, "Berserker's Zeal - II", 800, V(new(GemValue.StaminaBonus, 12), new(GemValue.CritBonus, 24))),
+        new(307, 8, "Reaper's Reprieve - II", 1000, V(new(GemValue.HealPercent, 0.36), new(GemValue.Duration, 18))),
+        new(333, 9, "Killer Instinct - II", 1250, V(new GemNodeValue(GemValue.CritChanceBonus, 0.06))),
+        new(335, 10, "Blessing of the Deathdealer - II", 1500, V(new GemNodeValue(GemValue.CritPowerBonus, 0.06))),
     ];
 
     public override GemColor Color => GemColor.Amethyst;
@@ -33,15 +33,15 @@ public class Amethyst : Gem
                 BindSealedFate(hero, node);
                 return true;
             case 2:
-                hero.Stats.CritRating += node.Value("CritBonus");
-                hero.Stats.Stamina += node.Value("StaminaBonus");
+                hero.Stats.CritRating += node.Value(GemValue.CritBonus);
+                hero.Stats.Stamina += node.Value(GemValue.StaminaBonus);
                 return true;
             case 4:
-                hero.Stats.BonusCritChance += node.Value("CritChanceBonus");
+                hero.Stats.BonusCritChance += node.Value(GemValue.CritChanceBonus);
                 return true;
             case 5:
                 hero.PassiveAuras.Add(AuraDef.Internal(node.Name, 0, 1,
-                    StatModifier.More(StatType.CritMultiplier, 1.0 + node.Value("CritPowerBonus"))));
+                    StatModifier.More(StatType.CritMultiplier, 1.0 + node.Value(GemValue.CritPowerBonus))));
                 return true;
             case 3:
                 BindReapersReprieve(hero);
@@ -72,8 +72,8 @@ public class Amethyst : Gem
             foreach (var tick in _reprieveTicks) tick.Cancel();
             _reprieveTicks.Clear();
             _reprieveStart = ctx.CurrentTime;
-            _reprieveSeconds = node.Value("Duration");
-            _reprieveTick = node.Value("HealPercent") * ReapersReprieveSeconds / _reprieveSeconds;
+            _reprieveSeconds = node.Value(GemValue.Duration);
+            _reprieveTick = node.Value(GemValue.HealPercent) * ReapersReprieveSeconds / _reprieveSeconds;
             if (_healthInPlay) ScheduleReprieveTicks(hero, ctx);
         };
         hero.OnHealthChanged += (_, ctx) =>
@@ -106,8 +106,8 @@ public class Amethyst : Gem
 
     private void SetSealedFate(GemNode? node)
     {
-        _sealedFateThreshold = node?.Value("HealthThreshold") ?? 1.0;
-        _sealedFateBonus = node?.Value("CritChanceBonus") ?? 0.0;
+        _sealedFateThreshold = node?.Value(GemValue.HealthThreshold) ?? 1.0;
+        _sealedFateBonus = node?.Value(GemValue.CritChanceBonus) ?? 0.0;
     }
 
     protected override void BindLater(Hero hero, GemNode node, SimTime now)
@@ -120,9 +120,9 @@ public class Amethyst : Gem
 
     protected override IEnumerable<StatModifier> StatEffects(GemNode node) => node.Slot switch
     {
-        2 => [StatModifier.Add(StatType.CritRating, node.Value("CritBonus"))],
-        4 => [StatModifier.Add(StatType.CritChance, node.Value("CritChanceBonus"))],
-        5 => [StatModifier.More(StatType.CritMultiplier, 1.0 + node.Value("CritPowerBonus"))],
+        2 => [StatModifier.Add(StatType.CritRating, node.Value(GemValue.CritBonus))],
+        4 => [StatModifier.Add(StatType.CritChance, node.Value(GemValue.CritChanceBonus))],
+        5 => [StatModifier.More(StatType.CritMultiplier, 1.0 + node.Value(GemValue.CritPowerBonus))],
         _ => [],
     };
 }

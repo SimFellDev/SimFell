@@ -10,11 +10,11 @@ public enum GemColor
     Diamond
 }
 
-public sealed record GemNode(int Id, int Node, string Name, double RequiredPower, IReadOnlyDictionary<string, double> Values, AuraDef? Grants = null)
+public sealed record GemNode(int Id, int Node, string Name, double RequiredPower, IReadOnlyDictionary<GemValue, double> Values, AuraDef? Grants = null)
 {
     public int Slot => (Node - 1) % 5 + 1;
     public bool IsRankTwo => Node > 5;
-    public double Value(string key) => Values.TryGetValue(key, out var v) ? v : throw new KeyNotFoundException($"Gem node {Name} has no value {key}");
+    public double Value(GemValue key) => Values.TryGetValue(key, out var value) ? value : throw new KeyNotFoundException($"Gem node {Name} has no value {key}");
 }
 
 public abstract class Gem
@@ -45,7 +45,7 @@ public abstract class Gem
 
     public IReadOnlyList<GemNode> Nodes { get; private set; } = Array.Empty<GemNode>();
 
-    public List<string> UnmodeledNodes { get; } = new();
+    public List<GemNode> UnmodeledNodes { get; } = [];
 
     private Hero? _hero;
     private IReadOnlyList<GemNode> _baseNodes = Array.Empty<GemNode>();
@@ -64,7 +64,7 @@ public abstract class Gem
         foreach (var node in Nodes)
         {
             _boundSlots.Add(node.Slot);
-            if (!BindNode(hero, node)) UnmodeledNodes.Add(node.Name);
+            if (!BindNode(hero, node)) UnmodeledNodes.Add(node);
             else if (node.Grants != null) hero.Register(node.Grants);
         }
     }
@@ -156,5 +156,5 @@ public abstract class Gem
 
     public GemNode? NodeInSlot(int slot) => Nodes.FirstOrDefault(n => n.Slot == slot);
 
-    protected static Dictionary<string, double> V(params (string Key, double Value)[] values) => values.ToDictionary(v => v.Key, v => v.Value);
+    protected static Dictionary<GemValue, double> V(params GemNodeValue[] values) => values.ToDictionary(value => value.Key, value => value.Value);
 }

@@ -90,7 +90,7 @@ public abstract class Hero : Actor
 
     public bool GlobalCooldownScalesWithHaste { get; protected set; } = true;
 
-    public List<string> UnmodeledFeatures { get; } = new();
+    public UnmodeledFeatureList UnmodeledFeatures { get; } = new();
 
     public List<AuraDef> PassiveAuras { get; } = new();
 

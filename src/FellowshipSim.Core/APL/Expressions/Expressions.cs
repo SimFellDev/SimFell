@@ -52,12 +52,14 @@ public class PropertyExpression : IAplExpression
     public static IReadOnlyDictionary<string, Func<SimulationContext, SimTime>> Countdowns { get; } =
         new Dictionary<string, Func<SimulationContext, SimTime>>
         {
-            ["target.time_to_die"] = ctx => ctx.Player.CurrentTarget is not { } target ? SimTime.Zero
-                : target.DiesAt != SimTime.Infinite ? target.DiesAt : ctx.FightEnd,
+            ["target.time_to_die"] = TargetDiesAt,
             ["dungeon_event.fight.remains"] = ctx => ctx.FightEnd,
             ["dungeon_event.adds.in"] = ctx => ctx.NextTrashAt,
             ["dungeon_event.boss.in"] = ctx => ctx.NextBossAt,
         };
+
+    public static SimTime TargetDiesAt(SimulationContext ctx) => ctx.Player.CurrentTarget is not { } target ? SimTime.Zero
+        : target.DiesAt != SimTime.Infinite ? target.DiesAt : ctx.FightEnd;
 
     public static double SecondsUntil(SimulationContext ctx, SimTime end) =>
         end == SimTime.Infinite ? NeverIn : (end - ctx.CurrentTime).TotalSeconds;
@@ -85,7 +87,7 @@ public class PropertyExpression : IAplExpression
             ["target.health"] = new(new("Target health", "The current health of the target. 0 if there is no target."),
                 (_, ctx) => ctx.Player.CurrentTarget?.CurrentHealth ?? 0.0),
             ["target.time_to_die"] = new(new("Target time to die", "Seconds until the target dies: from its health loss per second since it arrived, its group's dies or the end of its pull duration, or the end of a training dummy fight. The end of the fight before a dungeon enemy with hit points takes damage. 0 if there is no target."),
-                (_, ctx) => SecondsUntil(ctx, Countdowns["target.time_to_die"](ctx))),
+                (_, ctx) => SecondsUntil(ctx, TargetDiesAt(ctx))),
             ["target.is_boss"] = new(new("Target is a boss", "1 if the target is a boss. Otherwise 0."),
                 (_, ctx) => ctx.Player.CurrentTarget is { IsBoss: true } ? 1.0 : 0.0),
             ["target.is_priority"] = new(new("Target is a priority target", "1 if the target is a priority target of a trash pull. Otherwise 0."),
@@ -669,27 +671,4 @@ public class BinaryOpExpression : IAplExpression
     }
 
     public override string ToString() => $"({Left} {Operator.Symbol()} {Right})";
-}
-
-internal static class AuraLookup
-{
-    public static TargetEffect? On(Hero hero, EnemyTarget enemy, AuraName name, SimTime now, TargetEffectPick pick = TargetEffectPick.All) =>
-        hero is ITargetEffects effects && effects.FindOn(enemy, name, now, pick) is { } effect ? effect
-        : enemy.Auras.FindActive(name, now) is { } aura ? TargetEffect.Of(aura) : null;
-
-    public static TargetEffect? On(Hero hero, EnemyTarget enemy, AuraName name, SimTime now, TargetEffectPick pick, ref AuraSearch search) =>
-        hero is ITargetEffects effects && effects.FindOn(enemy, name, now, pick) is { } effect ? effect
-        : search.Find(enemy.Auras, name, now) is { } aura ? TargetEffect.Of(aura) : null;
-
-    public static SimTime? ExpiryAcross(Hero hero, SimulationContext ctx, AuraName name, AplEnemyAggregate aggregate, SimTime now)
-    {
-        var pick = aggregate == AplEnemyAggregate.Min ? TargetEffectPick.ExpiresFirst : TargetEffectPick.All;
-        SimTime? found = null;
-        foreach (var enemy in ctx.ActiveEnemies)
-        {
-            if (On(hero, enemy, name, now, pick) is not { } effect) continue;
-            if (found is not { } best || (aggregate == AplEnemyAggregate.Min ? effect.ExpiresAt < best : effect.ExpiresAt > best)) found = effect.ExpiresAt;
-        }
-        return found;
-    }
 }

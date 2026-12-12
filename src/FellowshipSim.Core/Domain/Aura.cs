@@ -7,7 +7,9 @@ public sealed partial record AuraDef(string Name, int LogId, SimTime Duration, i
 {
     internal AuraName AplName { get; private init; } = AuraSlots.NameOfAura(Name);
 
-    public string Name { get; init { field = value; AplName = AuraSlots.NameOfAura(value); Id = AuraSlots.Of(AplName, value, LogId, SourceId); } } = Name;
+    internal TallyName TallyName { get; private init; } = TallyName.Of(Name);
+
+    public string Name { get; init { field = value; AplName = AuraSlots.NameOfAura(value); TallyName = TallyName.Of(value); Id = AuraSlots.Of(AplName, value, LogId, SourceId); } } = Name;
     public int LogId { get; init { field = value; Id = AuraSlots.Of(AplName, Name, value, SourceId); } } = LogId;
 
     public int SourceId { get; init { field = value; Id = AuraSlots.Of(AplName, Name, LogId, value); } }

@@ -1,0 +1,33 @@
+namespace FellowshipSim.Core.Customization.Gems;
+
+public enum GemValue
+{
+    ArmorBonus,
+    Cooldown,
+    CooldownReduction,
+    CostReduction,
+    CritBonus,
+    CritChanceBonus,
+    CritPowerBonus,
+    DamageIncrease,
+    DamageReduction,
+    Duration,
+    DurationBonus,
+    ExpertiseBonus,
+    HasteBonus,
+    HealPercent,
+    HealthInterval,
+    HealthThreshold,
+    MaxStacks,
+    PrimaryStatBonus,
+    PrimaryStatIncrease,
+    Seconds,
+    ShieldDuration,
+    ShieldPercent,
+    SpiritBonus,
+    SpiritPointsBonus,
+    StackLoss,
+    StaminaBonus,
+    StaminaIncrease,
+    StatBonus,
+}

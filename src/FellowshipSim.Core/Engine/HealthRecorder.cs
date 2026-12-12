@@ -4,6 +4,9 @@ namespace FellowshipSim.Core.Engine;
 
 internal sealed class HealthRecorder
 {
+    private static readonly TallyName NoAbilityName = TallyName.Of(HealingReport.NoAbilityName);
+    private static readonly TallyName NoHitName = TallyName.Of(DeathCauseReport.NoHitName);
+
     private HealthTally? _tally;
     private SimulationContext? _ctx;
     private int _seconds;
@@ -16,8 +19,8 @@ internal sealed class HealthRecorder
     private string? _lastName, _lastCreature;
     private HealthTally.TakenKey _lastKey;
     private HealthTally.TakenTally? _lastHeroRow, _lastPartyRow;
-    private PartyMember? _lastMember;
-    private TallyName? _lastMemberName;
+    private readonly RecentTallyNames _recentNames = new();
+    private readonly Dictionary<int, TallyName> _effectNames = new();
 
     private bool _healthChanged;
     private double[]? _health;
@@ -84,8 +87,6 @@ internal sealed class HealthRecorder
         _lastName = _lastCreature = null;
         _lastKey = default;
         _lastHeroRow = _lastPartyRow = null;
-        _lastMember = null;
-        _lastMemberName = null;
         _healthChanged = false;
         _health = null;
         _healthFilled = 0;
@@ -175,7 +176,7 @@ internal sealed class HealthRecorder
         if (hit.AbilityId != _lastId || !ReferenceEquals(hit.AbilityName, _lastName) || !ReferenceEquals(creature, _lastCreature))
         {
             (_lastId, _lastName, _lastCreature) = (hit.AbilityId, hit.AbilityName, creature);
-            _lastKey = HealthTally.KeyOf(hit.AbilityId, hit.AbilityName, creature);
+            _lastKey = new HealthTally.TakenKey(hit.AbilityId, _recentNames.Of(hit.AbilityName), _recentNames.Of(creature));
             _lastHeroRow = null;
             _lastPartyRow = tally.TakenRow(tally.PartyByAbility, _lastKey, hit.AbilityName, hit.AbilityId, creature);
         }
@@ -199,7 +200,7 @@ internal sealed class HealthRecorder
         }
         if (ReferenceEquals(member, _pendingDeath) && (member.Health.IsDead || _pendingAlive))
         {
-            if (member.IsHero) tally.AddCause(TallyName.Of(hit.AbilityName), hit.AbilityId);
+            if (member.IsHero) tally.AddCause(_recentNames.Of(hit.AbilityName), hit.AbilityId);
             if (_deaths != null && _pendingIndex >= 0) _deaths[_pendingIndex] = _deaths[_pendingIndex] with { Name = hit.AbilityName, Id = hit.AbilityId };
             _pendingDeath = null;
             _pendingIndex = -1;
@@ -258,7 +259,7 @@ internal sealed class HealthRecorder
     private void ResolvePendingDeath()
     {
         if (_pendingDeath == null) return;
-        if (_pendingDeath.IsHero) _tally!.AddCause(TallyName.Of(DeathCauseReport.NoHitName), 0);
+        if (_pendingDeath.IsHero) _tally!.AddCause(NoHitName, 0);
         _pendingDeath = null;
         _pendingIndex = -1;
         _pendingAlive = false;
@@ -292,7 +293,7 @@ internal sealed class HealthRecorder
         if (_tally == null) return;
         string name = ability?.Name ?? HealingReport.NoAbilityName;
         int id = ability?.Id ?? 0;
-        var row = _tally.HealRow(TallyName.Of(name), id);
+        var row = _tally.HealRow(ability?.TallyName ?? NoAbilityName, id);
         row.Heals++;
         if (heal.IsCrit) row.Crits++;
         row.Amount += heal.Amount;
@@ -318,8 +319,8 @@ internal sealed class HealthRecorder
     }
 
     private HealthTally.HealTally Row(Absorb absorb) => absorb.Ability is { } ability
-        ? _tally!.HealRow(TallyName.Of(ability.Name), ability.Id)
-        : _tally!.HealRow(TallyName.Of($"Effect {absorb.EffectId}"), LogIds.Effect(absorb.EffectId));
+        ? _tally!.HealRow(ability.TallyName, ability.Id)
+        : _tally!.HealRow(EffectName(absorb.EffectId), LogIds.Effect(absorb.EffectId));
 
     private void HealthChanged(PartyMember member, SimTime now)
     {
@@ -336,13 +337,15 @@ internal sealed class HealthRecorder
         for (; _healthFilled < upTo; _healthFilled++) _health![_healthFilled] = _lastShare;
     }
 
-    private TallyName MemberName(PartyMember member)
-    {
-        if (ReferenceEquals(member, _lastMember)) return _lastMemberName!;
-        _lastMember = member;
-        _lastMemberName = TallyName.Of(Name(member));
-        return _lastMemberName;
-    }
+    private static TallyName MemberName(PartyMember member) => member.TallyName;
 
-    private static string Name(PartyMember member) => string.IsNullOrEmpty(member.Spec.Name) ? member.Spec.Hero : member.Spec.Name;
+    private static string Name(PartyMember member) => member.TallyName.Name;
+
+    private TallyName EffectName(int effectId)
+    {
+        if (_effectNames.TryGetValue(effectId, out var name)) return name;
+        name = TallyName.Of($"Effect {effectId}");
+        _effectNames[effectId] = name;
+        return name;
+    }
 }

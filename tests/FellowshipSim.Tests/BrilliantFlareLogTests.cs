@@ -99,7 +99,7 @@ public class BrilliantFlareLogTests(ITestOutputHelper output)
     {
         double emerald = Num(combatantInfo, "emerald");
         var node = Emerald.AllNodes.Where(n => n.Slot == 4 && n.RequiredPower <= emerald).MaxBy(n => n.RequiredPower);
-        return StatDiminishingReturns.FromRating(Num(combatantInfo, "expertise")) + (node?.Value("ExpertiseBonus") ?? 0);
+        return StatDiminishingReturns.FromRating(Num(combatantInfo, "expertise")) + (node?.Value(GemValue.ExpertiseBonus) ?? 0);
     }
 
     private static (HashSet<int> Source, HashSet<int> Target) EffectLogIds(string export)

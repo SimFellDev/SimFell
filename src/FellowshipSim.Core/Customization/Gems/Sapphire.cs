@@ -32,18 +32,18 @@ public class Sapphire : Gem
 
     public static readonly GemNode[] AllNodes =
     [
-        new(294, 1, "Ancestral Surge", 80, V(("SpiritPointsBonus", 10), ("PrimaryStatBonus", 0.08)),
+        new(294, 1, "Ancestral Surge", 80, V(new(GemValue.SpiritPointsBonus, 10), new(GemValue.PrimaryStatBonus, 0.08)),
             AuraDef.Effect("Ancestral Surge", AncestralSurgeEffectId, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, 1.08))),
-        new(276, 2, "Mystic's Intuition", 150, V(("StaminaBonus", 4), ("SpiritBonus", 8))),
-        new(304, 3, "Resonating Soul", 220, V(("HealthInterval", 0.1), ("DamageReduction", 0.01))),
-        new(286, 4, "Oracle's Foresight", 300, V(("SpiritBonus", 0.02))),
-        new(308, 5, "Blessing of the Prophet", 450, V(("CostReduction", 0.05), ("DurationBonus", 6))),
-        new(295, 6, "Ancestral Surge - II", 600, V(("SpiritPointsBonus", 30), ("PrimaryStatBonus", 0.24)),
+        new(276, 2, "Mystic's Intuition", 150, V(new(GemValue.StaminaBonus, 4), new(GemValue.SpiritBonus, 8))),
+        new(304, 3, "Resonating Soul", 220, V(new(GemValue.HealthInterval, 0.1), new(GemValue.DamageReduction, 0.01))),
+        new(286, 4, "Oracle's Foresight", 300, V(new GemNodeValue(GemValue.SpiritBonus, 0.02))),
+        new(308, 5, "Blessing of the Prophet", 450, V(new(GemValue.CostReduction, 0.05), new(GemValue.DurationBonus, 6))),
+        new(295, 6, "Ancestral Surge - II", 600, V(new(GemValue.SpiritPointsBonus, 30), new(GemValue.PrimaryStatBonus, 0.24)),
             AuraDef.Effect("Ancestral Surge - II", AncestralSurgeIIEffectId, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, 1.24))),
-        new(277, 7, "Mystic's Intuition - II", 800, V(("StaminaBonus", 12), ("SpiritBonus", 24))),
-        new(305, 8, "Resonating Soul - II", 1000, V(("HealthInterval", 0.1), ("DamageReduction", 0.03))),
-        new(287, 9, "Oracle's Foresight - II", 1250, V(("SpiritBonus", 0.06))),
-        new(309, 10, "Blessing of the Prophet - II", 1500, V(("CostReduction", 0.15), ("DurationBonus", 18))),
+        new(277, 7, "Mystic's Intuition - II", 800, V(new(GemValue.StaminaBonus, 12), new(GemValue.SpiritBonus, 24))),
+        new(305, 8, "Resonating Soul - II", 1000, V(new(GemValue.HealthInterval, 0.1), new(GemValue.DamageReduction, 0.03))),
+        new(287, 9, "Oracle's Foresight - II", 1250, V(new GemNodeValue(GemValue.SpiritBonus, 0.06))),
+        new(309, 10, "Blessing of the Prophet - II", 1500, V(new(GemValue.CostReduction, 0.15), new(GemValue.DurationBonus, 18))),
     ];
 
     public override GemColor Color => GemColor.Sapphire;
@@ -56,19 +56,19 @@ public class Sapphire : Gem
         switch (node.Slot)
         {
             case 1:
-                hero.AddMaxSpiritPoints(node.Value("SpiritPointsBonus"));
+                hero.AddMaxSpiritPoints(node.Value(GemValue.SpiritPointsBonus));
                 hero.SpiritOfHeroismAuras.Add(hero.Register(node.Grants!));
                 return true;
             case 2:
-                hero.Stats.SpiritRating += node.Value("SpiritBonus");
-                hero.Stats.Stamina += node.Value("StaminaBonus");
+                hero.Stats.SpiritRating += node.Value(GemValue.SpiritBonus);
+                hero.Stats.Stamina += node.Value(GemValue.StaminaBonus);
                 return true;
             case 4:
-                hero.Stats.BonusSpirit += node.Value("SpiritBonus");
+                hero.Stats.BonusSpirit += node.Value(GemValue.SpiritBonus);
                 return true;
             case 5:
-                hero.SpiritAbilityCostReduction += node.Value("CostReduction");
-                HeroismDurationBonus = node.Value("DurationBonus");
+                hero.SpiritAbilityCostReduction += node.Value(GemValue.CostReduction);
+                HeroismDurationBonus = node.Value(GemValue.DurationBonus);
                 hero.SpiritOfHeroismDurationBonus += HeroismDurationBonus;
                 return true;
             case 3:
@@ -120,12 +120,12 @@ public class Sapphire : Gem
         {
             if (oldSurge != null)
             {
-                hero.AddMaxSpiritPoints(-oldSurge.Value("SpiritPointsBonus"));
+                hero.AddMaxSpiritPoints(-oldSurge.Value(GemValue.SpiritPointsBonus));
                 hero.SpiritOfHeroismAuras.Remove(oldSurge.Grants!);
             }
             if (surge != null)
             {
-                hero.AddMaxSpiritPoints(surge.Value("SpiritPointsBonus"));
+                hero.AddMaxSpiritPoints(surge.Value(GemValue.SpiritPointsBonus));
                 hero.SpiritOfHeroismAuras.Add(hero.Register(surge.Grants!));
             }
         }
@@ -136,14 +136,14 @@ public class Sapphire : Gem
         {
             if (oldProphet != null)
             {
-                hero.SpiritAbilityCostReduction -= oldProphet.Value("CostReduction");
+                hero.SpiritAbilityCostReduction -= oldProphet.Value(GemValue.CostReduction);
                 hero.SpiritOfHeroismDurationBonus -= HeroismDurationBonus;
                 HeroismDurationBonus = 0;
             }
             if (prophet != null)
             {
-                hero.SpiritAbilityCostReduction += prophet.Value("CostReduction");
-                HeroismDurationBonus = prophet.Value("DurationBonus");
+                hero.SpiritAbilityCostReduction += prophet.Value(GemValue.CostReduction);
+                HeroismDurationBonus = prophet.Value(GemValue.DurationBonus);
                 hero.SpiritOfHeroismDurationBonus += HeroismDurationBonus;
             }
         }
@@ -151,8 +151,8 @@ public class Sapphire : Gem
 
     protected override IEnumerable<StatModifier> StatEffects(GemNode node) => node.Slot switch
     {
-        2 => [StatModifier.Add(StatType.SpiritRating, node.Value("SpiritBonus"))],
-        4 => [StatModifier.Add(StatType.Spirit, node.Value("SpiritBonus"))],
+        2 => [StatModifier.Add(StatType.SpiritRating, node.Value(GemValue.SpiritBonus))],
+        4 => [StatModifier.Add(StatType.Spirit, node.Value(GemValue.SpiritBonus))],
         _ => [],
     };
 }

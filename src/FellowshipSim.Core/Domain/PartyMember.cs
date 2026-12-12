@@ -5,6 +5,7 @@ public sealed class PartyMember
     internal PartyMember(PartyMemberSpec spec, Actor actor, GameHeroRecord record, bool takesDamage)
     {
         Spec = spec;
+        TallyName = TallyName.Of(string.IsNullOrEmpty(spec.Name) ? spec.Hero : spec.Name);
         Actor = actor;
         Record = record;
         TakesDamage = takesDamage;
@@ -21,6 +22,8 @@ public sealed class PartyMember
     public TankMemberEffect? AllyEffects { get; }
 
     public PartyMemberSpec Spec { get; }
+
+    public TallyName TallyName { get; }
 
     public Actor Actor { get; }
 

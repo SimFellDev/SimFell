@@ -68,7 +68,7 @@ public partial class WarlordBroggGameCreature : GameCreature
             MaxTargets = 1,
             CastInterruptible = true,
             Projectile = true,
-            Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomPreferTagActorSet, AvoidedTags = ["CustomAssetTags.NP.BossHellcaller.CastedRangedProjectile.PreferSomeoneElse"] },
+            Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomPreferTagActorSet, AvoidedTags = [CreatureTag.NPBossHellcallerCastedRangedProjectilePreferSomeoneElse] },
             Hits =
             [
                 new() { EffectId = 756, Coefficient = 4.41, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalFiller" },
@@ -242,7 +242,7 @@ public partial class WarlordBroggGameCreature : GameCreature
             MaxTargets = 1,
             CastInterruptible = true,
             Projectile = true,
-            Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomPreferTagActorSet, AvoidedTags = ["CustomAssetTags.NP.BossHellcaller.CastedRangedProjectile.PreferSomeoneElse"] },
+            Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomPreferTagActorSet, AvoidedTags = [CreatureTag.NPBossHellcallerCastedRangedProjectilePreferSomeoneElse] },
             Hits =
             [
                 new() { EffectId = 756, Coefficient = 4.41, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, CalculationPreset = "EnemyMagicalFiller" },

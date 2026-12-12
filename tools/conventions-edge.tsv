@@ -18,3 +18,19 @@ src/FellowshipSim.Engine/SimProfileReport.cs	The sims of several profiles: JSON 
 src/FellowshipSim.Engine/SimProfileReportHead.cs	A report's head, read from its rows' profile texts: JSON and the report page.
 src/FellowshipSim.Engine/SimProfileReportRow.cs	A report's row of one profile: JSON and the report page.
 src/FellowshipSim.Reports/SimReportData.cs	A sim report's data: JSON in the report page.
+src/FellowshipSim.Core/APL/AplActionLists.cs	An action list's named lists, by the names of its text. The binder resolves each run_action_list and call_action_list name to its list once.
+src/FellowshipSim.Core/APL/AplNames.cs	The slugs of the hero, ability and customization names of a profile's and an action list's text, for the parser, the binder and the importer.
+src/FellowshipSim.Core/APL/DefaultActionLists.cs	The built-in action lists, by the hero and list names of a profile's text.
+src/FellowshipSim.Core/APL/Expressions/AplEnemyAggregate.cs	The parser's table from an enemy aggregate's prefix in an action list's text to its AplEnemyAggregate.
+src/FellowshipSim.Core/APL/Expressions/AplFunction.cs	The parser's table from a function's name in an action list's text to its AplFunction.
+src/FellowshipSim.Core/APL/Expressions/BoundVariables.cs	An action list's variable names. The binder gives each name its slot once.
+src/FellowshipSim.Core/APL/Expressions/Expressions.cs	The parse tree of an action list's text and the name tables of its scopes, properties and values. The binder resolves each name once.
+src/FellowshipSim.Core/Catalog.cs	Hero classes and glyph IDs by the names of a profile's text, resolved at import.
+src/FellowshipSim.Core/Domain/AuraSlots.cs	The one table from an aura's key and slug to its AuraId and AuraName, read at an AuraDef's construction and a program's bind.
+src/FellowshipSim.Core/Domain/ResourceDef.cs	A resource's names in an action list's text. Hero.FindResource resolves a name to its ResourceDef once.
+src/FellowshipSim.Core/Domain/UnmodeledFeatureList.cs	Display text of the customizations of a hero the engine has no model of.
+src/FellowshipSim.Core/Dungeons/DefaultDungeons.cs	The built-in dungeons, by the dungeon names of a profile's text.
+src/FellowshipSim.Core/Import/BuildHeroes.cs	Hero names for the UI's lists and a profile's hero line.
+src/FellowshipSim.Engine/ISimEngine.cs	Every call a frontend makes. Each argument and result round-trips through JSON.
+src/FellowshipSim.Engine/LocalSimEngine.cs	ISimEngine in-process: the JSON arguments and results of a frontend's calls.
+src/FellowshipSim.Engine/Services/Vocabularies.cs	Action-list vocabularies by the hero name of a profile or the UI, for the editor and the language server.

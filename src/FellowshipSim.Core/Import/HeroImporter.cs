@@ -69,7 +69,7 @@ public static class HeroImporter
             gem.Power = Math.Floor(power * gemPowerMultiplier);
             hero.Gems.Add(gem);
             gem.Bind(hero);
-            hero.UnmodeledFeatures.AddRange(gem.UnmodeledNodes.Select(n => $"Gem node: {n}"));
+            hero.UnmodeledFeatures.AddRange(gem.UnmodeledNodes.Select(node => $"Gem node: {node.Name}"));
         }
         double overcap = Gem.OvercapBonusPerPower * hero.Gems.Sum(g => Math.Max(0.0, g.Power - Gem.OvercapPower));
         if (overcap > 0)

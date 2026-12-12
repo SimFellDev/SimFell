@@ -29,7 +29,11 @@ public sealed class AplActionLists(IReadOnlyDictionary<string, List<AplAction>> 
 {
     public IReadOnlyDictionary<string, List<AplAction>> Lists { get; } = lists;
 
-    public IReadOnlyList<AplAction> Actions => Lists.GetValueOrDefault(AplActionLine.DefaultList) ?? [];
+    public IReadOnlyList<AplAction> Actions => Default ?? [];
+
+    public List<AplAction>? Default => Named(AplActionLine.DefaultList);
+
+    public List<AplAction>? Named(string name) => Lists.GetValueOrDefault(name);
 
     public AplProgram Bind(Hero hero) => AplProgram.Bind(this, hero);
 

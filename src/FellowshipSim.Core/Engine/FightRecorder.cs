@@ -9,7 +9,7 @@ internal sealed class FightRecorder
     private Tally? _tally;
     private int _fight;
     private double[] _damage = [];
-    private string? _lastName;
+    private TallyName? _lastName;
     private SourceTally? _lastSource;
     private readonly Dictionary<Aura, AuraState> _active = new(ReferenceEqualityComparer.Instance);
     private int _generation;
@@ -44,7 +44,7 @@ internal sealed class FightRecorder
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (_tally == null) return;
-            _tally.Source(TallyName.Of(ability.Name)).Casts++;
+            _tally.Source(ability.TallyName).Casts++;
             if (_casts != null)
             {
                 double start = _castStarts.Remove(ability, out double started) ? started : now.TotalSeconds;
@@ -136,10 +136,10 @@ internal sealed class FightRecorder
         if (ReferenceEquals(hit.Target, _primary)) _tally.PrimaryDamage += hit.Amount;
         if (hit.Target is { IsBoss: true }) _tally.BossDamage += hit.Amount;
         if (_ctx is { Boss: true }) _tally.BossFightDamage += hit.Amount;
-        if (!ReferenceEquals(hit.AbilityName, _lastName))
+        if (!ReferenceEquals(hit.AbilityTallyName, _lastName))
         {
-            _lastName = hit.AbilityName;
-            _lastSource = _tally.Source(TallyName.Of(hit.AbilityName));
+            _lastName = hit.AbilityTallyName;
+            _lastSource = _tally.Source(hit.AbilityTallyName);
         }
         _hits?.Add(new HitReport(hit.Timestamp.TotalSeconds, hit.AbilityName, hit.AbilityId, hit.Amount, hit.IsCrit));
         var source = _lastSource!;
@@ -194,11 +194,11 @@ internal sealed class FightRecorder
         }
         if (!KeysOf(watch).TryGetValue(aura.Id, out var key)) watch.Keys[aura.Id] = key = new AuraKeyState();
         AuraTally tally;
-        if (ReferenceEquals(key.TallyOf, _tally) && ReferenceEquals(key.TallyName, aura.Name)) tally = key.Tally!;
+        if (ReferenceEquals(key.TallyOf, _tally) && ReferenceEquals(key.TallyName, aura.Def.TallyName)) tally = key.Tally!;
         else
         {
-            tally = _tally.Aura(new AuraSpanKey(TallyName.Of(aura.Name), watch.OnTarget));
-            (key.Tally, key.TallyOf, key.TallyName) = (tally, _tally, aura.Name);
+            tally = _tally.Aura(new AuraSpanKey(aura.Def.TallyName, watch.OnTarget));
+            (key.Tally, key.TallyOf, key.TallyName) = (tally, _tally, aura.Def.TallyName);
         }
         if (tally.LogId == 0) tally.LogId = aura.LogId;
         tally.MaxStacks = Math.Max(tally.MaxStacks, aura.Stacks);
@@ -226,7 +226,7 @@ internal sealed class FightRecorder
         Advance(state, end);
         state.Tally.UpSeconds += (end - state.Start).TotalSeconds;
         if (_spans == null) return;
-        var key = new AuraSpanKey(TallyName.Of(state.Aura.Name), state.OnTarget);
+        var key = new AuraSpanKey(state.Aura.Def.TallyName, state.OnTarget);
         if (!_spans.TryGetValue(key, out var spans)) _spans[key] = spans = [];
         spans.Add(state.Start.TotalSeconds);
         spans.Add(end.TotalSeconds);
@@ -267,7 +267,7 @@ internal sealed class FightRecorder
         public SimTime LastEnd;
         public AuraTally? Tally;
         public Tally? TallyOf;
-        public string? TallyName;
+        public TallyName? TallyName;
     }
 
     internal readonly record struct AuraSpanKey(TallyName Aura, bool OnTarget);

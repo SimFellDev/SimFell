@@ -28,22 +28,22 @@ public class Diamond : Gem
         AuraDef.Effect(name, effectId, TranquilResolveSeconds, 1, StatModifier.More(StatType.MagicalIncomingDamageMultiplier, 1.0 - reduction));
 
     public static double StoicsTeachingsArmorAt(double power) =>
-        ((Diamond)Create(GemColor.Diamond)).ActiveNodesAt(power).FirstOrDefault(n => n.Slot == 2)?.Value("ArmorBonus") ?? 0.0;
+        ((Diamond)Create(GemColor.Diamond)).ActiveNodesAt(power).FirstOrDefault(n => n.Slot == 2)?.Value(GemValue.ArmorBonus) ?? 0.0;
 
     public static readonly GemNode[] AllNodes =
     [
-        new(338, 1, "Harmonious Soul", 80, V(("StatBonus", HarmoniousSoulStatPerStack), ("Duration", HarmoniousSoulSeconds), ("MaxStacks", 4), ("StackLoss", 1))),
-        new(298, 2, "Stoic's Teachings", 150, V(("ArmorBonus", 40), ("PrimaryStatBonus", 4))),
-        new(302, 3, "Tranquil Resolve", 220, V(("DamageReduction", 0.08), ("Duration", TranquilResolveSeconds), ("Cooldown", TranquilResolveCooldownSeconds)),
+        new(338, 1, "Harmonious Soul", 80, V(new(GemValue.StatBonus, HarmoniousSoulStatPerStack), new(GemValue.Duration, HarmoniousSoulSeconds), new(GemValue.MaxStacks, 4), new(GemValue.StackLoss, 1))),
+        new(298, 2, "Stoic's Teachings", 150, V(new(GemValue.ArmorBonus, 40), new(GemValue.PrimaryStatBonus, 4))),
+        new(302, 3, "Tranquil Resolve", 220, V(new(GemValue.DamageReduction, 0.08), new(GemValue.Duration, TranquilResolveSeconds), new(GemValue.Cooldown, TranquilResolveCooldownSeconds)),
             TranquilResolveAura("Tranquil Resolve", 1927, 0.08)),
-        new(292, 4, "Ancient's Wisdom", 300, V(("PrimaryStatBonus", 1.02))),
-        new(290, 5, "Blessing of the Artisan", 450, V(("CooldownReduction", 0.08))),
-        new(339, 6, "Harmonious Soul - II", 600, V(("StatBonus", HarmoniousSoulStatPerStack), ("Duration", HarmoniousSoulSeconds), ("MaxStacks", 12), ("StackLoss", 1))),
-        new(299, 7, "Stoic's Teachings - II", 800, V(("ArmorBonus", 120), ("PrimaryStatBonus", 12))),
-        new(303, 8, "Tranquil Resolve - II", 1000, V(("DamageReduction", 0.24), ("Duration", TranquilResolveSeconds), ("Cooldown", TranquilResolveCooldownSeconds)),
+        new(292, 4, "Ancient's Wisdom", 300, V(new GemNodeValue(GemValue.PrimaryStatBonus, 1.02))),
+        new(290, 5, "Blessing of the Artisan", 450, V(new GemNodeValue(GemValue.CooldownReduction, 0.08))),
+        new(339, 6, "Harmonious Soul - II", 600, V(new(GemValue.StatBonus, HarmoniousSoulStatPerStack), new(GemValue.Duration, HarmoniousSoulSeconds), new(GemValue.MaxStacks, 12), new(GemValue.StackLoss, 1))),
+        new(299, 7, "Stoic's Teachings - II", 800, V(new(GemValue.ArmorBonus, 120), new(GemValue.PrimaryStatBonus, 12))),
+        new(303, 8, "Tranquil Resolve - II", 1000, V(new(GemValue.DamageReduction, 0.24), new(GemValue.Duration, TranquilResolveSeconds), new(GemValue.Cooldown, TranquilResolveCooldownSeconds)),
             TranquilResolveAura("Tranquil Resolve - II", 1928, 0.24)),
-        new(293, 9, "Ancient's Wisdom - II", 1250, V(("PrimaryStatBonus", 1.06))),
-        new(291, 10, "Blessing of the Artisan - II", 1500, V(("CooldownReduction", 0.24))),
+        new(293, 9, "Ancient's Wisdom - II", 1250, V(new GemNodeValue(GemValue.PrimaryStatBonus, 1.06))),
+        new(291, 10, "Blessing of the Artisan - II", 1500, V(new GemNodeValue(GemValue.CooldownReduction, 0.24))),
     ];
 
     public static readonly IReadOnlyList<AuraDef> TranquilResolveAuras = AllNodes.Where(n => n.Slot == 3).Select(n => n.Grants!).ToArray();
@@ -61,13 +61,13 @@ public class Diamond : Gem
                 BindHarmoniousSoul(hero, node);
                 return true;
             case 2:
-                hero.Stats.PrimaryStat += node.Value("PrimaryStatBonus");
+                hero.Stats.PrimaryStat += node.Value(GemValue.PrimaryStatBonus);
                 return true;
             case 3:
                 BindTranquilResolve(hero);
                 return true;
             case 4:
-                hero.PassiveAuras.Add(hero.Register(AuraDef.Effect(node.Name, node.IsRankTwo ? 1918 : 1917, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, node.Value("PrimaryStatBonus")))));
+                hero.PassiveAuras.Add(hero.Register(AuraDef.Effect(node.Name, node.IsRankTwo ? 1918 : 1917, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, node.Value(GemValue.PrimaryStatBonus)))));
                 return true;
             default:
                 return true;
@@ -121,8 +121,8 @@ public class Diamond : Gem
 
     protected override IEnumerable<StatModifier> StatEffects(GemNode node) => node.Slot switch
     {
-        2 => [StatModifier.Add(StatType.PrimaryAttribute, node.Value("PrimaryStatBonus")), StatModifier.Add(StatType.Armor, node.Value("ArmorBonus"))],
-        4 => [StatModifier.More(StatType.PrimaryAttributeMultiplier, node.Value("PrimaryStatBonus"))],
+        2 => [StatModifier.Add(StatType.PrimaryAttribute, node.Value(GemValue.PrimaryStatBonus)), StatModifier.Add(StatType.Armor, node.Value(GemValue.ArmorBonus))],
+        4 => [StatModifier.More(StatType.PrimaryAttributeMultiplier, node.Value(GemValue.PrimaryStatBonus))],
         _ => [],
     };
 }

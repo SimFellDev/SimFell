@@ -21,6 +21,7 @@ public abstract class Ability
 {
     public int Id { get; }
     public string Name { get; }
+    public TallyName TallyName { get; }
     public CooldownId CooldownId { get; }
     public Hero Owner { get; }
     public AbilityCategory Category { get; }
@@ -93,6 +94,7 @@ public abstract class Ability
         DamageLogId = id;
         HealLogId = id;
         Name = name;
+        TallyName = TallyName.Of(name);
         CooldownId = owner.CooldownIdOf(this);
         Category = category;
         IgnoresCooldownRecovery = category is AbilityCategory.Weapon or AbilityCategory.Relic;

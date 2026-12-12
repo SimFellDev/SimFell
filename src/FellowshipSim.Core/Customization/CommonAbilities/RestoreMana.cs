@@ -8,13 +8,28 @@ public class RestoreMana : RelicPower
 
     public const double MaxManaFraction = 0.4;
 
+    public const string ManaName = "mana";
+
     public RestoreMana(Hero owner) : base(owner, AbilityId, AbilityName, CooldownSeconds)
     {
         IgnoresGcd = true;
         TargetKind = AbilityTargetKind.Hero;
     }
 
-    private ResourceDef? Mana => Owner.FindResource("mana");
+    private ResourceDef? _mana;
+
+    private bool _manaResolved;
+
+    private ResourceDef? Mana
+    {
+        get
+        {
+            if (_manaResolved) return _mana;
+            _mana = Owner.FindResource(ManaName);
+            _manaResolved = true;
+            return _mana;
+        }
+    }
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
     {

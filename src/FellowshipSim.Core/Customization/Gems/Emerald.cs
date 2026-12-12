@@ -8,18 +8,18 @@ public class Emerald : Gem
 
     public static readonly GemNode[] AllNodes =
     [
-        new(322, 1, "First Strike", 80, V(("ExpertiseBonus", 0.05), ("Duration", FirstStrikeSeconds)),
+        new(322, 1, "First Strike", 80, V(new(GemValue.ExpertiseBonus, 0.05), new(GemValue.Duration, FirstStrikeSeconds)),
             AuraDef.Effect("First Strike", FirstStrikeEffectId, FirstStrikeSeconds, modifiers: StatModifier.Add(StatType.Expertise, 0.05))),
-        new(282, 2, "Vanguard's Resolve", 150, V(("StaminaBonus", 4), ("ExpertiseBonus", 8))),
-        new(346, 3, "Sentinel's Bastion", 220, V(("Cooldown", 60), ("ShieldPercent", 0.05), ("ShieldDuration", 60))),
-        new(328, 4, "Tactician's Accumen", 300, V(("ExpertiseBonus", 0.02))),
-        new(342, 5, "Blessing of the Commander", 450, V(("CooldownReduction", 0.04))),
-        new(323, 6, "First Strike - II", 600, V(("ExpertiseBonus", 0.15), ("Duration", FirstStrikeSeconds)),
+        new(282, 2, "Vanguard's Resolve", 150, V(new(GemValue.StaminaBonus, 4), new(GemValue.ExpertiseBonus, 8))),
+        new(346, 3, "Sentinel's Bastion", 220, V(new(GemValue.Cooldown, 60), new(GemValue.ShieldPercent, 0.05), new(GemValue.ShieldDuration, 60))),
+        new(328, 4, "Tactician's Accumen", 300, V(new GemNodeValue(GemValue.ExpertiseBonus, 0.02))),
+        new(342, 5, "Blessing of the Commander", 450, V(new GemNodeValue(GemValue.CooldownReduction, 0.04))),
+        new(323, 6, "First Strike - II", 600, V(new(GemValue.ExpertiseBonus, 0.15), new(GemValue.Duration, FirstStrikeSeconds)),
             AuraDef.Effect("First Strike - II", FirstStrikeIIEffectId, FirstStrikeSeconds, modifiers: StatModifier.Add(StatType.Expertise, 0.15))),
-        new(283, 7, "Vanguard's Resolve - II", 800, V(("StaminaBonus", 12), ("ExpertiseBonus", 24))),
-        new(347, 8, "Sentinel's Bastion - II", 1000, V(("Cooldown", 60), ("ShieldPercent", 0.15), ("ShieldDuration", 60))),
-        new(329, 9, "Tactician's Accumen - II", 1250, V(("ExpertiseBonus", 0.06))),
-        new(343, 10, "Blessing of the Commander - II", 1500, V(("CooldownReduction", 0.12))),
+        new(283, 7, "Vanguard's Resolve - II", 800, V(new(GemValue.StaminaBonus, 12), new(GemValue.ExpertiseBonus, 24))),
+        new(347, 8, "Sentinel's Bastion - II", 1000, V(new(GemValue.Cooldown, 60), new(GemValue.ShieldPercent, 0.15), new(GemValue.ShieldDuration, 60))),
+        new(329, 9, "Tactician's Accumen - II", 1250, V(new GemNodeValue(GemValue.ExpertiseBonus, 0.06))),
+        new(343, 10, "Blessing of the Commander - II", 1500, V(new GemNodeValue(GemValue.CooldownReduction, 0.12))),
     ];
 
     public static readonly AuraDef FirstStrikeTriggered = AuraDef.Internal("first_strike_triggered", 0);
@@ -37,14 +37,14 @@ public class Emerald : Gem
                 BindFirstStrike(hero, node);
                 return true;
             case 2:
-                hero.Stats.ExpertiseRating += node.Value("ExpertiseBonus");
-                hero.Stats.Stamina += node.Value("StaminaBonus");
+                hero.Stats.ExpertiseRating += node.Value(GemValue.ExpertiseBonus);
+                hero.Stats.Stamina += node.Value(GemValue.StaminaBonus);
                 return true;
             case 4:
-                hero.Stats.BonusExpertise += node.Value("ExpertiseBonus");
+                hero.Stats.BonusExpertise += node.Value(GemValue.ExpertiseBonus);
                 return true;
             case 5:
-                hero.Stats.CooldownReductionPct += node.Value("CooldownReduction");
+                hero.Stats.CooldownReductionPct += node.Value(GemValue.CooldownReduction);
                 return true;
             case 3:
                 BindSentinelsBastion(hero);
@@ -69,7 +69,7 @@ public class Emerald : Gem
         {
             if (NodeInSlot(3) is not { } node) return;
             MaxHealthHeal.Absorb(ctx, hero, node.IsRankTwo ? SentinelsBastionIIEffectId : SentinelsBastionEffectId,
-                node.Value("ShieldPercent"), node.Value("ShieldDuration") - elapsed, SentinelsBastionConsumptionScaler, abilities[node]);
+                node.Value(GemValue.ShieldPercent), node.Value(GemValue.ShieldDuration) - elapsed, SentinelsBastionConsumptionScaler, abilities[node]);
         }, "Sentinel's Bastion", runsAtWindowStart: true);
         hero.OnIncomingHit += (_, ctx) =>
         {
@@ -100,13 +100,13 @@ public class Emerald : Gem
         var commander = NodeInSlot(5);
         var old = before.FirstOrDefault(n => n.Slot == 5);
         if (old != commander)
-            hero.Stats.CooldownReductionPct += (commander?.Value("CooldownReduction") ?? 0.0) - (old?.Value("CooldownReduction") ?? 0.0);
+            hero.Stats.CooldownReductionPct += (commander?.Value(GemValue.CooldownReduction) ?? 0.0) - (old?.Value(GemValue.CooldownReduction) ?? 0.0);
     }
 
     protected override IEnumerable<StatModifier> StatEffects(GemNode node) => node.Slot switch
     {
-        2 => [StatModifier.Add(StatType.ExpertiseRating, node.Value("ExpertiseBonus"))],
-        4 => [StatModifier.Add(StatType.Expertise, node.Value("ExpertiseBonus"))],
+        2 => [StatModifier.Add(StatType.ExpertiseRating, node.Value(GemValue.ExpertiseBonus))],
+        4 => [StatModifier.Add(StatType.Expertise, node.Value(GemValue.ExpertiseBonus))],
         _ => [],
     };
 }

@@ -1,12 +1,5 @@
 namespace FellowshipSim.Core.Domain;
 
-public sealed record ResourceDef(string Name, double Max, double Initial = 0)
-{
-    public string AplName => AplNames.GetOrAdd(Name, n => n.ToLowerInvariant().Replace(' ', '_').Replace("'", ""));
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> AplNames = new();
-    public IReadOnlyList<string> Aliases { get; init; } = [];
-}
-
 public class ResourceState
 {
     public double Max { get; set; }

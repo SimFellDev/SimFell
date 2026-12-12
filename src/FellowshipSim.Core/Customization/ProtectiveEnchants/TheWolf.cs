@@ -1,3 +1,16 @@
+using FellowshipSim.Core.Heroes.Aeona;
+using FellowshipSim.Core.Heroes.Ardeos;
+using FellowshipSim.Core.Heroes.Elarion;
+using FellowshipSim.Core.Heroes.Gunde;
+using FellowshipSim.Core.Heroes.Helena;
+using FellowshipSim.Core.Heroes.Mara;
+using FellowshipSim.Core.Heroes.Meiko;
+using FellowshipSim.Core.Heroes.Rime;
+using FellowshipSim.Core.Heroes.Sylvie;
+using FellowshipSim.Core.Heroes.Tariq;
+using FellowshipSim.Core.Heroes.Vigour;
+using FellowshipSim.Core.Heroes.Xavian;
+
 namespace FellowshipSim.Core.Customization.ProtectiveEnchants;
 
 public partial class TheWolf : ProtectiveEnchant
@@ -12,23 +25,16 @@ public partial class TheWolf : ProtectiveEnchant
 
     public const double XSmallIncomingDamageMultiplier = 0.94;
 
-    public static readonly IReadOnlyDictionary<string, double> MultiplierByHero = new Dictionary<string, double>
+    public static double? MultiplierOf(int heroId) => heroId switch
     {
-        ["Meiko"] = BigIncomingDamageMultiplier,
-        ["Rime"] = BigIncomingDamageMultiplier,
-        ["Mara"] = MediumIncomingDamageMultiplier,
-        ["Ardeos"] = MediumIncomingDamageMultiplier,
-        ["Gunde"] = MediumIncomingDamageMultiplier,
-        ["Tariq"] = MediumIncomingDamageMultiplier,
-        ["Helena"] = SmallIncomingDamageMultiplier,
-        ["Xavian"] = SmallIncomingDamageMultiplier,
-        ["Elarion"] = SmallIncomingDamageMultiplier,
-        ["Vigour"] = SmallIncomingDamageMultiplier,
-        ["Sylvie"] = SmallIncomingDamageMultiplier,
-        ["Aeona"] = XSmallIncomingDamageMultiplier,
+        Meiko.HeroId or Rime.HeroId => BigIncomingDamageMultiplier,
+        Mara.HeroId or Ardeos.HeroId or Gunde.HeroId or Tariq.HeroId => MediumIncomingDamageMultiplier,
+        Helena.HeroId or Xavian.HeroId or Elarion.HeroId or Vigour.HeroId or Sylvie.HeroId => SmallIncomingDamageMultiplier,
+        Aeona.HeroId => XSmallIncomingDamageMultiplier,
+        _ => null,
     };
 
-    public static AuraDef? BuffOf(string heroName) => MultiplierByHero.TryGetValue(heroName, out double multiplier)
+    public static AuraDef? BuffOf(int heroId) => MultiplierOf(heroId) is { } multiplier
         ? AuraDef.Effect("The Wolf's Guile", BuffEffectId, ProtectiveEnchantDuration,
             modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, multiplier))
         : null;
@@ -38,7 +44,7 @@ public partial class TheWolf : ProtectiveEnchant
 
     public override void Bind(Hero hero)
     {
-        if (BuffOf(hero.Record.Name) is not { } buff) return;
+        if (BuffOf(hero.Record.Id) is not { } buff) return;
         hero.Register(buff);
         hero.LoggedSituationalAuras.Add(buff);
     }

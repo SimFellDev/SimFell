@@ -41,29 +41,32 @@ public sealed class AplProgram
 
     public static AplProgram Bind(AplActionLists lists, Hero hero)
     {
-        var bound = lists.Lists.ToDictionary(kv => kv.Key, _ => new BoundAplList());
+        var bound = lists.Lists.Values.ToDictionary(actions => actions, _ => new BoundAplList());
         var variables = new BoundVariables();
-        foreach (var (name, actions) in lists.Lists)
+        foreach (var actions in lists.Lists.Values)
         {
-            bound[name].Steps = actions.Select(action => BindStep(action, hero, bound, variables)).OfType<BoundAplStep>().ToArray();
+            bound[actions].Steps = actions.Select(action => BindStep(action, hero, lists, bound, variables)).OfType<BoundAplStep>().ToArray();
         }
-        return new AplProgram(hero, bound.GetValueOrDefault(AplActionLine.DefaultList), bound.Values.ToArray());
+        return new AplProgram(hero, DefaultOf(lists, bound), bound.Values.ToArray());
     }
+
+    private static BoundAplList? DefaultOf(AplActionLists lists, Dictionary<List<AplAction>, BoundAplList> bound) =>
+        lists.Default is { } actions ? bound[actions] : null;
 
     internal static AplProgram BindTraced(AplActionLists lists, Hero hero)
     {
         var sourceLines = lists.Lists.SelectMany(kv => kv.Value.Select(action => (List: kv.Key, Action: action)))
             .OrderBy(line => line.Action.LineNumber).ToList();
         var lineOf = sourceLines.Select((line, index) => (line.Action, index)).ToDictionary(x => x.Action, x => x.index);
-        var bound = lists.Lists.ToDictionary(kv => kv.Key, _ => new BoundAplList());
+        var bound = lists.Lists.Values.ToDictionary(actions => actions, _ => new BoundAplList());
         var variables = new BoundVariables();
         var inBuild = new HashSet<AplAction>();
-        foreach (var (name, actions) in lists.Lists)
+        foreach (var actions in lists.Lists.Values)
         {
             var steps = new List<BoundAplStep>();
             foreach (var action in actions)
             {
-                if (BindStep(action, hero, bound, variables) is not { } step) continue;
+                if (BindStep(action, hero, lists, bound, variables) is not { } step) continue;
                 inBuild.Add(action);
                 step.Line = lineOf[action];
                 if (action.Condition != null) step.ConditionProbe = AplProbe.Of(action.Condition, hero, variables);
@@ -73,10 +76,10 @@ public sealed class AplProgram
                 }
                 steps.Add(step);
             }
-            bound[name].Steps = steps.ToArray();
+            bound[actions].Steps = steps.ToArray();
         }
         var lines = sourceLines.Select(line => new AplTraceLine(line.List, line.Action.LineNumber, line.Action.RawLine, inBuild.Contains(line.Action))).ToList();
-        return new AplProgram(hero, bound.GetValueOrDefault(AplActionLine.DefaultList), bound.Values.ToArray())
+        return new AplProgram(hero, DefaultOf(lists, bound), bound.Values.ToArray())
         {
             Log = new AplDecisionLog(hero, lines, variables),
         };
@@ -117,7 +120,8 @@ public sealed class AplProgram
         return Crossing.Later(now, next);
     }
 
-    private static BoundAplStep? BindStep(AplAction action, Hero hero, Dictionary<string, BoundAplList> lists, BoundVariables variables)
+    private static BoundAplStep? BindStep(AplAction action, Hero hero, AplActionLists lists, Dictionary<List<AplAction>, BoundAplList> bound,
+        BoundVariables variables)
     {
         var condition = action.Condition == null ? null : BoundExpression.Bind(action.Condition, hero, variables);
         if (action.Variable is { } variable)
@@ -129,11 +133,11 @@ public sealed class AplProgram
         }
         if (action.ListAction is { } listAction)
         {
-            if (!lists.TryGetValue(action.ListName!, out var list))
+            if (lists.Named(action.ListName!) is not { } actions)
             {
                 throw new InvalidOperationException($"APL: no action list named `{action.ListName}`.");
             }
-            return new BoundAplListAction(list, listAction, condition);
+            return new BoundAplListAction(bound[actions], listAction, condition);
         }
         if (action.SwitchTarget)
         {

@@ -5,6 +5,7 @@ public readonly record struct DamageContext(
     EnemyTarget? Target,
     int AbilityId,
     string AbilityName,
+    TallyName AbilityTallyName,
     double Amount,
     bool IsCrit,
     SimTime Timestamp,

@@ -17,19 +17,19 @@ public class Ruby : Gem
 
     public static readonly GemNode[] AllNodes =
     [
-        new(296, 1, "Might of the Minotaur", 80, V(("PrimaryStatIncrease", 0.02), ("HealthThreshold", 0.8)),
+        new(296, 1, "Might of the Minotaur", 80, V(new(GemValue.PrimaryStatIncrease, 0.02), new(GemValue.HealthThreshold, 0.8)),
             AuraDef.Effect("Might of the Minotaur", 1921, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, 1.02))),
-        new(278, 2, "Champion's Heart", 150, V(("StaminaBonus", 6), ("PrimaryStatBonus", 2))),
-        new(310, 3, "Unyielding Vitality", 220, V(("HealPercent", 0.007), ("Seconds", 2))),
-        new(300, 4, "Titan's Blood", 300, V(("StaminaIncrease", 0.03))),
-        new(330, 5, "Blessing of the Conqueror", 450, V(("DamageIncrease", 0.05)),
+        new(278, 2, "Champion's Heart", 150, V(new(GemValue.StaminaBonus, 6), new(GemValue.PrimaryStatBonus, 2))),
+        new(310, 3, "Unyielding Vitality", 220, V(new(GemValue.HealPercent, 0.007), new(GemValue.Seconds, 2))),
+        new(300, 4, "Titan's Blood", 300, V(new GemNodeValue(GemValue.StaminaIncrease, 0.03))),
+        new(330, 5, "Blessing of the Conqueror", 450, V(new GemNodeValue(GemValue.DamageIncrease, 0.05)),
             AuraDef.Effect("Essence of the Conqueror", 1951, modifiers: Conqueror(1.05))),
-        new(297, 6, "Might of the Minotaur - II", 600, V(("PrimaryStatIncrease", 0.06), ("HealthThreshold", 0.8)),
+        new(297, 6, "Might of the Minotaur - II", 600, V(new(GemValue.PrimaryStatIncrease, 0.06), new(GemValue.HealthThreshold, 0.8)),
             AuraDef.Effect("Might of the Minotaur - II", 1922, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, 1.06))),
-        new(279, 7, "Champion's Heart - II", 800, V(("StaminaBonus", 18), ("PrimaryStatBonus", 6))),
-        new(311, 8, "Unyielding Vitality - II", 1000, V(("HealPercent", 0.021), ("Seconds", 2))),
-        new(301, 9, "Titan's Blood - II", 1250, V(("StaminaIncrease", 0.09))),
-        new(331, 10, "Blessing of the Conqueror - II", 1500, V(("DamageIncrease", 0.15)),
+        new(279, 7, "Champion's Heart - II", 800, V(new(GemValue.StaminaBonus, 18), new(GemValue.PrimaryStatBonus, 6))),
+        new(311, 8, "Unyielding Vitality - II", 1000, V(new(GemValue.HealPercent, 0.021), new(GemValue.Seconds, 2))),
+        new(301, 9, "Titan's Blood - II", 1250, V(new GemNodeValue(GemValue.StaminaIncrease, 0.09))),
+        new(331, 10, "Blessing of the Conqueror - II", 1500, V(new GemNodeValue(GemValue.DamageIncrease, 0.15)),
             AuraDef.Effect("Essence of the Conqueror - II", 1952, modifiers: Conqueror(1.15))),
     ];
 
@@ -55,11 +55,11 @@ public class Ruby : Gem
                 hero.BossAuras.Add(node.Grants!);
                 return true;
             case 2:
-                hero.Stats.PrimaryStat += node.Value("PrimaryStatBonus");
-                hero.Stats.Stamina += node.Value("StaminaBonus");
+                hero.Stats.PrimaryStat += node.Value(GemValue.PrimaryStatBonus);
+                hero.Stats.Stamina += node.Value(GemValue.StaminaBonus);
                 return true;
             case 4:
-                hero.Stats.StaminaMultiplier *= 1.0 + node.Value("StaminaIncrease");
+                hero.Stats.StaminaMultiplier *= 1.0 + node.Value(GemValue.StaminaIncrease);
                 return true;
             default:
                 return true;
@@ -78,7 +78,7 @@ public class Ruby : Gem
             if (NodeInSlot(1) is not { Grants: { } aura } node || !hero.SituationalAuras.Contains(aura)) return;
             var health = ctx.HeroMember.Health;
             if (health.Max <= 0) return;
-            double threshold = node.Value("HealthThreshold");
+            double threshold = node.Value(GemValue.HealthThreshold);
             bool was = before / health.Max > threshold, now = health.Current / health.Max > threshold;
             if (was == now) return;
             if (now) hero.Auras.Apply(aura, ctx.CurrentTime);
@@ -92,7 +92,7 @@ public class Ruby : Gem
         _unyieldingBound = true;
         var chain = new GridChain(hero, UnyieldingVitalitySeconds, (ctx, _) =>
         {
-            if (NodeInSlot(3) is { } node) MaxHealthHeal.Instant(ctx, hero, node.Value("HealPercent"), notReflectable: true);
+            if (NodeInSlot(3) is { } node) MaxHealthHeal.Instant(ctx, hero, node.Value(GemValue.HealPercent), notReflectable: true);
         }, "Unyielding Vitality", runsAtWindowStart: false);
         hero.OnHealthChanged += (_, ctx) =>
         {
@@ -126,22 +126,22 @@ public class Ruby : Gem
             }
             if (now is not { } time || old != null || next == null) continue;
             if (slot == 1 && (hero.FollowsLog || hero.SimContext?.HeroMember.Health is not { } health || health.Max <= 0
-                    || health.Current / health.Max > NodeInSlot(1)!.Value("HealthThreshold")))
+                    || health.Current / health.Max > NodeInSlot(1)!.Value(GemValue.HealthThreshold)))
                 hero.Auras.Apply(hero.Register(next), time);
         }
     }
 
     protected override IEnumerable<StatModifier> StatEffects(GemNode node) => node.Slot switch
     {
-        2 => [StatModifier.Add(StatType.PrimaryAttribute, node.Value("PrimaryStatBonus")), .. ChampionsHeartStamina(node)],
-        4 => [StatModifier.More(StatType.Stamina, 1.0 + node.Value("StaminaIncrease"))],
+        2 => [StatModifier.Add(StatType.PrimaryAttribute, node.Value(GemValue.PrimaryStatBonus)), .. ChampionsHeartStamina(node)],
+        4 => [StatModifier.More(StatType.Stamina, 1.0 + node.Value(GemValue.StaminaIncrease))],
         _ => [],
     };
 
     private IEnumerable<StatModifier> ChampionsHeartStamina(GemNode node)
     {
         if (BoundHero is not { } hero) yield break;
-        double without = hero.Stats.Stamina - (BaseNodeInSlot(2)?.Value("StaminaBonus") ?? 0.0);
-        if (without > 0) yield return StatModifier.More(StatType.Stamina, (without + node.Value("StaminaBonus")) / without);
+        double without = hero.Stats.Stamina - (BaseNodeInSlot(2)?.Value(GemValue.StaminaBonus) ?? 0.0);
+        if (without > 0) yield return StatModifier.More(StatType.Stamina, (without + node.Value(GemValue.StaminaBonus)) / without);
     }
 }

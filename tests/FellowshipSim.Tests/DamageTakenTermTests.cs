@@ -2,6 +2,15 @@ using FellowshipSim.Core.Customization.ProtectiveEnchants;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Core.Engine;
+using FellowshipSim.Core.Heroes.Aeona;
+using FellowshipSim.Core.Heroes.Ardeos;
+using FellowshipSim.Core.Heroes.Elarion;
+using FellowshipSim.Core.Heroes.Gunde;
+using FellowshipSim.Core.Heroes.Helena;
+using FellowshipSim.Core.Heroes.Meiko;
+using FellowshipSim.Core.Heroes.Rime;
+using FellowshipSim.Core.Heroes.Tariq;
+using FellowshipSim.Core.Heroes.Vigour;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine.Replay;
 
@@ -134,28 +143,28 @@ public class DamageTakenTermTests
     [Fact]
     public void The_Dunes_Grace_Reduces_Magic_Hits_By_The_Heros_Row()
     {
-        var elarion = TheDune.BuffOf("Elarion")!;
+        var elarion = TheDune.BuffOf(Elarion.HeroId)!;
         Assert.Equal(1002855, elarion.LogId);
         Assert.Equal(0.6, Hit(elarion) / Hit(null), 6);
         Assert.Equal(1.0, Hit(elarion, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
-        Assert.Equal(0.5, Hit(TheDune.BuffOf("Vigour")) / Hit(null), 6);
-        Assert.Equal(0.75, Hit(TheDune.BuffOf("Helena")) / Hit(null), 6);
-        Assert.Null(TheDune.BuffOf("Rime"));
+        Assert.Equal(0.5, Hit(TheDune.BuffOf(Vigour.HeroId)) / Hit(null), 6);
+        Assert.Equal(0.75, Hit(TheDune.BuffOf(Helena.HeroId)) / Hit(null), 6);
+        Assert.Null(TheDune.BuffOf(Rime.HeroId));
     }
 
     [Fact]
     public void The_Wolfs_Guile_Reduces_Every_Hit_By_The_Heros_Tier()
     {
-        var elarion = TheWolf.BuffOf("Elarion")!;
+        var elarion = TheWolf.BuffOf(Elarion.HeroId)!;
         Assert.Equal(1002857, elarion.LogId);
         Assert.Equal(12.0, elarion.Duration.TotalSeconds, 6);
         Assert.Equal(0.9, Hit(elarion, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
-        Assert.Equal(0.85, Hit(TheWolf.BuffOf("Meiko")) / Hit(null), 6);
-        Assert.Equal(0.94, Hit(TheWolf.BuffOf("Aeona")) / Hit(null), 6);
-        Assert.Equal(0.85, Hit(TheWolf.BuffOf("Rime")) / Hit(null), 6);
-        Assert.Equal(0.88, Hit(TheWolf.BuffOf("Ardeos")) / Hit(null), 6);
-        Assert.Equal(0.88, Hit(TheWolf.BuffOf("Gunde")) / Hit(null), 6);
-        Assert.Equal(0.88, Hit(TheWolf.BuffOf("Tariq")) / Hit(null), 6);
+        Assert.Equal(0.85, Hit(TheWolf.BuffOf(Meiko.HeroId)) / Hit(null), 6);
+        Assert.Equal(0.94, Hit(TheWolf.BuffOf(Aeona.HeroId)) / Hit(null), 6);
+        Assert.Equal(0.85, Hit(TheWolf.BuffOf(Rime.HeroId)) / Hit(null), 6);
+        Assert.Equal(0.88, Hit(TheWolf.BuffOf(Ardeos.HeroId)) / Hit(null), 6);
+        Assert.Equal(0.88, Hit(TheWolf.BuffOf(Gunde.HeroId)) / Hit(null), 6);
+        Assert.Equal(0.88, Hit(TheWolf.BuffOf(Tariq.HeroId)) / Hit(null), 6);
     }
 
     [Fact]

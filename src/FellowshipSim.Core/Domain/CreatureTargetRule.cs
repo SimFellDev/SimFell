@@ -14,9 +14,9 @@ public sealed record CreatureTargetRule
 
     public Role PreferredRole { get; init; } = Role.Tank;
 
-    public IReadOnlyList<string> PreferredTags { get; init; } = [];
+    public IReadOnlyList<CreatureTag> PreferredTags { get; init; } = [];
 
-    public IReadOnlyList<string> AvoidedTags { get; init; } = [];
+    public IReadOnlyList<CreatureTag> AvoidedTags { get; init; } = [];
 
     public int MinTargets { get; init; } = 1;
 

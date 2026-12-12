@@ -13,6 +13,7 @@ public class SimulationContext
     private const int RecentDamageNames = 64;
     private readonly string?[] _recentDamageNames = new string?[RecentDamageNames];
     private readonly int[] _recentDamageSlots = new int[RecentDamageNames];
+    private readonly TallyName?[] _recentDamageTallyNames = new TallyName?[RecentDamageNames];
 
     public Hero Player { get; }
     public SimTime CurrentTime { get; private set; } = SimTime.Zero;
@@ -111,9 +112,8 @@ public class SimulationContext
 
     public IReadOnlyList<SourceDamage> AbilityDamage => _damageBySource;
 
-    private int DamageSlot(string name)
+    private int DamageSlot(TallyName source)
     {
-        var source = TallyName.Of(name);
         if (!_damageSlotBySource.TryGetValue(source.Folded, out var slot))
         {
             slot = _damageBySource.Count;
@@ -588,12 +588,19 @@ public class SimulationContext
         TotalDamage += dealt;
         int recent = RuntimeHelpers.GetHashCode(abilityName) & (RecentDamageNames - 1);
         int slot;
-        if (ReferenceEquals(_recentDamageNames[recent], abilityName)) slot = _recentDamageSlots[recent];
+        TallyName tallyName;
+        if (ReferenceEquals(_recentDamageNames[recent], abilityName))
+        {
+            slot = _recentDamageSlots[recent];
+            tallyName = _recentDamageTallyNames[recent]!;
+        }
         else
         {
-            slot = DamageSlot(abilityName);
+            tallyName = TallyName.Of(abilityName);
+            slot = DamageSlot(tallyName);
             _recentDamageNames[recent] = abilityName;
             _recentDamageSlots[recent] = slot;
+            _recentDamageTallyNames[recent] = tallyName;
         }
         ref var entry = ref CollectionsMarshal.AsSpan(_damageBySource)[slot];
         entry = entry with { Damage = entry.Damage + dealt };
@@ -602,7 +609,7 @@ public class SimulationContext
             target.HeroDamage += dealt;
             if (target.MaxHealth > 0) target.CurrentHealth = Math.Max(0.0, target.CurrentHealth - dealt);
         }
-        source.TriggerDamageDealt(new DamageContext(source, target, abilityId, abilityName, dealt, isCrit, CurrentTime, this, critChance, abilityGroup));
+        source.TriggerDamageDealt(new DamageContext(source, target, abilityId, abilityName, tallyName, dealt, isCrit, CurrentTime, this, critChance, abilityGroup));
     }
 
     private void ReturnHit(PendingHit hit)
