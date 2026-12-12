@@ -77,15 +77,37 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
 
     public IEnumerable<string> TargetTagMembers => _targetTags.Values;
 
-    private string TargetTag(string tag)
+    public static IEnumerable<CreatureAbility> SlotEntries(CreatureDocument creature) =>
+        (creature.Abilities ?? []).Where(entry => entry.Ability is { Type: EntityType.Ability });
+
+    public void NameTargetTags(IEnumerable<CreatureDocument> creatures)
     {
-        if (!_targetTags.TryGetValue(tag, out var member))
+        var tags = creatures.SelectMany(SlotEntries)
+            .Select(entry => abilities.TryGetValue(entry.Ability.Id, out var ability) ? ability : null)
+            .OfType<AbilityDocument>()
+            .SelectMany(TargetTagsOf)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(tag => tag, StringComparer.Ordinal);
+        foreach (var sharing in tags.GroupBy(TagMember, StringComparer.Ordinal))
         {
-            member = TagMember(tag);
-            if (_targetTags.ContainsValue(member)) Problems.Add($"{UnknownValue}|The target tags {tag} and {_targetTags.First(entry => entry.Value == member).Key} have one CreatureTag member {member}");
-            _targetTags[tag] = member;
+            var member = sharing.Key;
+            var tag = sharing.First();
+            if (sharing.Count() > 1) Problems.Add($"{UnknownValue}|The target tags {string.Join(" and ", sharing)} have one CreatureTag member {member}, and no target rule has them");
+            else if (member.Length == 0) Problems.Add($"{UnknownValue}|The target tag {tag} has no letter or digit for a CreatureTag member, and no target rule has it");
+            else if (char.IsDigit(member[0])) Problems.Add($"{UnknownValue}|The CreatureTag member name {member} of the target tag {tag} starts with a digit, and no target rule has the tag");
+            else _targetTags[tag] = member;
         }
-        return $"CreatureTag.{member}";
+    }
+
+    private static IEnumerable<string> TargetTagsOf(AbilityDocument ability) =>
+        ability.TargetAcquisition is { Length: > 0 } && ability.TargetSelection is { Type: { Length: > 0 } } selection
+            ? [.. selection.PreferredTags ?? [], .. selection.AvoidedTags ?? []]
+            : [];
+
+    private void AddTargetTags(List<string> fields, string name, IEnumerable<string>? tags)
+    {
+        var members = (tags ?? []).Where(_targetTags.ContainsKey).Select(tag => $"CreatureTag.{_targetTags[tag]}").ToList();
+        if (members.Count > 0) fields.Add($"{name} = [{string.Join(", ", members)}]");
     }
 
     private static string TagMember(string tag)
@@ -273,8 +295,8 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
             if (selection.ThreatMode is { Length: > 0 } threat && threat != DefaultThreatMode) fields.Add($"ThreatMode = CreatureThreatMode.{threat}");
             if (selection.HealthOrder is { Length: > 0 } order && order != DefaultHealthOrder) fields.Add($"HealthOrder = CreatureHealthOrder.{order}");
             if (selection.PreferredRole is { Length: > 0 } role && role != TankRole) fields.Add($"PreferredRole = Role.{RoleName(role)}");
-            if (selection.PreferredTags is { Count: > 0 } preferred) fields.Add($"PreferredTags = [{string.Join(", ", preferred.Select(TargetTag))}]");
-            if (selection.AvoidedTags is { Count: > 0 } avoided) fields.Add($"AvoidedTags = [{string.Join(", ", avoided.Select(TargetTag))}]");
+            AddTargetTags(fields, "PreferredTags", selection.PreferredTags);
+            AddTargetTags(fields, "AvoidedTags", selection.AvoidedTags);
             if (selection.MinNumberOfTargets is { } min && min != 1) fields.Add($"MinTargets = {Int((int)min)}");
             if (selection.MaxNumberOfTargets is { } max && max != 1) fields.Add($"MaxTargets = {Int((int)max)}");
         }

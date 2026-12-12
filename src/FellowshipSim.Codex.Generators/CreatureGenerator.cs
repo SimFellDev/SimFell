@@ -145,14 +145,12 @@ public sealed class CreatureGenerator : IIncrementalGenerator
         }
 
         var writer = new CreatureAbilityText(abilities, effects);
+        writer.NameTargetTags(documents);
         var creatures = new List<Creature>();
         foreach (var creature in documents.OrderBy(c => c.Id))
         {
             var slots = new StringBuilder();
-            foreach (var entry in creature.Abilities ?? [])
-            {
-                if (entry.Ability is { Type: EntityType.Ability }) slots.Append(writer.Slot(creature, entry));
-            }
+            foreach (var entry in CreatureAbilityText.SlotEntries(creature)) slots.Append(writer.Slot(creature, entry));
             var passives = (creature.Passives ?? []).Where(p => p.Ability is { Type: EntityType.Effect }).Select(p => p.Ability.Id).Distinct().ToList();
             var passiveAbilities = (creature.Passives ?? []).Where(p => p.Ability is { Type: EntityType.Ability }).Select(p => p.Ability.Id).Distinct().ToList();
             creatures.Add(new Creature(creature.Id, (creature.Name ?? "").Trim(), creature.Rank?.ToString(), creature.Health ?? 0, creature.SpiritPoints ?? 0, creature.KillScore ?? 0,
