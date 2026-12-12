@@ -504,6 +504,7 @@ static class Conventions
         PropertyDeclarationSyntax property => property.Initializer is not null && property.Modifiers.Any(SyntaxKind.StaticKeyword)
             && property.AccessorList is { } accessors && accessors.Accessors.All(accessor => accessor.IsKind(SyntaxKind.GetAccessorDeclaration)),
         LocalDeclarationStatementSyntax local => local.IsConst,
+        EnumMemberDeclarationSyntax => true,
         _ => false,
     };
 
