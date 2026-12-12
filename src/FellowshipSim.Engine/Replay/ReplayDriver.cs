@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using FellowshipSim.Core;
 using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Core.Import;
@@ -153,7 +154,8 @@ public sealed class ReplayDriver
         };
         if (!FreeDice) result.LogDamage.AddRange(_script.Observations.Damage);
         foreach (var (name, count) in order.LogCasts) result.LogCasts[name] = count;
-        _hero.OnCastCompleted += (ability, _, _) => result.EngineCasts[ability.Name] = result.EngineCasts.GetValueOrDefault(ability.Name) + 1;
+        var engineCasts = new Dictionary<Ability, int>();
+        _hero.OnCastCompleted += (ability, _, _) => CollectionsMarshal.GetValueRefOrAddDefault(engineCasts, ability, out _)++;
 
         var cancelFor = order.CastEnds;
         ReplayStep? step = null;
@@ -201,6 +203,7 @@ public sealed class ReplayDriver
         result.MissedHits = _oracle.MissedHits;
         result.LogHits = _ledger.TotalHits;
         result.MatchedLogHits = _ledger.MatchedHits;
+        foreach (var (ability, count) in engineCasts) result.EngineCasts[ability.Name] = result.EngineCasts.GetValueOrDefault(ability.Name) + count;
         result.ProcStats.AddRange(_oracle.ProcStats.Values.OrderBy(p => p.Key));
         result.AllHits.AddRange(_verifier.AllHits);
         result.Issues.AddRange(_verifier.Issues);
