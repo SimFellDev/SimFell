@@ -52,7 +52,7 @@ public sealed class DamagePatternRun
     {
         var raw = kind.Amount * _difficulty.Damage * _pattern.Scale * enemy.DamageScale(_ctx.CurrentTime)
             * _ctx.Outcomes.RollIncomingSpread(SpreadOf(kind), _ctx);
-        _ctx.DealDamageTo(member, new IncomingHit(enemy, DamagePattern.AbilityId, kind.Name, raw, kind.School, kind.Flags, periodic));
+        _ctx.DealDamageTo(member, new IncomingHit(enemy, DamagePattern.AbilityId, kind.Name, raw, kind.School, kind.Flags, periodic, kind.TallyName));
     }
 
     private List<PartyMember> Members(IncomingHitKind kind)

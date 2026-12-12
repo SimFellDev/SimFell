@@ -176,7 +176,7 @@ internal sealed class HealthRecorder
         if (hit.AbilityId != _lastId || !ReferenceEquals(hit.AbilityName, _lastName) || !ReferenceEquals(creature, _lastCreature))
         {
             (_lastId, _lastName, _lastCreature) = (hit.AbilityId, hit.AbilityName, creature);
-            _lastKey = new HealthTally.TakenKey(hit.AbilityId, _recentNames.Of(hit.AbilityName), _recentNames.Of(creature));
+            _lastKey = new HealthTally.TakenKey(hit.AbilityId, hit.AbilityTallyName ?? _recentNames.Of(hit.AbilityName), hit.Enemy.TallyName);
             _lastHeroRow = null;
             _lastPartyRow = tally.TakenRow(tally.PartyByAbility, _lastKey, hit.AbilityName, hit.AbilityId, creature);
         }
@@ -200,7 +200,7 @@ internal sealed class HealthRecorder
         }
         if (ReferenceEquals(member, _pendingDeath) && (member.Health.IsDead || _pendingAlive))
         {
-            if (member.IsHero) tally.AddCause(_recentNames.Of(hit.AbilityName), hit.AbilityId);
+            if (member.IsHero) tally.AddCause(hit.AbilityTallyName ?? _recentNames.Of(hit.AbilityName), hit.AbilityId);
             if (_deaths != null && _pendingIndex >= 0) _deaths[_pendingIndex] = _deaths[_pendingIndex] with { Name = hit.AbilityName, Id = hit.AbilityId };
             _pendingDeath = null;
             _pendingIndex = -1;
