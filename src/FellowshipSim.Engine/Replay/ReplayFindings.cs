@@ -14,7 +14,9 @@ public static class ReplayFindings
     private const double SplitStandardErrors = 5.0;
     private const double SplitMinimumShare = 0.03;
     private const int SplitMinimumHits = 8;
+    private const int SplitSides = 2;
     private const int SplitsShown = 3;
+    private const string PartialTickCondition = "Partial tick";
     private const double PairingShare = 0.4;
     private const double PairingOutOfRangeShare = 0.1;
     private const double PairingScatterReduction = 3.0;
@@ -81,7 +83,8 @@ public static class ReplayFindings
         var ratioDeviation = StandardDeviation(matched.Select(h => h.Ratio!.Value).ToList());
         var spreadDeviation = options.DamageSpread / Math.Sqrt(UniformVarianceDivisor);
         var scattered = ratioDeviation > spreadDeviation * ScatterFactor && outOfRange.Count > matched.Count * HitCountTolerance;
-        bool normalOff = inScope && IsOff(normal), critOff = inScope && IsOff(crit);
+        var normalOff = inScope && IsOff(normal);
+        var critOff = inScope && IsOff(crit);
         var calibrationOff = normalOff || critOff || inScope && scattered;
         var engineOnlyOff = inScope && engineOnly.Count > logHits.Count * HitCountTolerance;
         var missingOff = inScope && missing.Count > logHits.Count * HitCountTolerance;
@@ -91,7 +94,8 @@ public static class ReplayFindings
 
         var fits = ReleaseFits(outOfRange, hits, options);
         var totals = ReleaseTotals(matched);
-        double totalsMean = totals.Count > 0 ? totals.Average() : 0, totalsDeviation = StandardDeviation(totals);
+        var totalsMean = totals.Count > 0 ? totals.Average() : 0;
+        var totalsDeviation = StandardDeviation(totals);
         var mispaired = inScope && outOfRange.Count > matched.Count * PairingOutOfRangeShare && fits >= outOfRange.Count * PairingShare
             && totals.Count >= PairingMinimumReleases && Math.Abs(1.0 - totalsMean) <= CalibrationTolerance
             && totalsDeviation * PairingScatterReduction <= ratioDeviation;
@@ -116,7 +120,8 @@ public static class ReplayFindings
         var missingGroups = Events(missing.Select(h => h.Log!.Time), options.GroupSecondsOf(entity.Id));
         var tickOffsets = Ticks(ticks);
         var lags = matched.Select(h => h.Log!.Time - h.EngineTime).Order().ToList();
-        double lagMedian = Percentile(lags, MedianFraction), lag90 = Percentile(lags, NinetiethPercentile);
+        var lagMedian = Percentile(lags, MedianFraction);
+        var lag90 = Percentile(lags, NinetiethPercentile);
 
         var facts = new List<string>();
         if (matched.Count > 1)
@@ -224,20 +229,21 @@ public static class ReplayFindings
     private static List<DamageSplit> Splits(List<HitPair> matched)
     {
         var minimum = Math.Max(SplitMinimumHits, (int)(matched.Count * SplitMinimumShare));
-        if (matched.Count < minimum * 2) return [];
+        if (matched.Count < minimum * SplitSides) return [];
         var sides = new Dictionary<string, SideSums>();
         void Add(string condition, double ratio)
         {
             var (count, sum, squares) = sides.GetValueOrDefault(condition);
             sides[condition] = new SideSums(count + 1, sum + ratio, squares + ratio * ratio);
         }
-        double totalSum = 0, totalSquares = 0;
+        var totalSum = 0.0;
+        var totalSquares = 0.0;
         foreach (var hit in matched)
         {
             var ratio = hit.Ratio!.Value;
             totalSum += ratio;
             totalSquares += ratio * ratio;
-            if (hit.TickFraction < 1.0) Add("Partial tick", ratio);
+            if (hit.TickFraction < 1.0) Add(PartialTickCondition, ratio);
             if (hit.State is not { } state) continue;
             if (state.Target is { } target)
             {
@@ -252,9 +258,12 @@ public static class ReplayFindings
         {
             var rest = matched.Count - count;
             if (count < minimum || rest < minimum) continue;
-            double restSum = totalSum - sum, restSquares = totalSquares - squares;
-            double meanWith = sum / count, meanWithout = restSum / rest;
-            double varianceWith = Math.Max(0.0, squares / count - meanWith * meanWith), varianceWithout = Math.Max(0.0, restSquares / rest - meanWithout * meanWithout);
+            var restSum = totalSum - sum;
+            var restSquares = totalSquares - squares;
+            var meanWith = sum / count;
+            var meanWithout = restSum / rest;
+            var varianceWith = Math.Max(0.0, squares / count - meanWith * meanWith);
+            var varianceWithout = Math.Max(0.0, restSquares / rest - meanWithout * meanWithout);
             var difference = Math.Abs(meanWith - meanWithout);
             var standardError = Math.Sqrt(varianceWith / count + varianceWithout / rest);
             if (difference < SplitMinimumDifference || difference < SplitStandardErrors * standardError) continue;
@@ -281,7 +290,8 @@ public static class ReplayFindings
     private static Finding Drift(IssueEntity entity, FindingGroup group, List<ReplayIssue> issues, ReplayResult result, int checks)
     {
         var offsets = issues.Select(i => new IssueOffset(i, Offset(i))).ToList();
-        double net = offsets.Sum(o => o.Offset), gross = offsets.Sum(o => Math.Abs(o.Offset));
+        var net = offsets.Sum(o => o.Offset);
+        var gross = offsets.Sum(o => Math.Abs(o.Offset));
         var cancelling = 0;
         for (var i = 1; i < offsets.Count; i++)
         {

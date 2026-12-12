@@ -36,6 +36,8 @@ public static class ProcEvidence
 
     private const double RiseShareOfGain = 0.7, GainSlackShare = 0.3;
 
+    private const int EmeraldJudgementDelayFrames = 2;
+
     public sealed record Evidence(ProcKey ProcKey, int LogId, double DelaySeconds = 0.0, double MinDelaySeconds = 0.0, int StackJump = 0,
         int FollowingHits = 0, double FollowingSpacingSeconds = 0.0, double FollowingSlackSeconds = 0.0, ResourceDef? Resource = null, double ResourceGain = 0.0,
         Func<Hero, SimTime, double>? ResourceRegen = null, Func<Hero, int, double>? ResourceSpent = null, int ResourceGainsAtOnce = 1,
@@ -48,7 +50,7 @@ public static class ProcEvidence
         new(Hero.SpiritRefundProc, Hero.RisingSpirit.LogId),
         new(UndyingHeart.ProcKey, UndyingHeart.Buff.LogId),
         new(EmeraldJudgement.ProcKey, LogIds.Effect(EmeraldJudgement.DamageEffectId),
-            DelaySeconds: 2 * PeriodicEffect.ServerFrameSeconds, MinDelaySeconds: -2 * PeriodicEffect.ServerFrameSeconds),
+            DelaySeconds: EmeraldJudgementDelayFrames * PeriodicEffect.ServerFrameSeconds, MinDelaySeconds: -EmeraldJudgementDelayFrames * PeriodicEffect.ServerFrameSeconds),
         new(DragonboneDice.ProcKey, DragonboneDice.Buff.LogId),
         new(VengefulSoul.ProcKey, VengefulSoul.Buff.LogId),
         new(HiddenPower.ProcKey, HiddenPower.Stack.LogId),
