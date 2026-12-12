@@ -48,9 +48,9 @@ public sealed class SimcLanguage
         {
             return work();
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            Console.Error.WriteLine(e);
+            Console.Error.WriteLine(exception);
             return null;
         }
     }

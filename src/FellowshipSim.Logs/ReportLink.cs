@@ -8,7 +8,7 @@ public sealed record ReportLink(string ReportCode, int? FightId, int? PlayerId)
     {
         get
         {
-            var query = string.Join('&', new[] { FightId is { } f ? $"fight={f}" : null, PlayerId is { } p ? $"source={p}" : null }.OfType<string>());
+            var query = string.Join('&', new[] { FightId is { } fight ? $"fight={fight}" : null, PlayerId is { } player ? $"source={player}" : null }.OfType<string>());
             return $"https://www.fellowshiplogs.com/reports/{ReportCode}{(query.Length > 0 ? "?" + query : "")}";
         }
     }

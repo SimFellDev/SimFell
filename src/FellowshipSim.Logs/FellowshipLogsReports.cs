@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace FellowshipSim.Logs;
 
@@ -11,6 +12,18 @@ public sealed record ReportPlayer(int Id, string Name, string Hero);
 
 public static class FellowshipLogsReports
 {
+    public const double MillisecondsPerSecond = 1000.0;
+
+    private const string AllDataType = "All";
+
+    private const string FriendliesHostility = "Friendlies";
+
+    private const string DungeonStartFilter = "type = \"dungeonstart\"";
+
+    private static readonly string[] PlayerRoles = ["tanks", "dps", "healers"];
+
+    private static readonly DamageSide[] DamageSides = [new("DamageDone", "target"), new("DamageTaken", "source")];
+
     private const string SummaryQuery = """
         query($code: String!) {
           reportData {
@@ -80,7 +93,7 @@ public static class FellowshipLogsReports
         new(0, "Buffs", "Enemies", ""),
         new(0, "Deaths", "Enemies", ""),
         new(0, "Casts", "Enemies", ""),
-        new(0, "All", "Friendlies", "type = \"dungeonstart\" or type = \"combatantinfo\""),
+        new(0, AllDataType, FriendliesHostility, "type = \"dungeonstart\" or type = \"combatantinfo\""),
     ];
 
     private const string FightTimesQuery = """
@@ -133,130 +146,124 @@ public static class FellowshipLogsReports
     public static async Task<JsonObject?> GetCombatantInfoAsync(this FellowshipLogsClient client, string reportCode, int fightId,
         int playerId, CancellationToken ct = default)
     {
-        var fight = await ReportPartAsync(client, FightTimesQuery, new { code = reportCode, fightIDs = new[] { fightId } },
-            r => r["fights"]?.AsArray().FirstOrDefault() is { } f && f["startTime"] is JsonValue && f["endTime"] is JsonValue ? f : null,
+        var fight = await ReportPartAsync(client, FightTimesQuery, new FightVariables(reportCode, [fightId]),
+            r => r[FellowshipLogsFields.Fights]?.AsArray().FirstOrDefault() is { } first && first[FellowshipLogsFields.StartTime] is JsonValue && first[FellowshipLogsFields.EndTime] is JsonValue ? first : null,
             $"fight {fightId} of report '{reportCode}'", ct);
-        var data = (await client.QueryAsync(CombatantInfoQuery, new
-        {
-            code = reportCode,
-            fightIDs = new[] { fightId },
-            sourceID = playerId,
-            startTime = fight["startTime"]!.GetValue<double>(),
-            endTime = fight["endTime"]!.GetValue<double>(),
-        }, ct))["reportData"]?["report"]?["events"]?["data"]?.AsArray();
-        return data?.FirstOrDefault(e => e?["type"]?.GetValue<string>() == "combatantinfo" && e["sourceID"]?.GetValue<int>() == playerId)
+        var data = (await client.QueryAsync(CombatantInfoQuery, new CombatantInfoVariables(
+            reportCode,
+            [fightId],
+            playerId,
+            fight[FellowshipLogsFields.StartTime]!.GetValue<double>(),
+            fight[FellowshipLogsFields.EndTime]!.GetValue<double>()), ct))[FellowshipLogsFields.ReportData]?[FellowshipLogsFields.Report]?[FellowshipLogsFields.Events]?[FellowshipLogsFields.Data]?.AsArray();
+        return data?.FirstOrDefault(e => e?[RawFightFile.EventType]?.GetValue<string>() == RawFightFile.CombatantInfo && e[RawFightFile.EventSourceId]?.GetValue<int>() == playerId)
             ?.DeepClone().AsObject();
     }
 
     public static async Task<JsonObject> GetDungeonFightAsync(this FellowshipLogsClient client, string reportCode, int fightId,
         CancellationToken ct = default)
     {
-        var report = await ReportPartAsync(client, DungeonFightQuery, new { code = reportCode, fightIDs = new[] { fightId } },
-            r => r["fights"]?.AsArray().FirstOrDefault() is { } f && f["startTime"] is JsonValue && f["endTime"] is JsonValue ? r : null,
+        var report = await ReportPartAsync(client, DungeonFightQuery, new FightVariables(reportCode, [fightId]),
+            r => r[FellowshipLogsFields.Fights]?.AsArray().FirstOrDefault() is { } first && first[FellowshipLogsFields.StartTime] is JsonValue && first[FellowshipLogsFields.EndTime] is JsonValue ? r : null,
             $"fight {fightId} of report '{reportCode}'", ct);
-        var fight = report["fights"]!.AsArray()[0]!;
-        var entries = report["table"]?["data"]?["entries"] as JsonArray
+        var fight = report[FellowshipLogsFields.Fights]!.AsArray()[0]!;
+        var entries = report[FellowshipLogsFields.Table]?[FellowshipLogsFields.Data]?[FellowshipLogsFields.Entries] as JsonArray
             ?? throw new FellowshipLogsException($"FellowshipLogs returned no enemy deaths for fight {fightId} of report '{reportCode}'.");
         var deaths = new JsonArray(entries
-            .Where(e => e?["id"] is JsonValue)
+            .Where(e => e?[FellowshipLogsFields.Id] is JsonValue)
             .Select(e => (JsonNode)new JsonObject
             {
-                ["id"] = e!["id"]!.GetValue<int>(),
-                ["instance"] = e["instance"]?.GetValue<int?>() ?? 1,
-                ["gameID"] = e["guid"]?.GetValue<int?>() ?? 0,
-                ["name"] = e["name"]?.GetValue<string>() ?? "",
-                ["timestamp"] = e["timestamp"]?.GetValue<double>() ?? 0,
+                [FellowshipLogsFields.Id] = e![FellowshipLogsFields.Id]!.GetValue<int>(),
+                [FellowshipLogsFields.Instance] = e[FellowshipLogsFields.Instance]?.GetValue<int?>() ?? 1,
+                [FellowshipLogsFields.GameId] = e[FellowshipLogsFields.Guid]?.GetValue<int?>() ?? 0,
+                [FellowshipLogsFields.Name] = e[FellowshipLogsFields.Name]?.GetValue<string>() ?? "",
+                [FellowshipLogsFields.Timestamp] = e[FellowshipLogsFields.Timestamp]?.GetValue<double>() ?? 0,
             })
             .ToArray());
-        var player = ContactPlayer(report["playerDetails"]?["data"]?["playerDetails"])
+        var player = ContactPlayer(report[FellowshipLogsFields.PlayerDetails]?[FellowshipLogsFields.Data]?[FellowshipLogsFields.PlayerDetails])
             ?? throw new FellowshipLogsException($"FellowshipLogs returned no players for fight {fightId} of report '{reportCode}'.");
-        var enemies = (fight["enemyNPCs"]?.AsArray() ?? []).Select(n => n?["id"]?.GetValue<int>() ?? -1).ToHashSet();
-        var contacts = await EnemyContactsAsync(client, reportCode, fightId, player.Id, fight["startTime"]!.GetValue<double>(),
-            fight["endTime"]!.GetValue<double>(), enemies, ct);
-        var dungeonStart = await DungeonStartAsync(client, reportCode, fightId, fight["startTime"]!.GetValue<double>(),
-            fight["endTime"]!.GetValue<double>(), ct);
+        var enemies = (fight[FellowshipLogsFields.EnemyNpcs]?.AsArray() ?? []).Select(n => n?[FellowshipLogsFields.Id]?.GetValue<int>() ?? -1).ToHashSet();
+        var contacts = await EnemyContactsAsync(client, reportCode, fightId, player.Id, fight[FellowshipLogsFields.StartTime]!.GetValue<double>(),
+            fight[FellowshipLogsFields.EndTime]!.GetValue<double>(), enemies, ct);
+        var dungeonStart = await DungeonStartAsync(client, reportCode, fightId, fight[FellowshipLogsFields.StartTime]!.GetValue<double>(),
+            fight[FellowshipLogsFields.EndTime]!.GetValue<double>(), ct);
         var dungeonFight = fight.DeepClone().AsObject();
-        if (dungeonStart?["gameMode"] is JsonValue gameMode) dungeonFight["gameMode"] = gameMode.DeepClone();
+        if (dungeonStart?[FellowshipLogsFields.GameMode] is JsonValue gameMode) dungeonFight[FellowshipLogsFields.GameMode] = gameMode.DeepClone();
         return new JsonObject
         {
-            ["report_code"] = reportCode,
-            [RawFightFile.ReportStartTime] = report["startTime"]?.DeepClone(),
-            [RawFightFile.LogVersion] = report["masterData"]?["logVersion"]?.DeepClone(),
-            ["fight"] = dungeonFight,
-            ["affixes"] = dungeonStart?["affixes"] is JsonArray affixes ? affixes.DeepClone() : new JsonArray(),
-            ["enemy_deaths"] = deaths,
-            ["contact_player"] = new JsonObject { ["id"] = player.Id, ["name"] = player.Name, ["hero"] = player.Hero },
-            ["enemy_contacts"] = contacts,
+            [RawFightFile.ReportCode] = reportCode,
+            [RawFightFile.ReportStartTime] = report[FellowshipLogsFields.StartTime]?.DeepClone(),
+            [RawFightFile.LogVersion] = report[FellowshipLogsFields.MasterData]?[FellowshipLogsFields.LogVersion]?.DeepClone(),
+            [RawFightFile.Fight] = dungeonFight,
+            [FellowshipLogsFields.Affixes] = dungeonStart?[FellowshipLogsFields.Affixes] is JsonArray affixes ? affixes.DeepClone() : new JsonArray(),
+            [DungeonFightFile.EnemyDeaths] = deaths,
+            [DungeonFightFile.ContactPlayer] = new JsonObject { [FellowshipLogsFields.Id] = player.Id, [FellowshipLogsFields.Name] = player.Name, [DungeonFightFile.Hero] = player.Hero },
+            [DungeonFightFile.EnemyContacts] = contacts,
         };
     }
 
     public static ReportPlayer? ContactPlayer(JsonNode? details) =>
-        new[] { "tanks", "dps", "healers" }
+        PlayerRoles
             .SelectMany(role => details?[role]?.AsArray() ?? [])
-            .Where(p => p?["id"] is JsonValue)
-            .Select(p => new ReportPlayer(p!["id"]!.GetValue<int>(), p["name"]?.GetValue<string>() ?? "?", p["type"]?.GetValue<string>() ?? ""))
+            .Where(p => p?[FellowshipLogsFields.Id] is JsonValue)
+            .Select(p => new ReportPlayer(p![FellowshipLogsFields.Id]!.GetValue<int>(), p[FellowshipLogsFields.Name]?.GetValue<string>() ?? "?", p[FellowshipLogsFields.Type]?.GetValue<string>() ?? ""))
             .FirstOrDefault();
 
     private static async Task<JsonNode?> DungeonStartAsync(FellowshipLogsClient client, string reportCode, int fightId,
         double start, double end, CancellationToken ct)
     {
-        var events = (await client.QueryAsync(EventsQuery, new
-        {
-            code = reportCode,
-            fightIDs = new[] { fightId },
-            startTime = start,
-            endTime = end,
-            sourceID = 0,
-            dataType = "All",
-            hostilityType = "Friendlies",
-            filterExpression = "type = \"dungeonstart\"",
-        }, ct))["reportData"]?["report"]?["events"]?["data"]?.AsArray();
-        return events?.FirstOrDefault(e => e?["type"]?.GetValue<string>() == "dungeonstart");
+        var events = (await client.QueryAsync(EventsQuery, new EventsVariables(
+            reportCode,
+            [fightId],
+            start,
+            end,
+            0,
+            AllDataType,
+            FriendliesHostility,
+            DungeonStartFilter), ct))[FellowshipLogsFields.ReportData]?[FellowshipLogsFields.Report]?[FellowshipLogsFields.Events]?[FellowshipLogsFields.Data]?.AsArray();
+        return events?.FirstOrDefault(e => e?[RawFightFile.EventType]?.GetValue<string>() == RawFightFile.DungeonStart);
     }
 
     private static async Task<JsonArray> EnemyContactsAsync(FellowshipLogsClient client, string reportCode, int fightId, int playerId,
         double start, double end, HashSet<int> enemies, CancellationToken ct)
     {
-        var contacts = new Dictionary<(int Id, int Instance), (double First, double X, double Y, double Last)>();
-        foreach (var (dataType, enemySide) in new[] { ("DamageDone", "target"), ("DamageTaken", "source") })
+        var contacts = new Dictionary<EnemyInstance, EnemyContact>();
+        foreach (var (dataType, enemySide) in DamageSides)
         {
             double? cursor = start;
             while (cursor is { } from && from < end)
             {
-                var answer = await client.QueryUtf8Async(PlayerDamageQuery, new
-                {
-                    code = reportCode,
-                    fightIDs = new[] { fightId },
-                    sourceID = playerId,
+                var answer = await client.QueryUtf8Async(PlayerDamageQuery, new PlayerDamageVariables(
+                    reportCode,
+                    [fightId],
+                    playerId,
                     dataType,
-                    startTime = from,
-                    endTime = end,
-                }, ct);
+                    from,
+                    end), ct);
                 using var document = JsonDocument.Parse(answer);
-                if (!(document.RootElement.TryGetProperty("data", out var data) && data.TryGetProperty("reportData", out var reportData)
-                    && reportData.TryGetProperty("report", out var report) && report.TryGetProperty("events", out var events)
+                if (!(document.RootElement.TryGetProperty(FellowshipLogsFields.Data, out var data) && data.TryGetProperty(FellowshipLogsFields.ReportData, out var reportData)
+                    && reportData.TryGetProperty(FellowshipLogsFields.Report, out var report) && report.TryGetProperty(FellowshipLogsFields.Events, out var events)
                     && events.ValueKind == JsonValueKind.Object))
                 {
                     throw new FellowshipLogsException($"FellowshipLogs returned no damage events of player {playerId} in fight {fightId} of report '{reportCode}'.");
                 }
-                foreach (var e in events.GetProperty("data").EnumerateArray())
+                foreach (var damage in events.GetProperty(FellowshipLogsFields.Data).EnumerateArray())
                 {
-                    if (!e.TryGetProperty($"{enemySide}ID", out var idValue) || !enemies.Contains(idValue.GetInt32())) continue;
-                    var instance = e.TryGetProperty($"{enemySide}Instance", out var i) ? i.GetInt32() : 1;
-                    var t = e.GetProperty("timestamp").GetDouble();
-                    var key = (idValue.GetInt32(), instance);
+                    if (!damage.TryGetProperty($"{enemySide}ID", out var idValue) || !enemies.Contains(idValue.GetInt32())) continue;
+                    var instance = damage.TryGetProperty($"{enemySide}Instance", out var instanceValue) ? instanceValue.GetInt32() : 1;
+                    var timestamp = damage.GetProperty(FellowshipLogsFields.Timestamp).GetDouble();
+                    var key = new EnemyInstance(idValue.GetInt32(), instance);
                     if (contacts.TryGetValue(key, out var known))
                     {
-                        if (t >= known.First)
+                        if (timestamp >= known.First)
                         {
-                            contacts[key] = known with { Last = Math.Max(known.Last, t) };
+                            contacts[key] = known with { Last = Math.Max(known.Last, timestamp) };
                             continue;
                         }
                     }
-                    if (!e.TryGetProperty($"{enemySide}Resources", out var resources) || !resources.TryGetProperty("x", out var x)) continue;
-                    contacts[key] = (t, x.GetDouble(), resources.GetProperty("y").GetDouble(), Math.Max(known.Last, t));
+                    if (!damage.TryGetProperty($"{enemySide}Resources", out var resources) || !resources.TryGetProperty(FellowshipLogsFields.PositionX, out var positionX)) continue;
+                    contacts[key] = new EnemyContact(timestamp, positionX.GetDouble(), resources.GetProperty(FellowshipLogsFields.PositionY).GetDouble(), Math.Max(known.Last, timestamp));
                 }
-                double? next = events.TryGetProperty("nextPageTimestamp", out var n) && n.ValueKind == JsonValueKind.Number ? n.GetDouble() : null;
+                double? next = events.TryGetProperty(FellowshipLogsFields.NextPageTimestamp, out var nextValue) && nextValue.ValueKind == JsonValueKind.Number ? nextValue.GetDouble() : null;
                 if (next is not { } after || after <= from) break;
                 cursor = after;
             }
@@ -265,58 +272,58 @@ public static class FellowshipLogsReports
             .OrderBy(c => c.Value.First)
             .Select(c => (JsonNode)new JsonObject
             {
-                ["id"] = c.Key.Id,
-                ["instance"] = c.Key.Instance,
-                ["first"] = c.Value.First,
-                ["x"] = c.Value.X,
-                ["y"] = c.Value.Y,
-                ["last"] = c.Value.Last,
+                [FellowshipLogsFields.Id] = c.Key.Id,
+                [FellowshipLogsFields.Instance] = c.Key.Instance,
+                [DungeonFightFile.First] = c.Value.First,
+                [FellowshipLogsFields.PositionX] = c.Value.PositionX,
+                [FellowshipLogsFields.PositionY] = c.Value.PositionY,
+                [DungeonFightFile.Last] = c.Value.Last,
             })
             .ToArray());
     }
 
     public static async Task<ReportSummary> GetSummaryAsync(this FellowshipLogsClient client, string reportCode, CancellationToken ct = default)
     {
-        var data = await client.QueryAsync(SummaryQuery, new { code = reportCode }, ct);
-        var report = data["reportData"]?["report"] ?? throw new FellowshipLogsException($"Report '{reportCode}' was not found.");
-        var players = (report["masterData"]?["actors"]?.AsArray() ?? [])
+        var data = await client.QueryAsync(SummaryQuery, new ReportVariables(reportCode), ct);
+        var report = data[FellowshipLogsFields.ReportData]?[FellowshipLogsFields.Report] ?? throw new FellowshipLogsException($"Report '{reportCode}' was not found.");
+        var players = (report[FellowshipLogsFields.MasterData]?[FellowshipLogsFields.Actors]?.AsArray() ?? [])
             .Where(a => a != null)
-            .ToDictionary(a => a!["id"]!.GetValue<int>(), a => new ReportPlayer(
-                a!["id"]!.GetValue<int>(), a["name"]?.GetValue<string>() ?? "?", a["subType"]?.GetValue<string>() ?? ""));
+            .ToDictionary(a => a![FellowshipLogsFields.Id]!.GetValue<int>(), a => new ReportPlayer(
+                a![FellowshipLogsFields.Id]!.GetValue<int>(), a[FellowshipLogsFields.Name]?.GetValue<string>() ?? "?", a[FellowshipLogsFields.SubType]?.GetValue<string>() ?? ""));
         var fights = new List<FightSummary>();
-        foreach (var f in report["fights"]?.AsArray() ?? [])
+        foreach (var fight in report[FellowshipLogsFields.Fights]?.AsArray() ?? [])
         {
-            if (f == null) continue;
-            var ids = f["friendlyPlayers"]?.AsArray().Select(x => x!.GetValue<int>()) ?? [];
+            if (fight == null) continue;
+            var ids = fight[FellowshipLogsFields.FriendlyPlayers]?.AsArray().Select(x => x!.GetValue<int>()) ?? [];
             fights.Add(new FightSummary(
-                f["id"]!.GetValue<int>(),
-                f["name"]?.GetValue<string>() ?? "",
-                f["kill"]?.GetValue<bool?>() ?? false,
-                (f["endTime"]!.GetValue<double>() - f["startTime"]!.GetValue<double>()) / 1000.0,
+                fight[FellowshipLogsFields.Id]!.GetValue<int>(),
+                fight[FellowshipLogsFields.Name]?.GetValue<string>() ?? "",
+                fight[FellowshipLogsFields.Kill]?.GetValue<bool?>() ?? false,
+                (fight[FellowshipLogsFields.EndTime]!.GetValue<double>() - fight[FellowshipLogsFields.StartTime]!.GetValue<double>()) / MillisecondsPerSecond,
                 ids.Where(players.ContainsKey).Select(id => players[id]).ToList()));
         }
-        return new ReportSummary(reportCode, report["title"]?.GetValue<string>() ?? reportCode,
-            report["startTime"]?.GetValue<long>() ?? 0, fights, report["masterData"]?["logVersion"]?.GetValue<int?>());
+        return new ReportSummary(reportCode, report[FellowshipLogsFields.Title]?.GetValue<string>() ?? reportCode,
+            report[FellowshipLogsFields.StartTime]?.GetValue<long>() ?? 0, fights, report[FellowshipLogsFields.MasterData]?[FellowshipLogsFields.LogVersion]?.GetValue<int?>());
     }
 
     public static async Task DownloadFightAsync(this FellowshipLogsClient client, string reportCode, int fightId, int playerId,
         Stream output, IProgress<string>? progress = null, CancellationToken ct = default)
     {
-        var report = await ReportPartAsync(client, FightMetaQuery, new { code = reportCode, fightIDs = new[] { fightId } },
-            r => r["fights"]?.AsArray().FirstOrDefault() is { } f && f["startTime"] is JsonValue && f["endTime"] is JsonValue ? r : null,
+        var report = await ReportPartAsync(client, FightMetaQuery, new FightVariables(reportCode, [fightId]),
+            r => r[FellowshipLogsFields.Fights]?.AsArray().FirstOrDefault() is { } first && first[FellowshipLogsFields.StartTime] is JsonValue && first[FellowshipLogsFields.EndTime] is JsonValue ? r : null,
             $"fight {fightId} of report '{reportCode}'", ct);
-        var fight = report["fights"]!.AsArray()[0]!;
-        double start = fight["startTime"]!.GetValue<double>(), end = fight["endTime"]!.GetValue<double>();
+        var fight = report[FellowshipLogsFields.Fights]!.AsArray()[0]!;
+        double start = fight[FellowshipLogsFields.StartTime]!.GetValue<double>(), end = fight[FellowshipLogsFields.EndTime]!.GetValue<double>();
 
-        var held = new List<(double Timestamp, byte[] Value)>();
+        var held = new List<HeldEvent>();
         foreach (var stream in FightStreams)
         {
             await ReadEventsAsync(client, reportCode, fightId, stream, start, end, (answer, events) =>
             {
-                foreach (var e in events)
+                foreach (var pageEvent in events)
                 {
-                    if (e.SourceId == playerId || e.TargetId == playerId) continue;
-                    held.Add((e.Timestamp ?? start, answer.AsSpan(e.Start, e.Length).ToArray()));
+                    if (pageEvent.SourceId == playerId || pageEvent.TargetId == playerId) continue;
+                    held.Add(new HeldEvent(pageEvent.Timestamp ?? start, answer.AsSpan(pageEvent.Start, pageEvent.Length).ToArray()));
                 }
                 return Task.CompletedTask;
             }, ct);
@@ -325,24 +332,24 @@ public static class FellowshipLogsReports
 
         await using var writer = new Utf8JsonWriter(output);
         writer.WriteStartObject();
-        writer.WriteString("report_code", reportCode);
-        Write(writer, RawFightFile.ReportStartTime, report["startTime"]);
-        Write(writer, "fight", fight);
-        Write(writer, "master_data", report["masterData"]);
-        writer.WriteNull("character");
+        writer.WriteString(RawFightFile.ReportCode, reportCode);
+        Write(writer, RawFightFile.ReportStartTime, report[FellowshipLogsFields.StartTime]);
+        Write(writer, RawFightFile.Fight, fight);
+        Write(writer, RawFightFile.MasterData, report[FellowshipLogsFields.MasterData]);
+        writer.WriteNull(RawFightFile.Character);
         writer.WriteStartArray(RawFightFile.Events);
         int written = 0, next = 0;
-        await ReadEventsAsync(client, reportCode, fightId, new EventStream(playerId, "All", "Friendlies", ""), start, end,
+        await ReadEventsAsync(client, reportCode, fightId, new EventStream(playerId, AllDataType, FriendliesHostility, ""), start, end,
             async (answer, events) =>
             {
-                foreach (var e in events)
+                foreach (var pageEvent in events)
                 {
-                    while (e.Timestamp is { } t && next < held.Count && held[next].Timestamp < t)
+                    while (pageEvent.Timestamp is { } timestamp && next < held.Count && held[next].Timestamp < timestamp)
                     {
                         EventsPage.WriteEvent(held[next++].Value, writer);
                         written++;
                     }
-                    EventsPage.WriteEvent(answer.AsSpan(e.Start, e.Length), writer);
+                    EventsPage.WriteEvent(answer.AsSpan(pageEvent.Start, pageEvent.Length), writer);
                     written++;
                 }
                 await writer.FlushAsync(ct);
@@ -357,26 +364,26 @@ public static class FellowshipLogsReports
     public static async Task DownloadFightAsync(this FellowshipLogsClient client, string reportCode, int fightId, Stream output,
         IProgress<string>? progress = null, CancellationToken ct = default)
     {
-        var report = await ReportPartAsync(client, PartyFightMetaQuery, new { code = reportCode, fightIDs = new[] { fightId } },
-            r => r["fights"]?.AsArray().FirstOrDefault() is { } f && f["startTime"] is JsonValue && f["endTime"] is JsonValue ? r : null,
+        var report = await ReportPartAsync(client, PartyFightMetaQuery, new FightVariables(reportCode, [fightId]),
+            r => r[FellowshipLogsFields.Fights]?.AsArray().FirstOrDefault() is { } first && first[FellowshipLogsFields.StartTime] is JsonValue && first[FellowshipLogsFields.EndTime] is JsonValue ? r : null,
             $"fight {fightId} of report '{reportCode}'", ct);
-        var fight = report["fights"]!.AsArray()[0]!;
-        double start = fight["startTime"]!.GetValue<double>(), end = fight["endTime"]!.GetValue<double>();
+        var fight = report[FellowshipLogsFields.Fights]!.AsArray()[0]!;
+        double start = fight[FellowshipLogsFields.StartTime]!.GetValue<double>(), end = fight[FellowshipLogsFields.EndTime]!.GetValue<double>();
 
         await using var writer = new Utf8JsonWriter(output);
         writer.WriteStartObject();
-        writer.WriteString("report_code", reportCode);
-        Write(writer, RawFightFile.ReportStartTime, report["startTime"]);
-        Write(writer, "fight", fight);
-        Write(writer, "master_data", report["masterData"]);
-        Write(writer, "playerDetails", report["playerDetails"]);
-        writer.WriteNull("character");
+        writer.WriteString(RawFightFile.ReportCode, reportCode);
+        Write(writer, RawFightFile.ReportStartTime, report[FellowshipLogsFields.StartTime]);
+        Write(writer, RawFightFile.Fight, fight);
+        Write(writer, RawFightFile.MasterData, report[FellowshipLogsFields.MasterData]);
+        Write(writer, FellowshipLogsFields.PlayerDetails, report[FellowshipLogsFields.PlayerDetails]);
+        writer.WriteNull(RawFightFile.Character);
         writer.WriteStartArray(RawFightFile.Events);
         var written = 0;
-        await ReadEventsAsync(client, reportCode, fightId, new EventStream(0, "All", "Friendlies", ""), start, end,
+        await ReadEventsAsync(client, reportCode, fightId, new EventStream(0, AllDataType, FriendliesHostility, ""), start, end,
             async (answer, events) =>
             {
-                foreach (var e in events) EventsPage.WriteEvent(answer.AsSpan(e.Start, e.Length), writer);
+                foreach (var pageEvent in events) EventsPage.WriteEvent(answer.AsSpan(pageEvent.Start, pageEvent.Length), writer);
                 written += events.Count;
                 await writer.FlushAsync(ct);
                 progress?.Report($"Downloaded {written:N0} events");
@@ -393,19 +400,17 @@ public static class FellowshipLogsReports
         var repeated = 0;
         while (cursor is { } from && from < end)
         {
-            var answer = await client.QueryUtf8Async(EventsQuery, new
-            {
-                code = reportCode,
-                fightIDs = new[] { fightId },
-                startTime = from,
-                endTime = end,
-                sourceID = stream.SourceId,
-                dataType = stream.DataType,
-                hostilityType = stream.HostilityType,
-                filterExpression = stream.FilterExpression,
-            }, ct);
+            var answer = await client.QueryUtf8Async(EventsQuery, new EventsVariables(
+                reportCode,
+                [fightId],
+                from,
+                end,
+                stream.SourceId,
+                stream.DataType,
+                stream.HostilityType,
+                stream.FilterExpression), ct);
             var read = EventsPage.Read(answer)
-                ?? throw new FellowshipLogsException($"FellowshipLogs returned no events for fight {fightId} of report '{reportCode}' from {(from - start) / 1000:F0}s.");
+                ?? throw new FellowshipLogsException($"FellowshipLogs returned no events for fight {fightId} of report '{reportCode}' from {(from - start) / MillisecondsPerSecond:F0}s.");
             var events = read.Events(answer);
             await page(answer, repeated > 0 ? events.Skip(repeated).ToList() : events);
             if (read.NextPageTimestamp is not { } next || next <= from) break;
@@ -428,7 +433,47 @@ public static class FellowshipLogsReports
     private static async Task<JsonNode> ReportPartAsync(FellowshipLogsClient client, string query, object variables,
         Func<JsonNode, JsonNode?> part, string what, CancellationToken ct)
     {
-        var report = (await client.QueryAsync(query, variables, ct))["reportData"]?["report"];
+        var report = (await client.QueryAsync(query, variables, ct))[FellowshipLogsFields.ReportData]?[FellowshipLogsFields.Report];
         return report != null && part(report) is { } found ? found : throw new FellowshipLogsException($"FellowshipLogs returned no {what}.");
     }
+
+    private readonly record struct DamageSide(string DataType, string EnemySide);
+
+    private readonly record struct EnemyInstance(int Id, int Instance);
+
+    private readonly record struct EnemyContact(double First, double PositionX, double PositionY, double Last);
+
+    private readonly record struct HeldEvent(double Timestamp, byte[] Value);
+
+    private sealed record ReportVariables(
+        [property: JsonPropertyName("code")] string Code);
+
+    private sealed record FightVariables(
+        [property: JsonPropertyName("code")] string Code,
+        [property: JsonPropertyName("fightIDs")] int[] FightIds);
+
+    private sealed record CombatantInfoVariables(
+        [property: JsonPropertyName("code")] string Code,
+        [property: JsonPropertyName("fightIDs")] int[] FightIds,
+        [property: JsonPropertyName("sourceID")] int SourceId,
+        [property: JsonPropertyName("startTime")] double StartTime,
+        [property: JsonPropertyName("endTime")] double EndTime);
+
+    private sealed record PlayerDamageVariables(
+        [property: JsonPropertyName("code")] string Code,
+        [property: JsonPropertyName("fightIDs")] int[] FightIds,
+        [property: JsonPropertyName("sourceID")] int SourceId,
+        [property: JsonPropertyName("dataType")] string DataType,
+        [property: JsonPropertyName("startTime")] double StartTime,
+        [property: JsonPropertyName("endTime")] double EndTime);
+
+    private sealed record EventsVariables(
+        [property: JsonPropertyName("code")] string Code,
+        [property: JsonPropertyName("fightIDs")] int[] FightIds,
+        [property: JsonPropertyName("startTime")] double StartTime,
+        [property: JsonPropertyName("endTime")] double EndTime,
+        [property: JsonPropertyName("sourceID")] int SourceId,
+        [property: JsonPropertyName("dataType")] string DataType,
+        [property: JsonPropertyName("hostilityType")] string HostilityType,
+        [property: JsonPropertyName("filterExpression")] string FilterExpression);
 }

@@ -19,17 +19,23 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
 
     public const string DamageTakenRoleProblem = "damage_taken is for a member with role tank";
 
+    private const int ShareCount = 3;
+
+    private const int PhysicalAutoAttackPart = 0, PhysicalPart = 1, MagicPart = 2;
+
+    private const int QuotePairLength = 2;
+
     public static IReadOnlyList<string> RoleNames { get; } = [.. Enum.GetNames<PartyRole>().Select(n => n.ToLowerInvariant())];
 
-    private static readonly Dictionary<string, (Func<PartyMemberLine, double?> Get, Func<PartyMemberLine, double?, PartyMemberLine> With)> Stats = new()
+    private static readonly Dictionary<string, MemberStat> Stats = new()
     {
-        [SimcProfile.PrimaryStatKey] = (m => m.PrimaryStat, (m, v) => m with { PrimaryStat = v }),
-        [SimcProfile.StaminaKey] = (m => m.Stamina, (m, v) => m with { Stamina = v }),
-        [SimcProfile.ArmorKey] = (m => m.Armor, (m, v) => m with { Armor = v }),
-        [SimcProfile.CritRatingKey] = (m => m.CritRating, (m, v) => m with { CritRating = v }),
-        [SimcProfile.HasteRatingKey] = (m => m.HasteRating, (m, v) => m with { HasteRating = v }),
-        [SimcProfile.ExpertiseRatingKey] = (m => m.ExpertiseRating, (m, v) => m with { ExpertiseRating = v }),
-        [SimcProfile.SpiritRatingKey] = (m => m.SpiritRating, (m, v) => m with { SpiritRating = v }),
+        [SimcProfile.PrimaryStatKey] = new(m => m.PrimaryStat, (m, v) => m with { PrimaryStat = v }),
+        [SimcProfile.StaminaKey] = new(m => m.Stamina, (m, v) => m with { Stamina = v }),
+        [SimcProfile.ArmorKey] = new(m => m.Armor, (m, v) => m with { Armor = v }),
+        [SimcProfile.CritRatingKey] = new(m => m.CritRating, (m, v) => m with { CritRating = v }),
+        [SimcProfile.HasteRatingKey] = new(m => m.HasteRating, (m, v) => m with { HasteRating = v }),
+        [SimcProfile.ExpertiseRatingKey] = new(m => m.ExpertiseRating, (m, v) => m with { ExpertiseRating = v }),
+        [SimcProfile.SpiritRatingKey] = new(m => m.SpiritRating, (m, v) => m with { SpiritRating = v }),
     };
 
     public static IReadOnlyList<string> Keys { get; } = [RoleKey, HeroKey, .. SimcProfile.StatKeys, DamageTakenKey, SustainKey];
@@ -59,16 +65,16 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
 
     public string Format()
     {
-        var s = new StringBuilder(SimProfile.Party).Append('=').Append(Quote(Name)).Append('\n');
-        if (Role is { } role) s.Append(RoleKey).Append('=').Append(role.ToString().ToLowerInvariant()).Append('\n');
-        if (Hero != null) s.Append(HeroKey).Append('=').Append(Hero).Append('\n');
+        var lines = new StringBuilder(SimProfile.Party).Append('=').Append(Quote(Name)).Append('\n');
+        if (Role is { } role) lines.Append(RoleKey).Append('=').Append(role.ToString().ToLowerInvariant()).Append('\n');
+        if (Hero != null) lines.Append(HeroKey).Append('=').Append(Hero).Append('\n');
         foreach (var key in SimcProfile.StatKeys)
         {
-            if (Stats[key].Get(this) is { } stat) s.Append(key).Append('=').Append(stat.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            if (Stats[key].Get(this) is { } stat) lines.Append(key).Append('=').Append(stat.ToString(CultureInfo.InvariantCulture)).Append('\n');
         }
-        if (DamageTaken is { } shares) s.Append(DamageTakenKey).Append('=').Append(FormatShares(shares)).Append('\n');
-        if (Sustain is { } sustain) s.Append(SustainKey).Append('=').Append(sustain.ToString(CultureInfo.InvariantCulture)).Append('\n');
-        return s.ToString();
+        if (DamageTaken is { } shares) lines.Append(DamageTakenKey).Append('=').Append(FormatShares(shares)).Append('\n');
+        if (Sustain is { } sustain) lines.Append(SustainKey).Append('=').Append(sustain.ToString(CultureInfo.InvariantCulture)).Append('\n');
+        return lines.ToString();
     }
 
     public static PartyMemberLine Parse(string value) => ParseHead(value, new HashSet<string>()).Checked();
@@ -123,14 +129,14 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
     public static DamageTakenShares ParseShares(string value)
     {
         var parts = value.Split('/');
-        if (parts.Length != 3) throw new FormatException($"'{value}' is not three shares <physical auto attack>/<physical>/<magic>");
-        return new DamageTakenShares(NonNegative(parts[0].Trim()), NonNegative(parts[1].Trim()), NonNegative(parts[2].Trim()));
+        if (parts.Length != ShareCount) throw new FormatException($"'{value}' is not three shares <physical auto attack>/<physical>/<magic>");
+        return new DamageTakenShares(NonNegative(parts[PhysicalAutoAttackPart].Trim()), NonNegative(parts[PhysicalPart].Trim()), NonNegative(parts[MagicPart].Trim()));
     }
 
     private static double NonNegative(string value)
     {
-        if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) || !double.IsFinite(n)) throw new FormatException($"'{value}' is not a number");
-        return n >= 0 ? n : throw new FormatException($"'{value}' is below 0");
+        if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) || !double.IsFinite(number)) throw new FormatException($"'{value}' is not a number");
+        return number >= 0 ? number : throw new FormatException($"'{value}' is below 0");
     }
 
     private static List<string> SplitOptions(string value)
@@ -138,21 +144,23 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
         var parts = new List<string>();
         var part = new StringBuilder();
         var quoted = false;
-        foreach (var c in value)
+        foreach (var character in value)
         {
-            if (c == '"') quoted = !quoted;
-            if (c == ',' && !quoted)
+            if (character == '"') quoted = !quoted;
+            if (character == ',' && !quoted)
             {
                 parts.Add(part.ToString().Trim());
                 part.Clear();
             }
-            else part.Append(c);
+            else part.Append(character);
         }
         parts.Add(part.ToString().Trim());
         return parts;
     }
 
-    private static string Unquote(string value) => value.Length >= 2 && value[0] == '"' && value[^1] == '"' ? value[1..^1] : value;
+    private static string Unquote(string value) => value.Length >= QuotePairLength && value[0] == '"' && value[^1] == '"' ? value[1..^1] : value;
 
     private static string Quote(string value) => value.Contains(',') || value.Contains('"') || value != value.Trim() || value == None ? $"\"{value}\"" : value;
+
+    private readonly record struct MemberStat(Func<PartyMemberLine, double?> Get, Func<PartyMemberLine, double?, PartyMemberLine> With);
 }

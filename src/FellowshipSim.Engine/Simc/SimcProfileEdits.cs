@@ -19,6 +19,7 @@ public static partial class SimcProfileEdits
 {
     private const string CreatureKey = "name";
     private const string Id = "id", Tempers = "tempers";
+    private const string LineSpace = " \t", EqualsSign = "=", PlusEquals = "+=";
 
     private static readonly string[] Bools = [SimcProfile.TrueText, SimcProfile.FalseText];
 
@@ -88,7 +89,7 @@ public static partial class SimcProfileEdits
         if (part.Contains('.')) return actions;
 
         var used = file.Profile.Split('\n').Select(l => SimProfile.KeyOf(l.Trim())).ToHashSet();
-        var endsAtEquals = text.AsSpan(at).TrimStart(" \t").StartsWith("=") || text.AsSpan(at).TrimStart(" \t").StartsWith("+=");
+        var endsAtEquals = text.AsSpan(at).TrimStart(LineSpace).StartsWith(EqualsSign) || text.AsSpan(at).TrimStart(LineSpace).StartsWith(PlusEquals);
         Completion Key(string key, AplTokenKind kind) => Item(key, kind, endsAtEquals ? null : $"{key}=");
 
         var items = new List<Completion>();
@@ -111,7 +112,7 @@ public static partial class SimcProfileEdits
         HashSet<string>? block)
     {
         var used = file.Profile.Split('\n').Select(l => SimProfile.KeyOf(l.Trim())).ToHashSet();
-        var endsAtEquals = text.AsSpan(at).TrimStart(" \t").StartsWith("=");
+        var endsAtEquals = text.AsSpan(at).TrimStart(LineSpace).StartsWith(EqualsSign);
         Completion Key(string key, AplTokenKind kind) => Item(key, kind, endsAtEquals ? null : $"{key}=");
         if (keys.Contains(SimProfile.Party))
         {
@@ -176,7 +177,7 @@ public static partial class SimcProfileEdits
 
     private static List<Completion>? GearLineItems(string key, string? hero)
     {
-        if (key is "relic1" or "relic2")
+        if (GearSlots.All.FirstOrDefault(s => GearSlots.Key(s) == key) is GearSlot.Relic1 or GearSlot.Relic2)
         {
             return Catalog.AllRelicItems.Select(r => Item(AplNames.Slug(r.Name), AplTokenKind.Named, $"{AplNames.Slug(r.Name)},{Id}={r.Id}", r.Name)).ToList();
         }
@@ -280,7 +281,7 @@ public static partial class SimcProfileEdits
 
     private static Completion Item(string text, AplTokenKind kind, string? insert = null, string? detail = null)
     {
-        var shown = detail is { } d && d != text ? d : "";
+        var shown = detail is { } given && given != text ? given : "";
         return new Completion(text, new CompletionNode(kind) { Leaf = true, Detail = shown }, insert);
     }
 }

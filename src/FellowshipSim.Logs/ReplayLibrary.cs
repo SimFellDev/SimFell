@@ -33,6 +33,12 @@ public sealed record ReviewArtifacts(ReviewSummary Summary, byte[] ScriptJson, s
 
 public sealed partial class ReplayLibrary
 {
+    private const int ReportCodeGroup = 1;
+
+    private const int FightIdGroup = 2;
+
+    private const int PlayerIdGroup = 3;
+
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
     public ReplayLibrary(string dataDirectory)
@@ -182,7 +188,7 @@ public sealed partial class ReplayLibrary
         Directory.GetFiles(FightsDirectory, "*.raw.json")
             .Select(f => RawFightName().Match(Path.GetFileName(f)))
             .Where(m => m.Success)
-            .Select(m => new DownloadedFight(m.Groups[1].Value, int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value)))
+            .Select(m => new DownloadedFight(m.Groups[ReportCodeGroup].Value, int.Parse(m.Groups[FightIdGroup].Value), int.Parse(m.Groups[PlayerIdGroup].Value)))
             .ToList();
 
     [GeneratedRegex(@"^(.+)_fight(\d+)_p(\d+)\.raw\.json$")]

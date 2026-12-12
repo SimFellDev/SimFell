@@ -18,9 +18,15 @@ public static class FellowshipLogsSignIn
 
     public const string LocalSiteRedirect = "http://127.0.0.1:5000/signin";
 
-    public static string NewVerifier() => Base64Url(RandomNumberGenerator.GetBytes(32));
+    public const string RefreshTokenField = "refresh_token";
 
-    public static string NewState() => Base64Url(RandomNumberGenerator.GetBytes(16));
+    private const int VerifierByteCount = 32;
+
+    private const int StateByteCount = 16;
+
+    public static string NewVerifier() => Base64Url(RandomNumberGenerator.GetBytes(VerifierByteCount));
+
+    public static string NewState() => Base64Url(RandomNumberGenerator.GetBytes(StateByteCount));
 
     public static string Challenge(string verifier) => Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
 
@@ -46,9 +52,9 @@ public static class FellowshipLogsSignIn
             throw new FellowshipLogsException($"FellowshipLogs did not sign you in ({(int)response.StatusCode}). Try signing in again.");
         }
         var json = JsonNode.Parse(body);
-        var token = json?["access_token"]?.GetValue<string>() ?? throw new FellowshipLogsException("FellowshipLogs returned no access token.");
-        var lifetime = json["expires_in"]?.GetValue<double>() ?? 3600;
-        return new LogsUserToken(token, json["refresh_token"]?.GetValue<string>(), DateTime.UtcNow.AddSeconds(lifetime));
+        var token = json?[FellowshipLogsClient.AccessTokenField]?.GetValue<string>() ?? throw new FellowshipLogsException("FellowshipLogs returned no access token.");
+        var lifetime = json[FellowshipLogsClient.ExpiresInField]?.GetValue<double>() ?? FellowshipLogsClient.DefaultTokenLifetimeSeconds;
+        return new LogsUserToken(token, json[RefreshTokenField]?.GetValue<string>(), DateTime.UtcNow.AddSeconds(lifetime));
     }
 
     private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');

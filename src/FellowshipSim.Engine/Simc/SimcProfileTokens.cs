@@ -42,19 +42,19 @@ public static class SimcProfileTokens
 
         for (var i = eq + 1; i < line.Length;)
         {
-            var c = line[i];
-            if (char.IsWhiteSpace(c))
+            var character = line[i];
+            if (char.IsWhiteSpace(character))
             {
                 i++;
             }
-            else if (c == '"')
+            else if (character == '"')
             {
                 var close = line.IndexOf('"', i + 1);
                 var end = close < 0 ? line.Length : close + 1;
                 Add(i, end, AplTokenKind.Named);
                 i = end;
             }
-            else if (Punctuation.Contains(c))
+            else if (Punctuation.Contains(character))
             {
                 Add(i, i + 1, AplTokenKind.Operator);
                 i++;

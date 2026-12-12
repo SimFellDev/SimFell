@@ -58,10 +58,10 @@ internal readonly record struct EventsPage(int DataStart, int DataLength, double
         }
     }
 
-    private static (double? Timestamp, int? Source, int? Target) Actors(ReadOnlySpan<byte> value)
+    private static EventActors Actors(ReadOnlySpan<byte> value)
     {
         var reader = new Utf8JsonReader(value);
-        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) return (null, null, null);
+        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) return new EventActors(null, null, null);
         double? timestamp = null;
         int? source = null, target = null;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
@@ -77,7 +77,7 @@ internal readonly record struct EventsPage(int DataStart, int DataLength, double
             }
             reader.Skip();
         }
-        return (timestamp, source, target);
+        return new EventActors(timestamp, source, target);
     }
 
     private static bool Into(ref Utf8JsonReader reader, ReadOnlySpan<byte> name)
@@ -92,4 +92,6 @@ internal readonly record struct EventsPage(int DataStart, int DataLength, double
         }
         return false;
     }
+
+    private readonly record struct EventActors(double? Timestamp, int? Source, int? Target);
 }
