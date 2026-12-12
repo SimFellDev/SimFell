@@ -21,7 +21,7 @@ public class SigilInspiredAllegiance
         f.ForceProcs(key => key == InspiredAllegiance.ProcKey ? true : null);
 
         f.Cast(ability);
-        double start = f.CompletedAt(ability);
+        var start = f.CompletedAt(ability);
 
         using var check = new Checks(f);
         check.Equal(rating * 0.0016, f.Haste());
@@ -45,14 +45,14 @@ public class SigilInspiredAllegiance
         double cooldown, int rank, double seconds)
     {
         var f = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: [new(InspiredAllegiance.SigilId, rank)]);
-        bool armed = false;
+        var armed = false;
         f.ForceProcs(key => key == InspiredAllegiance.ProcKey ? armed : null);
         f.FillResources();
 
         f.Cast(weapon);
         armed = true;
         f.Cast(ability);
-        double end = f.CompletedAt(weapon) + cooldown - seconds;
+        var end = f.CompletedAt(weapon) + cooldown - seconds;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(weapon));

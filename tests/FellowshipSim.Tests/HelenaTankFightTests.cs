@@ -21,7 +21,7 @@ public class HelenaTankFightTests(ITestOutputHelper output)
     public void Report()
     {
         if (Environment.GetEnvironmentVariable("HELENA_TANK_REPORT") is not { Length: > 0 } label) return;
-        int iterations = int.TryParse(Environment.GetEnvironmentVariable("HELENA_TANK_ITERATIONS"), out int n) ? n : Iterations;
+        var iterations = int.TryParse(Environment.GetEnvironmentVariable("HELENA_TANK_ITERATIONS"), out var n) ? n : Iterations;
         var lines = new List<string> { $"label {label}, {iterations} fights a file at {Threads} threads" };
         foreach (var (fight, player, dungeon) in Fights)
         {
@@ -36,18 +36,18 @@ public class HelenaTankFightTests(ITestOutputHelper output)
             lines.Add($"  sim: {sim}");
             lock (HelenaTankFights.HitsByTier)
             {
-                long all = HelenaTankFights.HitsByTier.Values.Sum();
+                var all = HelenaTankFights.HitsByTier.Values.Sum();
                 lines.Add("  sim hits by Toughness tier: " + string.Join(", ", HelenaTankFights.HitsByTier.OrderBy(t => t.Key).Select(t => $"{t.Key} {100.0 * t.Value / all:F1}%")));
                 HelenaTankFights.HitsByTier.Clear();
             }
-            double logUnmitigated = HelenaTankFights.LogUnmitigatedDtps(slice, player);
+            var logUnmitigated = HelenaTankFights.LogUnmitigatedDtps(slice, player);
             lines.Add($"  unmitigated damage taken a second: log {logUnmitigated:F0}, sim {result.MeanUnmitigatedDtps ?? 0:F0}, sim/log {(result.MeanUnmitigatedDtps ?? 0) / logUnmitigated:F3}");
             lines.Add($"  sim/log with L = sum of amount: external healing required / net damage {sim.NetDamage / logAmount.NetDamage:F3}, DTPS {sim.Dtps / logAmount.Dtps:F3}");
             lines.Add($"  sim/log with L = sum of max(amount - absorbed, 0): external healing required / net damage {sim.NetDamage / log.NetDamage:F3}, DTPS {sim.Dtps / log.Dtps:F3}, " +
                 $"raw self-healing {sim.RawSelfHealing / log.RawSelfHealing:F3}, own absorbed {sim.OwnAbsorbed / log.OwnAbsorbed:F3}, DPS {sim.Dps / log.Dps:F3}");
         }
         foreach (var line in lines) output.WriteLine(line);
-        string folder = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp14-helena");
+        var folder = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp14-helena");
         Directory.CreateDirectory(folder);
         File.WriteAllLines(Path.Combine(folder, label + ".txt"), lines);
     }
@@ -58,10 +58,10 @@ public class HelenaTankFightTests(ITestOutputHelper output)
     public void A_Training_Fight_Casts_The_Defensive_Abilities_And_Needs_Less_External_Healing()
     {
         var (fight, player, _) = Fights[0];
-        string whole = FightPath(fight);
+        var whole = FightPath(fight);
         if (!File.Exists(whole)) return;
-        string list = DefaultActionLists.Read("Helena", DefaultActionLists.DefaultName)!;
-        string without = string.Join('\n', list.Split('\n').Where(l => !DefensiveLines.Any(d => l.StartsWith($"actions+=/{d}", StringComparison.Ordinal))));
+        var list = DefaultActionLists.Read("Helena", DefaultActionLists.DefaultName)!;
+        var without = string.Join('\n', list.Split('\n').Where(l => !DefensiveLines.Any(d => l.StartsWith($"actions+=/{d}", StringComparison.Ordinal))));
         var with = HelenaTankFights.Training(whole, player, list, Iterations, Threads);
         var bare = HelenaTankFights.Training(whole, player, without, Iterations, Threads);
         output.WriteLine($"With the defensive lines {with}");

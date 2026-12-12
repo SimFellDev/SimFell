@@ -15,7 +15,7 @@ public class ArdeosEngulfingFlamesDuration
         if (afterFireBall) f.Cast<FireBall>();
 
         f.Cast<EngulfingFlames>();
-        double end = f.CompletedAt("Engulfing Flames") + 9.0;
+        var end = f.CompletedAt("Engulfing Flames") + 9.0;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.HasDebuff("Engulfing Flames"));
@@ -29,7 +29,7 @@ public class ArdeosEngulfingFlamesDuration
         var f = StepFights.Ardeos(talents: [UndyingFlame.TalentId]);
 
         f.Cast<EngulfingFlames>();
-        double end = f.CompletedAt("Engulfing Flames") + 12.0;
+        var end = f.CompletedAt("Engulfing Flames") + 12.0;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.HasDebuff("Engulfing Flames"));
@@ -45,7 +45,7 @@ public class ArdeosEngulfingFlamesDuration
         f.Cast<FireBall>();
 
         f.Cast<EngulfingFlames>();
-        double end = f.CompletedAt("Engulfing Flames") + 11.5;
+        var end = f.CompletedAt("Engulfing Flames") + 11.5;
 
         f.WaitUntil(end - 0.05);
         Assert.True(f.HasDebuff("Engulfing Flames"));
@@ -59,7 +59,7 @@ public class ArdeosEngulfingFlamesDuration
         var f = StepFights.Ardeos(talents: [SlowBurn.TalentId]);
 
         f.Cast<EngulfingFlames>();
-        double end = f.CompletedAt("Engulfing Flames") + 11.0;
+        var end = f.CompletedAt("Engulfing Flames") + 11.0;
         f.WaitUntil(1.75);
         f.Cast<FireBall>();
 
@@ -78,7 +78,7 @@ public class ArdeosEngulfingFlamesDuration
         f.WaitUntil(1.75);
 
         f.Cast<EngulfingFlames>();
-        double end = f.CompletedAt("Engulfing Flames") + 12.5;
+        var end = f.CompletedAt("Engulfing Flames") + 12.5;
         f.Cast<Wildfire>();
 
         f.WaitUntil(end - 0.05);

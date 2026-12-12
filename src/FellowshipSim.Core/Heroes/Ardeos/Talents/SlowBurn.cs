@@ -17,12 +17,12 @@ public partial class SlowBurn : Talent
         var searing = ardeos.GetAbility<SearingBlaze>()?.Dot;
         if (fireBall == null) return;
         var burn = fireBall.Dot;
-        double perTick = ExtensionOverDurationSeconds * burn.BasePeriod / burn.Duration;
+        var perTick = ExtensionOverDurationSeconds * burn.BasePeriod / burn.Duration;
         burn.Ticked += (ctx, dot, fraction) =>
         {
-            double seconds = perTick;
+            var seconds = perTick;
             var on = ardeos.Dots.On(dot.Target);
-            for (int i = 0; i < on.Count; i++)
+            for (var i = 0; i < on.Count; i++)
             {
                 var other = on[i];
                 if (other.Effect == engulfing || other.Effect == searing) ardeos.Dots.Extend(ctx, other, seconds, maxRemainingSeconds: other.FullDurationSeconds);

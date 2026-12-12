@@ -104,7 +104,7 @@ public static class ConditionBuilder
 
     public static PathParts SplitPath(AplVocabulary v, string path)
     {
-        int colon = path.IndexOf(':');
+        var colon = path.IndexOf(':');
         if (colon > 0 && AplEnemyAggregates.ByPrefix.TryGetValue(path[..colon], out var aggregate))
         {
             var inner = SplitPath(v, path[(colon + 1)..]);
@@ -113,7 +113,7 @@ public static class ConditionBuilder
                 : new PathParts(NamedKind, path);
         }
         if (PropertyExpression.NumberedOf(path) != null) return new PathParts(NamedKind, path);
-        string[] parts = path.Split('.');
+        var parts = path.Split('.');
         if (parts.Length == 4 && parts[0] == PropertyExpression.MemberScope && parts[1] == PropertyExpression.BuffScope)
         {
             return new PathParts(MemberBuffKind, parts[2], parts[3]);
@@ -121,8 +121,8 @@ public static class ConditionBuilder
         if (parts.Length >= 2 && parts[0] == PropertyExpression.MemberScope) return new PathParts(MemberKind, string.Join(".", parts[1..]));
         if (parts.Length >= 3 && v.Scopes.ContainsKey(parts[0])) return new PathParts(parts[0], parts[1], string.Join(".", parts[2..]));
         if (parts.Length == 2 && IsNameScope(v, parts[0])) return new PathParts(parts[0], parts[1]);
-        string resource = path.StartsWith(v.ResourcePrefix, StringComparison.Ordinal) ? path[v.ResourcePrefix.Length..] : path;
-        bool deficit = resource.EndsWith(v.DeficitSuffix, StringComparison.Ordinal);
+        var resource = path.StartsWith(v.ResourcePrefix, StringComparison.Ordinal) ? path[v.ResourcePrefix.Length..] : path;
+        var deficit = resource.EndsWith(v.DeficitSuffix, StringComparison.Ordinal);
         if (deficit) resource = resource[..^v.DeficitSuffix.Length];
         if (v.Resources.Any(r => r.Slug == resource)) return new PathParts(ResourceKind, resource, deficit ? DeficitProperty : CurrentProperty);
         if (v.ActionValues.Contains(path)) return new PathParts(ActionValueKind, path);
@@ -192,7 +192,7 @@ public static class ConditionBuilder
             return;
         }
         var kind = kinds.First(k => k.Id == pick.Kind);
-        string? property = !string.IsNullOrEmpty(term.Path) && SplitPath(v, term.Path) is { } current && current.Kind == kind.Id
+        var property = !string.IsNullOrEmpty(term.Path) && SplitPath(v, term.Path) is { } current && current.Kind == kind.Id
                            && kind.Properties?.Contains(current.Property!) == true
             ? current.Property
             : kind.Properties?.FirstOrDefault();
@@ -239,23 +239,23 @@ public static class ConditionBuilder
     public static string Text(IReadOnlyList<ConditionRow> rows) =>
         string.Concat(rows.Where(IsComplete).Select((row, i) =>
         {
-            bool compared = row.Items == null && row.Comparisons.Count > 0;
-            string value = row.Items is { } items
+            var compared = row.Items == null && row.Comparisons.Count > 0;
+            var value = row.Items is { } items
                 ? $"({Text(items)})"
                 : Text(row.Left!) + string.Concat(row.Comparisons.Select(c =>
                     $" {c.Comparison} {(c.Terms.Any(IsComplete) ? Text(c.Terms) : Number(0))}"));
-            string negated = !row.Not ? value : compared || row.Left?.Count(IsComplete) > 1 ? $"not ({value})" : $"not {value}";
+            var negated = !row.Not ? value : compared || row.Left?.Count(IsComplete) > 1 ? $"not ({value})" : $"not {value}";
             return i == 0 ? negated : $" {(string.IsNullOrEmpty(row.Join) ? "and" : row.Join)} {negated}";
         }));
 
     public static string Text(IReadOnlyList<ConditionTerm> terms) =>
         string.Concat(terms.Where(IsComplete).Select((term, i) =>
         {
-            string value = term.Arguments is { } arguments ? $"{term.Function}({string.Join(", ", arguments.Select(Text))})"
+            var value = term.Arguments is { } arguments ? $"{term.Function}({string.Join(", ", arguments.Select(Text))})"
                 : term.Items is { } items ? $"({Text(items)})"
                 : !string.IsNullOrEmpty(term.Path) ? term.Path
                 : Number(term.Number!.Value);
-            string prefixed = string.Concat(PrefixOperators(term.Prefix).Select(op => AplFormatter.Prefix(op, AplOperatorStyle.Words))) + value;
+            var prefixed = string.Concat(PrefixOperators(term.Prefix).Select(op => AplFormatter.Prefix(op, AplOperatorStyle.Words))) + value;
             return i == 0 ? prefixed : $" {(string.IsNullOrEmpty(term.Operator) ? "+" : term.Operator)} {prefixed}";
         }));
 

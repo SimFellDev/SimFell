@@ -54,12 +54,12 @@ public class WeaponChronoshift
             return f.FirstHitOnEachEnemy("Chronoshift");
         }
 
-        double alonePulse = FirstPulseOnEachEnemy(1).Single();
+        var alonePulse = FirstPulseOnEachEnemy(1).Single();
         var crowdPulses = FirstPulseOnEachEnemy(enemies);
 
         using var check = new Checks();
         check.Equal(enemies, crowdPulses.Count);
-        foreach (double pulse in crowdPulses) check.Ratio(Math.Min(1, Math.Sqrt(5.0 / enemies)), pulse / alonePulse);
+        foreach (var pulse in crowdPulses) check.Ratio(Math.Min(1, Math.Sqrt(5.0 / enemies)), pulse / alonePulse);
     }
 
     [Theory]
@@ -79,13 +79,13 @@ public class WeaponChronoshift
         f.Cast<Chronoshift>();
         f.Wait(1);
 
-        double start = f.CompletedAt("Chronoshift");
-        double period = 1.5 / (1 + haste);
+        var start = f.CompletedAt("Chronoshift");
+        var period = 1.5 / (1 + haste);
         var pulses = f.Damage<Chronoshift>();
 
         using var check = new Checks(f);
         check.Equal(1 + FullTicks(3.0, period) + PartialTick(3.0, period), pulses.Count);
-        for (int i = 0; i <= FullTicks(3.0, period); i++)
+        for (var i = 0; i <= FullTicks(3.0, period); i++)
         {
             check.Equal(start + i * period, pulses[i].Time.TotalSeconds, 0.05, what: $"pulse {i + 1}");
         }
@@ -104,8 +104,8 @@ public class WeaponChronoshift
         f.Wait(1);
 
         var pulses = f.Damage<Chronoshift>();
-        double period = 1.5 / 1.2;
-        double share = (3.0 - FullTicks(3.0, period) * period) / period;
+        var period = 1.5 / 1.2;
+        var share = (3.0 - FullTicks(3.0, period) * period) / period;
 
         AssertRatio(share, pulses[^1].Value / pulses[0].Value);
     }
@@ -120,7 +120,7 @@ public class WeaponChronoshift
 
         f.StartCast<Chronoshift>();
         f.Wait(1.5);
-        double start = f.CompletedAt("Chronoshift");
+        var start = f.CompletedAt("Chronoshift");
 
         f.WaitUntil(start + 3 - 0.1);
         Assert.True(f.Has(Chronoshift.Barrier));
@@ -139,7 +139,7 @@ public class WeaponChronoshift
 
         f.Cast(major);
         f.Cast<Chronoshift>();
-        double end = f.CompletedAt(major) + cooldown - 3 * (8 - 1);
+        var end = f.CompletedAt(major) + cooldown - 3 * (8 - 1);
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(major));

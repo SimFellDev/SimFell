@@ -32,7 +32,7 @@ public class EssenceOfTheConquerorTests
         hero.BeginFight(ctx);
         if (essence != null) hero.Auras.Apply(essence with { Duration = SimTime.Infinite }, ctx.CurrentTime);
         ctx.HeroMember.Health.Lose(ctx.HeroMember.Health.Max * 0.9, ctx);
-        double heal = 0;
+        var heal = 0.0;
         hero.OnHealingDone += (done, _, _, _) => heal += done.Raw;
         hero.GreaterHeal.Execute(ctx, ctx.ActiveEnemies[0]);
         hero.LuminousBarrier.Execute(ctx, ctx.ActiveEnemies[0]);

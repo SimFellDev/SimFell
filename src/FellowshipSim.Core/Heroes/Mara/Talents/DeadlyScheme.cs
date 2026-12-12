@@ -70,7 +70,7 @@ public partial class DeadlyScheme : Talent
 
     private void Show(Hero hero, SimTime now)
     {
-        int stacks = (int)(_energy / Constants.ResourcePerStack);
+        var stacks = (int)(_energy / Constants.ResourcePerStack);
         if (stacks >= Constants.MaxStack)
         {
             _energy -= Constants.MaxStack * Constants.ResourcePerStack;

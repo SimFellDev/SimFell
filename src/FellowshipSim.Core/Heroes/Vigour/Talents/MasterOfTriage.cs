@@ -10,7 +10,7 @@ public partial class MasterOfTriage : Talent
         var vigour = (Vigour)hero;
         vigour.RunesGenerated += (ctx, runes) =>
         {
-            for (int i = 0; i < runes; i++) vigour.GreaterHeal.FreeHeal(ctx, Constants.DamageMultiplier);
+            for (var i = 0; i < runes; i++) vigour.GreaterHeal.FreeHeal(ctx, Constants.DamageMultiplier);
         };
     }
 }

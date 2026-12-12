@@ -9,7 +9,7 @@ public sealed class WorkerFightReviewer(SimWorkerPool workers, LogsSettingsStore
 {
     public async Task<ReviewArtifacts> ReviewAsync(string reportCode, int fightId, int playerId, SimJobContext context)
     {
-        string? token = await signIn.AccessTokenAsync(context.CancellationToken);
+        var token = await signIn.AccessTokenAsync(context.CancellationToken);
         var credentials = token == null ? settings.Credentials : null;
         if (token == null && credentials == null) throw new FellowshipLogsException("Sign in with FellowshipLogs to download fights.");
         var reply = ReviewReply.FromBytes(await workers.ReviewFightAsync(reportCode, fightId, playerId, token, credentials, context));

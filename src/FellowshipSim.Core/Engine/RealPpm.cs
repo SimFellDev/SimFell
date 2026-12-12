@@ -38,17 +38,17 @@ public class RealPpm
             _procced = false;
             _fight = ctx;
         }
-        SimTime now = ctx.CurrentTime;
-        double secondsSinceRoll = (now - LastProcAttemptTime).TotalSeconds;
-        double secondsSinceProc = Math.Min((now - _lastProc).TotalSeconds, LongestDroughtSeconds);
+        var now = ctx.CurrentTime;
+        var secondsSinceRoll = (now - LastProcAttemptTime).TotalSeconds;
+        var secondsSinceProc = Math.Min((now - _lastProc).TotalSeconds, LongestDroughtSeconds);
         LastProcAttemptTime = now;
 
-        double rate = BasePpm * (_rateScale?.Invoke(now) ?? 1.0) * (_usesHaste ? 1.0 + hero.GetHaste(now) : 1.0);
-        double drought = Math.Max(1.0, DroughtSlope * rate * secondsSinceProc - DroughtOffset);
-        double chance = drought * secondsSinceRoll / 60.0 * rate;
+        var rate = BasePpm * (_rateScale?.Invoke(now) ?? 1.0) * (_usesHaste ? 1.0 + hero.GetHaste(now) : 1.0);
+        var drought = Math.Max(1.0, DroughtSlope * rate * secondsSinceProc - DroughtOffset);
+        var chance = drought * secondsSinceRoll / 60.0 * rate;
         if (!_procced) chance = Math.Max(chance, rate / FirstProcFloorDivisor);
 
-        bool procced = ctx.Outcomes.RollProc(ProcKey, Math.Clamp(chance, 0.0, 1.0), ctx, target);
+        var procced = ctx.Outcomes.RollProc(ProcKey, Math.Clamp(chance, 0.0, 1.0), ctx, target);
         if (procced)
         {
             _lastProc = now;

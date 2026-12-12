@@ -10,11 +10,11 @@ public class VigourReplayTests(ITestOutputHelper output)
     public async Task Vigour_Fights_Replay()
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        string? only = Environment.GetEnvironmentVariable("VIGOUR_FIGHT");
+        var only = Environment.GetEnvironmentVariable("VIGOUR_FIGHT");
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             if (only != null && only != reportCode && only != $"{reportCode}_{fightId}") continue;
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero == "Vigour"))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -53,7 +53,7 @@ public class VigourReplayTests(ITestOutputHelper output)
         foreach (var (code, fight, playerId) in library.ListDownloadedFights())
         {
             if (code != reportCode || fight != fightId) continue;
-            byte[] raw = await library.GetRawFightBytesAsync(null, code, fight, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, code, fight, playerId);
             if (!ReplayScriptBuilder.Players(raw).Any(p => p.Id == playerId && p.Hero == "Vigour")) continue;
             var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, playerId));
             return new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false }).Run();
@@ -67,7 +67,7 @@ public class VigourReplayTests(ITestOutputHelper output)
     public async Task Dawnbreaker_Orb_Hits_Strike_The_Logged_Enemy(string reportCode, int fightId, int logHits, int unmatchedAtMost)
     {
         if (await Replay(reportCode, fightId) is not { } result) return;
-        int orb = FellowshipSim.Core.Heroes.Vigour.Abilities.DawnbreakerOrb.AbilityId;
+        var orb = FellowshipSim.Core.Heroes.Vigour.Abilities.DawnbreakerOrb.AbilityId;
         var matched = result.AllHits.Where(h => h.AbilityId == orb && h.Log != null && h.LandedTime.HasValue).Select(h => h.Log!).ToHashSet();
         var log = result.LogDamage.Where(h => h.AbilityId == orb).ToList();
         Assert.Equal(logHits, log.Count);
@@ -79,13 +79,13 @@ public class VigourReplayTests(ITestOutputHelper output)
         output.WriteLine("id        name                  log hits  matched  engine-only  log dmg      engine dmg   in spread  ratio(log/engine)");
         var logById = result.LogDamage.GroupBy(h => h.AbilityId).ToDictionary(g => g.Key, g => g.ToList());
         var engineById = result.AllHits.GroupBy(h => h.AbilityId).ToDictionary(g => g.Key, g => g.ToList());
-        foreach (int id in logById.Keys.Union(engineById.Keys).OrderByDescending(id => logById.GetValueOrDefault(id)?.Sum(h => h.TotalAmount) ?? 0))
+        foreach (var id in logById.Keys.Union(engineById.Keys).OrderByDescending(id => logById.GetValueOrDefault(id)?.Sum(h => h.TotalAmount) ?? 0))
         {
             var log = logById.GetValueOrDefault(id) ?? [];
             var engine = engineById.GetValueOrDefault(id) ?? [];
             var matched = engine.Where(h => h.Log != null && h.LandedTime.HasValue).ToList();
-            double ratio = matched.Sum(h => h.EngineAmount) > 0 ? matched.Sum(h => h.Log!.TotalAmount) / matched.Sum(h => h.EngineAmount) : 0;
-            string name = (engine.FirstOrDefault()?.AbilityName ?? log.FirstOrDefault()?.AbilityName ?? "?").PadRight(20)[..20];
+            var ratio = matched.Sum(h => h.EngineAmount) > 0 ? matched.Sum(h => h.Log!.TotalAmount) / matched.Sum(h => h.EngineAmount) : 0;
+            var name = (engine.FirstOrDefault()?.AbilityName ?? log.FirstOrDefault()?.AbilityName ?? "?").PadRight(20)[..20];
             output.WriteLine($"{id,-9} {name}  {log.Count,8}  {matched.Count,7}  {engine.Count - matched.Count,11}  {log.Sum(h => h.TotalAmount),11:N0}  {engine.Sum(h => h.EngineAmount),11:N0}  " +
                              $"{matched.Count(h => h.WithinRange),9}  {ratio,6:F3}");
         }
@@ -129,7 +129,7 @@ public class VigourReplayTests(ITestOutputHelper output)
 
     private void ReportOrb(ReplayResult result)
     {
-        int orb = FellowshipSim.Core.Heroes.Vigour.Abilities.DawnbreakerOrb.AbilityId;
+        var orb = FellowshipSim.Core.Heroes.Vigour.Abilities.DawnbreakerOrb.AbilityId;
         var casts = result.Steps.Where(s => s.AbilityId == orb).Select(s => s.Time).OrderBy(t => t).ToList();
         var matched = result.AllHits.Where(h => h.AbilityId == orb && h.Log != null && h.LandedTime.HasValue).Select(h => h.Log!).ToHashSet();
         var log = result.LogDamage.Where(h => h.AbilityId == orb).OrderBy(h => h.Time).ToList();
@@ -137,12 +137,12 @@ public class VigourReplayTests(ITestOutputHelper output)
         var lines = new List<string>();
         foreach (var hit in log)
         {
-            int i = casts.FindLastIndex(t => t <= hit.Time + 0.05);
-            double after = i < 0 ? -1 : hit.Time - casts[i];
-            string bin = after < 0 ? "before any cast" : after < 2.75 ? "a 0-2.75" : after < 4.25 ? "b 2.75-4.25" : after < 7.25 ? "c 4.25-7.25"
+            var i = casts.FindLastIndex(t => t <= hit.Time + 0.05);
+            var after = i < 0 ? -1 : hit.Time - casts[i];
+            var bin = after < 0 ? "before any cast" : after < 2.75 ? "a 0-2.75" : after < 4.25 ? "b 2.75-4.25" : after < 7.25 ? "c 4.25-7.25"
                 : after < 7.6 ? "d 7.25-7.6" : "e 7.6+";
-            int touchLog = log.Count(h => Math.Abs(h.Time - hit.Time) <= 0.05);
-            int touchMatched = log.Count(h => Math.Abs(h.Time - hit.Time) <= 0.05 && matched.Contains(h));
+            var touchLog = log.Count(h => Math.Abs(h.Time - hit.Time) <= 0.05);
+            var touchMatched = log.Count(h => Math.Abs(h.Time - hit.Time) <= 0.05 && matched.Contains(h));
             if (!matched.Contains(hit))
             {
                 bin += touchMatched > 0 ? " (touch has a match)" : " (touch has none)";

@@ -31,16 +31,16 @@ public class PatternFidelityTests(ITestOutputHelper output)
             output.WriteLine("Set PATTERN_FIDELITY=1, with the fights in data/fights.");
             return;
         }
-        int fights = int.TryParse(Environment.GetEnvironmentVariable("PATTERN_FIDELITY_FIGHTS"), out int f) ? f : 50;
-        string label = Environment.GetEnvironmentVariable("PATTERN_FIDELITY_LABEL") ?? "run";
+        var fights = int.TryParse(Environment.GetEnvironmentVariable("PATTERN_FIDELITY_FIGHTS"), out var f) ? f : 50;
+        var label = Environment.GetEnvironmentVariable("PATTERN_FIDELITY_LABEL") ?? "run";
         var only = Environment.GetEnvironmentVariable("PATTERN_FIDELITY_HERO");
         var rows = new List<Row>();
         var text = new StringBuilder();
         foreach (var (path, player, hero) in Slices())
         {
             if (only != null && !hero.Equals(only, StringComparison.OrdinalIgnoreCase)) continue;
-            byte[] raw = File.ReadAllBytes(path);
-            string fight = Path.GetFileName(path)[..^".raw.json".Length];
+            var raw = File.ReadAllBytes(path);
+            var fight = Path.GetFileName(path)[..^".raw.json".Length];
             var found = Compare(raw, fight, player, hero, fights);
             rows.AddRange(found);
             foreach (var r in found) text.AppendLine(Format(r));
@@ -53,12 +53,12 @@ public class PatternFidelityTests(ITestOutputHelper output)
         foreach (var g in Classes.GroupBy(c => c.Hero))
         {
             double[] l = new double[6], s = new double[6];
-            foreach (var (_, lv, sv) in g) for (int i = 0; i < 6; i++) { l[i] += lv[i]; s[i] += sv[i]; }
+            foreach (var (_, lv, sv) in g) for (var i = 0; i < 6; i++) { l[i] += lv[i]; s[i] += sv[i]; }
             text.AppendLine($"{g.Key,-8} " + string.Join("  ", Enumerable.Range(0, 3).Select(c =>
                 $"{(DamageTakenClass)c}: L1 {s[c] / g.Count():F0}/{l[c] / g.Count():F0}, L2/L1 {(s[c] > 0 ? s[3 + c] / s[c] : 0):F3}/{(l[c] > 0 ? l[3 + c] / l[c] : 0):F3}")));
         }
         output.WriteLine(text.ToString());
-        string dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "pattern-spikes");
+        var dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "pattern-spikes");
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, $"fidelity-levels-{label}.txt"), text.ToString());
         if (only != null) return;
@@ -66,11 +66,11 @@ public class PatternFidelityTests(ITestOutputHelper output)
             Median([.. rows.Where(which).Select(r => Ratio(level(r.Sim), level(r.Log))).Where(double.IsFinite).Order()]);
         foreach (var role in new[] { Role.Tank, Role.Healer, Role.Dps })
         {
-            foreach (bool isHero in new[] { false, true })
+            foreach (var isHero in new[] { false, true })
             {
                 bool Which(Row r) => r.Role == role && r.IsHero == isHero;
                 if (!rows.Any(Which)) continue;
-                double l1 = Pooled(Which, l => l.L1);
+                var l1 = Pooled(Which, l => l.L1);
                 output.WriteLine($"{role} {(isHero ? "hero" : "member")}: level 1 {l1:F3}, level 2 {Pooled(Which, l => l.L2):F3}, level 3 {Pooled(Which, l => l.L3):F3}, "
                     + $"p95 of 5 s {SpikeRatio(rows, role, isHero, 0):F3}");
                 Assert.InRange(l1, 0.95, 1.05);
@@ -84,14 +84,14 @@ public class PatternFidelityTests(ITestOutputHelper output)
 
     internal static IEnumerable<(string Path, int Player, string Hero)> Slices()
     {
-        foreach (string path in WholeFightFiles.All())
+        foreach (var path in WholeFightFiles.All())
         {
-            byte[] raw = File.ReadAllBytes(path);
+            var raw = File.ReadAllBytes(path);
             using var summary = WholeFight.ToDungeonFight(raw);
             var start = DateTimeOffset.FromUnixTimeMilliseconds((long)summary.RootElement.GetProperty("report_start_time").GetDouble()).UtcDateTime;
             if (!GamePatch.Current.Covers(start, null) || WholeFightFiles.DifficultyOf(summary) == null) continue;
             var slices = WholeFightFiles.SlicesOf(path).Select(Path.GetFileName).ToHashSet();
-            string stem = Path.GetFileName(path)[..^".raw.json".Length];
+            var stem = Path.GetFileName(path)[..^".raw.json".Length];
             foreach (var m in FightParty.Read(raw).Members)
             {
                 if (!m.HasCombatantInfo || GameHeroData.ByName(m.Hero)?.Role is not (Role.Tank or Role.Healer)) continue;
@@ -139,7 +139,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
             var of = rows.Where(r => r.Role == role && r.IsHero == isHero).ToList();
             if (of.Count == 0) continue;
             text.Append($"{name,-14} n={of.Count,-3}");
-            for (int i = 0; i < SpikeNames.Length; i++)
+            for (var i = 0; i < SpikeNames.Length; i++)
             {
                 var ratios = of.Select(r => Ratio(r.Sim.Spikes[i], r.Log.Spikes[i])).Where(double.IsFinite).Order().ToList();
                 text.Append($"  p{SpikeNames[i].Quantile * 100:F0} {SpikeNames[i].Seconds} s {Median(ratios):F3} [{ratios[0]:F3}, {ratios[^1]:F3}]");
@@ -165,12 +165,12 @@ public class PatternFidelityTests(ITestOutputHelper output)
             {
                 Spikes = [.. SpikeNames.Select(s => Percentile(Windows(m.Hits, seconds, m.MaxHealth, s.Seconds), s.Quantile))],
             };
-            string name = party.Members.Single(p => p.ActorId == m.ActorId).Name;
+            var name = party.Members.Single(p => p.ActorId == m.ActorId).Name;
             var simmed = sim.Members.Where(s => s.IsHero ? m.Simulated : !m.Simulated && s.ActorName == name).ToList();
             if (simmed.Count == 0) continue;
-            double simSeconds = simmed.Sum(s => s.Seconds);
-            double l2 = simmed.Sum(s => s.L2) / simSeconds;
-            double l3 = m.Simulated && m.Role == Role.Tank ? l2 - (sim.External ?? 0) : simmed.Sum(s => s.L3) / simSeconds;
+            var simSeconds = simmed.Sum(s => s.Seconds);
+            var l2 = simmed.Sum(s => s.L2) / simSeconds;
+            var l3 = m.Simulated && m.Role == Role.Tank ? l2 - (sim.External ?? 0) : simmed.Sum(s => s.L3) / simSeconds;
             var simLevels = new Levels(simmed.Sum(s => s.L1) / simSeconds, l2, l3, simmed.Sum(s => s.L4) / simSeconds, simmed.Average(s => s.Falls),
                 Percentile(simmed.SelectMany(s => Windows(s.Hits, s.Seconds, s.MaxHealth)), 0.95))
             {
@@ -179,8 +179,8 @@ public class PatternFidelityTests(ITestOutputHelper output)
             rows.Add(new Row(fight, hero, m.Hero, m.Role, m.Simulated, log, simLevels));
             if (m.Simulated && m.Role == Role.Tank)
             {
-                double[] s = new double[6];
-                foreach (var x in simmed) for (int i = 0; i < 6; i++) s[i] += x.ByClass[i] / simSeconds;
+                var s = new double[6];
+                foreach (var x in simmed) for (var i = 0; i < 6; i++) s[i] += x.ByClass[i] / simSeconds;
                 Classes.Add((hero, [.. m.UnmitigatedByClass.Select(v => v / seconds), .. m.BeforeAbsorbsByClass.Select(v => v / seconds)], s));
             }
         }
@@ -191,7 +191,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();
         int lo = 0, hi = 0;
-        double sum = 0;
+        var sum = 0.0;
         for (double start = 0; start + width <= seconds; start += 1)
         {
             while (hi < sorted.Count && sorted[hi].At < start + width) sum += sorted[hi++].Amount;
@@ -267,12 +267,12 @@ public class PatternFidelityTests(ITestOutputHelper output)
                         members.Add(into);
                         member.DamageTaken += (m, taken, hit, cc) =>
                         {
-                            bool avoided = taken.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry;
-                            double raw1 = avoided ? hit.Amount : taken.Unmitigated;
+                            var avoided = taken.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry;
+                            var raw1 = avoided ? hit.Amount : taken.Unmitigated;
                             into.L1 += raw1;
-                            double after = taken.Amount + taken.Absorbed;
-                            double before = after / m.Sustain;
-                            int c = (int)DamageTakenShares.ClassOf(hit.School, hit.Flags);
+                            var after = taken.Amount + taken.Absorbed;
+                            var before = after / m.Sustain;
+                            var c = (int)DamageTakenShares.ClassOf(hit.School, hit.Flags);
                             into.ByClass[c] += raw1;
                             into.ByClass[3 + c] += before;
                             into.L2 += before;

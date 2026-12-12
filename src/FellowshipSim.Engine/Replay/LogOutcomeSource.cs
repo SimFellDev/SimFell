@@ -129,7 +129,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
         }
         if (preferred != null)
         {
-            double now = ctx.CurrentTime.TotalSeconds;
+            var now = ctx.CurrentTime.TotalSeconds;
             var unitRef = new UnitRef(preferred.Id, preferred.InstanceId);
             if (_hits.HasUnclaimed(damageLogId, unitRef, now - PeriodicEffect.ServerFrameSeconds, now + PeriodicEffect.ServerFrameSeconds)) return preferred;
             var next = _hits.NextUnclaimedTarget(damageLogId, now, _options, prefer: unitRef);
@@ -148,8 +148,8 @@ public sealed class LogOutcomeSource : IOutcomeSource
     public HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx)
     {
         var target = hit.Target == null ? null : new UnitRef(hit.Target.Id, hit.Target.InstanceId);
-        double now = ctx.CurrentTime.TotalSeconds;
-        bool tickHit = LogTimedTick(hit.AbilityId, ctx) != null;
+        var now = ctx.CurrentTime.TotalSeconds;
+        var tickHit = LogTimedTick(hit.AbilityId, ctx) != null;
         var match = target == null ? null : _hits.Match(hit.AbilityId, target, now, _options, ctx.CurrentPeriodicEffect, reservedOnly: tickHit);
         if (match != null) _hits.RecordTravel(hit.AbilityId, match.Time - now);
 
@@ -214,10 +214,10 @@ public sealed class LogOutcomeSource : IOutcomeSource
     public HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx)
     {
         LogHeal? match = null;
-        if (heal.AbilityId > 0 && HealTargetIds.TryGetValue(heal.Member, out int target)
+        if (heal.AbilityId > 0 && HealTargetIds.TryGetValue(heal.Member, out var target)
             && _healsByKey.TryGetValue((heal.AbilityId, target), out var list))
         {
-            double now = ctx.CurrentTime.TotalSeconds;
+            var now = ctx.CurrentTime.TotalSeconds;
             foreach (var h in list)
             {
                 if (h.Time < now - _options.HealMatchSeconds || _claimedHeals.Contains(h)) continue;
@@ -236,7 +236,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
         double now = ctx.CurrentTime.TotalSeconds, window = _options.HealMatchSeconds;
         foreach (var member in candidates)
         {
-            if (member.Health.IsDead || !HealTargetIds.TryGetValue(member, out int target)) continue;
+            if (member.Health.IsDead || !HealTargetIds.TryGetValue(member, out var target)) continue;
             if (_healsByKey.TryGetValue((healLogId, target), out var list))
             {
                 foreach (var h in list)
@@ -266,7 +266,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
     internal Dictionary<int, bool>? AbsorbCrits { get; set; }
 
     public bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) =>
-        AbsorbCrits != null && AbsorbCrits.TryGetValue(LogIds.Effect(absorb.EffectId), out bool crit)
+        AbsorbCrits != null && AbsorbCrits.TryGetValue(LogIds.Effect(absorb.EffectId), out var crit)
             ? crit
             : chance > 0 && ctx.PartyRng.Roll(chance);
 
@@ -307,8 +307,8 @@ public sealed class LogOutcomeSource : IOutcomeSource
             }
             if (ticks.Reserved.Count > 0) ticks.Reserved.RemoveLast();
         }
-        double scheduled = tick.Scheduled.TotalSeconds;
-        double half = effect.PeriodSecondsAt(ctx.CurrentTime) / 2.0;
+        var scheduled = tick.Scheduled.TotalSeconds;
+        var half = effect.PeriodSecondsAt(ctx.CurrentTime) / 2.0;
         double? at;
         if (tick.Target is { } enemy)
         {
@@ -331,7 +331,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
 
     public double RollDuration(in EffectDurationRequest application, SimulationContext ctx)
     {
-        double now = ctx.CurrentTime.TotalSeconds;
+        var now = ctx.CurrentTime.TotalSeconds;
         if (_enemyDebuffApplications.TryGetValue((application.EffectLogId, new UnitRef(application.Target.Id, application.Target.InstanceId)), out var applied))
         {
             foreach (var a in applied)
@@ -372,7 +372,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
     {
         if (!_ticks.Remove(effect, out var ticks)) return;
         _hits.Release(effect);
-        int reserved = ticks.ReservedCount - (ticks.TicksFiredAtLastAsk == effect.TicksFired && ticks.LastAt.HasValue ? 1 : 0);
+        var reserved = ticks.ReservedCount - (ticks.TicksFiredAtLastAsk == effect.TicksFired && ticks.LastAt.HasValue ? 1 : 0);
         _verifier.CheckTickCount(ctx, effect, reserved);
     }
 
@@ -393,8 +393,8 @@ public sealed class LogOutcomeSource : IOutcomeSource
             return false;
         }
 
-        double now = ctx.CurrentTime.TotalSeconds;
-        bool procced = evidence.Resource != null
+        var now = ctx.CurrentTime.TotalSeconds;
+        var procced = evidence.Resource != null
             ? ClaimResourceEvidence(evidence, ctx)
             : evidence.EnemyDebuffApplied
             ? ClaimEnemyDebuffEvidence(evidence, now, target)
@@ -415,16 +415,16 @@ public sealed class LogOutcomeSource : IOutcomeSource
             rises = ProcEvidence.ResourceRises(_resourceReadings, evidence, ctx.Player);
             _resourceRises[evidence] = rises;
         }
-        double now = ctx.CurrentTime.TotalSeconds;
-        double regenPerSecond = evidence.ResourceRegen?.Invoke(ctx.Player, ctx.CurrentTime) ?? 0.0;
-        for (int i = 0; i < rises.Count; i++)
+        var now = ctx.CurrentTime.TotalSeconds;
+        var regenPerSecond = evidence.ResourceRegen?.Invoke(ctx.Player, ctx.CurrentTime) ?? 0.0;
+        for (var i = 0; i < rises.Count; i++)
         {
             var rise = rises[i];
             if (rise.To < now - _options.SameTickSeconds) continue;
             if (rise.From > now + PeriodicEffect.ServerFrameSeconds) break;
             if (rise.FromCast && rise.From >= now) continue;
-            int gains = ProcEvidence.ResourceGains(rise, evidence, regenPerSecond);
-            int claimed = _claimedResourceRises.GetValueOrDefault((evidence, i));
+            var gains = ProcEvidence.ResourceGains(rise, evidence, regenPerSecond);
+            var claimed = _claimedResourceRises.GetValueOrDefault((evidence, i));
             if (claimed >= gains) continue;
             _claimedResourceRises[(evidence, i)] = claimed + 1;
             return true;
@@ -445,7 +445,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
             .FirstOrDefault();
         if (gain.Event == null) return false;
         _claimedStackEvidence.Add(gain.Event);
-        int added = gain.Added;
+        var added = gain.Added;
         if (added < jump)
         {
             foreach (var g in gains)
@@ -475,7 +475,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
     private bool ClaimDamageEvidence(ProcEvidence.Evidence evidence, double now, EnemyTarget? target)
     {
         bool Free(LogDamage h) => !_claimedDamageEvidence.Contains(h) && (evidence.HitTypes != null || !_hits.IsAccountedFor(h));
-        int logId = evidence.LogId;
+        var logId = evidence.LogId;
         var hit = _hits.Peek(logId, now + evidence.MinDelaySeconds - _options.SameTickSeconds, now + _options.SameTickSeconds + evidence.DelaySeconds,
             h => Free(h) && (evidence.HitTypes == null || (h.HitType is { } type && evidence.HitTypes.Contains(type)))
                  && (target == null || evidence.AnyEnemy || (h.Target.Id == target.Id && h.Target.Instance == target.InstanceId))
@@ -495,8 +495,8 @@ public sealed class LogOutcomeSource : IOutcomeSource
             return true;
         }
         foreach (var h in _hits.GroupOf(hit, _options)) _claimedDamageEvidence.Add(h);
-        double previous = hit.Time;
-        for (int k = 1; k <= evidence.FollowingHits; k++)
+        var previous = hit.Time;
+        for (var k = 1; k <= evidence.FollowingHits; k++)
         {
             var following = _hits.Peek(logId, previous + 0.75 * evidence.FollowingSpacingSeconds - evidence.FollowingSlackSeconds,
                 previous + 1.5 * evidence.FollowingSpacingSeconds + evidence.FollowingSlackSeconds, Free);
@@ -618,15 +618,15 @@ public sealed class HitLedger
         double tickFraction = 1.0)
     {
         List<LogDamage>? best = null;
-        double bestDistance = double.MaxValue;
+        var bestDistance = double.MaxValue;
         foreach (var group in Groups(logId, options))
         {
             var first = group[0];
             if (first.Time < scheduled - halfWindow) continue;
             if (first.Time > scheduled + halfWindow) break;
             if (_claimedGroups.Contains(first) || !group.All(h => FreeForTick(h, owner))) continue;
-            double distance = Math.Abs(first.Time - scheduled);
-            bool looksPartial = GroupRatio(group, options) < options.PartialTickRatio;
+            var distance = Math.Abs(first.Time - scheduled);
+            var looksPartial = GroupRatio(group, options) < options.PartialTickRatio;
             if (looksPartial != tickFraction < 1.0) distance += options.PartialMismatchPenaltySeconds;
             if (distance < bestDistance)
             {
@@ -643,7 +643,7 @@ public sealed class HitLedger
     public void ReleaseTick(PeriodicEffect owner, double time)
     {
         if (!_owned.TryGetValue(owner, out var list)) return;
-        int at = list.FindLastIndex(h => h.Time == time && !_matched.Contains(h));
+        var at = list.FindLastIndex(h => h.Time == time && !_matched.Contains(h));
         if (at < 0) return;
         _ownerOf.Remove(list[at]);
         list.RemoveAt(at);
@@ -716,15 +716,15 @@ public sealed class HitLedger
     public UnitRef? NextUnclaimedTarget(int logId, double engineTime, ReplayOptions options, UnitRef? avoid = null, UnitRef? prefer = null)
     {
         if (!_byAbility.TryGetValue(logId, out var list)) return null;
-        double expected = engineTime + (options.HitLateSecondsById.ContainsKey(logId) ? 0.0 : TypicalTravel(logId, options));
+        var expected = engineTime + (options.HitLateSecondsById.ContainsKey(logId) ? 0.0 : TypicalTravel(logId, options));
         LogDamage? best = null;
-        double bestScore = double.MaxValue;
+        var bestScore = double.MaxValue;
         foreach (var h in list)
         {
             if (h.Time < engineTime - options.HitEarlySeconds) continue;
             if (h.Time > engineTime + options.LateSecondsOf(logId)) break;
             if (_matched.Contains(h) || _targetChoices.Contains(h) || _dealt.Contains(h) || OwnedByOther(h, null)) continue;
-            double score = Math.Abs(h.Time - expected) + (avoid != null && h.Target == avoid ? options.AvoidedTargetPenaltySeconds : 0.0)
+            var score = Math.Abs(h.Time - expected) + (avoid != null && h.Target == avoid ? options.AvoidedTargetPenaltySeconds : 0.0)
                            - (prefer != null && h.Target == prefer ? options.SameTickSeconds : 0.0);
             if (score < bestScore)
             {
@@ -747,7 +747,7 @@ public sealed class HitLedger
         if (_byAbility.TryGetValue(logId, out var list))
         {
             List<LogDamage>? current = null;
-            bool single = options.SingleTargetHitIds.Contains(logId);
+            var single = options.SingleTargetHitIds.Contains(logId);
             foreach (var h in list)
             {
                 if (single)
@@ -779,15 +779,15 @@ public sealed class HitLedger
     public IReadOnlyList<UnitRef>? ClaimGroup(int logId, double engineTime, ReplayOptions options, double tickFraction = 1.0)
     {
         List<LogDamage>? best = null;
-        double bestDistance = double.MaxValue;
+        var bestDistance = double.MaxValue;
         foreach (var group in Groups(logId, options))
         {
             var first = group[0];
             if (first.Time < engineTime - options.HitEarlySeconds) continue;
             if (first.Time > engineTime + options.LateSecondsOf(logId)) break;
             if (_claimedGroups.Contains(first) || group.Any(h => OwnedByOther(h, null) || _dealt.Contains(h))) continue;
-            double distance = Math.Abs(first.Time - engineTime);
-            bool looksPartial = GroupRatio(group, options) < options.PartialTickRatio;
+            var distance = Math.Abs(first.Time - engineTime);
+            var looksPartial = GroupRatio(group, options) < options.PartialTickRatio;
             if (looksPartial != tickFraction < 1.0) distance += options.PartialMismatchPenaltySeconds;
             if (distance < bestDistance)
             {
@@ -868,7 +868,7 @@ public sealed record HitPair(
     {
         get
         {
-            double observed = Log?.UnblockedAmount ?? 0.0;
+            var observed = Log?.UnblockedAmount ?? 0.0;
             return observed < ExpectedLow ? observed - ExpectedLow : observed > ExpectedHigh ? observed - ExpectedHigh : 0.0;
         }
     }

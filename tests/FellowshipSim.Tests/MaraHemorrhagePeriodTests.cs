@@ -65,6 +65,6 @@ public class MaraHemorrhagePeriodTests
     private static void AssertGaps(List<double> ticks, double period)
     {
         Assert.True(ticks.Count >= 3, $"{ticks.Count} ticks");
-        for (int i = 1; i < ticks.Count; i++) Assert.Equal(period, ticks[i] - ticks[i - 1], 0.0011);
+        for (var i = 1; i < ticks.Count; i++) Assert.Equal(period, ticks[i] - ticks[i - 1], 0.0011);
     }
 }

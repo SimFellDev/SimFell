@@ -166,7 +166,7 @@ public class TariqResourceEconomy
         var f = StepFights.Tariq();
 
         f.Cast<FocusedWrath>();
-        double end = f.CompletedAt("Focused Wrath") + 15;
+        var end = f.CompletedAt("Focused Wrath") + 15;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.Stacks(FocusedWrath.Buff) > 0);
@@ -187,7 +187,7 @@ public class TariqResourceEconomy
         f.Cast<HammerStorm>();
         var rolls = procs.ChancesOf(Hero.SpiritRefundProc);
         check.Equal(2, rolls.Count, what: "rolls after Hammer Storm");
-        foreach (double chance in rolls) check.Equal(0.2 / 1.2, chance, what: "a Spirit Refund roll's chance");
+        foreach (var chance in rolls) check.Equal(0.2 / 1.2, chance, what: "a Spirit Refund roll's chance");
     }
 
     [Fact]

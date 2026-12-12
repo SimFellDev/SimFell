@@ -77,7 +77,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(node, ct) is not INamedTypeSymbol type) return null;
-        bool talent = false;
+        var talent = false;
         var members = new HashSet<string>(StringComparer.Ordinal) { type.Name };
         for (var t = type; t != null; t = t.BaseType)
         {
@@ -85,8 +85,8 @@ public sealed class TalentGenerator : IIncrementalGenerator
             foreach (var member in t.GetMembers()) members.Add(member.Name);
         }
         if (!talent) return null;
-        string ns = NamespaceOf(node)!;
-        string hero = ns.Substring(HeroesNamespace.Length).Split('.')[0];
+        var ns = NamespaceOf(node)!;
+        var hero = ns.Substring(HeroesNamespace.Length).Split('.')[0];
         return new Declared(ns, type.Name, hero, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. TuningNames.FieldsOf(type)]),
             node.Identifier.GetLocation());
     }
@@ -110,7 +110,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
-                string text = line.ToString();
+                var text = line.ToString();
                 if (!text.Contains("\"$type\":\"talent\"") && !text.Contains("\"$type\":\"talent-slot\"")) continue;
                 try
                 {
@@ -134,7 +134,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
         var records = new List<Record>();
         foreach (var talent in talents.OrderBy(t => t.Id))
         {
-            string name = (talent.Name ?? "").Trim();
+            var name = (talent.Name ?? "").Trim();
             var heroes = (slotHeroes.TryGetValue(talent.Id, out var slotted) ? slotted : [])
                 .Concat((talent.Origins ?? []).Where(o => o.Type == EntityType.Hero).Select(o => (o.Name ?? "").Trim()))
                 .Where(h => h.Length > 0).Distinct().ToList();
@@ -170,7 +170,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
     private static void AddNumber(List<Constant> fields, string name, string field, double? value)
     {
         if (value is not { } v) return;
-        bool whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
+        var whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
         fields.Add(new Constant("Talent" + name, whole ? "int" : "double",
             whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), field));
     }
@@ -184,8 +184,8 @@ public sealed class TalentGenerator : IIncrementalGenerator
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
-                string raw = element.GetRawText();
-                if (element.TryGetInt32(out int whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
+                var raw = element.GetRawText();
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
                 return ("double", Number(element.GetDouble()));
             case JsonValueKind.True:
             case JsonValueKind.False:
@@ -235,7 +235,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
                 .Append("#nullable enable\n")
                 .Append("namespace ").Append(d.Namespace).Append(";\n\n")
                 .Append("partial class ").Append(d.Name).Append("\n{\n");
-            bool first = true;
+            var first = true;
             var written = new HashSet<string>(StringComparer.Ordinal);
             foreach (var constant in constants)
             {
@@ -285,8 +285,8 @@ public sealed class TalentGenerator : IIncrementalGenerator
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
-        bool start = true;
-        foreach (char c in name)
+        var start = true;
+        foreach (var c in name)
         {
             if (char.IsLetterOrDigit(c))
             {

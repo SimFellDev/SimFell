@@ -34,7 +34,7 @@ public partial class FleetingHour : AeonaAbility
     {
         PayCosts(ctx);
         var applied = Owner.Auras.Apply(Buff, ctx.CurrentTime);
-        int cast = ++_cast;
+        var cast = ++_cast;
         WatchEnd(ctx, cast, applied.ExpiresAt);
         Cast?.Invoke(ctx);
     }

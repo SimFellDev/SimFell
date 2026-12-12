@@ -19,18 +19,18 @@ public class HelenaHitDiagnostics(ITestOutputHelper output)
         foreach (var (report, fight, player) in library.ListDownloadedFights())
         {
             if (!wanted.Contains($"{report}#{fight}")) continue;
-            byte[] raw = await library.GetRawFightBytesAsync(null, report, fight, player);
+            var raw = await library.GetRawFightBytesAsync(null, report, fight, player);
             foreach (var p in ReplayScriptBuilder.Players(raw).Where(p => p.Id == player && p.Hero == "Helena"))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, p.Id));
                 var result = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false }).Run();
-                double duration = script.DurationSeconds;
+                var duration = script.DurationSeconds;
                 foreach (var h in result.HitsTaken)
                 {
                     if (!h.Log.SumHolds || h.Log.Unmitigated <= 0 || h.Engine.Unmitigated <= 0) continue;
                     if (h.Engine.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry) continue;
-                    double logShare = h.LogAfterMitigation / h.Log.Unmitigated;
-                    double engineShare = (h.Engine.Amount + h.Engine.Absorbed) / h.Engine.Unmitigated;
+                    var logShare = h.LogAfterMitigation / h.Log.Unmitigated;
+                    var engineShare = (h.Engine.Amount + h.Engine.Absorbed) / h.Engine.Unmitigated;
                     if (logShare <= 0) continue;
                     var key = ($"{report}#{fight}", h.Log.AbilityId);
                     if (!rows.TryGetValue(key, out var l)) rows[key] = l = new();
@@ -48,7 +48,7 @@ public class HelenaHitDiagnostics(ITestOutputHelper output)
             sb.AppendLine($"{fightName}\t{id}\t{l[0].Name}\t{l.Count}\t{Median(r):F3}\t{Q(r, 0.1):F3}\t{Q(r, 0.9):F3}\t{Median(l.Where(x => x.T < 0.5).Select(x => x.Ratio)):F3}\t{Median(l.Where(x => x.T >= 0.5).Select(x => x.Ratio)):F3}\t" +
                           $"{Median(l.Where(x => !x.Block).Select(x => x.Ratio)):F3}\t{Median(l.Where(x => x.Block).Select(x => x.Ratio)):F3}\t{Median(l.Select(x => x.LogShare)):F4}\t{Median(l.Select(x => x.EngineShare)):F4}\t{l.Count(x => x.LogAbsorbed)}");
         }
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp14-helena", "hit-diagnostics.txt");
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp14-helena", "hit-diagnostics.txt");
         File.WriteAllText(path, sb.ToString());
         output.WriteLine(sb.ToString());
     }

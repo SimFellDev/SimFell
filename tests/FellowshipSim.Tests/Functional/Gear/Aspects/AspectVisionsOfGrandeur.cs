@@ -64,7 +64,7 @@ public class AspectVisionsOfGrandeur
         f.Cast(weapon);
         f.FillResources();
         f.Cast(ultimate);
-        double end = f.CompletedAt(weapon) + cooldown * (1 - share);
+        var end = f.CompletedAt(weapon) + cooldown * (1 - share);
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(weapon));

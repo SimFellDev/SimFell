@@ -20,7 +20,7 @@ public static class MauiProgram
         builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "settings.json"), optional: true);
         builder.Configuration.AddEnvironmentVariables();
 
-        string dataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FellowshipSim");
+        var dataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FellowshipSim");
         builder.Services.AddSimFellUI(dataDirectory).AddSimFellDesktopShell();
         builder.Services.AddSingleton<IDataFolder>(new DesktopDataFolder(dataDirectory));
         builder.Services.AddSingleton<ISignInLauncher>(new LoopbackSignInLauncher(url => Launcher.Default.OpenAsync(new Uri(url))));

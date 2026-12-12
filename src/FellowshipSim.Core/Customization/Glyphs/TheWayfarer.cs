@@ -36,7 +36,7 @@ public partial class TheWayfarer : Glyph
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (ability.Category != AbilityCategory.Core) return;
-            double reduction = Math.Clamp(ability.Cooldown.TotalSeconds * ReductionPerCooldownSecond, MinReductionSeconds, MaxReductionSeconds);
+            var reduction = Math.Clamp(ability.Cooldown.TotalSeconds * ReductionPerCooldownSecond, MinReductionSeconds, MaxReductionSeconds);
             if (hero.Auras.Get(OnCooldown, now) is not { } cooldown || cooldown.ExpiresAt == SimTime.Infinite) return;
             if (cooldown.ExpiresAt - SimTime.FromSeconds(reduction) <= now) hero.Auras.Remove(OnCooldown, now);
             else hero.Auras.Extend(OnCooldown, SimTime.FromSeconds(-reduction));

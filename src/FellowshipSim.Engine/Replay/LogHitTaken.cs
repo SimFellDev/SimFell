@@ -38,8 +38,8 @@ public class LogHitTaken
 
     public double? ResourceShare(int logType)
     {
-        double? at = ResourceSharesAt != null && ResourceSharesAt.TryGetValue(logType, out double a) ? a : null;
-        double? before = ResourceSharesBefore != null && ResourceSharesBefore.TryGetValue(logType, out double b) ? b : null;
+        double? at = ResourceSharesAt != null && ResourceSharesAt.TryGetValue(logType, out var a) ? a : null;
+        double? before = ResourceSharesBefore != null && ResourceSharesBefore.TryGetValue(logType, out var b) ? b : null;
         return at is { } x && before is { } y ? Math.Max(x, y) : at ?? before;
     }
 

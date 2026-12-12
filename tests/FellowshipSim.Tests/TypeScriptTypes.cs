@@ -23,7 +23,7 @@ internal static class TypeScriptTypes
             foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 if (property.GetCustomAttribute<JsonIgnoreAttribute>() != null) continue;
-                bool optional = Nullability.Create(property).ReadState == NullabilityState.Nullable;
+                var optional = Nullability.Create(property).ReadState == NullabilityState.Nullable;
                 text.Append("  ").Append(JsonNamingPolicy.CamelCase.ConvertName(property.Name)).Append(optional ? "?: " : ": ")
                     .Append(NameOf(property.PropertyType, waiting)).Append('\n');
             }

@@ -22,7 +22,7 @@ public class ActionListEditorTests
         var editor = Loaded(new("frost_bolt"), new("ice_comet", "worb >= 3"), new("frost_bolt", Comment: "filler"));
         var before = editor.Lists[0].Actions;
         editor.Toggle(before[2].Key);
-        int changes = 0;
+        var changes = 0;
         editor.Changed += () => changes++;
 
         editor.Replace([new("frost_bolt"), new("ice_comet", "worb >= 4"), new("frost_bolt", Comment: "filler")]);
@@ -44,11 +44,11 @@ public class ActionListEditorTests
     public void A_new_action_is_open_and_its_removal_closes_it()
     {
         var editor = Loaded();
-        int changes = 0;
+        var changes = 0;
         editor.Changed += () => changes++;
 
         editor.AddAction(_v.DefaultList);
-        int key = editor.Lists[0].Actions.Single().Key;
+        var key = editor.Lists[0].Actions.Single().Key;
         Assert.Contains(key, editor.Open);
 
         editor.RemoveAction(_v.DefaultList, 0);

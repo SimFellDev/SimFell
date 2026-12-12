@@ -10,7 +10,7 @@ public sealed class DungeonStore(IBlobStore store)
 
     public async Task<IReadOnlyList<DungeonEntry>> ListAsync(Visitor visitor, CancellationToken ct = default)
     {
-        string prefix = visitor.Key("dungeons");
+        var prefix = visitor.Key("dungeons");
         var own = (await store.ListAsync(prefix, ct))
             .Where(key => key.EndsWith(Extension, StringComparison.Ordinal) && key.LastIndexOf('/') == prefix.Length)
             .Select(key => new DungeonEntry(key[(prefix.Length + 1)..^Extension.Length]))

@@ -18,7 +18,7 @@ public class RubyLiveStaminaTests
 
         AnomalousOrbs.SetResidue(hero, GemColor.Ruby, 3, ctx.CurrentTime);
         Assert.Equal(1440, hero.Gems.Single(g => g.Color == GemColor.Ruby).Power, 6);
-        double factor = 1.09 * (stamina + 18) / stamina;
+        var factor = 1.09 * (stamina + 18) / stamina;
         Assert.Equal(baseHealth + (before - baseHealth) * factor, ctx.HeroMember.Health.Max, 6);
 
         AnomalousOrbs.SetResidue(hero, GemColor.Ruby, 0, ctx.CurrentTime);

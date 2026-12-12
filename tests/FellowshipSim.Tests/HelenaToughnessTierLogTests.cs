@@ -17,7 +17,7 @@ public class HelenaToughnessTierLogTests(ITestOutputHelper output)
         var same = new List<double>();
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals("Helena", StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -30,7 +30,7 @@ public class HelenaToughnessTierLogTests(ITestOutputHelper output)
                     if (!log.SumHolds || log.Overkill > 0 || pair.LogAfterMitigation < 20 || pair.EngineAfterMitigation <= 0) continue;
                     if (pair.Engine.Outcome != IncomingOutcomes.FromHitType(log.HitType)) continue;
                     if (log.ResourceSharesAt?.GetValueOrDefault(3) is not { } at || log.ResourceSharesBefore?.GetValueOrDefault(3) is not { } before) continue;
-                    double ratio = pair.EngineAfterMitigation / pair.LogAfterMitigation;
+                    var ratio = pair.EngineAfterMitigation / pair.LogAfterMitigation;
                     int tierAt = Helena.ToughnessTier(at), tierBefore = Helena.ToughnessTier(before);
                     (tierAt > tierBefore ? atHigher : tierBefore > tierAt ? beforeHigher : same).Add(ratio);
                 }

@@ -16,7 +16,7 @@ public partial class RubyStorm : Aspect
         {
             if (target == null || !ability.TargetedOffensive || hero.SimContext is not { } ctx || !rppm.Roll(hero, ctx)) return;
             var enemies = ctx.Outcomes.SelectTargets(storm.DamageLogId, ctx.ActiveEnemies, ctx);
-            for (int i = 0; i < enemies.Count; i++) storm.DealDamage(ctx, enemies[i]);
+            for (var i = 0; i < enemies.Count; i++) storm.DealDamage(ctx, enemies[i]);
         };
     }
 

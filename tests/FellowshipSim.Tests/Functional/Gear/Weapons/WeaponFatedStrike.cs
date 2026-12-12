@@ -31,11 +31,11 @@ public class WeaponFatedStrike
         f.Cast<FatedStrike>();
 
         var hits = f.FirstHitOnEachEnemy("Fated Strike");
-        int nearby = enemies - 1;
+        var nearby = enemies - 1;
 
         using var check = new Checks(f);
         check.Equal(enemies, hits.Count);
-        foreach (double cleave in hits.Skip(1))
+        foreach (var cleave in hits.Skip(1))
         {
             check.Ratio(2.874 / 7.39 * Math.Min(1, Math.Sqrt(3.0 / nearby)), cleave / hits[0]);
         }
@@ -50,7 +50,7 @@ public class WeaponFatedStrike
         var f = StepFights.Of(hero, weaponAbilityId: FatedStrike.AbilityId);
 
         f.Cast<FatedStrike>();
-        double start = f.CompletedAt("Fated Strike");
+        var start = f.CompletedAt("Fated Strike");
 
         f.WaitUntil(start + 6 - 0.1);
         Assert.True(f.Has(FatedStrike.GloriousPurpose));
@@ -68,10 +68,10 @@ public class WeaponFatedStrike
         f.FillResources();
 
         f.Cast<FatedStrike>();
-        double purposeEnd = f.CompletedAt("Fated Strike") + 6;
+        var purposeEnd = f.CompletedAt("Fated Strike") + 6;
         f.Cast(major);
-        double start = f.CompletedAt(major);
-        double end = purposeEnd + cooldown - 3 * (purposeEnd - start);
+        var start = f.CompletedAt(major);
+        var end = purposeEnd + cooldown - 3 * (purposeEnd - start);
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(major));

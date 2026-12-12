@@ -8,7 +8,7 @@ public partial class Synchronicity : Talent
     public override void Bind(Hero hero)
     {
         var aeona = (Aeona)hero;
-        double threshold = Constants.Threshold * Aeona.Chrona.Max;
+        var threshold = Constants.Threshold * Aeona.Chrona.Max;
         aeona.AbilityDamageMultipliers.Add((ability, _) =>
             ability is Abilities.AeonaAbility { IsChronaSpender: false } && aeona.ChronaHeld > threshold ? Constants.DamageMultiplier : 1.0);
         aeona.ChronaGainMultipliers.Add(_ => aeona.ChronaHeld < threshold ? Constants.ResourceMultiplier : 1.0);

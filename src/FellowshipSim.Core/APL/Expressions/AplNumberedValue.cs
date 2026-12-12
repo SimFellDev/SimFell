@@ -17,16 +17,16 @@ public sealed record AplNumberedValue(string Prefix, string Suffix, int Example,
         if (path.Length <= Prefix.Length + Suffix.Length || !path.StartsWith(Prefix, StringComparison.Ordinal)
             || !path.EndsWith(Suffix, StringComparison.Ordinal)) return null;
         var digits = path.AsSpan(Prefix.Length, path.Length - Prefix.Length - Suffix.Length);
-        foreach (char c in digits)
+        foreach (var c in digits)
         {
             if (!char.IsAsciiDigit(c)) return null;
         }
-        return int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= 1 ? n : null;
+        return int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= 1 ? n : null;
     }
 
     public AplDoc DocOf(int n)
     {
-        string text = n.ToString(CultureInfo.InvariantCulture);
+        var text = n.ToString(CultureInfo.InvariantCulture);
         return new AplDoc(Doc.Label.Replace(Number, text), Doc.Description.Replace(Number, text));
     }
 }

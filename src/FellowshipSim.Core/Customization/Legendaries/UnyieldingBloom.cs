@@ -15,11 +15,11 @@ public partial class UnyieldingBloom : Legendary
         {
             if (done.Overheal <= 0) return;
             var now = ctx.CurrentTime;
-            double left = 0;
+            var left = 0.0;
             foreach (var absorb in member.Absorbs)
                 if (absorb.EffectId == AbsorbEffectId && ReferenceEquals(absorb.Caster, hero) && absorb.IsActive(now)) left += absorb.Amount;
-            double cap = Constants.MaxAbsorbMainStatFraction * hero.PrimaryAttribute(now) * (1.0 + hero.Expertise(now));
-            double amount = Math.Clamp(left + done.Overheal * Constants.OverhealScaler, 0.0, cap) * ExpertiseFactor(hero, now);
+            var cap = Constants.MaxAbsorbMainStatFraction * hero.PrimaryAttribute(now) * (1.0 + hero.Expertise(now));
+            var amount = Math.Clamp(left + done.Overheal * Constants.OverhealScaler, 0.0, cap) * ExpertiseFactor(hero, now);
             ctx.ApplyAbsorb(member, hero, AbsorbEffectId, amount, Constants.AbsorbBuffDuration, Constants.DamageScaler, sylvie.HeartBloom);
         };
     }

@@ -25,7 +25,7 @@ public class BuildOnlyHeroTests
     public void Every_Hero_Of_The_Game_Has_A_Tree_And_Main_Stat()
     {
         Assert.Equal(12, BuildHeroes.Names.Count);
-        foreach (string hero in BuildHeroes.Names)
+        foreach (var hero in BuildHeroes.Names)
         {
             Assert.Equal(18, BuildHeroes.Create(hero).TalentTreeSlots.Count);
             Assert.Equal(18, BuildCatalog.For(hero).Talents.Count);
@@ -66,7 +66,7 @@ public class BuildOnlyHeroTests
     [Fact]
     public void Its_Build_Survives_A_Profile_And_A_Share_Link()
     {
-        string profile = new SimcProfile(Sylvie(), "").Format();
+        var profile = new SimcProfile(Sylvie(), "").Format();
         Assert.Contains("sylvie=\"Flutter\"", profile);
         Assert.Contains("talents=nettle_to_the_petal/bloomin_boomshrooms", profile);
 
@@ -85,7 +85,7 @@ public class BuildOnlyHeroTests
     [Fact]
     public void Every_Hero_Has_Its_Four_Weapons()
     {
-        foreach (string hero in BuildHeroes.Names)
+        foreach (var hero in BuildHeroes.Names)
         {
             var expected = GameIcons.WeaponHeroes.Where(w => w.Value.Contains(hero)).Select(w => w.Key).Order();
             var weapons = BuildCatalog.For(hero).Weapons;
@@ -101,7 +101,7 @@ public class BuildOnlyHeroTests
     {
         var build = new CharacterBuild { Hero = "Tariq", Name = "Quake", PrimaryStat = 161, WeaponAbilityId = 1559 };
 
-        string profile = new SimcProfile(build, "").Format();
+        var profile = new SimcProfile(build, "").Format();
         Assert.Contains("weapon=earthbreaker", profile);
         Assert.Equal(1559, SimcProfile.Parse(profile).Build.WeaponAbilityId);
         Assert.Equal(1559, BuildShareLink.TryRead(BuildShareLink.Create(Site, build))!.WeaponAbilityId);

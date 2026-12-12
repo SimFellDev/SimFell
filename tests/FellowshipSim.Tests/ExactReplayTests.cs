@@ -36,7 +36,7 @@ public class ExactReplayTests
     private static (List<ReplayCommand> Commands, int DamageId, double Completed) FrostBoltCast(ReplayScript probe)
     {
         var bolt = ReplayDriver.CreateHero(probe).GetAbility(FrostBolt.AbilityName)!;
-        double completed = 1.0 + bolt.GetAdjustedCastTime().TotalSeconds;
+        var completed = 1.0 + bolt.GetAdjustedCastTime().TotalSeconds;
         return ([
             new ReplayCommand { Time = 1.0, Kind = CommandKind.BeginCast, AbilityId = bolt.Id, AbilityName = bolt.Name, Target = Dummy },
             new ReplayCommand { Time = completed, Kind = CommandKind.CompleteCast, AbilityId = bolt.Id, AbilityName = bolt.Name, Target = Dummy },
@@ -177,7 +177,7 @@ public class ExactReplayTests
     public void A_Hasted_Tick_Fires_At_Its_Reserved_Log_Tick()
     {
         var probe = new TickFight();
-        double period = 1.0 / (1.0 + probe.Hero.GetHaste(SimTime.Zero));
+        var period = 1.0 / (1.0 + probe.Hero.GetHaste(SimTime.Zero));
         var log = new List<double>();
         for (double t = 0; ;)
         {
@@ -200,7 +200,7 @@ public class ExactReplayTests
     public void A_Damage_Over_Time_Tick_Fires_At_Its_Reserved_Log_Tick()
     {
         var probe = new TickFight();
-        double period = 1.0 / (1.0 + probe.Hero.GetHaste(SimTime.Zero));
+        var period = 1.0 / (1.0 + probe.Hero.GetHaste(SimTime.Zero));
         var log = new List<double>();
         for (double t = 0; ;)
         {
@@ -223,12 +223,12 @@ public class ExactReplayTests
     public void A_Partial_Pulse_Fires_At_Its_Log_Tick_On_The_Logged_Enemies()
     {
         var probe = new TickFight();
-        double period = 1.0 / (1.0 + probe.Hero.GetHaste(SimTime.Zero));
+        var period = 1.0 / (1.0 + probe.Hero.GetHaste(SimTime.Zero));
         var second = new UnitRef(101, 1);
-        double first = SimTime.FromSeconds(period).TotalSeconds;
-        double secondPulse = (SimTime.FromSeconds(first) + SimTime.FromSeconds(period)).TotalSeconds;
-        double duration = 2.7 * period;
-        double partialAt = (SimTime.FromSeconds(duration) + SimTime.FromSeconds(AuraContainer.ExpiryLagSeconds)).TotalSeconds + 0.010;
+        var first = SimTime.FromSeconds(period).TotalSeconds;
+        var secondPulse = (SimTime.FromSeconds(first) + SimTime.FromSeconds(period)).TotalSeconds;
+        var duration = 2.7 * period;
+        var partialAt = (SimTime.FromSeconds(duration) + SimTime.FromSeconds(AuraContainer.ExpiryLagSeconds)).TotalSeconds + 0.010;
         LogDamage On(UnitRef target, double t, double amount) =>
             new() { Time = t, AbilityId = TickId, AbilityName = "Test Pulse", Target = target, Amount = amount };
         var fight = new TickFight([On(Dummy, first, 100), On(second, first, 100), On(Dummy, secondPulse, 100), On(second, secondPulse, 100),

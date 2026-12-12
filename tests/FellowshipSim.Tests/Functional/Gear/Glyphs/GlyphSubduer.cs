@@ -29,8 +29,8 @@ public class GlyphSubduer
     [InlineData("Tariq", "Heavy Strike", 4, 0.20)]
     public void The_Subduer_Deals_More_Damage_To_An_Enemy_At_30_Percent_Health(string hero, string ability, int rank, double bonus)
     {
-        double plainHit = FirstHit(hero, ability, ability, rank: 0, health: 0.30);
-        double subduerHit = FirstHit(hero, ability, ability, rank, health: 0.30);
+        var plainHit = FirstHit(hero, ability, ability, rank: 0, health: 0.30);
+        var subduerHit = FirstHit(hero, ability, ability, rank, health: 0.30);
 
         AssertRatio(1 + bonus, subduerHit / plainHit);
     }
@@ -50,8 +50,8 @@ public class GlyphSubduer
             return f.Damage("Frost Bolt")[0].Value;
         }
 
-        double plainHit = BoltHit(rank: 0);
-        double subduerHit = BoltHit(rank: 4);
+        var plainHit = BoltHit(rank: 0);
+        var subduerHit = BoltHit(rank: 4);
 
         AssertRatio(ratio, subduerHit / plainHit);
     }
@@ -65,8 +65,8 @@ public class GlyphSubduer
     [InlineData("Mara", "Hemorrhaging Strike", "Hemorrhage")]
     public void The_Subduer_Raises_All_Your_Damage_To_A_Low_Health_Enemy(string hero, string ability, string hit)
     {
-        double plainHit = FirstHit(hero, ability, hit, rank: 0, health: 0.30);
-        double subduerHit = FirstHit(hero, ability, hit, rank: 4, health: 0.30);
+        var plainHit = FirstHit(hero, ability, hit, rank: 0, health: 0.30);
+        var subduerHit = FirstHit(hero, ability, hit, rank: 4, health: 0.30);
 
         AssertRatio(1.2, subduerHit / plainHit);
     }

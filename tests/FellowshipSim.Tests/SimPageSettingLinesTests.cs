@@ -24,7 +24,7 @@ public class SimPageSettingLinesTests
     public void A_Party_Of_No_Line_Is_Written_As_The_Standard_Partys_Lines_And_Reads_Back_As_Them()
     {
         var state = Page("Vigour");
-        string text = state.LinesOf(SimPageState.PartyKeys);
+        var text = state.LinesOf(SimPageState.PartyKeys);
 
         Assert.Equal(SimProfile.FormatParty(StandardParty.For(Role.Healer, "Vigour")).TrimEnd('\n'), text);
         state.UseLines(text, SimPageState.PartyKeys);
@@ -67,7 +67,7 @@ public class SimPageSettingLinesTests
         var dungeon = state.Dungeon;
         var pattern = state.Pattern;
         var mode = state.Mode;
-        string text = state.SimProfileText(state.Build, "") + "dungeon=Imported\ntime_limit=600\npull.1=/duration=40\npull.1+=/count=2,name=Imp,hit_points=5000\n"
+        var text = state.SimProfileText(state.Build, "") + "dungeon=Imported\ntime_limit=600\npull.1=/duration=40\npull.1+=/count=2,name=Imp,hit_points=5000\n"
             + "party_member=Gwen,hero=Helena,stamina=1200\nparty_member=Ada,hero=Ardeos\n" + Swing + "\n";
 
         var status = state.UseImportedParty(new ImportedProfile(text, null, true));
@@ -120,7 +120,7 @@ public class SimPageSettingLinesTests
     [Fact]
     public void A_Party_Line_Completes_Its_Keys_And_Hero_Names()
     {
-        string text = "party_member=Tank\nhero=";
+        var text = "party_member=Tank\nhero=";
         var list = SimcLanguage.CompleteLines(text, text.Length, always: true, SimPageState.PartyKeys)!;
 
         Assert.Contains(list.Items, i => i.Text == "Helena");

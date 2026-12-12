@@ -41,12 +41,12 @@ public class WeaponIciclesOfAnzhyr
             return f.FirstHitOnEachEnemy("Icicles of An'zhyr");
         }
 
-        double aloneWave = FirstWaveOnEachEnemy(1).Single();
+        var aloneWave = FirstWaveOnEachEnemy(1).Single();
         var crowdWaves = FirstWaveOnEachEnemy(enemies);
 
         using var check = new Checks();
         check.Equal(enemies, crowdWaves.Count);
-        foreach (double wave in crowdWaves) check.Ratio(Math.Min(1, Math.Sqrt(15.0 / enemies)), wave / aloneWave);
+        foreach (var wave in crowdWaves) check.Ratio(Math.Min(1, Math.Sqrt(15.0 / enemies)), wave / aloneWave);
     }
 
     [Theory]
@@ -58,7 +58,7 @@ public class WeaponIciclesOfAnzhyr
         var f = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId);
 
         f.Cast<IciclesOfAnzhyr>();
-        double finalWave = f.CompletedAt("Icicles of An'zhyr") + 2.27;
+        var finalWave = f.CompletedAt("Icicles of An'zhyr") + 2.27;
 
         using var check = new Checks(f);
         f.WaitUntil(finalWave - 0.1);
@@ -85,12 +85,12 @@ public class WeaponIciclesOfAnzhyr
 
         var waves = f.Damage<IciclesOfAnzhyr>();
         var ticks = f.Damage("Curse of An'zhyr");
-        double finalWave = waves[^1].Time.TotalSeconds;
-        double period = 3.0 / (1 + haste);
+        var finalWave = waves[^1].Time.TotalSeconds;
+        var period = 3.0 / (1 + haste);
 
         using var check = new Checks(f);
         check.Equal(FullTicks(f.Seconds() - finalWave, period), ticks.Count);
-        for (int i = 0; i < ticks.Count; i++)
+        for (var i = 0; i < ticks.Count; i++)
         {
             check.Seconds(finalWave + (i + 1) * period, ticks[i].Time.TotalSeconds, what: $"tick {i + 1}");
             check.Ratio(0.384 / 1.44, ticks[i].Value / waves[0].Value, what: $"tick {i + 1}");

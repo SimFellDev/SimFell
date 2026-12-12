@@ -95,9 +95,9 @@ public class ElarionCastTimes
         f.Apply(ResurgentWinds.Buff);
 
         f.Cast<HighwindArrow>();
-        double instantArrowEnd = f.Seconds();
+        var instantArrowEnd = f.Seconds();
         f.Cast<HighwindArrow>();
-        double castArrowEnd = f.Seconds();
+        var castArrowEnd = f.Seconds();
 
         using var check = new Checks(f);
         check.Seconds(1.5 / (1 + haste), instantArrowEnd);

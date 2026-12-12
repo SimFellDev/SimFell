@@ -22,7 +22,7 @@ public partial class PowerStrike : HelenaAbility
         TriggerCooldown(ctx);
         if (target is { IsSleeping: false })
         {
-            double multiplier = 1.0;
+            var multiplier = 1.0;
             foreach (var bonus in TargetMultipliers) multiplier *= bonus(ctx, target);
             DealDamage(ctx, target, damageMultiplier: multiplier);
         }

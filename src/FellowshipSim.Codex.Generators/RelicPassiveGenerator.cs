@@ -84,7 +84,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(node, ct) is not INamedTypeSymbol type) return null;
-        bool relicPassive = false;
+        var relicPassive = false;
         var members = new HashSet<string>(StringComparer.Ordinal) { type.Name };
         for (var t = type; t != null; t = t.BaseType)
         {
@@ -116,9 +116,9 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
-                string text = line.ToString();
-                bool passive = text.Contains("\"$type\":\"relic-passive\"");
-                bool item = text.Contains("\"$type\":\"item\"");
+                var text = line.ToString();
+                var passive = text.Contains("\"$type\":\"relic-passive\"");
+                var item = text.Contains("\"$type\":\"item\"");
                 if (!passive && !item) continue;
                 EntityDocument? document;
                 try
@@ -148,7 +148,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         var records = new List<Record>();
         foreach (var p in passives.OrderBy(p => p.Id))
         {
-            string name = p.Name!.Trim();
+            var name = p.Name!.Trim();
             var granting = items.Where(i => i.PassiveId == p.Id).Select(i => i.Item).Distinct().OrderBy(i => i.Id).ToList();
             var fields = FieldsOf(p);
             var keys = FieldTuning.KeysOf(p, fields.Select(f => f.Field).OfType<string>(), p);
@@ -184,7 +184,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
     private static void AddNumber(List<Constant> fields, string name, double? value, string? field = null)
     {
         if (value is not { } v) return;
-        bool whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
+        var whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
         fields.Add(new Constant(name, whole ? "int" : "double", whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), field));
     }
 
@@ -197,8 +197,8 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
-                string raw = element.GetRawText();
-                if (element.TryGetInt32(out int whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
+                var raw = element.GetRawText();
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
                 return ("double", Number(element.GetDouble()));
             case JsonValueKind.True:
             case JsonValueKind.False:
@@ -215,13 +215,13 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         var constants = new List<Constant>();
         foreach (var bySlot in record.Items.GroupBy(i => i.Slot))
         {
-            string prefix = PascalCase(bySlot.Key) + "Item";
+            var prefix = PascalCase(bySlot.Key) + "Item";
             var ids = bySlot.Select(i => i.Id).Distinct().ToList();
             var names = bySlot.Select(i => i.Name).Distinct().ToList();
             var icons = bySlot.Select(i => i.Icon).Distinct().ToList();
             if (ids.Count != 1 || names.Count != 1 || icons.Count != 1)
             {
-                string all = string.Join(", ", bySlot.Select(i => $"item {i.Id} ({i.Name})"));
+                var all = string.Join(", ", bySlot.Select(i => $"item {i.Id} ({i.Name})"));
                 shared.Add((prefix + "Id", all));
                 shared.Add((prefix + "Name", all));
                 shared.Add((prefix + "Icon", all));
@@ -282,7 +282,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
                 .Append("#nullable enable\n")
                 .Append("namespace ").Append(d.Namespace).Append(";\n\n")
                 .Append("partial class ").Append(d.Name).Append("\n{\n");
-            bool first = true;
+            var first = true;
             foreach (var constant in all)
             {
                 if (members.Contains(constant.Name))
@@ -336,8 +336,8 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
-        bool start = true;
-        foreach (char c in name)
+        var start = true;
+        foreach (var c in name)
         {
             if (char.IsLetterOrDigit(c))
             {

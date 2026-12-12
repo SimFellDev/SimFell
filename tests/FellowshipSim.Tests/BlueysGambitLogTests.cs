@@ -16,10 +16,10 @@ public class BlueysGambitLogTests(ITestOutputHelper output)
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         var withTalent = new List<double>();
         var without = new List<double>();
-        int protectId = LogIds.Effect(FluttercallProtect.ProtectEffectId);
+        var protectId = LogIds.Effect(FluttercallProtect.ProtectEffectId);
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals("Helena", StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -27,17 +27,17 @@ public class BlueysGambitLogTests(ITestOutputHelper output)
                 var spans = new List<(double From, double To, int Giver)>();
                 using (var doc = JsonDocument.Parse(raw))
                 {
-                    double f0 = doc.RootElement.GetProperty("fight").GetProperty("startTime").GetDouble();
+                    var f0 = doc.RootElement.GetProperty("fight").GetProperty("startTime").GetDouble();
                     var open = new Dictionary<int, double>();
                     foreach (var e in doc.RootElement.GetProperty("events").EnumerateArray())
                     {
                         if (!e.TryGetProperty("targetID", out var t) || t.GetInt32() != playerId) continue;
                         if (!e.TryGetProperty("abilityGameID", out var a) || a.ValueKind != JsonValueKind.Number || (int)a.GetDouble() != protectId) continue;
-                        string type = e.GetProperty("type").GetString() ?? "";
-                        int giver = e.GetProperty("sourceID").GetInt32();
-                        double time = (e.GetProperty("timestamp").GetDouble() - f0) / 1000.0;
+                        var type = e.GetProperty("type").GetString() ?? "";
+                        var giver = e.GetProperty("sourceID").GetInt32();
+                        var time = (e.GetProperty("timestamp").GetDouble() - f0) / 1000.0;
                         if (type == "applybuff") open[giver] = time;
-                        else if (type == "removebuff" && open.Remove(giver, out double from)) spans.Add((from, time, giver));
+                        else if (type == "removebuff" && open.Remove(giver, out var from)) spans.Add((from, time, giver));
                     }
                     foreach (var (giver, from) in open) spans.Add((from, double.PositiveInfinity, giver));
                 }
@@ -51,7 +51,7 @@ public class BlueysGambitLogTests(ITestOutputHelper output)
                     if (pair.Engine.Outcome != IncomingOutcomes.FromHitType(log.HitType)) continue;
                     var span = spans.FirstOrDefault(s => log.Time > s.From && log.Time < s.To);
                     if (span.Giver == 0) continue;
-                    bool talent = script.Players.TryGetValue(span.Giver.ToString(), out var giver) && giver.Talents.Contains(BlueysGambit.TalentId);
+                    var talent = script.Players.TryGetValue(span.Giver.ToString(), out var giver) && giver.Talents.Contains(BlueysGambit.TalentId);
                     (talent ? withTalent : without).Add(pair.EngineAfterMitigation / pair.LogAfterMitigation);
                 }
             }

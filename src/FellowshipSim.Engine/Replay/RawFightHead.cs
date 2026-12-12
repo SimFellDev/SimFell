@@ -17,7 +17,7 @@ internal sealed class RawFightHead
         var head = new RawFightHead();
         var reader = new Utf8JsonReader(rawFight);
         if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) throw new ArgumentException("The raw fight is empty.");
-        int seen = 0;
+        var seen = 0;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
             if (reader.ValueTextEquals("events"u8))
@@ -28,7 +28,7 @@ internal sealed class RawFightHead
                 reader.Skip();
                 continue;
             }
-            int i = Names.Length - 1;
+            var i = Names.Length - 1;
             while (i >= 0 && !reader.ValueTextEquals(Names[i])) i--;
             reader.Read();
             if (i < 0)

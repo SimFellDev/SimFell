@@ -24,11 +24,11 @@ public partial class Pyromania : ArdeosAbility
         _others.Clear();
         foreach (var enemy in ctx.ActiveEnemiesExcept(target))
         {
-            int at = _others.Count;
+            var at = _others.Count;
             while (at > 0 && Before(dots, enemy, _others[at - 1])) at--;
             _others.Insert(at, enemy);
         }
-        int chosen = 0;
+        var chosen = 0;
         foreach (var enemy in _others)
         {
             if (chosen == Constants.MaxNumSpreads) break;

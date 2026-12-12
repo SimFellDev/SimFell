@@ -69,7 +69,7 @@ public sealed partial class Elarion : Hero
         var target = CurrentTarget is { IsSleeping: false } current ? current : ctx.ActiveEnemies.FirstOrDefault();
         if (target == null) return;
         LunarlightMark.Mark(ctx, target, RefundMarkStacks);
-        int chosen = 0;
+        var chosen = 0;
         foreach (var enemy in ctx.ActiveEnemiesExcept(target))
         {
             if (chosen == RefundNearbyEnemies) break;
@@ -91,7 +91,7 @@ public sealed partial class Elarion : Hero
             if (now == _focusRegeneratedAt) _focusRate = FocusRate(now);
             return;
         }
-        double seconds = (now - _focusRegeneratedAt).TotalSeconds;
+        var seconds = (now - _focusRegeneratedAt).TotalSeconds;
         _focusRegeneratedAt = now;
         var state = Resources.Get(Focus);
         state.Current = Math.Min(state.Max, state.Current + _focusRate * seconds);
@@ -106,7 +106,7 @@ public sealed partial class Elarion : Hero
 
     public double FocusCostMultiplier(SimTime now)
     {
-        double multiplier = 1.0;
+        var multiplier = 1.0;
         foreach (var m in FocusCostMultipliers) multiplier *= m(now);
         return multiplier;
     }

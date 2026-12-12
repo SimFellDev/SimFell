@@ -59,7 +59,7 @@ public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
         var (download, _) = await Download(Fight, pageSize: 10000);
         var expected = JsonDocument.Parse(Fight).RootElement;
 
-        foreach (string name in new[] { "report_code", "report_start_time", "fight", "master_data", "playerDetails", "character" })
+        foreach (var name in new[] { "report_code", "report_start_time", "fight", "master_data", "playerDetails", "character" })
         {
             Assert.Equal(JsonSerializer.Serialize(expected.GetProperty(name)), JsonSerializer.Serialize(download.GetProperty(name)));
         }
@@ -83,14 +83,14 @@ public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
     [Fact]
     public async Task A_Party_Download_Equals_The_Whole_Fight_File_It_Reads_Event_For_Event()
     {
-        string? path = WholeFightFiles.All().OrderBy(p => new FileInfo(p).Length).FirstOrDefault();
+        var path = WholeFightFiles.All().OrderBy(p => new FileInfo(p).Length).FirstOrDefault();
         if (path == null)
         {
             output.WriteLine("No whole-fight files in data/fights.");
             return;
         }
-        byte[] file = await File.ReadAllBytesAsync(path);
-        foreach (int pageSize in new[] { 777, 10000 })
+        var file = await File.ReadAllBytesAsync(path);
+        foreach (var pageSize in new[] { 777, 10000 })
         {
             var again = new MemoryStream();
             await new FellowshipLogsClient(new HttpClient(new FellowshipLogsFromFight(file, pageSize)), "id", "secret")
@@ -111,13 +111,13 @@ public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
     [Fact]
     public async Task A_Party_Download_Is_A_Fight_Of_Its_Own_In_The_Replay_Library()
     {
-        string data = Path.Combine(Path.GetTempPath(), "simfell-party-" + Guid.NewGuid().ToString("N"));
+        var data = Path.Combine(Path.GetTempPath(), "simfell-party-" + Guid.NewGuid().ToString("N"));
         try
         {
             var library = new ReplayLibrary(data);
             var client = new FellowshipLogsClient(new HttpClient(new FellowshipLogsFromFight(Encoding.UTF8.GetBytes(Fight))), "id", "secret");
 
-            string path = await library.GetPartyFightFileAsync(client, "rf7qpV3tATCx86hN", 6);
+            var path = await library.GetPartyFightFileAsync(client, "rf7qpV3tATCx86hN", 6);
 
             Assert.Equal("rf7qpV3tATCx86hN_fight6.raw.json", Path.GetFileName(path));
             Assert.True(library.HasPartyFight("rf7qpV3tATCx86hN", 6));

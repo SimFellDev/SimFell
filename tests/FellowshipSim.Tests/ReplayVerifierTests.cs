@@ -156,7 +156,7 @@ public class ReplayVerifierTests
         _verifier.CheckCastTime(_ctx, Bolt, 2.0, logged);
         var issue = Only(IssueCategory.Casts);
         if (!flagged) { Assert.Null(issue); return; }
-        double bound = logged < 1.9 ? 1.9 : 2.1;
+        var bound = logged < 1.9 ? 1.9 : 2.1;
         AssertIssue(issue, 1.9, 2.1, logged, logged - bound, (logged - bound) / bound);
         Assert.NotNull(issue!.State!.Cast);
     }
@@ -171,7 +171,7 @@ public class ReplayVerifierTests
         var issue = Only(IssueCategory.Casts);
         if (!flagged) { Assert.Null(issue); return; }
         double low = Math.Max(0, engine - 0.1), high = engine + 0.1;
-        double bound = logged < low ? low : high;
+        var bound = logged < low ? low : high;
         AssertIssue(issue, low, high, logged, logged - bound, (logged - bound) / bound);
     }
 
@@ -197,7 +197,7 @@ public class ReplayVerifierTests
         foreach (var issue in _verifier.CastRefusals(_ctx, ability)) _verifier.Report(issue);
         var cooldown = Only(IssueCategory.Cooldown);
         if (!onCooldown) { Assert.Null(cooldown); return; }
-        double remains = _hero.GetCooldownRemains(ability, _ctx.CurrentTime);
+        var remains = _hero.GetCooldownRemains(ability, _ctx.CurrentTime);
         Assert.True(remains > 0);
         AssertIssue(cooldown, remains, double.PositiveInfinity, 0, -remains, -1.0);
     }
@@ -230,7 +230,7 @@ public class ReplayVerifierTests
         if (!beforeTheEnd) _ctx.RunUntil(cast.EndTime + SimTime.FromSeconds(0.1));
         var issue = _verifier.StillCasting(_ctx, _hero.GetAbility(IceComet.AbilityName)!);
         if (!beforeTheEnd) { Assert.Null(issue); return; }
-        double end = cast.EndTime.TotalSeconds;
+        var end = cast.EndTime.TotalSeconds;
         AssertIssue(issue, end, double.PositiveInfinity, 0, -end, -1.0);
     }
 
@@ -244,8 +244,8 @@ public class ReplayVerifierTests
         _verifier.CheckTickTime(_ctx, effect, SimTime.FromSeconds(2.0), logged);
         var issue = Only(IssueCategory.Ticks);
         if (!flagged) { Assert.Null(issue); return; }
-        double tolerance = PeriodicEffect.ServerFrameSeconds;
-        double bound = logged < 2.0 ? 2.0 - tolerance : 2.0 + tolerance;
+        var tolerance = PeriodicEffect.ServerFrameSeconds;
+        var bound = logged < 2.0 ? 2.0 - tolerance : 2.0 + tolerance;
         AssertIssue(issue, 2.0 - tolerance, 2.0 + tolerance, logged, logged - bound, (logged - bound) / bound);
     }
 
@@ -273,7 +273,7 @@ public class ReplayVerifierTests
         _verifier.CheckResource(_ctx, new ReplayStep(), "Anima", 5.0, logged, 1.0);
         var issue = Only(IssueCategory.Resources);
         if (!flagged) { Assert.Null(issue); return; }
-        double bound = logged < 5 ? 4 - 1e-9 : 6 + 1e-9;
+        var bound = logged < 5 ? 4 - 1e-9 : 6 + 1e-9;
         AssertIssue(issue, 4 - 1e-9, 6 + 1e-9, logged, logged - bound, (logged - bound) / bound);
     }
 

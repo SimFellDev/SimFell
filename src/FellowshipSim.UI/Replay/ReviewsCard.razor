@@ -80,7 +80,7 @@
 
     private static string RatioClass(double ratio, double good, double warn)
     {
-        double off = Math.Abs(1 - ratio);
+        var off = Math.Abs(1 - ratio);
         return off <= good ? "good" : off <= warn ? "warn" : "bad";
     }
 

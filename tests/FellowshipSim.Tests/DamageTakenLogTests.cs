@@ -23,8 +23,8 @@ public class DamageTakenLogTests(ITestOutputHelper output)
     [InlineData("1p7AXmHfwV9CYMxR_fight30.raw.json", 2, 8)]
     public void Mitigated_Of_A_Physical_Hit_Is_The_Logs(string file, int player, int hits)
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
-        string export = Path.Combine(TestPaths.RepositoryRoot, "codex-export", "entities.jsonl");
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
+        var export = Path.Combine(TestPaths.RepositoryRoot, "codex-export", "entities.jsonl");
         if (!File.Exists(path) || !File.Exists(export))
         {
             output.WriteLine($"No {file} in data/fights or no codex-export/entities.jsonl.");
@@ -34,13 +34,13 @@ public class DamageTakenLogTests(ITestOutputHelper output)
         using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
         var root = doc.RootElement;
         var players = root.GetProperty("fight").GetProperty("friendlyPlayers").EnumerateArray().Select(p => p.GetInt32()).ToHashSet();
-        string hero = root.GetProperty("master_data").GetProperty("actors").EnumerateArray()
+        var hero = root.GetProperty("master_data").GetProperty("actors").EnumerateArray()
             .First(a => a.GetProperty("id").GetInt32() == player).GetProperty("subType").GetString()!;
         var events = root.GetProperty("events").EnumerateArray().ToList();
 
         var autoAttacks = events.Where(e => Str(e, "type") == "damage" && Int(e, "hitType") is 0 or 7 or 8 && !players.Contains(Int(e, "sourceID") ?? 0))
             .Select(e => Int(e, "abilityGameID")).ToHashSet();
-        double armor = events.Where(e => Str(e, "type") == "combatantinfo" && Int(e, "sourceID") == player).Select(e => Num(e, "armor")).First();
+        var armor = events.Where(e => Str(e, "type") == "combatantinfo" && Int(e, "sourceID") == player).Select(e => Num(e, "armor")).First();
 
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = hero, Armor = armor, Stamina = 500 })) { Deaths = false };
         ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
@@ -49,10 +49,10 @@ public class DamageTakenLogTests(ITestOutputHelper output)
         int compared = 0, within = 0;
         foreach (var e in events)
         {
-            string type = Str(e, "type");
-            int ability = Int(e, "abilityGameID") ?? 0;
+            var type = Str(e, "type");
+            var ability = Int(e, "abilityGameID") ?? 0;
             if (Int(e, "targetID") != player) continue;
-            bool defensive = formulaEffects.Contains(ability) || ability == StormShield.Shield.LogId;
+            var defensive = formulaEffects.Contains(ability) || ability == StormShield.Shield.LogId;
             if (type is "applybuff" or "applydebuff" && defensive) onPlayer.Add(ability);
             else if (type is "removebuff" or "removedebuff") onPlayer.Remove(ability);
             else if (type == "damage" && !players.Contains(Int(e, "sourceID") ?? 0) && autoAttacks.Contains(ability)
@@ -61,8 +61,8 @@ public class DamageTakenLogTests(ITestOutputHelper output)
                      && Num(resources, "hitPoints") <= Num(resources, "maxHitPoints"))
             {
                 double unmitigated = Num(e, "unmitigatedAmount"), mitigated = Num(e, "mitigated");
-                double max = Num(resources, "maxHitPoints");
-                double before = (Num(resources, "hitPoints") + Num(e, "amount")) / max;
+                var max = Num(resources, "maxHitPoints");
+                var before = (Num(resources, "hitPoints") + Num(e, "amount")) / max;
                 var resonatingSoul = Sapphire.ResonatingSoulAura(Sapphire.AllNodes[7], before);
                 ctx.Player.Auras.Remove(Sapphire.ResonatingSoulAura(Sapphire.AllNodes[7], 0.5)!, SimTime.Zero);
                 if (resonatingSoul != null) ctx.Player.Auras.Apply(resonatingSoul, SimTime.Zero);
@@ -82,7 +82,7 @@ public class DamageTakenLogTests(ITestOutputHelper output)
     private static HashSet<int> FormulaEffectLogIds(string export)
     {
         var ids = new HashSet<int>();
-        foreach (string line in File.ReadLines(export))
+        foreach (var line in File.ReadLines(export))
         {
             if (!line.StartsWith("{\"$type\":\"effect\"", StringComparison.Ordinal)) continue;
             using var d = JsonDocument.Parse(line);

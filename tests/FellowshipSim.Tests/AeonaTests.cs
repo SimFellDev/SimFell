@@ -152,10 +152,10 @@ public class AeonaTests
     {
         var (ctx, hero, enemy) = Fight();
         var member = ctx.Party[2];
-        double max = member.Health.Max;
+        var max = member.Health.Max;
         var absorbed = new List<double>();
 
-        for (int i = 0; i < 3; i++)
+        for (var i = 0; i < 3; i++)
         {
             member.Health.Set(member.Health.Max, ctx);
             absorbed.Add(ctx.DealDamageTo(member, Hit(enemy, 0.9 * max)).Absorbed);
@@ -176,7 +176,7 @@ public class AeonaTests
         ctx.DealDamageTo(self, Hit(enemy, 1000));
         hero.GainChrona(ctx, 30);
         hero.Resources.Consume(Aeona.Mana, 500);
-        double mana = hero.ManaHeld;
+        var mana = hero.ManaHeld;
         var heals = Heals(hero);
 
         hero.AmendFate.Execute(ctx, enemy);
@@ -193,7 +193,7 @@ public class AeonaTests
         var self = ctx.HeroMember;
         var cleansed = new List<double>();
         hero.AmendFate.Amended += (_, _, amount) => cleansed.Add(amount);
-        for (int i = 0; i < 40; i++)
+        for (var i = 0; i < 40; i++)
         {
             self.Health.Set(self.Health.Max, ctx);
             ctx.DealDamageTo(self, Hit(enemy, 20_000));
@@ -338,12 +338,12 @@ public class AeonaTests
         foreach (var m in ctx.Party) m.Health.Lose(m.Health.Max * 0.9, ctx);
         hero.GainResource(Hero.SpiritPoints, 100, ctx);
         hero.EpochBreak.Execute(ctx, enemy);
-        double mana = hero.ManaHeld;
+        var mana = hero.ManaHeld;
         var heals = Heals(hero);
 
         hero.FlashRevision.Execute(ctx, enemy);
         Assert.Equal(mana, hero.ManaHeld, 6);
-        double gathered = heals[0].Raw;
+        var gathered = heals[0].Raw;
         RunTo(ctx, 6.1);
 
         var released = heals.Where(h => h.Ability == hero.EpochBreak).ToList();
@@ -376,7 +376,7 @@ public class AeonaTests
     {
         var (ctx, hero, enemy) = Fight([Uchronia.TalentId]);
         hero.GainChrona(ctx, 90);
-        for (int i = 0; i < 3; i++) hero.Oblivion.Execute(ctx, enemy);
+        for (var i = 0; i < 3; i++) hero.Oblivion.Execute(ctx, enemy);
         Assert.Equal(3, hero.Auras.GetStacks(Uchronia.Buff, ctx.CurrentTime));
         hero.Oblivion.Execute(ctx, enemy);
         Assert.Equal(0, hero.ChronaHeld);
@@ -391,7 +391,7 @@ public class AeonaTests
         hero.Oblivion.Execute(ctx, enemy);
         hero.Oblivion.Execute(ctx, enemy);
         hero.Resources.Consume(Aeona.Mana, 500);
-        double mana = hero.ManaHeld;
+        var mana = hero.ManaHeld;
         RunTo(ctx, 9.05);
         Assert.Equal(mana + 2 * 0.013 * 1440 + 9.0 * 7.2, hero.ManaHeld, 0);
     }
@@ -425,7 +425,7 @@ public class AeonaTests
 
         hero.Oblivion.Execute(ctx, enemy);
 
-        double overheal = 0.5 * hits.Single(h => h.Id == Oblivion.AbilityId).Amount;
+        var overheal = 0.5 * hits.Single(h => h.Id == Oblivion.AbilityId).Amount;
         var member = ctx.Party[2];
         var absorb = Assert.Single(member.Absorbs, a => a.EffectId == OblivionsEmbrace.AbsorbEffectId);
         Assert.Equal(Math.Min(0.25 * overheal, 0.15 * member.Health.Max), absorb.Amount, 6);
@@ -466,16 +466,16 @@ public class AeonaTests
     {
         var (ctx, hero, enemy) = Fight([EchoesOfDivinity.TalentId]);
         var self = ctx.HeroMember;
-        for (int i = 0; i < 3; i++)
+        for (var i = 0; i < 3; i++)
         {
             self.Health.Set(self.Health.Max, ctx);
             ctx.DealDamageTo(self, Hit(enemy, 20_000));
         }
         hero.GainChrona(ctx, 30);
         hero.AmendFate.Execute(ctx, enemy);
-        double after = hero.DeferredFate.StaggerOf(self);
+        var after = hero.DeferredFate.StaggerOf(self);
         Assert.True(after > 0.2 * hero.Stats.MaxHealth);
-        double ticked = 0;
+        var ticked = 0.0;
         hero.DeferredFate.Ticked += (_, m, amount) => { if (m == self) ticked += amount; };
 
         RunTo(ctx, 5);
@@ -536,7 +536,7 @@ public class AeonaTests
         Assert.Equal(10, burst.MaxStacks);
 
         var counts = new List<int>();
-        for (int k = 0; k < 12; k++)
+        for (var k = 0; k < 12; k++)
         {
             RunTo(ctx, 0.5 * k);
             burst.Apply(ctx, enemy);
@@ -604,7 +604,7 @@ public class AeonaTests
         };
         var sharper = AuraDef.Effect("Test Sharpness", 9903, 60, 1,
             StatModifier.Add(StatType.Expertise, 0.5), StatModifier.Add(StatType.CritChance, 0.3));
-        double crit = hero.CritChance(SimTime.Zero);
+        var crit = hero.CritChance(SimTime.Zero);
 
         burst.Apply(ctx, enemy);
         RunTo(ctx, 0.5);
@@ -678,14 +678,14 @@ public class AeonaTests
         hero.GainChrona(ctx, 60);
 
         hero.Oblivion.Execute(ctx, enemy);
-        double first = hits.Single(h => h.Id == Oblivion.AbilityId).Amount;
+        var first = hits.Single(h => h.Id == Oblivion.AbilityId).Amount;
         RunTo(ctx, 3);
         hero.Oblivion.Execute(ctx, enemy);
-        double second = hits.Last(h => h.Id == Oblivion.AbilityId).Amount;
+        var second = hits.Last(h => h.Id == Oblivion.AbilityId).Amount;
         RunTo(ctx, 12);
 
         var ticks = hits.Where(h => h.Id == Erasure.DamageLogId).Select(h => h.Amount).ToList();
-        double refreshed = (3 * 0.05 * first + 0.2 * second) / 4.5;
+        var refreshed = (3 * 0.05 * first + 0.2 * second) / 4.5;
         Assert.Equal([2.0, 4.0, 6.0, 8.0, 10.0, 11.0], times.Select(t => Math.Round(t, 1)));
         Assert.Equal(0.05 * first, ticks[0], 6);
         Assert.All(ticks.Skip(1).Take(4), t => Assert.Equal(refreshed, t, 6));
@@ -700,7 +700,7 @@ public class AeonaTests
     [InlineData(2002, 12612, 5.462, 0.233, 1998)]
     public void Erasure_Recalculates_Its_Tick_As_The_Log_Shows(double tick, double hit, double secondsLeft, double periodLeft, double logged)
     {
-        double refreshed = Erasure.RefreshedTick(tick, 0.2 * hit, secondsLeft, periodLeft, 0.0);
+        var refreshed = Erasure.RefreshedTick(tick, 0.2 * hit, secondsLeft, periodLeft, 0.0);
         Assert.InRange(refreshed / logged, 0.998, 1.002);
     }
 
@@ -708,7 +708,7 @@ public class AeonaTests
     public void Hastening_Doom_Gives_20_Percent_Haste_While_Unfolding_Doom_Lasts()
     {
         var (ctx, hero, enemy) = Fight([HasteningDoom.TalentId]);
-        double before = hero.GetHaste(ctx.CurrentTime);
+        var before = hero.GetHaste(ctx.CurrentTime);
 
         hero.UnfoldingDoom.Execute(ctx, enemy);
 
@@ -722,7 +722,7 @@ public class AeonaTests
     {
         var (ctx, hero, enemy) = Fight([KindRewind.TalentId]);
         hero.TemporalBarrage.TriggerCooldown(ctx);
-        double full = hero.GetCooldownRemains(hero.TemporalBarrage, ctx.CurrentTime);
+        var full = hero.GetCooldownRemains(hero.TemporalBarrage, ctx.CurrentTime);
 
         hero.TimeShard.Execute(ctx, enemy);
         Assert.Equal(full, hero.GetCooldownRemains(hero.TemporalBarrage, ctx.CurrentTime), 6);
@@ -747,7 +747,7 @@ public class AeonaTests
 
         hero.TemporalBarrage.Execute(ctx, enemy);
 
-        double bolt = 1.91 * Int(hero) * 1.1;
+        var bolt = 1.91 * Int(hero) * 1.1;
         var primary = Assert.Single(targets, t => t.Target == enemy);
         Assert.Equal(1.8 * bolt * (primary.Crit ? 2 : 1), primary.Amount, 6);
         var cleave = targets.Where(t => t.Target != enemy).ToList();
@@ -762,7 +762,7 @@ public class AeonaTests
         var self = ctx.HeroMember;
         self.Health.Set(self.Health.Max * 0.1, ctx);
         hero.Auras.Apply(Quickening.Buff, ctx.CurrentTime);
-        double mana = hero.ManaHeld;
+        var mana = hero.ManaHeld;
 
         Assert.Equal(SimTime.Zero, hero.FlashRevision.GetAdjustedCastTime(ctx.CurrentTime));
         hero.FlashRevision.Execute(ctx, enemy);
@@ -777,8 +777,8 @@ public class AeonaTests
     public void Quickening_Procs_On_A_Quarter_Of_Time_Shards()
     {
         var (ctx, hero, enemy) = Fight([Quickening.TalentId]);
-        int procs = 0;
-        for (int i = 0; i < 4000; i++)
+        var procs = 0;
+        for (var i = 0; i < 4000; i++)
         {
             hero.Auras.Remove(Quickening.Buff, ctx.CurrentTime);
             hero.TimeShard.Execute(ctx, enemy);
@@ -801,14 +801,14 @@ public class AeonaTests
         var (ctx, hero, enemy) = Fight([TemporalShift.TalentId]);
         hero.FleetingHour.Execute(ctx, enemy);
         var buff = hero.Auras.Get(FleetingHour.Buff, ctx.CurrentTime)!;
-        double end = buff.ExpiresAt.TotalSeconds;
+        var end = buff.ExpiresAt.TotalSeconds;
 
         ctx.BeginCast(hero, hero.TemporalBarrage, enemy);
         RunTo(ctx, 3);
 
         Assert.Equal(end + 5 * 0.3, buff.ExpiresAt.TotalSeconds, 6);
         RunTo(ctx, 20);
-        double cooldown = hero.GetCooldownRemains(hero.FleetingHour, ctx.CurrentTime);
+        var cooldown = hero.GetCooldownRemains(hero.FleetingHour, ctx.CurrentTime);
         hero.ReduceCooldown(hero.TemporalBarrage, SimTime.FromSeconds(60), ctx.CurrentTime);
         ctx.BeginCast(hero, hero.TemporalBarrage, enemy);
         RunTo(ctx, 20.001);

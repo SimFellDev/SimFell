@@ -127,12 +127,12 @@ const string Style = """
 
 var inv = CultureInfo.InvariantCulture;
 if (args.Length != 1) throw new ArgumentException("Usage: dotnet run tools/reports-index.cs -- <the site's folder>");
-string root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
-string site = Path.GetFullPath(args[0]);
-string siteReports = Path.Combine(site, Folder);
+var root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
+var site = Path.GetFullPath(args[0]);
+var siteReports = Path.Combine(site, Folder);
 if (Directory.Exists(siteReports)) throw new InvalidOperationException($"{siteReports} exists: the site's folder has its {Folder}/ folder already.");
 
-string reportsFolder = Path.Combine(root, Folder);
+var reportsFolder = Path.Combine(root, Folder);
 if (!Directory.Exists(reportsFolder)) throw new InvalidOperationException($"{reportsFolder} does not exist: tools/write-reports.sh writes it.");
 if (Directory.GetDirectories(reportsFolder).FirstOrDefault() is { } folder) throw new InvalidOperationException($"{folder} is a folder in {Folder}/.");
 string[] files = [.. Directory.GetFiles(reportsFolder).Select(f => $"{Folder}/{Path.GetFileName(f)}").Order(StringComparer.Ordinal)];
@@ -144,19 +144,19 @@ if (files.Except(records).Except(pages).FirstOrDefault() is { } other) throw new
 if (pages.Contains($"{Folder}/{Index}")) throw new InvalidOperationException($"{Folder}/{Index} has the landing page's name.");
 
 var reports = new List<(string Name, SimProfileReport Report)>();
-foreach (string record in records)
+foreach (var record in records)
 {
-    string name = record[(Folder.Length + 1)..^RecordExtension.Length];
+    var name = record[(Folder.Length + 1)..^RecordExtension.Length];
     var report = JsonSerializer.Deserialize<SimProfileReport>(File.ReadAllText(Path.Combine(root, record)), JsonSerializerOptions.Web)
         ?? throw new InvalidOperationException($"{record} has no report.");
-    string profiles = Path.Combine(root, Profiles, name);
+    var profiles = Path.Combine(root, Profiles, name);
     if (!Directory.Exists(profiles)) throw new InvalidOperationException($"{Profiles}/ has no {name} folder.");
     var profileNames = Directory.GetFiles(profiles).Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal);
     if (!profileNames.SequenceEqual(report.Rows.Select(r => r.ProfileName).Order(StringComparer.Ordinal)))
         throw new InvalidOperationException($"{record} has no row for each file of {Profiles}/{name}/.");
     reports.Add((name, report));
 
-    string copy = Path.Combine(siteReports, name + PageExtension);
+    var copy = Path.Combine(siteReports, name + PageExtension);
     Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
     File.Copy(Path.Combine(root, Folder, name + PageExtension), copy);
 }
@@ -177,7 +177,7 @@ foreach (var patch in reports.GroupBy(r => r.Report.Patch).OrderByDescending(g =
     }
 }
 
-string newest = reports.OrderByDescending(r => r.Report.Patch.Released).ThenByDescending(r => r.Report.CreatedAt).First().Name;
+var newest = reports.OrderByDescending(r => r.Report.Patch.Released).ThenByDescending(r => r.Report.CreatedAt).First().Name;
 File.WriteAllText(Path.Combine(siteReports, Index), Page("", $"""
   <h1>Welcome</h1>
   <p class="intro">SimFell is a combat simulator for <i>Fellowship</i>. It models each hero's abilities, talents and gear, and checks its results against combat logs from <a href="{FellowshipLogs}">FellowshipLogs</a>.</p>
@@ -234,8 +234,8 @@ string Page(string head, string body) => $"""
 
 string Heroes(SimProfileReport report)
 {
-    int heroes = report.Rows.Select(r => r.Hero).Distinct(StringComparer.Ordinal).Count();
-    string count = Count(heroes, "hero", "heroes");
+    var heroes = report.Rows.Select(r => r.Hero).Distinct(StringComparer.Ordinal).Count();
+    var count = Count(heroes, "hero", "heroes");
     return heroes == report.Rows.Count ? count : $"{Count(report.Rows.Count, "profile", "profiles")} of {count}";
 }
 

@@ -32,7 +32,7 @@ public abstract class VigourAbility : Ability
 
     protected void PayMana(SimulationContext ctx)
     {
-        double cost = ManaCostNow(ctx);
+        var cost = ManaCostNow(ctx);
         if (cost > 0) Vigour.SpendMana(cost, ctx);
     }
 

@@ -19,7 +19,7 @@ public class SigilSeizedOpportunity
         var f = StepFights.Of(hero, augmentations: [new(SeizedOpportunity.SigilId, rank)]);
 
         using var check = new Checks(f);
-        for (int cast = 0; cast < 50 && f.Crits().Count < 20; cast++)
+        for (var cast = 0; cast < 50 && f.Crits().Count < 20; cast++)
         {
             check.Equal(0, f.CritChance(), what: $"crit chance after {f.Crits().Count} crits");
             f.FillResources();
@@ -35,9 +35,9 @@ public class SigilSeizedOpportunity
     {
         var f = StepFights.Of("Rime", augmentations: [new(SeizedOpportunity.SigilId, 1)]);
 
-        for (int cast = 0; cast < 20; cast++) f.Cast("Frost Bolt", crit: true);
+        for (var cast = 0; cast < 20; cast++) f.Cast("Frost Bolt", crit: true);
         f.Wait(1);
-        double start = f.Damage("Frost Bolt")[19].Time.TotalSeconds;
+        var start = f.Damage("Frost Bolt")[19].Time.TotalSeconds;
 
         f.WaitUntil(start + 12 - 0.1);
         Assert.Equal(0.0336, f.CritChance(), 1e-9);
@@ -50,14 +50,14 @@ public class SigilSeizedOpportunity
     {
         var f = StepFights.Of("Rime", augmentations: [new(SeizedOpportunity.SigilId, 1)]);
 
-        for (int cast = 0; cast < 3; cast++) f.Cast("Frost Bolt", crit: false);
+        for (var cast = 0; cast < 3; cast++) f.Cast("Frost Bolt", crit: false);
         f.Wait(1);
 
         using var check = new Checks(f);
         check.Equal(0, f.Stacks(SeizedOpportunity.Counter));
-        for (int cast = 0; cast < 20; cast++) f.Cast("Frost Bolt", crit: true);
+        for (var cast = 0; cast < 20; cast++) f.Cast("Frost Bolt", crit: true);
         f.Wait(1);
-        for (int cast = 0; cast < 3; cast++) f.Cast("Frost Bolt", crit: true);
+        for (var cast = 0; cast < 3; cast++) f.Cast("Frost Bolt", crit: true);
         f.Wait(1);
         check.Equal(0, f.Stacks(SeizedOpportunity.Counter));
     }

@@ -14,11 +14,11 @@ public class NaturalSelectionLogTests(ITestOutputHelper output)
     public async Task The_Max_Health_Follows_Natural_Selection(string heroName, int expectedInSpans, int expectedWithin)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        int logId = LogIds.Effect(PartyBuffs.NaturalSelectionEffectId);
+        var logId = LogIds.Effect(PartyBuffs.NaturalSelectionEffectId);
         int inSpans = 0, within = 0, outside = 0, outsideWithin = 0, firstIsRemoval = 0, players = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals(heroName, StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -28,7 +28,7 @@ public class NaturalSelectionLogTests(ITestOutputHelper output)
                 players++;
                 if (events[0].AuraEventType == "removebuff") firstIsRemoval++;
                 var spans = new List<(double From, double To)>();
-                for (int i = 0; i < events.Count; i++)
+                for (var i = 0; i < events.Count; i++)
                 {
                     if (events[i].AuraEventType != "removebuff") continue;
                     var back = events.Skip(i + 1).FirstOrDefault(c => c.AuraEventType == "applybuff");
@@ -38,7 +38,7 @@ public class NaturalSelectionLogTests(ITestOutputHelper output)
                 var result = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 foreach (var r in result.HealthReadings)
                 {
-                    bool near = Math.Abs(r.EngineMax / r.LogMax - 1) <= 0.01;
+                    var near = Math.Abs(r.EngineMax / r.LogMax - 1) <= 0.01;
                     if (spans.Any(s => r.Time > s.From + 0.0005 && r.Time < s.To - 0.0005)) { inSpans++; if (near) within++; }
                     else { outside++; if (near) outsideWithin++; }
                 }

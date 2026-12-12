@@ -30,7 +30,7 @@ internal sealed class FightDownload : Stream
                 _chunks.Add(new byte[ChunkSize]);
                 _used = 0;
             }
-            int count = Math.Min(ChunkSize - _used, buffer.Length);
+            var count = Math.Min(ChunkSize - _used, buffer.Length);
             buffer[..count].CopyTo(_chunks[^1].AsSpan(_used));
             _used += count;
             _length += count;
@@ -56,7 +56,7 @@ internal sealed class FightDownload : Stream
         var rest = bytes.AsSpan();
         foreach (var chunk in _chunks)
         {
-            int count = Math.Min(chunk.Length, rest.Length);
+            var count = Math.Min(chunk.Length, rest.Length);
             chunk.AsSpan(0, count).CopyTo(rest);
             rest = rest[count..];
         }

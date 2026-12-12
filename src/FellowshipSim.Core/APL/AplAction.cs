@@ -91,7 +91,7 @@ public class AplAction
 
     private bool TrySelectMember(Hero hero, SimulationContext ctx, Ability ability, out PartyMember? member)
     {
-        bool dead = ability.TargetKind == AbilityTargetKind.DeadMember;
+        var dead = ability.TargetKind == AbilityTargetKind.DeadMember;
         if (TargetIf == null && !dead)
         {
             member = ctx.HeroMember.Health.IsDead ? null : ctx.HeroMember;

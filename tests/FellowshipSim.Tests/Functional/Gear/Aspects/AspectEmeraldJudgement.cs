@@ -62,9 +62,9 @@ public class AspectEmeraldJudgement
     {
         var f = Fight();
 
-        for (int cast = 0; cast < 3; cast++) f.Cast("Frost Bolt");
+        for (var cast = 0; cast < 3; cast++) f.Cast("Frost Bolt");
 
-        int spikes = f.Damage(Spike).Count;
+        var spikes = f.Damage(Spike).Count;
         Assert.Equal(f.AllDamage().Count - spikes, spikes);
     }
 
@@ -83,7 +83,7 @@ public class AspectEmeraldJudgement
     {
         var firstStrike = Emerald.AllNodes[0].Grants!;
         var f = StepFights.Of("Rime", augmentations: [new(EmeraldJudgement.AspectId, 1)], gemPower: new() { [GemColor.Emerald] = 80 });
-        bool spike = false;
+        var spike = false;
         f.ForceProcs(key => key == EmeraldJudgement.ProcKey ? spike : null);
 
         f.Cast("Frost Bolt");
@@ -92,7 +92,7 @@ public class AspectEmeraldJudgement
         f.Cast("Frost Bolt");
         f.Wait(1);
         spike = false;
-        double end = f.Damage(Spike).Single().Time.TotalSeconds + 15;
+        var end = f.Damage(Spike).Single().Time.TotalSeconds + 15;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.Has(firstStrike));

@@ -13,9 +13,9 @@ public partial class QueensFang : Finisher
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target, int points)
     {
-        double multiplier = ComboPointMultiplier(points);
+        var multiplier = ComboPointMultiplier(points);
         var clones = Mara.Matriarch.KeepCast(this, ctx, multiplier * CastDamageMultiplier, CurrentCast?.CritChance ?? 0.0);
-        double own = 1.0;
+        var own = 1.0;
         foreach (var m in OwnHitMultipliers) own *= m(ctx);
         DealDamage(ctx, target, damageMultiplier: multiplier * own);
         Mara.Matriarch.Imitate(ctx, 1, (c, _) =>

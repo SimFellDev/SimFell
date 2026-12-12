@@ -46,7 +46,7 @@ public class TariqTalents
         var f = WithTalent(RideTheLightning.TalentId);
 
         f.Cast<ThunderCall>();
-        double end = f.CompletedAt("Thunder Call") + 21;
+        var end = f.CompletedAt("Thunder Call") + 21;
 
         f.WaitUntil(end - 0.1);
         Assert.Equal(0.05, f.Haste(), 1e-9);
@@ -60,9 +60,9 @@ public class TariqTalents
         var f = StepFights.Tariq(talents: [RideTheLightning.TalentId]);
 
         f.Cast<ThunderCall>();
-        double end = f.CompletedAt("Thunder Call") + 21;
+        var end = f.CompletedAt("Thunder Call") + 21;
         f.WaitUntil(end + 0.1);
-        double furyAtTheEnd = f.Amount(Tariq.Fury);
+        var furyAtTheEnd = f.Amount(Tariq.Fury);
         f.WaitUntil(end + 4.1);
 
         using var check = new Checks(f);
@@ -77,13 +77,13 @@ public class TariqTalents
         f.Set(Hero.SpiritPoints, 100);
 
         f.Cast<RagingTempest>();
-        double end = f.CompletedAt("Raging Tempest") + 20;
+        var end = f.CompletedAt("Raging Tempest") + 20;
 
         f.WaitUntil(end - 15);
         Assert.True(f.Amount(Tariq.Fury) > 5);
 
         f.WaitUntil(end + 0.1);
-        double furyAtTheEnd = f.Amount(Tariq.Fury);
+        var furyAtTheEnd = f.Amount(Tariq.Fury);
         f.WaitUntil(end + 5.1);
         Assert.Equal(furyAtTheEnd, f.Amount(Tariq.Fury), 1e-9);
     }
@@ -95,13 +95,13 @@ public class TariqTalents
 
         bloodlineScenario.Cast<ThunderCall>();
         bloodlineScenario.Wait(10.05);
-        double bloodlineFury = bloodlineScenario.Amount(Tariq.Fury);
+        var bloodlineFury = bloodlineScenario.Amount(Tariq.Fury);
 
         var bothScenario = StepFights.Tariq(talents: [Bloodline.TalentId, RideTheLightning.TalentId]);
 
         bothScenario.Cast<ThunderCall>();
         bothScenario.Wait(10.05);
-        double bothFury = bothScenario.Amount(Tariq.Fury);
+        var bothFury = bothScenario.Amount(Tariq.Fury);
 
         Assert.True(bothFury - bloodlineFury > 10, $"{bothFury} against {bloodlineFury}");
     }
@@ -116,10 +116,10 @@ public class TariqTalents
 
         f.Apply(SquareHammer.Stacks, stacks: 5);
         f.CastWhenReady("Heavy Strike");
-        double cast = f.CompletedAt("Heavy Strike");
+        var cast = f.CompletedAt("Heavy Strike");
         Assert.Equal(5, f.Stacks(SquareHammer.Stacks));
 
-        double end = cast + 20;
+        var end = cast + 20;
         f.WaitUntil(end - 0.1);
         Assert.Equal(5, f.Stacks(SquareHammer.Stacks));
         f.WaitUntil(end + 0.1);
@@ -146,13 +146,13 @@ public class TariqTalents
     [Fact]
     public void Square_Hammer_Gives_8_Percent_Expertise_For_4_Seconds_When_Consumed()
     {
-        double plainDamage = PlainHit<SkullCrusher>();
+        var plainDamage = PlainHit<SkullCrusher>();
         var f = WithTalent(SquareHammer.TalentId).WithoutDamageSpread();
         f.Apply(SquareHammer.Stacks, stacks: 2);
         Assert.Equal(0.0, f.Expertise(), 1e-9);
 
         f.Cast<SkullCrusher>();
-        double end = f.CompletedAt("Skull Crusher") + 4;
+        var end = f.CompletedAt("Skull Crusher") + 4;
 
         AssertRatio(1.08, f.Damage<SkullCrusher>().First().Value / plainDamage);
         Assert.Equal(0.08, f.Expertise(), 1e-9);
@@ -360,7 +360,7 @@ public class TariqTalents
         var f = WithTalent(Pneuma.TalentId);
         f.Set(Tariq.Fury, 20);
 
-        double before = f.Amount(Hero.SpiritPoints);
+        var before = f.Amount(Hero.SpiritPoints);
         f.Cast<CullingStrike>();
         Assert.Equal(1, f.Amount(Hero.SpiritPoints) - before, 1e-9);
 
@@ -397,7 +397,7 @@ public class TariqTalents
         f.Cast<ThunderCall>();
 
         f.Cast<SkullCrusher>();
-        double physicalHit = f.Damage<SkullCrusher>().First().Value;
+        var physicalHit = f.Damage<SkullCrusher>().First().Value;
         var splashes = f.Damage("Sledgehammer");
 
         Assert.Equal(2, splashes.Count);
@@ -444,11 +444,11 @@ public class TariqTalents
 
         f.Apply(FarBeyondDriven.Buff, stacks: 5);
         f.CastWhenReady("Heavy Strike");
-        double cast = f.CompletedAt("Heavy Strike");
+        var cast = f.CompletedAt("Heavy Strike");
         Assert.Equal(5, f.Stacks(FarBeyondDriven.Buff));
         Assert.Equal(0.075, f.Spirit(), 1e-9);
 
-        double end = cast + 20;
+        var end = cast + 20;
         f.WaitUntil(end - 0.1);
         Assert.Equal(0.075, f.Spirit(), 1e-9);
         f.WaitUntil(end + 0.1);
@@ -459,7 +459,7 @@ public class TariqTalents
     public void Kill_Em_All_Resets_Heavy_Strike_And_Gives_2_Stacks_For_8_Seconds()
     {
         var f = WithTalent(KillEmAll.TalentId);
-        bool proc = false;
+        var proc = false;
         var procs = f.ForceProcs(key => key == KillEmAll.ProcKey ? proc : null);
 
         f.Cast<HeavyStrike>();
@@ -474,7 +474,7 @@ public class TariqTalents
         Assert.Equal(2, f.Stacks(KillEmAll.Buff));
         Assert.Equal(0.1, procs.ChancesOf(KillEmAll.ProcKey).Last(), 1e-9);
         Assert.Equal(0.0, f.Hero.GetCooldownRemains(f.Hero.GetAbility("Heavy Strike")!, f.Now), 1e-9);
-        double end = f.CompletedAt("Wild Swing") + 8;
+        var end = f.CompletedAt("Wild Swing") + 8;
         f.WaitUntil(end - 0.1);
         Assert.Equal(2, f.Stacks(KillEmAll.Buff));
         f.WaitUntil(end + 0.1);
@@ -484,7 +484,7 @@ public class TariqTalents
     [Fact]
     public void Kill_Em_All_Makes_The_Next_Two_Heavy_Strikes_Deal_150_Percent_More()
     {
-        double plainDamage = PlainHit<HeavyStrike>();
+        var plainDamage = PlainHit<HeavyStrike>();
         var f = WithTalent(KillEmAll.TalentId).WithoutDamageSpread();
         f.ForceProcs(key => key == KillEmAll.ProcKey ? false : null);
         f.Apply(KillEmAll.Buff, stacks: 2);
@@ -511,7 +511,7 @@ public class TariqTalents
 
         f.Cast<HeavyStrike>();
         Assert.Equal(1, f.Stacks(KillEmAll.Buff));
-        double end = f.CompletedAt("Heavy Strike") + 8.0 / 2.6;
+        var end = f.CompletedAt("Heavy Strike") + 8.0 / 2.6;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<HeavyStrike>());
@@ -544,7 +544,7 @@ public class TariqTalents
         f.ForceProcs(key => key == AceOfSpades.ProcKey ? false : null);
 
         f.Cast<ChainLightning>();
-        double end = f.CompletedAt("Chain Lightning") + 8;
+        var end = f.CompletedAt("Chain Lightning") + 8;
         f.Cast<ChainLightning>();
         Assert.False(f.TryCast<ChainLightning>().Succeeded);
 
@@ -607,8 +607,8 @@ public class TariqTalents
     [Fact]
     public void Schism_Makes_The_Next_Other_Spender_Deal_150_Percent_More()
     {
-        double plainStormDamage = PlainHit<HammerStorm>();
-        double plainCrusherDamage = PlainHit<SkullCrusher>();
+        var plainStormDamage = PlainHit<HammerStorm>();
+        var plainCrusherDamage = PlainHit<SkullCrusher>();
         var f = WithTalent(Schism.TalentId).WithoutDamageSpread();
         f.Set(Tariq.Fury, 200);
         var procs = f.ForceProcs(key => key is Schism.SkullCrusherProcKey or Schism.HammerStormProcKey ? true : null);
@@ -628,12 +628,12 @@ public class TariqTalents
     [Fact]
     public void Schism_Has_Bad_Luck_Protection()
     {
-        double step = BadLuckProtection.StepFor(0.35);
+        var step = BadLuckProtection.StepFor(0.35);
         var f = WithTalent(Schism.TalentId);
-        int roll = 0;
+        var roll = 0;
         var procs = f.ForceProcs(key => key == Schism.HammerStormProcKey ? ++roll == 3 : null);
 
-        for (int i = 0; i < 4; i++)
+        for (var i = 0; i < 4; i++)
         {
             f.Set(Tariq.Fury, 100);
             f.CastWhenReady("Skull Crusher");
@@ -677,7 +677,7 @@ public class TariqTalents
     [Fact]
     public void Focused_Wrath_And_Schism_Multiply_On_One_Skull_Crusher()
     {
-        double plainDamage = PlainHit<SkullCrusher>();
+        var plainDamage = PlainHit<SkullCrusher>();
         var f = WithTalent(Schism.TalentId).WithoutDamageSpread();
         f.ForceProcs(key => key is Schism.SkullCrusherProcKey or Schism.HammerStormProcKey ? false : null);
         f.Apply(Schism.SkullCrusherBuff);
@@ -712,7 +712,7 @@ public class TariqTalents
         var schismSpins = schismScenario.Damage<HammerStorm>();
 
         using var check = new Checks(schismScenario);
-        for (int i = 0; i < 3; i++) check.Ratio(2.5, schismSpins[i].Value / plainSpins[i].Value, what: $"spin {i + 1} over the plain one");
+        for (var i = 0; i < 3; i++) check.Ratio(2.5, schismSpins[i].Value / plainSpins[i].Value, what: $"spin {i + 1} over the plain one");
         check.Equal(0, schismScenario.Stacks(Schism.HammerStormBuff));
     }
 
@@ -738,7 +738,7 @@ public class TariqTalents
     public void Them_Bones_Only_Affects_Skull_Crusher_When_It_Procs()
     {
         var f = WithTalent(ThemBones.TalentId, crit: 0.1);
-        bool proc = false;
+        var proc = false;
         f.ForceProcs(key => key == ThemBones.ProcKey ? proc : null);
 
         f.Cast<SkullCrusher>();

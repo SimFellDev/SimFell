@@ -48,8 +48,8 @@ public class TankWeaponTests
             return (double)crits / ticks;
         }
 
-        double without = SlowCritRate([]);
-        double with = SlowCritRate([new BuildEntry(BraveMachinations.AspectId, 4)]);
+        var without = SlowCritRate([]);
+        var with = SlowCritRate([new BuildEntry(BraveMachinations.AspectId, 4)]);
         Assert.InRange(with - without, 0.32 - 0.05, 0.32 + 0.05);
     }
 
@@ -76,7 +76,7 @@ public class TankWeaponTests
     [InlineData(false)]
     public void Shackles_Slow_Ticks_On_An_Enemy_That_Dies_And_Stops_On_One_That_Leaves_Combat_Alive(bool dies)
     {
-        double left = AlzeracsShackle.FreezeLandSeconds + FreezeSeconds + 5.0;
+        var left = AlzeracsShackle.FreezeLandSeconds + FreezeSeconds + 5.0;
         var ticks = ShackleTicks(AlzeracsShackle.SlowEffectId, left, dies);
 
         Assert.Contains(ticks, t => t < left);
@@ -93,7 +93,7 @@ public class TankWeaponTests
     [InlineData(false)]
     public void Shackles_Freeze_Ticks_On_An_Enemy_That_Dies_And_Stops_On_One_That_Leaves_Combat_Alive(bool dies)
     {
-        double left = AlzeracsShackle.FreezeLandSeconds + 0.5;
+        var left = AlzeracsShackle.FreezeLandSeconds + 0.5;
         var ticks = ShackleTicks(AlzeracsShackle.FreezeEffectId, left, dies);
 
         if (dies) Assert.Contains(ticks, t => t > left);
@@ -103,11 +103,11 @@ public class TankWeaponTests
     [Fact]
     public void A_Proc_Off_A_Shackle_Tick_On_A_Dead_Enemy_Misses()
     {
-        int slowId = LogIds.Effect(AlzeracsShackle.SlowEffectId);
-        int beamId = LogIds.Effect(DiamondStrike.DamageEffectId);
-        double died = AlzeracsShackle.FreezeLandSeconds + FreezeSeconds + 1.0;
+        var slowId = LogIds.Effect(AlzeracsShackle.SlowEffectId);
+        var beamId = LogIds.Effect(DiamondStrike.DamageEffectId);
+        var died = AlzeracsShackle.FreezeLandSeconds + FreezeSeconds + 1.0;
         int ticksAfterDeath = 0, beamsBeforeDeath = 0, beamsAfterDeath = 0;
-        for (int seed = 1; seed <= 100; seed++)
+        for (var seed = 1; seed <= 100; seed++)
         {
             var hero = HeroImporter.Import(new CharacterBuild
             {
@@ -122,7 +122,7 @@ public class TankWeaponTests
             hero.CurrentTarget = enemy;
             hero.OnDamageDealt += (in dmg) =>
             {
-                bool after = dmg.Timestamp.TotalSeconds > died;
+                var after = dmg.Timestamp.TotalSeconds > died;
                 if (dmg.AbilityId == slowId && after) ticksAfterDeath++;
                 if (dmg.AbilityId == beamId && dmg.Amount > 0)
                 {
@@ -148,7 +148,7 @@ public class TankWeaponTests
         hero.BeginFight(ctx);
         var enemy = ctx.AddEnemy(100, 1, "Dummy", 1e9);
         hero.CurrentTarget = enemy;
-        int id = LogIds.Effect(effectId);
+        var id = LogIds.Effect(effectId);
         var ticks = new List<double>();
         hero.OnDamageDealt += (in dmg) => { if (dmg.AbilityId == id && dmg.Amount > 0) ticks.Add(dmg.Timestamp.TotalSeconds); };
         Assert.True(ctx.BeginCast(hero, hero.WeaponAbility!, enemy).Succeeded);

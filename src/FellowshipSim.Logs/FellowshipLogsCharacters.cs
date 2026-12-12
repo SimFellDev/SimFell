@@ -26,7 +26,7 @@ public static class FellowshipLogsCharacters
         var character = (await client.QueryAsync(CharacterQuery, new { id = characterId, limit = RecentReports }, ct))
             ["characterData"]?["character"]
             ?? throw new FellowshipLogsException($"FellowshipLogs has no character {characterId}.");
-        string name = character["name"]?.GetValue<string>() ?? "";
+        var name = character["name"]?.GetValue<string>() ?? "";
         var fights = new List<CharacterFight>();
         foreach (var report in character["recentReports"]?["data"]?.AsArray() ?? [])
         {

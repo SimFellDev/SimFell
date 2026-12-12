@@ -43,9 +43,9 @@ public static class IncomingFights
 
     public static void Rolled(SimulationContext ctx, TestHeal heal, ScriptedIncomingHits? _)
     {
-        for (int i = 0; i < 60; i++)
+        for (var i = 0; i < 60; i++)
         {
-            double at = 0.5 + i;
+            var at = 0.5 + i;
             ctx.Schedule(SimTime.FromSeconds(at), c =>
             {
                 foreach (var member in c.Party)

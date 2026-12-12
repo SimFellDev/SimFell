@@ -22,7 +22,7 @@ public partial class ResplendentDawn : Legendary
         dawnflare.Cast += ctx => vigour.Auras.Apply(Buff, ctx.CurrentTime);
         dawnflare.Dealt += (ctx, damage) =>
         {
-            double heal = damage * Constants.CastedSingleTargetDamageTalentSingleTargetChargedHotHealAllyDamageToHealFraction;
+            var heal = damage * Constants.CastedSingleTargetDamageTalentSingleTargetChargedHotHealAllyDamageToHealFraction;
             if (heal <= 0) return;
             foreach (var member in ctx.Party)
             {

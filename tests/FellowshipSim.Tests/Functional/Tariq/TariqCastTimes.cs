@@ -28,7 +28,7 @@ public class TariqCastTimes
         if (ability is "Hammer Storm") f.Set(Tariq.Fury, 100);
 
         if (ability is "Chain Lightning") f.Cast<ThunderCall>();
-        double start = f.Seconds();
+        var start = f.Seconds();
 
         f.Cast(ability);
 

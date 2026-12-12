@@ -24,8 +24,8 @@ public partial class ResonantFate : Talent
             if (done.Overheal <= 0 || ability is not Abilities.AeonaAbility || !IsRelay(aeona, ability)) return;
             var now = ctx.CurrentTime;
             if (aeona.Auras.HasAura(Exhausted, now)) return;
-            double perStack = Constants.MaxIntellectCoefficient * aeona.PrimaryAttribute(now) / StacksToConsume;
-            int stacks = (int)Math.Floor(done.Overheal / perStack);
+            var perStack = Constants.MaxIntellectCoefficient * aeona.PrimaryAttribute(now) / StacksToConsume;
+            var stacks = (int)Math.Floor(done.Overheal / perStack);
             if (stacks > 0) aeona.Auras.Apply(Stacks, now, stacks);
         };
         aeona.AmendFate.Amended += (ctx, member, cleansed) =>

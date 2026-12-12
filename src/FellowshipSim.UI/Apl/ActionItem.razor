@@ -96,7 +96,7 @@
     {
         if (!_fromParent) return true;
         _fromParent = false;
-        bool readsLists = Open || ActionListModel.IsListAction(Vocabulary, Action);
+        var readsLists = Open || ActionListModel.IsListAction(Vocabulary, Action);
         var drawn = (Action, Index, Open, DragFrom, List.Actions.Count, readsLists ? Lists : null, Vocabulary);
         if (_drawn == drawn) return false;
         _drawn = drawn;

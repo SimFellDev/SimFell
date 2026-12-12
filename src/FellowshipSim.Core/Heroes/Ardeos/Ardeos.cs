@@ -50,8 +50,8 @@ public sealed partial class Ardeos : Hero, ITargetEffects
         var on = Dots.On(target);
         DotInstance? picked = null;
         var expiresAt = SimTime.Zero;
-        int stacks = 0;
-        for (int i = 0; i < on.Count; i++)
+        var stacks = 0;
+        for (var i = 0; i < on.Count; i++)
         {
             var dot = on[i];
             if (!dot.IsActive || dot.ExpiresAt <= now) continue;
@@ -68,7 +68,7 @@ public sealed partial class Ardeos : Hero, ITargetEffects
         }
         if (picked == null) return null;
         var effect = picked.Effect;
-        int maxStacks = effect.Stacking == DotStacking.Concurrent ? int.MaxValue : effect.MaxStacks;
+        var maxStacks = effect.Stacking == DotStacking.Concurrent ? int.MaxValue : effect.MaxStacks;
         return pick == TargetEffectPick.All
             ? new TargetEffect(expiresAt, stacks, maxStacks, SimTime.FromSeconds(effect.Duration))
             : new TargetEffect(picked.ExpiresAt, picked.Stacks, maxStacks, SimTime.FromSeconds(effect.Duration));

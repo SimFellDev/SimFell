@@ -15,7 +15,7 @@ public class ArdeosLegendaries
             legendaries: devouringFlame ? [DevouringFlame.LegsItemId] : null,
             mainStat: devouringFlame ? 0 : 10).WithoutDamageSpread();
 
-        for (int i = 0; i < engulfingFlames; i++)
+        for (var i = 0; i < engulfingFlames; i++)
         {
             f.ResetCooldown<EngulfingFlames>();
             f.Cast<EngulfingFlames>();
@@ -32,8 +32,8 @@ public class ArdeosLegendaries
     [InlineData(3)]
     public void Devouring_Flame_Multiplies_Detonate_Damage_1_07_Per_Engulfing_Flames(int engulfingFlames)
     {
-        double baseHit = FirstDetonateHit(devouringFlame: false, engulfingFlames: 1);
-        double legendaryHit = FirstDetonateHit(devouringFlame: true, engulfingFlames);
+        var baseHit = FirstDetonateHit(devouringFlame: false, engulfingFlames: 1);
+        var legendaryHit = FirstDetonateHit(devouringFlame: true, engulfingFlames);
 
         AssertRatio(engulfingFlames * Math.Pow(1.07, engulfingFlames), legendaryHit / baseHit);
     }
@@ -61,7 +61,7 @@ public class ArdeosLegendaries
         f.Cast<FireFrogs>();
         f.Wait(6.0);
         var hits = FrogAndToadHits(f);
-        double frogHit = hits[0];
+        var frogHit = hits[0];
 
         using var check = new Checks(f);
         check.Equal(15, hits.Count(hit => Math.Abs(hit - frogHit) < 1e-9));
@@ -89,13 +89,13 @@ public class ArdeosLegendaries
     [InlineData(12)]
     public void Fire_Toad_Explosion_Hits_The_Enemies_Near_Its_Target_For_5_Times_Sqrt_1_Over_N(int enemies)
     {
-        double share = 5.0 * Math.Sqrt(1.0 / enemies);
+        var share = 5.0 * Math.Sqrt(1.0 / enemies);
         var f = StepFights.Ardeos(enemies: enemies, legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
 
         f.HitWith(f.Ability<FireFrogs>().Attack, f.Enemy);
         Explode(f, f.Enemy);
         var hits = FrogAndToadHits(f);
-        double frogHit = hits[0];
+        var frogHit = hits[0];
         var nearbyHits = hits.Where(hit => Math.Abs(hit / frogHit - share) < 0.001).ToList();
 
         Assert.Equal(enemies - 1, nearbyHits.Count);
@@ -221,7 +221,7 @@ public class ArdeosLegendaries
     [Fact]
     public void Each_Fire_Ball_Takes_8_Seconds_Off_Apocalypses_Cooldown()
     {
-        double rate = 1;
+        var rate = 1.0;
         double RechargeRemainingAfter(bool fireBall)
         {
             var f = StepFights.Ardeos(legendaries: [Explosivo.ChestItemId]);
@@ -233,8 +233,8 @@ public class ArdeosLegendaries
             return f.RechargeRemaining<Apocalypse>();
         }
 
-        double without = RechargeRemainingAfter(fireBall: false);
-        double with = RechargeRemainingAfter(fireBall: true);
+        var without = RechargeRemainingAfter(fireBall: false);
+        var with = RechargeRemainingAfter(fireBall: true);
 
         AssertSeconds(8 / rate, without - with);
     }

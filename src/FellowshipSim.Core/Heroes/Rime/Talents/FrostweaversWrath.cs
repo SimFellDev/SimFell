@@ -38,7 +38,7 @@ public partial class FrostweaversWrath : Talent
             });
         }
         var talons = hero.GetAbility<TalonStrike>();
-        bool talonFirstSpike = false;
+        var talonFirstSpike = false;
         if (talons != null)
         {
             talons.HitCritChanceBonuses.Add(ctx => talonFirstSpike && hero.Auras.HasAura(Buff, ctx.CurrentTime) ? Constants.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance : 0.0);

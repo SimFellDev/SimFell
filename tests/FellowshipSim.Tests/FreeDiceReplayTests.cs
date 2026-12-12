@@ -8,8 +8,8 @@ public class FreeDiceReplayTests(ITestOutputHelper output)
     [Fact]
     public void FreeDice_Replay_Of_One_Fight()
     {
-        string data = Path.Combine(TestPaths.RepositoryRoot, "data");
-        string scripts = Path.Combine(data, "scripts");
+        var data = Path.Combine(TestPaths.RepositoryRoot, "data");
+        var scripts = Path.Combine(data, "scripts");
         if (!Directory.Exists(scripts) || Directory.GetFiles(scripts, "*.replay.json").Length == 0)
         {
             output.WriteLine("No replay scripts downloaded; nothing to run.");
@@ -18,20 +18,20 @@ public class FreeDiceReplayTests(ITestOutputHelper output)
 
         var all = Directory.GetFiles(scripts, "*.replay.json").OrderBy(f => f)
             .Select(f => Path.GetFileName(f).Replace(".replay.json", "")).ToList();
-        string? setting = Environment.GetEnvironmentVariable("FREEDICE_REVIEW");
+        var setting = Environment.GetEnvironmentVariable("FREEDICE_REVIEW");
         var reviews = setting is null or "all" ? all : [setting];
-        int iterations = int.TryParse(Environment.GetEnvironmentVariable("FREEDICE_ITERATIONS"), out int n) ? n : 10;
-        string? seedSetting = Environment.GetEnvironmentVariable("FREEDICE_SEED");
-        int seed = seedSetting == "random" ? Random.Shared.Next(1, int.MaxValue / 2) : int.TryParse(seedSetting, out int s) ? s : 1;
+        var iterations = int.TryParse(Environment.GetEnvironmentVariable("FREEDICE_ITERATIONS"), out var n) ? n : 10;
+        var seedSetting = Environment.GetEnvironmentVariable("FREEDICE_SEED");
+        var seed = seedSetting == "random" ? Random.Shared.Next(1, int.MaxValue / 2) : int.TryParse(seedSetting, out var s) ? s : 1;
 
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        int replayed = 0;
-        foreach (string review in reviews)
+        var replayed = 0;
+        foreach (var review in reviews)
         {
             var script = ReplayScript.Load(Path.Combine(scripts, $"{review}.replay.json"));
             if (!ReplayDriver.SupportsHero(script.Player.Hero) || script.Character == null) continue;
             var result = FreeDiceReplay.Run(script, iterations, seed);
-            string text = $"seeds {seed}-{seed + iterations - 1}\n" + result;
+            var text = $"seeds {seed}-{seed + iterations - 1}\n" + result;
             output.WriteLine($"{review}: {result.Mean / result.LogDamage:P1} of log, log at the {result.LogPercentile:P0} point ({result.Elapsed.TotalSeconds:F1}s)");
             File.WriteAllText(Path.Combine(data, "reviews", $"{review}.freedice.txt"), text);
             File.WriteAllText(Path.Combine(data, "reviews", $"{review}.freedice.json"), System.Text.Json.JsonSerializer.Serialize(result.ToSummary()));

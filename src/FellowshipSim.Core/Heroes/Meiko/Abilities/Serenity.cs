@@ -20,7 +20,7 @@ public partial class Serenity : MeikoAbility
     {
         TriggerCooldown(ctx);
         var now = ctx.CurrentTime;
-        int stacks = Owner.Auras.GetStacks(Stacks, now);
+        var stacks = Owner.Auras.GetStacks(Stacks, now);
         Owner.Auras.Remove(Stacks, now);
         var healed = ctx.ApplyHeal(Owner, this, ctx.HeroMember, BaseHeal(ctx, CoefficientAt(stacks)), canCrit: true,
             Owner.CritChance(now) + CritChanceBonus, CritMultiplierAt(now), Constants.HealSpread);

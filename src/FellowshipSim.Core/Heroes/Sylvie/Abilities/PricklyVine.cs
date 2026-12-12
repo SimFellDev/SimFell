@@ -44,7 +44,7 @@ public partial class PricklyVine : SylvieAbility
         var vine = new PricklyVineSpawn(withers + SimTime.FromSeconds(WitherSeconds)) { WitherStarts = withers };
         Sylvie.Garden.AddVine(vine);
         var first = target;
-        double haste = 1.0 + Owner.GetHaste(ctx.CurrentTime);
+        var haste = 1.0 + Owner.GetHaste(ctx.CurrentTime);
         vine.FirstThrow = ctx.Schedule(SimTime.FromSeconds(FirstThrowSeconds), c =>
             vine.Throws = PeriodicEffect.Begin(c, Name, ThrowingSeconds, ThrowPeriod, tickOnStart: true, partialFinalTick: false,
                 onTick: (t, _) => Throw(t, ref first, haste),
@@ -73,8 +73,8 @@ public partial class PricklyVine : SylvieAbility
             target = Owner.CurrentTarget is { IsSleeping: false } current && ctx.ActiveEnemies.Contains(current) ? current
                 : ctx.ActiveEnemies.Count > 0 ? ctx.ActiveEnemies[0] : null;
         if (target == null) return;
-        double factor = haste;
-        for (int i = 0; i < ThrowMultipliers.Count; i++) factor *= ThrowMultipliers[i](ctx);
+        var factor = haste;
+        for (var i = 0; i < ThrowMultipliers.Count; i++) factor *= ThrowMultipliers[i](ctx);
         DealDamage(ctx, target, factor);
         Thrown?.Invoke(ctx);
     }

@@ -15,11 +15,11 @@ public class RimeGearTests
     public void Skandis_Decree_Makes_Bursting_Ice_Pulse_For_Two_Seconds_More()
     {
         const string apl = "actions=bursting_ice\nactions+=/frost_bolt";
-        int without = Hits(new CharacterBuild { Hero = "Rime", PrimaryStat = 1000 }, apl, h => h.GetAbility<BurstingIce>()!.DamageLogId);
+        var without = Hits(new CharacterBuild { Hero = "Rime", PrimaryStat = 1000 }, apl, h => h.GetAbility<BurstingIce>()!.DamageLogId);
         var build = new CharacterBuild { Hero = "Rime", PrimaryStat = 1000, LegendaryItemIds = [SkandisDecree.LegsItemId] };
         Assert.Equal(2, HeroImporter.Import(build).GetAbility<BurstingIce>()!.BonusDurationSeconds);
 
-        int with = Hits(build, apl, h => h.GetAbility<BurstingIce>()!.DamageLogId);
+        var with = Hits(build, apl, h => h.GetAbility<BurstingIce>()!.DamageLogId);
         Assert.InRange((double)with / without, 1.5, 1.8);
     }
 
@@ -36,7 +36,7 @@ public class RimeGearTests
             .Run(SimTime.FromSeconds(30), 1, NaturesFury.Hits, degreeOfParallelism: 1);
 
         Assert.Equal(NaturesFury.Hits, hits.Count);
-        for (int i = 1; i < hits.Count; i++) Assert.Equal(NaturesFury.BounceSeconds, hits[i].Time - hits[i - 1].Time, 3);
+        for (var i = 1; i < hits.Count; i++) Assert.Equal(NaturesFury.BounceSeconds, hits[i].Time - hits[i - 1].Time, 3);
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public class RimeGearTests
         Assert.Equal(AplTokenKind.Debuff, vocabulary.Classify((PropertyExpression)touched).Kind);
 
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Rime", PrimaryStat = 1000, WeaponAbilityId = VoidbringersTouch.AbilityId });
-        int frostBolt = hero.GetAbility<FrostBolt>()!.DamageLogId;
+        var frostBolt = hero.GetAbility<FrostBolt>()!.DamageLogId;
         var bolts = new List<(double Time, int Stacks)>();
         hero.OnDamageDealt += (in dmg) =>
         {

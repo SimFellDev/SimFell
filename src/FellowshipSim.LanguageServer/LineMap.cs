@@ -8,7 +8,7 @@ public sealed class LineMap
     public LineMap(string text)
     {
         _length = text.Length;
-        for (int i = 0; i < text.Length; i++)
+        for (var i = 0; i < text.Length; i++)
         {
             if (text[i] == '\n') _starts.Add(i + 1);
         }
@@ -17,7 +17,7 @@ public sealed class LineMap
     public (int Line, int Character) PositionOf(int offset)
     {
         offset = Math.Clamp(offset, 0, _length);
-        int line = _starts.BinarySearch(offset);
+        var line = _starts.BinarySearch(offset);
         if (line < 0) line = ~line - 1;
         return (line, offset - _starts[line]);
     }

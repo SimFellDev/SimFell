@@ -60,21 +60,21 @@ public partial class DawnbreakerOrb : VigourAbility
     {
         _fight = ctx;
         TriggerCooldown(ctx);
-        double lifetime = LifetimeSeconds;
+        var lifetime = LifetimeSeconds;
         _activeUntil = ctx.CurrentTime + SimTime.FromSeconds(lifetime);
         Vigour.SpendRunes(Constants.ResourceCost, ctx);
-        double power = (Vigour.Auras.HasAura(RunicProliferation.Buff, ctx.CurrentTime) ? RunicProliferation.RuneAbilityEnhancement : 1.0)
+        var power = (Vigour.Auras.HasAura(RunicProliferation.Buff, ctx.CurrentTime) ? RunicProliferation.RuneAbilityEnhancement : 1.0)
             * Vigour.TakeCastPower(ctx, this);
         foreach (var multiplier in PowerMultipliers) power *= multiplier(ctx);
-        int touches = (int)Math.Round(lifetime / TouchSeconds);
-        double touchesWithReturn = (Constants.OrbLifetime + ReturnSeconds) / TouchSeconds;
-        double healsPerTouch = HealsPerCast / touchesWithReturn;
+        var touches = (int)Math.Round(lifetime / TouchSeconds);
+        var touchesWithReturn = (Constants.OrbLifetime + ReturnSeconds) / TouchSeconds;
+        var healsPerTouch = HealsPerCast / touchesWithReturn;
         Conjured?.Invoke(ctx);
         Touch(ctx, power, healsPerTouch, HitChance(0.0), runes: true);
-        for (int i = 1; i < touches; i++)
+        for (var i = 1; i < touches; i++)
         {
-            double seconds = i * TouchSeconds;
-            bool runes = !ReturnPass || seconds < ReturnStartSeconds;
+            var seconds = i * TouchSeconds;
+            var runes = !ReturnPass || seconds < ReturnStartSeconds;
             ctx.Schedule(SimTime.FromSeconds(seconds), c => Touch(c, power, healsPerTouch, HitChance(seconds), runes), AbilityName);
         }
     }
@@ -86,9 +86,9 @@ public partial class DawnbreakerOrb : VigourAbility
 
     private void Touch(SimulationContext ctx, double power, double healsPerTouch, double hitChance, bool runes)
     {
-        double gain = runes ? Constants.ResourceFractionGainPerHit : 0.0;
+        var gain = runes ? Constants.ResourceFractionGainPerHit : 0.0;
         var members = AreaMembers(ctx, healsPerTouch);
-        for (int i = 0; i < members.Count; i++)
+        for (var i = 0; i < members.Count; i++)
         {
             var member = members[i];
             var done = Heal(ctx, member, Constants.HealIntellectCoefficient * HealScale(member) * power);
@@ -96,7 +96,7 @@ public partial class DawnbreakerOrb : VigourAbility
             Vigour.GainRunes(gain, ctx);
         }
         var enemies = ctx.ActiveEnemies;
-        for (int i = 0; i < enemies.Count; i++)
+        for (var i = 0; i < enemies.Count; i++)
         {
             if (!ctx.Outcomes.RollProc(OrbHitProcKey, hitChance, ctx) || i >= enemies.Count) continue;
             var enemy = ctx.Outcomes.ChooseTarget(DamageLogId, enemies, ctx, preferred: enemies[i]);

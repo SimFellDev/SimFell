@@ -133,7 +133,7 @@ public class RelicPowerAndEnchantTests
     {
         var (ctx, enemy) = Fight(0, TheBeetle.ProtectiveEnchantId);
         var member = ctx.HeroMember;
-        double max = member.Health.Max;
+        var max = member.Health.Max;
         Assert.Equal(0.4, TheBeetle.MaxHealthShare);
         Assert.Equal(0.25, TheBeetle.DamageReduction);
         Assert.Equal(20, TheBeetle.CooldownSeconds);
@@ -164,7 +164,7 @@ public class RelicPowerAndEnchantTests
     {
         var (ctx, enemy) = Fight(0, TheMountain.ProtectiveEnchantId);
         var member = ctx.HeroMember;
-        double max = member.Health.Max;
+        var max = member.Health.Max;
         Assert.Equal(3, TheMountain.ImmuneSeconds);
         Assert.Equal(480, TheMountain.CooldownSeconds);
 
@@ -187,7 +187,7 @@ public class RelicPowerAndEnchantTests
     {
         var (ctx, enemy) = Fight(0, TheMountain.ProtectiveEnchantId);
         var member = ctx.HeroMember;
-        double max = member.Health.Max;
+        var max = member.Health.Max;
         ctx.DealDamageTo(member, Hit(enemy, 10 * max));
         ctx.RunUntil(SimTime.FromSeconds(479.9));
         member.Health.Restore(max, ctx);

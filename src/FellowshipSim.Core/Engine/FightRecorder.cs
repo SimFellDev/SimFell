@@ -47,8 +47,8 @@ internal sealed class FightRecorder
             _tally.Source(ability.TallyName).Casts++;
             if (_casts != null)
             {
-                double start = _castStarts.Remove(ability, out double started) ? started : now.TotalSeconds;
-                int at = _casts.Count;
+                var start = _castStarts.Remove(ability, out var started) ? started : now.TotalSeconds;
+                var at = _casts.Count;
                 while (at > 0 && _casts[at - 1].Time > start) at--;
                 _casts.Insert(at, new CastReport(start, ability.Name, ability.Id));
             }
@@ -120,7 +120,7 @@ internal sealed class FightRecorder
         foreach (var state in _active.Values) Close(state, Earlier(state.Aura.ExpiresAt, duration));
         _active.Clear();
         var health = _health.End(duration);
-        int seconds = Math.Min(_spirit.Length, (int)Math.Ceiling(duration.TotalSeconds));
+        var seconds = Math.Min(_spirit.Length, (int)Math.Ceiling(duration.TotalSeconds));
         tally.LongestSeconds = Math.Max(tally.LongestSeconds, seconds);
         FillSpirit(seconds);
         tally.AddSpirit(_spirit, seconds, _spiritMax);
@@ -131,7 +131,7 @@ internal sealed class FightRecorder
     private void OnHit(in DamageContext hit)
     {
         if (_tally == null) return;
-        int second = Math.Clamp((int)hit.Timestamp.TotalSeconds, 0, _damage.Length - 1);
+        var second = Math.Clamp((int)hit.Timestamp.TotalSeconds, 0, _damage.Length - 1);
         _damage[second] += hit.Amount;
         if (ReferenceEquals(hit.Target, _primary)) _tally.PrimaryDamage += hit.Amount;
         if (hit.Target is { IsBoss: true }) _tally.BossDamage += hit.Amount;
@@ -234,7 +234,7 @@ internal sealed class FightRecorder
 
     private static void Advance(AuraState state, SimTime now)
     {
-        double seconds = (now - state.Changed).TotalSeconds;
+        var seconds = (now - state.Changed).TotalSeconds;
         state.Tally.StackSeconds += state.Stacks * seconds;
         if (state.Aura.MaxStacks > 1 && state.Stacks >= state.Aura.MaxStacks) state.Tally.AtMaxSeconds += seconds;
         state.Changed = now;
@@ -339,7 +339,7 @@ internal sealed class FightRecorder
         public void AddSpirit(double[] spirit, int seconds, double max)
         {
             Grow(spirit.Length);
-            for (int i = 0; i < seconds; i++)
+            for (var i = 0; i < seconds; i++)
             {
                 SpiritSum[i] += spirit[i];
                 SpiritFights[i]++;
@@ -356,7 +356,7 @@ internal sealed class FightRecorder
 
         public SpiritTimeline Spirit()
         {
-            int seconds = SpiritFights.Count(n => n > 0);
+            var seconds = SpiritFights.Count(n => n > 0);
             var mean = Enumerable.Range(0, seconds).Select(i => SpiritSum[i] / SpiritFights[i]).ToList();
             return new SpiritTimeline(mean, Typical()?.Spirit ?? [], SpiritMax);
         }
@@ -372,7 +372,7 @@ internal sealed class FightRecorder
 
         public void AddParty(IReadOnlyList<PartyEnemy> enemies, SimTime end)
         {
-            int seconds = (int)Math.Ceiling(end.TotalSeconds);
+            var seconds = (int)Math.Ceiling(end.TotalSeconds);
             if (PartyDamageSum.Length < seconds) Array.Resize(ref PartyDamageSum, seconds);
             foreach (var enemy in enemies)
             {
@@ -384,8 +384,8 @@ internal sealed class FightRecorder
                     PartyBossFightDamage += lost;
                     HeroPartyBossFightDamage += hero;
                 }
-                int first = Math.Max(0, (int)enemy.Start.TotalSeconds);
-                for (int s = first; s < seconds; s++)
+                var first = Math.Max(0, (int)enemy.Start.TotalSeconds);
+                for (var s = first; s < seconds; s++)
                 {
                     var from = SimTime.FromSeconds(s);
                     var to = SimTime.FromSeconds(s + 1) < end ? SimTime.FromSeconds(s + 1) : end;
@@ -413,7 +413,7 @@ internal sealed class FightRecorder
             Fights++;
             if (spans != null) Samples.Add(new Sample(fight, damage.Sum(), spans, casts ?? [], spirit ?? [], health));
             if (DamageSum.Length < damage.Length) Array.Resize(ref DamageSum, damage.Length);
-            for (int i = 0; i < damage.Length; i++) DamageSum[i] += damage[i];
+            for (var i = 0; i < damage.Length; i++) DamageSum[i] += damage[i];
             if (fight < BandFights) Band.Add(new MonteCarloChunk.BandFight(fight, Array.ConvertAll(damage[..Math.Min(seconds, damage.Length)], d => (float)d)));
         }
 
@@ -432,13 +432,13 @@ internal sealed class FightRecorder
             PartyBossFightDamage += other.PartyBossFightDamage;
             HeroPartyBossFightDamage += other.HeroPartyBossFightDamage;
             if (PartyDamageSum.Length < other.PartyDamageSum.Length) Array.Resize(ref PartyDamageSum, other.PartyDamageSum.Length);
-            for (int i = 0; i < other.PartyDamageSum.Length; i++) PartyDamageSum[i] += other.PartyDamageSum[i];
+            for (var i = 0; i < other.PartyDamageSum.Length; i++) PartyDamageSum[i] += other.PartyDamageSum[i];
             if (DamageSum.Length < other.DamageSum.Length) Array.Resize(ref DamageSum, other.DamageSum.Length);
-            for (int i = 0; i < other.DamageSum.Length; i++) DamageSum[i] += other.DamageSum[i];
+            for (var i = 0; i < other.DamageSum.Length; i++) DamageSum[i] += other.DamageSum[i];
             Band.AddRange(other.Band);
             Samples.AddRange(other.Samples);
             Grow(other.SpiritSum.Length);
-            for (int i = 0; i < other.SpiritSum.Length; i++)
+            for (var i = 0; i < other.SpiritSum.Length; i++)
             {
                 SpiritSum[i] += other.SpiritSum[i];
                 SpiritFights[i] += other.SpiritFights[i];
@@ -527,13 +527,13 @@ internal sealed class FightRecorder
 
         public SimTimeline Timeline()
         {
-            int seconds = LongestSeconds > 0 ? Math.Min(LongestSeconds, DamageSum.Length) : DamageSum.Length;
-            double[] mean = DamageSum.Take(seconds).Select(d => Fights == 0 ? 0 : d / Fights).ToArray();
+            var seconds = LongestSeconds > 0 ? Math.Min(LongestSeconds, DamageSum.Length) : DamageSum.Length;
+            var mean = DamageSum.Take(seconds).Select(d => Fights == 0 ? 0 : d / Fights).ToArray();
             var cumulative = Cumulative(mean);
             var rolling = Rolling(mean);
             var bandCumulative = Band.Select(b => Cumulative(Seconds(b.Damage, seconds))).ToList();
             var bandRolling = Band.Select(b => Rolling(Seconds(b.Damage, seconds))).ToList();
-            double[]? partyDps = PartyDamageSum.Length == 0 ? null
+            var partyDps = PartyDamageSum.Length == 0 ? null
                 : Rolling(Enumerable.Range(0, seconds).Select(i => i < PartyDamageSum.Length && Fights > 0 ? PartyDamageSum[i] / Fights : 0).ToArray());
             return new SimTimeline(cumulative, Percentile(bandCumulative, seconds, 0.05), Percentile(bandCumulative, seconds, 0.95),
                 rolling, Percentile(bandRolling, seconds, 0.05), Percentile(bandRolling, seconds, 0.95), RollingSeconds, partyDps);
@@ -565,7 +565,7 @@ internal sealed class FightRecorder
                 var (aura, onTarget) = a.Key;
                 var t = a.Value;
                 double fights = Math.Max(1, Fights);
-                double span = onTarget && TargetSeconds > 0 ? TargetSeconds : fights * seconds;
+                var span = onTarget && TargetSeconds > 0 ? TargetSeconds : fights * seconds;
                 return new BuffReport(aura.Name, onTarget, t.UpSeconds / span, t.Applications / fights, t.Refreshes / fights,
                     t.Applications > 0 ? t.UpSeconds / t.Applications : 0, t.UpSeconds > 0 ? t.StackSeconds / t.UpSeconds : 0,
                     t.MaxStacks, t.StackCap > 1 ? t.AtMaxSeconds / span : 0, t.Gaps > 0 ? t.GapSeconds / t.Gaps : 0, t.LogId,
@@ -580,11 +580,11 @@ internal sealed class FightRecorder
         public HealthTimeline? HealthTimeline()
         {
             if (Health.HealthChangedFights == 0 || Samples.Count == 0) return null;
-            int seconds = Samples.Max(s => s.Spirit.Length);
+            var seconds = Samples.Max(s => s.Spirit.Length);
             var mean = new double[seconds];
             var percentile = new double[seconds];
             var values = new List<double>(Samples.Count);
-            for (int i = 0; i < seconds; i++)
+            for (var i = 0; i < seconds; i++)
             {
                 values.Clear();
                 foreach (var sample in Samples)
@@ -592,8 +592,8 @@ internal sealed class FightRecorder
                     if (i < sample.Spirit.Length) values.Add(sample.Health?[i] ?? 1.0);
                 }
                 values.Sort();
-                double sum = 0;
-                foreach (double v in values) sum += v;
+                var sum = 0.0;
+                foreach (var v in values) sum += v;
                 mean[i] = sum / values.Count;
                 percentile[i] = values[(int)Math.Round(HealthPercentile * (values.Count - 1))];
             }
@@ -609,7 +609,7 @@ internal sealed class FightRecorder
         private Sample? Typical()
         {
             if (Samples.Count == 0) return null;
-            double mean = Fights == 0 ? 0 : DamageSum.Sum() / Fights;
+            var mean = Fights == 0 ? 0 : DamageSum.Sum() / Fights;
             return Samples.OrderBy(s => Math.Abs(s.Damage - mean)).ThenBy(s => s.Fight).First();
         }
 
@@ -632,24 +632,24 @@ internal sealed class FightRecorder
         private static double[] Seconds(float[] damage, int seconds)
         {
             var result = new double[seconds];
-            for (int i = 0; i < Math.Min(seconds, damage.Length); i++) result[i] = damage[i];
+            for (var i = 0; i < Math.Min(seconds, damage.Length); i++) result[i] = damage[i];
             return result;
         }
 
         private static double[] Cumulative(double[] perSecond)
         {
             var sum = new double[perSecond.Length];
-            double total = 0;
-            for (int i = 0; i < perSecond.Length; i++) sum[i] = total += perSecond[i];
+            var total = 0.0;
+            for (var i = 0; i < perSecond.Length; i++) sum[i] = total += perSecond[i];
             return sum;
         }
 
         private static double[] Rolling(double[] perSecond)
         {
-            int window = (int)RollingSeconds;
+            var window = (int)RollingSeconds;
             var dps = new double[perSecond.Length];
-            double sum = 0;
-            for (int i = 0; i < perSecond.Length; i++)
+            var sum = 0.0;
+            for (var i = 0; i < perSecond.Length; i++)
             {
                 sum += perSecond[i];
                 if (i >= window) sum -= perSecond[i - window];
@@ -663,10 +663,10 @@ internal sealed class FightRecorder
             var result = new double[seconds];
             if (fights.Count == 0) return result;
             var values = new double[fights.Count];
-            int rank = (int)Math.Round(p * (fights.Count - 1));
-            for (int s = 0; s < seconds; s++)
+            var rank = (int)Math.Round(p * (fights.Count - 1));
+            for (var s = 0; s < seconds; s++)
             {
-                for (int f = 0; f < fights.Count; f++) values[f] = fights[f][s];
+                for (var f = 0; f < fights.Count; f++) values[f] = fights[f][s];
                 Array.Sort(values);
                 result[s] = values[rank];
             }

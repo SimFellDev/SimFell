@@ -111,7 +111,7 @@ public sealed partial class Meiko : Hero
 
     private void SetTechniqueAura(AuraDef aura, Technique technique, SimTime now)
     {
-        bool open = FirstBuilder == technique;
+        var open = FirstBuilder == technique;
         if (open && !Auras.HasAura(aura, now)) Auras.Apply(aura, now);
         else if (!open && Auras.HasAura(aura, now)) Auras.Remove(aura, now);
     }

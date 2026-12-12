@@ -65,13 +65,13 @@ public sealed class ActionListEditor(ISimEngine engine)
     {
         static bool Same(EditorAction a, EditorAction b) => a with { Key = 0 } == b with { Key = 0 };
         var actions = list.Actions.ToArray();
-        int start = 0;
+        var start = 0;
         while (start < actions.Length && start < old.Actions.Count && Same(old.Actions[start], actions[start]))
         {
             actions[start] = old.Actions[start];
             start++;
         }
-        for (int end = 1; end <= actions.Length - start && end <= old.Actions.Count - start && Same(old.Actions[^end], actions[^end]); end++)
+        for (var end = 1; end <= actions.Length - start && end <= old.Actions.Count - start && Same(old.Actions[^end], actions[^end]); end++)
         {
             actions[^end] = old.Actions[^end];
         }
@@ -136,7 +136,7 @@ public sealed class ActionListEditor(ISimEngine engine)
 
     public void RemoveAction(string listName, int index)
     {
-        int key = Lists.First(l => l.Name == listName).Actions[index].Key;
+        var key = Lists.First(l => l.Name == listName).Actions[index].Key;
         UpdateList(listName, actions => actions.Where((_, i) => i != index).ToList());
         _open.Remove(key);
         Changed?.Invoke();

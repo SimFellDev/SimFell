@@ -10,11 +10,11 @@ public class AeonaReplayTests(ITestOutputHelper output)
     public async Task Aeona_Fights_Replay()
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        string? only = Environment.GetEnvironmentVariable("AEONA_FIGHT");
+        var only = Environment.GetEnvironmentVariable("AEONA_FIGHT");
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             if (only != null && only != reportCode && only != $"{reportCode}_{fightId}") continue;
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero == "Aeona"))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));

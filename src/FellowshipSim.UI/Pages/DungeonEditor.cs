@@ -20,7 +20,7 @@ public sealed class DungeonEditor
 
     public IReadOnlyList<DungeonPull> Insert(IReadOnlyList<DungeonPull> pulls, int index, DungeonPull pull)
     {
-        string name = Enumerable.Range(1, pulls.Count + 1).Select(n => n.ToString(CultureInfo.InvariantCulture))
+        var name = Enumerable.Range(1, pulls.Count + 1).Select(n => n.ToString(CultureInfo.InvariantCulture))
             .First(n => pulls.All(p => p.Name != n));
         var order = pulls.ToList();
         order.Insert(index, pull with { Name = name });
@@ -30,7 +30,7 @@ public sealed class DungeonEditor
 
     public IReadOnlyList<DungeonPull> Remove(IReadOnlyList<DungeonPull> pulls, int index)
     {
-        string name = pulls[index].Name;
+        var name = pulls[index].Name;
         _open.Remove(name);
         return pulls.Where((_, i) => i != index).Select(p => p with
         {
@@ -50,7 +50,7 @@ public sealed class DungeonEditor
 
     public IReadOnlyList<DungeonPull> Rename(IReadOnlyList<DungeonPull> pulls, int index, string name)
     {
-        string old = pulls[index].Name;
+        var old = pulls[index].Name;
         if (_open.Remove(old)) _open.Add(name);
         return pulls.Select((p, i) => p with
         {

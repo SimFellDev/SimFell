@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <UserSecretsId>simfell</UserSecretsId>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
 </Project>

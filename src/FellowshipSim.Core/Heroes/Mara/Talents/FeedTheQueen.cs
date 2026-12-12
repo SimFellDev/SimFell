@@ -19,7 +19,7 @@ public partial class FeedTheQueen : Talent
         }
         hero.GetAbility<QueensFang>()?.OwnHitMultipliers.Add(ctx =>
         {
-            int stacks = hero.Auras.GetStacks(Buff, ctx.CurrentTime);
+            var stacks = hero.Auras.GetStacks(Buff, ctx.CurrentTime);
             if (stacks == 0) return 1.0;
             hero.Auras.Remove(Buff, ctx.CurrentTime);
             return 1.0 + Constants.AoeAttackBuilderTalentHeavyAttackSpenderDamageIncreaseDamageMultiplierPerStack * stacks;

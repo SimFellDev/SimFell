@@ -19,10 +19,10 @@ public class AspectMartialInitiative
         string weapon, double cooldown, int rank, double share)
     {
         var f = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: [new(MartialInitiative.AspectId, rank)]);
-        double plainMainStat = f.MainStat();
+        var plainMainStat = f.MainStat();
 
         f.Cast(weapon);
-        double end = f.CompletedAt(weapon) + share * cooldown;
+        var end = f.CompletedAt(weapon) + share * cooldown;
 
         using var check = new Checks(f);
         check.Ratio(1.1, f.MainStat() / plainMainStat);

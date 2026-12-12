@@ -11,7 +11,7 @@ public class ListEditsTests
 
     private IReadOnlyList<string>? Items(string before, bool always = false)
     {
-        string text = Lists + before;
+        var text = Lists + before;
         return ListEdits.Open(_v, text, text.Length, always)?.Items.Select(i => i.Text).ToList();
     }
 

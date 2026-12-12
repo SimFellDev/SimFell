@@ -8,7 +8,7 @@ public sealed record HighlightSegment(string Text, AplTokenKind? Kind = null, bo
 {
     public static string? ClassOf(AplTokenKind? kind, bool error)
     {
-        string? kindClass = kind is { } k ? $"tok-{k.ToString().ToLowerInvariant()}" : null;
+        var kindClass = kind is { } k ? $"tok-{k.ToString().ToLowerInvariant()}" : null;
         return error ? (kindClass == null ? "tok-error" : $"{kindClass} tok-error") : kindClass;
     }
 
@@ -17,7 +17,7 @@ public sealed record HighlightSegment(string Text, AplTokenKind? Kind = null, bo
         var html = new StringBuilder(text.Length * 2);
         foreach (var segment in Of(text, check))
         {
-            string encoded = WebUtility.HtmlEncode(segment.Text);
+            var encoded = WebUtility.HtmlEncode(segment.Text);
             if (ClassOf(segment.Kind, segment.Error) is { } classes) html.Append("<span class=\"").Append(classes).Append("\">").Append(encoded).Append("</span>");
             else html.Append(encoded);
         }
@@ -27,8 +27,8 @@ public sealed record HighlightSegment(string Text, AplTokenKind? Kind = null, bo
     public static IReadOnlyList<HighlightSegment> Of(string text, AplExpressionCheck? check)
     {
         var parts = new List<HighlightSegment>();
-        int? errorAt = check?.ErrorStart;
-        int at = 0;
+        var errorAt = check?.ErrorStart;
+        var at = 0;
         void Plain(int end)
         {
             end = Math.Min(end, text.Length);
@@ -45,8 +45,8 @@ public sealed record HighlightSegment(string Text, AplTokenKind? Kind = null, bo
         foreach (var token in check?.Tokens ?? [])
         {
             Plain(token.Start);
-            int end = Math.Min(token.Start + token.Length, text.Length);
-            bool error = errorAt is { } e && e >= token.Start && e < token.Start + token.Length;
+            var end = Math.Min(token.Start + token.Length, text.Length);
+            var error = errorAt is { } e && e >= token.Start && e < token.Start + token.Length;
             parts.Add(new HighlightSegment(token.Start < end ? text[token.Start..end] : "", token.Kind, error));
             at = token.Start + token.Length;
         }

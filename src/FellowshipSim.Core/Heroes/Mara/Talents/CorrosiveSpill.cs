@@ -18,7 +18,7 @@ public partial class CorrosiveSpill : Talent
         hero.OnResourceSpent += (resource, amount, _) =>
         {
             if (resource != Mara.ComboPoints || mara.SimContext is not { } ctx) return;
-            for (int i = 0; i < (int)amount; i++)
+            for (var i = 0; i < (int)amount; i++)
             {
                 if (!ctx.Outcomes.RollProc(ProcKey, Constants.Chance, ctx)) continue;
                 PeriodicEffect.BeginHasted(ctx, mara, TalentName, TalentDuration, Constants.DebuffTickInterval, tickOnStart: false, partialFinalTick: false,

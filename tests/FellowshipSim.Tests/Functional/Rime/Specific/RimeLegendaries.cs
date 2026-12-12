@@ -14,7 +14,7 @@ public class RimeLegendaries
         var f = StepFights.Rime(legendaries: legendary ? [SkandisDecree.LegsItemId] : null);
 
         f.Cast<BurstingIce>();
-        double end = f.CompletedAt("Bursting Ice") + duration;
+        var end = f.CompletedAt("Bursting Ice") + duration;
 
         using var check = new Checks(f);
         f.WaitUntil(end - 0.1);
@@ -32,8 +32,8 @@ public class RimeLegendaries
     [InlineData(0.3)]
     public void Skandis_Decree_Bursting_Ice_Pulses_Every_Hasted_Half_Second_For_5_Seconds(double haste)
     {
-        double tick = 0.5 / (1 + haste);
-        int pulses = FullTicks(5.0, tick) + PartialTick(5.0, tick, 0.1);
+        var tick = 0.5 / (1 + haste);
+        var pulses = FullTicks(5.0, tick) + PartialTick(5.0, tick, 0.1);
         var f = StepFights.Rime(haste: haste, legendaries: [SkandisDecree.LegsItemId]);
 
         f.Cast<BurstingIce>();
@@ -51,7 +51,7 @@ public class RimeLegendaries
         f.Wait(1.0);
 
         var ticks = f.Damage<FreezingTorrent>();
-        double end = ticks.Last().Time.TotalSeconds + 15.0;
+        var end = ticks.Last().Time.TotalSeconds + 15.0;
 
         using var check = new Checks(f);
         check.Equal(ticks.Count, f.Stacks(FrostwyrmsSpite.Buff));
@@ -89,8 +89,8 @@ public class RimeLegendaries
             return f.Damage<ColdSnap>().Single().Value;
         }
 
-        double plainHit = ColdSnapHit(0, out _);
-        double spiteHit = ColdSnapHit(stacks, out int stacksLeft);
+        var plainHit = ColdSnapHit(0, out _);
+        var spiteHit = ColdSnapHit(stacks, out var stacksLeft);
 
         using var check = new Checks();
         check.Ratio(1 + 0.3 * stacks, spiteHit / plainHit);
@@ -129,9 +129,9 @@ public class RimeLegendaries
 
         f.Cast<ColdSnap>();
 
-        double targetHit = f.Damage<ColdSnap>().Single().Value;
+        var targetHit = f.Damage<ColdSnap>().Single().Value;
         var spiteHits = f.Damage(FrostwyrmsSpite.DamageName);
-        double expected = extraEnemies > 3 ? Math.Sqrt(3.0 / extraEnemies) : 1.0;
+        var expected = extraEnemies > 3 ? Math.Sqrt(3.0 / extraEnemies) : 1.0;
 
         using var check = new Checks(f);
         check.Equal(extraEnemies, spiteHits.Count);
@@ -210,7 +210,7 @@ public class RimeLegendaries
 
         f.Cast<WintersBlessing>();
 
-        for (int i = 0; i < 3; i++) f.Cast<GlacialBlast>();
+        for (var i = 0; i < 3; i++) f.Cast<GlacialBlast>();
         f.Wait(0.5);
 
         using var check = new Checks(f);

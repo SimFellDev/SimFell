@@ -14,7 +14,7 @@ public partial class DivineLight : Talent
         var vigour = (Vigour)hero;
         vigour.CircleOfLight.Empowerment = Buff;
         vigour.CircleOfLight.EmpoweredHealMultiplier = Constants.PowerMultiplier;
-        int blasts = 0;
+        var blasts = 0;
         SimulationContext? fight = null;
         vigour.RadiantBlast.Blasted += ctx =>
         {

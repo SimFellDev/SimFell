@@ -79,7 +79,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(node, ct) is not INamedTypeSymbol type) return null;
-        bool affix = false;
+        var affix = false;
         var members = new HashSet<string>(StringComparer.Ordinal) { type.Name };
         for (var t = type; t != null; t = t.BaseType)
         {
@@ -112,7 +112,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
-                string text = line.ToString();
+                var text = line.ToString();
                 if (!text.StartsWith("{\"$type\":\"dungeon-affix\"", StringComparison.Ordinal)
                     && !text.StartsWith("{\"$type\":\"ability\"", StringComparison.Ordinal)
                     && !text.StartsWith("{\"$type\":\"effect\"", StringComparison.Ordinal)
@@ -139,7 +139,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         var records = new List<Record>();
         foreach (var affix in affixes.OrderBy(a => a.Id))
         {
-            string name = affix.Name!.Trim();
+            var name = affix.Name!.Trim();
             var fields = new List<Constant>
             {
                 new("AffixId", "int", Int(affix.Id)),
@@ -151,7 +151,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
             }
             if (affix.Description is { Length: > 0 } description)
             {
-                string untagged = System.Text.RegularExpressions.Regex.Replace(WithPlaceholders(description, affix.Placeholders), "<[^>]*>", "").Replace("\r\n", "\n").Trim();
+                var untagged = System.Text.RegularExpressions.Regex.Replace(WithPlaceholders(description, affix.Placeholders), "<[^>]*>", "").Replace("\r\n", "\n").Trim();
                 fields.Add(new("AffixDescription", "string", Literal(untagged).Replace("\n", "\\n")));
             }
             var tunings = new List<TuningEntry>();
@@ -187,10 +187,10 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                     }
                     if (reference.Type != EntityType.Ability || !abilities.TryGetValue(reference.Id, out var creatureAbility)) continue;
                     AddEffects(creatureAbility.Applies);
-                    string abilityName = AbilityName(creatureAbility, effects);
+                    var abilityName = AbilityName(creatureAbility, effects);
                     tunings.AddRange(TuningsOf(creatureAbility, abilityName + "."));
                     if (!(creature.Abilities ?? []).Contains(entry)) continue;
-                    string prefix = PascalCase(abilityName);
+                    var prefix = PascalCase(abilityName);
                     fields.Add(new(prefix + "AbilityId", "int", Int(creatureAbility.Id)));
                     AddNumber(fields, prefix + "CastTime", creatureAbility.CastTime);
                     AddCooldown(fields, prefix + "InitialCooldown", entry.InitialCooldown);
@@ -210,7 +210,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                     continue;
                 }
                 var effect = group.First();
-                string prefix = group.Key;
+                var prefix = group.Key;
                 fields.Add(new(prefix + "EffectId", "int", Int(effect.Id)));
                 if (effect.Infinite != true) AddNumber(fields, prefix + "Duration", effect.Duration);
                 if (effect.MaxStacks is { } stacks) fields.Add(new(prefix + "MaxStacks", "int", Int(stacks)));
@@ -262,8 +262,8 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
-                string raw = element.GetRawText();
-                if (element.TryGetInt32(out int whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", Int(whole));
+                var raw = element.GetRawText();
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", Int(whole));
                 return ("double", Number(element.GetDouble()));
             case JsonValueKind.True:
             case JsonValueKind.False:
@@ -278,7 +278,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
     private static void AddNumber(List<Constant> fields, string name, double? value)
     {
         if (value is not { } v) return;
-        bool whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
+        var whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
         fields.Add(new Constant(name, whole ? "int" : "double", whole ? Int((int)v) : Number(v)));
     }
 
@@ -306,7 +306,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
             }
 
             var record = candidates[0];
-            foreach (string shared in record.SharedNames)
+            foreach (var shared in record.SharedNames)
             {
                 var parts = shared.Split('|');
                 context.ReportDiagnostic(Diagnostic.Create(SharedEffectName, d.Location, record.Id, parts[1], parts[0] + "EffectId"));
@@ -322,7 +322,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 .Append("#nullable enable\n")
                 .Append("namespace ").Append(d.Namespace).Append(";\n\n")
                 .Append("partial class ").Append(d.Name).Append("\n{\n");
-            bool first = true;
+            var first = true;
             foreach (var constant in record.Fields)
             {
                 if (members.Contains(constant.Name))
@@ -358,8 +358,8 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
-        bool start = true;
-        foreach (char c in name)
+        var start = true;
+        foreach (var c in name)
         {
             if (char.IsLetterOrDigit(c))
             {

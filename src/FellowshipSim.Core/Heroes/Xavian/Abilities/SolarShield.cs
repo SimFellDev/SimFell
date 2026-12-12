@@ -19,7 +19,7 @@ public partial class SolarShield : XavianAbility
     public double MaxAbsorb(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
-        double absorb = Constants.AbsorbStrengthCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now));
+        var absorb = Constants.AbsorbStrengthCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now));
         foreach (var multiplier in AbsorbMultipliers) absorb *= multiplier(ctx);
         return absorb;
     }
@@ -36,8 +36,8 @@ public partial class SolarShield : XavianAbility
     {
         TriggerCooldown(ctx);
         PayMana(ctx);
-        double absorb = MaxAbsorb(ctx);
-        double added = 0.0;
+        var absorb = MaxAbsorb(ctx);
+        var added = 0.0;
         foreach (var share in AddedShares) added += share(ctx);
         Xavian.Auras.Apply(Buff, ctx.CurrentTime);
         var applied = ctx.ApplyAbsorb(ctx.HeroMember, Owner, BuffEffectId, AppliedAbsorb(ctx), Constants.BuffDuration,

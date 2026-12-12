@@ -24,7 +24,7 @@ public partial class OwedInBlood : GundeAbility
         owner.Auras.OnGained += (aura, before, now) =>
         {
             if (aura.Id != Buff.Id) return;
-            double strength = owner.PrimaryAttribute(now);
+            var strength = owner.PrimaryAttribute(now);
             _saved = SavedAfterPickup(before == 0 ? 0.0 : _saved, Math.Max(0, aura.Stacks - before), strength, Held.MaxStacks);
         };
         owner.Auras.OnRemoved += (aura, now) =>
@@ -47,7 +47,7 @@ public partial class OwedInBlood : GundeAbility
 
     internal void LoseStacksOnDeath(SimTime now)
     {
-        int lost = (int)Math.Floor(Gunde.Auras.GetStacks(Buff, now) * StackShareLostOnDeath + 0.5);
+        var lost = (int)Math.Floor(Gunde.Auras.GetStacks(Buff, now) * StackShareLostOnDeath + 0.5);
         if (lost > 0) Gunde.Auras.ConsumeStack(Buff, now, lost);
     }
 
@@ -56,7 +56,7 @@ public partial class OwedInBlood : GundeAbility
 
     private int Stacks(SimTime now)
     {
-        int held = Gunde.Auras.GetStacks(Buff, now);
+        var held = Gunde.Auras.GetStacks(Buff, now);
         return held > 0 ? held : _removed.At == now ? _removed.Stacks : 0;
     }
 
@@ -74,8 +74,8 @@ public partial class OwedInBlood : GundeAbility
     {
         TriggerCooldown(ctx);
         var now = ctx.CurrentTime;
-        int stacks = Stacks(now);
-        double saved = Saved(now);
+        var stacks = Stacks(now);
+        var saved = Saved(now);
         Gunde.Auras.Remove(Buff, now);
         _removed = default;
         if (stacks == 0 || target is not { IsSleeping: false }) return;

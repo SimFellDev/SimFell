@@ -41,7 +41,7 @@ public class SweepingStrikeBleed : HelenaAbility
     {
         SameFight(ctx);
         var now = ctx.CurrentTime;
-        double duration = DurationSeconds;
+        var duration = DurationSeconds;
         if (_active.Remove(target, out var old))
         {
             if (old.IsActive) duration += Math.Max(0.0, (old.End - now).TotalSeconds);

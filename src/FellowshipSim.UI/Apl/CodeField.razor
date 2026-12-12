@@ -110,7 +110,7 @@
     public async Task Blur()
     {
         if (Lines) return;
-        string text = _editorText;
+        var text = _editorText;
         var check = await Editor.Checks.Get(Vocabulary.Hero, text);
         if (_editorText != text || check?.InWords is not { } inWords || inWords == text) return;
         _editorText = inWords;

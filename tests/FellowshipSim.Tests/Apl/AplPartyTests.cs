@@ -45,8 +45,8 @@ public class AplPartyTests
     private static double Read(SimulationContext ctx, string text)
     {
         var expression = AplParser.ParseExpression(text);
-        double interpreted = expression.EvaluateNumeric(ctx.Player, ctx);
-        double bound = BoundExpression.Bind(expression, ctx.Player).EvaluateNumeric(ctx);
+        var interpreted = expression.EvaluateNumeric(ctx.Player, ctx);
+        var bound = BoundExpression.Bind(expression, ctx.Player).EvaluateNumeric(ctx);
         Assert.Equal(interpreted, bound, 9);
         return bound;
     }
@@ -256,7 +256,7 @@ public class AplPartyTests
             Wounded(ctx);
             var before = ctx.Party.ToDictionary(m => m, m => m.Health.Current);
             var enemy = ctx.Player.CurrentTarget!;
-            double enemyHealth = enemy.CurrentHealth;
+            var enemyHealth = enemy.CurrentHealth;
             Assert.True(AplParser.ParseScript(list).Bind(ctx.Player).TryAct(ctx));
             var healed = ctx.Party.Where(m => m.Health.Current > before[m]).ToList();
             if (healed.Count == 0) Assert.True(enemy.CurrentHealth < enemyHealth);
@@ -312,7 +312,7 @@ public class AplPartyTests
             health(ctx);
             var lists = AplParser.ParseScript(list);
             var action = lists.Actions[0];
-            bool cast = bound ? lists.Bind(ctx.Player).TryAct(ctx) : action.CanExecute(ctx.Player, ctx) && action.Execute(ctx.Player, ctx);
+            var cast = bound ? lists.Bind(ctx.Player).TryAct(ctx) : action.CanExecute(ctx.Player, ctx) && action.Execute(ctx.Player, ctx);
             var targets = heal.Targets.Concat(raise.Targets).ToList();
             Assert.Equal(cast ? 1 : 0, targets.Count);
             return targets.SingleOrDefault();
@@ -373,7 +373,7 @@ public class AplPartyTests
         Hit(ctx, ctx.HeroMember, 1000);
         ctx.ApplyAbsorb(Member(ctx, "Tanky"), ctx.Player, 996, 400, 12, 0.5);
         Member(ctx, "Tanky").Actor.Auras.Apply(AuraDef.Internal("Solar Shield", 8), SimTime.Zero);
-        foreach (string? name in new[] { null, "Tanky", "Leafy" })
+        foreach (var name in new[] { null, "Tanky", "Leafy" })
         {
             ctx.AplMember = name == null ? null : Member(ctx, name);
             Read(ctx, path);
@@ -409,14 +409,14 @@ public class AplPartyTests
             actions+=/test_heal,if=party.health.pct.min<10|party.below.20>=2|incoming_damage_5s.pct>50|absorb>0|tank.health.pct<5
             actions+=/sun_strike,if=health.pct<0|incoming_damage_5s.pct>500|party.below.1>9|party.deficit<0|healer.health.pct<0|member.health.pct<0
             """).Bind(ctx.Player);
-        for (int i = 0; i < 3; i++)
+        for (var i = 0; i < 3; i++)
         {
             Assert.False(program.TryAct(ctx));
             program.NextChange(ctx);
         }
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 100; i++)
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 100; i++)
         {
             program.TryAct(ctx);
             program.NextChange(ctx);
@@ -432,7 +432,7 @@ public class AplPartyTests
     public void New_Values_Parse_Format_And_Check(string text)
     {
         var expression = AplParser.ParseExpression(text);
-        string formatted = AplFormatter.Format(expression);
+        var formatted = AplFormatter.Format(expression);
         Assert.Equal(formatted, AplFormatter.Format(AplParser.ParseExpression(formatted)));
 
         var check = AplVocabulary.For("Xavian").Check(text);

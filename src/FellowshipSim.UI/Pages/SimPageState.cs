@@ -113,7 +113,7 @@ public sealed class SimPageState
     {
         ProfileText = profile;
         ImportProfile();
-        bool loaded = ImportStatus.Kind != MessageKind.Error;
+        var loaded = ImportStatus.Kind != MessageKind.Error;
         if (loaded) Extra = SimExtra.None;
         NotifyChanged();
         return loaded;
@@ -134,10 +134,10 @@ public sealed class SimPageState
         if (keys.Contains(SimProfile.Dungeon))
         {
             var dungeon = settings.Dungeon!;
-            string text = dungeon.Format();
+            var text = dungeon.Format();
             if (text != Dungeon.Format())
             {
-                string? builtIn = DefaultDungeons.Names.FirstOrDefault(n => DungeonProfile.Parse(DefaultDungeons.Read(n)!).Format() == text);
+                var builtIn = DefaultDungeons.Names.FirstOrDefault(n => DungeonProfile.Parse(DefaultDungeons.Read(n)!).Format() == text);
                 Dungeon = dungeon;
                 DungeonEditor.CloseAll();
                 DungeonValue = builtIn != null ? $"builtin/{builtIn}" : "";
@@ -172,7 +172,7 @@ public sealed class SimPageState
     {
         var keys = sim.SettingKeys;
         var settings = sim.Settings;
-        bool whole = keys.Contains(SimProfile.Iterations);
+        var whole = keys.Contains(SimProfile.Iterations);
         if (whole || keys.Contains(SimProfile.IncomingDamage)) IncomingDamage = settings.IncomingDamage;
         if (whole || keys.Contains(SimProfile.Deaths)) Deaths = settings.Deaths;
         if (whole || keys.Contains(SimProfile.Party)) Party = settings.Party;
@@ -226,7 +226,7 @@ public sealed class SimPageState
     {
         var members = PartyMembers.ToList();
         if (members.Count >= PartyMemberLine.MaxMembers) return;
-        int number = members.Count + 1;
+        var number = members.Count + 1;
         while (members.Any(m => m.Name == $"Member {number}")) number++;
         members.Add(new PartyMemberLine($"Member {number}", Role.Dps, StandardParty.HeroOf(Role.Dps)));
         Party = members;
@@ -290,8 +290,8 @@ public sealed class SimPageState
 
     public static string? HitProblem(IncomingHitKind kind)
     {
-        string line = IncomingHitLine.Format(kind);
-        string value = line[(SimProfile.IncomingHit.Length + 1)..];
+        var line = IncomingHitLine.Format(kind);
+        var value = line[(SimProfile.IncomingHit.Length + 1)..];
         try
         {
             return IncomingHitLine.Parse(value) == kind ? null : $"'{kind.Name}' is no name: a name has no ',' or '='";

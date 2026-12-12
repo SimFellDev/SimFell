@@ -24,9 +24,9 @@ public class Sapphire : Gem
 
     public static double ResonatingSoulMultiplier(GemNode node, double healthShare)
     {
-        int steps = ResonatingSoulSteps(healthShare);
+        var steps = ResonatingSoulSteps(healthShare);
         if (steps <= 0) return 1.0;
-        double perPercent = node.IsRankTwo ? ResonatingSoulMediumPerPercent : ResonatingSoulSmallPerPercent;
+        var perPercent = node.IsRankTwo ? ResonatingSoulMediumPerPercent : ResonatingSoulSmallPerPercent;
         return 1.0 - steps * ResonatingSoulStepPercent * perPercent;
     }
 

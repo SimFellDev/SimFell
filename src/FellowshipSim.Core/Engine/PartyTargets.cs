@@ -8,7 +8,7 @@ public static class PartyTargets
     {
         var party = ctx.Party;
         PartyMember? least = null;
-        for (int i = 0; i < party.Count; i++)
+        for (var i = 0; i < party.Count; i++)
         {
             var member = party[i];
             if (member.Health.IsDead) continue;

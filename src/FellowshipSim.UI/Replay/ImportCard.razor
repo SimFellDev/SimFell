@@ -106,8 +106,8 @@
 
     private static string FormatDuration(double seconds)
     {
-        int m = (int)Math.Floor(seconds / 60);
-        int s = (int)Math.Round(seconds % 60, MidpointRounding.AwayFromZero);
+        var m = (int)Math.Floor(seconds / 60);
+        var s = (int)Math.Round(seconds % 60, MidpointRounding.AwayFromZero);
         return $"{m}:{s:00}";
     }
 

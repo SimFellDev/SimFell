@@ -57,7 +57,7 @@ public sealed class CatalogGenerator : IIncrementalGenerator
         Kind? kind = null;
         for (var b = type.BaseType; b != null && kind == null; b = b.BaseType)
         {
-            string name = b.ToDisplayString();
+            var name = b.ToDisplayString();
             foreach (var (baseName, k) in Bases)
             {
                 if (name == baseName) kind = k;
@@ -118,8 +118,8 @@ public sealed class CatalogGenerator : IIncrementalGenerator
     private static void Constructors(StringBuilder s, string property, string baseType, IEnumerable<Entry> classes,
         string? parameterType = null, string? parameter = null, string initializer = "")
     {
-        string func = parameterType == null ? baseType : $"{parameterType}, {baseType}";
-        string arguments = parameter ?? "()";
+        var func = parameterType == null ? baseType : $"{parameterType}, {baseType}";
+        var arguments = parameter ?? "()";
         s.AppendLine($"    private static global::System.Func<{func}>[] {property} =>");
         s.AppendLine("    [");
         foreach (var entry in classes) s.AppendLine($"        {arguments} => new {entry.TypeName}(){initializer},");

@@ -18,7 +18,7 @@ public class MeticulousRunesmithLogTests(ITestOutputHelper output)
         int bigHalf = 0, bigAtCap = 0, bigAtHalf = 0; int first = 0, firstWithin = 0, added = 0, addedAtCap = 0, addedAboveCap = 0, addedAboveIntellectCap = 0, aboveCapHalf = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals("Vigour", StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -29,11 +29,11 @@ public class MeticulousRunesmithLogTests(ITestOutputHelper output)
                     heals.Add((ctx.CurrentTime.TotalSeconds, hero.Expertise(ctx.CurrentTime), hero.PrimaryAttribute(ctx.CurrentTime)));
                 new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 var events = script.Observations.Absorbs.Where(a => a.AbilityId == AbsorbLogId && a.Source == playerId).ToList();
-                for (int i = 0; i < events.Count; i++)
+                for (var i = 0; i < events.Count; i++)
                 {
                     var e = events[i];
                     if (e.Type != "applybuff" || e.Absorb is not > 0) continue;
-                    double raw0 = script.Observations.Heals
+                    var raw0 = script.Observations.Heals
                         .Where(h => h.Source == playerId && h.Target == e.Target && h.AbilityId == DawnbreakerOrb.AbilityId && Math.Abs(h.Time - e.Time) <= 0.0015)
                         .Sum(h => h.Raw);
                     var heal = heals.Where(p => Math.Abs(p.Time - e.Time) <= 0.1).OrderBy(p => Math.Abs(p.Time - e.Time)).FirstOrDefault();
@@ -45,8 +45,8 @@ public class MeticulousRunesmithLogTests(ITestOutputHelper output)
                         if (Math.Abs(e.Absorb.Value / (MeticulousRunesmith.Constants.HealToAbsorbScaler * raw0) - 1) <= 0.01) firstWithin++;
                         continue;
                     }
-                    double intellectCap = MeticulousRunesmith.Constants.AbsorbValueIntellectLimit * heal.Intellect;
-                    double cap = intellectCap * (1.0 + heal.Expertise);
+                    var intellectCap = MeticulousRunesmith.Constants.AbsorbValueIntellectLimit * heal.Intellect;
+                    var cap = intellectCap * (1.0 + heal.Expertise);
                     added++;
                     if (Math.Abs(e.Absorb.Value / cap - 1) <= 0.01) addedAtCap++;
                     else if (e.Absorb.Value > cap * 1.01) { addedAboveCap++; if (Math.Abs(e.Absorb.Value / (MeticulousRunesmith.Constants.HealToAbsorbScaler * raw0) - 1) <= 0.01) aboveCapHalf++; }

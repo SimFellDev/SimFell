@@ -107,7 +107,7 @@ public class GundeAbilities
 
         f.Cast(ability);
         f.Wait(40);
-        double rend = f.Damage("Rend").Sum(tick => tick.Value);
+        var rend = f.Damage("Rend").Sum(tick => tick.Value);
 
         AssertRatio(share, rend / f.Damage(ability).Sum(hit => hit.Value));
     }
@@ -183,7 +183,7 @@ public class GundeAbilities
 
         using var check = new Checks(f);
         check.Equal(10, ticks.Count);
-        for (int i = 0; i < Math.Min(10, ticks.Count); i++)
+        for (var i = 0; i < Math.Min(10, ticks.Count); i++)
         {
             check.Equal(3.0 * (i + 1), ticks[i].Time.TotalSeconds, 0.05, what: $"tick {i + 1}'s time");
             check.Ratio(1.0, ticks[i].Value / ticks[0].Value, what: $"tick {i + 1} over the first");
@@ -245,8 +245,8 @@ public class GundeAbilities
     [InlineData("Grim Carve", 0.5)]
     public void Serrated_Edge_Adds_20_Percent_To_The_Next_Rend_Ability(string ability, double share)
     {
-        bool usedUp = false;
-        double rend = GundeRend.Added(f => f.Cast<BloodArc>(), f =>
+        var usedUp = false;
+        var rend = GundeRend.Added(f => f.Cast<BloodArc>(), f =>
         {
             f.Cast(ability);
             usedUp = !f.Has(BloodArc.SerratedEdge);
@@ -277,8 +277,8 @@ public class GundeAbilities
     [Fact]
     public void Serrated_Edge_Does_Not_Interact_With_Bloodbound_Spirit()
     {
-        bool stillUp = false;
-        double rend = GundeRend.Added(f => f.Cast<BloodArc>(), f =>
+        var stillUp = false;
+        var rend = GundeRend.Added(f => f.Cast<BloodArc>(), f =>
         {
             f.Set(Hero.SpiritPoints, 100);
             f.Cast<BloodboundSpirit>();
@@ -296,7 +296,7 @@ public class GundeAbilities
         var f = StepFights.Gunde();
 
         f.Cast<BloodArc>();
-        double end = f.CompletedAt("Blood Arc") + 8;
+        var end = f.CompletedAt("Blood Arc") + 8;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.Has(BloodArc.SerratedEdge));
@@ -318,7 +318,7 @@ public class GundeAbilities
             return GundeRend.Dealt(fight);
         }
 
-        double rend = RendAfterReign(true, out var f) - RendAfterReign(false, out _);
+        var rend = RendAfterReign(true, out var f) - RendAfterReign(false, out _);
 
         AssertRatio(share, rend / f.Damage<DoubleStrike>().Sum(hit => hit.Value));
     }
@@ -326,7 +326,7 @@ public class GundeAbilities
     [Fact]
     public void Reign_In_Blood_And_Serrated_Edge_Add_Up()
     {
-        double rend = GundeRend.Added(f =>
+        var rend = GundeRend.Added(f =>
         {
             f.Cast<BloodArc>();
             f.Cast<ReignInBlood>();
@@ -346,8 +346,8 @@ public class GundeAbilities
         f.Apply(OwedInBlood.Buff, stacks: stacks);
 
         f.Cast<OwedInBlood>();
-        int stacksLeft = f.Stacks(OwedInBlood.Buff);
-        double rend = GundeRend.Dealt(f);
+        var stacksLeft = f.Stacks(OwedInBlood.Buff);
+        var rend = GundeRend.Dealt(f);
 
         using var check = new Checks(f);
         check.Ratio(rendStacks, rend / OwedInBloodRend(1));
@@ -365,7 +365,7 @@ public class GundeAbilities
         using var check = new Checks(f);
         check.Equal(10, f.Stacks(Rend.Debuff, on: f.Enemy));
         f.Wait(3);
-        double firstTick = f.Damage("Rend")[0].Value;
+        var firstTick = f.Damage("Rend")[0].Value;
         var oneStack = StepFights.Gunde().WithoutDamageSpread();
         oneStack.Apply(OwedInBlood.Buff, stacks: 1);
         oneStack.Cast<OwedInBlood>();
@@ -393,9 +393,9 @@ public class GundeAbilities
         Assert.Single(f.Damage("Rend"));
 
         f.Cast<HeartSplitter>();
-        double strikeRend = f.Damage<HeartSplitter>().First().Value;
-        double ruptureRendLeft = 0.9 * 0.5 * f.Damage<Rupture>().First().Value;
-        double expectedExsanguinate = 0.3 * (ruptureRendLeft + strikeRend);
+        var strikeRend = f.Damage<HeartSplitter>().First().Value;
+        var ruptureRendLeft = 0.9 * 0.5 * f.Damage<Rupture>().First().Value;
+        var expectedExsanguinate = 0.3 * (ruptureRendLeft + strikeRend);
 
         AssertRatio(expectedExsanguinate, f.Damage("Exsanguinate").First().Value);
     }
@@ -419,8 +419,8 @@ public class GundeAbilities
         f.Cast<OwedInBlood>();
 
         f.Cast<HeartSplitter>();
-        double strikeRend = f.Damage<HeartSplitter>().First().Value;
-        double expectedExsanguinate = 0.3 * (OwedInBloodRend(10) + strikeRend);
+        var strikeRend = f.Damage<HeartSplitter>().First().Value;
+        var expectedExsanguinate = 0.3 * (OwedInBloodRend(10) + strikeRend);
 
         AssertRatio(expectedExsanguinate, f.Damage("Exsanguinate").First().Value);
     }
@@ -428,11 +428,11 @@ public class GundeAbilities
     [Fact]
     public void Slaughter_Consumes_Rend_And_Bleeds_160_Percent_Of_It()
     {
-        double rend = GundeRend.Of(f => f.Cast<ReaversEdge>());
+        var rend = GundeRend.Of(f => f.Cast<ReaversEdge>());
         var f = StepFights.Gunde().WithoutDamageSpread();
 
         f.Cast<ReaversEdge>();
-        double cast = f.Seconds();
+        var cast = f.Seconds();
 
         f.Cast<Slaughter>();
         f.Wait(3.5);
@@ -440,7 +440,7 @@ public class GundeAbilities
 
         using var check = new Checks(f);
         check.Equal(10, ticks.Count);
-        for (int i = 0; i < Math.Min(10, ticks.Count); i++)
+        for (var i = 0; i < Math.Min(10, ticks.Count); i++)
         {
             check.Equal(cast + 0.3 * (i + 1), ticks[i].Time.TotalSeconds, 0.02, what: $"tick {i + 1}'s time");
             check.Ratio(1.0, ticks[i].Value / ticks[0].Value, what: $"tick {i + 1} over the first");
@@ -452,7 +452,7 @@ public class GundeAbilities
     [Fact]
     public void Slaughter_Takes_Only_The_Rend_Still_To_Deal()
     {
-        double rend = GundeRend.Of(f => f.Cast<ReaversEdge>());
+        var rend = GundeRend.Of(f => f.Cast<ReaversEdge>());
         var f = StepFights.Gunde().WithoutDamageSpread();
 
         f.Cast<ReaversEdge>();
@@ -518,8 +518,8 @@ public class GundeAbilities
         f.Wait(3.5);
         var ticks = f.Ticks(Slaughter.DotEffectId);
 
-        double expectedDamage = 1.6 * 0.5 * f.Damage<ReaversEdge>().Sum(hit => hit.Value);
-        double actualDamage = ticks.Sum(tick => tick.Value);
+        var expectedDamage = 1.6 * 0.5 * f.Damage<ReaversEdge>().Sum(hit => hit.Value);
+        var actualDamage = ticks.Sum(tick => tick.Value);
 
         using var check = new Checks(f);
         check.Ratio(expectedDamage, actualDamage);
@@ -531,12 +531,12 @@ public class GundeAbilities
     [InlineData(0.1, 1.6)]
     public void Open_Wounds_Adds_20_Percent_To_The_Next_Slaughter_For_18_Seconds(double offset, double multiplier)
     {
-        double rupturesRend = GundeRend.Of(f => f.Cast<Rupture>());
+        var rupturesRend = GundeRend.Of(f => f.Cast<Rupture>());
         var f = StepFights.Gunde().WithoutDamageSpread();
 
         f.Cast<Rupture>();
         f.WaitUntil(f.CompletedAt("Rupture") + 18 + offset);
-        double rendLeft = rupturesRend - f.Damage("Rend").Sum(tick => tick.Value);
+        var rendLeft = rupturesRend - f.Damage("Rend").Sum(tick => tick.Value);
 
         f.Cast<Slaughter>();
         f.Wait(3.5);
@@ -560,7 +560,7 @@ public class GundeAbilities
 
         using var check = new Checks(f);
         check.Equal(5, times.Count);
-        for (int i = 0; i < Math.Min(5, times.Count); i++) check.Equal(0.035 + 1.5 * i, times[i], 0.01, what: $"pulse {i + 1}'s time");
+        for (var i = 0; i < Math.Min(5, times.Count); i++) check.Equal(0.035 + 1.5 * i, times[i], 0.01, what: $"pulse {i + 1}'s time");
     }
 
     [Theory]
@@ -573,7 +573,7 @@ public class GundeAbilities
     {
         var plainScenario = StepFights.Gunde().WithoutDamageSpread();
         plainScenario.Cast(ability);
-        double plainHit = plainScenario.Damage(ability).First().Value;
+        var plainHit = plainScenario.Damage(ability).First().Value;
 
         var f = StepFights.Gunde().WithoutDamageSpread();
         f.Set(Hero.SpiritPoints, 100);

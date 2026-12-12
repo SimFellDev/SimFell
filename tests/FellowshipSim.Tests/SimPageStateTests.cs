@@ -86,7 +86,7 @@ public class SimPageStateTests
     public void Load_Puts_An_Unsaved_Sims_Whole_Profile_In_The_Page(bool dungeon)
     {
         var edited = Edited(dungeon);
-        string profile = edited.SimProfileText(edited.Build, edited.ActionListText!);
+        var profile = edited.SimProfileText(edited.Build, edited.ActionListText!);
         var state = new SimPageState { Tab = SimTab.Advanced, Extra = SimExtra.Compare };
 
         Assert.True(state.LoadSim(profile));
@@ -104,7 +104,7 @@ public class SimPageStateTests
     public void Character_Profile_Leaves_The_Sim_Settings()
     {
         var state = Edited(dungeon: false);
-        string before = state.SimProfileText(state.Build, state.ActionListText!);
+        var before = state.SimProfileText(state.Build, state.ActionListText!);
         state.ProfileText = new SimcProfile(state.Build, state.ActionListText!).Format();
 
         state.ImportProfile();

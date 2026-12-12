@@ -17,7 +17,7 @@ public class OblivionsEmbraceLogTests(ITestOutputHelper output)
         int added = 0, atCap = 0, aboveCap = 0, aboveHealthShare = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals("Aeona", StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -30,7 +30,7 @@ public class OblivionsEmbraceLogTests(ITestOutputHelper output)
                 };
                 new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 var events = script.Observations.Absorbs.Where(a => a.AbilityId == AbsorbLogId && a.Source == playerId).ToList();
-                for (int i = 0; i < events.Count; i++)
+                for (var i = 0; i < events.Count; i++)
                 {
                     var e = events[i];
                     if (e.Type != "applybuff" || e.Absorb is not > 0) continue;
@@ -40,8 +40,8 @@ public class OblivionsEmbraceLogTests(ITestOutputHelper output)
                         && h.AbilityName == hero.Oblivion.Name && Math.Abs(h.Time - e.Time) <= 0.0015 && h.MaxHp is > 0);
                     var heal = heals.Where(p => Math.Abs(p.Time - e.Time) <= 0.05).OrderBy(p => Math.Abs(p.Time - e.Time)).FirstOrDefault();
                     if (logHeal == null || heal.Time == 0) continue;
-                    double share = OblivionsEmbrace.Constants.MaxHealthBasedAbsorbLimit * logHeal.MaxHp!.Value;
-                    double cap = share * (1.0 + heal.Expertise);
+                    var share = OblivionsEmbrace.Constants.MaxHealthBasedAbsorbLimit * logHeal.MaxHp!.Value;
+                    var cap = share * (1.0 + heal.Expertise);
                     added++;
                     if (Math.Abs(e.Absorb.Value / cap - 1) <= 0.01) atCap++;
                     else if (e.Absorb.Value > cap * 1.01) aboveCap++;

@@ -38,8 +38,8 @@ public partial class LashingStormkick : MeikoFinisher
 
     private void HealDealt(SimulationContext ctx)
     {
-        double amount = HealDamageShare * _toHeal;
-        int landed = _landed;
+        var amount = HealDamageShare * _toHeal;
+        var landed = _landed;
         _toHeal = 0;
         _landed = 0;
         if (amount > 0) HealAmount(ctx, ctx.HeroMember, amount);
@@ -48,9 +48,9 @@ public partial class LashingStormkick : MeikoFinisher
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target)
     {
-        bool stormfall = Meiko.ConsumeCharge(RisingStorm.Stormfall, ctx);
+        var stormfall = Meiko.ConsumeCharge(RisingStorm.Stormfall, ctx);
         _stormfall = stormfall;
-        double multiplier = stormfall ? StormfallMultiplier : 1.0;
+        var multiplier = stormfall ? StormfallMultiplier : 1.0;
         Kick(ctx, target, multiplier);
         Kicked?.Invoke(ctx, target, multiplier);
     }

@@ -18,10 +18,10 @@ public partial class WildSwing : TariqAbility
     {
         TriggerCooldown(ctx);
         Tariq.GainFury(FuryGain, ctx, target);
-        double recklessness = 1.0 + Owner.CritChance(ctx.CurrentTime);
+        var recklessness = 1.0 + Owner.CritChance(ctx.CurrentTime);
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, AreaAround(ctx, target), ctx);
-        double falloff = struck.Count > Constants.TargetThresholdForDamageScale ? Math.Sqrt((double)Constants.TargetThresholdForDamageScale / struck.Count) : 1.0;
-        for (int i = 0; i < struck.Count; i++)
+        var falloff = struck.Count > Constants.TargetThresholdForDamageScale ? Math.Sqrt((double)Constants.TargetThresholdForDamageScale / struck.Count) : 1.0;
+        for (var i = 0; i < struck.Count; i++)
         {
             DealDamage(ctx, struck[i], recklessness * falloff, canCrit: false);
         }

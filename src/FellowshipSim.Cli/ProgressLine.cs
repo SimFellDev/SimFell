@@ -19,8 +19,8 @@ public sealed class ProgressLine(TextWriter writer, string? profileName = null, 
         {
             if (_cleared || _clock.Elapsed - _last < Interval) return;
             _last = _clock.Elapsed;
-            string fights = value.TargetError is > 0 ? value.Text : $"{value.CompletedFights:N0}/{value.Fights:N0} fights";
-            string text = $"{fights} ({value.Fraction:P0})";
+            var fights = value.TargetError is > 0 ? value.Text : $"{value.CompletedFights:N0}/{value.Fights:N0} fights";
+            var text = $"{fights} ({value.Fraction:P0})";
             if (count > 1) text = $"{profileName} ({index + 1} of {count}): {text}";
             writer.Write('\r' + text.PadRight(_width));
             writer.Flush();

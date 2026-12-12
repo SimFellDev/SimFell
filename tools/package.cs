@@ -3,9 +3,9 @@
 using System.Diagnostics;
 using System.IO.Compression;
 
-string rid = "win-x64";
+var rid = "win-x64";
 string? version = null;
-for (int i = 0; i < args.Length; i++)
+for (var i = 0; i < args.Length; i++)
 {
     switch (args[i])
     {
@@ -14,13 +14,13 @@ for (int i = 0; i < args.Length; i++)
         default: throw new ArgumentException($"Unknown option {args[i]}. Options: --rid <runtime>, --version <major.minor.patch>.");
     }
 }
-bool windows = rid.StartsWith("win", StringComparison.Ordinal);
+var windows = rid.StartsWith("win", StringComparison.Ordinal);
 
-string root = FindRoot();
-string package = Path.Combine(root, "bin", "package");
-string app = Path.Combine(package, "SimFell");
-string runtime = Path.Combine(app, "Runtime");
-string zip = Path.Combine(package, $"SimFell-{rid}.zip");
+var root = FindRoot();
+var package = Path.Combine(root, "bin", "package");
+var app = Path.Combine(package, "SimFell");
+var runtime = Path.Combine(app, "Runtime");
+var zip = Path.Combine(package, $"SimFell-{rid}.zip");
 
 if (Directory.Exists(app)) Directory.Delete(app, recursive: true);
 Directory.CreateDirectory(app);
@@ -32,16 +32,16 @@ Run([.. publish]);
 
 if (windows)
 {
-    string launcher = Path.Combine(package, "launcher");
+    var launcher = Path.Combine(package, "launcher");
     Run("build", "src/FellowshipSim.Launcher", "-c", "Release", "-o", launcher);
     File.Copy(Path.Combine(launcher, "SimFell.exe"), Path.Combine(app, "SimFell.exe"));
     Directory.Delete(launcher, recursive: true);
 }
 else
 {
-    string script = "#!/bin/sh\n# Starts SimFell: it opens in your browser; close this window to stop it.\n" +
+    var script = "#!/bin/sh\n# Starts SimFell: it opens in your browser; close this window to stop it.\n" +
                     "cd \"$(dirname \"$0\")/Runtime\" && exec ./FellowshipSim.Service --Local=true \"$@\"\n";
-    string name = rid.StartsWith("osx", StringComparison.Ordinal) ? "SimFell.command" : "simfell.sh";
+    var name = rid.StartsWith("osx", StringComparison.Ordinal) ? "SimFell.command" : "simfell.sh";
     File.WriteAllText(Path.Combine(app, name), script.Replace("\r\n", "\n"));
     if (!OperatingSystem.IsWindows())
     {
@@ -52,7 +52,7 @@ else
 
 File.Copy(Path.Combine(root, "LICENSE"), Path.Combine(app, "LICENSE.txt"));
 
-foreach (string pdb in Directory.EnumerateFiles(runtime, "*.pdb")) File.Delete(pdb);
+foreach (var pdb in Directory.EnumerateFiles(runtime, "*.pdb")) File.Delete(pdb);
 
 if (File.Exists(zip)) File.Delete(zip);
 ZipFile.CreateFromDirectory(app, zip, CompressionLevel.Optimal, includeBaseDirectory: true);
@@ -62,7 +62,7 @@ return 0;
 void Run(params string[] args)
 {
     var start = new ProcessStartInfo("dotnet") { WorkingDirectory = root };
-    foreach (string arg in args) start.ArgumentList.Add(arg);
+    foreach (var arg in args) start.ArgumentList.Add(arg);
     start.ArgumentList.Add($"-maxcpucount:{Environment.ProcessorCount}");
     using var process = Process.Start(start)!;
     process.WaitForExit();

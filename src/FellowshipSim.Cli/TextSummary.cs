@@ -42,7 +42,7 @@ public static class TextSummary
         var abilities = result.AbilityDps.OrderByDescending(a => a.Value)
             .Select(a => (Label: a.Key, Value: a.Value.ToString("N1", culture)))
             .ToList();
-        double seconds = Math.Max(1.0, result.DurationSeconds);
+        var seconds = Math.Max(1.0, result.DurationSeconds);
         var taken = (result.DamageTaken ?? [])
             .GroupBy(t => t.Id == DamagePattern.AbilityId ? $"{DamagePattern.AbilityId}/{t.Name}" : $"{t.Id}/{t.Name}/{t.Creature}")
             .Select(g => (Name: g.First().Name, Amount: g.Sum(t => t.Amount)))
@@ -50,8 +50,8 @@ public static class TextSummary
             .Select(t => (Label: t.Name, Value: (t.Amount / seconds).ToString("N1", culture)))
             .ToList();
         var all = rows.Concat(abilities).Concat(taken).ToList();
-        int labelWidth = all.Max(r => r.Label.Length);
-        int valueWidth = all.Max(r => r.Value.Length);
+        var labelWidth = all.Max(r => r.Label.Length);
+        var valueWidth = all.Max(r => r.Value.Length);
 
         var s = new StringBuilder();
         foreach (var (label, value) in rows) s.AppendLine($"{label.PadRight(labelWidth)}  {value.PadLeft(valueWidth)}");
@@ -83,7 +83,7 @@ public static class TextSummary
         foreach (var row in cells)
         {
             text.Append(row[0].PadRight(widths[0])).Append("  ").Append(row[1].PadRight(widths[1]));
-            for (int c = 2; c < 5; c++) text.Append("  ").Append(row[c].PadLeft(widths[c]));
+            for (var c = 2; c < 5; c++) text.Append("  ").Append(row[c].PadLeft(widths[c]));
             text.AppendLine();
         }
         return text.ToString();

@@ -18,13 +18,13 @@ public abstract class GundeAbility : Ability
     protected RendCast BeginRend(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
-        double share = RendShare;
+        var share = RendShare;
         if (TakesRendEmpowerments && Gunde.Auras.HasAura(BloodArc.SerratedEdge, now))
         {
             share += Gunde.SerratedEdgeShare;
             Gunde.Auras.Remove(BloodArc.SerratedEdge, now);
         }
-        double multiplier = 1.0;
+        var multiplier = 1.0;
         if (TakesRendEmpowerments)
         {
             foreach (var empower in Gunde.RendCastMultipliers) multiplier *= empower(ctx, this);
@@ -36,9 +36,9 @@ public abstract class GundeAbility : Ability
         Func<EnemyTarget, double>? extraCritChance = null, Action<SimulationContext, EnemyTarget, double>? onLanded = null)
     {
         if (targets.Count == 0) return;
-        double multiplier = damageMultiplier * rend.DamageMultiplier;
+        var multiplier = damageMultiplier * rend.DamageMultiplier;
         if (AoeTargetThreshold > 0 && targets.Count > AoeTargetThreshold) multiplier *= Math.Sqrt(AoeTargetThreshold / targets.Count);
-        for (int i = 0; i < targets.Count; i++)
+        for (var i = 0; i < targets.Count; i++)
         {
             var target = targets[i];
             DealDamage(ctx, target, damageMultiplier: multiplier, extraCritChance: extraCritChance?.Invoke(target) ?? 0.0,
@@ -54,7 +54,7 @@ public abstract class GundeAbility : Ability
 
     protected IReadOnlyList<EnemyTarget> AreaTargets(SimulationContext ctx, EnemyTarget target)
     {
-        IReadOnlyList<EnemyTarget> enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
+        var enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
         return ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
     }
 
@@ -69,7 +69,7 @@ public sealed class RendCast(Gunde gunde, double share, double scaler = 1.0, dou
 
     public double ShareAt(SimTime now)
     {
-        double total = share;
+        var total = share;
         foreach (var bonus in gunde.RendShareBonuses) total += bonus(now);
         return total * scaler;
     }

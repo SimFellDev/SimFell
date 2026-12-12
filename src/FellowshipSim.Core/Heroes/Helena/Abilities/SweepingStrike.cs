@@ -35,10 +35,10 @@ public partial class SweepingStrike : HelenaAbility
     {
         TriggerCooldown(ctx);
         var targets = ctx.Outcomes.SelectTargets(DamageLogId, Enemies(ctx, target), ctx);
-        double falloff = targets.Count > Constants.DamageDamageScalingTargetCountThreshold
+        var falloff = targets.Count > Constants.DamageDamageScalingTargetCountThreshold
             ? Math.Sqrt((double)Constants.DamageDamageScalingTargetCountThreshold / targets.Count)
             : 1.0;
-        for (int i = 0; i < targets.Count; i++)
+        for (var i = 0; i < targets.Count; i++)
         {
             DealDamage(ctx, targets[i], damageMultiplier: falloff);
             _bleed?.ApplyTo(ctx, targets[i]);

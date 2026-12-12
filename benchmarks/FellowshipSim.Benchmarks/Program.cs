@@ -39,7 +39,7 @@ if (FreeDiceBenchmarks.ScriptPath == null)
     types.Remove(typeof(FreeDiceBenchmarks));
 }
 
-IConfig config = args.Any(a => a is "--job" or "-j")
+var config = args.Any(a => a is "--job" or "-j")
     ? DefaultConfig.Instance
     : DefaultConfig.Instance.AddJob(Job.Default.WithGcServer(true).WithGcConcurrent(false));
 BenchmarkSwitcher.FromTypes(types.ToArray()).Run(args, config);
@@ -49,17 +49,17 @@ static void FirstHero()
     _ = Fight.Build;
     var clock = Stopwatch.StartNew();
     Fight.NewHero();
-    double first = clock.Elapsed.TotalMilliseconds;
+    var first = clock.Elapsed.TotalMilliseconds;
     const int heroes = 1000;
     clock.Restart();
-    for (int i = 0; i < heroes; i++) Fight.NewHero();
+    for (var i = 0; i < heroes; i++) Fight.NewHero();
     Console.WriteLine($"first hero {first:F2} ms; next {heroes} heroes {clock.Elapsed.TotalMilliseconds / heroes * 1000:F1} µs each");
 }
 
 static void Profile(string workload, double seconds)
 {
     var clock = Stopwatch.StartNew();
-    int fights = 0;
+    var fights = 0;
     if (Fight.MonteCarloWorkload(workload) is (int targets, bool idle))
     {
         var simulator = new MonteCarloSimulator(Fight.NewHero, Fight.Actions(idle));

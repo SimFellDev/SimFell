@@ -29,7 +29,7 @@ public class TariqLegendaries
         f.ForceProcs(key => key == ExecutionersGrin.ProcKey ? true : null);
 
         f.Cast<WildSwing>();
-        double end = f.CompletedAt("Wild Swing") + 8.0;
+        var end = f.CompletedAt("Wild Swing") + 8.0;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.Has(ExecutionersGrin.Buff));
@@ -154,7 +154,7 @@ public class TariqLegendaries
 
         using var check = new Checks();
         check.Equal(6, vortexHits.Count);
-        for (int i = 0; i < vortexHits.Count; i++) check.Ratio(times, vortexHits[i] / plainHits[i], what: $"hit {i + 1}");
+        for (var i = 0; i < vortexHits.Count; i++) check.Ratio(times, vortexHits[i] / plainHits[i], what: $"hit {i + 1}");
     }
 
     [Theory]
@@ -177,7 +177,7 @@ public class TariqLegendaries
     {
         var f = StepFights.Tariq(enemies: 10, talents: [AceOfSpades.TalentId], legendaries: [ThunderingVortex.ChestItemId]);
         f.Set(Tariq.Fury, 100);
-        int rolls = 0;
+        var rolls = 0;
         f.ForceProcs(key => key == AceOfSpades.ProcKey ? rolls++ < 10 : null);
 
         f.Cast<HammerStorm>();
@@ -208,7 +208,7 @@ public class TariqLegendaries
 
         f.Cast<LeapSmash>(crit: false);
         f.Wait(0.5);
-        double end = f.Damage<LeapSmash>().Single().Time.TotalSeconds + 6.0;
+        var end = f.Damage<LeapSmash>().Single().Time.TotalSeconds + 6.0;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.Has(SlayersMosh.Debuff, on: f.Enemy));

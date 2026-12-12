@@ -36,7 +36,7 @@ public static partial class ActionListModel
 
     public static string ListActionName(string name)
     {
-        string words = name.Replace('_', ' ');
+        var words = name.Replace('_', ' ');
         return words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
     }
 
@@ -49,7 +49,7 @@ public static partial class ActionListModel
             return $"{VariableOpName(variable.Op)} variable: {(string.IsNullOrWhiteSpace(variable.Name) ? "name it" : variable.Name.Trim())}";
         }
         if (IsSwitchTargetAction(action)) return AplSwitchTarget.Label;
-        string name = AbilityName(v, action.Ability);
+        var name = AbilityName(v, action.Ability);
         return name.Length > 0 ? name : "Pick an ability";
     }
 
@@ -80,7 +80,7 @@ public static partial class ActionListModel
 
     public static string? ListWarning(AplVocabulary v, IReadOnlyList<ActionList> lists, ActionList list)
     {
-        bool runBy = lists.Any(l => l.Actions.Any(a => IsRunAction(v, a) && a.ActionList == list.Name));
+        var runBy = lists.Any(l => l.Actions.Any(a => IsRunAction(v, a) && a.ActionList == list.Name));
         if (!runBy || AlwaysCasts(v, lists, list.Name, [])) return null;
         return "A Run action list action names this list. When nothing here is ready, the hero casts nothing. " +
                $"End it with an action that is always ready{Example(v)}.";

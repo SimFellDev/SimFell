@@ -53,7 +53,7 @@ public class GundeResourceEconomy
     public void A_Rend_Ticks_Chance_Of_A_Blood_Feather_Is_By_The_Enemies_With_Rend(int enemies, double chance)
     {
         double feathers = 0, ticks = 0;
-        for (int seed = 1; seed <= 300; seed++)
+        for (var seed = 1; seed <= 300; seed++)
         {
             var f = StepFights.Gunde(enemies: enemies, seed: seed);
             var procs = f.ForceProcs(_ => null);
@@ -92,7 +92,7 @@ public class GundeResourceEconomy
         {
             var f = StepFights.Gunde(enemies: enemies, talents: [DeepRend.TalentId]);
             f.Remove(OwedInBlood.Buff);
-            int rolls = 0;
+            var rolls = 0;
             f.ForceProcs(key => key == FeatherProc ? success(rolls++) : null);
             f.Cast<ReaversEdge>();
             f.Wait(3.5);
@@ -124,7 +124,7 @@ public class GundeResourceEconomy
         f.Remove(OwedInBlood.Buff);
         var gunde = (FellowshipSim.Core.Heroes.Gunde.Gunde)f.Hero;
 
-        for (int i = 0; i < 19; i++) gunde.CollectFeathers(f.Context, 1);
+        for (var i = 0; i < 19; i++) gunde.CollectFeathers(f.Context, 1);
         gunde.CollectFeathers(f.Context, 3);
         gunde.CollectFeathers(f.Context, 1);
         f.Wait(0.9);
@@ -186,9 +186,9 @@ public class GundeResourceEconomy
     public void Owed_In_Blood_Stacks_Last_90_Seconds_Up_To_150()
     {
         var f = StepFights.Gunde();
-        for (int i = 0; i < 200; i++) f.Hero.Auras.Apply(OwedInBlood.Buff, f.Now);
+        for (var i = 0; i < 200; i++) f.Hero.Auras.Apply(OwedInBlood.Buff, f.Now);
 
-        double end = f.Seconds() + 90;
+        var end = f.Seconds() + 90;
 
         using var check = new Checks(f);
         check.Equal(150, f.Stacks(OwedInBlood.Buff));

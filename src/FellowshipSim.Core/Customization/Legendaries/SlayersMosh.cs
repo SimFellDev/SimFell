@@ -13,7 +13,7 @@ public partial class SlayersMosh : Legendary
         if (hero.GetAbility<LeapSmash>() is not { } leapSmash) return;
         leapSmash.Smashed += (ctx, struck) =>
         {
-            for (int i = 0; i < struck.Count; i++) struck[i].Auras.Apply(Debuff, ctx.CurrentTime);
+            for (var i = 0; i < struck.Count; i++) struck[i].Auras.Apply(Debuff, ctx.CurrentTime);
         };
         hero.TargetDamageMultipliers.Add((target, now) => target.Auras.HasAura(Debuff, now) ? Constants.MoveToLocationAoeDamageTalentTargetExtraInkDamageIncomingDamageScaler : 1.0);
     }

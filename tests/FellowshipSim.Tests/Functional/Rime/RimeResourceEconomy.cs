@@ -145,7 +145,7 @@ public class RimeResourceEconomy
         f.Cast<BurstingIce>();
         f.Wait(4.0);
 
-        int pulses = f.Damage<BurstingIce>().Select(hit => hit.Time).Distinct().Count();
+        var pulses = f.Damage<BurstingIce>().Select(hit => hit.Time).Distinct().Count();
         var gains = f.Gains("Anima");
 
         using var check = new Checks(f);
@@ -173,7 +173,7 @@ public class RimeResourceEconomy
         f.Cast<FreezingTorrent>();
         f.Wait(1.0);
 
-        int ticks = f.Damage<FreezingTorrent>().Count;
+        var ticks = f.Damage<FreezingTorrent>().Count;
         var gains = f.Gains("Anima");
 
         using var check = new Checks(f);
@@ -194,12 +194,12 @@ public class RimeResourceEconomy
         f.Wait(20.0);
 
         var orbs = f.Gains("Winter Orbs").Take(5).ToList();
-        double period = 4.0 / (1 + haste + 0.3);
+        var period = 4.0 / (1 + haste + 0.3);
 
         using var check = new Checks(f);
         check.Equal(5, orbs.Count, what: "orbs gained");
         check.Seconds(f.CompletedAt("Wrath of Winter"), orbs[0].Time.TotalSeconds, what: "the first orb's time");
-        for (int i = 1; i < orbs.Count; i++)
+        for (var i = 1; i < orbs.Count; i++)
             check.Seconds(period, (orbs[i].Time - orbs[i - 1].Time).TotalSeconds, what: $"time between orb {i} and orb {i + 1}");
     }
 

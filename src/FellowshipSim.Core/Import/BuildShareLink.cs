@@ -29,24 +29,24 @@ public static class BuildShareLink
 
     public static string Create(string siteAddress, CharacterBuild build)
     {
-        string link = $"{siteAddress}{Marker}{build.Hero.ToLowerInvariant()}.{Code(build)}";
-        string name = build.Name.Trim();
+        var link = $"{siteAddress}{Marker}{build.Hero.ToLowerInvariant()}.{Code(build)}";
+        var name = build.Name.Trim();
         if (name.Length == 0 || name.Equals(build.Hero, StringComparison.OrdinalIgnoreCase)) return link;
-        string escaped = Uri.EscapeDataString(name);
+        var escaped = Uri.EscapeDataString(name);
         if (escaped.EndsWith('.')) escaped = escaped[..^1] + "%2E";
         return $"{link}.{escaped}";
     }
 
     public static CharacterBuild? TryRead(string text)
     {
-        int at = text.IndexOf(Marker, StringComparison.OrdinalIgnoreCase);
+        var at = text.IndexOf(Marker, StringComparison.OrdinalIgnoreCase);
         if (at < 0) return null;
-        string rest = text[(at + Marker.Length)..].Trim();
-        int end = rest.IndexOfAny([' ', '\r', '\n', '\t']);
+        var rest = text[(at + Marker.Length)..].Trim();
+        var end = rest.IndexOfAny([' ', '\r', '\n', '\t']);
         if (end >= 0) rest = rest[..end];
         var parts = rest.Split('.', 3);
         if (parts.Length < 2) throw new FormatException("The share link has no build after its hero.");
-        string hero = BuildHeroes.Find(parts[0])
+        var hero = BuildHeroes.Find(parts[0])
                       ?? throw new FormatException($"The share link's hero \"{parts[0]}\" is not a hero of the game.");
         var build = FromCode(parts[1]);
         build.Hero = hero;
@@ -57,15 +57,15 @@ public static class BuildShareLink
     public static string Code(CharacterBuild b)
     {
         var w = new BitWriter();
-        int version = b.Gear.Count > 0 ? GearVersion : 1;
+        var version = b.Gear.Count > 0 ? GearVersion : 1;
         w.EG(version, 0);
-        double[] stats = Stats(b);
-        bool thousandths = stats.Append(b.MaxHealth).Concat(b.GemPower.Values).Any(v => v != Math.Floor(v));
-        int extra = thousandths ? ThousandthsExtraOrder : 0;
+        var stats = Stats(b);
+        var thousandths = stats.Append(b.MaxHealth).Concat(b.GemPower.Values).Any(v => v != Math.Floor(v));
+        var extra = thousandths ? ThousandthsExtraOrder : 0;
         w.Bit(thousandths);
         w.Bit(b.StatsFromOldProfile);
         w.Bit(b.MaxHealth > 0);
-        foreach (double s in stats) w.EG(Number(s, thousandths), StatOrder + extra);
+        foreach (var s in stats) w.EG(Number(s, thousandths), StatOrder + extra);
         if (b.MaxHealth > 0) w.EG(Number(b.MaxHealth, thousandths), HealthOrder + extra);
 
         WriteSorted(w, b.Talents, id => id, TalentFirstOrder, TalentGapOrder, _ => { });
@@ -84,7 +84,7 @@ public static class BuildShareLink
         WriteOptional(w, b.Relic1ItemId, RelicBase);
         WriteOptional(w, b.Relic2ItemId, RelicBase);
         w.EG(b.LegendaryItemIds.Count, 0);
-        foreach (int id in b.LegendaryItemIds) w.EG(Zigzag(id - LegendaryBase), OffsetOrder);
+        foreach (var id in b.LegendaryItemIds) w.EG(Zigzag(id - LegendaryBase), OffsetOrder);
         WriteOptional(w, b.WeaponAbilityId, WeaponBase);
         if (version >= GearVersion)
         {
@@ -103,10 +103,10 @@ public static class BuildShareLink
     public static CharacterBuild FromCode(string code)
     {
         var r = new BitReader(code);
-        long version = r.EG(0);
+        var version = r.EG(0);
         if (version is < 1 or > Version) throw new FormatException($"The share link is of version {version}; this SimFell reads versions 1 to {Version}.");
         bool thousandths = r.Bit(), old = r.Bit(), health = r.Bit();
-        int extra = thousandths ? ThousandthsExtraOrder : 0;
+        var extra = thousandths ? ThousandthsExtraOrder : 0;
         double N(int order) => thousandths ? r.EG(order + extra) / 1000.0 : r.EG(order);
         var b = new CharacterBuild
         {
@@ -131,17 +131,17 @@ public static class BuildShareLink
 
         b.Relic1ItemId = ReadOptional(r, RelicBase);
         b.Relic2ItemId = ReadOptional(r, RelicBase);
-        long legendaries = r.EG(0);
+        var legendaries = r.EG(0);
         if (legendaries > MaxListItems) throw r.Broken();
-        for (int i = 0; i < legendaries; i++) b.LegendaryItemIds.Add(Id(LegendaryBase + Unzigzag(r.EG(OffsetOrder)), r));
+        for (var i = 0; i < legendaries; i++) b.LegendaryItemIds.Add(Id(LegendaryBase + Unzigzag(r.EG(OffsetOrder)), r));
         b.WeaponAbilityId = ReadOptional(r, WeaponBase);
         if (version >= GearVersion)
         {
-            long pieces = r.EG(0);
+            var pieces = r.EG(0);
             if (pieces > GearSlots.All.Count) throw r.Broken();
-            for (int i = 0; i < pieces; i++)
+            for (var i = 0; i < pieces; i++)
             {
-                long slot = r.EG(0);
+                var slot = r.EG(0);
                 if (slot >= GearSlots.All.Count) throw r.Broken();
                 b.Gear.Add(new GearPiece((GearSlot)slot, Id(GearBase + Unzigzag(r.EG(GearItemOrder)), r), r.Int(TempersOrder)));
             }
@@ -157,10 +157,10 @@ public static class BuildShareLink
     {
         var list = items.OrderBy(id).ToList();
         w.EG(list.Count, 0);
-        int previous = 0;
-        for (int i = 0; i < list.Count; i++)
+        var previous = 0;
+        for (var i = 0; i < list.Count; i++)
         {
-            int current = Whole(id(list[i]));
+            var current = Whole(id(list[i]));
             w.EG(current - previous, i == 0 ? firstOrder : gapOrder);
             previous = current;
             rest(list[i]);
@@ -169,10 +169,10 @@ public static class BuildShareLink
 
     private static void ReadSorted(BitReader r, int firstOrder, int gapOrder, Action<int> item)
     {
-        long count = r.EG(0);
+        var count = r.EG(0);
         if (count > MaxListItems) throw r.Broken();
-        long id = 0;
-        for (int i = 0; i < count; i++)
+        var id = 0L;
+        for (var i = 0; i < count; i++)
         {
             id += r.EG(i == 0 ? firstOrder : gapOrder);
             item(Id(id, r));
@@ -183,7 +183,7 @@ public static class BuildShareLink
 
     private static int ReadOptional(BitReader r, int baseId)
     {
-        long v = r.EG(OffsetOrder);
+        var v = r.EG(OffsetOrder);
         return v == 0 ? 0 : Id(baseId + Unzigzag(v - 1), r);
     }
 
@@ -212,19 +212,19 @@ public static class BuildShareLink
 
         public void EG(long v, int order)
         {
-            ulong x = (ulong)v + (1UL << order);
-            int length = 64 - System.Numerics.BitOperations.LeadingZeroCount(x);
-            for (int i = 0; i < length - 1 - order; i++) _bits.Add(false);
-            for (int i = length - 1; i >= 0; i--) _bits.Add(((x >> i) & 1) == 1);
+            var x = (ulong)v + (1UL << order);
+            var length = 64 - System.Numerics.BitOperations.LeadingZeroCount(x);
+            for (var i = 0; i < length - 1 - order; i++) _bits.Add(false);
+            for (var i = length - 1; i >= 0; i--) _bits.Add(((x >> i) & 1) == 1);
         }
 
         public string Text()
         {
             var s = new System.Text.StringBuilder((_bits.Count + 5) / 6);
-            for (int i = 0; i < _bits.Count; i += 6)
+            for (var i = 0; i < _bits.Count; i += 6)
             {
-                int v = 0;
-                for (int k = 0; k < 6; k++) v = (v << 1) | (i + k < _bits.Count && _bits[i + k] ? 1 : 0);
+                var v = 0;
+                for (var k = 0; k < 6; k++) v = (v << 1) | (i + k < _bits.Count && _bits[i + k] ? 1 : 0);
                 s.Append(Alphabet[v]);
             }
             return s.ToString();
@@ -238,11 +238,11 @@ public static class BuildShareLink
 
         public BitReader(string code)
         {
-            foreach (char c in code)
+            foreach (var c in code)
             {
-                int v = Alphabet.IndexOf(c);
+                var v = Alphabet.IndexOf(c);
                 if (v < 0) throw new FormatException($"The share link's code has a character it cannot have ('{c}').");
-                for (int k = 5; k >= 0; k--) _bits.Add(((v >> k) & 1) == 1);
+                for (var k = 5; k >= 0; k--) _bits.Add(((v >> k) & 1) == 1);
             }
         }
 
@@ -250,19 +250,19 @@ public static class BuildShareLink
 
         public long EG(int order)
         {
-            int zeros = 0;
+            var zeros = 0;
             while (!Bit())
             {
                 if (++zeros > 40) throw Broken();
             }
-            ulong x = 1;
-            for (int i = 0; i < zeros + order; i++) x = (x << 1) | (Bit() ? 1UL : 0);
+            var x = 1UL;
+            for (var i = 0; i < zeros + order; i++) x = (x << 1) | (Bit() ? 1UL : 0);
             return (long)(x - (1UL << order));
         }
 
         public int Int(int order)
         {
-            long v = EG(order);
+            var v = EG(order);
             return v <= int.MaxValue ? (int)v : throw Broken();
         }
 

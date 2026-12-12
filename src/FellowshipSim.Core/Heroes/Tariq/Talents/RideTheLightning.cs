@@ -16,7 +16,7 @@ public partial class RideTheLightning : Talent
         PeriodicEffect? ticks = null;
         hero.OnCastCompleted += (ability, _, now) =>
         {
-            double seconds = ability switch
+            var seconds = ability switch
             {
                 ThunderCall => ThunderCall.AbilityDuration,
                 RagingTempest => RagingTempest.BuffSeconds,
@@ -25,7 +25,7 @@ public partial class RideTheLightning : Talent
             if (seconds <= 0 || hero.SimContext is not { } ctx) return;
             ticks?.Stop(ctx);
             hero.Auras.Apply(HasteBuff.WithDuration(seconds), now);
-            double period = Constants.RageIncreaseTickInterval / (1.0 + hero.GetHaste(now));
+            var period = Constants.RageIncreaseTickInterval / (1.0 + hero.GetHaste(now));
             ticks = PeriodicEffect.Begin(ctx, TalentName, seconds, period, tickOnStart: false, partialFinalTick: false,
                 onTick: (c, _) =>
                 {

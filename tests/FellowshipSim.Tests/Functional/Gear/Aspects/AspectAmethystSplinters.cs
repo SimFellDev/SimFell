@@ -40,12 +40,12 @@ public class AspectAmethystSplinters
         f.Cast("Frost Bolt", crit: true);
         f.Wait(10);
 
-        double crit = f.Damage("Frost Bolt")[0].Time.TotalSeconds;
+        var crit = f.Damage("Frost Bolt")[0].Time.TotalSeconds;
         var ticks = f.Damage(Splinter);
 
         using var check = new Checks(f);
         check.Equal(4, ticks.Count);
-        for (int i = 0; i < ticks.Count; i++) check.Seconds(crit + 2 * (i + 1), ticks[i].Time.TotalSeconds, what: $"tick {i + 1}");
+        for (var i = 0; i < ticks.Count; i++) check.Seconds(crit + 2 * (i + 1), ticks[i].Time.TotalSeconds, what: $"tick {i + 1}");
         check.Ratio(0.11, ticks.Sum(tick => tick.Value) / FirstCrits(f, "Frost Bolt"));
     }
 
@@ -60,12 +60,12 @@ public class AspectAmethystSplinters
         var ticks = f.Damage(Splinter);
 
         using var check = new Checks(f);
-        int full = FullTicks(8, 2 / 1.3);
-        double partial = 8 / (2 / 1.3) - full;
+        var full = FullTicks(8, 2 / 1.3);
+        var partial = 8 / (2 / 1.3) - full;
         check.Equal(full + PartialTick(8, 2 / 1.3, 0.1), ticks.Count);
-        for (int i = 0; i < ticks.Count; i++)
+        for (var i = 0; i < ticks.Count; i++)
         {
-            double share = i < full ? 0.11 / 4 : 0.11 / 4 * partial;
+            var share = i < full ? 0.11 / 4 : 0.11 / 4 * partial;
             check.Ratio(share, ticks[i].Value / FirstCrits(f, "Frost Bolt"), what: $"tick at {ticks[i].Time.TotalSeconds:F3}s");
         }
         check.Ratio(0.11 * 1.3, ticks.Sum(tick => tick.Value) / FirstCrits(f, "Frost Bolt"));
@@ -97,8 +97,8 @@ public class AspectAmethystSplinters
         f.Wait(1);
 
         var bolts = f.Damage("Frost Bolt");
-        double timeLeft = bolts[0].Time.TotalSeconds + 8 - bolts[1].Time.TotalSeconds;
-        double splinterLeft = 0.11 * bolts[0].Value * timeLeft / 8;
+        var timeLeft = bolts[0].Time.TotalSeconds + 8 - bolts[1].Time.TotalSeconds;
+        var splinterLeft = 0.11 * bolts[0].Value * timeLeft / 8;
 
         AssertRatio(1.0, f.Damage(Splinter)[0].Value / ((splinterLeft + 0.11 * bolts[1].Value) / 4));
     }

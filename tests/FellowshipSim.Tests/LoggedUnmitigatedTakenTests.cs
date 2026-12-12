@@ -6,7 +6,7 @@ public class LoggedUnmitigatedTakenTests
     public void The_Logs_Unmitigated_Damage_Counts_An_Avoided_Hit_At_Its_Abilitys_Mean_Landed_Hit()
     {
         var taken = new LoggedUnmitigatedTaken();
-        foreach (string e in new[]
+        foreach (var e in new[]
         {
             """{"unmitigatedAmount":1000}""", """{"unmitigatedAmount":1200}""", """{"hitType":7}""", """{"unmitigatedAmount":500}""",
         })

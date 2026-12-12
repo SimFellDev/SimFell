@@ -15,7 +15,7 @@ public partial class IntensifyingInferno : Talent
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability != wave || cast.Target == null) return;
-            int effects = ardeos.Dots.On(cast.Target).Count;
+            var effects = ardeos.Dots.On(cast.Target).Count;
             cast.DamageMultiplier *= 1.0 + Constants.DamageIncreaseFromDotsDamageIncreasePerDot * effects;
         };
     }

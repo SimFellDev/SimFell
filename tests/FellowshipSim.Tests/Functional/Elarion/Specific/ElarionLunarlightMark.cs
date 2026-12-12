@@ -62,7 +62,7 @@ public class ElarionLunarlightMark
         f.Wait(10.0);
 
         var chances = procs.ChancesOf(LunarlightSalvo.ProcKey);
-        int tickCount = f.Damage(ticks).Count;
+        var tickCount = f.Damage(ticks).Count;
 
         using var check = new Checks(f);
         check.True(tickCount > 0, "it ticks");

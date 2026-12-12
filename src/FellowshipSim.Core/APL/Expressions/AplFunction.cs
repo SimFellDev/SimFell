@@ -36,14 +36,14 @@ public static class AplFunctions
             case AplFunction.Round: return Math.Round(arguments[0], MidpointRounding.AwayFromZero);
             case AplFunction.Min:
             {
-                double min = arguments[0];
-                for (int i = 1; i < arguments.Length; i++) min = Math.Min(min, arguments[i]);
+                var min = arguments[0];
+                for (var i = 1; i < arguments.Length; i++) min = Math.Min(min, arguments[i]);
                 return min;
             }
             default:
             {
-                double max = arguments[0];
-                for (int i = 1; i < arguments.Length; i++) max = Math.Max(max, arguments[i]);
+                var max = arguments[0];
+                for (var i = 1; i < arguments.Length; i++) max = Math.Max(max, arguments[i]);
                 return max;
             }
         }

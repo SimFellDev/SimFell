@@ -38,14 +38,14 @@ public class ReplayOptions
         [Core.Heroes.Mara.Abilities.SkitteringBlades.AbilityId] = 0.25,
         [Core.Heroes.Mara.Abilities.StealthSkitteringBlades.AbilityId] = 0.25,
     };
-    public double LateSecondsOf(int logId) => HitLateSecondsById.TryGetValue(logId, out double seconds) ? seconds : HitLateSeconds;
+    public double LateSecondsOf(int logId) => HitLateSecondsById.TryGetValue(logId, out var seconds) ? seconds : HitLateSeconds;
     public double HitGroupSeconds { get; set; } = 0.010;
 
     public Dictionary<int, double> HitGroupSecondsById { get; set; } = new() { [Core.Heroes.Elarion.Abilities.Multishot.AbilityId] = 0.2 };
 
     public HashSet<int> SingleTargetHitIds { get; set; } = [Core.Domain.LogIds.Effect(Core.Heroes.Sylvie.Abilities.PricklyVine.VineEffectId)];
 
-    public double GroupSecondsOf(int logId) => HitGroupSecondsById.TryGetValue(logId, out double seconds) ? seconds : HitGroupSeconds;
+    public double GroupSecondsOf(int logId) => HitGroupSecondsById.TryGetValue(logId, out var seconds) ? seconds : HitGroupSeconds;
     public double SettleSeconds { get; set; } = 2.1;
 
     public double ProcEarlySeconds { get; set; } = 0.05;
@@ -111,14 +111,14 @@ public sealed record ReplayIssue(double Time, int Step, IssueCategory Category, 
         get
         {
             if (Deviation is not { } deviation || Observed is not { } o) return null;
-            double bound = Expected!.NearerBound(o);
+            var bound = Expected!.NearerBound(o);
             return bound == 0 || double.IsInfinity(bound) ? null : deviation / Math.Abs(bound);
         }
     }
 
     public override string ToString()
     {
-        string text = $"[{Category}] step {Step} @ {Time:F3}s: {Message}";
+        var text = $"[{Category}] step {Step} @ {Time:F3}s: {Message}";
         if (Expected is { } e)
         {
             text += $" (expected {e}, observed {(Observed is { } o ? ExpectedRange.Format(o, e.Unit) : "none")}";

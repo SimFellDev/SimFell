@@ -157,7 +157,7 @@ public class SimPagePatternEditorTests
 
         var state = Reload(Text(Page("Vigour")) + $"{Swing}\n");
         state.SetHit(0, swing with { Interval = 0 });
-        string text = Text(state);
+        var text = Text(state);
         var problem = Assert.Single(SimProfile.Problems(text));
         Assert.Contains("'0' is not a number of seconds above 0", problem.Problem);
         Assert.ThrowsAny<FormatException>(() => SimProfile.Parse(text));

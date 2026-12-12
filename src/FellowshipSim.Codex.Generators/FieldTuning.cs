@@ -21,7 +21,7 @@ internal static class FieldTuning
         }
 
         var result = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (string field in fields)
+        foreach (var field in fields)
         {
             if (record.FieldSources?.GetValueOrDefault(field) is { Kind: ConstantsRow, Rows.Count: 1 } source
                 && keysByRow.TryGetValue(source.Rows[0], out var keys))

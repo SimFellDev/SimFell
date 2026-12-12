@@ -28,16 +28,16 @@ public class GundeLegendaries
 
         var f = StepFights.Gunde(talents: [Carnage.TalentId], legendaries: [BloodyMess.HeadItemId]).WithoutDamageSpread();
         f.Cast<Rupture>();
-        double ruptureEnd = f.CompletedAt("Rupture") + (60 - 5) / f.AccelerationRate<Rupture>();
+        var ruptureEnd = f.CompletedAt("Rupture") + (60 - 5) / f.AccelerationRate<Rupture>();
         f.Cast<HeartSplitter>();
-        double heartSplitterEnd = f.CompletedAt("Heart Splitter") + (12 - 5) / f.AccelerationRate<HeartSplitter>();
+        var heartSplitterEnd = f.CompletedAt("Heart Splitter") + (12 - 5) / f.AccelerationRate<HeartSplitter>();
         f.Cast<GrimCarve>();
         f.Wait(3.0);
         var spins = f.Damage<GrimCarve>();
 
         using var check = new Checks(f);
         check.Equal(5, spins.Count);
-        for (int i = 0; i < Math.Min(5, spins.Count); i++)
+        for (var i = 0; i < Math.Min(5, spins.Count); i++)
             check.Ratio(1.25, spins[i].Value / spinsAlone.Damage<GrimCarve>()[i].Value, what: $"spin {i + 1} over the same spin without Carnage");
         f.WaitUntil(heartSplitterEnd - 0.1);
         check.False(f.IsReady<HeartSplitter>());
@@ -57,7 +57,7 @@ public class GundeLegendaries
         var f = StepFights.Gunde(legendaries: legendary ? [BleedingHearts.ChestItemId] : null);
         Assert.Equal(charges, f.Charges<HeartSplitter>());
 
-        for (int cast = 0; cast < charges; cast++) f.Cast<HeartSplitter>();
+        for (var cast = 0; cast < charges; cast++) f.Cast<HeartSplitter>();
 
         using var check = new Checks(f);
         check.Equal(0, f.Charges<HeartSplitter>());
@@ -115,7 +115,7 @@ public class GundeLegendaries
         f.Apply(OwedInBlood.Buff, stacks: 10);
 
         f.Cast<OwedInBlood>();
-        double end = f.CompletedAt("Owed in Blood") + 12.0;
+        var end = f.CompletedAt("Owed in Blood") + 12.0;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.Has(CarrionOnslaught.Buff));
@@ -151,7 +151,7 @@ public class GundeLegendaries
 
         f.Cast<OwedInBlood>();
         f.Cast<BloodArc>();
-        bool buffAfterFirstArc = f.Has(CarrionOnslaught.Buff);
+        var buffAfterFirstArc = f.Has(CarrionOnslaught.Buff);
         f.CastWhenReady("Blood Arc");
 
         var arcs = f.Damage<BloodArc>();
@@ -208,7 +208,7 @@ public class GundeLegendaries
 
         f.Cast<OwedInBlood>();
         f.Cast<BloodArc>();
-        double arc = f.CompletedAt("Blood Arc");
+        var arc = f.CompletedAt("Blood Arc");
 
         using var check = new Checks(f);
         f.WaitUntil(arc + 16.0 - 0.1);
@@ -228,12 +228,12 @@ public class GundeLegendaries
         f.Wait(1);
         f.Cast<OwedInBlood>();
         f.Cast<BloodArc>();
-        double firstArc = f.CompletedAt("Blood Arc");
+        var firstArc = f.CompletedAt("Blood Arc");
         f.WaitUntil(firstArc + 8.5);
         f.Cast<OwedInBlood>();
-        int consumed = 50;
+        var consumed = 50;
         f.CastWhenReady("Blood Arc");
-        double secondArc = f.CompletedAt("Blood Arc");
+        var secondArc = f.CompletedAt("Blood Arc");
 
         using var check = new Checks(f);
         check.Equal((int)Math.Round(consumed / 3.0) - 10, f.Stacks(CarrionOnslaught.Feathers));
@@ -253,7 +253,7 @@ public class GundeLegendaries
         f.Cast<OwedInBlood>();
         ((FellowshipSim.Core.Heroes.Gunde.Gunde)f.Hero).CollectFeathers(f.Context, 20);
         f.Cast<BloodArc>();
-        bool waitingAfterFirstDrop = f.Stacks(CarrionOnslaught.Feathers) == 18;
+        var waitingAfterFirstDrop = f.Stacks(CarrionOnslaught.Feathers) == 18;
         f.Wait(6.0);
 
         using var check = new Checks(f);
@@ -279,7 +279,7 @@ public class GundeLegendaries
 
         f.Cast<OwedInBlood>();
         f.Cast<BloodArc>();
-        double arc = f.CompletedAt("Blood Arc");
+        var arc = f.CompletedAt("Blood Arc");
 
         using var check = new Checks(f);
         check.Equal(18, f.Stacks(CarrionOnslaught.Feathers));

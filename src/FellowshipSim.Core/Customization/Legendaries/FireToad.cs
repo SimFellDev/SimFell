@@ -14,9 +14,9 @@ public partial class FireToad : Legendary
         {
             frogs.Attack.DealDamage(ctx, target, damageMultiplier: Constants.FireToadDamageScaler);
             var nearby = ctx.Outcomes.SelectTargets(frogs.Attack.DamageLogId, ctx.ActiveEnemiesExcept(target), ctx);
-            int struck = nearby.Count + 1;
+            var struck = nearby.Count + 1;
             double threshold = Constants.FireToadTargetCountDamageScalingThreshold;
-            double falloff = struck > threshold ? Math.Sqrt(threshold / struck) : 1.0;
+            var falloff = struck > threshold ? Math.Sqrt(threshold / struck) : 1.0;
             foreach (var enemy in nearby) frogs.Attack.DealDamage(ctx, enemy, damageMultiplier: Constants.FireToadAoeDamageMultiplier * falloff);
         };
     }

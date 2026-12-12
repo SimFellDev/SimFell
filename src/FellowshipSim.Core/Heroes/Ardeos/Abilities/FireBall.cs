@@ -20,17 +20,17 @@ public partial class FireBall : ArdeosAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        double castCrit = CurrentCast?.CritChance ?? 0.0;
-        double castDamage = CastDamageMultiplier;
+        var castCrit = CurrentCast?.CritChance ?? 0.0;
+        var castDamage = CastDamageMultiplier;
         ctx.Schedule(SimTime.FromSeconds(ImpactDelaySeconds), c => Strike(c, target, castCrit, castDamage), Name);
     }
 
     private void Strike(SimulationContext ctx, EnemyTarget target, double castCrit, double castDamage)
     {
-        IReadOnlyList<EnemyTarget> enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
+        var enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
         if (struck.Count == 0) return;
-        double falloff = struck.Count > Constants.DamageScalingTargetCountThreshold ? Math.Sqrt((double)Constants.DamageScalingTargetCountThreshold / struck.Count) : 1.0;
+        var falloff = struck.Count > Constants.DamageScalingTargetCountThreshold ? Math.Sqrt((double)Constants.DamageScalingTargetCountThreshold / struck.Count) : 1.0;
         foreach (var enemy in struck)
         {
             DealDamage(ctx, enemy, damageMultiplier: falloff * castDamage, extraCritChance: castCrit, onLanded: (c, dealt) =>

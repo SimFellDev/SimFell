@@ -12,11 +12,11 @@ public partial class SapphireAurastone : Aspect
 
     public override void Bind(Hero hero)
     {
-        double share = ForRank(Constants.DamageAccumulationPercentageByRank);
-        int logId = LogIds.Effect(DamageEffectId);
-        double stored = 0.0;
-        int stone = 0;
-        bool active = false;
+        var share = ForRank(Constants.DamageAccumulationPercentageByRank);
+        var logId = LogIds.Effect(DamageEffectId);
+        var stored = 0.0;
+        var stone = 0;
+        var active = false;
 
         void Pulse(SimulationContext ctx, int id)
         {
@@ -24,7 +24,7 @@ public partial class SapphireAurastone : Aspect
             var struck = stored > 0.0 ? ctx.Outcomes.SelectTargets(logId, ctx.ActiveEnemies, ctx) : [];
             if (struck.Count > 0)
             {
-                double each = stored / struck.Count;
+                var each = stored / struck.Count;
                 stored = 0.0;
                 foreach (var enemy in struck)
                 {
@@ -38,7 +38,7 @@ public partial class SapphireAurastone : Aspect
         {
             active = true;
             stored = 0.0;
-            int id = ++stone;
+            var id = ++stone;
             ctx.Schedule(SimTime.FromSeconds(FirstPulseSeconds), c => Pulse(c, id), DamageName);
         };
         hero.SpiritOfHeroismEnded += _ => active = false;

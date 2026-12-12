@@ -24,7 +24,7 @@ public partial class SafeHaven : SylvieAbility
         PayMana(ctx);
         TriggerCooldown(ctx);
         var party = ctx.Party;
-        for (int i = 0; i < party.Count; i++)
+        for (var i = 0; i < party.Count; i++)
         {
             if (party[i].Health.IsDead) continue;
             Owner.ApplyMemberAura(party[i], Buff, ctx.CurrentTime);

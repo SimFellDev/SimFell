@@ -23,13 +23,13 @@ public static class AplListCheck
         var lists = new HashSet<string>();
         var listNames = new List<(int Index, string Name, int Line)>();
 
-        int lineStart = 0;
-        string[] lines = text.Split('\n');
-        for (int n = 0; n < lines.Length; lineStart += lines[n].Length + 1, n++)
+        var lineStart = 0;
+        var lines = text.Split('\n');
+        for (var n = 0; n < lines.Length; lineStart += lines[n].Length + 1, n++)
         {
-            string line = lines[n].TrimEnd('\r');
+            var line = lines[n].TrimEnd('\r');
             if (string.IsNullOrWhiteSpace(line)) continue;
-            int lineNumber = n + 1;
+            var lineNumber = n + 1;
             var lineCheck = checkedLines.GetOrAdd(line, l => CheckLine(v, l));
 
             if (lineCheck.List != null) lists.Add(lineCheck.List);
@@ -54,7 +54,7 @@ public static class AplListCheck
 
     private static AplLineCheck CheckLine(AplVocabulary v, string line)
     {
-        string trimmed = line.Trim();
+        var trimmed = line.Trim();
         if (trimmed.StartsWith('#')) return new AplLineCheck([new AplTokenSpan(line.IndexOf('#'), trimmed.Length, AplTokenKind.Comment)], null, 0, null, []);
 
         var tokenized = AplParser.Tokenize(line);
@@ -66,7 +66,7 @@ public static class AplListCheck
         static AplTokenSpan Span(Token<AplToken> token, AplTokenKind kind, string? problem = null) =>
             new(token.Position.Absolute, token.Span.Length, kind, problem);
 
-        int i = 0;
+        var i = 0;
         string? list = null;
         if (lineTokens.Length > 1 && lineTokens[0].Kind == AplToken.Identifier
             && AplActionLine.ListOf(lineTokens[0].ToStringValue()) is { } prefixList
@@ -96,15 +96,15 @@ public static class AplListCheck
                 i++;
                 continue;
             }
-            string key = lineTokens[i + 1].ToStringValue().ToLowerInvariant();
-            bool ability = action != null && !IsControl(v, action) && v.Abilities.Any(a => a.Slug == action);
+            var key = lineTokens[i + 1].ToStringValue().ToLowerInvariant();
+            var ability = action != null && !IsControl(v, action) && v.Abilities.Any(a => a.Slug == action);
             tokens.Add(key is AplActionLine.InterruptIfKey or AplActionLine.InterruptImmediateKey && ability && v.Channels.All(c => c.Slug != action)
                 ? Span(lineTokens[i + 1], AplTokenKind.Unknown, $"`{action}` is not a channel; `{key}` has no effect.")
                 : key == AplActionLine.TargetAllyKey && ability && !v.AllyTargets.Contains(action!)
                     ? Span(lineTokens[i + 1], AplTokenKind.Unknown, $"`{action}` heals no ally; `{key}` has no effect.")
                     : Span(lineTokens[i + 1], AplTokenKind.Keyword));
             int start = i + 3, end = start;
-            for (int depth = 0; end < lineTokens.Length && (depth > 0 || lineTokens[end].Kind != AplToken.Comma); end++)
+            for (var depth = 0; end < lineTokens.Length && (depth > 0 || lineTokens[end].Kind != AplToken.Comma); end++)
             {
                 if (lineTokens[end].Kind == AplToken.LParen) depth++;
                 else if (lineTokens[end].Kind == AplToken.RParen) depth--;
@@ -134,7 +134,7 @@ public static class AplListCheck
                     value = value[2..];
                 }
                 var classified = v.Classified(value);
-                for (int t = 0; ability && t < value.Length; t++)
+                for (var t = 0; ability && t < value.Length; t++)
                 {
                     if (value[t].Kind == AplToken.Identifier && ChannelValues.Contains(value[t].ToStringValue().ToLowerInvariant()))
                     {
@@ -153,7 +153,7 @@ public static class AplListCheck
         }
         catch (ParseException e)
         {
-            int at = e.ErrorPosition.HasValue ? e.ErrorPosition.Absolute : line.Length - line.TrimStart().Length;
+            var at = e.ErrorPosition.HasValue ? e.ErrorPosition.Absolute : line.Length - line.TrimStart().Length;
             return new AplLineCheck(tokens, e.Message, at, list, listNames);
         }
     }

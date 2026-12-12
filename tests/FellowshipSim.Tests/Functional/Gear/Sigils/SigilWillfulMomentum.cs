@@ -87,7 +87,7 @@ public class SigilWillfulMomentum
 
         f.Cast("Glacial Blast");
         f.Wait(0.5);
-        double start = f.Gains("Spirit").Last().Time.TotalSeconds;
+        var start = f.Gains("Spirit").Last().Time.TotalSeconds;
 
         f.WaitUntil(start + 4 - 0.1);
         Assert.True(f.Has(WillfulMomentum.Buff));
@@ -109,7 +109,7 @@ public class SigilWillfulMomentum
             f.Cast("Glacial Blast");
             f.Wait(0.5);
         }
-        double start = momentumScenario.Gains("Spirit").Last().Time.TotalSeconds;
+        var start = momentumScenario.Gains("Spirit").Last().Time.TotalSeconds;
 
         using var check = new Checks(momentumScenario);
         check.Ratio(1.015, momentumScenario.MainStat() / plainScenario.MainStat());

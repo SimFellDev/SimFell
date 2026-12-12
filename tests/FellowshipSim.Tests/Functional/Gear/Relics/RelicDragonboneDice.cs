@@ -16,12 +16,12 @@ public class RelicDragonboneDice
     {
         var f = StepFights.Of(hero, relics: [DragonboneDice.RelicItemId]);
         f.ForceProcs(key => key == DragonboneDice.ProcKey ? true : null);
-        double plainMainStat = f.MainStat();
+        var plainMainStat = f.MainStat();
         f.FillResources();
 
         f.Cast(ability, crit: true);
         f.Wait(1);
-        double start = f.Damage(ability).Last().Time.TotalSeconds;
+        var start = f.Damage(ability).Last().Time.TotalSeconds;
 
         using var check = new Checks(f);
         check.Ratio(1.18, f.MainStat() / plainMainStat);

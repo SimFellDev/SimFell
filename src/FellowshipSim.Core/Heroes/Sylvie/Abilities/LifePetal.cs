@@ -32,8 +32,8 @@ public partial class LifePetal : SylvieAbility
     {
         var sprouted = ctx.CurrentTime;
         _sprouted.Add(sprouted);
-        double haste = 1.0 + Owner.GetHaste(sprouted);
-        double lifespan = Constants.LifeTime + LifespanPadSeconds / haste;
+        var haste = 1.0 + Owner.GetHaste(sprouted);
+        var lifespan = Constants.LifeTime + LifespanPadSeconds / haste;
         PeriodicEffect.BeginHasted(ctx, Owner, Name, lifespan, Constants.HealHealPeriod, tickOnStart: false,
             partialFinalTick: false, onTick: (c, _) => Tick(c, sprouted, 1.0),
             onEnd: (c, _) => Wither(c, sprouted));
@@ -41,12 +41,12 @@ public partial class LifePetal : SylvieAbility
 
     public void ExtraTick(SimulationContext ctx, double power)
     {
-        for (int i = 0; i < _sprouted.Count; i++) Tick(ctx, _sprouted[i], power);
+        for (var i = 0; i < _sprouted.Count; i++) Tick(ctx, _sprouted[i], power);
     }
 
     public static double Wane(double elapsedSeconds)
     {
-        double t = Math.Clamp(elapsedSeconds / Constants.LifeTime, LeastElapsedShare, 1.0);
+        var t = Math.Clamp(elapsedSeconds / Constants.LifeTime, LeastElapsedShare, 1.0);
         return 1.0 + (Constants.LowestPossibleHealScale - 1.0) * t;
     }
 

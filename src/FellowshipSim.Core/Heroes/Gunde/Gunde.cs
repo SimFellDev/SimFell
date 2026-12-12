@@ -115,8 +115,8 @@ public sealed partial class Gunde : Hero
     internal void RendCastLanded(SimulationContext ctx)
     {
         if (!TriggerSpiritRefund(null, 0.0, ctx) || PulsesFollowLog) return;
-        int feathers = 0;
-        for (int i = 0; i < FeathersPerSpiritRefund; i++)
+        var feathers = 0;
+        for (var i = 0; i < FeathersPerSpiritRefund; i++)
         {
             if (ctx.Outcomes.RollProc(FeatherProcKey, 1.0, ctx)) feathers++;
         }
@@ -134,7 +134,7 @@ public sealed partial class Gunde : Hero
         _feathersAlive += count;
         ctx.Schedule(SimTime.FromSeconds(FeatherPickupSeconds), c =>
         {
-            for (int i = 0; i < count; i++) Auras.Apply(_owedInBlood.Held, c.CurrentTime);
+            for (var i = 0; i < count; i++) Auras.Apply(_owedInBlood.Held, c.CurrentTime);
         }, "Blood Feather");
         ctx.Schedule(SimTime.FromSeconds(FeatherPickupSeconds + FeatherSecondsAfterPickup), _ => _feathersAlive -= count, "Blood Feather");
     }

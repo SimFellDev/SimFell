@@ -12,7 +12,7 @@ public class ArdeosCooldowns
         var f = StepFights.Ardeos();
 
         f.Cast(ability);
-        double end = f.CompletedAt(ability) + 45.0;
+        var end = f.CompletedAt(ability) + 45.0;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(ability));
@@ -29,7 +29,7 @@ public class ArdeosCooldowns
         Assert.Equal(2, f.Charges<EngulfingFlames>());
 
         f.Cast<EngulfingFlames>();
-        double end = f.CompletedAt("Engulfing Flames") + 20.0;
+        var end = f.CompletedAt("Engulfing Flames") + 20.0;
 
         f.WaitUntil(end - 0.1);
         Assert.Equal(1, f.Charges<EngulfingFlames>());
@@ -46,7 +46,7 @@ public class ArdeosCooldowns
         Assert.Equal(2, f.Charges<FireBall>());
 
         f.Cast<FireBall>();
-        double end = f.CompletedAt("Fire Ball") + 30.0 / (1 + haste);
+        var end = f.CompletedAt("Fire Ball") + 30.0 / (1 + haste);
 
         Assert.Equal(1 + haste, f.AccelerationRate<FireBall>());
         f.WaitUntil(end - 0.1);

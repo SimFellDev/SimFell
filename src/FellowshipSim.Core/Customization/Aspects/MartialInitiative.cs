@@ -17,7 +17,7 @@ public partial class MartialInitiative : Aspect
 
     public override void Bind(Hero hero)
     {
-        double fraction = ForRank(Constants.BuffWeaponCooldownToDurationByRank);
+        var fraction = ForRank(Constants.BuffWeaponCooldownToDurationByRank);
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability != hero.WeaponAbility || cast.Source != null) return;

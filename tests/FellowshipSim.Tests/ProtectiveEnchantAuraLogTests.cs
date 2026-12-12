@@ -17,7 +17,7 @@ public class ProtectiveEnchantAuraLogTests(ITestOutputHelper output)
         var mismatched = new Dictionary<int, int> { [duneLogId] = 0, [wolfLogId] = 0 };
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero is "Vigour" or "Sylvie" or "Aeona"))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -27,7 +27,7 @@ public class ProtectiveEnchantAuraLogTests(ITestOutputHelper output)
                 hero.OnIncomingHit += (h, ctx) => engineUp[((long)Math.Round(ctx.CurrentTime.TotalSeconds * 1000), h.AbilityId)] =
                     hero.Auras.Active(ctx.CurrentTime).Select(a => a.LogId).Where(id => id == duneLogId || id == wolfLogId).ToHashSet();
                 var result = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
-                foreach (int logId in under.Keys)
+                foreach (var logId in under.Keys)
                 {
                     var events = script.Observations.Auras.Where(a => a.AbilityId == logId && a.Target.Id == playerId).OrderBy(a => a.Time).ToList();
                     if (events.Count == 0) continue;
@@ -39,7 +39,7 @@ public class ProtectiveEnchantAuraLogTests(ITestOutputHelper output)
                         if (logId == duneLogId && pair.School != DamageSchool.Magic) continue;
                         if (!engineUp.TryGetValue(((long)Math.Round(log.Time * 1000), log.AbilityId), out var up)) continue;
                         var last = events.LastOrDefault(a => a.Time <= log.Time - 0.001);
-                        bool logUp = last != null && last.IsGain;
+                        var logUp = last != null && last.IsGain;
                         if (logUp != up.Contains(logId)) mismatched[logId]++;
                         if (logUp) under[logId].Add(pair.EngineAfterMitigation / pair.LogAfterMitigation);
                     }

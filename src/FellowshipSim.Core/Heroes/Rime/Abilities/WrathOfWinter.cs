@@ -20,7 +20,7 @@ public partial class WrathOfWinter : RimeAbility
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
     {
-        double points = Owner.ResourceAmount(Hero.SpiritPoints);
+        var points = Owner.ResourceAmount(Hero.SpiritPoints);
         if (points < Owner.SpiritAbilityCost)
         {
             reason = explain ? $"{Name} needs {Owner.SpiritAbilityCost:0} Spirit Points (have {points:0.#})" : null;
@@ -36,7 +36,7 @@ public partial class WrathOfWinter : RimeAbility
         hero.ActivateSpiritOfHeroism(ctx);
         hero.Auras.Apply(Buff, ctx.CurrentTime);
 
-        double duration = Buff.Duration.TotalSeconds;
+        var duration = Buff.Duration.TotalSeconds;
         PeriodicEffect.BeginHasted(ctx, hero, Name, duration, OrbIntervalSeconds, tickOnStart: true, partialFinalTick: false,
             onTick: (c, _) => hero.GenerateWinterOrbs(1, c), retimeOnHasteChange: false);
         TriggerCooldown(ctx);

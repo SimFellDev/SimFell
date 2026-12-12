@@ -188,10 +188,10 @@
     {
         get
         {
-            string target = Word(IncomingHitLine.TargetNames, Kind.Target) + (CountShown && Kind.Count > 1 ? $" ×{Kind.Count}" : "");
-            string school = Word(IncomingHitLine.SchoolNames, Kind.School);
-            string dot = Kind.Period > 0 ? $" · ticks every {N(Kind.Period)} s for {N(Kind.Duration)} s" : "";
-            string burst = Kind.Burst > 1 ? $" · bursts of {Kind.Burst}" : "";
+            var target = Word(IncomingHitLine.TargetNames, Kind.Target) + (CountShown && Kind.Count > 1 ? $" ×{Kind.Count}" : "");
+            var school = Word(IncomingHitLine.SchoolNames, Kind.School);
+            var dot = Kind.Period > 0 ? $" · ticks every {N(Kind.Period)} s for {N(Kind.Duration)} s" : "";
+            var burst = Kind.Burst > 1 ? $" · bursts of {Kind.Burst}" : "";
             return $"{target} · {school} · {Amount(Kind.Amount)} every {N(Kind.Interval)} s{burst}{dot}";
         }
     }

@@ -43,7 +43,7 @@ public sealed record AplActionLine(string List, string Name, IAplExpression? Con
 
     public override string ToString()
     {
-        string line = $"{PrefixOf(List)}+=/{Name}";
+        var line = $"{PrefixOf(List)}+=/{Name}";
         foreach (var argument in Arguments)
         {
             line += $",{argument}";

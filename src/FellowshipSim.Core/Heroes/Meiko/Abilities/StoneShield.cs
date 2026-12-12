@@ -46,10 +46,10 @@ public partial class StoneShield : MeikoAbility
 
     private void FollowStonesAura(SimTime now)
     {
-        int stacks = Owner.Auras.GetStacks(Stones, now);
+        var stacks = Owner.Auras.GetStacks(Stones, now);
         if (stacks == _count) return;
         if (MaxStoneHealth <= 0) MaxStoneHealth = StoneHealthAt(now);
-        for (int i = _count; i < stacks; i++) _stones[i] = MaxStoneHealth;
+        for (var i = _count; i < stacks; i++) _stones[i] = MaxStoneHealth;
         _count = Math.Min(stacks, Constants.MaxNumStones);
         if (_count > 0) Owner.Auras.Apply(Soak, now);
         else Owner.Auras.Remove(Soak, now);
@@ -83,10 +83,10 @@ public partial class StoneShield : MeikoAbility
     public void Replenish(double amount, SimTime now)
     {
         if (_count == 0 || amount <= 0) return;
-        for (int i = _count - 1; i >= 0 && amount > 0; i--)
+        for (var i = _count - 1; i >= 0 && amount > 0; i--)
         {
-            double room = MaxStoneHealth - _stones[i];
-            double add = Math.Min(room, amount);
+            var room = MaxStoneHealth - _stones[i];
+            var add = Math.Min(room, amount);
             _stones[i] += add;
             amount -= add;
         }
@@ -99,13 +99,13 @@ public partial class StoneShield : MeikoAbility
     {
         var now = ctx.CurrentTime;
         if (_count == 0 || now < _soaksFrom || now < NoLossUntil) return;
-        double share = Constants.IncomnigDamageMultiplier;
-        double loss = (taken.Amount + taken.Absorbed) / share * (1.0 - share);
+        var share = Constants.IncomnigDamageMultiplier;
+        var loss = (taken.Amount + taken.Absorbed) / share * (1.0 - share);
         foreach (var multiplier in LossMultipliers) loss *= multiplier(ctx);
         while (loss > 0 && _count > 0)
         {
-            ref double stone = ref _stones[_count - 1];
-            double used = Math.Min(stone, loss);
+            ref var stone = ref _stones[_count - 1];
+            var used = Math.Min(stone, loss);
             stone -= used;
             loss -= used;
             if (stone > 0) break;

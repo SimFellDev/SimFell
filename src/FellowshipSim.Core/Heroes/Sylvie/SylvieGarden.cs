@@ -16,7 +16,7 @@ public sealed class SylvieGarden
     public int UncommandedVines(SimTime now)
     {
         Vines(now);
-        int count = 0;
+        var count = 0;
         foreach (var vine in _vines) if (Commandable(vine, now)) count++;
         return count;
     }
@@ -34,20 +34,20 @@ public sealed class SylvieGarden
 
     public void AddBoomshrooms(SimTime now, int count, double growSeconds, double lifeSeconds)
     {
-        for (int i = 0; i < count; i++) _shrooms.Add((now + SimTime.FromSeconds(growSeconds), now + SimTime.FromSeconds(lifeSeconds)));
+        for (var i = 0; i < count; i++) _shrooms.Add((now + SimTime.FromSeconds(growSeconds), now + SimTime.FromSeconds(lifeSeconds)));
     }
 
     public int MatureBoomshrooms(SimTime now)
     {
         _shrooms.RemoveAll(s => s.Ends <= now);
-        int count = 0;
+        var count = 0;
         foreach (var s in _shrooms) if (s.Mature <= now) count++;
         return count;
     }
 
     public int TakeMatureBoomshrooms(SimTime now)
     {
-        int count = MatureBoomshrooms(now);
+        var count = MatureBoomshrooms(now);
         _shrooms.RemoveAll(s => s.Mature <= now);
         return count;
     }

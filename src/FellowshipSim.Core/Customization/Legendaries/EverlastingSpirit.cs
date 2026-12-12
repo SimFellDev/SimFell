@@ -16,7 +16,7 @@ public partial class EverlastingSpirit : Legendary
         if (hero.GetAbility<Serenity>() is not { } serenity) return;
         serenity.Soothed += (ctx, stacks) =>
         {
-            double taken = 1.0 - Constants.InstantSelfDefensiveTalentDamageReductionLessHealDamageMultiplierPerStack * stacks;
+            var taken = 1.0 - Constants.InstantSelfDefensiveTalentDamageReductionLessHealDamageMultiplierPerStack * stacks;
             hero.Auras.Apply(Buff.WithModifiers(StatModifier.More(StatType.IncomingDamageMultiplier, taken)), ctx.CurrentTime);
             Pulse(ctx, hero, Constants.AgilityCoefficient * (1.0 + Constants.AgilityCoefficientMultiplierPerStack * stacks));
         };
@@ -26,8 +26,8 @@ public partial class EverlastingSpirit : Legendary
     {
         var enemies = ctx.Outcomes.SelectTargets(PulseLogId, ctx.ActiveEnemies, ctx);
         double threshold = Constants.TargetCountDamageScalingThreshold;
-        double falloff = enemies.Count > threshold ? Math.Sqrt(threshold / enemies.Count) : 1.0;
-        for (int i = 0; i < enemies.Count; i++)
+        var falloff = enemies.Count > threshold ? Math.Sqrt(threshold / enemies.Count) : 1.0;
+        for (var i = 0; i < enemies.Count; i++)
         {
             var enemy = enemies[i];
             ctx.ApplyDamage(hero, enemy, PulseLogId, Name, canCrit: true, x => new SimulationContext.HitNumbers(

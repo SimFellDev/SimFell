@@ -17,7 +17,7 @@ public class WeaponVoidbringersTouch
         f.FillResources();
 
         f.Cast<VoidbringersTouch>();
-        double start = f.CompletedAt("Voidbringer's Touch");
+        var start = f.CompletedAt("Voidbringer's Touch");
         f.Cast(ability);
 
         f.WaitUntil(start + 15 - 0.1);
@@ -43,7 +43,7 @@ public class WeaponVoidbringersTouch
         f.Wait(20);
 
         var eruption = f.Damage<VoidbringersTouch>().Single();
-        double stored = 0.10 * f.DamageBetween(before: eruption.Time).Sum(hit => hit.Value);
+        var stored = 0.10 * f.DamageBetween(before: eruption.Time).Sum(hit => hit.Value);
 
         using var check = new Checks(f);
         check.Equal(1.0, eruption.CritChance);
@@ -67,7 +67,7 @@ public class WeaponVoidbringersTouch
         f.Wait(20);
 
         var eruption = f.Damage<VoidbringersTouch>().Single();
-        double stored = 0.10 * f.DamageBetween(before: eruption.Time).Sum(hit => hit.Value);
+        var stored = 0.10 * f.DamageBetween(before: eruption.Time).Sum(hit => hit.Value);
 
         using var check = new Checks(f);
         check.True(f.Damage(ability).All(hit => hit.Target == f.Enemies()[1].Name));
@@ -87,8 +87,8 @@ public class WeaponVoidbringersTouch
         var f = StepFights.Of(hero, expertise: 100, weaponAbilityId: VoidbringersTouch.AbilityId);
 
         f.Cast<VoidbringersTouch>();
-        double start = f.CompletedAt("Voidbringer's Touch");
-        for (int cast = 0; cast < 50 && f.Damage<VoidbringersTouch>().Count == 0; cast++)
+        var start = f.CompletedAt("Voidbringer's Touch");
+        for (var cast = 0; cast < 50 && f.Damage<VoidbringersTouch>().Count == 0; cast++)
         {
             f.FillResources();
             f.Cast(ability);
@@ -109,13 +109,13 @@ public class WeaponVoidbringersTouch
         var f = StepFights.Of(hero, expertise: 100, weaponAbilityId: VoidbringersTouch.AbilityId).WithoutDamageSpread();
 
         f.Cast<VoidbringersTouch>();
-        for (int cast = 0; cast < 50 && f.Damage<VoidbringersTouch>().Count == 0; cast++)
+        for (var cast = 0; cast < 50 && f.Damage<VoidbringersTouch>().Count == 0; cast++)
         {
             f.FillResources();
             f.Cast(ability);
         }
 
-        double eruption = f.Damage<VoidbringersTouch>().Single().Value;
+        var eruption = f.Damage<VoidbringersTouch>().Single().Value;
 
         AssertRatio(42.5 * 2 * (1 + 100) * balancing, eruption / f.MainStat());
     }

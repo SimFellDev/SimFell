@@ -11,13 +11,13 @@ public class PatternReaderTests(ITestOutputHelper output)
 {
     private static string? Path(string fight)
     {
-        string path = System.IO.Path.Combine(TestPaths.RepositoryRoot, "data", "fights", $"{fight}.raw.json");
+        var path = System.IO.Path.Combine(TestPaths.RepositoryRoot, "data", "fights", $"{fight}.raw.json");
         return File.Exists(path) ? path : null;
     }
 
     private static (double Log, double Pattern) Rates(PatternReading reading)
     {
-        double seconds = reading.Seconds(IncomingHitPhase.Any);
+        var seconds = reading.Seconds(IncomingHitPhase.Any);
         return (reading.Groups.Sum(g => g.BaseAmount) / seconds,
             reading.Kinds().Sum(k => reading.PatternRate(k) * reading.Seconds(k.Phase)) / seconds);
     }
@@ -63,7 +63,7 @@ public class PatternReaderTests(ITestOutputHelper output)
     private static List<(IncomingHitPhase Phase, int Target, bool Landed, double Base)> LoggedHits(byte[] raw, double damageScale)
     {
         var head = RawFightHead.Read(raw);
-        double start = RawFightValue.Num(head["fight"]["startTime"]);
+        var start = RawFightValue.Num(head["fight"]["startTime"]);
         var members = FightParty.Read(raw).Members.Select(m => m.ActorId).ToHashSet();
         var enemies = head["fight"]["enemyNPCs"].Items.Select(n => (int)RawFightValue.Num(n["id"])).ToHashSet();
         var (boss, combat, _) = PatternReader.PhaseWindows(raw);
@@ -72,11 +72,11 @@ public class PatternReaderTests(ITestOutputHelper output)
         {
             if (e.Type != RawEventType.Damage || e.SourceId is not { } source || e.TargetId is not { } target) return;
             if (!enemies.Contains(source) || !members.Contains(target) || (long)e.AbilityGameId == IncomingHitTerms.ThornsAbilityId) return;
-            double at = (e.Timestamp - start) / 1000;
+            var at = (e.Timestamp - start) / 1000;
             bool In(IReadOnlyList<(double Start, double End)> windows) => windows.Any(w => at >= w.Start && at <= w.End);
             if (!In(combat)) return;
-            double unmitigated = e.UnmitigatedAmount.IsNone ? 0 : double.Parse(e.UnmitigatedAmount.Of(raw), System.Globalization.CultureInfo.InvariantCulture);
-            bool avoided = e.HitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry || unmitigated <= 0;
+            var unmitigated = e.UnmitigatedAmount.IsNone ? 0 : double.Parse(e.UnmitigatedAmount.Of(raw), System.Globalization.CultureInfo.InvariantCulture);
+            var avoided = e.HitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry || unmitigated <= 0;
             hits.Add((In(boss) ? IncomingHitPhase.Boss : IncomingHitPhase.Trash, target, !avoided, unmitigated / damageScale));
         });
         return hits;
@@ -90,7 +90,7 @@ public class PatternReaderTests(ITestOutputHelper output)
     public void A_Fights_Groups_Have_Each_Logged_Hit_Once_At_Its_Base_Amount(string fight, double damageScale)
     {
         if (Path(fight) is not { } path) return;
-        byte[] raw = File.ReadAllBytes(path);
+        var raw = File.ReadAllBytes(path);
         var reading = PatternReader.Read(raw);
         output.WriteLine(string.Join("; ", reading.Groups.Select(g => $"{g.Phase} {g.Name} {g.Target} {g.Count} {g.Hits}/{g.Casts}")));
         var logged = LoggedHits(raw, damageScale);
@@ -115,8 +115,8 @@ public class PatternReaderTests(ITestOutputHelper output)
     public void A_Fights_Groups_Have_Their_Hits_And_Casts(string fight)
     {
         if (Path(fight) is not { } path) return;
-        byte[] raw = File.ReadAllBytes(path);
-        int tank = FightParty.Read(raw).Members.First(m => GameHeroData.ByName(m.Hero)?.Role == Core.Domain.Role.Tank).ActorId;
+        var raw = File.ReadAllBytes(path);
+        var tank = FightParty.Read(raw).Members.First(m => GameHeroData.ByName(m.Hero)?.Role == Core.Domain.Role.Tank).ActorId;
         foreach (var g in PatternReader.Read(raw).Groups)
         {
             Assert.Equal(g.CastList.Count, g.Casts);
@@ -154,7 +154,7 @@ public class PatternReaderTests(ITestOutputHelper output)
             var casts = hosts.Where(h => h.Value == host).SelectMany(h => h.Key.CastList).ToList();
             var landed = casts.SelectMany(c => c.Hits).Where(h => !h.Avoided).Select(h => h.Base).ToList();
             var gaps = casts.Select(c => c.PhaseSeconds).Order().Zip(casts.Select(c => c.PhaseSeconds).Order().Skip(1), (a, b) => b - a).ToList();
-            double cv = PatternReading.CoefficientOfVariation(gaps);
+            var cv = PatternReading.CoefficientOfVariation(gaps);
             output.WriteLine($"{IncomingHitLine.Format(kind)}: {landed.Count} landed, amounts CV {PatternReading.CoefficientOfVariation(landed):F3}, {gaps.Count} gaps, CV {cv:F3}");
             if (!(kind.Periodic && kind.Interval == kind.Duration)) Assert.Equal(Math.Round(landed.Average(), 1), kind.Amount, 1);
             Assert.Equal(Math.Round(Math.Min(2, 2 * Math.Sqrt(3) * PatternReading.CoefficientOfVariation(landed)), 2), kind.Spread);
@@ -168,11 +168,11 @@ public class PatternReaderTests(ITestOutputHelper output)
     public void FromFight_Writes_The_Lines_Beside_The_Dungeon_And_The_Party()
     {
         if (Path("PCyzqnLDHxkdfwFB_fight15") is not { } path) return;
-        byte[] raw = File.ReadAllBytes(path);
-        int xavian = XavianDefensiveSimTests.XavianOf(raw).ActorId;
+        var raw = File.ReadAllBytes(path);
+        var xavian = XavianDefensiveSimTests.XavianOf(raw).ActorId;
         var character = new SimcProfile(new CharacterBuild { Hero = "Xavian", Name = "x", PrimaryStat = 200, Stamina = 500 }, "actions=auto_attack\n");
         var profile = SimProfile.FromFight(character, new SimSettings(10, 300, IncomingDamage: true, Pattern: DamagePattern.Default with { Scale = 1.5 }), raw, xavian);
-        string text = profile.Format();
+        var text = profile.Format();
         Assert.Empty(SimProfile.Problems(text));
         Assert.Equal(PatternReader.FromFight(raw, xavian), profile.Settings.Pattern!.Hits);
         Assert.Equal(1.5, profile.Settings.Pattern.Scale);
@@ -185,9 +185,9 @@ public class PatternReaderTests(ITestOutputHelper output)
     public void The_Default_List_Is_The_Readers_Over_Every_Whole_Fight_File_Of_The_Patch()
     {
         var readings = new List<PatternReading>();
-        foreach (string path in WholeFightFiles.All())
+        foreach (var path in WholeFightFiles.All())
         {
-            byte[] raw = File.ReadAllBytes(path);
+            var raw = File.ReadAllBytes(path);
             using var summary = WholeFight.ToDungeonFight(raw);
             var start = DateTimeOffset.FromUnixTimeMilliseconds((long)summary.RootElement.GetProperty("report_start_time").GetDouble()).UtcDateTime;
             if (!GamePatch.Current.Covers(start, null) || WholeFightFiles.DifficultyOf(summary) == null) continue;

@@ -27,7 +27,7 @@ public class AmethystSplintersTests
         {
             if (dmg.AbilityId == LogIds.Effect(AmethystSplinters.DotEffectId)) ticks.Add((ctx.CurrentTime.TotalSeconds, dmg.Amount));
         };
-        foreach (double crit in crits)
+        foreach (var crit in crits)
             ctx.ScheduleAt(SimTime.FromSeconds(crit), c => c.ApplyDamage(hero, target, 1000.0, CritLogId, "Crit", canCrit: true, 1.0, 1.0, forcedCrit: true));
         if (diedAt is { } died) ctx.ScheduleAt(SimTime.FromSeconds(died), hero.TriggerDied);
         ctx.RunUntil(SimTime.FromSeconds(20));

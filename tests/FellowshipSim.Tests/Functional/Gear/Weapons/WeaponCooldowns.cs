@@ -33,7 +33,7 @@ public class WeaponCooldowns
         var f = StepFights.Of(hero, haste: 0.5, weaponAbilityId: weaponId);
 
         f.Cast(weapon);
-        double end = f.CompletedAt(weapon) + cooldown;
+        var end = f.CompletedAt(weapon) + cooldown;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(weapon));
@@ -53,7 +53,7 @@ public class WeaponCooldowns
         var f = StepFights.Of(hero, weaponAbilityId: weaponId, gemPower: new() { [GemColor.Emerald] = 1500 });
 
         f.Cast(weapon);
-        double end = f.CompletedAt(weapon) + cooldown * (1 - 0.12);
+        var end = f.CompletedAt(weapon) + cooldown * (1 - 0.12);
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(weapon));

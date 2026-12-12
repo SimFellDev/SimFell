@@ -58,7 +58,7 @@ public sealed partial class ReplayLibrary
     public async Task<JsonDocument> GetRawFightDocumentAsync(FellowshipLogsClient? client, string reportCode, int fightId,
         int playerId, IProgress<string>? progress = null, CancellationToken ct = default)
     {
-        string path = await GetRawFightFileAsync(client, reportCode, fightId, playerId, progress, ct);
+        var path = await GetRawFightFileAsync(client, reportCode, fightId, playerId, progress, ct);
         return JsonDocument.Parse(await File.ReadAllBytesAsync(path, ct));
     }
 
@@ -69,7 +69,7 @@ public sealed partial class ReplayLibrary
     public async Task<string> GetRawFightFileAsync(FellowshipLogsClient? client, string reportCode, int fightId, int playerId,
         IProgress<string>? progress = null, CancellationToken ct = default)
     {
-        string path = RawFightPath(reportCode, fightId, playerId);
+        var path = RawFightPath(reportCode, fightId, playerId);
         await _oneDownloadAtATime.WaitAsync(ct);
         try
         {
@@ -80,7 +80,7 @@ public sealed partial class ReplayLibrary
             }
             if (client == null) throw new FellowshipLogsException("Sign in with FellowshipLogs to download fights.");
             progress?.Report("Downloading the fight from FellowshipLogs");
-            string part = path + ".part";
+            var part = path + ".part";
             try
             {
                 await using (var file = File.Create(part))
@@ -113,7 +113,7 @@ public sealed partial class ReplayLibrary
     public async Task<string> GetPartyFightFileAsync(FellowshipLogsClient? client, string reportCode, int fightId,
         IProgress<string>? progress = null, CancellationToken ct = default)
     {
-        string path = PartyFightPath(reportCode, fightId);
+        var path = PartyFightPath(reportCode, fightId);
         await _oneDownloadAtATime.WaitAsync(ct);
         try
         {
@@ -124,7 +124,7 @@ public sealed partial class ReplayLibrary
             }
             if (client == null) throw new FellowshipLogsException("Sign in with FellowshipLogs to download fights.");
             progress?.Report("Downloading the fight's party from FellowshipLogs");
-            string part = path + ".part";
+            var part = path + ".part";
             try
             {
                 await using (var file = File.Create(part))
@@ -147,7 +147,7 @@ public sealed partial class ReplayLibrary
 
     public void Save(ReviewArtifacts review)
     {
-        string id = review.Summary.Id;
+        var id = review.Summary.Id;
         File.WriteAllBytes(Path.Combine(ScriptsDirectory, $"{id}.replay.json"), review.ScriptJson);
         File.WriteAllText(Path.Combine(ReviewsDirectory, review.Summary.HtmlFile), review.Html);
         File.WriteAllText(Path.Combine(ReviewsDirectory, $"{id}.summary.json"), JsonSerializer.Serialize(review.Summary, Indented));
@@ -167,14 +167,14 @@ public sealed partial class ReplayLibrary
 
     public ReviewSummary? GetReview(string id)
     {
-        string path = Path.Combine(ReviewsDirectory, $"{Path.GetFileName(id)}.summary.json");
+        var path = Path.Combine(ReviewsDirectory, $"{Path.GetFileName(id)}.summary.json");
         if (!File.Exists(path) || JsonSerializer.Deserialize<ReviewSummary>(File.ReadAllText(path)) is not { } summary) return null;
         return File.Exists(Path.Combine(ReviewsDirectory, summary.HtmlFile)) ? summary with { FreeDice = LoadFreeDice(summary.Id) } : null;
     }
 
     private FreeDiceSummary? LoadFreeDice(string id)
     {
-        string path = Path.Combine(ReviewsDirectory, $"{id}.freedice.json");
+        var path = Path.Combine(ReviewsDirectory, $"{id}.freedice.json");
         return File.Exists(path) ? JsonSerializer.Deserialize<FreeDiceSummary>(File.ReadAllText(path)) : null;
     }
 

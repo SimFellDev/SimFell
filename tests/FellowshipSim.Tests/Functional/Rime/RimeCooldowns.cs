@@ -25,7 +25,7 @@ public class RimeCooldowns
         var f = StepFights.Rime(haste: haste);
 
         f.Cast(ability);
-        double end = f.CompletedAt(ability) + cooldown;
+        var end = f.CompletedAt(ability) + cooldown;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(ability));
@@ -42,7 +42,7 @@ public class RimeCooldowns
         var f = StepFights.Rime(haste: haste);
 
         f.Cast<ColdSnap>();
-        double end = f.CompletedAt("Cold Snap") + 12.0 / (1 + haste);
+        var end = f.CompletedAt("Cold Snap") + 12.0 / (1 + haste);
 
         Assert.Equal(1 + haste, f.AccelerationRate<ColdSnap>());
         f.WaitUntil(end - 0.1);
@@ -78,7 +78,7 @@ public class RimeCooldowns
         var f = StepFights.Rime(haste: haste, gemPower: new() { [GemColor.Emerald] = 1500 });
 
         f.Cast<ColdSnap>();
-        double end = f.CompletedAt("Cold Snap") + 12.0 * (1 - 0.12) / (1 + haste);
+        var end = f.CompletedAt("Cold Snap") + 12.0 * (1 - 0.12) / (1 + haste);
 
         Assert.Equal(1 + haste, f.AccelerationRate<ColdSnap>());
         f.WaitUntil(end - 0.1);
@@ -104,7 +104,7 @@ public class RimeCooldowns
         f.RimeOf().WinterOrbs = orbs;
 
         f.Cast(spender);
-        double end = 60.0 - 0.3 * orbs;
+        var end = 60.0 - 0.3 * orbs;
 
         using var check = new Checks(f);
         f.WaitUntil(end - 0.1);
@@ -122,7 +122,7 @@ public class RimeCooldowns
         f.RimeOf().WinterOrbs = 5;
 
         f.Cast<ColdSnap>();
-        double end = 60.0 - 0.3;
+        var end = 60.0 - 0.3;
 
         using var check = new Checks(f);
         f.WaitUntil(end - 0.1);
@@ -143,7 +143,7 @@ public class RimeCooldowns
         f.Wait(1.0);
         f.RimeOf().WinterOrbs = 2;
         f.Cast<GlacialBlast>();
-        double end = f.CompletedAt("Flight of the Navir") + 60.0 - 5.0 - 0.3 * 2;
+        var end = f.CompletedAt("Flight of the Navir") + 60.0 - 5.0 - 0.3 * 2;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<FlightOfTheNavir>());
@@ -160,7 +160,7 @@ public class RimeCooldowns
         f.Apply(GlacialAssault.Buff, stacks: 4);
 
         f.Cast<TalonStrike>();
-        double end = f.CompletedAt("Ice Blitz") + 60.0 - 0.3 * 5;
+        var end = f.CompletedAt("Ice Blitz") + 60.0 - 0.3 * 5;
 
         using var check = new Checks(f);
         check.Equal(0, f.RimeOf().WinterOrbs);
@@ -181,7 +181,7 @@ public class RimeCooldowns
 
         f.Cast<GlacialBlast>();
         f.Wait(0.3);
-        double end = f.CompletedAt("Ice Blitz") + 60.0 - 0.3 * 2;
+        var end = f.CompletedAt("Ice Blitz") + 60.0 - 0.3 * 2;
 
         using var check = new Checks(f);
         check.Equal(3, f.RimeOf().WinterOrbs);
@@ -201,8 +201,8 @@ public class RimeCooldowns
         f.Cast<BurstingIce>();
 
         f.Cast<FreezingTorrent>();
-        int ticks = f.Damage<FreezingTorrent>().Count;
-        double end = f.CompletedAt("Bursting Ice") + 10.0 - 0.2 * ticks;
+        var ticks = f.Damage<FreezingTorrent>().Count;
+        var end = f.CompletedAt("Bursting Ice") + 10.0 - 0.2 * ticks;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<BurstingIce>());
@@ -218,7 +218,7 @@ public class RimeCooldowns
         f.Cast<FreezingTorrent>();
 
         f.Cast<ColdSnap>();
-        double end = f.CompletedAt("Freezing Torrent") + 15.0 - 1.5;
+        var end = f.CompletedAt("Freezing Torrent") + 15.0 - 1.5;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<FreezingTorrent>());

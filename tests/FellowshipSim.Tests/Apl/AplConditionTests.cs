@@ -111,7 +111,7 @@ public class AplConditionTests
         Assert.False(bound.Evaluate(ctx));
 
         var expected = SimTime.FromMilliseconds(expires.Milliseconds - msBeforeExpiry - offset);
-        for (int decisions = 0; !bound.Evaluate(ctx); decisions++)
+        for (var decisions = 0; !bound.Evaluate(ctx); decisions++)
         {
             Assert.True(decisions < 5, $"{decisions} decisions before the change");
             var next = bound.NextChange(ctx);
@@ -178,8 +178,8 @@ public class AplConditionTests
         ctx.RunUntil(SimTime.FromSeconds(3));
         ardeos.Dots.Apply(ctx, dot, target);
 
-        double first = ardeos.Dots.On(target).Min(d => d.ExpiresAt.Milliseconds) / 1000.0 - 3.0;
-        double last = ardeos.Dots.On(target).Max(d => d.ExpiresAt.Milliseconds) / 1000.0 - 3.0;
+        var first = ardeos.Dots.On(target).Min(d => d.ExpiresAt.Milliseconds) / 1000.0 - 3.0;
+        var last = ardeos.Dots.On(target).Max(d => d.ExpiresAt.Milliseconds) / 1000.0 - 3.0;
         foreach (var (text, expected) in new[]
                  {
                      ("debuff.engulfing_flames.oldest.remains", first),
@@ -222,8 +222,8 @@ public class AplConditionTests
         ardeos.Dots.Apply(ctx, dot, first);
         ctx.Player.CurrentTarget = bare;
 
-        double soonest = ardeos.Dots.On(second).Min(d => d.ExpiresAt.Milliseconds) / 1000.0 - 3.0;
-        double latest = ardeos.Dots.On(first).Max(d => d.ExpiresAt.Milliseconds) / 1000.0 - 3.0;
+        var soonest = ardeos.Dots.On(second).Min(d => d.ExpiresAt.Milliseconds) / 1000.0 - 3.0;
+        var latest = ardeos.Dots.On(first).Max(d => d.ExpiresAt.Milliseconds) / 1000.0 - 3.0;
         AssertReads(hero, ctx, "min:dot.engulfing_flames.remains", soonest);
         AssertReads(hero, ctx, "MIN:debuff.engulfing_flames.remains", soonest);
         AssertReads(hero, ctx, "max:dot.engulfing_flames.remains", latest);
@@ -255,7 +255,7 @@ public class AplConditionTests
         Assert.Equal(AplTokenKind.Keyword, check.Tokens[0].Kind);
         Assert.Equal((AplTokenKind.Debuff, (string?)null), (check.Tokens[2].Kind, check.Tokens[2].Problem));
 
-        foreach (string text in new[] { "min:buff.engulfing_flames.remains", "min:dot.engulfing_flames.stack", "max:dot.engulfing_flames.oldest.remains" })
+        foreach (var text in new[] { "min:buff.engulfing_flames.remains", "min:dot.engulfing_flames.stack", "max:dot.engulfing_flames.oldest.remains" })
         {
             Assert.Equal(AplTokenKind.Unknown, v.Check(text).Tokens[2].Kind);
             var (hero, ctx) = Fight("Ardeos");

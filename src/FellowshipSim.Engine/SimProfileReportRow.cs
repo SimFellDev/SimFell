@@ -20,7 +20,7 @@ public sealed record SimProfileReportRow(
 {
     public static SimProfileReportRow Of(string profile, SimProfile sim, SimResult result)
     {
-        string name = Catalog.Heroes.Keys.FirstOrDefault(h => h.Equals(sim.Profile.Build.Hero, StringComparison.OrdinalIgnoreCase))
+        var name = Catalog.Heroes.Keys.FirstOrDefault(h => h.Equals(sim.Profile.Build.Hero, StringComparison.OrdinalIgnoreCase))
             ?? throw new SimEngineException($"{sim.Profile.Build.Hero} is no hero of the engine ({string.Join(", ", Catalog.Heroes.Keys.Order(StringComparer.Ordinal))}).");
         var role = GameHeroData.ByName(name)?.Role ?? throw new SimEngineException($"{name} has no hero record.");
         var hero = Catalog.Heroes[name];

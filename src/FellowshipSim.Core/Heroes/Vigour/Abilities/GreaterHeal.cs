@@ -14,7 +14,7 @@ public partial class GreaterHeal : VigourAbility
     public override SimTime GetAdjustedCastTime(SimTime now = default)
     {
         if (Vigour.Auras.HasAura(AvatarOfLight.Buff, now)) return SimTime.Zero;
-        double seconds = Math.Max(0.0, AbilityCastTime - CastTimeReduction);
+        var seconds = Math.Max(0.0, AbilityCastTime - CastTimeReduction);
         return SimTime.FromSeconds(seconds / (1.0 + Owner.GetHaste(now)));
     }
 

@@ -49,7 +49,7 @@ public class ArdeosCastTimes
 
         f.Cast<SearingBlaze>();
         f.Set(Ardeos.Cinders, 100);
-        double start = f.Seconds();
+        var start = f.Seconds();
 
         f.Cast<Detonate>();
 
@@ -64,7 +64,7 @@ public class ArdeosCastTimes
         var f = StepFights.Ardeos(legendaries: legendary ? [Explosivo.ChestItemId] : null);
 
         f.Cast<SearingBlaze>();
-        for (int step = 0; step < 10_000 && f.CastsStarted("Detonate").Count < 6; step++)
+        for (var step = 0; step < 10_000 && f.CastsStarted("Detonate").Count < 6; step++)
         {
             f.Set(Ardeos.Cinders, 100);
             if (!f.TryCast<Detonate>().Succeeded) f.Wait(0.001);
@@ -72,7 +72,7 @@ public class ArdeosCastTimes
         var starts = f.CastsStarted("Detonate").Select(cast => cast.Time.TotalSeconds).ToList();
 
         using var check = new Checks(f);
-        for (int i = 1; i < starts.Count; i++)
+        for (var i = 1; i < starts.Count; i++)
             check.Seconds(interval, starts[i] - starts[i - 1], what: $"time between casts {i} and {i + 1}");
     }
 

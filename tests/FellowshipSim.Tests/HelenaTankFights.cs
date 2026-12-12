@@ -52,24 +52,24 @@ public static class HelenaTankFights
         using var document = JsonDocument.Parse(stream, new JsonDocumentOptions { MaxDepth = 256 });
         var root = document.RootElement;
         var fight = root.GetProperty("fight");
-        double seconds = (fight.GetProperty("endTime").GetDouble() - fight.GetProperty("startTime").GetDouble()) / 1000.0;
+        var seconds = (fight.GetProperty("endTime").GetDouble() - fight.GetProperty("startTime").GetDouble()) / 1000.0;
         var players = fight.GetProperty("friendlyPlayers").EnumerateArray().Select(p => p.GetInt32()).ToHashSet();
         double damage = 0, loss = 0, own = 0, other = 0, heals = 0, rawHeals = 0;
         var casts = new Dictionary<int, double>();
         foreach (var e in root.GetProperty("events").EnumerateArray())
         {
-            string type = e.GetProperty("type").GetString()!;
-            int source = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : -1;
-            int target = e.TryGetProperty("targetID", out var t) ? t.GetInt32() : -1;
-            int ability = e.TryGetProperty("abilityGameID", out var a) ? a.GetInt32() : 0;
+            var type = e.GetProperty("type").GetString()!;
+            var source = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : -1;
+            var target = e.TryGetProperty("targetID", out var t) ? t.GetInt32() : -1;
+            var ability = e.TryGetProperty("abilityGameID", out var a) ? a.GetInt32() : 0;
             switch (type)
             {
                 case "damage" when source == player && !players.Contains(target):
                     damage += e.GetProperty("amount").GetDouble();
                     break;
                 case "damage" when target == player && !players.Contains(source):
-                    double hit = e.GetProperty("amount").GetDouble();
-                    double absorbedPart = e.TryGetProperty("absorbed", out var ab) ? ab.GetDouble() : 0.0;
+                    var hit = e.GetProperty("amount").GetDouble();
+                    var absorbedPart = e.TryGetProperty("absorbed", out var ab) ? ab.GetDouble() : 0.0;
                     loss += amountIsHealth ? hit : Math.Max(hit - absorbedPart, 0.0);
                     break;
                 case "absorbed" when target == player:
@@ -77,7 +77,7 @@ public static class HelenaTankFights
                     else other += e.GetProperty("amount").GetDouble();
                     break;
                 case "heal" when source == player && target == player:
-                    double healed = e.GetProperty("amount").GetDouble();
+                    var healed = e.GetProperty("amount").GetDouble();
                     heals += healed;
                     rawHeals += healed + (e.TryGetProperty("overheal", out var o) ? o.GetDouble() : 0.0);
                     break;
@@ -96,7 +96,7 @@ public static class HelenaTankFights
         using var document = JsonDocument.Parse(stream, new JsonDocumentOptions { MaxDepth = 256 });
         var root = document.RootElement;
         var fight = root.GetProperty("fight");
-        double seconds = (fight.GetProperty("endTime").GetDouble() - fight.GetProperty("startTime").GetDouble()) / 1000.0;
+        var seconds = (fight.GetProperty("endTime").GetDouble() - fight.GetProperty("startTime").GetDouble()) / 1000.0;
         var players = fight.GetProperty("friendlyPlayers").EnumerateArray().Select(p => p.GetInt32()).ToHashSet();
         var sums = new Dictionary<int, (double Sum, int Hits, int Avoided)>();
         foreach (var e in root.GetProperty("events").EnumerateArray())
@@ -104,19 +104,19 @@ public static class HelenaTankFights
             if (e.GetProperty("type").GetString() != "damage") continue;
             if (!e.TryGetProperty("targetID", out var t) || t.GetInt32() != player) continue;
             if (!e.TryGetProperty("sourceID", out var s) || players.Contains(s.GetInt32())) continue;
-            int ability = e.TryGetProperty("abilityGameID", out var a) ? a.GetInt32() : 0;
+            var ability = e.TryGetProperty("abilityGameID", out var a) ? a.GetInt32() : 0;
             var row = sums.GetValueOrDefault(ability);
             if (e.TryGetProperty("unmitigatedAmount", out var u) && u.GetDouble() > 0) row = (row.Sum + u.GetDouble(), row.Hits + 1, row.Avoided);
             else row = (row.Sum, row.Hits, row.Avoided + 1);
             sums[ability] = row;
         }
-        double total = sums.Values.Sum(r => r.Sum + (r.Hits > 0 ? r.Avoided * r.Sum / r.Hits : 0.0));
+        var total = sums.Values.Sum(r => r.Sum + (r.Hits > 0 ? r.Avoided * r.Sum / r.Hits : 0.0));
         return total / seconds;
     }
 
     public static (Rates Rates, MonteCarloResult Result) Sim(string wholeFightPath, int player, string actions, int iterations, int threads)
     {
-        byte[] raw = File.ReadAllBytes(wholeFightPath);
+        var raw = File.ReadAllBytes(wholeFightPath);
         var build = Build(raw, player);
         var simSettings = new SimSettings(iterations, 0, DegreeOfParallelism: threads, IncomingDamage: true);
         var profile = SimProfile.FromFight(new SimcProfile(build, actions), simSettings, raw, player);
@@ -147,7 +147,7 @@ public static class HelenaTankFights
             {
                 hero.OnIncomingHit += (_, _) =>
                 {
-                    int tier = Core.Heroes.Helena.Helena.ToughnessTier(helena.ToughnessShare);
+                    var tier = Core.Heroes.Helena.Helena.ToughnessTier(helena.ToughnessShare);
                     lock (HitsByTier) HitsByTier[tier] = HitsByTier.GetValueOrDefault(tier) + 1;
                 };
             }
@@ -163,9 +163,9 @@ public static class HelenaTankFights
 
     private static Rates RatesOf(MonteCarloResult result, Dictionary<int, long> casts)
     {
-        double seconds = result.DurationSeconds * result.Iterations;
+        var seconds = result.DurationSeconds * result.Iterations;
         var healing = result.Healing ?? [];
-        double dtps = result.MeanDtps ?? 0;
+        var dtps = result.MeanDtps ?? 0;
         return new Rates(result.DurationSeconds, result.MeanDps, dtps, result.MeanExternalHealingRequired ?? 0,
             healing.Sum(h => h.HeroAmount) / result.DurationSeconds, healing.Sum(h => h.HeroAmount + h.HeroOverheal) / result.DurationSeconds,
             healing.Sum(h => h.Absorbed) / result.DurationSeconds, 0, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0));

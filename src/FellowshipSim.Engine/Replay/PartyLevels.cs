@@ -25,10 +25,10 @@ internal static class PartyLevels
         RawEvents.ForEach(wholeFight, head.EventsStart, (in RawEvent e) =>
         {
             if (e.TargetId is not { } target || !members.TryGetValue(target, out var member)) return;
-            double amount = e.Amount.Token == System.Text.Json.JsonTokenType.Number && double.TryParse(e.Amount.Of(wholeFight.Span),
-                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double n) ? n : 0;
-            int source = e.SourceId ?? -1;
-            int ability = (int)e.AbilityGameId;
+            var amount = e.Amount.Token == System.Text.Json.JsonTokenType.Number && double.TryParse(e.Amount.Of(wholeFight.Span),
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 0;
+            var source = e.SourceId ?? -1;
+            var ability = (int)e.AbilityGameId;
             switch (e.Type)
             {
                 case RawEventType.Heal when amount > 0 && members.ContainsKey(source):
@@ -50,7 +50,7 @@ internal static class PartyLevels
                 case RawEventType.ApplyBuff or RawEventType.ApplyBuffStack or RawEventType.RefreshBuff when excludedAuras?.Contains(ability) == true:
                     open[target].TryAdd(ability, e.Timestamp);
                     break;
-                case RawEventType.RemoveBuff when open[target].Remove(ability, out double from):
+                case RawEventType.RemoveBuff when open[target].Remove(ability, out var from):
                     windows[target].Add((from, e.Timestamp));
                     break;
             }
@@ -62,16 +62,16 @@ internal static class PartyLevels
         foreach (var h in hits)
         {
             if (!members.TryGetValue(h.Target, out var m)) continue;
-            int c = (int)h.Class;
+            var c = (int)h.Class;
             m.Unmitigated += h.Counted;
             m.BeforeAbsorbs += h.BeforeAbsorbs;
             m.HealthLost += h.HealthLost;
             m.HitCount++;
             m.UnmitigatedByClass[c] += h.Counted;
             m.BeforeAbsorbsByClass[c] += h.BeforeAbsorbs;
-            double ms = h.Time * 1000;
+            var ms = h.Time * 1000;
             var own = merged[h.Target];
-            int i = next[h.Target];
+            var i = next[h.Target];
             while (i < own.Count && own[i].End < ms) i++;
             next[h.Target] = i;
             if (!(i < own.Count && own[i].Start <= ms))

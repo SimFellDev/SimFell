@@ -10,7 +10,7 @@ if (args.Length < 1)
     Console.WriteLine("usage: dotnet run TraceSummary.cs -- <trace.nettrace> [top]");
     return;
 }
-int top = args.Length > 1 ? int.Parse(args[1]) : 20;
+var top = args.Length > 1 ? int.Parse(args[1]) : 20;
 
 (string Stage, string[] Patterns)[] stages =
 [
@@ -26,32 +26,32 @@ int top = args.Length > 1 ? int.Parse(args[1]) : 20;
     ("Replay driver", ["FellowshipSim.Logs."]),
 ];
 
-string etlx = TraceLog.CreateFromEventPipeDataFile(args[0]);
+var etlx = TraceLog.CreateFromEventPipeDataFile(args[0]);
 using var log = new TraceLog(etlx);
 
 var allocated = new Dictionary<string, long>();
 var allocatedAt = new Dictionary<string, long>();
-long allocatedTotal = 0;
+var allocatedTotal = 0L;
 var inclusive = new long[stages.Length];
 var innermost = new long[stages.Length];
 var leaf = new Dictionary<string, long>();
 var methodInclusive = new Dictionary<string, long>();
-long engineSamples = 0;
+var engineSamples = 0L;
 
-foreach (TraceEvent ev in log.Events)
+foreach (var ev in log.Events)
 {
     if (ev is GCAllocationTickTraceData tick)
     {
-        string type = tick.TypeName ?? "?";
+        var type = tick.TypeName ?? "?";
         allocated[type] = allocated.GetValueOrDefault(type) + tick.AllocationAmount64;
         allocatedTotal += tick.AllocationAmount64;
         string? site = null;
         for (var frame = ev.CallStack(); frame != null && site == null; frame = frame.Caller)
         {
-            string? method = frame.CodeAddress.FullMethodName;
+            var method = frame.CodeAddress.FullMethodName;
             if (method != null && method.Contains("FellowshipSim.")) site = method;
         }
-        string key = $"{type}  <-  {site ?? "?"}";
+        var key = $"{type}  <-  {site ?? "?"}";
         allocatedAt[key] = allocatedAt.GetValueOrDefault(key) + tick.AllocationAmount64;
         continue;
     }
@@ -65,20 +65,20 @@ foreach (TraceEvent ev in log.Events)
     if (!frames.Any(f => f.Contains("FellowshipSim."))) continue;
     engineSamples++;
     leaf[frames[0]] = leaf.GetValueOrDefault(frames[0]) + 1;
-    foreach (string method in frames.Distinct()) methodInclusive[method] = methodInclusive.GetValueOrDefault(method) + 1;
+    foreach (var method in frames.Distinct()) methodInclusive[method] = methodInclusive.GetValueOrDefault(method) + 1;
 
-    bool attributed = false;
+    var attributed = false;
     var seen = new bool[stages.Length];
-    foreach (string frame in frames)
+    foreach (var frame in frames)
     {
-        for (int s = 0; s < stages.Length; s++)
+        for (var s = 0; s < stages.Length; s++)
         {
             if (!stages[s].Patterns.Any(frame.Contains)) continue;
             if (!attributed) { innermost[s]++; attributed = true; }
             seen[s] = true;
         }
     }
-    for (int s = 0; s < stages.Length; s++) if (seen[s]) inclusive[s]++;
+    for (var s = 0; s < stages.Length; s++) if (seen[s]) inclusive[s]++;
 }
 
 Console.WriteLine($"Allocations: {allocatedTotal / 1048576.0:N0} MB sampled");
@@ -97,11 +97,11 @@ foreach (var (key, bytes) in allocatedAt.OrderByDescending(kv => kv.Value).Take(
 Console.WriteLine();
 Console.WriteLine($"CPU:{engineSamples} samples on the engine thread");
 Console.WriteLine("  stage                          inclusive  innermost");
-for (int s = 0; s < stages.Length; s++)
+for (var s = 0; s < stages.Length; s++)
 {
     Console.WriteLine($"  {stages[s].Stage,-30} {inclusive[s] * 100.0 / Math.Max(1, engineSamples),8:F1}%  {innermost[s] * 100.0 / Math.Max(1, engineSamples),8:F1}%");
 }
-long none = engineSamples - innermost.Sum();
+var none = engineSamples - innermost.Sum();
 Console.WriteLine($"  {"(no stage)",-30} {"",9}  {none * 100.0 / Math.Max(1, engineSamples),8:F1}%");
 
 Console.WriteLine();

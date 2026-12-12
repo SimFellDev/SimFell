@@ -23,12 +23,12 @@ public class SimReportTests
         var timeline = result.Timeline!;
         Assert.Equal(Seconds, timeline.Damage.Count);
         Assert.Equal(result.TotalMeanDamage, timeline.Damage[^1], result.TotalMeanDamage * 1e-9);
-        for (int s = 0; s < Seconds; s++)
+        for (var s = 0; s < Seconds; s++)
         {
             Assert.True(timeline.DamageLow[s] <= timeline.DamageHigh[s]);
             Assert.True(timeline.DpsLow[s] <= timeline.DpsHigh[s]);
         }
-        double slack = timeline.Damage[^1] * 0.001;
+        var slack = timeline.Damage[^1] * 0.001;
         Assert.InRange(timeline.Damage[^1], timeline.DamageLow[^1] - slack, timeline.DamageHigh[^1] + slack);
         Assert.Equal((timeline.Damage[^1] - timeline.Damage[^11]) / timeline.RollingSeconds, timeline.Dps[^1], 6);
     }
@@ -51,11 +51,11 @@ public class SimReportTests
         var result = Run();
         var casts = result.Casts;
         Assert.NotEmpty(casts);
-        for (int i = 1; i < casts.Count; i++) Assert.True(casts[i].Time >= casts[i - 1].Time);
+        for (var i = 1; i < casts.Count; i++) Assert.True(casts[i].Time >= casts[i - 1].Time);
         Assert.InRange(casts[^1].Time, 0, Seconds);
         Assert.Contains(casts, c => c.Name == "Frost Bolt" && c.Id > 0);
         Assert.Contains(casts, c => c.Name == BurstingIce.Debuff.Name || c.Name == "Bursting Ice");
-        double meanCasts = result.Abilities.Sum(a => a.Casts);
+        var meanCasts = result.Abilities.Sum(a => a.Casts);
         Assert.InRange(casts.Count, meanCasts * 0.8, meanCasts * 1.2 + 2);
     }
 
@@ -65,12 +65,12 @@ public class SimReportTests
         var result = Run(rollTypicalFight: true);
         var hits = result.Hits;
         Assert.NotEmpty(hits);
-        for (int i = 1; i < hits.Count; i++) Assert.True(hits[i].Time >= hits[i - 1].Time);
+        for (var i = 1; i < hits.Count; i++) Assert.True(hits[i].Time >= hits[i - 1].Time);
         Assert.InRange(hits[^1].Time, 0, Seconds);
         Assert.Contains(hits, h => h.Crit);
         Assert.Contains(hits, h => !h.Crit);
         Assert.All(hits, h => Assert.True(h.Amount > 0));
-        int bolts = result.Casts.Count(c => c.Name == "Frost Bolt");
+        var bolts = result.Casts.Count(c => c.Name == "Frost Bolt");
         Assert.InRange(hits.Count(h => h.Name == "Frost Bolt"), bolts - 1, bolts);
     }
 
@@ -85,7 +85,7 @@ public class SimReportTests
         Assert.Equal(Seconds, spirit.Mean.Count);
         Assert.Equal(Seconds, spirit.Typical.Count);
         Assert.Equal(40, spirit.Typical[0]);
-        for (int s = 1; s < Seconds; s++) Assert.True(spirit.Typical[s] >= spirit.Typical[s - 1]);
+        for (var s = 1; s < Seconds; s++) Assert.True(spirit.Typical[s] >= spirit.Typical[s - 1]);
         Assert.All(spirit.Mean, v => Assert.InRange(v, 40, 100));
         Assert.True(spirit.Mean[^1] >= 40 + (Seconds - 3) / Hero.SpiritPointRegenSeconds);
     }
@@ -103,9 +103,9 @@ public class SimReportTests
         Assert.True(debuff.AverageGap > 5);
         var spans = debuff.Spans!;
         Assert.True(spans.Count >= 2 && spans.Count % 2 == 0);
-        for (int i = 1; i < spans.Count; i++) Assert.True(spans[i] >= spans[i - 1]);
+        for (var i = 1; i < spans.Count; i++) Assert.True(spans[i] >= spans[i - 1]);
         Assert.InRange(spans[^1], 0, Seconds);
-        double covered = Enumerable.Range(0, spans.Count / 2).Sum(i => spans[2 * i + 1] - spans[2 * i]);
+        var covered = Enumerable.Range(0, spans.Count / 2).Sum(i => spans[2 * i + 1] - spans[2 * i]);
         Assert.InRange(covered / Seconds, debuff.Uptime - 0.1, debuff.Uptime + 0.1);
         Assert.True(result.Buffs.TakeWhile(b => !b.OnTarget).Count() + result.Buffs.SkipWhile(b => !b.OnTarget).Count() == result.Buffs.Count);
         Assert.DoesNotContain(result.Buffs.SkipWhile(b => !b.OnTarget), b => !b.OnTarget);

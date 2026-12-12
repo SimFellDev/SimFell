@@ -31,12 +31,12 @@ public sealed class ControlledRandomBool
     {
         if (chance != _chance)
         {
-            bool isNew = double.IsNaN(_chance);
+            var isNew = double.IsNaN(_chance);
             _index = chance >= 1.0 && isNew ? AlwaysIndex : Math.Clamp((int)Math.Floor(100.0 * chance + 0.5), 1, 99);
             _chance = chance;
         }
         _missChance = _index == AlwaysIndex ? 0.0 : _missChance * MissFactors[_index];
-        bool procced = ctx.Outcomes.RollProc(procKey, 1.0 - _missChance, ctx, target);
+        var procced = ctx.Outcomes.RollProc(procKey, 1.0 - _missChance, ctx, target);
         if (procced) _missChance = 1.0;
         return procced;
     }

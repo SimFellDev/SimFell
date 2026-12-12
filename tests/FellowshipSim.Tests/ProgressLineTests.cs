@@ -33,7 +33,7 @@ public class ProgressLineTests
         var writer = new StringWriter();
         var line = new ProgressLine(writer, "hr_rime", 0, 2);
         line.Report(Half);
-        int width = writer.ToString().Length - 1;
+        var width = writer.ToString().Length - 1;
 
         line.Clear();
         line.Report(Half);

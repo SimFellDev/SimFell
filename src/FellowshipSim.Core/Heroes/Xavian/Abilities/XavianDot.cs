@@ -33,8 +33,8 @@ public sealed class XavianDot(Xavian owner, int effectId, string name, double pe
         if (damage <= 0) return;
         SameFight(ctx);
         var now = ctx.CurrentTime;
-        double ticksPerDuration = DurationSeconds / PeriodSeconds;
-        double left = 0.0;
+        var ticksPerDuration = DurationSeconds / PeriodSeconds;
+        var left = 0.0;
         if (_active.TryGetValue(target, out var old))
         {
             left = Math.Max(0.0, (old.End - now).TotalSeconds) / PeriodSeconds * old.PerTick;

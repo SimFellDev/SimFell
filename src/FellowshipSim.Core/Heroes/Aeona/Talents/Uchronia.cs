@@ -12,7 +12,7 @@ public partial class Uchronia : Talent
     public override void Bind(Hero hero)
     {
         var aeona = (Aeona)hero;
-        bool freed = false;
+        var freed = false;
         aeona.FreeChronaSpenders.Add((ctx, spend) =>
         {
             var now = ctx.CurrentTime;

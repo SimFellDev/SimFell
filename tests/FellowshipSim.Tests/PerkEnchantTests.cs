@@ -45,7 +45,7 @@ public class PerkEnchantTests
         aeona.Stats.CooldownReductionPct = cooldownReduction;
         var ctx = new SimulationContext(aeona);
         aeona.UnfoldingDoom.TriggerCooldown(ctx);
-        double rate = aeona.CooldownRate(aeona.UnfoldingDoom, ctx.CurrentTime);
+        var rate = aeona.CooldownRate(aeona.UnfoldingDoom, ctx.CurrentTime);
         Assert.Equal(seconds, rate * aeona.GetCooldownRemains(aeona.UnfoldingDoom, ctx.CurrentTime), 2);
     }
 
@@ -58,7 +58,7 @@ public class PerkEnchantTests
         helena.Stats.CooldownReductionPct = 0.1;
         Assert.Equal(2, shieldsUp.MaxCharges);
         shieldsUp.TriggerCooldown(ctx);
-        double rate = helena.CooldownRate(shieldsUp, ctx.CurrentTime);
+        var rate = helena.CooldownRate(shieldsUp, ctx.CurrentTime);
         Assert.Equal(24.3, rate * (helena.CooldownOf(shieldsUp).NextChargeAt - ctx.CurrentTime).TotalSeconds, 2);
     }
 
@@ -84,7 +84,7 @@ public class PerkEnchantTests
     public void The_Dragon_Gives_An_Absorb_Of_6_Percent_Of_Max_Health_At_Shields_Up()
     {
         var (ctx, enemy) = Fight("Helena", TheDragon.ProtectiveEnchantId);
-        double max = ctx.HeroMember.Health.Max;
+        var max = ctx.HeroMember.Health.Max;
         Assert.Equal(0.06, ctx.Player.PerkRow!.DragonMaxHealthShare);
         Assert.Equal(984, ctx.Player.PerkRow.TriggerAbilityId);
 
@@ -105,7 +105,7 @@ public class PerkEnchantTests
     public void The_Viper_Heals_30_Percent_Of_Damage_Dealt_For_8_Seconds_After_Shields_Up()
     {
         var (ctx, enemy) = Fight("Helena", TheViper.ProtectiveEnchantId);
-        double max = ctx.HeroMember.Health.Max;
+        var max = ctx.HeroMember.Health.Max;
         ctx.HeroMember.Health.Lose(0.5 * max, ctx);
         var heals = new List<HealingDone>();
         ctx.Player.OnHealingDone += (done, ability, _, _) => { if (ability?.Id == 1002860) heals.Add(done); };
@@ -116,7 +116,7 @@ public class PerkEnchantTests
         Assert.True(ctx.Player.Auras.HasAura(TheViper.Buff, ctx.CurrentTime));
         Assert.Equal(8.0, TheViper.Buff.Duration.TotalSeconds);
         heals.Clear();
-        double dealt = ctx.ApplyDamage(ctx.Player, enemy, 1000, canCrit: false);
+        var dealt = ctx.ApplyDamage(ctx.Player, enemy, 1000, canCrit: false);
         var heal = Assert.Single(heals);
         Assert.True(dealt > 0);
         Assert.Equal(0.3 * dealt, heal.Amount + heal.Overheal, 6);

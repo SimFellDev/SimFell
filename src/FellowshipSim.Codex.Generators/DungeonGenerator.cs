@@ -104,8 +104,8 @@ public sealed class DungeonGenerator : IIncrementalGenerator
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
-                string text = line.ToString();
-                bool dungeon = text.Contains("\"$type\":\"dungeon\"");
+                var text = line.ToString();
+                var dungeon = text.Contains("\"$type\":\"dungeon\"");
                 if (!dungeon && !text.Contains("\"$type\":\"creature\"")) continue;
                 try
                 {
@@ -131,8 +131,8 @@ public sealed class DungeonGenerator : IIncrementalGenerator
         var records = new List<Record>();
         foreach (var d in dungeons.OrderBy(d => d.Id))
         {
-            string name = (d.Name ?? "").Trim();
-            string className = CreatureClassNames.PascalCase(name);
+            var name = (d.Name ?? "").Trim();
+            var className = CreatureClassNames.PascalCase(name);
             if (className.Length == 0 || shared.Contains(className) || !char.IsLetter(className[0])) className = $"{(className.Length == 0 ? "Dungeon" : className)}{d.Id}";
             var placements = new List<Placement>();
             var unknown = new SortedSet<int>();
@@ -192,7 +192,7 @@ public sealed class DungeonGenerator : IIncrementalGenerator
     private static void AddNumber(List<Constant> fields, string name, double? value)
     {
         if (value is not { } v) return;
-        bool whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
+        var whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
         fields.Add(new Constant("Dungeon" + name, whole ? "int" : "double",
             whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v)));
     }
@@ -206,8 +206,8 @@ public sealed class DungeonGenerator : IIncrementalGenerator
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
-                string raw = element.GetRawText();
-                if (element.TryGetInt32(out int whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
+                var raw = element.GetRawText();
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
                 return ("double", Number(element.GetDouble()));
             case JsonValueKind.True:
             case JsonValueKind.False:

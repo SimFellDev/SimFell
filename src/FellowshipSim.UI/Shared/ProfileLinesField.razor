@@ -34,7 +34,7 @@
 
     protected override void OnParametersSet()
     {
-        string text = Lines(Value);
+        var text = Lines(Value);
         if (text != _editorText)
         {
             _editorText = text;

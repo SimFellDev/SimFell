@@ -13,7 +13,7 @@ public sealed class DamageTakenHistory
         if (amount <= 0) return;
         if (_count == _times.Length)
         {
-            int size = Math.Max(16, _count * 2);
+            var size = Math.Max(16, _count * 2);
             Array.Resize(ref _times, size);
             Array.Resize(ref _totals, size);
         }
@@ -24,24 +24,24 @@ public sealed class DamageTakenHistory
 
     public double Taken(SimTime now, SimTime window)
     {
-        int first = FirstIn(now, window);
+        var first = FirstIn(now, window);
         if (first >= _count) return 0.0;
         return _totals[_count - 1] - (first > 0 ? _totals[first - 1] : 0.0);
     }
 
     public SimTime Leaves(SimTime now, SimTime window)
     {
-        int first = FirstIn(now, window);
+        var first = FirstIn(now, window);
         return first < _count ? SimTime.FromMilliseconds(_times[first] + window.Milliseconds) : SimTime.Infinite;
     }
 
     private int FirstIn(SimTime now, SimTime window)
     {
-        long after = now.Milliseconds - window.Milliseconds;
+        var after = now.Milliseconds - window.Milliseconds;
         int low = 0, high = _count;
         while (low < high)
         {
-            int middle = (low + high) >>> 1;
+            var middle = (low + high) >>> 1;
             if (_times[middle] > after) high = middle;
             else low = middle + 1;
         }

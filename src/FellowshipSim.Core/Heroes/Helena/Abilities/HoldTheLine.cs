@@ -30,7 +30,7 @@ public partial class HoldTheLine : HelenaAbility
     {
         var source = _barrierSource ??= new BarrierAbility(Helena);
         var now = ctx.CurrentTime;
-        double amount = BarrierStrengthCoefficient * Helena.PrimaryAttribute(now) * (1.0 + Helena.Expertise(now));
+        var amount = BarrierStrengthCoefficient * Helena.PrimaryAttribute(now) * (1.0 + Helena.Expertise(now));
         Helena.Auras.Apply(Barrier, now);
         return BarrierAbsorb = ctx.ApplyAbsorb(ctx.HeroMember, Helena, BarrierEffectId, amount, BarrierSeconds, BarrierConsumptionScaler, source);
     }

@@ -41,7 +41,7 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
     {
         var raw = new MemoryStream();
         await wholeFight.CopyToAsync(raw, ct);
-        string json = await workers.ImportFightAsync(raw.ToArray(), playerId, JsonSerializer.Serialize(profile, SimChunks.Json),
+        var json = await workers.ImportFightAsync(raw.ToArray(), playerId, JsonSerializer.Serialize(profile, SimChunks.Json),
             JsonSerializer.Serialize(settings, SimChunks.Json));
         return JsonSerializer.Deserialize<ImportedProfile>(json, SimChunks.Json)!;
     }
@@ -51,11 +51,11 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
     {
         SimChunks.NewSimulator(profile);
         var chunks = new SimChunkProgress(settings);
-        string json = await workers.SimulateAsync(JsonSerializer.Serialize(profile, SimChunks.Json),
+        var json = await workers.SimulateAsync(JsonSerializer.Serialize(profile, SimChunks.Json),
             JsonSerializer.Serialize(settings, SimChunks.Json), chunks.ResultChunks, settings.DegreeOfParallelism,
             (chunk, fights) =>
             {
-                int resultChunks = chunks.Add(chunk, fights);
+                var resultChunks = chunks.Add(chunk, fights);
                 progress?.Report(chunks.Progress);
                 return resultChunks;
             },
@@ -69,7 +69,7 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
     {
         SimChunks.CheckDungeon(settings);
         SimChunks.NewSimulator(profile);
-        string json = await workers.TraceFightAsync(JsonSerializer.Serialize(profile, SimChunks.Json),
+        var json = await workers.TraceFightAsync(JsonSerializer.Serialize(profile, SimChunks.Json),
             JsonSerializer.Serialize(settings, SimChunks.Json));
         var reply = JsonSerializer.Deserialize<TraceReply>(json, SimChunks.Json)!;
         return reply.Trace ?? throw new SimEngineException(reply.Error ?? "The fight gave no trace.");

@@ -23,13 +23,13 @@ public class ArdeosAbilities
         f.Wait(12);
 
         var ticks = f.Ticks(SearingBlazeDot.EffectId);
-        double period = 2.0 / (1 + haste);
+        var period = 2.0 / (1 + haste);
 
         using var check = new Checks(f);
         check.True(ticks.Count > 0);
         foreach (var tick in ticks)
         {
-            double onRhythm = Math.Round(tick.Time.TotalSeconds / period) * period;
+            var onRhythm = Math.Round(tick.Time.TotalSeconds / period) * period;
             check.Equal(onRhythm, tick.Time.TotalSeconds, 0.05, what: $"tick at {tick.Time.TotalSeconds:F3}s");
         }
     }
@@ -66,9 +66,9 @@ public class ArdeosAbilities
             return f.Damage<Detonate>();
         }
 
-        double plainHit = DetonateHits()[0].Value;
+        var plainHit = DetonateHits()[0].Value;
         var statsHits = DetonateHits(haste, expertise, mainStat);
-        double expected = (1 + haste) * (1 + expertise) * (StatBlock.BasePrimaryStat + mainStat) / StatBlock.BasePrimaryStat;
+        var expected = (1 + haste) * (1 + expertise) * (StatBlock.BasePrimaryStat + mainStat) / StatBlock.BasePrimaryStat;
 
         using var check = new Checks();
         check.Equal(3, statsHits.Count);
@@ -108,7 +108,7 @@ public class ArdeosAbilities
             return f.Damage<Detonate>();
         }
 
-        double plainHit = DetonateHits(wildfire: false)[0].Value;
+        var plainHit = DetonateHits(wildfire: false)[0].Value;
         var wildfireHits = DetonateHits(wildfire: true);
 
         using var check = new Checks();
@@ -128,8 +128,8 @@ public class ArdeosAbilities
         f.Cast(effect);
 
         f.Cast<Incinerate>();
-        double lastHit = f.DirectHits<Incinerate>().Last().Time.TotalSeconds;
-        double end = lastHit + duration;
+        var lastHit = f.DirectHits<Incinerate>().Last().Time.TotalSeconds;
+        var end = lastHit + duration;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.HasDebuff(effect));

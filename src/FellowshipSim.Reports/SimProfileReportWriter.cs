@@ -90,7 +90,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         if (shared.Count > 0)
         {
             sb.Append("<p class=\"meta\">");
-            foreach (string text in shared) sb.Append("<span>").Append(E(text)).Append("</span>");
+            foreach (var text in shared) sb.Append("<span>").Append(E(text)).Append("</span>");
             sb.Append("</p>");
         }
         sb.Append("</header>\n");
@@ -108,7 +108,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
     private static void Chart(StringBuilder sb, SimProfileReport report, IReadOnlyDictionary<SimProfileReportRow, View> views, string id, string heading,
         IReadOnlyList<(string? Group, List<(SimProfileReportRow Row, double Value)> Bars)> groups)
     {
-        double max = groups.SelectMany(g => g.Bars).Select(b => b.Value).DefaultIfEmpty(0).Max();
+        var max = groups.SelectMany(g => g.Bars).Select(b => b.Value).DefaultIfEmpty(0).Max();
         sb.Append("<section id=\"").Append(id).Append("\"><h2>").Append(E(heading)).Append("</h2>\n");
         foreach (var (group, bars) in groups)
         {
@@ -117,7 +117,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
             sb.Append("<ol class=\"bars\" data-chart=\"").Append(id).Append("\">\n");
             foreach (var (row, value) in bars)
             {
-                double ratio = max > 0 ? Math.Clamp(value / max, 0, 1) : 0;
+                var ratio = max > 0 ? Math.Clamp(value / max, 0, 1) : 0;
                 sb.Append("<li class=\"bar\" data-hero=\"").Append(E(row.Hero)).Append("\" data-profile=\"").Append(E(row.ProfileName)).Append("\">");
                 sb.Append("<a href=\"").Append(E(views[row].Address)).Append("\" data-tooltip=\"").Append(E(BarTip(id, views[row]))).Append("\">");
                 sb.Append("<img src=\"").Append(E(row.Portrait)).Append("\" alt=\"\" width=\"28\" height=\"28\">");
@@ -163,10 +163,10 @@ tr.profile-row td{padding:6px 0 12px;border:none}
     {
         var views = new Dictionary<SimProfileReportRow, View>(ReferenceEqualityComparer.Instance);
         var keys = new HashSet<string>(StringComparer.Ordinal);
-        for (int i = 0; i < results.Count; i++)
+        for (var i = 0; i < results.Count; i++)
         {
             string name = report.Rows[i].ProfileName, key = name;
-            for (int n = 2; !keys.Add(key); n++) key = $"{name}-{n.ToString(Inv)}";
+            for (var n = 2; !keys.Add(key); n++) key = $"{name}-{n.ToString(Inv)}";
             views[report.Rows[i]] = new View(key, report.Rows[i], results[i]);
         }
         return views;

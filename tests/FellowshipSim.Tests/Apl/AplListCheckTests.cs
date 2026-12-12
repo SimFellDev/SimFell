@@ -54,7 +54,7 @@ public class AplListCheckTests
     public void A_Line_Written_Twice_Has_Its_Own_Place_And_Line_Number_Each_Time()
     {
         const string line = "actions+=/frost_bolt,if=buff.nothing.up";
-        string text = $"{line}\n# between\n{line}";
+        var text = $"{line}\n# between\n{line}";
         var unknown = Rime.CheckList(text).Tokens.Where(t => t.Kind == AplTokenKind.Unknown).ToList();
 
         Assert.Equal([line.IndexOf("buff."), line.Length + "\n# between\n".Length + line.IndexOf("buff.")], unknown.Select(t => t.Start));
@@ -86,7 +86,7 @@ public class AplListCheckTests
     [InlineData("max:debuff.nothing.remains>2", "debuff.nothing.remains", "Rime has no aura named `nothing`.")]
     public void A_Name_With_No_Handle_In_Its_Scope_Is_A_Problem_On_Its_Line(string condition, string token, string problem)
     {
-        string text = $"actions+=/frost_bolt\nactions+=/ice_comet,if={condition}";
+        var text = $"actions+=/frost_bolt\nactions+=/ice_comet,if={condition}";
         var check = Rime.CheckList(text);
 
         Assert.Null(check.Error);
@@ -102,7 +102,7 @@ public class AplListCheckTests
     public void Each_Default_Action_List_Checks_Clean(string hero)
     {
         var vocabulary = AplVocabulary.For(hero);
-        foreach (string name in DefaultActionLists.Names(hero))
+        foreach (var name in DefaultActionLists.Names(hero))
         {
             var check = vocabulary.CheckList(DefaultActionLists.Read(hero, name)!);
 

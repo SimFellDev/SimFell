@@ -16,9 +16,9 @@ public class FightPartyTests(ITestOutputHelper output)
     {
         var files = WholeFightFiles.All();
         if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
-        foreach (string path in files)
+        foreach (var path in files)
         {
-            byte[] raw = File.ReadAllBytes(path);
+            var raw = File.ReadAllBytes(path);
             var party = FightParty.Read(raw);
 
             Assert.True(party.Members.Count == 4, $"{Path.GetFileName(path)} has {party.Members.Count} players.");
@@ -42,13 +42,13 @@ public class FightPartyTests(ITestOutputHelper output)
     [Fact]
     public void A_Player_With_No_Combatantinfo_Is_A_Member_With_The_Health_Of_Its_Hits()
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", NoCombatantInfoFile);
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", NoCombatantInfoFile);
         if (!File.Exists(path))
         {
             output.WriteLine($"No {path}.");
             return;
         }
-        byte[] raw = File.ReadAllBytes(path);
+        var raw = File.ReadAllBytes(path);
         var party = FightParty.Read(raw);
 
         Assert.Equal([1, 2, 4, 5], party.Members.Select(m => m.ActorId));
@@ -57,7 +57,7 @@ public class FightPartyTests(ITestOutputHelper output)
         output.WriteLine($"Faeyurae's health {mara.MaxHealth}");
         Assert.True(mara.MaxHealth > GameHeroData.ByName("Mara")!.BaseHealth);
 
-        int meiko = party.Members.Single(m => m.Hero == "Meiko").ActorId;
+        var meiko = party.Members.Single(m => m.Hero == "Meiko").ActorId;
         var line = PartyReader.FromFight(raw, meiko).Single(l => l.Name == "Faeyurae");
         Assert.Null(line.Armor);
         Assert.Equal(PartyReader.StaminaOf(mara, GameHeroData.ByName("Mara")!), line.Stamina);
@@ -66,19 +66,19 @@ public class FightPartyTests(ITestOutputHelper output)
     [Fact]
     public void A_Fights_Profile_Has_The_Party_Line_Of_A_Player_With_No_Combatantinfo()
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", EternalFile);
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", EternalFile);
         if (!File.Exists(path))
         {
             output.WriteLine($"No {path}.");
             return;
         }
-        byte[] raw = WholeFightFiles.WithoutCombatantInfo(File.ReadAllBytes(path), "Mara");
+        var raw = WholeFightFiles.WithoutCombatantInfo(File.ReadAllBytes(path), "Mara");
         var party = FightParty.Read(raw);
         var mara = party.Members.Single(m => m.Hero == "Mara");
         Assert.Equal((false, 0.0, 0.0), (mara.HasCombatantInfo, mara.Armor, mara.Stamina));
         Assert.True(mara.MaxHealth > GameHeroData.ByName("Mara")!.BaseHealth);
 
-        int xavian = party.Members.Single(m => m.Hero == "Xavian").ActorId;
+        var xavian = party.Members.Single(m => m.Hero == "Xavian").ActorId;
         var lines = PartyReader.FromFight(raw, xavian);
         Assert.Equal(3, lines.Count);
         var line = lines.Single(l => l.Name == mara.Name);
@@ -86,7 +86,7 @@ public class FightPartyTests(ITestOutputHelper output)
         Assert.Equal(PartyReader.StaminaOf(mara, GameHeroData.ByName("Mara")!), line.Stamina);
         var character = new FellowshipSim.Core.Import.SimcProfile(new FellowshipSim.Core.Import.CharacterBuild { Hero = "Xavian", Name = "x", PrimaryStat = 200, Stamina = 500 }, "actions=auto_attack\n");
         var profile = FellowshipSim.Engine.SimProfile.FromFight(character, new FellowshipSim.Engine.SimSettings(10, 300, IncomingDamage: true), raw, xavian);
-        string text = profile.Format();
+        var text = profile.Format();
         Assert.Empty(FellowshipSim.Engine.SimProfile.Problems(text));
         Assert.Equal(3, text.Split('\n').Count(l => l.StartsWith("party_member=")));
         Assert.Contains(text.Split('\n'), l => l.StartsWith("incoming_hit="));
@@ -95,7 +95,7 @@ public class FightPartyTests(ITestOutputHelper output)
     [Fact]
     public void A_Player_Of_The_Hero_Unknown_Without_Combatantinfo_Is_No_Member()
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "b649dhNptyW132Tm_fight5.raw.json");
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "b649dhNptyW132Tm_fight5.raw.json");
         if (!File.Exists(path))
         {
             output.WriteLine($"No {path}.");

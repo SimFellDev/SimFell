@@ -64,7 +64,7 @@ public class AplInterruptTests
         var fight = Fight(Above + "actions+=/freezing_torrent,interrupt_if=ticks>=2" + Rest);
 
         var ticks = Ticks(fight);
-        double frostBolt = FirstFrostBolt(fight);
+        var frostBolt = FirstFrostBolt(fight);
         Assert.InRange(ticks.Count, 2, Ticks(full).Count - 1);
         Assert.Equal(ticks[^1], frostBolt, 3);
         Assert.True(frostBolt < FirstFrostBolt(full));
@@ -100,7 +100,7 @@ public class AplInterruptTests
         var full = Fight(Above + "actions+=/freezing_torrent" + Rest);
         var fight = Fight(Above + "actions+=/freezing_torrent,interrupt_if=after_pct>=50,interrupt_immediate=1" + Rest);
 
-        double half = Ticks(full)[^1] / 2;
+        var half = Ticks(full)[^1] / 2;
         Assert.Contains(Ticks(full), t => t > half);
         Assert.All(Ticks(fight), t => Assert.True(t <= half + 1e-3));
     }
@@ -134,14 +134,14 @@ public class AplInterruptTests
         ctx.RunUntil(SimTime.FromSeconds(0.9), null);
 
         var channel = hero.CurrentChannel!;
-        foreach (string property in PropertyExpression.Scopes[PropertyExpression.ChannelScope])
+        foreach (var property in PropertyExpression.Scopes[PropertyExpression.ChannelScope])
         {
             var path = new PropertyExpression($"{PropertyExpression.ChannelScope}.freezing_torrent.{property}");
             Assert.Equal(path.EvaluateNumeric(hero, ctx), BoundExpression.Bind(path, hero).EvaluateNumeric(ctx), 9);
         }
         Assert.Equal(channel.Ticks.TicksFired, new PropertyExpression("channel.freezing_torrent.ticks").EvaluateNumeric(hero, ctx));
         Assert.Equal(0.9, new PropertyExpression("channel.freezing_torrent.after_sec").EvaluateNumeric(hero, ctx), 9);
-        double duration = (channel.Ticks.End - channel.Ticks.Start).TotalSeconds;
+        var duration = (channel.Ticks.End - channel.Ticks.Start).TotalSeconds;
         Assert.Equal(90.0 / duration, new PropertyExpression("channel.freezing_torrent.after_pct").EvaluateNumeric(hero, ctx), 9);
     }
 

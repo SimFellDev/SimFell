@@ -53,7 +53,7 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
         int n = 0, same = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals(heroName, StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -74,18 +74,18 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
                 var result = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 if (hits.Count != result.HitsTaken.Count) continue;
                 var logParts = HealthReplay.PairAbsorbed(script, new ReplayOptions().AbsorbedPairSeconds);
-                for (int i = 1; i < hits.Count; i++)
+                for (var i = 1; i < hits.Count; i++)
                 {
                     var hit = result.HitsTaken[i].Log;
                     var previous = result.HitsTaken[i - 1].Log;
                     if (previous.AbsorbLeft is not > 0 || hit.AbsorbLeft is not > 0 || hits[i].Parts.Count != 1) continue;
-                    int id = hits[i].Parts.Keys.First();
+                    var id = hits[i].Parts.Keys.First();
                     if (!logParts.TryGetValue(hit, out var logged)) continue;
                     if (logged.Any(a => a.AbilityId != id) || logged.Any(a => a.Source != playerId)) continue;
                     if (script.Observations.Absorbs.Any(a => a.Target == playerId && a.Time > previous.Time - 0.0005 && a.Time < hit.Time + 0.0005)) continue;
-                    if (!hits[i].Before.TryGetValue(id, out var pool) || !hits[i].After.TryGetValue(id, out double poolAfter)) continue;
-                    double logFactor = (previous.AbsorbLeft.Value - hit.AbsorbLeft.Value) / (logged.Sum(a => a.Amount) * pool.Scaler);
-                    double engineFactor = (pool.Amount - poolAfter) / (hits[i].Parts[id] * pool.Scaler);
+                    if (!hits[i].Before.TryGetValue(id, out var pool) || !hits[i].After.TryGetValue(id, out var poolAfter)) continue;
+                    var logFactor = (previous.AbsorbLeft.Value - hit.AbsorbLeft.Value) / (logged.Sum(a => a.Amount) * pool.Scaler);
+                    var engineFactor = (pool.Amount - poolAfter) / (hits[i].Parts[id] * pool.Scaler);
                     string Kind(double f) => Math.Abs(f - 1) < 0.03 ? "1" : Math.Abs(f - 0.5) < 0.03 ? "0.5" : "other";
                     if (Kind(logFactor) == "other") continue;
                     n++;

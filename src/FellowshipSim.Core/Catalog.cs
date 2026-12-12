@@ -134,7 +134,7 @@ public static partial class Catalog
 
     public static IEnumerable<RelicItem> AllRelicItems => AllRelicPassives.SelectMany(r => r.Items);
 
-    public static int GlyphIdByName(string name) => GlyphIdsByName.TryGetValue(name, out int id) ? id : 0;
+    public static int GlyphIdByName(string name) => GlyphIdsByName.TryGetValue(name, out var id) ? id : 0;
 
     private static readonly (string Hero, Type Type, Func<Legendary> New, IReadOnlyList<int> ItemIds)[] LegendaryClasses =
     [

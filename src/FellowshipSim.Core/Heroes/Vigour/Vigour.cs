@@ -57,7 +57,7 @@ public sealed partial class Vigour : Hero
 
     public double TakeCastPower(SimulationContext ctx, Ability ability)
     {
-        double power = 1.0;
+        var power = 1.0;
         foreach (var multiplier in CastPowers) power *= multiplier(ctx, ability);
         return power;
     }
@@ -96,9 +96,9 @@ public sealed partial class Vigour : Hero
     public void GainRunes(double runes, SimulationContext ctx)
     {
         if (runes <= 0) return;
-        double before = RunesHeld;
+        var before = RunesHeld;
         GainResource(RadiantRunes, runes, ctx);
-        int made = (int)Math.Floor(RunesHeld + 1e-9) - (int)Math.Floor(before + 1e-9);
+        var made = (int)Math.Floor(RunesHeld + 1e-9) - (int)Math.Floor(before + 1e-9);
         if (made > 0) RunesGenerated?.Invoke(ctx, made);
     }
 

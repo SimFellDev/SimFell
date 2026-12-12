@@ -14,7 +14,7 @@ public class StoicsTeachingsLogTests(ITestOutputHelper output)
     public void The_Logged_Armor_Has_The_Gears_Armor_And_Stoics_Teachings()
     {
         int players = 0, withNode = 0, exact = 0, under = 0;
-        foreach (string path in WholeFightFiles.All())
+        foreach (var path in WholeFightFiles.All())
         {
             using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
             var actors = doc.RootElement.GetProperty("master_data").GetProperty("actors").EnumerateArray()
@@ -22,9 +22,9 @@ public class StoicsTeachingsLogTests(ITestOutputHelper output)
             foreach (var e in doc.RootElement.GetProperty("events").EnumerateArray())
             {
                 if (e.GetProperty("type").GetString() != "combatantinfo") continue;
-                int source = e.GetProperty("sourceID").GetInt32();
-                if (!actors.TryGetValue(source, out string? hero)) continue;
-                double gear = 0;
+                var source = e.GetProperty("sourceID").GetInt32();
+                if (!actors.TryGetValue(source, out var hero)) continue;
+                var gear = 0.0;
                 foreach (var item in e.GetProperty("gear").EnumerateArray())
                 {
                     if (!item.TryGetProperty("attributes", out var attributes)) continue;
@@ -32,11 +32,11 @@ public class StoicsTeachingsLogTests(ITestOutputHelper output)
                         if (a.GetProperty("name").GetString() == "Armor") gear += a.GetProperty("value").GetDouble();
                 }
                 var build = CharacterReader.FromCombatantInfo(JsonNode.Parse(e.GetRawText())!.AsObject(), "player", hero);
-                double multiplier = new[] { build.Relic1ItemId, build.Relic2ItemId }.Select(Catalog.RelicPassiveOfItem).OfType<RelicPassive>()
+                var multiplier = new[] { build.Relic1ItemId, build.Relic2ItemId }.Select(Catalog.RelicPassiveOfItem).OfType<RelicPassive>()
                     .Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
-                double stoic = build.GemPower.TryGetValue(GemColor.Diamond, out double diamond)
+                var stoic = build.GemPower.TryGetValue(GemColor.Diamond, out var diamond)
                     ? Diamond.StoicsTeachingsArmorAt(Math.Floor(diamond * multiplier)) : 0.0;
-                double logged = e.GetProperty("armor").GetDouble();
+                var logged = e.GetProperty("armor").GetDouble();
                 players++;
                 if (logged < gear + stoic - 1e-9) under++;
                 if (stoic > 0)

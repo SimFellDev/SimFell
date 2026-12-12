@@ -15,7 +15,7 @@ public partial class ShiftingSpectrum : Talent
         {
             if (hero.FollowsLog) return;
             var now = ctx.CurrentTime;
-            bool low = ctx.HeroMember.Health is { IsDead: false, Max: > 0 } health && health.Current / health.Max <= Constants.HealthThreshold;
+            var low = ctx.HeroMember.Health is { IsDead: false, Max: > 0 } health && health.Current / health.Max <= Constants.HealthThreshold;
             if (low == hero.Auras.HasAura(Buff, now)) return;
             if (low) hero.Auras.Apply(Buff, now);
             else hero.Auras.Remove(Buff, now);

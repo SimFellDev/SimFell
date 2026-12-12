@@ -13,8 +13,8 @@ internal static class HeroSegments
         foreach (var line in entities.Lines)
         {
             ct.ThrowIfCancellationRequested();
-            string text = line.ToString();
-            bool hero = text.Contains("\"$type\":\"hero\"");
+            var text = line.ToString();
+            var hero = text.Contains("\"$type\":\"hero\"");
             if (!hero && !text.Contains("\"tuning\":{")) continue;
             JsonDocument document;
             try
@@ -37,11 +37,11 @@ internal static class HeroSegments
                 if (heroes.Count == 0) continue;
                 foreach (var key in tuning.EnumerateObject())
                 {
-                    int dot = key.Name.IndexOf('.');
+                    var dot = key.Name.IndexOf('.');
                     if (dot <= 0) continue;
-                    string segment = key.Name.Substring(0, dot);
+                    var segment = key.Name.Substring(0, dot);
                     if (!counts.TryGetValue(segment, out var byHero)) counts[segment] = byHero = new Dictionary<string, int>(StringComparer.Ordinal);
-                    foreach (string h in heroes) byHero[h] = byHero.TryGetValue(h, out int n) ? n + 1 : 1;
+                    foreach (var h in heroes) byHero[h] = byHero.TryGetValue(h, out var n) ? n + 1 : 1;
                 }
             }
         }
@@ -55,7 +55,7 @@ internal static class HeroSegments
         foreach (var (segment, byHero) in counts)
         {
             if (portraits.ContainsKey(segment) || !parts.TryGetValue(segment, out var portraitHero)) continue;
-            string most = byHero.OrderByDescending(c => c.Value).ThenBy(c => c.Key, StringComparer.Ordinal).First().Key;
+            var most = byHero.OrderByDescending(c => c.Value).ThenBy(c => c.Key, StringComparer.Ordinal).First().Key;
             if (most == portraitHero) segments.Add(new HeroSegment(segment, most));
         }
         return new([.. segments.OrderBy(s => s.Segment, StringComparer.Ordinal)]);

@@ -139,7 +139,7 @@ public static class HealthMeasure
             var e = engine.GetValueOrDefault(id) ?? [];
             var l = log.GetValueOrDefault(id) ?? [];
             var pairs = e.Where(p => p.Log != null).ToList();
-            string name = l.FirstOrDefault()?.AbilityName ?? e.First().Name;
+            var name = l.FirstOrDefault()?.AbilityName ?? e.First().Name;
             return new HealRow(id, name, l.Count, e.Count, pairs.Count, pairs.Sum(p => p.Log!.Raw), pairs.Sum(p => p.Engine.Raw),
                 l.Count(h => h.Crit), e.Count(p => p.Engine.IsCrit), pairs.Count(p => p.WithinSpread),
                 l.Sum(h => h.Amount), e.Sum(p => p.Engine.Amount), l.Sum(h => h.Overheal), e.Sum(p => p.Engine.Overheal));
@@ -150,16 +150,16 @@ public static class HealthMeasure
     {
         var heroApplications = result.LogAbsorbs.Where(a => a.IsApplication && IsHeros(result, a)).ToList();
         var otherApplications = result.LogAbsorbs.Where(a => a.IsApplication && !IsHeros(result, a)).ToList();
-        int player = result.PlayerId;
+        var player = result.PlayerId;
         var logAbsorbed = result.LogAbsorbed.GroupBy(a => (a.AbilityId, a.Source == player)).ToDictionary(g => g.Key, g => g.Sum(a => a.Amount));
         var rows = new List<AbsorbRow>();
         var heroIds = heroApplications.Select(a => a.AbilityId).Concat(result.AbsorbApplications.Where(a => a.ByHero).Select(a => a.Id))
             .Concat(result.LogAbsorbed.Where(a => a.Source == player).Select(a => a.AbilityId)).Distinct();
-        foreach (int id in heroIds)
+        foreach (var id in heroIds)
         {
             var l = heroApplications.Where(a => a.AbilityId == id).ToList();
             var e = result.AbsorbApplications.Where(a => a.ByHero && a.Id == id).ToList();
-            string name = l.FirstOrDefault()?.AbilityName ?? e.FirstOrDefault()?.Name
+            var name = l.FirstOrDefault()?.AbilityName ?? e.FirstOrDefault()?.Name
                 ?? result.LogAbsorbed.First(a => a.AbilityId == id).AbilityName;
             rows.Add(new AbsorbRow(id, name, true, l.Count, e.Count, l.Sum(a => a.Absorb ?? 0), PairedApplied(l, e),
                 logAbsorbed.GetValueOrDefault((id, true)), result.EngineAbsorbed.GetValueOrDefault(id)));
@@ -178,7 +178,7 @@ public static class HealthMeasure
     private static double PairedApplied(List<LogAbsorbAura> log, List<AbsorbApplication> engine)
     {
         var taken = new HashSet<AbsorbApplication>(ReferenceEqualityComparer.Instance);
-        double sum = 0;
+        var sum = 0.0;
         foreach (var a in log.Where(a => a.Absorb is > 0))
         {
             var e = engine.Where(x => x.Target == a.Target && !taken.Contains(x) && Math.Abs(x.Time - a.Time) <= ApplicationPairSeconds)
@@ -194,13 +194,13 @@ public static class HealthMeasure
 
     private static List<EffectRow> Effects(ReplayResult result)
     {
-        int player = result.PlayerId;
+        var player = result.PlayerId;
         return result.MemberEffectIds.Select(id =>
         {
             var parts = result.LogAbsorbed.Where(a => a.AbilityId == id && a.Source == player && a.Target == player).ToList();
             var self = result.LogSelfDamage.Where(d => d.AbilityId == id).ToList();
             var (engine, count) = result.EngineMemberEffects.GetValueOrDefault(id);
-            string name = parts.FirstOrDefault()?.AbilityName ?? self.FirstOrDefault()?.AbilityName ?? $"Effect {id}";
+            var name = parts.FirstOrDefault()?.AbilityName ?? self.FirstOrDefault()?.AbilityName ?? $"Effect {id}";
             return new EffectRow(id, name, parts.Count + self.Count, count, parts.Sum(a => a.Amount) + self.Sum(d => d.BeforeAbsorbs), engine);
         }).ToList();
     }

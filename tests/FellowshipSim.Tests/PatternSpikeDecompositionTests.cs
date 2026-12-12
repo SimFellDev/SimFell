@@ -29,9 +29,9 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         foreach (var fight in line.Casts.GroupBy(c => c.Fight))
         {
             var t = fight.Select(c => c.PhaseSeconds).Order().ToList();
-            int size = 1;
-            double start = t[0];
-            for (int i = 1; i <= t.Count; i++)
+            var size = 1;
+            var start = t[0];
+            for (var i = 1; i <= t.Count; i++)
             {
                 if (i < t.Count && t[i] - t[i - 1] <= within)
                 {
@@ -59,7 +59,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
             output.WriteLine("Set PATTERN_SPIKES=1, with the fights in data/fights.");
             return;
         }
-        int runs = int.TryParse(Environment.GetEnvironmentVariable("PATTERN_SPIKES_RUNS"), out int n) ? n : 40;
+        var runs = int.TryParse(Environment.GetEnvironmentVariable("PATTERN_SPIKES_RUNS"), out var n) ? n : 40;
         var text = new StringBuilder();
         var ratios = new Dictionary<(Role, string, int, double), List<double>>();
         var cooccur = new Dictionary<(Role, string), List<(double Two, double Lines)>>();
@@ -67,24 +67,24 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         var namedShapes = new StringBuilder();
         var files = PatternFidelityTests.Slices().Select(s => s.Path).Distinct().ToList();
         var namedFights = NamedSlices();
-        foreach (string path in files)
+        foreach (var path in files)
         {
-            byte[] raw = File.ReadAllBytes(path);
-            string stem = Path.GetFileName(path)[..^".raw.json".Length];
+            var raw = File.ReadAllBytes(path);
+            var stem = Path.GetFileName(path)[..^".raw.json".Length];
             var reading = PatternReader.Read(raw, fight: stem);
             var lines = Lines(reading);
             var party = FightParty.Read(raw).Members;
-            int? tank = party.FirstOrDefault(m => GameHeroData.ByName(m.Hero)?.Role == Role.Tank)?.ActorId;
+            var tank = party.FirstOrDefault(m => GameHeroData.ByName(m.Hero)?.Role == Role.Tank)?.ActorId;
             var (boss, combat, seconds) = PatternReader.PhaseWindows(raw);
             var trash = Subtract(combat, boss);
             var log = LogSeries(lines, l => l.Base, party);
             var logNoCrit = LogSeries(lines, (l, h) => h.Crit ? l.MeanNoCrit : h.Base, party);
             var rng = new Random(stem.GetHashCode(StringComparison.Ordinal) & 0x7FFFFFFF);
             var series = new Dictionary<string, List<Dictionary<int, List<MemberHit>>>>();
-            foreach (string v in Variants[..^1])
+            foreach (var v in Variants[..^1])
             {
                 var list = new List<Dictionary<int, List<MemberHit>>>();
-                for (int r = 0; r < runs; r++) list.Add(Generate(v, lines, party, tank, boss, trash, rng));
+                for (var r = 0; r < runs; r++) list.Add(Generate(v, lines, party, tank, boss, trash, rng));
                 series[v] = list;
             }
             series["log, no crit"] = [logNoCrit];
@@ -93,15 +93,15 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
                 var role = GameHeroData.ByName(m.Hero)?.Role ?? Role.Dps;
                 var logHits = log.GetValueOrDefault(m.ActorId) ?? [];
                 var row = new StringBuilder($"{stem,-26} {role,-6} {m.Hero,-8}");
-                foreach (int window in new[] { 5, 2 })
+                foreach (var window in new[] { 5, 2 })
                 {
-                    foreach (double q in new[] { 0.95, 0.99 })
+                    foreach (var q in new[] { 0.95, 0.99 })
                     {
-                        double logSpike = Percentile(Windows(logHits, seconds, window), q);
+                        var logSpike = Percentile(Windows(logHits, seconds, window), q);
                         foreach (var (v, runsOf) in series)
                         {
-                            double simSpike = Percentile(runsOf.SelectMany(s => Windows(s.GetValueOrDefault(m.ActorId) ?? [], seconds, window)), q);
-                            double ratio = logSpike > 0 ? simSpike / logSpike : double.NaN;
+                            var simSpike = Percentile(runsOf.SelectMany(s => Windows(s.GetValueOrDefault(m.ActorId) ?? [], seconds, window)), q);
+                            var ratio = logSpike > 0 ? simSpike / logSpike : double.NaN;
                             if (!double.IsFinite(ratio)) continue;
                             var key = (role, v, window, q);
                             if (!ratios.TryGetValue(key, out var listOf)) ratios[key] = listOf = [];
@@ -124,15 +124,15 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         }
 
         text.AppendLine($"Spike over the log's at level 1, median over the members of each role ({files.Count} files, {runs} runs a file):");
-        foreach (int window in new[] { 5, 2 })
+        foreach (var window in new[] { 5, 2 })
         {
-            foreach (double q in new[] { 0.95, 0.99 })
+            foreach (var q in new[] { 0.95, 0.99 })
             {
                 text.AppendLine($"  p{q * 100:F0} of {window} s:");
                 foreach (var role in new[] { Role.Tank, Role.Healer, Role.Dps })
                 {
                     text.Append($"    {role,-6}");
-                    foreach (string v in Variants)
+                    foreach (var v in Variants)
                     {
                         if (!ratios.TryGetValue((role, v, window, q), out var listOf)) continue;
                         var sorted = listOf.Order().ToList();
@@ -147,7 +147,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         foreach (var role in new[] { Role.Tank, Role.Healer, Role.Dps })
         {
             text.Append($"  {role,-6}");
-            foreach (string v in new[] { "log", "today", "log times" })
+            foreach (var v in new[] { "log", "today", "log times" })
             {
                 if (!cooccur.TryGetValue((role, v), out var listOf)) continue;
                 text.Append($" {v} {listOf.Average(x => x.Two):F3} / {listOf.Average(x => x.Lines):F2};");
@@ -162,7 +162,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         text.AppendLine();
         text.Append(namedShapes);
         output.WriteLine(text.ToString());
-        string dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "pattern-spikes");
+        var dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "pattern-spikes");
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, $"decomposition-{Environment.GetEnvironmentVariable("PATTERN_SPIKES_LABEL") ?? "run"}.txt"), text.ToString());
     }
@@ -197,7 +197,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
             foreach (var fight in casts.GroupBy(c => c.Fight))
             {
                 var t = fight.Select(c => c.PhaseSeconds).Order().ToList();
-                for (int i = 1; i < t.Count; i++) gaps.Add(t[i] - t[i - 1]);
+                for (var i = 1; i < t.Count; i++) gaps.Add(t[i] - t[i - 1]);
             }
             lines.Add(new LineData(kind, rate, casts, landed, noCrit, [.. gaps]));
         }
@@ -208,7 +208,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         IReadOnlyList<FightPartyMember> party)
     {
         var series = party.ToDictionary(m => m.ActorId, _ => new List<MemberHit>());
-        for (int i = 0; i < lines.Count; i++)
+        for (var i = 0; i < lines.Count; i++)
         {
             foreach (var c in lines[i].Casts)
             {
@@ -228,14 +228,14 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         IReadOnlyList<(double Start, double End)> boss, IReadOnlyList<(double Start, double End)> trash, Random rng)
     {
         var series = party.ToDictionary(m => m.ActorId, _ => new List<MemberHit>());
-        for (int li = 0; li < lines.Count; li++)
+        for (var li = 0; li < lines.Count; li++)
         {
             var line = lines[li];
             var kind = line.Kind;
             if (line.Landed.Length == 0) continue;
             double U(double spread) => spread <= 0 ? 1 : 1 + spread * (rng.NextDouble() - 0.5);
             double cvAmount = Cv(line.Landed), cvGap = line.Gaps.Length > 1 ? Cv(line.Gaps) : 0;
-            double meanGap = line.Gaps.Length > 0 ? line.Gaps.Average() : 0;
+            var meanGap = line.Gaps.Length > 0 ? line.Gaps.Average() : 0;
             Func<double> amount = variant switch
             {
                 "today" or "gaps, today's amounts" or "log-normal gaps, today's amounts" => () => kind.Amount * U(kind.Spread ?? DamagePattern.DefaultSpread),
@@ -246,13 +246,13 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
                 "log times, mean" => () => line.Mean,
                 _ => () => line.Landed[rng.Next(line.Landed.Length)],
             };
-            double mean = variant switch
+            var mean = variant switch
             {
                 "today" or "gaps, today's amounts" or "log-normal gaps, today's amounts" => kind.Amount,
                 "no crit" => line.MeanNoCrit,
                 _ => line.Mean,
             };
-            int burst = kind.Burst;
+            var burst = kind.Burst;
             double burstGap = kind.BurstGap, startCv = 0;
             if (variant.StartsWith("bursts", StringComparison.Ordinal) && !kind.Periodic)
             {
@@ -278,8 +278,8 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
                 IncomingHitTarget.All => party.Count,
                 _ => kind.Count,
             };
-            double interval = mean * members * kind.HitsAnEvent / kind.Burst * burst / line.Rate;
-            Func<double> gap = variant switch
+            var interval = mean * members * kind.HitsAnEvent / kind.Burst * burst / line.Rate;
+            var gap = variant switch
             {
                 "uniform at CV" =>() => interval * U(Math.Min(2, 2 * Math.Sqrt(3) * cvGap)),
                 "gaps" or "gaps, today's amounts" or "gaps, uniform at CV" when meanGap > 0 => () => line.Gaps[rng.Next(line.Gaps.Length)] * interval / meanGap,
@@ -288,7 +288,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
                 _ => () => interval * U(kind.IntervalSpread ?? DamagePattern.DefaultSpread),
             };
             var windows = kind.Phase == IncomingHitPhase.Boss ? boss : trash;
-            double total = windows.Sum(w => w.End - w.Start);
+            var total = windows.Sum(w => w.End - w.Start);
             var dots = new Dictionary<int, (double Next, double End)>();
             void Flush(int member, double upTo)
             {
@@ -302,7 +302,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
             }
             void Cast(double t)
             {
-                foreach (int member in Pick(kind, party, tank, rng))
+                foreach (var member in Pick(kind, party, tank, rng))
                 {
                     if (!kind.Periodic)
                     {
@@ -314,19 +314,19 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
                     else dots[member] = (t + kind.Period, t + kind.Duration);
                 }
             }
-            for (double a = kind.First ?? gap(); a < total; a += gap())
+            for (var a = kind.First ?? gap(); a < total; a += gap())
             {
-                double t = Map(windows, a);
-                for (int b = 0; b < burst; b++) Cast(t + b * burstGap);
+                var t = Map(windows, a);
+                for (var b = 0; b < burst; b++) Cast(t + b * burstGap);
             }
-            foreach (int member in dots.Keys.ToList()) Flush(member, double.MaxValue);
+            foreach (var member in dots.Keys.ToList()) Flush(member, double.MaxValue);
         }
         return series;
     }
 
     private static Func<double> LogNormal(double mean, double sigma, Random rng) => () =>
     {
-        double z = Math.Sqrt(-2 * Math.Log(1 - rng.NextDouble())) * Math.Cos(2 * Math.PI * rng.NextDouble());
+        var z = Math.Sqrt(-2 * Math.Log(1 - rng.NextDouble())) * Math.Cos(2 * Math.PI * rng.NextDouble());
         return mean * Math.Exp(sigma * z - sigma * sigma / 2);
     };
 
@@ -339,9 +339,9 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
             default:
                 var pool = party.Select(m => m.ActorId).Where(id => kind.Target != IncomingHitTarget.NotTank || id != tank).ToList();
                 var picked = new List<int>();
-                for (int i = 0; i < kind.Count && pool.Count > 0; i++)
+                for (var i = 0; i < kind.Count && pool.Count > 0; i++)
                 {
-                    int at = rng.Next(pool.Count);
+                    var at = rng.Next(pool.Count);
                     picked.Add(pool[at]);
                     pool.RemoveAt(at);
                 }
@@ -364,7 +364,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         var result = new List<(double Start, double End)>();
         foreach (var (start, end) in from)
         {
-            double at = start;
+            var at = start;
             foreach (var (ls, le) in less.Where(l => l.End > start && l.Start < end).OrderBy(l => l.Start))
             {
                 if (ls > at) result.Add((at, ls));
@@ -378,7 +378,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
     internal static double Cv(IReadOnlyCollection<double> values)
     {
         if (values.Count < 2) return 0;
-        double mean = values.Average();
+        var mean = values.Average();
         return mean > 0 ? Math.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / (values.Count - 1)) / mean : 0;
     }
 
@@ -386,7 +386,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();
         int lo = 0, hi = 0;
-        double sum = 0;
+        var sum = 0.0;
         for (double start = 0; start + width <= seconds; start += 1)
         {
             while (hi < sorted.Count && sorted[hi].At < start + width) sum += sorted[hi++].Amount;
@@ -399,7 +399,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();
         int lo = 0, hi = 0, withHit = 0, two = 0;
-        double lineSum = 0;
+        var lineSum = 0.0;
         var counts = new Dictionary<int, int>();
         for (double start = 0; start + 5 <= seconds; start += 1)
         {
@@ -442,11 +442,11 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         foreach (var line in Lines(all))
         {
             var sorted = line.Landed.Order().ToList();
-            double median = PatternGroup.Median(sorted);
+            var median = PatternGroup.Median(sorted);
             string Q(IReadOnlyList<double> s, double q, double over) => (s[(int)Math.Min(s.Count - 1, q * s.Count)] / over).ToString("F2");
-            int crits = line.Casts.SelectMany(c => c.Hits).Count(h => h.Crit);
+            var crits = line.Casts.SelectMany(c => c.Hits).Count(h => h.Crit);
             var gaps = line.Gaps.Order().ToList();
-            double meanGap = gaps.Count > 0 ? gaps.Average() : 0;
+            var meanGap = gaps.Count > 0 ? gaps.Average() : 0;
             text.AppendLine($"  {IncomingHitLine.Format(line.Kind)}");
             text.AppendLine($"    amounts {sorted.Count}: mean/median {line.Mean / median:F3}, CV {Cv(sorted):F3} (no crit {Cv(line.LandedNoCrit):F3}), crits {crits} " +
                 $"({(double)crits / Math.Max(1, sorted.Count):P1}), p10 {Q(sorted, 0.1, median)} p90 {Q(sorted, 0.9, median)} p95 {Q(sorted, 0.95, median)} p99 {Q(sorted, 0.99, median)} max {sorted[^1] / median:F2}");

@@ -26,7 +26,7 @@ public class ReviewPageStyleTests
     [InlineData("heading-font", "heading-font")]
     public void The_Saved_Page_Has_The_Apps_Colours(string pageToken, string appToken)
     {
-        string app = Token(Read("css", "app.css"), appToken);
+        var app = Token(Read("css", "app.css"), appToken);
         Assert.NotEmpty(app);
         Assert.Equal(app.Replace("\"", ""), Token(ReplayReportWriter.Render(new ReplayResult()), pageToken));
     }

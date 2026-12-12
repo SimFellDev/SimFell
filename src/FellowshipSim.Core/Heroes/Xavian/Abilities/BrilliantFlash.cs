@@ -36,19 +36,19 @@ public partial class BrilliantFlash : XavianAbility
     {
         var now = ctx.CurrentTime;
         var hero = Xavian;
-        bool enhanced = hero.Auras.HasAura(OmegaReprieval.Buff, now);
+        var enhanced = hero.Auras.HasAura(OmegaReprieval.Buff, now);
         if (enhanced)
         {
             hero.Auras.ConsumeStack(OmegaReprieval.Buff, now);
             var enemies = Area(ctx, target);
             var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
-            int others = 0;
-            for (int i = 0; i < struck.Count; i++) if (struck[i] != target) others++;
-            double falloff = Falloff(others, TargetThreshold);
-            for (int i = 0; i < struck.Count; i++)
+            var others = 0;
+            for (var i = 0; i < struck.Count; i++) if (struck[i] != target) others++;
+            var falloff = Falloff(others, TargetThreshold);
+            for (var i = 0; i < struck.Count; i++)
             {
                 var enemy = struck[i];
-                double multiplier = enemy == target ? EnhancedMainTargetMultiplier : falloff;
+                var multiplier = enemy == target ? EnhancedMainTargetMultiplier : falloff;
                 DealDamage(ctx, enemy, multiplier, onLanded: (c, dealt) => Dealt?.Invoke(c, enemy, dealt));
             }
             hero.GainMana(Xavian.HeroMaxMana * EnhancedManaShare, ctx, target);

@@ -41,8 +41,8 @@ public static partial class ExtensionContributes
 
     public static (JsonArray Types, JsonObject Rules) Of(string cssFolder)
     {
-        string appCss = File.ReadAllText(Path.Combine(cssFolder, "app.css"));
-        string designSystem = File.ReadAllText(Path.Combine(cssFolder, "design-system.css"));
+        var appCss = File.ReadAllText(Path.Combine(cssFolder, "app.css"));
+        var designSystem = File.ReadAllText(Path.Combine(cssFolder, "design-system.css"));
         var properties = CustomProperty().Matches(appCss).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value.Trim());
         var classes = TokenRule().Matches(designSystem).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
 
@@ -50,14 +50,14 @@ public static partial class ExtensionContributes
         var rules = new JsonObject();
         foreach (var kind in Enum.GetValues<AplTokenKind>())
         {
-            string type = SemanticTokenTypes.Of(kind);
+            var type = SemanticTokenTypes.Of(kind);
             types.Add(new JsonObject { ["id"] = type, ["description"] = $"An action list's {kind.ToString().ToLowerInvariant()} token." });
-            if (!classes.TryGetValue(kind.ToString().ToLowerInvariant(), out string? body)) continue;
+            if (!classes.TryGetValue(kind.ToString().ToLowerInvariant(), out var body)) continue;
 
             var style = new JsonObject();
             foreach (Match declaration in Declaration().Matches(body))
             {
-                string value = declaration.Groups[2].Value.Trim();
+                var value = declaration.Groups[2].Value.Trim();
                 switch (declaration.Groups[1].Value)
                 {
                     case "color": style["foreground"] = Resolve(value, properties); break;
@@ -74,7 +74,7 @@ public static partial class ExtensionContributes
     {
         while (Var().Match(value) is { Success: true } var)
         {
-            value = properties.TryGetValue(var.Groups[1].Value, out string? next)
+            value = properties.TryGetValue(var.Groups[1].Value, out var next)
                 ? next
                 : throw new InvalidOperationException($"app.css has no {var.Groups[1].Value}.");
         }

@@ -16,10 +16,10 @@ public partial class MeticulousRunesmith : Talent
         vigour.DawnbreakerOrb.Healed += (ctx, done, member) =>
         {
             var now = ctx.CurrentTime;
-            double added = (done.Amount + done.Overheal) * Constants.HealToAbsorbScaler;
-            double cap = MaxAbsorb(hero, now);
+            var added = (done.Amount + done.Overheal) * Constants.HealToAbsorbScaler;
+            var cap = MaxAbsorb(hero, now);
             var old = member.Absorbs.FirstOrDefault(a => ReferenceEquals(a.Caster, hero) && a.EffectId == AbsorbEffectId && a.IsActive(now));
-            double amount = old == null ? added : Math.Min(old.Amount + added, cap);
+            var amount = old == null ? added : Math.Min(old.Amount + added, cap);
             ctx.ApplyAbsorb(member, hero, AbsorbEffectId, amount, Constants.AbsorbDuration, Constants.AbsorbConsumptionScaler, vigour.DawnbreakerOrb);
         };
     }

@@ -37,9 +37,9 @@ public static class AplDocument
     private static AplDocumentAction ActionOf(string line)
     {
         var syntax = AplParser.ParseActionSyntax(line);
-        bool listAction = AplListActions.Parse(syntax.Name) != null;
-        bool variableAction = syntax.Name == AplVariable.ActionName;
-        bool abilityAction = !listAction && !variableAction && syntax.Name != AplSwitchTarget.ActionName;
+        var listAction = AplListActions.Parse(syntax.Name) != null;
+        var variableAction = syntax.Name == AplVariable.ActionName;
+        var abilityAction = !listAction && !variableAction && syntax.Name != AplSwitchTarget.ActionName;
         var arguments = syntax.Arguments
             .Where(a => !(listAction && a.Key.Equals(AplActionLine.ListNameKey, StringComparison.OrdinalIgnoreCase)))
             .Where(a => !(variableAction && VariableKeys.Contains(a.Key)))
@@ -73,11 +73,11 @@ public static class AplDocument
     {
         Expressions.IAplExpression? Argument(string key) =>
             syntax.Arguments.FirstOrDefault(a => a.Key.Equals(key, StringComparison.OrdinalIgnoreCase))?.Value;
-        string name = Argument(AplVariable.NameKey) is Expressions.PropertyExpression path ? path.PropertyPath : "";
+        var name = Argument(AplVariable.NameKey) is Expressions.PropertyExpression path ? path.PropertyPath : "";
         var op = Argument(AplVariable.OpKey) is Expressions.PropertyExpression opPath
                  && Enum.TryParse<AplVariableOp>(opPath.PropertyPath, true, out var parsed) ? parsed : AplVariableOp.Set;
         var value = Argument(AplVariable.ValueKey);
-        double @default = Argument(AplVariable.DefaultKey) is Expressions.ConstantExpression c ? c.Value : 0;
+        var @default = Argument(AplVariable.DefaultKey) is Expressions.ConstantExpression c ? c.Value : 0;
         return new AplDocumentVariable(name, op, value != null ? AplFormatter.Format(value, AplOperatorStyle.Words) : null, @default);
     }
 
@@ -86,9 +86,9 @@ public static class AplDocument
         var actions = new List<AplDocumentAction>();
         var comment = new List<string>();
         var lines = script.Split('\n').Select(l => l.Trim()).ToArray();
-        for (int i = 0; i < lines.Length; i++)
+        for (var i = 0; i < lines.Length; i++)
         {
-            string line = lines[i];
+            var line = lines[i];
             if (line.Length == 0) continue;
             if (line.StartsWith('#'))
             {
@@ -123,10 +123,10 @@ public static class AplDocument
         var errors = new List<AplDocumentError>();
         var lists = actions.Select(ListOf).Prepend(AplActionLine.DefaultList).Distinct().ToList();
         var blocks = lists.ToDictionary(l => l, _ => new List<string>());
-        for (int i = 0; i < actions.Count; i++)
+        for (var i = 0; i < actions.Count; i++)
         {
             var action = actions[i];
-            string ability = action.Ability.Trim();
+            var ability = action.Ability.Trim();
             if (!IsName(ability)) errors.Add(new AplDocumentError(i, "ability", "Pick an ability."));
             var condition = ParseField(i, "condition", action.Condition, errors);
             var targetExpression = ParseField(i, "targetExpression", action.TargetExpression, errors);
@@ -135,7 +135,7 @@ public static class AplDocument
             {
                 errors.Add(new AplDocumentError(i, "targetExpression", "Enter an expression for target selection."));
             }
-            string list = ListOf(action);
+            var list = ListOf(action);
             if (!IsName(list)) errors.Add(new AplDocumentError(i, "list", $"`{list}` is not a list name."));
 
             var arguments = ParseArguments(i, action.Arguments, errors).ToList();
@@ -145,7 +145,7 @@ public static class AplDocument
             }
             else if (AplListActions.Parse(ability) != null)
             {
-                string actionList = action.ActionList?.Trim() ?? "";
+                var actionList = action.ActionList?.Trim() ?? "";
                 if (IsName(actionList) && lists.Contains(actionList))
                 {
                     arguments.Insert(0, new AplArgument(AplActionLine.ListNameKey, new Expressions.PropertyExpression(actionList)));
@@ -169,7 +169,7 @@ public static class AplDocument
             var lines = blocks[list];
             var commentLines = (action.Comment ?? "").Split('\n').Select(c => c.TrimEnd()).SkipWhile(c => c.Length == 0).Reverse()
                 .SkipWhile(c => c.Length == 0).Reverse();
-            foreach (string comment in commentLines)
+            foreach (var comment in commentLines)
             {
                 lines.Add(comment.Length > 0 ? $"# {comment}" : "#");
             }

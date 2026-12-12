@@ -50,7 +50,7 @@ public class MonteCarloChunkTests
         Assert.Equal(JsonSerializer.Serialize(whole.Casts, Json), JsonSerializer.Serialize(rolled.Casts, Json));
         var wholeJson = JsonSerializer.SerializeToNode(whole, Json)!.AsObject();
         var combinedJson = JsonSerializer.SerializeToNode(combined, Json)!.AsObject();
-        foreach (string rolledPart in new[] { "hits", "casts" })
+        foreach (var rolledPart in new[] { "hits", "casts" })
         {
             wholeJson.Remove(rolledPart);
             combinedJson.Remove(rolledPart);
@@ -67,7 +67,7 @@ public class MonteCarloChunkTests
     [InlineData(8)]
     public void Chunks_Of_A_Run_With_Incoming_Hits_And_Heals_Combine_To_The_Runs_Result(int chunkCount)
     {
-        int iterations = chunkCount;
+        var iterations = chunkCount;
         Assert.Equal(chunkCount, MonteCarloSimulator.ChunkCount(iterations));
         var options = new FightOptions { Party = [new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700)] };
         var duration = SimTime.FromSeconds(60);
@@ -93,7 +93,7 @@ public class MonteCarloChunkTests
         Assert.NotNull(rolled.HitsTaken);
         var wholeJson = JsonSerializer.SerializeToNode(whole, Json)!.AsObject();
         var combinedJson = JsonSerializer.SerializeToNode(combined, Json)!.AsObject();
-        foreach (string rolledPart in new[] { "hits", "casts", "hitsTaken", "heals", "deathEvents" })
+        foreach (var rolledPart in new[] { "hits", "casts", "hitsTaken", "heals", "deathEvents" })
         {
             wholeJson.Remove(rolledPart);
             combinedJson.Remove(rolledPart);
@@ -108,7 +108,7 @@ public class MonteCarloChunkTests
     [InlineData(8)]
     public void Chunks_Of_A_Tanks_Run_Combine_To_The_Runs_External_Healing(int chunkCount)
     {
-        int iterations = chunkCount;
+        var iterations = chunkCount;
         var options = TankFights.Options(3.0);
         var duration = SimTime.FromSeconds(60);
         const double max = 50_000;
@@ -129,7 +129,7 @@ public class MonteCarloChunkTests
         Assert.Equal(whole.ExternalHealingRequiredStandardDeviation, combined.ExternalHealingRequiredStandardDeviation);
         var wholeJson = JsonSerializer.SerializeToNode(whole, Json)!.AsObject();
         var combinedJson = JsonSerializer.SerializeToNode(combined, Json)!.AsObject();
-        foreach (string rolledPart in new[] { "hits", "casts", "hitsTaken", "heals", "deathEvents" })
+        foreach (var rolledPart in new[] { "hits", "casts", "hitsTaken", "heals", "deathEvents" })
         {
             wholeJson.Remove(rolledPart);
             combinedJson.Remove(rolledPart);

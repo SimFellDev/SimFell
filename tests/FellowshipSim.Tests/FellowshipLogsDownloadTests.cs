@@ -40,7 +40,7 @@ public class FellowshipLogsDownloadTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             string body;
-            string content = request.Content == null ? "" : await request.Content.ReadAsStringAsync(ct);
+            var content = request.Content == null ? "" : await request.Content.ReadAsStringAsync(ct);
             if (request.RequestUri!.ToString() == FellowshipLogsClient.TokenUrl) body = """{ "access_token": "token", "expires_in": 3600 }""";
             else if (content.Contains("events("))
             {
@@ -56,7 +56,7 @@ public class FellowshipLogsDownloadTests
     [Fact]
     public async Task A_Page_Without_Events_Is_A_FellowshipLogs_Error()
     {
-        foreach (string answer in new[] { NoEvents, NoReport })
+        foreach (var answer in new[] { NoEvents, NoReport })
         {
             var logs = new FellowshipLogs(answer, Events);
             var client = new FellowshipLogsClient(new HttpClient(logs), "id", "secret");

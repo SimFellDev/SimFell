@@ -9,8 +9,8 @@ using FellowshipSim.Logs;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-string root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
-string folder = args.Length > 0 ? args[0] : Path.Combine(root, "data", "fights");
+var root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
+var folder = args.Length > 0 ? args[0] : Path.Combine(root, "data", "fights");
 var wholeFight = new Regex(@"^[A-Za-z0-9]+_fight\d+\.raw\.json$");
 
 var readings = new List<PatternReading>();
@@ -19,8 +19,8 @@ var dungeons = new SortedDictionary<string, int>(StringComparer.Ordinal);
 var perFile = new List<string>();
 foreach (var path in Directory.GetFiles(folder).Where(p => wholeFight.IsMatch(Path.GetFileName(p))).Order(StringComparer.Ordinal))
 {
-    string name = Path.GetFileName(path).Replace(".raw.json", "");
-    byte[] bytes = File.ReadAllBytes(path);
+    var name = Path.GetFileName(path).Replace(".raw.json", "");
+    var bytes = File.ReadAllBytes(path);
     try
     {
         using var summary = WholeFight.ToDungeonFight(bytes);
@@ -33,10 +33,10 @@ foreach (var path in Directory.GetFiles(folder).Where(p => wholeFight.IsMatch(Pa
         }
         var reading = PatternReader.Read(bytes, fight: name);
         readings.Add(reading);
-        string dungeon = root2.GetProperty("fight").GetProperty("gameZone").GetProperty("name").GetString() ?? "";
+        var dungeon = root2.GetProperty("fight").GetProperty("gameZone").GetProperty("name").GetString() ?? "";
         dungeons[dungeon] = dungeons.GetValueOrDefault(dungeon) + 1;
-        double log = reading.Groups.Sum(g => g.BaseAmount) / reading.Seconds(IncomingHitPhase.Any);
-        double sim = reading.Kinds().Sum(k => reading.PatternRate(k) * reading.Seconds(k.Phase)) / reading.Seconds(IncomingHitPhase.Any);
+        var log = reading.Groups.Sum(g => g.BaseAmount) / reading.Seconds(IncomingHitPhase.Any);
+        var sim = reading.Kinds().Sum(k => reading.PatternRate(k) * reading.Seconds(k.Phase)) / reading.Seconds(IncomingHitPhase.Any);
         perFile.Add($"  {name} ({dungeon}): boss {reading.BossSeconds:F0} s, trash {reading.TrashSeconds:F0} s, log {log:F1} base a second, pattern {sim:F1} ({sim / log:F4})");
     }
     catch (ArgumentException e)
@@ -74,8 +74,8 @@ foreach (var line in hosts.GroupBy(h => h.Value, h => h.Key))
         $"{groups.SelectMany(g => g.Fights).Distinct().Count()} fights; folded: {string.Join(", ", groups.Skip(1).Select(g => $"{g.Name} {g.Target} {g.Count} ({g.Hits} hits)"))}");
 }
 Console.WriteLine();
-double logAll = all.Groups.Sum(g => g.BaseAmount) / all.Seconds(IncomingHitPhase.Any);
-double simAll = all.Kinds().Sum(k => all.PatternRate(k) * all.Seconds(k.Phase)) / all.Seconds(IncomingHitPhase.Any);
+var logAll = all.Groups.Sum(g => g.BaseAmount) / all.Seconds(IncomingHitPhase.Any);
+var simAll = all.Kinds().Sum(k => all.PatternRate(k) * all.Seconds(k.Phase)) / all.Seconds(IncomingHitPhase.Any);
 Console.WriteLine($"Base amount a second, every file: log {logAll:F2}, pattern {simAll:F2} ({simAll / logAll:F5})");
 Console.WriteLine();
 
@@ -85,11 +85,11 @@ var auto = all.Groups.Where(g => g.Name == PatternReader.AutoAttack).SelectMany(
 string Quantiles(List<double> v) => v.Count == 0 ? "none" : string.Join(", ", new[] { 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99 }.Select(q => $"p{q * 100:F0} {v[(int)Math.Min(v.Count - 1, q * v.Count)]:F2}"));
 Console.WriteLine($"Auto attack base amounts ({auto.Count}): {Quantiles(auto)}");
 Console.WriteLine($"Base amounts of the hits on the tank alone, no auto attack, no damage over time ({onTank.Count}): {Quantiles(onTank)}");
-foreach (double edge in new[] { 250.0, 500, 750, 1000, 1500, 2000, 3000, 5000 })
+foreach (var edge in new[] { 250.0, 500, 750, 1000, 1500, 2000, 3000, 5000 })
     Console.WriteLine($"  at or above {edge}: {onTank.Count(a => a >= edge)} hits ({onTank.Where(a => a >= edge).Sum() / Math.Max(1, onTank.Sum()) * 100:F1}% of their base amount)");
 var gaps = all.Groups.SelectMany(g => g.BurstGaps).Order().ToList();
 Console.WriteLine($"Burst gaps within {PatternReader.BurstGapSeconds} s ({gaps.Count}): {Quantiles(gaps)}");
-foreach (double edge in new[] { 0.25, 0.5, 1.0, 1.5, 2.0 }) Console.WriteLine($"  up to {edge} s: {gaps.Count(g => g <= edge)}");
+foreach (var edge in new[] { 0.25, 0.5, 1.0, 1.5, 2.0 }) Console.WriteLine($"  up to {edge} s: {gaps.Count(g => g <= edge)}");
 Console.WriteLine();
 Console.WriteLine("Each file's pattern rate against its log's:");
 foreach (var line in perFile) Console.WriteLine(line);

@@ -52,7 +52,7 @@ public sealed class SavedSimSummaryTests : IDisposable
     [Fact]
     public void A_Result_Of_Main_Has_Its_DPS_Alone()
     {
-        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "main_sim_result.json"));
+        var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "main_sim_result.json"));
         var summary = SavedSimSummary.Of(Saved(JsonSerializer.Deserialize<SimResult>(json, Web)!));
 
         Assert.True(summary.MeanDps > 0);
@@ -133,9 +133,9 @@ public sealed class SavedSimSummaryTests : IDisposable
         return IncomingFights.Simulator((ctx, heal, hits) =>
         {
             var party = ctx.Party;
-            for (int i = 1; i < 30; i++)
+            for (var i = 1; i < 30; i++)
             {
-                int second = i * 2;
+                var second = i * 2;
                 ctx.Schedule(SimTime.FromSeconds(second), c =>
                 {
                     foreach (var member in party) IncomingFights.Hit(c, member, 11, "Strike", 600 + 40 * (second % 7));

@@ -29,7 +29,7 @@ public class MonteCarloSimulator
         double targetError = 0, Action<TargetErrorMoments>? merged = null)
     {
         fight ??= FightOptions.Default;
-        double[]? fightDamage = keepFightDamage ? new double[iterations] : null;
+        var fightDamage = keepFightDamage ? new double[iterations] : null;
         var fightDps = new double[iterations];
         var total = new Totals();
         var options = new ParallelOptions
@@ -41,8 +41,8 @@ public class MonteCarloSimulator
 
         int chunkCount = ChunkCount(iterations, targetError), size = ChunkSize(iterations, targetError);
         var finished = new Totals?[chunkCount];
-        int nextToMerge = 0;
-        int resultChunks = chunkCount;
+        var nextToMerge = 0;
+        var resultChunks = chunkCount;
 
         Parallel.For(0, chunkCount, options,
             () => _idle.TryTake(out var worker) ? worker : NewWorker(),
@@ -70,7 +70,7 @@ public class MonteCarloSimulator
             },
             worker => _idle.Add(worker));
         reporter?.Finish((int)total.Count);
-        int? typical = total.Report.TypicalFight();
+        var typical = total.Report.TypicalFight();
         return Result(total, fightDamage, fightDps, duration, targetError,
             rollTypicalFight && typical is { } t ? RollFight(t, duration, targetCount, firstSeed, fight) : null);
     }
@@ -88,7 +88,7 @@ public class MonteCarloSimulator
         try
         {
             int size = ChunkSize(iterations, targetError), start = chunk * size, fights = Math.Min(iterations, start + size) - start;
-            double[]? fightDamage = keepFightDamage ? new double[fights] : null;
+            var fightDamage = keepFightDamage ? new double[fights] : null;
             var fightDps = new double[fights];
             var totals = FightChunk(worker, chunk, size, duration, iterations, targetCount, firstSeed, fight ?? FightOptions.Default,
                 fightDamage, fightDps, start, cancellationToken);
@@ -103,12 +103,12 @@ public class MonteCarloSimulator
     public static MonteCarloResult Combine(IReadOnlyList<MonteCarloChunk> chunks, SimTime duration, int iterations,
         bool keepFightDamage = false, double targetError = 0)
     {
-        string wanted = targetError > 0
+        var wanted = targetError > 0
             ? $"A run of at most {iterations} fights to a {targetError}% error has its chunks in order, up to the first at which the error is reached, or all {ChunkCount(iterations, targetError)}."
             : $"A run of {iterations} fights has {ChunkCount(iterations)} chunks, in order.";
         if (chunks.Where((c, i) => c.Index != i).Any()) throw new ArgumentException(wanted, nameof(chunks));
         var total = new Totals();
-        bool reached = false;
+        var reached = false;
         foreach (var chunk in chunks)
         {
             if (reached) throw new ArgumentException(wanted, nameof(chunks));
@@ -116,22 +116,22 @@ public class MonteCarloSimulator
             reached = total.ErrorMoments.Reached(targetError);
         }
         if (!reached && chunks.Count != ChunkCount(iterations, targetError)) throw new ArgumentException(wanted, nameof(chunks));
-        double[]? fightDamage = keepFightDamage ? chunks.SelectMany(c => c.FightDamage).ToArray() : null;
+        var fightDamage = keepFightDamage ? chunks.SelectMany(c => c.FightDamage).ToArray() : null;
         return Result(total, fightDamage, chunks.SelectMany(c => c.FightDps).ToArray(), duration, targetError);
     }
 
     private static Totals FightChunk(Worker worker, int chunk, int size, SimTime duration, int iterations, int targetCount, int firstSeed,
         FightOptions fight, double[]? fightDamage, double[] fightDps, int offset, CancellationToken cancellationToken)
     {
-        int seconds = (int)Math.Ceiling(Math.Max(1.0, fight.LongestLength(duration).TotalSeconds));
+        var seconds = (int)Math.Ceiling(Math.Max(1.0, fight.LongestLength(duration).TotalSeconds));
         var totals = new Totals();
-        int end = Math.Min(iterations, (chunk + 1) * size);
-        for (int i = chunk * size; i < end; i++)
+        var end = Math.Min(iterations, (chunk + 1) * size);
+        for (var i = chunk * size; i < end; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var length = fight.Length(duration, firstSeed + i);
             var (damage, fightEnd) = Fight(worker, length, targetCount, firstSeed + i, i, seconds, fight, totals);
-            double lengthSeconds = Math.Max(1.0, fightEnd.TotalSeconds);
+            var lengthSeconds = Math.Max(1.0, fightEnd.TotalSeconds);
             totals.Add(damage / lengthSeconds, damage, lengthSeconds);
             fightDps[i - offset] = damage / lengthSeconds;
             if (fightDamage != null) fightDamage[i - offset] = damage;
@@ -145,7 +145,7 @@ public class MonteCarloSimulator
         var worker = _idle.TryTake(out var idle) ? idle : NewWorker();
         try
         {
-            int seconds = (int)Math.Ceiling(Math.Max(1.0, options.LongestLength(duration).TotalSeconds));
+            var seconds = (int)Math.Ceiling(Math.Max(1.0, options.LongestLength(duration).TotalSeconds));
             worker.Recorder.KeepFight = true;
             Fight(worker, options.Length(duration, firstSeed + fight), targetCount, firstSeed + fight, fight, seconds, options, new Totals());
             return worker.Recorder.Fight;
@@ -163,7 +163,7 @@ public class MonteCarloSimulator
         var hero = _newHero();
         var program = AplProgram.BindTraced(_actions, hero);
         var worker = new Worker(hero, program, new FightRecorder(hero)) { Recorder = { KeepFight = true } };
-        int seconds = (int)Math.Ceiling(Math.Max(1.0, options.LongestLength(duration).TotalSeconds));
+        var seconds = (int)Math.Ceiling(Math.Max(1.0, options.LongestLength(duration).TotalSeconds));
         var (_, end) = Fight(worker, options.Length(duration, firstSeed + fight), targetCount, firstSeed + fight, fight, seconds, options, new Totals());
         return program.Log!.Trace(end.TotalSeconds, worker.Recorder.Fight.Casts);
     }
@@ -171,12 +171,12 @@ public class MonteCarloSimulator
     private static MonteCarloResult Result(Totals total, double[]? fightDamage, double[] fightDps, SimTime duration, double targetError,
         RolledFight? rolled = null)
     {
-        int fights = (int)total.Count;
-        double totalSeconds = total.Count > 0 ? total.LengthSum / total.Count : Math.Max(1.0, duration.TotalSeconds);
-        double trashPartyDamage = total.Report.PartyDamage - total.Report.PartyBossFightDamage;
+        var fights = (int)total.Count;
+        var totalSeconds = total.Count > 0 ? total.LengthSum / total.Count : Math.Max(1.0, duration.TotalSeconds);
+        var trashPartyDamage = total.Report.PartyDamage - total.Report.PartyBossFightDamage;
         var health = total.Report.Health;
-        double seconds = Math.Max(1.0, total.LengthSum);
-        bool external = health.External.Count > 0;
+        var seconds = Math.Max(1.0, total.LengthSum);
+        var external = health.External.Count > 0;
 
         return new MonteCarloResult
         {
@@ -274,7 +274,7 @@ public class MonteCarloSimulator
         {
             if (!options.Boss) foreach (var aura in hero.BossAuras) hero.Auras.Remove(aura, SimTime.Zero);
             ctx.Boss = options.Boss;
-            for (int i = 1; i <= targetCount; i++)
+            for (var i = 1; i <= targetCount; i++)
             {
                 var enemy = ctx.AddEnemy(100 + i, i, $"Training Dummy {i}", maxHealth: TrainingDummyHealth);
                 enemy.IsBoss = options.Boss;
@@ -310,7 +310,7 @@ public class MonteCarloSimulator
             if (stop != null && stop()) return true;
             program.TryInterrupt(ctx);
             var hold = program.HoldOf(ctx);
-            bool acted = Decides(program, hold) && program.TryAct(ctx);
+            var acted = Decides(program, hold) && program.TryAct(ctx);
             NoteHold(hero, ctx);
 
             var next = NextDecisionTime(hero, ctx);
@@ -405,7 +405,7 @@ public class MonteCarloSimulator
             DamageSum += damage;
             LengthSum += seconds;
             Count++;
-            double delta = dps - Mean;
+            var delta = dps - Mean;
             Mean += delta / Count;
             M2 += delta * (dps - Mean);
             Min = Math.Min(Min, dps);

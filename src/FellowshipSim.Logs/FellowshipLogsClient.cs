@@ -50,7 +50,7 @@ public sealed class FellowshipLogsClient
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.UserAgent.ParseAdd("FellowshipSim/1.0");
         using var response = await _http.SendAsync(request, ct);
-        byte[] body = await response.Content.ReadAsByteArrayAsync(ct);
+        var body = await response.Content.ReadAsByteArrayAsync(ct);
         if (!response.IsSuccessStatusCode)
         {
             throw new FellowshipLogsException($"FellowshipLogs API returned {(int)response.StatusCode}: {Truncate(Encoding.UTF8.GetString(body))}");
@@ -66,15 +66,15 @@ public sealed class FellowshipLogsClient
         {
             throw new FellowshipLogsException("FellowshipLogs API returned an empty response.");
         }
-        bool hasData = false;
+        var hasData = false;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
             bool errors = reader.ValueTextEquals("errors"u8), data = reader.ValueTextEquals("data"u8);
             reader.Read();
-            int start = (int)reader.TokenStartIndex;
+            var start = (int)reader.TokenStartIndex;
             if (data) hasData = reader.TokenType != JsonTokenType.Null;
             var first = reader;
-            bool nonEmptyArray = reader.TokenType == JsonTokenType.StartArray && first.Read() && first.TokenType != JsonTokenType.EndArray;
+            var nonEmptyArray = reader.TokenType == JsonTokenType.StartArray && first.Read() && first.TokenType != JsonTokenType.EndArray;
             reader.Skip();
             if (errors && nonEmptyArray)
             {
@@ -95,7 +95,7 @@ public sealed class FellowshipLogsClient
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic",
             Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_clientId}:{_clientSecret}")));
         using var response = await _http.SendAsync(request, ct);
-        string body = await response.Content.ReadAsStringAsync(ct);
+        var body = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
         {
             throw new FellowshipLogsException(
@@ -103,7 +103,7 @@ public sealed class FellowshipLogsClient
         }
         var json = JsonNode.Parse(body);
         _token = json?["access_token"]?.GetValue<string>() ?? throw new FellowshipLogsException("FellowshipLogs returned no access token.");
-        double lifetime = json["expires_in"]?.GetValue<double>() ?? 3600;
+        var lifetime = json["expires_in"]?.GetValue<double>() ?? 3600;
         _tokenExpires = DateTime.UtcNow.AddSeconds(Math.Max(60, lifetime - 60));
         return _token;
     }

@@ -78,7 +78,7 @@ public class Ruby : Gem
             if (NodeInSlot(1) is not { Grants: { } aura } node || !hero.SituationalAuras.Contains(aura)) return;
             var health = ctx.HeroMember.Health;
             if (health.Max <= 0) return;
-            double threshold = node.Value(GemValue.HealthThreshold);
+            var threshold = node.Value(GemValue.HealthThreshold);
             bool was = before / health.Max > threshold, now = health.Current / health.Max > threshold;
             if (was == now) return;
             if (now) hero.Auras.Apply(aura, ctx.CurrentTime);
@@ -109,7 +109,7 @@ public class Ruby : Gem
 
     protected override void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now)
     {
-        foreach (int slot in new[] { 1, 5 })
+        foreach (var slot in new[] { 1, 5 })
         {
             var old = before.FirstOrDefault(n => n.Slot == slot)?.Grants;
             var next = NodeInSlot(slot)?.Grants;
@@ -141,7 +141,7 @@ public class Ruby : Gem
     private IEnumerable<StatModifier> ChampionsHeartStamina(GemNode node)
     {
         if (BoundHero is not { } hero) yield break;
-        double without = hero.Stats.Stamina - (BaseNodeInSlot(2)?.Value(GemValue.StaminaBonus) ?? 0.0);
+        var without = hero.Stats.Stamina - (BaseNodeInSlot(2)?.Value(GemValue.StaminaBonus) ?? 0.0);
         if (without > 0) yield return StatModifier.More(StatType.Stamina, (without + node.Value(GemValue.StaminaBonus)) / without);
     }
 }

@@ -21,8 +21,8 @@ public partial class SolarBlades : XavianAbility
         PayMana(ctx);
         var enemies = Area(ctx, target);
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
-        double falloff = Falloff(struck.Count, Constants.DamageScalingTargetCountThreshold);
-        for (int i = 0; i < struck.Count; i++)
+        var falloff = Falloff(struck.Count, Constants.DamageScalingTargetCountThreshold);
+        for (var i = 0; i < struck.Count; i++)
         {
             var enemy = struck[i];
             if (enemy == target)

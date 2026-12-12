@@ -81,12 +81,12 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(node, ct) is not INamedTypeSymbol type) return null;
-        bool augmentation = false;
-        string kind = "";
+        var augmentation = false;
+        var kind = "";
         var members = new HashSet<string>(StringComparer.Ordinal) { type.Name };
         for (var t = type; t != null; t = t.BaseType)
         {
-            string name = t.ToDisplayString();
+            var name = t.ToDisplayString();
             if (name == AugmentationType) augmentation = true;
             foreach (var (baseName, recordType) in Kinds)
             {
@@ -117,7 +117,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
-                string text = line.ToString();
+                var text = line.ToString();
                 if (!text.Contains("\"$type\":\"aspect\"") && !text.Contains("\"$type\":\"sigil\"") && !text.Contains("\"$type\":\"protective-enchant\"")) continue;
                 AugmentationDocument? document;
                 try
@@ -128,14 +128,14 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
                 {
                     continue;
                 }
-                string? type = document switch
+                var type = document switch
                 {
                     AspectDocument => "Aspect",
                     SigilDocument => "Sigil",
                     ProtectiveEnchantDocument => "ProtectiveEnchant",
                     _ => null,
                 };
-                string name = (document?.Name ?? "").Trim();
+                var name = (document?.Name ?? "").Trim();
                 if (document == null || type == null || name.Length == 0) continue;
                 var fields = FieldsOf(document, type);
                 var keys = FieldTuning.KeysOf(document, fields.Select(f => f.Field).OfType<string>(), document);
@@ -151,7 +151,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
     private static string Words(string pascal)
     {
         var result = new StringBuilder();
-        foreach (char c in pascal)
+        foreach (var c in pascal)
         {
             if (char.IsUpper(c) && result.Length > 0) result.Append(' ');
             result.Append(char.ToLowerInvariant(c));
@@ -180,7 +180,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
     private static void AddNumber(List<Member> fields, string name, double? value, string? field = null)
     {
         if (value is not { } v) return;
-        bool whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
+        var whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
         fields.Add(new Member(name, whole ? "int" : "double", whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), field));
     }
 
@@ -194,7 +194,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
         {
             if (run.Values is not { Count: > 0 } values || values.Any(x => x == null)) continue;
             var segments = run.Key!.Split('.');
-            string nameKey = string.Join(".", segments.Skip(segments.Length > 2 && segments[0] == "Trait" ? 2 : 0));
+            var nameKey = string.Join(".", segments.Skip(segments.Length > 2 && segments[0] == "Trait" ? 2 : 0));
             ranks.Add(new TuningEntry(run.Key!, nameKey, "double[]", string.Join(", ", values.Select(x => Number(x!.Value))), true));
         }
         return ranks;
@@ -206,8 +206,8 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
-                string raw = element.GetRawText();
-                if (element.TryGetInt32(out int whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
+                var raw = element.GetRawText();
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
                 return ("double", Number(element.GetDouble()));
             case JsonValueKind.True:
             case JsonValueKind.False:
@@ -227,7 +227,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
                      .OrderBy(d => d.Namespace, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal))
         {
             var candidates = byClass[d.Name].Where(r => d.Type.Length == 0 || r.Type == d.Type).ToList();
-            string kind = d.Type.Length > 0 ? Words(d.Type) : "aspect, sigil or protective enchant";
+            var kind = d.Type.Length > 0 ? Words(d.Type) : "aspect, sigil or protective enchant";
             if (candidates.Count == 0)
             {
                 context.ReportDiagnostic(Diagnostic.Create(NoRecord, d.Location, d.Name, kind));
@@ -242,7 +242,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
 
             var record = candidates[0];
             matched.Add(record.Id);
-            string owner = $"{Words(record.Type)} {record.Id}";
+            var owner = $"{Words(record.Type)} {record.Id}";
             var members = new HashSet<string>(d.Members, StringComparer.Ordinal);
             var all = new List<Member>
             {
@@ -260,7 +260,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
                 .Append("#nullable enable\n")
                 .Append("namespace ").Append(d.Namespace).Append(";\n\n")
                 .Append("partial class ").Append(d.Name).Append("\n{\n");
-            bool first = true;
+            var first = true;
             var written = new HashSet<string>(StringComparer.Ordinal);
             foreach (var member in all)
             {
@@ -306,8 +306,8 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
-        bool start = true;
-        foreach (char c in name)
+        var start = true;
+        foreach (var c in name)
         {
             if (char.IsLetterOrDigit(c))
             {

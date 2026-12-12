@@ -160,12 +160,12 @@ public static class ProcEvidence
 
     public static IEnumerable<(double Time, UnitRef? Target)> Times(ReplayScript script, Evidence evidence, Hero hero)
     {
-        int player = script.Player.Id;
+        var player = script.Player.Id;
         if (evidence.Resource != null)
         {
             foreach (var rise in ResourceRises(script.Observations.Resources.OrderBy(r => r.Time).ToList(), evidence, hero))
             {
-                double regenPerSecond = evidence.ResourceRegen?.Invoke(hero, SimTime.FromSeconds(rise.From)) ?? 0.0;
+                var regenPerSecond = evidence.ResourceRegen?.Invoke(hero, SimTime.FromSeconds(rise.From)) ?? 0.0;
                 if (ResourceGains(rise, evidence, regenPerSecond) > 0) yield return (rise.From, null);
             }
             yield break;
@@ -197,7 +197,7 @@ public static class ProcEvidence
             }
             yield break;
         }
-        double groupEnd = double.NegativeInfinity;
+        var groupEnd = double.NegativeInfinity;
         foreach (var hit in script.Observations.Damage.Where(d => d.AbilityId == evidence.LogId).OrderBy(d => d.Time))
         {
             if (hit.Time <= groupEnd && !evidence.EachHitProves) continue;
@@ -212,19 +212,19 @@ public static class ProcEvidence
         var rises = new List<ResourceRise>();
         var log = LogResources.All.FirstOrDefault(r => r.Resource == evidence.Resource);
         if (log == null) return rises;
-        string type = log.LogResourceType.ToString();
-        double max = evidence.Resource!.Max;
+        var type = log.LogResourceType.ToString();
+        var max = evidence.Resource!.Max;
         LogResourceSnapshot? previous = null;
-        double previousAmount = 0;
+        var previousAmount = 0.0;
         foreach (var reading in readings)
         {
             if (!reading.Resources.TryGetValue(type, out var value)) continue;
-            double amount = log.EngineAmount(value);
+            var amount = log.EngineAmount(value);
             if (previous != null && reading.Time - previous.Time <= ResourceEvidenceWindowSeconds && previousAmount < max - 0.5)
             {
-                bool fromCast = previous.Event == "cast" && previous.Activation;
-                double spent = fromCast && previous.AbilityId is { } abilityId ? evidence.ResourceSpent?.Invoke(hero, abilityId) ?? 0.0 : 0.0;
-                double rise = amount - previousAmount + spent;
+                var fromCast = previous.Event == "cast" && previous.Activation;
+                var spent = fromCast && previous.AbilityId is { } abilityId ? evidence.ResourceSpent?.Invoke(hero, abilityId) ?? 0.0 : 0.0;
+                var rise = amount - previousAmount + spent;
                 if (rise >= 0.7 * evidence.ResourceGain) rises.Add(new ResourceRise(previous.Time, reading.Time, rise, fromCast, amount >= max - 0.5));
             }
             previous = reading;
@@ -235,10 +235,10 @@ public static class ProcEvidence
 
     public static int ResourceGains(ResourceRise rise, Evidence evidence, double regenPerSecond)
     {
-        double excess = rise.Amount - regenPerSecond * (rise.To - rise.From);
-        double slack = 0.3 * evidence.ResourceGain;
+        var excess = rise.Amount - regenPerSecond * (rise.To - rise.From);
+        var slack = 0.3 * evidence.ResourceGain;
         if (rise.ToMaximum) return excess >= evidence.ResourceGain - slack ? 1 : 0;
-        int gains = (int)Math.Round(excess / evidence.ResourceGain);
+        var gains = (int)Math.Round(excess / evidence.ResourceGain);
         return gains <= evidence.ResourceGainsAtOnce && Math.Abs(excess - gains * evidence.ResourceGain) <= slack ? Math.Max(gains, 0) : 0;
     }
 
@@ -246,12 +246,12 @@ public static class ProcEvidence
 
     public static (List<(LogAura Event, int Added)> Gains, List<double> Losses) StackChanges(IEnumerable<LogAura> events)
     {
-        int stacks = 0;
+        var stacks = 0;
         var gains = new List<(LogAura Event, int Added)>();
         var losses = new List<double>();
         foreach (var a in events.OrderBy(a => a.Time))
         {
-            int now = a.Type is "removedebuff" or "removebuff" ? 0 : a.Stack ?? (a.IsGain ? Math.Max(stacks, 1) : stacks);
+            var now = a.Type is "removedebuff" or "removebuff" ? 0 : a.Stack ?? (a.IsGain ? Math.Max(stacks, 1) : stacks);
             if (a.IsGain && now > stacks) gains.Add((a, now - stacks));
             if (a.IsLoss && now < stacks) losses.Add(a.Time);
             stacks = now;

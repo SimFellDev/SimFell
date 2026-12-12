@@ -19,7 +19,7 @@ public partial class MatriarchMacabre : MaraAbility
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
     {
-        double points = Owner.ResourceAmount(Hero.SpiritPoints);
+        var points = Owner.ResourceAmount(Hero.SpiritPoints);
         if (points < Owner.SpiritAbilityCost)
         {
             reason = explain ? $"{Name} needs {Owner.SpiritAbilityCost:0} Spirit Points (have {points:0.#})" : null;
@@ -44,11 +44,11 @@ public partial class MatriarchMacabre : MaraAbility
     public SimulationContext.HitNumbers StrikeNumbers(SimulationContext ctx, CloneCast cast, EnemyTarget enemy)
     {
         var now = ctx.CurrentTime;
-        double against = Mara.DamageMultiplierAgainst(enemy, now);
-        bool maidenNow = Mara.Auras.HasAura(MaidenOfDeath.Buff, now);
+        var against = Mara.DamageMultiplierAgainst(enemy, now);
+        var maidenNow = Mara.Auras.HasAura(MaidenOfDeath.Buff, now);
         if (maidenNow != cast.MaidenOfDeathActive)
         {
-            double maiden = Mara.GetAbility<MaidenOfDeath>()!.DamageAgainst(enemy);
+            var maiden = Mara.GetAbility<MaidenOfDeath>()!.DamageAgainst(enemy);
             against = maidenNow ? against / maiden : against * maiden;
         }
         foreach (var multiplier in cast.Attack.TargetMultipliers) against *= multiplier(enemy, ctx);
@@ -63,10 +63,10 @@ public partial class MatriarchMacabre : MaraAbility
     public void Imitate(SimulationContext ctx, int hits, Action<SimulationContext, double> strike)
     {
         if (!Mara.Auras.HasAura(Buff, ctx.CurrentTime)) return;
-        double sweep = Math.Max(0, hits - 1) * PeriodicEffect.ServerFrameSeconds;
-        for (int clone = 0; clone < Clones; clone++)
+        var sweep = Math.Max(0, hits - 1) * PeriodicEffect.ServerFrameSeconds;
+        for (var clone = 0; clone < Clones; clone++)
         {
-            double delay = CloneDelaySeconds * (clone + 1) + sweep * clone;
+            var delay = CloneDelaySeconds * (clone + 1) + sweep * clone;
             ctx.Schedule(SimTime.FromSeconds(delay), c => strike(c, ClonePower), "Shadowy clone");
         }
     }

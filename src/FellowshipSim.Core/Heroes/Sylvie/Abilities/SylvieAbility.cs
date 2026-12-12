@@ -13,8 +13,8 @@ public abstract class SylvieAbility : Ability
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
     {
-        double cost = ManaCostNow(ctx.CurrentTime);
-        double mana = Sylvie.ManaHeld;
+        var cost = ManaCostNow(ctx.CurrentTime);
+        var mana = Sylvie.ManaHeld;
         if (mana < cost)
         {
             reason = explain ? $"{Name} needs {cost:0.#} Mana (have {mana:0.#})" : null;
@@ -25,7 +25,7 @@ public abstract class SylvieAbility : Ability
 
     protected void PayMana(SimulationContext ctx)
     {
-        double cost = ManaCostNow(ctx.CurrentTime);
+        var cost = ManaCostNow(ctx.CurrentTime);
         if (cost > 0) Sylvie.SpendMana(cost, ctx);
     }
 

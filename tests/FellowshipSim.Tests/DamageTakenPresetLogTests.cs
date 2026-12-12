@@ -18,14 +18,14 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
         var rows = new List<Row>();
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero is "Vigour" or "Sylvie" or "Aeona"))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
                 if (script.FightDate is not { } date || !GamePatch.Current.Covers(date, null) || script.Character == null) continue;
                 var hero = ReplayDriver.CreateHero(script);
                 var result = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
-                bool lake = hero.PassiveAuras.Contains(TheLake.Buff);
+                var lake = hero.PassiveAuras.Contains(TheLake.Buff);
                 foreach (var pair in result.HitsTaken)
                 {
                     var log = pair.Log;

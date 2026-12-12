@@ -32,7 +32,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
             output.WriteLine("Set PATTERN_DEFAULT_FIT=1, with the fights in data/fights.");
             return;
         }
-        int runs = int.TryParse(Environment.GetEnvironmentVariable("PATTERN_DEFAULT_FIT_RUNS"), out int n) ? n : 40;
+        var runs = int.TryParse(Environment.GetEnvironmentVariable("PATTERN_DEFAULT_FIT_RUNS"), out var n) ? n : 40;
         var files = PatchFiles();
         var candidates = Candidates(files);
         var text = new StringBuilder();
@@ -57,15 +57,15 @@ public class DefaultListFitTests(ITestOutputHelper output)
                 foreach (var phase in Phases)
                 {
                     var windows = phase switch { IncomingHitPhase.Boss => fight.Boss, IncomingHitPhase.Trash => fight.Trash, _ => fight.Combat };
-                    for (int s = 0; s < Spikes.Length; s++)
+                    for (var s = 0; s < Spikes.Length; s++)
                     {
                         var (_, width, q) = Spikes[s];
-                        double logSpike = Percentile(Sums(log.GetValueOrDefault(m.ActorId) ?? [], windows, width), q) * fight.Damage / m.MaxHealth;
+                        var logSpike = Percentile(Sums(log.GetValueOrDefault(m.ActorId) ?? [], windows, width), q) * fight.Damage / m.MaxHealth;
                         if (!(logSpike > 0)) continue;
                         Add(logs, (role, phase, s), logSpike);
                         foreach (var (name, runsOf) in simmed)
                         {
-                            double sim = Percentile(runsOf.SelectMany(r => Sums(r.GetValueOrDefault(m.ActorId) ?? [], windows, width)), q) * fight.Damage / m.MaxHealth;
+                            var sim = Percentile(runsOf.SelectMany(r => Sums(r.GetValueOrDefault(m.ActorId) ?? [], windows, width)), q) * fight.Damage / m.MaxHealth;
                             Add(ratios, (name, role, phase, s), sim / logSpike);
                         }
                     }
@@ -107,7 +107,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
                     text.AppendLine($"  {name,-7} {hero,-7} {Training(hero, profile, kinds)}");
         }
         output.WriteLine(text.ToString());
-        string dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "pattern-spikes");
+        var dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "pattern-spikes");
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, $"default-list-fit-{Environment.GetEnvironmentVariable("PATTERN_DEFAULT_FIT_LABEL") ?? "run"}.txt"), text.ToString());
 
@@ -119,9 +119,9 @@ public class DefaultListFitTests(ITestOutputHelper output)
     internal static List<(string Path, byte[] Raw)> PatchFiles()
     {
         var files = new List<(string, byte[])>();
-        foreach (string path in WholeFightFiles.All())
+        foreach (var path in WholeFightFiles.All())
         {
-            byte[] raw = File.ReadAllBytes(path);
+            var raw = File.ReadAllBytes(path);
             using var summary = WholeFight.ToDungeonFight(raw);
             var start = DateTimeOffset.FromUnixTimeMilliseconds((long)summary.RootElement.GetProperty("report_start_time").GetDouble()).UtcDateTime;
             if (GamePatch.Current.Covers(start, null) && WholeFightFiles.DifficultyOf(summary) != null) files.Add((path, raw));
@@ -152,7 +152,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
                 var own = t.Zip(t.Skip(1), (a, b) => b - a).ToList();
                 if (own.Count > 0 && own.Average() is > 0 and var mean) gaps.AddRange(own.Select(g => (g / mean, weight(own.Count))));
             }
-            double cv = PatternReading.WeightedCoefficientOfVariation(gaps);
+            var cv = PatternReading.WeightedCoefficientOfVariation(gaps);
             return k with
             {
                 Spread = Math.Round(Math.Min(PatternReading.SpreadOfCv * PatternReading.WeightedCoefficientOfVariation(amounts), PatternReading.MaxSpread), 2),
@@ -178,10 +178,10 @@ public class DefaultListFitTests(ITestOutputHelper output)
 
     private static string Training(string hero, string profileName, IReadOnlyList<IncomingHitKind> kinds)
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "profiles", hero, $"{profileName}.simc");
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "profiles", hero, $"{profileName}.simc");
         if (!File.Exists(path)) return "no profile";
         var profile = SimcProfile.Load(path);
-        string actions = DefaultActionLists.Read(hero, DefaultActionLists.DefaultName)!;
+        var actions = DefaultActionLists.Read(hero, DefaultActionLists.DefaultName)!;
         var settings = new SimSettings(500, 300, DegreeOfParallelism: 4, IncomingDamage: true, Deaths: true);
         var options = settings.FightFor(profile with { ActionList = actions }) with { Pattern = DamagePattern.Default with { Hits = kinds } };
         var withDeath = new ConcurrentDictionary<object, byte>();
@@ -199,7 +199,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
             return h;
         }, AplParser.ParseScript(actions));
         var result = sim.Run(SimTime.FromSeconds(300), 500, 1, 1, 4, fight: options);
-        double share = 1.0 - withDeath.Count / (double)result.Iterations;
+        var share = 1.0 - withDeath.Count / (double)result.Iterations;
         return $"no death in {share:P1}, deaths a fight {(result.Deaths?.Deaths ?? 0) + (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0):F2}";
     }
 
@@ -230,15 +230,15 @@ public class DefaultListFitTests(ITestOutputHelper output)
             foreach (var kind in kinds)
             {
                 var windows = kind.Phase == IncomingHitPhase.Boss ? Boss : Trash;
-                double total = windows.Sum(w => w.End - w.Start);
+                var total = windows.Sum(w => w.End - w.Start);
                 double Gap()
                 {
                     if (kind.IntervalSigma is { } sigma && sigma > 0)
                     {
-                        double z = Math.Sqrt(-2 * Math.Log(1 - rng.NextDouble())) * Math.Cos(2 * Math.PI * rng.NextDouble());
+                        var z = Math.Sqrt(-2 * Math.Log(1 - rng.NextDouble())) * Math.Cos(2 * Math.PI * rng.NextDouble());
                         return kind.Interval * Math.Exp(sigma * z - sigma * sigma / 2);
                     }
-                    double s = kind.IntervalSpread ?? DamagePattern.DefaultSpread;
+                    var s = kind.IntervalSpread ?? DamagePattern.DefaultSpread;
                     return kind.Interval * (1 + s * (rng.NextDouble() - 0.5));
                 }
                 double Amount() => kind.Amount * (1 + (kind.Spread ?? DamagePattern.DefaultSpread) * (rng.NextDouble() - 0.5));
@@ -253,14 +253,14 @@ public class DefaultListFitTests(ITestOutputHelper output)
                     }
                     dots[member] = d;
                 }
-                for (double a = kind.First ?? Gap(); a < total; a += Gap())
+                for (var a = kind.First ?? Gap(); a < total; a += Gap())
                 {
-                    double t = Map(windows, a);
-                    for (int b = 0; b < kind.Burst; b++)
+                    var t = Map(windows, a);
+                    for (var b = 0; b < kind.Burst; b++)
                     {
-                        foreach (int member in Pick(kind, rng))
+                        foreach (var member in Pick(kind, rng))
                         {
-                            double at = t + b * kind.BurstGap;
+                            var at = t + b * kind.BurstGap;
                             if (!kind.Periodic)
                             {
                                 series[member].Add(new MemberHit(at, Amount()));
@@ -272,7 +272,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
                         }
                     }
                 }
-                foreach (int member in dots.Keys.ToList()) Flush(member, double.MaxValue);
+                foreach (var member in dots.Keys.ToList()) Flush(member, double.MaxValue);
             }
             return series;
         }
@@ -286,9 +286,9 @@ public class DefaultListFitTests(ITestOutputHelper output)
                 default:
                     var pool = Party.Select(m => m.ActorId).Where(id => kind.Target != IncomingHitTarget.NotTank || id != Tank).ToList();
                     var picked = new List<int>();
-                    for (int i = 0; i < kind.Count && pool.Count > 0; i++)
+                    for (var i = 0; i < kind.Count && pool.Count > 0; i++)
                     {
-                        int at = rng.Next(pool.Count);
+                        var at = rng.Next(pool.Count);
                         picked.Add(pool[at]);
                         pool.RemoveAt(at);
                     }
@@ -312,7 +312,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
         var result = new List<(double Start, double End)>();
         foreach (var (start, end) in from)
         {
-            double at = start;
+            var at = start;
             foreach (var (ls, le) in less.Where(l => l.End > start && l.Start < end).OrderBy(l => l.Start))
             {
                 if (ls > at) result.Add((at, ls));
@@ -328,11 +328,11 @@ public class DefaultListFitTests(ITestOutputHelper output)
         var sorted = hits.OrderBy(h => h.At).ToList();
         foreach (var (wStart, wEnd) in windows)
         {
-            int lo = sorted.FindIndex(h => h.At >= wStart);
+            var lo = sorted.FindIndex(h => h.At >= wStart);
             if (lo < 0) lo = sorted.Count;
-            int hi = lo;
-            double sum = 0;
-            for (double start = wStart; start + width <= wEnd; start += 1)
+            var hi = lo;
+            var sum = 0.0;
+            for (var start = wStart; start + width <= wEnd; start += 1)
             {
                 while (hi < sorted.Count && sorted[hi].At < start + width) sum += sorted[hi++].Amount;
                 while (lo < hi && sorted[lo].At < start) sum -= sorted[lo++].Amount;

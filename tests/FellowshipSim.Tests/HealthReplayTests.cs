@@ -242,7 +242,7 @@ public class HealthReplayTests
 
         var text = new StringBuilder();
         HeroAccuracyTests.FormatHealth(text, HealthMeasure.Merge([t, t]));
-        string formatted = text.ToString();
+        var formatted = text.ToString();
         Assert.Contains("damage taken:", formatted);
         Assert.Contains($"readings 8, corrections 2 ({2 / 12.0:P1} of 12 hits taken, off target)", formatted);
     }
@@ -297,7 +297,7 @@ public class HealthReplayTests
     [Fact]
     public void An_Immune_Hit_Deals_No_Damage()
     {
-        string fight = EffectHitFight.Replace("\"extraAbilityGameID\": 999902 }",
+        var fight = EffectHitFight.Replace("\"extraAbilityGameID\": 999902 }",
             """
             "extraAbilityGameID": 999902 },
             { "timestamp": 102000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 1999902, "hitType": 10,
@@ -338,7 +338,7 @@ public class HealthReplayTests
     [Fact]
     public void A_Correction_Sets_The_Logs_Health_After_The_Event()
     {
-        string fight = EffectHitFight.Replace("\"extraAbilityGameID\": 999902 }",
+        var fight = EffectHitFight.Replace("\"extraAbilityGameID\": 999902 }",
             """
             "extraAbilityGameID": 999902 }, { "timestamp": 102000, "type": "heal", "sourceID": 2, "targetID": 1, "abilityGameID": 995,
               "hitType": 1, "amount": 4000, "overheal": 0, "targetResources": { "hitPoints": 12000, "maxHitPoints": 20000 } }
@@ -354,7 +354,7 @@ public class HealthReplayTests
     [Fact]
     public void A_Defensive_Proc_With_A_Sim_Trigger_Fires_From_Its_Engine_Event_Alone()
     {
-        string fight = Fight.Replace("""{ "timestamp": 102000, "type": "damage",""",
+        var fight = Fight.Replace("""{ "timestamp": 102000, "type": "damage",""",
             """{ "timestamp": 102000, "type": "applybuff", "sourceID": 1, "targetID": 1, "abilityGameID": 1001215, "duration": 14000 }, { "timestamp": 102000, "type": "damage",""");
         var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(fight), 1));
         var hero = ReplayDriver.CreateHero(script);

@@ -28,7 +28,7 @@ public sealed class CharacterImport(ReplayLibrary library, LogsSettingsStore set
                 if (e.ValueKind == JsonValueKind.Object
                     && e.TryGetProperty("type", out var type) && type.ValueEquals("combatantinfo")
                     && e.TryGetProperty("sourceID", out var source) && source.ValueKind == JsonValueKind.Number
-                    && source.TryGetInt32(out int id) && id == playerId)
+                    && source.TryGetInt32(out var id) && id == playerId)
                 {
                     return JsonNode.Parse(e.GetRawText())!.AsObject();
                 }

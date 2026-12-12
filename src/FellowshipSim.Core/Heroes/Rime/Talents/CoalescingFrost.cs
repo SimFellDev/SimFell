@@ -41,9 +41,9 @@ public partial class CoalescingFrost : Talent
             _fight = ctx;
         }
 
-        int added = crit && ctx.Outcomes.RollProc(DoubleStackProc, CritDoubleStackChance, ctx, target) ? 2 : 1;
+        var added = crit && ctx.Outcomes.RollProc(DoubleStackProc, CritDoubleStackChance, ctx, target) ? 2 : 1;
         var (stacks, version) = _stacks.GetValueOrDefault(target);
-        int expected = version + 1;
+        var expected = version + 1;
         _stacks[target] = (stacks + added, expected);
         ctx.Schedule(SimTime.FromSeconds(DurationSeconds), c =>
         {
@@ -58,13 +58,13 @@ public partial class CoalescingFrost : Talent
         if (enemies.Count == 0) return;
         var eruption = _eruption!;
         var struck = ctx.Outcomes.SelectTargets(eruption.DamageLogId, enemies, ctx);
-        int around = 0;
-        for (int i = 0; i < struck.Count; i++)
+        var around = 0;
+        for (var i = 0; i < struck.Count; i++)
         {
             if (struck[i] != target) around++;
         }
-        double falloff = around > Constants.ChanneledBeamSingleDamageTalentDelayedAoeTargetCountThreshold ? Math.Sqrt((double)Constants.ChanneledBeamSingleDamageTalentDelayedAoeTargetCountThreshold / around) : 1.0;
-        for (int i = 0; i < struck.Count; i++)
+        var falloff = around > Constants.ChanneledBeamSingleDamageTalentDelayedAoeTargetCountThreshold ? Math.Sqrt((double)Constants.ChanneledBeamSingleDamageTalentDelayedAoeTargetCountThreshold / around) : 1.0;
+        for (var i = 0; i < struck.Count; i++)
         {
             eruption.DealDamage(ctx, struck[i], damageMultiplier: state.Stacks * (struck[i] == target ? 1.0 : falloff));
         }

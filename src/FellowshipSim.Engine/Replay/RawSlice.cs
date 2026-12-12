@@ -12,7 +12,7 @@ internal readonly record struct RawSlice(int Start, int Length, JsonTokenType To
     {
         var token = reader.TokenType;
         if (token == JsonTokenType.Null) return default;
-        int start = (int)reader.TokenStartIndex;
+        var start = (int)reader.TokenStartIndex;
         if (token is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
         return new RawSlice(offset + start, (int)reader.BytesConsumed - start, token);
     }

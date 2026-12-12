@@ -32,16 +32,16 @@ public class ElarionLegendaries
         var f = StepFights.Elarion(spirit: 0.25, legendaries: [StarstrikersAscent.ChestItemId]).WithoutDamageSpread();
         f.ForceProcs(key => key == Hero.SpiritRefundProc || key == StarstrikersAscent.ProcKey);
 
-        for (int i = 0; i < 3; i++) f.Cast<HeartseekerBarrage>();
+        for (var i = 0; i < 3; i++) f.Cast<HeartseekerBarrage>();
         f.Wait(0.5);
 
         var arrows = f.Damage<HeartseekerBarrage>();
 
         using var check = new Checks(f);
         check.Equal(30, arrows.Count);
-        for (int k = 1; k < 10; k++) check.Ratio(1.0, arrows[k].Value / arrows[0].Value, what: $"first barrage, arrow {k + 1}");
-        for (int barrage = 1; barrage < 3; barrage++)
-        for (int k = 1; k < 10; k++)
+        for (var k = 1; k < 10; k++) check.Ratio(1.0, arrows[k].Value / arrows[0].Value, what: $"first barrage, arrow {k + 1}");
+        for (var barrage = 1; barrage < 3; barrage++)
+        for (var k = 1; k < 10; k++)
             check.Ratio((1 + 0.1 * (k + 1)) / 1.1, arrows[barrage * 10 + k].Value / arrows[barrage * 10].Value,
                 what: $"barrage {barrage + 1}, arrow {k + 1}");
     }
@@ -52,7 +52,7 @@ public class ElarionLegendaries
         var f = StepFights.Elarion(legendaries: [Shimmer.HeadItemId]);
 
         f.Cast<HighwindArrow>();
-        double end = f.Damage<HighwindArrow>().Single().Time.TotalSeconds + 9.0;
+        var end = f.Damage<HighwindArrow>().Single().Time.TotalSeconds + 9.0;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.Has(Shimmer.Debuff, on: f.Enemy));
@@ -84,7 +84,7 @@ public class ElarionLegendaries
         f.Cast<HighwindArrow>();
         f.WaitUntil(5.0);
         f.Cast<HighwindArrow>();
-        double end = f.Damage<HighwindArrow>().Last().Time.TotalSeconds + 9.0;
+        var end = f.Damage<HighwindArrow>().Last().Time.TotalSeconds + 9.0;
 
         f.WaitUntil(end - 0.1);
         Assert.Equal(2, f.Stacks(Shimmer.Debuff, on: f.Enemy));
@@ -97,7 +97,7 @@ public class ElarionLegendaries
     {
         var f = StepFights.Elarion(legendaries: [Shimmer.HeadItemId]).WithoutDamageSpread();
 
-        for (int i = 0; i < 5; i++)
+        for (var i = 0; i < 5; i++)
         {
             f.ResetCooldown<HighwindArrow>();
             f.Set(Elarion.Focus, 100);
@@ -109,7 +109,7 @@ public class ElarionLegendaries
 
         using var check = new Checks(f);
         check.Equal(5, arrows.Count);
-        for (int k = 1; k < arrows.Count; k++) check.Ratio(expected[k], arrows[k].Value / arrows[0].Value, what: $"arrow {k + 1}");
+        for (var k = 1; k < arrows.Count; k++) check.Ratio(expected[k], arrows[k].Value / arrows[0].Value, what: $"arrow {k + 1}");
         check.Equal(3, f.Stacks(Shimmer.Debuff, on: f.Enemy));
     }
 
@@ -123,7 +123,7 @@ public class ElarionLegendaries
         var f = StepFights.Elarion(legendaries: legendary ? [AstronomersHail.LegsItemId] : []);
 
         f.Cast<StarfallVolley>();
-        double end = f.CompletedAt("Starfall Volley") + duration;
+        var end = f.CompletedAt("Starfall Volley") + duration;
 
         f.WaitUntil(end - 0.1);
         Assert.True(VolleyFalling(f));
@@ -140,8 +140,8 @@ public class ElarionLegendaries
         f.Wait(0.5);
 
         var strikes = f.Damage<StarfallVolley>();
-        double targetDamage = strikes.First(hit => hit.Target == f.Enemy.Name).Value;
-        double otherDamage = strikes.First(hit => hit.Target != f.Enemy.Name).Value;
+        var targetDamage = strikes.First(hit => hit.Target == f.Enemy.Name).Value;
+        var otherDamage = strikes.First(hit => hit.Target != f.Enemy.Name).Value;
 
         AssertRatio(2.0, targetDamage / otherDamage);
     }
@@ -154,8 +154,8 @@ public class ElarionLegendaries
         var f = StepFights.Elarion(legendaries: [AstronomersHail.LegsItemId]);
 
         f.Cast<StarfallVolley>();
-        double end = f.CompletedAt("Starfall Volley") + 11.0 + 0.25 * multishots;
-        for (int i = 0; i < multishots; i++)
+        var end = f.CompletedAt("Starfall Volley") + 11.0 + 0.25 * multishots;
+        for (var i = 0; i < multishots; i++)
         {
             f.Set(Elarion.Focus, 100);
             f.Cast<Multishot>();

@@ -22,7 +22,7 @@ public partial class SahrilsAegis : Ability
         ctx.ScheduleAt(shield.ExpiresAt, c =>
         {
             if (Owner.Auras.HasAura(Shield, c.CurrentTime)) return;
-            IReadOnlyList<EnemyTarget> enemies = c.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : c.ActiveEnemies;
+            var enemies = c.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : c.ActiveEnemies;
             DealAoeDamage(c, enemies);
         }, AbilityName);
     }

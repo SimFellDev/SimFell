@@ -25,7 +25,7 @@ public sealed class SimWorkerPool(IJSRuntime js)
         Func<int, TargetErrorMoments, int> chunkDone, CancellationToken ct)
     {
         var pool = await PoolAsync();
-        int run = Interlocked.Increment(ref _nextRun);
+        var run = Interlocked.Increment(ref _nextRun);
         using var sink = DotNetObjectReference.Create(new Sink(chunkDone, null));
         await using var stop = ct.Register(() => _ = pool.InvokeVoidAsync("cancel", run).AsTask());
         try
@@ -117,7 +117,7 @@ public sealed class SimWorkerPool(IJSRuntime js)
 
     private static string Reason(JSException e)
     {
-        string line = e.Message.Split('\n')[0].Trim();
+        var line = e.Message.Split('\n')[0].Trim();
         return line.StartsWith("Error: ", StringComparison.Ordinal) ? line["Error: ".Length..] : line;
     }
 

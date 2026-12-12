@@ -10,7 +10,7 @@ public partial class UnrelentingThicket : Legendary
         sylvie.IronleafWard.WithCharges(Constants.MaxCharges);
         sylvie.IronleafWard.Warded += (ctx, _) =>
         {
-            for (int i = 0; i < Constants.NumberTurretsSpawned; i++) sylvie.PricklyVine.Spawn(ctx, hero.CurrentTarget);
+            for (var i = 0; i < Constants.NumberTurretsSpawned; i++) sylvie.PricklyVine.Spawn(ctx, hero.CurrentTarget);
         };
     }
 }

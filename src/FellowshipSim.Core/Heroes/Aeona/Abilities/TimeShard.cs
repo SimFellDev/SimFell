@@ -31,7 +31,7 @@ public partial class TimeShard : AeonaAbility
     {
         PayCosts(ctx);
         if (target is not { IsSleeping: false }) return;
-        bool enhanced = Enhanced(ctx.CurrentTime);
+        var enhanced = Enhanced(ctx.CurrentTime);
         if (enhanced) EnhancedCast?.Invoke(ctx);
         DealDamage(ctx, target, enhanced ? Constants.DamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier : 1.0,
             onLanded: (c, dealt) => OnLanded(c, target, dealt, enhanced), extraCritChance: ExtraCritChance(target, ctx.CurrentTime));
@@ -40,7 +40,7 @@ public partial class TimeShard : AeonaAbility
     private void OnLanded(SimulationContext ctx, EnemyTarget target, double dealt, bool enhanced)
     {
         if (dealt <= 0) return;
-        double chrona = enhanced ? Constants.DamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier : 1.0;
+        var chrona = enhanced ? Constants.DamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier : 1.0;
         GainChrona(ctx, _landingCrit, Constants.ResourceGain * chrona, Constants.ResourceGainCrit * chrona, target);
         if (enhanced) Aeona.MassRelay(ctx, this, dealt, 1.0);
         else Aeona.Relay(ctx, this, dealt);

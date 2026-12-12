@@ -37,7 +37,7 @@ public class MaraCastTimes
         if (ability is "Queen's Fang" or "Arachnid Assault" or "Hemorrhaging Strike") f.Set(Mara.ComboPoints, 3);
 
         if (ability is "Stealth Backstab" or "Stealth Skittering Blades") f.Cast<BroodingShadows>();
-        double start = f.Seconds();
+        var start = f.Seconds();
 
         f.Cast(ability);
 

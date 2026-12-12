@@ -16,11 +16,11 @@ public class RelicAccursedTrophy
     public void Accursed_Trophy_Ultimate_Gives_20_Percent_Main_Stat_For_20_Seconds(string hero, string ultimate)
     {
         var f = StepFights.Of(hero, relics: [AccursedTrophy.RelicItemId]);
-        double plainMainStat = f.MainStat();
+        var plainMainStat = f.MainStat();
         f.FillResources();
 
         f.Cast(ultimate);
-        double start = f.CompletedAt(ultimate);
+        var start = f.CompletedAt(ultimate);
 
         using var check = new Checks(f);
         check.Ratio(1.2, f.MainStat() / plainMainStat);

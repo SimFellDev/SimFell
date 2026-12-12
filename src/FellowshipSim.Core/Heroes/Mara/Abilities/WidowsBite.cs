@@ -23,7 +23,7 @@ public partial class WidowsBite : MaraAbility
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
-        bool stealthed = Mara.IsStealthed(ctx.CurrentTime);
+        var stealthed = Mara.IsStealthed(ctx.CurrentTime);
         TriggerCooldown(ctx);
         Pay(ctx);
         Mara.GainEnergy(Constants.EnergyGain, ctx);

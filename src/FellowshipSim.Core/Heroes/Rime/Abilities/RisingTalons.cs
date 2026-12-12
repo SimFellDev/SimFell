@@ -35,21 +35,21 @@ public partial class RisingTalons : IceComet
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
-        int spikes = Math.Max(1, Rime.WinterOrbs);
+        var spikes = Math.Max(1, Rime.WinterOrbs);
         Rime.SpendWinterOrbs(spikes, ctx);
 
         var now = ctx.CurrentTime;
-        int enemiesAtCast = Math.Max(1, ctx.ActiveEnemies.Count);
-        double falloff = enemiesAtCast > TargetThreshold ? Math.Sqrt(TargetThreshold / enemiesAtCast) : 1.0;
-        double damage = BaseDamage(ctx, null) * CastDamageMultiplier * falloff;
-        double critChance = Owner.CritChance(now) + CritChanceBonus + (CurrentCast?.CritChance ?? 0.0);
-        double critMultiplier = CritMultiplierAt(now);
-        for (int i = 0; i < spikes; i++)
+        var enemiesAtCast = Math.Max(1, ctx.ActiveEnemies.Count);
+        var falloff = enemiesAtCast > TargetThreshold ? Math.Sqrt(TargetThreshold / enemiesAtCast) : 1.0;
+        var damage = BaseDamage(ctx, null) * CastDamageMultiplier * falloff;
+        var critChance = Owner.CritChance(now) + CritChanceBonus + (CurrentCast?.CritChance ?? 0.0);
+        var critMultiplier = CritMultiplierAt(now);
+        for (var i = 0; i < spikes; i++)
         {
-            bool first = i == 0;
+            var first = i == 0;
             ctx.Schedule(SimTime.FromSeconds(FirstWaveDelaySeconds + i * WaveIntervalSeconds), c =>
             {
-                double impactCrit = 0.0;
+                var impactCrit = 0.0;
                 if (first) foreach (var bonus in ImpactCritChanceBonuses) impactCrit += bonus(c);
                 Impact(c, target, damage, critChance + impactCrit, critMultiplier, fixedFalloff: 1.0);
                 if (first) RaiseStruck(c, target);

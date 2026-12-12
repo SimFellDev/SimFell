@@ -41,8 +41,8 @@ public partial class HammerStorm : TariqAbility
     {
         if (_spins > 0) return;
         Spin(ctx, target);
-        int channel = _channel;
-        for (int k = 1; k < MaxSpins; k++)
+        var channel = _channel;
+        for (var k = 1; k < MaxSpins; k++)
         {
             ctx.ScheduleAt(_castTime + SimTime.FromSeconds(k * _spinPeriod), c =>
             {
@@ -58,8 +58,8 @@ public partial class HammerStorm : TariqAbility
 
     private void Spin(SimulationContext ctx, EnemyTarget target)
     {
-        double ramp = Math.Pow(SpinRamp, _spins++);
-        double multiplier = _castMultiplier * ramp;
+        var ramp = Math.Pow(SpinRamp, _spins++);
+        var multiplier = _castMultiplier * ramp;
         var area = WildSwing.AreaAround(ctx, target);
         DealToEach(ctx, ctx.Outcomes.SelectTargets(DamageLogId, area, ctx), Constants.TargetThresholdForDamageScale, multiplier, extraCritChance: _castCritChance);
         var hero = Tariq;

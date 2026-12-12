@@ -19,7 +19,7 @@ public class UnyieldingBloomLogTests(ITestOutputHelper output)
         int compared = 0, within = 0, withinWithoutExpertise = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals("Sylvie", StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -30,20 +30,20 @@ public class UnyieldingBloomLogTests(ITestOutputHelper output)
                     pulses.Add((ctx.CurrentTime.TotalSeconds, hero.Expertise(ctx.CurrentTime), hero.PrimaryAttribute(ctx.CurrentTime), hero.OutgoingAbsorptionMultiplier(ctx.CurrentTime)));
                 new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 var events = script.Observations.Absorbs.Where(a => a.AbilityId == AbsorbLogId && a.Source == playerId).ToList();
-                for (int i = 0; i < events.Count; i++)
+                for (var i = 0; i < events.Count; i++)
                 {
                     var e = events[i];
                     if (e.Type != "applybuff" || e.Absorb is not > 0) continue;
                     var previous = events.Take(i).LastOrDefault(p => p.Target == e.Target);
                     if (previous != null && (previous.Type != "removebuff" || previous.Time > e.Time - 0.0015)) continue;
-                    double overheal = script.Observations.Heals
+                    var overheal = script.Observations.Heals
                         .Where(h => h.Source == playerId && h.Target == e.Target && h.AbilityId == HeartBloom.AbilityId && Math.Abs(h.Time - e.Time) <= 0.0015)
                         .Sum(h => h.Overheal);
                     var pulse = pulses.Where(p => Math.Abs(p.Time - e.Time) <= 0.05).OrderBy(p => Math.Abs(p.Time - e.Time)).FirstOrDefault();
                     if (overheal <= 0 || pulse.Time == 0) continue;
-                    double scale = 1.0 + pulse.Expertise;
+                    var scale = 1.0 + pulse.Expertise;
                     if (e.Absorb.Value >= 0.99 * UnyieldingBloom.Constants.MaxAbsorbMainStatFraction * pulse.Intellect * scale * scale) continue;
-                    double expected = UnyieldingBloom.Constants.OverhealScaler * overheal * scale * pulse.Outgoing;
+                    var expected = UnyieldingBloom.Constants.OverhealScaler * overheal * scale * pulse.Outgoing;
                     compared++;
                     if (Math.Abs(e.Absorb.Value / expected - 1) <= 0.01) within++;
                     if (Math.Abs(e.Absorb.Value / (expected / scale) - 1) <= 0.01) withinWithoutExpertise++;

@@ -15,7 +15,7 @@ public static class EngineApp
         });
         configure?.Invoke(builder);
 
-        string key = builder.Configuration["EngineKey"]
+        var key = builder.Configuration["EngineKey"]
             ?? throw new InvalidOperationException("Set EngineKey: the key FellowshipSim.Service sends with each request.");
 
         builder.AddServiceDefaults();

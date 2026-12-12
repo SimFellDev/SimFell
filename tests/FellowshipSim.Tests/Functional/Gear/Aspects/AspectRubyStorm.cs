@@ -102,6 +102,6 @@ public class AspectRubyStorm
 
         using var check = new Checks(f);
         check.Equal(3, storms.Count);
-        foreach (double storm in storms) check.Ratio(0.07 * f.Hero.ClassDamageTuning, storm / f.Health());
+        foreach (var storm in storms) check.Ratio(0.07 * f.Hero.ClassDamageTuning, storm / f.Health());
     }
 }

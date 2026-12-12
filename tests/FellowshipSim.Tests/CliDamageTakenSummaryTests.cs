@@ -12,7 +12,7 @@ public class CliDamageTakenSummaryTests
     private static IReadOnlyList<string> TakenLines(SimResult result)
     {
         var lines = Cli.TextSummary.Format(result).Split('\n').Select(l => l.TrimEnd()).ToList();
-        int at = lines.IndexOf("DTPS by enemy ability");
+        var at = lines.IndexOf("DTPS by enemy ability");
         return [.. lines.Skip(at + 1).TakeWhile(l => l.Length > 0).Select(l => string.Join(' ', l.Split(' ', StringSplitOptions.RemoveEmptyEntries)))];
     }
 

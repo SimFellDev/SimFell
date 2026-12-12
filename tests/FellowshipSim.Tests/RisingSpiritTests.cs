@@ -9,7 +9,7 @@ public class RisingSpiritTests
     {
         var auras = new AuraContainer();
         Aura? aura = null;
-        foreach (double s in seconds) aura = auras.Apply(Hero.RisingSpirit, SimTime.FromSeconds(s));
+        foreach (var s in seconds) aura = auras.Apply(Hero.RisingSpirit, SimTime.FromSeconds(s));
         return aura!;
     }
 
@@ -36,12 +36,12 @@ public class RisingSpiritTests
     {
         var auras = new AuraContainer();
         var aura = auras.Apply(Hero.RisingSpirit, SimTime.Zero);
-        double lag = AuraContainer.ExpiryLagSeconds;
+        var lag = AuraContainer.ExpiryLagSeconds;
         Assert.Equal(Hero.RisingSpiritSeconds + lag, aura.ExpiresAt.TotalSeconds, 2);
-        for (int i = 1; i <= 9; i++)
+        for (var i = 1; i <= 9; i++)
         {
             aura = auras.Apply(Hero.RisingSpirit, SimTime.FromSeconds(i));
-            double total = Math.Min(Hero.RisingSpiritSeconds + i * Hero.RisingSpiritReapplySeconds, Hero.RisingSpiritDurationLimitSeconds);
+            var total = Math.Min(Hero.RisingSpiritSeconds + i * Hero.RisingSpiritReapplySeconds, Hero.RisingSpiritDurationLimitSeconds);
             Assert.Equal(total + lag, aura.ExpiresAt.TotalSeconds, 2);
         }
         Assert.Equal(Hero.RisingSpiritMaxStacks, aura.Stacks);

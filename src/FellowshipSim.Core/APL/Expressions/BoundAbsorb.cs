@@ -11,7 +11,7 @@ internal sealed class BoundAbsorb(bool member) : BoundNumeric
         var now = ctx.CurrentTime;
         var absorbs = Of(ctx).Absorbs;
         var first = SimTime.Infinite;
-        for (int i = 0; i < absorbs.Count; i++)
+        for (var i = 0; i < absorbs.Count; i++)
         {
             if (absorbs[i].IsActive(now) && absorbs[i].EndTime < first) first = absorbs[i].EndTime;
         }

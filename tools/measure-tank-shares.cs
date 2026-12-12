@@ -5,8 +5,8 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine.Replay;
 
-string root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
-string folder = args.Length > 0 ? args[0] : Path.Combine(root, "data", "fights");
+var root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
+var folder = args.Length > 0 ? args[0] : Path.Combine(root, "data", "fights");
 var files = Directory.GetFiles(folder, "*_fight*.raw.json").Where(f => !Path.GetFileName(f).Contains("_p")).Order().ToList();
 
 var classes = new Dictionary<int, DamageTakenClass>();
@@ -29,7 +29,7 @@ var unmapped = new Dictionary<string, (int Hits, double Unmitigated)>();
 var revivals = new List<(string Fight, double Seconds)>();
 var wipesWithoutResurrect = new List<string>();
 int avoidedImputed = 0, avoidedNoLanded = 0;
-foreach (string file in files)
+foreach (var file in files)
 {
     var bytes = File.ReadAllBytes(file);
     var party = FightParty.Read(bytes);
@@ -41,12 +41,12 @@ foreach (string file in files)
     var names = new Dictionary<int, string>();
     foreach (var a in rootElement.GetProperty("master_data").GetProperty("abilities").EnumerateArray())
     {
-        int id = (int)a.GetProperty("gameID").GetDouble();
-        types[id] = a.TryGetProperty("type", out var t) && int.TryParse(t.ToString(), out int type) ? type : 0;
+        var id = (int)a.GetProperty("gameID").GetDouble();
+        types[id] = a.TryGetProperty("type", out var t) && int.TryParse(t.ToString(), out var type) ? type : 0;
         names[id] = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
     }
     var events = rootElement.GetProperty("events");
-    string label = Path.GetFileName(file).Replace(".raw.json", "");
+    var label = Path.GetFileName(file).Replace(".raw.json", "");
 
     var avoided = new HashSet<int>();
     foreach (var e in events.EnumerateArray())
@@ -65,12 +65,12 @@ foreach (string file in files)
     var alive = party.Members.ToDictionary(m => m.ActorId, _ => true);
     double? wipedAt = null, revivedFrom = null;
     var resurrects = new List<string>();
-    double start = fight.GetProperty("startTime").GetDouble();
+    var start = fight.GetProperty("startTime").GetDouble();
     foreach (var e in events.EnumerateArray())
     {
-        string type = Str(e, "type");
+        var type = Str(e, "type");
         int source = Int(e, "sourceID"), target = Int(e, "targetID"), ability = Int(e, "abilityGameID");
-        double ts = Num(e, "timestamp");
+        var ts = Num(e, "timestamp");
         if (type == "death" && alive.ContainsKey(target))
         {
             alive[target] = false;
@@ -88,7 +88,7 @@ foreach (string file in files)
             if (revivedFrom is { } from)
                 resurrects.Add($"{(ts - from) / 1000:F3} s resurrect of {party.Members.First(m => m.ActorId == target).Hero} (source {source}, ability {ability})");
         }
-        else if (alive.TryGetValue(source, out bool living) && !living && type != "death"
+        else if (alive.TryGetValue(source, out var living) && !living && type != "death"
             && e.TryGetProperty("sourceResources", out var res) && res.TryGetProperty("hitPoints", out var hp) && hp.GetDouble() > 0)
         {
             if (wipedAt is { } at)
@@ -118,13 +118,13 @@ foreach (string file in files)
                 tally.Avoided[ability] = (a.Count + 1, c);
                 continue;
             }
-            double unmitigated = e.TryGetProperty("unmitigatedAmount", out var u) ? u.GetDouble() : amount + Num(e, "mitigated") + absorbed;
+            var unmitigated = e.TryGetProperty("unmitigatedAmount", out var u) ? u.GetDouble() : amount + Num(e, "mitigated") + absorbed;
             tally.Add(c, amount, unmitigated, 0, Math.Min(absorbed, amount));
             var l = tally.Landed.GetValueOrDefault(ability);
             tally.Landed[ability] = (l.Count + 1, l.Unmitigated + unmitigated);
             if (!classes.ContainsKey(ability))
             {
-                string key = $"{ability} {names.GetValueOrDefault(ability)} ({c})";
+                var key = $"{ability} {names.GetValueOrDefault(ability)} ({c})";
                 var r = unmapped.GetValueOrDefault(key);
                 unmapped[key] = (r.Hits + 1, r.Unmitigated + unmitigated);
             }
@@ -146,7 +146,7 @@ foreach (string file in files)
             }
             else avoidedNoLanded += count;
         }
-        string hero = tanks[id].Hero;
+        var hero = tanks[id].Hero;
         if (!byHero.TryGetValue(hero, out var all)) byHero[hero] = all = new Tally();
         all.Merge(t);
         all.Fights.Add(label);
@@ -201,7 +201,7 @@ sealed class Tally
 
     public void Merge(Tally t)
     {
-        for (int i = 0; i < 3; i++)
+        for (var i = 0; i < 3; i++)
         {
             Amount[i] += t.Amount[i]; Unmitigated[i] += t.Unmitigated[i]; OtherAbsorbs[i] += t.OtherAbsorbs[i]; Restores[i] += t.Restores[i];
         }
@@ -210,21 +210,21 @@ sealed class Tally
 
     public double[] Shares()
     {
-        double gross = Enumerable.Range(0, 3).Sum(i => Amount[i] + OtherAbsorbs[i]);
-        double back = OwnHeals + Restores.Sum();
+        var gross = Enumerable.Range(0, 3).Sum(i => Amount[i] + OtherAbsorbs[i]);
+        var back = OwnHeals + Restores.Sum();
         return [.. Enumerable.Range(0, 3).Select(i =>
         {
-            double g = Amount[i] + OtherAbsorbs[i];
+            var g = Amount[i] + OtherAbsorbs[i];
             return Unmitigated[i] > 0 ? Math.Max(0, (g - (gross > 0 ? back * g / gross : 0)) / Unmitigated[i]) : 0;
         })];
     }
 
     public double[] SharesWithRestoresByClass()
     {
-        double gross = Enumerable.Range(0, 3).Sum(i => Amount[i] + OtherAbsorbs[i]);
+        var gross = Enumerable.Range(0, 3).Sum(i => Amount[i] + OtherAbsorbs[i]);
         return [.. Enumerable.Range(0, 3).Select(i =>
         {
-            double g = Amount[i] + OtherAbsorbs[i];
+            var g = Amount[i] + OtherAbsorbs[i];
             return Unmitigated[i] > 0 ? Math.Max(0, (g - Restores[i] - (gross > 0 ? OwnHeals * g / gross : 0)) / Unmitigated[i]) : 0;
         })];
     }

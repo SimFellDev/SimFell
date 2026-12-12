@@ -29,11 +29,11 @@ public static partial class ListEdits
     public static CompletionList? Open(AplVocabulary v, string text, int at, bool always)
     {
         at = Math.Min(at, text.Length);
-        int lineStart = at == 0 ? 0 : text.LastIndexOf('\n', at - 1) + 1;
-        string before = text[lineStart..at];
+        var lineStart = at == 0 ? 0 : text.LastIndexOf('\n', at - 1) + 1;
+        var before = text[lineStart..at];
         if (before.TrimStart().StartsWith('#')) return null;
 
-        int lineEnd = text.IndexOf('\n', at) is var end and >= 0 ? end : text.Length;
+        var lineEnd = text.IndexOf('\n', at) is var end and >= 0 ? end : text.Length;
         var items = Items(v, () => text[..lineStart] + text[lineEnd..], before, always);
         if (items == null || items.Count == 0) return null;
         var (from, to) = CodeEdits.PartAt(text, at);
@@ -42,7 +42,7 @@ public static partial class ListEdits
 
     private static IReadOnlyList<Completion>? Items(AplVocabulary v, Func<string> otherLines, string before, bool always)
     {
-        int comma = LastTopLevelComma(before);
+        var comma = LastTopLevelComma(before);
         if (comma < 0)
         {
             if (ActionName().Match(before) is { Success: true } action)
@@ -50,23 +50,23 @@ public static partial class ListEdits
                 return Filter(Actions(v), action.Groups[1].Value, always);
             }
             if (!Prefix().IsMatch(before)) return null;
-            string prefix = before.Trim();
-            int dot = prefix.IndexOf('.');
+            var prefix = before.Trim();
+            var dot = prefix.IndexOf('.');
             return dot < 0
                 ? Filter([Item(AplActionLine.ListPrefix, AplTokenKind.List), .. Actions(v)], prefix, always)
                 : prefix[..dot] == AplActionLine.ListPrefix ? Filter(Lists(otherLines()), prefix[(dot + 1)..], always) : null;
         }
 
-        string actionName = ActionOf().Match(before) is { Success: true } named ? named.Groups[1].Value : "";
-        string segment = before[(comma + 1)..];
+        var actionName = ActionOf().Match(before) is { Success: true } named ? named.Groups[1].Value : "";
+        var segment = before[(comma + 1)..];
         if (Key().Match(segment) is { Success: true } key)
         {
             return Filter(Keys(v, actionName), key.Groups[1].Value, always);
         }
         if (Argument().Match(segment) is not { Success: true } argument) return null;
 
-        string value = argument.Groups[2].Value;
-        string partial = CodeEdits.PartBefore().Match(value).Value;
+        var value = argument.Groups[2].Value;
+        var partial = CodeEdits.PartBefore().Match(value).Value;
         switch (argument.Groups[1].Value.ToLowerInvariant())
         {
             case AplActionLine.ListNameKey when v.ListActions.Contains(actionName):
@@ -80,7 +80,7 @@ public static partial class ListEdits
                 return Filter(v.TargetSelections.Select(s => Item(s.Prefix, AplTokenKind.Keyword, s.Label))
                     .Concat(Completions.For(v, value.Trim(), Variables(otherLines()))).ToList(), partial, always);
             case AplActionLine.ConditionKey or AplActionLine.TargetIfKey or AplVariable.ValueKey:
-                string path = CodeEdits.PathBefore().Match(value).Value;
+                var path = CodeEdits.PathBefore().Match(value).Value;
                 if ((path.Length > 0 && char.IsAsciiDigit(path[0])) || (path.Length == 0 && !always)) return null;
                 return Completions.For(v, path, Variables(otherLines()));
             default:
@@ -91,7 +91,7 @@ public static partial class ListEdits
     private static int LastTopLevelComma(string line)
     {
         int depth = 0, comma = -1;
-        for (int i = 0; i < line.Length; i++)
+        for (var i = 0; i < line.Length; i++)
         {
             switch (line[i])
             {

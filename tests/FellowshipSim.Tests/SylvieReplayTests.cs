@@ -14,12 +14,12 @@ public class SylvieReplayTests(ITestOutputHelper output)
     public async Task Sylvie_Fights_Replay()
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        string? only = Environment.GetEnvironmentVariable("SYLVIE_FIGHT");
-        int? healId = int.TryParse(Environment.GetEnvironmentVariable("SYLVIE_HEAL_ID"), out int h) ? h : null;
+        var only = Environment.GetEnvironmentVariable("SYLVIE_FIGHT");
+        int? healId = int.TryParse(Environment.GetEnvironmentVariable("SYLVIE_HEAL_ID"), out var h) ? h : null;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             if (only != null && only != reportCode && only != $"{reportCode}_{fightId}") continue;
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero == "Sylvie"))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -63,8 +63,8 @@ public class SylvieReplayTests(ITestOutputHelper output)
                 }
                 if (healId != null)
                 {
-                    int shown = 0;
-                    for (int i = 0; i < result.Heals.Count && i < states.Count && shown < 400; i++)
+                    var shown = 0;
+                    for (var i = 0; i < result.Heals.Count && i < states.Count && shown < 400; i++)
                     {
                         var p = result.Heals[i];
                         if (p.Id != healId || p.Time > 75) continue;

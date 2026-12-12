@@ -123,7 +123,7 @@ public class AeonaDot : AeonaAbility
     {
         SameFight(ctx);
         if (!_active.ContainsKey(target)) return 0;
-        int count = 1;
+        var count = 1;
         foreach (var earlier in _earlier)
         {
             if (earlier.Target == target) count++;
@@ -136,8 +136,8 @@ public class AeonaDot : AeonaAbility
     {
         SameFight(ctx);
         var now = ctx.CurrentTime;
-        double duration = durationSeconds ?? DurationSeconds;
-        int stacks = 1;
+        var duration = durationSeconds ?? DurationSeconds;
+        var stacks = 1;
         Instance? replaced = null;
         if (_active.TryGetValue(target, out var dot))
         {
@@ -154,7 +154,7 @@ public class AeonaDot : AeonaAbility
             else
             {
                 stacks = Math.Min(dot.Stacks + 1, MaxStacks);
-                double refreshed = duration + Math.Min(Math.Max(0.0, (dot.End - now).TotalSeconds), CarryOverShare * duration);
+                var refreshed = duration + Math.Min(Math.Max(0.0, (dot.End - now).TotalSeconds), CarryOverShare * duration);
                 if (dot.Effect is { } running && running.Refresh(ctx, refreshed))
                 {
                     dot.End = now + SimTime.FromSeconds(refreshed);
@@ -191,7 +191,7 @@ public class AeonaDot : AeonaAbility
             (c, fraction) =>
             {
                 if (fresh.Target.IsSleeping) return;
-                double share = fraction * fresh.Multiplier * fresh.Stacks;
+                var share = fraction * fresh.Multiplier * fresh.Stacks;
                 if (!_snapshotsSource)
                 {
                     DealReported(c, fresh.Target, share);
@@ -213,7 +213,7 @@ public class AeonaDot : AeonaAbility
         if (_active.GetValueOrDefault(target) == ended)
         {
             _active.Remove(target);
-            int earlier = _earlier.FindLastIndex(i => i.Target == target);
+            var earlier = _earlier.FindLastIndex(i => i.Target == target);
             if (earlier >= 0)
             {
                 _active[target] = _earlier[earlier];
@@ -228,7 +228,7 @@ public class AeonaDot : AeonaAbility
     private void Capture(SimulationContext ctx, Instance instance)
     {
         var now = ctx.CurrentTime;
-        double hitCrit = 0.0;
+        var hitCrit = 0.0;
         foreach (var bonus in HitCritChanceBonuses) hitCrit += bonus(ctx);
         instance.Intellect = ScalingStat(now);
         instance.DamageScale = DamageScaleFor(ctx);
@@ -249,7 +249,7 @@ public class AeonaDot : AeonaAbility
     {
         if (!_snapshotsSource || _ticking is not { } instance) return base.BaseDamage(ctx, target, damageMultiplier);
         var now = ctx.CurrentTime;
-        double expertiseAmp = ScalesWithExpertise ? 1.0 + instance.Expertise : 1.0;
+        var expertiseAmp = ScalesWithExpertise ? 1.0 + instance.Expertise : 1.0;
         return BaseCoefficient * instance.Intellect * expertiseAmp * instance.DamageScale
                * Owner.DamageMultiplierAgainst(target, now) * Owner.AbilityDamageMultiplier(this, now) * DamageMultiplier
                * damageMultiplier;
@@ -271,7 +271,7 @@ public class AeonaDot : AeonaAbility
 
     public void Remove(SimulationContext ctx, EnemyTarget target)
     {
-        for (int i = _earlier.Count - 1; i >= 0; i--)
+        for (var i = _earlier.Count - 1; i >= 0; i--)
         {
             if (i < _earlier.Count && _earlier[i].Target == target) _earlier[i].Effect?.Stop(ctx);
         }

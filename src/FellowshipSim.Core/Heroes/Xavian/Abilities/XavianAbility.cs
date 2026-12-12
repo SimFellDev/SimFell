@@ -11,7 +11,7 @@ public abstract class XavianAbility : Ability
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
     {
-        double mana = Xavian.ManaHeld;
+        var mana = Xavian.ManaHeld;
         if (mana < ManaCost)
         {
             reason = explain ? $"{Name} needs {ManaCost:0.#} Mana (have {mana:0.#})" : null;
@@ -28,8 +28,8 @@ public abstract class XavianAbility : Ability
     protected void DealToEach(SimulationContext ctx, IReadOnlyList<EnemyTarget> struck, double threshold, double damageMultiplier = 1.0,
         int? overrideId = null, double extraCritChance = 0.0)
     {
-        double falloff = Falloff(struck.Count, threshold);
-        for (int i = 0; i < struck.Count; i++)
+        var falloff = Falloff(struck.Count, threshold);
+        for (var i = 0; i < struck.Count; i++)
         {
             DealDamage(ctx, struck[i], damageMultiplier * falloff, overrideId: overrideId, extraCritChance: extraCritChance);
         }

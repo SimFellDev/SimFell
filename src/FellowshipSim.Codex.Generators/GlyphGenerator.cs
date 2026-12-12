@@ -73,7 +73,7 @@ public sealed class GlyphGenerator : IIncrementalGenerator
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(node, ct) is not INamedTypeSymbol type) return null;
-        bool glyph = false;
+        var glyph = false;
         var members = new HashSet<string>(StringComparer.Ordinal) { type.Name };
         for (var t = type; t != null; t = t.BaseType)
         {
@@ -103,7 +103,7 @@ public sealed class GlyphGenerator : IIncrementalGenerator
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
-                string text = line.ToString();
+                var text = line.ToString();
                 if (!text.Contains("\"$type\":\"glyph\"")) continue;
                 GlyphDocument? document;
                 try
@@ -114,7 +114,7 @@ public sealed class GlyphGenerator : IIncrementalGenerator
                 {
                     continue;
                 }
-                string name = (document?.Name ?? "").Trim();
+                var name = (document?.Name ?? "").Trim();
                 if (document == null || name.Length == 0) continue;
                 records.Add(new Record(document.Id, name, PascalCase(name), new([.. FieldsOf(document)]), new([.. TuningsOf(document)])));
             }
@@ -150,7 +150,7 @@ public sealed class GlyphGenerator : IIncrementalGenerator
         if (ranks.Count == 0 || ranks.Any(r => r.ValueKind != JsonValueKind.Number)) return null;
         var numbers = ranks.Select(r => r.GetDouble()).ToList();
         if (numbers.Distinct().Count() > 1) return ("double[]", string.Join(", ", numbers.Select(Number)), true);
-        bool whole = ranks.All(r => r.TryGetInt32(out _) && r.GetRawText().IndexOfAny(['.', 'e', 'E']) < 0);
+        var whole = ranks.All(r => r.TryGetInt32(out _) && r.GetRawText().IndexOfAny(['.', 'e', 'E']) < 0);
         return whole ? ("int", ((int)numbers[0]).ToString(CultureInfo.InvariantCulture), false) : ("double", Number(numbers[0]), false);
     }
 
@@ -159,8 +159,8 @@ public sealed class GlyphGenerator : IIncrementalGenerator
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
-                string raw = element.GetRawText();
-                if (element.TryGetInt32(out int whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
+                var raw = element.GetRawText();
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
                 return ("double", Number(element.GetDouble()));
             case JsonValueKind.True:
             case JsonValueKind.False:
@@ -210,7 +210,7 @@ public sealed class GlyphGenerator : IIncrementalGenerator
                 .Append("#nullable enable\n")
                 .Append("namespace ").Append(d.Namespace).Append(";\n\n")
                 .Append("partial class ").Append(d.Name).Append("\n{\n");
-            bool first = true;
+            var first = true;
             var written = new HashSet<string>(StringComparer.Ordinal);
             foreach (var member in all)
             {
@@ -256,8 +256,8 @@ public sealed class GlyphGenerator : IIncrementalGenerator
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
-        bool start = true;
-        foreach (char c in name)
+        var start = true;
+        foreach (var c in name)
         {
             if (char.IsLetterOrDigit(c))
             {

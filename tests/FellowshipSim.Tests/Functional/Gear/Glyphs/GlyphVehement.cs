@@ -40,9 +40,9 @@ public class GlyphVehement
         var f = StepFights.Of(hero, enemies: Enemies, glyphs: [new(TheVehement.GlyphId, rank)]);
 
         var erupted = new List<bool>();
-        for (int cast = 1; cast <= 2 * castsPerEruption; cast++)
+        for (var cast = 1; cast <= 2 * castsPerEruption; cast++)
         {
-            int before = f.Damage(Eruption).Count;
+            var before = f.Damage(Eruption).Count;
             f.FillResources();
             f.Hero.CooldownOf(f.Ability(basic)).ResetAll();
             if (basic.StartsWith("Stealth "))
@@ -79,9 +79,9 @@ public class GlyphVehement
         var f = StepFights.Of("Mara", enemies: enemies, glyphs: [new(TheVehement.GlyphId, 4)]).WithoutDamageSpread();
 
         var eruptionsPerCast = new List<int>();
-        for (int cast = 0; cast < 3; cast++)
+        for (var cast = 0; cast < 3; cast++)
         {
-            int before = f.Damage(Eruption).Count;
+            var before = f.Damage(Eruption).Count;
             f.FillResources();
             f.Cast("Skittering Blades", crit: false);
             f.Wait(1);
@@ -103,7 +103,7 @@ public class GlyphVehement
     {
         var f = StepFights.Of("Rime", crit: crit, glyphs: [new(TheVehement.GlyphId, 4)]).WithoutDamageSpread();
 
-        for (int cast = 0; cast < 3; cast++) f.Cast("Frost Bolt", crit: false);
+        for (var cast = 0; cast < 3; cast++) f.Cast("Frost Bolt", crit: false);
         f.Wait(1);
 
         var eruption = f.Damage(Eruption).Single();
@@ -120,15 +120,15 @@ public class GlyphVehement
     {
         var f = StepFights.Of("Rime", enemies: enemies, glyphs: [new(TheVehement.GlyphId, 4)]).WithoutDamageSpread();
 
-        for (int cast = 0; cast < 3; cast++) f.Cast("Frost Bolt");
+        for (var cast = 0; cast < 3; cast++) f.Cast("Frost Bolt");
         f.Wait(1);
 
         var eruptions = f.FirstHitOnEachEnemy(Eruption);
-        double thirdBolt = f.Damage("Frost Bolt")[2].Value;
+        var thirdBolt = f.Damage("Frost Bolt")[2].Value;
 
         using var check = new Checks(f);
         check.Equal(enemies, eruptions.Count);
-        foreach (double eruption in eruptions) check.Ratio(Math.Min(1, Math.Sqrt(5.0 / enemies)), eruption / thirdBolt);
+        foreach (var eruption in eruptions) check.Ratio(Math.Min(1, Math.Sqrt(5.0 / enemies)), eruption / thirdBolt);
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public class GlyphVehement
     {
         var f = StepFights.Of("Rime", glyphs: [new(TheVehement.GlyphId, 4)]);
 
-        foreach (string ability in new[] { "Frost Bolt", "Ice Comet", "Frost Bolt", "Ice Comet", "Frost Bolt" })
+        foreach (var ability in new[] { "Frost Bolt", "Ice Comet", "Frost Bolt", "Ice Comet", "Frost Bolt" })
         {
             f.FillResources();
             f.Cast(ability);

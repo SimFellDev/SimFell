@@ -31,7 +31,7 @@ public partial class TwinSoulsBulwark : MeikoAbility
         owner.Auras.OnRemoved += (aura, time) =>
         {
             if (aura.Def.LogId != Buff.LogId || Owner.FollowsLog || _bound is not { } ctx) return;
-            double left = _siblingHealth;
+            var left = _siblingHealth;
             _siblingHealth = 0;
             SiblingEnded?.Invoke(ctx, time, left);
         };
@@ -44,7 +44,7 @@ public partial class TwinSoulsBulwark : MeikoAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        double seconds = Constants.GMMCMeikoTauntTotemDurationC * SiblingScale;
+        var seconds = Constants.GMMCMeikoTauntTotemDurationC * SiblingScale;
         Owner.Auras.Apply(SiblingScale == 1.0 ? Buff : Buff with { Duration = SimTime.FromSeconds(seconds) }, ctx.CurrentTime);
         if (Owner.FollowsLog) return;
         if (!ReferenceEquals(_bound, ctx))
@@ -65,7 +65,7 @@ public partial class TwinSoulsBulwark : MeikoAbility
         _tookHit = false;
         if (!ReferenceEquals(ctx, _bound) || !SiblingActive(now)) return;
         _tookHit = true;
-        double taken = Math.Min(_siblingHealth, hit.Amount * Constants.IncomingDamageMultiplier);
+        var taken = Math.Min(_siblingHealth, hit.Amount * Constants.IncomingDamageMultiplier);
         _siblingHealth -= taken;
         SiblingHit?.Invoke(ctx, taken);
         if (_siblingHealth > 0) return;

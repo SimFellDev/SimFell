@@ -5,7 +5,7 @@ public static class IncomingRolls
     public static IncomingHitOutcome Outcome(SimulationRng rng, in IncomingHitChances chances)
     {
         if (chances.Miss <= 0 && chances.Dodge <= 0 && chances.Parry <= 0 && chances.Block <= 0 && chances.Crit <= 0) return IncomingHitOutcome.Hit;
-        double roll = rng.NextDouble();
+        var roll = rng.NextDouble();
         if ((roll -= Math.Max(chances.Miss, 0)) < 0) return IncomingHitOutcome.Miss;
         if ((roll -= Math.Max(chances.Dodge, 0)) < 0) return IncomingHitOutcome.Dodge;
         if ((roll -= Math.Max(chances.Parry, 0)) < 0) return IncomingHitOutcome.Parry;
@@ -22,7 +22,7 @@ public static class IncomingRolls
     public static double LogNormal(SimulationRng rng, double sigma)
     {
         if (sigma <= 0) return 1.0;
-        double z = Math.Sqrt(-2.0 * Math.Log(1.0 - rng.NextDouble())) * Math.Cos(2.0 * Math.PI * rng.NextDouble());
+        var z = Math.Sqrt(-2.0 * Math.Log(1.0 - rng.NextDouble())) * Math.Cos(2.0 * Math.PI * rng.NextDouble());
         return Math.Exp(sigma * z - sigma * sigma / 2);
     }
 }

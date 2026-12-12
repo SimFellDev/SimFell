@@ -10,7 +10,7 @@ public class AspectSapphireAurastone
     {
         f.FillResources();
         f.Cast(ultimate);
-        double start = f.CompletedAt(ultimate);
+        var start = f.CompletedAt(ultimate);
         while (f.Seconds() < start + seconds)
         {
             f.FillResources();
@@ -36,7 +36,7 @@ public class AspectSapphireAurastone
         f.FillResources();
 
         f.Cast(ultimate);
-        double start = f.CompletedAt(ultimate);
+        var start = f.CompletedAt(ultimate);
         f.FillResources();
         f.Cast(ability);
         f.WaitUntil(start + 6.5);
@@ -45,7 +45,7 @@ public class AspectSapphireAurastone
         f.WaitUntil(start + 9.5);
 
         var pulses = f.Damage(Pulse);
-        double dealtBetween = f.DamageBetween(pulses[0].Time, pulses[1].Time, except: Pulse).Sum(hit => hit.Value);
+        var dealtBetween = f.DamageBetween(pulses[0].Time, pulses[1].Time, except: Pulse).Sum(hit => hit.Value);
 
         using var check = new Checks(f);
         check.False(f.AllDamage().Any(hit => hit.Name != Pulse && (hit.Time == pulses[0].Time || hit.Time == pulses[1].Time)),
@@ -59,14 +59,14 @@ public class AspectSapphireAurastone
     {
         var f = StepFights.Of("Rime", augmentations: [new(SapphireAurastone.AspectId, 4)]);
 
-        double start = UltimateThenHits(f, "Wrath of Winter", "Frost Bolt", seconds: 19.5);
+        var start = UltimateThenHits(f, "Wrath of Winter", "Frost Bolt", seconds: 19.5);
         f.WaitUntil(start + 25);
 
         var pulses = f.Damage(Pulse);
 
         using var check = new Checks(f);
         check.Equal(5, pulses.Count);
-        for (int i = 0; i < pulses.Count; i++) check.Equal(start + 6 + 3 * i, pulses[i].Time.TotalSeconds, 0.05, what: $"pulse {i + 1}");
+        for (var i = 0; i < pulses.Count; i++) check.Equal(start + 6 + 3 * i, pulses[i].Time.TotalSeconds, 0.05, what: $"pulse {i + 1}");
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class AspectSapphireAurastone
 
         using var check = new Checks(f);
         check.Equal(3, pulses.Count);
-        foreach (double pulse in pulses) check.Ratio(1.0, pulse / pulses[0]);
+        foreach (var pulse in pulses) check.Ratio(1.0, pulse / pulses[0]);
     }
 
     [Fact]

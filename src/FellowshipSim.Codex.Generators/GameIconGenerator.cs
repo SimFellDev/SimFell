@@ -74,7 +74,7 @@ public sealed class GameIconGenerator : IIncrementalGenerator
         foreach (var line in entities.Lines)
         {
             ct.ThrowIfCancellationRequested();
-            string text = line.ToString();
+            var text = line.ToString();
             if (!Markers.Any(text.Contains)) continue;
             EntityDocument? document;
             try
@@ -98,7 +98,7 @@ public sealed class GameIconGenerator : IIncrementalGenerator
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var gem in WithIcon(EntityType.Gem))
         {
-            string colour = gem.Name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
+            var colour = gem.Name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
             if (colour.Length > 0 && seen.Add(colour)) colours.Add(new TableEntry(GameTables.Literal(colour), Url(gem.Icon)));
         }
 

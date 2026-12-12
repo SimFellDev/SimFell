@@ -36,15 +36,15 @@ public class SwingToleranceTests
     [InlineData(0.040, 1)]
     public void A_Swing_A_Server_Frame_Early_Is_Not_Forced(double early, int forced)
     {
-        double swing = 2.5 / (1.0 + Haste("Helena"));
+        var swing = 2.5 / (1.0 + Haste("Helena"));
         Assert.Equal(forced, Replay("Helena", 978, "Attack", 1.0, 1.0 + swing - early).ForcedCasts.Count);
     }
 
     [Fact]
     public void An_Early_Swing_Starts_The_Next_Swings_Time()
     {
-        double swing = 2.5 / (1.0 + Haste("Helena"));
-        double second = 1.0 + swing - 0.030;
+        var swing = 2.5 / (1.0 + Haste("Helena"));
+        var second = 1.0 + swing - 0.030;
 
         Assert.Empty(Replay("Helena", 978, "Attack", 1.0, second, second + swing - 0.030).ForcedCasts);
         Assert.Single(Replay("Helena", 978, "Attack", 1.0, second, second + swing - 0.100).ForcedCasts);

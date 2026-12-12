@@ -11,16 +11,16 @@ public partial class ArachnidAssault : Finisher
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target, int points)
     {
-        double multiplier = ComboPointMultiplier(points);
+        var multiplier = ComboPointMultiplier(points);
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, EnemiesAround(ctx, target), ctx).ToArray();
-        double falloff = struck.Length > Constants.NumTargetsDamageFalloffThreshold
+        var falloff = struck.Length > Constants.NumTargetsDamageFalloffThreshold
             ? Math.Sqrt((double)Constants.NumTargetsDamageFalloffThreshold / struck.Length)
             : 1.0;
         var clones = Mara.Matriarch.KeepCast(this, ctx, multiplier * falloff * CastDamageMultiplier, CurrentCast?.CritChance ?? 0.0);
         foreach (var enemy in struck) DealDamage(ctx, enemy, damageMultiplier: multiplier * falloff);
         Mara.Matriarch.Imitate(ctx, struck.Length, (c, _) =>
         {
-            for (int i = 0; i < struck.Length; i++)
+            for (var i = 0; i < struck.Length; i++)
             {
                 var enemy = struck[i];
                 c.Schedule(SimTime.FromSeconds(i * PeriodicEffect.ServerFrameSeconds), cc =>

@@ -82,7 +82,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     private static SimProfile Parse(string text, bool checkHeroRole)
     {
-        string[] lines = text.Split('\n');
+        var lines = text.Split('\n');
         var character = new string[lines.Length];
         var dungeon = new string[lines.Length];
         Array.Fill(character, "");
@@ -93,14 +93,14 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         var hits = new List<(int Line, string Text, string Value)>();
         var comments = new List<int>();
         string[]? last = null;
-        for (int i = 0; i < lines.Length; i++)
+        for (var i = 0; i < lines.Length; i++)
         {
-            string line = lines[i].Trim();
+            var line = lines[i].Trim();
             if (line.Length == 0)
             {
                 if (last != null)
                 {
-                    foreach (int c in comments) last[c] = lines[c];
+                    foreach (var c in comments) last[c] = lines[c];
                     comments.Clear();
                 }
                 continue;
@@ -110,8 +110,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
                 comments.Add(i);
                 continue;
             }
-            int eq = line.IndexOf('=');
-            string key = eq > 0 ? line[..eq].Trim().TrimEnd('+') : "";
+            var eq = line.IndexOf('=');
+            var key = eq > 0 ? line[..eq].Trim().TrimEnd('+') : "";
             string[] part;
             if (key == Party)
             {
@@ -152,12 +152,12 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             {
                 part = character;
             }
-            foreach (int c in comments) part[c] = lines[c];
+            foreach (var c in comments) part[c] = lines[c];
             comments.Clear();
             part[i] = lines[i];
             last = part;
         }
-        foreach (int c in comments) (last ?? character)[c] = lines[c];
+        foreach (var c in comments) (last ?? character)[c] = lines[c];
 
         var profile = SimcProfile.Parse(string.Join('\n', character));
         var fight = keys.Contains(Dungeon) ? DungeonProfile.Parse(string.Join('\n', dungeon)) : null;
@@ -173,7 +173,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
                 throw Error(v.Line, v.Text, e.Message);
             }
         }
-        double targetError = Read(TargetError, 0.0, NonNegative);
+        var targetError = Read(TargetError, 0.0, NonNegative);
         var settings = new SimSettings(
             Read(Iterations, targetError > 0 ? DefaultTargetErrorIterations : DefaultIterations, v => Integer(v, min: 1)),
             fight?.TimeLimitSeconds ?? Read(Duration, DefaultDurationSeconds, Seconds),
@@ -201,10 +201,10 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     private static DamagePattern? ReadPattern(Func<string, double, Func<string, double>, double> read, IReadOnlyList<IncomingHitKind>? hits)
     {
-        DamagePattern? pattern = hits == null ? null : DamagePattern.Default with { Hits = hits };
+        var pattern = hits == null ? null : DamagePattern.Default with { Hits = hits };
         foreach (var setting in PatternSettings)
         {
-            double given = read(setting.Key, double.NaN, setting.Read);
+            var given = read(setting.Key, double.NaN, setting.Read);
             if (!double.IsNaN(given)) pattern = setting.With(pattern ?? DamagePattern.Default, given);
         }
         return pattern;
@@ -218,7 +218,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     {
         if (lines.Count == 0) return null;
         var kinds = new List<IncomingHitKind>();
-        bool none = false;
+        var none = false;
         foreach (var (line, text, value) in lines)
         {
             try
@@ -245,7 +245,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     {
         if (blocks.Count == 0) return null;
         var members = new List<PartyMemberLine>();
-        bool none = false;
+        var none = false;
         foreach (var block in blocks)
         {
             try
@@ -340,11 +340,11 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public static IReadOnlyList<SimProfileProblem> Problems(string text)
     {
-        string[] textLines = text.Split('\n');
+        var textLines = text.Split('\n');
         string[] lines = [.. textLines];
-        bool standIn = !HasHeroLines(lines);
-        string heroLine = standIn ? $"{AplNames.Slug(BuildHeroes.Names[0])}=\"\"\n" : "";
-        int offset = standIn ? 1 : 0;
+        var standIn = !HasHeroLines(lines);
+        var heroLine = standIn ? $"{AplNames.Slug(BuildHeroes.Names[0])}=\"\"\n" : "";
+        var offset = standIn ? 1 : 0;
         var problems = new List<SimProfileProblem>();
         while (true)
         {
@@ -372,8 +372,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public static bool IsCharacterLine(string line)
     {
-        string trimmed = line.Trim();
-        string key = KeyOf(trimmed);
+        var trimmed = line.Trim();
+        var key = KeyOf(trimmed);
         return trimmed.Length > 0 && !trimmed.StartsWith('#') && !SimcProfile.IsActionLine(trimmed) && !IsSettingKey(key) && !IsDungeonKey(key) && key != Party
             && key != IncomingHit;
     }
@@ -383,10 +383,10 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     private static bool HasHeroLines(IEnumerable<string> lines)
     {
-        bool party = false;
-        foreach (string line in lines)
+        var party = false;
+        foreach (var line in lines)
         {
-            string key = KeyOf(line.Trim());
+            var key = KeyOf(line.Trim());
             if (key == Party) party = true;
             else if (IsCharacterLine(line) && !(party && PartyMemberLine.Keys.Contains(key)) && !PartyMemberLine.MemberOnlyKeys.Contains(key)) return true;
         }
@@ -424,12 +424,12 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         new("Profile", lineNumber, line, problem);
 
     private static int Integer(string value, int min) =>
-        int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n) && n >= min
+        int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) && n >= min
             ? n
             : throw new FormatException(min == int.MinValue ? $"'{value}' is not a whole number" : $"'{value}' is not a whole number of at least {min}");
 
     private static double Number(string value) =>
-        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) && double.IsFinite(n)
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n)
             ? n
             : throw new FormatException($"'{value}' is not a number");
 

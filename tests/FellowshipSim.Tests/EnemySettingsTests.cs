@@ -17,7 +17,7 @@ public class EnemySettingsTests(ITestOutputHelper output)
         var profile = SimProfile.Parse(Character + "incoming_damage=true\nenemy_difficulty=35\n");
         Assert.Equal(35, profile.Settings.EnemyDifficulty);
         Assert.Equal(35, profile.Settings.Fight.EnemyDifficulty);
-        string text = profile.Format();
+        var text = profile.Format();
         Assert.Contains("\nenemy_difficulty=35\n", text.Replace("\r", ""));
         Assert.Equal(text, SimProfile.Parse(text).Format());
         Assert.Empty(SimProfile.Problems(text));
@@ -71,9 +71,9 @@ public class EnemySettingsTests(ITestOutputHelper output)
     {
         var shardlings = GameCreatures.Named("Ice Shardling").Select(c => c.Id).Order().ToList();
         Assert.Equal([152, 161], shardlings);
-        int files = 0;
+        var files = 0;
         string? both = null;
-        foreach (string path in WholeFightFiles.All())
+        foreach (var path in WholeFightFiles.All())
         {
             using var logged = WholeFight.ToDungeonFight(File.ReadAllBytes(path));
             using var document = WholeFightFiles.AsEternal(logged);

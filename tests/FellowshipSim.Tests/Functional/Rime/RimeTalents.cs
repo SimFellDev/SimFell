@@ -18,13 +18,13 @@ public class RimeTalents
         plainScenario.RimeOf().WinterOrbs = 2;
 
         plainScenario.Cast<GlacialBlast>();
-        double plainBlastDamage = plainScenario.Damage<GlacialBlast>().First().Value;
+        var plainBlastDamage = plainScenario.Damage<GlacialBlast>().First().Value;
 
         var greaterScenario = StepFights.Rime(talents: [GreaterGlacialBlast.TalentId]).WithoutDamageSpread();
         greaterScenario.RimeOf().WinterOrbs = 2;
 
         greaterScenario.Cast<GlacialBlast>();
-        double greaterBlastDamage = greaterScenario.Damage<GlacialBlast>().First().Value;
+        var greaterBlastDamage = greaterScenario.Damage<GlacialBlast>().First().Value;
 
         AssertRatio(1.4, greaterBlastDamage / plainBlastDamage);
     }
@@ -36,13 +36,13 @@ public class RimeTalents
         plainScenario.RimeOf().WinterOrbs = 1;
 
         plainScenario.Cast<TalonStrike>();
-        double plainStrikeDamage = plainScenario.Damage<TalonStrike>().First().Value;
+        var plainStrikeDamage = plainScenario.Damage<TalonStrike>().First().Value;
 
         var greaterScenario = StepFights.Rime(talents: [IcyTalons.TalentId, GreaterGlacialBlast.TalentId]).WithoutDamageSpread();
         greaterScenario.RimeOf().WinterOrbs = 1;
 
         greaterScenario.Cast<TalonStrike>();
-        double greaterStrikeDamage = greaterScenario.Damage<TalonStrike>().First().Value;
+        var greaterStrikeDamage = greaterScenario.Damage<TalonStrike>().First().Value;
 
         AssertRatio(1.4, greaterStrikeDamage / plainStrikeDamage);
     }
@@ -71,7 +71,7 @@ public class RimeTalents
         var plainScenario = StepFights.Rime().WithoutDamageSpread();
 
         plainScenario.Cast<FreezingTorrent>();
-        double plainTickDamage = plainScenario.Damage<FreezingTorrent>().First().Value;
+        var plainTickDamage = plainScenario.Damage<FreezingTorrent>().First().Value;
 
         var soulfrostScenario = StepFights.Rime(crit: crit, talents: [SoulfrostTorrent.TalentId]).WithoutDamageSpread();
         soulfrostScenario.Apply(SoulfrostTorrent.Buff);
@@ -81,7 +81,7 @@ public class RimeTalents
 
         using var check = new Checks(soulfrostScenario);
         check.True(ticks.Count > 0, "the torrent ticked");
-        for (int i = 0; i < ticks.Count; i++)
+        for (var i = 0; i < ticks.Count; i++)
             check.Ratio((2 + crit) * (1 + crit), ticks[i].Value / plainTickDamage, what: $"tick {i + 1}");
     }
 
@@ -91,12 +91,12 @@ public class RimeTalents
         var plainScenario = StepFights.Rime().WithoutDamageSpread();
 
         plainScenario.Cast<FrostBolt>(crit: true);
-        double plainCritDamage = plainScenario.Damage<FrostBolt>().First().Value;
+        var plainCritDamage = plainScenario.Damage<FrostBolt>().First().Value;
 
         var bitingColdScenario = StepFights.Rime(talents: [BitingCold.TalentId]).WithoutDamageSpread();
 
         bitingColdScenario.Cast<FrostBolt>(crit: true);
-        double bitingCritDamage = bitingColdScenario.Damage<FrostBolt>().First().Value;
+        var bitingCritDamage = bitingColdScenario.Damage<FrostBolt>().First().Value;
 
         AssertRatio(1.1, bitingCritDamage / plainCritDamage);
     }
@@ -119,7 +119,7 @@ public class RimeTalents
         var f = StepFights.Rime(talents: [GlacialAssault.TalentId]);
 
         using var check = new Checks(f);
-        for (int stacks = 1; stacks <= 5; stacks++)
+        for (var stacks = 1; stacks <= 5; stacks++)
         {
             ColdSnapWhenReady(f);
             check.Equal(Math.Min(stacks, 4), f.Stacks(GlacialAssault.Buff), what: $"stacks after Cold Snap {stacks}");
@@ -133,14 +133,14 @@ public class RimeTalents
         plainScenario.RimeOf().WinterOrbs = 2;
 
         plainScenario.Cast<GlacialBlast>();
-        double plainBlastDamage = plainScenario.Damage<GlacialBlast>().First().Value;
+        var plainBlastDamage = plainScenario.Damage<GlacialBlast>().First().Value;
 
         var glacialAssaultScenario = StepFights.Rime(talents: [GlacialAssault.TalentId]).WithoutDamageSpread();
         glacialAssaultScenario.Apply(GlacialAssault.Buff, stacks: 4);
         glacialAssaultScenario.RimeOf().WinterOrbs = 0;
 
         glacialAssaultScenario.Cast<GlacialBlast>();
-        double freeBlastDamage = glacialAssaultScenario.Damage<GlacialBlast>().First().Value;
+        var freeBlastDamage = glacialAssaultScenario.Damage<GlacialBlast>().First().Value;
 
         using var check = new Checks(glacialAssaultScenario);
         check.Ratio(1.4, freeBlastDamage / plainBlastDamage);
@@ -166,7 +166,7 @@ public class RimeTalents
         var f = StepFights.Rime(talents: [IcyFlow.TalentId]);
 
         f.Cast<ColdSnap>();
-        double start = f.CompletedAt("Cold Snap");
+        var start = f.CompletedAt("Cold Snap");
 
         using var check = new Checks(f);
         check.Equal(1, f.Stacks(IcyFlow.Buff));
@@ -242,7 +242,7 @@ public class RimeTalents
         f.ForceProcs(key => key == FrostweaversWrath.ProcKey ? true : null);
 
         f.Cast<ColdSnap>();
-        double start = f.CompletedAt("Cold Snap");
+        var start = f.CompletedAt("Cold Snap");
 
         using var check = new Checks(f);
         check.Equal(1, f.Stacks(FrostweaversWrath.Buff));
@@ -425,8 +425,8 @@ public class RimeTalents
         f.Cast<IceComet>();
         f.Wait(4.0);
 
-        double anyExtra = procs.ChancesOf(Avalanche.ProcKey).Single();
-        double twoRatherThanOne = procs.ChancesOf(Avalanche.SecondProcKey).Single();
+        var anyExtra = procs.ChancesOf(Avalanche.ProcKey).Single();
+        var twoRatherThanOne = procs.ChancesOf(Avalanche.SecondProcKey).Single();
 
         using var check = new Checks(f);
         check.Equal(0.18, anyExtra * (1 - twoRatherThanOne), what: "the chance of 1 extra comet");
@@ -538,7 +538,7 @@ public class RimeTalents
 
         using var check = new Checks(f);
         check.Equal(6, pulses.Count);
-        for (int k = 1; k < pulses.Count; k++)
+        for (var k = 1; k < pulses.Count; k++)
             check.Ratio(1 + 0.03 * k, pulses[k].Value / pulses[0].Value, $"pulse {k + 1}");
     }
 
@@ -565,7 +565,7 @@ public class RimeTalents
     public void Cascading_Blitz_And_Bursting_Swallows_Chain_Until_A_Swallow_Does_Not_Trigger(int triggers)
     {
         var f = StepFights.Rime(talents: [CascadingBlitz.TalentId, BurstingSwallows.TalentId]);
-        int rolls = 0;
+        var rolls = 0;
         f.ForceProcs(key => key == BurstingSwallows.ProcKey ? rolls++ < triggers : null);
 
         f.Cast<IceBlitz>();

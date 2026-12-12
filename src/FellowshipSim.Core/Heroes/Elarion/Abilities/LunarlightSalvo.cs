@@ -36,9 +36,9 @@ public sealed partial class LunarlightSalvo : Ability
         if (hit.Target is not { } enemy || hit.SimContext is not { } ctx || hit.Amount <= 0 || _noSalvo.Contains(hit.AbilityId)) return;
         var now = hit.Timestamp;
         if (!enemy.Auras.HasAura(LunarlightMark.Debuff, now)) return;
-        double chance = hit.IsCrit ? Constants.ChanceToProcIfCrit : Constants.ChanceToProc;
+        var chance = hit.IsCrit ? Constants.ChanceToProcIfCrit : Constants.ChanceToProc;
         foreach (var m in ChanceMultipliers) chance *= m(hit.AbilityId);
-        bool keepsMark = KeepsMarkFor.Contains(hit.AbilityId);
+        var keepsMark = KeepsMarkFor.Contains(hit.AbilityId);
         if (!ctx.Outcomes.RollProc(keepsMark ? KeptMarkProcKey : ProcKey, Math.Min(1.0, chance), ctx, enemy)) return;
         if (!keepsMark) enemy.Auras.ConsumeStack(LunarlightMark.Debuff, now);
         DealDamage(ctx, enemy);

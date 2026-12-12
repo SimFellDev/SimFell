@@ -29,7 +29,7 @@ public sealed class DotTracker
 
     public double Rate(DamageOverTime effect, SimTime now)
     {
-        double rate = effect.TicksScaleWithHaste ? 1.0 + _hero.GetHaste(now) : 1.0;
+        var rate = effect.TicksScaleWithHaste ? 1.0 + _hero.GetHaste(now) : 1.0;
         foreach (var multiplier in RateMultipliers) rate *= multiplier(now);
         return rate;
     }
@@ -58,8 +58,8 @@ public sealed class DotTracker
     public int Count(EnemyTarget target, DamageOverTime effect)
     {
         var on = On(target);
-        int count = 0;
-        for (int i = 0; i < on.Count; i++)
+        var count = 0;
+        for (var i = 0; i < on.Count; i++)
         {
             if (on[i].Effect == effect) count++;
         }
@@ -72,14 +72,14 @@ public sealed class DotTracker
         Begin(ctx);
         var now = ctx.CurrentTime;
         var dot = effect.Stacking == DotStacking.Concurrent ? null : On(target).FirstOrDefault(d => d.Effect == effect);
-        double duration = effect.Duration;
+        var duration = effect.Duration;
         if (dot != null) duration += Math.Min(dot.RemainingSeconds(now), effect.RefreshCarryoverFraction * effect.Duration);
         if (dot != null)
         {
             Advance(dot, now);
             if (effect.Stacking == DotStacking.Accumulate)
             {
-                double ticksLeft = dot.RemainingSeconds(now) / effect.BasePeriod;
+                var ticksLeft = dot.RemainingSeconds(now) / effect.BasePeriod;
                 dot.TickAmount = (dot.TickAmount * ticksLeft + pool) / effect.BaseTicks;
             }
             if (effect.Stacking == DotStacking.Stacking) dot.Stacks = Math.Min(effect.MaxStacks, dot.Stacks + stacks);
@@ -112,7 +112,7 @@ public sealed class DotTracker
     {
         if (!dot.IsActive || seconds <= 0) return;
         var now = ctx.CurrentTime;
-        double remaining = Math.Min(dot.RemainingSeconds(now) + seconds, maxRemainingSeconds + AuraContainer.ExpiryLagSeconds);
+        var remaining = Math.Min(dot.RemainingSeconds(now) + seconds, maxRemainingSeconds + AuraContainer.ExpiryLagSeconds);
         if (remaining <= dot.RemainingSeconds(now)) return;
         Advance(dot, now);
         dot.ExpiresAt = now + SimTime.FromSeconds(remaining);
@@ -158,7 +158,7 @@ public sealed class DotTracker
         if (!aura.Def.Changes(HasteStats) && !RateAuraIds.Contains(aura.Id)) return;
         foreach (var dot in _active)
         {
-            double rate = Rate(dot.Effect, now);
+            var rate = Rate(dot.Effect, now);
             if (Math.Abs(dot.Rate - rate) < 1e-12) continue;
             Advance(dot, now);
             dot.Rate = rate;
@@ -175,9 +175,9 @@ public sealed class DotTracker
 
     private void Schedule(SimulationContext ctx, DotInstance dot)
     {
-        double toTick = Math.Max(0.0, dot.Effect.BasePeriod - dot.Progress) / dot.Rate;
+        var toTick = Math.Max(0.0, dot.Effect.BasePeriod - dot.Progress) / dot.Rate;
         var tickAt = dot.LastUpdate + SimTime.FromSeconds(toTick);
-        bool ticks = tickAt < dot.ExpiresAt;
+        var ticks = tickAt < dot.ExpiresAt;
         var time = ticks ? tickAt : dot.ExpiresAt;
         var action = ticks ? dot.TickAction ??= c => TickDue(c, dot) : dot.ExpireAction ??= c => Expire(c, dot);
         if (dot.Event is { } ev && ctx.Reschedule(ref ev, time, action))
@@ -204,7 +204,7 @@ public sealed class DotTracker
         if (!dot.IsActive) return;
         var now = ctx.CurrentTime;
         Advance(dot, now);
-        double fraction = Math.Min(1.0, dot.Progress / dot.Effect.BasePeriod);
+        var fraction = Math.Min(1.0, dot.Progress / dot.Effect.BasePeriod);
         if (dot.Effect.PartialFinalTick && fraction > 0 && (now - dot.LastTickAt).TotalSeconds >= PeriodicEffect.MinHastedPartialTickSeconds - 1e-9)
         {
             dot.Effect.Tick(ctx, dot, fraction);
@@ -225,8 +225,8 @@ public sealed class DotTracker
     private void UpdateDebuff(DamageOverTime effect, EnemyTarget target, SimTime now)
     {
         var on = On(target);
-        int stacks = 0;
-        for (int i = 0; i < on.Count; i++)
+        var stacks = 0;
+        for (var i = 0; i < on.Count; i++)
         {
             if (on[i].Effect == effect) stacks += on[i].Stacks;
         }

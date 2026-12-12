@@ -15,7 +15,7 @@ public class FightRedownloadTests(ITestOutputHelper output)
             output.WriteLine($"No fights in {library.FightsDirectory}.");
             return;
         }
-        byte[] fight = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+        var fight = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
         var again = new MemoryStream();
         await new FellowshipLogsClient(new HttpClient(new FellowshipLogsFromFight(fight)), "id", "secret")
             .DownloadFightAsync(reportCode, fightId, playerId, again);

@@ -67,7 +67,7 @@
 
     private void RenderClause(RenderTreeBuilder __builder, string keyword, string? label, DebouncedCheck? clause)
     {
-        string text = clause?.Text ?? "";
+        var text = clause?.Text ?? "";
         <div class="clause"><span class="keyword">@keyword</span>@(" " + (label != null ? $"{label} " : ""))@if (clause == null)
             {
             }

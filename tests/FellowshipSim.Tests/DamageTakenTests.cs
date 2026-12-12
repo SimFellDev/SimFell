@@ -129,9 +129,9 @@ public class DamageTakenTests
 
         var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, AllFlags));
 
-        double crit = 1000;
-        double formula = crit * DamageTakenFormula.ArmorMultiplier(539) * 0.9 * 0.8 * 0.95 * 0.9 * 0.75;
-        double blocked = formula * 0.8 - 539 * 0.15;
+        var crit = 1000.0;
+        var formula = crit * DamageTakenFormula.ArmorMultiplier(539) * 0.9 * 0.8 * 0.95 * 0.9 * 0.75;
+        var blocked = formula * 0.8 - 539 * 0.15;
         Assert.Equal(crit, taken.Unmitigated, 6);
         Assert.Equal(20, taken.Absorbed, 6);
         Assert.Equal(70.264, blocked * 0.5 - 20, 3);
@@ -171,9 +171,9 @@ public class DamageTakenTests
         ctx.Player.Auras.Apply(immunities.Single(a => a.Name == name), SimTime.Zero);
         var absorb = new Absorb(ctx.Player, 1, 800, 1.0, SimTime.FromSeconds(10));
         ctx.HeroMember.AddAbsorb(absorb);
-        double health = ctx.HeroMember.Health.Current;
+        var health = ctx.HeroMember.Health.Current;
 
-        for (int i = 0; i < 3; i++) ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, TestFlags.NoRoll));
+        for (var i = 0; i < 3; i++) ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, TestFlags.NoRoll));
 
         Assert.Equal(800, absorb.Amount, 6);
         Assert.Equal(health, ctx.HeroMember.Health.Current, 6);
@@ -249,9 +249,9 @@ public class DamageTakenTests
     public void A_Hit_To_0_Health_Kills_The_Member()
     {
         var (ctx, _, enemy) = Fight();
-        int died = 0;
+        var died = 0;
         ctx.HeroMember.Died += (_, _) => died++;
-        double max = ctx.HeroMember.Health.Max;
+        var max = ctx.HeroMember.Health.Max;
 
         var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, max + 5000, TestFlags.NoRoll));
 
@@ -309,7 +309,7 @@ public class DamageTakenTests
         var chances = new IncomingHitChances(0.05, 0.05, 0.05, 0.15, 0.5);
         var rng = new SimulationRng(5);
         var counts = new Dictionary<IncomingHitOutcome, int>();
-        for (int i = 0; i < 100_000; i++)
+        for (var i = 0; i < 100_000; i++)
         {
             var o = IncomingRolls.Outcome(rng, chances);
             counts[o] = counts.GetValueOrDefault(o) + 1;
@@ -354,7 +354,7 @@ public class DamageTakenTests
         ctx.SeedRolls(7);
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
         var outcomes = new Dictionary<IncomingHitOutcome, int>();
-        for (int i = 0; i < 20_000; i++)
+        for (var i = 0; i < 20_000; i++)
         {
             var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1, AllFlags));
             outcomes[taken.Outcome] = outcomes.GetValueOrDefault(taken.Outcome) + 1;
@@ -376,7 +376,7 @@ public class DamageTakenTests
         var b = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Rime" }));
         a.SeedRolls(3);
         b.SeedRolls(3);
-        double first = a.PartyRng.NextDouble();
+        var first = a.PartyRng.NextDouble();
         Assert.Equal(first, b.PartyRng.NextDouble());
 
         var hero = new SimulationRng();
@@ -430,7 +430,7 @@ public class DamageTakenTests
         var build = new CharacterBuild { Hero = "Rime", Armor = 669, Stamina = 500 };
         var actions = AplParser.ParseScript("actions=frost_bolt");
         var options = new FightOptions { Deaths = false };
-        int hits = 0;
+        var hits = 0;
 
         RolledFight Run(bool incoming) => new MonteCarloSimulator(() =>
         {
@@ -442,11 +442,11 @@ public class DamageTakenTests
                 if (!incoming || ReferenceEquals(scheduled, ctx)) return;
                 scheduled = ctx;
                 var enemy = ctx.AllEnemies[0];
-                for (int i = 0; i < 100; i++)
+                for (var i = 0; i < 100; i++)
                 {
                     ctx.Schedule(SimTime.FromSeconds(0.5 + i * 0.5), c =>
                     {
-                        double raw = 100 * c.Outcomes.RollIncomingSpread(0.2, c);
+                        var raw = 100 * c.Outcomes.RollIncomingSpread(0.2, c);
                         c.DealDamageTo(c.HeroMember, new IncomingHit(enemy, 6, "Attack", raw, DamageSchool.Physical, AllFlags));
                         hits++;
                     });

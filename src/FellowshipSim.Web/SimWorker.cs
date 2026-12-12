@@ -75,7 +75,7 @@ public static partial class SimWorker
             progress.Report("Downloading the fight's party from FellowshipLogs");
             var download = new FightDownload();
             await client.DownloadFightAsync(reportCode, fightId, download, progress);
-            byte[]? text = download.ToArray();
+            var text = download.ToArray();
             await SavePartyFight(ReplayLibrary.PartyFightId(reportCode, fightId), text);
             var fight = new RawFightHolder(text);
             text = null;
@@ -122,7 +122,7 @@ public static partial class SimWorker
         progress.Report("Downloading the fight from FellowshipLogs");
         var download = new FightDownload();
         await client.DownloadFightAsync(reportCode, fightId, playerId, download, progress);
-        byte[] text = download.ToArray();
+        var text = download.ToArray();
         await SaveFight(reportCode, fightId, playerId, text);
         return new RawFightHolder(text);
     }

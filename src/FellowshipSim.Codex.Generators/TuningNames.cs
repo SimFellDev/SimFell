@@ -50,13 +50,13 @@ internal static class TuningNames
 
         var group = Enumerable.Range(0, keys.Count).ToArray();
         int Find(int i) => group[i] == i ? i : group[i] = Find(group[i]);
-        for (int s = 0; s < keys.Count; s++)
+        for (var s = 0; s < keys.Count; s++)
         {
             var longer = Enumerable.Range(0, keys.Count).Where(l => l != s && Ends(s, l)).ToList();
             if (longer.Count == 0) continue;
             var chain = longer.Append(s).OrderBy(i => parts[i].Count).ToList();
             if (!chain.Zip(chain.Skip(1), (a, b) => Ends(a, b)).All(e => e)) continue;
-            foreach (int l in longer) group[Find(l)] = Find(s);
+            foreach (var l in longer) group[Find(l)] = Find(s);
         }
         return Enumerable.Range(0, keys.Count).GroupBy(Find).Select(g => g.Select(i => keys[i]).ToList()).ToList();
     }
@@ -77,8 +77,8 @@ internal static class TuningNames
         foreach (var (name, group, _) in byValue)
         {
             var first = group[0].Entry;
-            string keys = string.Join(", ", group.Select(e => e.Entry.Key));
-            if (named.TryGetValue(name, out int at))
+            var keys = string.Join(", ", group.Select(e => e.Entry.Key));
+            if (named.TryGetValue(name, out var at))
             {
                 var other = constants[at];
                 if (other.Type == first.Type && other.Literal == first.Literal && other.ByRank == first.ByRank)
@@ -106,7 +106,7 @@ internal static class TuningNames
             context.ReportDiagnostic(Diagnostic.Create(SharedName, location, owner, first, second, name));
         }
         var names = new HashSet<string>(constants.Select(c => c.Name), StringComparer.Ordinal);
-        foreach (string field in fields.Where(names.Contains))
+        foreach (var field in fields.Where(names.Contains))
         {
             context.ReportDiagnostic(Diagnostic.Create(DeclaredConstant, location, className, field, owner));
         }
@@ -116,7 +116,7 @@ internal static class TuningNames
     {
         if (separate) source.Append('\n');
         source.Append("    public ").Append(hides ? "new " : "").Append("static class Constants\n    {\n");
-        bool first = true;
+        var first = true;
         foreach (var constant in constants)
         {
             if (!first) source.Append('\n');
@@ -140,8 +140,8 @@ internal static class TuningNames
     private static string PascalCase(string segment)
     {
         var result = new StringBuilder();
-        bool start = true;
-        foreach (char c in segment)
+        var start = true;
+        foreach (var c in segment)
         {
             if (char.IsLetterOrDigit(c))
             {

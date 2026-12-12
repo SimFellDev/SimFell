@@ -101,8 +101,8 @@ public class RandomOutcomeSource : IOutcomeSource
             return new HitOutcome(false, Missed: true);
         }
         if (hit.ForcedCrit is { } forced) return new HitOutcome(forced);
-        bool isCrit = hit.CanCrit && _rng.Roll(hit.CritChance);
-        double spread = (1.0 - DamageSpread) + (_rng.NextDouble() * 2.0 * DamageSpread);
+        var isCrit = hit.CanCrit && _rng.Roll(hit.CritChance);
+        var spread = (1.0 - DamageSpread) + (_rng.NextDouble() * 2.0 * DamageSpread);
         return new HitOutcome(isCrit, SimTime.Zero, spread);
     }
 
@@ -157,7 +157,7 @@ public sealed class SimulationRng
 
     public void Seed(ulong seed)
     {
-        ulong x = seed;
+        var x = seed;
         _s0 = SplitMix64(ref x);
         _s1 = SplitMix64(ref x);
         _s2 = SplitMix64(ref x);
@@ -170,8 +170,8 @@ public sealed class SimulationRng
 
     private ulong NextUInt64()
     {
-        ulong result = BitOperations.RotateLeft(_s1 * 5, 7) * 9;
-        ulong t = _s1 << 17;
+        var result = BitOperations.RotateLeft(_s1 * 5, 7) * 9;
+        var t = _s1 << 17;
         _s2 ^= _s0;
         _s3 ^= _s1;
         _s1 ^= _s2;
@@ -183,7 +183,7 @@ public sealed class SimulationRng
 
     public static ulong SeedHash(int seed)
     {
-        ulong z = unchecked((ulong)seed * 0x9E3779B97F4A7C15UL + 0x9E3779B97F4A7C15UL);
+        var z = unchecked((ulong)seed * 0x9E3779B97F4A7C15UL + 0x9E3779B97F4A7C15UL);
         z = unchecked((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL);
         z = unchecked((z ^ (z >> 27)) * 0x94D049BB133111EBUL);
         return z ^ (z >> 31);
@@ -191,7 +191,7 @@ public sealed class SimulationRng
 
     private static ulong SplitMix64(ref ulong x)
     {
-        ulong z = x += 0x9E3779B97F4A7C15UL;
+        var z = x += 0x9E3779B97F4A7C15UL;
         z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
         z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
         return z ^ (z >> 31);

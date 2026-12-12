@@ -81,7 +81,7 @@ public sealed partial class Helena : Hero
     {
         if (source.VeteranOfWarReductions.Count == 0) return;
         var now = ctx.CurrentTime;
-        double multiplier = VeteranOfWarTooltipMultiplier;
+        var multiplier = VeteranOfWarTooltipMultiplier;
         if (Auras.HasAura(Siegebreaker.Buff, now)) multiplier *= SiegebreakerVeteranOfWarMultiplier;
         foreach (var bonus in VeteranOfWarMultipliers) multiplier *= bonus(ctx, source);
         TriggerSpiritRefund(null, 0.0, ctx);
@@ -104,7 +104,7 @@ public sealed partial class Helena : Hero
 
     public static int ToughnessTier(double share)
     {
-        int tier = 0;
+        var tier = 0;
         while (tier < ToughnessTierThresholds.Length && share >= ToughnessTierThresholds[tier]) tier++;
         return tier;
     }
@@ -148,7 +148,7 @@ public sealed partial class Helena : Hero
             _factorMember = ctx.HeroMember;
             ctx.HeroMember.IncomingDamageFactors += (_, c) =>
             {
-                double factor = LingeringConcussionFactor(_hitEnemy, c.CurrentTime);
+                var factor = LingeringConcussionFactor(_hitEnemy, c.CurrentTime);
                 return FollowsLog ? factor * (1.0 - ToughnessReduction(_toughnessTier)) : factor;
             };
         };
@@ -156,7 +156,7 @@ public sealed partial class Helena : Hero
         {
             _hitEnemy = hit.Enemy;
             var now = ctx.CurrentTime;
-            int tier = ToughnessTier(ToughnessShare);
+            var tier = ToughnessTier(ToughnessShare);
             if (FollowsLog)
             {
                 _toughnessTier = tier;
@@ -164,7 +164,7 @@ public sealed partial class Helena : Hero
             }
             _toughnessDecay ??= ctx.Schedule(SimTime.FromSeconds(SecondWind.Constants.ToughnessDecayPeriod), DecayToughness, "Toughness decay");
             if (tier == _toughnessTier && (tier == 0 || Auras.HasAura(ToughnessAura(tier), now))) return;
-            for (int t = 1; t < _toughnessAuras.Length; t++)
+            for (var t = 1; t < _toughnessAuras.Length; t++)
             {
                 if (_toughnessAuras[t] is { } aura && t != tier) Auras.Remove(aura, now);
             }
@@ -174,10 +174,10 @@ public sealed partial class Helena : Hero
         OnDamageTaken += (taken, _, ctx) =>
         {
             if (taken.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry) return;
-            double r = BaseReduction(_toughnessTier);
-            double damage = taken.Amount + taken.Absorbed;
+            var r = BaseReduction(_toughnessTier);
+            var damage = taken.Amount + taken.Absorbed;
             if (r <= 0 || damage <= 0) return;
-            double prevented = damage * r / (1.0 - r);
+            var prevented = damage * r / (1.0 - r);
             ToughnessReduced?.Invoke(prevented, ctx);
             if (taken.Outcome == IncomingHitOutcome.Block || ToughnessLossProtected(ctx.CurrentTime)) return;
             LoseToughness(prevented, ctx);

@@ -15,9 +15,9 @@ public readonly record struct DeathCount(double Value, bool Percent = false)
 
     public static DeathCount Parse(string key, string text)
     {
-        bool percent = text.EndsWith('%');
-        string number = percent ? text[..^1] : text;
-        return double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out double n)
+        var percent = text.EndsWith('%');
+        var number = percent ? text[..^1] : text;
+        return double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out var n)
             ? new DeathCount(n, percent)
             : throw new FormatException($"{key} is a number of enemies or a percent, not '{text}'");
     }

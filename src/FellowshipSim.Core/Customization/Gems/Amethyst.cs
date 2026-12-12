@@ -86,9 +86,9 @@ public class Amethyst : Gem
 
     private void ScheduleReprieveTicks(Hero hero, SimulationContext ctx)
     {
-        double share = _reprieveTick;
-        int ticks = (int)Math.Floor((_reprieveSeconds + 1e-6) / ReapersReprieveSeconds);
-        for (int k = 1; k <= ticks; k++)
+        var share = _reprieveTick;
+        var ticks = (int)Math.Floor((_reprieveSeconds + 1e-6) / ReapersReprieveSeconds);
+        for (var k = 1; k <= ticks; k++)
         {
             var at = _reprieveStart!.Value + SimTime.FromSeconds(k * ReapersReprieveSeconds);
             if (at < ctx.CurrentTime) continue;

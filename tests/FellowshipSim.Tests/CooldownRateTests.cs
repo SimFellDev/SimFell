@@ -29,7 +29,7 @@ public class CooldownRateTests
     {
         var hero = Fight("Elarion");
         hero.Auras.Apply(ThirtyHaste, SimTime.Zero);
-        double haste = 1.0 + hero.GetHaste(SimTime.Zero);
+        var haste = 1.0 + hero.GetHaste(SimTime.Zero);
         hero.Auras.Apply(Chronoshift.Barrier, SimTime.Zero);
         hero.Auras.Apply(EventHorizon.Buff, SimTime.Zero);
         hero.Auras.Apply(FatedStrike.GloriousPurpose, SimTime.Zero);
@@ -42,7 +42,7 @@ public class CooldownRateTests
     {
         var hero = Fight("Elarion");
         hero.Auras.Apply(ThirtyHaste, SimTime.Zero);
-        double haste = hero.GetHaste(SimTime.Zero);
+        var haste = hero.GetHaste(SimTime.Zero);
         hero.Auras.Apply(EventHorizon.Buff, SimTime.Zero);
 
         Assert.Equal(1.0 + haste + haste, hero.CooldownRate(hero.GetAbility<HighwindArrow>()!, SimTime.Zero), 9);
@@ -86,7 +86,7 @@ public class CooldownRateTests
         {
             var hero = Fight(name);
             hero.Auras.Apply(GreaterWarpstones.WarpingBurden, SimTime.Zero);
-            foreach (string ability in abilities.Concat(CommonOutsideCooldownRecovery))
+            foreach (var ability in abilities.Concat(CommonOutsideCooldownRecovery))
                 Assert.Equal((name, ability, 1.0), (name, ability, hero.CooldownRate(hero.GetAbility(ability)!, SimTime.Zero)));
             Assert.Equal(1.0, hero.CooldownRate(new Chronoshift(hero), SimTime.Zero));
         }
@@ -156,7 +156,7 @@ public class CooldownRateTests
         hero.Auras.Apply(ThirtyHaste, SimTime.Zero);
         hero.Auras.Apply(GreaterWarpstones.WarpingBurden, SimTime.Zero);
         DungeonAffix.ById(16)!.ApplyToHero(hero);
-        double haste = hero.GetHaste(SimTime.Zero);
+        var haste = hero.GetHaste(SimTime.Zero);
         Assert.True(haste >= 0.3);
         var skybolt = new TwilightSkybolt(hero);
 
@@ -182,7 +182,7 @@ public class CooldownRateTests
         var hero = Fight("Elarion");
         hero.Auras.Apply(ThirtyHaste, SimTime.Zero);
         hero.Auras.Apply(GreaterWarpstones.WarpingBurden, SimTime.Zero);
-        double haste = hero.GetHaste(SimTime.Zero);
+        var haste = hero.GetHaste(SimTime.Zero);
 
         Assert.Equal(0.9, hero.CooldownRate(hero.GetAbility<SkystridersGrace>()!, SimTime.Zero), 9);
         Assert.Equal(1.0 + haste - 0.1, hero.CooldownRate(hero.GetAbility<HighwindArrow>()!, SimTime.Zero), 9);

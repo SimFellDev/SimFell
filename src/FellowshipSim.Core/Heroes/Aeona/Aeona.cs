@@ -126,7 +126,7 @@ public sealed partial class Aeona : Hero
 
     public double RelayHealMultiplier(SimTime now)
     {
-        double multiplier = 1.0;
+        var multiplier = 1.0;
         foreach (var m in RelayHealMultipliers) multiplier *= m(now);
         return multiplier;
     }
@@ -141,9 +141,9 @@ public sealed partial class Aeona : Hero
     public void MassRelay(SimulationContext ctx, Ability ability, double damage, double share)
     {
         if (damage <= 0) return;
-        double heal = damage * share * RelayHealMultiplier(ctx.CurrentTime);
+        var heal = damage * share * RelayHealMultiplier(ctx.CurrentTime);
         var party = ctx.Party;
-        for (int i = 0; i < party.Count; i++)
+        for (var i = 0; i < party.Count; i++)
         {
             if (!party[i].Health.IsDead) ability.HealAmount(ctx, party[i], heal);
         }

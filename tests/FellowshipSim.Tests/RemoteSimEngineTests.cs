@@ -78,7 +78,7 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
     [Fact]
     public async Task Parsed_Actions_And_Written_Text_Are_The_Engines()
     {
-        string actionList = SimcProfile.Parse(Profile).ActionList;
+        var actionList = SimcProfile.Parse(Profile).ActionList;
         var actions = await _engine.ParseActionListAsync(actionList);
         Assert.Equal(Json(await _local.ParseActionListAsync(actionList)), Json(actions));
         Assert.Equal(Json(await _local.WriteActionListAsync(actions.Actions)), Json(await _engine.WriteActionListAsync(actions.Actions)));
@@ -108,7 +108,7 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
         Assert.Null(problem.Text);
         Assert.Equal(Json(await _local.ImportFightAsync("{}"u8.ToArray(), 1, profile, settings)), Json(problem));
 
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "HMmdAvYRP4fTXnk8_fight18.raw.json");
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "HMmdAvYRP4fTXnk8_fight18.raw.json");
         if (!File.Exists(path)) return;
         await using var fight = File.OpenRead(path);
         var imported = await _engine.ImportFightAsync(fight, 107, profile, settings);

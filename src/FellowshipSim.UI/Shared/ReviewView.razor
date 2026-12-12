@@ -58,7 +58,7 @@
 
     private async Task<string?> ReadFileAsync(string path)
     {
-        string name = Path.GetFileName(path);
+        var name = Path.GetFileName(path);
         if (!await VisitorReviews.HasAsync(Visitor, name.Split('.')[0]) || !File.Exists(path)) return null;
         return await File.ReadAllTextAsync(path);
     }

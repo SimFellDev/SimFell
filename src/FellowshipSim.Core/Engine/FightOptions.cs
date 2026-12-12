@@ -23,7 +23,7 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 
     public SimTime Length(SimTime duration, int seed)
     {
-        double seconds = BaseSeconds(duration);
+        var seconds = BaseSeconds(duration);
         if (LengthVariance <= 0 || Dungeon != null) return SimTime.FromSeconds(seconds);
         return SimTime.FromSeconds(Math.Max(1.0, seconds * VarianceScale(seed)));
     }

@@ -97,7 +97,7 @@ public class SimulationKernel
     internal bool Reschedule(ref ScheduledEvent ev, SimTime time, Action<SimulationContext> action)
     {
         if (ev.NodeIfCurrent is not { } node) return false;
-        int i = node.HeapIndex;
+        var i = node.HeapIndex;
         if (i < 0 || node.Hit != null) return false;
         node.Time = time;
         node.Action = action;
@@ -110,7 +110,7 @@ public class SimulationKernel
 
     public void Clear()
     {
-        for (int i = 0; i < _count; i++)
+        for (var i = 0; i < _count; i++)
         {
             var node = _heap[i].Node;
             node.HeapIndex = -1;
@@ -152,10 +152,10 @@ public class SimulationKernel
 
     internal void Cancel(Node node)
     {
-        int i = node.HeapIndex;
+        var i = node.HeapIndex;
         if (i < 0) return;
         node.HeapIndex = -1;
-        int last = --_count;
+        var last = --_count;
         var entry = _heap[last];
         _heap[last] = default;
         if (i < last)
@@ -170,7 +170,7 @@ public class SimulationKernel
     {
         var top = _heap[0].Node;
         top.HeapIndex = -1;
-        int last = --_count;
+        var last = --_count;
         var entry = _heap[last];
         _heap[last] = default;
         if (last > 0) SiftDown(0, entry, last);
@@ -181,7 +181,7 @@ public class SimulationKernel
     {
         while (i > 0)
         {
-            int parent = (i - 1) >> 1;
+            var parent = (i - 1) >> 1;
             if (!entry.Before(_heap[parent])) break;
             Place(i, _heap[parent]);
             i = parent;
@@ -193,7 +193,7 @@ public class SimulationKernel
     {
         while (true)
         {
-            int child = 2 * i + 1;
+            var child = 2 * i + 1;
             if (child >= count) break;
             if (child + 1 < count && _heap[child + 1].Before(_heap[child])) child++;
             if (!_heap[child].Before(entry)) break;

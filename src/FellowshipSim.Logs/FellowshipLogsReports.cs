@@ -223,7 +223,7 @@ public static class FellowshipLogsReports
             double? cursor = start;
             while (cursor is { } from && from < end)
             {
-                byte[] answer = await client.QueryUtf8Async(PlayerDamageQuery, new
+                var answer = await client.QueryUtf8Async(PlayerDamageQuery, new
                 {
                     code = reportCode,
                     fightIDs = new[] { fightId },
@@ -242,8 +242,8 @@ public static class FellowshipLogsReports
                 foreach (var e in events.GetProperty("data").EnumerateArray())
                 {
                     if (!e.TryGetProperty($"{enemySide}ID", out var idValue) || !enemies.Contains(idValue.GetInt32())) continue;
-                    int instance = e.TryGetProperty($"{enemySide}Instance", out var i) ? i.GetInt32() : 1;
-                    double t = e.GetProperty("timestamp").GetDouble();
+                    var instance = e.TryGetProperty($"{enemySide}Instance", out var i) ? i.GetInt32() : 1;
+                    var t = e.GetProperty("timestamp").GetDouble();
                     var key = (idValue.GetInt32(), instance);
                     if (contacts.TryGetValue(key, out var known))
                     {
@@ -372,7 +372,7 @@ public static class FellowshipLogsReports
         Write(writer, "playerDetails", report["playerDetails"]);
         writer.WriteNull("character");
         writer.WriteStartArray("events");
-        int written = 0;
+        var written = 0;
         await ReadEventsAsync(client, reportCode, fightId, new EventStream(0, "All", "Friendlies", ""), start, end,
             async (answer, events) =>
             {
@@ -390,10 +390,10 @@ public static class FellowshipLogsReports
         double start, double end, Func<byte[], List<PageEvent>, Task> page, CancellationToken ct, bool dropRepeatedTail = false)
     {
         double? cursor = start;
-        int repeated = 0;
+        var repeated = 0;
         while (cursor is { } from && from < end)
         {
-            byte[] answer = await client.QueryUtf8Async(EventsQuery, new
+            var answer = await client.QueryUtf8Async(EventsQuery, new
             {
                 code = reportCode,
                 fightIDs = new[] { fightId },
@@ -412,7 +412,7 @@ public static class FellowshipLogsReports
             repeated = 0;
             if (dropRepeatedTail)
             {
-                for (int i = events.Count - 1; i >= 0 && events[i].Timestamp == next; i--) repeated++;
+                for (var i = events.Count - 1; i >= 0 && events[i].Timestamp == next; i--) repeated++;
             }
             cursor = next;
         }

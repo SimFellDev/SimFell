@@ -49,7 +49,7 @@
 
     private string LengthText()
     {
-        double share = State.LengthVariancePercent / 100;
+        var share = State.LengthVariancePercent / 100;
         return $"Each fight lasts {N(State.FightSeconds * (1 - share))} – {N(State.FightSeconds * (1 + share))} s.";
     }
 

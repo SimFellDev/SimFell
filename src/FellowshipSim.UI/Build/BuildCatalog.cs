@@ -86,7 +86,7 @@ public sealed class BuildCatalog
 
     private readonly Dictionary<int, int> _legendaryOfItem;
 
-    public int? LegendaryOption(int? itemId) => itemId is { } id && _legendaryOfItem.TryGetValue(id, out int option) ? option : null;
+    public int? LegendaryOption(int? itemId) => itemId is { } id && _legendaryOfItem.TryGetValue(id, out var option) ? option : null;
 
     public IReadOnlyList<RelicOption> Relics { get; }
 

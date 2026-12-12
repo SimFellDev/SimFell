@@ -24,7 +24,7 @@ public partial class EpochBreak : AeonaAbility
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
     {
-        double points = Owner.ResourceAmount(Hero.SpiritPoints);
+        var points = Owner.ResourceAmount(Hero.SpiritPoints);
         if (points < Owner.SpiritAbilityCost)
         {
             reason = explain ? $"{Name} needs {Owner.SpiritAbilityCost:0} Spirit Points (have {points:0.#})" : null;
@@ -51,7 +51,7 @@ public partial class EpochBreak : AeonaAbility
             _paused.Add(member);
         }
         _gathering = true;
-        int cast = ++_cast;
+        var cast = ++_cast;
         ctx.ScheduleAt(applied.ExpiresAt, c =>
         {
             if (cast != _cast) return;
@@ -88,9 +88,9 @@ public partial class EpochBreak : AeonaAbility
             if (!member.Health.IsDead) member.Health.Lose(held, ctx);
         }
         _held.Clear();
-        double amount = _gathered * Constants.GatheredHealingToOutgoingHealingMultiplier;
+        var amount = _gathered * Constants.GatheredHealingToOutgoingHealingMultiplier;
         if (amount <= 0) return;
-        IReadOnlyList<PartyMember> healed = Owner.FollowsLog
+        var healed = Owner.FollowsLog
             ? ctx.Outcomes.SelectMembers(Id, ctx.Party, ctx.Party.Count, ctx)
             : _paused;
         foreach (var member in healed)

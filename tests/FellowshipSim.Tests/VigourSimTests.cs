@@ -27,17 +27,17 @@ public class VigourSimTests(ITestOutputHelper output)
     [MemberData(nameof(ImportedFights))]
     public void An_Imported_Fight_Sims_As_Its_Log(string file, int vigour)
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
         if (Environment.GetEnvironmentVariable("VIGOUR_SIM") != "1" || !File.Exists(path))
         {
             output.WriteLine($"VIGOUR_SIM is not 1 or there is no {file}.");
             return;
         }
-        byte[] raw = File.ReadAllBytes(path);
+        var raw = File.ReadAllBytes(path);
         var log = LogSide.Read(raw, vigour);
         var build = CharacterReader.FromCombatantInfo(log.Combatant, log.Name, "Vigour");
-        string actions = DefaultActionLists.Read("Vigour", DefaultActionLists.DefaultName)!;
-        bool deaths = Environment.GetEnvironmentVariable("VIGOUR_SIM_DEATHS") != "0";
+        var actions = DefaultActionLists.Read("Vigour", DefaultActionLists.DefaultName)!;
+        var deaths = Environment.GetEnvironmentVariable("VIGOUR_SIM_DEATHS") != "0";
         var settings = new SimSettings(Fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: deaths);
         var profile = SimProfile.FromFight(new SimcProfile(build, actions), settings, raw, vigour);
         var casts = new ConcurrentDictionary<string, int>();
@@ -49,7 +49,7 @@ public class VigourSimTests(ITestOutputHelper output)
         }, AplParser.ParseScript(actions));
         var result = sim.Run(SimTime.FromSeconds(profile.Settings.Dungeon!.TimeLimitSeconds), Fights, 1, 1, Threads,
             fight: profile.Settings.FightFor(profile.Profile));
-        double seconds = result.DurationSeconds * result.Iterations;
+        var seconds = result.DurationSeconds * result.Iterations;
 
         var rows = new List<(string Check, double Sim, double Log, double Limit)>
         {
@@ -62,11 +62,11 @@ public class VigourSimTests(ITestOutputHelper output)
         var byMember = result.PartyDamageTaken?.ByMember ?? [];
         foreach (var (name, perSecond) in log.UnmitigatedTakenPerSecond)
             rows.Add(($"unmitigated taken a second: {name}", byMember.FirstOrDefault(r => r.Name == name)?.Unmitigated / result.DurationSeconds ?? 0, perSecond, 0.15));
-        double simDeaths = (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0);
+        var simDeaths = (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0);
         var lines = new List<string> { $"{file}: {result.Iterations} fights of {result.DurationSeconds:F0} s (log {log.Seconds:F0} s), deaths {(deaths ? "on" : "off")}" };
         foreach (var (check, simValue, logValue, limit) in rows)
         {
-            double ratio = logValue == 0 ? 0 : simValue / logValue;
+            var ratio = logValue == 0 ? 0 : simValue / logValue;
             lines.Add($"  {check,-48} sim {simValue,12:N1} log {logValue,12:N1} ratio {ratio,6:F3} {(Math.Abs(ratio - 1) <= limit ? "pass" : "FAIL")}");
         }
         lines.Add($"  party deaths a fight                           sim {simDeaths,12:F2} log {log.Deaths,12:F0} {(Math.Abs(simDeaths - log.Deaths) <= 1 ? "pass" : "FAIL")}");
@@ -79,7 +79,7 @@ public class VigourSimTests(ITestOutputHelper output)
     {
         if (Environment.GetEnvironmentVariable("VIGOUR_SIM") != "1") return;
         var profile = SimcProfile.Load(Path.Combine(TestPaths.RepositoryRoot, "data", "profiles", "Vigour", "uugg_lights_reverence.simc"));
-        string actions = DefaultActionLists.Read("Vigour", DefaultActionLists.DefaultName)!;
+        var actions = DefaultActionLists.Read("Vigour", DefaultActionLists.DefaultName)!;
         var settings = new SimSettings(Fights, 300, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: true);
         var fightsWithDeath = new ConcurrentDictionary<object, byte>();
         var sim = new MonteCarloSimulator(() =>
@@ -96,7 +96,7 @@ public class VigourSimTests(ITestOutputHelper output)
             return hero;
         }, AplParser.ParseScript(actions));
         var result = sim.Run(SimTime.FromSeconds(300), Fights, 1, 1, Threads, fight: settings.FightFor(profile with { ActionList = actions }));
-        double share = 1.0 - fightsWithDeath.Count / (double)result.Iterations;
+        var share = 1.0 - fightsWithDeath.Count / (double)result.Iterations;
         var line = $"training fight, default damage pattern: {result.Iterations} fights, no death in {share:P1}, deaths a fight {(result.Deaths?.Deaths ?? 0) + (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0):F2}, MeanHps {result.MeanHps:N0}, DPS {result.MeanDps:N0}";
         output.WriteLine(line);
         File.AppendAllLines(Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp15-vigour", "sims.txt"), [line]);
@@ -110,7 +110,7 @@ public class VigourSimTests(ITestOutputHelper output)
             using var doc = JsonDocument.Parse(raw, new JsonDocumentOptions { MaxDepth = 256 });
             var root = doc.RootElement;
             var fight = root.GetProperty("fight");
-            double seconds = (fight.GetProperty("endTime").GetInt64() - fight.GetProperty("startTime").GetInt64()) / 1000.0;
+            var seconds = (fight.GetProperty("endTime").GetInt64() - fight.GetProperty("startTime").GetInt64()) / 1000.0;
             var players = fight.GetProperty("friendlyPlayers").EnumerateArray().Select(p => p.GetInt32()).ToHashSet();
             var names = root.GetProperty("master_data").GetProperty("actors").EnumerateArray()
                 .ToDictionary(a => a.GetProperty("id").GetInt32(), a => a.GetProperty("name").GetString() ?? "");
@@ -122,9 +122,9 @@ public class VigourSimTests(ITestOutputHelper output)
             var taken = new LoggedUnmitigatedTaken();
             foreach (var e in root.GetProperty("events").EnumerateArray())
             {
-                string type = e.GetProperty("type").GetString()!;
-                int source = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : -1;
-                int target = e.TryGetProperty("targetID", out var t) ? t.GetInt32() : -1;
+                var type = e.GetProperty("type").GetString()!;
+                var source = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : -1;
+                var target = e.TryGetProperty("targetID", out var t) ? t.GetInt32() : -1;
                 double Num(string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
                 switch (type)
                 {
@@ -145,14 +145,14 @@ public class VigourSimTests(ITestOutputHelper output)
                         damage += Num("amount");
                         break;
                     case "damage" when players.Contains(target) && !players.Contains(source):
-                        string member = names.GetValueOrDefault(target, "?");
+                        var member = names.GetValueOrDefault(target, "?");
                         taken.Add(member, e.GetProperty("abilityGameID").GetInt32(), e);
                         break;
                     case "death" when players.Contains(target):
                         deaths++;
                         break;
                     case "cast" when source == vigour && !(e.TryGetProperty("fake", out var f) && f.GetBoolean()):
-                        string ability = abilities.GetValueOrDefault(e.GetProperty("abilityGameID").GetInt32(), "?");
+                        var ability = abilities.GetValueOrDefault(e.GetProperty("abilityGameID").GetInt32(), "?");
                         casts[ability] = casts.GetValueOrDefault(ability) + 1;
                         break;
                 }

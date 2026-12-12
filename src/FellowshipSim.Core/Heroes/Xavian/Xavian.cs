@@ -96,7 +96,7 @@ public sealed partial class Xavian : Hero
         var now = ctx.CurrentTime;
         foreach (var (debuff, self) in EnemyAuraDependencies)
         {
-            int stacks = Math.Min(attacker.Auras.GetStacks(debuff, now), self.MaxStacks);
+            var stacks = Math.Min(attacker.Auras.GetStacks(debuff, now), self.MaxStacks);
             if (stacks == Auras.GetStacks(self, now)) continue;
             if (stacks == 0) Auras.Remove(self, now);
             else Auras.Apply(self, now, setStacks: stacks);
@@ -111,13 +111,13 @@ public sealed partial class Xavian : Hero
 
         public void Strike(SimulationContext ctx, double overheal)
         {
-            double amount = overheal * SolarisOverhealShare;
+            var amount = overheal * SolarisOverhealShare;
             ctx.Schedule(SimTime.FromSeconds(SolarisDelaySeconds), c =>
             {
                 if (c.ActiveEnemies.Count == 0) return;
                 var struck = c.Outcomes.SelectTargets(SolarisLogId, c.ActiveEnemies, c);
-                double falloff = struck.Count > SolarisTargetThreshold ? Math.Sqrt(SolarisTargetThreshold / (double)struck.Count) : 1.0;
-                for (int i = 0; i < struck.Count; i++)
+                var falloff = struck.Count > SolarisTargetThreshold ? Math.Sqrt(SolarisTargetThreshold / (double)struck.Count) : 1.0;
+                for (var i = 0; i < struck.Count; i++)
                     c.ApplyDamage(Owner, struck[i], amount * falloff * Owner.DamageMultiplierAgainst(struck[i], c.CurrentTime), SolarisLogId, Name,
                         canCrit: false, 0.0, 1.0, forcedCrit: false);
             }, Name);
@@ -166,10 +166,10 @@ public sealed partial class Xavian : Hero
     public double ManaPerSecond(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
-        bool inCombat = ctx.ActiveEnemies.Count > 0;
-        double rate = inCombat ? HeroManaRegenRate : HeroOutOfCombatManaRegenRate;
-        double tick = inCombat ? HeroManaRegenTickTime : HeroOutOfCombatManaRegenTickTime;
-        double perSecond = HeroMaxMana * rate / tick * (1.0 + SpiritPercent(now));
+        var inCombat = ctx.ActiveEnemies.Count > 0;
+        var rate = inCombat ? HeroManaRegenRate : HeroOutOfCombatManaRegenRate;
+        var tick = inCombat ? HeroManaRegenTickTime : HeroOutOfCombatManaRegenTickTime;
+        var perSecond = HeroMaxMana * rate / tick * (1.0 + SpiritPercent(now));
         if (Auras.HasAura(SpiritOfHeroismBuff, now)) perSecond *= SpiritOfHeroismManaRegen;
         return perSecond;
     }

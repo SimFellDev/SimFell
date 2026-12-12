@@ -34,7 +34,7 @@ public class SimProfileTests
     {
         var settings = new SimSettings(2500, 240, TargetCount: 3, FirstSeed: 7, DegreeOfParallelism: 6, LengthVariance: 0.15,
             HealthFollowsTime: false, StartingSpirit: 80, Boss: false, ReactionDelays: false);
-        string text = new SimProfile(Character(), settings).Format();
+        var text = new SimProfile(Character(), settings).Format();
 
         var read = SimProfile.Parse(text);
 
@@ -49,7 +49,7 @@ public class SimProfileTests
     {
         var dungeon = DungeonProfile.Parse(DungeonText);
         var settings = new SimSettings(500, dungeon.TimeLimitSeconds, LengthVariance: 0.2, Dungeon: dungeon);
-        string text = new SimProfile(Character(), settings).Format();
+        var text = new SimProfile(Character(), settings).Format();
 
         var read = SimProfile.Parse(text);
 
@@ -66,8 +66,8 @@ public class SimProfileTests
     {
         var dungeon = DungeonProfile.Parse(DungeonText);
         var settings = new SimSettings(500, dungeon.TimeLimitSeconds, FirstSeed: 3, Boss: false, Dungeon: dungeon);
-        string character = new SimcProfile(Character().Build, "").Format();
-        string text = string.Join(Environment.NewLine, Character().ActionList, "boss=false", DungeonText, "iterations=500", character, "seed=3");
+        var character = new SimcProfile(Character().Build, "").Format();
+        var text = string.Join(Environment.NewLine, Character().ActionList, "boss=false", DungeonText, "iterations=500", character, "seed=3");
 
         var read = SimProfile.Parse(text);
 
@@ -80,7 +80,7 @@ public class SimProfileTests
     [Fact]
     public void Last_Line_Of_A_Setting_Is_The_Setting()
     {
-        string text = new SimProfile(Character(), new SimSettings(2500, 240, Boss: true)).Format() + "iterations=10\nboss=false\niterations=20\n";
+        var text = new SimProfile(Character(), new SimSettings(2500, 240, Boss: true)).Format() + "iterations=10\nboss=false\niterations=20\n";
 
         var read = SimProfile.Parse(text);
 
@@ -92,7 +92,7 @@ public class SimProfileTests
     public void Last_Dungeon_Replaces_The_Ones_Before()
     {
         var first = DungeonProfile.Parse(DungeonText);
-        string text = new SimProfile(Character(), new SimSettings(10, first.TimeLimitSeconds, Dungeon: first)).Format()
+        var text = new SimProfile(Character(), new SimSettings(10, first.TimeLimitSeconds, Dungeon: first)).Format()
                       + "\n" + DefaultDungeons.Default.Format();
 
         var read = SimProfile.Parse(text);
@@ -117,8 +117,8 @@ public class SimProfileTests
     [InlineData("speed=2")]
     public void Bad_Setting_Names_Its_Line(string line)
     {
-        string character = new SimcProfile(BuildEditor.NewBuild("Rime"), "").Format();
-        int lineNumber = character.TrimEnd().Split('\n').Length + 1;
+        var character = new SimcProfile(BuildEditor.NewBuild("Rime"), "").Format();
+        var lineNumber = character.TrimEnd().Split('\n').Length + 1;
 
         var e = Assert.ThrowsAny<FormatException>(() => SimProfile.Parse(character + line + "\n"));
 

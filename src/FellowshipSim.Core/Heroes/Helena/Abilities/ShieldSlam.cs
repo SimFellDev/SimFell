@@ -24,9 +24,9 @@ public partial class ShieldSlam : HelenaAbility
 
     public override double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0)
     {
-        double damage = base.BaseDamage(ctx, target, damageMultiplier);
+        var damage = base.BaseDamage(ctx, target, damageMultiplier);
         if (ArmorDamageShare <= 0) return damage;
-        double strengthPart = BaseCoefficient * Owner.PrimaryAttribute(ctx.CurrentTime);
+        var strengthPart = BaseCoefficient * Owner.PrimaryAttribute(ctx.CurrentTime);
         return damage * (strengthPart + ArmorDamageShare * Helena.Armor(ctx.CurrentTime)) / strengthPart;
     }
 
@@ -35,11 +35,11 @@ public partial class ShieldSlam : HelenaAbility
         TriggerCooldown(ctx);
         var now = ctx.CurrentTime;
         var targets = ctx.Outcomes.SelectTargets(DamageLogId, Enemies(ctx, target), ctx);
-        double falloff = targets.Count > Constants.TargetCountThreshold ? Math.Sqrt((double)Constants.TargetCountThreshold / targets.Count) : 1.0;
-        double strength = Owner.PrimaryAttribute(now);
-        double armorPart = ArmorDamageShare * Helena.Armor(now);
-        double otherShare = (Constants.CleaveDamageStrengthCoefficient * strength + armorPart) / (Constants.StrengthCoefficient * strength + armorPart);
-        for (int i = 0; i < targets.Count; i++)
+        var falloff = targets.Count > Constants.TargetCountThreshold ? Math.Sqrt((double)Constants.TargetCountThreshold / targets.Count) : 1.0;
+        var strength = Owner.PrimaryAttribute(now);
+        var armorPart = ArmorDamageShare * Helena.Armor(now);
+        var otherShare = (Constants.CleaveDamageStrengthCoefficient * strength + armorPart) / (Constants.StrengthCoefficient * strength + armorPart);
+        for (var i = 0; i < targets.Count; i++)
         {
             var enemy = targets[i];
             DealDamage(ctx, enemy, damageMultiplier: enemy == target ? 1.0 : otherShare * falloff);

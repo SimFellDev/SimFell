@@ -13,12 +13,12 @@ public partial class ThePhilosopher : Glyph
 
     public override void Bind(Hero hero)
     {
-        double spiritPerStep = ForRank(Constants.CurrentSpiritPerIncreaseByRank);
+        var spiritPerStep = ForRank(Constants.CurrentSpiritPerIncreaseByRank);
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (ability.Category != AbilityCategory.Major) return;
-            double spiritPercent = Math.Min(hero.SpiritPercent(now), Constants.SpiritThreshold) * 100.0;
-            double bonus = Constants.IncreasePerSpirit * spiritPercent / spiritPerStep;
+            var spiritPercent = Math.Min(hero.SpiritPercent(now), Constants.SpiritThreshold) * 100.0;
+            var bonus = Constants.IncreasePerSpirit * spiritPercent / spiritPerStep;
             hero.Auras.Apply(Buff.WithModifiers(
                 StatModifier.Add(StatType.Haste, bonus),
                 StatModifier.Add(StatType.Expertise, bonus),

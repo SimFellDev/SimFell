@@ -42,7 +42,7 @@ public static class CharacterReader
 
         foreach (var t in combatant["talents"]?.AsArray() ?? [])
         {
-            int id = (int)Num(t?["id"]) - LogIds.TalentOffset;
+            var id = (int)Num(t?["id"]) - LogIds.TalentOffset;
             if (id > 0) build.Talents.Add(id);
         }
 
@@ -53,7 +53,7 @@ public static class CharacterReader
         foreach (var item in combatant["gear"]?.AsArray() ?? [])
         {
             if (item == null) continue;
-            int itemId = (int)Num(item["id"]);
+            var itemId = (int)Num(item["id"]);
             if (Catalog.RelicItemOf(itemId) != null)
             {
                 if (build.Relic1ItemId == 0) build.Relic1ItemId = itemId;
@@ -61,8 +61,8 @@ public static class CharacterReader
             }
             foreach (var t in item["traits"]?.AsArray() ?? [])
             {
-                int id = (int)Num(t?["id"]) - LogIds.AugmentationOffset;
-                int rank = (int)Num(t?["rank"], 1);
+                var id = (int)Num(t?["id"]) - LogIds.AugmentationOffset;
+                var rank = (int)Num(t?["rank"], 1);
                 if (StatEnchant.Find(id) != null)
                 {
                     AddRank(statEnchants, id, rank, Str(t?["name"]));
@@ -72,8 +72,8 @@ public static class CharacterReader
             }
             foreach (var b in item["blessings"]?.AsArray() ?? [])
             {
-                string name = Str(b?["name"]) ?? "";
-                int i = glyphs.FindIndex(x => x.Name == name);
+                var name = Str(b?["name"]) ?? "";
+                var i = glyphs.FindIndex(x => x.Name == name);
                 if (i < 0) glyphs.Add((Catalog.GlyphIdByName(name), (int)Num(b?["level"], 1), name));
                 else glyphs[i] = (glyphs[i].Id, glyphs[i].Rank + (int)Num(b?["level"], 1), name);
             }
@@ -92,8 +92,8 @@ public static class CharacterReader
 
         foreach (var t in (combatant["weaponTraits"]?.AsArray() ?? []).Concat(combatant["neckTraits"]?.AsArray() ?? []))
         {
-            int id = (int)Num(t?["id"]);
-            int points = (int)Num(t?["points"]);
+            var id = (int)Num(t?["id"]);
+            var points = (int)Num(t?["points"]);
             if (points <= 0) continue;
             if (id >= LogIds.AugmentationOffset && StatEnchant.Find(id - LogIds.AugmentationOffset) != null)
             {
@@ -122,13 +122,13 @@ public static class CharacterReader
     private static void AddRank(List<(int Id, int Rank, string? Name)> list, int id, int rank, string? name, bool cap = false)
     {
         if (id <= 0) return;
-        int i = list.FindIndex(e => e.Id == id);
+        var i = list.FindIndex(e => e.Id == id);
         if (i < 0)
         {
             list.Add((id, cap ? Math.Min(MaxAugmentationRank, rank) : rank, name));
             return;
         }
-        int total = list[i].Rank + rank;
+        var total = list[i].Rank + rank;
         list[i] = (id, cap ? Math.Min(MaxAugmentationRank, total) : total, list[i].Name ?? name);
     }
 

@@ -54,7 +54,7 @@ public sealed class PartyMember
     internal double IncomingDamageFactor(SimulationContext ctx)
     {
         if (IncomingDamageFactors == null) return 1.0;
-        double factor = 1.0;
+        var factor = 1.0;
         foreach (Func<PartyMember, SimulationContext, double> handler in IncomingDamageFactors.GetInvocationList()) factor *= handler(this, ctx);
         return factor;
     }
@@ -62,7 +62,7 @@ public sealed class PartyMember
     internal double TakeByExternalAbsorbs(double amount, SimulationContext ctx)
     {
         if (ExternalAbsorbs == null) return 0.0;
-        double taken = 0.0;
+        var taken = 0.0;
         foreach (Func<PartyMember, double, SimulationContext, double> handler in ExternalAbsorbs.GetInvocationList())
         {
             taken += Math.Clamp(handler(this, amount - taken, ctx), 0.0, amount - taken);
@@ -73,7 +73,7 @@ public sealed class PartyMember
     internal double ReduceHit(double amount, SimulationContext ctx)
     {
         if (HitReductions == null) return 0.0;
-        double removed = 0.0;
+        var removed = 0.0;
         foreach (Func<PartyMember, double, SimulationContext, double> handler in HitReductions.GetInvocationList())
         {
             removed += Math.Clamp(handler(this, amount - removed, ctx), 0.0, amount - removed);
@@ -104,7 +104,7 @@ public sealed class PartyMember
 
     public double AbsorbAmount(SimTime now)
     {
-        double sum = 0.0;
+        var sum = 0.0;
         foreach (var absorb in _absorbs)
         {
             if (absorb.IsActive(now)) sum += absorb.Amount;
@@ -127,7 +127,7 @@ public sealed class PartyMember
     public double TakeMitigatedDamage(double amount, SimulationContext ctx)
     {
         if (amount <= 0 || Health.IsDead) return 0.0;
-        double absorbed = TakeByAbsorbs(amount, ctx);
+        var absorbed = TakeByAbsorbs(amount, ctx);
         Health.Lose(Math.Max(amount - absorbed, 0.0), ctx);
         return absorbed;
     }
@@ -141,18 +141,18 @@ public sealed class PartyMember
         foreach (var absorb in taking)
         {
             absorb.TakenInHit = 0.0;
-            double chance = absorb.Caster is Hero caster ? DamageTakenFormula.AbsorbCritChance(caster.CritChance(now)) : 0.0;
+            var chance = absorb.Caster is Hero caster ? DamageTakenFormula.AbsorbCritChance(caster.CritChance(now)) : 0.0;
             absorb.ScalerInHit = absorb.ConsumptionScaler
                 * (chance > 0 && ctx.Outcomes.RollAbsorbCrit(absorb, chance, ctx) ? DamageTakenFormula.AbsorbDeductionCritScaler : 1.0);
         }
         double remaining = amount, absorbed = 0.0;
         while (remaining > 0 && _absorbs.Count > 0)
         {
-            double share = remaining / _absorbs.Count;
+            var share = remaining / _absorbs.Count;
             remaining = 0.0;
             foreach (var absorb in _absorbs)
             {
-                double cost = share * absorb.ScalerInHit;
+                var cost = share * absorb.ScalerInHit;
                 if (cost <= absorb.Amount)
                 {
                     absorb.Amount -= cost;
@@ -160,7 +160,7 @@ public sealed class PartyMember
                     absorb.TakenInHit += share;
                     continue;
                 }
-                double covered = absorb.Amount / absorb.ScalerInHit;
+                var covered = absorb.Amount / absorb.ScalerInHit;
                 absorb.Amount = 0.0;
                 absorbed += covered;
                 absorb.TakenInHit += covered;
@@ -179,8 +179,8 @@ public sealed class PartyMember
     {
         var now = ctx.CurrentTime;
         if (part <= 0 || !absorb.IsActive(now) || !_absorbs.Contains(absorb)) return;
-        double chance = absorb.Caster is Hero caster ? DamageTakenFormula.AbsorbCritChance(caster.CritChance(now)) : 0.0;
-        double scaler = absorb.ConsumptionScaler
+        var chance = absorb.Caster is Hero caster ? DamageTakenFormula.AbsorbCritChance(caster.CritChance(now)) : 0.0;
+        var scaler = absorb.ConsumptionScaler
             * (chance > 0 && ctx.Outcomes.RollAbsorbCrit(absorb, chance, ctx) ? DamageTakenFormula.AbsorbDeductionCritScaler : 1.0);
         absorb.Amount = Math.Max(0.0, absorb.Amount - part * scaler);
         if (absorb.Amount <= 0) _absorbs.Remove(absorb);

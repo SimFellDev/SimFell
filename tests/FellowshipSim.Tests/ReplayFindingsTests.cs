@@ -69,7 +69,7 @@ public class ReplayFindingsTests
     public void Calibration_Ranks_By_Log_Damage_Times_The_Ratio_Offset()
     {
         var r = new ReplayResult();
-        for (int i = 0; i < 40; i++)
+        for (var i = 0; i < 40; i++)
         {
             Matched(r, Bolt, 100, 105 + i % 2, i);
             Matched(r, Blast, 100, 110 + i % 2, i + 0.5);
@@ -85,7 +85,7 @@ public class ReplayFindingsTests
     public void A_Damage_Id_Inside_Its_Targets_Has_No_Finding_Without_Issues()
     {
         var r = new ReplayResult();
-        for (int i = 0; i < 40; i++) Matched(r, Bolt, 100, 99 + i % 3, i);
+        for (var i = 0; i < 40; i++) Matched(r, Bolt, 100, 99 + i % 3, i);
 
         Assert.Empty(ReplayFindings.From(r));
     }
@@ -94,9 +94,9 @@ public class ReplayFindingsTests
     public void A_Condition_That_Divides_The_Ratio_Is_Shown()
     {
         var r = new ReplayResult();
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
-            bool partial = i % 10 == 0;
+            var partial = i % 10 == 0;
             Matched(r, Bolt, 100, (partial ? 250 : 100) + i % 3, i, partial ? 0.4 : 1.0);
         }
 
@@ -112,7 +112,7 @@ public class ReplayFindingsTests
     public void A_Condition_Within_The_Spread_Is_Hidden()
     {
         var r = new ReplayResult();
-        for (int i = 0; i < 120; i++) Matched(r, Bolt, 100, i % 2 == 0 ? 115 : 95, i, state: WithHeroAura(i % 3 == 0 ? "Focus" : null));
+        for (var i = 0; i < 120; i++) Matched(r, Bolt, 100, i % 2 == 0 ? 115 : 95, i, state: WithHeroAura(i % 3 == 0 ? "Focus" : null));
 
         var finding = Assert.Single(ReplayFindings.From(r));
 
@@ -123,9 +123,9 @@ public class ReplayFindingsTests
     public void An_Aura_Dividing_The_Ratio_Names_The_Aura()
     {
         var r = new ReplayResult();
-        for (int i = 0; i < 120; i++)
+        for (var i = 0; i < 120; i++)
         {
-            bool up = i % 2 == 0;
+            var up = i % 2 == 0;
             Matched(r, Bolt, 100, (up ? 100 : 90) + i % 3, i, state: WithHeroAura(up ? "Focus" : null));
         }
 
@@ -139,7 +139,7 @@ public class ReplayFindingsTests
     public void Amounts_Swapped_Inside_A_Release_Are_Replay_Pairing()
     {
         var r = new ReplayResult();
-        for (int i = 0; i < 30; i++)
+        for (var i = 0; i < 30; i++)
         {
             Matched(r, Bolt, 1000, 300, i);
             Matched(r, Bolt, 300, 1000, i);
@@ -157,7 +157,7 @@ public class ReplayFindingsTests
     public void A_Multiplier_On_One_Target_Is_Not_Replay_Pairing_When_Its_Amount_Fits_Another_Target()
     {
         var r = new ReplayResult();
-        for (int i = 0; i < 30; i++)
+        for (var i = 0; i < 30; i++)
         {
             Matched(r, Bolt, 1000, 1000, i);
             Matched(r, Bolt, 770, 1001, i);
@@ -170,9 +170,9 @@ public class ReplayFindingsTests
     public void A_Multiplier_In_A_Few_Releases_Is_Not_Replay_Pairing()
     {
         var r = new ReplayResult();
-        for (int i = 0; i < 90; i++)
+        for (var i = 0; i < 90; i++)
         {
-            double factor = i % 10 == 0 ? 1.21 : 1.0;
+            var factor = i % 10 == 0 ? 1.21 : 1.0;
             Matched(r, Bolt, 2041, 2041 * factor, i);
             Matched(r, Bolt, 1879, 1879 * factor, i);
         }
@@ -184,7 +184,7 @@ public class ReplayFindingsTests
     public void Damage_Wrong_By_One_Factor_Is_Not_Replay_Pairing()
     {
         var r = new ReplayResult();
-        for (int i = 0; i < 30; i++)
+        for (var i = 0; i < 30; i++)
         {
             Matched(r, Bolt, 1000, 700, i);
             Matched(r, Bolt, 300, 210, i);
@@ -197,7 +197,7 @@ public class ReplayFindingsTests
     public void A_Resource_Has_Net_And_Gross_And_Cancelling_Steps()
     {
         var r = new ReplayResult();
-        foreach (int index in Enumerable.Range(1, 4)) r.Steps.Add(new ReplayStep { Index = index, AbilityName = $"Cast{index}" });
+        foreach (var index in Enumerable.Range(1, 4)) r.Steps.Add(new ReplayStep { Index = index, AbilityName = $"Cast{index}" });
         var mana = IssueEntity.Resource("Mana");
         var range = new ExpectedRange(9, 11, "Mana");
         r.Issues.Add(Issue(mana, IssueCategory.Resources, 1, 2, "Mana too low", 15, range));
@@ -217,7 +217,7 @@ public class ReplayFindingsTests
     {
         var r = new ReplayResult();
         Matched(r, Bolt, 100, 100, 1);
-        foreach (double late in new[] { 0.05, 0.06, 0.07 })
+        foreach (var late in new[] { 0.05, 0.06, 0.07 })
         {
             r.Issues.Add(Issue(BoltEntity, IssueCategory.Ticks, 2, 2, "tick time: Bolt", 2 + late, new ExpectedRange(1.967, 2.033, "s")));
         }
@@ -234,7 +234,7 @@ public class ReplayFindingsTests
         var r = new ReplayResult();
         Matched(r, Bolt, 100, 100, 0);
         var range = new ExpectedRange(90, 110, "damage");
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
             r.Issues.Add(Issue(BoltEntity, IssueCategory.Damage, i, i, "damage too low: Bolt (1000001)", 111 + i, range));
         }
@@ -248,7 +248,7 @@ public class ReplayFindingsTests
     public void The_Page_Links_Only_Steps_It_Renders()
     {
         var r = new ReplayResult();
-        foreach (int index in Enumerable.Range(1, 40)) r.Steps.Add(new ReplayStep { Index = index, AbilityName = "Cast" });
+        foreach (var index in Enumerable.Range(1, 40)) r.Steps.Add(new ReplayStep { Index = index, AbilityName = "Cast" });
         var range = new ExpectedRange(9, 11, "Mana");
         foreach (var step in r.Steps)
         {
@@ -257,7 +257,7 @@ public class ReplayFindingsTests
             step.Issues.Add(issue);
         }
 
-        string html = ReplayReportWriter.Render(r);
+        var html = ReplayReportWriter.Render(r);
 
         Assert.Contains("<h2>Findings (1)</h2>", html);
         Assert.Contains("id=\"step-1\"", html);

@@ -13,7 +13,7 @@ public sealed class BrowserSignInLauncher(IJSRuntime js, NavigationManager navig
     public async Task<LogsUserToken?> SignInAsync(HttpClient http, string returnTo, CancellationToken ct)
     {
         string verifier = FellowshipLogsSignIn.NewVerifier(), state = FellowshipLogsSignIn.NewState();
-        string redirect = navigation.BaseUri.StartsWith("http://127.0.0.1:5000/", StringComparison.Ordinal)
+        var redirect = navigation.BaseUri.StartsWith("http://127.0.0.1:5000/", StringComparison.Ordinal)
             ? FellowshipLogsSignIn.LocalSiteRedirect
             : FellowshipLogsSignIn.SiteRedirect;
         await js.InvokeVoidAsync("sessionStorage.setItem", ct, Key, JsonSerializer.Serialize(new PendingSignIn(verifier, state, redirect, returnTo)));
@@ -23,7 +23,7 @@ public sealed class BrowserSignInLauncher(IJSRuntime js, NavigationManager navig
 
     public async Task<PendingSignIn?> TakePendingAsync()
     {
-        string? json = await js.InvokeAsync<string?>("sessionStorage.getItem", Key);
+        var json = await js.InvokeAsync<string?>("sessionStorage.getItem", Key);
         await js.InvokeVoidAsync("sessionStorage.removeItem", Key);
         return json == null ? null : JsonSerializer.Deserialize<PendingSignIn>(json);
     }

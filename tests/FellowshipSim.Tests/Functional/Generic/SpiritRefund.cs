@@ -56,7 +56,7 @@ public class SpiritRefund
         var f = StepFights.Of(hero);
         f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
         f.FillResources();
-        double full = f.Amount(resource);
+        var full = f.Amount(resource);
 
         f.Cast(spender);
         f.Wait(0.5);

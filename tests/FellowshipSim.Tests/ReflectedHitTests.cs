@@ -52,7 +52,7 @@ public class ReflectedHitTests
         var hero = ReplayDriver.CreateHero(script);
         var driver = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false });
         driver.Context.ScheduleAt(SimTime.FromSeconds(0.5), c => c.ApplyAbsorb(c.HeroMember, hero, 2240, 500, 30, 1.0));
-        double at = -1;
+        var at = -1.0;
         driver.Context.ScheduleAt(SimTime.FromSeconds(2), c => at = c.HeroMember.AbsorbAmount(c.CurrentTime));
         driver.Run();
         Assert.Equal(left, at, 6);

@@ -30,7 +30,7 @@ public sealed class BuildEditorTests : IDisposable
     {
         var editor = new BuildEditor(BuildEditor.NewBuild("Rime"));
         editor.SetGearBonuses(GemColor.Topaz, 1);
-        double gear = editor.Gem(GemColor.Topaz);
+        var gear = editor.Gem(GemColor.Topaz);
         Assert.Equal(gear, editor.SheetGem(GemColor.Topaz));
 
         editor.Relic1 = CovetousGreed.RelicItemId;
@@ -56,7 +56,7 @@ public sealed class BuildEditorTests : IDisposable
     [Fact]
     public void Every_Engine_Heros_Talents_And_Legendaries_Have_Icons()
     {
-        foreach (string hero in Catalog.Heroes.Keys)
+        foreach (var hero in Catalog.Heroes.Keys)
         {
             var catalog = BuildCatalog.For(hero);
             Assert.All(catalog.Talents, t => Assert.True(t.Talent.IconUrl != null, $"{hero}: {t.Talent.Name}"));
@@ -67,9 +67,9 @@ public sealed class BuildEditorTests : IDisposable
     [Fact]
     public void Every_Legendary_Item_Of_An_Engine_Hero_Is_Its_Legendary()
     {
-        foreach (string key in GameIcons.LegendaryItems.Keys)
+        foreach (var key in GameIcons.LegendaryItems.Keys)
         {
-            string hero = key.Split(':')[0];
+            var hero = key.Split(':')[0];
             if (!Catalog.HasHero(hero)) continue;
             Assert.True(Catalog.CreateLegendary(hero, int.Parse(key.Split(':')[1])) != null, key);
         }
@@ -78,7 +78,7 @@ public sealed class BuildEditorTests : IDisposable
     [Fact]
     public void Every_Hero_Has_Its_Legendaries_With_Item_Icons()
     {
-        foreach (string hero in BuildHeroes.Names)
+        foreach (var hero in BuildHeroes.Names)
         {
             var legendaries = BuildCatalog.For(hero).Legendaries;
             Assert.Equal([5899, 5898, 5900], legendaries.Select(l => l.Id));
@@ -94,7 +94,7 @@ public sealed class BuildEditorTests : IDisposable
     {
         var build = new CharacterBuild { Hero = "Sylvie", Name = "Bloom", PrimaryStat = 161, LegendaryItemIds = [5898] };
 
-        string profile = new SimcProfile(build, "").Format();
+        var profile = new SimcProfile(build, "").Format();
         Assert.Contains("legendary=unyielding_bloom,id=5898", profile);
         Assert.Equal([5898], SimcProfile.Parse(profile).Build.LegendaryItemIds);
         Assert.Empty(BuildEditor.RemoveUnknown(build));
@@ -147,7 +147,7 @@ public sealed class BuildEditorTests : IDisposable
     public void Gem_Nodes_Add_Their_Bonus_To_The_Sheet_Percentage_As_The_Sim_Does()
     {
         var editor = new BuildEditor(BuildEditor.NewBuild("Rime"));
-        double crit = editor.Percent(RatedStat.Crit);
+        var crit = editor.Percent(RatedStat.Crit);
 
         editor.SetGem(GemColor.Amethyst, 300);
         Assert.Equal(crit + 0.02 + StatDiminishingReturns.FromRating(8), editor.Percent(RatedStat.Crit), 6);

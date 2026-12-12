@@ -16,8 +16,8 @@ public class ElarionHasteBreakpoints
     [InlineData(0.51)]
     public void Starfall_Volley_Strikes_On_Cast_And_Once_Per_Full_Hasted_Second_Of_8(double haste)
     {
-        double tick = 1.0 / (1 + haste);
-        int hits = 1 + FullTicks(8.0, tick);
+        var tick = 1.0 / (1 + haste);
+        var hits = 1 + FullTicks(8.0, tick);
         var f = StepFights.Elarion(haste: haste);
 
         f.Cast<StarfallVolley>();
@@ -29,8 +29,8 @@ public class ElarionHasteBreakpoints
     [Fact]
     public void Starfall_Volley_Keeps_The_Haste_It_Was_Cast_With()
     {
-        double tick = 1.0 / (1 + 0.21 + 0.3);
-        int hits = 1 + FullTicks(8.0, tick);
+        var tick = 1.0 / (1 + 0.21 + 0.3);
+        var hits = 1 + FullTicks(8.0, tick);
         var f = StepFights.Elarion(haste: 0.21);
 
         f.Cast<SkystridersGrace>();
@@ -65,9 +65,9 @@ public class ElarionHasteBreakpoints
     [InlineData(true, 0.9)]
     public void Heartseeker_Barrage_Fires_An_Arrow_Per_Full_Tick_And_Never_A_Partial_One(bool fusillade, double haste)
     {
-        double channel = fusillade ? 2.5 : 2.0;
-        double tick = 0.2 / (1 + haste);
-        int arrows = FullTicks(channel, tick);
+        var channel = fusillade ? 2.5 : 2.0;
+        var tick = 0.2 / (1 + haste);
+        var arrows = FullTicks(channel, tick);
         var f = StepFights.Elarion(haste: haste, talents: fusillade ? [Fusillade.TalentId] : []);
 
         f.Cast<HeartseekerBarrage>();
@@ -86,15 +86,15 @@ public class ElarionHasteBreakpoints
     [InlineData(0.91)]
     public void Skystriders_Supremacy_Empowers_The_Multishots_Started_In_4_Seconds(double haste)
     {
-        double gcd = 1.5 / (1 + haste);
-        int empowered = 1 + FullTicks(4.0, gcd);
+        var gcd = 1.5 / (1 + haste);
+        var empowered = 1 + FullTicks(4.0, gcd);
         var f = StepFights.Elarion(haste: haste);
 
         f.Cast<SkystridersSupremacy>();
-        for (int i = 0; i < empowered; i++) f.Cast<Multishot>();
-        int empoweredArrows = f.Damage<Multishot>().Count;
+        for (var i = 0; i < empowered; i++) f.Cast<Multishot>();
+        var empoweredArrows = f.Damage<Multishot>().Count;
         f.Cast<Multishot>();
-        int nextArrows = f.Damage<Multishot>().Count - empoweredArrows;
+        var nextArrows = f.Damage<Multishot>().Count - empoweredArrows;
 
         using var check = new Checks(f);
         check.Equal(3 * empowered, empoweredArrows);

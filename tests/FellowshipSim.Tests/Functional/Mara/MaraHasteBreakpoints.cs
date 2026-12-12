@@ -15,7 +15,7 @@ public class MaraHasteBreakpoints
     public void The_Bleed_Ticks_Floor_Of_Duration_Over_Period_Times_1_Plus_Haste_Plus_A_Partial(int points, double haste)
     {
         double duration = 12 + 3 * points;
-        double tick = 3 / (1 + haste);
+        var tick = 3 / (1 + haste);
         var f = StepFights.Mara(haste: haste).WithoutDamageSpread();
         f.Set(Mara.ComboPoints, points);
 
@@ -35,7 +35,7 @@ public class MaraHasteBreakpoints
     [InlineData(0.35)]
     public void Seething_Poison_Ticks_Floor_Of_60_Over_Period_Times_1_Plus_Haste_Plus_A_Partial(double haste)
     {
-        double tick = 2 / (1 + haste);
+        var tick = 2 / (1 + haste);
         var f = StepFights.Mara(haste: haste);
 
         f.Cast<BroodingShadows>();
@@ -50,7 +50,7 @@ public class MaraHasteBreakpoints
     public void Volatile_Poison_Rolls_A_Duration_Between_6_And_8_Seconds()
     {
         var rolls = new List<(double Min, double Max, double Seconds)>();
-        for (int seed = 1; seed <= 20; seed++)
+        for (var seed = 1; seed <= 20; seed++)
         {
             var f = StepFights.Mara(seed: seed);
             var durations = f.ForceDurations(_ => null);
@@ -80,7 +80,7 @@ public class MaraHasteBreakpoints
     [InlineData(8.0, 0.3)]
     public void Volatile_Poison_Ticks_Floor_Of_Duration_Over_Period_Plus_A_Partial(double duration, double haste)
     {
-        double period = duration / 6 / (1 + haste);
+        var period = duration / 6 / (1 + haste);
         var f = StepFights.Mara(haste: haste);
         f.ForceDurations(_ => duration);
 

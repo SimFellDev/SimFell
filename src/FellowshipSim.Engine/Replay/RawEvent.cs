@@ -110,7 +110,7 @@ internal struct RawEvent
     }
 
     public static double Num(ref Utf8JsonReader reader) =>
-        reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out double d) ? d : 0;
+        reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var d) ? d : 0;
 
     public static int? Int(ref Utf8JsonReader reader) => reader.TokenType switch
     {

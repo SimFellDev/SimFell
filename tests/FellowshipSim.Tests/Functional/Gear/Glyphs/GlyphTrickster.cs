@@ -31,7 +31,7 @@ public class GlyphTrickster
         f.FillResources();
 
         f.Cast("Glacial Blast");
-        double start = f.CastsStarted("Glacial Blast").Last().Time.TotalSeconds;
+        var start = f.CastsStarted("Glacial Blast").Last().Time.TotalSeconds;
 
         using var check = new Checks(f);
         f.WaitUntil(start + 4 - 0.1);
@@ -64,7 +64,7 @@ public class GlyphTrickster
 
         f.Cast("Ice Comet");
         f.Cast("Glacial Blast");
-        double start = f.CastsStarted("Glacial Blast").Last().Time.TotalSeconds;
+        var start = f.CastsStarted("Glacial Blast").Last().Time.TotalSeconds;
 
         using var check = new Checks(f);
         check.Equal(0.10, f.CritChance());

@@ -353,7 +353,7 @@
 
     private async Task ConfirmNamingAsync()
     {
-        string name = _namingText.Trim();
+        var name = _namingText.Trim();
         if (!ActionListStore.IsValidName(name))
         {
             _namingError = "Name the list with letters, digits, spaces, '_' and '-' (up to 64 characters).";
@@ -507,7 +507,7 @@
 
     private Task PickDefault(string hero)
     {
-        string defaultList = SavedValue(new ActionListEntry(hero, DefaultActionLists.DefaultName, BuiltIn: true));
+        var defaultList = SavedValue(new ActionListEntry(hero, DefaultActionLists.DefaultName, BuiltIn: true));
         return PickSaved(State.Saved.Any(s => SavedValue(s) == defaultList) ? defaultList : "");
     }
 
@@ -559,7 +559,7 @@
             State.Editor.SetStatus(MessageState.Error(ex.Message));
             return;
         }
-        string name = ActionListStore.ValidName(Path.GetFileNameWithoutExtension(e.File.Name), "Imported list");
+        var name = ActionListStore.ValidName(Path.GetFileNameWithoutExtension(e.File.Name), "Imported list");
         await AskFirst($"importing {e.File.Name}", () =>
         {
             State.SelectedSaved = "";
@@ -575,7 +575,7 @@
     {
         try
         {
-            string list = SimProfile.Parse(text).Profile.ActionList;
+            var list = SimProfile.Parse(text).Profile.ActionList;
             return list.Trim().Length > 0 ? list : text;
         }
         catch (FormatException)
@@ -607,7 +607,7 @@
     private async Task<bool> ReadTextNow()
     {
         _read?.Cancel();
-        string text = State.Text;
+        var text = State.Text;
         try
         {
             var result = await Engine.ParseActionListAsync(text);
@@ -698,7 +698,7 @@
             State.MarkClean();
             return;
         }
-        string[] parts = value.Split('/');
+        var parts = value.Split('/');
         string hero = parts.Length > 1 ? parts[1] : "", savedName = parts.Length > 2 ? parts[2] : "";
         try
         {
@@ -803,7 +803,7 @@
         }
         _saveFailed = true;
         var v = State.Editor.Vocabulary!;
-        string listName = State.Name.Trim();
+        var listName = State.Name.Trim();
         if (listName.Length == 0)
         {
             State.Editor.SetStatus(MessageState.Error("Name the action list first."));

@@ -18,7 +18,7 @@ public class ElarionCooldowns
 
         f.Cast(ability);
         AssertSeconds(0.0, f.CompletedAt(ability));
-        double end = f.CompletedAt(ability) + cooldown;
+        var end = f.CompletedAt(ability) + cooldown;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(ability));
@@ -36,7 +36,7 @@ public class ElarionCooldowns
         var f = StepFights.Elarion(haste: haste);
 
         f.Cast<HighwindArrow>();
-        double end = f.CompletedAt("Highwind Arrow") + 15.0 / (1 + haste);
+        var end = f.CompletedAt("Highwind Arrow") + 15.0 / (1 + haste);
 
         using var check = new Checks(f);
         check.Equal(1 + haste, f.AccelerationRate<HighwindArrow>());
@@ -58,13 +58,13 @@ public class ElarionCooldowns
         var f = StepFights.Elarion(talents: [SkylitGrace.TalentId]);
 
         f.Cast<SkystridersGrace>();
-        for (int i = 0; i < volleys; i++)
+        for (var i = 0; i < volleys; i++)
         {
             if (i > 0 && overlapping) f.ResetCooldown<StarfallVolley>();
             else if (i > 0) f.WaitUntil(f.CompletedAt("Starfall Volley") + 40.1);
             f.Cast<StarfallVolley>();
         }
-        double end = f.CompletedAt("Skystrider's Grace") + 120.0 - volleys * 8.0 * 1.2;
+        var end = f.CompletedAt("Skystrider's Grace") + 120.0 - volleys * 8.0 * 1.2;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<SkystridersGrace>());
@@ -84,8 +84,8 @@ public class ElarionCooldowns
         f.Cast<HeartseekerBarrage>();
 
         f.Cast(spender);
-        double arrowEnd = f.CompletedAt("Highwind Arrow") + 15.0 - 1.0;
-        double barrageEnd = f.CompletedAt("Heartseeker Barrage") + 20.0 - 1.0;
+        var arrowEnd = f.CompletedAt("Highwind Arrow") + 15.0 - 1.0;
+        var barrageEnd = f.CompletedAt("Heartseeker Barrage") + 20.0 - 1.0;
 
         using var check = new Checks(f);
         f.WaitUntil(arrowEnd - 0.1);
@@ -108,7 +108,7 @@ public class ElarionCooldowns
 
         f.Cast<HighwindArrow>();
         f.Wait(1.0);
-        double end = f.CompletedAt("Highwind Arrow") + 15.0 - 0.5 * hits;
+        var end = f.CompletedAt("Highwind Arrow") + 15.0 - 0.5 * hits;
 
         using var check = new Checks(f);
         check.Equal(hits, f.Damage<HighwindArrow>().Count);
@@ -128,9 +128,9 @@ public class ElarionCooldowns
         var f = StepFights.Elarion(enemies: enemies, talents: [RisingMoon.TalentId]);
 
         f.Cast<LunarlightMark>();
-        for (int i = 0; i < arrows; i++) f.Cast<HighwindArrow>();
+        for (var i = 0; i < arrows; i++) f.Cast<HighwindArrow>();
         f.Wait(1.0);
-        double end = f.CompletedAt("Lunarlight Mark") + 40.0 - 2.0 * arrows;
+        var end = f.CompletedAt("Lunarlight Mark") + 40.0 - 2.0 * arrows;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<LunarlightMark>());
@@ -146,7 +146,7 @@ public class ElarionCooldowns
         var f = StepFights.Elarion(talents: fervent ? [FerventSupremacy.TalentId] : []);
 
         f.Cast<SkystridersSupremacy>();
-        double end = f.CompletedAt("Skystrider's Supremacy") + cooldown;
+        var end = f.CompletedAt("Skystrider's Supremacy") + cooldown;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<SkystridersSupremacy>());
@@ -164,7 +164,7 @@ public class ElarionCooldowns
         f.Cast<StarfallVolley>();
 
         f.Cast<Multishot>();
-        double end = f.CompletedAt("Starfall Volley") + 40.0 - 1.5;
+        var end = f.CompletedAt("Starfall Volley") + 40.0 - 1.5;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<StarfallVolley>());
@@ -181,7 +181,7 @@ public class ElarionCooldowns
         f.Cast<SkystridersSupremacy>();
 
         f.Cast<Multishot>();
-        double end = f.CompletedAt("Starfall Volley") + 40.0 - 3.0;
+        var end = f.CompletedAt("Starfall Volley") + 40.0 - 3.0;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<StarfallVolley>());

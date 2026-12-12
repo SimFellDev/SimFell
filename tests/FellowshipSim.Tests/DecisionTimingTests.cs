@@ -62,9 +62,9 @@ public class DecisionTimingTests
         hero.Auras.OnGained += (aura, _, _) => { if (aura.Def == Tester.Mark) markExpires = aura.ExpiresAt; };
         Fight(hero, "actions+=/mark\nactions+=/strike\nactions+=/gather,if=buff.mark.remains*cooldown.strike.remains<4", seconds: 5);
 
-        long strike = starts.Single(s => s.Ability.Name == "Strike").At.Milliseconds;
+        var strike = starts.Single(s => s.Ability.Name == "Strike").At.Milliseconds;
         long expires = markExpires!.Value.Milliseconds, ready = strike + 4250;
-        long expected = strike + 1500;
+        var expected = strike + 1500;
         while ((expires - expected) / 1000.0 * ((ready - expected) / 1000.0) >= 4) expected++;
         Assert.Equal(expected, starts.Single(s => s.Ability.Name == "Gather").At.Milliseconds);
     }

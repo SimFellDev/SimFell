@@ -162,9 +162,9 @@
     private string SimFightText()
     {
         if (State.SimProfile is not { } profile || State.SimSettings is not { } settings) return "";
-        string enemies = settings.Dungeon is { } dungeon ? $"dungeon {dungeon.Name}"
+        var enemies = settings.Dungeon is { } dungeon ? $"dungeon {dungeon.Name}"
             : settings.TargetCount == 1 ? "1 training dummy" : $"{settings.TargetCount} training dummies";
-        string length = State.Trace is { } trace ? $", {trace.FightSeconds.ToString("0.#", CultureInfo.CurrentCulture)} s" : "";
+        var length = State.Trace is { } trace ? $", {trace.FightSeconds.ToString("0.#", CultureInfo.CurrentCulture)} s" : "";
         return $"{profile.Build.Name} ({profile.Build.Hero}), {enemies}{length}, seed {settings.FirstSeed}.";
     }
 
@@ -175,7 +175,7 @@
         if (!value.StartsWith("saved/", StringComparison.Ordinal)) return;
         try
         {
-            string? text = await Profiles.ReadAsync(Visitor, new ProfileEntry(State.Hero, value["saved/".Length..]));
+            var text = await Profiles.ReadAsync(Visitor, new ProfileEntry(State.Hero, value["saved/".Length..]));
             State.SavedBuild = text == null ? null : SimcProfile.Parse(text).Build;
             if (State.SavedBuild == null) State.Status = MessageState.Error("That build is no longer saved.");
         }
@@ -225,7 +225,7 @@
         {
             var trace = await Engine.TraceFightAsync(profile, settings);
             State.Show(trace, profile.Build.Name);
-            string counts = $"{trace.Decisions.Count} decisions and {trace.Decisions.Count(d => d.Cast != null)} casts in {trace.FightSeconds:0.#} s.";
+            var counts = $"{trace.Decisions.Count} decisions and {trace.Decisions.Count(d => d.Cast != null)} casts in {trace.FightSeconds:0.#} s.";
             State.Status = sim?.Casts is not { Count: > 0 } typical ? MessageState.Ok(counts)
                 : trace.Casts.SequenceEqual(typical) ? MessageState.Ok($"{counts} Its casts are the sim's typical fight's.")
                 : new MessageState($"{counts} Its casts differ from the sim's typical fight's: the engine has changed since the sim ran.", MessageKind.Warning);

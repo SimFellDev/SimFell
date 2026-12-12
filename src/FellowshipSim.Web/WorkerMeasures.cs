@@ -16,7 +16,7 @@ public static partial class WorkerMeasures
     [JSExport]
     public static string Memory()
     {
-        long heap = GC.GetTotalMemory(forceFullCollection: true);
+        var heap = GC.GetTotalMemory(forceFullCollection: true);
         return JsonSerializer.Serialize(new { heap, collections = GC.CollectionCount(0) });
     }
 
@@ -38,7 +38,7 @@ public static partial class WorkerMeasures
     public static string StaticConstructors()
     {
         var own = typeof(WorkerMeasures).Assembly;
-        string prefix = own.GetName().Name!.Split('.')[0] + ".";
+        var prefix = own.GetName().Name!.Split('.')[0] + ".";
         var assemblies = new Dictionary<string, Assembly>();
         var pending = new Queue<Assembly>([own]);
         while (pending.TryDequeue(out var assembly))
@@ -50,7 +50,7 @@ public static partial class WorkerMeasures
             }
         }
 
-        int types = 0;
+        var types = 0;
         var failures = new List<object>();
         foreach (var type in assemblies.Values.SelectMany(a => a.GetTypes()).Where(t => !t.ContainsGenericParameters))
         {

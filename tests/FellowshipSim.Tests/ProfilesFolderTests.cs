@@ -21,7 +21,7 @@ public class ProfilesFolderTests
         get
         {
             var folders = new TheoryData<string>();
-            foreach (string folder in Directory.GetDirectories(Root)) folders.Add(Path.GetFileName(folder));
+            foreach (var folder in Directory.GetDirectories(Root)) folders.Add(Path.GetFileName(folder));
             return folders;
         }
     }
@@ -31,9 +31,9 @@ public class ProfilesFolderTests
         get
         {
             var files = new TheoryData<string, string>();
-            foreach (string folder in Directory.GetDirectories(Root))
+            foreach (var folder in Directory.GetDirectories(Root))
             {
-                foreach (string file in Directory.GetFiles(folder)) files.Add(Path.GetFileName(folder), Path.GetFileName(file));
+                foreach (var file in Directory.GetFiles(folder)) files.Add(Path.GetFileName(folder), Path.GetFileName(file));
             }
             return files;
         }
@@ -60,11 +60,11 @@ public class ProfilesFolderTests
     public void A_File_Is_Named_After_Its_Folder_And_A_Catalog_Hero_And_Has_That_Heros_Character_Lines_Alone(string folder, string file)
     {
         Assert.EndsWith(Extension, file);
-        string name = Path.GetFileNameWithoutExtension(file);
+        var name = Path.GetFileNameWithoutExtension(file);
         Assert.StartsWith(folder + "_", name);
-        string slug = name[(folder.Length + 1)..];
-        string hero = Assert.Single(Catalog.Heroes.Keys, h => h.ToLowerInvariant() == slug);
-        string text = File.ReadAllText(Path.Combine(Root, folder, file));
+        var slug = name[(folder.Length + 1)..];
+        var hero = Assert.Single(Catalog.Heroes.Keys, h => h.ToLowerInvariant() == slug);
+        var text = File.ReadAllText(Path.Combine(Root, folder, file));
 
         var profile = SimcProfile.Parse(text);
         Assert.Equal(hero, profile.Build.Hero, StringComparer.OrdinalIgnoreCase);
@@ -77,7 +77,7 @@ public class ProfilesFolderTests
     [MemberData(nameof(Files))]
     public void A_Files_Text_With_The_Options_Lines_Parses_To_The_Sim_Profile_The_Cli_Reads(string folder, string file)
     {
-        string text = CliOptions.WithDefaultActionList(file, File.ReadAllText(Path.Combine(Root, folder, file)));
+        var text = CliOptions.WithDefaultActionList(file, File.ReadAllText(Path.Combine(Root, folder, file)));
         var options = Options(file, "10");
 
         var read = options.Read(text);
@@ -91,7 +91,7 @@ public class ProfilesFolderTests
     [MemberData(nameof(Files))]
     public void A_Files_Sim_Has_Its_Heros_Default_Action_List_And_The_Default_Dungeon(string folder, string file)
     {
-        string text = File.ReadAllText(Path.Combine(Root, folder, file));
+        var text = File.ReadAllText(Path.Combine(Root, folder, file));
         var sim = Options(file, "10").Read(CliOptions.WithDefaultActionList(file, text));
 
         Assert.Equal(SimcProfile.Parse(DefaultActionLists.Read(sim.Profile.Build.Hero, DefaultActionLists.DefaultName)!.Insert(0, text + "\n")).ActionList,

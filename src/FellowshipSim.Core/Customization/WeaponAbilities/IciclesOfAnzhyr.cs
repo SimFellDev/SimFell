@@ -34,13 +34,13 @@ public partial class IciclesOfAnzhyr : Ability
             _curses.Clear();
         }
         var now = ctx.CurrentTime;
-        double damage = BaseDamage(ctx, null);
-        double critChance = Owner.CritChance(now) + CritChanceBonus;
-        double critMultiplier = CritMultiplierAt(now);
+        var damage = BaseDamage(ctx, null);
+        var critChance = Owner.CritChance(now) + CritChanceBonus;
+        var critMultiplier = CritMultiplierAt(now);
         var curse = new CurseSnapshot(_curse.BaseDamage(ctx, null), critChance, critMultiplier);
-        for (int i = 0; i < Constants.AoeNumberOfVolleys; i++)
+        for (var i = 0; i < Constants.AoeNumberOfVolleys; i++)
         {
-            bool final = i == Constants.AoeNumberOfVolleys - 1;
+            var final = i == Constants.AoeNumberOfVolleys - 1;
             ctx.Schedule(SimTime.FromSeconds(FirstWaveSeconds + i * Constants.AoeVolleyInterval),
                 c => Wave(c, target, final, damage, critChance, critMultiplier, curse), Name);
         }
@@ -53,19 +53,19 @@ public partial class IciclesOfAnzhyr : Ability
 
     private void Wave(SimulationContext ctx, EnemyTarget target, bool final, double damage, double critChance, double critMultiplier, CurseSnapshot curse)
     {
-        IReadOnlyList<EnemyTarget> enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
+        var enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
-        double falloff = struck.Count > TargetThreshold ? Math.Sqrt(TargetThreshold / struck.Count) : 1.0;
+        var falloff = struck.Count > TargetThreshold ? Math.Sqrt(TargetThreshold / struck.Count) : 1.0;
         foreach (var enemy in struck)
         {
-            bool cursed = enemy.Auras.HasAura(Curse, ctx.CurrentTime);
-            double multiplier = falloff * (cursed ? CursedDamageMultiplier : 1.0);
+            var cursed = enemy.Auras.HasAura(Curse, ctx.CurrentTime);
+            var multiplier = falloff * (cursed ? CursedDamageMultiplier : 1.0);
             var now = ctx.CurrentTime;
             ctx.ApplyDamage(Owner, enemy, damage * multiplier * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, Name, canCrit: true,
                 critChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), critMultiplier, snapshot: true);
             if (final)
             {
-                bool ticking = _curses.ContainsKey(enemy) && cursed;
+                var ticking = _curses.ContainsKey(enemy) && cursed;
                 _curses[enemy] = curse;
                 if (!ticking) Afflict(ctx, enemy);
             }

@@ -50,14 +50,14 @@ public partial class Detonate : ArdeosAbility
         dots.TargetsInto(_targets);
         foreach (var enemy in _targets)
         {
-            double perSecond = 0.0;
+            var perSecond = 0.0;
             var on = dots.On(enemy);
-            for (int i = 0; i < on.Count; i++) perSecond += on[i].Effect.DamagePerSecond(ctx, on[i]);
-            double damage = perSecond * Constants.DotDamageSampleDuration / Constants.NumHitsPerTarget * CastDamageMultiplier;
+            for (var i = 0; i < on.Count; i++) perSecond += on[i].Effect.DamagePerSecond(ctx, on[i]);
+            var damage = perSecond * Constants.DotDamageSampleDuration / Constants.NumHitsPerTarget * CastDamageMultiplier;
             if (damage <= 0) continue;
-            double critChance = Owner.CritChanceAgainst(enemy, now) + CritChanceBonus + (CurrentCast?.CritChance ?? 0.0);
-            double critMultiplier = CritMultiplierAt(now);
-            for (int i = 0; i < Constants.NumHitsPerTarget; i++)
+            var critChance = Owner.CritChanceAgainst(enemy, now) + CritChanceBonus + (CurrentCast?.CritChance ?? 0.0);
+            var critMultiplier = CritMultiplierAt(now);
+            for (var i = 0; i < Constants.NumHitsPerTarget; i++)
             {
                 ctx.Schedule(SimTime.FromSeconds(FirstHitSeconds + i * Constants.BetweenHitDelay), c =>
                 {

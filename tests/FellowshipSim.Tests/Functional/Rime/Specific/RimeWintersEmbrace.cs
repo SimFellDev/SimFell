@@ -22,7 +22,7 @@ public class RimeWintersEmbrace
 
         plainScenario.Cast(ability);
         plainScenario.Wait(4.0);
-        double plainDamage = plainScenario.Damage(ability).First().Value;
+        var plainDamage = plainScenario.Damage(ability).First().Value;
 
         var embraceScenario = StepFights.Rime().WithoutDamageSpread();
         embraceScenario.RimeOf().WinterOrbs = 2;
@@ -32,7 +32,7 @@ public class RimeWintersEmbrace
 
         embraceScenario.Cast(ability);
         embraceScenario.Wait(4.0);
-        double embraceDamage = embraceScenario.Damage(ability).First().Value;
+        var embraceDamage = embraceScenario.Damage(ability).First().Value;
 
         AssertRatio(buffed ? 1.2 : 1.0, embraceDamage / plainDamage);
     }
@@ -45,7 +45,7 @@ public class RimeWintersEmbrace
 
         plainScenario.Cast<IceComet>();
         plainScenario.Wait(4.0);
-        double plainCometDamage = plainScenario.Damage<IceComet>().Single().Value;
+        var plainCometDamage = plainScenario.Damage<IceComet>().Single().Value;
 
         var embraceScenario = StepFights.Rime().WithoutDamageSpread();
         embraceScenario.RimeOf().WinterOrbs = 2;
@@ -72,7 +72,7 @@ public class RimeWintersEmbrace
         var plainScenario = StepFights.Rime().WithoutDamageSpread();
 
         plainScenario.Cast<FreezingTorrent>();
-        double plainTickDamage = plainScenario.Damage<FreezingTorrent>().First().Value;
+        var plainTickDamage = plainScenario.Damage<FreezingTorrent>().First().Value;
 
         var embraceScenario = StepFights.Rime().WithoutDamageSpread();
 
@@ -84,7 +84,7 @@ public class RimeWintersEmbrace
 
         using var check = new Checks(embraceScenario);
         check.Equal(6, ticks.Count, what: "ticks");
-        for (int i = 0; i < ticks.Count; i++)
+        for (var i = 0; i < ticks.Count; i++)
             check.Ratio(i < buffedTicks ? 1.2 : 1.0, ticks[i].Value / plainTickDamage, what: $"tick {i + 1}");
     }
 
@@ -105,8 +105,8 @@ public class RimeWintersEmbrace
         plainScenario.Cast<IceComet>();
         plainScenario.Cast<ColdSnap>();
         plainScenario.Wait(4.0);
-        double plainCometDamage = plainScenario.Damage<IceComet>().Single().Value;
-        double plainSnapDamage = plainScenario.Damage<ColdSnap>().Single().Value;
+        var plainCometDamage = plainScenario.Damage<IceComet>().Single().Value;
+        var plainSnapDamage = plainScenario.Damage<ColdSnap>().Single().Value;
 
         var embraceScenario = StepFights.Rime(haste: haste).WithoutDamageSpread();
         embraceScenario.RimeOf().WinterOrbs = 4;
@@ -131,7 +131,7 @@ public class RimeWintersEmbrace
         ];
 
         using var check = new Checks(embraceScenario);
-        for (int cast = 0; cast < ratios.Length; cast++)
+        for (var cast = 0; cast < ratios.Length; cast++)
             check.Ratio(cast < buffedCasts ? 1.2 : 1.0, ratios[cast], what: $"cast {cast + 1}");
     }
 
@@ -154,7 +154,7 @@ public class RimeWintersEmbrace
         var plainSnapScenario = StepFights.Rime(haste: haste).WithoutDamageSpread();
 
         plainSnapScenario.Cast<ColdSnap>();
-        double plainSnapDamage = plainSnapScenario.Damage<ColdSnap>().Single().Value;
+        var plainSnapDamage = plainSnapScenario.Damage<ColdSnap>().Single().Value;
 
         var embraceScenario = StepFights.Rime(haste: haste).WithoutDamageSpread();
 
@@ -171,7 +171,7 @@ public class RimeWintersEmbrace
         check.Ratio(1.2, snaps[0].Value / plainSnapDamage, what: "first Cold Snap");
         check.Ratio(secondSnapBuffed ? 1.2 : 1.0, snaps[1].Value / plainSnapDamage, what: "second Cold Snap");
         check.Equal(plainTicks.Count, ticks.Count, what: "torrent ticks");
-        for (int i = 0; i < Math.Min(ticks.Count, plainTicks.Count); i++)
+        for (var i = 0; i < Math.Min(ticks.Count, plainTicks.Count); i++)
             check.Ratio(1.2, ticks[i].Value / plainTicks[i].Value, what: $"torrent tick {i + 1}");
     }
 }

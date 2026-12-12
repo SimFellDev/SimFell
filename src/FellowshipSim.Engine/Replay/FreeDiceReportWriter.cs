@@ -21,8 +21,8 @@ public static class FreeDiceReportWriter
                   "procs and damage spread, and area hits reach the enemies the player was fighting at the time. " +
                   "If the engine is right, the log should look like a typical run (somewhere near the middle).</div>");
 
-        double place = r.LogPercentile;
-        string placeClass = place is >= 0.1 and <= 0.9 ? "ok" : place is >= 0.03 and <= 0.97 ? "warn" : "bad";
+        var place = r.LogPercentile;
+        var placeClass = place is >= 0.1 and <= 0.9 ? "ok" : place is >= 0.03 and <= 0.97 ? "warn" : "bad";
         sb.Append("<div class=\"panel grid\">");
         Stat(sb, "Log damage", N(r.LogDamage), "");
         Stat(sb, "Engine average", $"{N(r.Mean)} <span class=\"{RatioClass(r.Mean / r.LogDamage, 0.02, 0.05)}\">({P(r.Mean / r.LogDamage)} of log)</span>", "");
@@ -44,8 +44,8 @@ public static class FreeDiceReportWriter
                   "<th class=\"num\">Log crit</th><th class=\"num\">Engine crit</th></tr></thead><tbody>");
         foreach (var a in r.Abilities)
         {
-            bool outside = a.LogDamage < a.Engine5 || a.LogDamage > a.Engine95;
-            string ratio = a.LogDamage > 0 ? $"<span class=\"{RatioClass(a.EngineMean / a.LogDamage, 0.03, 0.10)}\">{P(a.EngineMean / a.LogDamage)}</span>" : "<span class=\"muted\">engine only</span>";
+            var outside = a.LogDamage < a.Engine5 || a.LogDamage > a.Engine95;
+            var ratio = a.LogDamage > 0 ? $"<span class=\"{RatioClass(a.EngineMean / a.LogDamage, 0.03, 0.10)}\">{P(a.EngineMean / a.LogDamage)}</span>" : "<span class=\"muted\">engine only</span>";
             sb.Append($"<tr><td>{E(a.Name)}{(outside ? " <span class=\"tag\" title=\"The log's damage is outside the engine's 5-95% range\">outside range</span>" : "")}</td>" +
                       $"<td class=\"num muted\">{a.Id}</td><td class=\"num\">{N(a.LogDamage)}</td><td class=\"num\">{N(a.EngineMean)}</td>" +
                       $"<td class=\"num\">{ratio}</td><td class=\"num muted\">{N(a.Engine5)} - {N(a.Engine95)}</td>" +
@@ -67,19 +67,19 @@ public static class FreeDiceReportWriter
     {
         const int bins = 40, width = 1000, height = 180, pad = 24;
         double lo = Math.Min(totals.Min(), log), hi = Math.Max(totals.Max(), log);
-        double span = Math.Max(hi - lo, 1.0);
+        var span = Math.Max(hi - lo, 1.0);
         lo -= span * 0.02;
         hi += span * 0.02;
         var counts = new int[bins];
-        foreach (double t in totals) counts[Math.Clamp((int)((t - lo) / (hi - lo) * bins), 0, bins - 1)]++;
-        int max = counts.Max();
+        foreach (var t in totals) counts[Math.Clamp((int)((t - lo) / (hi - lo) * bins), 0, bins - 1)]++;
+        var max = counts.Max();
         double X(double v) => (v - lo) / (hi - lo) * width;
         var sb = new StringBuilder($"<svg class=\"chart\" viewBox=\"0 0 {width} {height + pad}\" role=\"img\" aria-label=\"Engine runs against the log\">");
-        double barW = (double)width / bins;
-        for (int i = 0; i < bins; i++)
+        var barW = (double)width / bins;
+        for (var i = 0; i < bins; i++)
         {
             if (counts[i] == 0) continue;
-            double h = (double)counts[i] / max * (height - 10);
+            var h = (double)counts[i] / max * (height - 10);
             sb.Append(string.Format(Inv, "<rect x=\"{0:F1}\" y=\"{1:F1}\" width=\"{2:F1}\" height=\"{3:F1}\" fill=\"var(--engine)\" opacity=\"0.75\"/>",
                 i * barW + 1, height - h, barW - 2, h));
         }
@@ -93,7 +93,7 @@ public static class FreeDiceReportWriter
 
     private static string RatioClass(double ratio, double good, double warn)
     {
-        double off = Math.Abs(1 - ratio);
+        var off = Math.Abs(1 - ratio);
         return off <= good ? "ok" : off <= warn ? "warn" : "bad";
     }
 

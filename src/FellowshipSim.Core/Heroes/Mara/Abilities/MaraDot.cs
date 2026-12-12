@@ -88,11 +88,11 @@ public abstract class MaraDot : MaraAbility
     {
         SameFight(ctx);
         var now = ctx.CurrentTime;
-        double duration = durationSeconds ?? DurationSeconds;
+        var duration = durationSeconds ?? DurationSeconds;
         if (_active.TryGetValue(target, out var dot))
         {
-            double left = Math.Max(0.0, (dot.End - now).TotalSeconds);
-            double refreshed = duration + Math.Min(left, duration * RefreshCarryoverFraction);
+            var left = Math.Max(0.0, (dot.End - now).TotalSeconds);
+            var refreshed = duration + Math.Min(left, duration * RefreshCarryoverFraction);
             if (dot.Effect is { } running && running.Refresh(ctx, refreshed))
             {
                 dot.End = now + SimTime.FromSeconds(refreshed);

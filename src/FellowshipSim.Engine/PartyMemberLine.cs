@@ -38,11 +38,11 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
 
     public PartyMemberSpec Resolve(double heroStamina, double heroArmor, StatBlock? heroStats = null)
     {
-        string hero = Hero ?? StandardParty.HeroOf(Role ?? PartyRole.Dps);
+        var hero = Hero ?? StandardParty.HeroOf(Role ?? PartyRole.Dps);
         var record = GameHeroData.ByName(hero) ?? throw new ArgumentException($"'{hero}' has no hero record");
         var role = Role ?? record.Role;
         var shares = role == PartyRole.Tank ? DamageTaken ?? TankMemberShares.For(record.Name) : null;
-        double sustain = Sustain ?? role switch
+        var sustain = Sustain ?? role switch
         {
             PartyRole.Tank => TankMemberShares.SustainFor(record.Name),
             PartyRole.Dps => DpsMemberDamageTaken.SustainFor(record.Name),
@@ -62,7 +62,7 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
         var s = new StringBuilder(SimProfile.Party).Append('=').Append(Quote(Name)).Append('\n');
         if (Role is { } role) s.Append(RoleKey).Append('=').Append(role.ToString().ToLowerInvariant()).Append('\n');
         if (Hero != null) s.Append(HeroKey).Append('=').Append(Hero).Append('\n');
-        foreach (string key in SimcProfile.StatKeys)
+        foreach (var key in SimcProfile.StatKeys)
         {
             if (Stats[key].Get(this) is { } stat) s.Append(key).Append('=').Append(stat.ToString(CultureInfo.InvariantCulture)).Append('\n');
         }
@@ -76,12 +76,12 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
     public static PartyMemberLine ParseHead(string value, ISet<string> seen)
     {
         var parts = SplitOptions(value);
-        string name = Unquote(parts[0]);
+        var name = Unquote(parts[0]);
         if (name.Length == 0) throw new FormatException("a party member needs a name");
         var member = new PartyMemberLine(name);
-        foreach (string option in parts.Skip(1))
+        foreach (var option in parts.Skip(1))
         {
-            int eq = option.IndexOf('=');
+            var eq = option.IndexOf('=');
             if (eq <= 0) throw new FormatException($"expected option=value, not '{option}'");
             member = member.With(option[..eq].Trim(), option[(eq + 1)..].Trim(), seen);
         }
@@ -95,7 +95,7 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
         switch (key)
         {
             case RoleKey:
-                int at = RoleNames.ToList().FindIndex(r => r.Equals(value, StringComparison.OrdinalIgnoreCase));
+                var at = RoleNames.ToList().FindIndex(r => r.Equals(value, StringComparison.OrdinalIgnoreCase));
                 if (at < 0) throw new FormatException($"'{value}' is not a role ({string.Join(", ", RoleNames)})");
                 return this with { Role = Enum.GetValues<PartyRole>()[at] };
             case HeroKey:
@@ -129,7 +129,7 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
 
     private static double NonNegative(string value)
     {
-        if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) || !double.IsFinite(n)) throw new FormatException($"'{value}' is not a number");
+        if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) || !double.IsFinite(n)) throw new FormatException($"'{value}' is not a number");
         return n >= 0 ? n : throw new FormatException($"'{value}' is below 0");
     }
 
@@ -137,8 +137,8 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
     {
         var parts = new List<string>();
         var part = new StringBuilder();
-        bool quoted = false;
-        foreach (char c in value)
+        var quoted = false;
+        foreach (var c in value)
         {
             if (c == '"') quoted = !quoted;
             if (c == ',' && !quoted)

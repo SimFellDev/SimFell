@@ -65,13 +65,13 @@ public class MeikoDefensiveTests
         Assert.Equal(46.2, Serenity.CoefficientAt(50), 9);
         var (ctx, meiko, enemy, _) = Fight();
         ctx.HeroMember.Health.Lose(ctx.HeroMember.Health.Max - 1, ctx);
-        for (int i = 0; i < 10; i++) meiko.Auras.Apply(Serenity.Stacks, ctx.CurrentTime);
+        for (var i = 0; i < 10; i++) meiko.Auras.Apply(Serenity.Stacks, ctx.CurrentTime);
         HealingDone? done = null;
         var serenity = meiko.GetAbility<Serenity>()!;
         serenity.Healed += (_, h) => done = h;
         serenity.Execute(ctx, enemy);
         var now = ctx.CurrentTime;
-        double expected = 2.2 * 5 * meiko.PrimaryAttribute(now) * (1 + meiko.Expertise(now)) * meiko.HealScale(now) * meiko.ClassHealTuning;
+        var expected = 2.2 * 5 * meiko.PrimaryAttribute(now) * (1 + meiko.Expertise(now)) * meiko.HealScale(now) * meiko.ClassHealTuning;
         Assert.Equal(expected, done!.Value.Amount, 6);
         Assert.Equal(0, meiko.Auras.GetStacks(Serenity.Stacks, now));
     }
@@ -102,10 +102,10 @@ public class MeikoDefensiveTests
     {
         var (ctx, meiko, enemy, _) = Fight();
         var shield = meiko.GetAbility<StoneShield>()!;
-        double armor = meiko.Stats.Armor;
+        var armor = meiko.Stats.Armor;
         shield.Execute(ctx, enemy);
         var now = ctx.CurrentTime;
-        double stone = 8.624 * meiko.PrimaryAttribute(now)
+        var stone = 8.624 * meiko.PrimaryAttribute(now)
             * (1 + 2 * (meiko.CritChance(now) + meiko.GetHaste(now) + meiko.Expertise(now) + meiko.SpiritPercent(now)));
         Assert.Equal(stone, shield.MaxStoneHealth, 6);
         Assert.Equal(3, shield.StoneCount);
@@ -116,7 +116,7 @@ public class MeikoDefensiveTests
         ctx.RunUntil(now + SimTime.FromSeconds(1.2));
         Hit(ctx, enemy, 1000);
         Assert.Equal(stone - 350, shield.StoneHealth[2], 6);
-        double big = (stone - 350 + 100) / 0.35;
+        var big = (stone - 350 + 100) / 0.35;
         Hit(ctx, enemy, big);
         Assert.Equal(2, shield.StoneCount);
         Assert.Equal(stone - 100, shield.StoneHealth[1], 3);
@@ -137,17 +137,17 @@ public class MeikoDefensiveTests
         bulwark.Reset();
         shield.Execute(ctx, enemy);
         ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(1.2));
-        double stone = shield.MaxStoneHealth;
+        var stone = shield.MaxStoneHealth;
         Hit(ctx, enemy, 1000);
         Assert.Equal(stone - 350 * 0.85, shield.StoneHealth[2], 6);
-        for (int i = 0; i < 10; i++) meiko.Auras.Apply(Serenity.Stacks, ctx.CurrentTime);
+        for (var i = 0; i < 10; i++) meiko.Auras.Apply(Serenity.Stacks, ctx.CurrentTime);
         ctx.HeroMember.Health.Lose(ctx.HeroMember.Health.Max / 2, ctx);
-        double restored = 0;
+        var restored = 0.0;
         meiko.OnHealingDone += (done, _, _, _) => restored += done.Amount;
         meiko.GetAbility<Serenity>()!.Execute(ctx, enemy);
         Assert.Equal(ctx.CurrentTime + SimTime.FromSeconds(1.0), shield.NoLossUntil);
         Assert.Equal(Math.Min(stone, stone - 350 * 0.85 + 0.1 * restored), shield.StoneHealth[2], 6);
-        double before = shield.StoneHealth[2];
+        var before = shield.StoneHealth[2];
         Hit(ctx, enemy, 1000);
         Assert.Equal(before, shield.StoneHealth[2], 9);
     }
@@ -156,8 +156,8 @@ public class MeikoDefensiveTests
     public void Spirited_Strikes_Army_Of_One_And_The_Vortex_Change_Meikos_Hits_And_Chances()
     {
         var (ctx, meiko, enemy, _) = Fight();
-        double parry = ctx.MemberStat(ctx.HeroMember, StatType.ParryChance);
-        double dodge = ctx.MemberStat(ctx.HeroMember, StatType.DodgeChance);
+        var parry = ctx.MemberStat(ctx.HeroMember, StatType.ParryChance);
+        var dodge = ctx.MemberStat(ctx.HeroMember, StatType.DodgeChance);
         meiko.Auras.Apply(DoublePalmStrike.Buff, ctx.CurrentTime);
         Assert.Equal(30.0, DoublePalmStrike.Buff.Duration.TotalSeconds, 9);
         Assert.Equal(parry + 0.05, ctx.MemberStat(ctx.HeroMember, StatType.ParryChance), 9);
@@ -174,11 +174,11 @@ public class MeikoDefensiveTests
         Assert.Equal(2454, HarshWinds.BuffEffectId);
         Assert.Equal(12.0, HarshWinds.Buff.Duration.TotalSeconds, 9);
         var (ctx, meiko, enemy, hits) = Fight(HarshWinds.TalentId);
-        double dodge = ctx.MemberStat(ctx.HeroMember, StatType.DodgeChance);
+        var dodge = ctx.MemberStat(ctx.HeroMember, StatType.DodgeChance);
         meiko.GetAbility<DoublePalmStrike>()!.Execute(ctx, enemy);
         Assert.Equal(0, meiko.Auras.GetStacks(HarshWinds.Buff, ctx.CurrentTime));
         meiko.GetAbility<SpiritedVortex>()!.Activate(ctx, enemy);
-        for (int i = 0; i < 4; i++) meiko.GetAbility<DoublePalmStrike>()!.Execute(ctx, enemy);
+        for (var i = 0; i < 4; i++) meiko.GetAbility<DoublePalmStrike>()!.Execute(ctx, enemy);
         Assert.Equal(3, meiko.Auras.GetStacks(HarshWinds.Buff, ctx.CurrentTime));
         Assert.Equal(dodge + 0.15 + 0.6, ctx.MemberStat(ctx.HeroMember, StatType.DodgeChance), 9);
         hits.Outcome = IncomingHitOutcome.Dodge;
@@ -191,7 +191,7 @@ public class MeikoDefensiveTests
     public void A_Vortex_Warden_Of_The_Temple_Enhances_Has_Twice_The_Dodge()
     {
         var (ctx, meiko, enemy, _) = Fight(WardenOfTheTemple.TalentId);
-        double dodge = ctx.MemberStat(ctx.HeroMember, StatType.DodgeChance);
+        var dodge = ctx.MemberStat(ctx.HeroMember, StatType.DodgeChance);
         var vortex = meiko.GetAbility<SpiritedVortex>()!;
         vortex.NextDodgeScale = 2;
         vortex.Activate(ctx, enemy);
@@ -205,7 +205,7 @@ public class MeikoDefensiveTests
     public void Spirit_Armor_Comes_With_Each_Spirit_Refund()
     {
         var (ctx, meiko, _, _) = Fight();
-        double armor = ctx.MemberStat(ctx.HeroMember, StatType.Armor);
+        var armor = ctx.MemberStat(ctx.HeroMember, StatType.Armor);
         meiko.GuaranteedSpiritRefunds.Add(_ => true);
         meiko.Auras.Apply(RisingStorm.Stormfall, ctx.CurrentTime);
         Assert.True(meiko.ConsumeCharge(RisingStorm.Stormfall, ctx));
@@ -218,7 +218,7 @@ public class MeikoDefensiveTests
     public void Earthen_Skin_Adds_Four_Fifths_Armor_When_The_Sibling_Ends()
     {
         var (ctx, meiko, enemy, _) = Fight(legendaryItemId: Core.Customization.Legendaries.EarthenSkin.HeadItemId);
-        double armor = ctx.MemberStat(ctx.HeroMember, StatType.Armor);
+        var armor = ctx.MemberStat(ctx.HeroMember, StatType.Armor);
         meiko.GetAbility<TwinSoulsBulwark>()!.Execute(ctx, enemy);
         Hit(ctx, enemy, 1e12);
         Assert.True(meiko.Auras.HasAura(Core.Customization.Legendaries.EarthenSkin.Buff, ctx.CurrentTime));
@@ -270,13 +270,13 @@ public class MeikoDefensiveTests
         var (ctx, meiko, enemy, _) = Fight(ShatteringObelisk.TalentId);
         var bulwark = meiko.GetAbility<TwinSoulsBulwark>()!;
         bulwark.Execute(ctx, enemy);
-        double max = bulwark.SiblingMaxHealth;
-        double plain = ctx.HeroMember.Health.Max * (1 + 2 * (meiko.CritChance(ctx.CurrentTime) + meiko.GetHaste(ctx.CurrentTime)
+        var max = bulwark.SiblingMaxHealth;
+        var plain = ctx.HeroMember.Health.Max * (1 + 2 * (meiko.CritChance(ctx.CurrentTime) + meiko.GetHaste(ctx.CurrentTime)
             + meiko.Expertise(ctx.CurrentTime) + meiko.SpiritPercent(ctx.CurrentTime)));
         Assert.Equal(plain * 1.5, max, 6);
         var pulses = new List<double>();
         meiko.Talents.OfType<ShatteringObelisk>().Single().Pulsed += (_, amount) => pulses.Add(amount);
-        double dealt = 0;
+        var dealt = 0.0;
         meiko.OnDamageDealtBy(ShatteringObelisk.PulseLogId, (in DamageContext h) => dealt += h.Amount);
         Hit(ctx, enemy, 0.4 * max / 0.3);
         Assert.Equal(0.15 * 0.4 * max, Assert.Single(pulses), 3);
@@ -314,9 +314,9 @@ public class MeikoDefensiveTests
         var (ctx, meiko, enemy, _) = Fight();
         var bulwark = meiko.GetAbility<TwinSoulsBulwark>()!;
         bulwark.Execute(ctx, enemy);
-        double max = ctx.HeroMember.Health.Max;
+        var max = ctx.HeroMember.Health.Max;
         var now = ctx.CurrentTime;
-        double sibling = max * (1 + 2 * (meiko.CritChance(now) + meiko.GetHaste(now) + meiko.Expertise(now) + meiko.SpiritPercent(now)));
+        var sibling = max * (1 + 2 * (meiko.CritChance(now) + meiko.GetHaste(now) + meiko.Expertise(now) + meiko.SpiritPercent(now)));
         Assert.Equal(sibling, bulwark.SiblingMaxHealth, 6);
         var taken = Hit(ctx, enemy, 10_000);
         Assert.Equal(0, taken.Amount, 9);

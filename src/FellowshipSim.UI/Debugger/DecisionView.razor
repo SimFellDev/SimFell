@@ -56,8 +56,8 @@
     {
         var parts = text.Trim().Split(':');
         var c = System.Globalization.CultureInfo.InvariantCulture;
-        if (parts.Length == 1 && double.TryParse(parts[0], c, out double s)) return s;
-        if (parts.Length == 2 && int.TryParse(parts[0], c, out int m) && double.TryParse(parts[1], c, out double ms)) return m * 60 + ms;
+        if (parts.Length == 1 && double.TryParse(parts[0], c, out var s)) return s;
+        if (parts.Length == 2 && int.TryParse(parts[0], c, out var m) && double.TryParse(parts[1], c, out var ms)) return m * 60 + ms;
         return null;
     }
 

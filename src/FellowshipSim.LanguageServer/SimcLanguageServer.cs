@@ -25,13 +25,13 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
     {
         while (await connection.ReadAsync() is { } message)
         {
-            string? method = (string?)message["method"];
+            var method = (string?)message["method"];
             var id = message["id"]?.DeepClone();
             var parameters = message["params"];
             if (method == "exit") return _shutDown ? 0 : 1;
             try
             {
-                var result = Handle(method, parameters, out bool known);
+                var result = Handle(method, parameters, out var known);
                 if (id == null) continue;
                 connection.Write(known
                     ? new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["result"] = result }
@@ -63,7 +63,7 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
                 Update((string)p!["textDocument"]!["uri"]!, (string)p["contentChanges"]!.AsArray()[^1]!["text"]!);
                 return null;
             case "textDocument/didClose":
-                string closed = (string)p!["textDocument"]!["uri"]!;
+                var closed = (string)p!["textDocument"]!["uri"]!;
                 _documents.Remove(closed);
                 Publish(closed, []);
                 return null;
@@ -116,7 +116,7 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         var lines = new LineMap(text);
         if (check.ActionList is { Error: not null } list)
         {
-            int at = list.ErrorStart ?? text.Length;
+            var at = list.ErrorStart ?? text.Length;
             diagnostics.Add(Diagnostic(lines, at, Math.Min(at + 1, text.Length), ErrorSeverity, list.Error));
         }
         foreach (var token in check.Tokens)
@@ -129,25 +129,25 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
 
     private static JsonObject ProfileDiagnostic(string text, LineMap lines, SimProfileProblem problem)
     {
-        string[] all = text.Split('\n');
-        int index = problem.Line is { } number ? number - 1 : DungeonLine(all, problem.Problem);
-        string line = all[index].TrimEnd('\r');
-        int start = lines.OffsetOf(index, 0);
-        int valueAt = line.IndexOf('=') + 1;
+        var all = text.Split('\n');
+        var index = problem.Line is { } number ? number - 1 : DungeonLine(all, problem.Problem);
+        var line = all[index].TrimEnd('\r');
+        var start = lines.OffsetOf(index, 0);
+        var valueAt = line.IndexOf('=') + 1;
         var (from, to) = (valueAt, line.TrimEnd().Length);
         if (Quoted().Match(problem.Problem) is { Success: true } quoted && line.IndexOf(quoted.Groups[1].Value, valueAt, StringComparison.Ordinal) is >= 0 and var name)
         {
             (from, to) = (name, name + quoted.Groups[1].Length);
         }
         if (from >= to) (from, to) = (line.Length - line.TrimStart().Length, line.TrimEnd().Length);
-        string message = problem.Line is { } n ? $"Line {n}: {problem.Problem}." : problem.Problem;
+        var message = problem.Line is { } n ? $"Line {n}: {problem.Problem}." : problem.Problem;
         return Diagnostic(lines, start + from, start + to, ErrorSeverity, message);
     }
 
     private static int DungeonLine(string[] lines, string problem)
     {
-        string key = PullProblem().Match(problem) is { Success: true } pull ? DungeonProfile.PullPrefix + pull.Groups[1].Value : "";
-        int found = key.Length > 0 ? Array.FindIndex(lines, l => SimProfile.KeyOf(l.Trim()) == key) : -1;
+        var key = PullProblem().Match(problem) is { Success: true } pull ? DungeonProfile.PullPrefix + pull.Groups[1].Value : "";
+        var found = key.Length > 0 ? Array.FindIndex(lines, l => SimProfile.KeyOf(l.Trim()) == key) : -1;
         if (found < 0) found = Array.FindIndex(lines, SimProfile.IsDungeonLine);
         return Math.Max(found, 0);
     }
@@ -168,7 +168,7 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
 
     private JsonObject SemanticTokens(string uri)
     {
-        string text = _documents.GetValueOrDefault(uri, "");
+        var text = _documents.GetValueOrDefault(uri, "");
         return new JsonObject { ["data"] = new JsonArray([.. SemanticTokenData(text, _language.Check(PathOf(uri), text)).Select(n => JsonValue.Create(n))]) };
     }
 
@@ -189,15 +189,15 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
 
     private JsonObject? Completion(JsonNode p)
     {
-        string uri = (string)p["textDocument"]!["uri"]!;
-        string text = _documents.GetValueOrDefault(uri, "");
+        var uri = (string)p["textDocument"]!["uri"]!;
+        var text = _documents.GetValueOrDefault(uri, "");
         var lines = new LineMap(text);
-        int offset = lines.OffsetOf((int)p["position"]!["line"]!, (int)p["position"]!["character"]!);
-        bool always = (int?)p["context"]?["triggerKind"] is InvokedTrigger or CharacterTrigger;
+        var offset = lines.OffsetOf((int)p["position"]!["line"]!, (int)p["position"]!["character"]!);
+        var always = (int?)p["context"]?["triggerKind"] is InvokedTrigger or CharacterTrigger;
         if (_language.Complete(PathOf(uri), text, offset, always) is not { } list) return null;
         var range = Range(lines, list.From, list.To);
         var items = new JsonArray();
-        for (int i = 0; i < list.Items.Count; i++) items.Add(Item(list.Items[i], range, i));
+        for (var i = 0; i < list.Items.Count; i++) items.Add(Item(list.Items[i], range, i));
         return new JsonObject { ["isIncomplete"] = true, ["items"] = items };
     }
 

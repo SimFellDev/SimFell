@@ -27,7 +27,7 @@ public partial class Shroomsplosion : SylvieAbility
 
     private void ShowMature(SimulationContext ctx)
     {
-        int mature = Sylvie.Garden.MatureBoomshrooms(ctx.CurrentTime);
+        var mature = Sylvie.Garden.MatureBoomshrooms(ctx.CurrentTime);
         if (mature > 0) Owner.Auras.Apply(Mature, ctx.CurrentTime, setStacks: mature);
         else Owner.Auras.Remove(Mature, ctx.CurrentTime);
     }
@@ -44,9 +44,9 @@ public partial class Shroomsplosion : SylvieAbility
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
-        int shrooms = Sylvie.Garden.TakeMatureBoomshrooms(ctx.CurrentTime);
+        var shrooms = Sylvie.Garden.TakeMatureBoomshrooms(ctx.CurrentTime);
         Owner.Auras.Remove(Mature, ctx.CurrentTime);
-        for (int i = 0; i < shrooms; i++)
+        for (var i = 0; i < shrooms; i++)
         {
             void Explode(SimulationContext c)
             {

@@ -36,8 +36,8 @@ public class VolatilePoison : MaraAbility
                 if (_active.GetValueOrDefault(enemy) is { } dying) dying.Stop(c);
             };
         }
-        double duration = ctx.Outcomes.RollDuration(new EffectDurationRequest(Owner, target, DamageLogId, MinDurationSeconds, MaxDurationSeconds), ctx);
-        double period = duration / BaseTicks;
+        var duration = ctx.Outcomes.RollDuration(new EffectDurationRequest(Owner, target, DamageLogId, MinDurationSeconds, MaxDurationSeconds), ctx);
+        var period = duration / BaseTicks;
         target.Auras.Apply(Debuff, ctx.CurrentTime);
         if (_active.GetValueOrDefault(target) is { IsActive: true } running && running.Refresh(ctx, duration))
         {
@@ -55,7 +55,7 @@ public class VolatilePoison : MaraAbility
                 }
                 if (fraction < 1.0)
                 {
-                    double runOutAgo = (c.CurrentTime - poison!.End).TotalSeconds + AuraContainer.ExpiryLagSeconds;
+                    var runOutAgo = (c.CurrentTime - poison!.End).TotalSeconds + AuraContainer.ExpiryLagSeconds;
                     fraction = Math.Min(1.0, fraction + runOutAgo / poison.PeriodSecondsAt(c.CurrentTime));
                 }
                 DealDamage(c, target, damageMultiplier: fraction);

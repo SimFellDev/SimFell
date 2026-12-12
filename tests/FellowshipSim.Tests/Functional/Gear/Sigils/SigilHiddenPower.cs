@@ -18,10 +18,10 @@ public class SigilHiddenPower
     {
         var f = StepFights.Of(hero, augmentations: [new(HiddenPower.SigilId, rank)]);
         f.ForceProcs(key => key == HiddenPower.ProcKey ? true : null);
-        double plainMainStat = f.MainStat();
+        var plainMainStat = f.MainStat();
 
-        for (int cast = 0; cast < 5; cast++) f.CastWhenReady(ability);
-        double start = f.CompletedAt(ability);
+        for (var cast = 0; cast < 5; cast++) f.CastWhenReady(ability);
+        var start = f.CompletedAt(ability);
 
         using var check = new Checks(f);
         check.Equal(0, f.Stacks(HiddenPower.Stack));
@@ -36,11 +36,11 @@ public class SigilHiddenPower
     public void A_Hidden_Power_Stack_Lasts_60_Seconds()
     {
         var f = StepFights.Of("Rime", augmentations: [new(HiddenPower.SigilId, 1)]);
-        int rolls = 0;
+        var rolls = 0;
         f.ForceProcs(key => key == HiddenPower.ProcKey ? rolls++ == 0 : null);
 
         f.Cast("Frost Bolt");
-        double start = f.CompletedAt("Frost Bolt");
+        var start = f.CompletedAt("Frost Bolt");
 
         f.WaitUntil(start + 60 - 0.1);
         Assert.Equal(1, f.Stacks(HiddenPower.Stack));
@@ -67,8 +67,8 @@ public class SigilHiddenPower
         var f = StepFights.Of("Rime", augmentations: [new(HiddenPower.SigilId, 1)]);
         f.ForceProcs(key => key == HiddenPower.ProcKey ? true : null);
 
-        for (int cast = 0; cast < 5; cast++) f.Cast("Frost Bolt");
-        double start = f.CompletedAt("Frost Bolt");
+        for (var cast = 0; cast < 5; cast++) f.Cast("Frost Bolt");
+        var start = f.CompletedAt("Frost Bolt");
 
         f.Cast("Frost Bolt");
         Assert.Equal(0, f.Stacks(HiddenPower.Stack));
@@ -83,11 +83,11 @@ public class SigilHiddenPower
         var f = StepFights.Of("Rime", augmentations: [new(HiddenPower.SigilId, 1)]);
         var procs = f.ForceProcs(key => key == HiddenPower.ProcKey ? true : null);
 
-        for (int cast = 0; cast < 5; cast++) f.Cast("Frost Bolt");
-        double lastRoll = f.CompletedAt("Frost Bolt");
+        for (var cast = 0; cast < 5; cast++) f.Cast("Frost Bolt");
+        var lastRoll = f.CompletedAt("Frost Bolt");
         do f.Cast("Frost Bolt");
         while (f.Seconds() < lastRoll + 15 + 0.1);
-        double firstAfter = f.CompletedAt("Frost Bolt");
+        var firstAfter = f.CompletedAt("Frost Bolt");
 
         var chances = procs.ChancesOf(HiddenPower.ProcKey);
 

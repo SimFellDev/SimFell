@@ -35,12 +35,12 @@ public class WeaponSahrilsWrath
             return f.FirstHitOnEachEnemy("Sahril's Wrath");
         }
 
-        double aloneHit = HitOnEachEnemy(1).Single();
+        var aloneHit = HitOnEachEnemy(1).Single();
         var crowdHits = HitOnEachEnemy(enemies);
 
         using var check = new Checks();
         check.Equal(enemies, crowdHits.Count);
-        foreach (double hit in crowdHits) check.Ratio(Math.Sqrt(1.0 / enemies), hit / aloneHit);
+        foreach (var hit in crowdHits) check.Ratio(Math.Sqrt(1.0 / enemies), hit / aloneHit);
     }
 
     [Theory]
@@ -62,7 +62,7 @@ public class WeaponSahrilsWrath
 
         f.Cast<SahrilsWrath>();
 
-        int stacks = Math.Min(enemies, 5);
+        var stacks = Math.Min(enemies, 5);
 
         using var check = new Checks(f);
         check.Equal(stacks, f.Stacks(SahrilsWrath.SunderingWrath));
@@ -78,7 +78,7 @@ public class WeaponSahrilsWrath
         var f = StepFights.Of(hero, weaponAbilityId: SahrilsWrath.AbilityId);
 
         f.Cast<SahrilsWrath>();
-        double start = f.CompletedAt("Sahril's Wrath");
+        var start = f.CompletedAt("Sahril's Wrath");
 
         f.WaitUntil(start + 20 - 0.1);
         Assert.True(f.Has(SahrilsWrath.SunderingWrath));

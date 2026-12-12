@@ -50,7 +50,7 @@ public sealed class SimResultLibraryTests : IDisposable
     {
         var kept = new SimResultLibrary(_store) { Keep = 2 };
         var day = new DateTime(2026, 10, 20, 0, 0, 0, DateTimeKind.Utc);
-        foreach (int i in Enumerable.Range(0, 4)) await kept.SaveAsync(A, Sim($"s{i}", day.AddDays(i)));
+        foreach (var i in Enumerable.Range(0, 4)) await kept.SaveAsync(A, Sim($"s{i}", day.AddDays(i)));
 
         Assert.Equal(["s3", "s2"], (await kept.ListAsync(A)).Select(s => s.Id));
         Assert.Null(await kept.GetAsync(A, "s0"));
@@ -62,7 +62,7 @@ public sealed class SimResultLibraryTests : IDisposable
         var kept = new SimResultLibrary(_store) { Keep = 2 };
         var day = new DateTime(2026, 10, 20, 0, 0, 0, DateTimeKind.Utc);
         await kept.SaveAsync(A, Sim("fav", day) with { Favorite = true });
-        foreach (int i in Enumerable.Range(1, 3)) await kept.SaveAsync(A, Sim($"s{i}", day.AddDays(i)));
+        foreach (var i in Enumerable.Range(1, 3)) await kept.SaveAsync(A, Sim($"s{i}", day.AddDays(i)));
 
         Assert.Equal(["s3", "s2", "fav"], (await kept.ListAsync(A)).Select(s => s.Id));
     }

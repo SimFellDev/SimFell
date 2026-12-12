@@ -19,10 +19,10 @@ public class CombatLogReplayTests(ITestOutputHelper output)
 
         foreach (var (reportCode, fightId, playerId) in fights)
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && ReplayDriver.SupportsHero(p.Hero)))
             {
-                byte[] scriptJson = ReplayScriptBuilder.Build(raw, player.Id);
+                var scriptJson = ReplayScriptBuilder.Build(raw, player.Id);
                 var script = ReplayScript.FromJson(scriptJson);
                 if (script.Character == null) continue;
                 var result = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false }).Run();
@@ -45,7 +45,7 @@ public class CombatLogReplayTests(ITestOutputHelper output)
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             if (!ReplayScriptBuilder.Players(raw).Any(p => p.Id == playerId && ReplayDriver.SupportsHero(p.Hero))) continue;
             var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, playerId));
             var driver = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false });

@@ -21,12 +21,12 @@ public partial class EdgeOfRuin : Talent
         var aeona = (Aeona)hero;
         var splinters = aeona.EchoesOfRuin.Splinters;
         var ruin = new Ruin(aeona, Constants.IntellectCoefficient);
-        double ticks = TalentDuration / splinters.PeriodSeconds;
+        var ticks = TalentDuration / splinters.PeriodSeconds;
         aeona.FleetingHour.Cast += ctx =>
         {
             var struck = splinters.Targets(ctx).ToList();
             double threshold = Constants.InstantSelfBuffDetonateAllActiveDotsTargetCountDamageThreshold;
-            double falloff = struck.Count > threshold ? Math.Sqrt(threshold / struck.Count) : 1.0;
+            var falloff = struck.Count > threshold ? Math.Sqrt(threshold / struck.Count) : 1.0;
             foreach (var enemy in struck) ruin.Strike(ctx, enemy, ticks * falloff);
         };
     }

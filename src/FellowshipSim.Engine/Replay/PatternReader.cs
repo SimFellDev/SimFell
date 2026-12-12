@@ -59,7 +59,7 @@ public static class PatternReader
         {
             var (school, preset, _) = p.Terms[h];
             var flags = EffectCalculationPresets.ByName(preset)?.Flags ?? default;
-            double counted = (h.Avoided ? p.Landed.GetValueOrDefault((h.Target, h.Ability)) : h.Base) * p.Difficulty;
+            var counted = (h.Avoided ? p.Landed.GetValueOrDefault((h.Target, h.Ability)) : h.Base) * p.Difficulty;
             return new LoggedHit(h.Time / 1000, h.Phase, h.Target, h.Ability, DamageTakenShares.ClassOf(school, flags), h.Avoided,
                 h.Base * p.Difficulty, counted, h.Amount, h.Absorbed, h.AbsorbLeft, flags, h.HitType == (int)RawHitType.Immune);
         })];
@@ -88,7 +88,7 @@ public static class PatternReader
         string? fight = null;
         var p = Prepare(wholeFight, FightParty.Read(wholeFight), ref fight);
         var head = RawFightHead.Read(wholeFight.Span);
-        double end = Num(head["fight"]["endTime"]);
+        var end = Num(head["fight"]["endTime"]);
         return ([.. p.BossWindows.Select(w => ((w.Start - p.Start) / 1000, (w.End - p.Start) / 1000))],
             [.. p.CombatWindows.Select(w => ((w.Start - p.Start) / 1000, (w.End - p.Start) / 1000))], (end - p.Start) / 1000);
     }
@@ -98,7 +98,7 @@ public static class PatternReader
         var head = RawFightHead.Read(wholeFight.Span);
         using var summary = WholeFight.ToDungeonFight(wholeFight);
         var root = new RawFightValue(summary.RootElement);
-        int difficultyLevel = Int(root["fight"]["difficultyLevel"]) ?? 0;
+        var difficultyLevel = Int(root["fight"]["difficultyLevel"]) ?? 0;
         var difficulty = LoggedDifficulty.Of(difficultyLevel, Int(root["fight"]["gameMode"]))
             ?? throw new ArgumentException(LoggedDifficulty.Problem(difficultyLevel, Int(root["fight"]["gameMode"])));
         fight ??= $"{Str(head["report_code"])}_fight{Num(head["fight"]["id"]).ToString(CultureInfo.InvariantCulture)}";
@@ -106,7 +106,7 @@ public static class PatternReader
         var abilityTypes = new Dictionary<long, int>();
         foreach (var a in head["master_data"]["abilities"].Items)
         {
-            if (int.TryParse(Str(a["type"]), NumberStyles.Integer, CultureInfo.InvariantCulture, out int type)) abilityTypes[(long)Num(a["gameID"])] = type;
+            if (int.TryParse(Str(a["type"]), NumberStyles.Integer, CultureInfo.InvariantCulture, out var type)) abilityTypes[(long)Num(a["gameID"])] = type;
         }
 
         var deaths = new Dictionary<(int, int), double>();
@@ -122,19 +122,19 @@ public static class PatternReader
             var key = ((int)Num(c["id"]), Int(c["instance"]) ?? 1);
             var creature = GameCreatures.ById(creatureOf.GetValueOrDefault(key.Item1));
             if (creature == null) continue;
-            double first = Num(c["first"]), last = deaths.TryGetValue(key, out double died) ? Math.Max(died, Num(c["last"])) : Num(c["last"]);
+            double first = Num(c["first"]), last = deaths.TryGetValue(key, out var died) ? Math.Max(died, Num(c["last"])) : Num(c["last"]);
             combat.Add((first, last));
             if (creature.Rank == CreatureRank.Boss) bosses.Add((first, last));
         }
         var combatWindows = Merge(combat);
         var bossWindows = Merge(bosses);
-        double bossSeconds = bossWindows.Sum(w => w.End - w.Start) / 1000;
-        double trashSeconds = combatWindows.Sum(w => w.End - w.Start) / 1000 - bossSeconds;
+        var bossSeconds = bossWindows.Sum(w => w.End - w.Start) / 1000;
+        var trashSeconds = combatWindows.Sum(w => w.End - w.Start) / 1000 - bossSeconds;
         IncomingHitPhase? PhaseAt(double t) =>
             In(bossWindows, t) ? IncomingHitPhase.Boss : In(combatWindows, t) ? IncomingHitPhase.Trash : null;
 
         var members = party.Members.ToDictionary(m => m.ActorId);
-        int? tank = party.Members.FirstOrDefault(m => GameHeroData.ByName(m.Hero)?.Role == Role.Tank)?.ActorId;
+        var tank = party.Members.FirstOrDefault(m => GameHeroData.ByName(m.Hero)?.Role == Role.Tank)?.ActorId;
 
         var hits = new List<Hit>();
         RawEvents.ForEach(wholeFight, head.EventsStart, (in RawEvent e) =>
@@ -142,9 +142,9 @@ public static class PatternReader
             if (e.Type != RawEventType.Damage || e.SourceId is not { } source || e.TargetId is not { } target) return;
             if (!creatureOf.ContainsKey(source) || !members.ContainsKey(target) || (long)e.AbilityGameId == IncomingHitTerms.ThornsAbilityId) return;
             if (PhaseAt(e.Timestamp) is not { } phase) return;
-            double unmitigated = Number(e.UnmitigatedAmount, wholeFight.Span);
-            int hitType = e.HitType ?? (int)RawHitType.Hit;
-            long ability = (long)e.AbilityGameId;
+            var unmitigated = Number(e.UnmitigatedAmount, wholeFight.Span);
+            var hitType = e.HitType ?? (int)RawHitType.Hit;
+            var ability = (long)e.AbilityGameId;
             hits.Add(new Hit(e.Timestamp, phase, source, e.SourceInstance, target, ability, unmitigated / difficulty.Damage, hitType,
                 e.Tick, abilityTypes.GetValueOrDefault(ability))
             {
@@ -181,7 +181,7 @@ public static class PatternReader
         PatternGroup AddCast(List<Hit> cast, string? name, IReadOnlyList<(double Period, double Duration)>? applications = null)
         {
             var on = cast.Select(h => h.Target).Distinct().ToList();
-            bool onTank = tank is { } t && on.Contains(t);
+            var onTank = tank is { } t && on.Contains(t);
             var (target, count) = on.Count >= AreaMembers ? (IncomingHitTarget.All, 1)
                 : onTank && on.Count == 1 ? (IncomingHitTarget.Tank, 1)
                 : onTank ? (IncomingHitTarget.Random, on.Count)
@@ -189,7 +189,7 @@ public static class PatternReader
             if (name == null)
             {
                 var school = cast.GroupBy(h => terms[h].School).MaxBy(g => g.Count())!.Key;
-                double castBase = cast.Average(BaseOf);
+                var castBase = cast.Average(BaseOf);
                 name = on.Count >= AreaMembers ? Aoe
                     : target == IncomingHitTarget.Tank && castBase >= TankBusterBaseAmount ? TankBuster
                     : school == DamageSchool.Magic ? Spell : PhysicalHit;
@@ -224,17 +224,17 @@ public static class PatternReader
         foreach (var run in hits.Where(Periodic).GroupBy(h => (h.Source, h.Instance, h.Ability, h.Target)))
         {
             var ticks = run.OrderBy(h => h.Time).ToList();
-            double known = terms[ticks[0]].Creature?.Period is > 0 and var p ? p : 0;
-            double gapLimit = TickRunGapPeriods * (known > 0 ? known : DefaultTickGapSeconds) * 1000;
+            var known = terms[ticks[0]].Creature?.Period is > 0 and var p ? p : 0;
+            var gapLimit = TickRunGapPeriods * (known > 0 ? known : DefaultTickGapSeconds) * 1000;
             var current = new List<Hit> { ticks[0] };
             void Close()
             {
                 var gaps = current.Zip(current.Skip(1), (a, b) => (b.Time - a.Time) / 1000).ToList();
-                double period = gaps.Count > 0 ? PatternGroup.Median(gaps) : known > 0 ? known : DefaultTickGapSeconds;
-                double duration = (current[^1].Time - current[0].Time) / 1000 + period;
+                var period = gaps.Count > 0 ? PatternGroup.Median(gaps) : known > 0 ? known : DefaultTickGapSeconds;
+                var duration = (current[^1].Time - current[0].Time) / 1000 + period;
                 dotCasts.Add((current[0], current, period, duration));
             }
-            for (int i = 1; i < ticks.Count; i++)
+            for (var i = 1; i < ticks.Count; i++)
             {
                 if (ticks[i].Time - current[^1].Time > gapLimit)
                 {
@@ -250,7 +250,7 @@ public static class PatternReader
             var sorted = bySource.OrderBy(d => d.First.Time).ToList();
             var cast = new List<(Hit First, List<Hit> Ticks, double Period, double Duration)> { sorted[0] };
             void Flush() => AddCast([.. cast.SelectMany(c => c.Ticks).OrderBy(h => h.Time)], Dot, [.. cast.Select(c => (c.Period, c.Duration))]);
-            for (int i = 1; i < sorted.Count; i++)
+            for (var i = 1; i < sorted.Count; i++)
             {
                 if ((sorted[i].First.Time - cast[0].First.Time) / 1000 > CastSeconds)
                 {
@@ -273,15 +273,15 @@ public static class PatternReader
         var castGroups = new List<(List<Hit> Cast, PatternGroup Group)>();
         foreach (var cast in casts)
         {
-            bool auto = GameCreatures.ById(creatureOf[cast[0].Source]) is { } creature
+            var auto = GameCreatures.ById(creatureOf[cast[0].Source]) is { } creature
                 && creature.Abilities.Any(s => s.AutoAttack && s.AbilityId == cast[0].Ability);
             castGroups.Add((cast, AddCast(cast, auto ? AutoAttack : null)));
         }
         foreach (var line in castGroups.Where(c => c.Group.Name != AutoAttack).GroupBy(c => (c.Group, c.Cast[0].Source, c.Cast[0].Instance, c.Cast[0].Ability)))
         {
             var times = line.Select(c => c.Cast[0].Time / 1000).Order().ToList();
-            int size = 1;
-            for (int i = 1; i <= times.Count; i++)
+            var size = 1;
+            for (var i = 1; i <= times.Count; i++)
             {
                 if (i < times.Count && times[i] - times[i - 1] <= BurstGapSeconds)
                 {
@@ -316,7 +316,7 @@ public static class PatternReader
 
     private static double Number(RawSlice slice, ReadOnlySpan<byte> raw) =>
         slice.Token == System.Text.Json.JsonTokenType.Number
-        && double.TryParse(slice.Of(raw), NumberStyles.Float, CultureInfo.InvariantCulture, out double n) ? n : 0;
+        && double.TryParse(slice.Of(raw), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? n : 0;
 
     private sealed class Hit(double time, IncomingHitPhase phase, int source, int instance, int target, long ability, double baseAmount, int hitType,
         bool tick, int abilityType)

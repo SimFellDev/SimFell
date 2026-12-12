@@ -198,10 +198,10 @@ public class StepDriverTests
     public void Without_Damage_Spread_The_Same_Hit_Deals_The_Same_Damage()
     {
         var spreadScenario = StepFights.Rime();
-        for (int i = 0; i < 5; i++) spreadScenario.Cast<FrostBolt>();
+        for (var i = 0; i < 5; i++) spreadScenario.Cast<FrostBolt>();
 
         var noSpreadScenario = StepFights.Rime().WithoutDamageSpread();
-        for (int i = 0; i < 5; i++) noSpreadScenario.Cast<FrostBolt>();
+        for (var i = 0; i < 5; i++) noSpreadScenario.Cast<FrostBolt>();
 
         using var check = new Checks();
         check.True(spreadScenario.Damage<FrostBolt>().Select(hit => hit.Value).Distinct().Count() > 1, "the spread varies the damage");

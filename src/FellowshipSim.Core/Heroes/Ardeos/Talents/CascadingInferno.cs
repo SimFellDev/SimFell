@@ -21,7 +21,7 @@ public partial class CascadingInferno : Talent
         {
             if (ability is Detonate) hero.Auras.Apply(Buff, now);
         };
-        bool empowered = false;
+        var empowered = false;
         hero.OnCastResolving += cast =>
         {
             empowered = false;

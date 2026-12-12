@@ -11,9 +11,9 @@ public class RawHitTypeTests(ITestOutputHelper output)
         var counts = new SortedDictionary<int, long>();
         var files = WholeFightFiles.All();
         if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
-        foreach (string path in files)
+        foreach (var path in files)
         {
-            byte[] raw = File.ReadAllBytes(path);
+            var raw = File.ReadAllBytes(path);
             var head = RawFightHead.Read(raw);
             var players = head["fight"]["friendlyPlayers"].Items.Select(p => (int)RawFightValue.Num(p)).ToHashSet();
             var enemies = head["fight"]["enemyNPCs"].Items.Select(n => (int)RawFightValue.Num(n["id"])).ToHashSet();
@@ -21,7 +21,7 @@ public class RawHitTypeTests(ITestOutputHelper output)
             {
                 if (e.Type != RawEventType.Damage || e.SourceId is not { } source || e.TargetId is not { } target
                     || !enemies.Contains(source) || !players.Contains(target)) return;
-                int hitType = e.HitType ?? -1;
+                var hitType = e.HitType ?? -1;
                 counts[hitType] = counts.GetValueOrDefault(hitType) + 1;
             });
         }

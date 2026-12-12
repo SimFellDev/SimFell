@@ -21,7 +21,7 @@ public class ExternalHealingTests
         var result = TankFights.Simulator(maxHealth, (ctx, heal, hits) =>
         {
             script(ctx, heal, hits);
-            foreach (double at in probes)
+            foreach (var at in probes)
             {
                 ctx.ScheduleAt(SimTime.FromSeconds(at), c =>
                     read.Add(new Probe(c.CurrentTime.TotalSeconds, c.HeroMember.Health.Current, c.ExternalHealing!.RestoreDue?.TotalSeconds)));
@@ -171,8 +171,8 @@ public class ExternalHealingTests
     [Fact]
     public void After_A_Death_The_Fight_Goes_On_With_The_Heros_Auras_And_Casts()
     {
-        double castsAfter = 0;
-        bool dead = true;
+        var castsAfter = 0.0;
+        var dead = true;
         var result = TankFights.Simulator(40_000, (ctx, _, _) =>
         {
             ctx.Player.OnCastStarted += (_, _, now) => { if (now.TotalSeconds > 2.5) castsAfter++; };
@@ -252,7 +252,7 @@ public class ExternalHealingTests
     [Fact]
     public void A_Tanks_Sim_To_A_Target_Error_Of_1_Ends_With_A_Margin_Of_1_Percent_Or_Less()
     {
-        string text = "helena=\"Tank\"\nprimary_stat=150\nstamina=356\narmor=1855\ncrit_rating=51\nhaste_rating=191\nexpertise_rating=92\n"
+        var text = "helena=\"Tank\"\nprimary_stat=150\nstamina=356\narmor=1855\ncrit_rating=51\nhaste_rating=191\nexpertise_rating=92\n"
             + "incoming_damage=true\ntarget_error=1\nthreads=4\nduration=120\n"
             + DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0]);
         var sim = SimProfile.Parse(text);
@@ -261,7 +261,7 @@ public class ExternalHealingTests
         Assert.NotNull(result.MeanExternalHealingRequired);
         Assert.True(result.Iterations < SimProfile.DefaultTargetErrorIterations);
         Assert.True(result.MarginPercent <= 1, $"margin {result.MarginPercent}");
-        double margin = 1.96 * result.ExternalHealingRequiredStandardDeviation!.Value / Math.Sqrt(result.Iterations)
+        var margin = 1.96 * result.ExternalHealingRequiredStandardDeviation!.Value / Math.Sqrt(result.Iterations)
             / Math.Max(result.MeanExternalHealingRequired!.Value, 0.01 * result.MeanUnmitigatedDtps!.Value) * 100;
         Assert.Equal(margin, result.MarginPercent, 9);
     }
@@ -272,7 +272,7 @@ public class ExternalHealingTests
         var result = TankFights.Simulator(Max, (ctx, heal, _) =>
         {
             At(ctx, 0.1, c => c.ApplyAbsorb(c.HeroMember, c.Player, 77, 1e12, 100, 1.0, heal));
-            for (int i = 1; i < 10; i++) At(ctx, i, c => IncomingFights.Hit(c, c.HeroMember, 11, "Strike", 1000 * c.Outcomes.RollIncomingSpread(0.2, c)));
+            for (var i = 1; i < 10; i++) At(ctx, i, c => IncomingFights.Hit(c, c.HeroMember, 11, "Strike", 1000 * c.Outcomes.RollIncomingSpread(0.2, c)));
         }, scripted: false).Run(Duration, iterations: 10_000, degreeOfParallelism: 4, fight: TankFights.Options(), targetError: 1);
 
         Assert.Equal(0, result.MeanExternalHealingRequired);
@@ -297,13 +297,13 @@ public class ExternalHealingTests
     public void The_Text_Summary_Has_The_External_Healing_Lines()
     {
         var (result, _) = Fight((ctx, _, _) => Hit(ctx, 2.0, 1000), []);
-        string text = Cli.TextSummary.Format(SimResult.From(result));
+        var text = Cli.TextSummary.Format(SimResult.From(result));
         var lines = text.Split(Environment.NewLine).Select(l => System.Text.RegularExpressions.Regex.Replace(l.Trim(), " +", " ")).ToList();
 
         Assert.Contains("External healing required 100.0", lines);
         Assert.Contains("External healing of max health 0.20% a second", lines);
         Assert.Contains("External healing interval 1 s", lines);
-        string dps = Cli.TextSummary.Format(SimResult.From(IncomingFights.Simulator((_, _, _) => { }).Run(Duration, 1, degreeOfParallelism: 1)));
+        var dps = Cli.TextSummary.Format(SimResult.From(IncomingFights.Simulator((_, _, _) => { }).Run(Duration, 1, degreeOfParallelism: 1)));
         Assert.DoesNotContain("External healing", dps);
     }
 }

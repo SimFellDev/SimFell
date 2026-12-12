@@ -43,7 +43,7 @@ public class TwilightSkyboltTests
         var healed = new List<(PartyMember Member, double Amount)>();
         ctx.Player.OnHealingDone += (done, _, member, _) => healed.Add((member, done.Raw));
 
-        for (int i = 0; i < 4; i++) skybolt.Execute(ctx, null!);
+        for (var i = 0; i < 4; i++) skybolt.Execute(ctx, null!);
 
         Assert.All(healed, h => Assert.Same(tank, h.Member));
         Assert.Equal([5731.2, 7450.56, 9169.92, 5731.2], healed.Select(h => Math.Round(h.Amount, 6)));
@@ -57,13 +57,13 @@ public class TwilightSkyboltTests
         var hits = new List<(double Amount, bool Crit)>();
         ctx.Player.OnDamageDealt += (in hit) => { if (hit.AbilityId == TwilightSkybolt.AbilityId) hits.Add((hit.Amount, hit.IsCrit)); };
 
-        for (int i = 0; i < 3; i++) skybolt.Execute(ctx, enemy);
+        for (var i = 0; i < 3; i++) skybolt.Execute(ctx, enemy);
 
         double[] power = [1.0, 1.3, 1.6];
         Assert.Equal(3, hits.Count);
-        for (int i = 0; i < 3; i++)
+        for (var i = 0; i < 3; i++)
         {
-            double ratio = hits[i].Amount / (2865.6 * power[i] * (hits[i].Crit ? 2.0 : 1.0));
+            var ratio = hits[i].Amount / (2865.6 * power[i] * (hits[i].Crit ? 2.0 : 1.0));
             Assert.InRange(ratio, 0.9, 1.1);
         }
         Assert.Equal(0, ctx.Player.Auras.GetStacks(TwilightSkybolt.Eclipse, ctx.CurrentTime));

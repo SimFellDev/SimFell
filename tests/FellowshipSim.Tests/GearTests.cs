@@ -53,7 +53,7 @@ public class GearTests
     public void A_Profile_Keeps_The_Gear_And_Its_Tempers()
     {
         var build = Read();
-        string text = new SimcProfile(build, "").Format();
+        var text = new SimcProfile(build, "").Format();
         Assert.Contains("head=bonebleached_headwrap,id=5885,tempers=6", text);
         Assert.Contains("relic2=orb_of_gathering_storms,id=5924,tempers=3", text);
         Assert.Contains("weapon=ashas_chronoshift_spire,id=5984,tempers=8", text);
@@ -65,7 +65,7 @@ public class GearTests
     [Fact]
     public void A_Profile_Line_Names_Its_Item()
     {
-        string text = "rime=\"x\"\nhead=icicled_circlet,id=5885,tempers=8\n";
+        var text = "rime=\"x\"\nhead=icicled_circlet,id=5885,tempers=8\n";
         Assert.Contains("is bonebleached_headwrap", Assert.ThrowsAny<FormatException>(() => SimcProfile.Parse(text)).Message);
     }
 
@@ -148,7 +148,7 @@ public class GearTests
     {
         var build = SimcProfile.Parse("rime=\"x\"\nhead=bonebleached_headwrap,id=5885,tempers=8\ncrit_rating=300\n").Build;
 
-        string text = new SimcProfile(build, "").Format();
+        var text = new SimcProfile(build, "").Format();
 
         Assert.DoesNotContain("primary_stat=", text);
         Assert.True(text.IndexOf("crit_rating=300", StringComparison.Ordinal) > text.IndexOf("head=", StringComparison.Ordinal));

@@ -11,9 +11,9 @@ public sealed partial class Ultimatum : DungeonAffix
 
     internal override void Begin(AffixRun run)
     {
-        double before = run.Hero.Stats.CooldownReductionPct;
+        var before = run.Hero.Stats.CooldownReductionPct;
         ApplyToHero(run.Hero);
-        double during = run.Hero.Stats.CooldownReductionPct;
+        var during = run.Hero.Stats.CooldownReductionPct;
         run.Ended += _ => run.Hero.Stats.CooldownReductionPct = before + (run.Hero.Stats.CooldownReductionPct - during);
     }
 }

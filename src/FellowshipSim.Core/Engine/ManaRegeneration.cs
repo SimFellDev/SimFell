@@ -30,16 +30,16 @@ public sealed class ManaRegeneration
 
     public double TickPeriod(SimTime now)
     {
-        double seconds = _hero.Auras.HasAura(_hero.SpiritOfHeroismAura, now) ? TickSeconds * SpiritOfHeroismTickTimeMultiplier : TickSeconds;
-        double frames = Math.Ceiling(seconds / PeriodicEffect.ServerFrameSeconds - 1e-9);
+        var seconds = _hero.Auras.HasAura(_hero.SpiritOfHeroismAura, now) ? TickSeconds * SpiritOfHeroismTickTimeMultiplier : TickSeconds;
+        var frames = Math.Ceiling(seconds / PeriodicEffect.ServerFrameSeconds - 1e-9);
         return Math.Max(1.0, frames) * PeriodicEffect.ServerFrameSeconds;
     }
 
     public double PerTick(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
-        double perTick = _mana.Max * (ctx.ActiveEnemies.Count > 0 ? Rate : OutOfCombatRate);
-        for (int i = 0; i < Multipliers.Count; i++) perTick *= Multipliers[i](now);
+        var perTick = _mana.Max * (ctx.ActiveEnemies.Count > 0 ? Rate : OutOfCombatRate);
+        for (var i = 0; i < Multipliers.Count; i++) perTick *= Multipliers[i](now);
         if (_hero.Auras.HasAura(_hero.SpiritOfHeroismAura, now)) perTick *= SpiritOfHeroismRateMultiplier;
         return perTick;
     }

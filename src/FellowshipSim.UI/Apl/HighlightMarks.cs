@@ -9,13 +9,13 @@ public sealed record HighlightMarks(string Text, IReadOnlyList<string> Classes, 
         var classes = new List<string>();
         var indexOf = new Dictionary<string, int>(StringComparer.Ordinal);
         var marks = new List<int>();
-        int at = 0;
+        var at = 0;
         foreach (var segment in HighlightSegment.Of(text, check))
         {
             if (at >= text.Length && segment.Error) return new HighlightMarks(text, classes, marks, true);
             if (segment.Text.Length > 0 && HighlightSegment.ClassOf(segment.Kind, segment.Error) is { } classNames)
             {
-                if (!indexOf.TryGetValue(classNames, out int index))
+                if (!indexOf.TryGetValue(classNames, out var index))
                 {
                     index = classes.Count;
                     classes.Add(classNames);

@@ -14,12 +14,12 @@ internal static class GameTables
             .Append("#nullable enable\n")
             .Append("namespace ").Append(Namespace).Append(";\n\n")
             .Append("public static partial class ").Append(className).Append("\n{\n");
-        bool first = true;
+        var first = true;
         foreach (var table in tables)
         {
             if (!first) source.Append('\n');
             first = false;
-            string dictionary = $"global::System.Collections.Generic.Dictionary<{table.KeyType}, {table.ValueType}>";
+            var dictionary = $"global::System.Collections.Generic.Dictionary<{table.KeyType}, {table.ValueType}>";
             source.Append("    public static global::System.Collections.Generic.IReadOnlyDictionary<").Append(table.KeyType).Append(", ").Append(table.ValueType)
                 .Append("> ").Append(table.Name).Append(" { get; } = new ").Append(dictionary)
                 .Append(table.IgnoreCase ? "(global::System.StringComparer.OrdinalIgnoreCase)" : "()").Append("\n    {\n");

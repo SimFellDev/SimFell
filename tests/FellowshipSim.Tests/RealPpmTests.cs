@@ -75,7 +75,7 @@ public class RealPpmTests
         var (hero, ctx, dice) = Fight();
         var haste = AuraDef.Internal("test haste", 0, 1, StatModifier.Add(StatType.Haste, 0.5));
         hero.Auras.Apply(haste, ctx.CurrentTime);
-        double hasted = 1.0 + hero.GetHaste(ctx.CurrentTime);
+        var hasted = 1.0 + hero.GetHaste(ctx.CurrentTime);
 
         new RealPpm("hasted", Rate).Roll(hero, ctx);
         Assert.Equal(Rate * hasted / RealPpm.FirstProcFloorDivisor, dice.Chances[^1], 9);

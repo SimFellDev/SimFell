@@ -86,10 +86,10 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
-                string text = line.ToString();
-                bool power = text.Contains("\"$type\":\"legendary-power\"");
-                bool hero = text.Contains("\"$type\":\"hero\"");
-                bool item = text.Contains("\"$type\":\"item\"")
+                var text = line.ToString();
+                var power = text.Contains("\"$type\":\"legendary-power\"");
+                var hero = text.Contains("\"$type\":\"hero\"");
+                var item = text.Contains("\"$type\":\"item\"")
                     && (text.Contains("\"grants\":{\"type\":\"legendary-power\"") || text.Contains("\"rarity\":\"Legendary\""));
                 if (!power && !hero && !item) continue;
                 try
@@ -129,7 +129,7 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
         var result = new List<Power>();
         foreach (var p in powers.OrderBy(p => p.Id))
         {
-            string name = (p.Name ?? "").Trim();
+            var name = (p.Name ?? "").Trim();
             var granting = items.Where(i => i.Grants!.Id == p.Id).OrderBy(i => i.Id)
                 .Select(i => new Item(i.Id, i.Slot ?? "", i.Hero?.ToString() ?? "", UrlOf(i.Icon)))
                 .ToList();
@@ -154,8 +154,8 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
-                string raw = element.GetRawText();
-                if (element.TryGetInt32(out int whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
+                var raw = element.GetRawText();
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
                 return ("double", Number(element.GetDouble()));
             case JsonValueKind.True:
             case JsonValueKind.False:
@@ -200,7 +200,7 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
                     source.Append("\n    public const string ").Append(PascalCase(item.Slot)).Append("ItemIcon = ").Append(Literal(item.Icon)).Append(";\n");
                 }
             }
-            string? icon = power.Items.Where(i => i.Icon.Length > 0).Select(i => PascalCase(i.Slot) + "ItemIcon").FirstOrDefault()
+            var icon = power.Items.Where(i => i.Icon.Length > 0).Select(i => PascalCase(i.Slot) + "ItemIcon").FirstOrDefault()
                 ?? (power.Icon.Length > 0 ? "PowerIcon" : null);
             var shared = new List<(string Name, string First, string Second)>();
             var tunings = TuningNames.Of(power.Tunings, export.Segments, heroes, shared);
@@ -233,8 +233,8 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
-        bool start = true;
-        foreach (char c in name)
+        var start = true;
+        foreach (var c in name)
         {
             if (char.IsLetterOrDigit(c))
             {

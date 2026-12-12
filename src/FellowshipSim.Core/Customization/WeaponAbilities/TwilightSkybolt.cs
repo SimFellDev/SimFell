@@ -25,7 +25,7 @@ public partial class TwilightSkybolt : Ability
     {
         TriggerCooldown(ctx);
         var now = ctx.CurrentTime;
-        double power = EclipseMultiplier(now);
+        var power = EclipseMultiplier(now);
         StruckEnemy = null;
         HealedAlly = null;
         if (Owner.CastMember == null && target is { IsSleeping: false }) DealDamage(ctx, StruckEnemy = EnemyStruck(ctx, target), power);

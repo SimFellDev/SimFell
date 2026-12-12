@@ -27,9 +27,9 @@ public partial class Nettlebolt : SylvieAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         PayMana(ctx);
-        int bolts = BoltsOfCast(ctx);
+        var bolts = BoltsOfCast(ctx);
         DealDamage(ctx, target);
-        for (int i = 1; i < bolts; i++)
+        for (var i = 1; i < bolts; i++)
         {
             ctx.Schedule(SimTime.FromSeconds(i * Talents.SproutingNettles.Constants.DelayBetweenProjectiles), c =>
             {

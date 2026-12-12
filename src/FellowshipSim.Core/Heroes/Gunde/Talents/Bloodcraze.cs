@@ -22,8 +22,8 @@ public partial class Bloodcraze : Talent
         owedInBlood.Spent += (ctx, _, stacks) =>
         {
             hero.Auras.Apply(Buff, ctx.CurrentTime);
-            double multiplier = 1.0 + Constants.DamageIncreasePerStack * stacks;
-            for (int i = 1; i <= Pulses; i++)
+            var multiplier = 1.0 + Constants.DamageIncreasePerStack * stacks;
+            for (var i = 1; i <= Pulses; i++)
             {
                 ctx.Schedule(SimTime.FromSeconds(Constants.Period * i), c =>
                 {

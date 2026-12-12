@@ -62,7 +62,7 @@ public class DungeonEditorTests
         var duplicated = editor.Insert(pulls, 2, pulls[1]);
         Assert.Equal(groups, duplicated[2].Groups);
         Assert.Equal(groups, editor.Remove(duplicated, 0)[0].Groups);
-        string text = new DungeonProfile("Test", 600, editor.Remove(duplicated, 0)).Format();
+        var text = new DungeonProfile("Test", 600, editor.Remove(duplicated, 0)).Format();
         Assert.Contains("pull.adds+=/count=2,name=Imp,hit_points=1000,dies=12", text);
         Assert.Contains("pull.2+=/count=1,name=Ogre,hit_points=1000,first_seen=5.5", text);
     }

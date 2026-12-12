@@ -15,10 +15,10 @@ public class AeonaOwnStaggerLogTests(ITestOutputHelper output)
         var alone = new List<(double Replay, double AmountAlone, double Share)>();
         var withAbsorbs = new List<(double Replay, double ShareOfH, double ShareOfT)>();
         int poolLeft = 0, poolLeftWithPart = 0;
-        int auraId = LogIds.Effect(DeferredFate.AuraEffectId);
+        var auraId = LogIds.Effect(DeferredFate.AuraEffectId);
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals("Aeona", StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -27,8 +27,8 @@ public class AeonaOwnStaggerLogTests(ITestOutputHelper output)
                     .GroupBy(a => (a.Attacker, a.HitAbilityId ?? 0)).ToDictionary(g => g.Key, g => g.ToList());
                 double OwnPart(LogHitTaken hit)
                 {
-                    double sum = 0;
-                    foreach (int id in new[] { hit.AbilityId, hit.AbilityId - LogIds.EffectOffset })
+                    var sum = 0.0;
+                    foreach (var id in new[] { hit.AbilityId, hit.AbilityId - LogIds.EffectOffset })
                     {
                         if (!ownParts.TryGetValue((hit.Source, id), out var parts)) continue;
                         sum += parts.Where(p => Math.Abs(p.Time - hit.Time) <= 0.0015).Sum(p => p.Amount);
@@ -42,7 +42,7 @@ public class AeonaOwnStaggerLogTests(ITestOutputHelper output)
                     var log = pair.Log;
                     if (!log.SumHolds || log.Overkill > 0 || log.HealthAmount + log.Absorbed < 20 || pair.EngineAfterMitigation <= 0) continue;
                     if (pair.Engine.Outcome != IncomingOutcomes.FromHitType(log.HitType)) continue;
-                    double part = OwnPart(log);
+                    var part = OwnPart(log);
                     if (log.AbsorbLeft is > 0)
                     {
                         poolLeft++;
@@ -50,8 +50,8 @@ public class AeonaOwnStaggerLogTests(ITestOutputHelper output)
                         continue;
                     }
                     if (log.AbsorbLeft is not 0 || part <= 0) continue;
-                    double engine = pair.EngineAfterMitigation;
-                    double absorbs = log.Absorbed - part;
+                    var engine = pair.EngineAfterMitigation;
+                    var absorbs = log.Absorbed - part;
                     if (absorbs <= 1) alone.Add((engine / pair.LogAfterMitigation, engine / log.HealthAmount, part / (log.HealthAmount + part)));
                     else withAbsorbs.Add((engine / pair.LogAfterMitigation, part / (log.HealthAmount - absorbs + part), part / (log.HealthAmount + part)));
                 }

@@ -53,7 +53,7 @@ public class Ultimate
         check.Equal(haste, f.Haste());
 
         f.Cast(ultimate);
-        double start = f.CompletedAt(ultimate);
+        var start = f.CompletedAt(ultimate);
         check.True(f.Has(Hero.SpiritOfHeroism));
         check.Equal(haste + 0.3, f.Haste());
 
@@ -97,12 +97,12 @@ public class Ultimate
         f.Set(Hero.SpiritPoints, 100);
 
         f.Cast(ultimate);
-        double first = f.CompletedAt(ultimate);
+        var first = f.CompletedAt(ultimate);
 
         f.WaitUntil(first + 10);
         f.Set(Hero.SpiritPoints, 100);
         f.Cast(ultimate);
-        double second = f.CompletedAt(ultimate);
+        var second = f.CompletedAt(ultimate);
 
         using var check = new Checks(f);
         f.WaitUntil(second + 19.9);

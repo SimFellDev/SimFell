@@ -117,7 +117,7 @@ public abstract class Ability
     {
         Cooldown = SimTime.FromSeconds(seconds + _cooldownPostAdditive);
         MaxCharges = charges;
-        bool hasted = seconds > 0 && scalesWithHaste && Category != AbilityCategory.Weapon;
+        var hasted = seconds > 0 && scalesWithHaste && Category != AbilityCategory.Weapon;
         ChargesRechargeWithHaste = hasted && charges > 1;
         CooldownScalesWithHaste = hasted && charges <= 1;
     }
@@ -173,7 +173,7 @@ public abstract class Ability
     public virtual void TriggerCooldown(SimulationContext ctx, double cooldownMultiplier = 1.0)
     {
         if (Cooldown <= SimTime.Zero) return;
-        double seconds = Cooldown.TotalSeconds * cooldownMultiplier * (IgnoresCooldownReduction ? 1.0 : 1.0 - Owner.Stats.CooldownReductionPct);
+        var seconds = Cooldown.TotalSeconds * cooldownMultiplier * (IgnoresCooldownReduction ? 1.0 : 1.0 - Owner.Stats.CooldownReductionPct);
         if (CooldownScalesWithHaste) seconds /= 1.0 + Owner.GetHaste(ctx.CurrentTime);
         Owner.CooldownOf(this).Spend(ctx.CurrentTime, seconds);
     }
@@ -221,7 +221,7 @@ public abstract class Ability
     public virtual double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0)
     {
         var now = ctx.CurrentTime;
-        double expertiseAmp = ScalesWithExpertise ? 1.0 + Owner.Expertise(now) : 1.0;
+        var expertiseAmp = ScalesWithExpertise ? 1.0 + Owner.Expertise(now) : 1.0;
         return BaseCoefficient
                * ScalingStat(now)
                * expertiseAmp
@@ -240,9 +240,9 @@ public abstract class Ability
 
     public SimulationContext.HitNumbers NumbersNow(SimulationContext ctx, EnemyTarget? target, double damageMultiplier, double critChance)
     {
-        double hitCrit = 0.0;
+        var hitCrit = 0.0;
         var bonuses = HitCritChanceBonuses;
-        for (int i = 0; i < bonuses.Count; i++) hitCrit += bonuses[i](ctx);
+        for (var i = 0; i < bonuses.Count; i++) hitCrit += bonuses[i](ctx);
         var now = ctx.CurrentTime;
         return new SimulationContext.HitNumbers(
             BaseDamage(ctx, target, damageMultiplier),
@@ -261,8 +261,8 @@ public abstract class Ability
     public virtual double DealDamage(SimulationContext ctx, EnemyTarget target, double damageMultiplier = 1.0, bool canCrit = true, string? overrideName = null, int? overrideId = null, bool? forcedCrit = null,
         Action<SimulationContext, double>? onLanded = null, double extraCritChance = 0.0)
     {
-        double castCrit = CurrentCast?.CritChance ?? 0.0;
-        double castDamage = CastDamageMultiplier;
+        var castCrit = CurrentCast?.CritChance ?? 0.0;
+        var castDamage = CastDamageMultiplier;
         var hit = ctx.RentHit(Owner, target, overrideId ?? DamageLogId, overrideName ?? Name, canCrit, forcedCrit, onLanded, SnapshotsDamage);
         hit.FromAbility(this, damageMultiplier * castDamage, castCrit, extraCritChance);
         return ctx.ApplyDamage(hit);
@@ -279,7 +279,7 @@ public abstract class Ability
     public double BaseHeal(SimulationContext ctx, double coefficient)
     {
         var now = ctx.CurrentTime;
-        double expertise = ScalesWithExpertise ? 1.0 + Owner.Expertise(now) : 1.0;
+        var expertise = ScalesWithExpertise ? 1.0 + Owner.Expertise(now) : 1.0;
         return coefficient * Owner.PrimaryAttribute(now) * expertise * Owner.HealScale(now) * Owner.ClassHealTuning;
     }
 
@@ -310,7 +310,7 @@ public abstract class Ability
     public IReadOnlyList<PartyMember> HealArea(SimulationContext ctx, double coefficient, double members, int? logId = null)
     {
         var healed = AreaMembers(ctx, members, logId);
-        for (int i = 0; i < healed.Count; i++) Heal(ctx, healed[i], coefficient, logId: logId);
+        for (var i = 0; i < healed.Count; i++) Heal(ctx, healed[i], coefficient, logId: logId);
         return healed;
     }
 
@@ -320,14 +320,14 @@ public abstract class Ability
         var targetList = ctx.Outcomes.SelectTargets(overrideId ?? DamageLogId, targets as IReadOnlyList<EnemyTarget> ?? targets.ToList(), ctx);
         if (targetList.Count == 0) return 0.0;
 
-        double falloffMultiplier = 1.0;
+        var falloffMultiplier = 1.0;
         if (AoeTargetThreshold > 0.0 && targetList.Count > AoeTargetThreshold)
         {
             falloffMultiplier = Math.Sqrt(AoeTargetThreshold / targetList.Count);
         }
 
-        double total = 0.0;
-        for (int i = 0; i < targetList.Count; i++)
+        var total = 0.0;
+        for (var i = 0; i < targetList.Count; i++)
         {
             total += DealDamage(ctx, targetList[i], damageMultiplier * falloffMultiplier, canCrit, overrideName, overrideId, forcedCrit, extraCritChance: extraCritChance);
         }

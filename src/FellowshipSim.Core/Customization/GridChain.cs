@@ -22,9 +22,9 @@ public sealed class GridChain
     {
         if (ReferenceEquals(_started, ctx)) return;
         _started = ctx;
-        long period = SimTime.FromSeconds(Period).Milliseconds;
-        long now = ctx.CurrentTime.Milliseconds;
-        long window = now / period * period;
+        var period = SimTime.FromSeconds(Period).Milliseconds;
+        var now = ctx.CurrentTime.Milliseconds;
+        var window = now / period * period;
         long next;
         if (_runsAtWindowStart)
         {

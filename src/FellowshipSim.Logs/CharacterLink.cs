@@ -9,7 +9,7 @@ public sealed partial record CharacterLink(int CharacterId)
     public static CharacterLink? TryParse(string text)
     {
         var match = PagePattern().Match(text.Trim());
-        return match.Success && int.TryParse(match.Groups[1].Value, out int id) ? new CharacterLink(id) : null;
+        return match.Success && int.TryParse(match.Groups[1].Value, out var id) ? new CharacterLink(id) : null;
     }
 
     [GeneratedRegex(@"^(?:https?://)?(?:www\.)?fellowshiplogs\.com/character/id/(\d+)/?(?:[?#].*)?$", RegexOptions.IgnoreCase)]

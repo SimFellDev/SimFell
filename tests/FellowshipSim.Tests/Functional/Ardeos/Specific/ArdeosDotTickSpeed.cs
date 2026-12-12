@@ -52,7 +52,7 @@ public class ArdeosDotTickSpeed
 
         using var check = new Checks(f);
         check.True(gaps.Count >= 2);
-        foreach (double gap in gaps) check.Equal(period, gap, GapTolerance);
+        foreach (var gap in gaps) check.Equal(period, gap, GapTolerance);
     }
 
     [Theory]
@@ -74,17 +74,17 @@ public class ArdeosDotTickSpeed
         var f = ArdeosFor(ability, haste);
 
         f.Cast(ability);
-        double wildfireStart = f.Seconds();
+        var wildfireStart = f.Seconds();
         f.Cast<Wildfire>();
         f.Wait(40);
 
-        double wildfireEnd = wildfireStart + 9.0;
+        var wildfireEnd = wildfireStart + 9.0;
         var gaps = GapsBetween(f.Ticks(effect).Where(tick => tick.Time.TotalSeconds >= wildfireStart
                                                           && tick.Time.TotalSeconds <= wildfireEnd));
 
         using var check = new Checks(f);
         check.True(gaps.Count >= 2);
-        foreach (double gap in gaps) check.Equal(period / 1.3, gap, GapTolerance);
+        foreach (var gap in gaps) check.Equal(period / 1.3, gap, GapTolerance);
     }
 
     [Theory]
@@ -109,7 +109,7 @@ public class ArdeosDotTickSpeed
 
         using var check = new Checks(f);
         check.True(gaps.Count >= 2);
-        foreach (double gap in gaps) check.Equal(period / (1 + haste + spiritOfHeroism), gap, GapTolerance);
+        foreach (var gap in gaps) check.Equal(period / (1 + haste + spiritOfHeroism), gap, GapTolerance);
     }
 
     [Theory]
@@ -128,16 +128,16 @@ public class ArdeosDotTickSpeed
         var f = ArdeosFor(ability, haste);
 
         f.Cast(ability);
-        double wildfireStart = f.Seconds();
+        var wildfireStart = f.Seconds();
         f.Cast<Wildfire>();
         f.Wait(40);
 
-        double wildfireEnd = wildfireStart + 9.0;
+        var wildfireEnd = wildfireStart + 9.0;
         var gaps = GapsBetween(f.Ticks(effect).Where(tick => tick.Time.TotalSeconds >= wildfireStart
                                                           && tick.Time.TotalSeconds <= wildfireEnd));
 
         using var check = new Checks(f);
         check.True(gaps.Count >= 2);
-        foreach (double gap in gaps) check.Equal(period / (1 + haste + spiritOfHeroism) / 1.3, gap, GapTolerance);
+        foreach (var gap in gaps) check.Equal(period / (1 + haste + spiritOfHeroism) / 1.3, gap, GapTolerance);
     }
 }

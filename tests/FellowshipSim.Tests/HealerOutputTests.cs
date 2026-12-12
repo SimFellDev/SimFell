@@ -24,7 +24,7 @@ public class HealerOutputTests(ITestOutputHelper output)
     public void A_Healers_Output_Beside_The_Logged_Players()
     {
         if (Environment.GetEnvironmentVariable("HEALER_OUTPUT") != "1") return;
-        int fights = int.TryParse(Environment.GetEnvironmentVariable("HEALER_OUTPUT_FIGHTS"), out int f) ? f : 40;
+        var fights = int.TryParse(Environment.GetEnvironmentVariable("HEALER_OUTPUT_FIGHTS"), out var f) ? f : 40;
         var text = new StringBuilder();
         foreach (var hero in PatternFidelityTests.Slices().Where(s => GameHeroData.ByName(s.Hero)?.Role == Role.Healer).GroupBy(s => s.Hero).OrderBy(g => g.Key))
         {
@@ -33,7 +33,7 @@ public class HealerOutputTests(ITestOutputHelper output)
             Side? training = null;
             foreach (var (path, player, _) in hero)
             {
-                byte[] raw = File.ReadAllBytes(path);
+                var raw = File.ReadAllBytes(path);
                 Log(raw, player, log);
                 Sim(raw, player, fights, sim, dungeon: true);
                 if (training == null) Sim(raw, player, fights, training = new Side(), dungeon: false);
@@ -43,7 +43,7 @@ public class HealerOutputTests(ITestOutputHelper output)
             Write(text, log, training!, "training fight of 300 s, default list");
         }
         output.WriteLine(text.ToString());
-        string dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "pattern-model");
+        var dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "pattern-model");
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, "healer-output.txt"), text.ToString());
     }
@@ -56,10 +56,10 @@ public class HealerOutputTests(ITestOutputHelper output)
         var names = log.Abilities.Keys.Union(sim.Abilities.Keys).ToList();
         text.AppendLine($"  healing and absorbs used a second: sim {Total(sim):F0}, log {Total(log):F0}");
         text.AppendLine($"  {"ability",-26} {"heal s/l",17} {"overheal s/l",17} {"absorb applied s/l",19} {"absorb used s/l",17} {"casts/min s/l",15}");
-        foreach (string name in names.OrderByDescending(n => Rate(log, n, 0) + Rate(log, n, 3)))
+        foreach (var name in names.OrderByDescending(n => Rate(log, n, 0) + Rate(log, n, 3)))
         {
-            bool big = (Rate(sim, name, 0) + Rate(sim, name, 3)) >= 0.05 * Total(sim) || (Rate(log, name, 0) + Rate(log, name, 3)) >= 0.05 * Total(log);
-            bool cast = Rate(sim, name, 4) * 60 >= 0.5 || Rate(log, name, 4) * 60 >= 0.5;
+            var big = (Rate(sim, name, 0) + Rate(sim, name, 3)) >= 0.05 * Total(sim) || (Rate(log, name, 0) + Rate(log, name, 3)) >= 0.05 * Total(log);
+            var cast = Rate(sim, name, 4) * 60 >= 0.5 || Rate(log, name, 4) * 60 >= 0.5;
             if (!big && !cast) continue;
             text.AppendLine($"  {name,-26} {Rate(sim, name, 0),8:F0}/{Rate(log, name, 0),-8:F0} {Rate(sim, name, 1),8:F0}/{Rate(log, name, 1),-8:F0} "
                 + $"{Rate(sim, name, 2),9:F0}/{Rate(log, name, 2),-9:F0} {Rate(sim, name, 3),8:F0}/{Rate(log, name, 3),-8:F0} {Rate(sim, name, 4) * 60,7:F2}/{Rate(log, name, 4) * 60,-7:F2}");
@@ -89,10 +89,10 @@ public class HealerOutputTests(ITestOutputHelper output)
         side.Fights++;
         foreach (var e in root["events"]!.AsArray())
         {
-            string type = (string)e!["type"]!;
+            var type = (string)e!["type"]!;
             int source = (int?)e["sourceID"] ?? -1, target = (int?)e["targetID"] ?? -1;
-            double t = (double)e["timestamp"]!;
-            string name = names.GetValueOrDefault((long)((double?)e["abilityGameID"] ?? 0), "?");
+            var t = (double)e["timestamp"]!;
+            var name = names.GetValueOrDefault((long)((double?)e["abilityGameID"] ?? 0), "?");
             if (source == player && e["sourceResources"]?["resources"] is JsonArray resources && resources.Count > 0)
             {
                 var pool = resources.OrderByDescending(r => (double?)r!["max"] ?? 0).First()!;
@@ -176,7 +176,7 @@ public class HealerOutputTests(ITestOutputHelper output)
                 lock (mana) mana.Add(state);
                 void Sample(SimulationContext c)
                 {
-                    double now = hero.ResourceAmount(pool);
+                    var now = hero.ResourceAmount(pool);
                     if (now < 0.01 * pool.Max) state[1]++;
                     state[0] = now / pool.Max;
                     c.Schedule(SimTime.FromSeconds(1), Sample, "Mana sample");

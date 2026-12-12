@@ -17,7 +17,7 @@ internal static partial class WholeFightFiles
 
     public static IReadOnlyList<string> SlicesOf(string wholeFightPath)
     {
-        string stem = Path.GetFileName(wholeFightPath)[..^".raw.json".Length];
+        var stem = Path.GetFileName(wholeFightPath)[..^".raw.json".Length];
         return Directory.GetFiles(FightsDirectory, $"{stem}_p*.raw.json").Order().ToList();
     }
 
@@ -36,7 +36,7 @@ internal static partial class WholeFightFiles
 
     public static byte[] WithoutCombatantInfo(byte[] raw, string hero)
     {
-        int actor = FightParty.Read(raw).Members.Single(m => m.Hero == hero).ActorId;
+        var actor = FightParty.Read(raw).Members.Single(m => m.Hero == hero).ActorId;
         var cut = new List<(int Start, int End)>();
         RawEvents.ForEach(raw, RawFightHead.Read(raw).EventsStart, (in RawEvent e) =>
         {
@@ -44,7 +44,7 @@ internal static partial class WholeFightFiles
         });
         Assert.NotEmpty(cut);
         var kept = new List<byte>(raw.Length);
-        int from = 0;
+        var from = 0;
         foreach (var (start, end) in cut)
         {
             kept.AddRange(raw.AsSpan(from, start - from));

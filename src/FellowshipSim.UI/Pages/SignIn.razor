@@ -24,7 +24,7 @@
     {
         try
         {
-            string back = await LogsSignIn.CompleteAsync(new Uri(Navigation.Uri));
+            var back = await LogsSignIn.CompleteAsync(new Uri(Navigation.Uri));
             Navigation.NavigateTo(back, replace: true);
         }
         catch (Exception e) when (e is FellowshipLogsException or HttpRequestException)

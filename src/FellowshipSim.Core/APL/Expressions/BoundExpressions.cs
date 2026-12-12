@@ -129,7 +129,7 @@ internal static class Polynomial
 {
     public static int Degree(double[] p)
     {
-        int degree = p.Length - 1;
+        var degree = p.Length - 1;
         while (degree >= 0 && p[degree] == 0.0) degree--;
         return degree;
     }
@@ -137,32 +137,32 @@ internal static class Polynomial
     public static double[] Add(double[] a, double[] b)
     {
         var sum = new double[Math.Max(a.Length, b.Length)];
-        for (int i = 0; i < a.Length; i++) sum[i] += a[i];
-        for (int i = 0; i < b.Length; i++) sum[i] += b[i];
+        for (var i = 0; i < a.Length; i++) sum[i] += a[i];
+        for (var i = 0; i < b.Length; i++) sum[i] += b[i];
         return sum;
     }
 
     public static double[] Scale(double[] p, double factor)
     {
         var scaled = new double[p.Length];
-        for (int i = 0; i < p.Length; i++) scaled[i] = p[i] * factor;
+        for (var i = 0; i < p.Length; i++) scaled[i] = p[i] * factor;
         return scaled;
     }
 
     public static double[] Multiply(double[] a, double[] b)
     {
         var product = new double[a.Length + b.Length - 1];
-        for (int i = 0; i < a.Length; i++)
+        for (var i = 0; i < a.Length; i++)
         {
-            for (int j = 0; j < b.Length; j++) product[i + j] += a[i] * b[j];
+            for (var j = 0; j < b.Length; j++) product[i + j] += a[i] * b[j];
         }
         return product;
     }
 
     public static double Evaluate(double[] p, double x)
     {
-        double value = 0.0;
-        for (int i = p.Length - 1; i >= 0; i--) value = value * x + p[i];
+        var value = 0.0;
+        for (var i = p.Length - 1; i >= 0; i--) value = value * x + p[i];
         return value;
     }
 
@@ -170,22 +170,22 @@ internal static class Polynomial
     {
         if (p.Length <= 1) return [0.0];
         var derivative = new double[p.Length - 1];
-        for (int i = 1; i < p.Length; i++) derivative[i - 1] = p[i] * i;
+        for (var i = 1; i < p.Length; i++) derivative[i - 1] = p[i] * i;
         return derivative;
     }
 
     public static void Roots(double[] p, double low, double high, List<double> roots)
     {
-        int degree = Degree(p);
+        var degree = Degree(p);
         if (degree <= 0) return;
-        double bound = 0.0;
-        for (int i = 0; i < degree; i++) bound = Math.Max(bound, Math.Abs(p[i] / p[degree]));
+        var bound = 0.0;
+        for (var i = 0; i < degree; i++) bound = Math.Max(bound, Math.Abs(p[i] / p[degree]));
         high = Math.Min(high, 1.0 + bound);
         low = Math.Max(low, -1.0 - bound);
         if (!(low < high)) return;
         if (degree == 1)
         {
-            double root = -p[0] / p[1];
+            var root = -p[0] / p[1];
             if (root > low && root < high) roots.Add(root);
             return;
         }
@@ -194,9 +194,9 @@ internal static class Polynomial
         turns.Sort();
         turns.Add(high);
         double a = low, fa = Evaluate(p, low);
-        foreach (double b in turns)
+        foreach (var b in turns)
         {
-            double fb = Evaluate(p, b);
+            var fb = Evaluate(p, b);
             if (fb == 0.0) roots.Add(b);
             else if (fa != 0.0 && (fa < 0.0) != (fb < 0.0)) roots.Add(Halve(p, a, fa, b));
             (a, fa) = (b, fb);
@@ -205,10 +205,10 @@ internal static class Polynomial
 
     private static double Halve(double[] p, double a, double fa, double b)
     {
-        for (int i = 0; i < 200 && b - a > 1e-6; i++)
+        for (var i = 0; i < 200 && b - a > 1e-6; i++)
         {
-            double middle = 0.5 * (a + b);
-            double fm = Evaluate(p, middle);
+            var middle = 0.5 * (a + b);
+            var fm = Evaluate(p, middle);
             if (fm == 0.0) return middle;
             if ((fm < 0.0) == (fa < 0.0)) (a, fa) = (middle, fm);
             else b = middle;
@@ -227,8 +227,8 @@ internal static class Crossing
         foreach (var p in polynomials) Polynomial.Roots(p, -3.0, limit.Milliseconds - (double)now.Milliseconds, roots);
         if (roots.Count == 0) return limit;
         roots.Sort();
-        bool current = expression.Evaluate(ctx);
-        foreach (double root in roots)
+        var current = expression.Evaluate(ctx);
+        foreach (var root in roots)
         {
             if (FirstAround(now, limit, root, ms => expression.EvaluateAt(ctx, ms) != current) is { } changed) return changed;
         }
@@ -237,9 +237,9 @@ internal static class Crossing
 
     public static SimTime? FirstAround(SimTime now, SimTime limit, double root, Func<SimTime, bool> changed)
     {
-        double at = now.Milliseconds + root;
+        var at = now.Milliseconds + root;
         if (at - 2 >= limit.Milliseconds) return null;
-        for (long ms = Math.Max(now.Milliseconds + 1, (long)Math.Floor(at) - 2); ms < limit.Milliseconds && ms <= (long)Math.Ceiling(at) + 2; ms++)
+        for (var ms = Math.Max(now.Milliseconds + 1, (long)Math.Floor(at) - 2); ms < limit.Milliseconds && ms <= (long)Math.Ceiling(at) + 2; ms++)
         {
             var time = SimTime.FromMilliseconds(ms);
             if (changed(time)) return time;
@@ -343,7 +343,7 @@ internal sealed class BoundChannelTime(Hero hero, Ability ability, bool percent)
     internal override TimeCurve Curve(SimulationContext ctx)
     {
         if (PropertyExpression.ChannelOf(hero, ability) is not { } channel) return TimeCurve.Constant(0.0);
-        double perMillisecond = percent ? 100.0 / (channel.Ticks.End - channel.Ticks.Start).Milliseconds : 0.001;
+        var perMillisecond = percent ? 100.0 / (channel.Ticks.End - channel.Ticks.Start).Milliseconds : 0.001;
         return TimeCurve.Line(EvaluateNumeric(ctx), perMillisecond);
     }
 
@@ -421,7 +421,7 @@ internal sealed class BoundAura(Hero hero, bool debuff, AuraName name, BoundAura
         if (seen is not { } aura) return SimTime.Infinite;
         if (property == AuraProperty.Refreshable && aura.ExpiresAt != SimTime.Infinite)
         {
-            double window = aura.ExpiresAt.Milliseconds - PropertyExpression.RefreshableFraction * aura.Duration.Milliseconds;
+            var window = aura.ExpiresAt.Milliseconds - PropertyExpression.RefreshableFraction * aura.Duration.Milliseconds;
             var refreshable = SimTime.FromMilliseconds((long)Math.Floor(window) + 1);
             if (refreshable > now) return refreshable;
         }
@@ -462,7 +462,7 @@ internal sealed class BoundActiveDot(Hero hero, AuraName name) : BoundNumeric
         var now = ctx.CurrentTime;
         var first = SimTime.Infinite;
         var enemies = ctx.ActiveEnemies;
-        for (int i = 0; i < enemies.Count; i++)
+        for (var i = 0; i < enemies.Count; i++)
         {
             if (AuraLookup.On(hero, enemies[i], name, now) is { } effect && effect.ExpiresAt < first) first = effect.ExpiresAt;
         }
@@ -472,9 +472,9 @@ internal sealed class BoundActiveDot(Hero hero, AuraName name) : BoundNumeric
     internal override double NumericAt(SimulationContext ctx, SimTime time)
     {
         var now = ctx.CurrentTime;
-        int count = 0;
+        var count = 0;
         var enemies = ctx.ActiveEnemies;
-        for (int i = 0; i < enemies.Count; i++)
+        for (var i = 0; i < enemies.Count; i++)
         {
             if (AuraLookup.On(hero, enemies[i], name, now) is { } effect && time < effect.ExpiresAt) count++;
         }
@@ -607,8 +607,8 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
         switch (op)
         {
             case BinaryOperator.Add or BinaryOperator.Subtract or BinaryOperator.Multiply or BinaryOperator.Divide or BinaryOperator.Modulo:
-                double l = left.EvaluateNumeric(ctx);
-                double r = right.EvaluateNumeric(ctx);
+                var l = left.EvaluateNumeric(ctx);
+                var r = right.EvaluateNumeric(ctx);
                 return Arithmetic(l, r);
             default:
                 return Evaluate(ctx) ? 1.0 : 0.0;
@@ -639,12 +639,12 @@ internal sealed class BoundBinary(BoundExpression left, BinaryOperator op, Bound
         if (right.EvaluateNumeric(ctx) == 0.0) return divisor.IsConstant ? until : Crossing.Earlier(until, Crossing.Next(now));
         if (op == BinaryOperator.Divide) return until;
         var dividend = left.Curve(ctx);
-        double whole = Math.Truncate(left.EvaluateNumeric(ctx) / right.EvaluateNumeric(ctx));
+        var whole = Math.Truncate(left.EvaluateNumeric(ctx) / right.EvaluateNumeric(ctx));
         var roots = new List<double>();
-        double span = Crossing.Later(now, until).Milliseconds - (double)now.Milliseconds;
-        for (double k = whole - 1; k <= whole + 1; k++) Polynomial.Roots((dividend - TimeCurve.Constant(k) * divisor).Numerator, 0.0, span, roots);
+        var span = Crossing.Later(now, until).Milliseconds - (double)now.Milliseconds;
+        for (var k = whole - 1; k <= whole + 1; k++) Polynomial.Roots((dividend - TimeCurve.Constant(k) * divisor).Numerator, 0.0, span, roots);
         Polynomial.Roots(divisor.Numerator, 0.0, span, roots);
-        foreach (double root in roots)
+        foreach (var root in roots)
         {
             until = Crossing.Earlier(until, Crossing.Later(now, SimTime.FromMilliseconds(now.Milliseconds + (long)Math.Floor(root))));
         }

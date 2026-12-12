@@ -24,7 +24,7 @@ public sealed class Health
     public double Lose(double amount, SimulationContext ctx)
     {
         if (IsDead || amount <= 0) return 0.0;
-        double before = Current;
+        var before = Current;
         if (Current - amount > 0)
         {
             Current -= amount;
@@ -53,7 +53,7 @@ public sealed class Health
     public double Restore(double amount, SimulationContext ctx)
     {
         if (IsDead || amount <= 0) return 0.0;
-        double before = Current;
+        var before = Current;
         Current = Math.Min(Max, Current + amount);
         if (Current > before) _member.RaiseHealthChanged(before, ctx);
         return Current - before;
@@ -62,7 +62,7 @@ public sealed class Health
     public void Set(double value, SimulationContext ctx)
     {
         if (IsDead) return;
-        double before = Current;
+        var before = Current;
         Current = Math.Clamp(value, 1.0, Math.Max(1.0, Max));
         if (Current != before) _member.RaiseHealthChanged(before, ctx);
     }

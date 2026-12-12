@@ -21,14 +21,14 @@ internal sealed class HealthTally
 
     public void AddExternal(double[] perSecond, int seconds, double lengthSeconds, double maxHealth, double interval)
     {
-        double amount = 0;
-        for (int i = 0; i < seconds; i++) amount += perSecond[i];
-        double required = amount / lengthSeconds;
+        var amount = 0.0;
+        for (var i = 0; i < seconds; i++) amount += perSecond[i];
+        var required = amount / lengthSeconds;
         External = External.Merge(new DpsMoments(1, required, 0));
         ExternalShare = ExternalShare.Merge(new DpsMoments(1, maxHealth > 0 ? required / maxHealth : 0, 0));
         ExternalInterval = interval;
         Grow(ref ExternalSum, ref ExternalFights, seconds);
-        for (int i = 0; i < seconds; i++)
+        for (var i = 0; i < seconds; i++)
         {
             ExternalSum[i] += perSecond[i];
             ExternalFights[i]++;
@@ -42,8 +42,8 @@ internal sealed class HealthTally
     public void AddSeries(double[] healing, double[] taken, double[] mitigated, double[] self, int seconds, double lengthSeconds)
     {
         GrowSeries(seconds);
-        double healed = 0;
-        for (int i = 0; i < seconds; i++)
+        var healed = 0.0;
+        for (var i = 0; i < seconds; i++)
         {
             HealingSum[i] += healing[i];
             TakenSum[i] += taken[i];
@@ -112,7 +112,7 @@ internal sealed class HealthTally
         foreach (var (key, row) in other.PartyByMember) TakenRow(PartyByMember, key, row.Name, row.Id, row.Creature).Add(row);
         foreach (var (name, deaths) in other.MemberDeaths)
         {
-            MemberDeaths.TryGetValue(name, out long mine);
+            MemberDeaths.TryGetValue(name, out var mine);
             MemberDeaths[name] = mine + deaths;
         }
         EveryMemberDeadFights += other.EveryMemberDeadFights;
@@ -124,7 +124,7 @@ internal sealed class HealthTally
             ExternalShare = ExternalShare.Merge(other.ExternalShare);
             ExternalInterval = other.ExternalInterval;
             Grow(ref ExternalSum, ref ExternalFights, other.ExternalSum.Length);
-            for (int i = 0; i < other.ExternalSum.Length; i++)
+            for (var i = 0; i < other.ExternalSum.Length; i++)
             {
                 ExternalSum[i] += other.ExternalSum[i];
                 ExternalFights[i] += other.ExternalFights[i];
@@ -136,7 +136,7 @@ internal sealed class HealthTally
     private void MergeSeries(double[] healing, double[] taken, double[] mitigated, double[] self, int[] fights, IEnumerable<double> fightHps)
     {
         GrowSeries(fights.Length);
-        for (int i = 0; i < fights.Length; i++)
+        for (var i = 0; i < fights.Length; i++)
         {
             HealingSum[i] += healing[i];
             TakenSum[i] += taken[i];
@@ -279,7 +279,7 @@ internal sealed class HealthTally
     {
         if (External.Count == 0) return null;
         var mean = new double[ExternalSum.Length];
-        for (int i = 0; i < mean.Length; i++) mean[i] = ExternalFights[i] > 0 ? ExternalSum[i] / ExternalFights[i] : 0;
+        for (var i = 0; i < mean.Length; i++) mean[i] = ExternalFights[i] > 0 ? ExternalSum[i] / ExternalFights[i] : 0;
         return mean;
     }
 
@@ -289,7 +289,7 @@ internal sealed class HealthTally
         double[] Mean(double[] sum)
         {
             var mean = new double[SeriesFights.Length];
-            for (int i = 0; i < mean.Length; i++) mean[i] = SeriesFights[i] > 0 ? sum[i] / SeriesFights[i] : 0;
+            for (var i = 0; i < mean.Length; i++) mean[i] = SeriesFights[i] > 0 ? sum[i] / SeriesFights[i] : 0;
             return mean;
         }
         return new HeroSeries(Mean(HealingSum), Mean(TakenSum), Mean(MitigatedSum), Mean(SelfSum));

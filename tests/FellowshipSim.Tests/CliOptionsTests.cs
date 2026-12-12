@@ -80,7 +80,7 @@ public class CliOptionsTests
     public void Options_Replace_The_Profiles_Settings()
     {
         var profileSettings = new SimSettings(750, 200, TargetCount: 2, FirstSeed: 4, LengthVariance: 0.2, Boss: false);
-        string profile = new SimProfile(new SimcProfile(BuildEditor.NewBuild("Rime"), "actions=frost_bolt\n"), profileSettings).Format();
+        var profile = new SimProfile(new SimcProfile(BuildEditor.NewBuild("Rime"), "actions=frost_bolt\n"), profileSettings).Format();
         var options = Options("--profile", "rime.simc", "--iterations", "50", "--reactions", "off");
 
         Assert.Equal(profileSettings with { Iterations = 50, ReactionDelays = false }, options.Read(profile).Settings);
@@ -90,7 +90,7 @@ public class CliOptionsTests
     public void Dungeon_Option_Replaces_The_Profiles_Dungeon()
     {
         var mine = DefaultDungeons.Default with { Name = "Mine", TimeLimitSeconds = 600 };
-        string profile = new SimProfile(new SimcProfile(BuildEditor.NewBuild("Rime"), "actions=frost_bolt\n"), new SimSettings(10, 600, Dungeon: mine)).Format();
+        var profile = new SimProfile(new SimcProfile(BuildEditor.NewBuild("Rime"), "actions=frost_bolt\n"), new SimSettings(10, 600, Dungeon: mine)).Format();
         var options = Options("--profile", "rime.simc", "--dungeon", DefaultDungeons.DefaultName);
 
         var settings = options.Read(profile).Settings;
@@ -113,11 +113,11 @@ public class CliOptionsTests
     [Fact]
     public async Task An_Import_Has_The_Fights_Dungeon_Party_And_Pattern_With_The_Options()
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "PCyzqnLDHxkdfwFB_fight15.raw.json");
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "PCyzqnLDHxkdfwFB_fight15.raw.json");
         if (!File.Exists(path)) return;
-        byte[] raw = File.ReadAllBytes(path);
+        var raw = File.ReadAllBytes(path);
         var xavian = Engine.Replay.FightParty.Read(raw).Members.Single(m => m.Hero == "Xavian");
-        string character = new SimcProfile(BuildEditor.NewBuild("Xavian"), "actions=auto_attack\n").Format()
+        var character = new SimcProfile(BuildEditor.NewBuild("Xavian"), "actions=auto_attack\n").Format()
             + "party_member=Gwen,role=healer\nincoming_hit=none\n";
         var options = Options("--profile", "x.simc", "--import-fight", path, "--player", xavian.Name.ToUpperInvariant(), "--iterations", "3", "--seed", "9");
 
@@ -149,12 +149,12 @@ public class CliOptionsTests
     [Fact]
     public async Task An_Import_Of_A_File_With_No_Party_Is_Its_Problem()
     {
-        string path = Path.Combine(Path.GetTempPath(), $"cli-import-{Guid.NewGuid():N}.raw.json");
+        var path = Path.Combine(Path.GetTempPath(), $"cli-import-{Guid.NewGuid():N}.raw.json");
         await File.WriteAllTextAsync(path, """{"fight":{"id":7,"friendlyPlayers":[1]},"master_data":{"actors":[{"id":1,"name":"a","type":"Player","subType":"Xavian"}]},"events":[]}""");
         try
         {
             var options = Options("--profile", "x.simc", "--import-fight", path, "--player", "1");
-            string character = new SimcProfile(BuildEditor.NewBuild("Xavian"), "actions=auto_attack\n").Format();
+            var character = new SimcProfile(BuildEditor.NewBuild("Xavian"), "actions=auto_attack\n").Format();
             await Assert.ThrowsAsync<SimEngineException>(() => options.ImportAsync(character, new LocalSimEngine()));
         }
         finally
@@ -199,7 +199,7 @@ public class CliOptionsTests
         string[] args = ["--profile", "rime.simc", .. commandLine.Split(' ', StringSplitOptions.RemoveEmptyEntries)];
         var options = Options(args);
 
-        string text = options.Text(Character());
+        var text = options.Text(Character());
 
         Assert.StartsWith(Character(), text);
         Assert.Equal(options.Read(Character()).Format(), SimProfile.Parse(text).Format());
@@ -209,7 +209,7 @@ public class CliOptionsTests
     [Fact]
     public void A_Profiles_Text_Has_The_Profiles_Own_Settings_Without_Their_Options()
     {
-        string profile = Character() + "iterations=750\nduration=200\n";
+        var profile = Character() + "iterations=750\nduration=200\n";
         var options = Options("--profile", "rime.simc", "--seed", "4");
 
         Assert.Equal(profile + "\nseed=4", options.Text(profile));

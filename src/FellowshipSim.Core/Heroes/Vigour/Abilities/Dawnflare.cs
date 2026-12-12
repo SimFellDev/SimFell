@@ -21,7 +21,7 @@ public partial class Dawnflare : VigourAbility
     public override SimTime GetAdjustedCastTime(SimTime now = default)
     {
         if (CastTimeReduction is not { } reduction) return base.GetAdjustedCastTime(now);
-        double seconds = Math.Max(0.0, AbilityCastTime - reduction(now));
+        var seconds = Math.Max(0.0, AbilityCastTime - reduction(now));
         return SimTime.FromSeconds(seconds / (1.0 + Owner.GetHaste(now)));
     }
 
@@ -30,9 +30,9 @@ public partial class Dawnflare : VigourAbility
         PayMana(ctx);
         if (target is { IsSleeping: false })
         {
-            double multiplier = 1.0;
+            var multiplier = 1.0;
             foreach (var m in DamageMultipliers) multiplier *= m(ctx);
-            double damage = DealDamage(ctx, target, multiplier);
+            var damage = DealDamage(ctx, target, multiplier);
             Dealt?.Invoke(ctx, damage);
         }
         Vigour.GainRunes(Constants.MetaResourceCastedSingleTargetDamageResourceFractionGainPerHit, ctx);

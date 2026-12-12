@@ -177,8 +177,8 @@ public class SylvieTests
     public void Prickly_Vine_Throws_From_1_6_Seconds_And_Raises_Flutterfly_Healing()
     {
         var (ctx, hero, _) = Fight();
-        double damage = 0;
-        int throws = 0;
+        var damage = 0.0;
+        var throws = 0;
         hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001440) { damage = hit.Amount; throws++; } };
         hero.PricklyVine.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
@@ -200,7 +200,7 @@ public class SylvieTests
     public void Enfeebling_Rootsap_Stops_A_Vines_Throws_And_It_Withers_Once_At_The_End_Of_The_Cast()
     {
         var (ctx, hero, _) = Fight(NurturedHaven.TalentId);
-        int throws = 0;
+        var throws = 0;
         hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001440) throws++; };
         hero.SafeHaven.Execute(ctx, ctx.ActiveEnemies[0]);
         hero.PricklyVine.Execute(ctx, ctx.ActiveEnemies[0]);
@@ -251,11 +251,11 @@ public class SylvieTests
         hero.LifePetal.Execute(ctx, ctx.ActiveEnemies[0]);
         hero.LifePetal.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(60, hero.GetCooldownRemains(hero.LifePetal, ctx.CurrentTime), 9);
-        double mana = hero.ManaHeld;
+        var mana = hero.ManaHeld;
         hero.Nettlebolt.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(mana - 4 + 14.4, hero.ManaHeld, 6);
         Assert.Equal(60 - (crits[0] ? 3 : 1.5), hero.GetCooldownRemains(hero.LifePetal, ctx.CurrentTime), 9);
-        double remains = hero.GetCooldownRemains(hero.LifePetal, ctx.CurrentTime);
+        var remains = hero.GetCooldownRemains(hero.LifePetal, ctx.CurrentTime);
         hero.Nettlebolt.CritChanceBonus = 1.0;
         hero.Nettlebolt.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.True(crits[1]);
@@ -296,7 +296,7 @@ public class SylvieTests
     {
         var (ctx, hero, _) = Fight(BloominBoomshrooms.TalentId);
         var heals = Heals(hero);
-        int hits = 0;
+        var hits = 0;
         hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001474) hits++; };
         hero.Shroomsplosion.Bud(ctx, 7);
         RunTo(ctx, 1.6);
@@ -316,7 +316,7 @@ public class SylvieTests
         Assert.False(hero.Shroomsplosion.CanCast(ctx));
         RunTo(ctx, 1.6);
         Assert.Equal(3, hero.Auras.GetStacks(Shroomsplosion.Mature, ctx.CurrentTime));
-        int hits = 0;
+        var hits = 0;
         hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001474) hits++; };
         hero.Shroomsplosion.Execute(ctx, ctx.ActiveEnemies[0]);
         RunTo(ctx, 2);
@@ -389,8 +389,8 @@ public class SylvieTests
         hero.HeartBloom.PulseHealed += (_, member, done) => overheal[member] = done.Overheal;
         RunTo(ctx, 4.01);
         Assert.NotEmpty(overheal);
-        double tick = Assert.Single(heals, h => h.Id == 1001445).Raw;
-        double expertise = 1.0 + hero.Expertise(ctx.CurrentTime);
+        var tick = Assert.Single(heals, h => h.Id == 1001445).Raw;
+        var expertise = 1.0 + hero.Expertise(ctx.CurrentTime);
         foreach (var (member, over) in overheal)
         {
             var absorb = Assert.Single(member.Absorbs, a => a.EffectId == UnyieldingBloom.AbsorbEffectId);

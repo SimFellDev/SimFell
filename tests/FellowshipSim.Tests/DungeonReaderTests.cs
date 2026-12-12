@@ -174,12 +174,12 @@ public class DungeonReaderTests
     [Fact]
     public void Enemies_Of_One_Creature_Within_Two_Seconds_Of_Each_Other_Are_One_Line_With_Their_Mean_Times()
     {
-        string contacts = string.Join(", ",
+        var contacts = string.Join(", ",
             Contact(KorosActor, 1, 180000, KorosPlacement, 300000),
             Contact(OrbActor, 1, 200000, 0, 0, 230000),
             Contact(OrbActor, 2, 200600, 0, 0, 231200),
             Contact(OrbActor, 3, 203000, 0, 0, 240000));
-        string deaths = string.Join(", ",
+        var deaths = string.Join(", ",
             Death(OrbActor, 1, Orb, "Anomalous Orb 1", 230000),
             Death(OrbActor, 2, Orb, "Anomalous Orb 2", 231200),
             Death(OrbActor, 3, Orb, "Anomalous Orb 3", 240000),
@@ -199,7 +199,7 @@ public class DungeonReaderTests
     [Fact]
     public void An_Enemy_With_One_Contact_And_No_Death_Is_In_Combat_For_A_Tenth_Of_A_Second()
     {
-        string contacts = string.Join(", ",
+        var contacts = string.Join(", ",
             Contact(KorosActor, 1, 180000, KorosPlacement, 300000),
             Contact(OrbActor, 1, 200000, 0, 0, 200000));
         var dungeon = Read(contacts, Death(KorosActor, 1, Koros, "Ancient Koros", 300000));
@@ -212,7 +212,7 @@ public class DungeonReaderTests
     [Fact]
     public void An_Enemy_Met_Away_From_Its_Placement_Joins_The_Pack_Opened_Before_It()
     {
-        string contacts = string.Join(", ",
+        var contacts = string.Join(", ",
             Contact(PackActor, 1, 110000, Pack.Placements[0], 140000),
             Contact(PackActor, 2, 120000, Pack.Placements[1], 150000, offset: 6000),
             Contact(KorosActor, 1, 180000, KorosPlacement, 300000));
@@ -224,7 +224,7 @@ public class DungeonReaderTests
     [Fact]
     public void An_Enemy_Dying_Without_Contact_Is_In_The_Pull_In_Combat_At_Its_Death()
     {
-        string contacts = string.Join(", ",
+        var contacts = string.Join(", ",
             Contact(PackActor, 1, 110000, Pack.Placements[0], 140000),
             Contact(KorosActor, 1, 180000, KorosPlacement, 300000));
         var dungeon = Read(contacts, Deaths);
@@ -237,10 +237,10 @@ public class DungeonReaderTests
     [Fact]
     public void An_Enemy_Dying_Without_Contact_Before_Its_Pulls_Last_Death_Has_Its_Own_Death()
     {
-        string contacts = string.Join(", ",
+        var contacts = string.Join(", ",
             Contact(PackActor, 1, 110000, Pack.Placements[0], 140000),
             Contact(KorosActor, 1, 180000, KorosPlacement, 300000));
-        string deaths = string.Join(", ",
+        var deaths = string.Join(", ",
             Death(PackActor, 1, Pack.Creature, "Pack 1", 140000),
             Death(PackActor, 2, Pack.Creature, "Pack 2", 125000),
             Death(KorosActor, 1, Koros, "Ancient Koros", 300000));

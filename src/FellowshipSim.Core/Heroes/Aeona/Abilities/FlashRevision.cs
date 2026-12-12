@@ -18,7 +18,7 @@ public partial class FlashRevision : AeonaAbility
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
-        bool quickened = Quickened(ctx.CurrentTime);
+        var quickened = Quickened(ctx.CurrentTime);
         PayCosts(ctx);
         if (quickened) QuickenedCast?.Invoke(ctx);
         var member = CastTargetMember(ctx);

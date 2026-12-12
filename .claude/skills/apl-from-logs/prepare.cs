@@ -17,8 +17,8 @@ if (args.Length is < 2 or > 3)
     return 1;
 }
 var link = ReportLink.Parse(args[0]);
-string? playerArg = args.Length == 3 ? args[1] : link.PlayerId?.ToString();
-string outDir = Path.GetFullPath(args[^1]);
+var playerArg = args.Length == 3 ? args[1] : link.PlayerId?.ToString();
+var outDir = Path.GetFullPath(args[^1]);
 if (link.FightId is not { } fightId)
 {
     Console.Error.WriteLine("The link names no fight: open the fight on FellowshipLogs and copy its link.");
@@ -45,26 +45,26 @@ if (fight == null)
     return 1;
 }
 var player = playerArg == null ? null
-    : int.TryParse(playerArg, out int playerId) ? fight.Players.FirstOrDefault(p => p.Id == playerId)
+    : int.TryParse(playerArg, out var playerId) ? fight.Players.FirstOrDefault(p => p.Id == playerId)
     : fight.Players.FirstOrDefault(p => p.Name.Trim().Equals(playerArg.Trim(), StringComparison.OrdinalIgnoreCase));
 if (player == null)
 {
     Console.Error.WriteLine($"Name the player: {string.Join(", ", fight.Players.Select(p => $"{p.Id} {p.Name} ({p.Hero})"))}.");
     return 1;
 }
-string? hero = Catalog.Heroes.Keys.FirstOrDefault(h => h.Equals(player.Hero, StringComparison.OrdinalIgnoreCase));
+var hero = Catalog.Heroes.Keys.FirstOrDefault(h => h.Equals(player.Hero, StringComparison.OrdinalIgnoreCase));
 if (hero == null)
 {
     Console.Error.WriteLine($"{player.Name} plays {player.Hero}, and the engine has no such hero (it has {string.Join(", ", Catalog.Heroes.Keys)}).");
     return 1;
 }
-bool currentPatch = GamePatch.Current.Covers(DateTimeOffset.FromUnixTimeMilliseconds(summary.StartTime).UtcDateTime, summary.LogVersion);
+var currentPatch = GamePatch.Current.Covers(DateTimeOffset.FromUnixTimeMilliseconds(summary.StartTime).UtcDateTime, summary.LogVersion);
 
-string root = AppContext.GetData("EntryPointFileDirectoryPath") is string scriptDir ? scriptDir : Environment.CurrentDirectory;
+var root = AppContext.GetData("EntryPointFileDirectoryPath") is string scriptDir ? scriptDir : Environment.CurrentDirectory;
 while (!Directory.Exists(Path.Combine(root, "src", "FellowshipSim.Core"))) root = Path.GetDirectoryName(root) ?? throw new DirectoryNotFoundException("No SimFell checkout above the script.");
 var library = new ReplayLibrary(Path.Combine(root, "data"));
 Directory.CreateDirectory(library.FightsDirectory);
-string rawFight = await library.GetRawFightFileAsync(client, link.ReportCode, fightId, player.Id, new Progress<string>(Console.Error.WriteLine));
+var rawFight = await library.GetRawFightFileAsync(client, link.ReportCode, fightId, player.Id, new Progress<string>(Console.Error.WriteLine));
 
 var dungeonFight = await client.GetDungeonFightAsync(link.ReportCode, fightId);
 File.WriteAllText(Path.Combine(outDir, "dungeon-fight.json"), dungeonFight.ToJsonString());

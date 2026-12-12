@@ -82,7 +82,7 @@ public class HealthResultTests
     public void Healing_And_Absorbs_Have_Their_Amounts_A_Second()
     {
         var result = HeroFight();
-        double max = MaxHealth();
+        var max = MaxHealth();
         var row = result.Healing!.Single();
 
         Assert.True(max > 3900);
@@ -129,7 +129,7 @@ public class HealthResultTests
     public void The_Health_Timeline_Has_The_Share_At_The_Start_Of_Each_Second()
     {
         var result = HeroFight();
-        double max = MaxHealth();
+        var max = MaxHealth();
         var health = result.HealthTimeline!;
 
         Assert.Equal(10, health.Mean.Count);
@@ -188,7 +188,7 @@ public class HealthResultTests
     [Fact]
     public void The_Text_Summary_Has_The_Damage_Taken_Healing_And_Deaths_Lines()
     {
-        string text = Cli.TextSummary.Format(Engine.SimResult.From(HeroFight()));
+        var text = Cli.TextSummary.Format(Engine.SimResult.From(HeroFight()));
         var lines = text.Split(Environment.NewLine).Select(l => System.Text.RegularExpressions.Regex.Replace(l.Trim(), " +", " ")).ToList();
 
         Assert.Contains("DTPS 10,446.0", lines);
@@ -201,7 +201,7 @@ public class HealthResultTests
         Assert.Contains("DTPS by enemy ability", lines);
         Assert.Contains("Strike 10,340.0", lines);
 
-        string dps = Cli.TextSummary.Format(Engine.SimResult.From(IncomingFights.Simulator((_, _, _) => { }).Run(Duration, 1, degreeOfParallelism: 1)));
+        var dps = Cli.TextSummary.Format(Engine.SimResult.From(IncomingFights.Simulator((_, _, _) => { }).Run(Duration, 1, degreeOfParallelism: 1)));
         Assert.DoesNotContain("DTPS", dps);
         Assert.DoesNotContain("HPS", dps);
         Assert.DoesNotContain("Deaths", dps);

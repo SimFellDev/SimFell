@@ -54,14 +54,14 @@ internal sealed class HealthReplay
     private void MakeParty()
     {
         var others = new List<(int Id, PartyMemberSpec Spec)>();
-        foreach (var (key, player) in _script.Players.OrderBy(p => int.TryParse(p.Key, out int id) ? id : int.MaxValue))
+        foreach (var (key, player) in _script.Players.OrderBy(p => int.TryParse(p.Key, out var id) ? id : int.MaxValue))
         {
-            if (!int.TryParse(key, out int id) || id == _playerId || player.Hero is not { } heroName) continue;
+            if (!int.TryParse(key, out var id) || id == _playerId || player.Hero is not { } heroName) continue;
             if (GameHeroData.ByName(heroName) is not { } record) continue;
             others.Add((id, new PartyMemberSpec(player.Name ?? heroName, record.Role, record.Name, player.Stamina, player.Armor)));
         }
         _ctx.MakeParty(others.Select(o => o.Spec));
-        for (int i = 0; i < others.Count; i++)
+        for (var i = 0; i < others.Count; i++)
         {
             var member = _ctx.Party[i + 1];
             _members[others[i].Id] = member;
@@ -103,9 +103,9 @@ internal sealed class HealthReplay
         _hero.OnHealingDone += (done, ability, member, ctx) =>
         {
             var (request, log) = _oracle!.TakeHeal();
-            int id = ability == null ? 0 : request.AbilityId;
-            string name = ability?.Name ?? log?.AbilityName ?? HealingReport.NoAbilityName;
-            double half = request.Spread * Core.Engine.IncomingRolls.SpreadRollHalfWidth;
+            var id = ability == null ? 0 : request.AbilityId;
+            var name = ability?.Name ?? log?.AbilityName ?? HealingReport.NoAbilityName;
+            var half = request.Spread * Core.Engine.IncomingRolls.SpreadRollHalfWidth;
             Heals.Add(new HealPair(id, name, _actorIds.GetValueOrDefault(member, -1), ctx.CurrentTime.TotalSeconds, done,
                 done.Raw * (1 - half), done.Raw * (1 + half), log));
         };
@@ -114,7 +114,7 @@ internal sealed class HealthReplay
                 _actorIds.GetValueOrDefault(member, -1), ctx.CurrentTime.TotalSeconds, absorb.Amount));
         _hero.OnAbsorbed += (absorb, _, amount, _) =>
         {
-            int id = LogIds.Effect(absorb.EffectId);
+            var id = LogIds.Effect(absorb.EffectId);
             EngineAbsorbed[id] = EngineAbsorbed.GetValueOrDefault(id) + amount;
         };
     }
@@ -143,11 +143,11 @@ internal sealed class HealthReplay
         var enemy = _ctx.FindEnemy(hit.Source.Id, hit.Source.Instance) ?? UnknownEnemy(hit.Source);
         var (school, flags) = _prepared.Terms(hit);
         var chances = _ctx.IncomingChances(member, enemy, flags);
-        bool crit = IncomingOutcomes.FromHitType(hit.HitType) == IncomingHitOutcome.Crit;
-        double amount = hit.Immune ? 0.0 : crit ? hit.Unmitigated / enemy.CritMultiplier : hit.Unmitigated;
-        double before = member.Health.Current;
+        var crit = IncomingOutcomes.FromHitType(hit.HitType) == IncomingHitOutcome.Crit;
+        var amount = hit.Immune ? 0.0 : crit ? hit.Unmitigated / enemy.CritMultiplier : hit.Unmitigated;
+        var before = member.Health.Current;
         if (_records) TakeLoggedResources(hit);
-        double armor = _records ? _ctx.MemberStat(member, StatType.Armor) : 0.0;
+        var armor = _records ? _ctx.MemberStat(member, StatType.Armor) : 0.0;
         _hit = hit;
         _hitExternal = _prepared.ExternalParts.GetValueOrDefault(hit);
         _externalTaken = 0.0;
@@ -166,7 +166,7 @@ internal sealed class HealthReplay
         ExpectedOutcomes = ExpectedOutcomes.Add(IncomingOutcomes.Expected(chances));
         if (!_records) return;
         if (hit.Immune) taken = taken with { Unmitigated = hit.Unmitigated, Mitigated = hit.Unmitigated };
-        double hookParts = HookParts(hit);
+        var hookParts = HookParts(hit);
         HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId, _prepared.LoggedIds) == null, hookParts, armor));
         if (taken.Outcome is not (IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry))
         {
@@ -178,7 +178,7 @@ internal sealed class HealthReplay
         }
         if (hit.Hp is { } hp && hit.MaxHp is { } max)
         {
-            double health = Paused(hit.Time) ? hp + hit.HealthAmount + Math.Max(hit.Overkill, 0.0) : HitTakenPair.HealthAfter(hit, hp, hookParts);
+            var health = Paused(hit.Time) ? hp + hit.HealthAmount + Math.Max(hit.Overkill, 0.0) : HitTakenPair.HealthAfter(hit, hp, hookParts);
             Check(hit.Time, health, max, before, member.Health.Current);
         }
     }
@@ -196,9 +196,9 @@ internal sealed class HealthReplay
     {
         var member = _ctx.HeroMember;
         if (member.Health.IsDead || hit.Immune) return;
-        double unlogged = hit.MitigationUnlogged && _prepared.AllSharesOf.TryGetValue(hit, out var parts) ? parts.Sum(p => p.Amount) : 0.0;
-        double total = hit.Absorbed + unlogged + HitTakenPair.HealthLoss(hit, HookParts(hit) - unlogged);
-        double rest = Math.Max(total - _prepared.ExternalParts.GetValueOrDefault(hit), 0.0);
+        var unlogged = hit.MitigationUnlogged && _prepared.AllSharesOf.TryGetValue(hit, out var parts) ? parts.Sum(p => p.Amount) : 0.0;
+        var total = hit.Absorbed + unlogged + HitTakenPair.HealthLoss(hit, HookParts(hit) - unlogged);
+        var rest = Math.Max(total - _prepared.ExternalParts.GetValueOrDefault(hit), 0.0);
         if (_oracle != null) _oracle.AbsorbCrits = AbsorbCrits(hit);
         member.TakeMitigatedDamage(rest, _ctx);
         if (_oracle != null) _oracle.AbsorbCrits = null;
@@ -221,8 +221,8 @@ internal sealed class HealthReplay
     {
         var health = _ctx.HeroMember.Health;
         if (health.IsDead) return;
-        double before = health.Current;
-        double restored = health.Restore(heal.Raw, _ctx);
+        var before = health.Current;
+        var restored = health.Restore(heal.Raw, _ctx);
         if (_records && heal.Source == _playerId)
         {
             Heals.Add(new HealPair(heal.AbilityId, heal.AbilityName, _playerId, heal.Time, new HealingDone(restored, heal.Raw - restored, heal.Crit, heal.Tick),
@@ -235,8 +235,8 @@ internal sealed class HealthReplay
     {
         var health = _ctx.HeroMember.Health;
         if (health.IsDead || max <= 0) return;
-        double engine = Math.Abs(after - hp) <= Math.Abs(before - hp) ? after : before;
-        bool corrected = Math.Abs(engine - hp) > _options.HealthCorrectionShare * max;
+        var engine = Math.Abs(after - hp) <= Math.Abs(before - hp) ? after : before;
+        var corrected = Math.Abs(engine - hp) > _options.HealthCorrectionShare * max;
         if (corrected) health.Set(hp, _ctx);
         Readings.Add(new HealthReading(time, hp, max, engine, health.Max, corrected));
     }
@@ -254,10 +254,10 @@ internal sealed class HealthReplay
 
     private static List<(double From, double To)> PausedSpansOf(ReplayScript script)
     {
-        int logId = LogIds.Effect(Core.Heroes.Aeona.Abilities.EpochBreak.MemberEffectId);
+        var logId = LogIds.Effect(Core.Heroes.Aeona.Abilities.EpochBreak.MemberEffectId);
         var events = script.Observations.Auras.Where(a => a.AbilityId == logId && a.Target.Id == script.Player.Id).OrderBy(a => a.Time).ToList();
         var spans = new List<(double, double)>();
-        for (int i = 0; i < events.Count; i++)
+        for (var i = 0; i < events.Count; i++)
         {
             if (!events[i].IsGain) continue;
             var end = events.Skip(i + 1).FirstOrDefault(a => a.IsLoss);
@@ -277,7 +277,7 @@ internal sealed class HealthReplay
 
     private static Prepared Prepare(ReplayScript script, double pairSeconds)
     {
-        int player = script.Player.Id;
+        var player = script.Player.Id;
         var allShares = PairAbsorbed(script, pairSeconds);
         var shares = new Dictionary<LogHitTaken, List<LogAbsorbed>>(ReferenceEqualityComparer.Instance);
         var parts = new Dictionary<LogHitTaken, double>(ReferenceEqualityComparer.Instance);
@@ -298,7 +298,7 @@ internal sealed class HealthReplay
 
     internal static Dictionary<LogHitTaken, List<LogAbsorbed>> PairAbsorbed(ReplayScript script, double pairSeconds)
     {
-        int player = script.Player.Id;
+        var player = script.Player.Id;
         var hits = script.Observations.HitsTaken.Concat(script.Observations.HitsFromPlayers).OrderBy(h => h.Time).ToList();
         var hitKeys = hits.Select(h => (h.Source, h.AbilityId)).ToHashSet();
         var byHit = script.Observations.Absorbed
@@ -312,17 +312,17 @@ internal sealed class HealthReplay
         foreach (var hit in hits)
         {
             if (!byHit.TryGetValue((hit.Source, hit.AbilityId), out var events)) continue;
-            int from = first.GetValueOrDefault((hit.Source, hit.AbilityId));
+            var from = first.GetValueOrDefault((hit.Source, hit.AbilityId));
             while (from < events.Count && events[from].Time < hit.Time - pairSeconds) from++;
             first[(hit.Source, hit.AbilityId)] = from;
             var candidates = new List<LogAbsorbed>();
-            for (int i = from; i < events.Count && events[i].Time <= hit.Time + pairSeconds; i++)
+            for (var i = from; i < events.Count && events[i].Time <= hit.Time + pairSeconds; i++)
             {
                 if (!claimed.Contains(events[i])) candidates.Add(events[i]);
             }
             var taken = new List<LogAbsorbed>();
-            bool reflected = IsReflected(hit, player, dealtTimes);
-            double sum = 0;
+            var reflected = IsReflected(hit, player, dealtTimes);
+            var sum = 0.0;
             foreach (var e in candidates.OrderBy(e => Math.Abs(e.Time - hit.Time)))
             {
                 if (reflected ? taken.Any(t => (t.Source, t.AbilityId) == (e.Source, e.AbilityId)) : sum + e.Amount > hit.Absorbed + taken.Count + 1) continue;
@@ -341,7 +341,7 @@ internal sealed class HealthReplay
     private static bool IsReflected(LogHitTaken hit, int player, List<double> dealtTimes)
     {
         if (!hit.MitigationUnlogged || hit.Source.Id != player || HookEffects.Contains(hit.AbilityId)) return false;
-        int at = dealtTimes.BinarySearch(hit.Time - ReflectedSeconds - 0.0005);
+        var at = dealtTimes.BinarySearch(hit.Time - ReflectedSeconds - 0.0005);
         if (at < 0) at = ~at;
         return at < dealtTimes.Count && dealtTimes[at] <= hit.Time + ReflectedSeconds + 0.0005;
     }
@@ -375,7 +375,7 @@ internal sealed class HealthReplay
     private IEnumerable<(int Id, bool ByHero, double Part)> ExternalShares(LogHitTaken hit, double taken)
     {
         if (taken <= 0 || !_prepared.SharesOf.TryGetValue(hit, out var parts)) yield break;
-        double logged = parts.Sum(p => p.Amount);
+        var logged = parts.Sum(p => p.Amount);
         if (logged <= 0) yield break;
         foreach (var p in parts) yield return (p.AbilityId, p.Source == _playerId, taken * p.Amount / logged);
     }

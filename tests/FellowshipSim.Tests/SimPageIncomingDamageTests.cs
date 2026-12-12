@@ -34,7 +34,7 @@ public class SimPageIncomingDamageTests
     [Fact]
     public void The_Switch_Is_On_For_A_Tank_And_A_Healer_With_The_Setting_And_Never_For_A_Dps_Hero()
     {
-        foreach (string hero in new[] { "Helena", "Vigour" })
+        foreach (var hero in new[] { "Helena", "Vigour" })
         {
             var state = Page(hero);
             Assert.True(state.HasIncomingDamageFields, hero);
@@ -66,7 +66,7 @@ public class SimPageIncomingDamageTests
     public void A_Dps_Hero_Profile_With_No_Incoming_Damage_Setting_Is_The_Text_Of_The_Page_Without_Them()
     {
         var state = Page("Rime");
-        string text = Text(state);
+        var text = Text(state);
         string[] keys = [.. SimProfile.SettingNames.Where(k => k is "incoming_damage" or "deaths" or "enemy_difficulty" or "external_healing_interval"), SimProfile.Party,
             SimProfile.IncomingHit, .. SimProfile.PatternSettingNames];
         Assert.DoesNotContain(Lines(text), l => keys.Contains(SimProfile.KeyOf(l)));
@@ -78,7 +78,7 @@ public class SimPageIncomingDamageTests
         var state = Page("Helena");
         Assert.DoesNotContain(Lines(Text(state)), l => l.StartsWith("deaths"));
         state.Deaths = false;
-        string text = Text(state);
+        var text = Text(state);
         Assert.Contains("deaths=false", Lines(text));
         Assert.False(Reload(text).Deaths);
         Assert.Equal(text, Text(Reload(text)));
@@ -89,7 +89,7 @@ public class SimPageIncomingDamageTests
     {
         var state = Page("Helena");
         state.ExternalHealingInterval = 0.4;
-        string text = Text(state);
+        var text = Text(state);
         Assert.Contains("external_healing_interval=0.4", Lines(text));
         var back = Reload(text);
         Assert.Equal(0.4, back.ExternalHealingInterval);
@@ -104,7 +104,7 @@ public class SimPageIncomingDamageTests
     {
         var state = Page("Helena");
         state.EnemyDifficulty = 35;
-        string text = Text(state);
+        var text = Text(state);
         Assert.DoesNotContain(Lines(text), l => l.StartsWith("enemy="));
         Assert.Contains("enemy_difficulty=35", Lines(text));
         var back = Reload(text);
@@ -123,7 +123,7 @@ public class SimPageIncomingDamageTests
         var page = Page(hero);
         var state = Reload(Text(page) + $"{Swing}\n{Pulse}\ndamage_scale=1.5\n");
         Assert.Equal(["swing", "pulse"], state.Pattern.Kinds.Select(k => k.Name));
-        string text = Text(state);
+        var text = Text(state);
         var lines = Lines(text);
         Assert.Contains(Swing, lines);
         Assert.Contains(Pulse, lines);
@@ -150,7 +150,7 @@ public class SimPageIncomingDamageTests
     {
         var state = Reload(Text(Page("Vigour")) + $"{Swing}\n");
         state.Mode = SimMode.Dungeon;
-        string text = Text(state);
+        var text = Text(state);
         Assert.Contains(Swing, Lines(text));
         Assert.Empty(SimProfile.Problems(text));
     }
@@ -166,7 +166,7 @@ public class SimPageIncomingDamageTests
         state.SetMember(0, state.PartyMembers[0] with { Name = "Mender", Stamina = 1200, Armor = 800 });
         state.AddMember();
         state.SetMember(3, state.PartyMembers[3] with { Role = Role.Tank, Hero = "Xavian" });
-        string text = Text(state);
+        var text = Text(state);
         Assert.Equal(4, Lines(text).Count(l => l.StartsWith("party_member=")));
         Assert.Contains("party_member=Mender\nrole=healer\nhero=Vigour\nstamina=1200\narmor=800\n", text.ReplaceLineEndings("\n"));
         var back = Reload(text);
@@ -185,7 +185,7 @@ public class SimPageIncomingDamageTests
 
         var shares = new DamageTakenShares(0.1, 0.2, 0.3);
         state.SetMember(0, tank with { DamageTaken = shares });
-        string text = Text(state);
+        var text = Text(state);
         Assert.Contains($"party_member={tank.Name}\nrole=tank\nhero=Helena\ndamage_taken=0.1/0.2/0.3\n", text.ReplaceLineEndings("\n"));
         Assert.Equal(shares, Reload(text).PartyMembers[0].DamageTaken);
 
@@ -199,7 +199,7 @@ public class SimPageIncomingDamageTests
     {
         var state = Page("Helena");
         while (state.PartyMembers.Count > 0) state.RemoveMember(0);
-        string text = Text(state);
+        var text = Text(state);
         Assert.Contains("party_member=none", Lines(text));
         Assert.Empty(Reload(text).PartyMembers);
     }
@@ -208,7 +208,7 @@ public class SimPageIncomingDamageTests
     public void A_Party_Has_At_Most_The_Most_Members()
     {
         var state = Page("Helena");
-        for (int i = 0; i < PartyMemberLine.MaxMembers + 2; i++) state.AddMember();
+        for (var i = 0; i < PartyMemberLine.MaxMembers + 2; i++) state.AddMember();
         Assert.Equal(PartyMemberLine.MaxMembers, state.PartyMembers.Count);
         Assert.Empty(SimProfile.Problems(Text(state)));
     }
@@ -216,7 +216,7 @@ public class SimPageIncomingDamageTests
     [Fact]
     public void A_Setting_The_Page_Has_No_Field_For_Stays_In_The_Text()
     {
-        string source = Text(Page("Rime", incomingDamage: false))
+        var source = Text(Page("Rime", incomingDamage: false))
             + "enemy_difficulty=35\nexternal_healing_interval=0.5\ndamage_spread=0.5\ndamage_interval_spread=0.1\nparty_member=Tom,role=healer\n";
         var state = Reload(source);
         var lines = Lines(Text(state));
@@ -226,7 +226,7 @@ public class SimPageIncomingDamageTests
         Assert.Contains("damage_interval_spread=0.1", lines);
         Assert.Contains("party_member=Tom\nrole=healer\n", Text(state).ReplaceLineEndings("\n"));
 
-        foreach (string hero in new[] { "Helena", "Vigour" })
+        foreach (var hero in new[] { "Helena", "Vigour" })
         {
             var page = Page(hero);
             page.Pattern = page.Pattern with { Spread = 0.5, IntervalSpread = 0.1 };
@@ -241,7 +241,7 @@ public class SimPageIncomingDamageTests
     {
         var state = Reload(Text(Page("Helena")) + $"{Swing}\n");
         var rime = BuildEditor.NewBuild("Rime");
-        string text = state.SimProfileText(rime, ActionList);
+        var text = state.SimProfileText(rime, ActionList);
         Assert.Empty(SimProfile.Problems(text));
         Assert.DoesNotContain(Lines(text), l => l.StartsWith("incoming_damage"));
         Assert.DoesNotContain(Lines(text), l => l.StartsWith("incoming_hit"));
@@ -267,7 +267,7 @@ public class SimPageIncomingDamageTests
         var state = Page("Helena");
         state.Deaths = false;
         state.UseStandardParty();
-        string before = Text(state);
+        var before = Text(state);
         state.ProfileText = new SimcProfile(state.Build, ActionList).Format();
         state.ImportProfile();
         Assert.Equal(before, Text(state));

@@ -39,8 +39,8 @@ public partial class AmethystSplinters : Aspect
 
     public override void Bind(Hero hero)
     {
-        double share = ForRank(Constants.DebuffDamagePercentageByRank);
-        int logId = LogIds.Effect(DotEffectId);
+        var share = ForRank(Constants.DebuffDamagePercentageByRank);
+        var logId = LogIds.Effect(DotEffectId);
         hero.DotDamageIds.Add(logId);
         var splinters = new Dictionary<EnemyTarget, Splinter>();
         SimulationContext? fight = null;
@@ -67,7 +67,7 @@ public partial class AmethystSplinters : Aspect
             }
             if (splinters.TryGetValue(dmg.Target, out var s) && s.EndsAt > now && s.Effect is { IsActive: true } running)
             {
-                double left = s.TickValue * (s.EndsAt - now).TotalSeconds / TickPeriodSeconds;
+                var left = s.TickValue * (s.EndsAt - now).TotalSeconds / TickPeriodSeconds;
                 s.TickValue = (left + dmg.Amount * share) / BaseTicks;
                 s.EndsAt = now + SimTime.FromSeconds(DurationSeconds);
                 running.Refresh(ctx, DurationSeconds);
@@ -97,7 +97,7 @@ public partial class AmethystSplinters : Aspect
 
     private void BindHeal(Hero hero)
     {
-        double share = ForRank(Constants.BuffHealPercentageByRank);
+        var share = ForRank(Constants.BuffHealPercentageByRank);
         var heal = new SplinterHeal(hero);
         var splinters = new Dictionary<PartyMember, HealSplinter>();
         SimulationContext? fight = null;
@@ -110,10 +110,10 @@ public partial class AmethystSplinters : Aspect
                 splinters.Clear();
             }
             var now = ctx.CurrentTime;
-            double raw = done.Amount + done.Overheal;
+            var raw = done.Amount + done.Overheal;
             if (splinters.TryGetValue(member, out var s) && s.EndsAt > now && s.Effect is { IsActive: true } running)
             {
-                double left = s.TickValue * (s.EndsAt - now).TotalSeconds / TickPeriodSeconds;
+                var left = s.TickValue * (s.EndsAt - now).TotalSeconds / TickPeriodSeconds;
                 s.TickValue = (left + raw * share) / BaseTicks;
                 s.EndsAt = now + SimTime.FromSeconds(DurationSeconds);
                 running.Refresh(ctx, DurationSeconds);

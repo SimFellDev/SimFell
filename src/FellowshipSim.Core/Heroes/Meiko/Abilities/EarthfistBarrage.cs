@@ -28,7 +28,7 @@ public partial class EarthfistBarrage : MeikoFinisher
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target)
     {
-        bool earthfall = Meiko.ConsumeCharge(RisingEarth.Earthfall, ctx, refundAfterSeconds: AbilityChannelTime);
+        var earthfall = Meiko.ConsumeCharge(RisingEarth.Earthfall, ctx, refundAfterSeconds: AbilityChannelTime);
         _channelMultiplier = (earthfall ? EarthfallMultiplier : 1.0) * CastDamageMultiplier;
         _strikes = 0;
         var channelEnd = ctx.CurrentTime + SimTime.FromSeconds(AbilityChannelTime);
@@ -38,9 +38,9 @@ public partial class EarthfistBarrage : MeikoFinisher
     public override void OnChannelTick(SimulationContext ctx, EnemyTarget target, double fraction)
     {
         if (target is not { IsSleeping: false }) return;
-        bool uppercut = _strikes++ >= Punches;
-        double multiplier = _channelMultiplier * (uppercut ? Constants.FinalHitAgilityCoefficient / Constants.AgilityCoefficient * UppercutMultiplier : 1.0);
-        double dealt = DealDamage(ctx, target, multiplier);
+        var uppercut = _strikes++ >= Punches;
+        var multiplier = _channelMultiplier * (uppercut ? Constants.FinalHitAgilityCoefficient / Constants.AgilityCoefficient * UppercutMultiplier : 1.0);
+        var dealt = DealDamage(ctx, target, multiplier);
         if (dealt > 0) HealAmount(ctx, ctx.HeroMember, HealDamageShare * dealt);
         Punched?.Invoke(ctx, target);
         if (uppercut && ExplosionTargetThreshold > 0) Explode(ctx, target, multiplier);
@@ -49,9 +49,9 @@ public partial class EarthfistBarrage : MeikoFinisher
     private void Explode(SimulationContext ctx, EnemyTarget target, double multiplier)
     {
         var nearby = ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemiesExcept(target), ctx);
-        int count = nearby.Count(e => e != target);
+        var count = nearby.Count(e => e != target);
         if (count == 0) return;
-        double falloff = count > ExplosionTargetThreshold ? Math.Sqrt(ExplosionTargetThreshold / count) : 1.0;
+        var falloff = count > ExplosionTargetThreshold ? Math.Sqrt(ExplosionTargetThreshold / count) : 1.0;
         foreach (var enemy in nearby)
         {
             if (enemy != target) DealDamage(ctx, enemy, multiplier * falloff);

@@ -18,7 +18,7 @@ public class GemTopaz
     {
         var f = Fight(power);
         f.SetHealth(health);
-        double hasteBefore = f.Haste();
+        var hasteBefore = f.Haste();
 
         f.Cast("Frost Bolt");
         f.Wait(1);
@@ -34,7 +34,7 @@ public class GemTopaz
 
         f.Cast("Frost Bolt");
         f.Wait(1);
-        double end = f.Damage("Frost Bolt")[0].Time.TotalSeconds + 10;
+        var end = f.Damage("Frost Bolt")[0].Time.TotalSeconds + 10;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.Has(AdrenalineRush));
@@ -85,7 +85,7 @@ public class GemTopaz
 
         belowScenario.Cast(ultimate);
         nodeScenario.Cast(ultimate);
-        double end = nodeScenario.CompletedAt(ultimate) + 20;
+        var end = nodeScenario.CompletedAt(ultimate) + 20;
         check.True(nodeScenario.Has(Hero.SpiritOfHeroism));
         check.Equal(0, nodeScenario.Haste() - belowScenario.Haste());
 

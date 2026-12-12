@@ -11,7 +11,7 @@ public partial class RestoreContinuity : AeonaAbility
     {
         PayCosts(ctx);
         var party = ctx.Party;
-        for (int i = 0; i < party.Count; i++)
+        for (var i = 0; i < party.Count; i++)
         {
             StaggerCleanse.Cleanse(ctx, Aeona, this, party[i], Constants.StaggerRemovalIntCoefficient,
                 Constants.StaggerRemovalSpreadMin, Constants.StaggerRemovalSpreadMax, Constants.StaggerRemovalPercentageToManaGainedManaFactor,

@@ -104,7 +104,7 @@ public class HealingTests
     public void A_Heal_On_A_Dead_Member_Restores_Nothing_And_Rolls_Nothing()
     {
         var (ctx, script, heal, tank) = Fight();
-        int events = 0;
+        var events = 0;
         ctx.Player.OnHealingDone += (_, _, _, _) => events++;
         tank.HealingTaken += (_, _, _, _, _) => events++;
         tank.Health.Lose(tank.Health.Max + 1, ctx);
@@ -124,7 +124,7 @@ public class HealingTests
         var reference = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Xavian", PrimaryStat = 200, Stamina = 500 }));
 
         var amounts = new List<double>();
-        for (int i = 0; i < 2000; i++)
+        for (var i = 0; i < 2000; i++)
         {
             var done = heal.Heal(ctx, ctx.HeroMember, 7.52);
             amounts.Add(done.Raw / (done.IsCrit ? 2 : 1));
@@ -447,10 +447,10 @@ public class HealingTests
     [Fact]
     public void Xavians_Damage_Rolls_Are_The_Same_With_And_Without_The_Heals_Rolls()
     {
-        string list = DefaultActionLists.Read("Xavian", DefaultActionLists.DefaultName)!.Replace("actions=attack", "actions=attack\nactions+=/brilliant_flare");
+        var list = DefaultActionLists.Read("Xavian", DefaultActionLists.DefaultName)!.Replace("actions=attack", "actions=attack\nactions+=/brilliant_flare");
         var actions = AplParser.ParseScript(list);
         var build = new CharacterBuild { Hero = "Xavian", PrimaryStat = 200, Stamina = 500 };
-        int heals = 0;
+        var heals = 0;
 
         RolledFight Run(bool scripted) => new MonteCarloSimulator(() =>
         {
@@ -468,7 +468,7 @@ public class HealingTests
         }, actions).RollFight(0, SimTime.FromSeconds(120));
 
         var rolled = Run(false);
-        int rolledHeals = heals;
+        var rolledHeals = heals;
         var scripted = Run(true);
 
         Assert.True(rolledHeals > 0);

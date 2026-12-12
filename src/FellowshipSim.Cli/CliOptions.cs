@@ -24,7 +24,7 @@ public sealed record CliOptions(IReadOnlyList<string> ProfilePaths, IReadOnlyLis
     {
         var sim = Read(profileText);
         if (ImportFightPath == null) return (sim, true);
-        byte[] fight = await File.ReadAllBytesAsync(ImportFightPath, ct);
+        var fight = await File.ReadAllBytesAsync(ImportFightPath, ct);
         var imported = await engine.ImportFightAsync(fight, PlayerId(fight, Player!), sim.Profile, sim.Settings, ct);
         return imported.Text is { } text ? (SimProfile.Parse(text), imported.CurrentPatch ?? true) : throw new SimEngineException(imported.Problem ?? "The fight gave no profile.");
     }
@@ -40,7 +40,7 @@ public sealed record CliOptions(IReadOnlyList<string> ProfilePaths, IReadOnlyLis
         {
             throw new SimEngineException(e.Message, e);
         }
-        var member = int.TryParse(player, NumberStyles.None, CultureInfo.InvariantCulture, out int id)
+        var member = int.TryParse(player, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
             ? members.FirstOrDefault(m => m.ActorId == id)
             : members.FirstOrDefault(m => m.Name.Equals(player, StringComparison.OrdinalIgnoreCase));
         return member?.ActorId ?? throw new CliUsageException(

@@ -21,13 +21,13 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
     {
         if (Environment.GetEnvironmentVariable("PARTY_TERMS") != "1") return;
         var byHero = new Dictionary<(Role, string), Sums>();
-        double[] absorbCheck = new double[5];
-        double[] poolCheck = new double[8];
+        var absorbCheck = new double[5];
+        var poolCheck = new double[8];
         double bossWindows = 0, bossDeaths = 0, bossMs = 0;
-        int files = 0;
-        foreach (string path in WholeFightFiles.All())
+        var files = 0;
+        foreach (var path in WholeFightFiles.All())
         {
-            byte[] raw = File.ReadAllBytes(path);
+            var raw = File.ReadAllBytes(path);
             using (var summary = WholeFight.ToDungeonFight(raw))
             {
                 var start = DateTimeOffset.FromUnixTimeMilliseconds((long)summary.RootElement.GetProperty("report_start_time").GetDouble()).UtcDateTime;
@@ -37,7 +37,7 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
             var healer = party.Members.FirstOrDefault(m => GameHeroData.ByName(m.Hero)?.Role == Role.Healer);
             if (healer == null) continue;
             files++;
-            string fight = Path.GetFileName(path)[..^".raw.json".Length];
+            var fight = Path.GetFileName(path)[..^".raw.json".Length];
             var (members, seconds) = PartyLevels.Read(raw, healer.ActorId, MemberDamageTakenAuras.All);
             var windows = PatternReader.BossWindows(raw);
             var ids = party.Members.Select(m => m.ActorId).ToHashSet();
@@ -46,15 +46,15 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
             var head = RawFightHead.Read(raw);
             RawEvents.ForEach(raw, head.EventsStart, (in RawEvent e) =>
             {
-                double at = e.Timestamp;
+                var at = e.Timestamp;
                 if (e.Type == RawEventType.Death && e.TargetId is { } t && ids.Contains(t) && windows.Any(w => at >= w.Start && at <= w.End)) bossDeaths++;
             });
             foreach (var g in PatternReader.Hits(raw).Where(h => !h.Avoided).GroupBy(h => (h.Target, h.Ability)))
             {
                 var none = g.Where(h => h.Absorbed <= 0).ToList();
-                double u0 = none.Sum(h => h.Unmitigated);
+                var u0 = none.Sum(h => h.Unmitigated);
                 if (u0 <= 0) continue;
-                double rate = none.Sum(h => h.Amount) / u0;
+                var rate = none.Sum(h => h.Amount) / u0;
                 foreach (var (hits, at) in new[] { (g.Where(h => h.Absorbed > 0 && h.AbsorbLeft <= 0), 0), (g.Where(h => h.Absorbed > 0 && h.AbsorbLeft > 0), 4) })
                 {
                     foreach (var h in hits)
@@ -75,19 +75,19 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
                 absorbCheck[4] += m.AbsorbedSpent[2];
                 var key = (m.Role, m.Hero);
                 if (!byHero.TryGetValue(key, out var s)) byHero[key] = s = new Sums();
-                for (int c = 0; c < 3; c++)
+                for (var c = 0; c < 3; c++)
                 {
                     s.L1[c] += m.UnmitigatedOutside[c];
                     s.L2[c] += m.BeforeAbsorbsOutside[c];
                 }
-                double landed = m.BeforeAbsorbsOutside.Sum();
+                var landed = m.BeforeAbsorbsOutside.Sum();
                 s.Formula += m.FormulaOutside;
                 s.Landed += landed;
                 s.BeforeAbsorbs += m.BeforeAbsorbs;
                 s.Answered += m.Answered;
                 s.Seconds += seconds;
                 s.Deaths += m.Deaths;
-                double mitigation = m.Role == Role.Tank ? (m.UnmitigatedOutside.Sum() > 0 ? landed / m.UnmitigatedOutside.Sum() : 0)
+                var mitigation = m.Role == Role.Tank ? (m.UnmitigatedOutside.Sum() > 0 ? landed / m.UnmitigatedOutside.Sum() : 0)
                     : m.FormulaOutside > 0 ? landed / m.FormulaOutside : 0;
                 s.Fights.Add((fight, mitigation, m.BeforeAbsorbs > 0 ? m.Answered / m.BeforeAbsorbs : 0, (m.OtherHeals + m.OtherAbsorbs) / seconds));
             }
@@ -105,7 +105,7 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
             var sustain = s.Fights.Select(f => f.Sustain).Order().ToList();
             var rate = s.Fights.Select(f => f.Rate).ToList();
             double Cv(IReadOnlyList<double> v) => v.Count < 2 || v.Average() == 0 ? 0 : Math.Sqrt(v.Sum(x => (x - v.Average()) * (x - v.Average())) / (v.Count - 1)) / v.Average();
-            string shares = role == Role.Tank
+            var shares = role == Role.Tank
                 ? $"shares {s.L2[0] / s.L1[0]:F4}/{s.L2[1] / s.L1[1]:F4}/{s.L2[2] / s.L1[2]:F4} (level 1 {s.L1[0] / 1e6:F1} M, {s.L1[1] / 1e6:F1} M, {s.L1[2] / 1e6:F1} M)"
                 : role == Role.Dps ? $"mitigation {s.Landed / s.Formula:F4} ({s.Landed / 1e6:F2} M over {s.Formula / 1e6:F2} M)" : "";
             text.AppendLine($"{role} {hero}: {s.Fights.Count} players; {shares}; sustain {s.Answered / s.BeforeAbsorbs:F4} ({s.Answered / 1e6:F2} M over {s.BeforeAbsorbs / 1e6:F2} M), "
@@ -113,7 +113,7 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
             foreach (var (f, mit, sus, r) in s.Fights.OrderBy(f => f.Fight)) text.AppendLine($"    {f,-28} mitigation {mit:F3} sustain {sus:F3} other a second {r:F0}");
         }
         output.WriteLine(text.ToString());
-        string dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "pattern-model");
+        var dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "pattern-model");
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, "party-terms.txt"), text.ToString());
     }

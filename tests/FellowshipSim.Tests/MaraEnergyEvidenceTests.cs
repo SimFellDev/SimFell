@@ -87,7 +87,7 @@ public class MaraEnergyEvidenceTests
     [Fact]
     public void A_Rise_From_A_Cast_Counts_Its_Cost_Back()
     {
-        double after = 150 - 40 + Regenerated(0.2) + 10;
+        var after = 150 - 40 + Regenerated(0.2) + 10;
         var (log, ctx) = Replay(Reading(1.0, 150, "cast", QueensFang.AbilityId), Reading(1.2, after));
         ctx.RunUntil(SimTime.FromSeconds(1.1));
 
@@ -97,7 +97,7 @@ public class MaraEnergyEvidenceTests
     [Fact]
     public void A_Rise_From_A_Casts_Reading_Proves_No_Proc_Before_The_Cast()
     {
-        double after = 150 - 40 + Regenerated(0.05) + 10;
+        var after = 150 - 40 + Regenerated(0.05) + 10;
         var (log, ctx) = Replay(Reading(1.0, 150, "cast", QueensFang.AbilityId), Reading(1.05, after));
         ctx.RunUntil(SimTime.FromSeconds(0.98));
 
@@ -137,7 +137,7 @@ public class MaraEnergyEvidenceTests
         hero.BeginFight(ctx);
         hero.SpendEnergy(100, ctx);
         change(hero, ctx);
-        double rate = hero.EnergyRate(ctx.CurrentTime);
+        var rate = hero.EnergyRate(ctx.CurrentTime);
         ctx.RunUntil(SimTime.FromSeconds(0.5));
         return (hero.EnergyAt(ctx.CurrentTime), rate);
     }
@@ -182,7 +182,7 @@ public class MaraEnergyEvidenceTests
         EnergyAfter((hero, ctx) =>
         {
             hero.Auras.Apply(MaidenOfDeath.Buff, ctx.CurrentTime);
-            double before = hero.EnergyAt(ctx.CurrentTime);
+            var before = hero.EnergyAt(ctx.CurrentTime);
             hero.GainEnergyWithMaiden(Hemorrhage.EnergyPerTick, ctx);
             scaled = hero.EnergyAt(ctx.CurrentTime) - before;
             hero.GainEnergy(VenomousDelight.Constants.EnergyAdded, ctx);

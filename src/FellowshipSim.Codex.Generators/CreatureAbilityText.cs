@@ -55,10 +55,10 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
 
     public string Slot(CreatureDocument creature, CreatureAbility entry)
     {
-        int id = entry.Ability.Id;
+        var id = entry.Ability.Id;
         abilities.TryGetValue(id, out var ability);
-        string phase = entry.Phase ?? "";
-        string? tag = (creature.Phases ?? []).FirstOrDefault(p => p.Phase == phase)?.Tag;
+        var phase = entry.Phase ?? "";
+        var tag = (creature.Phases ?? []).FirstOrDefault(p => p.Phase == phase)?.Tag;
         if (tag == null) Problems.Add($"{NoPhaseTag}|Creature {creature.Id} ability {id}: the phase \"{phase}\" has no tag in the creature's phases");
 
         var s = new StringBuilder("        new()\n        {\n");
@@ -92,7 +92,7 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
     private void Timer(StringBuilder s, string name, PhaseCooldown? timer, int creature, int ability)
     {
         if (timer == null || timer.Type == "Disabled") return;
-        string? value = timer.Type switch
+        var value = timer.Type switch
         {
             "FixedValue" => $"SlotTimer.Of({Number(timer.Seconds ?? 0)})",
             "RandomRange" => $"SlotTimer.Between({Number(timer.MinSeconds ?? 0)}, {Number(timer.MaxSeconds ?? 0)})",
@@ -129,7 +129,7 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         var hits = new List<string>();
         var applies = new List<string>();
         var noCoefficient = new List<int>();
-        foreach (int effectId in EffectIds(ability))
+        foreach (var effectId in EffectIds(ability))
         {
             if (!effects.TryGetValue(effectId, out var effect)) continue;
             if (IsHit(effect)) hits.Add(Hit(ability, effect, noCoefficient));
@@ -142,13 +142,13 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         if (hits.Count > 0)
         {
             s.Append("            Hits =\n            [\n");
-            foreach (string hit in hits) s.Append("                ").Append(hit).Append(",\n");
+            foreach (var hit in hits) s.Append("                ").Append(hit).Append(",\n");
             s.Append("            ],\n");
         }
         if (applies.Count > 0)
         {
             s.Append("            Applies =\n            [\n");
-            foreach (string applied in applies) s.Append("                ").Append(applied).Append(",\n");
+            foreach (var applied in applies) s.Append("                ").Append(applied).Append(",\n");
             s.Append("            ],\n");
         }
         var sub = SubAbilities(ability);
@@ -180,7 +180,7 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         }
         foreach (var r in ability.AdditionalAbilities ?? []) if (r.Type == EntityType.Ability) Add(r.Id);
         foreach (var r in ability.Grants ?? []) if (r.Type == EntityType.Ability) Add(r.Id);
-        foreach (int id in _children.GetValueOrDefault(ability.Id) ?? []) Add(id);
+        foreach (var id in _children.GetValueOrDefault(ability.Id) ?? []) Add(id);
         return ids;
     }
 
@@ -196,7 +196,7 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         }
         Add(ability.Applies);
         Add(ability.Parts);
-        for (int i = 0; i < ids.Count; i++)
+        for (var i = 0; i < ids.Count; i++)
         {
             if (effects.TryGetValue(ids[i], out var effect)) Add(effect.Applies);
         }
@@ -232,7 +232,7 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
 
     private static string RoleName(string role)
     {
-        string name = role.StartsWith("ROLE_", StringComparison.Ordinal) ? role.Substring(5) : role;
+        var name = role.StartsWith("ROLE_", StringComparison.Ordinal) ? role.Substring(5) : role;
         return name.Length == 0 ? name : char.ToUpperInvariant(name[0]) + name.Substring(1).ToLowerInvariant();
     }
 
@@ -256,7 +256,7 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         if (school != null) fields.Add($"School = DamageSchool.{school}");
         if (element != null) fields.Add($"Element = {Literal(element)}");
         if (effect.CalculationPreset is { Length: > 0 } preset) fields.Add($"CalculationPreset = {Literal(preset)}");
-        bool channelRows = ChannelRow(ability, "channelTick", effect, "period") || ChannelRow(ability, "channelTime", effect, "duration");
+        var channelRows = ChannelRow(ability, "channelTick", effect, "period") || ChannelRow(ability, "channelTime", effect, "duration");
         if (!channelRows && effect.Period is { } period) fields.Add($"Period = {Number(period)}");
         if (!channelRows && effect.Duration is { } duration && effect.Infinite != true) fields.Add($"Duration = {Number(duration)}");
         if (effect.MaxStacks is { } stacks) fields.Add($"MaxStacks = {Int(stacks)}");
@@ -275,14 +275,14 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
 
     private static (string? School, string? Element) School(AbilityDocument ability, EffectDocument effect)
     {
-        string? text = (effect.Schools ?? []).FirstOrDefault() ?? (ability.Schools ?? []).FirstOrDefault();
+        var text = (effect.Schools ?? []).FirstOrDefault() ?? (ability.Schools ?? []).FirstOrDefault();
         var parts = text?.Split('/');
-        string? named = parts?[0].Trim();
-        string? element = parts is { Length: > 1 } ? parts[1].Trim() : null;
+        var named = parts?[0].Trim();
+        var element = parts is { Length: > 1 } ? parts[1].Trim() : null;
         var tags = effect.EffectTags ?? [];
         static bool Under(IEnumerable<string> tags, string root) =>
             tags.Any(t => t == root || t.StartsWith(root + ".", StringComparison.Ordinal));
-        string? school = Under(tags, "EffectType.Physical") ? "Physical"
+        var school = Under(tags, "EffectType.Physical") ? "Physical"
             : Under(tags, "EffectType.Magic") ? "Magic"
             : named is "Physical" or "Magic" ? named
             : null;
@@ -295,7 +295,7 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         (double? Value, string? Attribute, double? Spread, string? Variants) Of(double value, string? attributeFromName, string? variants)
         {
             var match = coefficients.FirstOrDefault(c => Math.Abs(c.Value - value) < 1e-9);
-            string? attribute = match != null ? AttributeName(match.Attribute) : attributeFromName;
+            var attribute = match != null ? AttributeName(match.Attribute) : attributeFromName;
             return (value, attribute, match?.Spread, variants);
         }
 
@@ -338,7 +338,7 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
 
     private static string? ScaledAttribute(EffectDocument effect)
     {
-        foreach (string attribute in effect.ScalesOff ?? [])
+        foreach (var attribute in effect.ScalesOff ?? [])
         {
             if (attribute is "Strength" or "Agility" or "Intellect" or "PrimaryAttribute") return attribute;
         }
@@ -348,7 +348,7 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
     private static string KeyPrefix(string key)
     {
         string[] attributes = ["Strength", "Agility", "Intellect", "Int", "PrimaryAttribute", "Primay"];
-        int at = attributes.Select(a => key.IndexOf(a, StringComparison.Ordinal)).Where(i => i >= 0).DefaultIfEmpty(0).Min();
+        var at = attributes.Select(a => key.IndexOf(a, StringComparison.Ordinal)).Where(i => i >= 0).DefaultIfEmpty(0).Min();
         return key.Substring(0, at);
     }
 
@@ -377,9 +377,9 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
     private static string Applied(EffectDocument effect)
     {
         var tags = new List<string>();
-        foreach (string tag in effect.EffectTags ?? [])
+        foreach (var tag in effect.EffectTags ?? [])
         {
-            string? member = tag switch
+            var member = tag switch
             {
                 "EffectType.Stun" => "Stun",
                 "EffectType.Dot" => "Dot",

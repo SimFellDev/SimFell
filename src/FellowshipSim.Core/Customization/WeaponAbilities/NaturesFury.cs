@@ -20,7 +20,7 @@ public partial class NaturesFury : Ability
         TriggerCooldown(ctx);
         var hit = new List<EnemyTarget>(Hits) { target };
         ctx.Schedule(SimTime.Zero, c => DealDamage(c, target, Constants.InitialHitPowerScaler), Name);
-        for (int i = 1; i < Hits; i++)
+        for (var i = 1; i < Hits; i++)
         {
             ctx.Schedule(SimTime.FromSeconds(i * BounceSeconds), c =>
             {

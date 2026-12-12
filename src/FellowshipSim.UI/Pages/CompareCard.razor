@@ -98,7 +98,7 @@
 
     private async Task Toggle(ChangeEventArgs e)
     {
-        bool on = e.Value is true;
+        var on = e.Value is true;
         State.Extra = on ? SimExtra.Compare : SimExtra.None;
         if (on && State.CompareRows.Count == 0) AddRun();
         await OnChanged.InvokeAsync();
@@ -106,7 +106,7 @@
 
     private void PickBuild(CompareRow row, string? value)
     {
-        string before = HeroOf(row);
+        var before = HeroOf(row);
         row.Saved = _saved.FirstOrDefault(s => BuildValue(s) == value);
         if (!HeroOf(row).Equals(before, StringComparison.OrdinalIgnoreCase)) row.ListValue = DefaultList(HeroOf(row));
     }

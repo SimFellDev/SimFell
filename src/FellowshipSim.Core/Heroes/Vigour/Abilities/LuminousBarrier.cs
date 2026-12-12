@@ -35,10 +35,10 @@ public partial class LuminousBarrier : RuneAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        bool grandDesign = GrandDesignNow(ctx);
+        var grandDesign = GrandDesignNow(ctx);
         var members = CastMembers(ctx, AbsorbLogId);
         PayRunes(ctx, grandDesign);
-        double amount = ShieldAmount(ctx, Power(ctx, grandDesign));
+        var amount = ShieldAmount(ctx, Power(ctx, grandDesign));
         foreach (var member in members) Shield(ctx, member, amount);
     }
 
@@ -68,7 +68,7 @@ public partial class LuminousBarrier : RuneAbility
             foreach (var absorb in member.Absorbs)
             {
                 if (!ReferenceEquals(absorb.Caster, Owner) || absorb.EffectId != AbsorbEffectId || !absorb.IsActive(now)) continue;
-                double left = (absorb.EndTime - now).TotalSeconds;
+                var left = (absorb.EndTime - now).TotalSeconds;
                 var end = now + SimTime.FromSeconds(Math.Min(left + seconds, DurationSeconds));
                 if (end <= absorb.EndTime) continue;
                 absorb.EndTime = end;

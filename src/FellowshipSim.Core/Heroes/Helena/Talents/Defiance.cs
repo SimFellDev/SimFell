@@ -20,8 +20,8 @@ public partial class Defiance : Talent
         {
             if (hero.FollowsLog) return;
             var health = ctx.HeroMember.Health;
-            bool below = health.Max > 0 && health.Current < HealthThreshold * health.Max;
-            bool up = hero.Auras.HasAura(Buff, ctx.CurrentTime);
+            var below = health.Max > 0 && health.Current < HealthThreshold * health.Max;
+            var up = hero.Auras.HasAura(Buff, ctx.CurrentTime);
             if (below && !up) hero.Auras.Apply(Buff, ctx.CurrentTime);
             else if (!below && up) hero.Auras.Remove(Buff, ctx.CurrentTime);
         };

@@ -43,7 +43,7 @@ public class AspectBraveMachinations
         var f = StepFights.Of(hero, weaponAbilityId: weaponId, augmentations: [new(BraveMachinations.AspectId, rank)]);
 
         f.Cast(weapon, crit: crit);
-        double end = f.CompletedAt(weapon) + cooldown * (1 - (crit ? cut : 0));
+        var end = f.CompletedAt(weapon) + cooldown * (1 - (crit ? cut : 0));
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(weapon));
@@ -58,7 +58,7 @@ public class AspectBraveMachinations
             augmentations: [new(BraveMachinations.AspectId, 4)]);
 
         f.Cast("Icicles of An'zhyr", crit: true);
-        double end = f.CompletedAt("Icicles of An'zhyr") + 40 * (1 - 0.30);
+        var end = f.CompletedAt("Icicles of An'zhyr") + 40 * (1 - 0.30);
 
         f.WaitUntil(end - 0.1);
         using var check = new Checks(f);
@@ -75,7 +75,7 @@ public class AspectBraveMachinations
 
         f.Cast<VoidbringersTouch>();
         f.Cast("Frost Bolt");
-        double end = f.CompletedAt("Voidbringer's Touch") + 90 * (1 - 0.30);
+        var end = f.CompletedAt("Voidbringer's Touch") + 90 * (1 - 0.30);
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady("Voidbringer's Touch"));
@@ -90,7 +90,7 @@ public class AspectBraveMachinations
             augmentations: [new(BraveMachinations.AspectId, 4)]);
 
         f.Cast<IciclesOfAnzhyr>(crit: false);
-        double end = f.CompletedAt("Icicles of An'zhyr") + 40;
+        var end = f.CompletedAt("Icicles of An'zhyr") + 40;
 
         using var check = new Checks(f);
         f.WaitUntil(end - 0.1);

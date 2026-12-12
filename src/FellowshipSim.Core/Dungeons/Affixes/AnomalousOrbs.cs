@@ -42,7 +42,7 @@ public sealed partial class AnomalousOrbs : DungeonAffix
             hero.Gems.Add(gem);
             gem.Bind(hero);
         }
-        double scale = hero.RelicPassives.Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
+        var scale = hero.RelicPassives.Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
         gem.ChangePower(gem.BasePower + Constants.AnomalousResidueAdditionalGemPowerPerStack * stacks * scale, now);
     }
 
@@ -115,7 +115,7 @@ public sealed partial class AnomalousOrbs : DungeonAffix
         {
             _next = null;
             if (Enemy.IsSleeping) return;
-            double stop = _cast ? PartyRecastStopSeconds : PartyFirstStopSeconds;
+            var stop = _cast ? PartyRecastStopSeconds : PartyFirstStopSeconds;
             _cast = true;
             Enemy.BeginCast(ctx, DetonateAbilityName, DetonateCastTime, c =>
             {
@@ -152,9 +152,9 @@ public sealed partial class AnomalousOrbs : DungeonAffix
     private static void SpawnWave(AffixRun run, SimulationContext ctx)
     {
         if (!run.BossFight && !ctx.ActiveEnemies.Any(e => !e.IsBoss && e.Name != OrbName)) return;
-        for (int i = 0; i < Constants.NumOfOrbs; i++)
+        for (var i = 0; i < Constants.NumOfOrbs; i++)
         {
-            double delay = ctx.Outcomes.RollDelay(Constants.OrbRandomMaxDelayBetweenIndividualOrbSpawn, ctx);
+            var delay = ctx.Outcomes.RollDelay(Constants.OrbRandomMaxDelayBetweenIndividualOrbSpawn, ctx);
             ctx.Schedule(SimTime.FromSeconds(delay),
                 _ => run.Spawn(OrbName, AnomalousOrbGameCreature.BASE_HEALTH, RuleOrbSeconds, priority: true, AnomalousOrbGameCreature.SPIRIT_POINTS),
                 "Anomalous Orb");

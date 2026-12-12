@@ -24,10 +24,10 @@ public class ReactionTimeTests(ITestOutputHelper output)
         }
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         var delays = new List<Delay>();
-        int fights = 0;
+        var fights = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals(heroName, StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -45,8 +45,8 @@ public class ReactionTimeTests(ITestOutputHelper output)
             return;
         }
 
-        string text = Format(heroName, fights, delays);
-        string folder = Path.Combine(library.DataDirectory, "accuracy", heroName);
+        var text = Format(heroName, fights, delays);
+        var folder = Path.Combine(library.DataDirectory, "accuracy", heroName);
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "reaction.txt"), text);
         output.WriteLine(text);
@@ -102,7 +102,7 @@ public class ReactionTimeTests(ITestOutputHelper output)
             var s = all.Where(d => d.Seconds < IdleSeconds).Select(d => d.Seconds).Order().ToList();
             if (s.Count == 0) continue;
             double P(double q) => s[(int)Math.Round(q * (s.Count - 1))];
-            int frame = s.Count(x => x <= PeriodicEffect.ServerFrameSeconds + 0.005);
+            var frame = s.Count(x => x <= PeriodicEffect.ServerFrameSeconds + 0.005);
             sb.AppendLine(CultureInfo.InvariantCulture,
                 $"{name,-22}{all.Count,6}{all.Count - s.Count,6}{frame,7}{s[0],8:0.000}{P(0.1),8:0.000}{P(0.25),8:0.000}{P(0.5),8:0.000}{P(0.75),8:0.000}{P(0.9),8:0.000}{s.Average(),8:0.000}");
         }

@@ -11,7 +11,7 @@ public class FreeDiceTargetTests
     {
         if (await FreeDiceHits("Aeona", "3ZFzwxmn4JaYqR12", 3) is not { } hits) return;
         var (log, dice) = hits;
-        int id = LogIds.Effect(FellowshipSim.Core.Customization.Glyphs.TheVehement.DamageEffectId);
+        var id = LogIds.Effect(FellowshipSim.Core.Customization.Glyphs.TheVehement.DamageEffectId);
         Assert.Equal(231, log(id));
         Assert.Equal(231, dice(id));
     }
@@ -21,8 +21,8 @@ public class FreeDiceTargetTests
     {
         if (await FreeDiceHits("Aeona", "WcTBrQNX46m9axqP", 7) is not { } hits) return;
         var (log, dice) = hits;
-        int shard = FellowshipSim.Core.Heroes.Aeona.Abilities.TimeShard.AbilityId;
-        int eruption = LogIds.Effect(FellowshipSim.Core.Customization.Glyphs.TheVehement.DamageEffectId);
+        var shard = FellowshipSim.Core.Heroes.Aeona.Abilities.TimeShard.AbilityId;
+        var eruption = LogIds.Effect(FellowshipSim.Core.Customization.Glyphs.TheVehement.DamageEffectId);
         Assert.Equal(165, log(shard));
         Assert.Equal(165, dice(shard));
         Assert.Equal(316, log(eruption));
@@ -34,8 +34,8 @@ public class FreeDiceTargetTests
     {
         if (await FreeDiceHits("Vigour", "YFXWfABdbaMRPV6Q", 6) is not { } hits) return;
         var (log, dice) = hits;
-        int ticks = FellowshipSim.Core.Heroes.Vigour.Abilities.Soulbrand.DotLogId;
-        int remnant = FellowshipSim.Core.Heroes.Vigour.Abilities.Soulbrand.RemnantLogId;
+        var ticks = FellowshipSim.Core.Heroes.Vigour.Abilities.Soulbrand.DotLogId;
+        var remnant = FellowshipSim.Core.Heroes.Vigour.Abilities.Soulbrand.RemnantLogId;
         Assert.Equal(1908, log(ticks));
         Assert.Equal(1891, dice(ticks));
         Assert.Equal(157, log(remnant));
@@ -48,7 +48,7 @@ public class FreeDiceTargetTests
         foreach (var (report, fight, playerId) in library.ListDownloadedFights())
         {
             if (report != reportCode || fight != fightId) continue;
-            byte[] raw = await library.GetRawFightBytesAsync(null, report, fight, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, report, fight, playerId);
             if (ReplayScriptBuilder.Players(raw).FirstOrDefault(p => p.Id == playerId && p.Hero == hero) is not { } player) continue;
             var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
             var hits = new Dictionary<int, int>();

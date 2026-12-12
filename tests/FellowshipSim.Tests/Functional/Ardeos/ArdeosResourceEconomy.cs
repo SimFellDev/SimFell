@@ -87,7 +87,7 @@ public class ArdeosResourceEconomy
         var f = StepFights.Ardeos(enemies: 6);
         f.Set(Ardeos.Cinders, 0);
 
-        for (int i = 0; i < 7; i++)
+        for (var i = 0; i < 7; i++)
         {
             f.Cast<SearingBlaze>();
             f.Wait(31);
@@ -142,7 +142,7 @@ public class ArdeosResourceEconomy
         var f = StepFights.Ardeos(enemies: blazes);
         f.Set(Ardeos.Cinders, 0);
 
-        for (int i = 0; i < blazes; i++) f.Cast<SearingBlaze>(target: f.Enemies()[i]);
+        for (var i = 0; i < blazes; i++) f.Cast<SearingBlaze>(target: f.Enemies()[i]);
         f.Wait(40);
 
         Assert.Equal(embers, f.ArdeosOf().BurningEmbers);
@@ -156,7 +156,7 @@ public class ArdeosResourceEconomy
         var f = StepFights.Ardeos();
         f.Set(Ardeos.Cinders, 0);
 
-        for (int i = 0; i < casts; i++)
+        for (var i = 0; i < casts; i++)
         {
             f.ResetCooldown<EngulfingFlames>();
             f.Cast<EngulfingFlames>();

@@ -28,7 +28,7 @@ public class ElarionTalents
         var plainScenario = StepFights.Elarion().WithoutDamageSpread();
 
         plainScenario.Cast<HeartseekerBarrage>();
-        double plainArrowDamage = plainScenario.Damage<HeartseekerBarrage>().First().Value;
+        var plainArrowDamage = plainScenario.Damage<HeartseekerBarrage>().First().Value;
 
         var impendingScenario = StepFights.Elarion().WithoutDamageSpread();
         impendingScenario.Apply(ImpendingHeartseeker.Buff);
@@ -38,7 +38,7 @@ public class ElarionTalents
 
         using var check = new Checks(impendingScenario);
         check.Equal(10, arrows.Count);
-        for (int k = 0; k < arrows.Count; k++) check.Ratio(1 + 0.1 * (k + 1), arrows[k].Value / plainArrowDamage, what: $"arrow {k + 1}");
+        for (var k = 0; k < arrows.Count; k++) check.Ratio(1 + 0.1 * (k + 1), arrows[k].Value / plainArrowDamage, what: $"arrow {k + 1}");
         check.Ratio(15.5, arrows.Sum(arrow => arrow.Value) / plainArrowDamage);
     }
 
@@ -57,7 +57,7 @@ public class ElarionTalents
         f.Cast<HeartseekerBarrage>();
         var secondArrows = f.Damage<HeartseekerBarrage>().Skip(10).ToList();
         check.Equal(10, secondArrows.Count);
-        for (int i = 1; i < secondArrows.Count; i++) check.Ratio(1.0, secondArrows[i].Value / secondArrows[0].Value, what: $"arrow {i + 1}");
+        for (var i = 1; i < secondArrows.Count; i++) check.Ratio(1.0, secondArrows[i].Value / secondArrows[0].Value, what: $"arrow {i + 1}");
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public class ElarionTalents
 
         f.Cast<CelestialShot>();
         f.Wait(1.0);
-        double hit = f.Damage<CelestialShot>().Single().Time.TotalSeconds;
+        var hit = f.Damage<CelestialShot>().Single().Time.TotalSeconds;
 
         using var check = new Checks(f);
         check.True(f.IsReady<HeartseekerBarrage>());
@@ -139,7 +139,7 @@ public class ElarionTalents
         f.Cast<HeartseekerBarrage>();
         f.Wait(0.5);
         var hits = f.Damage<HeartseekerBarrage>();
-        int arrows = hits.Count(hit => hit.Target == f.Enemy.Name);
+        var arrows = hits.Count(hit => hit.Target == f.Enemy.Name);
 
         using var check = new Checks(f);
         check.Equal(10, arrows);
@@ -158,7 +158,7 @@ public class ElarionTalents
 
         using var check = new Checks(f);
         check.Equal(arrows.Count, ricochets.Count);
-        for (int k = 0; k < ricochets.Count; k++) check.Ratio(0.7, ricochets[k].Value / arrows[k].Value, what: $"ricochet {k + 1}");
+        for (var k = 0; k < ricochets.Count; k++) check.Ratio(0.7, ricochets[k].Value / arrows[k].Value, what: $"ricochet {k + 1}");
     }
 
     [Theory]
@@ -201,7 +201,7 @@ public class ElarionTalents
 
         plainScenario.Cast<HighwindArrow>();
         plainScenario.Wait(1.0);
-        double plainArrowDamage = plainScenario.Damage<HighwindArrow>().Single().Value;
+        var plainArrowDamage = plainScenario.Damage<HighwindArrow>().Single().Value;
 
         var windsScenario = StepFights.Elarion(talents: [ResurgentWinds.TalentId]).WithoutDamageSpread();
         windsScenario.ForceProcs(key => key == ResurgentWinds.ProcKey ? false : null);
@@ -224,9 +224,9 @@ public class ElarionTalents
         var f = StepFights.Elarion(enemies: 10, talents: [FinalCrescendo.TalentId]).WithoutDamageSpread();
         var hitsPerCast = new List<int>();
 
-        for (int i = 0; i < 3; i++)
+        for (var i = 0; i < 3; i++)
         {
-            int before = f.Damage<HighwindArrow>().Count;
+            var before = f.Damage<HighwindArrow>().Count;
             f.Cast<HighwindArrow>();
             f.Wait(1.0);
             hitsPerCast.Add(f.Damage<HighwindArrow>().Count - before);
@@ -246,7 +246,7 @@ public class ElarionTalents
         var f = StepFights.Elarion(talents: [FinalCrescendo.TalentId]);
 
         using var check = new Checks(f);
-        for (int i = 0; i < 3; i++)
+        for (var i = 0; i < 3; i++)
         {
             check.Equal(i, f.Stacks(FinalCrescendo.Buff), what: $"stacks before cast {i + 1}");
             f.Cast<HighwindArrow>();
@@ -261,7 +261,7 @@ public class ElarionTalents
 
         plainScenario.Cast<HighwindArrow>();
         plainScenario.Wait(1.0);
-        double plainArrowDamage = plainScenario.Damage<HighwindArrow>().Single().Value;
+        var plainArrowDamage = plainScenario.Damage<HighwindArrow>().Single().Value;
 
         var bothScenario = StepFights.Elarion(talents: [ResurgentWinds.TalentId, FinalCrescendo.TalentId]).WithoutDamageSpread();
         bothScenario.ForceProcs(key => key == ResurgentWinds.ProcKey ? false : null);
@@ -271,7 +271,7 @@ public class ElarionTalents
         bothScenario.Apply(ResurgentWinds.Buff);
         bothScenario.Cast<HighwindArrow>();
         bothScenario.Wait(1.0);
-        double bothArrowDamage = bothScenario.Damage<HighwindArrow>().Last().Value;
+        var bothArrowDamage = bothScenario.Damage<HighwindArrow>().Last().Value;
 
         AssertRatio(3.0, bothArrowDamage / plainArrowDamage);
     }
@@ -283,7 +283,7 @@ public class ElarionTalents
     public void Strikers_Aim_Gives_2_Percent_Expertise_Per_Ricochet_That_Finds_No_Enemy(int enemies, int stacks)
     {
         var f = StepFights.Elarion(enemies: enemies, talents: [StrikersAim.TalentId]);
-        double expertiseBefore = f.Expertise();
+        var expertiseBefore = f.Expertise();
 
         f.Cast<HighwindArrow>();
         f.Wait(0.5);
@@ -298,7 +298,7 @@ public class ElarionTalents
     {
         var f = StepFights.Elarion(talents: [StrikersAim.TalentId, FinalCrescendo.TalentId]);
         f.Apply(FinalCrescendo.Buff, stacks: 2);
-        double expertiseBefore = f.Expertise();
+        var expertiseBefore = f.Expertise();
 
         f.Cast<HighwindArrow>();
         f.Wait(0.5);
@@ -315,7 +315,7 @@ public class ElarionTalents
 
         f.Cast<HighwindArrow>();
         f.Wait(0.5);
-        double gained = f.Damage<HighwindArrow>().Single().Time.TotalSeconds;
+        var gained = f.Damage<HighwindArrow>().Single().Time.TotalSeconds;
 
         using var check = new Checks(f);
         f.WaitUntil(gained + 2.0 - 0.1);
@@ -337,7 +337,7 @@ public class ElarionTalents
         f.Cast<HighwindArrow>();
         f.Wait(0.5);
         var arrows = f.Damage<HighwindArrow>();
-        double firstGained = arrows[0].Time.TotalSeconds;
+        var firstGained = arrows[0].Time.TotalSeconds;
 
         using var check = new Checks(f);
         check.True(arrows[1].Time.TotalSeconds < firstGained + 2.0, "the second arrow lands before a stack goes");
@@ -356,7 +356,7 @@ public class ElarionTalents
         f.WaitUntil(f.Damage<HighwindArrow>().Single().Time.TotalSeconds + 2.1);
         f.Cast<HighwindArrow>();
         f.Wait(0.5);
-        double secondGained = f.Damage<HighwindArrow>()[1].Time.TotalSeconds;
+        var secondGained = f.Damage<HighwindArrow>()[1].Time.TotalSeconds;
 
         using var check = new Checks(f);
         check.Equal(2, f.Stacks(StrikersAim.Buff));
@@ -375,7 +375,7 @@ public class ElarionTalents
 
         using var check = new Checks(f);
         check.Equal(4, f.Stacks(FerventSupremacy.Buff));
-        foreach (int left in new[] { 3, 2, 1, 0 })
+        foreach (var left in new[] { 3, 2, 1, 0 })
         {
             f.Cast<Multishot>();
             check.Equal(left, f.Stacks(FerventSupremacy.Buff), what: $"charges after a Multishot, {left} expected");
@@ -385,12 +385,12 @@ public class ElarionTalents
     [Fact]
     public void Fervent_Supremacy_Makes_Multishot_Deal_50_Percent_More()
     {
-        double plainArrowDamage = PlainMultishotArrow();
+        var plainArrowDamage = PlainMultishotArrow();
         var ferventArrows = EmpoweredMultishotArrows(FerventSupremacy.TalentId);
 
         using var check = new Checks();
         check.Equal(3, ferventArrows.Count);
-        for (int k = 0; k < ferventArrows.Count; k++) check.Ratio(1.5, ferventArrows[k].Value / plainArrowDamage, what: $"arrow {k + 1}");
+        for (var k = 0; k < ferventArrows.Count; k++) check.Ratio(1.5, ferventArrows[k].Value / plainArrowDamage, what: $"arrow {k + 1}");
     }
 
     [Theory]
@@ -400,12 +400,12 @@ public class ElarionTalents
     {
         int[] talents = fervent ? [FocusedExpanse.TalentId, FerventSupremacy.TalentId] : [FocusedExpanse.TalentId];
 
-        double plainArrowDamage = PlainMultishotArrow();
+        var plainArrowDamage = PlainMultishotArrow();
         var empoweredArrows = EmpoweredMultishotArrows(talents);
 
         using var check = new Checks();
         check.Equal(3, empoweredArrows.Count);
-        for (int k = 0; k < empoweredArrows.Count; k++) check.Ratio(ratio, empoweredArrows[k].Value / plainArrowDamage, what: $"arrow {k + 1}");
+        for (var k = 0; k < empoweredArrows.Count; k++) check.Ratio(ratio, empoweredArrows[k].Value / plainArrowDamage, what: $"arrow {k + 1}");
     }
 
     [Theory]
@@ -419,7 +419,7 @@ public class ElarionTalents
         f.Cast<SkystridersSupremacy>();
 
         using var check = new Checks(f);
-        for (int i = 0; i < (fervent ? 4 : 1); i++)
+        for (var i = 0; i < (fervent ? 4 : 1); i++)
         {
             f.Cast<Multishot>();
             check.Equal(1, f.Stacks(FocusedExpanse.Buff), what: $"Focused Expanse charges after Multishot {i + 1}");

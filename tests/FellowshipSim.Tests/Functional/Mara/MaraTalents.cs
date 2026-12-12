@@ -25,7 +25,7 @@ public class MaraTalents
     [Fact]
     public void Assassins_Guile_Raises_Finisher_Damage_By_40_Percent_For_5_Seconds()
     {
-        double plainDamage = PlainQueensFang();
+        var plainDamage = PlainQueensFang();
         var f = StepFights.Mara(talents: [AssassinsGuile.TalentId]).WithoutDamageSpread();
 
         f.Cast<BroodingShadows>();
@@ -45,7 +45,7 @@ public class MaraTalents
     [Fact]
     public void Feed_The_Queen_Raises_The_Next_Queens_Fang_By_12_Percent_Per_Stack()
     {
-        double plainDamage = PlainQueensFang();
+        var plainDamage = PlainQueensFang();
         var f = StepFights.Mara(enemies: 3, talents: [FeedTheQueen.TalentId]).WithoutDamageSpread();
 
         f.Cast<SkitteringBlades>();
@@ -63,8 +63,8 @@ public class MaraTalents
     [Fact]
     public void Malevolence_Doubles_The_Other_Finisher_After_Each_Finisher()
     {
-        double plainFangDamage = PlainQueensFang();
-        double plainAssaultDamage = PlainArachnidAssault();
+        var plainFangDamage = PlainQueensFang();
+        var plainAssaultDamage = PlainArachnidAssault();
         var f = StepFights.Mara(talents: [Malevolence.TalentId]).WithoutDamageSpread();
 
         f.Set(Mara.ComboPoints, 3);
@@ -85,7 +85,7 @@ public class MaraTalents
     {
         var f = StepFights.Mara(talents: [DeadlyScheme.TalentId]);
 
-        for (int backstab = 0; backstab < 10; backstab++) f.Cast<Backstab>();
+        for (var backstab = 0; backstab < 10; backstab++) f.Cast<Backstab>();
         f.Set(Mara.ComboPoints, 3);
 
         f.Cast<QueensFang>();
@@ -103,7 +103,7 @@ public class MaraTalents
     {
         var f = StepFights.Mara(talents: [DeadlyScheme.TalentId]);
 
-        for (int backstab = 0; backstab < 9; backstab++) f.Cast<Backstab>();
+        for (var backstab = 0; backstab < 9; backstab++) f.Cast<Backstab>();
         f.Set(Mara.ComboPoints, 3);
 
         f.Cast<QueensFang>();
@@ -114,7 +114,7 @@ public class MaraTalents
     [Fact]
     public void Arachnid_Onslaught_Raises_Arachnid_Assault_By_20_Percent_Against_A_Bleeding_Enemy()
     {
-        double plainDamage = PlainArachnidAssault();
+        var plainDamage = PlainArachnidAssault();
         var f = StepFights.Mara(talents: [ArachnidOnslaught.TalentId]).WithoutDamageSpread();
         f.Set(Mara.ComboPoints, 1);
 
@@ -138,8 +138,8 @@ public class MaraTalents
         f.Cast<SkitteringBlades>();
 
         var hits = f.Damage<SkitteringBlades>();
-        double healthyDamage = hits.First(hit => hit.Target == f.Enemy.Name).Value;
-        double lowDamage = hits.First(hit => hit.Target == weak.Name).Value;
+        var healthyDamage = hits.First(hit => hit.Target == f.Enemy.Name).Value;
+        var lowDamage = hits.First(hit => hit.Target == weak.Name).Value;
         AssertRatio(1.4 / 1.2, lowDamage / healthyDamage);
     }
 
@@ -211,12 +211,12 @@ public class MaraTalents
 
         f.Set(Mara.ComboPoints, 1);
         f.Cast<HemorrhagingStrike>();
-        double firstEnd = f.CompletedAt("Hemorrhaging Strike") + 15;
+        var firstEnd = f.CompletedAt("Hemorrhaging Strike") + 15;
         f.Cast<MaidenOfDeath>();
         f.Set(Mara.ComboPoints, 1);
         f.Cast<HemorrhagingStrike>();
-        double struck = f.CompletedAt("Hemorrhaging Strike");
-        double end = struck + 15 + Math.Min(firstEnd - struck, 0.3 * 15);
+        var struck = f.CompletedAt("Hemorrhaging Strike");
+        var end = struck + 15 + Math.Min(firstEnd - struck, 0.3 * 15);
 
         f.WaitUntil(end - 0.1);
 
@@ -244,7 +244,7 @@ public class MaraTalents
         f.Cast<MaidenOfDeath>();
         f.Set(Mara.ComboPoints, 6);
         f.Cast<HemorrhagingStrike>(struck);
-        double end = f.CompletedAt("Hemorrhaging Strike") + 39;
+        var end = f.CompletedAt("Hemorrhaging Strike") + 39;
 
         f.WaitUntil(end - 0.1);
 
@@ -269,7 +269,7 @@ public class MaraTalents
             f.FillResources();
             f.Cast<HemorrhagingStrike>();
         }
-        double last = f.CompletedAt("Hemorrhaging Strike");
+        var last = f.CompletedAt("Hemorrhaging Strike");
         f.Wait(3.5);
 
         var ticks = f.Damage("Hemorrhage");
@@ -286,7 +286,7 @@ public class MaraTalents
 
         plainScenario.Cast<HemorrhagingStrike>();
         plainScenario.Wait(4);
-        double plainBleedDamage = plainScenario.Damage("Hemorrhage").First().Value;
+        var plainBleedDamage = plainScenario.Damage("Hemorrhage").First().Value;
 
         var gushingScenario = StepFights.Mara(talents: [GushingBlood.TalentId]).WithoutDamageSpread();
 
@@ -295,7 +295,7 @@ public class MaraTalents
         gushingScenario.Set(Mara.ComboPoints, 1);
         gushingScenario.Cast<HemorrhagingStrike>();
         gushingScenario.Wait(4);
-        double gushingBleedDamage = gushingScenario.Damage("Hemorrhage").First().Value;
+        var gushingBleedDamage = gushingScenario.Damage("Hemorrhage").First().Value;
 
         AssertRatio(1.8, gushingBleedDamage / plainBleedDamage);
     }
@@ -331,10 +331,10 @@ public class MaraTalents
 
         f.Wait(2.5);
 
-        double tickDamage = f.Damage("Seething Poison").First().Value;
-        double burstDamage = f.Damage("Seething Burst").First().Value;
+        var tickDamage = f.Damage("Seething Poison").First().Value;
+        var burstDamage = f.Damage("Seething Burst").First().Value;
         using var check = new Checks(f);
-        foreach (double chance in procs.ChancesOf(SeethingBurst.ProcKey))
+        foreach (var chance in procs.ChancesOf(SeethingBurst.ProcKey))
             check.Equal(0.2, chance, what: "a Seething Burst roll's chance");
         check.Ratio(1.5 / 1.2276, burstDamage / tickDamage);
     }
@@ -354,7 +354,7 @@ public class MaraTalents
         var ticks = f.Ticks(CorrosiveSpill.DamageEffectId);
         using var check = new Checks(f);
         check.Equal(4, chances.Count, what: "Corrosive Spill rolls");
-        foreach (double chance in chances)
+        foreach (var chance in chances)
             check.Equal(0.03, chance, what: "a Corrosive Spill roll's chance");
         check.True(ticks.Count > 0, what: "spill ticks");
     }
@@ -378,7 +378,7 @@ public class MaraTalents
     private static StepDriver BurstFight(int others = 0, int points = 1, bool seethingPoison = false, double haste = 0)
     {
         var f = StepFights.Mara(haste: haste, enemies: 1 + others, talents: [Hemotoxin.TalentId]).WithoutDamageSpread();
-        int rolls = 0;
+        var rolls = 0;
         f.ForceProcs(key => key == Hemotoxin.ProcKey ? rolls++ == 0 : null);
 
         if (seethingPoison)
@@ -412,7 +412,7 @@ public class MaraTalents
     public void Hemotoxins_Burst_Consumes_The_Stack()
     {
         var f = StepFights.Mara(talents: [Hemotoxin.TalentId]).WithoutDamageSpread();
-        int rolls = 0;
+        var rolls = 0;
         f.ForceProcs(key => key == Hemotoxin.ProcKey ? rolls++ == 0 : null);
 
         f.Cast<Backstab>();
@@ -466,7 +466,7 @@ public class MaraTalents
     public void Hemotoxins_Burst_On_Nearby_Enemies_Falls_Off_With_Their_Number(int others)
     {
         var loneFight = BurstFight(others: 1);
-        double lone = loneFight.Ticks(Hemotoxin.BurstEffectId).Single(hit => hit.Target != loneFight.Enemy.Name).Value;
+        var lone = loneFight.Ticks(Hemotoxin.BurstEffectId).Single(hit => hit.Target != loneFight.Enemy.Name).Value;
         var f = BurstFight(others);
         var bursts = f.Ticks(Hemotoxin.BurstEffectId);
 
@@ -479,8 +479,8 @@ public class MaraTalents
     [Fact]
     public void Hemotoxins_Burst_Grows_With_The_Combo_Points_Spent()
     {
-        double at1 = BurstFight(points: 1).Ticks(Hemotoxin.BurstEffectId).Single().Value;
-        double at6 = BurstFight(points: 6).Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        var at1 = BurstFight(points: 1).Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        var at6 = BurstFight(points: 6).Ticks(Hemotoxin.BurstEffectId).Single().Value;
 
         AssertRatio(2.0, at6 / at1);
     }
@@ -488,8 +488,8 @@ public class MaraTalents
     [Fact]
     public void Hemotoxins_Burst_Carries_The_Bleeds_Seething_Poison_Bonus()
     {
-        double plain = BurstFight().Ticks(Hemotoxin.BurstEffectId).Single().Value;
-        double poisoned = BurstFight(seethingPoison: true).Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        var plain = BurstFight().Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        var poisoned = BurstFight(seethingPoison: true).Ticks(Hemotoxin.BurstEffectId).Single().Value;
 
         AssertRatio(1.2, poisoned / plain);
     }
@@ -500,10 +500,10 @@ public class MaraTalents
     [InlineData(0.6)]
     public void Hemotoxins_Damage_Double_Dips_On_Haste(double haste)
     {
-        double baseBurst = BurstFight().Ticks(Hemotoxin.BurstEffectId).Single().Value;
-        double expectedBurst = baseBurst * (1 + haste) * (1 + 0.5 * haste);
+        var baseBurst = BurstFight().Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        var expectedBurst = baseBurst * (1 + haste) * (1 + 0.5 * haste);
 
-        double actualBurst = BurstFight(haste: haste).Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        var actualBurst = BurstFight(haste: haste).Ticks(Hemotoxin.BurstEffectId).Single().Value;
 
         AssertRatio(expectedBurst, actualBurst);
     }

@@ -74,7 +74,7 @@ public class SimProfileReportWriterTests
     [Fact]
     public void EachChartScalesToItsHighestValue()
     {
-        foreach (string id in new[] { "dps", "hps", "dtps" })
+        foreach (var id in new[] { "dps", "hps", "dtps" })
         {
             var ratios = Regex.Matches(Section(id), @"width:calc\(\(100% - 4\.5em\) \* ([0-9.]+)\)")
                 .Select(m => double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToList();
@@ -127,7 +127,7 @@ public class SimProfileReportWriterTests
     {
         var row = Report.Rows.First(r => r.Role == Role.Dps);
 
-        string html = SimProfileReportFixture.Render(Report with { Rows = [row] });
+        var html = SimProfileReportFixture.Render(Report with { Rows = [row] });
 
         Assert.Equal(["Damage per second", "Profiles"], Regex.Matches(html, "<h2>(.*?)</h2>").Select(m => m.Groups[1].Value));
         Assert.Single(Regex.Matches(html, "<li class=\"bar\""));
@@ -141,9 +141,9 @@ public class SimProfileReportWriterTests
     {
         var first = Report.Rows.First(r => r.Role == Role.Tank);
         var second = first with { ProfileName = "hr_second", Dps = first.Dps + 1, Hps = first.Hps + 1, Dtps = first.Dtps + 1 };
-        string html = SimProfileReportFixture.Render(Report with { Rows = [.. Report.Rows, second] });
+        var html = SimProfileReportFixture.Render(Report with { Rows = [.. Report.Rows, second] });
 
-        foreach (string id in new[] { "dps", "hps", "dtps" })
+        foreach (var id in new[] { "dps", "hps", "dtps" })
         {
             var section = Regex.Match(html, $"<section id=\"{id}\">(.*?)</section>", RegexOptions.Singleline).Groups[1].Value;
             Assert.Contains($"data-hero=\"{first.Hero}\" data-profile=\"{first.ProfileName}\"", section);
@@ -163,7 +163,7 @@ public class SimProfileReportWriterTests
     public void HeadHasTheSettingsEveryRowShares()
     {
         var first = Report.Rows.First(r => r.Role == Role.Dps);
-        string dummies = first.Profile[..first.Profile.IndexOf("dungeon=", StringComparison.Ordinal)] + "duration=90\ntargets=3\nseed=5\n"
+        var dummies = first.Profile[..first.Profile.IndexOf("dungeon=", StringComparison.Ordinal)] + "duration=90\ntargets=3\nseed=5\n"
             + first.Profile[first.Profile.IndexOf("actions", StringComparison.Ordinal)..];
         var second = first with { ProfileName = "hr_second", Profile = dummies, Iterations = 250 };
 
@@ -172,7 +172,7 @@ public class SimProfileReportWriterTests
 
         Assert.Equal(2, Regex.Matches(Head(first, first), "<p class=\"meta\">").Count);
         Assert.Contains("<span>3 training dummies</span><span>90 s</span><span>250 iterations</span><span>seed 5</span>", Head(second, second));
-        string mixed = Head(first, second);
+        var mixed = Head(first, second);
         Assert.Single(Regex.Matches(mixed, "<p class=\"meta\">"));
         Assert.DoesNotContain("iterations", mixed);
         Assert.DoesNotContain("seed", mixed);
@@ -210,7 +210,7 @@ public class SimProfileReportWriterTests
     [Fact]
     public void MarkupHasNoTitleAttributeAndNoComment()
     {
-        string markup = Regex.Replace(Html, "<script.*?</script>", "", RegexOptions.Singleline);
+        var markup = Regex.Replace(Html, "<script.*?</script>", "", RegexOptions.Singleline);
 
         Assert.DoesNotMatch(new Regex(@"<[^>]*\stitle\s*=", RegexOptions.IgnoreCase), markup);
         Assert.DoesNotContain("<!--", markup);
@@ -231,7 +231,7 @@ public class SimProfileReportWriterTests
             Assert.Equal(row.Hero, data.GetProperty("hero").GetString());
             Assert.Equal(row.Profile, data.GetProperty("profile").GetString());
             Assert.Equal(row.Dps, data.GetProperty("result").GetProperty("meanDps").GetDouble(), row.Dps * 1e-6);
-            int links = Regex.Matches(Html, $"<a href=\"#{Regex.Escape(Uri.EscapeDataString(key))}\"").Count;
+            var links = Regex.Matches(Html, $"<a href=\"#{Regex.Escape(Uri.EscapeDataString(key))}\"").Count;
             Assert.Equal(2 + (row.Hps != null ? 1 : 0) + (row.Dtps != null ? 1 : 0), links);
         }
     }
@@ -241,7 +241,7 @@ public class SimProfileReportWriterTests
     {
         var row = Report.Rows.First(r => r.Role == Role.Dps);
 
-        string html = SimProfileReportFixture.Render(Report with { Rows = [row, row with { Dps = row.Dps + 1 }] });
+        var html = SimProfileReportFixture.Render(Report with { Rows = [row, row with { Dps = row.Dps + 1 }] });
 
         Assert.Equal([row.ProfileName, row.ProfileName + "-2"], Reports(html).Select(r => r.Key));
         Assert.Contains($"<a href=\"#{row.ProfileName}-2\"", html);
@@ -253,7 +253,7 @@ public class SimProfileReportWriterTests
         var row = Report.Rows.First(r => r.Role == Role.Dps);
         string N(double value) => value.ToString("N1", CultureInfo.InvariantCulture);
 
-        string bar = Regex.Match(Section("dps"), $"<li class=\"bar\" data-hero=\"{row.Hero}\"[^>]*><a [^>]*data-tooltip=\"([^\"]*)\"").Groups[1].Value;
+        var bar = Regex.Match(Section("dps"), $"<li class=\"bar\" data-hero=\"{row.Hero}\"[^>]*><a [^>]*data-tooltip=\"([^\"]*)\"").Groups[1].Value;
 
         Assert.Equal([row.ProfileName, $"Maximum: {N(row.Dps + 100)}", $"Upper quartile: {N(row.Dps + 50)}", $"Mean: {N(row.Dps)}", $"Median: {N(row.Dps + 1)}",
             $"Lower quartile: {N(row.Dps - 50)}", $"Minimum: {N(row.Dps - 100)}", $"Margin of error: {N(row.DpsMargin)}"], WebUtility.HtmlDecode(bar).Split('\n'));

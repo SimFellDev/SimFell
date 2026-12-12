@@ -49,7 +49,7 @@ public class GemDiamond
         Defeat(f, 4);
 
         using var check = new Checks(f);
-        for (int lost = 0; lost < 4; lost++)
+        for (var lost = 0; lost < 4; lost++)
         {
             f.WaitUntil(5 * (lost + 1) - 0.1);
             check.Equal(4 - lost, f.Stacks(Diamond.HarmoniousSoulSmall), what: $"before {5 * (lost + 1)}s");

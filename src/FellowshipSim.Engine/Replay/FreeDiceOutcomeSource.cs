@@ -46,7 +46,7 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         double now = ctx.CurrentTime.TotalSeconds, window = _options.HealMatchSeconds;
         foreach (var member in candidates)
         {
-            if (member.Health.IsDead || !MemberIds.TryGetValue(member, out int target)) continue;
+            if (member.Health.IsDead || !MemberIds.TryGetValue(member, out var target)) continue;
             if (_healsByKey.TryGetValue((healLogId, target), out var list))
             {
                 foreach (var h in list)
@@ -84,7 +84,7 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         {
             return !ClaimLogHit(damageLogId, target, now - _options.HitEarlySeconds, now + _options.LateSecondsOf(damageLogId));
         }
-        return _options.MissHitsOnDyingTargets && _demise.TryGetValue(target, out double died)
+        return _options.MissHitsOnDyingTargets && _demise.TryGetValue(target, out var died)
             && died >= now - _options.SameTickSeconds && died <= now + _options.DefaultTravelSeconds + PeriodicEffect.ServerFrameSeconds
             && !HasLogHit(damageLogId, target, now - _options.HitEarlySeconds, died + PeriodicEffect.ServerFrameSeconds);
     }
@@ -117,7 +117,7 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
     {
         var castTimes = script.Commands.Where(c => c.IsPlayerAction).Select(c => c.Time).Distinct().Order().ToArray();
         var engaged = new HashSet<(int Id, int Instance)>[Math.Max(1, castTimes.Length)];
-        for (int i = 0; i < engaged.Length; i++) engaged[i] = new HashSet<(int Id, int Instance)>();
+        for (var i = 0; i < engaged.Length; i++) engaged[i] = new HashSet<(int Id, int Instance)>();
         foreach (var hit in script.Observations.Damage)
         {
             engaged[Window(castTimes, engaged.Length, hit.Time)].Add((hit.Target.Id, hit.Target.Instance));
@@ -129,7 +129,7 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
 
     private static int Window(double[] castTimes, int windows, double time)
     {
-        int i = Array.BinarySearch(castTimes, time);
+        var i = Array.BinarySearch(castTimes, time);
         if (i < 0) i = ~i - 1;
         return Math.Clamp(i, 0, windows - 1);
     }
@@ -138,7 +138,7 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
     {
         var engaged = _engaged[Window(ctx.CurrentTime.TotalSeconds)];
         var list = new List<EnemyTarget>(Math.Min(candidates.Count, engaged.Count));
-        for (int i = 0; i < candidates.Count; i++)
+        for (var i = 0; i < candidates.Count; i++)
         {
             if (engaged.Contains((candidates[i].Id, candidates[i].InstanceId))) list.Add(candidates[i]);
         }
@@ -183,7 +183,7 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
     public override double LoggedHitAmount(int damageLogId, EnemyTarget target, SimulationContext ctx)
     {
         if (!_hitsByKey.TryGetValue((damageLogId, new UnitRef(target.Id, target.InstanceId)), out var hits)) return 0.0;
-        double now = ctx.CurrentTime.TotalSeconds;
+        var now = ctx.CurrentTime.TotalSeconds;
         LogDamage? best = null;
         foreach (var h in hits)
         {

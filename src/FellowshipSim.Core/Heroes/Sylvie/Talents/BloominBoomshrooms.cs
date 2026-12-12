@@ -11,8 +11,8 @@ public partial class BloominBoomshrooms : Talent
     {
         var sylvie = (Sylvie)hero;
         var shroom = sylvie.Shroomsplosion;
-        int sent = 0;
-        SimTime cast = SimTime.FromSeconds(-1);
+        var sent = 0;
+        var cast = SimTime.FromSeconds(-1);
         shroom.Exploded += (ctx, _) =>
         {
             if (ctx.CurrentTime - cast > SimTime.FromSeconds(1)) { cast = ctx.CurrentTime; sent = 0; }

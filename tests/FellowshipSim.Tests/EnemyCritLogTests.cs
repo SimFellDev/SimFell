@@ -23,14 +23,14 @@ public class EnemyCritLogTests(ITestOutputHelper output)
         }
         var only = Environment.GetEnvironmentVariable("ENEMYCRIT_DUNGEONS") is { Length: > 0 } list
             ? list.Split(',', StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase) : null;
-        string fights = Path.Combine(TestPaths.RepositoryRoot, "data", "fights");
+        var fights = Path.Combine(TestPaths.RepositoryRoot, "data", "fights");
         var hits = new List<Hit>();
         double minFacing = double.MaxValue, maxFacing = double.MinValue;
-        foreach (string file in Directory.GetFiles(fights, "*_fight*.raw.json").Where(f => !Path.GetFileName(f).Contains("_p", StringComparison.Ordinal)))
+        foreach (var file in Directory.GetFiles(fights, "*_fight*.raw.json").Where(f => !Path.GetFileName(f).Contains("_p", StringComparison.Ordinal)))
         {
             using var doc = JsonDocument.Parse(File.ReadAllBytes(file));
             var root = doc.RootElement;
-            string dungeon = root.GetProperty("fight").GetProperty("name").GetString() ?? "?";
+            var dungeon = root.GetProperty("fight").GetProperty("name").GetString() ?? "?";
             if (only != null && !only.Contains(dungeon)) continue;
             var actors = new Dictionary<int, (string Name, string Type, string SubType)>();
             foreach (var a in root.GetProperty("master_data").GetProperty("actors").EnumerateArray())
@@ -41,7 +41,7 @@ public class EnemyCritLogTests(ITestOutputHelper output)
             var abilities = new Dictionary<int, string>();
             foreach (var a in root.GetProperty("master_data").GetProperty("abilities").EnumerateArray())
             {
-                if (a.TryGetProperty("gameID", out var g) && g.TryGetInt32(out int id)) abilities[id] = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+                if (a.TryGetProperty("gameID", out var g) && g.TryGetInt32(out var id)) abilities[id] = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
             }
             foreach (var e in root.GetProperty("events").EnumerateArray())
             {
@@ -51,30 +51,30 @@ public class EnemyCritLogTests(ITestOutputHelper output)
                 if (!actors.TryGetValue(target, out var tgt) || tgt.Type != "Player") continue;
                 if (actors.TryGetValue(source, out var src) && src.Type == "Player") continue;
                 if (!e.TryGetProperty("hitType", out var ht)) continue;
-                int hitType = ht.GetInt32();
+                var hitType = ht.GetInt32();
                 if (hitType is ReplayScriptBuilder.HitTypeMiss or ReplayScriptBuilder.HitTypeDodge or 8 or 10) continue;
                 if (e.TryGetProperty("tick", out var tick) && tick.ValueKind == JsonValueKind.True) continue;
-                bool crit = hitType is ReplayScriptBuilder.HitTypeCrit or ReplayScriptBuilder.HitTypeGrievousCrit;
-                double unmitigated = e.TryGetProperty("unmitigatedAmount", out var u) ? u.GetDouble() : 0;
+                var crit = hitType is ReplayScriptBuilder.HitTypeCrit or ReplayScriptBuilder.HitTypeGrievousCrit;
+                var unmitigated = e.TryGetProperty("unmitigatedAmount", out var u) ? u.GetDouble() : 0;
                 if (unmitigated <= 0) continue;
-                int ability = e.GetProperty("abilityGameID").GetInt32();
+                var ability = e.GetProperty("abilityGameID").GetInt32();
                 double? dot = null;
                 double[]? dots = null;
                 if (e.TryGetProperty("sourceResources", out var sr) && e.TryGetProperty("targetResources", out var tr)
                     && sr.TryGetProperty("x", out var sx) && tr.TryGetProperty("x", out var tx) && tr.TryGetProperty("facing", out var tf))
                 {
-                    double facing = tf.GetDouble();
+                    var facing = tf.GetDouble();
                     minFacing = Math.Min(minFacing, facing);
                     maxFacing = Math.Max(maxFacing, facing);
                     double dx = sx.GetDouble() - tx.GetDouble(), dy = sr.GetProperty("y").GetDouble() - tr.GetProperty("y").GetDouble();
-                    double len = Math.Sqrt(dx * dx + dy * dy);
-                    double angle = facing / 100.0;
+                    var len = Math.Sqrt(dx * dx + dy * dy);
+                    var angle = facing / 100.0;
                     if (len > 0)
                     {
                         dot = (Math.Cos(angle) * dx + Math.Sin(angle) * dy) / len;
                         dots = Conventions.Select(c =>
                         {
-                            double a = (c.Mirror ? -angle : angle) + c.Quarter * Math.PI / 2;
+                            var a = (c.Mirror ? -angle : angle) + c.Quarter * Math.PI / 2;
                             return (Math.Cos(a) * dx + Math.Sin(a) * dy) / len;
                         }).ToArray();
                     }
@@ -88,9 +88,9 @@ public class EnemyCritLogTests(ITestOutputHelper output)
         string[] tanks = ["Helena", "Meiko", "Xavian"];
         var tankAutos = hits.Where(h => tanks.Contains(h.TargetHero) && h.AbilityName == "Attack" && h.Dots != null).ToList();
         sb.AppendLine(CultureInfo.InvariantCulture, $"tanks' auto attacks with positions: {tankAutos.Count}, crits {tankAutos.Count(h => h.Crit)}; by angle convention (quarter turns, mirror):");
-        for (int c = 0; c < Conventions.Length; c++)
+        for (var c = 0; c < Conventions.Length; c++)
         {
-            int i = c;
+            var i = c;
             Dots(sb, $"  {Conventions[c].Quarter} {(Conventions[c].Mirror ? "mirror" : "plain ")}",
                 tankAutos.Select(h => h with { Dot = h.Dots![i] }).ToList());
         }
@@ -105,13 +105,13 @@ public class EnemyCritLogTests(ITestOutputHelper output)
             foreach (var g in d.GroupBy(h => (h.Creature, h.Ability, h.AbilityName)).Where(g => g.Count() >= 30 || g.Any(h => h.Crit)).OrderByDescending(g => g.Count()))
             {
                 var normal = g.Where(h => !h.Crit).Select(h => h.Unmitigated).Order().ToList();
-                double median = normal.Count > 0 ? normal[normal.Count / 2] : 0;
+                var median = normal.Count > 0 ? normal[normal.Count / 2] : 0;
                 var crits = g.Where(h => h.Crit).Select(h => h.Unmitigated / median).Order().ToList();
-                string ratio = crits.Count > 0 && median > 0 ? crits[crits.Count / 2].ToString("F3", CultureInfo.InvariantCulture) : "-";
+                var ratio = crits.Count > 0 && median > 0 ? crits[crits.Count / 2].ToString("F3", CultureInfo.InvariantCulture) : "-";
                 sb.AppendLine(CultureInfo.InvariantCulture, $"  {g.Key.Creature.PadRight(30)[..30]}  {($"{g.Key.Ability} {g.Key.AbilityName}").PadRight(32)[..32]} {g.Count(),5}  {crits.Count,5}  {Share(crits.Count, g.Count()),6:P2}  {ratio}");
             }
         }
-        string folder = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "damage-taken-terms");
+        var folder = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "damage-taken-terms");
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "enemy-crits.txt"), sb.ToString());
         output.WriteLine(sb.ToString());
@@ -122,7 +122,7 @@ public class EnemyCritLogTests(ITestOutputHelper output)
         double[] edges = [-1.01, -0.6428, 0.0, 0.6428, 1.01];
         var withDot = hits.Where(h => h.Dot.HasValue).ToList();
         sb.Append(CultureInfo.InvariantCulture, $"{label} by facing dot (hits / crits / crit rate):");
-        for (int i = 0; i < edges.Length - 1; i++)
+        for (var i = 0; i < edges.Length - 1; i++)
         {
             var band = withDot.Where(h => h.Dot >= edges[i] && h.Dot < edges[i + 1]).ToList();
             sb.Append(CultureInfo.InvariantCulture, $"  [{edges[i]:F2},{edges[i + 1]:F2}) {band.Count}/{band.Count(h => h.Crit)}/{Share(band.Count(h => h.Crit), band.Count):P2}");

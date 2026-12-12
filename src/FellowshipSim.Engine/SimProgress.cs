@@ -10,7 +10,7 @@ public sealed record SimProgress(int CompletedFights, int Fights, double? Error 
     {
         get
         {
-            double fights = Fights == 0 ? 1 : (double)CompletedFights / Fights;
+            var fights = Fights == 0 ? 1 : (double)CompletedFights / Fights;
             return TargetError is > 0 and var target && Error is > 0 and var error && double.IsFinite(error)
                 ? Math.Max(fights, Math.Min(1, target * target / (error * error)))
                 : fights;

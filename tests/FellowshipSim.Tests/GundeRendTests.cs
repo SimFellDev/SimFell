@@ -23,15 +23,15 @@ public class GundeRendTests
     [InlineData(0.1, 1)]
     public void Rend_Stacks_Are_The_Raw_Total_In_Strength_Rounded(double strengths, int stacks)
     {
-        foreach (bool deepRend in new[] { false, true })
+        foreach (var deepRend in new[] { false, true })
         {
             var (hero, ctx, enemy) = Fight(deepRend ? [DeepRend.TalentId] : []);
-            double strength = hero.PrimaryAttribute(ctx.CurrentTime);
+            var strength = hero.PrimaryAttribute(ctx.CurrentTime);
             hero.Rend.Apply(ctx, enemy, strengths * strength);
 
             Assert.Equal(stacks, enemy.Auras.GetStacks(Rend.Debuff, ctx.CurrentTime));
             Assert.Equal(strengths * strength, hero.Rend.RawTotal(enemy), 6);
-            double tickRate = deepRend ? 1.1 : 1.0;
+            var tickRate = deepRend ? 1.1 : 1.0;
             Assert.Equal(strengths * strength * tickRate, hero.Rend.Remaining(enemy), 6);
         }
     }
@@ -41,7 +41,7 @@ public class GundeRendTests
     {
         var vocabulary = AplVocabulary.For("Gunde");
         Assert.Contains(vocabulary.Auras, a => a.Slug == "rend" && a.Name == Rend.Debuff.Name);
-        foreach (string condition in new[] { "debuff.rend.stack>=200", "dot.rend.stack>=200", "active_dot.rend>=3" })
+        foreach (var condition in new[] { "debuff.rend.stack>=200", "dot.rend.stack>=200", "active_dot.rend>=3" })
         {
             var check = vocabulary.Check(condition);
             Assert.Null(check.Error);
@@ -70,7 +70,7 @@ public class GundeRendTests
     {
         var (hero, ctx, first) = Fight([Massacre.TalentId]);
         var second = ctx.AddEnemy(101, 2, "Enemy", maxHealth: Health);
-        double strength = hero.PrimaryAttribute(ctx.CurrentTime);
+        var strength = hero.PrimaryAttribute(ctx.CurrentTime);
         hero.Rend.Apply(ctx, first, 3 * strength);
         hero.Rend.Apply(ctx, second, 5 * strength);
         var slaughter = hero.GetAbility<Slaughter>()!;
@@ -91,7 +91,7 @@ public class GundeRendTests
     {
         var (hero, ctx, enemy) = Fight([]);
         if (reignInBlood) hero.Auras.Apply(ReignInBlood.Buff, ctx.CurrentTime);
-        double dealt = 0.0;
+        var dealt = 0.0;
         hero.OnDamageDealt += (in DamageContext hit) =>
         {
             if (hit.AbilityName == BloodboundSpirit.AbilityName) dealt += hit.Amount;
@@ -100,7 +100,7 @@ public class GundeRendTests
         hero.GetAbility<BloodboundSpirit>()!.Execute(ctx, enemy);
         ctx.RunUntil(SimTime.FromSeconds(BloodboundSpirit.FirstPulseSeconds));
 
-        double share = (0.5 + (reignInBlood ? 0.3 : 0.0)) * 2;
+        var share = (0.5 + (reignInBlood ? 0.3 : 0.0)) * 2;
         Assert.True(dealt > 0.0);
         Assert.Equal(dealt * share, hero.Rend.RawTotal(enemy), 6);
     }
@@ -117,13 +117,13 @@ public class GundeRendTests
             if (hit.AbilityName == Slaughter.AbilityName) ticks.Add(hit.Amount);
         };
         hero.Rend.Apply(ctx, enemy, 10 * hero.PrimaryAttribute(ctx.CurrentTime));
-        double consumed = hero.Rend.Remaining(enemy);
+        var consumed = hero.Rend.Remaining(enemy);
 
         hero.GetAbility<Slaughter>()!.Execute(ctx, enemy);
         ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(Slaughter.Constants.DotPeriod));
 
         Assert.Single(ticks);
-        double expected = consumed * 1.6 / 10 * 4;
+        var expected = consumed * 1.6 / 10 * 4;
         Assert.InRange(ticks[0], expected * (1.0 - RandomOutcomeSource.DamageSpread), expected * (1.0 + RandomOutcomeSource.DamageSpread));
     }
 
@@ -142,7 +142,7 @@ public class GundeRendTests
         const double rend = 50_000, health = 10_000;
         var (hero, ctx, enemy) = Fight([SunderedFlesh.TalentId], health: health);
         var hits = new List<(double Amount, double HealthBefore)>();
-        double healthBefore = health;
+        var healthBefore = health;
         hero.OnDamageDealt += (in DamageContext hit) =>
         {
             if (hit.AbilityId is Rend.AbilityId or 1_003_209) hits.Add((hit.Amount, healthBefore));
@@ -177,9 +177,9 @@ public class GundeRendTests
     public void Owed_In_Blood_Adds_A_Strength_Per_Stack_As_Raw_Rend(bool deepRend)
     {
         var (hero, ctx, enemy) = Fight(deepRend ? [DeepRend.TalentId] : []);
-        double strength = hero.PrimaryAttribute(ctx.CurrentTime);
+        var strength = hero.PrimaryAttribute(ctx.CurrentTime);
         hero.Auras.Remove(OwedInBlood.Buff, ctx.CurrentTime);
-        for (int i = 0; i < 3; i++) hero.Auras.Apply(OwedInBlood.Buff, ctx.CurrentTime);
+        for (var i = 0; i < 3; i++) hero.Auras.Apply(OwedInBlood.Buff, ctx.CurrentTime);
 
         hero.GetAbility<OwedInBlood>()!.Execute(ctx, enemy);
 
@@ -192,14 +192,14 @@ public class GundeRendTests
     public void Owed_In_Blood_Saved_In_One_Fight_Is_Gone_In_The_Next()
     {
         var (hero, ctx, _) = Fight([]);
-        for (int i = 0; i < 100; i++) hero.Auras.Apply(OwedInBlood.Buff, ctx.CurrentTime);
+        for (var i = 0; i < 100; i++) hero.Auras.Apply(OwedInBlood.Buff, ctx.CurrentTime);
 
         var next = new SimulationContext(hero);
         hero.ResetForIteration();
         var enemy = next.AddEnemy(100, 1, "Enemy", maxHealth: Health);
         hero.CurrentTarget = enemy;
         hero.Auras.Apply(OwedInBlood.Buff, next.CurrentTime);
-        int held = hero.Auras.GetStacks(OwedInBlood.Buff, next.CurrentTime);
+        var held = hero.Auras.GetStacks(OwedInBlood.Buff, next.CurrentTime);
         hero.GetAbility<OwedInBlood>()!.Execute(next, enemy);
 
         Assert.InRange(hero.Rend.RawTotal(enemy), 0.0, held * hero.PrimaryAttribute(next.CurrentTime));

@@ -26,5 +26,5 @@ public static class LoggedAbsorbScalers
         [LogIds.Effect(Emerald.SentinelsBastionIIEffectId)] = Emerald.SentinelsBastionConsumptionScaler,
     };
 
-    public static double? Of(int logId) => ByLogId.TryGetValue(logId, out double scaler) ? scaler : null;
+    public static double? Of(int logId) => ByLogId.TryGetValue(logId, out var scaler) ? scaler : null;
 }

@@ -11,7 +11,7 @@ public class SimReportTypesTests
     [Fact]
     public void The_Report_Clients_Types_Are_The_Records_Of_Its_Data()
     {
-        string types = TypeScriptTypes.Of(typeof(SimReportData));
+        var types = TypeScriptTypes.Of(typeof(SimReportData));
         if (Environment.GetEnvironmentVariable(WriteVariable) == "1") System.IO.File.WriteAllText(File, types);
 
         Assert.True(types == System.IO.File.ReadAllText(File).ReplaceLineEndings("\n"),

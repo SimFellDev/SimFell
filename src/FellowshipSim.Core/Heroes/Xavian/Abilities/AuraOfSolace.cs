@@ -27,7 +27,7 @@ public partial class AuraOfSolace : XavianAbility
     {
         TriggerCooldown(ctx);
         var now = ctx.CurrentTime;
-        int aura = ++_aura;
+        var aura = ++_aura;
         if (IsActive(now))
         {
             Xavian.Auras.Remove(Buff, now);

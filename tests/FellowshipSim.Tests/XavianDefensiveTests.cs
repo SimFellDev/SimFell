@@ -60,8 +60,8 @@ public class XavianDefensiveTests
         Cast(ctx, xavian.BrilliantFlash);
         var (done, member) = Assert.Single(healed);
         Assert.Same(ctx.HeroMember, member);
-        double raw = done.Amount + done.Overheal;
-        double crit = done.IsCrit ? xavian.CritMultiplier(SimTime.Zero) : 1.0;
+        var raw = done.Amount + done.Overheal;
+        var crit = done.IsCrit ? xavian.CritMultiplier(SimTime.Zero) : 1.0;
         Assert.InRange(raw, 2256 * 0.9 * crit - 1e-6, 2256 * 1.1 * crit + 1e-6);
     }
 
@@ -129,7 +129,7 @@ public class XavianDefensiveTests
         Assert.Equal(8, heals.Count(h => h.Member.IsHero));
         foreach (var (_, _, done) in heals)
         {
-            double crit = done.IsCrit ? xavian.CritMultiplier(SimTime.Zero) : 1.0;
+            var crit = done.IsCrit ? xavian.CritMultiplier(SimTime.Zero) : 1.0;
             Assert.InRange(done.Amount + done.Overheal, 462 * 0.9 * crit - 1e-6, 462 * 1.1 * crit + 1e-6);
         }
     }
@@ -189,7 +189,7 @@ public class XavianDefensiveTests
     {
         var ctx = Fight(TemperedDescent.TalentId, Invictus.TalentId);
         var xavian = (Xavian)ctx.Player;
-        double armor = Stat(ctx, StatType.Armor);
+        var armor = Stat(ctx, StatType.Armor);
         xavian.Auras.Apply(TemperedDescent.Buff, ctx.CurrentTime);
         Assert.Equal(armor * 1.4, Stat(ctx, StatType.Armor), 6);
         xavian.Auras.Remove(TemperedDescent.Buff, ctx.CurrentTime);
@@ -222,7 +222,7 @@ public class XavianDefensiveTests
         ctx.Party[1].Health.Lose(ctx.Party[1].Health.Max * 0.5, ctx);
         var healed = new List<(PartyMember Member, double Raw)>();
         xavian.OnHealingDone += (h, _, m, _) => healed.Add((m, h.Amount + h.Overheal));
-        double dealt = 0;
+        var dealt = 0.0;
         xavian.ShiningHalo.Pulsed += (_, d) => dealt = d;
         Cast(ctx, xavian.ShiningHalo, 0.1);
         var (member, raw) = Assert.Single(healed);
@@ -251,7 +251,7 @@ public class XavianDefensiveTests
         build.PrimaryStat = 200;
         build.Stamina = 500;
         var ctx = new SimulationContext(HeroImporter.Import(build)) { Deaths = false };
-        for (int i = 0; i < 12; i++) ctx.AddEnemy(1, i + 1, "Enemy", maxHealth: 1_000_000);
+        for (var i = 0; i < 12; i++) ctx.AddEnemy(1, i + 1, "Enemy", maxHealth: 1_000_000);
         ctx.Player.ResetForIteration();
         ctx.Player.BeginFight(ctx);
         var solaris = new List<DamageContext>();

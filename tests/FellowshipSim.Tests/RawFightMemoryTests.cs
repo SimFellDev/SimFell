@@ -19,11 +19,11 @@ public class RawFightMemoryTests(ITestOutputHelper output)
             output.WriteLine($"Player {playerId}'s fight {fightId} of {reportCode} is not in {library.FightsDirectory}.");
             return;
         }
-        byte[] fight = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+        var fight = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        byte[] script = ReplayScriptBuilder.Build(fight, playerId);
-        long scriptBuild = GC.GetAllocatedBytesForCurrentThread() - before;
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var script = ReplayScriptBuilder.Build(fight, playerId);
+        var scriptBuild = GC.GetAllocatedBytesForCurrentThread() - before;
 
         output.WriteLine($"Replay script {script.Length >> 20} MB, build {scriptBuild >> 20} MB allocated.");
         Assert.InRange(scriptBuild, 0, script.Length + ScriptBuildBudget);

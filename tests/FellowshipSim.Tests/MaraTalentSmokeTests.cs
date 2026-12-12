@@ -58,17 +58,17 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
     [InlineData(Puncture.TalentId, "more:damage:Widow's Bite")]
     public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence, int minTargets = 1, int maxTargets = 8)
     {
-        foreach (int targets in new[] { 1, 8 }.Where(t => t >= minTargets && t <= maxTargets))
+        foreach (var targets in new[] { 1, 8 }.Where(t => t >= minTargets && t <= maxTargets))
         {
-            int[] without = BaseTalents.Where(t => t != talentId).ToArray();
+            var without = BaseTalents.Where(t => t != talentId).ToArray();
             var (result, hero, gained) = Run([.. without, talentId], targets);
             Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
             Assert.Contains(hero.Talents, t => t.Id == talentId);
             Assert.True(result.MeanDps > 0);
-            bool more = evidence.StartsWith("more:");
-            string shown = more ? evidence["more:".Length..] : evidence;
-            double amount = Amount(result, gained, shown);
-            double baseline = 0.0;
+            var more = evidence.StartsWith("more:");
+            var shown = more ? evidence["more:".Length..] : evidence;
+            var amount = Amount(result, gained, shown);
+            var baseline = 0.0;
             if (more)
             {
                 var (baseResult, _, baseGained) = Run(without, targets);
@@ -90,7 +90,7 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
     [InlineData(8)]
     public void Venomous_Delight_Gains_Energy_When_Starved(int targets)
     {
-        int[] without = BaseTalents.Where(t => t != VenomousDelight.TalentId).ToArray();
+        var without = BaseTalents.Where(t => t != VenomousDelight.TalentId).ToArray();
         var (result, hero, gained) = Run([.. without, VenomousDelight.TalentId], targets, apl: StarvingApl);
         var (_, _, baseGained) = Run(without, targets, apl: StarvingApl);
         Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
@@ -119,7 +119,7 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         var (result, hero, gained) = Run(BaseTalents, 3, legendaryItemId: itemId);
         Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Legendary"));
         Assert.Single(hero.Legendaries);
-        double amount = Amount(result, gained, evidence);
+        var amount = Amount(result, gained, evidence);
         output.WriteLine($"Legendary item {itemId}: {result.MeanDps:N0} DPS, {evidence} -> {amount:N0}");
         Assert.True(amount > 0, $"Legendary item {itemId}: no {evidence}");
     }
@@ -165,7 +165,7 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
 
         Assert.True(gains.Count >= 2, $"Shadow Ward was gained {gains.Count} times");
         Assert.Equal(seconds + AuraContainer.ExpiryLagSeconds, ends[0] - gains[0], 2);
-        double cooldown = 30.0 * (1.0 - hero.Stats.CooldownReductionPct);
+        var cooldown = 30.0 * (1.0 - hero.Stats.CooldownReductionPct);
         Assert.InRange(gains[1] - gains[0], cooldown / hero.CooldownRate(hero.GetAbility<ShadowWard>()!, SimTime.Zero) - 0.01, cooldown + 1.5);
     }
 
@@ -188,7 +188,7 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
 
         Assert.True(casts.Count >= 2, $"Web Crack was cast {casts.Count} times");
         Assert.Equal(WebCrack.StunSeconds + AuraContainer.ExpiryLagSeconds, stunEnds[0] - casts[0], 2);
-        double cooldown = 24.0 * (1.0 - hero.Stats.CooldownReductionPct);
+        var cooldown = 24.0 * (1.0 - hero.Stats.CooldownReductionPct);
         Assert.InRange(casts[1] - casts[0], cooldown / hero.CooldownRate(hero.GetAbility<WebCrack>()!, SimTime.Zero) - 0.01, cooldown + 1.5);
     }
 
@@ -278,10 +278,10 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         hero.ResetForIteration();
         hero.BeginFight(ctx);
         var enemies = Enumerable.Range(0, 7).Select(i => ctx.AddEnemy(100 + i, 1, "Dummy", 1e12)).ToList();
-        double without = hero.CritChanceAgainst(enemies[0], ctx.CurrentTime);
+        var without = hero.CritChanceAgainst(enemies[0], ctx.CurrentTime);
 
         double[] expected = [0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.10];
-        for (int i = 0; i < enemies.Count; i++)
+        for (var i = 0; i < enemies.Count; i++)
         {
             hero.Hemorrhage.ApplyFromStrike(ctx, enemies[i], HemorrhagingStrike.BleedSeconds(6));
             Assert.Equal(without + expected[i], hero.CritChanceAgainst(enemies[0], ctx.CurrentTime), 9);
@@ -291,7 +291,7 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
     [Fact]
     public void Hemotoxin_Bursts_On_The_Default_List()
     {
-        int bursts = 0;
+        var bursts = 0;
         Run([.. BaseTalents, Hemotoxin.TalentId], 1, apl: DefaultActionLists.Read("Mara", DefaultActionLists.DefaultName)!,
             watch: hero => hero.OnDamageDealt += (in DamageContext dmg) =>
             {
@@ -357,13 +357,13 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         Assert.True(casts.Count >= 3, $"Stalker Step was cast {casts.Count} times");
         Assert.True(stealthKept, "Stalker Step ended Stealth");
         Assert.InRange(casts[1] - casts[0], 0, 0.5);
-        double recharge = 15.0 * (1.0 - hero.Stats.CooldownReductionPct);
+        var recharge = 15.0 * (1.0 - hero.Stats.CooldownReductionPct);
         Assert.InRange(casts[2] - casts[0], recharge / hero.CooldownRate(hero.GetAbility<StalkerStep>()!, SimTime.Zero) - 0.01, recharge + 1.5);
     }
 
     private static double Amount(MonteCarloResult result, Dictionary<string, int> gained, string evidence)
     {
-        string[] parts = evidence.Split(':', 2);
+        var parts = evidence.Split(':', 2);
         return parts[0] switch
         {
             "aura" => gained.GetValueOrDefault(parts[1]),

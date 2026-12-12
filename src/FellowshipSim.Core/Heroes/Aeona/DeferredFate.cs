@@ -67,7 +67,7 @@ public sealed class DeferredFate
 
     private static double Held(Pool pool)
     {
-        double sum = 0;
+        var sum = 0.0;
         foreach (var p in pool.Parts) sum += p.FirstTick + p.PerTick * (p.TicksLeft - 1);
         return sum;
     }
@@ -75,8 +75,8 @@ public sealed class DeferredFate
     private double Stagger(SimulationContext ctx, PartyMember member, double amount)
     {
         if (amount <= 0 || !_pools.TryGetValue(member, out var pool)) return 0.0;
-        double share = ShareOverride(member, ctx.CurrentTime) ?? StaggerShare;
-        double part = amount * share;
+        var share = ShareOverride(member, ctx.CurrentTime) ?? StaggerShare;
+        var part = amount * share;
         Add(ctx, member, pool, Math.Min(part, Math.Max(0.0, MaxHealthShare * member.Health.Max - Held(pool))));
         Staggered?.Invoke(ctx, member, part);
         return part;
@@ -92,10 +92,10 @@ public sealed class DeferredFate
     {
         if (amount <= 0) return;
         var now = ctx.CurrentTime;
-        double elapsed = (now - _clockStart).TotalSeconds;
-        double next = _clockStart.TotalSeconds + (Math.Floor(elapsed / TickSeconds) + 1) * TickSeconds;
-        double fraction = Math.Clamp((next - now.TotalSeconds) / TickSeconds, 0.0, 1.0);
-        double perTick = amount / (Buckets - 1 + fraction);
+        var elapsed = (now - _clockStart).TotalSeconds;
+        var next = _clockStart.TotalSeconds + (Math.Floor(elapsed / TickSeconds) + 1) * TickSeconds;
+        var fraction = Math.Clamp((next - now.TotalSeconds) / TickSeconds, 0.0, 1.0);
+        var perTick = amount / (Buckets - 1 + fraction);
         pool.Parts.Add(new Part { PerTick = perTick, FirstTick = perTick * fraction, TicksLeft = Buckets });
         if (pool.Ticking) return;
         pool.Ticking = true;
@@ -111,8 +111,8 @@ public sealed class DeferredFate
             pool.Ticking = false;
             return;
         }
-        double amount = 0;
-        for (int i = pool.Parts.Count - 1; i >= 0; i--)
+        var amount = 0.0;
+        for (var i = pool.Parts.Count - 1; i >= 0; i--)
         {
             var p = pool.Parts[i];
             amount += p.FirstTick;
@@ -122,7 +122,7 @@ public sealed class DeferredFate
         if (amount > 0)
         {
             Ticked?.Invoke(ctx, member, amount);
-            double absorbed = member.TakeByAbsorbs(amount, ctx);
+            var absorbed = member.TakeByAbsorbs(amount, ctx);
             member.Health.Lose(Math.Max(0.0, amount - absorbed), ctx);
         }
         if (pool.Parts.Count == 0)
@@ -136,10 +136,10 @@ public sealed class DeferredFate
     public double Cleanse(PartyMember member, double amount)
     {
         if (amount <= 0 || !_pools.TryGetValue(member, out var pool)) return 0.0;
-        double held = Held(pool);
+        var held = Held(pool);
         if (held <= 0) return 0.0;
-        double taken = Math.Min(amount, held);
-        double keep = (held - taken) / held;
+        var taken = Math.Min(amount, held);
+        var keep = (held - taken) / held;
         foreach (var p in pool.Parts)
         {
             p.FirstTick *= keep;

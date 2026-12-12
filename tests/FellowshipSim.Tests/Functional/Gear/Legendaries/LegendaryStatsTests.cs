@@ -29,7 +29,7 @@ public class LegendaryStatsTests
         f.FillResources();
 
         f.Cast(ability);
-        double end = f.CompletedAt(ability) + cooldown / 1.1;
+        var end = f.CompletedAt(ability) + cooldown / 1.1;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(ability));
@@ -59,13 +59,13 @@ public class LegendaryStatsTests
 
         plainScenario.Cast("Frost Bolt");
         plainScenario.Wait(1);
-        double plainBoltDamage = plainScenario.Damage("Frost Bolt").Single().Value;
+        var plainBoltDamage = plainScenario.Damage("Frost Bolt").Single().Value;
 
         var legendaryScenario = StepFights.Rime(legendaries: [InertLegendary("Rime")]).WithoutDamageSpread();
 
         legendaryScenario.Cast("Frost Bolt");
         legendaryScenario.Wait(1);
-        double legendaryBoltDamage = legendaryScenario.Damage("Frost Bolt").Single().Value;
+        var legendaryBoltDamage = legendaryScenario.Damage("Frost Bolt").Single().Value;
 
         AssertRatio(1.1, legendaryBoltDamage / plainBoltDamage);
     }

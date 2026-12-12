@@ -39,18 +39,18 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
         var actions = new StringBuilder();
         var percents = new HashSet<string>();
         var comments = new List<string>();
-        bool afterActions = false;
+        var afterActions = false;
         Hero? hero = null;
-        int lineNumber = 0;
-        foreach (string raw in text.Split('\n'))
+        var lineNumber = 0;
+        foreach (var raw in text.Split('\n'))
         {
             lineNumber++;
-            string line = raw.Trim();
+            var line = raw.Trim();
             if (line.Length == 0)
             {
                 if (afterActions)
                 {
-                    foreach (string comment in comments) actions.AppendLine(comment);
+                    foreach (var comment in comments) actions.AppendLine(comment);
                     comments.Clear();
                 }
                 continue;
@@ -62,7 +62,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
             }
             if (IsActionLine(line))
             {
-                foreach (string comment in comments) actions.AppendLine(comment);
+                foreach (var comment in comments) actions.AppendLine(comment);
                 comments.Clear();
                 actions.AppendLine(line);
                 afterActions = true;
@@ -70,10 +70,10 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
             }
             comments.Clear();
             afterActions = false;
-            int eq = line.IndexOf('=');
+            var eq = line.IndexOf('=');
             if (eq <= 0) throw Error(lineNumber, line, "expected key=value");
-            string key = line[..eq].Trim();
-            string value = line[(eq + 1)..].Trim();
+            var key = line[..eq].Trim();
+            var value = line[(eq + 1)..].Trim();
             try
             {
                 if (hero == null)
@@ -85,7 +85,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
                     hero = BuildHeroes.Create(heroName);
                     continue;
                 }
-                int worn = build.Gear.Count;
+                var worn = build.Gear.Count;
                 Read(build, hero, key, value, percents);
                 if (build.Gear.Count > worn)
                 {
@@ -100,7 +100,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
         }
         if (afterActions)
         {
-            foreach (string comment in comments) actions.AppendLine(comment);
+            foreach (var comment in comments) actions.AppendLine(comment);
         }
         if (hero == null) throw new FormatException("The profile has no hero line.");
         if (percents.Contains("crit")) build.CritRating = Math.Max(0, build.CritRating - build.EnchantRating(StatType.CritRating));
@@ -143,7 +143,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
             case "talents":
                 var tree = hero.TalentTreeSlots.Select(s => (Name: BuildHeroes.TalentName(build.Hero, s.TalentId), Id: s.TalentId))
                     .Where(t => t.Name != null).Select(t => (t.Name!, t.Id));
-                foreach (string name in List(value)) build.Talents.Add(IdOf(name, tree, "talent"));
+                foreach (var name in List(value)) build.Talents.Add(IdOf(name, tree, "talent"));
                 break;
             case "aspects": AddAugmentations<Aspect>(build, value, "aspect"); break;
             case "sigils": AddAugmentations<Sigil>(build, value, "sigil"); break;
@@ -155,7 +155,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
                 }
                 break;
             case "gems":
-                foreach (string entry in List(value))
+                foreach (var entry in List(value))
                 {
                     var (name, power) = Pair(entry);
                     var colors = Enum.GetValues<GemColor>().Where(c => AplNames.Slug(c.ToString()) == name).ToList();
@@ -164,7 +164,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
                 }
                 break;
             case "gem_sockets":
-                foreach (string name in List(value))
+                foreach (var name in List(value))
                 {
                     build.SocketedGemIds.Add((GemItem.All.FirstOrDefault(g => AplNames.Slug(g.Name) == name) ?? throw new FormatException($"no gem '{name}'")).Id);
                 }
@@ -202,8 +202,8 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
             case "legendary":
             {
                 var options = Options(value);
-                int itemId = (int)Number(options.GetValueOrDefault("id") ?? throw new FormatException("a legendary is <power>,id=<item id>"));
-                string legendary = BuildHeroes.LegendaryName(build.Hero, itemId) ?? throw new FormatException($"no legendary item {itemId} for {build.Hero}");
+                var itemId = (int)Number(options.GetValueOrDefault("id") ?? throw new FormatException("a legendary is <power>,id=<item id>"));
+                var legendary = BuildHeroes.LegendaryName(build.Hero, itemId) ?? throw new FormatException($"no legendary item {itemId} for {build.Hero}");
                 if (AplNames.Slug(legendary) != options[""]) throw new FormatException($"item {itemId} grants {AplNames.Slug(legendary)}");
                 build.LegendaryItemIds.Add(itemId);
                 break;
@@ -211,16 +211,16 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
             case "weapon":
             {
                 var options = Options(value);
-                if (options.TryGetValue("id", out string? id))
+                if (options.TryGetValue("id", out var id))
                 {
-                    int itemId = (int)Number(id);
+                    var itemId = (int)Number(id);
                     var item = GearItem.Find(build.Hero, itemId) ?? throw new FormatException($"{build.Hero} has no item {itemId}");
                     if (item.Kind != GearKind.Weapon) throw new FormatException($"item {itemId} is a {item.Kind.ToString().ToLowerInvariant()}, not a weapon");
                     build.WeaponAbilityId = item.WeaponAbilityId;
                 }
                 else
                 {
-                    string weapon = options[""];
+                    var weapon = options[""];
                     build.WeaponAbilityId = Catalog.AllWeapons.FirstOrDefault(w => AplNames.Slug(w.Name) == weapon)?.WeaponAbilityId
                                             ?? GameHeroData.WeaponAbilityNames.Where(w => AplNames.Slug(w.Value) == weapon).Select(w => (int?)w.Key).FirstOrDefault()
                                             ?? throw new FormatException($"no weapon '{weapon}'");
@@ -251,7 +251,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
             (CritRatingKey, build.CritRating, totals.Crit), (HasteRatingKey, build.HasteRating, totals.Haste),
             (ExpertiseRatingKey, build.ExpertiseRating, totals.Expertise), (SpiritRatingKey, build.SpiritRating, totals.Spirit),
         ];
-        bool fromGear = build.Gear.Count > 0;
+        var fromGear = build.Gear.Count > 0;
         foreach (var (key, value, _) in gearStats)
         {
             if (!fromGear && (key != StaminaKey || value > 0)) s.AppendLine($"{key}={Text(value)}");
@@ -299,14 +299,14 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
         }
         RelicLine(s, build, GearSlot.Relic1, build.Relic1ItemId);
         RelicLine(s, build, GearSlot.Relic2, build.Relic2ItemId);
-        foreach (int itemId in build.LegendaryItemIds)
+        foreach (var itemId in build.LegendaryItemIds)
         {
-            string legendary = BuildHeroes.LegendaryName(build.Hero, itemId) ?? throw new InvalidOperationException($"Legendary item {itemId} is not in the catalog");
+            var legendary = BuildHeroes.LegendaryName(build.Hero, itemId) ?? throw new InvalidOperationException($"Legendary item {itemId} is not in the catalog");
             s.AppendLine($"legendary={AplNames.Slug(legendary)},id={itemId}");
         }
         if (build.WeaponAbilityId != 0)
         {
-            string weapon = Catalog.CreateWeapon(build.WeaponAbilityId)?.Name ?? GameHeroData.WeaponAbilityNames.GetValueOrDefault(build.WeaponAbilityId)
+            var weapon = Catalog.CreateWeapon(build.WeaponAbilityId)?.Name ?? GameHeroData.WeaponAbilityNames.GetValueOrDefault(build.WeaponAbilityId)
                             ?? throw new InvalidOperationException($"Weapon ability {build.WeaponAbilityId} is not in the catalog");
             s.AppendLine($"weapon={AplNames.Slug(weapon)}{TempersOptions(build, GearSlot.Weapon)}");
         }
@@ -340,7 +340,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
 
     private static (string Name, double Value) Pair(string entry)
     {
-        int at = entry.IndexOfAny([':', '=']);
+        var at = entry.IndexOfAny([':', '=']);
         if (at <= 0) throw new FormatException($"expected name:value in '{entry}'");
         return (entry[..at].Trim(), Number(entry[(at + 1)..]));
     }
@@ -348,7 +348,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
     private static int RelicItemId(string value)
     {
         var options = Options(value);
-        int itemId = (int)Number(options.GetValueOrDefault("id") ?? throw new FormatException("a relic is <item>,id=<item id>"));
+        var itemId = (int)Number(options.GetValueOrDefault("id") ?? throw new FormatException("a relic is <item>,id=<item id>"));
         var relic = Catalog.RelicItemOf(itemId) ?? throw new FormatException($"no relic item {itemId}");
         if (AplNames.Slug(relic.Name) != options[""]) throw new FormatException($"item {itemId} is {AplNames.Slug(relic.Name)}");
         return itemId;
@@ -358,7 +358,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
     {
         if (itemId == 0) return;
         var relic = Catalog.RelicItemOf(itemId) ?? throw new InvalidOperationException($"Relic item {itemId} is not in the catalog");
-        string options = build.Gear.Any(p => p.Slot == slot && p.ItemId == itemId) ? $",tempers={build.Gear.First(p => p.Slot == slot).Tempers}" : "";
+        var options = build.Gear.Any(p => p.Slot == slot && p.ItemId == itemId) ? $",tempers={build.Gear.First(p => p.Slot == slot).Tempers}" : "";
         s.AppendLine($"{GearSlots.Key(slot)}={AplNames.Slug(relic.Name)},id={itemId}{options}");
     }
 
@@ -368,11 +368,11 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
     private static GearPiece Worn(string hero, GearSlot slot, string value)
     {
         var options = Options(value);
-        int itemId = (int)Number(options.GetValueOrDefault("id") ?? throw new FormatException($"a {GearSlots.Key(slot)} line is <item>,id=<item id>,tempers=<count>"));
+        var itemId = (int)Number(options.GetValueOrDefault("id") ?? throw new FormatException($"a {GearSlots.Key(slot)} line is <item>,id=<item id>,tempers=<count>"));
         var item = GearItem.Find(hero, itemId) ?? throw new FormatException($"{hero} has no item {itemId}");
         if (item.Kind != GearSlots.Kind(slot)) throw new FormatException($"item {itemId} is a {item.Kind.ToString().ToLowerInvariant()}, not a {GearSlots.Label(slot).ToLowerInvariant()}");
         if (AplNames.Slug(item.Name) != options[""]) throw new FormatException($"item {itemId} is {AplNames.Slug(item.Name)}");
-        int tempers = (int)Number(options.GetValueOrDefault("tempers") ?? "0");
+        var tempers = (int)Number(options.GetValueOrDefault("tempers") ?? "0");
         if (tempers < 0 || tempers > item.MaxTempers) throw new FormatException($"{AplNames.Slug(item.Name)} takes 0 to {item.MaxTempers} tempers");
         return new GearPiece(slot, itemId, tempers);
     }
@@ -380,10 +380,10 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
     private static void AddWornWithTempers(CharacterBuild build, GearSlot slot, string value)
     {
         var options = Options(value);
-        if (!options.ContainsKey("tempers") || !options.TryGetValue("id", out string? id)) return;
+        if (!options.ContainsKey("tempers") || !options.TryGetValue("id", out var id)) return;
         var item = GearItem.Find(build.Hero, (int)Number(id));
         if (item == null || item.Kind != GearSlots.Kind(slot)) return;
-        int tempers = (int)Number(options["tempers"]);
+        var tempers = (int)Number(options["tempers"]);
         if (tempers < 0 || tempers > item.MaxTempers) throw new FormatException($"{AplNames.Slug(item.Name)} takes 0 to {item.MaxTempers} tempers");
         build.Gear.Add(new GearPiece(slot, item.Id, tempers));
     }
@@ -392,9 +392,9 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
     {
         var parts = value.Split(',', StringSplitOptions.TrimEntries);
         var options = new Dictionary<string, string> { [""] = parts[0] };
-        foreach (string part in parts.Skip(1))
+        foreach (var part in parts.Skip(1))
         {
-            int eq = part.IndexOf('=');
+            var eq = part.IndexOf('=');
             if (eq <= 0) throw new FormatException($"expected key=value in '{part}'");
             options[part[..eq]] = part[(eq + 1)..];
         }
@@ -407,13 +407,13 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
             : throw new FormatException($"no {kind} '{name}'");
 
     private static double Number(string text) =>
-        double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+        double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
             ? value
             : throw new FormatException($"'{text}' is not a number");
 
     private static double Percent(string text)
     {
-        string trimmed = text.Trim();
+        var trimmed = text.Trim();
         if (!trimmed.EndsWith('%')) throw new FormatException($"'{text}' is not a percentage such as 24%");
         return Number(trimmed[..^1]) / 100.0;
     }

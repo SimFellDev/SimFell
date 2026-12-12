@@ -11,12 +11,12 @@ public static class LoggedHealCasts
     public static int? HealedPlayer(ReplayScript script, ReplayCommand cast, double frameSeconds)
     {
         var events = EventsOf(script, cast.AbilityId);
-        double from = cast.Time - frameSeconds;
-        int next = Array.FindIndex(events.Casts, t => t > cast.Time + frameSeconds);
-        double until = next < 0 ? double.MaxValue : events.Casts[next] - frameSeconds;
-        int first = Array.FindIndex(events.Heals, h => h.Time >= from);
+        var from = cast.Time - frameSeconds;
+        var next = Array.FindIndex(events.Casts, t => t > cast.Time + frameSeconds);
+        var until = next < 0 ? double.MaxValue : events.Casts[next] - frameSeconds;
+        var first = Array.FindIndex(events.Heals, h => h.Time >= from);
         if (first < 0 || events.Heals[first] is not { } heal || heal.Time > until) return null;
-        int i = Array.BinarySearch(events.Hits, from);
+        var i = Array.BinarySearch(events.Hits, from);
         if (i < 0) i = ~i;
         if (i < events.Hits.Length && events.Hits[i] <= heal.Time + frameSeconds) return null;
         return heal.Target;
@@ -28,7 +28,7 @@ public static class LoggedHealCasts
         lock (all)
         {
             if (all.TryGetValue(abilityId, out var known)) return known;
-            int player = script.Player.Id;
+            var player = script.Player.Id;
             var events = new Events(
                 script.Commands.Where(c => c.IsPlayerAction && c.AbilityId == abilityId).Select(c => c.Time).Order().ToArray(),
                 script.Observations.Damage.Where(d => d.AbilityId == abilityId).Select(d => d.Time).Order().ToArray(),

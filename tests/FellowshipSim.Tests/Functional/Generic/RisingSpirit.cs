@@ -20,7 +20,7 @@ public class RisingSpirit
     public void Each_Rising_Spirit_Stack_Gives_5_Percent_Main_Stat(string hero, int stacks)
     {
         var f = StepFights.Of(hero);
-        double plainMainStat = f.MainStat();
+        var plainMainStat = f.MainStat();
 
         f.Apply(Hero.RisingSpirit, stacks: stacks);
 
@@ -38,7 +38,7 @@ public class RisingSpirit
     {
         var f = StepFights.Of(hero);
         var procs = f.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
-        double plainMainStat = f.MainStat();
+        var plainMainStat = f.MainStat();
         f.FillResources();
         f.Apply(Hero.RisingSpirit, stacks: 10);
 
@@ -108,7 +108,7 @@ public class RisingSpirit
 
         f.FillResources();
         f.Cast(spender);
-        double firstCast = f.CompletedAt(spender);
+        var firstCast = f.CompletedAt(spender);
         while (f.Now.TotalSeconds < firstCast + 19)
         {
             f.FillResources();

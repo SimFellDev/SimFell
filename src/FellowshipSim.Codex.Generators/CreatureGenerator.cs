@@ -112,7 +112,7 @@ public sealed class CreatureGenerator : IIncrementalGenerator
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
-                string text = line.ToString();
+                var text = line.ToString();
                 if (!text.StartsWith("{\"$type\":\"creature\"", StringComparison.Ordinal)
                     && !text.StartsWith("{\"$type\":\"ability\"", StringComparison.Ordinal)
                     && !text.StartsWith("{\"$type\":\"effect\"", StringComparison.Ordinal)) continue;
@@ -168,7 +168,7 @@ public sealed class CreatureGenerator : IIncrementalGenerator
 
     private static void Write(SourceProductionContext context, Export export, ImmutableArray<Declared> declared)
     {
-        foreach (string problem in export.Problems)
+        foreach (var problem in export.Problems)
         {
             var parts = problem.Split(['|'], 3);
             switch (parts[0])
@@ -197,7 +197,7 @@ public sealed class CreatureGenerator : IIncrementalGenerator
         var classNames = new List<string>();
         foreach (var creature in export.Creatures)
         {
-            string className = classNameOf[creature.Id];
+            var className = classNameOf[creature.Id];
             classNames.Add(className);
             var hand = membersOf.GetValueOrDefault(className);
             var taken = new HashSet<string>(hand?.Members ?? [], StringComparer.Ordinal);
@@ -213,7 +213,7 @@ public sealed class CreatureGenerator : IIncrementalGenerator
                 .Append("#nullable enable\n")
                 .Append("namespace ").Append(Namespace).Append(";\n\n")
                 .Append("public partial class ").Append(className).Append(" : GameCreature\n{\n");
-            bool first = true;
+            var first = true;
             void Member(string name, string text)
             {
                 if (!Free(name)) return;
@@ -274,7 +274,7 @@ public sealed class CreatureGenerator : IIncrementalGenerator
             .Append("    public IReadOnlyList<CreatureAbilitySlot> Abilities => AbilitySource();\n}\n\n")
             .Append("public static partial class GameCreatures\n{\n")
             .Append("    public static IReadOnlyList<CodexCreature> All { get; } =\n    [\n");
-        foreach (string c in classNames)
+        foreach (var c in classNames)
         {
             source.Append("        new(").Append(c).Append(".ID, ").Append(c).Append(".NAME, ").Append(c).Append(".RANK, ")
                 .Append(c).Append(".BASE_HEALTH, ").Append(c).Append(".SPIRIT_POINTS, ").Append(c).Append(".KILL_SCORE, ")

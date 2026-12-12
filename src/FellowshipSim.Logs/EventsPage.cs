@@ -39,9 +39,9 @@ internal readonly record struct EventsPage(int DataStart, int DataLength, double
         var events = new List<PageEvent>();
         while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
         {
-            int start = (int)reader.TokenStartIndex;
+            var start = (int)reader.TokenStartIndex;
             reader.Skip();
-            int length = (int)reader.BytesConsumed - start;
+            var length = (int)reader.BytesConsumed - start;
             var (timestamp, source, target) = Actors(data.Slice(start, length));
             events.Add(new PageEvent(DataStart + start, length, timestamp, source, target));
         }
@@ -85,7 +85,7 @@ internal readonly record struct EventsPage(int DataStart, int DataLength, double
         if (reader.TokenType != JsonTokenType.StartObject) return false;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
-            bool found = reader.ValueTextEquals(name);
+            var found = reader.ValueTextEquals(name);
             reader.Read();
             if (found) return reader.TokenType == JsonTokenType.StartObject;
             reader.Skip();

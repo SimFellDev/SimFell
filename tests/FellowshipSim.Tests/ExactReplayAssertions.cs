@@ -8,7 +8,7 @@ internal static class ExactReplayAssertions
     {
         Assert.True(result.MatchedLogHits > 0);
         Assert.Equal(result.LogHits, result.MatchedLogHits + result.LoggedHitsDealt);
-        double logTotal = result.LogDamage.Sum(d => d.DealtAmount);
+        var logTotal = result.LogDamage.Sum(d => d.DealtAmount);
         Assert.Equal(logTotal, result.DamageDealt, Math.Max(1e-6, logTotal * 1e-9));
         Assert.Equal(result.Issues.Count, ReplayFindings.From(result).Sum(f => f.Issues.Count));
         foreach (var issue in result.Issues.Where(i => i.Expected != null))

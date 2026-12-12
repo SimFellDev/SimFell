@@ -107,7 +107,7 @@ public sealed class SimPageFightImportTests : IDisposable
     public async Task A_Problem_Shows_And_Leaves_The_Page()
     {
         var page = Page("Vigour");
-        string before = page.SimProfileText(page.Build, "actions=auto_attack\n");
+        var before = page.SimProfileText(page.Build, "actions=auto_attack\n");
         _engine.Reply = new ImportedProfile(null, "The fight has no player with actor ID 7.", null);
         PartyFile();
         var status = page.UseImportedFight(await ImportAsync(page));

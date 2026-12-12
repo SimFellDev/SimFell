@@ -20,8 +20,8 @@ public class ElarionEventHorizonCooldown
 
         f.Cast<EventHorizon>();
         f.Cast<HeartseekerBarrage>();
-        double h = haste + 0.3;
-        double end = f.CompletedAt("Heartseeker Barrage") + 20.0 / (1 + h);
+        var h = haste + 0.3;
+        var end = f.CompletedAt("Heartseeker Barrage") + 20.0 / (1 + h);
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<HeartseekerBarrage>());
@@ -36,12 +36,12 @@ public class ElarionEventHorizonCooldown
         f.Set(Hero.SpiritPoints, 100);
 
         f.Cast<EventHorizon>();
-        double horizonEnd = f.CompletedAt("Event Horizon") + 20.0;
+        var horizonEnd = f.CompletedAt("Event Horizon") + 20.0;
         f.WaitUntil(horizonEnd - 5.0);
 
         f.Cast<HeartseekerBarrage>();
-        double accelerated = (horizonEnd - f.CompletedAt("Heartseeker Barrage")) * 1.3;
-        double end = horizonEnd + 20.0 - accelerated;
+        var accelerated = (horizonEnd - f.CompletedAt("Heartseeker Barrage")) * 1.3;
+        var end = horizonEnd + 20.0 - accelerated;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<HeartseekerBarrage>());
@@ -59,8 +59,8 @@ public class ElarionEventHorizonCooldown
 
         f.Cast<EventHorizon>();
         f.Cast<HighwindArrow>();
-        double h = haste + 0.3;
-        double end = f.CompletedAt("Highwind Arrow") + 15.0 / ((1 + h) + h);
+        var h = haste + 0.3;
+        var end = f.CompletedAt("Highwind Arrow") + 15.0 / ((1 + h) + h);
 
         f.WaitUntil(end - 0.1);
         Assert.Equal(2, f.Charges<HighwindArrow>());
@@ -78,8 +78,8 @@ public class ElarionEventHorizonCooldown
 
         f.Cast<EventHorizon>();
         f.Cast<HeartseekerBarrage>();
-        double h = haste + 0.3;
-        double end = f.CompletedAt("Heartseeker Barrage") + 20.0 / (1.1 * (1 + h));
+        var h = haste + 0.3;
+        var end = f.CompletedAt("Heartseeker Barrage") + 20.0 / (1.1 * (1 + h));
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<HeartseekerBarrage>());
@@ -95,9 +95,9 @@ public class ElarionEventHorizonCooldown
 
         f.Cast<EventHorizon>();
         f.Cast<HighwindArrow>();
-        double h = 0.3;
-        double rate = (1 + h) * 1.1 + h;
-        double end = f.CompletedAt("Highwind Arrow") + 15.0 / rate;
+        var h = 0.3;
+        var rate = (1 + h) * 1.1 + h;
+        var end = f.CompletedAt("Highwind Arrow") + 15.0 / rate;
 
         using var check = new Checks(f);
         check.Equal(rate, f.AccelerationRate<HighwindArrow>());
@@ -132,12 +132,12 @@ public class ElarionEventHorizonCooldown
         f.Set(Hero.SpiritPoints, 100);
 
         f.Cast<EventHorizon>();
-        double horizonEnd = f.CompletedAt("Event Horizon") + 20.0;
+        var horizonEnd = f.CompletedAt("Event Horizon") + 20.0;
         f.Cast<SkystridersSupremacy>();
-        double h = 0.3;
-        double during = (1 + h) + 0.12 + 0.001 * h * 100;
-        double accelerated = (horizonEnd - f.CompletedAt("Skystrider's Supremacy")) * during;
-        double end = horizonEnd + (45.0 - accelerated) / (1 + 0.12);
+        var h = 0.3;
+        var during = (1 + h) + 0.12 + 0.001 * h * 100;
+        var accelerated = (horizonEnd - f.CompletedAt("Skystrider's Supremacy")) * during;
+        var end = horizonEnd + (45.0 - accelerated) / (1 + 0.12);
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<SkystridersSupremacy>());
@@ -153,14 +153,14 @@ public class ElarionEventHorizonCooldown
 
         f.Cast<EventHorizon>();
         f.Cast<HighwindArrow>();
-        double start = f.CompletedAt("Highwind Arrow");
+        var start = f.CompletedAt("Highwind Arrow");
         f.Cast<HighwindArrow>();
         f.Cast<HighwindArrow>();
         f.Cast<Chronoshift>();
-        double h = 0.3;
-        double outside = (1 + h) * 1.0 + h;
-        double during = (1 + h) * 8.0 + h;
-        double end = start + 3 + (45 - 3 * during) / outside;
+        var h = 0.3;
+        var outside = (1 + h) * 1.0 + h;
+        var during = (1 + h) * 8.0 + h;
+        var end = start + 3 + (45 - 3 * during) / outside;
 
         f.WaitUntil(end - 0.1);
         Assert.Equal(2, f.Charges<HighwindArrow>());
@@ -199,7 +199,7 @@ public class ElarionEventHorizonCooldown
 
         f.Cast<HeartseekerBarrage>();
         f.Cast<HighwindArrow>();
-        double end = f.CompletedAt("Heartseeker Barrage") + 20.0 - (horizon ? 0.5 : 0.0);
+        var end = f.CompletedAt("Heartseeker Barrage") + 20.0 - (horizon ? 0.5 : 0.0);
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<HeartseekerBarrage>());
@@ -218,8 +218,8 @@ public class ElarionEventHorizonCooldown
         f.Cast<StarfallVolley>();
         f.Cast<HeartseekerBarrage>();
         f.Wait(0.5);
-        int arrows = f.Damage<HeartseekerBarrage>().Count;
-        double end = f.CompletedAt("Starfall Volley") + 40.0 - (horizon ? 1.5 * arrows : 0.0);
+        var arrows = f.Damage<HeartseekerBarrage>().Count;
+        var end = f.CompletedAt("Starfall Volley") + 40.0 - (horizon ? 1.5 * arrows : 0.0);
 
         using var check = new Checks(f);
         check.True(arrows > 0, "the barrage hits");
@@ -239,10 +239,10 @@ public class ElarionEventHorizonCooldown
         f.WaitUntil(19.05);
         f.Cast<HeartseekerBarrage>();
         f.Wait(0.5);
-        double horizonEnd = f.AurasRemoved(EventHorizon.Buff).Single().Time.TotalSeconds;
+        var horizonEnd = f.AurasRemoved(EventHorizon.Buff).Single().Time.TotalSeconds;
         var hits = f.Damage<HeartseekerBarrage>();
-        int hitsDuringHorizon = hits.Count(hit => hit.Time.TotalSeconds < horizonEnd);
-        double end = f.CompletedAt("Starfall Volley") + 40.0 - 1.5 * hitsDuringHorizon;
+        var hitsDuringHorizon = hits.Count(hit => hit.Time.TotalSeconds < horizonEnd);
+        var end = f.CompletedAt("Starfall Volley") + 40.0 - 1.5 * hitsDuringHorizon;
 
         using var check = new Checks(f);
         check.True(hitsDuringHorizon > 0 && hitsDuringHorizon < hits.Count, "Event Horizon ends during the barrage");
@@ -261,8 +261,8 @@ public class ElarionEventHorizonCooldown
         plainScenario.Cast<StarfallVolley>();
         plainScenario.Cast<HeartseekerBarrage>();
         plainScenario.Wait(0.5);
-        int targetHits = plainScenario.Damage<HeartseekerBarrage>().Count(hit => hit.Target == plainScenario.Enemy.Name);
-        double end = plainScenario.CompletedAt("Starfall Volley") + 40.0 - 1.5 * targetHits;
+        var targetHits = plainScenario.Damage<HeartseekerBarrage>().Count(hit => hit.Target == plainScenario.Enemy.Name);
+        var end = plainScenario.CompletedAt("Starfall Volley") + 40.0 - 1.5 * targetHits;
 
         var piercingScenario = StepFights.Elarion(enemies: 2, talents: [PiercingSeekers.TalentId]);
         piercingScenario.Apply(EventHorizon.Buff);
@@ -270,7 +270,7 @@ public class ElarionEventHorizonCooldown
         piercingScenario.Cast<StarfallVolley>();
         piercingScenario.Cast<HeartseekerBarrage>();
         piercingScenario.Wait(0.5);
-        int ricochets = piercingScenario.Damage<HeartseekerBarrage>().Count(hit => hit.Target != piercingScenario.Enemy.Name);
+        var ricochets = piercingScenario.Damage<HeartseekerBarrage>().Count(hit => hit.Target != piercingScenario.Enemy.Name);
 
         using var check = new Checks();
         check.True(ricochets > 0, "the barrage ricochets with Piercing Seekers");
@@ -327,7 +327,7 @@ public class ElarionEventHorizonCooldown
         f.Cast<StarfallVolley>();
         f.Cast<EventHorizon>();
         f.Cast<HeartseekerBarrage>();
-        int gcds = 0;
+        var gcds = 0;
         while (!f.IsReady<StarfallVolley>() && gcds < 20)
         {
             f.Cast<CelestialShot>();

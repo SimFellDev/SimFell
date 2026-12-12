@@ -25,6 +25,6 @@ public sealed class ForcedCrits : OutcomeSourceDecorator
     {
         var outcome = Inner.ResolveHit(hit, ctx);
         if (outcome.Missed || !hit.CanCrit || hit.ForcedCrit.HasValue) return outcome;
-        return _byAbility.TryGetValue(hit.AbilityName, out bool crit) ? outcome with { IsCrit = crit } : outcome;
+        return _byAbility.TryGetValue(hit.AbilityName, out var crit) ? outcome with { IsCrit = crit } : outcome;
     }
 }

@@ -30,13 +30,13 @@ public class CriticalStrike
         var plainScenario = Rime(source).WithoutDamageSpread();
 
         plainScenario.Cast<FrostBolt>(crit: false);
-        double plainDamage = plainScenario.Damage<FrostBolt>().First().Value;
+        var plainDamage = plainScenario.Damage<FrostBolt>().First().Value;
 
         var critScenario = Rime(source, critChance).WithoutDamageSpread();
         Assert.True(critScenario.CritChance() < 1.0);
 
         critScenario.Cast<FrostBolt>(crit: true);
-        double critDamage = critScenario.Damage<FrostBolt>().First().Value;
+        var critDamage = critScenario.Damage<FrostBolt>().First().Value;
 
         AssertRatio(2 * (1 + critPower), critDamage / plainDamage);
     }
@@ -53,13 +53,13 @@ public class CriticalStrike
         var plainScenario = Rime(source).WithoutDamageSpread();
 
         plainScenario.Cast<FrostBolt>(crit: false);
-        double plainDamage = plainScenario.Damage<FrostBolt>().First().Value;
+        var plainDamage = plainScenario.Damage<FrostBolt>().First().Value;
 
         var critScenario = Rime(source, critChance).WithoutDamageSpread();
-        double heroCritChance = critScenario.CritChance();
+        var heroCritChance = critScenario.CritChance();
 
         critScenario.Cast<FrostBolt>(crit: true);
-        double critDamage = critScenario.Damage<FrostBolt>().First().Value;
+        var critDamage = critScenario.Damage<FrostBolt>().First().Value;
 
         AssertRatio(2 * (1 + critPower) + (heroCritChance - 1), critDamage / plainDamage);
     }

@@ -28,8 +28,8 @@ public partial class Shockwave : HelenaAbility
         var now = ctx.CurrentTime;
         var targets = ctx.Outcomes.SelectTargets(DamageLogId, Enemies(ctx, target), ctx);
         if (targets.Count > AbilityMaxTargets) targets = targets.Take(AbilityMaxTargets).ToList();
-        double falloff = targets.Count > Constants.TargetCountThreshold ? Math.Sqrt((double)Constants.TargetCountThreshold / targets.Count) : 1.0;
-        for (int i = 0; i < targets.Count; i++)
+        var falloff = targets.Count > Constants.TargetCountThreshold ? Math.Sqrt((double)Constants.TargetCountThreshold / targets.Count) : 1.0;
+        for (var i = 0; i < targets.Count; i++)
         {
             var enemy = targets[i];
             DealDamage(ctx, enemy, damageMultiplier: falloff);

@@ -18,7 +18,7 @@ public class CompletionsTests
     [Fact]
     public void Empty_word_lists_every_kind_of_value_functions_and_operators_in_that_order()
     {
-        string resourceScope = PropertyExpression.ResourcePrefix.TrimEnd('.');
+        var resourceScope = PropertyExpression.ResourcePrefix.TrimEnd('.');
         var expected = PropertyExpression.Scopes.Keys
             .Concat(_v.Resources.Select(r => r.Slug).Take(1))
             .Append(resourceScope)
@@ -50,11 +50,11 @@ public class CompletionsTests
             foreach (var name in kind.Names)
             {
                 var properties = kind.Properties is { Count: > 0 } p ? p : [null];
-                foreach (string? property in properties)
+                foreach (var property in properties)
                 {
-                    string path = ConditionBuilder.JoinPath(_v, new PathParts(kind.Id, name.Slug, property));
+                    var path = ConditionBuilder.JoinPath(_v, new PathParts(kind.Id, name.Slug, property));
                     path = path[(path.IndexOf(':') + 1)..];
-                    int dot = path.LastIndexOf('.');
+                    var dot = path.LastIndexOf('.');
                     var found = Completions.For(_v, path[..(dot + 1)], variables).Select(c => c.Text);
                     Assert.Contains(path[(dot + 1)..], found);
                 }
@@ -80,7 +80,7 @@ public class CompletionsTests
     {
         var found = Completions.For(_v, "w").Select(c => c.Text).ToList();
 
-        int starting = found.TakeWhile(text => text.StartsWith('w')).Count();
+        var starting = found.TakeWhile(text => text.StartsWith('w')).Count();
         Assert.Equal(["weapon", "winter_orbs", "worb"], found.Take(starting).Order(StringComparer.Ordinal));
         Assert.All(found.Skip(starting), text => Assert.False(text.StartsWith('w')));
         Assert.All(found, text => Assert.Contains("w", text));

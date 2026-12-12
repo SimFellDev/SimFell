@@ -8,7 +8,7 @@ public class RawEventTests
 {
     private static RawEvent Read(string json)
     {
-        byte[] bytes = Encoding.UTF8.GetBytes(json);
+        var bytes = Encoding.UTF8.GetBytes(json);
         var reader = new Utf8JsonReader(bytes);
         reader.Read();
         return RawEvent.Read(ref reader, 0);

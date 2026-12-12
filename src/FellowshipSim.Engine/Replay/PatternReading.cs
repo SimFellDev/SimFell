@@ -27,8 +27,8 @@ public sealed class PatternReading
 
     public double Members(IncomingHitPhase phase)
     {
-        double seconds = Seconds(phase);
-        double memberSeconds = phase switch
+        var seconds = Seconds(phase);
+        var memberSeconds = phase switch
         {
             IncomingHitPhase.Boss => _bossMemberSeconds,
             IncomingHitPhase.Trash => _trashMemberSeconds,
@@ -86,11 +86,11 @@ public sealed class PatternReading
         var hosts = Hosts();
         foreach (var group in Groups)
         {
-            if (!rates.TryGetValue(group, out double rate)) continue;
+            if (!rates.TryGetValue(group, out var rate)) continue;
             if (group.Amounts.Count == 0 || rate <= 0) continue;
             var casts = hosts.Where(h => h.Value == group).SelectMany(h => h.Key.CastList).ToList();
             var landed = casts.SelectMany(c => c.Hits).Where(h => !h.Avoided).Select(h => h.Base).ToList();
-            double amount = landed.Average();
+            var amount = landed.Average();
             var amounts = new List<(double Value, double Weight)>();
             var gaps = new List<(double Value, double Weight)>();
             foreach (var fight in casts.GroupBy(c => c.Fight))
@@ -101,11 +101,11 @@ public sealed class PatternReading
                 var between = times.Zip(times.Skip(1), (a, b) => b - a).ToList();
                 if (between.Count > 0 && between.Average() is > 0 and var mean) gaps.AddRange(between.Select(g => (g / mean, 1.0 / between.Count)));
             }
-            double spread = Math.Round(Math.Min(SpreadOfCv * WeightedCoefficientOfVariation(amounts), MaxSpread), 2);
+            var spread = Math.Round(Math.Min(SpreadOfCv * WeightedCoefficientOfVariation(amounts), MaxSpread), 2);
             double? sigma = gaps.Count >= MinGaps && WeightedCoefficientOfVariation(gaps) is > 0 and var cv
                 ? Math.Round(Math.Min(Math.Sqrt(Math.Log(1 + cv * cv)), IncomingHitLine.MaxIntervalSigma), 2) : null;
-            int burst = 1;
-            double burstGap = 0;
+            var burst = 1;
+            var burstGap = 0.0;
             if (group.Bursts.Count > 0 && PatternGroup.Median(group.Bursts.Select(b => (double)b).ToList()) is >= 2 and var median)
             {
                 burst = (int)Math.Round(median);
@@ -118,12 +118,12 @@ public sealed class PatternReading
                 duration = Math.Max(period, Math.Round(PatternGroup.Median(group.Durations), 1));
             }
             var school = group.Schools.MaxBy(s => s.Value).Key;
-            string preset = group.SchoolPresets.Where(p => p.Key.School == school).OrderByDescending(p => p.Value)
+            var preset = group.SchoolPresets.Where(p => p.Key.School == school).OrderByDescending(p => p.Value)
                 .ThenBy(p => p.Key.Preset, StringComparer.Ordinal).First().Key.Preset;
             var kind = new IncomingHitKind(group.Name, group.Target, school, preset, Math.Round(amount, 1), 1,
                 group.Target is IncomingHitTarget.Random or IncomingHitTarget.NotTank ? group.Count : 1,
                 Burst: burst, BurstGap: burstGap, Period: period, Duration: duration, Phase: group.Phase, Spread: spread, IntervalSigma: sigma);
-            double interval = kind.Amount * MembersACast(kind.Target, kind.Count, kind.Phase) * kind.HitsAnEvent / rate;
+            var interval = kind.Amount * MembersACast(kind.Target, kind.Count, kind.Phase) * kind.HitsAnEvent / rate;
             if (kind.Periodic && interval < duration)
             {
                 kind = kind with { Amount = Math.Round(rate * duration / (MembersACast(kind.Target, kind.Count, kind.Phase) * kind.HitsAnEvent), 1) };
@@ -142,17 +142,17 @@ public sealed class PatternReading
 
     public static double WeightedCoefficientOfVariation(IReadOnlyCollection<(double Value, double Weight)> values)
     {
-        double total = values.Sum(v => v.Weight);
+        var total = values.Sum(v => v.Weight);
         if (values.Count < 2 || total <= 0) return 0;
-        double mean = values.Sum(v => v.Value * v.Weight) / total;
-        double variance = values.Sum(v => v.Weight * (v.Value - mean) * (v.Value - mean)) / total * values.Count / (values.Count - 1);
+        var mean = values.Sum(v => v.Value * v.Weight) / total;
+        var variance = values.Sum(v => v.Weight * (v.Value - mean) * (v.Value - mean)) / total * values.Count / (values.Count - 1);
         return mean > 0 ? Math.Sqrt(variance) / mean : 0;
     }
 
     public static double CoefficientOfVariation(IReadOnlyCollection<double> values)
     {
         if (values.Count < 2) return 0;
-        double mean = values.Average();
+        var mean = values.Average();
         return mean > 0 ? Math.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / (values.Count - 1)) / mean : 0;
     }
 
@@ -171,7 +171,7 @@ public sealed class PatternReading
         foreach (var phase in Groups.Where(g => BaseRate(g) > 0).GroupBy(g => g.Phase))
         {
             var groups = phase.ToList();
-            double total = groups.Sum(BaseRate);
+            var total = groups.Sum(BaseRate);
             bool Big(PatternGroup g) => g.Amounts.Count > 0 && BaseRate(g) >= FoldShare * total;
             foreach (var g in groups)
             {

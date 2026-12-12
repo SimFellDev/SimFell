@@ -60,29 +60,29 @@ public static class IncomingHitLine
     public static IncomingHitKind Parse(string value)
     {
         var parts = value.Split(',').Select(p => p.Trim()).ToList();
-        string name = parts[0];
+        var name = parts[0];
         if (name.Length == 0) throw new FormatException("an incoming hit needs a name");
         if (name == None) throw new FormatException($"'{None}' is a pattern of no hit and has no keys");
         if (name.Contains('=')) throw new FormatException($"'{name}' is no name: a line starts with the kind's name");
         var values = new Dictionary<string, string>();
-        foreach (string option in parts.Skip(1))
+        foreach (var option in parts.Skip(1))
         {
-            int eq = option.IndexOf('=');
+            var eq = option.IndexOf('=');
             if (eq <= 0) throw new FormatException($"expected option=value, not '{option}'");
-            string key = option[..eq].Trim();
+            var key = option[..eq].Trim();
             if (!Keys.Contains(key)) throw new FormatException($"'{key}' is not an incoming hit key ({string.Join(", ", Keys)})");
             if (!values.TryAdd(key, option[(eq + 1)..].Trim())) throw new FormatException($"'{key}' is given twice");
         }
-        foreach (string key in RequiredKeys)
+        foreach (var key in RequiredKeys)
         {
             if (!values.ContainsKey(key)) throw new FormatException($"an incoming hit needs {key}=");
         }
         var target = Word<IncomingHitTarget>(values[TargetKey], TargetNames, "a target");
         var school = Word<DamageSchool>(values[SchoolKey], SchoolNames, "a school");
-        string preset = values[PresetKey];
+        var preset = values[PresetKey];
         if (EffectCalculationPresets.ByName(preset) == null) throw new FormatException($"'{preset}' is not a preset ({string.Join(", ", PresetNames)})");
         double? Optional(string key, Func<string, double> read) => values.TryGetValue(key, out var v) ? read(v) : null;
-        int count = values.TryGetValue(CountKey, out var c) ? Whole(c) : 1;
+        var count = values.TryGetValue(CountKey, out var c) ? Whole(c) : 1;
         if (values.ContainsKey(CountKey) && target is IncomingHitTarget.Tank or IncomingHitTarget.All) throw new FormatException(CountTargetProblem);
         double period = Optional(PeriodKey, Seconds) ?? 0, duration = Optional(DurationKey, Seconds) ?? 0;
         if (values.ContainsKey(PeriodKey) != values.ContainsKey(DurationKey)) throw new FormatException(PeriodProblem);
@@ -106,12 +106,12 @@ public static class IncomingHitLine
 
     private static T Word<T>(string value, IReadOnlyList<string> words, string what) where T : struct, Enum
     {
-        int at = words.ToList().IndexOf(value);
+        var at = words.ToList().IndexOf(value);
         return at >= 0 ? Enum.GetValues<T>()[at] : throw new FormatException($"'{value}' is not {what} ({string.Join(", ", words)})");
     }
 
     private static double Number(string value) =>
-        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) && double.IsFinite(n)
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n)
             ? n
             : throw new FormatException($"'{value}' is not a number");
 
@@ -126,7 +126,7 @@ public static class IncomingHitLine
     private static double Spread(string value) => Number(value) is >= 0 and <= 2 and var n ? n : throw new FormatException($"'{value}' is not a spread from 0 to 2");
 
     private static int Whole(string value) =>
-        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= 1
+        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= 1
             ? n
             : throw new FormatException($"'{value}' is not a whole number of at least 1");
 

@@ -35,7 +35,7 @@ public class AspectDiamondStrike
         var f = StepFights.Of("Rime", augmentations: [new(DiamondStrike.AspectId, 1)]).WithoutDamageSpread();
         f.ForceProcs(key => key == DiamondStrike.ProcKey ? true : null);
 
-        for (int cast = 0; cast < 8; cast++) f.Cast("Frost Bolt");
+        for (var cast = 0; cast < 8; cast++) f.Cast("Frost Bolt");
         f.Wait(1);
 
         var beams = f.Damage(Beam);
@@ -43,18 +43,18 @@ public class AspectDiamondStrike
         using var check = new Checks(f);
         check.True(beams.Count >= 8, "at least one beam per bolt");
         check.Equal(f.DamageBetween(except: Beam).Count, beams.Count, what: "one beam per hit, the bolts' and the others'");
-        for (int i = 1; i < beams.Count; i++) check.Ratio(1 + 0.4 * Math.Min(i, 5), beams[i].Value / beams[0].Value, what: $"beam {i + 1}");
+        for (var i = 1; i < beams.Count; i++) check.Ratio(1 + 0.4 * Math.Min(i, 5), beams[i].Value / beams[0].Value, what: $"beam {i + 1}");
     }
 
     [Fact]
     public void Diamond_Strikes_Amplification_Lasts_20_Seconds()
     {
         var f = StepFights.Of("Rime", augmentations: [new(DiamondStrike.AspectId, 1)]);
-        int rolls = 0;
+        var rolls = 0;
         f.ForceProcs(key => key == DiamondStrike.ProcKey ? rolls++ == 0 : null);
 
         f.Cast("Frost Bolt");
-        double start = f.Damage(Beam).Single().Time.TotalSeconds;
+        var start = f.Damage(Beam).Single().Time.TotalSeconds;
 
         f.WaitUntil(start + 20 - 0.1);
         Assert.True(f.Has(DiamondStrike.Amplified, on: f.Enemy));
@@ -68,7 +68,7 @@ public class AspectDiamondStrike
         var f = StepFights.Of("Rime", enemies: 2, augmentations: [new(DiamondStrike.AspectId, 1)]).WithoutDamageSpread();
         f.ForceProcs(key => key == DiamondStrike.ProcKey ? true : null);
 
-        for (int cast = 0; cast < 3; cast++) f.Cast("Frost Bolt", target: f.Enemies()[0]);
+        for (var cast = 0; cast < 3; cast++) f.Cast("Frost Bolt", target: f.Enemies()[0]);
         f.Cast("Frost Bolt", target: f.Enemies()[1]);
         f.Wait(1);
 

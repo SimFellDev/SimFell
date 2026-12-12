@@ -10,7 +10,7 @@ public partial class RadiantSoul : Talent
     public override void Bind(Hero hero)
     {
         var vigour = (Vigour)hero;
-        double power = Constants.InstantFrontalConeDamageHealTalentDotHotExtensionDoTHotCoefficientScaler;
+        var power = Constants.InstantFrontalConeDamageHealTalentDotHotExtensionDoTHotCoefficientScaler;
         vigour.RuneOfRenewal.PowerMultipliers.Add(_ => power);
         vigour.Soulbrand.PowerMultipliers.Add(_ => power);
     }

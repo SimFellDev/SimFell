@@ -11,7 +11,7 @@ internal static class CreatureClassNames
         var names = new Dictionary<int, string>();
         foreach (var (id, creatureName) in all)
         {
-            string name = PascalCase(creatureName);
+            var name = PascalCase(creatureName);
             if (name.Length == 0 || shared.Contains(name) || !char.IsLetter(name[0])) name = $"{(name.Length == 0 ? "Creature" : name)}{id}";
             names[id] = $"{name}GameCreature";
         }
@@ -21,8 +21,8 @@ internal static class CreatureClassNames
     public static string PascalCase(string name)
     {
         var result = new StringBuilder();
-        bool start = true;
-        foreach (char c in name)
+        var start = true;
+        foreach (var c in name)
         {
             if (char.IsLetterOrDigit(c))
             {

@@ -58,12 +58,12 @@ public class TariqAbilities
         var noCritScenario = StepFights.Tariq().WithoutDamageSpread();
 
         noCritScenario.Cast<WildSwing>();
-        double noCritSwingDamage = noCritScenario.Damage<WildSwing>().First().Value;
+        var noCritSwingDamage = noCritScenario.Damage<WildSwing>().First().Value;
 
         var critScenario = StepFights.Tariq(crit: 0.3).WithoutDamageSpread();
 
         critScenario.Cast<WildSwing>();
-        double critSwingDamage = critScenario.Damage<WildSwing>().First().Value;
+        var critSwingDamage = critScenario.Damage<WildSwing>().First().Value;
 
         AssertRatio(1.3, critSwingDamage / noCritSwingDamage);
     }
@@ -78,8 +78,8 @@ public class TariqAbilities
             return f.Damage<WildSwing>().First().Value;
         }
 
-        double expectedDamage = WildSwingDamage(1499);
-        double actualDamage = WildSwingDamage(1500);
+        var expectedDamage = WildSwingDamage(1499);
+        var actualDamage = WildSwingDamage(1500);
 
         AssertRatio(expectedDamage, actualDamage);
     }
@@ -360,7 +360,7 @@ public class TariqAbilities
         var f = StepFights.Tariq();
 
         f.Cast<ThunderCall>();
-        double end = f.CompletedAt("Thunder Call") + 21;
+        var end = f.CompletedAt("Thunder Call") + 21;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.Has(ThunderCall.Buff));
@@ -510,7 +510,7 @@ public class TariqAbilities
         plainScenario.Set(Tariq.Fury, 100);
 
         plainScenario.Cast<SkullCrusher>();
-        double plainCrusherDamage = plainScenario.Damage<SkullCrusher>().First().Value;
+        var plainCrusherDamage = plainScenario.Damage<SkullCrusher>().First().Value;
 
         var wrathScenario = StepFights.Tariq().WithoutDamageSpread();
         wrathScenario.Set(Tariq.Fury, 100);
@@ -552,7 +552,7 @@ public class TariqAbilities
 
         using var check = new Checks(wrathScenario);
         check.Equal(1, wrathScenario.Stacks(FocusedWrath.Buff));
-        for (int i = 0; i < 3; i++)
+        for (var i = 0; i < 3; i++)
         {
             check.Ratio(1.1, wrathSpins[i].Value / plainSpins[i].Value, what: $"spin {i + 1} over the plain one");
             check.Ratio(1.1, wrathLightning[i].Value / plainLightning[i].Value, what: $"spin {i + 1}'s lightning over the plain one");
@@ -626,7 +626,7 @@ public class TariqAbilities
         f.Set(Hero.SpiritPoints, 100);
 
         f.Cast<RagingTempest>();
-        double end = f.CompletedAt("Raging Tempest") + 20;
+        var end = f.CompletedAt("Raging Tempest") + 20;
 
         using var check = new Checks(f);
         check.True(f.TryCast<ChainLightning>().Succeeded);
@@ -648,7 +648,7 @@ public class TariqAbilities
 
         f.Cast<ThunderCall>();
         f.Cast<RagingTempest>();
-        double end = f.CompletedAt("Raging Tempest") + 20;
+        var end = f.CompletedAt("Raging Tempest") + 20;
 
         using var check = new Checks(f);
         check.False(f.Has(ThunderCall.Buff));
@@ -666,7 +666,7 @@ public class TariqAbilities
         f.Set(Hero.SpiritPoints, 100);
 
         f.Cast<RagingTempest>();
-        double start = f.CompletedAt("Raging Tempest");
+        var start = f.CompletedAt("Raging Tempest");
 
         using var check = new Checks(f);
         check.Equal(1, f.Stacks(RagingTempest.Buff));

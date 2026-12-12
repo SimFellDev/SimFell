@@ -22,7 +22,7 @@ public partial class SkullCrusher : TariqAbility
     {
         var hero = Tariq;
         TriggerCooldown(ctx);
-        double multiplier = FocusedWrath.Spend(hero, AbilityCost, ctx);
+        var multiplier = FocusedWrath.Spend(hero, AbilityCost, ctx);
         DealDamage(ctx, target, damageMultiplier: multiplier, onLanded: (c, dealt) => Landed?.Invoke(c, target, dealt));
         if (hero.IsCharged(ctx.CurrentTime))
         {

@@ -22,8 +22,8 @@ public readonly record struct DpsMoments(long Count, double Mean, double M2)
     public DpsMoments Merge(DpsMoments other)
     {
         if (other.Count == 0) return this;
-        long count = Count + other.Count;
-        double delta = other.Mean - Mean;
+        var count = Count + other.Count;
+        var delta = other.Mean - Mean;
         return new DpsMoments(count, Mean + delta * other.Count / count, M2 + other.M2 + delta * delta * ((double)Count * other.Count / count));
     }
 }

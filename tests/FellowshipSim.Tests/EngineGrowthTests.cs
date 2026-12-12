@@ -37,8 +37,8 @@ public class EngineGrowthTests
     public void A_Cancelled_Event_Leaves_The_Queue()
     {
         var (_, ctx) = Fight("Rime");
-        int before = ctx.Kernel.Count;
-        for (int i = 0; i < 1000; i++) ctx.Schedule(SimTime.FromSeconds(3600), _ => { }).Cancel();
+        var before = ctx.Kernel.Count;
+        for (var i = 0; i < 1000; i++) ctx.Schedule(SimTime.FromSeconds(3600), _ => { }).Cancel();
         Assert.Equal(before, ctx.Kernel.Count);
     }
 
@@ -86,7 +86,7 @@ public class EngineGrowthTests
         var (hero, ctx) = Fight("Rime");
         var effect = PeriodicEffect.BeginHasted(ctx, hero, "Test Dot", 8, 2, tickOnStart: false, partialFinalTick: true, onTick: (_, _) => { },
             damageLogId: 1_999_003, target: ctx.AllEnemies[0], damageOverTime: true);
-        for (int i = 1; i <= 1000; i++)
+        for (var i = 1; i <= 1000; i++)
         {
             ctx.RunUntil(SimTime.FromSeconds(i * 0.1));
             Assert.True(effect.Refresh(ctx, 8));
@@ -98,7 +98,7 @@ public class EngineGrowthTests
     public void Hits_With_A_New_String_Of_One_Name_Have_One_Damage_Entry()
     {
         var (hero, ctx) = Fight("Rime");
-        for (int i = 0; i < 500; i++) ctx.ApplyDamage(hero, ctx.AllEnemies[0], 10, canCrit: false, abilityName: new string("Test Hit"));
+        for (var i = 0; i < 500; i++) ctx.ApplyDamage(hero, ctx.AllEnemies[0], 10, canCrit: false, abilityName: new string("Test Hit"));
         Assert.Equal(ctx.TotalDamage, Assert.Single(ctx.AbilityDamage, d => d.Source.Name == "Test Hit").Damage, 6);
         Assert.Equal(1, CountOf(ctx, "_damageSlotBySource"));
     }

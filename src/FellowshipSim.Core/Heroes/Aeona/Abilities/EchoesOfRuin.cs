@@ -47,9 +47,9 @@ public partial class EchoesOfRuin : AeonaAbility
         PayCosts(ctx);
         if (target is not { IsSleeping: false }) return;
         var now = ctx.CurrentTime;
-        bool enhanced = Enhanced(now);
+        var enhanced = Enhanced(now);
         if (enhanced) EnhancedCast?.Invoke(ctx);
-        int most = enhanced ? Talents.ContinuumShift.Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffInstantSingleTargetDamageAndDotMaxTargets : Targets;
+        var most = enhanced ? Talents.ContinuumShift.Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffInstantSingleTargetDamageAndDotMaxTargets : Targets;
         var struck = new List<EnemyTarget> { target };
         foreach (var enemy in ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemiesExcept(target), ctx))
         {
@@ -57,7 +57,7 @@ public partial class EchoesOfRuin : AeonaAbility
             if (enemy != target) struck.Add(enemy);
         }
         _chronaGained = false;
-        double scaler = PeriodScaler(ctx);
+        var scaler = PeriodScaler(ctx);
         foreach (var enemy in struck)
         {
             DealReported(ctx, enemy);

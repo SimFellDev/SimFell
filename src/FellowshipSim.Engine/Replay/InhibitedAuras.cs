@@ -27,9 +27,9 @@ public static class InhibitedAuras
     {
         var inhibited = InhibitedSpans(events, inhibitor);
         var read = new List<LogAura>(events.Count);
-        bool off = false;
+        var off = false;
         int? held = null;
-        for (int i = 0; i < events.Count; i++)
+        for (var i = 0; i < events.Count; i++)
         {
             var e = events[i];
             if (e.AbilityId != effect)
@@ -91,7 +91,7 @@ public static class InhibitedAuras
 
     private static double NextReturn(List<LogAura> events, int from, int effect)
     {
-        for (int i = from + 1; i < events.Count; i++)
+        for (var i = from + 1; i < events.Count; i++)
         {
             if (events[i].AbilityId == effect && events[i].Type == "applybuff") return events[i].Time;
         }

@@ -183,9 +183,9 @@ public sealed class SimfellCommand : RootCommand
 
     private void Check(CommandResult result)
     {
-        int profiles = result.GetResult(Profile)?.Tokens.Count ?? 0;
-        bool importFight = result.GetResult(ImportFight) != null;
-        bool player = result.GetResult(Player) != null;
+        var profiles = result.GetResult(Profile)?.Tokens.Count ?? 0;
+        var importFight = result.GetResult(ImportFight) != null;
+        var player = result.GetResult(Player) != null;
         if (importFight && !player) result.AddError("--import-fight needs --player: the player of the fight the hero plays as.");
         if (player && !importFight) result.AddError("--player is a player of --import-fight's fight, and there is no --import-fight.");
         if (importFight && result.GetResult(Dungeon) != null) result.AddError("--dungeon and --import-fight both set the dungeon: give one of them.");
@@ -194,12 +194,12 @@ public sealed class SimfellCommand : RootCommand
     }
 
     private static Func<ArgumentResult, int?> Whole(int min) => result =>
-        int.TryParse(Value(result), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n) && n >= min
+        int.TryParse(Value(result), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) && n >= min
             ? n
             : Refused<int>(result, min == int.MinValue ? "a whole number" : $"a whole number of at least {min}");
 
     private static Func<ArgumentResult, double?> Number(Func<double, bool> allowed, string rule) => result =>
-        double.TryParse(Value(result), NumberStyles.Float, CultureInfo.InvariantCulture, out double n) && double.IsFinite(n) && allowed(n)
+        double.TryParse(Value(result), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) && allowed(n)
             ? n
             : Refused<double>(result, rule);
 

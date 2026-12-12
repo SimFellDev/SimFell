@@ -23,7 +23,7 @@ public partial class BloodboundSpirit : GundeAbility
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
     {
-        double points = Owner.ResourceAmount(Hero.SpiritPoints);
+        var points = Owner.ResourceAmount(Hero.SpiritPoints);
         if (points < Owner.SpiritAbilityCost)
         {
             reason = explain ? $"{Name} needs {Owner.SpiritAbilityCost:0} Spirit Points (have {points:0.#})" : null;
@@ -40,7 +40,7 @@ public partial class BloodboundSpirit : GundeAbility
         hero.Auras.Apply(Buff, ctx.CurrentTime);
         var rend = BeginRend(ctx);
         SimulationContext.HitNumbers? first = null;
-        for (int i = 0; i < Pulses; i++)
+        for (var i = 0; i < Pulses; i++)
         {
             ctx.Schedule(SimTime.FromSeconds(FirstPulseSeconds + i * AbilityPeriod), c =>
             {
@@ -55,7 +55,7 @@ public partial class BloodboundSpirit : GundeAbility
     {
         var targets = AreaTargets(ctx, target);
         if (targets.Count == 0) return;
-        double falloff = targets.Count > AoeTargetThreshold ? Math.Sqrt(AoeTargetThreshold / targets.Count) : 1.0;
+        var falloff = targets.Count > AoeTargetThreshold ? Math.Sqrt(AoeTargetThreshold / targets.Count) : 1.0;
         var now = ctx.CurrentTime;
         foreach (var enemy in targets)
         {

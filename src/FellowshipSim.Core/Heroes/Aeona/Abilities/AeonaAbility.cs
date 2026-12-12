@@ -35,7 +35,7 @@ public abstract class AeonaAbility : Ability
 
     public double ManaCostAt(SimTime now)
     {
-        double cost = ManaCost;
+        var cost = ManaCost;
         foreach (var multiplier in ManaCostMultipliers) cost *= multiplier(now);
         return cost;
     }
@@ -53,7 +53,7 @@ public abstract class AeonaAbility : Ability
                 reason = explain ? $"{Name} needs {manaCost:0.#} Mana (have {mana:0.#})" : null;
                 return false;
             }
-            double chrona = Aeona.ChronaHeld;
+            var chrona = Aeona.ChronaHeld;
             if (IsChronaSpender && chrona < ChronaCost && !Aeona.ChronaSpenderIsFree(ctx, spend: false))
             {
                 reason = explain ? $"{Name} needs {ChronaCost:0.#} Chrona (have {chrona:0.#})" : null;
@@ -66,13 +66,13 @@ public abstract class AeonaAbility : Ability
     protected void PayCosts(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
-        bool free = Aeona.CastsAreFree(now);
+        var free = Aeona.CastsAreFree(now);
         if (IsChronaSpender)
         {
             if (!free && !Aeona.ChronaSpenderIsFree(ctx, spend: true)) Aeona.SpendResource(Aeona.Chrona, ChronaCost, ctx);
             Aeona.RaiseChronaSpent(ctx, this);
         }
-        double manaCost = ManaCostAt(now);
+        var manaCost = ManaCostAt(now);
         if (!free && manaCost > 0) Aeona.SpendResource(Aeona.Mana, manaCost, ctx);
     }
 

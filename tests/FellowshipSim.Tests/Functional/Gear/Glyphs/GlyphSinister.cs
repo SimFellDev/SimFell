@@ -48,8 +48,8 @@ public class GlyphSinister
     [InlineData("Tariq", "Heavy Strike", 4, 0.20)]
     public void The_Sinister_Adds_Crit_Power_To_Core_Abilities(string hero, string core, int rank, double critPower)
     {
-        double plainCrit = FirstHit(hero, core, rank: 0, crit: true).Value;
-        double sinisterCrit = FirstHit(hero, core, rank, crit: true).Value;
+        var plainCrit = FirstHit(hero, core, rank: 0, crit: true).Value;
+        var sinisterCrit = FirstHit(hero, core, rank, crit: true).Value;
 
         AssertRatio(1 + critPower, sinisterCrit / plainCrit);
     }

@@ -18,7 +18,7 @@ public class ArdeosTalents
     {
         var f = StepFights.Ardeos(haste: haste, talents: agonizingBlaze ? [AgonizingBlaze.TalentId] : null);
 
-        for (int i = 0; i < 59; i++) f.Cast<SearingBlaze>();
+        for (var i = 0; i < 59; i++) f.Cast<SearingBlaze>();
 
         Assert.Equal((int)Math.Floor(f.Seconds() / 2 * (1 + haste)), f.Ticks(SearingBlazeDot.EffectId).Count);
     }
@@ -43,7 +43,7 @@ public class ArdeosTalents
         var f = StepFights.Ardeos(talents: [ApocalypticSurge.TalentId]);
 
         f.Cast<Apocalypse>();
-        double end = f.CompletedAt("Apocalypse") + 18.0;
+        var end = f.CompletedAt("Apocalypse") + 18.0;
 
         Assert.Equal(2, f.Stacks(ApocalypticSurge.Buff));
         f.WaitUntil(end - 0.1);
@@ -76,7 +76,7 @@ public class ArdeosTalents
 
         f.Cast<Apocalypse>();
         f.Set(Ardeos.Cinders, 0);
-        int refundRollsBefore = procs.ChancesOf(Hero.SpiritRefundProc).Count;
+        var refundRollsBefore = procs.ChancesOf(Hero.SpiritRefundProc).Count;
 
         f.Cast<Detonate>();
 
@@ -98,12 +98,12 @@ public class ArdeosTalents
 
         f.Cast<SearingBlaze>();
 
-        for (int i = 0; i < 3; i++)
+        for (var i = 0; i < 3; i++)
         {
             f.Set(Ardeos.Cinders, 100);
             f.Cast<Detonate>();
         }
-        double end = f.CompletedAt("Detonate") + 30.0;
+        var end = f.CompletedAt("Detonate") + 30.0;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.HasDebuff("Searing Blaze"));
@@ -138,7 +138,7 @@ public class ArdeosTalents
         f.Cast<SearingBlaze>();
 
         using var check = new Checks(f);
-        for (int cast = 1; cast <= 13; cast++)
+        for (var cast = 1; cast <= 13; cast++)
         {
             f.Set(Ardeos.Cinders, 100);
             f.Cast<Detonate>();
@@ -209,8 +209,8 @@ public class ArdeosTalents
         f.Cast<FireBall>();
         f.Cast<SearingBlaze>();
         f.WaitUntil(29.0);
-        int ticks = f.Ticks(SearingBlazeDot.EffectId).Count;
-        double end = f.CompletedAt("Fire Ball") + 30.0 - 0.05 * ticks;
+        var ticks = f.Ticks(SearingBlazeDot.EffectId).Count;
+        var end = f.CompletedAt("Fire Ball") + 30.0 - 0.05 * ticks;
 
         f.WaitUntil(end - 0.1);
         Assert.Equal(1, f.Charges<FireBall>());
@@ -224,19 +224,19 @@ public class ArdeosTalents
         var f = StepFights.Ardeos(enemies: 4, talents: [CrashAndBurn.TalentId]);
 
         f.Cast<Apocalypse>();
-        double applied = f.CompletedAt("Apocalypse");
+        var applied = f.CompletedAt("Apocalypse");
         f.Cast<FireBall>();
 
         using var check = new Checks(f);
-        double previousAfter = f.RechargeRemaining<FireBall>();
-        double previousTime = f.Seconds();
-        for (int tick = 1; tick <= 4; tick++)
+        var previousAfter = f.RechargeRemaining<FireBall>();
+        var previousTime = f.Seconds();
+        for (var tick = 1; tick <= 4; tick++)
         {
-            double tickTime = applied + 2.0 * tick;
+            var tickTime = applied + 2.0 * tick;
             f.WaitUntil(tickTime - 0.05);
-            double before = f.RechargeRemaining<FireBall>();
+            var before = f.RechargeRemaining<FireBall>();
             f.WaitUntil(tickTime + 0.05);
-            double after = f.RechargeRemaining<FireBall>();
+            var after = f.RechargeRemaining<FireBall>();
 
             check.Seconds(previousAfter - (f.Seconds() - 0.1 - previousTime), before, what: $"nothing but time passing before tick {tick}");
             check.Seconds(before - (4 * 0.05 + 0.1), after, what: $"step at tick {tick}: 4 x 0.05s, and the 0.1s that passed");
@@ -254,13 +254,13 @@ public class ArdeosTalents
 
         f.Cast<FireBall>();
         f.Wait(1.0);
-        double ballLanded = f.DirectHits<FireBall>().Single().Time.TotalSeconds;
-        double cappingTick = ballLanded + 4.0;
-        double castTime = effect == "Engulfing Flames" ? 1.5 : 0.0;
+        var ballLanded = f.DirectHits<FireBall>().Single().Time.TotalSeconds;
+        var cappingTick = ballLanded + 4.0;
+        var castTime = effect == "Engulfing Flames" ? 1.5 : 0.0;
         f.WaitUntil(cappingTick - 0.25 - castTime);
 
         f.Cast(effect);
-        double end = cappingTick + duration + 0.5 * 4;
+        var end = cappingTick + duration + 0.5 * 4;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.HasDebuff(effect));
@@ -280,7 +280,7 @@ public class ArdeosTalents
         f.Wait(16);
 
         var burnTicks = f.Ticks(FireBallDot.EffectId);
-        double end = f.CompletedAt("Searing Blaze") + 30.0 + 0.5 * burnTicks.Count;
+        var end = f.CompletedAt("Searing Blaze") + 30.0 + 0.5 * burnTicks.Count;
 
         Assert.Equal(7, burnTicks.Count);
         Assert.True(burnTicks[^1].Value < burnTicks[0].Value);
@@ -322,7 +322,7 @@ public class ArdeosTalents
 
         using var check = new Checks();
         check.Equal(3, talentHits.Count);
-        for (int i = 0; i < Math.Min(plainHits.Count, talentHits.Count); i++)
+        for (var i = 0; i < Math.Min(plainHits.Count, talentHits.Count); i++)
         {
             check.Ratio(1.0, talentHits[i].Value / plainHits[i].Value, what: $"hit {i + 1}");
             check.Equal(plainHits[i].CritChance, talentHits[i].CritChance, what: $"crit chance of hit {i + 1}");
@@ -340,7 +340,7 @@ public class ArdeosTalents
 
         f.Cast<InfernalWave>(target: enemies[0]);
         f.Wait(1.0);
-        double waveDamage = f.Damage<InfernalWave>().Single().Value;
+        var waveDamage = f.Damage<InfernalWave>().Single().Value;
         var flares = f.Damage("Flare Up");
 
         using var check = new Checks(f);
@@ -360,7 +360,7 @@ public class ArdeosTalents
 
         f.Cast<InfernalWave>();
         f.Wait(1.0);
-        double waveDamage = f.Damage<InfernalWave>().Single().Value;
+        var waveDamage = f.Damage<InfernalWave>().Single().Value;
         var flares = f.Damage("Flare Up");
 
         using var check = new Checks(f);
@@ -382,13 +382,13 @@ public class ArdeosTalents
         var f = StepFights.Ardeos(enemies: burning + 1, talents: [FlareUp.TalentId]).WithoutDamageSpread();
         var enemies = f.Enemies();
 
-        for (int i = 1; i <= burning; i++) f.Cast<SearingBlaze>(target: enemies[i]);
+        for (var i = 1; i <= burning; i++) f.Cast<SearingBlaze>(target: enemies[i]);
 
         f.Cast<InfernalWave>(target: enemies[0]);
         f.Wait(1.0);
-        double waveDamage = f.Damage<InfernalWave>().Single().Value;
+        var waveDamage = f.Damage<InfernalWave>().Single().Value;
         var flares = f.Damage("Flare Up");
-        double share = 0.5 * (burning > 3 ? Math.Sqrt(3.0 / burning) : 1.0);
+        var share = 0.5 * (burning > 3 ? Math.Sqrt(3.0 / burning) : 1.0);
 
         using var check = new Checks(f);
         check.Equal(burning, flares.Count);
@@ -405,7 +405,7 @@ public class ArdeosTalents
 
         f.Cast<InfernalWave>(target: enemies[0]);
         f.Wait(1.0);
-        double waveDamage = f.Damage<InfernalWave>().Single().Value;
+        var waveDamage = f.Damage<InfernalWave>().Single().Value;
         var flares = f.Damage("Flare Up");
 
         using var check = new Checks(f);
@@ -465,8 +465,8 @@ public class ArdeosTalents
 
         f.HitWith(f.Ability<FireFrogs>().Attack, f.Enemy);
         f.Wait(30);
-        double hit = f.Ticks(FireFrogAttack.DamageEffectId).Single().Value;
-        double burn = f.Ticks(FireFrogsDot.EffectId).Sum(tick => tick.Value);
+        var hit = f.Ticks(FireFrogAttack.DamageEffectId).Single().Value;
+        var burn = f.Ticks(FireFrogsDot.EffectId).Sum(tick => tick.Value);
 
         AssertRatio(burnShare, burn / hit);
     }
@@ -496,8 +496,8 @@ public class ArdeosTalents
 
         f.Cast<FireBall>();
         f.Wait(20);
-        double ballDamage = f.DirectHits<FireBall>().Single().Value;
-        double burnDamage = f.Ticks(FireBallDot.EffectId).Sum(tick => tick.Value);
+        var ballDamage = f.DirectHits<FireBall>().Single().Value;
+        var burnDamage = f.Ticks(FireBallDot.EffectId).Sum(tick => tick.Value);
 
         AssertRatio(burnShare, burnDamage / ballDamage);
     }
@@ -516,7 +516,7 @@ public class ArdeosTalents
             var f = StepFights.Ardeos(talents: intensifyingInferno ? [IntensifyingInferno.TalentId] : null).WithoutDamageSpread();
 
             if (searingBlaze) f.Cast<SearingBlaze>();
-            for (int i = 0; i < engulfingFlames; i++) f.Cast<EngulfingFlames>();
+            for (var i = 0; i < engulfingFlames; i++) f.Cast<EngulfingFlames>();
 
             f.Cast<InfernalWave>();
             f.Wait(1.0);
@@ -524,7 +524,7 @@ public class ArdeosTalents
             return f.Damage<InfernalWave>().Single().Value;
         }
 
-        int effects = engulfingFlames + (searingBlaze ? 1 : 0);
+        var effects = engulfingFlames + (searingBlaze ? 1 : 0);
         AssertRatio(1 + 0.15 * effects, WaveDamage(intensifyingInferno: true) / WaveDamage(intensifyingInferno: false));
     }
 
@@ -551,7 +551,7 @@ public class ArdeosTalents
 
         f.Cast<SearingBlaze>();
         f.Cast<FireBall>();
-        double end = f.CompletedAt("Fire Ball") + 30.0;
+        var end = f.CompletedAt("Fire Ball") + 30.0;
         f.Cast<FireBall>();
         f.Set(Ardeos.Cinders, 100);
         Assert.Equal(0, f.Charges<FireBall>());
@@ -595,7 +595,7 @@ public class ArdeosTalents
         f.Cast<SearingBlaze>();
         f.Set(Ardeos.Cinders, 100);
         f.Cast<Detonate>();
-        double end = f.CompletedAt("Detonate") + 12.0;
+        var end = f.CompletedAt("Detonate") + 12.0;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.Has(ReignOfFire.Buff));
@@ -629,19 +629,19 @@ public class ArdeosTalents
         var f = StepFights.Ardeos(enemies: 4, talents: [RollingFlames.TalentId]);
 
         f.Cast<Apocalypse>();
-        double applied = f.CompletedAt("Apocalypse");
+        var applied = f.CompletedAt("Apocalypse");
         f.Cast<EngulfingFlames>();
 
         using var check = new Checks(f);
-        double previousAfter = f.RechargeRemaining<EngulfingFlames>();
-        double previousTime = f.Seconds();
-        for (int tick = 1; tick <= 4; tick++)
+        var previousAfter = f.RechargeRemaining<EngulfingFlames>();
+        var previousTime = f.Seconds();
+        for (var tick = 1; tick <= 4; tick++)
         {
-            double tickTime = applied + 2.0 * tick;
+            var tickTime = applied + 2.0 * tick;
             f.WaitUntil(tickTime - 0.05);
-            double before = f.RechargeRemaining<EngulfingFlames>();
+            var before = f.RechargeRemaining<EngulfingFlames>();
             f.WaitUntil(tickTime + 0.05);
-            double after = f.RechargeRemaining<EngulfingFlames>();
+            var after = f.RechargeRemaining<EngulfingFlames>();
 
             check.Seconds(previousAfter - (f.Seconds() - 0.1 - previousTime), before, what: $"nothing but time passing before tick {tick}");
             check.Seconds(before - (4 * 0.25 + 0.1), after, what: $"step at tick {tick}: 4 x 0.25s, and the 0.1s that passed");
@@ -656,7 +656,7 @@ public class ArdeosTalents
         var f = StepFights.Ardeos(talents: [RollingFlames.TalentId]);
 
         f.Cast<EngulfingFlames>();
-        double end = f.CompletedAt("Engulfing Flames") + 20.0 - 1.0;
+        var end = f.CompletedAt("Engulfing Flames") + 20.0 - 1.0;
 
         f.Cast<InfernalWave>();
 

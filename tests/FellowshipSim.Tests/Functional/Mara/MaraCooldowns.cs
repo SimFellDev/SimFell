@@ -16,7 +16,7 @@ public class MaraCooldowns
         var f = StepFights.Mara(haste: haste);
 
         f.Cast(ability);
-        double end = f.CompletedAt(ability) + cooldown;
+        var end = f.CompletedAt(ability) + cooldown;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(ability));
@@ -48,7 +48,7 @@ public class MaraCooldowns
         Assert.Equal(3, f.Charges<WidowsBite>());
 
         f.Cast<WidowsBite>();
-        double end = f.CompletedAt("Widow's Bite") + 9 / (1 + haste);
+        var end = f.CompletedAt("Widow's Bite") + 9 / (1 + haste);
 
         Assert.Equal(1 + haste, f.AccelerationRate<WidowsBite>());
         f.WaitUntil(end - 0.1);
@@ -68,7 +68,7 @@ public class MaraCooldowns
         Assert.Equal(2, f.Charges<BroodingShadows>());
 
         f.Cast<StealthBackstab>();
-        double end = f.CompletedAt("Stealth Backstab") + 15 / (1 + haste);
+        var end = f.CompletedAt("Stealth Backstab") + 15 / (1 + haste);
 
         Assert.Equal(1 + haste, f.AccelerationRate<BroodingShadows>());
         f.WaitUntil(end - 0.1);
@@ -99,7 +99,7 @@ public class MaraCooldowns
         var f = StepFights.Mara(talents: [MacabreStratagemTalent.TalentId]);
 
         f.Cast<MacabreStratagem>();
-        double end = f.CompletedAt("Macabre Stratagem") + 180;
+        var end = f.CompletedAt("Macabre Stratagem") + 180;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<MacabreStratagem>());
@@ -113,7 +113,7 @@ public class MaraCooldowns
         var f = StepFights.Mara(talents: [SinnersPride.TalentId]);
 
         f.Cast<MaidenOfDeath>();
-        double end = f.CompletedAt("Maiden of Death") + 60 - 6 * 0.6;
+        var end = f.CompletedAt("Maiden of Death") + 60 - 6 * 0.6;
         f.Set(Mara.ComboPoints, 6);
         f.Cast<QueensFang>();
 
@@ -131,7 +131,7 @@ public class MaraCooldowns
         var f = StepFights.Mara(haste: haste);
 
         f.Cast<Attack>();
-        double end = f.CompletedAt("Attack") + 1.5 / (1 + haste);
+        var end = f.CompletedAt("Attack") + 1.5 / (1 + haste);
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<Attack>());

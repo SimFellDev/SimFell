@@ -88,17 +88,17 @@ public class GemRuby
 
         f.Cast("Frost Bolt");
         f.Wait(1);
-        double without = f.Damage("Frost Bolt")[0].Value;
+        var without = f.Damage("Frost Bolt")[0].Value;
 
         f.Boss(true);
         f.Cast("Frost Bolt");
         f.Wait(2);
-        double with = f.Damage("Frost Bolt")[1].Value;
+        var with = f.Damage("Frost Bolt")[1].Value;
 
         f.Boss(false);
         f.Cast("Frost Bolt");
         f.Wait(2);
-        double after = f.Damage("Frost Bolt")[2].Value;
+        var after = f.Damage("Frost Bolt")[2].Value;
 
         using var check = new Checks(f);
         check.Ratio(1.05, with / without);

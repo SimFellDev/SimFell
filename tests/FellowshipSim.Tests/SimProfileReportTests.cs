@@ -14,7 +14,7 @@ public class SimProfileReportTests
         var report = SimProfileReportFixture.Report;
         Assert.NotEmpty(report.Rows);
 
-        string json = JsonSerializer.Serialize(report, Web);
+        var json = JsonSerializer.Serialize(report, Web);
 
         var read = JsonSerializer.Deserialize<SimProfileReport>(json, Web)!;
         Assert.Equal(json, JsonSerializer.Serialize(read, Web));

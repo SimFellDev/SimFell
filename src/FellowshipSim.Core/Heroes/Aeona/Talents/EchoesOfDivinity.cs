@@ -23,8 +23,8 @@ public partial class EchoesOfDivinity : Talent
                 fight = ctx;
             }
             member.Actor.Auras.Apply(Buff, ctx.CurrentTime);
-            int chain = chains[member] = chains.GetValueOrDefault(member) + 1;
-            int left = (int)Math.Round(Constants.StaggerRemovalOverTimeDuration / (double)Constants.StaggerRemovalOverTimeTickInterval);
+            var chain = chains[member] = chains.GetValueOrDefault(member) + 1;
+            var left = (int)Math.Round(Constants.StaggerRemovalOverTimeDuration / (double)Constants.StaggerRemovalOverTimeTickInterval);
             void Tick(SimulationContext c)
             {
                 if (chains.GetValueOrDefault(member) != chain || left-- <= 0) return;

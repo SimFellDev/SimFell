@@ -33,7 +33,7 @@ public class HealerPartyTests
         var sustained = PartyMemberLine.Parse("Gwen,role=tank,sustain=0.5");
         Assert.Equal("party_member=Gwen\nrole=tank\nsustain=0.5\n", sustained.Format());
 
-        string text = "rime=\"d\"\nincoming_damage=false\nparty_member=Gwen\nhero=Xavian\ndamage_taken=0/0.5/1\n";
+        var text = "rime=\"d\"\nincoming_damage=false\nparty_member=Gwen\nhero=Xavian\ndamage_taken=0/0.5/1\n";
         Assert.Empty(SimProfile.Problems(text));
         var profile = SimProfile.Parse(text);
         Assert.Equal(new DamageTakenShares(0, 0.5, 1), profile.Settings.Party!.Single().DamageTaken);
@@ -175,7 +175,7 @@ public class HealerPartyTests
                 {
                     foreach (var member in c.Party) c.Kill(member);
                 });
-                foreach (double at in new[] { 27.999, 28.001 })
+                foreach (var at in new[] { 27.999, 28.001 })
                 {
                     ctx.ScheduleAt(SimTime.FromSeconds(at), c => seen.Add((at, c.Party.All(m => !m.Health.IsDead),
                         c.Party.All(m => m.Health.Current == m.Health.Max), c.Player.ResourceAmount(Hero.SpiritPoints))));

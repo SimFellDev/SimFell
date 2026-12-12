@@ -35,12 +35,12 @@ public partial class EntropicBurst : Talent
 
     private static void Erupt(SimulationContext ctx, AeonaDot burst, EnemyTarget target, bool leaving)
     {
-        IReadOnlyList<EnemyTarget> near = leaving ? ctx.ActiveEnemiesExcept(target)
+        var near = leaving ? ctx.ActiveEnemiesExcept(target)
             : ctx.ActiveEnemies.Count > 0 ? ctx.ActiveEnemies : [target];
         var struck = ctx.Outcomes.SelectApplicationTargets(burst.DamageLogId, near, ctx);
         double threshold = Constants.DotAoeAoeTargetCountDamageThreshold;
-        double falloff = struck.Count > threshold ? Math.Sqrt(threshold / struck.Count) : 1.0;
-        for (int i = 0; i < struck.Count; i++)
+        var falloff = struck.Count > threshold ? Math.Sqrt(threshold / struck.Count) : 1.0;
+        for (var i = 0; i < struck.Count; i++)
         {
             if (!struck[i].IsSleeping && !(leaving && struck[i] == target)) burst.Apply(ctx, struck[i], multiplier: falloff);
         }

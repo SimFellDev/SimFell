@@ -27,7 +27,7 @@ public abstract class DungeonAffix
     private static string KeyOf(string name)
     {
         var key = new StringBuilder();
-        foreach (char c in name)
+        foreach (var c in name)
         {
             if (char.IsLetterOrDigit(c)) key.Append(char.ToLowerInvariant(c));
             else if (c != '\'' && key.Length > 0 && key[^1] != '_') key.Append('_');

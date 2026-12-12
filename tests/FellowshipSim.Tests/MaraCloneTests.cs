@@ -66,7 +66,7 @@ public class MaraCloneTests
         hero.ResetForIteration();
         hero.BeginFight(ctx);
         var enemy = ctx.AddEnemy(100, 1, "Dummy", 1e12);
-        for (int i = 1; i < enemies; i++) ctx.AddEnemy(100, 1 + i, "Dummy", 1e12);
+        for (var i = 1; i < enemies; i++) ctx.AddEnemy(100, 1 + i, "Dummy", 1e12);
         hero.CurrentTarget = enemy;
         var outcomes = new BaseDamages(ctx.Outcomes);
         ctx.Outcomes = outcomes;
@@ -78,7 +78,7 @@ public class MaraCloneTests
         hero.GainComboPoints(6, ctx);
         Assert.True(ctx.BeginCast(hero, hero.GetAbility<T>()!, enemy).Succeeded);
         afterCast(hero);
-        for (int i = 0; i < enemiesAfterCast; i++) ctx.AddEnemy(100, 1 + enemies + i, "Dummy", 1e12);
+        for (var i = 0; i < enemiesAfterCast; i++) ctx.AddEnemy(100, 1 + enemies + i, "Dummy", 1e12);
         ctx.RunUntil(SimTime.FromSeconds(CastTime + 2.0));
 
         return (outcomes.Hits.First(h => h.Name == name).Damage,

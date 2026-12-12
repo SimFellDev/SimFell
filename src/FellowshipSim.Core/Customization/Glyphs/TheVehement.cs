@@ -13,17 +13,17 @@ public partial class TheVehement : Glyph
 
     public override void Bind(Hero hero)
     {
-        int threshold = (int)ForRank(Constants.CounterThresholdByRank);
+        var threshold = (int)ForRank(Constants.CounterThresholdByRank);
         const double critCap = Constants.CritChanceThreshold;
         var counter = hero.Register(AuraDef.Effect(GlyphName, CounterEffectId, maxStacks: threshold - 1));
-        int damageId = LogIds.Effect(DamageEffectId);
+        var damageId = LogIds.Effect(DamageEffectId);
         const string damageName = DamageName;
         var basicIds = hero.Abilities.Where(a => a.Category == AbilityCategory.Basic).Select(a => a.DamageLogId).ToHashSet();
         var marks = new Dictionary<int, Queue<(SimulationContext? Fight, SimTime Time)>>();
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability.Category != AbilityCategory.Basic) return;
-            int id = cast.Ability.DamageLogId;
+            var id = cast.Ability.DamageLogId;
             if (!marks.TryGetValue(id, out var queue)) marks[id] = queue = new();
             queue.Enqueue((cast.SimContext, cast.Time));
         };
@@ -31,7 +31,7 @@ public partial class TheVehement : Glyph
         {
             if (dmg.SimContext == null || dmg.Target == null || !basicIds.Contains(dmg.AbilityId)) return;
             if (!marks.TryGetValue(dmg.AbilityId, out var queue) || !TakeMark(queue, dmg.SimContext, dmg.Timestamp)) return;
-            int hits = hero.Auras.GetStacks(counter, dmg.Timestamp) + 1;
+            var hits = hero.Auras.GetStacks(counter, dmg.Timestamp) + 1;
             if (hits < threshold)
             {
                 hero.Auras.Apply(counter, dmg.Timestamp, setStacks: hits);
@@ -41,8 +41,8 @@ public partial class TheVehement : Glyph
             var ctx = dmg.SimContext;
             var enemies = ctx.Outcomes.SelectTargets(damageId, ctx.ActiveEnemies, ctx);
             if (enemies.Count == 0) return;
-            double falloff = enemies.Count > Constants.TargetCountScaling ? Math.Sqrt((double)Constants.TargetCountScaling / enemies.Count) : 1.0;
-            double damage = dmg.Amount * (1.0 + Math.Min(hero.CritChance(dmg.Timestamp), critCap)) * falloff;
+            var falloff = enemies.Count > Constants.TargetCountScaling ? Math.Sqrt((double)Constants.TargetCountScaling / enemies.Count) : 1.0;
+            var damage = dmg.Amount * (1.0 + Math.Min(hero.CritChance(dmg.Timestamp), critCap)) * falloff;
             foreach (var enemy in enemies)
             {
                 ctx.ApplyDamage(hero, enemy, damage, damageId, damageName, canCrit: false, 0.0, 1.0);

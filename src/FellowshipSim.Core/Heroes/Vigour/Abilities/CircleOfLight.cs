@@ -37,7 +37,7 @@ public partial class CircleOfLight : VigourAbility
     {
         if (!Vigour.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime)) TriggerCooldown(ctx);
         PayMana(ctx);
-        double multiplier = 1.0;
+        var multiplier = 1.0;
         if (Empowered(ctx.CurrentTime))
         {
             Vigour.Auras.ConsumeStack(Empowerment!, ctx.CurrentTime);
@@ -50,7 +50,7 @@ public partial class CircleOfLight : VigourAbility
     public IReadOnlyList<PartyMember> Pulse(SimulationContext ctx, double coefficient, double members)
     {
         var healed = AreaMembers(ctx, members);
-        for (int i = 0; i < healed.Count; i++)
+        for (var i = 0; i < healed.Count; i++)
         {
             var done = Heal(ctx, healed[i], coefficient);
             Healed?.Invoke(ctx, done, healed[i]);

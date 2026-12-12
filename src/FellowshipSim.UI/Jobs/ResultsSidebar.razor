@@ -196,7 +196,7 @@
     {
         if (_renaming != result.Sim.Id) return;
         _renaming = null;
-        string title = _newTitle.Trim();
+        var title = _newTitle.Trim();
         if (title.Length == 0 || title == result.Title) return;
         await Change(() => Results.UpdateAsync(Jobs.Visitor, result.Sim with { Title = title }));
     }

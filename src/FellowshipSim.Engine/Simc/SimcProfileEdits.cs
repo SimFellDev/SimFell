@@ -31,26 +31,26 @@ public static partial class SimcProfileEdits
     public static CompletionList? Open(SimcFile file, string text, int at, bool always, CompletionList? actions, IReadOnlyCollection<string>? keys = null)
     {
         at = Math.Min(at, text.Length);
-        int lineStart = at == 0 ? 0 : text.LastIndexOf('\n', at - 1) + 1;
-        string before = text[lineStart..at];
-        string trimmed = before.TrimStart();
+        var lineStart = at == 0 ? 0 : text.LastIndexOf('\n', at - 1) + 1;
+        var before = text[lineStart..at];
+        var trimmed = before.TrimStart();
         if (trimmed.StartsWith('#') || (SimcProfile.IsActionLine(trimmed) && trimmed.Contains('='))) return actions;
 
-        int line = text.AsSpan(0, lineStart).Count('\n');
-        int eq = trimmed.IndexOf('=');
+        var line = text.AsSpan(0, lineStart).Count('\n');
+        var eq = trimmed.IndexOf('=');
         var block = BlockKeys(text, lineStart);
         if (eq < 0) return keys != null ? LineKeyList(file, text, at, trimmed, always, keys, block) : KeyList(file, text, at, trimmed, always, actions, block);
         if (!file.ProfileLines.Contains(line)) return actions;
 
-        string key = trimmed[..eq].TrimEnd().TrimEnd('+');
-        string value = trimmed[(eq + 1)..];
-        int valueStart = at - value.Length;
+        var key = trimmed[..eq].TrimEnd().TrimEnd('+');
+        var value = trimmed[(eq + 1)..];
+        var valueStart = at - value.Length;
         if (key.StartsWith(DungeonProfile.PullPrefix, StringComparison.Ordinal)) return PullList(file, text, at, valueStart, key, value, always);
         if (key == SimProfile.Party) return PartyList(text, at, value, always);
         if (block != null && key is PartyMemberLine.RoleKey or PartyMemberLine.HeroKey) return MemberValueList(text, at, key, value.Trim(), always);
         if (key == SimProfile.IncomingHit) return IncomingHitList(text, at, value, always);
 
-        var items = ValueItems(file, key, value, out string partial);
+        var items = ValueItems(file, key, value, out var partial);
         return items == null ? null : List(items, partial, text, at, always);
     }
 
@@ -65,10 +65,10 @@ public static partial class SimcProfileEdits
     private static HashSet<string>? BlockKeys(string text, int lineStart)
     {
         var keys = new HashSet<string>();
-        string[] above = text[..lineStart].Split('\n');
-        for (int i = above.Length - 1; i >= 0; i--)
+        var above = text[..lineStart].Split('\n');
+        for (var i = above.Length - 1; i >= 0; i--)
         {
-            string key = SimProfile.KeyOf(above[i].Trim());
+            var key = SimProfile.KeyOf(above[i].Trim());
             if (key == SimProfile.Party) return keys;
             keys.Add(key);
         }
@@ -91,7 +91,7 @@ public static partial class SimcProfileEdits
         if (part.Contains('.')) return actions;
 
         var used = file.Profile.Split('\n').Select(l => SimProfile.KeyOf(l.Trim())).ToHashSet();
-        bool endsAtEquals = text.AsSpan(at).TrimStart(" \t").StartsWith("=") || text.AsSpan(at).TrimStart(" \t").StartsWith("+=");
+        var endsAtEquals = text.AsSpan(at).TrimStart(" \t").StartsWith("=") || text.AsSpan(at).TrimStart(" \t").StartsWith("+=");
         Completion Key(string key, AplTokenKind kind) => Item(key, kind, endsAtEquals ? null : $"{key}=");
 
         var items = new List<Completion>();
@@ -114,7 +114,7 @@ public static partial class SimcProfileEdits
         HashSet<string>? block)
     {
         var used = file.Profile.Split('\n').Select(l => SimProfile.KeyOf(l.Trim())).ToHashSet();
-        bool endsAtEquals = text.AsSpan(at).TrimStart(" \t").StartsWith("=");
+        var endsAtEquals = text.AsSpan(at).TrimStart(" \t").StartsWith("=");
         Completion Key(string key, AplTokenKind kind) => Item(key, kind, endsAtEquals ? null : $"{key}=");
         if (keys.Contains(SimProfile.Party))
         {
@@ -131,15 +131,15 @@ public static partial class SimcProfileEdits
         if (key == SimProfile.Dungeon) return Words([.. DefaultDungeons.Names, .. GameDungeon.All.Where(d => d.Name.Length > 0 && d.Placements.Count > 0).Select(d => d.Name)]);
         if (key == DungeonProfile.AffixesKey)
         {
-            string entry = partial;
+            var entry = partial;
             var listed = value.Split(',').Select(a => a.Trim()).ToHashSet();
             return Words([.. DungeonAffix.All.Select(a => a.Key).Where(k => k == entry || !listed.Contains(k))]);
         }
 
         if (NamesOf(key, file.ProfileHero) is { } named)
         {
-            int slash = value.LastIndexOf('/');
-            string entry = value[(slash + 1)..];
+            var slash = value.LastIndexOf('/');
+            var entry = value[(slash + 1)..];
             if (entry.Contains(':')) return null;
             var listed = value.Split('/').Select(e => e.Split(':')[0].Trim()).ToHashSet();
             return named.Where(n => n.Text == entry || !listed.Contains(n.Text)).ToList();
@@ -195,7 +195,7 @@ public static partial class SimcProfileEdits
         var slot = GearSlots.All.First(s => GearSlots.Key(s) == key);
         return GearItem.Of(hero).Where(i => i.Kind == GearSlots.Kind(slot)).Select(i =>
         {
-            string name = slot == GearSlot.Weapon ? WeaponName(i) : AplNames.Slug(i.Name);
+            var name = slot == GearSlot.Weapon ? WeaponName(i) : AplNames.Slug(i.Name);
             return Item(name, AplTokenKind.Named, $"{name},{Id}={i.Id},{Tempers}=0", $"{i.Name}, item level {i.ItemLevel}");
         }).ToList();
     }
@@ -205,17 +205,17 @@ public static partial class SimcProfileEdits
 
     private static CompletionList? PullList(SimcFile file, string text, int at, int valueStart, string key, string value, bool always)
     {
-        int start = value.StartsWith('/') ? 1 : 0;
-        bool quoted = false;
-        for (int i = 0; i < value.Length; i++)
+        var start = value.StartsWith('/') ? 1 : 0;
+        var quoted = false;
+        for (var i = 0; i < value.Length; i++)
         {
             if (value[i] == '"') quoted = !quoted;
             else if (value[i] == ',' && !quoted) start = i + 1;
         }
-        string option = value[start..];
-        string[] options = value.TrimStart('/').Split(',');
-        bool boss = options[0].TrimStart().StartsWith(DungeonProfile.BossPrefix, StringComparison.Ordinal);
-        int eq = option.IndexOf('=');
+        var option = value[start..];
+        var options = value.TrimStart('/').Split(',');
+        var boss = options[0].TrimStart().StartsWith(DungeonProfile.BossPrefix, StringComparison.Ordinal);
+        var eq = option.IndexOf('=');
 
         if (eq < 0)
         {
@@ -226,11 +226,11 @@ public static partial class SimcProfileEdits
             return List(keys, option.Trim(), text, at, always);
         }
 
-        string name = option[..eq].Trim();
-        string partial = option[(eq + 1)..];
+        var name = option[..eq].Trim();
+        var partial = option[(eq + 1)..];
         if (name is DungeonProfile.ChainWithKey or DungeonProfile.PullWithKey)
         {
-            string self = key[DungeonProfile.PullPrefix.Length..];
+            var self = key[DungeonProfile.PullPrefix.Length..];
             return List(PullNames(file).Where(p => p != self).Select(p => Item(p, AplTokenKind.List)).ToList(), partial, text, at, always);
         }
         return name == CreatureKey ? Creatures(partial, at, valueStart + start + eq + 1, always) : null;
@@ -241,19 +241,19 @@ public static partial class SimcProfileEdits
 
     private static CompletionList? IncomingHitList(string text, int at, string value, bool always)
     {
-        int start = value.LastIndexOf(',') + 1;
-        string option = value[start..];
+        var start = value.LastIndexOf(',') + 1;
+        var option = value[start..];
         if (start == 0) return List([Item(IncomingHitLine.None, AplTokenKind.Named)], option.Trim(), text, at, always);
 
-        int eq = option.IndexOf('=');
+        var eq = option.IndexOf('=');
         if (eq < 0)
         {
             var used = value.Split(',').Skip(1).Select(o => o.Split('=')[0].Trim()).ToHashSet();
             return List(IncomingHitLine.Keys.Where(k => k == option.Trim() || !used.Contains(k)).Select(Option).ToList(), option.Trim(), text, at, always);
         }
 
-        string partial = option[(eq + 1)..].Trim();
-        IReadOnlyList<string>? words = option[..eq].Trim() switch
+        var partial = option[(eq + 1)..].Trim();
+        var words = option[..eq].Trim() switch
         {
             IncomingHitLine.TargetKey => IncomingHitLine.TargetNames,
             IncomingHitLine.SchoolKey => IncomingHitLine.SchoolNames,
@@ -266,7 +266,7 @@ public static partial class SimcProfileEdits
 
     private static CompletionList? Creatures(string partial, int at, int from, bool always)
     {
-        string name = partial.TrimStart('"');
+        var name = partial.TrimStart('"');
         if (name.Length == 0 && !always) return null;
         var found = GameCreatures.All.Select(c => c.Name).Where(n => n.Length > 0).Distinct()
             .Where(n => n.Contains(name, StringComparison.OrdinalIgnoreCase))
@@ -283,7 +283,7 @@ public static partial class SimcProfileEdits
 
     private static Completion Item(string text, AplTokenKind kind, string? insert = null, string? detail = null)
     {
-        string shown = detail is { } d && d != text ? d : "";
+        var shown = detail is { } d && d != text ? d : "";
         return new Completion(text, new CompletionNode(kind) { Leaf = true, Detail = shown }, insert);
     }
 }

@@ -28,7 +28,7 @@ public class ReplayFindingsDocumentTests
     private static ReplayResult Calibrated(double log)
     {
         var r = new ReplayResult();
-        for (int i = 0; i < 40; i++) Hit(r, 100, log + i % 2, i);
+        for (var i = 0; i < 40; i++) Hit(r, 100, log + i % 2, i);
         return r;
     }
 
@@ -62,7 +62,7 @@ public class ReplayFindingsDocumentTests
     public void A_Fights_Document_Has_The_Evidence_And_One_State_For_Each_Kind_Of_Issue()
     {
         var r = Calibrated(110);
-        for (int i = 0; i < 6; i++) r.Issues.Add(Damage(i, 80 - i));
+        for (var i = 0; i < 6; i++) r.Issues.Add(Damage(i, 80 - i));
 
         using var document = JsonDocument.Parse(ReplayFindingsDocument.ForFight(Fight(r)));
 

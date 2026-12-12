@@ -12,7 +12,7 @@ public class SimProfileReportRowTests
 
     private async Task<(string Text, SimProfile Sim, SimResult Result)> SimOf(SimProfileReportRow fixtureRow, string lines = Lines)
     {
-        string text = fixtureRow.Profile + "\n" + lines;
+        var text = fixtureRow.Profile + "\n" + lines;
         var sim = SimProfile.Parse(text);
         return (text, sim, await _engine.SimulateAsync(sim.Profile, sim.Settings, null));
     }

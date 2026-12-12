@@ -18,7 +18,7 @@ public partial class VexirasVenom : Legendary
         foreach (var finisher in new Ability?[] { mara.GetAbility<QueensFang>(), mara.GetAbility<ArachnidAssault>() })
         {
             if (finisher == null) continue;
-            string own = finisher.Name;
+            var own = finisher.Name;
             finisher.Hit += (in hit) =>
             {
                 if (hit.IsCrit && hit.Amount > 0 && hit.AbilityName == own && hit.AbilityGroup != null && hit.Target is { } target && hit.SimContext is { } ctx)

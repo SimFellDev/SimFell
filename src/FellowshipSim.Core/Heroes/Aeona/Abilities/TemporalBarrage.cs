@@ -45,10 +45,10 @@ public partial class TemporalBarrage : AeonaAbility
         {
             _boltTarget = target;
             DealReported(ctx, target, fraction * PrimaryMultiplier(now));
-            int cleave = CleaveTargets(now);
+            var cleave = CleaveTargets(now);
             if (cleave > 0)
             {
-                int struck = 0;
+                var struck = 0;
                 foreach (var enemy in ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemiesExcept(target), ctx))
                 {
                     if (enemy == target) continue;

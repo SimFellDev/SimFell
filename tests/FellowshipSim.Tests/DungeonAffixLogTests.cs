@@ -18,16 +18,16 @@ public class DungeonAffixLogTests(ITestOutputHelper output)
         if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
         var ids = new SortedSet<int>();
         var dungeons = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (string path in files)
+        foreach (var path in files)
         {
             using var document = WholeFight.ToDungeonFight(File.ReadAllBytes(path));
             var logged = AffixesOf(document.RootElement).ToList();
-            foreach (int id in logged)
+            foreach (var id in logged)
             {
                 ids.Add(id);
                 Assert.True(DungeonAffix.ById(id) != null, $"{Path.GetFileName(path)}: affix {id} has no class.");
             }
-            string zone = document.RootElement.GetProperty("fight").GetProperty("gameZone").GetProperty("name").GetString()!;
+            var zone = document.RootElement.GetProperty("fight").GetProperty("gameZone").GetProperty("name").GetString()!;
             dungeons.Add(zone);
             if (WholeFightFiles.DifficultyOf(document) == null) continue;
             var dungeon = DungeonReader.FromFight(document.RootElement);

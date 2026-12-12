@@ -18,7 +18,7 @@ public class GundeCooldowns
         var f = StepFights.Gunde(haste: haste);
 
         f.Cast(ability);
-        double end = f.CompletedAt(ability) + cooldown / (1 + haste);
+        var end = f.CompletedAt(ability) + cooldown / (1 + haste);
 
         Assert.Equal(1.0, f.AccelerationRate(ability));
         f.WaitUntil(end - 0.1);
@@ -48,7 +48,7 @@ public class GundeCooldowns
         f.Apply(OwedInBlood.Buff, stacks: 1);
 
         f.Cast(ability);
-        double end = f.CompletedAt(ability) + cooldown;
+        var end = f.CompletedAt(ability) + cooldown;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(ability));
@@ -63,7 +63,7 @@ public class GundeCooldowns
         Assert.Equal(2, f.Charges<Warbound>());
 
         f.Cast<Warbound>();
-        double end = f.CompletedAt("Warbound") + 8.0;
+        var end = f.CompletedAt("Warbound") + 8.0;
         f.Cast<Warbound>();
 
         using var check = new Checks(f);
@@ -82,7 +82,7 @@ public class GundeCooldowns
         var f = StepFights.Gunde(haste: haste);
 
         f.Cast<Attack>();
-        double end = f.CompletedAt("Attack") + 1.0 / (1 + haste);
+        var end = f.CompletedAt("Attack") + 1.0 / (1 + haste);
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady<Attack>());

@@ -24,8 +24,8 @@ public partial class ShatterEarth : MeikoAbility
         ctx.Schedule(SimTime.FromSeconds(LeapSeconds), c =>
         {
             var struck = c.Outcomes.SelectTargets(DamageLogId, c.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : c.ActiveEnemies, c);
-            double falloff = struck.Count > AoeTargetThreshold ? Math.Sqrt(AoeTargetThreshold / struck.Count) : 1.0;
-            for (int i = 0; i < struck.Count; i++) DealDamage(c, struck[i], falloff);
+            var falloff = struck.Count > AoeTargetThreshold ? Math.Sqrt(AoeTargetThreshold / struck.Count) : 1.0;
+            for (var i = 0; i < struck.Count; i++) DealDamage(c, struck[i], falloff);
             Quake.Begin(c, struck);
         }, AbilityName);
     }

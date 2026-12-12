@@ -22,7 +22,7 @@ public partial class HeartBloom : SylvieAbility
         SetCooldown(AbilityCooldown);
         owner.FlutterflyHealed += (_, _, done) =>
         {
-            for (int i = 0; i < _blooms.Count; i++) _blooms[i].Stored += done.Raw * StoreScalar;
+            for (var i = 0; i < _blooms.Count; i++) _blooms[i].Stored += done.Raw * StoreScalar;
         };
     }
 
@@ -36,7 +36,7 @@ public partial class HeartBloom : SylvieAbility
     {
         get
         {
-            double sum = 0;
+            var sum = 0.0;
             foreach (var b in _blooms) sum += b.Stored;
             return sum;
         }
@@ -48,10 +48,10 @@ public partial class HeartBloom : SylvieAbility
         TriggerCooldown(ctx);
         var bloom = new Bloom();
         _blooms.Add(bloom);
-        for (int n = 1; n <= Pulses; n++)
+        for (var n = 1; n <= Pulses; n++)
         {
-            int pulse = n - 1;
-            bool last = n == Pulses;
+            var pulse = n - 1;
+            var last = n == Pulses;
             ctx.Schedule(SimTime.FromSeconds(n * AbilityPeriod), c =>
             {
                 Pulse(c, bloom, pulse);
@@ -62,10 +62,10 @@ public partial class HeartBloom : SylvieAbility
 
     private void Pulse(SimulationContext ctx, Bloom bloom, int pulse)
     {
-        double amount = bloom.Stored * PulseFactor(pulse);
+        var amount = bloom.Stored * PulseFactor(pulse);
         if (amount <= 0) return;
         var members = AreaMembers(ctx, MembersPerPulse);
-        for (int i = 0; i < members.Count; i++)
+        for (var i = 0; i < members.Count; i++)
         {
             var done = HealAmount(ctx, members[i], amount);
             PulseHealed?.Invoke(ctx, members[i], done);

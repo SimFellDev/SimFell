@@ -23,7 +23,7 @@ public partial class DecreeOfTheSun : XavianAbility
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
     {
-        double points = Owner.ResourceAmount(Hero.SpiritPoints);
+        var points = Owner.ResourceAmount(Hero.SpiritPoints);
         if (points < Owner.SpiritAbilityCost)
         {
             reason = explain ? $"{Name} needs {Owner.SpiritAbilityCost:0} Spirit Points (have {points:0.#})" : null;
@@ -38,8 +38,8 @@ public partial class DecreeOfTheSun : XavianAbility
         hero.Resources.Consume(Hero.SpiritPoints, Math.Min(hero.SpiritAbilityCost, hero.ResourceAmount(Hero.SpiritPoints)));
         hero.ActivateSpiritOfHeroism(ctx);
         var immunity = hero.Auras.Apply(Immunity, ctx.CurrentTime);
-        int pulses = (int)Math.Round((Constants.SelfBuffImmunityDuration + Constants.SelfBuffDamageReductionDuration) / HealPeriodSeconds);
-        for (int pulse = 1; pulse <= pulses; pulse++)
+        var pulses = (int)Math.Round((Constants.SelfBuffImmunityDuration + Constants.SelfBuffDamageReductionDuration) / HealPeriodSeconds);
+        for (var pulse = 1; pulse <= pulses; pulse++)
         {
             ctx.Schedule(SimTime.FromSeconds(pulse * HealPeriodSeconds), c =>
             {

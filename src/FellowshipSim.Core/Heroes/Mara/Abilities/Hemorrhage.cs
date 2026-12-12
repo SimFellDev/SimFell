@@ -35,23 +35,23 @@ public class Hemorrhage : MaraDot
 
     private double ApplicationPeriodScaler()
     {
-        double scaler = ListenerPeriodScaler();
-        foreach (double m in AbilityPeriodMultipliers) scaler *= m;
+        var scaler = ListenerPeriodScaler();
+        foreach (var m in AbilityPeriodMultipliers) scaler *= m;
         return scaler;
     }
 
     private double ListenerPeriodScaler()
     {
-        double scaler = 1.0;
-        foreach (double m in ApplicationPeriodMultipliers) scaler *= m;
+        var scaler = 1.0;
+        foreach (var m in ApplicationPeriodMultipliers) scaler *= m;
         return scaler;
     }
 
     private void Reapply(SimulationContext ctx, Instance source, IReadOnlyList<EnemyTarget> others)
     {
         var struck = source.Target;
-        double duration = Math.Max(0.0, (source.End - ctx.CurrentTime).TotalSeconds);
-        double scaler = ListenerPeriodScaler() * ApplicationPeriodScaler();
+        var duration = Math.Max(0.0, (source.End - ctx.CurrentTime).TotalSeconds);
+        var scaler = ListenerPeriodScaler() * ApplicationPeriodScaler();
         Remove(ctx, struck);
         foreach (var enemy in others.Where(e => e != struck).Append(struck))
         {

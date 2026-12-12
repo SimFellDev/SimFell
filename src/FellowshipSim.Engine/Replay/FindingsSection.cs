@@ -13,7 +13,7 @@ internal static class FindingsSection
     {
         var linkedSteps = new HashSet<int>();
         var states = new List<(ReplayIssue Issue, EngineState State)>();
-        int issues = findings.Sum(f => f.Issues.Count);
+        var issues = findings.Sum(f => f.Issues.Count);
         sb.Append($"<h2>Findings ({findings.Count:N0})</h2><div class=\"muted\">{issues:N0} issues, one finding for each damage ID, resource, aura, ability and proc, in the order of work of docs/REPLAY_ACCURACY.md. A row opens to its numbers and examples. Findings JSON has these findings for /replay-fix.</div>");
 
         if (r.UnmodeledAbilities.Count > 0 || r.UnmodeledCustomizations.Count > 0)
@@ -29,7 +29,7 @@ internal static class FindingsSection
 
         foreach (var group in findings.GroupBy(f => f.Group))
         {
-            bool collapsed = group.Key == FindingGroup.WithinTargets;
+            var collapsed = group.Key == FindingGroup.WithinTargets;
             if (collapsed) sb.Append($"<details class=\"panel\"><summary>{GroupTitle(group.Key)} ({group.Count():N0})</summary>");
             else sb.Append($"<h3>{GroupTitle(group.Key)} ({group.Count():N0})</h3><div class=\"muted\">{GroupNote(group.Key)}</div>");
             sb.Append($"<div class=\"{(collapsed ? "scroll" : "panel scroll")}\"><table class=\"findings\"><thead><tr><th>Subject</th><th class=num>ID</th><th class=num>Impact</th><th class=num>Issues</th><th>Numbers</th><th class=num>First</th></tr></thead><tbody>");
@@ -89,7 +89,7 @@ internal static class FindingsSection
         if (f.Facts.Count > 0)
         {
             sb.Append("<ul>");
-            foreach (string fact in f.Facts) sb.Append($"<li>{E(fact)}</li>");
+            foreach (var fact in f.Facts) sb.Append($"<li>{E(fact)}</li>");
             sb.Append("</ul>");
         }
         if (f.Splits.Count > 0)
@@ -109,7 +109,7 @@ internal static class FindingsSection
             foreach (var i in f.Examples)
             {
                 linkedSteps.Add(i.Step);
-                string unit = i.Expected?.Unit ?? "";
+                var unit = i.Expected?.Unit ?? "";
                 sb.Append($"<tr><td class=num>{i.Time:F3}</td><td class=num><a href=\"#step-{i.Step}\">{i.Step}</a></td><td class=\"wrap\">{E(i.Message)}</td>");
                 sb.Append($"<td class=num>{(i.Expected is { } e ? E(e.ToString()) : "—")}</td>");
                 sb.Append($"<td class=num>{(i.Observed is { } o ? E(ExpectedRange.Format(o, unit)) : "—")}</td>");
@@ -131,14 +131,14 @@ internal static class FindingsSection
     {
         const double Height = 24;
         var bins = new int[TimelineBins];
-        double seconds = Math.Max(1.0, Math.Max(duration, issues.Max(i => i.Time)));
+        var seconds = Math.Max(1.0, Math.Max(duration, issues.Max(i => i.Time)));
         foreach (var issue in issues) bins[Math.Clamp((int)(issue.Time / seconds * TimelineBins), 0, TimelineBins - 1)]++;
-        int peak = bins.Max();
+        var peak = bins.Max();
         sb.Append($"<svg class=\"timeline\" viewBox=\"0 0 {TimelineBins} {Height:F0}\" preserveAspectRatio=\"none\" role=\"img\"><rect class=\"track\" width=\"{TimelineBins}\" height=\"{Height:F0}\"/>");
-        for (int i = 0; i < TimelineBins; i++)
+        for (var i = 0; i < TimelineBins; i++)
         {
             if (bins[i] == 0) continue;
-            double height = Math.Max(2.0, Height * bins[i] / peak);
+            var height = Math.Max(2.0, Height * bins[i] / peak);
             sb.Append(FormattableString.Invariant($"<rect x=\"{i}\" y=\"{Height - height:F1}\" width=\"0.9\" height=\"{height:F1}\"/>"));
         }
         sb.Append($"</svg><div class=\"timeline-axis muted\"><span>0:00</span><span>{(int)seconds / 60}:{(int)seconds % 60:00}</span></div>");
@@ -159,7 +159,7 @@ internal static class FindingsSection
                 foreach (var a in auras)
                 {
                     var key = (a.Name, a.LogId, a.Modifiers);
-                    if (!auraIndex.TryGetValue(key, out int index))
+                    if (!auraIndex.TryGetValue(key, out var index))
                     {
                         auraIndex[key] = index = auraList.Count;
                         auraList.Add(key);

@@ -21,10 +21,10 @@ public class VigourPartyBuffTests
         var member = ctx.HeroMember;
         var hit = new IncomingHit(enemy, 1, "Hit", 1000, DamageSchool.Magic, TestFlags.NoRoll, false);
 
-        double without = ctx.DealDamageTo(member, hit).Amount;
+        var without = ctx.DealDamageTo(member, hit).Amount;
         member.Health.Set(member.Health.Max, ctx);
         tank.Auras.Apply(buff!.Aura with { Duration = SimTime.Infinite }, ctx.CurrentTime);
-        double with = ctx.DealDamageTo(member, hit).Amount;
+        var with = ctx.DealDamageTo(member, hit).Amount;
 
         Assert.Equal(factor, with / without, 6);
     }

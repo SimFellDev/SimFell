@@ -149,7 +149,7 @@ public class MaraAbilities
         f.Set(Mara.ComboPoints, points);
 
         f.Cast<HemorrhagingStrike>();
-        double end = f.CompletedAt("Hemorrhaging Strike") + seconds;
+        var end = f.CompletedAt("Hemorrhaging Strike") + seconds;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.HasDebuff("Hemorrhage"));
@@ -164,7 +164,7 @@ public class MaraAbilities
         f.Set(Mara.ComboPoints, 1);
 
         f.Cast<HemorrhagingStrike>();
-        double start = f.CompletedAt("Hemorrhaging Strike");
+        var start = f.CompletedAt("Hemorrhaging Strike");
         f.Wait(7);
         var ticks = f.Damage("Hemorrhage");
 
@@ -184,13 +184,13 @@ public class MaraAbilities
 
         f.Set(Mara.ComboPoints, firstPoints);
         f.Cast<HemorrhagingStrike>();
-        double firstEnd = f.CompletedAt("Hemorrhaging Strike") + 12 + 3 * firstPoints;
+        var firstEnd = f.CompletedAt("Hemorrhaging Strike") + 12 + 3 * firstPoints;
         f.Wait(wait);
         f.Set(Mara.ComboPoints, points);
         f.Cast<HemorrhagingStrike>();
-        double refresh = f.CompletedAt("Hemorrhaging Strike");
+        var refresh = f.CompletedAt("Hemorrhaging Strike");
         double duration = 12 + 3 * points;
-        double end = refresh + duration + Math.Min(firstEnd - refresh, 0.3 * duration);
+        var end = refresh + duration + Math.Min(firstEnd - refresh, 0.3 * duration);
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.HasDebuff("Hemorrhage"));
@@ -205,7 +205,7 @@ public class MaraAbilities
 
         f.FillResources();
         f.Cast<HemorrhagingStrike>();
-        double first = f.CompletedAt("Hemorrhaging Strike");
+        var first = f.CompletedAt("Hemorrhaging Strike");
         while (f.Seconds() < first + 12)
         {
             f.FillResources();
@@ -215,7 +215,7 @@ public class MaraAbilities
         var ticks = f.Damage("Hemorrhage").Where(tick => tick.Time.TotalSeconds < first + 12.5).ToList();
         using var check = new Checks(f);
         check.Equal(4, ticks.Count);
-        for (int i = 0; i < ticks.Count; i++) check.Seconds(first + 3 * (i + 1), ticks[i].Time.TotalSeconds, what: $"tick {i + 1}");
+        for (var i = 0; i < ticks.Count; i++) check.Seconds(first + 3 * (i + 1), ticks[i].Time.TotalSeconds, what: $"tick {i + 1}");
     }
 
     [Theory]
@@ -270,7 +270,7 @@ public class MaraAbilities
 
         f.Cast<BroodingShadows>();
         f.Cast<WidowsBite>();
-        double start = f.CompletedAt("Widow's Bite");
+        var start = f.CompletedAt("Widow's Bite");
         f.Wait(5);
         var ticks = f.Damage("Seething Poison");
 
@@ -310,7 +310,7 @@ public class MaraAbilities
 
         f.Cast<BroodingShadows>();
         f.Cast<WidowsBite>();
-        double first = f.CompletedAt("Widow's Bite");
+        var first = f.CompletedAt("Widow's Bite");
         while (f.Seconds() < first + 10)
         {
             f.ResetCooldown<BroodingShadows>();
@@ -318,7 +318,7 @@ public class MaraAbilities
             f.Cast<BroodingShadows>();
             f.Cast<WidowsBite>();
         }
-        double last = f.CompletedAt("Widow's Bite");
+        var last = f.CompletedAt("Widow's Bite");
         f.WaitUntil(last + 3);
 
         var ticks = f.Damage("Seething Poison");
@@ -335,7 +335,7 @@ public class MaraAbilities
 
         plainScenario.Cast<HemorrhagingStrike>();
         plainScenario.Wait(4);
-        double plainBleedDamage = plainScenario.Damage("Hemorrhage").First().Value;
+        var plainBleedDamage = plainScenario.Damage("Hemorrhage").First().Value;
 
         var poisonedScenario = StepFights.Mara().WithoutDamageSpread();
 
@@ -344,7 +344,7 @@ public class MaraAbilities
         poisonedScenario.Set(Mara.ComboPoints, 1);
         poisonedScenario.Cast<HemorrhagingStrike>();
         poisonedScenario.Wait(4);
-        double poisonedBleedDamage = poisonedScenario.Damage("Hemorrhage").First().Value;
+        var poisonedBleedDamage = poisonedScenario.Damage("Hemorrhage").First().Value;
 
         AssertRatio(1.2, poisonedBleedDamage / plainBleedDamage);
     }
@@ -374,11 +374,11 @@ public class MaraAbilities
         f.Set(Mara.Energy, 200);
 
         f.Cast<SkitteringBlades>();
-        double beforeDamage = f.Damage<SkitteringBlades>()[0].Value;
+        var beforeDamage = f.Damage<SkitteringBlades>()[0].Value;
         f.Cast<MaidenOfDeath>();
-        double end = f.CompletedAt("Maiden of Death") + 10;
+        var end = f.CompletedAt("Maiden of Death") + 10;
         f.Cast<SkitteringBlades>();
-        double duringDamage = f.Damage<SkitteringBlades>()[1].Value;
+        var duringDamage = f.Damage<SkitteringBlades>()[1].Value;
 
         using var check = new Checks(f);
         check.Ratio(1.2, duringDamage / beforeDamage);
@@ -387,7 +387,7 @@ public class MaraAbilities
         f.WaitUntil(end + 0.1);
         check.False(f.Has(MaidenOfDeath.Buff), "gone after 10 seconds");
         f.Cast<SkitteringBlades>();
-        double afterDamage = f.Damage<SkitteringBlades>()[2].Value;
+        var afterDamage = f.Damage<SkitteringBlades>()[2].Value;
         check.Ratio(1.0, afterDamage / beforeDamage);
     }
 
@@ -445,7 +445,7 @@ public class MaraAbilities
         var f = StepFights.Mara(talents: [MacabreStratagemTalent.TalentId]);
 
         f.Cast<MacabreStratagem>();
-        double end = f.CompletedAt("Macabre Stratagem") + 10;
+        var end = f.CompletedAt("Macabre Stratagem") + 10;
 
         using var check = new Checks(f);
         check.True(f.Has(MatriarchMacabre.Buff));
@@ -463,7 +463,7 @@ public class MaraAbilities
         f.Set(Hero.SpiritPoints, 100);
 
         f.Cast<MatriarchMacabre>();
-        double end = f.CompletedAt("Matriarch Macabre") + 30;
+        var end = f.CompletedAt("Matriarch Macabre") + 30;
         f.Cast<MacabreStratagem>();
 
         f.WaitUntil(end - 0.1);
@@ -481,12 +481,12 @@ public class MaraAbilities
         check.False(f.TryCast<MatriarchMacabre>().Succeeded);
 
         f.Cast<SkitteringBlades>();
-        double beforeDamage = f.Damage<SkitteringBlades>()[0].Value;
+        var beforeDamage = f.Damage<SkitteringBlades>()[0].Value;
         f.Set(Hero.SpiritPoints, 100);
         f.Cast<MatriarchMacabre>();
-        double end = f.CompletedAt("Matriarch Macabre") + 20;
+        var end = f.CompletedAt("Matriarch Macabre") + 20;
         f.Cast<SkitteringBlades>();
-        double duringDamage = f.Damage<SkitteringBlades>()[1].Value;
+        var duringDamage = f.Damage<SkitteringBlades>()[1].Value;
 
         check.Equal(0.3, f.Haste(), 0.001);
         check.Ratio(1.2, duringDamage / beforeDamage);
@@ -497,7 +497,7 @@ public class MaraAbilities
         check.False(f.Has(MatriarchMacabre.Buff), "gone after 20 seconds");
         check.Equal(0.0, f.Haste(), 0.001);
         f.Cast<SkitteringBlades>();
-        double afterDamage = f.Damage<SkitteringBlades>()[2].Value;
+        var afterDamage = f.Damage<SkitteringBlades>()[2].Value;
         check.Ratio(1.0, afterDamage / beforeDamage);
     }
 
@@ -537,7 +537,7 @@ public class MaraAbilities
             return f;
         }
 
-        double eightEnemyHit = Assault(8).Damage<ArachnidAssault>()[0].Value;
+        var eightEnemyHit = Assault(8).Damage<ArachnidAssault>()[0].Value;
         var tenEnemyScenario = Assault(10);
         var cloneHits = tenEnemyScenario.Damage("Arachnid Assault (shadowy clone)");
 

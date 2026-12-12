@@ -21,7 +21,7 @@ public class ArdeosSearingBlazeDuration
         f.WaitUntil(f.CompletedAt("Searing Blaze") + 30.0 - leftAtRecast);
 
         f.Cast<SearingBlaze>();
-        double end = f.CompletedAt("Searing Blaze") + Math.Min(39.0, 30.0 + leftAtRecast);
+        var end = f.CompletedAt("Searing Blaze") + Math.Min(39.0, 30.0 + leftAtRecast);
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.HasDebuff("Searing Blaze"));
@@ -40,10 +40,10 @@ public class ArdeosSearingBlazeDuration
         f.Cast<SearingBlaze>();
         f.WaitUntil(f.CompletedAt("Searing Blaze") + 30.0 - leftAtRecast);
         f.Cast<SearingBlaze>();
-        double maximum = Math.Min(39.0, 30.0 + leftAtRecast);
+        var maximum = Math.Min(39.0, 30.0 + leftAtRecast);
 
         f.Cast<Incinerate>();
-        double end = f.DirectHits<Incinerate>().Last().Time.TotalSeconds + maximum;
+        var end = f.DirectHits<Incinerate>().Last().Time.TotalSeconds + maximum;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.HasDebuff("Searing Blaze"));
@@ -61,14 +61,14 @@ public class ArdeosSearingBlazeDuration
         f.Cast<SearingBlaze>();
         f.WaitUntil(f.CompletedAt("Searing Blaze") + 30.0 - leftAtRecast);
         f.Cast<SearingBlaze>();
-        double maximum = Math.Min(39.0, 30.0 + leftAtRecast);
+        var maximum = Math.Min(39.0, 30.0 + leftAtRecast);
 
-        for (int i = 0; i < 3; i++)
+        for (var i = 0; i < 3; i++)
         {
             f.Set(Ardeos.Cinders, 100);
             f.Cast<Detonate>();
         }
-        double end = f.CompletedAt("Detonate") + maximum;
+        var end = f.CompletedAt("Detonate") + maximum;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.HasDebuff("Searing Blaze"));

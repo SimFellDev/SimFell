@@ -15,7 +15,7 @@ public class MaraLegendaries
     [InlineData(0.3)]
     public void From_The_Shadows_Makes_The_Bleeds_Tick_Period_87_Percent(double haste)
     {
-        double tick = 3 * 0.87 / (1 + haste);
+        var tick = 3 * 0.87 / (1 + haste);
         var f = StepFights.Mara(haste: haste, legendaries: [FromTheShadows.HeadItemId]);
         f.ForceProcs(key => key == FromTheShadows.ProcKey ? false : null);
         f.Set(Mara.ComboPoints, 1);
@@ -36,7 +36,7 @@ public class MaraLegendaries
         var procs = f.ForceProcs(key => key == FromTheShadows.ProcKey ? false : null);
 
         f.Cast<Backstab>();
-        int rollsBeforeTheBleed = procs.ChancesOf(FromTheShadows.ProcKey).Count;
+        var rollsBeforeTheBleed = procs.ChancesOf(FromTheShadows.ProcKey).Count;
         f.Set(Mara.ComboPoints, 1);
         f.Cast<HemorrhagingStrike>();
         var bleedStart = f.Damage<HemorrhagingStrike>().Single().Time;
@@ -61,10 +61,10 @@ public class MaraLegendaries
         plainScenario.Cast<HemorrhagingStrike>();
         plainScenario.Set(Mara.ComboPoints, 6);
         plainScenario.Cast<QueensFang>();
-        double ownQueensFangDamage = plainScenario.Damage<QueensFang>().Single().Value;
+        var ownQueensFangDamage = plainScenario.Damage<QueensFang>().Single().Value;
 
         var cloneScenario = StepFights.Mara(legendaries: [FromTheShadows.HeadItemId]).WithoutDamageSpread();
-        bool summoned = false;
+        var summoned = false;
         cloneScenario.ForceProcs(key => key == FromTheShadows.ProcKey ? !summoned && (summoned = true) : null);
         cloneScenario.Set(Mara.ComboPoints, 1);
 
@@ -83,7 +83,7 @@ public class MaraLegendaries
     [InlineData(0.2)]
     public void Bloodrush_And_From_The_Shadows_Multiply_The_Bleeds_Tick_Period(double haste)
     {
-        double tick = 3 * 0.87 / 1.2 / (1 + haste);
+        var tick = 3 * 0.87 / 1.2 / (1 + haste);
         var f = StepFights.Mara(haste: haste, talents: [Bloodrush.TalentId], legendaries: [FromTheShadows.HeadItemId]);
         f.ForceProcs(key => key == FromTheShadows.ProcKey ? false : null);
         f.Set(Mara.ComboPoints, 1);
@@ -102,7 +102,7 @@ public class MaraLegendaries
     [InlineData(0.2)]
     public void Gushing_Blood_Copies_Take_From_The_Shadows_Twice(double haste)
     {
-        double tick = 3 * 0.87 * 0.87 / 1.2 / (1 + haste);
+        var tick = 3 * 0.87 * 0.87 / 1.2 / (1 + haste);
         var f = StepFights.Mara(haste: haste, enemies: 2,
             talents: [GushingBlood.TalentId, Bloodrush.TalentId], legendaries: [FromTheShadows.HeadItemId]);
         f.ForceProcs(key => key == FromTheShadows.ProcKey ? false : null);
@@ -112,7 +112,7 @@ public class MaraLegendaries
         f.Cast<MaidenOfDeath>();
         f.Set(Mara.ComboPoints, 1);
         f.Cast<HemorrhagingStrike>(struck);
-        double strike = f.CompletedAt("Hemorrhaging Strike");
+        var strike = f.CompletedAt("Hemorrhaging Strike");
         f.Wait(5);
 
         using var check = new Checks(f);
@@ -147,7 +147,7 @@ public class MaraLegendaries
         double Period(EnemyTarget enemy) => (Ticks(enemy)[1].Time - Ticks(enemy)[0].Time).TotalSeconds;
 
         using var check = new Checks(f);
-        double fromTheShadows = gushingBlood ? 0.87 * 0.87 : 0.87;
+        var fromTheShadows = gushingBlood ? 0.87 * 0.87 : 0.87;
         check.Seconds(3 * fromTheShadows / (1 + haste), Period(struck), what: "the struck enemy's tick period");
         if (gushingBlood) check.Seconds(3 * fromTheShadows / (1 + haste), Period(other), what: "the copy's tick period");
         else check.Equal(0, Ticks(other).Count, what: "ticks on the other enemy");
@@ -158,7 +158,7 @@ public class MaraLegendaries
         int[] talents = gushingBlood ? [Hemotoxin.TalentId, GushingBlood.TalentId] : [Hemotoxin.TalentId];
         var f = StepFights.Mara(enemies: 2, talents: talents,
             legendaries: [fromTheShadows ? FromTheShadows.HeadItemId : VexirasVenom.LegsItemId]).WithoutDamageSpread();
-        int hemotoxinRolls = 0;
+        var hemotoxinRolls = 0;
         f.ForceProcs(key => key == FromTheShadows.ProcKey ? false : key == Hemotoxin.ProcKey ? hemotoxinRolls++ == 0 : null);
 
         if (maiden) f.Cast<MaidenOfDeath>();
@@ -217,7 +217,7 @@ public class MaraLegendaries
 
         f.Cast(ability, crit: true);
         f.Wait(3);
-        double critDamage = f.Damage(ability).Single().Value;
+        var critDamage = f.Damage(ability).Single().Value;
         var ticks = f.Ticks(VexirasVenom.EffectId);
 
         AssertRatio(0.28 / 3, ticks[0].Value / critDamage);
@@ -229,13 +229,13 @@ public class MaraLegendaries
     [InlineData(0.3)]
     public void Vexiras_Venom_Ticks_Every_Hasted_2_Seconds_For_6_Seconds_With_A_Partial(double haste)
     {
-        double tick = 2 / (1 + haste);
+        var tick = 2 / (1 + haste);
         var f = StepFights.Mara(haste: haste, legendaries: [VexirasVenom.LegsItemId]).WithoutDamageSpread();
         f.Set(Mara.ComboPoints, 3);
 
         f.Cast<QueensFang>(crit: true);
         f.Wait(8);
-        double critTime = f.Damage<QueensFang>().Single().Time.TotalSeconds;
+        var critTime = f.Damage<QueensFang>().Single().Time.TotalSeconds;
         var ticks = f.Ticks(VexirasVenom.EffectId);
 
         using var check = new Checks(f);
@@ -251,7 +251,7 @@ public class MaraLegendaries
         f.Set(Mara.ComboPoints, 3);
 
         f.Cast<QueensFang>(crit: true);
-        double end = f.Damage<QueensFang>().Single().Time.TotalSeconds + 6.0;
+        var end = f.Damage<QueensFang>().Single().Time.TotalSeconds + 6.0;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.HasDebuff("Vexira's Venom", on: f.Enemy));
@@ -269,7 +269,7 @@ public class MaraLegendaries
         f.WaitUntil(f.Damage<QueensFang>().Single().Time.TotalSeconds + 3.0);
         f.Set(Mara.ComboPoints, 3);
         f.Cast<QueensFang>(crit: true);
-        double end = f.Damage<QueensFang>().Last().Time.TotalSeconds + 6.0;
+        var end = f.Damage<QueensFang>().Last().Time.TotalSeconds + 6.0;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.HasDebuff("Vexira's Venom", on: f.Enemy));
@@ -284,11 +284,11 @@ public class MaraLegendaries
         f.Set(Mara.ComboPoints, 3);
 
         f.Cast<QueensFang>(crit: true);
-        double firstCrit = f.Damage<QueensFang>().Single().Time.TotalSeconds;
+        var firstCrit = f.Damage<QueensFang>().Single().Time.TotalSeconds;
         f.WaitUntil(firstCrit + 2.5);
         f.Set(Mara.ComboPoints, 3);
         f.Cast<QueensFang>(crit: true);
-        double secondCrit = f.Damage<QueensFang>().Last().Time.TotalSeconds;
+        var secondCrit = f.Damage<QueensFang>().Last().Time.TotalSeconds;
         f.Wait(3);
         var nextTick = f.Ticks(VexirasVenom.EffectId).First(t => t.Time.TotalSeconds > secondCrit);
 
@@ -307,7 +307,7 @@ public class MaraLegendaries
             f.Set(Mara.ComboPoints, 3);
             f.Cast<QueensFang>(crit: true);
             f.Wait(3);
-            double critDamage = f.Damage<QueensFang>().Single().Value;
+            var critDamage = f.Damage<QueensFang>().Single().Value;
             var clones = f.Damage("Queen's Fang (shadowy clone)");
 
             return (f.Ticks(VexirasVenom.EffectId)[0].Value / critDamage, clones.Count == 2 && clones.All(hit => hit.IsCrit));
@@ -368,7 +368,7 @@ public class MaraLegendaries
     public void Drenched_In_Blood_Gives_24_Percent_Expertise()
     {
         var f = DrenchedInBloodFight();
-        double before = f.Expertise();
+        var before = f.Expertise();
 
         CastRefundingQueensFang(f);
 
@@ -380,7 +380,7 @@ public class MaraLegendaries
     {
         var f = DrenchedInBloodFight();
 
-        double refund = CastRefundingQueensFang(f);
+        var refund = CastRefundingQueensFang(f);
 
         f.WaitUntil(refund + 8 - 0.1);
         Assert.True(f.Has(DrenchedInBlood.Buff));
@@ -392,11 +392,11 @@ public class MaraLegendaries
     public void A_Second_Refund_Restarts_Drenched_In_Blood_Without_Stacking_It()
     {
         var f = DrenchedInBloodFight();
-        double before = f.Expertise();
+        var before = f.Expertise();
 
-        double first = CastRefundingQueensFang(f);
+        var first = CastRefundingQueensFang(f);
         f.WaitUntil(first + 4);
-        double second = CastRefundingQueensFang(f);
+        var second = CastRefundingQueensFang(f);
 
         using var check = new Checks(f);
         check.Ratio(0.24, f.Expertise() - before);

@@ -19,7 +19,7 @@ public partial class Attack : XavianAbility
     {
         TriggerCooldown(ctx);
         if (target is not { IsSleeping: false }) return;
-        bool avoided = ctx.Outcomes.RollProc(AvoidedProcKey, AvoidChance, ctx, target);
+        var avoided = ctx.Outcomes.RollProc(AvoidedProcKey, AvoidChance, ctx, target);
         DealDamage(ctx, target, avoided ? 0.0 : 1.0, canCrit: !avoided);
     }
 }

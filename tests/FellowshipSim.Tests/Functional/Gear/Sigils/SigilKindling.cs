@@ -11,7 +11,7 @@ public class SigilKindling
     {
         var f = StepFights.Of(hero, haste: haste, crit: crit, expertise: expertise, enemies: enemies,
             augmentations: [new(Kindling.SigilId, rank)]).WithoutDamageSpread();
-        int rolls = 0;
+        var rolls = 0;
         f.ForceProcs(key => key == Kindling.ProcKey ? rolls++ < procs : null);
         return f;
     }
@@ -48,13 +48,13 @@ public class SigilKindling
         f.Cast("Frost Bolt");
         f.Wait(12);
 
-        double lit = f.Damage("Frost Bolt")[0].Time.TotalSeconds;
-        double period = 1.5 / (1 + haste);
+        var lit = f.Damage("Frost Bolt")[0].Time.TotalSeconds;
+        var period = 1.5 / (1 + haste);
         var ticks = f.Damage(Burn);
 
         using var check = new Checks(f);
         check.Equal(FullTicks(9, period) + PartialTick(9, period, 0.1), ticks.Count);
-        for (int i = 0; i < FullTicks(9, period); i++)
+        for (var i = 0; i < FullTicks(9, period); i++)
         {
             check.Equal(lit + (i + 1) * period, ticks[i].Time.TotalSeconds, 0.05, what: $"tick {i + 1}");
         }
@@ -125,13 +125,13 @@ public class SigilKindling
         f.Wait(12);
 
         var bolts = f.Damage("Frost Bolt");
-        double first = bolts[0].Time.TotalSeconds;
-        double second = bolts[1].Time.TotalSeconds;
+        var first = bolts[0].Time.TotalSeconds;
+        var second = bolts[1].Time.TotalSeconds;
         var ticks = f.Damage(Burn);
 
         using var check = new Checks(f);
         check.Equal(FullTicks(second + 9 - first, 1.5), ticks.Count);
-        for (int i = 0; i < ticks.Count; i++)
+        for (var i = 0; i < ticks.Count; i++)
         {
             check.Equal(first + (i + 1) * 1.5, ticks[i].Time.TotalSeconds, 0.05, what: $"tick {i + 1}");
         }

@@ -17,13 +17,13 @@ public partial class SecondWind : Talent
     {
         hero.AddDefensiveProc(ProcKey, (ctx, _) => hero.Auras.Apply(Buff, ctx.CurrentTime));
         if (hero is not Helena helena) return;
-        double reduced = 0.0;
+        var reduced = 0.0;
         hero.FightBegun += _ => reduced = 0.0;
         helena.ToughnessReduced += (amount, ctx) =>
         {
             if (hero.FollowsLog) return;
             reduced += amount;
-            double threshold = MaxHealthShare * ctx.HeroMember.Health.Max;
+            var threshold = MaxHealthShare * ctx.HeroMember.Health.Max;
             if (threshold <= 0 || reduced < threshold) return;
             reduced -= threshold;
             hero.Auras.Apply(Buff, ctx.CurrentTime);

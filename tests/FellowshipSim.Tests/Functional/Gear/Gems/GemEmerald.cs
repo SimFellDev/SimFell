@@ -16,7 +16,7 @@ public class GemEmerald
     public void First_Strike_Gives_Expertise_On_Your_First_Hit(double power, double bonus)
     {
         var f = Fight(power);
-        double expertiseBefore = f.Expertise();
+        var expertiseBefore = f.Expertise();
 
         f.Cast("Frost Bolt");
         f.Wait(1);
@@ -31,7 +31,7 @@ public class GemEmerald
 
         f.Cast("Frost Bolt");
         f.Wait(1);
-        double end = f.Damage("Frost Bolt")[0].Time.TotalSeconds + 15;
+        var end = f.Damage("Frost Bolt")[0].Time.TotalSeconds + 15;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.Has(FirstStrike));
@@ -48,7 +48,7 @@ public class GemEmerald
 
         f.Cast("Frost Bolt");
         f.Wait(1);
-        double firstEnd = f.Damage("Frost Bolt")[0].Time.TotalSeconds + 15;
+        var firstEnd = f.Damage("Frost Bolt")[0].Time.TotalSeconds + 15;
         f.WaitUntil(10);
         f.Cast("Frost Bolt", target: newEnemy ? f.Enemies()[1] : f.Enemy);
 
@@ -94,7 +94,7 @@ public class GemEmerald
         f.FillResources();
 
         f.Cast(major);
-        double end = f.CompletedAt(major) + cooldown * (1 - cut);
+        var end = f.CompletedAt(major) + cooldown * (1 - cut);
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(major));

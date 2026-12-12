@@ -25,14 +25,14 @@ public partial class Omnistrike : XavianAbility
         if (enemies.Count > AbilityMaxTargets) enemies = enemies.Take(AbilityMaxTargets).ToList();
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
 
-        int consumed = 0;
-        for (int i = 0; i < struck.Count; i++) consumed += struck[i].Auras.GetStacks(SunStrike.Sunstruck, now);
-        double multiplier = 1.0 + DamagePerSunstruckStack * consumed;
+        var consumed = 0;
+        for (var i = 0; i < struck.Count; i++) consumed += struck[i].Auras.GetStacks(SunStrike.Sunstruck, now);
+        var multiplier = 1.0 + DamagePerSunstruckStack * consumed;
         DealToEach(ctx, struck, Constants.DamageScalingTargetCountThreshold, multiplier);
 
         if (consumed > 0)
         {
-            for (int i = 0; i < struck.Count; i++) struck[i].Auras.Remove(SunStrike.Sunstruck, now);
+            for (var i = 0; i < struck.Count; i++) struck[i].Auras.Remove(SunStrike.Sunstruck, now);
             Xavian.GainMana(SunstruckManaBase + SunstruckManaPerAdditionalStack * (consumed - 1), ctx, target);
         }
         Owner.GainResource(Hero.SpiritPoints, Constants.SpiritPointGain, ctx);

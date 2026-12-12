@@ -32,9 +32,9 @@ public partial class TalonStrike : GlacialBlast
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         var hero = Rime;
-        bool assault = GlacialAssaultReady;
-        int spikes = assault ? Rime.MaxWinterOrbs : Math.Max(1, hero.WinterOrbs);
-        double multiplier = 1.0;
+        var assault = GlacialAssaultReady;
+        var spikes = assault ? Rime.MaxWinterOrbs : Math.Max(1, hero.WinterOrbs);
+        var multiplier = 1.0;
         if (assault)
         {
             multiplier = ConsumeGlacialAssault(ctx);
@@ -45,7 +45,7 @@ public partial class TalonStrike : GlacialBlast
             hero.SpendWinterOrbs(spikes, ctx);
         }
 
-        for (int i = 0; i < spikes; i++)
+        for (var i = 0; i < spikes; i++)
         {
             DealDamage(ctx, target, damageMultiplier: multiplier, onLanded: assault ? (c, dealt) => Explode(c, target, dealt) : null);
         }

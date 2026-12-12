@@ -203,7 +203,7 @@ else
 
     private int Verdict(SimRun run)
     {
-        double difference = run.Result.MeanDps - Base.Result.MeanDps;
+        var difference = run.Result.MeanDps - Base.Result.MeanDps;
         return Math.Abs(difference) <= DifferenceMargin(run) ? 0 : Math.Sign(difference);
     }
 
@@ -224,7 +224,7 @@ else
             low = Math.Min(low, change - whisker);
             high = Math.Max(high, change + whisker);
         }
-        double pad = Math.Max(0.1, (high - low) * 0.05);
+        var pad = Math.Max(0.1, (high - low) * 0.05);
         return (low - pad, high + pad);
     }
 

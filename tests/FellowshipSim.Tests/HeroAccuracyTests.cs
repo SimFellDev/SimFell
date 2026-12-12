@@ -38,9 +38,9 @@ public class HeroAccuracyTests(ITestOutputHelper output)
             output.WriteLine("ACCURACY_HERO is not set; nothing to measure.");
             return;
         }
-        string label = Environment.GetEnvironmentVariable("ACCURACY_LABEL") ?? DateTime.Now.ToString("yyyyMMdd-HHmmss");
-        int iterations = int.TryParse(Environment.GetEnvironmentVariable("ACCURACY_FREEDICE_ITERATIONS"), out int n) ? n : 100;
-        int threads = int.TryParse(Environment.GetEnvironmentVariable("ACCURACY_THREADS"), out int t) ? t : 8;
+        var label = Environment.GetEnvironmentVariable("ACCURACY_LABEL") ?? DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        var iterations = int.TryParse(Environment.GetEnvironmentVariable("ACCURACY_FREEDICE_ITERATIONS"), out var n) ? n : 100;
+        var threads = int.TryParse(Environment.GetEnvironmentVariable("ACCURACY_THREADS"), out var t) ? t : 8;
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
 
         var fights = new List<FightAccuracy>();
@@ -53,7 +53,7 @@ public class HeroAccuracyTests(ITestOutputHelper output)
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             if (only != null && !only.Contains($"{reportCode}#{fightId}")) continue;
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals(hero, StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -88,13 +88,13 @@ public class HeroAccuracyTests(ITestOutputHelper output)
                 .Select(g => new ProcAccuracy(g.Key, g.Sum(p => p.Rolls), g.Sum(p => p.ExpectedProcs), g.Sum(p => p.Procs))).ToList(),
             HealthMeasure.Merge(health));
 
-        string folder = Path.Combine(library.DataDirectory, "accuracy", hero);
+        var folder = Path.Combine(library.DataDirectory, "accuracy", hero);
         Directory.CreateDirectory(folder);
-        string baselinePath = Path.Combine(folder, "baseline.json");
+        var baselinePath = Path.Combine(folder, "baseline.json");
         var baseline = label != "baseline" && File.Exists(baselinePath)
             ? JsonSerializer.Deserialize<HeroAccuracy>(File.ReadAllText(baselinePath))
             : null;
-        string text = Format(accuracy, baseline);
+        var text = Format(accuracy, baseline);
         File.WriteAllText(Path.Combine(folder, $"{label}.txt"), text);
         File.WriteAllText(Path.Combine(folder, $"{label}.json"), JsonSerializer.Serialize(accuracy, Indented));
         output.WriteLine(text);
@@ -115,7 +115,7 @@ public class HeroAccuracyTests(ITestOutputHelper output)
                 var diceRows = dice.GetValueOrDefault(id) ?? [];
                 var normal = engineHits.Where(h => h.Ratio.HasValue && !h.Crit).Select(h => h.Ratio!.Value).ToList();
                 var crit = engineHits.Where(h => h.Ratio.HasValue && h.Crit).Select(h => h.Ratio!.Value).ToList();
-                string name = engineHits.FirstOrDefault()?.AbilityName ?? logHits.FirstOrDefault()?.AbilityName ?? diceRows.FirstOrDefault()?.Name ?? "?";
+                var name = engineHits.FirstOrDefault()?.AbilityName ?? logHits.FirstOrDefault()?.AbilityName ?? diceRows.FirstOrDefault()?.Name ?? "?";
                 return new AbilityAccuracy(id, name, logHits.Count, engineHits.Count(h => h.Log != null && h.LandedTime.HasValue), engineHits.Count(h => h.Log == null),
                     logHits.Sum(h => h.UnblockedAmount), engineHits.Sum(h => h.EngineAmount),
                     normal.Count, normal.Count == 0 ? 0 : normal.Average(), crit.Count, crit.Count == 0 ? 0 : crit.Average(),
@@ -146,7 +146,7 @@ public class HeroAccuracyTests(ITestOutputHelper output)
         sb.AppendLine("fight                              player            hits matched  exact/log  dice/log  log pct  clean steps  forced");
         foreach (var f in a.FightResults)
         {
-            string fight = $"{f.ReportCode}#{f.FightId} {f.FightName}".PadRight(34)[..34];
+            var fight = $"{f.ReportCode}#{f.FightId} {f.FightName}".PadRight(34)[..34];
             sb.AppendLine($"{fight} {f.PlayerName.PadRight(16)[..16]}  {Ratio(f.MatchedHits, f.LogHits),12:P1}  {Ratio(f.ExactDamage, f.LogDamage),9:P1}  " +
                           $"{Ratio(f.FreeDiceMean, f.LogDamage),8:P1}  {f.FreeDiceLogPercentile,7:P0}  {f.PassedSteps,5}/{f.TotalSteps,-5}  {f.ForcedCasts,6}");
         }
@@ -178,7 +178,7 @@ public class HeroAccuracyTests(ITestOutputHelper output)
 
     internal static void FormatHealth(StringBuilder sb, HealthMeasure.Tables t)
     {
-        double takenTotal = t.Taken.Sum(r => r.LogAmount);
+        var takenTotal = t.Taken.Sum(r => r.LogAmount);
         sb.AppendLine();
         sb.AppendLine("damage taken: each enemy ability's hits on the hero in exact replay; after mitigation, the log's T = absorbed + H; health lost, the log's H = 0 with an absorb pool left, else max(amount + overkill - the absorbs' parts, 0); calibration is after mitigation; compared: the hits whose log has unmitigated = amount + mitigated + absorbed");
         sb.AppendLine($"  hits with the log's rule of school and preset (an ID of no creature hit): {t.Taken.Sum(r => r.ByLogRule):N0} of {t.Taken.Sum(r => r.Hits):N0}, in {t.Taken.Count(r => r.ByLogRule > 0)} rows");
@@ -199,7 +199,7 @@ public class HeroAccuracyTests(ITestOutputHelper output)
             sb.AppendLine($"{r.Outcome,-8}  {r.LogCount,9:N0}  {r.ExactExpected,14:N1}  {(r.FreeDiceExpected is { } f ? f.ToString("N1") : "-"),18}");
         }
 
-        double healTotal = t.Healing.Sum(r => r.LogRaw);
+        var healTotal = t.Healing.Sum(r => r.LogRaw);
         sb.AppendLine();
         sb.AppendLine("healing: each heal ID of the hero's; raw is amount + overheal over the pairs of an engine heal and its log heal; then amount and overheal over every heal");
         sb.AppendLine("id        heal                  log heals  engine heals  pairs        log raw     engine raw  share   calibration  log crits  engine crits  within spread     log amount  engine amount   log overheal  engine overheal");
@@ -210,7 +210,7 @@ public class HeroAccuracyTests(ITestOutputHelper output)
                           $"{r.LogAmount,13:N0}  {r.EngineAmount,13:N0}  {r.LogOverheal,13:N0}  {r.EngineOverheal,15:N0}");
         }
 
-        double absorbTotal = t.Absorbs.Where(r => r.ByHero).Sum(r => r.LogApplied);
+        var absorbTotal = t.Absorbs.Where(r => r.ByHero).Sum(r => r.LogApplied);
         sb.AppendLine();
         sb.AppendLine("absorbs: each absorb ID, the hero's and other casters' on the hero (the log's amounts in the engine); calibration is the engine's applied amount over the log's");
         sb.AppendLine("id        absorb                caster  log applications  engine applications    log applied  engine applied  calibration   log absorbed  engine absorbed");
@@ -243,7 +243,7 @@ public class HeroAccuracyTests(ITestOutputHelper output)
     private static string Calibration(double calibration, double value, double total)
     {
         if (value <= 0) return "-";
-        bool targeted = total > 0 && value >= HealthMeasure.TargetShare * total;
+        var targeted = total > 0 && value >= HealthMeasure.TargetShare * total;
         return $"{calibration:F3}{(targeted && !HealthMeasure.OnTarget(calibration) ? " *" : "  ")}";
     }
 

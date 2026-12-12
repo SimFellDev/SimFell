@@ -120,7 +120,7 @@ public class ElarionAbilities
 
         using var check = new Checks(f);
         check.True(arrows.Count > 1);
-        for (int i = 1; i < arrows.Count; i++) check.Ratio(1.0, arrows[i].Value / arrows[0].Value, what: $"arrow {i + 1}");
+        for (var i = 1; i < arrows.Count; i++) check.Ratio(1.0, arrows[i].Value / arrows[0].Value, what: $"arrow {i + 1}");
     }
 
     [Fact]
@@ -167,15 +167,15 @@ public class ElarionAbilities
 
         aloneScenario.Cast<StarfallVolley>();
         aloneScenario.Wait(12.0);
-        int aloneHits = aloneScenario.Damage<StarfallVolley>().Count;
+        var aloneHits = aloneScenario.Damage<StarfallVolley>().Count;
 
         var overlapScenario = StepFights.Elarion();
 
         overlapScenario.Cast<StarfallVolley>();
-        double firstEnd = overlapScenario.CompletedAt("Starfall Volley") + 8.0;
+        var firstEnd = overlapScenario.CompletedAt("Starfall Volley") + 8.0;
         overlapScenario.ResetCooldown<StarfallVolley>();
         overlapScenario.Cast<StarfallVolley>();
-        double secondEnd = overlapScenario.CompletedAt("Starfall Volley") + 8.0;
+        var secondEnd = overlapScenario.CompletedAt("Starfall Volley") + 8.0;
         overlapScenario.Wait(12.0);
         var hits = overlapScenario.Damage<StarfallVolley>();
 
@@ -191,7 +191,7 @@ public class ElarionAbilities
         var f = StepFights.Elarion();
 
         f.Cast<SkystridersGrace>();
-        double start = f.CompletedAt("Skystrider's Grace");
+        var start = f.CompletedAt("Skystrider's Grace");
 
         using var check = new Checks(f);
         check.Equal(0.3, f.Haste());
@@ -241,19 +241,19 @@ public class ElarionAbilities
         var plainScenario = StepFights.Elarion().WithoutDamageSpread();
 
         plainScenario.Cast<FocusedShot>();
-        double plainShotDamage = plainScenario.Damage<FocusedShot>().Single().Value;
+        var plainShotDamage = plainScenario.Damage<FocusedShot>().Single().Value;
 
         var horizonScenario = StepFights.Elarion().WithoutDamageSpread();
         horizonScenario.Set(Hero.SpiritPoints, 100);
 
         horizonScenario.Cast<EventHorizon>();
-        double start = horizonScenario.CompletedAt("Event Horizon");
+        var start = horizonScenario.CompletedAt("Event Horizon");
 
         using var check = new Checks(horizonScenario);
         check.True(horizonScenario.Has(EventHorizon.Buff));
 
         horizonScenario.Cast<FocusedShot>();
-        double horizonShotDamage = horizonScenario.Damage<FocusedShot>().Single().Value;
+        var horizonShotDamage = horizonScenario.Damage<FocusedShot>().Single().Value;
         check.Ratio(1.2, horizonShotDamage / plainShotDamage);
 
         horizonScenario.WaitUntil(start + 19.9);
@@ -297,14 +297,14 @@ public class ElarionAbilities
             return f;
         }
 
-        double alone = Fight(1).FirstHitOnEachEnemy("Multishot").Single();
+        var alone = Fight(1).FirstHitOnEachEnemy("Multishot").Single();
         var crowd = Fight(enemies).FirstHitOnEachEnemy("Multishot");
 
-        double expected = enemies <= 12 ? 1.0 : Math.Sqrt(12.0 / enemies);
+        var expected = enemies <= 12 ? 1.0 : Math.Sqrt(12.0 / enemies);
 
         using var check = new Checks();
         check.Equal(enemies, crowd.Count, what: "enemies hit");
-        for (int i = 0; i < crowd.Count; i++)
+        for (var i = 0; i < crowd.Count; i++)
             check.Ratio(expected, crowd[i] / alone, what: $"enemy {i + 1}");
     }
 
@@ -324,14 +324,14 @@ public class ElarionAbilities
             return f;
         }
 
-        double alone = Fight(1).FirstHitOnEachEnemy("Starfall Volley").Single();
+        var alone = Fight(1).FirstHitOnEachEnemy("Starfall Volley").Single();
         var crowd = Fight(enemies).FirstHitOnEachEnemy("Starfall Volley");
 
-        double expected = enemies <= 12 ? 1.0 : Math.Sqrt(12.0 / enemies);
+        var expected = enemies <= 12 ? 1.0 : Math.Sqrt(12.0 / enemies);
 
         using var check = new Checks();
         check.Equal(enemies, crowd.Count, what: "enemies hit");
-        for (int i = 0; i < crowd.Count; i++)
+        for (var i = 0; i < crowd.Count; i++)
             check.Ratio(expected, crowd[i] / alone, what: $"enemy {i + 1}");
     }
 }

@@ -29,7 +29,7 @@ public partial class ChronoTrigger : Legendary
 
     private static void Rate(Aeona aeona, SimulationContext ctx)
     {
-        double scaler = TickScaler(aeona, ctx);
+        var scaler = TickScaler(aeona, ctx);
         aeona.EchoesOfRuin.Splinters.SetPeriodScaler(ctx, scaler);
         aeona.EntropysClaim.Erosion.SetPeriodScaler(ctx, scaler);
     }

@@ -32,7 +32,7 @@ public class SimcLanguageServerTests
     [Fact]
     public void An_Action_List_Has_The_Hero_Of_Its_Folder()
     {
-        string path = Path.Combine("src", "FellowshipSim.Core", "Heroes", "Gunde", "ActionLists", "Default.simc");
+        var path = Path.Combine("src", "FellowshipSim.Core", "Heroes", "Gunde", "ActionLists", "Default.simc");
         Assert.Equal("Gunde", SimcFile.Of(Path.GetFullPath(path), "actions+=/x").Hero);
     }
 
@@ -55,7 +55,7 @@ public class SimcLanguageServerTests
     [Fact]
     public void A_Bare_Action_With_No_Hero_Line_Is_An_Action_Line()
     {
-        string path = Path.GetFullPath(Path.Combine("src", "Heroes", "Rime", "ActionLists", "Default.simc"));
+        var path = Path.GetFullPath(Path.Combine("src", "Heroes", "Rime", "ActionLists", "Default.simc"));
         var file = SimcFile.Of(path, "frost_bolt,if=buff.chill.up");
         Assert.Empty(file.ProfileLines);
         Assert.Contains("frost_bolt", file.ActionList);
@@ -64,7 +64,7 @@ public class SimcLanguageServerTests
     public static TheoryData<string> ShippedFiles()
     {
         var files = new TheoryData<string>();
-        foreach (string file in Directory.EnumerateFiles(Path.Combine(TestPaths.RepositoryRoot, "src", "FellowshipSim.Core"), "*.simc", SearchOption.AllDirectories)) files.Add(file);
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(TestPaths.RepositoryRoot, "src", "FellowshipSim.Core"), "*.simc", SearchOption.AllDirectories)) files.Add(file);
         files.Add(Path.Combine(TestPaths.RepositoryRoot, "benchmarks", "FellowshipSim.Benchmarks", "Fixtures", "rime.simc"));
         return files;
     }
@@ -73,7 +73,7 @@ public class SimcLanguageServerTests
     [MemberData(nameof(ShippedFiles))]
     public void A_Shipped_File_Has_No_Error(string path)
     {
-        string text = File.ReadAllText(path);
+        var text = File.ReadAllText(path);
         var errors = SimcLanguageServer.Diagnostics(text, Language.Check(path, text)).Where(d => (int)d!["severity"]! == 1).ToList();
         Assert.True(errors.Count == 0, string.Join("\n", errors.Select(d => (string)d!["message"]!)));
     }
@@ -109,7 +109,7 @@ public class SimcLanguageServerTests
     [Fact]
     public void A_Dungeon_Alone_Reads_And_Its_Problems_Are_On_Its_Lines()
     {
-        string dungeon = DefaultDungeons.Read(DefaultDungeons.DefaultName)!;
+        var dungeon = DefaultDungeons.Read(DefaultDungeons.DefaultName)!;
         Assert.Empty(Language.Check(null, dungeon)!.Problems);
 
         const string text = "dungeon=D\npull.1=/duration=10,pull_with=2\npull.1+=/count=1,name=Imp,hit_points=1,spirit_points=1";
@@ -199,14 +199,14 @@ public class SimcLanguageServerTests
 
     private static IEnumerable<string> Items(string text, bool always = true)
     {
-        int at = text.IndexOf('|');
+        var at = text.IndexOf('|');
         var list = Language.Complete(null, text.Remove(at, 1), at, always);
         return list?.Items.Select(i => i.Text) ?? [];
     }
 
     private static Completion Pick(string text, string item)
     {
-        int at = text.IndexOf('|');
+        var at = text.IndexOf('|');
         return Language.Complete(null, text.Remove(at, 1), at, true)!.Items.Single(i => i.Text == item);
     }
 
@@ -268,7 +268,7 @@ public class SimcLanguageServerTests
     [InlineData("legendary")]
     public void A_Gear_Line_Picks_An_Item_That_Reads(string key)
     {
-        string text = $"{Hero}{key}=|";
+        var text = $"{Hero}{key}=|";
         var item = Language.Complete(null, text.Remove(text.IndexOf('|'), 1), text.Length - 1, true)!.Items[0];
         Assert.Empty(SimProfile.Problems($"{Hero}{key}={item.Written}"));
     }
@@ -305,9 +305,9 @@ public class SimcLanguageServerTests
     public void A_Name_Has_The_Creatures_Quoted()
     {
         var creature = GameCreatures.All.First(c => c.Name.Contains(' '));
-        string part = creature.Name.Split(' ')[0].ToLowerInvariant();
-        string text = $"pull.1=/count=1,name=\"{part}|";
-        int at = text.IndexOf('|');
+        var part = creature.Name.Split(' ')[0].ToLowerInvariant();
+        var text = $"pull.1=/count=1,name=\"{part}|";
+        var at = text.IndexOf('|');
         var list = Language.Complete(null, text.Remove(at, 1), at, true)!;
         Assert.Equal($"\"{creature.Name}\"", list.Items.Single(i => i.Text == creature.Name).Written);
         Assert.Equal("pull.1=/count=1,name=".Length, list.From);
@@ -325,7 +325,7 @@ public class SimcLanguageServerTests
     public void A_Switch_Target_Line_Has_Its_Tokens_Its_Problem_And_Its_Completions()
     {
         const string gunde = "gunde=\"x\"\n";
-        string text = gunde + "actions+=/switch_target,target_if=target.is_boss\nactions+=/switch_target";
+        var text = gunde + "actions+=/switch_target,target_if=target.is_boss\nactions+=/switch_target";
         var check = Language.Check(null, text)!;
         var keywords = check.Tokens.Where(t => t.Kind == AplTokenKind.Keyword).Select(t => text.Substring(t.Start, t.Length)).ToList();
         Assert.Equal(2, keywords.Count(k => k == AplSwitchTarget.ActionName));
@@ -343,14 +343,14 @@ public class SimcLanguageServerTests
     [Fact]
     public void Every_Profile_Key_Reads()
     {
-        foreach (string key in SimcProfile.Keys)
+        foreach (var key in SimcProfile.Keys)
         {
             Assert.DoesNotContain(SimProfile.Problems($"{Hero}{key}=x"), p => p.Problem.StartsWith("unknown key", StringComparison.Ordinal));
         }
-        string profile = new SimProfile(new SimcProfile(new CharacterBuild { Hero = "Rime", Name = "x" }, ""), new SimSettings(1, 1, 1)).Format();
-        foreach (string line in profile.Split('\n').Skip(1).Where(l => l.Trim().Length > 0))
+        var profile = new SimProfile(new SimcProfile(new CharacterBuild { Hero = "Rime", Name = "x" }, ""), new SimSettings(1, 1, 1)).Format();
+        foreach (var line in profile.Split('\n').Skip(1).Where(l => l.Trim().Length > 0))
         {
-            string key = SimProfile.KeyOf(line.Trim());
+            var key = SimProfile.KeyOf(line.Trim());
             Assert.True(SimcProfile.Keys.Contains(key) || SimProfile.SettingNames.Contains(key), key);
         }
     }
@@ -358,7 +358,7 @@ public class SimcLanguageServerTests
     [Fact]
     public void Every_Pull_Key_Reads()
     {
-        foreach (string key in DungeonProfile.GroupKeys.Concat(DungeonProfile.PullKeys))
+        foreach (var key in DungeonProfile.GroupKeys.Concat(DungeonProfile.PullKeys))
         {
             var problems = SimProfile.Problems($"dungeon=D\npull.1=/{key}=1");
             Assert.DoesNotContain(problems, p => p.Problem.Contains("is not a pull option", StringComparison.Ordinal));
@@ -368,11 +368,11 @@ public class SimcLanguageServerTests
     [Fact]
     public void Profile_Lines_Are_Spaces_At_The_Same_Offsets()
     {
-        string text = Profile.ReplaceLineEndings("\r\n");
+        var text = Profile.ReplaceLineEndings("\r\n");
         var file = SimcFile.Of(null, text);
         Assert.Equal(text.Length, file.ActionList.Length);
         Assert.Equal([0, 1, 2], file.ProfileLines.Order());
-        string[] lines = file.ActionList.Split('\n');
+        var lines = file.ActionList.Split('\n');
         Assert.All(lines[..3], line => Assert.Equal("", line.Trim()));
         Assert.Equal(text.Split('\n')[3..], lines[3..]);
     }
@@ -382,7 +382,7 @@ public class SimcLanguageServerTests
     [InlineData("\r\n")]
     public void Each_Line_Has_Tokens_And_A_Good_Profile_Line_No_Diagnostic(string newLine)
     {
-        string text = Profile.ReplaceLineEndings(newLine);
+        var text = Profile.ReplaceLineEndings(newLine);
         var check = Language.Check(null, text);
         Assert.NotNull(check);
 
@@ -399,7 +399,7 @@ public class SimcLanguageServerTests
     [Fact]
     public void An_Action_Line_Completes_And_A_Profile_Line_Does_Not()
     {
-        int afterBuff = Profile.IndexOf("buff.", StringComparison.Ordinal) + "buff.".Length;
+        var afterBuff = Profile.IndexOf("buff.", StringComparison.Ordinal) + "buff.".Length;
         Assert.NotEmpty(Language.Complete(null, Profile, afterBuff, false)!.Items);
         Assert.Null(Language.Complete(null, Profile, Profile.IndexOf("161", StringComparison.Ordinal), true));
     }
@@ -407,8 +407,8 @@ public class SimcLanguageServerTests
     [Fact]
     public void The_Extensions_Token_Types_And_Colours_Are_Current()
     {
-        string extension = Path.Combine(TestPaths.RepositoryRoot, "src", "FellowshipSim.VsCode");
-        string css = Path.Combine(TestPaths.RepositoryRoot, "src", "FellowshipSim.UI", "wwwroot", "css");
+        var extension = Path.Combine(TestPaths.RepositoryRoot, "src", "FellowshipSim.VsCode");
+        var css = Path.Combine(TestPaths.RepositoryRoot, "src", "FellowshipSim.UI", "wwwroot", "css");
         var package = JsonNode.Parse(File.ReadAllText(Path.Combine(extension, "package.json")))!.AsObject();
         var expected = package.DeepClone().AsObject();
         ExtensionContributes.Apply(expected, css);

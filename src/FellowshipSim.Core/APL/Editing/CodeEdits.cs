@@ -17,7 +17,7 @@ public static partial class CodeEdits
     public static CompletionList? Open(AplVocabulary v, string text, int at, bool always, IReadOnlyList<string>? variables = null)
     {
         at = Math.Min(at, text.Length);
-        string word = PathBefore().Match(text[..at]).Value;
+        var word = PathBefore().Match(text[..at]).Value;
         if ((word.Length > 0 && char.IsAsciiDigit(word[0])) || (word.Length == 0 && !always)) return null;
         var items = Completions.For(v, word, variables).Take(MaxItems).ToList();
         if (items.Count == 0) return null;
@@ -28,8 +28,8 @@ public static partial class CodeEdits
     public static (int From, int To) PartAt(string text, int at)
     {
         at = Math.Min(at, text.Length);
-        string partial = PartBefore().Match(text[..at]).Value;
-        string rest = PartAfter().Match(text[at..]).Value;
+        var partial = PartBefore().Match(text[..at]).Value;
+        var rest = PartAfter().Match(text[at..]).Value;
         return (at - partial.Length, at + rest.Length);
     }
 }

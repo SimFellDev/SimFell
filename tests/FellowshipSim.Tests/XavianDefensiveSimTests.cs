@@ -36,27 +36,27 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         var root = JsonNode.Parse(raw)!;
         var friendly = root["fight"]!["friendlyPlayers"]!.AsArray().Select(p => (int)p!).ToHashSet();
         var names = root["master_data"]!["abilities"]!.AsArray().ToDictionary(a => (int)a!["gameID"]!, a => (string?)a!["name"] ?? "");
-        double seconds = ((long)root["fight"]!["endTime"]! - (long)root["fight"]!["startTime"]!) / 1000.0;
+        var seconds = ((long)root["fight"]!["endTime"]! - (long)root["fight"]!["startTime"]!) / 1000.0;
         double loss = 0, other = 0, own = 0, heal = 0, healRaw = 0, dealt = 0, unmitigated = 0;
         var byAbility = new Dictionary<string, double>();
         var casts = new Dictionary<string, double>();
-        int x = player.ActorId;
+        var x = player.ActorId;
         foreach (var e in root["events"]!.AsArray())
         {
-            string type = (string)e!["type"]!;
+            var type = (string)e!["type"]!;
             int source = (int?)e["sourceID"] ?? -1, target = (int?)e["targetID"] ?? -1, ability = (int?)e["abilityGameID"] ?? 0;
-            double value = (double?)e["amount"] ?? 0;
+            var value = (double?)e["amount"] ?? 0;
             if (type == "cast" && source == x) casts[names.GetValueOrDefault(ability, "")] = casts.GetValueOrDefault(names.GetValueOrDefault(ability, "")) + 1;
             else if (type == "damage" && target == x && !friendly.Contains(source))
             {
-                double left = (double?)e["targetResources"]?["absorb"] ?? 0;
+                var left = (double?)e["targetResources"]?["absorb"] ?? 0;
                 loss += left > 0 ? 0 : Math.Max(value - ((double?)e["absorbed"] ?? 0), 0);
                 unmitigated += (double?)e["unmitigatedAmount"] ?? 0;
             }
             else if (type == "damage" && source == x && !friendly.Contains(target))
             {
                 dealt += value;
-                string name = names.GetValueOrDefault(ability, "");
+                var name = names.GetValueOrDefault(ability, "");
                 byAbility[name] = byAbility.GetValueOrDefault(name) + value;
             }
             else if (type == "absorbed" && target == x)
@@ -100,7 +100,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
             return hero;
         }, lists);
         var result = sim.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), fights, degreeOfParallelism: 4, fight: options);
-        double seconds = result.DurationSeconds * result.Iterations;
+        var seconds = result.DurationSeconds * result.Iterations;
         return new SimNumbers(result, selfHealing / seconds, ownAbsorbed / seconds, casts.ToDictionary(p => p.Key, p => p.Value * 60.0 / seconds));
     }
 
@@ -115,10 +115,10 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
             output.WriteLine($"No {file} in data/fights.");
             return;
         }
-        byte[] raw = File.ReadAllBytes(FightPath(file));
+        var raw = File.ReadAllBytes(FightPath(file));
         var build = BuildOf(raw, XavianOf(raw));
-        string list = DefaultActionLists.Read(nameof(Xavian), DefaultActionLists.Names(nameof(Xavian))[0])!;
-        string without = string.Join('\n', list.Split('\n').Where(l => !DefensiveLines.Any(d => l.StartsWith("actions+=" + d))));
+        var list = DefaultActionLists.Read(nameof(Xavian), DefaultActionLists.Names(nameof(Xavian))[0])!;
+        var without = string.Join('\n', list.Split('\n').Where(l => !DefensiveLines.Any(d => l.StartsWith("actions+=" + d))));
         (MonteCarloResult Result, Dictionary<string, double> Casts) Run(string actions)
         {
             var casts = new Dictionary<string, double>();
@@ -150,7 +150,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
             output.WriteLine($"No {file} in data/fights.");
             return;
         }
-        byte[] raw = File.ReadAllBytes(FightPath(file));
+        var raw = File.ReadAllBytes(FightPath(file));
         var log = LogOf(raw, XavianOf(raw));
         var sim = Sim(raw);
         var r = sim.Result;

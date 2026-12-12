@@ -40,10 +40,10 @@ public sealed class SimResultLibrary(IBlobStore store)
     public async Task<IReadOnlyList<SavedSimSummary>> ListAsync(Visitor visitor, CancellationToken ct = default)
     {
         var sims = new List<SavedSimSummary>();
-        foreach (string key in await store.ListAsync(visitor.Key("results"), ct))
+        foreach (var key in await store.ListAsync(visitor.Key("results"), ct))
         {
             if (!key.EndsWith(".json", StringComparison.Ordinal) || key.EndsWith(SummarySuffix, StringComparison.Ordinal)) continue;
-            string id = Path.GetFileNameWithoutExtension(key);
+            var id = Path.GetFileNameWithoutExtension(key);
             if (await ReadSummaryAsync(visitor, id, ct) is { } summary)
             {
                 sims.Add(summary);

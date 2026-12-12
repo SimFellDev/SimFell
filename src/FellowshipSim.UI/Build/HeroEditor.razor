@@ -684,8 +684,8 @@
 
     private RenderFragment GearCount(EnchantSlot slot) => __builder =>
     {
-        int room = Editor.Room(slot);
-        int weaponLimit = GearFit.WeaponLimit(slot, Editor.HasWeapon);
+        var room = Editor.Room(slot);
+        var weaponLimit = GearFit.WeaponLimit(slot, Editor.HasWeapon);
         <span class="gear-count">
             <span>
                 <span class="@(room > 0 ? "room" : "full")">@(room > 0 ? $"{room} Slots Available" : "Full")</span>
@@ -714,7 +714,7 @@
 
     private static string Roman(int row) => row switch { 1 => "I", 2 => "II", 3 => "III", 4 => "IV", 5 => "V", 6 => "VI", _ => row.ToString() };
 
-    private static int? Id(string value) => int.TryParse(value, out int id) ? id : null;
+    private static int? Id(string value) => int.TryParse(value, out var id) ? id : null;
 
     private Task Changed() => OnChanged.InvokeAsync();
 
@@ -811,7 +811,7 @@
     private string ShareSite()
     {
         var site = new Uri(Navigation.BaseUri);
-        bool shareable = site.Scheme is "http" or "https" && !site.IsLoopback && site.Host != "0.0.0.0";
+        var shareable = site.Scheme is "http" or "https" && !site.IsLoopback && site.Host != "0.0.0.0";
         return shareable ? Navigation.BaseUri : PublicSite;
     }
 
@@ -884,7 +884,7 @@
 
     private IEnumerable<ProfileEntry> FoundBuilds()
     {
-        string search = _buildSearch.Trim();
+        var search = _buildSearch.Trim();
         var found = search.Length == 0 ? _saved
             : _saved.Where(s => s.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || s.Hero.Contains(search, StringComparison.OrdinalIgnoreCase));
         return found.OrderBy(s => s.Hero.Equals(Build.Hero, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
@@ -914,7 +914,7 @@
     {
         try
         {
-            string text = await Profiles.ReadAsync(Visitor, saved)
+            var text = await Profiles.ReadAsync(Visitor, saved)
                           ?? throw new KeyNotFoundException($"No {saved.Hero} build named {saved.Name}.");
             var build = SimcProfile.Parse(text).Build;
             build.Name = saved.Name;
@@ -980,15 +980,15 @@
     private async Task ConfirmNameAsync()
     {
         if (_nameDialog is not { } naming) return;
-        string name = _nameText.Trim();
-        bool overwriting = Overwriting;
+        var name = _nameText.Trim();
+        var overwriting = Overwriting;
         _overwrite = null;
         if (!ActionListStore.IsValidName(name))
         {
             _nameError = NameRule;
             return;
         }
-        string old = State.SavedName;
+        var old = State.SavedName;
         if (TakenBy(name) is { } taken)
         {
             if (!overwriting)
@@ -999,7 +999,7 @@
             }
             name = taken.Name;
         }
-        bool renaming = naming == BuildNaming.Rename && old.Length > 0 && !old.Equals(name, StringComparison.OrdinalIgnoreCase);
+        var renaming = naming == BuildNaming.Rename && old.Length > 0 && !old.Equals(name, StringComparison.OrdinalIgnoreCase);
         if (!await SaveAsync(name, announce: !renaming)) return;
         if (renaming)
         {
@@ -1060,7 +1060,7 @@
     {
         if (!State.ImportedBuildToSave || !_savedListed) return;
         State.ImportedBuildToSave = false;
-        string name = ActionListStore.ValidName(Build.Name, "");
+        var name = ActionListStore.ValidName(Build.Name, "");
         if (name.Length > 0 && !Taken(name))
         {
             await SaveAsync(name);
@@ -1166,7 +1166,7 @@
 
     private async Task DeleteAsync()
     {
-        string name = State.SavedName;
+        var name = State.SavedName;
         try
         {
             await Profiles.DeleteAsync(Visitor, new ProfileEntry(Build.Hero, name));

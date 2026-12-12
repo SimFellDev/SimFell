@@ -151,7 +151,7 @@ public sealed class HastedTimer
         try
         {
             var now = _ctx.CurrentTime;
-            double haste = _hero.GetHaste(now);
+            var haste = _hero.GetHaste(now);
             if (_executing)
             {
                 if (Math.Abs(haste - _haste) >= 1e-12) _rearmedInTick = true;

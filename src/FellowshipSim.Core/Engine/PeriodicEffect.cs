@@ -91,12 +91,12 @@ public sealed class PeriodicEffect
 
         var start = ctx.CurrentTime;
         var end = start + SimTime.FromSeconds(durationSeconds);
-        int fullTicks = (int)Math.Floor((durationSeconds + 1e-6) / periodSeconds);
-        int firstTick = tickOnStart && tickDelaySeconds > 0 ? 0 : 1;
-        double remainder = durationSeconds - fullTicks * periodSeconds;
-        bool partial = partialFinalTick && remainder >= Math.Max(minPartialSeconds, 1e-6);
-        bool tickNow = tickOnStart && tickDelaySeconds <= 0;
-        int events = Math.Max(0, fullTicks - firstTick + 1) + (partial ? 1 : 0) + 1 + (damageLogId != 0 ? 1 : 0);
+        var fullTicks = (int)Math.Floor((durationSeconds + 1e-6) / periodSeconds);
+        var firstTick = tickOnStart && tickDelaySeconds > 0 ? 0 : 1;
+        var remainder = durationSeconds - fullTicks * periodSeconds;
+        var partial = partialFinalTick && remainder >= Math.Max(minPartialSeconds, 1e-6);
+        var tickNow = tickOnStart && tickDelaySeconds <= 0;
+        var events = Math.Max(0, fullTicks - firstTick + 1) + (partial ? 1 : 0) + 1 + (damageLogId != 0 ? 1 : 0);
         var effect = new PeriodicEffect(name, start, end, periodSeconds, onTick, onEnd, ctx.Player, damageLogId, target, hastedBy: null,
             events);
         if (damageLogId != 0)
@@ -106,7 +106,7 @@ public sealed class PeriodicEffect
         }
 
         Action<SimulationContext> fullTick = c => effect.Tick(c, 1.0);
-        for (int k = firstTick; k <= fullTicks; k++)
+        for (var k = firstTick; k <= fullTicks; k++)
         {
             var at = start + SimTime.FromSeconds(Math.Min(k * periodSeconds + tickDelaySeconds, durationSeconds));
             effect._events.Add(ctx.Kernel.ScheduleAt(at, fullTick, name));
@@ -114,7 +114,7 @@ public sealed class PeriodicEffect
 
         if (partial)
         {
-            double fraction = remainder / periodSeconds;
+            var fraction = remainder / periodSeconds;
             effect._events.Add(ctx.Kernel.ScheduleAt(end, c => effect.Tick(c, fraction), name));
         }
 
@@ -136,7 +136,7 @@ public sealed class PeriodicEffect
         _partialFraction = partial ? remainder / Period : 0.0;
         _lastScheduled = Start;
         _fireSlot = FireSlot;
-        for (int k = firstTick; k <= fullTicks; k++)
+        for (var k = firstTick; k <= fullTicks; k++)
         {
             var at = Start + SimTime.FromSeconds(Math.Min(k * Period + tickDelaySeconds, durationSeconds));
             _events.Add(ctx.Kernel.ScheduleAt(at, _fireSlot, Name));
@@ -153,7 +153,7 @@ public sealed class PeriodicEffect
     private void AskSlot(SimulationContext ctx, int slot)
     {
         var scheduled = SlotTime(slot);
-        double fraction = slot == _slotCount - 1 && _partialFraction > 0 ? _partialFraction : 1.0;
+        var fraction = slot == _slotCount - 1 && _partialFraction > 0 ? _partialFraction : 1.0;
         var at = AskTick(ctx, scheduled, fraction);
         TickPredicted?.Invoke(ctx, this, SimTime.FromMilliseconds(scheduled.Milliseconds + LastTickTime.Milliseconds - _lastScheduled.Milliseconds));
         if (slot + 1 < _slotCount && at >= SlotTime(slot + 1)) at = scheduled;
@@ -170,7 +170,7 @@ public sealed class PeriodicEffect
     private void FireSlot(SimulationContext ctx)
     {
         if (!IsActive) return;
-        int slot = _nextSlot++;
+        var slot = _nextSlot++;
         LastTickTime = ctx.CurrentTime;
         _lastScheduled = SlotTime(slot);
         Tick(ctx, slot == _slotCount - 1 && _partialFraction > 0 ? _partialFraction : 1.0);
@@ -216,7 +216,7 @@ public sealed class PeriodicEffect
         var start = ctx.CurrentTime;
         var nominalEnd = start + SimTime.FromSeconds(durationSeconds);
         var end = nominalEnd + SimTime.FromSeconds(AuraContainer.ExpiryLagSeconds);
-        int events = 2 + (retimeOnHasteChange || damageOverTime ? 0 : (int)Math.Ceiling(durationSeconds / basePeriodSeconds));
+        var events = 2 + (retimeOnHasteChange || damageOverTime ? 0 : (int)Math.Ceiling(durationSeconds / basePeriodSeconds));
         var effect = new PeriodicEffect(name, start, end, basePeriodSeconds, onTick, onEnd, hero, damageLogId, target, hastedBy: hero,
             events);
         var lastTick = start;
@@ -247,7 +247,7 @@ public sealed class PeriodicEffect
             if (effect.IsActive) effect.TickPredicted?.Invoke(cc, effect, cc.CurrentTime);
         }
 
-        bool tickMoved = false;
+        var tickMoved = false;
         HastedTimer? predictor = null;
         void PeriodTick(SimulationContext cc)
         {
@@ -309,8 +309,8 @@ public sealed class PeriodicEffect
             effect.Track(c.Kernel.ScheduleAt(next, fire, name));
         }
 
-        double partial = 0.0;
-        bool deferred = false;
+        var partial = 0.0;
+        var deferred = false;
         ScheduledEvent? durationEvent = null, endEvent = null;
         void DurationRunsOut(SimulationContext c)
         {
@@ -324,8 +324,8 @@ public sealed class PeriodicEffect
                 return;
             }
             deferred = false;
-            double fraction = timer is { IsActive: true } ? timer.ElapsedBaseSeconds / basePeriodSeconds : 0.0;
-            double elapsed = damageOverTime && timer is { IsActive: true }
+            var fraction = timer is { IsActive: true } ? timer.ElapsedBaseSeconds / basePeriodSeconds : 0.0;
+            var elapsed = damageOverTime && timer is { IsActive: true }
                 ? timer.ElapsedBaseSeconds / (1.0 + hero.GetHaste(c.CurrentTime))
                 : (c.CurrentTime - lastTick).TotalSeconds;
             timer?.Cancel();
@@ -340,7 +340,7 @@ public sealed class PeriodicEffect
             if (!effect.IsActive) return;
             if (partial > 0)
             {
-                double fraction = partial;
+                var fraction = partial;
                 partial = 0.0;
                 if (damageLogId != 0)
                 {

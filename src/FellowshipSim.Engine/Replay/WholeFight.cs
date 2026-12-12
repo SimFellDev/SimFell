@@ -54,11 +54,11 @@ public static class WholeFight
 
         using var _ = start;
         var started = new RawFightValue(start?.RootElement ?? default);
-        int difficultyLevel = Int(fight["difficultyLevel"]) ?? Int(started["level"])
+        var difficultyLevel = Int(fight["difficultyLevel"]) ?? Int(started["level"])
             ?? throw new ArgumentException("The fight has no difficulty level or dungeonstart event.");
-        int zoneId = Int(fight["gameZone"]["id"]) ?? Int(started["encounterID"])
+        var zoneId = Int(fight["gameZone"]["id"]) ?? Int(started["encounterID"])
             ?? throw new ArgumentException("The fight has no game zone or dungeonstart event.");
-        string zoneName = fight["gameZone"]["name"].IsNull ? Str(started["name"]) : Str(fight["gameZone"]["name"]);
+        var zoneName = fight["gameZone"]["name"].IsNull ? Str(started["name"]) : Str(fight["gameZone"]["name"]);
 
         var output = new MemoryStream();
         using (var w = new Utf8JsonWriter(output))

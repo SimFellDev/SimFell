@@ -54,7 +54,7 @@ public sealed class BuildEditor(CharacterBuild build)
     {
         var hero = Totals;
         var type = RatingType(stat);
-        double rating = stat switch
+        var rating = stat switch
         {
             RatedStat.Crit => hero.Stats.CritRating,
             RatedStat.Haste => hero.Stats.HasteRating,
@@ -112,7 +112,7 @@ public sealed class BuildEditor(CharacterBuild build)
     {
         get
         {
-            string key = System.Text.Json.JsonSerializer.Serialize(Build);
+            var key = System.Text.Json.JsonSerializer.Serialize(Build);
             if (key != _totalsFor || _totals == null)
             {
                 _totals = HeroImporter.ImportForSheet(Build);
@@ -135,9 +135,9 @@ public sealed class BuildEditor(CharacterBuild build)
 
     public void SetStatEnchantRating(StatEnchant enchant, double rating)
     {
-        int value = (int)Math.Max(0, Math.Round(rating));
+        var value = (int)Math.Max(0, Math.Round(rating));
         Build.StatEnchantCounts.Remove(enchant.Id);
-        int at = Build.StatEnchants.FindIndex(e => e.Id == enchant.Id);
+        var at = Build.StatEnchants.FindIndex(e => e.Id == enchant.Id);
         if (value == 0)
         {
             if (at >= 0) Build.StatEnchants.RemoveAt(at);
@@ -161,7 +161,7 @@ public sealed class BuildEditor(CharacterBuild build)
     public int GearWorn => GearSlots.All.Count(s => Item(s) != null);
 
     public int Tempers(GearSlot slot) =>
-        _slotTempers.TryGetValue(slot, out int tempers) ? tempers
+        _slotTempers.TryGetValue(slot, out var tempers) ? tempers
         : Item(slot) is { MaxTempers: > 0 } && Piece(slot) is { } piece ? piece.Tempers
         : DefaultTempers;
 
@@ -295,11 +295,11 @@ public sealed class BuildEditor(CharacterBuild build)
     public static int StatEnchantsFor(double rating) => (int)Math.Ceiling(rating / EnchantSlots.RatingPerStatEnchant - 1e-9);
 
     public int StatEnchantCount(int id) =>
-        Build.StatEnchantCounts.TryGetValue(id, out int count) && StatEnchantRating(id) > 0 ? count : StatEnchantsFor(StatEnchantRating(id));
+        Build.StatEnchantCounts.TryGetValue(id, out var count) && StatEnchantRating(id) > 0 ? count : StatEnchantsFor(StatEnchantRating(id));
 
     public void SetStatEnchantCount(StatEnchant enchant, int count)
     {
-        int now = StatEnchantCount(enchant.Id);
+        var now = StatEnchantCount(enchant.Id);
         count = Math.Clamp(count, 0, now + Room(EnchantSlot.StatEnchants, enchant.Id));
         if (count == now) return;
         SetStatEnchantRating(enchant, count * EnchantSlots.RatingPerStatEnchant);
@@ -340,7 +340,7 @@ public sealed class BuildEditor(CharacterBuild build)
 
     public double SheetGem(GemColor color)
     {
-        double multiplier = new[] { Build.Relic1ItemId, Build.Relic2ItemId }
+        var multiplier = new[] { Build.Relic1ItemId, Build.Relic2ItemId }
             .Select(CoreCatalog.RelicPassiveOfItem).OfType<RelicPassive>().Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
         return Math.Floor(Gem(color) * multiplier);
     }
@@ -365,7 +365,7 @@ public sealed class BuildEditor(CharacterBuild build)
 
     public void SetGearBonuses(GemColor color, int count)
     {
-        int current = GearBonuses(color);
+        var current = GearBonuses(color);
         if (count > current) count = Math.Min(count, current + Room(EnchantSlot.Gems));
         if (count > 0) Build.GearGemBonuses[color] = count;
         else Build.GearGemBonuses.Remove(color);
@@ -405,7 +405,7 @@ public sealed class BuildEditor(CharacterBuild build)
     private static void SetRank(List<BuildEntry> entries, BuildOption option, int rank)
     {
         rank = Math.Clamp(rank, 0, option.MaxRank);
-        int at = entries.FindIndex(e => e.Id == option.Id);
+        var at = entries.FindIndex(e => e.Id == option.Id);
         if (rank == 0)
         {
             if (at >= 0) entries.RemoveAt(at);
@@ -418,7 +418,7 @@ public sealed class BuildEditor(CharacterBuild build)
     {
         var removed = new List<string>();
         var tree = BuildHeroes.Create(build.Hero).TalentTreeSlots.Select(s => s.TalentId).ToHashSet();
-        foreach (int id in build.Talents.Where(id => !tree.Contains(id) || BuildHeroes.TalentName(build.Hero, id) == null).ToList())
+        foreach (var id in build.Talents.Where(id => !tree.Contains(id) || BuildHeroes.TalentName(build.Hero, id) == null).ToList())
         {
             build.Talents.Remove(id);
             removed.Add($"talent {id}");
@@ -448,7 +448,7 @@ public sealed class BuildEditor(CharacterBuild build)
             build.Gear.Remove(piece);
             removed.Add($"{GearSlots.Label(piece.Slot).ToLowerInvariant()} item {piece.ItemId}");
         }
-        foreach (int id in build.LegendaryItemIds.Where(id => BuildHeroes.LegendaryName(build.Hero, id) == null).ToList())
+        foreach (var id in build.LegendaryItemIds.Where(id => BuildHeroes.LegendaryName(build.Hero, id) == null).ToList())
         {
             build.LegendaryItemIds.Remove(id);
             removed.Add($"legendary item {id}");

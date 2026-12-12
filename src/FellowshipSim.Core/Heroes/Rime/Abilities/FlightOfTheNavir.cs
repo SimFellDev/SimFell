@@ -29,8 +29,8 @@ public partial class FlightOfTheNavir : RimeAbility
     public void CommandSwallows(SimulationContext ctx, EnemyTarget target)
     {
         if (!Rime.Auras.HasAura(Buff, ctx.CurrentTime) || target == null) return;
-        int available = Swallows.Available;
-        for (int i = 0; i < available; i++) Swallows.Send(ctx, target);
+        var available = Swallows.Available;
+        for (var i = 0; i < available; i++) Swallows.Send(ctx, target);
     }
 
     public void CommandSwallow(SimulationContext ctx)

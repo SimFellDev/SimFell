@@ -98,7 +98,7 @@ public class GemSapphire
         f.FillResources();
 
         f.Cast(ultimate);
-        double end = f.CompletedAt(ultimate) + seconds;
+        var end = f.CompletedAt(ultimate) + seconds;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.Has(Hero.SpiritOfHeroism));

@@ -32,7 +32,7 @@ public class FightImportTests(ITestOutputHelper output)
 
         Assert.Null(imported.Problem);
         Assert.True(imported.CurrentPatch);
-        string text = imported.Text!;
+        var text = imported.Text!;
         output.WriteLine(string.Join('\n', text.Split('\n').Where(l => !SimcProfile.IsActionLine(l.Trim())).Take(60)));
         Assert.Empty(SimProfile.Problems(text));
         var profile = SimProfile.Parse(text);
@@ -55,7 +55,7 @@ public class FightImportTests(ITestOutputHelper output)
     public async Task The_Member_With_No_Combatantinfo_Imports_As_A_Dps_Hero_With_No_Incoming_Hit_Line()
     {
         if (Raw(TankFight) is not { } fight) return;
-        byte[] raw = WholeFightFiles.WithoutCombatantInfo(fight, "Mara");
+        var raw = WholeFightFiles.WithoutCombatantInfo(fight, "Mara");
         var mara = FightParty.Read(raw).Members.Single(m => m.Hero == "Mara");
         Assert.False(mara.HasCombatantInfo);
         var character = new SimcProfile(new CharacterBuild { Hero = "Mara", Name = "Faeyurae", PrimaryStat = 200, Stamina = 500 },
@@ -65,7 +65,7 @@ public class FightImportTests(ITestOutputHelper output)
         var imported = await _engine.ImportFightAsync(raw, mara.ActorId, character, settings);
 
         Assert.Null(imported.Problem);
-        string text = imported.Text!;
+        var text = imported.Text!;
         Assert.DoesNotContain(text.Split('\n'), SimProfile.IsIncomingHitLine);
         Assert.DoesNotContain($"{SimProfile.IncomingDamage}=", text);
         Assert.Empty(SimProfile.Problems(text));
@@ -94,7 +94,7 @@ public class FightImportTests(ITestOutputHelper output)
     {
         var character = new SimcProfile(new CharacterBuild { Hero = "Xavian", Name = "x", PrimaryStat = 200, Stamina = 500 }, "actions=auto_attack\n");
         var settings = new SimSettings(2, 300);
-        foreach (string text in new[] { "{}", "[]", "", """{"fight":{"id":7},"master_data":{"actors":[]},"events":[""" })
+        foreach (var text in new[] { "{}", "[]", "", """{"fight":{"id":7},"master_data":{"actors":[]},"events":[""" })
         {
             var imported = await _engine.ImportFightAsync(Encoding.UTF8.GetBytes(text), 1, character, settings);
             output.WriteLine($"{text}: {imported.Problem}");
@@ -115,7 +115,7 @@ public class FightImportTests(ITestOutputHelper output)
     public async Task A_Fight_Of_No_Eternal_Level_Has_A_Problem(int level, int gameMode, string problem)
     {
         var character = new SimcProfile(new CharacterBuild { Hero = "Rime", Name = "x", PrimaryStat = 200, Stamina = 500 }, "actions=frost_bolt\n");
-        string text = $$"""
+        var text = $$"""
             { "report_code": "a", "report_start_time": 1000,
               "fight": { "id": 7, "name": "Cithrel's Fall", "startTime": 100, "endTime": 400, "friendlyPlayers": [1], "enemyNPCs": [] },
               "master_data": { "actors": [ { "id": 1, "name": "x", "type": "Player", "subType": "Rime" } ], "abilities": [] },
@@ -131,7 +131,7 @@ public class FightImportTests(ITestOutputHelper output)
     [Fact]
     public async Task A_Players_Slice_Of_A_Fight_Has_A_Problem()
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", TankFight);
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", TankFight);
         if (!File.Exists(path))
         {
             output.WriteLine($"No {path}.");
@@ -140,10 +140,10 @@ public class FightImportTests(ITestOutputHelper output)
         var character = new SimcProfile(new CharacterBuild { Hero = "Xavian", Name = "x", PrimaryStat = 200, Stamina = 500 }, "actions=auto_attack\n");
         var slices = WholeFightFiles.SlicesOf(path);
         Assert.NotEmpty(slices);
-        foreach (string slice in slices)
+        foreach (var slice in slices)
         {
-            byte[] raw = File.ReadAllBytes(slice);
-            int player = int.Parse(Path.GetFileName(slice).Split("_p")[1].Split('.')[0]);
+            var raw = File.ReadAllBytes(slice);
+            var player = int.Parse(Path.GetFileName(slice).Split("_p")[1].Split('.')[0]);
             Assert.Equal(4, FightParty.Read(raw).Members.Count);
 
             var imported = await _engine.ImportFightAsync(raw, player, character, new SimSettings(2, 300));
@@ -153,8 +153,8 @@ public class FightImportTests(ITestOutputHelper output)
         }
 
         var rime = new SimcProfile(new CharacterBuild { Hero = "Rime", Name = "r", PrimaryStat = 200, Stamina = 500 }, "actions=frost_bolt\n");
-        byte[] first = File.ReadAllBytes(slices[0]);
-        int id = int.Parse(Path.GetFileName(slices[0]).Split("_p")[1].Split('.')[0]);
+        var first = File.ReadAllBytes(slices[0]);
+        var id = int.Parse(Path.GetFileName(slices[0]).Split("_p")[1].Split('.')[0]);
         var dps = await _engine.ImportFightAsync(first, id, rime, new SimSettings(2, 300));
         Assert.Null(dps.Problem);
         Assert.Equal(SimProfile.FromFight(rime, new SimSettings(2, 300), first, id).Format(), dps.Text);
@@ -169,7 +169,7 @@ public class FightImportTests(ITestOutputHelper output)
             output.WriteLine($"{files.Count} whole-fight files, not the 76 of the count.");
             return;
         }
-        int current = files.Count(path => FightImport.CurrentPatch(File.ReadAllBytes(path)));
+        var current = files.Count(path => FightImport.CurrentPatch(File.ReadAllBytes(path)));
         Assert.Equal((0, 76), (current, files.Count - current));
     }
 
@@ -178,12 +178,12 @@ public class FightImportTests(ITestOutputHelper output)
     {
         var files = WholeFightFiles.All();
         if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
-        foreach (string path in files) Assert.True(FightImport.HasThePartysEvents(File.ReadAllBytes(path)), Path.GetFileName(path));
+        foreach (var path in files) Assert.True(FightImport.HasThePartysEvents(File.ReadAllBytes(path)), Path.GetFileName(path));
     }
 
     private byte[]? Raw(string file)
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
         if (File.Exists(path)) return File.ReadAllBytes(path);
         output.WriteLine($"No {path}.");
         return null;

@@ -74,7 +74,7 @@
                 _shown = (Result, Profile);
                 _module ??= await JS.InvokeAsync<IJSObjectReference>("import", Module);
                 await UnmountAsync();
-                string culture = CultureInfo.CurrentCulture.Name;
+                var culture = CultureInfo.CurrentCulture.Name;
                 _mounted = await _module.InvokeAsync<IJSObjectReference>("mount", _report, Data.ToJson(), culture.Length > 0 ? culture : "en-US");
             }
             if (_disposed) await ReleaseAsync();

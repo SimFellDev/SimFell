@@ -9,9 +9,9 @@ public sealed record DpsDistribution(double Min, double Max, IReadOnlyList<int> 
         if (fightDps.Count == 0) return null;
         double[] sorted = [.. fightDps.Order()];
         double min = sorted[0], max = sorted[^1];
-        int bins = max > min ? Bins : 1;
+        var bins = max > min ? Bins : 1;
         var counts = new int[bins];
-        foreach (double dps in sorted) counts[Bin(dps, min, max, bins)]++;
+        foreach (var dps in sorted) counts[Bin(dps, min, max, bins)]++;
         return new DpsDistribution(min, max, counts, Quantile(sorted, 0.25), Quantile(sorted, 0.5), Quantile(sorted, 0.75));
     }
 
@@ -22,8 +22,8 @@ public sealed record DpsDistribution(double Min, double Max, IReadOnlyList<int> 
 
     private static double Quantile(double[] sorted, double share)
     {
-        double at = (sorted.Length - 1) * share;
-        int below = (int)at;
+        var at = (sorted.Length - 1) * share;
+        var below = (int)at;
         return below + 1 < sorted.Length ? sorted[below] + (sorted[below + 1] - sorted[below]) * (at - below) : sorted[below];
     }
 }

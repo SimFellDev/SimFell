@@ -21,12 +21,12 @@ internal sealed class FellowshipLogsFromFight(byte[] fight, int pageSize = 10000
             if (query.RootElement.GetProperty("query").GetString()!.Contains("events("))
             {
                 var variables = query.RootElement.GetProperty("variables");
-                double from = variables.GetProperty("startTime").GetDouble();
+                var from = variables.GetProperty("startTime").GetDouble();
                 var events = root.GetProperty("events").EnumerateArray().Where(Selects(root, variables)).ToList();
-                int first = events.FindIndex(e => e.GetProperty("timestamp").GetDouble() >= from);
+                var first = events.FindIndex(e => e.GetProperty("timestamp").GetDouble() >= from);
                 if (first < 0) first = events.Count;
                 var page = events.Skip(first).Take(pageSize).Select(e => e.GetRawText());
-                string next = first + pageSize < events.Count ? events[first + pageSize].GetProperty("timestamp").GetRawText() : "null";
+                var next = first + pageSize < events.Count ? events[first + pageSize].GetProperty("timestamp").GetRawText() : "null";
                 body = """{"data":{"reportData":{"report":{"events":{"data":[""" + string.Join(",", page) + """],"nextPageTimestamp":""" + next + "}}}}}";
             }
             else
@@ -45,18 +45,18 @@ internal sealed class FellowshipLogsFromFight(byte[] fight, int pageSize = 10000
             .Where(a => a.GetProperty("type").GetString() == "NPC").Select(a => a.GetProperty("id").GetInt32()).ToHashSet();
         var attacks = root.GetProperty("master_data").GetProperty("abilities").EnumerateArray()
             .Where(a => a.GetProperty("name").GetString() == "Attack").Select(a => a.GetProperty("gameID").GetInt64()).ToHashSet();
-        int source = variables.TryGetProperty("sourceID", out var s) ? s.GetInt32() : 0;
-        string dataType = variables.TryGetProperty("dataType", out var d) ? d.GetString()! : "All";
-        string hostility = variables.TryGetProperty("hostilityType", out var h) ? h.GetString()! : "Friendlies";
-        string filter = variables.TryGetProperty("filterExpression", out var f) ? f.GetString()! : "";
+        var source = variables.TryGetProperty("sourceID", out var s) ? s.GetInt32() : 0;
+        var dataType = variables.TryGetProperty("dataType", out var d) ? d.GetString()! : "All";
+        var hostility = variables.TryGetProperty("hostilityType", out var h) ? h.GetString()! : "Friendlies";
+        var filter = variables.TryGetProperty("filterExpression", out var f) ? f.GetString()! : "";
         var types = Regex.Matches(filter, "type = \"([^\"]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
         string[] buffs = ["applybuff", "applybuffstack", "removebuff", "removebuffstack", "refreshbuff"];
         string[] debuffs = ["applydebuff", "applydebuffstack", "removedebuff", "removedebuffstack", "refreshdebuff"];
         return e =>
         {
-            string type = e.GetProperty("type").GetString()!;
+            var type = e.GetProperty("type").GetString()!;
             int? from = Actor(e, "sourceID"), to = Actor(e, "targetID");
-            bool onEnemy = to is { } t && enemies.Contains(t);
+            var onEnemy = to is { } t && enemies.Contains(t);
             if (source != 0) return from == source || to == source;
             if (types.Count > 0) return types.Contains(type);
             return (dataType, hostility) switch

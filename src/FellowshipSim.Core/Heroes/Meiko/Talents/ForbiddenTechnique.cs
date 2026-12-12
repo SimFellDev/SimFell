@@ -43,7 +43,7 @@ public partial class ForbiddenTechnique : Talent
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<DoublePalmStrike>() is not { } doublePalm) return;
-        int eruptionId = LogIds.Effect(EruptionEffectId);
+        var eruptionId = LogIds.Effect(EruptionEffectId);
         var vortex = hero.GetAbility<SpiritedVortex>();
         doublePalm.Striking += (ctx, target) => Mark(ctx, hero, target, eruptionId);
         hero.OnDamageDealt += (in hit) =>
@@ -99,7 +99,7 @@ public partial class ForbiddenTechnique : Talent
     {
         Erupt(ctx, hero, target, eruptionId);
         var now = ctx.CurrentTime;
-        int stacks = target.Auras.GetStacks(Debuff, now);
+        var stacks = target.Auras.GetStacks(Debuff, now);
         if (stacks < 1) return;
         _reductionStacks = Math.Max(_reductionStacks, stacks);
         Reduce(ctx, hero);
@@ -120,23 +120,23 @@ public partial class ForbiddenTechnique : Talent
             hero.Auras.Apply(current.Def, now);
             return;
         }
-        double reduction = Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageReductionPerStack * _reductionStacks;
+        var reduction = Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageReductionPerStack * _reductionStacks;
         hero.Auras.Apply(Reduction.WithModifiers(StatModifier.Add(StatType.PhysicalDamageReduction, reduction),
             StatModifier.Add(StatType.MagicDamageReduction, reduction)), now);
     }
 
     private void Erupt(SimulationContext ctx, Hero hero, EnemyTarget target, int eruptionId)
     {
-        double amount = _accumulated;
+        var amount = _accumulated;
         _accumulated = 0.0;
         if (amount <= 0) return;
-        IReadOnlyList<EnemyTarget> nearby = ctx.ActiveEnemies.Count == 0 ? [target] : ctx.ActiveEnemies;
+        var nearby = ctx.ActiveEnemies.Count == 0 ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(eruptionId, nearby, ctx);
-        int others = struck.Count(enemy => enemy != target);
+        var others = struck.Count(enemy => enemy != target);
         double threshold = Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderTargetCountThreshold;
-        double falloff = others > threshold ? Math.Sqrt(threshold / others) : 1.0;
+        var falloff = others > threshold ? Math.Sqrt(threshold / others) : 1.0;
         _erupting = true;
-        for (int i = 0; i < struck.Count; i++)
+        for (var i = 0; i < struck.Count; i++)
         {
             ctx.ApplyDamage(hero, struck[i], amount * falloff, eruptionId, TalentName, canCrit: false, 0.0, 1.0);
         }

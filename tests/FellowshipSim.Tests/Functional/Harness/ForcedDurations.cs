@@ -8,8 +8,8 @@ public sealed class ForcedDurations(IOutcomeSource inner, Func<EffectDurationReq
 
     public override double RollDuration(in EffectDurationRequest application, SimulationContext ctx)
     {
-        double rolled = Inner.RollDuration(application, ctx);
-        double seconds = force(application) ?? rolled;
+        var rolled = Inner.RollDuration(application, ctx);
+        var seconds = force(application) ?? rolled;
         Rolls.Add((application.MinSeconds, application.MaxSeconds, seconds));
         return seconds;
     }

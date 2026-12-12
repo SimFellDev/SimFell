@@ -21,8 +21,8 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
             output.WriteLine("DTAURA_HERO is not set; nothing to measure.");
             return;
         }
-        string label = Environment.GetEnvironmentVariable("DTAURA_LABEL") ?? "auras";
-        int minimum = int.TryParse(Environment.GetEnvironmentVariable("DTAURA_MIN_HITS"), out int m) ? m : 200;
+        var label = Environment.GetEnvironmentVariable("DTAURA_LABEL") ?? "auras";
+        var minimum = int.TryParse(Environment.GetEnvironmentVariable("DTAURA_MIN_HITS"), out var m) ? m : 200;
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         var hits = new List<Hit>();
         var auraInfo = new Dictionary<int, AuraInfo>();
@@ -30,13 +30,13 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
 
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals(hero, StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
                 if (script.FightDate is not { } date || !GamePatch.Current.Covers(date, null) || script.Character == null) continue;
                 var result = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false }).Run();
-                string fight = $"{reportCode}#{fightId}";
+                var fight = $"{reportCode}#{fightId}";
 
                 var names = new Dictionary<int, string>();
                 foreach (var c in script.Commands.Where(c => c.Kind == CommandKind.EnemyArise && c.Enemy != null && c.Name != null)) names[c.Enemy!.Id] = c.Name!;
@@ -62,10 +62,10 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
                 {
                     var key = (e.AbilityId, e.Source?.Id ?? -1);
                     if (!auraInfo.ContainsKey(e.AbilityId)) auraInfo[e.AbilityId] = new AuraInfo(e.AbilityId, e.AbilityName, GenericSource(SourceOf(e.Source)));
-                    bool end = e.Type is "removebuff" or "removedebuff";
+                    var end = e.Type is "removebuff" or "removedebuff";
                     if (end)
                     {
-                        double from = starts.Remove(key, out double s) ? s : seen.Contains(key) ? double.NaN : 0.0;
+                        var from = starts.Remove(key, out var s) ? s : seen.Contains(key) ? double.NaN : 0.0;
                         if (!double.IsNaN(from)) Interval(intervals, e.AbilityId).Add((from, e.Time));
                     }
                     else if (!starts.ContainsKey(key)) starts[key] = e.Time;
@@ -77,7 +77,7 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
                 foreach (var p in result.HitsTaken.Where(p => p.Log.SumHolds && p.Engine.Outcome is not (Core.Domain.IncomingHitOutcome.Miss
                              or Core.Domain.IncomingHitOutcome.Dodge or Core.Domain.IncomingHitOutcome.Parry)))
                 {
-                    double t = p.Log.Time;
+                    var t = p.Log.Time;
                     var on = intervals.Where(kv => kv.Value.Any(i => i.From <= t && t <= i.To)).Select(kv => kv.Key).ToHashSet();
                     fightHits.Add(new Hit(fight, t, p.Log.AbilityId, p.Log.AbilityName, p.School.ToString(),
                         p.Engine.Outcome == Core.Domain.IncomingHitOutcome.Crit, p.LogAfterMitigation, p.EngineAfterMitigation, on,
@@ -94,11 +94,11 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
                     fightLines.AppendLine($"  {school.Key}: {school.Count()} hits, ratio {Ratio(school.Sum(h => h.Engine), school.Sum(h => h.Log)):F3}");
                 foreach (var g in fightHits.SelectMany(h => h.Auras).GroupBy(a => a).OrderByDescending(g => g.Count()))
                 {
-                    double share = (double)g.Count() / fightHits.Count;
+                    var share = (double)g.Count() / fightHits.Count;
                     if (share < 0.01) continue;
                     var info = auraInfo[g.Key];
                     var with = fightHits.Where(h => h.Auras.Contains(g.Key)).ToList();
-                    string source = fightSources.GetValueOrDefault(g.Key, info.Source);
+                    var source = fightSources.GetValueOrDefault(g.Key, info.Source);
                     fightLines.AppendLine($"  {g.Key,-9} {info.Name.PadRight(32)[..32]} {source.PadRight(40)[..40]} {share,6:P1}  ratio with {Ratio(with.Sum(h => h.Engine), with.Sum(h => h.Log)):F3}");
                 }
             }
@@ -118,7 +118,7 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
         var rows = new List<(double Effect, string Line)>();
         foreach (var id in hits.SelectMany(h => h.Auras).Distinct())
         {
-            int count = hits.Count(h => h.Auras.Contains(id));
+            var count = hits.Count(h => h.Auras.Contains(id));
             if (count < minimum) continue;
             double engineWith = 0, expected = 0;
             int cells = 0, inCells = 0;
@@ -126,9 +126,9 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
             {
                 var with = cell.Where(h => h.Auras.Contains(id)).ToList();
                 var without = cell.Where(h => !h.Auras.Contains(id)).ToList();
-                double lw = without.Sum(h => h.Log);
+                var lw = without.Sum(h => h.Log);
                 if (with.Count == 0 || without.Count == 0 || lw <= 0) continue;
-                double r = without.Sum(h => h.Engine) / lw;
+                var r = without.Sum(h => h.Engine) / lw;
                 engineWith += with.Sum(h => h.Engine);
                 expected += with.Sum(h => h.Log) * r;
                 cells++;
@@ -136,7 +136,7 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
             }
             var all = hits.Where(h => h.Auras.Contains(id)).ToList();
             var rest = hits.Where(h => !h.Auras.Contains(id)).ToList();
-            double effect = expected > 0 ? engineWith / expected : double.NaN;
+            var effect = expected > 0 ? engineWith / expected : double.NaN;
             var info = auraInfo[id];
             rows.Add((effect, $"{id,-9} {info.Name.PadRight(32)[..32]} {info.Source.PadRight(40)[..40]}  {count,9}  {cells,5}  {inCells,13}  {effect,6:F3}  {Ratio(all.Sum(h => h.Engine), all.Sum(h => h.Log)),10:F3}  {Ratio(rest.Sum(h => h.Engine), rest.Sum(h => h.Log)),13:F3}"));
         }
@@ -145,7 +145,7 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
         sb.AppendLine("by fight:");
         sb.Append(fightLines);
 
-        string folder = Path.Combine(library.DataDirectory, "research", "tank-healer",
+        var folder = Path.Combine(library.DataDirectory, "research", "tank-healer",
             Environment.GetEnvironmentVariable("DTAURA_FOLDER") is { Length: > 0 } f ? f : "damage-taken-terms");
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, $"{hero}-{label}.txt"), sb.ToString());

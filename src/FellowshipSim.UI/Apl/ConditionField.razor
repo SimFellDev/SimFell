@@ -100,7 +100,7 @@
     {
         var next = (Rows ?? []).Select(r => r.Clone()).ToList();
         change(next);
-        string written = ConditionBuilder.Text(next);
+        var written = ConditionBuilder.Text(next);
         _built = (written, next);
         return OnChange.InvokeAsync(written);
     }
@@ -114,7 +114,7 @@
 
     private void ToggleGroup(ConditionRow group)
     {
-        int at = ConditionBuilder.Groups(Rows ?? []).ToList().IndexOf(group);
+        var at = ConditionBuilder.Groups(Rows ?? []).ToList().IndexOf(group);
         if (at < 0) return;
         Arrange(next =>
         {
@@ -125,11 +125,11 @@
 
     private void RenderItems(RenderTreeBuilder __builder, List<ConditionRow> items, string key, Func<Action<List<ConditionRow>>, Task> updateRows, int depth, bool nested = false)
     {
-        for (int index = 0; index < items.Count; index++)
+        for (var index = 0; index < items.Count; index++)
         {
             var item = items[index];
-            int at = index;
-            string rowKey = $"{key}:{at}";
+            var at = index;
+            var rowKey = $"{key}:{at}";
             Task Update(Action<ConditionRow> patch) => updateRows(rows => patch(rows[at]));
             Task Delete() => updateRows(rows => rows.RemoveAt(at));
             Task Duplicate() => updateRows(rows => rows.Insert(at + 1, rows[at].Clone()));
@@ -187,17 +187,17 @@
 
     private void RenderSides(RenderTreeBuilder __builder, ConditionRow row, string key, Func<Action<ConditionRow>, Task> update, Func<string, Task>? addRow)
     {
-        bool lastSide = row.Comparisons.Count == 0;
+        var lastSide = row.Comparisons.Count == 0;
         RenderTerms(__builder, row.Left ?? [], $"{key}:left", update, r => r.Left!, lastSide, lastSide ? addRow : null);
-        for (int index = 0; index < row.Comparisons.Count; index++)
+        for (var index = 0; index < row.Comparisons.Count; index++)
         {
             var comparison = row.Comparisons[index];
-            int at = index;
-            bool last = at == row.Comparisons.Count - 1;
+            var at = index;
+            var last = at == row.Comparisons.Count - 1;
             <select @key="@($"{key}:{at}:comparison")" aria-label="Comparison" class="comparison" value="@comparison.Comparison"
                     @onchange="e => update(r => { if (string.IsNullOrEmpty((string?)e.Value)) r.Comparisons.RemoveAt(at); else r.Comparisons[at].Comparison = (string)e.Value!; })">
                 <option value=""></option>
-                @foreach (string c in ConditionBuilder.Comparisons)
+                @foreach (var c in ConditionBuilder.Comparisons)
                 {
                     <option @key="c" value="@c">@c</option>
                 }
@@ -209,17 +209,17 @@
     private void RenderTerms(RenderTreeBuilder __builder, List<ConditionTerm> terms, string key, Func<Action<ConditionRow>, Task> update,
         Func<ConditionRow, List<ConditionTerm>> locate, bool lastSide, Func<string, Task>? addRow)
     {
-        for (int index = 0; index < terms.Count; index++)
+        for (var index = 0; index < terms.Count; index++)
         {
             var term = terms[index];
-            int at = index;
-            string termKey = $"{key}.{at}";
+            var at = index;
+            var termKey = $"{key}.{at}";
             if (at > 0)
             {
                 <select @key="@($"{termKey}:operator")" aria-label="Operator" class="operator" value="@(term.Operator ?? "")"
                         @onchange="e => update(r => { if (string.IsNullOrEmpty((string?)e.Value)) locate(r).RemoveAt(at); else locate(r)[at].Operator = (string)e.Value!; })">
                     <option value=""></option>
-                    @foreach (string o in ConditionBuilder.Operators)
+                    @foreach (var o in ConditionBuilder.Operators)
                     {
                         <option @key="o" value="@o">@o</option>
                     }
@@ -231,7 +231,7 @@
                 @onchange="e => PickName(e, picked => AddToSide(picked, update, locate, addRow))">
             <option value=""></option>
             <optgroup label="Arithmetic">
-                @foreach (string o in ConditionBuilder.Operators)
+                @foreach (var o in ConditionBuilder.Operators)
                 {
                     <option @key="o" value="@(OperatorPick + o)">@o</option>
                 }
@@ -239,7 +239,7 @@
             @if (lastSide)
             {
                 <optgroup label="Comparison">
-                    @foreach (string c in ConditionBuilder.Comparisons)
+                    @foreach (var c in ConditionBuilder.Comparisons)
                     {
                         <option @key="c" value="@(ComparisonPick + c)">@c</option>
                     }
@@ -271,7 +271,7 @@
     private void RenderTerm(RenderTreeBuilder __builder, ConditionTerm term, string key, Func<Action<ConditionTerm>, Task> update)
     {
         var path = !string.IsNullOrEmpty(term.Path) ? ConditionBuilder.SplitPath(Vocabulary, term.Path) : null;
-        ValuePick? value = term.Function != null ? new ValuePick(ConditionBuilder.FunctionKind, term.Function)
+        var value = term.Function != null ? new ValuePick(ConditionBuilder.FunctionKind, term.Function)
             : term.Items != null ? new ValuePick(ConditionBuilder.GroupKind)
             : path != null ? new ValuePick(path.Kind, path.Name)
             : term.Number != null ? new ValuePick(ConditionBuilder.NumberKind)
@@ -285,7 +285,7 @@
                 {
                     <option value="@term.Prefix">@ConditionBuilder.PrefixLabel(term.Prefix)</option>
                 }
-                @foreach (string p in ConditionBuilder.Prefixes)
+                @foreach (var p in ConditionBuilder.Prefixes)
                 {
                     <option @key="p" value="@p">@ConditionBuilder.PrefixLabel(p)</option>
                 }
@@ -295,9 +295,9 @@
                      OnPick="pick => update(t => ConditionBuilder.Apply(t, pick, Vocabulary, _kinds))" />
         if (term.Arguments is { } arguments)
         {
-            for (int index = 0; index < arguments.Count; index++)
+            for (var index = 0; index < arguments.Count; index++)
             {
-                int at = index;
+                var at = index;
                 RenderParentheses(__builder, arguments[at], $"{key}:argument:{at}", update, t => t.Arguments![at]);
             }
             return;
@@ -313,7 +313,7 @@
             return;
         }
         if (path == null || _kinds.FirstOrDefault(k => k.Id == path.Kind) is not { Properties: { } kindProperties }) return;
-        IReadOnlyList<string> properties = path.Property != null && !kindProperties.Contains(path.Property) ? [path.Property, .. kindProperties] : kindProperties;
+        var properties = path.Property != null && !kindProperties.Contains(path.Property) ? [path.Property, .. kindProperties] : kindProperties;
         <PropertyPicker @key="@($"{key}:property")" Properties="properties" Value="@path.Property" Doc="p => ConditionBuilder.PropertyDoc(path.Kind, p)"
                         OnPick="p => update(t => t.Path = ConditionBuilder.JoinPath(Vocabulary, path with { Property = p }))" />
     }

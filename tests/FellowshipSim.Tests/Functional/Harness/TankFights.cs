@@ -47,9 +47,9 @@ public static class TankFights
 
     public static Action<SimulationContext, IncomingFights.TestHeal, ScriptedIncomingHits?> Rolled(double maxHealth) => (ctx, heal, _) =>
     {
-        for (int i = 0; i < 60; i++)
+        for (var i = 0; i < 60; i++)
         {
-            double at = 0.5 + i;
+            var at = 0.5 + i;
             ctx.ScheduleAt(SimTime.FromSeconds(at), c =>
             {
                 IncomingFights.Hit(c, c.HeroMember, 11, "Strike", maxHealth * 0.3 * c.Outcomes.RollIncomingSpread(0.6, c));

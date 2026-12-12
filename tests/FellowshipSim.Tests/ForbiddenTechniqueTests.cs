@@ -25,7 +25,7 @@ public class ForbiddenTechniqueTests
 
     private static void Strike(SimulationContext ctx, Meiko meiko, EnemyTarget enemy, int times)
     {
-        for (int i = 0; i < times; i++) ctx.ApplyDamage(meiko, enemy, 10, 1112, "Earthfist Barrage", canCrit: false, 0.0, 1.0);
+        for (var i = 0; i < times; i++) ctx.ApplyDamage(meiko, enemy, 10, 1112, "Earthfist Barrage", canCrit: false, 0.0, 1.0);
     }
 
     private static void AssertReduction(double expected, SimulationContext ctx)
@@ -96,7 +96,7 @@ public class ForbiddenTechniqueTests
         var other = ctx.AddEnemy(1_000_000_000, 2, "Other");
         Mark(ctx, meiko, enemy);
         Strike(ctx, meiko, enemy, 24);
-        double full = Taken(ctx, other);
+        var full = Taken(ctx, other);
         ctx.RunUntil(SimTime.FromSeconds(6.1));
         Assert.Equal(full * 0.7, Taken(ctx, other), 6);
         Assert.Equal(full * 0.7, Taken(ctx, enemy), 6);
@@ -110,7 +110,7 @@ public class ForbiddenTechniqueTests
         var (ctx, meiko, enemy) = Fight(5900);
         Mark(ctx, meiko, enemy);
         Strike(ctx, meiko, enemy, 24);
-        double full = Taken(ctx, enemy);
+        var full = Taken(ctx, enemy);
         ctx.RunUntil(SimTime.FromSeconds(6.1));
         meiko.Auras.Remove(Serenity.Stacks, ctx.CurrentTime);
         meiko.Auras.Apply(Serenity.Stacks, ctx.CurrentTime, 50);
@@ -160,7 +160,7 @@ public class ForbiddenTechniqueTests
         Strike(ctx, meiko, enemy, 10);
         ctx.RunUntil(SimTime.FromSeconds(6.1));
         ctx.RunUntil(SimTime.FromSeconds(8));
-        int eruptions = 0;
+        var eruptions = 0;
         meiko.OnDamageDealtBy(1001509, (in DamageContext _) => eruptions++);
         Strike(ctx, meiko, enemy, 1);
         Mark(ctx, meiko, enemy);
@@ -174,7 +174,7 @@ public class ForbiddenTechniqueTests
     public void The_Reduction_Takes_Its_Share_Off_A_Hit()
     {
         var (ctx, meiko, enemy) = Fight();
-        double full = Taken(ctx, enemy);
+        var full = Taken(ctx, enemy);
         Mark(ctx, meiko, enemy);
         Strike(ctx, meiko, enemy, 24);
         ctx.RunUntil(SimTime.FromSeconds(6.1));
@@ -193,7 +193,7 @@ public class ForbiddenTechniqueTests
     {
         var (ctx, meiko, enemy) = Fight();
         var eruptions = Eruptions(meiko);
-        double strike = 0;
+        var strike = 0.0;
         meiko.OnDamageDealtBy(1105, (in DamageContext hit) => strike += hit.Amount);
         Mark(ctx, meiko, enemy);
         ctx.RunUntil(SimTime.FromSeconds(6.1));
@@ -222,9 +222,9 @@ public class ForbiddenTechniqueTests
     public void An_Eruption_Falls_Off_Beyond_5_Enemies_Beside_The_Marked_One(int enemies, double falloff)
     {
         var (ctx, meiko, enemy) = Fight();
-        for (int i = 1; i < enemies; i++) ctx.AddEnemy(1_000_000_000, i + 1, $"Enemy {i + 1}");
+        for (var i = 1; i < enemies; i++) ctx.AddEnemy(1_000_000_000, i + 1, $"Enemy {i + 1}");
         var eruptions = Eruptions(meiko);
-        double strike = 0;
+        var strike = 0.0;
         meiko.OnDamageDealtBy(1105, (in DamageContext hit) => strike += hit.Amount);
         Mark(ctx, meiko, enemy);
         ctx.RunUntil(SimTime.FromSeconds(6.1));
@@ -239,7 +239,7 @@ public class ForbiddenTechniqueTests
         Mark(ctx, meiko, enemy);
         ctx.RunUntil(SimTime.FromSeconds(6.5));
         var eruptions = Eruptions(meiko);
-        double dealt = 0;
+        var dealt = 0.0;
         meiko.OnDamageDealtBy(1120, (in DamageContext hit) => dealt += hit.Amount);
         meiko.GetAbility<SpiritedVortex>()!.Execute(ctx, enemy);
         meiko.AddBuilder(Technique.Palm, ctx);

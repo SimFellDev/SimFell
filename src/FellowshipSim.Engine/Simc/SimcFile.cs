@@ -11,20 +11,20 @@ public sealed partial record SimcFile(string? Hero, string? ProfileHero, string 
 
     public static SimcFile Of(string? path, string text)
     {
-        string[] lines = text.Split('\n');
-        string? profileHero = lines.FirstOrDefault(SimProfile.IsCharacterLine) is { } first ? SimcProfile.HeroOf(SimProfile.KeyOf(first.Trim())) : null;
+        var lines = text.Split('\n');
+        var profileHero = lines.FirstOrDefault(SimProfile.IsCharacterLine) is { } first ? SimcProfile.HeroOf(SimProfile.KeyOf(first.Trim())) : null;
 
         var actionList = text.ToCharArray();
         var profile = text.ToCharArray();
         var profileLines = new HashSet<int>();
         for (int n = 0, lineStart = 0; n < lines.Length; lineStart += lines[n].Length + 1, n++)
         {
-            string line = lines[n].Trim();
-            bool isProfileLine = line.Length > 0 && !line.StartsWith('#') && !SimcProfile.IsActionLine(line) && (profileHero != null || KeyedLine().IsMatch(line));
+            var line = lines[n].Trim();
+            var isProfileLine = line.Length > 0 && !line.StartsWith('#') && !SimcProfile.IsActionLine(line) && (profileHero != null || KeyedLine().IsMatch(line));
             if (isProfileLine) profileLines.Add(n);
             Array.Fill(isProfileLine ? actionList : profile, ' ', lineStart, lines[n].TrimEnd('\r').Length);
         }
-        string? hero = profileHero ?? HeroOfFolder(path);
+        var hero = profileHero ?? HeroOfFolder(path);
         return new SimcFile(hero != null && Catalog.HasHero(hero) ? hero : null, profileHero, new string(actionList), new string(profile), profileLines);
     }
 

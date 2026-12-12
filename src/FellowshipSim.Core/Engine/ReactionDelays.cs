@@ -19,7 +19,7 @@ public sealed record ReactionDelays(
             _ => (ChannelMedian, ChannelSigma),
         };
         if (median <= 0) return SimTime.Zero;
-        double z = Math.Sqrt(-2.0 * Math.Log(1.0 - u1)) * Math.Cos(2.0 * Math.PI * u2);
+        var z = Math.Sqrt(-2.0 * Math.Log(1.0 - u1)) * Math.Cos(2.0 * Math.PI * u2);
         return SimTime.FromSeconds(median * Math.Exp(sigma * z));
     }
 }

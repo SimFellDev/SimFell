@@ -31,9 +31,9 @@ public partial class ShieldThrow : HelenaAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        double castMultiplier = CastDamageMultiplier;
-        double castCrit = CurrentCast?.CritChance ?? 0.0;
-        double firstMultiplier = 1.0;
+        var castMultiplier = CastDamageMultiplier;
+        var castCrit = CurrentCast?.CritChance ?? 0.0;
+        var firstMultiplier = 1.0;
         foreach (var multiplier in FirstHitMultipliers) firstMultiplier *= multiplier(ctx);
         ctx.Schedule(SimTime.FromSeconds(FirstHitSeconds), c =>
         {
@@ -53,7 +53,7 @@ public partial class ShieldThrow : HelenaAbility
     {
         if (target is { IsSleeping: false } && ctx.Outcomes.RollProc(FirstHitProcKey, 1.0, ctx, target)) return target;
         var enemies = Enemies(ctx, target);
-        for (int i = 0; i < enemies.Count; i++)
+        for (var i = 0; i < enemies.Count; i++)
         {
             if (enemies[i] != target && ctx.Outcomes.RollProc(FirstHitProcKey, 1.0, ctx, enemies[i])) return enemies[i];
         }

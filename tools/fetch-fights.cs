@@ -8,11 +8,11 @@ using System.Text.Json.Nodes;
 using FellowshipSim.Logs;
 using Microsoft.Extensions.Configuration;
 
-string root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
+var root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
 string? hero = null, dungeon = null;
-bool party = false;
+var party = false;
 int count = 12, maxPerPlayer = 2, maxPages = 10;
-for (int i = 0; i < args.Length; i++)
+for (var i = 0; i < args.Length; i++)
 {
     string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value.");
     switch (args[i])
@@ -45,7 +45,7 @@ var client = new FellowshipLogsClient(http, credentials.Value.Id, credentials.Va
 var library = new ReplayLibrary(Path.Combine(root, "data"));
 Directory.CreateDirectory(library.FightsDirectory);
 var patch = GamePatch.Current;
-long releasedMs = new DateTimeOffset(patch.Released.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).ToUnixTimeMilliseconds();
+var releasedMs = new DateTimeOffset(patch.Released.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).ToUnixTimeMilliseconds();
 
 var world = await client.QueryAsync("""
     { worldData { zones { id name encounters { id name } } }
@@ -81,7 +81,7 @@ while (taken.Count < count && queues.Any(q => !q.Exhausted))
         if (taken.Count >= count) break;
         while (await queue.NextAsync(client, spec.Class, spec.Slug, maxPages) is { } run)
         {
-            string? reason = await Reject(run);
+            var reason = await Reject(run);
             if (reason == null) break;
             skipped[reason] = skipped.GetValueOrDefault(reason) + 1;
         }
@@ -100,9 +100,9 @@ return 0;
 
 async Task<string?> Reject(JsonNode run)
 {
-    string? code = (string?)run["report"]?["code"];
-    int? fightId = (int?)run["report"]?["fightID"];
-    string player = ((string?)run["name"] ?? "").Trim();
+    var code = (string?)run["report"]?["code"];
+    var fightId = (int?)run["report"]?["fightID"];
+    var player = ((string?)run["name"] ?? "").Trim();
     if (code == null || fightId == null) return "no report";
     if ((long?)run["startTime"] is not { } startMs || startMs < releasedMs) return "before the patch";
     if (taken.Any(t => t.Code == code && t.FightId == fightId)) return "fight already taken";
@@ -126,7 +126,7 @@ async Task<string?> Reject(JsonNode run)
         else await library.GetRawFightFileAsync(client, code, fightId.Value, logged.Id);
     }
     catch (FellowshipLogsException e) when (!Throttled(e)) { return "download failed"; }
-    string encounter = queues.First(q => q.Holds(run)).Name;
+    var encounter = queues.First(q => q.Holds(run)).Name;
     taken.Add((encounter, player, code, fightId.Value));
     Console.WriteLine($"  {encounter}: {player} {code} fight {fightId} ({fight!.Name}, {fight.DurationSeconds / 60:F0} min)");
     return null;
@@ -136,9 +136,9 @@ async Task WaitForPointsAsync()
 {
     const int Reserve = 600;
     var rate = (await client.QueryAsync("{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn } }"))["rateLimitData"]!;
-    double left = (double)rate["limitPerHour"]! - (double)rate["pointsSpentThisHour"]!;
+    var left = (double)rate["limitPerHour"]! - (double)rate["pointsSpentThisHour"]!;
     if (left >= Reserve) return;
-    int wait = (int)rate["pointsResetIn"]! + 5;
+    var wait = (int)rate["pointsResetIn"]! + 5;
     Console.WriteLine($"  {left:F0} FellowshipLogs points left this hour; waiting {wait}s for the reset.");
     await Task.Delay(TimeSpan.FromSeconds(wait));
 }
@@ -152,8 +152,8 @@ static (string Id, string Secret)? Credentials()
         .AddUserSecrets(Assembly.GetEntryAssembly()!)
         .AddEnvironmentVariables()
         .Build();
-    string? id = configuration["FELLOWSHIPLOGS_CLIENT_ID"];
-    string? secret = configuration["FELLOWSHIPLOGS_CLIENT_SECRET"];
+    var id = configuration["FELLOWSHIPLOGS_CLIENT_ID"];
+    var secret = configuration["FELLOWSHIPLOGS_CLIENT_SECRET"];
     return !string.IsNullOrWhiteSpace(id) && !string.IsNullOrWhiteSpace(secret) ? (id, secret) : null;
 }
 sealed class RankingQueue(int encounterId, string name)

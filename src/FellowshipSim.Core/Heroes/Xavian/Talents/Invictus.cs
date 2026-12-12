@@ -19,7 +19,7 @@ public partial class Invictus : Talent
         xavian.SolarShield.Shielded += (ctx, _) =>
         {
             var now = ctx.CurrentTime;
-            double scaler = Constants.SecondaryStatBoostsExpertiseExpertiseToArmorMultiplierScaler * (1.0 + hero.Expertise(now));
+            var scaler = Constants.SecondaryStatBoostsExpertiseExpertiseToArmorMultiplierScaler * (1.0 + hero.Expertise(now));
             hero.Auras.Apply(Armor.WithModifiers(StatModifier.More(StatType.Armor, scaler)), now);
         };
         xavian.SolarShield.UsedUp += ctx => hero.Auras.Remove(Armor, ctx.CurrentTime);
@@ -44,10 +44,10 @@ public partial class Invictus : Talent
             if (ctx.ActiveEnemies.Count == 0) return;
             _absorb = absorb;
             var struck = ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemies, ctx);
-            double falloff = struck.Count > Constants.SecondaryStatBoostsCritChanceCritChanceToDamageOnCommitTargetCountThreshold
+            var falloff = struck.Count > Constants.SecondaryStatBoostsCritChanceCritChanceToDamageOnCommitTargetCountThreshold
                 ? Math.Sqrt((double)Constants.SecondaryStatBoostsCritChanceCritChanceToDamageOnCommitTargetCountThreshold / struck.Count)
                 : 1.0;
-            for (int i = 0; i < struck.Count; i++) DealDamage(ctx, struck[i], falloff, forcedCrit: false);
+            for (var i = 0; i < struck.Count; i++) DealDamage(ctx, struck[i], falloff, forcedCrit: false);
         }
 
         public override double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0)

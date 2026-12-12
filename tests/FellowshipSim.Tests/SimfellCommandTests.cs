@@ -23,7 +23,7 @@ public class SimfellCommandTests
     {
         var command = new SimfellCommand();
 
-        string help = Help("--help");
+        var help = Help("--help");
 
         Assert.Equal(
             ["--help", "--profile", "--iterations", "--target-error", "--duration", "--dungeon", "--targets", "--seed", "--threads", "--reactions", "--proc-reaction",
@@ -54,7 +54,7 @@ public class SimfellCommandTests
     [InlineData("[suggest:3] [env:A=B] --profile a.simc", "[suggest:3]", "[env:A=B]")]
     public void A_Directive_Token_Has_The_Librarys_Error_Of_An_Unrecognized_Argument(string commandLine, params string[] tokens)
     {
-        string unrecognized = Assert.Single(Parse("--profile a.simc --bogus").Errors).Message;
+        var unrecognized = Assert.Single(Parse("--profile a.simc --bogus").Errors).Message;
 
         Assert.Contains("'--bogus'", unrecognized);
         Assert.Equal(tokens.Select(t => unrecognized.Replace("--bogus", t)), SimfellCommand.DirectiveErrors(Parse(commandLine)));
@@ -70,7 +70,7 @@ public class SimfellCommandTests
     [Fact]
     public void Help_Has_The_Commands_Paragraphs_And_The_Default_Format()
     {
-        string help = Help("--help");
+        var help = Help("--help");
 
         Assert.All(SimfellCommand.Summary.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), paragraph => Assert.Contains(paragraph, help));
         Assert.Contains($"--format <{string.Join('|', SimfellCommand.Formats)}>", help);
@@ -178,7 +178,7 @@ public class SimfellCommandTests
     [Fact]
     public void A_Dungeon_Neither_Built_In_Nor_A_File_Is_A_Usage_Error()
     {
-        string message = Assert.Single(Parse("--profile a.simc --dungeon no-such-dungeon.simc").Errors).Message;
+        var message = Assert.Single(Parse("--profile a.simc --dungeon no-such-dungeon.simc").Errors).Message;
 
         Assert.StartsWith("--dungeon is a built-in dungeon or a dungeon file: ", message);
     }

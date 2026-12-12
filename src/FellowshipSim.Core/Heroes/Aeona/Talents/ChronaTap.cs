@@ -14,7 +14,7 @@ public partial class ChronaTap : Talent
     {
         var aeona = (Aeona)hero;
         int stacks = 0, tap = 0;
-        SimTime end = SimTime.Zero;
+        var end = SimTime.Zero;
         SimulationContext? fight = null;
         aeona.ChronaSpent += (ctx, _) =>
         {
@@ -29,7 +29,7 @@ public partial class ChronaTap : Talent
             stacks = 1;
             end = now + SimTime.FromSeconds(Constants.SpendersToManaRegenDuration);
             aeona.Auras.Apply(Buff, now);
-            int mine = ++tap;
+            var mine = ++tap;
             ctx.ScheduleAt(end, c =>
             {
                 if (mine != tap) return;

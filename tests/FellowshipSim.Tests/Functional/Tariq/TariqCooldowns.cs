@@ -24,7 +24,7 @@ public class TariqCooldowns
         f.Cast<ThunderCall>();
 
         f.Cast(ability);
-        double end = f.CompletedAt(ability) + cooldown / (1 + haste);
+        var end = f.CompletedAt(ability) + cooldown / (1 + haste);
 
         Assert.Equal(1.0, f.AccelerationRate(ability));
         f.WaitUntil(end - 0.1);
@@ -62,7 +62,7 @@ public class TariqCooldowns
         var f = StepFights.Tariq(haste: haste);
 
         f.Cast(ability);
-        double end = f.CompletedAt(ability) + cooldown;
+        var end = f.CompletedAt(ability) + cooldown;
 
         f.WaitUntil(end - 0.1);
         Assert.False(f.IsReady(ability));

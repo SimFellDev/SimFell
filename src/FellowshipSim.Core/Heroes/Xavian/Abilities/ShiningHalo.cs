@@ -42,12 +42,12 @@ public partial class ShiningHalo : XavianAbility
         TriggerCooldown(ctx);
         PayMana(ctx);
         var now = ctx.CurrentTime;
-        double multiplier = 1.0;
+        var multiplier = 1.0;
         foreach (var castMultiplier in CastDamageMultipliers) multiplier *= castMultiplier(ctx);
         _snapshot = new SimulationContext.HitNumbers(BaseDamage(ctx, null, multiplier), Owner.CritChance(now) + CritChanceBonus,
             CritMultiplierAt(now));
         Placed?.Invoke(ctx);
-        int halo = ++_halo;
+        var halo = ++_halo;
         _endsAt = now + SimTime.FromSeconds(Constants.AoeDuration + BonusDurationSeconds);
         Xavian.Auras.Apply(Buff, now);
         Pulse(ctx);
@@ -71,10 +71,10 @@ public partial class ShiningHalo : XavianAbility
     {
         if (ctx.ActiveEnemies.Count == 0) return;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemies, ctx);
-        double falloff = Falloff(struck.Count, Constants.DamageScalingTargetCountThreshold);
+        var falloff = Falloff(struck.Count, Constants.DamageScalingTargetCountThreshold);
         var now = ctx.CurrentTime;
-        double total = 0.0;
-        for (int i = 0; i < struck.Count; i++)
+        var total = 0.0;
+        for (var i = 0; i < struck.Count; i++)
         {
             var enemy = struck[i];
             total += ctx.ApplyDamage(Owner, enemy, _snapshot.BaseDamage * falloff * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, Name,

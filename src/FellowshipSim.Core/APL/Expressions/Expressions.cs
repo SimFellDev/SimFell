@@ -69,7 +69,7 @@ public class PropertyExpression : IAplExpression
 
     private static int CountActive(SimulationContext ctx, bool boss)
     {
-        int count = 0;
+        var count = 0;
         foreach (var enemy in ctx.ActiveEnemies)
         {
             if (enemy.IsBoss == boss) count++;
@@ -157,8 +157,8 @@ public class PropertyExpression : IAplExpression
     private static int CountMembers(SimulationContext ctx, bool dead)
     {
         var party = ctx.Party;
-        int count = 0;
-        for (int i = 0; i < party.Count; i++)
+        var count = 0;
+        for (var i = 0; i < party.Count; i++)
         {
             if (party[i].Health.IsDead == dead) count++;
         }
@@ -171,9 +171,9 @@ public class PropertyExpression : IAplExpression
     private static double MeanHealthPercent(SimulationContext ctx)
     {
         var party = ctx.Party;
-        double sum = 0.0;
-        int living = 0;
-        for (int i = 0; i < party.Count; i++)
+        var sum = 0.0;
+        var living = 0;
+        for (var i = 0; i < party.Count; i++)
         {
             if (party[i].Health.IsDead) continue;
             sum += HealthPercent(party[i]);
@@ -185,8 +185,8 @@ public class PropertyExpression : IAplExpression
     private static double PartyDeficit(SimulationContext ctx)
     {
         var party = ctx.Party;
-        double sum = 0.0;
-        for (int i = 0; i < party.Count; i++)
+        var sum = 0.0;
+        for (var i = 0; i < party.Count; i++)
         {
             if (!party[i].Health.IsDead) sum += Deficit(party[i]);
         }
@@ -196,7 +196,7 @@ public class PropertyExpression : IAplExpression
     private static double RoleHealthPercent(SimulationContext ctx, Role role)
     {
         var party = ctx.Party;
-        for (int i = 0; i < party.Count; i++)
+        for (var i = 0; i < party.Count; i++)
         {
             if (!party[i].Health.IsDead && party[i].Spec.Role == role) return HealthPercent(party[i]);
         }
@@ -206,8 +206,8 @@ public class PropertyExpression : IAplExpression
     private static int CountBelow(SimulationContext ctx, int percent)
     {
         var party = ctx.Party;
-        int count = 0;
-        for (int i = 0; i < party.Count; i++)
+        var count = 0;
+        for (var i = 0; i < party.Count; i++)
         {
             if (!party[i].Health.IsDead && HealthPercent(party[i]) < percent) count++;
         }
@@ -224,9 +224,9 @@ public class PropertyExpression : IAplExpression
         internal static double Read(PartyMember? member, bool beforeAbsorbs, bool percent, SimTime time, SimTime window)
         {
             if (member == null) return 0.0;
-            double taken = History(member, beforeAbsorbs).Taken(time, window);
+            var taken = History(member, beforeAbsorbs).Taken(time, window);
             if (!percent) return taken;
-            double max = member.Health.Max;
+            var max = member.Health.Max;
             return max > 0 ? 100.0 * taken / max : 0.0;
         }
 
@@ -236,7 +236,7 @@ public class PropertyExpression : IAplExpression
     public static PartyMember? LivingTank(SimulationContext ctx)
     {
         var party = ctx.Party;
-        for (int i = 0; i < party.Count; i++)
+        for (var i = 0; i < party.Count; i++)
         {
             if (!party[i].Health.IsDead && party[i].Spec.Role == Role.Tank) return party[i];
         }
@@ -253,14 +253,14 @@ public class PropertyExpression : IAplExpression
             (MemberScope + ".", "Member ", "the party member", MemberOf),
             ("tank.", "Tank ", "the first living party member with the tank role", LivingTank),
         ];
-        string n = AplNumberedValue.Number;
+        var n = AplNumberedValue.Number;
         var values = new List<IncomingDamageValue>();
         foreach (var (prefix, label, whose, member) in members)
         {
-            string none = prefix == "tank." ? " 0 if no tank is alive." : "";
+            var none = prefix == "tank." ? " 0 if no tank is alive." : "";
             void Add(string name, string suffix, string title, string description, bool beforeAbsorbs, bool percent)
             {
-                string capitalized = label.Length == 0 ? title : label + char.ToLowerInvariant(title[0]) + title[1..];
+                var capitalized = label.Length == 0 ? title : label + char.ToLowerInvariant(title[0]) + title[1..];
                 values.Add(new(new(prefix + name, suffix, 5, new(capitalized, description + none),
                     (_, ctx, s) => IncomingDamageValue.Read(member(ctx), beforeAbsorbs, percent, ctx.CurrentTime, SimTime.FromSeconds(s))),
                     member, beforeAbsorbs, percent));
@@ -453,8 +453,8 @@ public class PropertyExpression : IAplExpression
     {
         var parts = property.Split('.');
         if (parts.Length != 2 || PickOf(parts[0]) is not { } pick || !PickedProperties.Contains(parts[1])) return null;
-        string which = pick == TargetEffectPick.Oldest ? "oldest" : "newest";
-        string applied = pick == TargetEffectPick.Oldest ? "first" : "last";
+        var which = pick == TargetEffectPick.Oldest ? "oldest" : "newest";
+        var applied = pick == TargetEffectPick.Oldest ? "first" : "last";
         var doc = AuraProperties[parts[1]].Doc;
         return new AplDoc($"{doc.Label} ({which})",
             $"{doc.Description} The value reads the application applied {applied}, for a debuff whose every application runs on its own (Engulfing Flames). For any other debuff, the same value as {parts[1]}.");
@@ -488,8 +488,8 @@ public class PropertyExpression : IAplExpression
 
     public PropertyExpression(string propertyPath)
     {
-        string path = propertyPath.Trim().ToLowerInvariant();
-        int colon = path.IndexOf(':');
+        var path = propertyPath.Trim().ToLowerInvariant();
+        var colon = path.IndexOf(':');
         if (colon > 0 && AplEnemyAggregates.ByPrefix.TryGetValue(path[..colon], out var aggregate))
         {
             Aggregate = aggregate;
@@ -528,7 +528,7 @@ public class PropertyExpression : IAplExpression
     {
         get
         {
-            string path = PropertyPath.StartsWith(ResourcePrefix) ? PropertyPath[ResourcePrefix.Length..] : PropertyPath;
+            var path = PropertyPath.StartsWith(ResourcePrefix) ? PropertyPath[ResourcePrefix.Length..] : PropertyPath;
             return IsDeficit ? path[..^DeficitSuffix.Length] : path;
         }
     }
@@ -655,8 +655,8 @@ public class BinaryOpExpression : IAplExpression
         switch (Operator)
         {
             case BinaryOperator.Add or BinaryOperator.Subtract or BinaryOperator.Multiply or BinaryOperator.Divide or BinaryOperator.Modulo:
-                double left = Left.EvaluateNumeric(hero, ctx);
-                double right = Right.EvaluateNumeric(hero, ctx);
+                var left = Left.EvaluateNumeric(hero, ctx);
+                var right = Right.EvaluateNumeric(hero, ctx);
                 return Operator switch
                 {
                     BinaryOperator.Add => left + right,

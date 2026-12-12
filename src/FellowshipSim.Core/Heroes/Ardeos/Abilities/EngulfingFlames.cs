@@ -12,7 +12,7 @@ public partial class EngulfingFlames : ArdeosAbility
         Dot = new EngulfingFlamesDot(owner);
         owner.Dots.EnemyDying += (ctx, _, dots) =>
         {
-            int instances = dots.Count(d => d.Effect == Dot);
+            var instances = dots.Count(d => d.Effect == Dot);
             if (instances > 0) Owner.ReduceCooldown(this, SimTime.FromSeconds(Constants.CooldownReductionInSecondsOnTargetDeath * instances), ctx.CurrentTime);
         };
     }

@@ -28,7 +28,7 @@ public static class DamageTakenFormula
 
     public static double ArmorMultiplier(double armor)
     {
-        double a = Math.Truncate(armor);
+        var a = Math.Truncate(armor);
         return 1.0 - ArmorScalar * a / (ArmorToDamageReductionMultiplier + ArmorAbsScalar * Math.Abs(a));
     }
 

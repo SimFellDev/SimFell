@@ -10,9 +10,9 @@ public partial class EnduringLight : Talent
         var circle = ((Vigour)hero).CircleOfLight;
         circle.Healed += (ctx, done, member) =>
         {
-            double total = (done.Amount + done.Overheal) * Constants.HealToHotScaler;
-            int ticks = (int)Math.Round(Constants.HotDuration / Constants.HotPeriod);
-            for (int i = 1; i <= ticks; i++)
+            var total = (done.Amount + done.Overheal) * Constants.HealToHotScaler;
+            var ticks = (int)Math.Round(Constants.HotDuration / Constants.HotPeriod);
+            for (var i = 1; i <= ticks; i++)
             {
                 ctx.Schedule(SimTime.FromSeconds(i * Constants.HotPeriod), c => circle.HealAmount(c, member, total / ticks, periodic: true), TalentName);
             }

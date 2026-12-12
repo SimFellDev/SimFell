@@ -16,14 +16,14 @@ public class LashingStormkickHealLogTests(ITestOutputHelper output)
         int logHeals = 0, fitting = 0, fitting2 = 0, paired = 0, engineOnly = 0, pairedWithin = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals("Meiko", StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
                 if (script.FightDate is not { } date || !GamePatch.Current.Covers(date, null) || script.Character == null) continue;
                 var hero = ReplayDriver.CreateHero(script);
                 var kick = hero.Abilities.OfType<LashingStormkick>().Single();
-                double share = LashingStormkick.HealDamageShare * hero.AbilityHealMultiplier(kick, SimTime.Zero);
+                var share = LashingStormkick.HealDamageShare * hero.AbilityHealMultiplier(kick, SimTime.Zero);
                 var kicks = script.Observations.Damage.Where(d => d.AbilityId is LashingStormkick.AbilityId or PerfectStorm.DamageId).ToList();
                 foreach (var heal in script.Observations.Heals.Where(h => h.AbilityId == LashingStormkick.AbilityId && h.Source == playerId && h.Target == playerId))
                 {

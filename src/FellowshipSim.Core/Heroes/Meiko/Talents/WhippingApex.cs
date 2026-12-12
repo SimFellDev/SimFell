@@ -12,7 +12,7 @@ public partial class WhippingApex : Talent
         if (hero.GetAbility<LashingStormkick>() is not { } lashing) return;
         lashing.KickLanded += (ctx, struck, stormfall) =>
         {
-            int stacks = Math.Min(struck, Constants.InstantSelfDefensiveMaxStacks);
+            var stacks = Math.Min(struck, Constants.InstantSelfDefensiveMaxStacks);
             if (stormfall && stacks > 0) hero.Auras.Apply(Serenity.Stacks, ctx.CurrentTime, stacks);
         };
     }

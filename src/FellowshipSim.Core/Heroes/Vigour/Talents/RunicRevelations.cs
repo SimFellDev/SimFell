@@ -8,7 +8,7 @@ public partial class RunicRevelations : Talent
     public override void Bind(Hero hero)
     {
         var vigour = (Vigour)hero;
-        double multiplier = Constants.RunesTalentIncreasedDurationDurationMultiplier;
+        var multiplier = Constants.RunesTalentIncreasedDurationDurationMultiplier;
         vigour.RuneOfRenewal.DurationMultiplier = multiplier;
         vigour.LuminousBarrier.DurationMultiplier = multiplier;
         vigour.Soulbrand.DurationMultiplier = multiplier;

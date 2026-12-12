@@ -227,8 +227,8 @@
 
     private void ChangeType(string type)
     {
-        bool listAction = ListAction;
-        string? firstOther = OtherLists.FirstOrDefault()?.Name;
+        var listAction = ListAction;
+        var firstOther = OtherLists.FirstOrDefault()?.Name;
         Change(a => type switch
         {
             "" => a with
@@ -261,7 +261,7 @@
     }
 
     private void ChangeDefault(string? value) =>
-        ChangeVariable(v => v with { Default = double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ? number : 0 });
+        ChangeVariable(v => v with { Default = double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : 0 });
 
     private void ChangeTarget(string? value)
     {

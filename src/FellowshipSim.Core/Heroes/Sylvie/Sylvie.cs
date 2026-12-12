@@ -61,15 +61,15 @@ public sealed partial class Sylvie : Hero
 
     public double FlutterflyHealing(PartyMember member, SimTime now)
     {
-        double factor = Protect.FlutterflyHealing(member, now) * (1.0 + PricklyVine.FlutterflyHealingPerVine * Garden.Vines(now));
-        for (int i = 0; i < FlutterflyHealMultipliers.Count; i++) factor *= FlutterflyHealMultipliers[i](member, now);
+        var factor = Protect.FlutterflyHealing(member, now) * (1.0 + PricklyVine.FlutterflyHealingPerVine * Garden.Vines(now));
+        for (var i = 0; i < FlutterflyHealMultipliers.Count; i++) factor *= FlutterflyHealMultipliers[i](member, now);
         return factor;
     }
 
     public double ManaCostOf(Ability ability, double cost, SimTime now)
     {
-        double factor = Protect.ManaCostFactor(now);
-        for (int i = 0; i < ManaCostMultipliers.Count; i++) factor *= ManaCostMultipliers[i](ability, now);
+        var factor = Protect.ManaCostFactor(now);
+        for (var i = 0; i < ManaCostMultipliers.Count; i++) factor *= ManaCostMultipliers[i](ability, now);
         return cost * factor;
     }
 

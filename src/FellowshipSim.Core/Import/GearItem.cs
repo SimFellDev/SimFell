@@ -7,7 +7,7 @@ public sealed record GearItem(int Id, string Name, GearKind Kind, int ItemLevel,
 
     public GearStats StatsAt(int tempers)
     {
-        int applied = Math.Clamp(tempers, 0, MaxTempers);
+        var applied = Math.Clamp(tempers, 0, MaxTempers);
         return Stats.Raised(applied * StatPerTemper, applied * StaminaPerTemper);
     }
 

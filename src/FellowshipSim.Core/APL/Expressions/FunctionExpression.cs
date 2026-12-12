@@ -10,7 +10,7 @@ public class FunctionExpression(AplFunction function, IReadOnlyList<IAplExpressi
     public double EvaluateNumeric(Hero hero, SimulationContext ctx)
     {
         Span<double> values = stackalloc double[Arguments.Count];
-        for (int i = 0; i < values.Length; i++) values[i] = Arguments[i].EvaluateNumeric(hero, ctx);
+        for (var i = 0; i < values.Length; i++) values[i] = Arguments[i].EvaluateNumeric(hero, ctx);
         return Function.Apply(values);
     }
 

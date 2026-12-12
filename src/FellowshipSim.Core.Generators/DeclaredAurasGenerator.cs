@@ -33,7 +33,7 @@ public sealed class DeclaredAurasGenerator : IIncrementalGenerator
         var fields = new List<string>();
         for (var t = type; t != null; t = t.BaseType)
         {
-            string owner = t.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            var owner = t.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             foreach (var field in t.GetMembers().OfType<IFieldSymbol>())
             {
                 if (field.IsStatic && field.DeclaredAccessibility == Accessibility.Public && field.Type.ToDisplayString() == AuraDefName)
@@ -58,9 +58,9 @@ public sealed class DeclaredAurasGenerator : IIncrementalGenerator
         s.AppendLine();
         s.AppendLine("    private static global::System.Collections.Generic.Dictionary<global::System.Type, AuraDef[]> Declared => _declared ??= new()");
         s.AppendLine("    {");
-        foreach (string entry in classes.Distinct())
+        foreach (var entry in classes.Distinct())
         {
-            int bar = entry.IndexOf('|');
+            var bar = entry.IndexOf('|');
             s.AppendLine($"        [typeof({entry.Substring(0, bar)})] = [{entry.Substring(bar + 1).Replace(",", ", ")}],");
         }
         s.AppendLine("    };");

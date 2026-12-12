@@ -31,15 +31,15 @@ public partial class SunsTouch : Talent
         void Tick(SimulationContext c)
         {
             var t = c.CurrentTime;
-            double period = Constants.DotHotPeriod / (1.0 + xavian.GetHaste(t));
-            double left = (_end - t).TotalSeconds;
+            var period = Constants.DotHotPeriod / (1.0 + xavian.GetHaste(t));
+            var left = (_end - t).TotalSeconds;
             if (left <= 0 || _pool <= 0 || c.HeroMember.Health.IsDead)
             {
                 _ticking = false;
                 return;
             }
-            double ticks = Math.Max(1.0, left / period);
-            double heal = _pool / ticks;
+            var ticks = Math.Max(1.0, left / period);
+            var heal = _pool / ticks;
             _pool -= heal;
             xavian.BrilliantFlash.HealAmount(c, c.HeroMember, heal, periodic: true);
             c.Schedule(SimTime.FromSeconds(period), Tick, TalentName);

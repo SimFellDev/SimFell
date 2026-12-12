@@ -38,7 +38,7 @@ public class DamageTakenTermTests
         hero.BeginFight(ctx);
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
         if (aura != null) hero.Auras.Apply(aura with { Duration = SimTime.Infinite, MaxStacks = 99 }, ctx.CurrentTime, setStacks: stacks);
-        double heroArmor = ctx.MemberStat(ctx.HeroMember, StatType.Armor);
+        var heroArmor = ctx.MemberStat(ctx.HeroMember, StatType.Armor);
         var taken = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Hit", 1000, DamageSchool.Physical, EffectCalculationFlags.Armor | TestFlags.NoRoll, false));
         return (heroArmor, taken.Unmitigated - taken.Mitigated);
     }

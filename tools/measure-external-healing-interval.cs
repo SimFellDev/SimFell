@@ -8,10 +8,10 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Logs;
 
-string fights = Path.Combine((string)AppContext.GetData("EntryPointFileDirectoryPath")!, "..", "data", "fights");
-int perHero = 2;
+var fights = Path.Combine((string)AppContext.GetData("EntryPointFileDirectoryPath")!, "..", "data", "fights");
+var perHero = 2;
 var named = new List<string>();
-for (int i = 0; i < args.Length; i++)
+for (var i = 0; i < args.Length; i++)
 {
     if (args[i] == "--per-hero") perHero = int.Parse(args[++i], CultureInfo.InvariantCulture);
     else if (args[i] == "--by-amount") ByAmount = true;
@@ -20,12 +20,12 @@ for (int i = 0; i < args.Length; i++)
 
 var slicePattern = new Regex(@"^(?<report>[A-Za-z0-9]+)_fight(?<fight>\d+)_p(?<player>\d+)\.raw\.json$");
 var tankSlices = new List<(string Path, string Hero)>();
-foreach (string path in named.Count > 0 ? [] : Directory.GetFiles(fights, "*_p*.raw.json").Order(StringComparer.Ordinal).ToArray())
+foreach (var path in named.Count > 0 ? [] : Directory.GetFiles(fights, "*_p*.raw.json").Order(StringComparer.Ordinal).ToArray())
 {
     var match = slicePattern.Match(Path.GetFileName(path));
     if (!match.Success) continue;
     var head = Head(path);
-    int player = int.Parse(match.Groups["player"].Value, CultureInfo.InvariantCulture);
+    var player = int.Parse(match.Groups["player"].Value, CultureInfo.InvariantCulture);
     if (!head.Heroes.TryGetValue(player, out var hero) || GameHeroData.ByName(hero)?.Role != Role.Tank) continue;
     var start = DateTimeOffset.FromUnixTimeMilliseconds(head.ReportStart).UtcDateTime;
     if (!GamePatch.Current.Covers(start, null)) continue;
@@ -64,30 +64,30 @@ static double Median(List<double> values)
 {
     if (values.Count == 0) return double.NaN;
     var sorted = values.Order().ToList();
-    int mid = sorted.Count / 2;
+    var mid = sorted.Count / 2;
     return sorted.Count % 2 == 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 static List<double> Gaps(string path)
 {
     var match = Regex.Match(Path.GetFileName(path), @"_p(\d+)\.raw\.json$");
-    int tank = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+    var tank = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
     var head = Head(path);
     var gaps = new List<double>();
     var waiting = new List<double>();
     foreach (var e in Events(path))
     {
-        string? type = e.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
+        var type = e.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
         if (type is not ("damage" or "heal")) continue;
         if (Id(e, "targetID") != tank || Number(e, "amount") <= 0) continue;
-        int? source = Id(e, "sourceID");
-        double time = Number(e, "timestamp");
-        bool fromPlayer = source is { } s && head.Players.Contains(s);
-        bool healthLoss = ByAmount || Number(e, "amount") - Number(e, "absorbed") > 0;
+        var source = Id(e, "sourceID");
+        var time = Number(e, "timestamp");
+        var fromPlayer = source is { } s && head.Players.Contains(s);
+        var healthLoss = ByAmount || Number(e, "amount") - Number(e, "absorbed") > 0;
         if (type == "damage" && !fromPlayer && healthLoss) waiting.Add(time);
         else if (type == "heal" && fromPlayer && source != tank)
         {
-            foreach (double hit in waiting) gaps.Add((time - hit) / 1000.0);
+            foreach (var hit in waiting) gaps.Add((time - hit) / 1000.0);
             waiting.Clear();
         }
     }
@@ -108,7 +108,7 @@ static IEnumerable<JsonElement> Events(string path)
     reader.Read();
     while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
     {
-        bool events = reader.ValueTextEquals("events"u8);
+        var events = reader.ValueTextEquals("events"u8);
         reader.Read();
         if (!events)
         {
@@ -129,16 +129,16 @@ static (long ReportStart, HashSet<int> Players, Dictionary<int, string> Heroes, 
 {
     using var stream = File.OpenRead(path);
     var buffer = new byte[Math.Min(stream.Length, 4 << 20)];
-    int read = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
+    var read = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
     var reader = new Utf8JsonReader(buffer.AsSpan(0, read), isFinalBlock: false, default);
-    long start = 0;
+    var start = 0L;
     var players = new HashSet<int>();
     var heroes = new Dictionary<int, string>();
     int? level = null;
     reader.Read();
     while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
     {
-        string name = reader.GetString()!;
+        var name = reader.GetString()!;
         reader.Read();
         if (name == "events")
         {

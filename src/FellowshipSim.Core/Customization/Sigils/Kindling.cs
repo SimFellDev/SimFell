@@ -41,8 +41,8 @@ public partial class Kindling : Sigil
         {
             if (!burn.Active) return;
             burn.Active = false;
-            double fraction = burn.NextTick is { IsActive: true } timer ? timer.ElapsedBaseSeconds / TickSeconds : 0.0;
-            double elapsed = fraction * TickSeconds / (1.0 + hero.GetHaste(c.CurrentTime));
+            var fraction = burn.NextTick is { IsActive: true } timer ? timer.ElapsedBaseSeconds / TickSeconds : 0.0;
+            var elapsed = fraction * TickSeconds / (1.0 + hero.GetHaste(c.CurrentTime));
             burn.NextTick?.Cancel();
             burn.NextTick = null;
             if (fraction <= 0 || elapsed < PeriodicEffect.MinHastedPartialTickSeconds - 1e-9) return;

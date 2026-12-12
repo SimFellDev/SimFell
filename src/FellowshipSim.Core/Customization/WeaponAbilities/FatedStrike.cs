@@ -21,8 +21,8 @@ public partial class FatedStrike : Ability
         TriggerCooldown(ctx);
         DealDamage(ctx, target);
         var nearby = ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemiesExcept(target), ctx);
-        double falloff = nearby.Count > Constants.CleaveDamageFalloffTargetCountThreshold ? Math.Sqrt((double)Constants.CleaveDamageFalloffTargetCountThreshold / nearby.Count) : 1.0;
-        for (int i = 0; i < nearby.Count; i++) DealDamage(ctx, nearby[i], damageMultiplier: CleaveCoefficient / Coefficient * falloff);
+        var falloff = nearby.Count > Constants.CleaveDamageFalloffTargetCountThreshold ? Math.Sqrt((double)Constants.CleaveDamageFalloffTargetCountThreshold / nearby.Count) : 1.0;
+        for (var i = 0; i < nearby.Count; i++) DealDamage(ctx, nearby[i], damageMultiplier: CleaveCoefficient / Coefficient * falloff);
         Owner.Auras.Apply(GloriousPurpose, ctx.CurrentTime);
     }
 }

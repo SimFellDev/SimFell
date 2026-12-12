@@ -18,10 +18,10 @@ public sealed record IncomingOutcomes(double Hits, double Misses, double Dodges,
 
     public static IncomingOutcomes Expected(in Core.Engine.IncomingHitChances chances)
     {
-        double left = 1.0;
+        var left = 1.0;
         double Take(double chance)
         {
-            double p = Math.Clamp(chance, 0.0, left);
+            var p = Math.Clamp(chance, 0.0, left);
             left -= p;
             return p;
         }

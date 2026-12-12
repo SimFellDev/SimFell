@@ -86,7 +86,7 @@ public sealed partial class Mara : Hero
         OnSpiritRefund += (resource, _, ctx) =>
         {
             if (resource != ComboPoints || _lastFinisherEnergy <= 0) return;
-            double energy = _lastFinisherEnergy;
+            var energy = _lastFinisherEnergy;
             ctx.Schedule(SimTime.FromSeconds(SpiritRefundDelaySeconds), c => GainEnergy(energy, c), "Spirit Refund");
         };
         Auras.OnGained += (_, _, now) => RegenerateEnergy(now);
@@ -114,7 +114,7 @@ public sealed partial class Mara : Hero
 
     private double EnergyRate(SimTime now, double hasteFactor)
     {
-        double rate = EnergyPerSecond * hasteFactor;
+        var rate = EnergyPerSecond * hasteFactor;
         foreach (var multiplier in EnergyRegenMultipliers) rate *= multiplier(now);
         return rate;
     }
@@ -126,14 +126,14 @@ public sealed partial class Mara : Hero
     {
         if (now > _energyRegeneratedAt)
         {
-            double seconds = (now - _energyRegeneratedAt).TotalSeconds;
+            var seconds = (now - _energyRegeneratedAt).TotalSeconds;
             _energyRegeneratedAt = now;
             var state = Resources.Get(Energy);
             state.Current = Math.Min(state.Max, state.Current + _energyRate * seconds);
         }
-        double hasteFactor = 1.0 + GetHaste(now);
+        var hasteFactor = 1.0 + GetHaste(now);
         _energyRate = EnergyRate(now, hasteFactor);
-        double tickRate = EnergyTickRate(now, hasteFactor);
+        var tickRate = EnergyTickRate(now, hasteFactor);
         if (now == _energyRegeneratedAt && Math.Abs(tickRate - _energyTickRate) > 1e-9)
         {
             _energyRegeneratedAt = now + SimTime.FromSeconds(EnergyLostToTimerRestartSeconds);
@@ -184,7 +184,7 @@ public sealed partial class Mara : Hero
 
     public int SpendComboPoints(SimulationContext ctx, double energySpent)
     {
-        int points = (int)ComboPointsHeld;
+        var points = (int)ComboPointsHeld;
         _lastFinisherEnergy = energySpent;
         SpendResource(ComboPoints, points, ctx);
         _lastFinisherEnergy = 0;

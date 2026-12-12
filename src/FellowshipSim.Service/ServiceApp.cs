@@ -23,7 +23,7 @@ public static class ServiceApp
 
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? configure = null)
     {
-        bool localArgs = new ConfigurationBuilder().AddCommandLine(args).Build().GetValue<bool>(LocalKey);
+        var localArgs = new ConfigurationBuilder().AddCommandLine(args).Build().GetValue<bool>(LocalKey);
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             Args = args,
@@ -32,9 +32,9 @@ public static class ServiceApp
         });
         builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "settings.json"), optional: true);
         configure?.Invoke(builder);
-        bool local = IsLocal(builder.Configuration);
+        var local = IsLocal(builder.Configuration);
 
-        string dataDirectory = builder.Configuration["DataDirectory"]
+        var dataDirectory = builder.Configuration["DataDirectory"]
             ?? (local ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FellowshipSim")
                 : DefaultDataDirectory(builder.Environment.ContentRootPath));
         if (local && string.IsNullOrEmpty(builder.Configuration["urls"])) builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -90,25 +90,25 @@ public static class ServiceApp
 
     private static async Task<IResult> ReviewFileAsync(string file, HttpContext context, ReplayLibrary library, VisitorReviews reviews)
     {
-        string name = Path.GetFileName(file);
-        string reviewId = name.Split('.')[0];
-        string path = Path.Combine(library.ReviewsDirectory, name);
+        var name = Path.GetFileName(file);
+        var reviewId = name.Split('.')[0];
+        var path = Path.Combine(library.ReviewsDirectory, name);
         if (VisitorIdentity.IdOf(context.User) is not { } id || !await reviews.HasAsync(new Visitor(id, OwnsDataFolder: false), reviewId, context.RequestAborted)
             || !File.Exists(path))
         {
             return Results.NotFound();
         }
-        if (!ContentTypes.TryGetContentType(name, out string? contentType)) contentType = "application/octet-stream";
+        if (!ContentTypes.TryGetContentType(name, out var contentType)) contentType = "application/octet-stream";
         context.Response.Headers.CacheControl = "no-cache";
         return Results.File(path, contentType);
     }
 
     private static IResult OwnReviewFile(string file, HttpContext context, ReplayLibrary library)
     {
-        string name = Path.GetFileName(file);
-        string path = Path.Combine(library.ReviewsDirectory, name);
+        var name = Path.GetFileName(file);
+        var path = Path.Combine(library.ReviewsDirectory, name);
         if (!File.Exists(path)) return Results.NotFound();
-        if (!ContentTypes.TryGetContentType(name, out string? contentType)) contentType = "application/octet-stream";
+        if (!ContentTypes.TryGetContentType(name, out var contentType)) contentType = "application/octet-stream";
         context.Response.Headers.CacheControl = "no-cache";
         return Results.File(path, contentType);
     }

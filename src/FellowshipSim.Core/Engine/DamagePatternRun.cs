@@ -50,7 +50,7 @@ public sealed class DamagePatternRun
 
     private void Hit(IncomingHitKind kind, EnemyTarget enemy, PartyMember member, bool periodic)
     {
-        double raw = kind.Amount * _difficulty.Damage * _pattern.Scale * enemy.DamageScale(_ctx.CurrentTime)
+        var raw = kind.Amount * _difficulty.Damage * _pattern.Scale * enemy.DamageScale(_ctx.CurrentTime)
             * _ctx.Outcomes.RollIncomingSpread(SpreadOf(kind), _ctx);
         _ctx.DealDamageTo(member, new IncomingHit(enemy, DamagePattern.AbilityId, kind.Name, raw, kind.School, kind.Flags, periodic));
     }
@@ -84,9 +84,9 @@ public sealed class DamagePatternRun
                     if (member.Health.IsDead || (kind.Target == IncomingHitTarget.NotTank && member.Spec.Role == Role.Tank)) continue;
                     pool.Add(member);
                 }
-                for (int i = 0; i < kind.Count && pool.Count > 0; i++)
+                for (var i = 0; i < kind.Count && pool.Count > 0; i++)
                 {
-                    int pick = Math.Min(pool.Count - 1, (int)(_ctx.PartyRng.NextDouble() * pool.Count));
+                    var pick = Math.Min(pool.Count - 1, (int)(_ctx.PartyRng.NextDouble() * pool.Count));
                     picked.Add(pool[pick]);
                     pool.RemoveAt(pick);
                 }
@@ -105,7 +105,7 @@ public sealed class DamagePatternRun
         public void Update()
         {
             var ctx = run._ctx;
-            bool active = run._active(Kind.Phase);
+            var active = run._active(Kind.Phase);
             if (active && _due is not { IsPending: true })
             {
                 var wait = _left ?? (Kind.First is { } first ? SimTime.FromSeconds(first) : run.RolledInterval(Kind));
@@ -123,7 +123,7 @@ public sealed class DamagePatternRun
         private void Event(SimulationContext ctx)
         {
             run.Cast(this);
-            for (int i = 1; i < Kind.Burst; i++) ctx.Schedule(SimTime.FromSeconds(i * Kind.BurstGap), _ => run.Cast(this), Kind.Name);
+            for (var i = 1; i < Kind.Burst; i++) ctx.Schedule(SimTime.FromSeconds(i * Kind.BurstGap), _ => run.Cast(this), Kind.Name);
             var next = run.RolledInterval(Kind);
             if (run._active(Kind.Phase)) _due = ctx.Schedule(next, Event, Kind.Name);
             else

@@ -165,8 +165,8 @@ public class MaraResourceEconomy
     [Fact]
     public void Maiden_Of_Death_Raises_Energy_Regeneration_By_20_Percent()
     {
-        double maidenEnergy = RegeneratedIn(0, 5, f => f.Cast<MaidenOfDeath>());
-        double plainEnergy = RegeneratedIn(0, 5);
+        var maidenEnergy = RegeneratedIn(0, 5, f => f.Cast<MaidenOfDeath>());
+        var plainEnergy = RegeneratedIn(0, 5);
 
         AssertRatio(1.2, maidenEnergy / plainEnergy, 0.01);
     }
@@ -180,7 +180,7 @@ public class MaraResourceEconomy
         rushScenario.Cast<WidowsBite>();
         rushScenario.Set(Mara.Energy, 0);
         WaitReading(rushScenario, 5);
-        double rushEnergy = rushScenario.MaraOf().EnergyAt(rushScenario.Now);
+        var rushEnergy = rushScenario.MaraOf().EnergyAt(rushScenario.Now);
 
         AssertRatio(1.2, rushEnergy / RegeneratedIn(0, 5), 0.02);
     }
@@ -195,7 +195,7 @@ public class MaraResourceEconomy
         f.Cast<WidowsBite>();
         f.Set(Mara.Energy, 0);
         WaitReading(f, 5);
-        double bothEnergy = f.MaraOf().EnergyAt(f.Now);
+        var bothEnergy = f.MaraOf().EnergyAt(f.Now);
 
         AssertRatio(1.2 * 1.2, bothEnergy / RegeneratedIn(0, 5), 0.02);
     }
@@ -209,7 +209,7 @@ public class MaraResourceEconomy
         f.Cast<HemorrhagingStrike>();
         f.Set(Mara.Energy, 0);
         f.Wait(12.5);
-        int ticks = f.Damage("Hemorrhage").Count;
+        var ticks = f.Damage("Hemorrhage").Count;
 
         using var check = new Checks(f);
         check.Equal(4, ticks);
@@ -240,7 +240,7 @@ public class MaraResourceEconomy
             "Hemotoxin" or "Hemotoxin burst" => [VenomousDelight.TalentId, Hemotoxin.TalentId],
             _ => [VenomousDelight.TalentId],
         };
-        int enemies = source is "Volatile Poison" or "Seething Burst" or "Corrosive Spill" or "Hemotoxin burst" ? 3 : 1;
+        var enemies = source is "Volatile Poison" or "Seething Burst" or "Corrosive Spill" or "Hemotoxin burst" ? 3 : 1;
         var f = StepFights.Mara(enemies: enemies, talents: talents,
             legendaries: source == "Vexira's Venom" ? [VexirasVenom.LegsItemId] : null);
         var rolls = f.ForceProcs(key => key switch
@@ -297,13 +297,13 @@ public class MaraResourceEconomy
     public void Venomous_Delight_Rolls_At_10_Percent_On_Every_Poison_Hit(string source)
     {
         var (f, rolls) = PoisonFight(source);
-        int poisonHits = f.AllDamage().Count(hit => PoisonHits.Contains(hit.Name) && hit.Value > 0);
+        var poisonHits = f.AllDamage().Count(hit => PoisonHits.Contains(hit.Name) && hit.Value > 0);
         var chances = rolls.ChancesOf(VenomousDelight.ProcKey);
 
         using var check = new Checks(f);
         check.True(poisonHits > 0, $"{source} deals damage");
         check.Equal(poisonHits, chances.Count, what: "Venomous Delight rolls");
-        foreach (double chance in chances) check.Equal(0.1, chance, what: "a Venomous Delight roll's chance");
+        foreach (var chance in chances) check.Equal(0.1, chance, what: "a Venomous Delight roll's chance");
     }
 
     [Fact]

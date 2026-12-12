@@ -27,9 +27,9 @@ public static class ReplayReportWriter
             sb.AppendLine($"  {group.Key}: {group.Count()} findings");
             foreach (var f in group.Take(SummaryFindings))
             {
-                string first = f.Issues.Count > 0 ? $" (first at step {f.Issues.Min(i => i.Step)})" : "";
-                string impact = f.Impact is { } share ? $"impact {share:0.00%}, " : "";
-                string id = f.Entity.Id > 0 ? $" ({f.Entity.Id})" : "";
+                var first = f.Issues.Count > 0 ? $" (first at step {f.Issues.Min(i => i.Step)})" : "";
+                var impact = f.Impact is { } share ? $"impact {share:0.00%}, " : "";
+                var id = f.Entity.Id > 0 ? $" ({f.Entity.Id})" : "";
                 sb.AppendLine($"      {f.Name}{id}: {impact}{f.Issues.Count} issues{first}: {f.Headline}");
                 foreach (var split in f.Splits)
                 {
@@ -67,9 +67,9 @@ public static class ReplayReportWriter
         foreach (var (r, file) in fights)
         {
             var (eng, log) = DamageTotals(r);
-            double d = log > 0 ? eng / log - 1 : 0;
-            double dur = Math.Max(1, r.DurationSeconds);
-            string cls = Math.Abs(d) <= 0.03 ? "diff-ok" : "diff-bad";
+            var d = log > 0 ? eng / log - 1 : 0;
+            var dur = Math.Max(1, r.DurationSeconds);
+            var cls = Math.Abs(d) <= 0.03 ? "diff-ok" : "diff-bad";
             sb.Append($"<tr><td><a href=\"{E(file)}\">{E(r.FightName)}</a></td><td>{E(r.PlayerName)}</td><td>{E(r.ReportCode)} #{r.FightId}</td>");
             sb.Append($"<td class=\"num\">{r.PassedSteps} / {r.Steps.Count}</td><td class=\"num\">{(r.LogHits > 0 ? (double)r.MatchedLogHits / r.LogHits : 0):P1}</td>");
             sb.Append($"<td class=\"num\">{log / dur:N0}</td><td class=\"num\">{eng / dur:N0}</td><td class=\"num {cls}\">{d:+0.0%;-0.0%;0.0%}</td><td class=\"num\">{r.ForcedCasts.Count}</td></tr>");
@@ -151,7 +151,7 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
         }
         else
         {
-            string cls = r.Completed ? "done" : "halt";
+            var cls = r.Completed ? "done" : "halt";
             sb.Append($"<div class=\"panel {cls}\"><strong>Replayed all {r.Steps.Count} steps</strong> — {r.PassedSteps} passed, {r.Steps.Count - r.PassedSteps} failed.</div>");
         }
 
@@ -180,9 +180,9 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
         {
             var matched = s.Hits.Where(h => h.Log != null && h.LandedTime.HasValue).ToList();
             double engineSum = matched.Sum(h => h.EngineAmount), logSum = matched.Sum(h => h.Log!.UnblockedAmount);
-            bool stateOk = s.Resources.All(c => c.Matches) && s.Auras.All(a => a.Matches);
-            string cls = !s.Passed ? "fail" : !s.Modeled ? "skip" : "";
-            string index = exampleSteps.Contains(s.Index) ? $"<a href=\"#step-{s.Index}\">{s.Index}</a>" : s.Index.ToString();
+            var stateOk = s.Resources.All(c => c.Matches) && s.Auras.All(a => a.Matches);
+            var cls = !s.Passed ? "fail" : !s.Modeled ? "skip" : "";
+            var index = exampleSteps.Contains(s.Index) ? $"<a href=\"#step-{s.Index}\">{s.Index}</a>" : s.Index.ToString();
             sb.Append($"<tr class=\"{cls}\"><td class=\"num\">{index}</td><td class=\"num\">{s.Time:F3}</td><td>{E(s.Kind)}</td><td>{E(s.AbilityName)}</td><td class=\"num\">{s.ActiveEnemies}</td>");
             sb.Append($"<td class=\"num\">{matched.Count}/{s.Hits.Count}</td><td class=\"num\">{(engineSum > 0 ? (logSum / engineSum).ToString("F3") : "—")}</td>");
             sb.Append($"<td>{(stateOk ? "<span class=ok>match</span>" : "<span class=bad>differs</span>")}</td>");
@@ -215,14 +215,14 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
         string Cal(double calibration, double value, double total)
         {
             if (value <= 0) return "<td class=\"num\">-</td>";
-            bool targeted = total > 0 && value >= HealthMeasure.TargetShare * total;
-            string cls = !targeted ? "" : HealthMeasure.OnTarget(calibration) ? " diff-ok" : " diff-bad";
+            var targeted = total > 0 && value >= HealthMeasure.TargetShare * total;
+            var cls = !targeted ? "" : HealthMeasure.OnTarget(calibration) ? " diff-ok" : " diff-bad";
             return $"<td class=\"num{cls}\">{calibration:F3}</td>";
         }
 
         if (t.Taken.Count > 0)
         {
-            double total = t.Taken.Sum(r => r.LogAmount);
+            var total = t.Taken.Sum(r => r.LogAmount);
             sb.Append("<h2>Damage taken</h2><div class=\"panel scroll\"><table><thead><tr><th>Ability</th><th class=\"num\">ID</th><th class=\"num\">Hits</th>");
             sb.Append("<th class=\"num\">Compared</th><th class=\"num\">Sum broken</th><th class=\"num\">Log mitigated</th><th class=\"num\">Engine mitigated</th>");
             sb.Append("<th class=\"num\">Log absorbed</th><th class=\"num\">Engine absorbed</th><th class=\"num\">Log amount</th><th class=\"num\">Engine amount</th>");
@@ -244,7 +244,7 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
 
         if (t.Healing.Count > 0)
         {
-            double total = t.Healing.Sum(r => r.LogRaw);
+            var total = t.Healing.Sum(r => r.LogRaw);
             sb.Append("<h2>Healing</h2><div class=\"panel scroll\"><table><thead><tr><th>Heal</th><th class=\"num\">ID</th><th class=\"num\">Log heals</th><th class=\"num\">Engine heals</th>");
             sb.Append("<th class=\"num\">Pairs</th><th class=\"num\">Log raw</th><th class=\"num\">Engine raw</th><th class=\"num\">Calibration</th><th class=\"num\">Log crits</th>");
             sb.Append("<th class=\"num\">Engine crits</th><th class=\"num\">Within spread</th><th class=\"num\">Log amount</th><th class=\"num\">Engine amount</th>");
@@ -262,7 +262,7 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
 
         if (t.Absorbs.Count > 0)
         {
-            double total = t.Absorbs.Where(r => r.ByHero).Sum(r => r.LogApplied);
+            var total = t.Absorbs.Where(r => r.ByHero).Sum(r => r.LogApplied);
             sb.Append("<h2>Absorbs</h2><div class=\"panel scroll\"><table><thead><tr><th>Absorb</th><th class=\"num\">ID</th><th>Caster</th><th class=\"num\">Log applications</th>");
             sb.Append("<th class=\"num\">Engine applications</th><th class=\"num\">Log applied</th><th class=\"num\">Engine applied</th><th class=\"num\">Calibration</th>");
             sb.Append("<th class=\"num\">Log absorbed</th><th class=\"num\">Engine absorbed</th></tr></thead><tbody>");
@@ -289,10 +289,10 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
     private static void RenderDamageOverview(StringBuilder sb, ReplayResult r)
     {
         var engineHits = r.AllHits.Where(IsEngineHit).ToList();
-        double duration = Math.Max(r.DurationSeconds,
+        var duration = Math.Max(r.DurationSeconds,
             Math.Max(r.LogDamage.Select(d => d.Time).DefaultIfEmpty(0).Max(), engineHits.Select(h => h.LandedTime ?? h.EngineTime).DefaultIfEmpty(0).Max()));
         if (duration <= 0) return;
-        int bins = (int)Math.Ceiling(duration);
+        var bins = (int)Math.Ceiling(duration);
 
         double[] Bin(IEnumerable<(double T, double Amount)> hits)
         {
@@ -306,16 +306,16 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
         double[] Cumulative(double[] b)
         {
             var c = new double[b.Length];
-            double sum = 0;
-            for (int i = 0; i < b.Length; i++) c[i] = sum += b[i];
+            var sum = 0.0;
+            for (var i = 0; i < b.Length; i++) c[i] = sum += b[i];
             return c;
         }
         double[] Rolling(double[] b)
         {
-            int w = (int)DpsWindowSeconds;
+            var w = (int)DpsWindowSeconds;
             var d = new double[b.Length];
-            double sum = 0;
-            for (int i = 0; i < b.Length; i++)
+            var sum = 0.0;
+            for (var i = 0; i < b.Length; i++)
             {
                 sum += b[i];
                 if (i >= w) sum -= b[i - w];
@@ -344,7 +344,7 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
     {
         const double W = 1100, H = 240, L = 64, R = 12, T = 10, B = 26;
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        double max = Math.Max(log.DefaultIfEmpty(0).Max(), engine.DefaultIfEmpty(0).Max());
+        var max = Math.Max(log.DefaultIfEmpty(0).Max(), engine.DefaultIfEmpty(0).Max());
         if (max <= 0) max = 1;
         double X(double t) => L + (W - L - R) * t / Math.Max(1, log.Length - 1);
         double Y(double v) => T + (H - T - B) * (1 - v / max);
@@ -352,13 +352,13 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
         string Points(double[] v) => string.Join(" ", v.Select((y, i) => $"{F(X(i))},{F(Y(y))}"));
 
         sb.Append($"<svg class=\"chart\" viewBox=\"0 0 {W} {H}\" role=\"img\">");
-        for (int g = 0; g <= 4; g++)
+        for (var g = 0; g <= 4; g++)
         {
-            double v = max * g / 4;
+            var v = max * g / 4;
             sb.Append($"<line class=\"axis\" x1=\"{L}\" x2=\"{W - R}\" y1=\"{F(Y(v))}\" y2=\"{F(Y(v))}\"/>");
             sb.Append($"<text x=\"{L - 6}\" y=\"{F(Y(v) + 4)}\" text-anchor=\"end\">{Short(v)}</text>");
         }
-        for (int t = 0; t <= duration; t += 60)
+        for (var t = 0; t <= duration; t += 60)
         {
             sb.Append($"<text x=\"{F(X(t))}\" y=\"{H - 6}\" text-anchor=\"middle\">{t / 60}:00</text>");
         }
@@ -376,7 +376,7 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
         {
             var lh = r.LogDamage.Where(d => d.AbilityId == id).ToList();
             var eh = engineHits.Where(h => h.AbilityId == id).ToList();
-            string name = lh.FirstOrDefault()?.AbilityName ?? eh.First().AbilityName;
+            var name = lh.FirstOrDefault()?.AbilityName ?? eh.First().AbilityName;
             return (Id: id, Name: name,
                 LogDmg: lh.Sum(d => d.UnblockedAmount), EngDmg: eh.Sum(h => h.EngineAmount),
                 LogHits: lh.Count, EngHits: eh.Count,
@@ -388,7 +388,7 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
         string Diff(double eng, double log)
         {
             if (log <= 0) return "<td class=\"num\">-</td>";
-            double d = eng / log - 1;
+            var d = eng / log - 1;
             return $"<td class=\"num {(Math.Abs(d) <= 0.05 ? "diff-ok" : "diff-bad")}\">{(Math.Abs(d) < 0.0005 ? 0 : d):+0.0%;-0.0%;0.0%}</td>";
         }
         string Pct(int n, int of) => of == 0 ? "-" : $"{(double)n / of:P1}";
@@ -416,7 +416,7 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
 
     private static void RenderStepDetail(StringBuilder sb, ReplayStep s, bool open)
     {
-        string status = !s.Modeled ? "skipped" : s.Passed ? "<span class=ok>pass</span>" : $"<span class=bad>{s.Issues.Count} issue(s)</span>";
+        var status = !s.Modeled ? "skipped" : s.Passed ? "<span class=ok>pass</span>" : $"<span class=bad>{s.Issues.Count} issue(s)</span>";
         sb.Append($"<details class=\"panel\" id=\"step-{s.Index}\"{(open ? " open" : "")}><summary>Step {s.Index} · {s.Time:F3}s · {E(s.Kind)} {E(s.AbilityName)}{(s.Target != null ? $" → {E(s.Target)}" : "")} · {status}</summary>");
         if (s.Note != null) sb.Append($"<p class=\"muted\">{E(s.Note)}</p>");
         if (s.Issues.Count > 0)
@@ -451,7 +451,7 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
             sb.Append("<div class=\"scroll\"><table><thead><tr><th class=num>Engine t</th><th class=num>Log t</th><th>Ability</th><th>Target</th><th>Crit</th><th class=num>Engine avg</th><th class=num>Expected low</th><th class=num>Expected high</th><th class=num>Log</th><th class=num>Deviation</th></tr></thead><tbody>");
             foreach (var h in s.Hits)
             {
-                bool bad = !h.WithinRange;
+                var bad = !h.WithinRange;
                 sb.Append($"<tr class=\"{(bad ? "fail" : "")}\"><td class=num>{h.EngineTime:F3}</td><td class=num>{(h.Log != null ? h.Log.Time.ToString("F3") : "—")}</td><td>{E(h.AbilityName)}</td><td>{E(h.Target?.ToString() ?? "")}</td>");
                 sb.Append($"<td>{(h.Log == null ? $"({h.CritChance:P0})" : h.Crit ? "crit" : "")}</td><td class=num>{h.EngineAmount:F0}</td><td class=num>{h.ExpectedLow:F0}</td><td class=num>{h.ExpectedHigh:F0}</td>");
                 sb.Append($"<td class=num>{(h.Log != null ? E(h.Log.ComparedAmountText()) : "none")}</td><td class=num>{(h.Deviation == 0 ? "—" : h.Deviation.ToString("+0;-0"))}</td></tr>");

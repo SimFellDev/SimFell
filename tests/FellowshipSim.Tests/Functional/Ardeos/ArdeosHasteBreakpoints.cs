@@ -12,8 +12,8 @@ public class ArdeosHasteBreakpoints
     [InlineData(0.2)]
     public void Searing_Blaze_Ticks_Every_2_Hasted_Seconds_For_30_Seconds(double haste)
     {
-        double tick = 2.0 / (1 + haste);
-        int ticks = FullTicks(30.0, tick) + PartialTick(30.0, tick, 0.1);
+        var tick = 2.0 / (1 + haste);
+        var ticks = FullTicks(30.0, tick) + PartialTick(30.0, tick, 0.1);
         var f = StepFights.Ardeos(haste: haste);
 
         f.Cast<SearingBlaze>();
@@ -28,8 +28,8 @@ public class ArdeosHasteBreakpoints
     [InlineData(0.2)]
     public void Engulfing_Flames_Ticks_Every_1_5_Hasted_Seconds_For_9_Seconds(double haste)
     {
-        double tick = 1.5 / (1 + haste);
-        int ticks = FullTicks(9.0, tick) + PartialTick(9.0, tick, 0.1);
+        var tick = 1.5 / (1 + haste);
+        var ticks = FullTicks(9.0, tick) + PartialTick(9.0, tick, 0.1);
         var f = StepFights.Ardeos(haste: haste);
 
         f.Cast<EngulfingFlames>();
@@ -56,9 +56,9 @@ public class ArdeosHasteBreakpoints
         f.Wait(60);
         var channelHits = f.DirectHits<Incinerate>();
 
-        double tick = 3.0 / (1 + haste + 0.3);
-        double duration = 12.0 + (channelHits[^1].Time - channelHits[0].Time).TotalSeconds;
-        int ticks = FullTicks(duration, tick) + PartialTick(duration, tick, 0.1);
+        var tick = 3.0 / (1 + haste + 0.3);
+        var duration = 12.0 + (channelHits[^1].Time - channelHits[0].Time).TotalSeconds;
+        var ticks = FullTicks(duration, tick) + PartialTick(duration, tick, 0.1);
 
         Assert.Equal(ticks, f.Ticks(IncinerateDot.EffectId).Count);
     }
@@ -78,9 +78,9 @@ public class ArdeosHasteBreakpoints
     [InlineData(0.5)]
     public void Incinerate_Hits_On_Start_Then_Every_Hasted_Half_Second_Plus_A_Partial_Of_At_Least_A_Server_Frame(double haste)
     {
-        double channelHaste = haste + 0.3;
-        double tick = 0.5 / (1 + channelHaste);
-        int hits = 1 + FullTicks(2.5, tick) + PartialTick(2.5, tick, PeriodicEffect.ServerFrameSeconds);
+        var channelHaste = haste + 0.3;
+        var tick = 0.5 / (1 + channelHaste);
+        var hits = 1 + FullTicks(2.5, tick) + PartialTick(2.5, tick, PeriodicEffect.ServerFrameSeconds);
         var f = StepFights.Ardeos(haste: haste);
         f.Set(Hero.SpiritPoints, 100);
 

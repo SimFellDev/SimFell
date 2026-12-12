@@ -23,7 +23,7 @@ public class DefensiveProcTests
     public void A_Sim_Never_Fires_A_Defensive_Proc()
     {
         var hero = HeroImporter.Import(Character());
-        int fired = 0;
+        var fired = 0;
         hero.AddDefensiveProc(RubyStorm.ProcKey, (_, _) => fired++);
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions=frost_bolt"))
             .Run(SimTime.FromSeconds(60), 1, 3, degreeOfParallelism: 1);
@@ -77,16 +77,16 @@ public class DefensiveProcTests
     [Fact]
     public void A_Replay_Fires_A_Defensive_Proc_At_Each_Enemy_Debuff_Proof()
     {
-        int burn = LogIds.Effect(Kindling.DamageEffectId);
+        var burn = LogIds.Effect(Kindling.DamageEffectId);
         var script = Script(new ReplayObservations { Auras = [Aura(5.0, "applydebuff", burn, Dummy), Aura(8.0, "refreshdebuff", burn, Other)] });
-        double frame = Math.Round(PeriodicEffect.ServerFrameSeconds, 3);
+        var frame = Math.Round(PeriodicEffect.ServerFrameSeconds, 3);
         Assert.Equal([(5.0 + frame, Dummy.Id), (8.0 + frame, Other.Id)], Fired(script, Kindling.ProcKey));
     }
 
     [Fact]
     public void A_Replay_Fires_A_Defensive_Proc_At_Each_Stack_Jump_Proof()
     {
-        int poison = LogIds.Effect(Hemotoxin.PoisonEffectId);
+        var poison = LogIds.Effect(Hemotoxin.PoisonEffectId);
         var script = Script(new ReplayObservations
         {
             Auras = [Aura(5.0, "applydebuff", poison, Dummy), Aura(6.0, "applydebuffstack", poison, Dummy, 2), Aura(6.5, "removedebuffstack", poison, Dummy, 1)],
@@ -135,7 +135,7 @@ public class DefensiveProcTests
         Assert.Equal([2.0, 3.5], pulses);
 
         var simmed = HeroImporter.Import(Character());
-        int fired = 0;
+        var fired = 0;
         simmed.AddLoggedPulse(RubyStorm.ProcKey, (_, _) => fired++);
         new MonteCarloSimulator(() => simmed, AplParser.ParseScript("actions=frost_bolt")).Run(SimTime.FromSeconds(30), 1, 1, degreeOfParallelism: 1);
         Assert.False(simmed.PulsesFollowLog);

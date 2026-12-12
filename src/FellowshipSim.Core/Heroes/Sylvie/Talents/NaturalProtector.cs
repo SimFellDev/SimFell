@@ -17,7 +17,7 @@ public partial class NaturalProtector : Talent
         void Shield(SimulationContext ctx, PartyMember member, Ability ability)
         {
             var now = ctx.CurrentTime;
-            double amount = Constants.TargetAbsorbIntellectCoefficient * hero.PrimaryAttribute(now) * (1.0 + hero.Expertise(now));
+            var amount = Constants.TargetAbsorbIntellectCoefficient * hero.PrimaryAttribute(now) * (1.0 + hero.Expertise(now));
             ctx.ApplyAbsorb(member, hero, AbsorbEffectId, amount, Constants.TargetAbsorbDuration, Constants.TargetAbsorbAbsorbDamageMitigation, ability);
         }
         sylvie.IronleafWard.Warded += (ctx, member) => Shield(ctx, member, sylvie.IronleafWard);

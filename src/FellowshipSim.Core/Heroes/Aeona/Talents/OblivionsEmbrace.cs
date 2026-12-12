@@ -19,12 +19,12 @@ public partial class OblivionsEmbrace : Talent
         {
             if (ability != oblivion || done.Overheal <= 0) return;
             var now = ctx.CurrentTime;
-            double left = 0;
+            var left = 0.0;
             foreach (var absorb in member.Absorbs)
             {
                 if (absorb.EffectId == AbsorbEffectId && ReferenceEquals(absorb.Caster, aeona) && absorb.IsActive(now)) left += absorb.Amount;
             }
-            double amount = Math.Min(left + done.Overheal * Constants.OverhealToAbsorbMultiplier, MaxAbsorb(aeona, member, now));
+            var amount = Math.Min(left + done.Overheal * Constants.OverhealToAbsorbMultiplier, MaxAbsorb(aeona, member, now));
             ctx.ApplyAbsorb(member, aeona, AbsorbEffectId, amount, TalentDuration, Constants.AbsorbConsumptionScaler, oblivion);
         };
     }

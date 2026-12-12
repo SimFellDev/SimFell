@@ -19,8 +19,8 @@ public class RimeHasteBreakpoints
     [InlineData(0.50)]
     public void Bursting_Ice_Hits_Once_Per_Full_Tick_Plus_A_Partial_Over_0_1_Seconds(double haste)
     {
-        double tick = 0.5 / (1 + haste);
-        int hits = FullTicks(3.0, tick) + PartialTick(3.0, tick, 0.1);
+        var tick = 0.5 / (1 + haste);
+        var hits = FullTicks(3.0, tick) + PartialTick(3.0, tick, 0.1);
         var f = StepFights.Rime(haste: haste);
 
         f.Cast<BurstingIce>();
@@ -85,9 +85,9 @@ public class RimeHasteBreakpoints
     public void Freezing_Torrent_Hits_On_Cast_Once_Per_Full_Tick_Plus_A_Partial_For_Any_Time_Left(bool supreme, bool soulfrost,
         double haste)
     {
-        double channel = supreme ? 2.8 : 2.0;
-        double tick = 0.4 / (soulfrost ? 1.4 : 1.0) / (1 + haste);
-        int hits = 1 + FullTicks(channel, tick) + PartialTick(channel, tick, 1e-6);
+        var channel = supreme ? 2.8 : 2.0;
+        var tick = 0.4 / (soulfrost ? 1.4 : 1.0) / (1 + haste);
+        var hits = 1 + FullTicks(channel, tick) + PartialTick(channel, tick, 1e-6);
         var talents = new List<int>();
         if (supreme) talents.Add(SupremeTorrent.TalentId);
         if (soulfrost) talents.Add(SoulfrostTorrent.TalentId);

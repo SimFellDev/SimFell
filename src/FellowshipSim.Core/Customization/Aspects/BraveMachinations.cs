@@ -10,8 +10,8 @@ public partial class BraveMachinations : Aspect
     {
         if (hero.WeaponAbility is not { } weapon) return;
         weapon.CritChanceBonus += ForRank(Constants.BuffAddedWeaponCritChanceByRank);
-        double reduction = ForRank(Constants.CooldownReductionPerWeaponCritByRank);
-        bool armed = false;
+        var reduction = ForRank(Constants.CooldownReductionPerWeaponCritByRank);
+        var armed = false;
         SimulationContext? fight = null;
         hero.OnCastResolving += cast =>
         {

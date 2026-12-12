@@ -39,7 +39,7 @@ public static class IncomingHitTerms
                 var damaging = slot.Hits.Where(h => !h.Healing).ToList();
                 if (damaging.Count == 0) continue;
                 Add(slot.AbilityId, damaging);
-                foreach (int sub in slot.SubAbilities) Add(sub, damaging);
+                foreach (var sub in slot.SubAbilities) Add(sub, damaging);
                 foreach (var hit in damaging) Add(LogIds.Effect(hit.EffectId), [hit]);
             }
         }

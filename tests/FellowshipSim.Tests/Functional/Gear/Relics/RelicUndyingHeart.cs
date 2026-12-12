@@ -18,7 +18,7 @@ public class RelicUndyingHeart
         f.FillResources();
 
         f.Cast(ability);
-        double start = f.CompletedAt(ability);
+        var start = f.CompletedAt(ability);
 
         using var check = new Checks(f);
         check.Equal(0.25, f.Haste());

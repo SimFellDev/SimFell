@@ -32,7 +32,7 @@ public class SigilHuntersFocus
     {
         var f = StepFights.Of("Rime", augmentations: [new(HuntersFocus.SigilId, 1)]);
 
-        for (int cast = 0; cast < 6; cast++) f.Cast("Frost Bolt");
+        for (var cast = 0; cast < 6; cast++) f.Cast("Frost Bolt");
 
         Assert.Equal(5 * 4 * 0.0016, f.Haste(), 1e-9);
     }
@@ -43,7 +43,7 @@ public class SigilHuntersFocus
         var f = StepFights.Of("Rime", augmentations: [new(HuntersFocus.SigilId, 1)]);
 
         f.Cast("Frost Bolt");
-        double start = f.CompletedAt("Frost Bolt");
+        var start = f.CompletedAt("Frost Bolt");
 
         f.WaitUntil(start + 8 - 0.1);
         Assert.Equal(4 * 0.0016, f.Haste(), 1e-9);
@@ -188,7 +188,7 @@ public class SigilHuntersFocus
             augmentations: [new(HuntersFocus.SigilId, 1)]);
         f.FillResources();
         Prepare(f, ability);
-        int before = f.Stacks(FocusedHaste);
+        var before = f.Stacks(FocusedHaste);
 
         f.Cast(ability);
 

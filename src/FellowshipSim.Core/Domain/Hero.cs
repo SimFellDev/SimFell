@@ -188,7 +188,7 @@ public abstract class Hero : Actor
         add { if (value != null) Subscribe(new DamageDealtSubscriber(null, null, value)); }
         remove
         {
-            int i = _damageDealt.FindLastIndex(s => s.Ability == null && s.DamageId == null && s.Handler == value);
+            var i = _damageDealt.FindLastIndex(s => s.Ability == null && s.DamageId == null && s.Handler == value);
             if (i < 0) return;
             _damageDealt.RemoveAt(i);
             ForgetDamageDealtTables();
@@ -300,8 +300,8 @@ public abstract class Hero : Actor
 
     public void TriggerDamageDealt(in DamageContext hit)
     {
-        int id = hit.AbilityId;
-        int recent = id & (RecentDamageIds - 1);
+        var id = hit.AbilityId;
+        var recent = id & (RecentDamageIds - 1);
         DamageDealtSubscriber[] subscribers;
         if (_recentDamageIds[recent] == id) subscribers = _recentSubscribers[recent];
         else
@@ -339,9 +339,9 @@ public abstract class Hero : Actor
     public void EarnSpiritPoints(EnemyTarget enemy, double healthFraction, SimulationContext ctx)
     {
         if (enemy.SpiritPointValue <= 0 || healthFraction >= enemy.SpiritHealthFraction) return;
-        double lost = enemy.SpiritHealthFraction - healthFraction;
+        var lost = enemy.SpiritHealthFraction - healthFraction;
         enemy.SpiritHealthFraction = healthFraction;
-        double gained = lost * enemy.SpiritPointValue * SpiritFromDamageScaler;
+        var gained = lost * enemy.SpiritPointValue * SpiritFromDamageScaler;
         GainResource(SpiritPoints, gained * Auras.Fold(StatType.SpiritGenerationDamage, 1.0), ctx);
     }
 
@@ -372,7 +372,7 @@ public abstract class Hero : Actor
 
     private void ScheduleSpiritRegeneration(SimulationContext ctx)
     {
-        double seconds = SpiritPointRegenSeconds * Auras.Fold(StatType.SpiritRegenPeriod, 1.0, ctx.CurrentTime);
+        var seconds = SpiritPointRegenSeconds * Auras.Fold(StatType.SpiritRegenPeriod, 1.0, ctx.CurrentTime);
         _spiritRegeneration = ctx.Schedule(SimTime.FromSeconds(seconds), _regenerateSpirit!, "Spirit Point regeneration");
     }
 
@@ -408,7 +408,7 @@ public abstract class Hero : Actor
     private double AddToResource(ResourceDef resource, double amount, SimulationContext? ctx, EnemyTarget? from, bool isGain)
     {
         var state = Resources.Get(resource);
-        double added = Math.Min(amount, Math.Max(0.0, state.Max - state.Current));
+        var added = Math.Min(amount, Math.Max(0.0, state.Max - state.Current));
         state.Current += added;
         if (amount - added > 0) OnResourceOverflow?.Invoke(resource, amount - added, ctx?.CurrentTime ?? default);
         if (isGain && added > 0 && ctx != null) OnResourceGained?.Invoke(resource, added, from, ctx);
@@ -471,7 +471,7 @@ public abstract class Hero : Actor
         {
             if (guaranteed(ctx.CurrentTime)) return true;
         }
-        double spirit = SpiritPercent(ctx.CurrentTime);
+        var spirit = SpiritPercent(ctx.CurrentTime);
         return ctx.Outcomes.RollProc(SpiritRefundProc, spirit / (1.0 + spirit), ctx);
     }
 
@@ -497,27 +497,27 @@ public abstract class Hero : Actor
 
     public double AbilityDamageMultiplier(Ability ability, SimTime now)
     {
-        double mult = 1.0;
+        var mult = 1.0;
         foreach (var m in AbilityDamageMultipliers) mult *= m(ability, now);
         return mult;
     }
 
     public double AbilityHealMultiplier(Ability ability, SimTime now)
     {
-        double mult = 1.0;
+        var mult = 1.0;
         foreach (var m in AbilityHealMultipliers) mult *= m(ability, now);
         return mult;
     }
 
     public double CooldownRate(Ability ability, SimTime now)
     {
-        double rate = (ability.IgnoresCooldownRecovery ? 1.0 : CooldownRecovery(now)) + CooldownAcceleration(ability, now);
+        var rate = (ability.IgnoresCooldownRecovery ? 1.0 : CooldownRecovery(now)) + CooldownAcceleration(ability, now);
         return ability.ChargesRechargeWithHaste ? rate + GetHaste(now) : rate;
     }
 
     public double CooldownRecovery(SimTime now)
     {
-        double recovery = 1.0 + Auras.SumBonuses(StatType.CooldownRecovery, now);
+        var recovery = 1.0 + Auras.SumBonuses(StatType.CooldownRecovery, now);
         foreach (var bonus in CooldownRecoveryBonuses) recovery += bonus(now);
         foreach (var compound in CooldownRecoveryCompounds) recovery *= compound(now);
         return recovery;
@@ -525,7 +525,7 @@ public abstract class Hero : Actor
 
     public double CooldownAcceleration(Ability ability, SimTime now)
     {
-        double accel = 0.0;
+        var accel = 0.0;
         foreach (var a in CooldownAccelerations) accel += a(ability, now);
         return accel;
     }
@@ -533,7 +533,7 @@ public abstract class Hero : Actor
     public double PrimaryAttribute(SimTime now)
     {
         if (IsCurrent(ref _primaryAttribute, StatType.PrimaryAttribute, StatType.PrimaryAttributeMultiplier, now)) return _primaryAttribute.Value;
-        double value = Auras.Fold(StatType.PrimaryAttribute, Stats.PrimaryStat, now);
+        var value = Auras.Fold(StatType.PrimaryAttribute, Stats.PrimaryStat, now);
         return _primaryAttribute.Value = value * Auras.Fold(StatType.PrimaryAttributeMultiplier, 1.0, now);
     }
 
@@ -545,7 +545,7 @@ public abstract class Hero : Actor
 
     public double CritChanceAgainst(EnemyTarget? target, SimTime now)
     {
-        double chance = CritChance(now);
+        var chance = CritChance(now);
         if (target != null)
         {
             foreach (var bonus in TargetCritChanceBonuses) chance += bonus(target, now);
@@ -602,7 +602,7 @@ public abstract class Hero : Actor
 
     public double DamageMultiplierAgainst(EnemyTarget? target, SimTime now, bool incoming = true)
     {
-        double mult = 1.0;
+        var mult = 1.0;
         if (target != null)
         {
             foreach (var m in TargetDamageMultipliers) mult *= m(target, now);
@@ -745,7 +745,7 @@ public sealed class CooldownState
     private void ReadRate(SimTime now)
     {
         if (_hero == null) return;
-        long inputs = _hero.CooldownRateInputs(now);
+        var inputs = _hero.CooldownRateInputs(now);
         if (inputs == _rateReadAt) return;
         _rateReadAt = inputs;
         _rate = _hero.CooldownRate(_ability!, now);
@@ -779,7 +779,7 @@ public sealed class CooldownState
     {
         Advance(now);
         if (_charges <= 0) return;
-        bool wasFull = _charges == MaxCharges;
+        var wasFull = _charges == MaxCharges;
         _charges--;
         if (wasFull)
         {
@@ -832,8 +832,8 @@ public sealed class CooldownState
             var t = _last;
             while (t < now && Recharging)
             {
-                double span = (now - t).TotalSeconds;
-                double rate = Math.Max(1e-9, _rate);
+                var span = (now - t).TotalSeconds;
+                var rate = Math.Max(1e-9, _rate);
                 var charged = t + SimTime.FromSeconds(_remaining / rate);
                 if (charged > now)
                 {

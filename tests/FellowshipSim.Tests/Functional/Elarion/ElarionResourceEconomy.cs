@@ -244,7 +244,7 @@ public class ElarionResourceEconomy
 
         if (empowerment == "Focused Expanse") f.Apply(FocusedExpanse.Buff, stacks: 2);
         else f.Cast<SkystridersSupremacy>();
-        for (int i = 0; i < empoweredMultishots + 1; i++) f.Cast<Multishot>();
+        for (var i = 0; i < empoweredMultishots + 1; i++) f.Cast<Multishot>();
 
         double[] costs = [.. Enumerable.Repeat(10.0, empoweredMultishots), 20.0];
         Assert.Equal(costs, f.Spends("Focus").Select(spend => spend.Value));
@@ -275,7 +275,7 @@ public class ElarionResourceEconomy
         f.Set(Hero.SpiritPoints, 100);
 
         f.Cast<EventHorizon>();
-        double end = f.CompletedAt("Event Horizon") + 20.0;
+        var end = f.CompletedAt("Event Horizon") + 20.0;
 
         f.WaitUntil(end - 0.1);
         f.Cast<CelestialShot>();

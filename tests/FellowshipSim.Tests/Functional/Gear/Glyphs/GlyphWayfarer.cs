@@ -65,7 +65,7 @@ public class GlyphWayfarer
         f.FillResources();
 
         f.Cast(core);
-        double next = 60 - Math.Clamp(cooldown * 4 / 30, 0.2, 8);
+        var next = 60 - Math.Clamp(cooldown * 4 / 30, 0.2, 8);
 
         f.WaitUntil(next - 0.1);
         Assert.False(f.Has(TheWayfarer.Buff));
@@ -98,7 +98,7 @@ public class GlyphWayfarer
         f.Cast("Bursting Ice");
         f.ResetCooldown<BurstingIce>();
         f.Cast("Bursting Ice");
-        double next = 60 - 2 * 10.0 * 4 / 30;
+        var next = 60 - 2 * 10.0 * 4 / 30;
 
         f.WaitUntil(next - 0.1);
         Assert.False(f.Has(TheWayfarer.Buff));

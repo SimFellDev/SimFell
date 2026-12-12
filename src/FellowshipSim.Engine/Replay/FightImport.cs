@@ -9,7 +9,7 @@ public static class FightImport
     {
         try
         {
-            bool takesHits = GameHeroData.ByName(profile.Build.Hero)?.Role is Role.Tank or Role.Healer;
+            var takesHits = GameHeroData.ByName(profile.Build.Hero)?.Role is Role.Tank or Role.Healer;
             if (takesHits && !HasThePartysEvents(wholeFight)) return new ImportedProfile(null, OnePlayersEventsProblem, null);
             var imported = SimProfile.FromFight(profile, takesHits ? settings with { IncomingDamage = true } : settings, wholeFight, playerId);
             return new ImportedProfile(imported.Format(), null, CurrentPatch(wholeFight));

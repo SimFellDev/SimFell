@@ -11,7 +11,7 @@ public abstract class RelicPower : Ability
 
     public override void TriggerCooldown(SimulationContext ctx, double cooldownMultiplier = 1.0)
     {
-        double gemReduction = Owner.Gems.OfType<Diamond>().FirstOrDefault()?.NodeInSlot(5)?.Value(GemValue.CooldownReduction) ?? 0.0;
+        var gemReduction = Owner.Gems.OfType<Diamond>().FirstOrDefault()?.NodeInSlot(5)?.Value(GemValue.CooldownReduction) ?? 0.0;
         Owner.CooldownOf(this).Spend(ctx.CurrentTime, Cooldown.TotalSeconds * cooldownMultiplier * (1.0 - gemReduction));
     }
 }

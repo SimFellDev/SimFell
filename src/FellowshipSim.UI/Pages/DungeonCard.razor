@@ -260,7 +260,7 @@
     {
         try
         {
-            string text = await Store.ReadAsync(Visitor, entry) ?? throw new KeyNotFoundException($"No dungeon named {entry.Name}.");
+            var text = await Store.ReadAsync(Visitor, entry) ?? throw new KeyNotFoundException($"No dungeon named {entry.Name}.");
             State.Dungeon = DungeonProfile.Parse(text);
             Editor.CloseAll();
             State.DungeonValue = ValueOf(entry);

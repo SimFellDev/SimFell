@@ -14,11 +14,11 @@ public class WholeFightTests(ITestOutputHelper output)
         if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
         var dungeons = new SortedSet<string>(StringComparer.Ordinal);
         var notEternal = new List<string>();
-        foreach (string path in files)
+        foreach (var path in files)
         {
             using var document = WholeFight.ToDungeonFight(File.ReadAllBytes(path));
-            string name = Path.GetFileName(path);
-            int level = document.RootElement.GetProperty("fight").GetProperty("difficultyLevel").GetInt32();
+            var name = Path.GetFileName(path);
+            var level = document.RootElement.GetProperty("fight").GetProperty("difficultyLevel").GetInt32();
             if (WholeFightFiles.DifficultyOf(document) == null)
             {
                 notEternal.Add($"{name} (level {level})");
@@ -44,12 +44,12 @@ public class WholeFightTests(ITestOutputHelper output)
         var files = WholeFightFiles.All();
         if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
         int compared = 0, noContact = 0;
-        foreach (string path in files)
+        foreach (var path in files)
         {
             using var whole = WholeFight.ToDungeonFight(File.ReadAllBytes(path));
             if (WholeFightFiles.DifficultyOf(whole) == null) continue;
             var wholeEnemies = Enemies(DungeonReader.FromFight(whole.RootElement));
-            foreach (string slicePath in WholeFightFiles.SlicesOf(path))
+            foreach (var slicePath in WholeFightFiles.SlicesOf(path))
             {
                 using var slice = WholeFight.ToDungeonFight(File.ReadAllBytes(slicePath));
                 if (ContactKeys(slice).Count == 0)

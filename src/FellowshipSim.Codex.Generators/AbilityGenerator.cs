@@ -93,22 +93,22 @@ public sealed class AbilityGenerator : IIncrementalGenerator
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(node, ct) is not INamedTypeSymbol type) return null;
-        int? recordId = type.GetAttributes()
+        var recordId = type.GetAttributes()
             .FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == AbilityAttributeType)?
             .ConstructorArguments.FirstOrDefault().Value as int?;
-        bool ability = recordId != null;
+        var ability = recordId != null;
         var members = new HashSet<string>(StringComparer.Ordinal) { type.Name };
         var bases = new List<string>();
         for (var t = type; t != null; t = t.BaseType)
         {
-            string name = t.ToDisplayString();
+            var name = t.ToDisplayString();
             if (name == AbilityType) ability = true;
             if (!SymbolEqualityComparer.Default.Equals(t, type)) bases.Add(name);
             foreach (var member in t.GetMembers()) members.Add(member.Name);
         }
         if (!ability) return null;
-        string ns = NamespaceOf(node)!;
-        string hero = ns.Substring(HeroesNamespace.Length).Split('.')[0];
+        var ns = NamespaceOf(node)!;
+        var hero = ns.Substring(HeroesNamespace.Length).Split('.')[0];
         var own = type.GetMembers().Where(m => !m.IsImplicitlyDeclared).Select(m => m.Name).Distinct().OrderBy(m => m, StringComparer.Ordinal);
         if (type.BaseType?.SpecialType == SpecialType.System_Object) bases.Clear();
         return new Declared(ns, type.Name, hero, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. own]),
@@ -133,7 +133,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
-                string text = line.ToString();
+                var text = line.ToString();
                 if (!text.Contains("\"$type\":\"ability\"")) continue;
                 AbilityDocument? ability;
                 try
@@ -145,7 +145,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
                     continue;
                 }
                 if (ability == null) continue;
-                string name = (ability.Name ?? "").Trim();
+                var name = (ability.Name ?? "").Trim();
                 var heroes = (ability.Heroes ?? []).Select(h => h.ToString()).ToList();
                 if (name.Length == 0 || heroes.Count == 0) continue;
                 var fields = FieldsOf(ability);
@@ -204,7 +204,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
     private static void AddNumber(List<Constant> fields, string name, string field, double? value)
     {
         if (value is not { } v) return;
-        bool whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
+        var whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
         fields.Add(new Constant("Ability" + name, whole ? "int" : "double",
             whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), field));
     }
@@ -224,8 +224,8 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
-                string raw = element.GetRawText();
-                if (element.TryGetInt32(out int whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
+                var raw = element.GetRawText();
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
                 return ("double", Number(element.GetDouble()));
             case JsonValueKind.True:
             case JsonValueKind.False:
@@ -369,8 +369,8 @@ public sealed class AbilityGenerator : IIncrementalGenerator
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
-        bool start = true;
-        foreach (char c in name)
+        var start = true;
+        foreach (var c in name)
         {
             if (char.IsLetterOrDigit(c))
             {

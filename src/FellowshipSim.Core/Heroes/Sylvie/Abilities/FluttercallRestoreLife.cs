@@ -31,7 +31,7 @@ public partial class FluttercallRestoreLife : SylvieAbility
     {
         PayMana(ctx);
         var member = CastTargetMember(ctx);
-        double wait = Constants.ChargeUpDuration / (1.0 + Owner.GetHaste(ctx.CurrentTime));
+        var wait = Constants.ChargeUpDuration / (1.0 + Owner.GetHaste(ctx.CurrentTime));
         Sylvie.FluttercallHeal.Beckon(ctx, PinkFlutterfliesBeckoned, wait);
         member.Actor.Auras.Apply(Pollinating.WithDuration(wait), ctx.CurrentTime);
         ctx.Schedule(SimTime.FromSeconds(wait), c => Land(c, member), AbilityName);
@@ -39,7 +39,7 @@ public partial class FluttercallRestoreLife : SylvieAbility
 
     private void Land(SimulationContext ctx, PartyMember member)
     {
-        double crit = CritChanceBonus;
+        var crit = CritChanceBonus;
         CritChanceBonus += DirectCritChance;
         FlutterflyHeal(ctx, member, Constants.FlashHealIntellectCoefficient, periodic: false, Id);
         CritChanceBonus = crit;
@@ -48,8 +48,8 @@ public partial class FluttercallRestoreLife : SylvieAbility
         _hots[member] = PeriodicEffect.BeginHasted(ctx, Owner, AbilityName, HotSeconds, Constants.HotTickPeriod, tickOnStart: false,
             partialFinalTick: true, onTick: (c, fraction) =>
             {
-                double factor = fraction;
-                for (int i = 0; i < HotMultipliers.Count; i++) factor *= HotMultipliers[i](member, c.CurrentTime);
+                var factor = fraction;
+                for (var i = 0; i < HotMultipliers.Count; i++) factor *= HotMultipliers[i](member, c.CurrentTime);
                 FlutterflyHeal(c, member, Constants.HotIntellectCoefficientPerTick * factor, periodic: true, LogIds.Effect(HotEffectId));
             });
         member.Actor.Auras.Apply(Hot.WithDuration(HotSeconds), ctx.CurrentTime);

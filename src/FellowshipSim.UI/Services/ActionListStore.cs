@@ -18,7 +18,7 @@ public sealed partial class ActionListStore(ReplayLibrary library, IBlobStore st
 
     public static string ValidName(string name, string fallback)
     {
-        string valid = new string(name.Where(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '_' or '-').ToArray()).Trim(' ', '_', '-');
+        var valid = new string(name.Where(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '_' or '-').ToArray()).Trim(' ', '_', '-');
         valid = valid.Length > 64 ? valid[..64].TrimEnd() : valid;
         return IsValidName(valid) ? valid : fallback;
     }
@@ -26,13 +26,13 @@ public sealed partial class ActionListStore(ReplayLibrary library, IBlobStore st
     public async Task<IReadOnlyList<ActionListEntry>> ListAsync(Visitor visitor, IEnumerable<string> heroes, CancellationToken ct = default)
     {
         var entries = new List<ActionListEntry>();
-        foreach (string hero in heroes)
+        foreach (var hero in heroes)
         {
-            string prefix = visitor.Key($"apls/{hero}");
+            var prefix = visitor.Key($"apls/{hero}");
             entries.AddRange((await store.ListAsync(prefix, ct))
                 .Where(key => key.EndsWith(".simc", StringComparison.Ordinal) && key.LastIndexOf('/') == prefix.Length)
                 .Select(key => new ActionListEntry(hero, key[(prefix.Length + 1)..^".simc".Length])));
-            string shared = Path.Combine(SharedDirectory, hero);
+            var shared = Path.Combine(SharedDirectory, hero);
             if (!visitor.OwnsDataFolder && Directory.Exists(shared))
             {
                 entries.AddRange(Directory.GetFiles(shared, "*.simc").Select(path => new ActionListEntry(hero, Path.GetFileNameWithoutExtension(path), Shared: true)));
@@ -45,7 +45,7 @@ public sealed partial class ActionListStore(ReplayLibrary library, IBlobStore st
     {
         if (!IsStoredName(entry.Name)) return null;
         if (!entry.Shared) return await store.ReadAsync(KeyOf(visitor, entry.Hero, entry.Name), ct);
-        string path = PathOf(entry.Hero, entry.Name);
+        var path = PathOf(entry.Hero, entry.Name);
         return File.Exists(path) ? await File.ReadAllTextAsync(path, ct) : null;
     }
 

@@ -20,8 +20,8 @@ string outDir = Path.GetFullPath(args[0]), listPath = Path.GetFullPath(args[1]);
 int iterations = args.Length > 2 ? int.Parse(args[2]) : 200, threads = args.Length > 3 ? int.Parse(args[3]) : 8;
 var meta = JsonNode.Parse(File.ReadAllText(Path.Combine(outDir, "fight.json")))!;
 var log = JsonNode.Parse(File.ReadAllText(Path.Combine(outDir, "log.json")))!;
-string hero = (string)meta["hero"]!;
-string list = File.ReadAllText(listPath);
+var hero = (string)meta["hero"]!;
+var list = File.ReadAllText(listPath);
 var engine = new LocalSimEngine();
 
 var check = await engine.CheckActionListAsync(hero, list);
@@ -33,7 +33,7 @@ if (check?.Error != null || problems.Count > 0)
     return 1;
 }
 
-string text = string.Join('\n',
+var text = string.Join('\n',
     File.ReadAllText(Path.Combine(outDir, "character.simc")).TrimEnd(),
     $"{SimProfile.Iterations}={iterations}",
     $"{SimProfile.Threads}={threads}",
@@ -41,9 +41,9 @@ string text = string.Join('\n',
     $"{SimProfile.LengthVariance}=0",
     File.ReadAllText(Path.Combine(outDir, "dungeon.simc")).TrimEnd(),
     list);
-string runs = Path.Combine(outDir, "runs");
+var runs = Path.Combine(outDir, "runs");
 Directory.CreateDirectory(runs);
-string label = Path.GetFileNameWithoutExtension(listPath);
+var label = Path.GetFileNameWithoutExtension(listPath);
 File.WriteAllText(Path.Combine(runs, $"{label}.simc"), text);
 var profile = SimProfile.Parse(text);
 var result = await engine.SimulateAsync(profile.Profile, profile.Settings);
@@ -52,7 +52,7 @@ File.WriteAllText(Path.Combine(runs, $"{label}.json"), JsonSerializer.Serialize(
 double logSeconds = (double)log["fightSeconds"]!, simSeconds = result.DurationSeconds;
 var sb = new StringBuilder();
 sb.AppendLine($"{label}: {iterations} iterations, {simSeconds:F0} s fights against the log's {logSeconds:F0} s.");
-double simAlive = (profile.Settings.Dungeon?.Pulls.Sum(p => p.EnemySeconds) ?? 0) / simSeconds;
+var simAlive = (profile.Settings.Dungeon?.Pulls.Sum(p => p.EnemySeconds) ?? 0) / simSeconds;
 sb.AppendLine($"Mean enemies alive: sim {simAlive:F1}, log {(double)log["meanAlive"]!:F1}.");
 sb.AppendLine($"Hero DPS: sim {result.MeanDps:N0} ± {result.Margin:N0}, log {(double)log["heroDamage"]! / logSeconds:N0} ({result.MeanDps / ((double)log["heroDamage"]! / logSeconds) - 1:+0.0%;-0.0%}).");
 sb.AppendLine();
@@ -60,13 +60,13 @@ sb.AppendLine();
 var logDamage = log["damage"]!.AsArray().ToDictionary(d => (int)d!["id"]!, d => d!);
 var simDamage = (result.Abilities ?? []).GroupBy(a => a.Id).ToDictionary(g => g.Key, g => g.ToList());
 sb.AppendLine($"{"Damage",-34}{"ID",9}{"sim DPS",10}{"log DPS",10}{"sim hits/m",12}{"log hits/m",12}{"sim avg",10}{"log avg",10}{"sim crit",10}{"log crit",10}");
-foreach (int id in simDamage.Keys.Union(logDamage.Keys)
+foreach (var id in simDamage.Keys.Union(logDamage.Keys)
              .OrderByDescending(id => (simDamage.TryGetValue(id, out var s) ? s.Sum(a => a.Dps) : 0) + (logDamage.TryGetValue(id, out var l) ? (double)l["damage"]! / logSeconds : 0)))
 {
     var s = simDamage.GetValueOrDefault(id) ?? [];
     var l = logDamage.GetValueOrDefault(id);
     double simHits = s.Sum(a => a.Hits), logHits = l == null ? 0 : (double)l["hits"]!;
-    string name = l != null ? (string)l["name"]! : string.Join(" + ", s.Select(a => a.Name).Distinct());
+    var name = l != null ? (string)l["name"]! : string.Join(" + ", s.Select(a => a.Name).Distinct());
     sb.AppendLine($"{name,-34}{id,9}{s.Sum(a => a.Dps),10:N0}{(l == null ? 0 : (double)l["damage"]! / logSeconds),10:N0}" +
                   $"{simHits / simSeconds * 60,12:F1}{logHits / logSeconds * 60,12:F1}" +
                   $"{(simHits > 0 ? s.Sum(a => a.Damage) / simHits : 0),10:N0}{(logHits > 0 ? (double)l!["damage"]! / logHits : 0),10:N0}" +
@@ -87,9 +87,9 @@ var logCasts = log["casts"]!.AsArray().ToDictionary(c => (int)c!["id"]!, c => c!
 var simCasts = (result.Casts ?? []).GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.ToList());
 sb.AppendLine($"Casts a minute (the sim's typical fight, {result.Casts?.Count ?? 0} casts):");
 sb.AppendLine($"{"Ability",-34}{"ID",9}{"sim",9}{"log",9}");
-foreach (int id in simCasts.Keys.Union(logCasts.Keys).OrderByDescending(id => logCasts.TryGetValue(id, out var c) ? (int)c["count"]! : simCasts[id].Count))
+foreach (var id in simCasts.Keys.Union(logCasts.Keys).OrderByDescending(id => logCasts.TryGetValue(id, out var c) ? (int)c["count"]! : simCasts[id].Count))
 {
-    string name = logCasts.TryGetValue(id, out var c) ? (string)c["name"]! : string.Join(" + ", simCasts[id].Select(x => x.Name).Distinct());
+    var name = logCasts.TryGetValue(id, out var c) ? (string)c["name"]! : string.Join(" + ", simCasts[id].Select(x => x.Name).Distinct());
     sb.AppendLine($"{name,-34}{id,9}{(simCasts.TryGetValue(id, out var s) ? s.Count : 0) / simSeconds * 60,9:F2}{(c == null ? 0 : (int)c["count"]!) / logSeconds * 60,9:F2}");
 }
 File.WriteAllText(Path.Combine(runs, $"{label}.txt"), sb.ToString());

@@ -21,7 +21,7 @@ public partial class PunishingStrikes : Talent
             if (hero.FollowsLog || taken.Outcome != IncomingHitOutcome.Block || !ctx.Outcomes.RollProc(ProcKey, Constants.ProcChance, ctx, hit.Enemy)) return;
             hero.Auras.Apply(Buff, ctx.CurrentTime, setStacks: Constants.StacksAtProc);
         };
-        bool empowered = false;
+        var empowered = false;
         hero.OnCastResolving += cast =>
         {
             empowered = cast.Ability is MeasuredStrike && hero.Auras.HasAura(Buff, cast.Time);

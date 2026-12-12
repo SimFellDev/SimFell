@@ -152,7 +152,7 @@ public static class ReplayScriptBuilder
             foreach (var a in _head["master_data"]["abilities"].Items)
             {
                 _abilityNames[(long)Num(a["gameID"])] = JsonEncodedText.Encode(Str(a["name"]));
-                if (int.TryParse(Str(a["type"]), NumberStyles.Integer, CultureInfo.InvariantCulture, out int type)) _abilityTypes[(long)Num(a["gameID"])] = type;
+                if (int.TryParse(Str(a["type"]), NumberStyles.Integer, CultureInfo.InvariantCulture, out var type)) _abilityTypes[(long)Num(a["gameID"])] = type;
             }
             foreach (var p in fight["friendlyPlayers"].Items) _players.Add((int)Num(p));
             if (_actors.TryGetValue(_playerId, out var playerActor) && !playerActor["subType"].IsNull
@@ -160,7 +160,7 @@ public static class ReplayScriptBuilder
             {
                 var playerHero = Core.Catalog.CreateHero(Str(playerActor["subType"]));
                 foreach (var aura in playerHero.MemberAuras) _memberAuraIds.Add(aura.LogId);
-                foreach (int id in playerHero.MemberEffectLogIds) _memberEffectIds.Add(id);
+                foreach (var id in playerHero.MemberEffectLogIds) _memberEffectIds.Add(id);
                 _writesDifficulty = playerHero.ReplayReadsDifficulty;
             }
             foreach (var logged in LogResources.All.Where(l => l.AtHitsTaken)) _hitResourceTypes.Add(logged.LogResourceType);
@@ -208,11 +208,11 @@ public static class ReplayScriptBuilder
 
         private void ReadEvents()
         {
-            int offset = _head.EventsStart;
+            var offset = _head.EventsStart;
             var reader = new Utf8JsonReader(Raw[offset..]);
             reader.Read();
             var atTimestamp = new List<(int Start, int Length)>();
-            double timestamp = double.NegativeInfinity;
+            var timestamp = double.NegativeInfinity;
             while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
             {
                 if (reader.TokenType is JsonTokenType.StartArray) reader.Skip();
@@ -225,7 +225,7 @@ public static class ReplayScriptBuilder
                     timestamp = e.Timestamp;
                 }
                 var text = Raw.Slice(e.Start, e.Length);
-                bool seen = false;
+                var seen = false;
                 foreach (var (start, length) in atTimestamp)
                 {
                     if (Raw.Slice(start, length).SequenceEqual(text))
@@ -299,8 +299,8 @@ public static class ReplayScriptBuilder
             foreach (var key in _enemyOrder)
             {
                 var lifetime = _lifetimes[key];
-                bool died = lifetime.DeathAt.HasValue;
-                double endT = lifetime.DeathAt ?? lifetime.LastSeen;
+                var died = lifetime.DeathAt.HasValue;
+                var endT = lifetime.DeathAt ?? lifetime.LastSeen;
                 var name = _enemyNames[key.Item1];
                 w.WriteStartObject();
                 w.WriteNumber("id"u8, key.Item1);
@@ -345,10 +345,10 @@ public static class ReplayScriptBuilder
             double hp = res.HitPoints, maxNow = res.MaxHitPoints;
             if (hp > maxNow) hp = 0;
             var key = (id!.Value, instance);
-            double fraction = hp / maxNow;
+            var fraction = hp / maxNow;
             if (_lastFraction.TryGetValue(key, out var last) && Math.Abs(fraction - last) < HealthSampleStep) return;
             _lastFraction[key] = fraction;
-            double t = Rel(timestamp);
+            var t = Rel(timestamp);
             var c = BeginCommand();
             c.WriteNumber("t"u8, t);
             c.WriteString("kind"u8, "enemy_health"u8);
@@ -403,7 +403,7 @@ public static class ReplayScriptBuilder
         private void FollowMember(int? id, in RawUnitResources resources, double timestamp, bool resurrected)
         {
             if (!IsMember(id)) return;
-            int member = id!.Value;
+            var member = id!.Value;
             if (_deadMembers.Contains(member))
             {
                 if (!resurrected && !Alive(in resources)) return;
@@ -412,10 +412,10 @@ public static class ReplayScriptBuilder
                 AddMemberMoment(Rel(timestamp), member, "member_revive"u8, KindOrder.MemberRevive);
             }
             if (!Alive(in resources)) return;
-            double fraction = resources.HitPoints / resources.MaxHitPoints;
+            var fraction = resources.HitPoints / resources.MaxHitPoints;
             if (_memberFraction.TryGetValue(member, out var last) && Math.Abs(fraction - last) < HealthSampleStep) return;
             _memberFraction[member] = fraction;
-            double t = Rel(timestamp);
+            var t = Rel(timestamp);
             var c = BeginCommand();
             c.WriteNumber("t"u8, t);
             c.WriteString("kind"u8, "member_health"u8);
@@ -501,7 +501,7 @@ public static class ReplayScriptBuilder
 
         private void WriteHealthEvent(in RawEvent e, bool onPlayer)
         {
-            int? src = e.SourceId;
+            var src = e.SourceId;
             switch (e.Type)
             {
                 case RawEventType.Damage when onPlayer && src is { } source && !_players.Contains(source):
@@ -528,14 +528,14 @@ public static class ReplayScriptBuilder
 
         private void WriteHitTaken(in RawEvent e, bool fromPlayer = false)
         {
-            long gid = (long)e.AbilityGameId;
+            var gid = (long)e.AbilityGameId;
             var w = _taken;
             w.WriteStartObject();
             w.WriteNumber("t"u8, Rel(e.Timestamp));
             w.WriteNumber("ability_id"u8, gid);
             w.WriteString("ability_name"u8, AbilityName(gid));
             WriteUnit(w, "source"u8, e.SourceId, e.SourceInstance);
-            if (_abilityTypes.TryGetValue(gid, out int type)) w.WriteNumber("ability_type"u8, type);
+            if (_abilityTypes.TryGetValue(gid, out var type)) w.WriteNumber("ability_type"u8, type);
             else w.WriteNull("ability_type"u8);
             WriteOrZero(w, "unmitigated"u8, e.UnmitigatedAmount);
             WriteOrZero(w, "amount"u8, e.Amount);
@@ -558,7 +558,7 @@ public static class ReplayScriptBuilder
 
         private void WriteHeal(in RawEvent e)
         {
-            long gid = (long)e.AbilityGameId;
+            var gid = (long)e.AbilityGameId;
             var w = _heals;
             w.WriteStartObject();
             w.WriteNumber("t"u8, Rel(e.Timestamp));
@@ -577,7 +577,7 @@ public static class ReplayScriptBuilder
 
         private void WriteAbsorbAura(in RawEvent e)
         {
-            long gid = (long)e.AbilityGameId;
+            var gid = (long)e.AbilityGameId;
             if (e.Type == RawEventType.ApplyBuff) _absorbAuras.Add((gid, e.SourceId, e.TargetId));
             var w = _absorbs;
             w.WriteStartObject();
@@ -599,7 +599,7 @@ public static class ReplayScriptBuilder
         {
             if (e.Type != RawEventType.Damage || e.SourceId is not { } src || src != e.TargetId) return;
             if (src != _playerId && !IsMember(src)) return;
-            long gid = (long)e.AbilityGameId;
+            var gid = (long)e.AbilityGameId;
             if (!_memberEffectIds.Contains(gid)) return;
             var w = _selfDamage!;
             w.WriteStartObject();
@@ -615,7 +615,7 @@ public static class ReplayScriptBuilder
 
         private void WriteAbsorbed(in RawEvent e)
         {
-            long gid = (long)e.AbilityGameId;
+            var gid = (long)e.AbilityGameId;
             var w = _absorbed;
             w.WriteStartObject();
             w.WriteNumber("t"u8, Rel(e.Timestamp));
@@ -648,7 +648,7 @@ public static class ReplayScriptBuilder
             double? firstActionSinceOpen = null;
             void CancelOpen(double fallbackT)
             {
-                double t = firstActionSinceOpen ?? fallbackT;
+                var t = firstActionSinceOpen ?? fallbackT;
                 var c = BeginCommand();
                 WriteAction(c, openCast!.Value, t);
                 c.WriteString("kind"u8, "cancel_cast"u8);
@@ -663,11 +663,11 @@ public static class ReplayScriptBuilder
                 EndCommand(t, order, Section.PlayerActions);
             }
 
-            for (int i = 0; i < _playerActions.Count; i++)
+            for (var i = 0; i < _playerActions.Count; i++)
             {
                 var e = _playerActions[i];
-                long gid = (long)e.AbilityGameId;
-                double t = Rel(e.Timestamp);
+                var gid = (long)e.AbilityGameId;
+                var t = Rel(e.Timestamp);
                 switch (e.Type)
                 {
                     case RawEventType.BeginCast:
@@ -723,7 +723,7 @@ public static class ReplayScriptBuilder
 
         private bool IsLoneCast(int i, long gid, double timestamp)
         {
-            for (int j = i + 1; j < _playerActions.Count && j <= i + LoneCastLookahead; j++)
+            for (var j = i + 1; j < _playerActions.Count && j <= i + LoneCastLookahead; j++)
             {
                 var n = _playerActions[j];
                 if (n.Type == RawEventType.BeginCast && (long)n.AbilityGameId == gid && n.Timestamp - timestamp <= LoneCastBeforeBeginCastMs) return true;
@@ -733,7 +733,7 @@ public static class ReplayScriptBuilder
 
         private void WriteAction(Utf8JsonWriter w, in RawEvent e, double t)
         {
-            long gid = (long)e.AbilityGameId;
+            var gid = (long)e.AbilityGameId;
             w.WriteNumber("t"u8, t);
             w.WriteNumber("ability_id"u8, gid);
             w.WriteString("ability_name"u8, AbilityName(gid));
@@ -748,7 +748,7 @@ public static class ReplayScriptBuilder
                 if (tgt == _playerId && src == _playerId) WriteAura(_auras, in e);
                 else if (tgt == _playerId || (IsEnemy(tgt) && src != _playerId))
                 {
-                    double t = Rel(e.Timestamp);
+                    var t = Rel(e.Timestamp);
                     var c = BeginCommand();
                     WriteAuraFields(c, in e);
                     c.WriteString("kind"u8, "external_aura"u8);
@@ -765,7 +765,7 @@ public static class ReplayScriptBuilder
             }
             else if (e.Type == RawEventType.Damage && src == _playerId && IsEnemy(tgt))
             {
-                long gid = (long)e.AbilityGameId;
+                var gid = (long)e.AbilityGameId;
                 var w = _damage;
                 w.WriteStartObject();
                 w.WriteNumber("t"u8, Rel(e.Timestamp));
@@ -799,7 +799,7 @@ public static class ReplayScriptBuilder
 
         private void WriteAuraFields(Utf8JsonWriter w, in RawEvent e)
         {
-            long gid = (long)e.AbilityGameId;
+            var gid = (long)e.AbilityGameId;
             w.WriteNumber("t"u8, Rel(e.Timestamp));
             w.WritePropertyName("type"u8);
             e.TypeText.WriteString(w, Raw);
@@ -821,7 +821,7 @@ public static class ReplayScriptBuilder
             var reader = new Utf8JsonReader(slice.Of(Raw));
             reader.Read();
             _snapshot.Clear();
-            bool any = false;
+            var any = false;
             while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
             {
                 any = true;
@@ -840,8 +840,8 @@ public static class ReplayScriptBuilder
                     }
                 }
                 else if (reader.TokenType == JsonTokenType.StartArray) reader.Skip();
-                int key = type ?? 0;
-                int at = _snapshot.Count - 1;
+                var key = type ?? 0;
+                var at = _snapshot.Count - 1;
                 while (at >= 0 && _snapshot[at].Type != key) at--;
                 if (at >= 0) _snapshot[at] = (key, amount, max);
                 else _snapshot.Add((key, amount, max));
@@ -860,7 +860,7 @@ public static class ReplayScriptBuilder
             Span<byte> name = stackalloc byte[16];
             foreach (var (type, amount, max) in _snapshot)
             {
-                type.TryFormat(name, out int written, default, CultureInfo.CurrentCulture);
+                type.TryFormat(name, out var written, default, CultureInfo.CurrentCulture);
                 w.WriteStartObject(name[..written]);
                 w.WritePropertyName("amount"u8);
                 amount.WriteTo(w, Raw);
@@ -909,8 +909,8 @@ public static class ReplayScriptBuilder
         {
             var fight = _head["fight"];
             _actors.TryGetValue(_playerId, out var player);
-            string? playerName = player["name"].IsNull ? null : Str(player["name"]);
-            string? hero = player["subType"].IsNull ? null : Str(player["subType"]);
+            var playerName = player["name"].IsNull ? null : Str(player["name"]);
+            var hero = player["subType"].IsNull ? null : Str(player["subType"]);
 
             var head = new ScriptBuffer();
             using var w = new Utf8JsonWriter(head);
@@ -929,7 +929,7 @@ public static class ReplayScriptBuilder
                 w.WriteEndArray();
             }
             else _affixes.WriteTo(w, Raw);
-            if (_writesDifficulty && int.TryParse(_level.Of(Raw), out int level) && LoggedDifficulty.RowOf(level, _gameMode) != null)
+            if (_writesDifficulty && int.TryParse(_level.Of(Raw), out var level) && LoggedDifficulty.RowOf(level, _gameMode) != null)
             {
                 w.WriteNumber("difficulty"u8, level);
             }
@@ -971,7 +971,7 @@ public static class ReplayScriptBuilder
                 {
                     foreach (var tr in item["traits"].Items)
                     {
-                        string name = Str(tr["name"]);
+                        var name = Str(tr["name"]);
                         gearTraits[name] = gearTraits.GetValueOrDefault(name) + (Int(tr["rank"]) ?? 1);
                     }
                 }
@@ -979,7 +979,7 @@ public static class ReplayScriptBuilder
                 foreach (var w in e["weaponTraits"].Items) weaponTraits[(Int(w["id"]) ?? 0).ToString()] = Int(w["points"]) ?? 0;
                 var talents = new JsonArray();
                 foreach (var t in e["talents"].Items) if (Int(t["id"]) is { } logId) talents.Add(logId - LogIds.TalentOffset);
-                int sid = Int(e["sourceID"]) ?? 0;
+                var sid = Int(e["sourceID"]) ?? 0;
                 players[sid.ToString()] = new JsonObject
                 {
                     ["name"] = _actors.TryGetValue(sid, out var who) ? Copy(who["name"]) : null,
@@ -998,7 +998,7 @@ public static class ReplayScriptBuilder
         private string? FightDate()
         {
             if (_head["report_start_time"] is not { IsNull: false } start) return null;
-            double ms = Num(start) + Num(_head["fight"]["startTime"]);
+            var ms = Num(start) + Num(_head["fight"]["startTime"]);
             return DateTimeOffset.FromUnixTimeMilliseconds((long)ms).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
         }
 
@@ -1006,7 +1006,7 @@ public static class ReplayScriptBuilder
         {
             _commands.Sort(static (a, b) =>
             {
-                int c = a.T.CompareTo(b.T);
+                var c = a.T.CompareTo(b.T);
                 if (c == 0) c = a.Order.CompareTo(b.Order);
                 if (c == 0) c = a.Section.CompareTo(b.Section);
                 return c != 0 ? c : a.Sequence.CompareTo(b.Sequence);
@@ -1015,7 +1015,7 @@ public static class ReplayScriptBuilder
                 damageName = ",\"observations\":{\"damage\":"u8, aurasName = ",\"auras\":"u8, resourcesName = ",\"resources\":"u8,
                 channelsName = ",\"channels\":"u8, takenName = ",\"hits_taken\":"u8, healsName = ",\"heals\":"u8,
                 absorbsName = ",\"absorbs\":"u8, absorbedName = ",\"absorbed\":"u8, selfDamageName = ",\"self_damage\":"u8, end = "}}"u8;
-            long length = head.Length + commandsName.Length + _commandBytes.Length + Math.Max(0, _commands.Count - 1)
+            var length = head.Length + commandsName.Length + _commandBytes.Length + Math.Max(0, _commands.Count - 1)
                 + ignoredName.Length + _ignoredBytes.Length + damageName.Length + _damageBytes.Length + aurasName.Length
                 + _auraBytes.Length + resourcesName.Length + _resourceBytes.Length + channelsName.Length + _channelBytes.Length
                 + takenName.Length + _takenBytes.Length + healsName.Length + _healBytes.Length + absorbsName.Length + _absorbBytes.Length
@@ -1035,7 +1035,7 @@ public static class ReplayScriptBuilder
             }
             PutBuffer(head, ref rest);
             Put(commandsName, ref rest);
-            for (int i = 0; i < _commands.Count; i++)
+            for (var i = 0; i < _commands.Count; i++)
             {
                 if (i > 0) Put(","u8, ref rest);
                 var c = _commands[i];

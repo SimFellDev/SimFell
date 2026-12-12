@@ -29,18 +29,18 @@ public partial class RadiantBlast : VigourAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         var now = ctx.CurrentTime;
-        bool avatar = Vigour.Auras.HasAura(AvatarOfLight.Buff, now);
+        var avatar = Vigour.Auras.HasAura(AvatarOfLight.Buff, now);
         if (!avatar) TriggerCooldown(ctx);
         PayMana(ctx);
-        double critBonus = NextCastCritBonus;
+        var critBonus = NextCastCritBonus;
         NextCastCritBonus = 0.0;
-        double saved = CritChanceBonus;
+        var saved = CritChanceBonus;
         CritChanceBonus += critBonus;
         try
         {
             HealArea(ctx, Constants.HealIntellectCoefficient, MembersHealed);
             var enemies = ctx.ActiveEnemies.Count > 0 ? ctx.ActiveEnemies : target is { IsSleeping: false } ? [target] : [];
-            double dealt = enemies.Count == 0 ? 0.0 : DealAoeDamage(ctx, enemies, avatar ? AvatarOfLight.Constants.DamageMultiplier : 1.0, extraCritChance: 0.0);
+            var dealt = enemies.Count == 0 ? 0.0 : DealAoeDamage(ctx, enemies, avatar ? AvatarOfLight.Constants.DamageMultiplier : 1.0, extraCritChance: 0.0);
             if (dealt > 0) Vigour.GainRunes(Constants.RuneResourceGeneration, ctx);
         }
         finally

@@ -21,7 +21,7 @@ public class EntropicBurstLogTests(ITestOutputHelper output)
         var eruptions = new Dictionary<(string Fight, long Time), List<(int Stack, double Ratio)>>();
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals("Aeona", StringComparison.OrdinalIgnoreCase)))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -49,8 +49,8 @@ public class EntropicBurstLogTests(ITestOutputHelper output)
                     if (!engine.TryGetValue((Millis(hit.EngineTime), log.Target.Id, log.Target.Instance), out var e) || e.Stacks != stack
                         || e.Falloff <= 0) continue;
                     double threshold = EntropicBurst.Constants.DotAoeAoeTargetCountDamageThreshold;
-                    double logFalloff = count > threshold ? Math.Sqrt(threshold / count) : 1.0;
-                    double ratio = hit.EngineAmount / e.Falloff * logFalloff / log.UnblockedAmount;
+                    var logFalloff = count > threshold ? Math.Sqrt(threshold / count) : 1.0;
+                    var ratio = hit.EngineAmount / e.Falloff * logFalloff / log.UnblockedAmount;
                     compared.Add(ratio);
                     var key = ($"{reportCode}#{fightId}", Millis(eruption) / 10);
                     if (!eruptions.TryGetValue(key, out var ticks)) eruptions[key] = ticks = [];
@@ -66,7 +66,7 @@ public class EntropicBurstLogTests(ITestOutputHelper output)
         {
             foreach (var (stack, _) in ticks) atStack[stack] = atStack.GetValueOrDefault(stack) + 1;
             if (ticks.Select(t => t.Stack).Distinct().Count() < 2) continue;
-            double median = Median(ticks.Select(t => t.Ratio).ToList());
+            var median = Median(ticks.Select(t => t.Ratio).ToList());
             foreach (var (stack, ratio) in ticks)
             {
                 if (!relative.TryGetValue(stack, out var list)) relative[stack] = list = [];
@@ -75,7 +75,7 @@ public class EntropicBurstLogTests(ITestOutputHelper output)
         }
         var rows = paired.Select(p => (Stack: p.Key, Paired: p.Value, AtEngineStack: atStack.GetValueOrDefault(p.Key),
             Mixed: relative.GetValueOrDefault(p.Key)?.Count ?? 0, Median: relative.TryGetValue(p.Key, out var r) ? Median(r) : 0.0)).ToList();
-        double overall = Median(compared);
+        var overall = Median(compared);
         output.WriteLine($"ticks at the engine's stack {compared.Count}, engine at the log's falloff / log median {overall:F4}");
         foreach (var (stack, all, same, mixed, median) in rows)
         {
@@ -95,7 +95,7 @@ public class EntropicBurstLogTests(ITestOutputHelper output)
 
     private static (int Stack, int Count, double Eruption) LogStack(List<LogAura> events, UnitRef target, double time)
     {
-        int stack = 0;
+        var stack = 0;
         LogAura? applied = null;
         foreach (var e in events)
         {
@@ -111,7 +111,7 @@ public class EntropicBurstLogTests(ITestOutputHelper output)
             };
             if (IsApplication(e)) applied = e;
         }
-        int count = applied == null ? 0 : events.Count(e => IsApplication(e) && Math.Abs(e.Time - applied.Time) <= EruptionSeconds);
+        var count = applied == null ? 0 : events.Count(e => IsApplication(e) && Math.Abs(e.Time - applied.Time) <= EruptionSeconds);
         return (stack, count, applied?.Time ?? 0.0);
     }
 

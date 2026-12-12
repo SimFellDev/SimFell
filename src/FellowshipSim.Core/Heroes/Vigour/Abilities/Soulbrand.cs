@@ -66,8 +66,8 @@ public partial class Soulbrand : RuneAbility
         ctx.EnemyDemising += (c, enemy) =>
         {
             if (!_brands.Remove(enemy, out var brand) || !brand.Effect.IsActive) return;
-            double left = (brand.Effect.End - c.CurrentTime).TotalSeconds - AuraContainer.ExpiryLagSeconds;
-            double ticksLeft = Math.Max(0.0, left) / brand.Effect.PeriodSecondsAt(c.CurrentTime);
+            var left = (brand.Effect.End - c.CurrentTime).TotalSeconds - AuraContainer.ExpiryLagSeconds;
+            var ticksLeft = Math.Max(0.0, left) / brand.Effect.PeriodSecondsAt(c.CurrentTime);
             BrandedEnemyDied?.Invoke(c, enemy, ticksLeft, _tick.BaseDamage(c, enemy, brand.Power));
             brand.Effect.Stop(c);
         };
@@ -80,7 +80,7 @@ public partial class Soulbrand : RuneAbility
         foreach (var (_, brand) in _brands)
         {
             if (!brand.Effect.IsActive) continue;
-            double left = Math.Max(0.0, (brand.Effect.End - ctx.CurrentTime).TotalSeconds);
+            var left = Math.Max(0.0, (brand.Effect.End - ctx.CurrentTime).TotalSeconds);
             brand.Effect.Refresh(ctx, Math.Min(left + seconds, DurationSeconds));
         }
     }
@@ -89,7 +89,7 @@ public partial class Soulbrand : RuneAbility
     {
         SameFight(ctx);
         IReadOnlyList<EnemyTarget> candidates = target is { IsSleeping: false } ? [target] : [];
-        bool grandDesign = GrandDesignNow(ctx);
+        var grandDesign = GrandDesignNow(ctx);
         if (grandDesign && ctx.ActiveEnemies.Count > 1)
         {
             var many = new List<EnemyTarget>(ctx.ActiveEnemies.Count + 1);
@@ -103,7 +103,7 @@ public partial class Soulbrand : RuneAbility
         var selected = ctx.Outcomes.SelectTargets(RemnantLogId, candidates, ctx);
         var struck = selected.Count > GrandDesignTargets ? selected.Take(GrandDesignTargets).ToList() : selected;
         PayRunes(ctx, grandDesign);
-        double power = Power(ctx, grandDesign);
+        var power = Power(ctx, grandDesign);
         foreach (var enemy in struck) Brand(ctx, enemy, power);
     }
 
@@ -124,7 +124,7 @@ public partial class Soulbrand : RuneAbility
             onTick: (c, fraction) =>
             {
                 if (enemy.IsSleeping) return;
-                double p = _brands.TryGetValue(enemy, out var b) ? b.Power : power;
+                var p = _brands.TryGetValue(enemy, out var b) ? b.Power : power;
                 _tick.DealDamage(c, enemy, p * fraction);
                 Vigour.GainRunes(Constants.ResourceFractionGainPerTick * fraction, c);
                 Vigour.GainMana(Constants.ManaGainPerTick * Vigour.HeroMaxMana * fraction, c);

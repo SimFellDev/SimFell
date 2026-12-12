@@ -99,7 +99,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
         {
             if (pull.Join is { } join && ReferenceProblem(pull, join.Pull, "pull_with") is { } joinProblem) return joinProblem;
             if (pull.ChainWith is { } chain && ReferenceProblem(pull, chain, "chain_with") is { } chainProblem) return chainProblem;
-            int takers = Pulls.Count(p => p.Join?.Pull == pull.Name);
+            var takers = Pulls.Count(p => p.Join?.Pull == pull.Name);
             if (takers > 1) return $"Pull {pull.Name}: two pulls take it in with pull_with.";
             if (takers == 1 && pull.ChainWith != null) return $"Pull {pull.Name}: a pull taken in with pull_with has no chain_with.";
             if (pull.Join is { AfterDeaths: { Percent: false } deaths } && deaths.Value > pull.EnemyCount)
@@ -119,28 +119,28 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
     public static DungeonProfile Parse(string text)
     {
         string? name = null;
-        double timeLimit = DefaultTimeLimitSeconds;
-        int difficulty = DefaultDifficulty;
+        var timeLimit = DefaultTimeLimitSeconds;
+        var difficulty = DefaultDifficulty;
         var affixes = new List<string>();
         var pulls = new OrderedDictionary<string, PullText>();
         var dungeonComment = new List<string>();
         var comment = new List<string>();
         PullText? lastPull = null;
-        int lineNumber = 0;
-        foreach (string raw in text.Split('\n'))
+        var lineNumber = 0;
+        foreach (var raw in text.Split('\n'))
         {
             lineNumber++;
-            string line = raw.Trim();
+            var line = raw.Trim();
             if (line.Length == 0) continue;
             if (line.StartsWith('#'))
             {
                 comment.Add(line[1..].TrimStart());
                 continue;
             }
-            int eq = line.IndexOf('=');
+            var eq = line.IndexOf('=');
             if (eq <= 0) throw Error(lineNumber, line, "expected key=value");
-            string key = line[..eq].Trim();
-            string value = line[(eq + 1)..].Trim();
+            var key = line[..eq].Trim();
+            var value = line[(eq + 1)..].Trim();
             try
             {
                 switch (key)
@@ -160,13 +160,13 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
                     default:
                         if (!key.StartsWith(PullPrefix, StringComparison.Ordinal))
                             throw new FormatException($"'{key}' is not a dungeon option ({string.Join(", ", Keys)}, {PullPrefix}X)");
-                        bool append = key.EndsWith('+');
-                        string pullName = PullName(key[PullPrefix.Length..(append ? ^1 : ^0)]);
+                        var append = key.EndsWith('+');
+                        var pullName = PullName(key[PullPrefix.Length..(append ? ^1 : ^0)]);
                         if (append && !pulls.ContainsKey(pullName)) throw new FormatException($"pull {pullName} has no pull.{pullName}= line before this one");
                         if (!append && pulls.ContainsKey(pullName)) throw new FormatException($"pull {pullName} starts twice");
                         if (!append) pulls[pullName] = new PullText();
                         lastPull = pulls[pullName];
-                        int groups = lastPull.Groups.Count;
+                        var groups = lastPull.Groups.Count;
                         ParsePullLine(lastPull, value.StartsWith('/') ? value[1..] : value);
                         if (append && lastPull.Groups.Count > groups && comment.Count > 0)
                             lastPull.Groups[^1] = lastPull.Groups[^1] with { Comment = JoinComment(comment) };
@@ -221,7 +221,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
 
     private static void AppendComment(StringBuilder text, string? comment)
     {
-        foreach (string line in (comment ?? "").Split('\n').Select(c => c.TrimEnd()).Where(c => c.Length > 0))
+        foreach (var line in (comment ?? "").Split('\n').Select(c => c.TrimEnd()).Where(c => c.Length > 0))
         {
             text.Append("# ").Append(line).Append('\n');
         }
@@ -231,7 +231,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
     {
         if (value.Trim().Length == 0) return;
         var parts = SplitOptions(value);
-        bool boss = parts[0].StartsWith(BossPrefix, StringComparison.Ordinal);
+        var boss = parts[0].StartsWith(BossPrefix, StringComparison.Ordinal);
         if (boss)
         {
             if (!int.TryParse(parts[0][BossPrefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out _))
@@ -243,15 +243,15 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
         double cooldown = 0, castTime = EnemyCast.DefaultCastSeconds;
         double? hitPoints = null, spirit = null, dies = null;
         int? creature = null;
-        double firstSeen = 0;
+        var firstSeen = 0.0;
         bool priority = false, groupValues = false;
         string? ability = null;
-        foreach (string option in parts)
+        foreach (var option in parts)
         {
-            int eq = option.IndexOf('=');
+            var eq = option.IndexOf('=');
             if (eq <= 0) throw new FormatException($"expected option=value, not '{option}'");
-            string key = option[..eq].Trim();
-            string v = option[(eq + 1)..].Trim();
+            var key = option[..eq].Trim();
+            var v = option[(eq + 1)..].Trim();
             switch (key)
             {
                 case "count" when boss: throw new FormatException("a boss line is one boss, with no count");
@@ -302,13 +302,13 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
         {
             AppendComment(text, pull.Comment);
             var options = PullOptions(pull);
-            bool first = true;
+            var first = true;
             if (options.Count > 0 || pull.Groups is [{ Comment: { } c }, ..] && !string.IsNullOrWhiteSpace(c))
             {
                 text.Append("pull.").Append(pull.Name).Append("=/").Append(string.Join(',', options)).Append('\n');
                 first = false;
             }
-            int boss = 0;
+            var boss = 0;
             foreach (var g in pull.Groups)
             {
                 if (!first) AppendComment(text, g.Comment);
@@ -357,8 +357,8 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
     {
         var parts = new List<string>();
         var part = new StringBuilder();
-        bool quoted = false;
-        foreach (char c in value)
+        var quoted = false;
+        foreach (var c in value)
         {
             if (c == '"') quoted = !quoted;
             if (c == ',' && !quoted)
@@ -376,17 +376,17 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
     private static string N(double value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static double Number(string key, string value) =>
-        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double n)
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n)
             ? n : throw new FormatException($"{key} is a number, not '{value}'");
 
     private static int Integer(string key, string value) =>
-        int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n)
+        int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)
             ? n : throw new FormatException($"{key} is a whole number, not '{value}'");
 
     private static List<string> AffixList(string value)
     {
         var keys = value.Split(',').Select(k => k.Trim()).Where(k => k.Length > 0).ToList();
-        foreach (string key in keys)
+        foreach (var key in keys)
         {
             if (DungeonAffix.ByKey(key) == null)
                 throw new FormatException($"'{key}' is not a dungeon affix ({string.Join(", ", DungeonAffix.All.Select(a => a.Key))})");

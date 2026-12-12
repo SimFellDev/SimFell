@@ -13,7 +13,7 @@ var parse = command.Parse(args, SimfellCommand.ParserConfiguration);
 var usageError = parse.Action as ParseErrorAction;
 string[] directiveErrors = parse.Action is HelpAction ? [] : [.. SimfellCommand.DirectiveErrors(parse)];
 if (usageError == null && directiveErrors.Length == 0) return await parse.InvokeAsync();
-foreach (string directiveError in directiveErrors) Console.Error.WriteLine(directiveError);
+foreach (var directiveError in directiveErrors) Console.Error.WriteLine(directiveError);
 if (usageError == null)
 {
     Console.Error.WriteLine();
@@ -39,7 +39,7 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
         return 1;
     }
 
-    string? fightPath = options.ImportFightPath == null ? null : Path.GetFullPath(options.ImportFightPath);
+    var fightPath = options.ImportFightPath == null ? null : Path.GetFullPath(options.ImportFightPath);
     if (fightPath != null && !File.Exists(fightPath))
     {
         error.WriteLine($"simfell: no fight at {fightPath}");
@@ -48,14 +48,14 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
 
     var engine = new LocalSimEngine();
     var sims = new List<(string Text, SimProfile Sim)>(paths.Length);
-    foreach (string path in paths)
+    foreach (var path in paths)
     {
         SimProfile sim;
         string text;
         try
         {
             text = CliOptions.WithDefaultActionList(path, await File.ReadAllTextAsync(path, cancel));
-            (sim, bool currentPatch) = await (options with { ImportFightPath = fightPath }).ImportAsync(text, engine, cancel);
+            (sim, var currentPatch) = await (options with { ImportFightPath = fightPath }).ImportAsync(text, engine, cancel);
             if (!currentPatch) error.WriteLine($"simfell: {fightPath} is a fight of a patch before {FellowshipSim.Logs.GamePatch.Current.Name}, the patch the engine models.");
         }
         catch (FormatException e)
@@ -138,7 +138,7 @@ static async Task<int> WriteAsync(string text, string? outputPath, TextWriter ou
     }
     try
     {
-        string path = Path.GetFullPath(outputPath);
+        var path = Path.GetFullPath(outputPath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await File.WriteAllTextAsync(path, text, CancellationToken.None);
     }

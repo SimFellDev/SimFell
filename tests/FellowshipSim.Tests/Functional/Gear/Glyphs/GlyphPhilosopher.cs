@@ -35,7 +35,7 @@ public class GlyphPhilosopher
         plainScenario.Cast(major);
         philosopherScenario.Cast(major);
 
-        double bonus = 0.002 * Math.Min(spirit, 0.5) * 100 / spiritPerStep;
+        var bonus = 0.002 * Math.Min(spirit, 0.5) * 100 / spiritPerStep;
 
         using var check = new Checks(philosopherScenario);
         check.Equal(bonus, philosopherScenario.Haste() - plainScenario.Haste());
@@ -49,7 +49,7 @@ public class GlyphPhilosopher
         var f = Fight("Rime", rank: 4, spirit: 0.4);
 
         f.Cast("Ice Blitz");
-        double start = f.CompletedAt("Ice Blitz");
+        var start = f.CompletedAt("Ice Blitz");
 
         f.WaitUntil(start + 8 - 0.1);
         Assert.True(f.Has(ThePhilosopher.Buff));
@@ -78,10 +78,10 @@ public class GlyphPhilosopher
         var f = Fight("Rime", rank: 4, spirit: 0.4);
 
         f.Cast("Ice Blitz");
-        double first = f.CompletedAt("Ice Blitz");
+        var first = f.CompletedAt("Ice Blitz");
         f.Cast("Winter's Blessing");
-        double second = f.CompletedAt("Winter's Blessing");
-        double end = second + 8 * 1.3;
+        var second = f.CompletedAt("Winter's Blessing");
+        var end = second + 8 * 1.3;
 
         f.WaitUntil(end - 0.1);
         Assert.True(f.Has(ThePhilosopher.Buff));

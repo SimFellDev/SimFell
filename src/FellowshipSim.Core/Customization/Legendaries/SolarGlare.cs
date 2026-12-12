@@ -24,7 +24,7 @@ public partial class SolarGlare : Legendary
         };
         solarBlades.Struck += (ctx, struck) =>
         {
-            for (int i = 0; i < struck.Count; i++) struck[i].Auras.Apply(Debuff, ctx.CurrentTime);
+            for (var i = 0; i < struck.Count; i++) struck[i].Auras.Apply(Debuff, ctx.CurrentTime);
         };
     }
 }

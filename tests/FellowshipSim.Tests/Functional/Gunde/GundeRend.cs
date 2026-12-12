@@ -19,7 +19,7 @@ public static class GundeRend
 
     public static double Added(Action<StepDriver> before, Action<StepDriver> ability, out StepDriver withAbility, int[]? talents = null)
     {
-        double rendBefore = Of(before, talents);
+        var rendBefore = Of(before, talents);
 
         withAbility = StepFights.Gunde(talents: talents).WithoutDamageSpread();
         before(withAbility);

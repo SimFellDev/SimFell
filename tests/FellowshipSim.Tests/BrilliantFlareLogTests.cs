@@ -47,8 +47,8 @@ public class BrilliantFlareLogTests(ITestOutputHelper output)
     public void Brilliant_Flare_And_Solar_Shield_Are_Their_Coefficients_Of_Strength_And_Expertise(string file, int flares, int flaresWithin,
         int shields, int shieldsWithin)
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
-        string export = Path.Combine(TestPaths.RepositoryRoot, "codex-export", "entities.jsonl");
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
+        var export = Path.Combine(TestPaths.RepositoryRoot, "codex-export", "entities.jsonl");
         if (!File.Exists(path) || !File.Exists(export))
         {
             output.WriteLine($"No {file} in data/fights or no codex-export/entities.jsonl.");
@@ -66,7 +66,7 @@ public class BrilliantFlareLogTests(ITestOutputHelper output)
         int flareCount = 0, flareWithin = 0, shieldCount = 0, shieldWithin = 0;
         foreach (var e in root.GetProperty("events").EnumerateArray())
         {
-            string type = Str(e, "type");
+            var type = Str(e, "type");
             int source = Int(e, "sourceID"), target = Int(e, "targetID"), ability = Int(e, "abilityGameID");
             switch (type)
             {
@@ -78,14 +78,14 @@ public class BrilliantFlareLogTests(ITestOutputHelper output)
                 case "removebuff" or "removedebuff": On(target).Remove(ability); break;
             }
             if (!stats.TryGetValue(source, out var s)) continue;
-            bool flare = type == "heal" && ability == FlareId && Int(e, "hitType") == 1;
-            bool shield = type == "applybuff" && ability == ShieldLogId;
+            var flare = type == "heal" && ability == FlareId && Int(e, "hitType") == 1;
+            var shield = type == "applybuff" && ability == ShieldLogId;
             if (!flare && !shield) continue;
             if (On(source).Any(a => a != ShieldLogId && sourceEffects.Contains(a)) || On(target).Any(targetEffects.Contains)) continue;
-            double expected = (flare ? FlareCoefficient : ShieldCoefficient) * s.Strength * (1 + s.Expertise);
-            double logged = flare ? Num(e, "amount") + Num(e, "overheal") : Num(e, "absorb");
-            double ratio = logged / expected;
-            bool within = Math.Abs(ratio - 1) <= (flare ? Ability.HealSpread / 2 : 0.01);
+            var expected = (flare ? FlareCoefficient : ShieldCoefficient) * s.Strength * (1 + s.Expertise);
+            var logged = flare ? Num(e, "amount") + Num(e, "overheal") : Num(e, "absorb");
+            var ratio = logged / expected;
+            var within = Math.Abs(ratio - 1) <= (flare ? Ability.HealSpread / 2 : 0.01);
             output.WriteLine($"  {(flare ? "Brilliant Flare" : "Solar Shield")} {Num(e, "timestamp")}: {logged} of {expected:F1} ({ratio:F4}){(within ? "" : " OUT")}");
             if (flare) { flareCount++; if (within) flareWithin++; }
             else { shieldCount++; if (within) shieldWithin++; }
@@ -97,7 +97,7 @@ public class BrilliantFlareLogTests(ITestOutputHelper output)
 
     private static double Expertise(JsonElement combatantInfo)
     {
-        double emerald = Num(combatantInfo, "emerald");
+        var emerald = Num(combatantInfo, "emerald");
         var node = Emerald.AllNodes.Where(n => n.Slot == 4 && n.RequiredPower <= emerald).MaxBy(n => n.RequiredPower);
         return StatDiminishingReturns.FromRating(Num(combatantInfo, "expertise")) + (node?.Value(GemValue.ExpertiseBonus) ?? 0);
     }
@@ -106,15 +106,15 @@ public class BrilliantFlareLogTests(ITestOutputHelper output)
     {
         var source = new HashSet<int>();
         var target = new HashSet<int>();
-        foreach (string line in File.ReadLines(export))
+        foreach (var line in File.ReadLines(export))
         {
             if (!line.StartsWith("{\"$type\":\"effect\"", StringComparison.Ordinal)) continue;
             using var d = JsonDocument.Parse(line);
             if (!d.RootElement.TryGetProperty("modifiers", out var mods) || mods.ValueKind != JsonValueKind.Array) continue;
-            int id = LogIds.Effect(d.RootElement.GetProperty("id").GetInt32());
+            var id = LogIds.Effect(d.RootElement.GetProperty("id").GetInt32());
             foreach (var m in mods.EnumerateArray())
             {
-                string attribute = Str(m, "attribute");
+                var attribute = Str(m, "attribute");
                 if (SourceAttributes.Contains(attribute)) source.Add(id);
                 if (TargetAttributes.Contains(attribute)) target.Add(id);
             }

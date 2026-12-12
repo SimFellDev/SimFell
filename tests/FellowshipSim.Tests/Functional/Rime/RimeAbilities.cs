@@ -77,7 +77,7 @@ public class RimeAbilities
         var plainScenario = StepFights.Rime().WithoutDamageSpread();
 
         plainScenario.Cast<FrostBolt>();
-        double plainBoltDamage = plainScenario.Damage<FrostBolt>().Single().Value;
+        var plainBoltDamage = plainScenario.Damage<FrostBolt>().Single().Value;
 
         var blitzScenario = StepFights.Rime().WithoutDamageSpread();
 
@@ -88,7 +88,7 @@ public class RimeAbilities
         check.True(blitzScenario.Has(IceBlitz.Buff));
 
         blitzScenario.Cast<FrostBolt>();
-        double blitzBoltDamage = blitzScenario.Damage<FrostBolt>().Single().Value;
+        var blitzBoltDamage = blitzScenario.Damage<FrostBolt>().Single().Value;
         check.Ratio(1.2, blitzBoltDamage / plainBoltDamage);
 
         blitzScenario.WaitUntil(19.9);
@@ -105,13 +105,13 @@ public class RimeAbilities
         var f = StepFights.Rime();
 
         f.Cast<IceBlitz>();
-        double start = f.CompletedAt("Ice Blitz");
+        var start = f.CompletedAt("Ice Blitz");
         if (withFlight) f.Cast<FlightOfTheNavir>();
 
         f.Cast<ColdSnap>();
         f.Wait(3.0);
-        int swallowHits = f.Damage("Frost Swallows").Count;
-        double end = start + 20.0 + 0.1 * swallowHits;
+        var swallowHits = f.Damage("Frost Swallows").Count;
+        var end = start + 20.0 + 0.1 * swallowHits;
 
         using var check = new Checks(f);
         check.True(swallowHits > 0, "the swallows hit");
@@ -125,17 +125,17 @@ public class RimeAbilities
     public void Swallows_From_Every_Source_Extend_Ice_Blitz_By_0_1_Seconds_Each()
     {
         var f = StepFights.Rime(talents: [CascadingBlitz.TalentId, BurstingSwallows.TalentId]);
-        int rolls = 0;
+        var rolls = 0;
         f.ForceProcs(key => key == BurstingSwallows.ProcKey ? rolls++ < 2 : null);
 
         f.Cast<IceBlitz>();
-        double start = f.CompletedAt("Ice Blitz");
+        var start = f.CompletedAt("Ice Blitz");
         f.Cast<FlightOfTheNavir>();
 
         f.Cast<ColdSnap>();
         f.Wait(4.0);
-        int swallowHits = f.Damage("Frost Swallows").Count;
-        double end = start + 20.0 + 0.1 * swallowHits;
+        var swallowHits = f.Damage("Frost Swallows").Count;
+        var end = start + 20.0 + 0.1 * swallowHits;
 
         using var check = new Checks(f);
         check.True(swallowHits > 8, "swallows beyond the Cold Snap's 8 hit");
@@ -169,7 +169,7 @@ public class RimeAbilities
         var f = StepFights.Rime();
 
         f.Cast<FlightOfTheNavir>();
-        double start = f.CompletedAt("Flight of the Navir");
+        var start = f.CompletedAt("Flight of the Navir");
 
         using var check = new Checks(f);
         check.True(f.Has(FlightOfTheNavir.Buff));
@@ -223,8 +223,8 @@ public class RimeAbilities
         f.Cast<FreezingTorrent>();
         f.Wait(2.0);
 
-        int ticks = f.Damage<FreezingTorrent>().Count;
-        double orbs = f.Gains("Winter Orbs").Sum(gain => gain.Value);
+        var ticks = f.Damage<FreezingTorrent>().Count;
+        var orbs = f.Gains("Winter Orbs").Sum(gain => gain.Value);
 
         Assert.Equal(ticks + 3 * orbs, f.Damage("Frost Swallows").Count);
     }
@@ -235,19 +235,19 @@ public class RimeAbilities
         var plainScenario = StepFights.Rime().WithoutDamageSpread();
 
         plainScenario.Cast<FrostBolt>();
-        double plainBoltDamage = plainScenario.Damage<FrostBolt>().Single().Value;
+        var plainBoltDamage = plainScenario.Damage<FrostBolt>().Single().Value;
 
         var wrathScenario = StepFights.Rime().WithoutDamageSpread();
         wrathScenario.Set(Hero.SpiritPoints, 100);
 
         wrathScenario.Cast<WrathOfWinter>();
-        double start = wrathScenario.CompletedAt("Wrath of Winter");
+        var start = wrathScenario.CompletedAt("Wrath of Winter");
 
         using var check = new Checks(wrathScenario);
         check.True(wrathScenario.Has(WrathOfWinter.Buff));
 
         wrathScenario.Cast<FrostBolt>();
-        double wrathBoltDamage = wrathScenario.Damage<FrostBolt>().Single().Value;
+        var wrathBoltDamage = wrathScenario.Damage<FrostBolt>().Single().Value;
         check.Ratio(1.2, wrathBoltDamage / plainBoltDamage);
 
         wrathScenario.WaitUntil(start + 19.9);
@@ -262,7 +262,7 @@ public class RimeAbilities
         var plainScenario = StepFights.Rime().WithoutDamageSpread();
 
         plainScenario.Cast<FrostBolt>();
-        double plainBoltDamage = plainScenario.Damage<FrostBolt>().Single().Value;
+        var plainBoltDamage = plainScenario.Damage<FrostBolt>().Single().Value;
 
         var bothScenario = StepFights.Rime().WithoutDamageSpread();
         bothScenario.Set(Hero.SpiritPoints, 100);
@@ -270,7 +270,7 @@ public class RimeAbilities
         bothScenario.Cast<IceBlitz>();
         bothScenario.Cast<WrathOfWinter>();
         bothScenario.Cast<FrostBolt>();
-        double bothBoltDamage = bothScenario.Damage<FrostBolt>().Single().Value;
+        var bothBoltDamage = bothScenario.Damage<FrostBolt>().Single().Value;
 
         AssertRatio(1.2 * 1.2, bothBoltDamage / plainBoltDamage);
     }
@@ -300,7 +300,7 @@ public class RimeAbilities
         var f = StepFights.Rime();
 
         f.Cast<BurstingIce>();
-        double start = f.CompletedAt("Bursting Ice");
+        var start = f.CompletedAt("Bursting Ice");
 
         using var check = new Checks(f);
         check.True(f.Has(BurstingIce.Debuff, on: f.Enemy));
@@ -341,14 +341,14 @@ public class RimeAbilities
             return f;
         }
 
-        double alone = Fight(1).FirstHitOnEachEnemy("Bursting Ice").Single();
+        var alone = Fight(1).FirstHitOnEachEnemy("Bursting Ice").Single();
         var crowd = Fight(enemies).FirstHitOnEachEnemy("Bursting Ice");
 
-        double expected = enemies <= 5 ? 1.0 : Math.Sqrt(5.0 / enemies);
+        var expected = enemies <= 5 ? 1.0 : Math.Sqrt(5.0 / enemies);
 
         using var check = new Checks();
         check.Equal(enemies, crowd.Count, what: "enemies hit");
-        for (int i = 0; i < crowd.Count; i++)
+        for (var i = 0; i < crowd.Count; i++)
             check.Ratio(expected, crowd[i] / alone, what: $"enemy {i + 1}");
     }
 
@@ -369,14 +369,14 @@ public class RimeAbilities
             return f;
         }
 
-        double alone = Fight(1).FirstHitOnEachEnemy("Ice Comet").Single();
+        var alone = Fight(1).FirstHitOnEachEnemy("Ice Comet").Single();
         var crowd = Fight(enemies).FirstHitOnEachEnemy("Ice Comet");
 
-        double expected = enemies <= 12 ? 1.0 : Math.Sqrt(12.0 / enemies);
+        var expected = enemies <= 12 ? 1.0 : Math.Sqrt(12.0 / enemies);
 
         using var check = new Checks();
         check.Equal(enemies, crowd.Count, what: "enemies hit");
-        for (int i = 0; i < crowd.Count; i++)
+        for (var i = 0; i < crowd.Count; i++)
             check.Ratio(expected, crowd[i] / alone, what: $"enemy {i + 1}");
     }
 
@@ -397,14 +397,14 @@ public class RimeAbilities
             return f;
         }
 
-        double alone = Fight(1).FirstHitOnEachEnemy("Rising Talons").Single();
+        var alone = Fight(1).FirstHitOnEachEnemy("Rising Talons").Single();
         var crowd = Fight(enemies).FirstHitOnEachEnemy("Rising Talons");
 
-        double expected = enemies <= 12 ? 1.0 : Math.Sqrt(12.0 / enemies);
+        var expected = enemies <= 12 ? 1.0 : Math.Sqrt(12.0 / enemies);
 
         using var check = new Checks();
         check.Equal(enemies, crowd.Count, what: "enemies hit");
-        for (int i = 0; i < crowd.Count; i++)
+        for (var i = 0; i < crowd.Count; i++)
             check.Ratio(expected, crowd[i] / alone, what: $"enemy {i + 1}");
     }
 
@@ -426,14 +426,14 @@ public class RimeAbilities
             return f;
         }
 
-        double alone = Fight(1).FirstHitOnEachEnemy("Glacial Assault").Single();
+        var alone = Fight(1).FirstHitOnEachEnemy("Glacial Assault").Single();
         var crowd = Fight(enemiesHit).FirstHitOnEachEnemy("Glacial Assault");
 
-        double expected = enemiesHit <= 12 ? 1.0 : Math.Sqrt(12.0 / enemiesHit);
+        var expected = enemiesHit <= 12 ? 1.0 : Math.Sqrt(12.0 / enemiesHit);
 
         using var check = new Checks();
         check.Equal(enemiesHit, crowd.Count, what: "enemies hit");
-        for (int i = 0; i < crowd.Count; i++)
+        for (var i = 0; i < crowd.Count; i++)
             check.Ratio(expected, crowd[i] / alone, what: $"enemy {i + 1}");
     }
 
@@ -453,13 +453,13 @@ public class RimeAbilities
             return f;
         }
 
-        double alone = Fight(1).FirstHitOnEachEnemy("Coalescing Frost").Single();
+        var alone = Fight(1).FirstHitOnEachEnemy("Coalescing Frost").Single();
         var crowd = Fight(enemies);
-        string? stacked = crowd.Damage<FreezingTorrent>()[0].Target;
+        var stacked = crowd.Damage<FreezingTorrent>()[0].Target;
         var eruption = crowd.Damage("Coalescing Frost").GroupBy(h => h.Target).Select(g => g.First()).ToList();
 
-        int around = enemies - 1;
-        double expectedAround = around <= 5 ? 1.0 : Math.Sqrt(5.0 / around);
+        var around = enemies - 1;
+        var expectedAround = around <= 5 ? 1.0 : Math.Sqrt(5.0 / around);
 
         using var check = new Checks();
         check.Equal(enemies, eruption.Count, what: "enemies hit");

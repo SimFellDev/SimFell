@@ -16,7 +16,7 @@ public class IncomingHitTermsTests
 
         var unknown = new LogHitTaken { AbilityId = 999901, AbilityType = IncomingHitTerms.MagicAbilityType, HitType = 1 };
         var known = new LogHitTaken { AbilityId = 2196, AbilityType = 1, HitType = 1 };
-        int fallbacks = 0;
+        var fallbacks = 0;
         var terms = IncomingHitTerms.For([unknown, known], _ => fallbacks++);
         Assert.Equal((DamageSchool.Magic, EffectCalculationFlags.IncomingMultipliers | EffectCalculationFlags.MagicDamageReduction
             | EffectCalculationFlags.MagicalIncomingDamageMultiplier), terms(unknown));
@@ -28,7 +28,7 @@ public class IncomingHitTermsTests
     public void Thorns_Takes_The_Reflect_Damage_Effects_Preset()
     {
         var thorns = new LogHitTaken { AbilityId = IncomingHitTerms.ThornsAbilityId, AbilityType = 1, HitType = 1 };
-        int fallbacks = 0;
+        var fallbacks = 0;
         var terms = IncomingHitTerms.For([thorns], _ => fallbacks++);
         Assert.Equal(2212, IncomingHitTerms.ThornsAbilityId);
         Assert.Equal((DamageSchool.Physical, EffectCalculationFlags.Block | EffectCalculationFlags.Armor

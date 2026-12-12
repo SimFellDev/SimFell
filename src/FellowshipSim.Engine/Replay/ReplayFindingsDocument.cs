@@ -29,7 +29,7 @@ public static class ReplayFindingsDocument
             Unmodeled(w, fight.Result);
             Fight(w, fight);
             w.WriteStartArray("findings");
-            for (int i = 0; i < findings.Count; i++) WriteFinding(w, findings[i], i + 1, fight.Result);
+            for (var i = 0; i < findings.Count; i++) WriteFinding(w, findings[i], i + 1, fight.Result);
             w.WriteEndArray();
             Health(w, HealthMeasure.From(fight.Result));
             w.WriteEndObject();
@@ -141,7 +141,7 @@ public static class ReplayFindingsDocument
         w.WriteStartObject("unmodeled");
         Counts("abilities", r.UnmodeledAbilities);
         w.WriteStartArray("customizations");
-        foreach (string customization in r.UnmodeledCustomizations.Distinct().Order()) w.WriteStringValue(customization);
+        foreach (var customization in r.UnmodeledCustomizations.Distinct().Order()) w.WriteStringValue(customization);
         w.WriteEndArray();
         Counts("externalAuras", r.UnmodeledExternalAuras);
         Counts("untrackedLogAuras", r.UntrackedLogAuras);
@@ -150,7 +150,7 @@ public static class ReplayFindingsDocument
 
     private static void Fight(Utf8JsonWriter w, ReviewedFight fight)
     {
-        string id = fight.ReviewId;
+        var id = fight.ReviewId;
         w.WriteStartObject("fight");
         w.WriteString("review", id);
         w.WriteString("reportCode", fight.Script.ReportCode);

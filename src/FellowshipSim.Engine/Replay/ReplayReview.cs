@@ -44,7 +44,7 @@ public static class ReplayReview
 
     public static ReviewArtifacts Artifacts(ReplayResult result, ReplayScript script, byte[] scriptJson, int playerId)
     {
-        string id = ReplayLibrary.ReviewId(script.ReportCode, script.FightId, playerId);
+        var id = ReplayLibrary.ReviewId(script.ReportCode, script.FightId, playerId);
         var (engineDamage, logDamage) = ReplayReportWriter.DamageTotals(result);
         var summary = new ReviewSummary(id, script.ReportCode, script.FightId, script.FightName, script.FightDate, playerId,
             result.PlayerName, script.Player.Hero, result.PassedSteps, result.Steps.Count, result.MatchedLogHits, result.LogHits,
@@ -61,7 +61,7 @@ public static class ReplayReview
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         foreach (var h in result.AllHits)
         {
-            string name = h.AbilityName.Replace(',', ' ');
+            var name = h.AbilityName.Replace(',', ' ');
             sb.Append(string.Format(inv, "{0:F3},{1},{2},{3},{4:F1},{5:F1},{6:F1},{7},{8:F4},{9},{10},{11},{12:F1},{13:F3},{14},{15}\n",
                 h.EngineTime, h.AbilityId, name, h.Target == null ? "" : $"{h.Target.Id}.{h.Target.Instance}",
                 h.EngineAmount, h.ExpectedLow, h.ExpectedHigh, h.Crit ? 1 : 0, h.CritChance,

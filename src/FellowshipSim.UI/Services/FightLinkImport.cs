@@ -10,8 +10,8 @@ public sealed class FightLinkImport(IFightImporter importer)
         CancellationToken ct = default)
     {
         var parsed = ReportLink.Parse(link);
-        int fightId = parsed.FightId ?? throw new ArgumentException("The link names no fight: open the fight on FellowshipLogs and copy its link.");
-        int playerId = parsed.PlayerId ?? throw new ArgumentException("The link names no player: open the player in the fight on FellowshipLogs and copy its link.");
+        var fightId = parsed.FightId ?? throw new ArgumentException("The link names no fight: open the fight on FellowshipLogs and copy its link.");
+        var playerId = parsed.PlayerId ?? throw new ArgumentException("The link names no player: open the player in the fight on FellowshipLogs and copy its link.");
         return importer.ImportAsync(parsed.ReportCode, fightId, playerId, profile, settings, progress, ct);
     }
 }
