@@ -2,10 +2,12 @@ namespace FellowshipSim.Core.Domain;
 
 public abstract class Actor
 {
+    private TallyName? _tallyName;
+
     public int Id { get; init; }
     public int InstanceId { get; init; } = 1;
-    public string Name { get; set { field = value; TallyName = TallyName.Of(value); } } = string.Empty;
-    internal TallyName TallyName { get; private set; } = TallyName.Of(string.Empty);
+    public string Name { get; set { field = value; _tallyName = null; } } = string.Empty;
+    internal TallyName TallyName => _tallyName ??= TallyName.Of(Name);
     public bool IsSleeping
     {
         get => _isSleeping;
