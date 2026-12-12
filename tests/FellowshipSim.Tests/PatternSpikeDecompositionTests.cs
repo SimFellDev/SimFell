@@ -27,7 +27,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
 
     private readonly record struct VariantKey(Role Role, string Variant);
 
-    private readonly record struct CooccurrenceShare(double Two, double Lines);
+    private readonly record struct CooccurrenceShare(double SeveralLineShare, double MeanLines);
 
     private readonly record struct DotWindow(double Next, double End);
 
@@ -127,7 +127,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
                     var shares = runsOf.Select(s => Cooccurrence(s.GetValueOrDefault(member.ActorId) ?? [], seconds)).ToList();
                     var key = new VariantKey(role, variant);
                     if (!cooccur.TryGetValue(key, out var listOf)) cooccur[key] = listOf = [];
-                    listOf.Add(new CooccurrenceShare(shares.Average(x => x.Two), shares.Average(x => x.Lines)));
+                    listOf.Add(new CooccurrenceShare(shares.Average(x => x.SeveralLineShare), shares.Average(x => x.MeanLines)));
                 }
                 if (namedFights.Contains(stem)) named.AppendLine(row.ToString());
             }
@@ -162,7 +162,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
             foreach (var variant in new[] { "log", "today", "log times" })
             {
                 if (!cooccur.TryGetValue(new VariantKey(role, variant), out var listOf)) continue;
-                text.Append($" {variant} {listOf.Average(x => x.Two):F3} / {listOf.Average(x => x.Lines):F2};");
+                text.Append($" {variant} {listOf.Average(x => x.SeveralLineShare):F3} / {listOf.Average(x => x.MeanLines):F2};");
             }
             text.AppendLine();
         }
@@ -410,7 +410,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
     private static CooccurrenceShare Cooccurrence(List<MemberHit> hits, double seconds)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();
-        int lo = 0, hi = 0, withHit = 0, two = 0;
+        int lo = 0, hi = 0, withHit = 0, severalLines = 0;
         var lineSum = 0.0;
         var counts = new Dictionary<int, int>();
         for (double start = 0; start + 5 <= seconds; start += 1)
@@ -424,9 +424,9 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
             if (counts.Count == 0) continue;
             withHit++;
             lineSum += counts.Count;
-            if (counts.Count >= 2) two++;
+            if (counts.Count >= 2) severalLines++;
         }
-        return withHit == 0 ? new CooccurrenceShare(0, 0) : new CooccurrenceShare((double)two / withHit, lineSum / withHit);
+        return withHit == 0 ? new CooccurrenceShare(0, 0) : new CooccurrenceShare((double)severalLines / withHit, lineSum / withHit);
     }
 
     private static double Percentile(IEnumerable<double> values, double quantile)

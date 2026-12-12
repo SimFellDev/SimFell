@@ -38,9 +38,9 @@ public class TopazGemPowerTests
         Assert.False(hero.Auras.HasAura(Essence, SimTime.FromSeconds(3)));
     }
 
-    private readonly record struct HeroAndTopaz(Hero Hero, Gem Topaz);
+    private readonly record struct BoundTopaz(Hero Hero, Gem Topaz);
 
-    private static HeroAndTopaz HeroWithNoTopaz()
+    private static BoundTopaz HeroWithNoTopaz()
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -49,6 +49,6 @@ public class TopazGemPowerTests
         var topaz = Gem.Create(GemColor.Topaz);
         hero.Gems.Add(topaz);
         topaz.Bind(hero);
-        return new HeroAndTopaz(hero, topaz);
+        return new BoundTopaz(hero, topaz);
     }
 }

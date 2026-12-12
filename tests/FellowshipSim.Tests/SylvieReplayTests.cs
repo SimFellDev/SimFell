@@ -10,7 +10,7 @@ namespace FellowshipSim.Tests;
 
 public class SylvieReplayTests(ITestOutputHelper output)
 {
-    private readonly record struct CritPair(bool Log, bool Engine);
+    private readonly record struct HitCrit(bool Log, bool Engine);
 
     [Fact]
     public async Task Sylvie_Fights_Replay()
@@ -59,7 +59,7 @@ public class SylvieReplayTests(ITestOutputHelper output)
                 {
                     double log = group.Sum(p => p.Log!.Raw), engine = group.Sum(p => p.Engine.Raw);
                     output.WriteLine($"  heal {group.Key,8} {group.First().Name,-28} pairs {group.Count(),6} log raw {log,14:N0} engine/log {engine / log:F3}");
-                    foreach (var kind in group.GroupBy(p => new CritPair(p.Log!.Crit, p.Engine.IsCrit)).OrderBy(k => k.Key.Log).ThenBy(k => k.Key.Engine))
+                    foreach (var kind in group.GroupBy(p => new HitCrit(p.Log!.Crit, p.Engine.IsCrit)).OrderBy(k => k.Key.Log).ThenBy(k => k.Key.Engine))
                         output.WriteLine($"    log {(kind.Key.Log ? "crit" : "hit "),-4} engine {(kind.Key.Engine ? "crit" : "hit "),-4} pairs {kind.Count(),6} " +
                                          $"engine/log {kind.Sum(p => p.Engine.Raw) / kind.Sum(p => p.Log!.Raw):F3}");
                 }

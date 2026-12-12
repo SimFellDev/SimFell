@@ -216,7 +216,7 @@ public class SimProfileReportWriterTests
         Assert.DoesNotContain("<!--", markup);
     }
 
-    private readonly record struct EmbeddedReport(string Key, JsonElement Data);
+    private readonly record struct EmbeddedReport(string Fragment, JsonElement Data);
 
     private static List<EmbeddedReport> Reports(string html) =>
         [.. Regex.Matches(html, "<script type=\"application/json\" data-report=\"([^\"]*)\">(.*?)</script>", RegexOptions.Singleline)
@@ -227,7 +227,7 @@ public class SimProfileReportWriterTests
     {
         var reports = Reports(Html);
 
-        Assert.Equal(Report.Rows.Select(r => r.ProfileName), reports.Select(r => r.Key));
+        Assert.Equal(Report.Rows.Select(r => r.ProfileName), reports.Select(r => r.Fragment));
         foreach (var (row, (key, data)) in Report.Rows.Zip(reports))
         {
             Assert.Equal(row.Hero, data.GetProperty("hero").GetString());
@@ -245,7 +245,7 @@ public class SimProfileReportWriterTests
 
         var html = SimProfileReportFixture.Render(Report with { Rows = [row, row with { Dps = row.Dps + 1 }] });
 
-        Assert.Equal([row.ProfileName, row.ProfileName + "-2"], Reports(html).Select(r => r.Key));
+        Assert.Equal([row.ProfileName, row.ProfileName + "-2"], Reports(html).Select(r => r.Fragment));
         Assert.Contains($"<a href=\"#{row.ProfileName}-2\"", html);
     }
 

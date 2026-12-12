@@ -59,7 +59,7 @@ public sealed class AplProgram
     {
         var sourceLines = lists.Lists.SelectMany(kv => kv.Value.Select(action => new SourceLine(kv.Key, action)))
             .OrderBy(line => line.Action.LineNumber).ToList();
-        var lineOf = sourceLines.Select((line, index) => KeyValuePair.Create(line.Action, index)).ToDictionary();
+        var lineOf = Enumerable.Range(0, sourceLines.Count).ToDictionary(index => sourceLines[index].Action);
         var bound = lists.Lists.Values.ToDictionary(actions => actions, _ => new BoundAplList());
         var variables = new BoundVariables();
         var inBuild = new HashSet<AplAction>();

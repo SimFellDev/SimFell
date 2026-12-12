@@ -346,7 +346,7 @@ public static class FellowshipLogsReports
                 {
                     while (pageEvent.Timestamp is { } timestamp && next < held.Count && held[next].Timestamp < timestamp)
                     {
-                        EventsPage.WriteEvent(held[next++].Value, writer);
+                        EventsPage.WriteEvent(held[next++].Json, writer);
                         written++;
                     }
                     EventsPage.WriteEvent(answer.AsSpan(pageEvent.Start, pageEvent.Length), writer);
@@ -355,7 +355,7 @@ public static class FellowshipLogsReports
                 await writer.FlushAsync(ct);
                 progress?.Report($"Downloaded {written:N0} events");
             }, ct);
-        for (; next < held.Count; next++, written++) EventsPage.WriteEvent(held[next].Value, writer);
+        for (; next < held.Count; next++, written++) EventsPage.WriteEvent(held[next].Json, writer);
         writer.WriteEndArray();
         writer.WriteEndObject();
         await writer.FlushAsync(ct);
@@ -439,7 +439,7 @@ public static class FellowshipLogsReports
 
     private readonly record struct DamageSide(string DataType, string EnemySide);
 
-    private readonly record struct HeldEvent(double Timestamp, byte[] Value);
+    private readonly record struct HeldEvent(double Timestamp, byte[] Json);
 
     private sealed record ReportVariables(
         [property: JsonPropertyName("code")] string Code);

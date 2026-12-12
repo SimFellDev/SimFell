@@ -71,7 +71,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
 
     private readonly record struct RecordHero(int Id, string Hero);
 
-    private readonly record struct ClassRecord(Declared Class, Record Record);
+    private readonly record struct AbilityClass(Declared Class, Record Ability);
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -252,7 +252,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         var byClass = export.Records.Where(r => !versions.Contains(r.Id)).ToLookup(r => r.ClassName);
         var byId = export.Records.ToLookup(r => r.Id);
         var written = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
-        var classOf = new Dictionary<RecordHero, ClassRecord>();
+        var classOf = new Dictionary<RecordHero, AbilityClass>();
         var classes = declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).Select(g => g.First()).ToList();
 
         foreach (var declaredClass in classes.Where(d => d.RecordId == null)
@@ -271,18 +271,18 @@ public sealed class AbilityGenerator : IIncrementalGenerator
                 continue;
             }
             WriteClass(context, export, declaredClass, picked[0], null, null, written);
-            classOf[new RecordHero(picked[0].Id, declaredClass.Hero)] = new ClassRecord(declaredClass, picked[0]);
+            classOf[new RecordHero(picked[0].Id, declaredClass.Hero)] = new AbilityClass(declaredClass, picked[0]);
         }
 
-        var pending = new List<ClassRecord>();
+        var pending = new List<AbilityClass>();
         foreach (var declaredClass in classes.Where(d => d.RecordId != null).OrderBy(d => d.Namespace, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal))
         {
-            if (byId[declaredClass.RecordId!.Value].FirstOrDefault(r => r.Heroes.Contains(declaredClass.Hero)) is { } record) pending.Add(new ClassRecord(declaredClass, record));
+            if (byId[declaredClass.RecordId!.Value].FirstOrDefault(r => r.Heroes.Contains(declaredClass.Hero)) is { } record) pending.Add(new AbilityClass(declaredClass, record));
             else context.ReportDiagnostic(Diagnostic.Create(NoAbilityId, declaredClass.Location, declaredClass.Name, declaredClass.RecordId, declaredClass.Hero));
         }
         while (pending.Count > 0)
         {
-            var ready = pending.Where(p => p.Record.BaseAbility is not { } baseAbilityId || classOf.ContainsKey(new RecordHero(baseAbilityId, p.Class.Hero))).ToList();
+            var ready = pending.Where(p => p.Ability.BaseAbility is not { } baseAbilityId || classOf.ContainsKey(new RecordHero(baseAbilityId, p.Class.Hero))).ToList();
             if (ready.Count == 0)
             {
                 foreach (var (declaredClass, record) in pending)
@@ -295,8 +295,8 @@ public sealed class AbilityGenerator : IIncrementalGenerator
             {
                 var (baseClass, baseRecord) = record.BaseAbility is { } baseAbilityId ? classOf[new RecordHero(baseAbilityId, declaredClass.Hero)] : default;
                 WriteClass(context, export, declaredClass, record, baseClass, baseRecord, written);
-                classOf[new RecordHero(record.Id, declaredClass.Hero)] = new ClassRecord(declaredClass, record);
-                pending.Remove(new ClassRecord(declaredClass, record));
+                classOf[new RecordHero(record.Id, declaredClass.Hero)] = new AbilityClass(declaredClass, record);
+                pending.Remove(new AbilityClass(declaredClass, record));
             }
         }
     }

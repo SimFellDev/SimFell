@@ -109,9 +109,9 @@ internal static class TuningNames
     public static void Report(SourceProductionContext context, Location? location, string className, string owner,
         IEnumerable<SharedTuningName> shared, IEnumerable<string> fields, IEnumerable<TuningConstant> constants)
     {
-        foreach (var (name, first, second) in shared)
+        foreach (var (name, namedKey, unnamedKey) in shared)
         {
-            context.ReportDiagnostic(Diagnostic.Create(SharedName, location, owner, first, second, name));
+            context.ReportDiagnostic(Diagnostic.Create(SharedName, location, owner, namedKey, unnamedKey, name));
         }
         var names = new HashSet<string>(constants.Select(c => c.Name), StringComparer.Ordinal);
         foreach (var field in fields.Where(names.Contains))

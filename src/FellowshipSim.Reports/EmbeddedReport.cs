@@ -1,3 +1,3 @@
 namespace FellowshipSim.Reports;
 
-public readonly record struct EmbeddedReport(string Key, SimReportData Data);
+public readonly record struct EmbeddedReport(string Fragment, SimReportData Data);

@@ -19,7 +19,7 @@ public class AplSwitchTargetTests
 
     private readonly record struct CastAt(double Time, string? Name);
 
-    private readonly record struct TrashAndBossState(Hero Hero, SimulationContext Ctx, EnemyTarget Trash, EnemyTarget Boss);
+    private readonly record struct TrashTargetedFight(Hero Hero, SimulationContext Ctx, EnemyTarget Trash, EnemyTarget Boss);
     private static readonly AplVocabulary Gunde = AplVocabulary.For("Gunde");
 
     private static CharacterBuild Build() => JsonSerializer.Deserialize<CharacterBuild>(
@@ -48,7 +48,7 @@ public class AplSwitchTargetTests
 
     private static AplStepTrace SwitchStep(AplDecision decision) => Assert.Single(decision.Steps, s => s.Line == 0);
 
-    private static TrashAndBossState TrashAndBoss()
+    private static TrashTargetedFight TrashAndBoss()
     {
         var hero = HeroImporter.Import(Build());
         var ctx = new SimulationContext(hero);
@@ -58,7 +58,7 @@ public class AplSwitchTargetTests
         var boss = ctx.AddEnemy(1001, 2, BossName, maxHealth: 5000);
         boss.IsBoss = true;
         ctx.Player.CurrentTarget = trash;
-        return new TrashAndBossState(hero, ctx, trash, boss);
+        return new TrashTargetedFight(hero, ctx, trash, boss);
     }
 
     [Fact]

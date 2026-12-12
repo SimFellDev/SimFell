@@ -317,7 +317,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
     {
         if (Environment.GetEnvironmentVariable("HEALER_TANK_AURAS") != "1") return;
         var total = new Dictionary<string, double>();
-        var under = new Dictionary<HeroAura, double>();
+        var under = new Dictionary<HeroUnderAura, double>();
         var fights = new Dictionary<string, List<string>>();
         var names = new Dictionary<int, string>();
         var perFight = new List<TankAuraFight>();
@@ -361,7 +361,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                 }
             }
             total[tank.Hero] = total.GetValueOrDefault(tank.Hero) + fightTotal;
-            foreach (var (aura, unmitigated) in fightUnder) under[new HeroAura(tank.Hero, aura)] = under.GetValueOrDefault(new HeroAura(tank.Hero, aura)) + unmitigated;
+            foreach (var (aura, unmitigated) in fightUnder) under[new HeroUnderAura(tank.Hero, aura)] = under.GetValueOrDefault(new HeroUnderAura(tank.Hero, aura)) + unmitigated;
             perFight.Add(new TankAuraFight(tank.Hero, Path.GetFileName(path).Replace(".raw.json", ""), fightTotal, fightUnder));
         }
         var text = new StringBuilder();
@@ -398,9 +398,9 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             .GroupBy(a => a.GetProperty("gameID").GetInt32()).ToDictionary(g => g.Key, g => new AbilityInfo(g.First().GetProperty("name").GetString() ?? "", g.First().GetProperty("type").GetString() ?? ""));
         var active = roles.Keys.ToDictionary(k => k, _ => new HashSet<int>());
         var total = new Dictionary<string, DamageSum>();
-        var byType = new Dictionary<RoleType, DamageSum>();
-        var under = new Dictionary<RoleAura, DamageSum>();
-        var byHeroRole = new Dictionary<RoleHero, DamageSum>();
+        var byType = new Dictionary<RoleSchool, DamageSum>();
+        var under = new Dictionary<RoleUnderAura, DamageSum>();
+        var byHeroRole = new Dictionary<HeroInRole, DamageSum>();
         foreach (var logEvent in root.GetProperty("events").EnumerateArray())
         {
             var type = logEvent.GetProperty("type").GetString()!;
@@ -432,15 +432,15 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                         sums[key] = new DamageSum(current.Unmitigated + unmit, current.BeforeAbsorbs + pre);
                     }
                     Add(total, role);
-                    Add(byType, new RoleType(role, abilities.GetValueOrDefault(ability).Type ?? "?"));
+                    Add(byType, new RoleSchool(role, abilities.GetValueOrDefault(ability).Type ?? "?"));
                     if (absorbed == 0)
                     {
-                        Add(byType, new RoleType(role + " no absorb", abilities.GetValueOrDefault(ability).Type ?? "?"));
+                        Add(byType, new RoleSchool(role + " no absorb", abilities.GetValueOrDefault(ability).Type ?? "?"));
                         Add(total, role + " no absorb");
                         if (!active[target].Overlaps(ModelledAuras)) Add(total, role + " no absorb, no modelled aura");
                     }
-                    Add(byHeroRole, new RoleHero(role, heroes[target]));
-                    foreach (var aura in active[target]) Add(under, new RoleAura(role, aura));
+                    Add(byHeroRole, new HeroInRole(role, heroes[target]));
+                    foreach (var aura in active[target]) Add(under, new RoleUnderAura(role, aura));
                     break;
                 }
             }
@@ -475,17 +475,17 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
 
     private readonly record struct StopCast(double Time, int Picked, HashSet<int> Hit);
 
-    private readonly record struct HeroAura(string Hero, int Aura);
+    private readonly record struct HeroUnderAura(string Hero, int Aura);
 
     private readonly record struct AbilityInfo(string Name, string Type);
 
     private readonly record struct DamageSum(double Unmitigated, double BeforeAbsorbs);
 
-    private readonly record struct RoleType(string Role, string Type);
+    private readonly record struct RoleSchool(string Role, string School);
 
-    private readonly record struct RoleAura(string Role, int Aura);
+    private readonly record struct RoleUnderAura(string Role, int Aura);
 
-    private readonly record struct RoleHero(string Role, string Hero);
+    private readonly record struct HeroInRole(string Role, string Hero);
 
     private readonly record struct HitTaken(double Time, double Loss, double Unmitigated, string Ability);
 
@@ -493,7 +493,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
 
     private readonly record struct HealthSample(double Time, double Health);
 
-    private readonly record struct DeathWindow(double Loss, double Healer, double Self, double Other, double Absorbed, double H10, double H5, double H2);
+    private readonly record struct DeathWindow(double Loss, double Healer, double Self, double Other, double Absorbed, double HealthTenSecondsBefore, double HealthFiveSecondsBefore, double HealthTwoSecondsBefore);
 
     private readonly record struct BurstShares(double P90, double P99, double Over50, double Over100);
 
@@ -606,7 +606,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             if (roleRows.Count == 0) continue;
             text.AppendLine($"  deaths of {role,-6} {roleRows.Count / (double)fights,7:F2} a fight; 10 s before (share of max hp): loss {roleRows.Average(x => x.Window.Loss):F2}"
                 + $" heal healer {roleRows.Average(x => x.Window.Healer):F2} self {roleRows.Average(x => x.Window.Self):F2} other {roleRows.Average(x => x.Window.Other):F2} absorbed {roleRows.Average(x => x.Window.Absorbed):F2}"
-                + $" health at -10 s {roleRows.Average(x => x.Window.H10):F2} -5 s {roleRows.Average(x => x.Window.H5):F2} -2 s {roleRows.Average(x => x.Window.H2):F2}");
+                + $" health at -10 s {roleRows.Average(x => x.Window.HealthTenSecondsBefore):F2} -5 s {roleRows.Average(x => x.Window.HealthFiveSecondsBefore):F2} -2 s {roleRows.Average(x => x.Window.HealthTwoSecondsBefore):F2}");
         }
         foreach (var abilityGroup in rows.GroupBy(x => x.Death.Ability).OrderByDescending(g => g.Count()).Take(8))
             text.AppendLine($"    killing ability {abilityGroup.Key,-34} {abilityGroup.Count() / (double)fights,7:F2} a fight");
@@ -618,7 +618,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         foreach (var (member, death, window) in rows.Where(x => detailOf(x.Member)).OrderBy(x => x.Member.Name).ThenBy(x => x.Death.Time).Take(detail))
         {
             text.AppendLine($"    {death.Time,8:F1} s {member.Name,-12} {member.Role,-6} by {death.Ability,-28} loss {window.Loss:F2} heal {window.Healer:F2}/{window.Self:F2}/{window.Other:F2} abs {window.Absorbed:F2}"
-                + $" health {window.H10:F2} {window.H5:F2} {window.H2:F2} | {death.Enemies} | healer: {healerCasts(member, death.Time)} {death.Casting}");
+                + $" health {window.HealthTenSecondsBefore:F2} {window.HealthFiveSecondsBefore:F2} {window.HealthTwoSecondsBefore:F2} | {death.Enemies} | healer: {healerCasts(member, death.Time)} {death.Casting}");
         }
     }
 

@@ -159,8 +159,17 @@ public static partial class Catalog
         }),
     ];
 
-    private static readonly Dictionary<LegendaryKey, Func<Legendary>> LegendariesByItem =
-        LegendaryClasses.SelectMany(l => l.ItemIds.Select(itemId => KeyValuePair.Create(new LegendaryKey(l.Hero, itemId), l.New))).ToDictionary(e => e.Key, e => e.Value);
+    private static readonly Dictionary<LegendaryKey, Func<Legendary>> LegendariesByItem = ByItem(LegendaryClasses);
+
+    private static Dictionary<LegendaryKey, Func<Legendary>> ByItem(LegendaryClass[] legendaries)
+    {
+        var byItem = new Dictionary<LegendaryKey, Func<Legendary>>();
+        foreach (var legendary in legendaries)
+        {
+            foreach (var itemId in legendary.ItemIds) byItem.Add(new LegendaryKey(legendary.Hero, itemId), legendary.New);
+        }
+        return byItem;
+    }
 
     public static Legendary? CreateLegendary(string hero, int itemId) =>
         LegendariesByItem.TryGetValue(new(hero.ToLowerInvariant(), itemId), out var create) ? create() : null;

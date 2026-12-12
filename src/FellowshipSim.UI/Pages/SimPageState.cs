@@ -452,7 +452,7 @@ public sealed class SimPageState
     public string? ActionListText { get; set; }
 
     private string _actionListHero = "Rime";
-    private readonly record struct HeroActionList(string Value, string Name, string? Text);
+    private readonly record struct HeroActionList(string Selected, string Name, string? Text);
 
     private readonly Dictionary<string, HeroActionList> _heroActionLists = new(StringComparer.OrdinalIgnoreCase);
 

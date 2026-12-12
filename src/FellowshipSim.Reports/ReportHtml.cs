@@ -17,9 +17,9 @@ public static class ReportHtml
     public static string End(StringBuilder sb, IEnumerable<EmbeddedReport> reports, bool hidden)
     {
         sb.Append("<div id=\"report\"").Append(hidden ? " hidden" : "").Append("></div>\n</main>\n<div class=\"tooltip\" id=\"app-tooltip\" role=\"tooltip\" hidden></div>\n");
-        foreach (var (key, data) in reports)
+        foreach (var (fragment, data) in reports)
         {
-            sb.Append("<script type=\"application/json\" data-report=\"").Append(WebUtility.HtmlEncode(key)).Append("\">").Append(data.ToJson()).Append("</script>\n");
+            sb.Append("<script type=\"application/json\" data-report=\"").Append(WebUtility.HtmlEncode(fragment)).Append("\">").Append(data.ToJson()).Append("</script>\n");
         }
         sb.Append("<script>").Append(ReportClient.Script.Replace("</script", "<\\/script", StringComparison.OrdinalIgnoreCase)).Append("</script>\n</body></html>\n");
         return sb.ToString();

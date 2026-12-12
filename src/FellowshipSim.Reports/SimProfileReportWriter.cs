@@ -88,7 +88,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
 
         Table(sb, report, views);
         sb.Append("</div>\n");
-        return ReportHtml.End(sb, views.Values.Select(v => new EmbeddedReport(v.Key, SimReportData.Of(report.LabelOf(v.Row), v.Row.Hero, v.Row.Profile, v.Result))), hidden: true);
+        return ReportHtml.End(sb, views.Values.Select(v => new EmbeddedReport(v.Fragment, SimReportData.Of(report.LabelOf(v.Row), v.Row.Hero, v.Row.Profile, v.Result))), hidden: true);
     }
 
     private static void Head(StringBuilder sb, SimProfileReport report)
@@ -164,20 +164,20 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         sb.Append("</tbody></table></div></section>\n");
     }
 
-    private sealed record View(string Key, SimProfileReportRow Row, SimResult Result)
+    private sealed record View(string Fragment, SimProfileReportRow Row, SimResult Result)
     {
-        public string Address => "#" + Uri.EscapeDataString(Key);
+        public string Address => "#" + Uri.EscapeDataString(Fragment);
     }
 
     private static Dictionary<SimProfileReportRow, View> Views(SimProfileReport report, IReadOnlyList<SimResult> results)
     {
         var views = new Dictionary<SimProfileReportRow, View>(ReferenceEqualityComparer.Instance);
-        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var fragments = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i < results.Count; i++)
         {
-            string name = report.Rows[i].ProfileName, key = name;
-            for (var n = FirstDuplicateNumber; !keys.Add(key); n++) key = $"{name}-{n.ToString(Inv)}";
-            views[report.Rows[i]] = new View(key, report.Rows[i], results[i]);
+            string name = report.Rows[i].ProfileName, fragment = name;
+            for (var n = FirstDuplicateNumber; !fragments.Add(fragment); n++) fragment = $"{name}-{n.ToString(Inv)}";
+            views[report.Rows[i]] = new View(fragment, report.Rows[i], results[i]);
         }
         return views;
     }
