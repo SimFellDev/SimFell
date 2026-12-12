@@ -31,8 +31,12 @@ Status: Accepted
 
   A lambda or local function in an initializer is code, for `number` and `string-literal`.
 - **Tolerances.** A floating-point comparison's tolerance is a member of `Tolerance`: `Comparison`, `Change`,
-  `Rounding`, `AplTruth` and `AplEquality`. FellowshipSim.Codex.Generators has no reference to Core, and its
-  `CreatureAbilityText.ComparisonTolerance` is its own.
+  `Rounding`, `CountRounding`, `AplTruth` and `AplEquality`. `Rounding` and `CountRounding` are each the slack
+  before a quotient rounds to a whole count: `Rounding` (1e-6) in `PeriodicEffect`'s tick count, Reaper's Reprieve's
+  tick count and Rend's frame count, and `CountRounding` (1e-9) in the other counts. A constant of another meaning with one of these values is a constant of the class it belongs to:
+  `CooldownState.LeastRechargeRate`, `MonteCarloSimulator.LeastTrashDamageShare`,
+  `PeriodicEffect.LeastPartialTickSeconds`, `Polynomial.LeastHalvingWidth` and `EnemyTarget.LeastHealthSeconds`.
+  FellowshipSim.Codex.Generators has no reference to Core, and its `CreatureAbilityText.ComparisonTolerance` is its own.
 - **The log's strings.** The strings the replay compares are enums: `LogAuraType` (`LogAura.Type`, `LogAbsorbAura.Type`,
   `ReplayCommand.AuraEventType`), `LogEventType` (`LogResourceSnapshot.Event`), `CommandKind`, `EnemyRemovalReason` and
   `LogActorType`. The text tables `LogAuraTypes`, `LogEventTypes`, `CommandKindText` and `EnemyRemovalReasonText` have
