@@ -82,7 +82,7 @@ public abstract class Hero : Actor
     public RelicPassive? Relic2 { get; set; }
     public IEnumerable<RelicPassive> RelicPassives => new[] { Relic1, Relic2 }.OfType<RelicPassive>();
 
-    public Dictionary<string, CooldownState> Cooldowns { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<CooldownId, CooldownState> Cooldowns { get; } = new();
     public int CooldownsVersion { get; private set; }
     public SimTime GlobalCooldownEndTime { get; set; } = SimTime.Zero;
 
@@ -614,10 +614,11 @@ public abstract class Hero : Actor
     public CooldownState CooldownOf(Ability ability)
     {
         if (ability.KnownCooldownVersion == CooldownsVersion && ReferenceEquals(ability.Owner, this) && ability.KnownCooldown is { } known) return known;
-        if (!Cooldowns.TryGetValue(ability.Name, out var state))
+        var id = CooldownKeyOf(ability);
+        if (!Cooldowns.TryGetValue(id, out var state))
         {
             state = NewCooldownState(ability);
-            Cooldowns[ability.Name] = state;
+            Cooldowns[id] = state;
             CooldownsVersion++;
         }
         (ability.KnownCooldown, ability.KnownCooldownVersion) = (state, CooldownsVersion);
@@ -626,35 +627,48 @@ public abstract class Hero : Actor
 
     private CooldownState NewCooldownState(Ability ability) => new(ability.MaxCharges, this, ability);
 
-    public bool IsCooldownReady(string name, SimTime now) =>
-        !Cooldowns.TryGetValue(name, out var state) || state.ChargesAt(now) > 0;
+    private readonly List<Ability> _cooldownAbilities = new();
 
-    public double GetCooldownRemains(string name, SimTime now) =>
-        Cooldowns.TryGetValue(name, out var state) && state.ChargesAt(now) == 0
+    internal CooldownId CooldownIdOf(Ability ability)
+    {
+        for (var index = 0; index < _cooldownAbilities.Count; index++)
+        {
+            if (string.Equals(_cooldownAbilities[index].Name, ability.Name, StringComparison.OrdinalIgnoreCase)) return new CooldownId(index);
+        }
+        _cooldownAbilities.Add(ability);
+        return new CooldownId(_cooldownAbilities.Count - 1);
+    }
+
+    private CooldownId CooldownKeyOf(Ability ability) => ReferenceEquals(ability.Owner, this) ? ability.CooldownId : CooldownIdOf(ability);
+
+    public CooldownState? FindCooldown(Ability ability) => Cooldowns.GetValueOrDefault(CooldownKeyOf(ability));
+
+    public bool IsCooldownReady(Ability ability, SimTime now) =>
+        FindCooldown(ability) is not { } state || state.ChargesAt(now) > 0;
+
+    public double GetCooldownRemains(Ability ability, SimTime now) =>
+        FindCooldown(ability) is { } state && state.ChargesAt(now) == 0
             ? Math.Max(0.0, (state.NextChargeAt - now).TotalSeconds)
             : 0.0;
 
-    public void ReduceCooldown(string name, SimTime amount, SimTime now = default)
-    {
-        if (Cooldowns.TryGetValue(name, out var state)) state.Reduce(amount, now);
-    }
+    public void ReduceCooldown(Ability ability, SimTime amount, SimTime now = default) => FindCooldown(ability)?.Reduce(amount, now);
 
     public void ReduceCooldown<T>(SimTime amount, SimTime now = default) where T : Ability
     {
         var ability = GetAbility<T>();
-        if (ability != null) ReduceCooldown(ability.Name, amount, now);
+        if (ability != null) ReduceCooldown(ability, amount, now);
     }
 
     public bool IsCooldownReady<T>(SimTime now) where T : Ability
     {
         var ability = GetAbility<T>();
-        return ability == null || IsCooldownReady(ability.Name, now);
+        return ability == null || IsCooldownReady(ability, now);
     }
 
     public double GetCooldownRemains<T>(SimTime now) where T : Ability
     {
         var ability = GetAbility<T>();
-        return ability != null ? GetCooldownRemains(ability.Name, now) : 0.0;
+        return ability != null ? GetCooldownRemains(ability, now) : 0.0;
     }
 
     public abstract void Initialize();

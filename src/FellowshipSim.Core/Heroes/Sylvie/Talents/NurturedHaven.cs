@@ -9,7 +9,7 @@ public partial class NurturedHaven : Talent
     {
         var sylvie = (Sylvie)hero;
         void Reduce(SimulationContext ctx, double seconds) =>
-            hero.ReduceCooldown(sylvie.SafeHaven.Name, SimTime.FromSeconds(seconds), ctx.CurrentTime);
+            hero.ReduceCooldown(sylvie.SafeHaven, SimTime.FromSeconds(seconds), ctx.CurrentTime);
         sylvie.PricklyVine.Withered += ctx => Reduce(ctx, Constants.ReducedCooldownDespawnProjectileTurretReductionInSeconds);
         sylvie.LifePetal.Withered += ctx => Reduce(ctx, Constants.ReducedCooldownDespawnHealingAoeTotemReductionInSeconds);
         sylvie.HeartBloom.Withered += ctx => Reduce(ctx, Constants.ReducedCooldownDespawnDurationalAoeHealPlacementReductionInSeconds);

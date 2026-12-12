@@ -19,7 +19,7 @@ public partial class Nettlebolt : SylvieAbility
         Hit += (in DamageContext hit) =>
         {
             if (hit.SimContext is not { } ctx) return;
-            Owner.ReduceCooldown(Sylvie.LifePetal.Name, SimTime.FromSeconds(hit.IsCrit ? PetalGerminationCritSeconds : PetalGerminationSeconds), ctx.CurrentTime);
+            Owner.ReduceCooldown(Sylvie.LifePetal, SimTime.FromSeconds(hit.IsCrit ? PetalGerminationCritSeconds : PetalGerminationSeconds), ctx.CurrentTime);
             Damaged?.Invoke(ctx, hit.IsCrit);
         };
     }

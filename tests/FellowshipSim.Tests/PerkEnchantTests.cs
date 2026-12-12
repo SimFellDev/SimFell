@@ -46,7 +46,7 @@ public class PerkEnchantTests
         var ctx = new SimulationContext(aeona);
         aeona.UnfoldingDoom.TriggerCooldown(ctx);
         double rate = aeona.CooldownRate(aeona.UnfoldingDoom, ctx.CurrentTime);
-        Assert.Equal(seconds, rate * aeona.GetCooldownRemains(aeona.UnfoldingDoom.Name, ctx.CurrentTime), 2);
+        Assert.Equal(seconds, rate * aeona.GetCooldownRemains(aeona.UnfoldingDoom, ctx.CurrentTime), 2);
     }
 
     [Fact]

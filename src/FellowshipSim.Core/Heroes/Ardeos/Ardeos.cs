@@ -45,7 +45,7 @@ public sealed partial class Ardeos : Hero, ITargetEffects
 
     public IEnumerable<string> TargetEffectNames => AllDots.Select(d => d.Name);
 
-    public TargetEffect? FindOn(EnemyTarget target, string slug, SimTime now, TargetEffectPick pick = TargetEffectPick.All)
+    public TargetEffect? FindOn(EnemyTarget target, AuraName name, SimTime now, TargetEffectPick pick = TargetEffectPick.All)
     {
         var on = Dots.On(target);
         DotInstance? picked = null;
@@ -55,7 +55,7 @@ public sealed partial class Ardeos : Hero, ITargetEffects
         {
             var dot = on[i];
             if (!dot.IsActive || dot.ExpiresAt <= now) continue;
-            if (dot.Effect.AplSlug != slug) continue;
+            if (dot.Effect.AplName != name) continue;
             stacks += dot.Stacks;
             if (dot.ExpiresAt > expiresAt) expiresAt = dot.ExpiresAt;
             if (picked == null

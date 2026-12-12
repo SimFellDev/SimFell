@@ -18,7 +18,7 @@ public partial class Carnage : Talent
         {
             foreach (var ability in reduced)
             {
-                if (ability != null) hero.ReduceCooldown(ability.Name, amount, ctx.CurrentTime);
+                if (ability != null) hero.ReduceCooldown(ability, amount, ctx.CurrentTime);
             }
         };
     }

@@ -15,7 +15,7 @@ public partial class WisdomOfTheNorth : Talent
             var amount = SimTime.FromSeconds(Constants.CooldownReductionPerOrbSpent * orbs);
             foreach (var ability in reduced)
             {
-                if (ability != null) hero.ReduceCooldown(ability.Name, amount, now);
+                if (ability != null) hero.ReduceCooldown(ability, amount, now);
             }
         }
         hero.OnResourceSpent += (resource, amount, now) =>

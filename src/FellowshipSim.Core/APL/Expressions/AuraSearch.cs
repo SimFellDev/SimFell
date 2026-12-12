@@ -6,12 +6,12 @@ internal struct AuraSearch
     private int _membership;
     private Aura? _found;
 
-    public Aura? Find(AuraContainer auras, string slug, SimTime now)
+    public Aura? Find(AuraContainer auras, AuraName name, SimTime now)
     {
         auras.CleanExpired(now);
         if (!ReferenceEquals(auras, _auras) || auras.Membership != _membership)
         {
-            _found = auras.FindActive(slug, now);
+            _found = auras.FindActive(name, now);
             _auras = auras;
             _membership = auras.Membership;
         }

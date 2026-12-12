@@ -27,7 +27,7 @@ public partial class FinalStratagem : MaraAbility
         foreach (var ability in hero.Abilities)
         {
             if (ability == this || ability.Category is AbilityCategory.Spirit or AbilityCategory.Weapon || ability is Attack) continue;
-            if (hero.Cooldowns.TryGetValue(ability.Name, out var state)) state.ResetAll();
+            hero.FindCooldown(ability)?.ResetAll();
         }
     }
 }

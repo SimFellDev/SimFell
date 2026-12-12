@@ -722,14 +722,14 @@ public class AeonaTests
     {
         var (ctx, hero, enemy) = Fight([KindRewind.TalentId]);
         hero.TemporalBarrage.TriggerCooldown(ctx);
-        double full = hero.GetCooldownRemains(hero.TemporalBarrage.Name, ctx.CurrentTime);
+        double full = hero.GetCooldownRemains(hero.TemporalBarrage, ctx.CurrentTime);
 
         hero.TimeShard.Execute(ctx, enemy);
-        Assert.Equal(full, hero.GetCooldownRemains(hero.TemporalBarrage.Name, ctx.CurrentTime), 6);
+        Assert.Equal(full, hero.GetCooldownRemains(hero.TemporalBarrage, ctx.CurrentTime), 6);
         hero.EchoesOfRuin.Splinters.Apply(ctx, enemy);
         hero.TimeShard.Execute(ctx, enemy);
 
-        Assert.Equal(full - 2.0, hero.GetCooldownRemains(hero.TemporalBarrage.Name, ctx.CurrentTime), 6);
+        Assert.Equal(full - 2.0, hero.GetCooldownRemains(hero.TemporalBarrage, ctx.CurrentTime), 6);
     }
 
     [Fact]
@@ -808,11 +808,11 @@ public class AeonaTests
 
         Assert.Equal(end + 5 * 0.3, buff.ExpiresAt.TotalSeconds, 6);
         RunTo(ctx, 20);
-        double cooldown = hero.GetCooldownRemains(hero.FleetingHour.Name, ctx.CurrentTime);
-        hero.ReduceCooldown(hero.TemporalBarrage.Name, SimTime.FromSeconds(60), ctx.CurrentTime);
+        double cooldown = hero.GetCooldownRemains(hero.FleetingHour, ctx.CurrentTime);
+        hero.ReduceCooldown(hero.TemporalBarrage, SimTime.FromSeconds(60), ctx.CurrentTime);
         ctx.BeginCast(hero, hero.TemporalBarrage, enemy);
         RunTo(ctx, 20.001);
-        Assert.Equal(cooldown - 0.001 - 0.3, hero.GetCooldownRemains(hero.FleetingHour.Name, ctx.CurrentTime), 6);
+        Assert.Equal(cooldown - 0.001 - 0.3, hero.GetCooldownRemains(hero.FleetingHour, ctx.CurrentTime), 6);
     }
 
     [Fact]

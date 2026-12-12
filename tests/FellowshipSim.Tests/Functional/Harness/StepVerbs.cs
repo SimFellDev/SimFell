@@ -25,7 +25,7 @@ public static class StepVerbs
 
     public static void CastWhenReady(this StepDriver f, string name, bool? crit = null, EnemyTarget? target = null)
     {
-        while (!f.IsReady(name)) f.Wait(Math.Max(f.Hero.GetCooldownRemains(name, f.Now), 0.001));
+        while (!f.IsReady(name)) f.Wait(Math.Max(f.Hero.GetCooldownRemains(f.Ability(name), f.Now), 0.001));
         f.Cast(name, crit, target);
     }
 
@@ -108,7 +108,7 @@ public static class StepVerbs
 
     public static double CritChance(this StepDriver f) => f.Hero.CritChanceAgainst(f.Enemy, f.Now);
 
-    public static bool IsReady(this StepDriver f, string ability) => f.Hero.IsCooldownReady(ability, f.Now);
+    public static bool IsReady(this StepDriver f, string ability) => f.Hero.IsCooldownReady(f.Ability(ability), f.Now);
 
     public static bool IsReady<T>(this StepDriver f) where T : Ability => f.IsReady(f.Ability<T>().Name);
 

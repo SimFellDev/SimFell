@@ -38,7 +38,7 @@ public abstract class BoundExpression
 
     private static BoundExpression BindProperty(PropertyExpression p, Hero hero, BoundVariables? variables)
     {
-        if (p.Aggregate is { } aggregate) return p.IsEnemyAggregate ? new BoundEnemyAggregate(hero, string.Intern(p.Name!), aggregate) : new BoundConstant(0.0);
+        if (p.Aggregate is { } aggregate) return p.IsEnemyAggregate ? new BoundEnemyAggregate(hero, AuraName.Of(p.Name!), aggregate) : new BoundConstant(0.0);
         if (p.PropertyPath == "time") return new BoundTime();
         if (p.PropertyPath == "target.cast.remains") return new BoundCastRemains();
         if (PropertyExpression.Countdowns.TryGetValue(p.PropertyPath, out var end)) return new BoundCountdown(end);
@@ -58,11 +58,11 @@ public abstract class BoundExpression
         switch (p.Scope)
         {
             case PropertyExpression.BuffScope:
-                return new BoundAura(hero, debuff: false, string.Intern(p.Name!), BoundAura.PropertyOf(p.Property!));
+                return new BoundAura(hero, debuff: false, AuraName.Of(p.Name!), PropertyExpression.AuraPropertyOf(p.Property!));
             case PropertyExpression.DebuffScope:
-                return new BoundAura(hero, debuff: true, string.Intern(p.Name!), BoundAura.PropertyOf(p.Property!), p.Pick);
+                return new BoundAura(hero, debuff: true, AuraName.Of(p.Name!), PropertyExpression.AuraPropertyOf(p.Property!), p.Pick);
             case PropertyExpression.CooldownScope:
-                return BoundCooldown.For(hero, AplNames.FindAbility(hero, p.Name!), p.Name!, p.Property!);
+                return BoundCooldown.For(hero, AplNames.FindAbility(hero, p.Name!), p.Property!);
             case PropertyExpression.ActionScope:
                 var ability = AplNames.FindAbility(hero, p.Name!);
                 var read = PropertyExpression.ActionProperty(p.Property!);
@@ -79,7 +79,7 @@ public abstract class BoundExpression
             case PropertyExpression.PrevGcdScope:
                 return AplNames.FindAbility(hero, p.Name!) is { } previousGcd ? new BoundPreviousGcd(previousGcd) : new BoundConstant(0.0);
             case PropertyExpression.ActiveDotScope:
-                return new BoundActiveDot(hero, string.Intern(p.Name!));
+                return new BoundActiveDot(hero, AuraName.Of(p.Name!));
             case PropertyExpression.VariableScope:
                 return variables != null ? new BoundVariable(variables.Slot(p.Name!)) : new BoundConstant(0.0);
             case PropertyExpression.MemberScope:
@@ -88,7 +88,7 @@ public abstract class BoundExpression
                     ? new BoundMemberValue(memberValue.Value)
                     : new BoundConstant(0.0);
             case PropertyExpression.MemberBuffScope:
-                return new BoundMemberAura(p.Name!, remains: p.Property == "remains");
+                return new BoundMemberAura(AuraName.Of(p.Name!), remains: p.Property == "remains");
             case { } scope when PropertyExpression.BuildScopes.TryGetValue(scope, out var has):
                 return new BoundConstant(has.Value(hero, p.Name!) ? 1.0 : 0.0);
             default:
@@ -381,20 +381,10 @@ internal sealed class BoundVariable(BoundVariableSlot slot) : BoundEventValue
     public override double EvaluateNumeric(SimulationContext ctx) => slot.Read(ctx);
 }
 
-internal sealed class BoundAura(Hero hero, bool debuff, string slug, BoundAura.AuraProperty property, TargetEffectPick pick = TargetEffectPick.All)
+internal sealed class BoundAura(Hero hero, bool debuff, AuraName name, BoundAura.AuraProperty property, TargetEffectPick pick = TargetEffectPick.All)
     : BoundNumeric
 {
     public enum AuraProperty { Up, Down, Stack, AtMaxStacks, Remains, Refreshable }
-
-    public static AuraProperty PropertyOf(string name) => name switch
-    {
-        "down" => AuraProperty.Down,
-        "stack" or "react" => AuraProperty.Stack,
-        "refreshable" => AuraProperty.Refreshable,
-        "at_max_stacks" => AuraProperty.AtMaxStacks,
-        "remains" => AuraProperty.Remains,
-        _ => AuraProperty.Up,
-    };
 
     public override double EvaluateNumeric(SimulationContext ctx)
     {
@@ -411,12 +401,12 @@ internal sealed class BoundAura(Hero hero, bool debuff, string slug, BoundAura.A
         seenGainAt = SimTime.Infinite;
         if (!debuff)
         {
-            if (_search.Find(hero.Auras, slug, now) is not { } aura) return null;
+            if (_search.Find(hero.Auras, name, now) is not { } aura) return null;
             seenGainAt = aura.SeenGainAt(now, ctx.ProcReactionTime);
             return aura.Seen(now, ctx.ProcReactionTime);
         }
         var target = ctx.Player.CurrentTarget;
-        return target == null ? null : AuraLookup.On(hero, target, slug, now, pick, ref _search);
+        return target == null ? null : AuraLookup.On(hero, target, name, now, pick, ref _search);
     }
 
     private double Read(TargetEffect? aura, SimTime now) => property switch
@@ -473,7 +463,7 @@ internal sealed class BoundPreviousGcd(Ability ability) : BoundEventValue
     public override double EvaluateNumeric(SimulationContext ctx) => ctx.PreviousGcdCast == ability ? 1.0 : 0.0;
 }
 
-internal sealed class BoundActiveDot(Hero hero, string slug) : BoundNumeric
+internal sealed class BoundActiveDot(Hero hero, AuraName name) : BoundNumeric
 {
     public override double EvaluateNumeric(SimulationContext ctx) => NumericAt(ctx, ctx.CurrentTime);
 
@@ -484,7 +474,7 @@ internal sealed class BoundActiveDot(Hero hero, string slug) : BoundNumeric
         var enemies = ctx.ActiveEnemies;
         for (int i = 0; i < enemies.Count; i++)
         {
-            if (AuraLookup.On(hero, enemies[i], slug, now) is { } effect && effect.ExpiresAt < first) first = effect.ExpiresAt;
+            if (AuraLookup.On(hero, enemies[i], name, now) is { } effect && effect.ExpiresAt < first) first = effect.ExpiresAt;
         }
         return first;
     }
@@ -496,17 +486,17 @@ internal sealed class BoundActiveDot(Hero hero, string slug) : BoundNumeric
         var enemies = ctx.ActiveEnemies;
         for (int i = 0; i < enemies.Count; i++)
         {
-            if (AuraLookup.On(hero, enemies[i], slug, now) is { } effect && time < effect.ExpiresAt) count++;
+            if (AuraLookup.On(hero, enemies[i], name, now) is { } effect && time < effect.ExpiresAt) count++;
         }
         return count;
     }
 }
 
-internal sealed class BoundEnemyAggregate(Hero hero, string slug, AplEnemyAggregate aggregate) : BoundNumeric
+internal sealed class BoundEnemyAggregate(Hero hero, AuraName name, AplEnemyAggregate aggregate) : BoundNumeric
 {
     public override double EvaluateNumeric(SimulationContext ctx) => NumericAt(ctx, ctx.CurrentTime);
 
-    private SimTime? Expiry(SimulationContext ctx) => AuraLookup.ExpiryAcross(hero, ctx, slug, aggregate, ctx.CurrentTime);
+    private SimTime? Expiry(SimulationContext ctx) => AuraLookup.ExpiryAcross(hero, ctx, name, aggregate, ctx.CurrentTime);
 
     internal override SimTime Until(SimulationContext ctx) => Expiry(ctx) ?? SimTime.Infinite;
 
@@ -519,36 +509,28 @@ internal sealed class BoundEnemyAggregate(Hero hero, string slug, AplEnemyAggreg
         PropertyExpression.RemainsAcross(Expiry(ctx), aggregate, time);
 }
 
-internal sealed class BoundCooldown : BoundNumeric
+internal sealed class BoundCooldown(Hero hero, Ability ability, BoundCooldown.CooldownProperty property) : BoundNumeric
 {
-    private enum CooldownProperty { Ready, Remains, Charges, ChargesFractional, Duration, FullRechargeTime }
+    public enum CooldownProperty { Ready, Remains, Charges, ChargesFractional, Duration, FullRechargeTime }
 
-    private readonly Hero _hero;
-    private readonly Ability? _ability;
-    private readonly string _name;
-    private readonly CooldownProperty _property;
+    private readonly Hero _hero = hero;
+    private readonly Ability _ability = ability;
+    private readonly CooldownProperty _property = property;
     private CooldownState? _state;
     private int _version = -1;
 
-    private BoundCooldown(Hero hero, Ability? ability, string name, CooldownProperty property) =>
-        (_hero, _ability, _name, _property) = (hero, ability, name, property);
-
-    public static BoundCooldown For(Hero hero, Ability? ability, string slug, string property) =>
-        new(hero, ability, ability?.Name ?? slug, property switch
-        {
-            "remains" => CooldownProperty.Remains,
-            "charges" => CooldownProperty.Charges,
-            "charges_fractional" => CooldownProperty.ChargesFractional,
-            "duration" => CooldownProperty.Duration,
-            "full_recharge_time" => CooldownProperty.FullRechargeTime,
-            _ => CooldownProperty.Ready,
-        });
+    public static BoundExpression For(Hero hero, Ability? ability, string property)
+    {
+        var read = PropertyExpression.CooldownPropertyOf(property);
+        if (ability != null) return new BoundCooldown(hero, ability, read);
+        return new BoundConstant(read is CooldownProperty.Ready or CooldownProperty.Charges or CooldownProperty.ChargesFractional ? 1.0 : 0.0);
+    }
 
     private CooldownState? State()
     {
         if (_version != _hero.CooldownsVersion)
         {
-            _hero.Cooldowns.TryGetValue(_name, out _state);
+            _state = _hero.FindCooldown(_ability);
             _version = _hero.CooldownsVersion;
         }
         return _state;
@@ -584,12 +566,12 @@ internal sealed class BoundCooldown : BoundNumeric
         {
             CooldownProperty.Ready => state == null || state.ChargesAt(now) > 0 ? 1.0 : 0.0,
             CooldownProperty.Remains => state != null && state.ChargesAt(now) == 0 ? Math.Max(0.0, (state.NextChargeAt - time).TotalSeconds) : 0.0,
-            CooldownProperty.Duration => _ability?.Cooldown.TotalSeconds ?? 0.0,
-            CooldownProperty.ChargesFractional => state != null ? state.ChargesAt(now) + state.RechargedPart(now, time) : _ability?.MaxCharges ?? 1,
+            CooldownProperty.Duration => _ability.Cooldown.TotalSeconds,
+            CooldownProperty.ChargesFractional => state != null ? state.ChargesAt(now) + state.RechargedPart(now, time) : _ability.MaxCharges,
             CooldownProperty.FullRechargeTime => state != null && state.ChargesAt(now) < state.MaxCharges
-                ? Math.Max(0.0, (state.NextChargeAt - time).TotalSeconds) + (state.MaxCharges - state.ChargesAt(now) - 1) * (_ability?.Cooldown.TotalSeconds ?? 0.0)
+                ? Math.Max(0.0, (state.NextChargeAt - time).TotalSeconds) + (state.MaxCharges - state.ChargesAt(now) - 1) * _ability.Cooldown.TotalSeconds
                 : 0.0,
-            _ => state != null ? state.ChargesAt(now) : _ability?.MaxCharges ?? 1,
+            _ => state != null ? state.ChargesAt(now) : _ability.MaxCharges,
         };
     }
 }

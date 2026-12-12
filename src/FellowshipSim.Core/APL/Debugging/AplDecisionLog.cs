@@ -188,7 +188,7 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
         var cooldowns = new List<AplCooldownValue>();
         foreach (var ability in hero.Abilities)
         {
-            if (!hero.Cooldowns.TryGetValue(ability.Name, out var cooldown)) continue;
+            if (hero.FindCooldown(ability) is not { } cooldown) continue;
             int charges = cooldown.ChargesAt(now);
             double remains = charges < cooldown.MaxCharges ? Math.Max(0.0, (cooldown.NextChargeAt - now).TotalSeconds) : 0.0;
             cooldowns.Add(new AplCooldownValue(ability.Name, charges, cooldown.MaxCharges, remains));
@@ -216,7 +216,7 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
             foreach (string name in effects.TargetEffectNames)
             {
                 if (debuffs.Any(d => d.Name == name)) continue;
-                if (effects.FindOn(enemy, AplNames.Slug(name), now) is { } effect)
+                if (effects.FindOn(enemy, AuraSlots.NameOfAura(name), now) is { } effect)
                 {
                     debuffs.Add(new AplAuraValue(name, effect.Stacks, Remains(effect.ExpiresAt, now)));
                 }

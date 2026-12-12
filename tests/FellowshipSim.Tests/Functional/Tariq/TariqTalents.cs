@@ -25,7 +25,7 @@ public class TariqTalents
     }
 
     private static double ReadyAt<T>(StepDriver f) where T : Ability =>
-        f.Seconds() + f.Hero.GetCooldownRemains(f.Ability<T>().Name, f.Now);
+        f.Seconds() + f.Hero.GetCooldownRemains(f.Ability<T>(), f.Now);
 
     [Fact]
     public void Left_Hand_Path_Gives_Face_Breaker_40_Percent_Crit_Chance()
@@ -473,7 +473,7 @@ public class TariqTalents
 
         Assert.Equal(2, f.Stacks(KillEmAll.Buff));
         Assert.Equal(0.1, procs.ChancesOf(KillEmAll.ProcKey).Last(), 1e-9);
-        Assert.Equal(0.0, f.Hero.GetCooldownRemains("Heavy Strike", f.Now), 1e-9);
+        Assert.Equal(0.0, f.Hero.GetCooldownRemains(f.Hero.GetAbility("Heavy Strike")!, f.Now), 1e-9);
         double end = f.CompletedAt("Wild Swing") + 8;
         f.WaitUntil(end - 0.1);
         Assert.Equal(2, f.Stacks(KillEmAll.Buff));

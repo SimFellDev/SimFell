@@ -23,7 +23,7 @@ public partial class Explosivo : Legendary
         };
         hero.OnCastCompleted += (ability, _, now) =>
         {
-            if (ability is FireBall) hero.ReduceCooldown(apocalypse.Name, SimTime.FromSeconds(Constants.PlacedProjectileAoeTalentCooldownReductionToApocalypseReductionInSeconds), now);
+            if (ability is FireBall) hero.ReduceCooldown(apocalypse, SimTime.FromSeconds(Constants.PlacedProjectileAoeTalentCooldownReductionToApocalypseReductionInSeconds), now);
         };
     }
 

@@ -70,9 +70,9 @@ public class ReactionTimeTests(ITestOutputHelper output)
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (!ability.IsInstant) castEnd = now;
-            if (ability.Cooldown > SimTime.Zero && hero.Cooldowns.TryGetValue(ability.Name, out var cooldown))
+            if (ability.Cooldown > SimTime.Zero && hero.FindCooldown(ability) is { } cooldown)
             {
-                readyAt[ability.Name] = cooldown.ChargesAt(now) == 0 ? now + SimTime.FromSeconds(hero.GetCooldownRemains(ability.Name, now)) : now;
+                readyAt[ability.Name] = cooldown.ChargesAt(now) == 0 ? now + SimTime.FromSeconds(hero.GetCooldownRemains(ability, now)) : now;
             }
         };
         hero.OnChannelEnded += (_, _, now, clipped) => { if (!clipped) channelEnd = now; };

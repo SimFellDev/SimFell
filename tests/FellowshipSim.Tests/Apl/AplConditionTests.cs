@@ -106,7 +106,7 @@ public class AplConditionTests
     {
         var (hero, ctx) = Fight();
         ctx.Player.CurrentTarget!.Auras.Apply(Core.Heroes.Rime.Abilities.BurstingIce.Debuff, ctx.CurrentTime);
-        var expires = ctx.Player.CurrentTarget.Auras.FindActive("bursting_ice", ctx.CurrentTime)!.ExpiresAt;
+        var expires = ctx.Player.CurrentTarget.Auras.FindActive(AuraName.Of("bursting_ice"), ctx.CurrentTime)!.ExpiresAt;
         var bound = BoundExpression.Bind(AplParser.ParseExpression(text), hero);
         Assert.False(bound.Evaluate(ctx));
 

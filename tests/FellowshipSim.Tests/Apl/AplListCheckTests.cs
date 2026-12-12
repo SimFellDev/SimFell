@@ -1,3 +1,4 @@
+using FellowshipSim.Core;
 using FellowshipSim.Core.APL;
 
 namespace FellowshipSim.Tests.Apl;
@@ -68,5 +69,45 @@ public class AplListCheckTests
 
         Assert.StartsWith("Line 2: ", check.Error);
         Assert.Equal(text.IndexOf('\n') + 1 + "  actions+=/ice_comet,if=worb>=".Length, check.ErrorStart);
+    }
+
+    [Theory]
+    [InlineData("buff.nothing.up", "buff.nothing.up", "Rime has no aura named `nothing`.")]
+    [InlineData("debuff.nothing.remains", "debuff.nothing.remains", "Rime has no aura named `nothing`.")]
+    [InlineData("dot.nothing.ticking", "dot.nothing.ticking", "Rime has no aura named `nothing`.")]
+    [InlineData("active_dot.nothing>1", "active_dot.nothing", "Rime has no debuff named `nothing`.")]
+    [InlineData("cooldown.nothing.ready", "cooldown.nothing.ready", "Rime has no ability named `nothing`.")]
+    [InlineData("action.nothing.execute_time<1", "action.nothing.execute_time", "Rime has no ability named `nothing`.")]
+    [InlineData("channel.nothing.ticks>1", "channel.nothing.ticks", "Rime has no ability named `nothing`.")]
+    [InlineData("prev.nothing", "prev.nothing", "Rime has no ability named `nothing`.")]
+    [InlineData("prev_gcd.nothing", "prev_gcd.nothing", "Rime has no ability named `nothing`.")]
+    [InlineData("member.buff.nothing.up", "member.buff.nothing.up", "Rime has no aura named `nothing`.")]
+    [InlineData("min:dot.nothing.remains<2", "dot.nothing.remains", "Rime has no aura named `nothing`.")]
+    [InlineData("max:debuff.nothing.remains>2", "debuff.nothing.remains", "Rime has no aura named `nothing`.")]
+    public void A_Name_With_No_Handle_In_Its_Scope_Is_A_Problem_On_Its_Line(string condition, string token, string problem)
+    {
+        string text = $"actions+=/frost_bolt\nactions+=/ice_comet,if={condition}";
+        var check = Rime.CheckList(text);
+
+        Assert.Null(check.Error);
+        var unknown = Assert.Single(check.Tokens, t => t.Kind == AplTokenKind.Unknown);
+        Assert.Equal(token, text.Substring(unknown.Start, unknown.Length));
+        Assert.Equal($"Line 2: {problem}", unknown.Problem);
+    }
+
+    public static TheoryData<string> Heroes => new(Catalog.Heroes.Keys);
+
+    [Theory]
+    [MemberData(nameof(Heroes))]
+    public void Each_Default_Action_List_Checks_Clean(string hero)
+    {
+        var vocabulary = AplVocabulary.For(hero);
+        foreach (string name in DefaultActionLists.Names(hero))
+        {
+            var check = vocabulary.CheckList(DefaultActionLists.Read(hero, name)!);
+
+            Assert.Null(check.Error);
+            Assert.Empty(check.Tokens.Where(t => t.Problem != null).Select(t => $"{name}: {t.Problem}"));
+        }
     }
 }

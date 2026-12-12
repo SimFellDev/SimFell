@@ -169,10 +169,10 @@ public sealed class ReplayVerifier
         }
 
         bool onCooldown = false;
-        if (ability.Cooldown > SimTime.Zero && _hero.Cooldowns.TryGetValue(ability.Name, out var cooldown) && cooldown.ChargesAt(now) == 0)
+        if (ability.Cooldown > SimTime.Zero && _hero.FindCooldown(ability) is { } cooldown && cooldown.ChargesAt(now) == 0)
         {
             onCooldown = true;
-            var range = new ExpectedRange(time + _hero.GetCooldownRemains(ability.Name, now), double.PositiveInfinity, "s");
+            var range = new ExpectedRange(time + _hero.GetCooldownRemains(ability, now), double.PositiveInfinity, "s");
             refusals.Add(Issue(ctx, IssueCategory.Cooldown, IssueEntity.Ability(ability.Name),
                 $"Log casts {ability.Name} on the engine's cooldown ({range.Low - time:F2}s remaining)",
                 $"on cooldown: {ability.Name}", range, time, state));

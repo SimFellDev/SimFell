@@ -11,7 +11,7 @@ public partial class KindRewind : Talent
         aeona.TimeShard.Landed += (ctx, target, _) =>
         {
             if (aeona.EchoesOfRuin.Splinters.IsOn(target, ctx))
-                aeona.ReduceCooldown(aeona.TemporalBarrage.Name,
+                aeona.ReduceCooldown(aeona.TemporalBarrage,
                     SimTime.FromSeconds(Constants.CastedSingleTargetProjectileTalentCooldownReductionReductionInSeconds), ctx.CurrentTime);
         };
     }

@@ -132,7 +132,7 @@ public class AplLanguageTests
         var debuff = Core.Heroes.Rime.Abilities.BurstingIce.Debuff;
         ctx.Player.CurrentTarget.Auras.Apply(debuff, ctx.CurrentTime);
         Assert.False(refreshable.Evaluate(ctx));
-        var expires = ctx.Player.CurrentTarget.Auras.FindActive("bursting_ice", ctx.CurrentTime)!.ExpiresAt;
+        var expires = ctx.Player.CurrentTarget.Auras.FindActive(AuraName.Of("bursting_ice"), ctx.CurrentTime)!.ExpiresAt;
         Assert.Equal(SimTime.FromMilliseconds(expires.Milliseconds - 899), refreshable.NextChange(ctx));
     }
 

@@ -214,7 +214,7 @@ public class SylvieTests
         RunTo(ctx, 15.01);
         Assert.Equal(2, throws);
         Assert.Equal(0, hero.Garden.UncommandedVines(ctx.CurrentTime));
-        Assert.Equal(120 - 15.01 - 1, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+        Assert.Equal(120 - 15.01 - 1, hero.GetCooldownRemains(hero.SafeHaven, ctx.CurrentTime), 6);
         RunTo(ctx, 16.99);
         Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
         RunTo(ctx, 17.01);
@@ -224,7 +224,7 @@ public class SylvieTests
         RunTo(ctx, 30);
         Assert.Equal(2, throws);
         Assert.Equal(1, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
-        Assert.Equal(120 - 30 - 1, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+        Assert.Equal(120 - 30 - 1, hero.GetCooldownRemains(hero.SafeHaven, ctx.CurrentTime), 6);
     }
 
     [Fact]
@@ -250,16 +250,16 @@ public class SylvieTests
         hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1076) crits.Add(hit.IsCrit); };
         hero.LifePetal.Execute(ctx, ctx.ActiveEnemies[0]);
         hero.LifePetal.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.Equal(60, hero.GetCooldownRemains(hero.LifePetal.Name, ctx.CurrentTime), 9);
+        Assert.Equal(60, hero.GetCooldownRemains(hero.LifePetal, ctx.CurrentTime), 9);
         double mana = hero.ManaHeld;
         hero.Nettlebolt.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(mana - 4 + 14.4, hero.ManaHeld, 6);
-        Assert.Equal(60 - (crits[0] ? 3 : 1.5), hero.GetCooldownRemains(hero.LifePetal.Name, ctx.CurrentTime), 9);
-        double remains = hero.GetCooldownRemains(hero.LifePetal.Name, ctx.CurrentTime);
+        Assert.Equal(60 - (crits[0] ? 3 : 1.5), hero.GetCooldownRemains(hero.LifePetal, ctx.CurrentTime), 9);
+        double remains = hero.GetCooldownRemains(hero.LifePetal, ctx.CurrentTime);
         hero.Nettlebolt.CritChanceBonus = 1.0;
         hero.Nettlebolt.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.True(crits[1]);
-        Assert.Equal(remains - 3, hero.GetCooldownRemains(hero.LifePetal.Name, ctx.CurrentTime), 9);
+        Assert.Equal(remains - 3, hero.GetCooldownRemains(hero.LifePetal, ctx.CurrentTime), 9);
     }
 
     [Fact]
@@ -284,11 +284,11 @@ public class SylvieTests
         hero.HeartBloom.Execute(ctx, ctx.ActiveEnemies[0]);
         hero.PricklyVine.Execute(ctx, ctx.ActiveEnemies[0]);
         RunTo(ctx, 15);
-        Assert.Equal(120 - 15 - 2, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+        Assert.Equal(120 - 15 - 2, hero.GetCooldownRemains(hero.SafeHaven, ctx.CurrentTime), 6);
         RunTo(ctx, 20);
-        Assert.Equal(120 - 20 - 2 - 3, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+        Assert.Equal(120 - 20 - 2 - 3, hero.GetCooldownRemains(hero.SafeHaven, ctx.CurrentTime), 6);
         RunTo(ctx, 40);
-        Assert.Equal(120 - 40 - 2 - 3 - 1, hero.GetCooldownRemains(hero.SafeHaven.Name, ctx.CurrentTime), 6);
+        Assert.Equal(120 - 40 - 2 - 3 - 1, hero.GetCooldownRemains(hero.SafeHaven, ctx.CurrentTime), 6);
     }
 
     [Fact]

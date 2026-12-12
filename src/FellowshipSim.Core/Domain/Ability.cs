@@ -21,6 +21,7 @@ public abstract class Ability
 {
     public int Id { get; }
     public string Name { get; }
+    public CooldownId CooldownId { get; }
     public Hero Owner { get; }
     public AbilityCategory Category { get; }
     public double BaseCoefficient { get; protected set; }
@@ -92,6 +93,7 @@ public abstract class Ability
         DamageLogId = id;
         HealLogId = id;
         Name = name;
+        CooldownId = owner.CooldownIdOf(this);
         Category = category;
         IgnoresCooldownRecovery = category is AbilityCategory.Weapon or AbilityCategory.Relic;
         owner.SubscribeHits(this);
@@ -142,7 +144,7 @@ public abstract class Ability
 
     public virtual bool IsAbility(int abilityId) => Id == abilityId;
 
-    public bool IsReady(SimTime now) => Owner.IsCooldownReady(Name, now);
+    public bool IsReady(SimTime now) => Owner.IsCooldownReady(this, now);
 
     public bool CanCast(SimulationContext ctx) => CanCast(ctx, explain: false, out _);
 
@@ -152,7 +154,7 @@ public abstract class Ability
     {
         if (Cooldown > SimTime.Zero && Owner.CooldownOf(this).ChargesAt(ctx.CurrentTime) == 0)
         {
-            reason = explain ? $"{Name} on cooldown ({Owner.GetCooldownRemains(Name, ctx.CurrentTime):F2}s remaining)" : null;
+            reason = explain ? $"{Name} on cooldown ({Owner.GetCooldownRemains(this, ctx.CurrentTime):F2}s remaining)" : null;
             return false;
         }
         reason = null;
@@ -162,7 +164,7 @@ public abstract class Ability
     public virtual AuraDef? RecastEnds => null;
 
     public virtual SimTime NextCastChange(SimulationContext ctx) =>
-        Cooldown > SimTime.Zero && Owner.Cooldowns.TryGetValue(Name, out var state) && state.ChargesAt(ctx.CurrentTime) == 0
+        Cooldown > SimTime.Zero && Owner.FindCooldown(this) is { } state && state.ChargesAt(ctx.CurrentTime) == 0
             ? state.NextChargeAt
             : SimTime.Infinite;
 

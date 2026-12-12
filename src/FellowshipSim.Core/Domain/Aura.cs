@@ -5,10 +5,12 @@ namespace FellowshipSim.Core.Domain;
 
 public sealed partial record AuraDef(string Name, int LogId, SimTime Duration, int MaxStacks, IReadOnlyList<StatModifier> Modifiers)
 {
-    public string Name { get; init { field = value; Id = AuraSlots.Of(value, LogId, SourceId); } } = Name;
-    public int LogId { get; init { field = value; Id = AuraSlots.Of(Name, value, SourceId); } } = LogId;
+    internal AuraName AplName { get; private init; } = AuraSlots.NameOfAura(Name);
 
-    public int SourceId { get; init { field = value; Id = AuraSlots.Of(Name, LogId, value); } }
+    public string Name { get; init { field = value; AplName = AuraSlots.NameOfAura(value); Id = AuraSlots.Of(AplName, value, LogId, SourceId); } } = Name;
+    public int LogId { get; init { field = value; Id = AuraSlots.Of(AplName, Name, value, SourceId); } } = LogId;
+
+    public int SourceId { get; init { field = value; Id = AuraSlots.Of(AplName, Name, LogId, value); } }
 
     public double RefreshCarryoverFraction { get; init; }
 
@@ -24,7 +26,7 @@ public sealed partial record AuraDef(string Name, int LogId, SimTime Duration, i
 
     public bool IsProc { get; init; }
 
-    public AuraId Id { get; private init; } = AuraSlots.Of(Name, LogId, 0);
+    public AuraId Id { get; private init; } = AuraSlots.Of(AuraSlots.NameOfAura(Name), Name, LogId, 0);
 
     public IReadOnlyList<StatModifier> Modifiers { get; init { field = value; StatMask = MaskOf(value); } } = Modifiers;
 
@@ -70,7 +72,6 @@ public class Aura
 
     public AuraDef Def { get; }
     public string Name => Def.Name;
-    public string AplSlug => field ??= APL.AplNames.Slug(Def.Name);
     public int LogId => Def.LogId;
     public AuraId Id => Def.Id;
     public SimTime Duration => Def.Duration;
@@ -377,13 +378,24 @@ public class AuraContainer
         return _auras.Values;
     }
 
-    public Aura? FindActive(string slug, SimTime now)
+    public Aura? FindActive(AuraName name, SimTime now)
     {
         CleanExpired(now);
-        var logged = AuraSlots.FindLogged(slug);
+        Aura? found = null;
+        foreach (var id in name.Ids)
+        {
+            if (Find(id) is not { } aura || !name.Names(aura)) continue;
+            if (found != null) return FirstActive(name);
+            found = aura;
+        }
+        return found;
+    }
+
+    private Aura? FirstActive(AuraName name)
+    {
         foreach (var aura in _auras.Values)
         {
-            if (aura.AplSlug == slug || (aura.LogId > 0 ? aura.Id == logged : aura.Name == slug)) return aura;
+            if (name.Names(aura)) return aura;
         }
         return null;
     }

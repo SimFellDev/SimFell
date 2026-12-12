@@ -197,7 +197,7 @@ public class ReplayVerifierTests
         foreach (var issue in _verifier.CastRefusals(_ctx, ability)) _verifier.Report(issue);
         var cooldown = Only(IssueCategory.Cooldown);
         if (!onCooldown) { Assert.Null(cooldown); return; }
-        double remains = _hero.GetCooldownRemains(ability.Name, _ctx.CurrentTime);
+        double remains = _hero.GetCooldownRemains(ability, _ctx.CurrentTime);
         Assert.True(remains > 0);
         AssertIssue(cooldown, remains, double.PositiveInfinity, 0, -remains, -1.0);
     }

@@ -137,7 +137,7 @@ public class AplPartyTests
         var (ctx, _, _) = Fight();
         var tanky = Member(ctx, "Tanky");
         tanky.Actor.Auras.Apply(AuraDef.Internal("Test Ward", 8), SimTime.Zero);
-        var expires = tanky.Actor.Auras.FindActive("test_ward", SimTime.Zero)!.ExpiresAt;
+        var expires = tanky.Actor.Auras.FindActive(AuraName.Of("test_ward"), SimTime.Zero)!.ExpiresAt;
         ctx.RunUntil(SimTime.FromSeconds(3));
 
         ctx.AplMember = tanky;

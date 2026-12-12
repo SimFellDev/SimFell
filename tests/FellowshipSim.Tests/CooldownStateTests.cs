@@ -69,7 +69,7 @@ public class CooldownStateTests
         var cooldown = hero.CooldownOf(iceBlitz);
         cooldown.Spend(At(0), rechargeSeconds: 60);
 
-        hero.ReduceCooldown(iceBlitz.Name, At(10), At(10));
+        hero.ReduceCooldown(iceBlitz, At(10), At(10));
 
         Assert.Equal(At(25), cooldown.NextChargeAt);
     }

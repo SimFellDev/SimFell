@@ -97,7 +97,7 @@ public class VigourTests
         Assert.InRange(heals.Count, 3, 4);
         Assert.All(heals, h => Assert.Equal(11.466 * Int(hero), h.Raw, 6));
         Assert.Equal(3.182, CircleOfLight.MembersHealed);
-        Assert.Equal(15, hero.GetCooldownRemains(hero.CircleOfLight.Name, ctx.CurrentTime), 3);
+        Assert.Equal(15, hero.GetCooldownRemains(hero.CircleOfLight, ctx.CurrentTime), 3);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class VigourTests
         Assert.All(heals, h => Assert.Equal(2.931 * Int(hero), h.Raw, 6));
         Assert.Single(hits, h => h.Id == RadiantBlast.AbilityId);
         Assert.Equal(3.3, hero.RunesHeld, 6);
-        Assert.Equal(10, hero.GetCooldownRemains(hero.RadiantBlast.Name, ctx.CurrentTime), 3);
+        Assert.Equal(10, hero.GetCooldownRemains(hero.RadiantBlast, ctx.CurrentTime), 3);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class VigourTests
         Assert.Equal(12.128 * Int(hero), ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
         Assert.Equal(0.5, LuminousBarrier.ConsumptionScaler);
         Assert.Equal(2, hero.RunesHeld, 6);
-        Assert.Equal(20, hero.GetCooldownRemains(hero.LuminousBarrier.Name, ctx.CurrentTime), 3);
+        Assert.Equal(20, hero.GetCooldownRemains(hero.LuminousBarrier, ctx.CurrentTime), 3);
     }
 
     [Fact]
@@ -512,7 +512,7 @@ public class VigourTests
         Assert.True(hero.Auras.HasAura(BeaconInTheDark.Buff, ctx.CurrentTime));
         ctx.BeginCast(hero, hero.RadiantBlast, ctx.ActiveEnemies[0]);
         Assert.Equal(2, procs.ChancesOf(BeaconInTheDark.ProcKey).Count);
-        Assert.Equal(0, hero.GetCooldownRemains(hero.RadiantBlast.Name, ctx.CurrentTime), 9);
+        Assert.Equal(0, hero.GetCooldownRemains(hero.RadiantBlast, ctx.CurrentTime), 9);
         Assert.Equal(0.5, BeaconInTheDark.Constants.CritChanceOverride, 9);
     }
 
@@ -556,7 +556,7 @@ public class VigourTests
         var (ctx, hero, _) = Fight();
         hero.Abilities.OfType<RemoveMagic>().Single().Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(1440 - 82, hero.ManaHeld, 6);
-        Assert.Equal(6, hero.GetCooldownRemains(RemoveMagic.AbilityName, ctx.CurrentTime), 3);
+        Assert.Equal(6, hero.GetCooldownRemains(hero.GetAbility(RemoveMagic.AbilityName)!, ctx.CurrentTime), 3);
         hero.SpendMana(800, ctx);
         var potion = new FellowshipSim.Core.Customization.CommonAbilities.RestoreMana(hero);
         Assert.True(potion.CanCast(ctx));

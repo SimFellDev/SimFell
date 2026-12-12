@@ -43,7 +43,7 @@ public sealed record EngineState(double Time, EngineHero Hero, EngineTarget? Tar
         EngineCast? castState = null;
         if (cast != null)
         {
-            var cooldown = hero.Cooldowns.GetValueOrDefault(cast.Name);
+            var cooldown = hero.FindCooldown(cast);
             int charges = cooldown?.ChargesAt(now) ?? cast.MaxCharges;
             castState = new EngineCast(
                 cast.Name,

@@ -12,7 +12,7 @@ public partial class TemporalShift : Talent
         aeona.TemporalBarrage.Bolted += ctx =>
         {
             if (hour.IsActive(ctx.CurrentTime)) hour.Extend(ctx, Constants.CooldownReductionDurationIncreaseSeconds);
-            else aeona.ReduceCooldown(hour.Name, SimTime.FromSeconds(Constants.CooldownReductionReductionInSeconds), ctx.CurrentTime);
+            else aeona.ReduceCooldown(hour, SimTime.FromSeconds(Constants.CooldownReductionReductionInSeconds), ctx.CurrentTime);
         };
     }
 }

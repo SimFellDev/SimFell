@@ -92,9 +92,9 @@ public class MeikoDefensiveTests
         var (ctx, meiko, enemy, _) = Fight(Earthbourne.TalentId);
         var bulwark = meiko.GetAbility<TwinSoulsBulwark>()!;
         bulwark.Execute(ctx, enemy);
-        Assert.Equal(180, meiko.GetCooldownRemains(bulwark.Name, ctx.CurrentTime), 6);
+        Assert.Equal(180, meiko.GetCooldownRemains(bulwark, ctx.CurrentTime), 6);
         meiko.GetAbility<ShatterEarth>()!.Execute(ctx, enemy);
-        Assert.Equal(144, meiko.GetCooldownRemains(bulwark.Name, ctx.CurrentTime), 6);
+        Assert.Equal(144, meiko.GetCooldownRemains(bulwark, ctx.CurrentTime), 6);
     }
 
     [Fact]

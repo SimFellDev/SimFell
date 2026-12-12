@@ -10,11 +10,11 @@ public abstract class DamageOverTime : Ability
         Stacking = stacking;
         TicksScaleWithHaste = stacking != DotStacking.Accumulate;
         Debuff = AuraDef.Effect(name, effectId, maxStacks: 99);
-        AplSlug = string.Intern(APL.AplNames.Slug(name));
+        AplName = AuraSlots.NameOfAura(name);
         owner.AddDot(this);
     }
 
-    public string AplSlug { get; }
+    public AuraName AplName { get; }
 
     public double BasePeriod { get; }
 

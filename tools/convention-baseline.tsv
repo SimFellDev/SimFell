@@ -131,15 +131,15 @@ src/FellowshipSim.Core/APL/Expressions/AplFunction.cs	string-key	2
 src/FellowshipSim.Core/APL/Expressions/AplNumberedValue.cs	name	4
 src/FellowshipSim.Core/APL/Expressions/BoundExpressions.cs	name	45
 src/FellowshipSim.Core/APL/Expressions/BoundExpressions.cs	number	22
-src/FellowshipSim.Core/APL/Expressions/BoundExpressions.cs	string-literal	14
+src/FellowshipSim.Core/APL/Expressions/BoundExpressions.cs	string-literal	3
 src/FellowshipSim.Core/APL/Expressions/BoundExpressions.cs	string-key	1
 src/FellowshipSim.Core/APL/Expressions/BoundFunction.cs	number	2
 src/FellowshipSim.Core/APL/Expressions/BoundMemberAura.cs	name	2
 src/FellowshipSim.Core/APL/Expressions/BoundMemberAura.cs	number	1
 src/FellowshipSim.Core/APL/Expressions/Expressions.cs	tuple	6
-src/FellowshipSim.Core/APL/Expressions/Expressions.cs	name	7
+src/FellowshipSim.Core/APL/Expressions/Expressions.cs	name	5
 src/FellowshipSim.Core/APL/Expressions/Expressions.cs	number	22
-src/FellowshipSim.Core/APL/Expressions/Expressions.cs	string-literal	4
+src/FellowshipSim.Core/APL/Expressions/Expressions.cs	string-literal	2
 src/FellowshipSim.Core/APL/Expressions/Expressions.cs	string-key	19
 src/FellowshipSim.Core/Catalog.cs	tuple	23
 src/FellowshipSim.Core/Catalog.cs	string-key	4
@@ -193,7 +193,7 @@ src/FellowshipSim.Core/Domain/EnemyTarget.cs	number	4
 src/FellowshipSim.Core/Domain/Hero.cs	tuple	1
 src/FellowshipSim.Core/Domain/Hero.cs	name	16
 src/FellowshipSim.Core/Domain/Hero.cs	number	3
-src/FellowshipSim.Core/Domain/Hero.cs	string-key	5
+src/FellowshipSim.Core/Domain/Hero.cs	string-key	3
 src/FellowshipSim.Core/Domain/ResourcePool.cs	tuple	2
 src/FellowshipSim.Core/Domain/ResourcePool.cs	name	4
 src/FellowshipSim.Core/Domain/ResourcePool.cs	number	2

@@ -1,6 +1,6 @@
 namespace FellowshipSim.Core.APL.Expressions;
 
-internal sealed class BoundMemberAura(string slug, bool remains) : BoundNumeric
+internal sealed class BoundMemberAura(AuraName name, bool remains) : BoundNumeric
 {
     private AuraSearch _search;
 
@@ -8,7 +8,7 @@ internal sealed class BoundMemberAura(string slug, bool remains) : BoundNumeric
     {
         seenGainAt = SimTime.Infinite;
         var actor = PropertyExpression.MemberOf(ctx).Actor;
-        if (_search.Find(actor.Auras, slug, now) is not { } aura) return null;
+        if (_search.Find(actor.Auras, name, now) is not { } aura) return null;
         if (actor is not Hero) return TargetEffect.Of(aura);
         seenGainAt = aura.SeenGainAt(now, ctx.ProcReactionTime);
         return aura.Seen(now, ctx.ProcReactionTime);

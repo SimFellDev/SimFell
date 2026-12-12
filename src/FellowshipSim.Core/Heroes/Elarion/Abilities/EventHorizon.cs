@@ -28,13 +28,13 @@ public partial class EventHorizon : ElarionAbility
         hero.GetAbility<HighwindArrow>()!.Hit += (in hit) =>
         {
             if (heartseeker != null && hit.SimContext is { } ctx && hero.Auras.HasAura(Buff, ctx.CurrentTime))
-                hero.ReduceCooldown(heartseeker.Name, SimTime.FromSeconds(HeartseekerReductionSeconds), ctx.CurrentTime);
+                hero.ReduceCooldown(heartseeker, SimTime.FromSeconds(HeartseekerReductionSeconds), ctx.CurrentTime);
         };
         if (heartseeker == null || starfall == null) return;
         heartseeker.ArrowLanded += ctx =>
         {
             if (hero.Auras.HasAura(Buff, ctx.CurrentTime))
-                hero.ReduceCooldown(starfall.Name, SimTime.FromSeconds(StarfallReductionSeconds), ctx.CurrentTime);
+                hero.ReduceCooldown(starfall, SimTime.FromSeconds(StarfallReductionSeconds), ctx.CurrentTime);
         };
     }
 

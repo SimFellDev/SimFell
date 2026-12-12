@@ -31,7 +31,7 @@ public partial class BraveMachinations : Aspect
             }
             if (!hit.IsCrit || !armed) return;
             armed = false;
-            hero.ReduceCooldown(weapon.Name, SimTime.FromSeconds(reduction * weapon.Cooldown.TotalSeconds), hit.Timestamp);
+            hero.ReduceCooldown(weapon, SimTime.FromSeconds(reduction * weapon.Cooldown.TotalSeconds), hit.Timestamp);
         };
     }
 }

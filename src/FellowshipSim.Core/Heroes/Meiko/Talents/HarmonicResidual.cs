@@ -10,7 +10,7 @@ public partial class HarmonicResidual : Talent
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<StoneShield>() is not { } stoneShield || hero.GetAbility<TwinSoulsBulwark>() is not { } bulwark) return;
-        stoneShield.LossMultipliers.Add(ctx => hero.IsCooldownReady(bulwark.Name, ctx.CurrentTime)
+        stoneShield.LossMultipliers.Add(ctx => hero.IsCooldownReady(bulwark, ctx.CurrentTime)
             ? 1.0
             : Constants.TauntTotemTalentDamageReductionWhileOnCooldownStoneShieldReductionScaler);
     }

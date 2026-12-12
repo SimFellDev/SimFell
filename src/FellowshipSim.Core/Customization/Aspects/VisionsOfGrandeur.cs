@@ -20,7 +20,7 @@ public partial class VisionsOfGrandeur : Aspect
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (ability.Category != AbilityCategory.Spirit || hero.WeaponAbility == null) return;
-            hero.ReduceCooldown(hero.WeaponAbility.Name, SimTime.FromSeconds(fraction * hero.WeaponAbility.Cooldown.TotalSeconds), now);
+            hero.ReduceCooldown(hero.WeaponAbility, SimTime.FromSeconds(fraction * hero.WeaponAbility.Cooldown.TotalSeconds), now);
         };
     }
 }

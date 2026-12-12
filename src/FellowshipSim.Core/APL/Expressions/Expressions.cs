@@ -324,60 +324,45 @@ public class PropertyExpression : IAplExpression
 
     public static IReadOnlyList<string> MemberAuraProperties { get; } = ["up", "remains"];
 
-    internal static TargetEffect? MemberAura(PartyMember member, string slug, SimulationContext ctx)
-    {
-        var now = ctx.CurrentTime;
-        if (member.Actor is Hero hero) return AuraLookup.Find(hero.Auras, slug, now)?.Seen(now, ctx.ProcReactionTime);
-        return member.Actor.Auras.FindActive(slug, now) is { } aura ? TargetEffect.Of(aura) : null;
-    }
-
     public static double Gcd(Hero hero, SimTime now) => hero.GlobalCooldownSeconds / (1.0 + hero.GetHaste(now));
 
-    private static readonly Dictionary<string, AplDescribed<Func<TargetEffect?, SimTime, double>>> AuraProperties = new()
+    private static readonly Dictionary<string, AplDescribed<BoundAura.AuraProperty>> AuraProperties = new()
     {
-        ["up"] = new(new("Up", "1 if the aura is up. Otherwise 0."), (aura, _) => aura != null ? 1.0 : 0.0),
-        ["ticking"] = new(new("Ticking", "The same value as up: 1 if the aura is up. Otherwise 0."), (aura, _) => aura != null ? 1.0 : 0.0),
-        ["down"] = new(new("Down", "1 if the aura is down. Otherwise 0."), (aura, _) => aura == null ? 1.0 : 0.0),
-        ["stack"] = new(new("Stacks", "The number of stacks of the aura. 0 if the aura is down."), (aura, _) => aura?.Stacks ?? 0),
-        ["react"] = new(new("Stacks (react)", "The same value as stack: the number of stacks of the aura. 0 if the aura is down."), (aura, _) => aura?.Stacks ?? 0),
-        ["at_max_stacks"] = new(new("At max stacks", "1 if the aura has its maximum number of stacks. Otherwise 0."),
-            (aura, _) => aura is { } a && a.Stacks >= a.MaxStacks ? 1.0 : 0.0),
+        ["up"] = new(new("Up", "1 if the aura is up. Otherwise 0."), BoundAura.AuraProperty.Up),
+        ["ticking"] = new(new("Ticking", "The same value as up: 1 if the aura is up. Otherwise 0."), BoundAura.AuraProperty.Up),
+        ["down"] = new(new("Down", "1 if the aura is down. Otherwise 0."), BoundAura.AuraProperty.Down),
+        ["stack"] = new(new("Stacks", "The number of stacks of the aura. 0 if the aura is down."), BoundAura.AuraProperty.Stack),
+        ["react"] = new(new("Stacks (react)", "The same value as stack: the number of stacks of the aura. 0 if the aura is down."), BoundAura.AuraProperty.Stack),
+        ["at_max_stacks"] = new(new("At max stacks", "1 if the aura has its maximum number of stacks. Otherwise 0."), BoundAura.AuraProperty.AtMaxStacks),
         ["remains"] = new(new("Time remaining", "Seconds until the aura expires. 0 if the aura is down. For an aura that does not expire, the value is a very large number."),
-            (aura, now) => aura is not { } a ? 0.0 : a.ExpiresAt == SimTime.Infinite ? double.MaxValue : (a.ExpiresAt - now).TotalSeconds),
+            BoundAura.AuraProperty.Remains),
         ["refreshable"] = new(new("Refreshable", $"1 if the aura is down or in the last {RefreshableFraction * 100}% of its duration. Otherwise 0."),
-            (aura, now) => IsRefreshable(aura, now) ? 1.0 : 0.0),
+            BoundAura.AuraProperty.Refreshable),
     };
+
+    internal static BoundAura.AuraProperty AuraPropertyOf(string property) =>
+        AuraProperties.TryGetValue(property, out var described) ? described.Value : BoundAura.AuraProperty.Up;
 
     public static bool IsRefreshable(TargetEffect? aura, SimTime now) =>
         aura is not { } a || (a.ExpiresAt != SimTime.Infinite && (a.ExpiresAt - now).TotalSeconds < RefreshableFraction * a.Duration.TotalSeconds);
 
-    private static readonly Dictionary<string, AplDescribed<Func<Hero, Ability?, string, SimTime, double>>> CooldownProperties = new()
+    private static readonly Dictionary<string, AplDescribed<BoundCooldown.CooldownProperty>> CooldownProperties = new()
     {
-        ["ready"] = new(new("Ready", "1 if the ability has a charge ready. Otherwise 0."),
-            (hero, _, name, now) => hero.IsCooldownReady(name, now) ? 1.0 : 0.0),
-        ["up"] = new(new("Ready (up)", "The same value as ready: 1 if the ability has a charge ready. Otherwise 0."),
-            (hero, _, name, now) => hero.IsCooldownReady(name, now) ? 1.0 : 0.0),
-        ["remains"] = new(new("Time until ready", "Seconds until the ability has a charge ready. 0 if a charge is ready now."),
-            (hero, _, name, now) => hero.GetCooldownRemains(name, now)),
-        ["charges"] = new(new("Charges", "The number of charges that are ready now."),
-            (hero, ability, name, now) => hero.Cooldowns.TryGetValue(name, out var state) ? state.ChargesAt(now) : ability?.MaxCharges ?? 1),
-        ["duration"] = new(new("Cooldown", "The base cooldown of the ability, in seconds."),
-            (_, ability, _, _) => ability?.Cooldown.TotalSeconds ?? 0.0),
+        ["ready"] = new(new("Ready", "1 if the ability has a charge ready. Otherwise 0."), BoundCooldown.CooldownProperty.Ready),
+        ["up"] = new(new("Ready (up)", "The same value as ready: 1 if the ability has a charge ready. Otherwise 0."), BoundCooldown.CooldownProperty.Ready),
+        ["remains"] = new(new("Time until ready", "Seconds until the ability has a charge ready. 0 if a charge is ready now."), BoundCooldown.CooldownProperty.Remains),
+        ["charges"] = new(new("Charges", "The number of charges that are ready now."), BoundCooldown.CooldownProperty.Charges),
+        ["duration"] = new(new("Cooldown", "The base cooldown of the ability, in seconds."), BoundCooldown.CooldownProperty.Duration),
         ["full_recharge_time"] = new(new("Time to full charges",
                 "Seconds until all charges of the ability are ready. The value is the time that remains on the charge that recharges now, plus a full cooldown for each other missing charge. 0 if all charges are ready."),
-            (hero, ability, name, now) => hero.Cooldowns.TryGetValue(name, out var state) ? FullRechargeTime(state, ability, now) : 0.0),
+            BoundCooldown.CooldownProperty.FullRechargeTime),
         ["charges_fractional"] = new(new("Charges (fractional)",
                 "The number of charges that are ready, plus the recharged part of the next charge. Example: 1.25 is a ready charge and a quarter of the next charge. If all charges are ready, the value is equal to charges."),
-            (hero, ability, name, now) =>
-                hero.Cooldowns.TryGetValue(name, out var state) ? state.ChargesAt(now) + state.RechargedPart(now, now) : ability?.MaxCharges ?? 1),
+            BoundCooldown.CooldownProperty.ChargesFractional),
     };
 
-    public static double FullRechargeTime(CooldownState state, Ability? ability, SimTime now)
-    {
-        int missing = state.MaxCharges - state.ChargesAt(now);
-        if (missing <= 0) return 0.0;
-        return Math.Max(0.0, (state.NextChargeAt - now).TotalSeconds) + (missing - 1) * (ability?.Cooldown.TotalSeconds ?? 0.0);
-    }
+    internal static BoundCooldown.CooldownProperty CooldownPropertyOf(string property) =>
+        CooldownProperties.TryGetValue(property, out var described) ? described.Value : BoundCooldown.CooldownProperty.Ready;
 
     private static readonly Dictionary<string, AplDescribed<Func<Ability?, SimTime, double>>> ActionProperties = new()
     {
@@ -389,14 +374,11 @@ public class PropertyExpression : IAplExpression
     public const string ChannelSecondsProperty = "after_sec";
     public const string ChannelPercentProperty = "after_pct";
 
-    private static readonly Dictionary<string, AplDescribed<Func<ActiveChannel, SimTime, double>>> ChannelProperties = new()
+    private static readonly Dictionary<string, AplDoc> ChannelProperties = new()
     {
-        [ChannelTicksProperty] = new(new("Channel ticks", "The number of ticks of the channel so far. 0 if the channel of the ability does not run."),
-            (channel, _) => channel.Ticks.TicksFired),
-        [ChannelSecondsProperty] = new(new("Channel time", "Seconds since the channel started, after the cast time of the ability. 0 if the channel of the ability does not run."),
-            (channel, time) => (time - channel.Ticks.Start).TotalSeconds),
-        [ChannelPercentProperty] = new(new("Channel time %", "The part of the channel duration that has gone, in percent. 0 if the channel of the ability does not run."),
-            (channel, time) => ChannelPercent(channel, time)),
+        [ChannelTicksProperty] = new("Channel ticks", "The number of ticks of the channel so far. 0 if the channel of the ability does not run."),
+        [ChannelSecondsProperty] = new("Channel time", "Seconds since the channel started, after the cast time of the ability. 0 if the channel of the ability does not run."),
+        [ChannelPercentProperty] = new("Channel time %", "The part of the channel duration that has gone, in percent. 0 if the channel of the ability does not run."),
     };
 
     public static double ChannelPercent(ActiveChannel channel, SimTime time) =>
@@ -404,9 +386,6 @@ public class PropertyExpression : IAplExpression
 
     public static ActiveChannel? ChannelOf(Hero hero, Ability? ability) =>
         ability != null && hero.CurrentChannel is { } channel && channel.Ability == ability ? channel : null;
-
-    public static double ChannelProperty(Hero hero, Ability? ability, string property, SimTime time) =>
-        ChannelOf(hero, ability) is { } channel && ChannelProperties.TryGetValue(property, out var read) ? read.Value(channel, time) : 0.0;
 
     public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> Scopes { get; } =
         new Dictionary<string, IReadOnlyCollection<string>>
@@ -462,7 +441,7 @@ public class PropertyExpression : IAplExpression
         DebuffScope or DotScope => PickedDoc(property) ?? AuraProperties.GetValueOrDefault(property)?.Doc,
         CooldownScope => CooldownProperties.GetValueOrDefault(property)?.Doc,
         ActionScope => ActionProperties.GetValueOrDefault(property)?.Doc,
-        ChannelScope => ChannelProperties.GetValueOrDefault(property)?.Doc,
+        ChannelScope => ChannelProperties.GetValueOrDefault(property),
         MemberScope => MemberValues.GetValueOrDefault(property)?.Doc,
         MemberBuffScope => MemberAuraProperties.Contains(property) ? AuraProperties[property].Doc : null,
         _ => null,
@@ -559,66 +538,9 @@ public class PropertyExpression : IAplExpression
         return EvaluateNumeric(hero, ctx) != 0.0;
     }
 
-    public double EvaluateNumeric(Hero hero, SimulationContext ctx)
-    {
-        var now = ctx.CurrentTime;
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Hero, BoundExpression> _bound = new();
 
-        if (Aggregate is { } aggregate) return IsEnemyAggregate ? AcrossEnemies(hero, ctx, Name!, aggregate) : 0.0;
-
-        if (Named.TryGetValue(PropertyPath, out var named)) return named.Value(hero, ctx);
-
-        if (NumberedOf(PropertyPath) is { } numbered) return numbered.Value.Value(hero, ctx, numbered.N);
-
-        if (hero.FindResource(ResourceName) is { } resource)
-        {
-            var state = hero.Resources.Get(resource);
-            return IsDeficit ? state.Max - state.Current : state.Current;
-        }
-
-        switch (Scope)
-        {
-            case BuffScope:
-                return AuraProperty(Property!)(AuraLookup.Find(hero.Auras, Name!, now)?.Seen(now, ctx.ProcReactionTime), now);
-
-            case DebuffScope:
-                var target = ctx.Player.CurrentTarget;
-                return AuraProperty(Property!)(target == null ? null : AuraLookup.On(hero, target, Name!, now, Pick), now);
-
-            case PrevScope:
-                return ctx.PreviousCast is { } previous && AplNames.NamesAbility(Name!, previous) ? 1.0 : 0.0;
-
-            case PrevGcdScope:
-                return ctx.PreviousGcdCast is { } previousGcd && AplNames.NamesAbility(Name!, previousGcd) ? 1.0 : 0.0;
-
-            case ActiveDotScope:
-                return ctx.ActiveEnemies.Count(enemy => AuraLookup.On(hero, enemy, Name!, now) != null);
-
-            case CooldownScope:
-                var ability = AplNames.FindAbility(hero, Name!);
-                var cooldown = CooldownProperty(Property!);
-                return cooldown(hero, ability, ability?.Name ?? Name!, now);
-
-            case ActionScope:
-                return ActionProperty(Property!)(AplNames.FindAbility(hero, Name!), now);
-
-            case ChannelScope:
-                return ChannelProperty(hero, AplNames.FindAbility(hero, Name!), Property!, now);
-
-            case MemberScope:
-                return MemberValues.TryGetValue(Property!, out var memberValue) ? memberValue.Value(MemberOf(ctx), ctx) : 0.0;
-
-            case MemberBuffScope:
-                return AuraProperty(MemberAuraProperties.Contains(Property!) ? Property! : "up")(MemberAura(MemberOf(ctx), Name!, ctx), now);
-
-            case { } scope when BuildScopes.TryGetValue(scope, out var has):
-                return has.Value(hero, Name!) ? 1.0 : 0.0;
-        }
-
-        return 0.0;
-    }
-
-    internal static double AcrossEnemies(Hero hero, SimulationContext ctx, string slug, AplEnemyAggregate aggregate) =>
-        RemainsAcross(AuraLookup.ExpiryAcross(hero, ctx, slug, aggregate, ctx.CurrentTime), aggregate, ctx.CurrentTime);
+    public double EvaluateNumeric(Hero hero, SimulationContext ctx) => _bound.GetValue(hero, owner => BoundExpression.Bind(this, owner)).EvaluateNumeric(ctx);
 
     internal static double RemainsAcross(SimTime? expiresAt, AplEnemyAggregate aggregate, SimTime time) => expiresAt switch
     {
@@ -629,9 +551,6 @@ public class PropertyExpression : IAplExpression
 
     public static Func<Ability?, SimTime, double> ActionProperty(string property) =>
         ActionProperties.GetValueOrDefault(property)?.Value ?? ((_, _) => 0.0);
-
-    public static Func<Hero, Ability?, string, SimTime, double> CooldownProperty(string property) =>
-        CooldownProperties.GetValueOrDefault(property)?.Value ?? CooldownProperties["ready"].Value;
 
     public static string? OfAction(string path, string ability) =>
         ActionValues.TryGetValue(path, out var scoped) ? scoped(ability) : null;
@@ -649,9 +568,6 @@ public class PropertyExpression : IAplExpression
         [ChannelSecondsProperty] = ability => $"{ChannelScope}.{ability}.{ChannelSecondsProperty}",
         [ChannelPercentProperty] = ability => $"{ChannelScope}.{ability}.{ChannelPercentProperty}",
     };
-
-    private static Func<TargetEffect?, SimTime, double> AuraProperty(string property) =>
-        AuraProperties.GetValueOrDefault(property)?.Value ?? AuraProperties["up"].Value;
 
     public override string ToString() => PropertyPath;
 }
@@ -757,23 +673,21 @@ public class BinaryOpExpression : IAplExpression
 
 internal static class AuraLookup
 {
-    public static Aura? Find(AuraContainer auras, string slug, SimTime now) => auras.FindActive(slug, now);
+    public static TargetEffect? On(Hero hero, EnemyTarget enemy, AuraName name, SimTime now, TargetEffectPick pick = TargetEffectPick.All) =>
+        hero is ITargetEffects effects && effects.FindOn(enemy, name, now, pick) is { } effect ? effect
+        : enemy.Auras.FindActive(name, now) is { } aura ? TargetEffect.Of(aura) : null;
 
-    public static TargetEffect? On(Hero hero, EnemyTarget enemy, string slug, SimTime now, TargetEffectPick pick = TargetEffectPick.All) =>
-        hero is ITargetEffects effects && effects.FindOn(enemy, slug, now, pick) is { } effect ? effect
-        : enemy.Auras.FindActive(slug, now) is { } aura ? TargetEffect.Of(aura) : null;
+    public static TargetEffect? On(Hero hero, EnemyTarget enemy, AuraName name, SimTime now, TargetEffectPick pick, ref AuraSearch search) =>
+        hero is ITargetEffects effects && effects.FindOn(enemy, name, now, pick) is { } effect ? effect
+        : search.Find(enemy.Auras, name, now) is { } aura ? TargetEffect.Of(aura) : null;
 
-    public static TargetEffect? On(Hero hero, EnemyTarget enemy, string slug, SimTime now, TargetEffectPick pick, ref AuraSearch search) =>
-        hero is ITargetEffects effects && effects.FindOn(enemy, slug, now, pick) is { } effect ? effect
-        : search.Find(enemy.Auras, slug, now) is { } aura ? TargetEffect.Of(aura) : null;
-
-    public static SimTime? ExpiryAcross(Hero hero, SimulationContext ctx, string slug, AplEnemyAggregate aggregate, SimTime now)
+    public static SimTime? ExpiryAcross(Hero hero, SimulationContext ctx, AuraName name, AplEnemyAggregate aggregate, SimTime now)
     {
         var pick = aggregate == AplEnemyAggregate.Min ? TargetEffectPick.ExpiresFirst : TargetEffectPick.All;
         SimTime? found = null;
         foreach (var enemy in ctx.ActiveEnemies)
         {
-            if (On(hero, enemy, slug, now, pick) is not { } effect) continue;
+            if (On(hero, enemy, name, now, pick) is not { } effect) continue;
             if (found is not { } best || (aggregate == AplEnemyAggregate.Min ? effect.ExpiresAt < best : effect.ExpiresAt > best)) found = effect.ExpiresAt;
         }
         return found;

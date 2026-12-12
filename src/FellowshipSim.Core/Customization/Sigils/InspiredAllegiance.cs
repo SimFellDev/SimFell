@@ -20,7 +20,7 @@ public partial class InspiredAllegiance : Sigil
         {
             if (hero.SimContext is not { } ctx || !rppm.Roll(hero, ctx)) return;
             hero.Auras.Apply(buff, now);
-            if (hero.WeaponAbility is { } weapon) hero.ReduceCooldown(weapon.Name, SimTime.FromSeconds(cooldownSeconds), now);
+            if (hero.WeaponAbility is { } weapon) hero.ReduceCooldown(weapon, SimTime.FromSeconds(cooldownSeconds), now);
         };
     }
 }

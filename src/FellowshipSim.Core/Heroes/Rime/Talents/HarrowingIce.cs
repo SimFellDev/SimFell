@@ -24,7 +24,7 @@ public partial class HarrowingIce : Talent
             if (hero.Auras.GetStacks(Buff, now) >= Buff.MaxStacks)
             {
                 hero.Auras.Remove(Buff, now);
-                if (flightOfTheNavir != null) hero.ReduceCooldown(flightOfTheNavir.Name, SimTime.FromSeconds(Constants.CastedDebuffAoeDamageTalentStackingDamageBonusCooldownReductionToFlightOfNavirSeconds), now);
+                if (flightOfTheNavir != null) hero.ReduceCooldown(flightOfTheNavir, SimTime.FromSeconds(Constants.CastedDebuffAoeDamageTalentStackingDamageBonusCooldownReductionToFlightOfNavirSeconds), now);
             }
         };
     }
