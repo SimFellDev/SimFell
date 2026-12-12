@@ -42,12 +42,12 @@ Status: Accepted
   - `BoundExpression.BindProperty` resolves an aura, debuff or dot name to its `AuraName`, a cooldown, action, channel or
     `prev` name to its `Ability`, and a resource name to its `ResourceDef`. `AplProgram.Bind` resolves a list name
     through `AplActionLists.Named`. A name with no handle is a problem of its line in `AplListCheck`.
-  - A hit's `TallyName` comes from its caller: an `Ability`'s own, or a static `TallyName` beside the name's constant.
+  - A hit's `TallyName` is its caller's: an `Ability`'s own, or a static `TallyName` beside the name's constant.
     `SimulationContext.ApplyDamage`, `RentHit` and `DealLoggedHit`, and `Ability.DealDamage`, `DealAoeDamage` and
     `DealKeptHit` take it, and `DamageContext.AbilityTallyName` is the same object.
-  - An `IncomingHitKind` holds its name's `TallyName` and its preset's flags from construction, and an `Actor` holds its
-    name's `TallyName` from each set of the name. A sim's incoming hit carries its kind's `TallyName`, and
-    `HealthRecorder` keys a taken row by it and by the enemy's.
+  - An `IncomingHitKind` has its name's `TallyName` and its preset's flags from construction, and an `Actor` has its
+    name's `TallyName` from the first read after each set of the name. A sim's incoming hit has its kind's `TallyName`,
+    and `HealthRecorder` keys a taken row by it and by the enemy's.
   - A replay's names are the log's text. An unmatched logged hit resolves its name when the replay deals it, and
     `HealthRecorder` resolves a logged incoming hit's name through `RecentTallyNames`, a cache of 64 recent name
     instances. An absorb with no ability has its effect's name from a table by effect ID.
