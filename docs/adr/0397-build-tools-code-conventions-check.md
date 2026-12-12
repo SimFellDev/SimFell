@@ -52,7 +52,11 @@ Status: Accepted
   `ReplayScript.FromJson` reads the `schema` property before the commands, so a script of another schema fails on its
   schema.
 - **The baseline.** `tools/convention-baseline.tsv` has a row per file and rule with a count above zero, and `check`
-  fails on a file above or below its row. The file has no row, so a site in any file fails the check.
+  fails on a file above or below its row. `check --update` lowers rows and adds none; `baseline` writes a first file
+  and refuses an existing one.
+- **The edge list.** `check` fails on a row of `tools/conventions-edge.tsv` that matches no file of
+  FellowshipSim.Core or FellowshipSim.Engine, and on a row that exempts a file with no `string-key` site
+  (`Commands.EdgeRows` is `EdgeCheck.Fail`).
 - **CI.** The Comments job of `.github/workflows/tests.yml` runs `dotnet run tools/conventions.cs -- check` after the
   comment lint. The build's IDE0007 fails every job with a build.
 - `count --sites <rule>` lists each site with its file and line, and `count --root <folder>` counts another tree.

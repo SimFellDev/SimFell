@@ -352,17 +352,20 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
   targets netstandard2.0, so its types are `readonly struct` with a constructor.
 - Engine work keys every lookup, set and list by a type the compiler checks: an enum (`GemValue`, `CreatureTag`), a
   `readonly record struct` ID (`AuraId`, `CooldownId`), or a reference to the object itself (`AuraDef`, `Ability`,
-  `DamageOverTime`, `EnemyTarget`) or to its handle (`AuraName`, `TallyName`). A string is a runtime value at the edge:
-  the text of a `.simc` profile or action list, JSON, a combat log, and UI display. The parser, binder or importer
-  resolves each name to its typed handle once, at parse, bind or import time, and a name with no handle is a problem of
-  its line. A fight's tally rows are keyed by `TallyName`, one object per name; an `Ability`, an `AuraDef` and a
-  `PartyMember` have theirs from construction. `Dictionary<string, …>`, `HashSet<string>`, `List<string>` and
+  `DamageOverTime`, `EnemyTarget`) or to its handle (`AuraName`, `TallyName`, `ProcKey`). A string is a runtime value at
+  the edge: the text of a `.simc` profile or action list, JSON, a combat log, and UI display. The parser, binder or
+  importer resolves each name to its typed handle once, at parse, bind or import time, and a name with no handle is a
+  problem of its line. A fight's tally rows are keyed by `TallyName`, one object per name; an `Ability`, an `AuraDef`
+  and a `PartyMember` have theirs from construction. A proc roll is keyed by its `ProcKey`, a static field of its owner,
+  and a hit's name is its caller's `TallyName`. `Dictionary<string, …>`, `HashSet<string>`, `List<string>` and
   `StringComparer` are in the edge files alone, and `tools/conventions-edge.tsv` lists each edge file with its reason.
   `dotnet run tools/conventions.cs -- check` counts each of them outside those files as a `string-key` site (ADR 0395).
-- `dotnet run tools/conventions.cs -- check` is CI's check of conventions 2 to 5, over every `.cs` file and the `@code`
-  of every `.razor` file outside `Generated/`, `obj/`, `bin/` and `node_modules/`. Its rules are `tuple`, `name`,
-  `number`, `string-literal` and `string-key`, each with the exceptions above. `tools/convention-baseline.tsv` has no
-  row, so one site fails the check (ADR 0397).
+- `dotnet run tools/conventions.cs -- check` is CI's check of the five conventions, over every `.cs` file and the
+  markup's C# and `@code` of every `.razor` file outside `Generated/`, `obj/`, `bin/` and `node_modules/`. Its rules are
+  `var` (a local with several declarators, and an explicit local type in a `.razor` file), `tuple`, `name`, `number`,
+  `string-literal` and `string-key`, each with the exceptions above. `tools/convention-baseline.tsv` has each file's
+  count of sites by rule. A file above or below its row fails the check, and so does a row of
+  `tools/conventions-edge.tsv` that matches no file or exempts a file with no `string-key` site (ADR 0397).
 - The engine models one game patch, `GamePatch.Current` (`FellowshipSim.Logs/GamePatch.cs`): the day it went live and
   its combat-log format version (the report's `logVersion`). A log from an earlier day or with a lower `logVersion` is
   flagged as old patch on import and in the reviews, and still runs. When a patch changes a mechanic, the engine takes

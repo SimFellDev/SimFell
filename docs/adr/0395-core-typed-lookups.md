@@ -56,8 +56,8 @@ Status: Accepted
 - **The edge.** `tools/conventions-edge.tsv` lists each file whose strings are the text of a profile or an action list,
   JSON, a combat log, UI display, or a name table a parser or binder resolves once, with its reason. A string-keyed
   dictionary, set, list or `StringComparer` in FellowshipSim.Core or FellowshipSim.Engine is in those files alone. Each
-  row names one file, apart from the action-list editor's folder and the `.simc` language folder. A replay file has a
-  row when it reads or writes a combat log's text, a replay script's JSON or a review page.
+  row names one file with a `string-key` site. A replay file has a row when it reads or writes a combat log's text, a
+  replay script's JSON or a review page.
 - **The checker's rule.** `tools/conventions.cs`'s `string-key` rule counts, in FellowshipSim.Core and
   FellowshipSim.Engine outside the edge files:
   - `Dictionary`, `IDictionary`, `IReadOnlyDictionary`, `ConcurrentDictionary`, `FrozenDictionary`,
@@ -68,11 +68,16 @@ Status: Accepted
     the file reads;
   - a `ToDictionary`, `ToHashSet`, `ToLookup`, `ToFrozenDictionary`, `ToFrozenSet`, `ToImmutableDictionary` or
     `ToImmutableHashSet` call with a key selector of a string literal, an interpolated string, `nameof`, `ToString()`,
-    `.Name`, `.Slug` or `.Key` (a `ToHashSet` reads its `Select`'s selector). A `.Key` is no site when the file
-    declares its source with a key or element of another type, or when its source is a `GroupBy` or a `Select` with
-    another type's key;
+    `.Name`, `.Slug` or `.Key` (a `ToHashSet` reads its `Select`'s selector). A `.Key` is no site when its source has
+    a key of another type: a `GroupBy`, `ToDictionary`, `ToLookup` or `CountBy` with another key selector, a `Select`
+    with another type's key, a method of the file or a declaration of the file with another key or element type, or
+    a `var` local of the file whose initializer is such a source. `Where`, `OrderBy`, `Distinct`, `Skip`, `Take`,
+    `ToList` and their kind keep their source's key;
   - each `StringComparer` name. A call passing a `StringComparer` is one site, at the `StringComparer`.
-- CI runs `dotnet run tools/conventions.cs -- check`, and `tools/convention-baseline.tsv` has no `string-key` row.
+
+  A local `List<string>` whose every read is an `Add`, a `Count` or an argument of `string.Join` or `string.Concat` is
+  text, and no site.
+- CI runs `dotnet run tools/conventions.cs -- check` against `tools/convention-baseline.tsv`.
 
 ## Code
 
@@ -94,5 +99,6 @@ Status: Accepted
 - `src/FellowshipSim.Core/APL/AplActionLists.cs`: `AplActionLists.Named`, `AplActionLists.Default`
 - `src/FellowshipSim.Core/Customization/Gems/GemValue.cs`, `GemNodeValue.cs`
 - `src/FellowshipSim.Core/Generated/Codex/Creature/CreatureTag.g.cs`
-- `tools/conventions.cs`: `Conventions.StringKeyed`, `Conventions.KeysByString`, `Conventions.MembershipList`
+- `tools/conventions.cs`: `Conventions.StringKeyed`, `Conventions.KeysByString`, `Conventions.KeyedByOtherType`,
+  `Conventions.JoinedText`, `Conventions.MembershipList`
 - `tools/conventions-edge.tsv`, `tools/convention-baseline.tsv`
