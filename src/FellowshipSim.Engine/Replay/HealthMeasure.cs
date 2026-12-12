@@ -18,10 +18,10 @@ public static class HealthMeasure
 
         public double HealthCalibration => LogHealthLoss > 0 ? EngineHealthLoss / LogHealthLoss : 0;
 
-        public TakenRow Add(TakenRow o) => new(Id, Name, Hits + o.Hits, Compared + o.Compared, SumBroken + o.SumBroken,
-            LogMitigated + o.LogMitigated, EngineMitigated + o.EngineMitigated, LogAbsorbed + o.LogAbsorbed, EngineAbsorbed + o.EngineAbsorbed,
-            LogAmount + o.LogAmount, EngineAmount + o.EngineAmount, WithinTwoPercent + o.WithinTwoPercent, ByLogRule + o.ByLogRule,
-            LogHealthLoss + o.LogHealthLoss, EngineHealthLoss + o.EngineHealthLoss);
+        public TakenRow Add(TakenRow other) => new(Id, Name, Hits + other.Hits, Compared + other.Compared, SumBroken + other.SumBroken,
+            LogMitigated + other.LogMitigated, EngineMitigated + other.EngineMitigated, LogAbsorbed + other.LogAbsorbed, EngineAbsorbed + other.EngineAbsorbed,
+            LogAmount + other.LogAmount, EngineAmount + other.EngineAmount, WithinTwoPercent + other.WithinTwoPercent, ByLogRule + other.ByLogRule,
+            LogHealthLoss + other.LogHealthLoss, EngineHealthLoss + other.EngineHealthLoss);
     }
 
     public sealed record OutcomeRow(string Outcome, double LogCount, double ExactExpected, double? FreeDiceExpected);
@@ -31,9 +31,9 @@ public static class HealthMeasure
     {
         public double Calibration => LogRaw > 0 ? EngineRaw / LogRaw : 0;
 
-        public HealRow Add(HealRow o) => new(Id, Name, LogHeals + o.LogHeals, EngineHeals + o.EngineHeals, Paired + o.Paired,
-            LogRaw + o.LogRaw, EngineRaw + o.EngineRaw, LogCrits + o.LogCrits, EngineCrits + o.EngineCrits, WithinSpread + o.WithinSpread,
-            LogAmount + o.LogAmount, EngineAmount + o.EngineAmount, LogOverheal + o.LogOverheal, EngineOverheal + o.EngineOverheal);
+        public HealRow Add(HealRow other) => new(Id, Name, LogHeals + other.LogHeals, EngineHeals + other.EngineHeals, Paired + other.Paired,
+            LogRaw + other.LogRaw, EngineRaw + other.EngineRaw, LogCrits + other.LogCrits, EngineCrits + other.EngineCrits, WithinSpread + other.WithinSpread,
+            LogAmount + other.LogAmount, EngineAmount + other.EngineAmount, LogOverheal + other.LogOverheal, EngineOverheal + other.EngineOverheal);
     }
 
     public sealed record AbsorbRow(int Id, string Name, bool ByHero, int LogApplications, int EngineApplications, double LogApplied,
@@ -41,8 +41,8 @@ public static class HealthMeasure
     {
         public double Calibration => LogApplied > 0 ? EngineApplied / LogApplied : 0;
 
-        public AbsorbRow Add(AbsorbRow o) => new(Id, Name, ByHero, LogApplications + o.LogApplications, EngineApplications + o.EngineApplications,
-            LogApplied + o.LogApplied, EngineApplied + o.EngineApplied, LogAbsorbed + o.LogAbsorbed, EngineAbsorbed + o.EngineAbsorbed);
+        public AbsorbRow Add(AbsorbRow other) => new(Id, Name, ByHero, LogApplications + other.LogApplications, EngineApplications + other.EngineApplications,
+            LogApplied + other.LogApplied, EngineApplied + other.EngineApplied, LogAbsorbed + other.LogAbsorbed, EngineAbsorbed + other.EngineAbsorbed);
     }
 
     public sealed record HealthRow(int Readings, int Corrections, int HitsTaken, double ShareDifferenceSum, double AbsoluteShareDifferenceSum,
@@ -53,16 +53,16 @@ public static class HealthMeasure
         public double MeanMaxHealthRatio => Readings > 0 ? MaxHealthRatioSum / Readings : 0;
         public double CorrectionShare => HitsTaken > 0 ? (double)Corrections / HitsTaken : 0;
 
-        public HealthRow Add(HealthRow o) => new(Readings + o.Readings, Corrections + o.Corrections, HitsTaken + o.HitsTaken,
-            ShareDifferenceSum + o.ShareDifferenceSum, AbsoluteShareDifferenceSum + o.AbsoluteShareDifferenceSum, MaxHealthRatioSum + o.MaxHealthRatioSum);
+        public HealthRow Add(HealthRow other) => new(Readings + other.Readings, Corrections + other.Corrections, HitsTaken + other.HitsTaken,
+            ShareDifferenceSum + other.ShareDifferenceSum, AbsoluteShareDifferenceSum + other.AbsoluteShareDifferenceSum, MaxHealthRatioSum + other.MaxHealthRatioSum);
     }
 
     public sealed record EffectRow(int Id, string Name, int LogCount, int EngineCount, double LogAmount, double EngineAmount)
     {
         public double Calibration => LogAmount > 0 ? EngineAmount / LogAmount : 0;
 
-        public EffectRow Add(EffectRow o) => new(Id, Name, LogCount + o.LogCount, EngineCount + o.EngineCount, LogAmount + o.LogAmount,
-            EngineAmount + o.EngineAmount);
+        public EffectRow Add(EffectRow other) => new(Id, Name, LogCount + other.LogCount, EngineCount + other.EngineCount, LogAmount + other.LogAmount,
+            EngineAmount + other.EngineAmount);
     }
 
     public sealed record Tables(IReadOnlyList<TakenRow> Taken, IReadOnlyList<OutcomeRow> Outcomes, IReadOnlyList<HealRow> Healing,
@@ -94,7 +94,7 @@ public static class HealthMeasure
             .OrderBy(r => Array.IndexOf(OutcomeNames, r.Outcome)).ToList();
         var healing = list.SelectMany(t => t.Healing).GroupBy(r => r.Id).Select(g => g.Aggregate((a, b) => a.Add(b)))
             .OrderByDescending(r => r.LogRaw + r.EngineRaw).ThenBy(r => r.Id).ToList();
-        var absorbs = list.SelectMany(t => t.Absorbs).GroupBy(r => (r.Id, r.ByHero)).Select(g => g.Aggregate((a, b) => a.Add(b)))
+        var absorbs = list.SelectMany(t => t.Absorbs).GroupBy(r => new AbsorbKey(r.Id, r.ByHero)).Select(g => g.Aggregate((a, b) => a.Add(b)))
             .OrderByDescending(r => r.ByHero).ThenByDescending(r => r.LogApplied).ThenBy(r => r.Id).ToList();
         var health = list.Select(t => t.Health).Aggregate(new HealthRow(0, 0, 0, 0, 0, 0), (a, b) => a.Add(b));
         var effects = list.SelectMany(t => t.Effects ?? []).GroupBy(r => r.Id).Select(g => g.Aggregate((a, b) => a.Add(b)))
@@ -123,11 +123,11 @@ public static class HealthMeasure
     {
         var log = result.HitsTaken.Aggregate(IncomingOutcomes.None, (sum, p) => sum.Add(IncomingOutcomes.Of(IncomingOutcomes.FromHitType(p.Log.HitType))));
         var exact = result.ExpectedOutcomes;
-        double[] Values(IncomingOutcomes o) => [o.Hits, o.Misses, o.Dodges, o.Parries, o.Blocks, o.Crits];
-        var l = Values(log);
-        var e = Values(exact);
-        var f = freeDice == null ? null : Values(freeDice);
-        return OutcomeNames.Select((name, i) => new OutcomeRow(name, l[i], e[i], f?[i])).ToList();
+        double[] Values(IncomingOutcomes outcomes) => [outcomes.Hits, outcomes.Misses, outcomes.Dodges, outcomes.Parries, outcomes.Blocks, outcomes.Crits];
+        var logValues = Values(log);
+        var exactValues = Values(exact);
+        var freeDiceValues = freeDice == null ? null : Values(freeDice);
+        return OutcomeNames.Select((name, i) => new OutcomeRow(name, logValues[i], exactValues[i], freeDiceValues?[i])).ToList();
     }
 
     private static List<HealRow> Healing(ReplayResult result)
@@ -136,13 +136,13 @@ public static class HealthMeasure
         var log = result.LogHeals.GroupBy(h => h.AbilityId).ToDictionary(g => g.Key, g => g.ToList());
         return engine.Keys.Union(log.Keys).Select(id =>
         {
-            var e = engine.GetValueOrDefault(id) ?? [];
-            var l = log.GetValueOrDefault(id) ?? [];
-            var pairs = e.Where(p => p.Log != null).ToList();
-            var name = l.FirstOrDefault()?.AbilityName ?? e.First().Name;
-            return new HealRow(id, name, l.Count, e.Count, pairs.Count, pairs.Sum(p => p.Log!.Raw), pairs.Sum(p => p.Engine.Raw),
-                l.Count(h => h.Crit), e.Count(p => p.Engine.IsCrit), pairs.Count(p => p.WithinSpread),
-                l.Sum(h => h.Amount), e.Sum(p => p.Engine.Amount), l.Sum(h => h.Overheal), e.Sum(p => p.Engine.Overheal));
+            var engineHeals = engine.GetValueOrDefault(id) ?? [];
+            var logHeals = log.GetValueOrDefault(id) ?? [];
+            var pairs = engineHeals.Where(p => p.Log != null).ToList();
+            var name = logHeals.FirstOrDefault()?.AbilityName ?? engineHeals.First().Name;
+            return new HealRow(id, name, logHeals.Count, engineHeals.Count, pairs.Count, pairs.Sum(p => p.Log!.Raw), pairs.Sum(p => p.Engine.Raw),
+                logHeals.Count(h => h.Crit), engineHeals.Count(p => p.Engine.IsCrit), pairs.Count(p => p.WithinSpread),
+                logHeals.Sum(h => h.Amount), engineHeals.Sum(p => p.Engine.Amount), logHeals.Sum(h => h.Overheal), engineHeals.Sum(p => p.Engine.Overheal));
         }).OrderByDescending(r => r.LogRaw + r.EngineRaw).ThenBy(r => r.Id).ToList();
     }
 
@@ -151,41 +151,41 @@ public static class HealthMeasure
         var heroApplications = result.LogAbsorbs.Where(a => a.IsApplication && IsHeros(result, a)).ToList();
         var otherApplications = result.LogAbsorbs.Where(a => a.IsApplication && !IsHeros(result, a)).ToList();
         var player = result.PlayerId;
-        var logAbsorbed = result.LogAbsorbed.GroupBy(a => (a.AbilityId, a.Source == player)).ToDictionary(g => g.Key, g => g.Sum(a => a.Amount));
+        var logAbsorbed = result.LogAbsorbed.GroupBy(a => new AbsorbKey(a.AbilityId, a.Source == player)).ToDictionary(g => g.Key, g => g.Sum(a => a.Amount));
         var rows = new List<AbsorbRow>();
         var heroIds = heroApplications.Select(a => a.AbilityId).Concat(result.AbsorbApplications.Where(a => a.ByHero).Select(a => a.Id))
             .Concat(result.LogAbsorbed.Where(a => a.Source == player).Select(a => a.AbilityId)).Distinct();
         foreach (var id in heroIds)
         {
-            var l = heroApplications.Where(a => a.AbilityId == id).ToList();
-            var e = result.AbsorbApplications.Where(a => a.ByHero && a.Id == id).ToList();
-            var name = l.FirstOrDefault()?.AbilityName ?? e.FirstOrDefault()?.Name
+            var logApplications = heroApplications.Where(a => a.AbilityId == id).ToList();
+            var engineApplications = result.AbsorbApplications.Where(a => a.ByHero && a.Id == id).ToList();
+            var name = logApplications.FirstOrDefault()?.AbilityName ?? engineApplications.FirstOrDefault()?.Name
                 ?? result.LogAbsorbed.First(a => a.AbilityId == id).AbilityName;
-            rows.Add(new AbsorbRow(id, name, true, l.Count, e.Count, l.Sum(a => a.Absorb ?? 0), PairedApplied(l, e),
-                logAbsorbed.GetValueOrDefault((id, true)), result.EngineAbsorbed.GetValueOrDefault(id)));
+            rows.Add(new AbsorbRow(id, name, true, logApplications.Count, engineApplications.Count, logApplications.Sum(a => a.Absorb ?? 0), PairedApplied(logApplications, engineApplications),
+                logAbsorbed.GetValueOrDefault(new AbsorbKey(id, true)), result.EngineAbsorbed.GetValueOrDefault(id)));
         }
-        foreach (var g in otherApplications.Where(a => a.Target == player).GroupBy(a => a.AbilityId))
+        foreach (var group in otherApplications.Where(a => a.Target == player).GroupBy(a => a.AbilityId))
         {
-            var e = result.AbsorbApplications.Where(a => !a.ByHero && a.Id == g.Key).ToList();
-            rows.Add(new AbsorbRow(g.Key, g.First().AbilityName, false, g.Count(), e.Count, g.Sum(a => a.Absorb ?? 0), e.Sum(a => a.Amount),
-                logAbsorbed.GetValueOrDefault((g.Key, false)), result.ExternalAbsorbed.GetValueOrDefault(g.Key)));
+            var engineApplications = result.AbsorbApplications.Where(a => !a.ByHero && a.Id == group.Key).ToList();
+            rows.Add(new AbsorbRow(group.Key, group.First().AbilityName, false, group.Count(), engineApplications.Count, group.Sum(a => a.Absorb ?? 0), engineApplications.Sum(a => a.Amount),
+                logAbsorbed.GetValueOrDefault(new AbsorbKey(group.Key, false)), result.ExternalAbsorbed.GetValueOrDefault(group.Key)));
         }
         return rows.OrderByDescending(r => r.ByHero).ThenByDescending(r => r.LogApplied).ThenBy(r => r.Id).ToList();
     }
 
-    private static bool IsHeros(ReplayResult result, LogAbsorbAura a) => a.Source == result.PlayerId;
+    private static bool IsHeros(ReplayResult result, LogAbsorbAura aura) => aura.Source == result.PlayerId;
 
     private static double PairedApplied(List<LogAbsorbAura> log, List<AbsorbApplication> engine)
     {
         var taken = new HashSet<AbsorbApplication>(ReferenceEqualityComparer.Instance);
         var sum = 0.0;
-        foreach (var a in log.Where(a => a.Absorb is > 0))
+        foreach (var aura in log.Where(a => a.Absorb is > 0))
         {
-            var e = engine.Where(x => x.Target == a.Target && !taken.Contains(x) && Math.Abs(x.Time - a.Time) <= ApplicationPairSeconds)
-                .OrderBy(x => Math.Abs(x.Time - a.Time)).FirstOrDefault();
-            if (e == null) continue;
-            taken.Add(e);
-            sum += e.Amount;
+            var paired = engine.Where(x => x.Target == aura.Target && !taken.Contains(x) && Math.Abs(x.Time - aura.Time) <= ApplicationPairSeconds)
+                .OrderBy(x => Math.Abs(x.Time - aura.Time)).FirstOrDefault();
+            if (paired == null) continue;
+            taken.Add(paired);
+            sum += paired.Amount;
         }
         return sum;
     }
@@ -207,8 +207,10 @@ public static class HealthMeasure
 
     private static HealthRow Health(ReplayResult result)
     {
-        var r = result.HealthReadings;
-        return new HealthRow(r.Count, r.Count(x => x.Corrected), result.HitsTaken.Count,
-            r.Sum(x => x.ShareDifference), r.Sum(x => Math.Abs(x.ShareDifference)), r.Sum(x => x.LogMax > 0 ? x.EngineMax / x.LogMax : 0));
+        var readings = result.HealthReadings;
+        return new HealthRow(readings.Count, readings.Count(x => x.Corrected), result.HitsTaken.Count,
+            readings.Sum(x => x.ShareDifference), readings.Sum(x => Math.Abs(x.ShareDifference)), readings.Sum(x => x.LogMax > 0 ? x.EngineMax / x.LogMax : 0));
     }
+
+    private readonly record struct AbsorbKey(int Id, bool ByHero);
 }

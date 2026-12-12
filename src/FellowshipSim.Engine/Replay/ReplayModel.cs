@@ -2,12 +2,37 @@ namespace FellowshipSim.Engine.Replay;
 
 public class ReplayOptions
 {
+    public const double DefaultDamageSpread = 0.10;
+    public const double DefaultPartialTickFractionTolerance = 0.1;
+    public const double StandardTravelSeconds = 0.5;
+    public const double DefaultPartialTickRatio = 0.6;
+    public const double DefaultPartialMismatchPenaltySeconds = 0.05;
+    public const double DefaultGlobalCooldownToleranceSeconds = 0.1;
+    public const double DefaultEnemyAriseLeadSeconds = 0.1;
+    public const double DefaultChannelStopLeadSeconds = 0.010;
+    public const double DefaultAvoidedTargetPenaltySeconds = 0.2;
+    public const double DefaultHitEarlySeconds = 0.15;
+    public const double DefaultHitLateSeconds = 2.0;
+    public const double DefaultHitGroupSeconds = 0.010;
+    public const double DefaultSettleSeconds = 2.1;
+    public const double DefaultProcEarlySeconds = 0.05;
+    public const double DefaultProcAuraWindowSeconds = 0.1;
+    public const double DefaultSameTickSeconds = 0.005;
+    public const double DefaultCastTimeToleranceSeconds = 0.1;
+    public const double DefaultAuraToleranceSeconds = 0.1;
+    public const double DefaultResourceSnapshotWindowSeconds = 0.002;
+    public const double DefaultHealthCorrectionShare = 0.05;
+    public const double DefaultAbsorbedPairSeconds = 0.05;
+    public const double DefaultHealMatchSeconds = 0.1;
+    public const double TrailingHitLateSeconds = 0.25;
+    public const double MultishotGroupSeconds = 0.2;
+
     public int? FreeDiceSeed { get; set; }
 
     public bool StopOnFirstFailure { get; set; } = true;
     public int? MaxSteps { get; set; }
 
-    public double DamageSpread { get; set; } = 0.10;
+    public double DamageSpread { get; set; } = DefaultDamageSpread;
     public double UnexplainedHighMargin { get; set; } = 0.0;
 
     public bool MissHitsOnDyingTargets { get; set; } = true;
@@ -17,50 +42,50 @@ public class ReplayOptions
     {
         [Core.Heroes.Rime.Abilities.BurstingIce.AbilityId] = Core.Domain.LogIds.Effect(Core.Heroes.Rime.Abilities.BurstingIce.DebuffEffectId),
     };
-    public double PartialTickFractionTolerance { get; set; } = 0.1;
-    public double DefaultTravelSeconds { get; set; } = 0.5;
-    public double PartialTickRatio { get; set; } = 0.6;
-    public double PartialMismatchPenaltySeconds { get; set; } = 0.05;
+    public double PartialTickFractionTolerance { get; set; } = DefaultPartialTickFractionTolerance;
+    public double DefaultTravelSeconds { get; set; } = StandardTravelSeconds;
+    public double PartialTickRatio { get; set; } = DefaultPartialTickRatio;
+    public double PartialMismatchPenaltySeconds { get; set; } = DefaultPartialMismatchPenaltySeconds;
     public bool ForceCasts { get; set; } = true;
-    public double GlobalCooldownToleranceSeconds { get; set; } = 0.1;
+    public double GlobalCooldownToleranceSeconds { get; set; } = DefaultGlobalCooldownToleranceSeconds;
     public double SwingToleranceSeconds { get; set; } = PeriodicEffect.ServerFrameSeconds;
-    public double EnemyAriseLeadSeconds { get; set; } = 0.1;
-    public double ChannelStopLeadSeconds { get; set; } = 0.010;
-    public double AvoidedTargetPenaltySeconds { get; set; } = 0.2;
+    public double EnemyAriseLeadSeconds { get; set; } = DefaultEnemyAriseLeadSeconds;
+    public double ChannelStopLeadSeconds { get; set; } = DefaultChannelStopLeadSeconds;
+    public double AvoidedTargetPenaltySeconds { get; set; } = DefaultAvoidedTargetPenaltySeconds;
     public double DamageAbsoluteTolerance { get; set; } = 1.0;
 
-    public double HitEarlySeconds { get; set; } = 0.15;
-    public double HitLateSeconds { get; set; } = 2.0;
+    public double HitEarlySeconds { get; set; } = DefaultHitEarlySeconds;
+    public double HitLateSeconds { get; set; } = DefaultHitLateSeconds;
     public Dictionary<int, double> HitLateSecondsById { get; set; } = new()
     {
-        [Core.Domain.LogIds.Effect(Core.Heroes.Tariq.Abilities.ChainLightning.DamageEffectId)] = 0.25,
-        [Core.Heroes.Mara.Abilities.ArachnidAssault.AbilityId] = 0.25,
-        [Core.Heroes.Mara.Abilities.SkitteringBlades.AbilityId] = 0.25,
-        [Core.Heroes.Mara.Abilities.StealthSkitteringBlades.AbilityId] = 0.25,
+        [Core.Domain.LogIds.Effect(Core.Heroes.Tariq.Abilities.ChainLightning.DamageEffectId)] = TrailingHitLateSeconds,
+        [Core.Heroes.Mara.Abilities.ArachnidAssault.AbilityId] = TrailingHitLateSeconds,
+        [Core.Heroes.Mara.Abilities.SkitteringBlades.AbilityId] = TrailingHitLateSeconds,
+        [Core.Heroes.Mara.Abilities.StealthSkitteringBlades.AbilityId] = TrailingHitLateSeconds,
     };
     public double LateSecondsOf(int logId) => HitLateSecondsById.TryGetValue(logId, out var seconds) ? seconds : HitLateSeconds;
-    public double HitGroupSeconds { get; set; } = 0.010;
+    public double HitGroupSeconds { get; set; } = DefaultHitGroupSeconds;
 
-    public Dictionary<int, double> HitGroupSecondsById { get; set; } = new() { [Core.Heroes.Elarion.Abilities.Multishot.AbilityId] = 0.2 };
+    public Dictionary<int, double> HitGroupSecondsById { get; set; } = new() { [Core.Heroes.Elarion.Abilities.Multishot.AbilityId] = MultishotGroupSeconds };
 
     public HashSet<int> SingleTargetHitIds { get; set; } = [Core.Domain.LogIds.Effect(Core.Heroes.Sylvie.Abilities.PricklyVine.VineEffectId)];
 
     public double GroupSecondsOf(int logId) => HitGroupSecondsById.TryGetValue(logId, out var seconds) ? seconds : HitGroupSeconds;
-    public double SettleSeconds { get; set; } = 2.1;
+    public double SettleSeconds { get; set; } = DefaultSettleSeconds;
 
-    public double ProcEarlySeconds { get; set; } = 0.05;
-    public double ProcAuraWindowSeconds { get; set; } = 0.1;
-    public double SameTickSeconds { get; set; } = 0.005;
-    public double CastTimeToleranceSeconds { get; set; } = 0.1;
-    public double AuraToleranceSeconds { get; set; } = 0.1;
-    public double ResourceSnapshotWindowSeconds { get; set; } = 0.002;
+    public double ProcEarlySeconds { get; set; } = DefaultProcEarlySeconds;
+    public double ProcAuraWindowSeconds { get; set; } = DefaultProcAuraWindowSeconds;
+    public double SameTickSeconds { get; set; } = DefaultSameTickSeconds;
+    public double CastTimeToleranceSeconds { get; set; } = DefaultCastTimeToleranceSeconds;
+    public double AuraToleranceSeconds { get; set; } = DefaultAuraToleranceSeconds;
+    public double ResourceSnapshotWindowSeconds { get; set; } = DefaultResourceSnapshotWindowSeconds;
     public double TickTimeToleranceSeconds { get; set; } = PeriodicEffect.ServerFrameSeconds;
 
-    public double HealthCorrectionShare { get; set; } = 0.05;
+    public double HealthCorrectionShare { get; set; } = DefaultHealthCorrectionShare;
 
-    public double AbsorbedPairSeconds { get; set; } = 0.05;
+    public double AbsorbedPairSeconds { get; set; } = DefaultAbsorbedPairSeconds;
 
-    public double HealMatchSeconds { get; set; } = 0.1;
+    public double HealMatchSeconds { get; set; } = DefaultHealMatchSeconds;
 }
 
 public enum IssueCategory
@@ -78,6 +103,8 @@ public enum IssueCategory
 
 public sealed record ExpectedRange(double Low, double High, string Unit)
 {
+    public const string SecondsUnit = "s", DamageUnit = "damage", CritUnit = "crit", TicksUnit = "ticks", ProcsUnit = "procs", StacksUnit = "stacks";
+
     public bool Contains(double value) => value >= Low && value <= High;
 
     public double NearerBound(double value) =>
@@ -91,9 +118,9 @@ public sealed record ExpectedRange(double Low, double High, string Unit)
         : $"{Format(Low, Unit)} to {Format(High, Unit)}";
 
     public static string Format(double value, string unit) =>
-        unit == "s"
-            ? value.ToString("F3", System.Globalization.CultureInfo.InvariantCulture) + "s"
-            : value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + (unit is "damage" ? "" : " " + unit);
+        unit == SecondsUnit
+            ? value.ToString("F3", System.Globalization.CultureInfo.InvariantCulture) + SecondsUnit
+            : value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + (unit is DamageUnit ? "" : " " + unit);
 }
 
 public sealed record ReplayIssue(double Time, int Step, IssueCategory Category, IssueEntity Entity, string Message, string? Subject = null)
@@ -102,16 +129,16 @@ public sealed record ReplayIssue(double Time, int Step, IssueCategory Category, 
     public double? Observed { get; init; }
     public EngineState? State { get; init; }
 
-    public double? Deviation => Expected is { } e && Observed is { } o
-        ? o < e.Low ? o - e.Low : o > e.High ? o - e.High : 0.0
+    public double? Deviation => Expected is { } expected && Observed is { } observed
+        ? observed < expected.Low ? observed - expected.Low : observed > expected.High ? observed - expected.High : 0.0
         : null;
 
     public double? RelativeDeviation
     {
         get
         {
-            if (Deviation is not { } deviation || Observed is not { } o) return null;
-            var bound = Expected!.NearerBound(o);
+            if (Deviation is not { } deviation || Observed is not { } observed) return null;
+            var bound = Expected!.NearerBound(observed);
             return bound == 0 || double.IsInfinity(bound) ? null : deviation / Math.Abs(bound);
         }
     }
@@ -119,11 +146,11 @@ public sealed record ReplayIssue(double Time, int Step, IssueCategory Category, 
     public override string ToString()
     {
         var text = $"[{Category}] step {Step} @ {Time:F3}s: {Message}";
-        if (Expected is { } e)
+        if (Expected is { } expected)
         {
-            text += $" (expected {e}, observed {(Observed is { } o ? ExpectedRange.Format(o, e.Unit) : "none")}";
-            if (Deviation is { } d) text += $", deviation {(d > 0 ? "+" : "")}{ExpectedRange.Format(d, e.Unit)}";
-            if (RelativeDeviation is { } r) text += $" ({r:+0.0%;-0.0%;0.0%})";
+            text += $" (expected {expected}, observed {(Observed is { } observed ? ExpectedRange.Format(observed, expected.Unit) : "none")}";
+            if (Deviation is { } deviation) text += $", deviation {(deviation > 0 ? "+" : "")}{ExpectedRange.Format(deviation, expected.Unit)}";
+            if (RelativeDeviation is { } relative) text += $" ({relative:+0.0%;-0.0%;0.0%})";
             text += ")";
         }
         return text;

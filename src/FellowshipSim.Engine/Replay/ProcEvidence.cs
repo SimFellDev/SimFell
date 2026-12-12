@@ -30,6 +30,12 @@ namespace FellowshipSim.Engine.Replay;
 
 public static class ProcEvidence
 {
+    private const double FollowingSpacingFactor = 1.5;
+
+    private const double FullResourceMargin = 0.5;
+
+    private const double RiseShareOfGain = 0.7, GainSlackShare = 0.3;
+
     public sealed record Evidence(string ProcKey, int LogId, double DelaySeconds = 0.0, double MinDelaySeconds = 0.0, int StackJump = 0,
         int FollowingHits = 0, double FollowingSpacingSeconds = 0.0, double FollowingSlackSeconds = 0.0, ResourceDef? Resource = null, double ResourceGain = 0.0,
         Func<Hero, SimTime, double>? ResourceRegen = null, Func<Hero, int, double>? ResourceSpent = null, int ResourceGainsAtOnce = 1,
@@ -173,7 +179,7 @@ public static class ProcEvidence
         var debuffs = script.Observations.Auras.Where(a => a.AbilityId == evidence.LogId && a.Source.Id == player && a.Target.Id != player);
         if (evidence.EnemyDebuffApplied)
         {
-            foreach (var a in debuffs.Where(a => a.AuraType is LogAuraType.ApplyDebuff or LogAuraType.RefreshDebuff).OrderBy(a => a.Time)) yield return new ProvenProc(a.Time, a.Target);
+            foreach (var debuff in debuffs.Where(a => a.AuraType is LogAuraType.ApplyDebuff or LogAuraType.RefreshDebuff).OrderBy(a => a.Time)) yield return new ProvenProc(debuff.Time, debuff.Target);
             yield break;
         }
         if (evidence.StackJump > 0)
@@ -202,7 +208,7 @@ public static class ProcEvidence
         {
             if (hit.Time <= groupEnd && !evidence.EachHitProves) continue;
             groupEnd = hit.Time + PeriodicEffect.ServerFrameSeconds
-                       + evidence.FollowingHits * (1.5 * evidence.FollowingSpacingSeconds + evidence.FollowingSlackSeconds);
+                       + evidence.FollowingHits * (FollowingSpacingFactor * evidence.FollowingSpacingSeconds + evidence.FollowingSlackSeconds);
             yield return new ProvenProc(hit.Time, hit.Target);
         }
     }
@@ -220,12 +226,12 @@ public static class ProcEvidence
         {
             if (!reading.Resources.TryGetValue(type, out var value)) continue;
             var amount = log.EngineAmount(value);
-            if (previous != null && reading.Time - previous.Time <= ResourceEvidenceWindowSeconds && previousAmount < max - 0.5)
+            if (previous != null && reading.Time - previous.Time <= ResourceEvidenceWindowSeconds && previousAmount < max - FullResourceMargin)
             {
                 var fromCast = previous.Event == LogEventTypes.Cast && previous.Activation;
                 var spent = fromCast && previous.AbilityId is { } abilityId ? evidence.ResourceSpent?.Invoke(hero, abilityId) ?? 0.0 : 0.0;
                 var rise = amount - previousAmount + spent;
-                if (rise >= 0.7 * evidence.ResourceGain) rises.Add(new ResourceRise(previous.Time, reading.Time, rise, fromCast, amount >= max - 0.5));
+                if (rise >= RiseShareOfGain * evidence.ResourceGain) rises.Add(new ResourceRise(previous.Time, reading.Time, rise, fromCast, amount >= max - FullResourceMargin));
             }
             previous = reading;
             previousAmount = amount;
@@ -236,7 +242,7 @@ public static class ProcEvidence
     public static int ResourceGains(ResourceRise rise, Evidence evidence, double regenPerSecond)
     {
         var excess = rise.Amount - regenPerSecond * (rise.To - rise.From);
-        var slack = 0.3 * evidence.ResourceGain;
+        var slack = GainSlackShare * evidence.ResourceGain;
         if (rise.ToMaximum) return excess >= evidence.ResourceGain - slack ? 1 : 0;
         var gains = (int)Math.Round(excess / evidence.ResourceGain);
         return gains <= evidence.ResourceGainsAtOnce && Math.Abs(excess - gains * evidence.ResourceGain) <= slack ? Math.Max(gains, 0) : 0;
@@ -249,11 +255,11 @@ public static class ProcEvidence
         var stacks = 0;
         var gains = new List<StackGain>();
         var losses = new List<double>();
-        foreach (var a in events.OrderBy(a => a.Time))
+        foreach (var aura in events.OrderBy(a => a.Time))
         {
-            var now = a.AuraType is LogAuraType.RemoveDebuff or LogAuraType.RemoveBuff ? 0 : a.Stack ?? (a.IsGain ? Math.Max(stacks, 1) : stacks);
-            if (a.IsGain && now > stacks) gains.Add(new StackGain(a, now - stacks));
-            if (a.IsLoss && now < stacks) losses.Add(a.Time);
+            var now = aura.AuraType is LogAuraType.RemoveDebuff or LogAuraType.RemoveBuff ? 0 : aura.Stack ?? (aura.IsGain ? Math.Max(stacks, 1) : stacks);
+            if (aura.IsGain && now > stacks) gains.Add(new StackGain(aura, now - stacks));
+            if (aura.IsLoss && now < stacks) losses.Add(aura.Time);
             stacks = now;
         }
         return new AuraStackChanges(gains, losses);
