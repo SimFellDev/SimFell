@@ -43,7 +43,6 @@ src/FellowshipSim.Core/APL/AplDocument.cs	name	2
 src/FellowshipSim.Core/APL/AplFormatter.cs	name	3
 src/FellowshipSim.Core/APL/AplListCheck.cs	var	1
 src/FellowshipSim.Core/APL/AplParser.cs	name	4
-src/FellowshipSim.Core/APL/AplProgram.cs	tuple	1
 src/FellowshipSim.Core/APL/AplProgram.cs	name	2
 src/FellowshipSim.Core/APL/Debugging/AplProbe.cs	name	1
 src/FellowshipSim.Core/APL/Editing/ListEdits.cs	var	1
@@ -51,7 +50,6 @@ src/FellowshipSim.Core/APL/Expressions/AplOperator.cs	name	4
 src/FellowshipSim.Core/APL/Expressions/BoundExpressions.cs	name	5
 src/FellowshipSim.Core/APL/Expressions/BoundExpressions.cs	var	1
 src/FellowshipSim.Core/APL/Expressions/Expressions.cs	name	2
-src/FellowshipSim.Core/Catalog.cs	tuple	1
 src/FellowshipSim.Core/Customization/Gems/Ruby.cs	var	1
 src/FellowshipSim.Core/Customization/Legendaries/CarrionOnslaught.cs	var	1
 src/FellowshipSim.Core/Domain/BadLuckProtection.cs	var	2
@@ -100,6 +98,7 @@ src/FellowshipSim.Engine/PartyMemberLine.cs	name	1
 src/FellowshipSim.Engine/Replay/AbsorbCritReading.cs	var	2
 src/FellowshipSim.Engine/Replay/DungeonPacks.cs	name	4
 src/FellowshipSim.Engine/Replay/DungeonReader.cs	var	5
+src/FellowshipSim.Engine/Replay/EngineState.cs	string-key	1
 src/FellowshipSim.Engine/Replay/FindingsSection.cs	name	3
 src/FellowshipSim.Engine/Replay/FreeDiceOutcomeSource.cs	var	1
 src/FellowshipSim.Engine/Replay/FreeDiceReportWriter.cs	name	5
@@ -241,7 +240,7 @@ tests/FellowshipSim.Tests/Functional/Gunde/GundeAbilities.cs	var	2
 tests/FellowshipSim.Tests/Functional/Gunde/GundeResourceEconomy.cs	var	1
 tests/FellowshipSim.Tests/Functional/Gunde/GundeTalents.cs	var	1
 tests/FellowshipSim.Tests/GemPowerTests.cs	var	3
-tests/FellowshipSim.Tests/HealerDeathMeasureTests.cs	name	19
+tests/FellowshipSim.Tests/HealerDeathMeasureTests.cs	name	16
 tests/FellowshipSim.Tests/HealerDeathMeasureTests.cs	var	4
 tests/FellowshipSim.Tests/HealerOutputTests.cs	name	1
 tests/FellowshipSim.Tests/HealerOutputTests.cs	var	3
