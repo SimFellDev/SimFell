@@ -4,14 +4,14 @@ namespace FellowshipSim.Core.Engine;
 
 internal sealed class HealthTally
 {
-    public readonly Dictionary<string, TakenTally> Taken = new(StringComparer.Ordinal);
-    public readonly Dictionary<string, HealTally> Healing = new(StringComparer.Ordinal);
+    public readonly Dictionary<TakenKey, TakenTally> Taken = new();
+    public readonly Dictionary<TallyName, HealTally> Healing = new();
     public long HeroDeaths, DeathFights;
     public double FirstDeathSeconds, DeadSeconds;
-    public readonly Dictionary<string, CauseTally> DeathCauses = new(StringComparer.Ordinal);
-    public readonly Dictionary<string, TakenTally> PartyByAbility = new(StringComparer.Ordinal);
-    public readonly Dictionary<string, TakenTally> PartyByMember = new(StringComparer.Ordinal);
-    public readonly Dictionary<string, long> MemberDeaths = new(StringComparer.Ordinal);
+    public readonly Dictionary<TallyName, CauseTally> DeathCauses = new();
+    public readonly Dictionary<TakenKey, TakenTally> PartyByAbility = new();
+    public readonly Dictionary<TallyName, TakenTally> PartyByMember = new();
+    public readonly Dictionary<TallyName, long> MemberDeaths = new();
     public long EveryMemberDeadFights, OtherMemberHits, HealthChangedFights;
 
     public DpsMoments External, ExternalShare;
@@ -72,23 +72,23 @@ internal sealed class HealthTally
         Array.Resize(ref fights, seconds);
     }
 
-    public static string TakenKey(int id, string name, string? creature) => $"{id}\u001f{name}\u001f{creature}";
+    public static TakenKey KeyOf(int id, string name, string? creature) => new(id, TallyName.Of(name), TallyName.Of(creature ?? ""));
 
-    public TakenTally TakenRow(Dictionary<string, TakenTally> rows, string key, string name, int id, string? creature)
+    public TakenTally TakenRow<TKey>(Dictionary<TKey, TakenTally> rows, TKey key, string name, int id, string? creature) where TKey : notnull
     {
         if (!rows.TryGetValue(key, out var row)) rows[key] = row = new TakenTally(name, id, creature);
         return row;
     }
 
-    public HealTally HealRow(string name, int id)
+    public HealTally HealRow(TallyName name, int id)
     {
         if (!Healing.TryGetValue(name, out var row)) Healing[name] = row = new HealTally(name, id);
         return row;
     }
 
-    public void AddCause(string name, int id)
+    public void AddCause(TallyName name, int id)
     {
-        if (!DeathCauses.TryGetValue(name, out var cause)) DeathCauses[name] = cause = new CauseTally(name, id);
+        if (!DeathCauses.TryGetValue(name, out var cause)) DeathCauses[name] = cause = new CauseTally(name.Name, id);
         cause.Deaths++;
     }
 
@@ -105,7 +105,7 @@ internal sealed class HealthTally
         DeadSeconds += other.DeadSeconds;
         foreach (var (name, cause) in other.DeathCauses)
         {
-            if (!DeathCauses.TryGetValue(name, out var mine)) DeathCauses[name] = mine = new CauseTally(name, cause.Id);
+            if (!DeathCauses.TryGetValue(name, out var mine)) DeathCauses[name] = mine = new CauseTally(name.Name, cause.Id);
             mine.Deaths += cause.Deaths;
         }
         foreach (var (key, row) in other.PartyByAbility) TakenRow(PartyByAbility, key, row.Name, row.Id, row.Creature).Add(row);
@@ -159,7 +159,7 @@ internal sealed class HealthTally
         DeathCauses = DeathCauses.Values.Select(c => new MonteCarloChunk.DeathCauseTotals(c.Name, c.Id, c.Deaths)).ToList(),
         PartyByAbility = PartyByAbility.Values.Select(t => t.ToTotals()).ToList(),
         PartyByMember = PartyByMember.Values.Select(t => t.ToTotals()).ToList(),
-        MemberDeaths = MemberDeaths.Select(m => new MonteCarloChunk.MemberDeathTotals(m.Key, m.Value)).ToList(),
+        MemberDeaths = MemberDeaths.Select(m => new MonteCarloChunk.MemberDeathTotals(m.Key.Name, m.Value)).ToList(),
         EveryMemberDeadFights = EveryMemberDeadFights,
         OtherMemberHits = OtherMemberHits,
         HealthChangedFights = HealthChangedFights,
@@ -175,10 +175,11 @@ internal sealed class HealthTally
     {
         var tally = new HealthTally();
         if (totals == null) return tally;
-        foreach (var t in totals.Taken) tally.Taken[TakenKey(t.Id, t.Name, t.Creature)] = TakenTally.From(t);
+        foreach (var t in totals.Taken) tally.Taken[KeyOf(t.Id, t.Name, t.Creature)] = TakenTally.From(t);
         foreach (var h in totals.Healing)
         {
-            tally.Healing[h.Name] = new HealTally(h.Name, h.Id)
+            var source = TallyName.Of(h.Name);
+            tally.Healing[source] = new HealTally(source, h.Id)
             {
                 Heals = h.Heals, HeroHeals = h.HeroHeals, Crits = h.Crits, Amount = h.Amount, Overheal = h.Overheal,
                 HeroAmount = h.HeroAmount, HeroOverheal = h.HeroOverheal, AbsorbApplications = h.AbsorbApplications,
@@ -189,10 +190,10 @@ internal sealed class HealthTally
         tally.DeathFights = totals.DeathFights;
         tally.FirstDeathSeconds = totals.FirstDeathSeconds;
         tally.DeadSeconds = totals.DeadSeconds;
-        foreach (var c in totals.DeathCauses) tally.DeathCauses[c.Name] = new CauseTally(c.Name, c.Id) { Deaths = c.Deaths };
-        foreach (var t in totals.PartyByAbility) tally.PartyByAbility[TakenKey(t.Id, t.Name, t.Creature)] = TakenTally.From(t);
-        foreach (var t in totals.PartyByMember) tally.PartyByMember[t.Name] = TakenTally.From(t);
-        foreach (var m in totals.MemberDeaths) tally.MemberDeaths[m.Name] = m.Deaths;
+        foreach (var c in totals.DeathCauses) tally.DeathCauses[TallyName.Of(c.Name)] = new CauseTally(c.Name, c.Id) { Deaths = c.Deaths };
+        foreach (var t in totals.PartyByAbility) tally.PartyByAbility[KeyOf(t.Id, t.Name, t.Creature)] = TakenTally.From(t);
+        foreach (var t in totals.PartyByMember) tally.PartyByMember[TallyName.Of(t.Name)] = TakenTally.From(t);
+        foreach (var m in totals.MemberDeaths) tally.MemberDeaths[TallyName.Of(m.Name)] = m.Deaths;
         tally.EveryMemberDeadFights = totals.EveryMemberDeadFights;
         tally.OtherMemberHits = totals.OtherMemberHits;
         tally.HealthChangedFights = totals.HealthChangedFights;
@@ -235,13 +236,13 @@ internal sealed class HealthTally
             .ToList();
     }
 
-    public List<HealingReport>? HealingRows(int fights, Func<string, long> casts)
+    public List<HealingReport>? HealingRows(int fights, Func<TallyName, long> casts)
     {
         if (Healing.Count == 0) return null;
         double n = Math.Max(1, fights);
         return Healing.Values
             .OrderByDescending(h => h.Amount + h.Absorbed)
-            .Select(h => new HealingReport(h.Name, h.Id, casts(h.Name) / n, h.Heals / n, h.Crits / n, h.Amount / n, h.Overheal / n,
+            .Select(h => new HealingReport(h.Name, h.Id, casts(h.Source) / n, h.Heals / n, h.Crits / n, h.Amount / n, h.Overheal / n,
                 h.HeroHeals / n, h.HeroAmount / n, h.HeroOverheal / n, (h.Heals - h.HeroHeals) / n, (h.Amount - h.HeroAmount) / n,
                 (h.Overheal - h.HeroOverheal) / n, h.AbsorbApplications / n, h.AbsorbApplied / n, h.Absorbed / n, h.HeroAbsorbed / n))
             .ToList();
@@ -259,7 +260,7 @@ internal sealed class HealthTally
     {
         if (MemberDeaths.Count == 0) return null;
         double n = Math.Max(1, fights);
-        return new PartyDeathsReport(MemberDeaths.Select(m => new MemberDeathsReport(m.Key, m.Value / n)).ToList(), EveryMemberDeadFights / n);
+        return new PartyDeathsReport(MemberDeaths.Select(m => new MemberDeathsReport(m.Key.Name, m.Value / n)).ToList(), EveryMemberDeadFights / n);
     }
 
     public PartyDamageTakenReport? PartyDamageTaken(int fights, double seconds)
@@ -296,6 +297,8 @@ internal sealed class HealthTally
 
     public TargetErrorMoments? ExternalErrorMoments(double seconds) =>
         External.Count == 0 ? null : new TargetErrorMoments(External, Taken.Values.Sum(t => t.Unmitigated), seconds);
+
+    internal readonly record struct TakenKey(int Id, TallyName Name, TallyName Creature);
 
     internal sealed class TakenTally(string name, int id, string? creature)
     {
@@ -348,9 +351,10 @@ internal sealed class HealthTally
         };
     }
 
-    internal sealed class HealTally(string name, int id)
+    internal sealed class HealTally(TallyName source, int id)
     {
-        public string Name { get; } = name;
+        public TallyName Source { get; } = source;
+        public string Name => Source.Name;
         public int Id { get; } = id;
         public long Heals, HeroHeals, Crits, AbsorbApplications;
         public double Amount, Overheal, HeroAmount, HeroOverheal, AbsorbApplied, Absorbed, HeroAbsorbed;

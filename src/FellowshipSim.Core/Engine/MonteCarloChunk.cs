@@ -23,6 +23,13 @@ public sealed class MonteCarloChunk
 
     public TargetErrorMoments ErrorMoments { get; init; }
 
+    internal static Dictionary<string, double> DamageByName(IReadOnlyList<SourceDamage> damage)
+    {
+        var byName = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (source, total) in damage) byName[source.Name] = total;
+        return byName;
+    }
+
     public sealed class ReportTotals
     {
         public int Fights { get; init; }

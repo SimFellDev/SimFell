@@ -10,6 +10,8 @@ public partial class Schism : Talent
     public const int HammerStormEffectId = 1747;
     public const string SkullCrusherProcKey = "schism_skull_crusher";
     public const string HammerStormProcKey = "schism_hammer_storm";
+    public static readonly BadLuckProc SkullCrusherProc = new(SkullCrusherProcKey);
+    public static readonly BadLuckProc HammerStormProc = new(HammerStormProcKey);
 
     public static readonly AuraDef SkullCrusherBuff = AuraDef.Effect("Schism - Skull Crusher", SkullCrusherEffectId, maxStacks: MaxStacks) with { IsProc = true };
     public static readonly AuraDef HammerStormBuff = AuraDef.Effect("Schism - Hammer Storm", HammerStormEffectId, maxStacks: MaxStacks) with { IsProc = true };
@@ -34,8 +36,8 @@ public partial class Schism : Talent
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (hero.SimContext is not { } ctx) return;
-            if (ability is SkullCrusher && hero.RollBadLuckProc(ctx, HammerStormProcKey, ProcStep)) hero.Auras.Apply(HammerStormBuff, now);
-            else if (ability is HammerStorm && hero.RollBadLuckProc(ctx, SkullCrusherProcKey, ProcStep)) hero.Auras.Apply(SkullCrusherBuff, now);
+            if (ability is SkullCrusher && hero.RollBadLuckProc(ctx, HammerStormProc, ProcStep)) hero.Auras.Apply(HammerStormBuff, now);
+            else if (ability is HammerStorm && hero.RollBadLuckProc(ctx, SkullCrusherProc, ProcStep)) hero.Auras.Apply(SkullCrusherBuff, now);
         };
     }
 }

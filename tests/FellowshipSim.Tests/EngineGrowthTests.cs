@@ -99,8 +99,8 @@ public class EngineGrowthTests
     {
         var (hero, ctx) = Fight("Rime");
         for (int i = 0; i < 500; i++) ctx.ApplyDamage(hero, ctx.AllEnemies[0], 10, canCrit: false, abilityName: new string("Test Hit"));
-        Assert.Equal(ctx.TotalDamage, ctx.AbilityDamage["Test Hit"], 6);
-        Assert.Equal(1, CountOf(ctx, "_damageSlotByInstance"));
+        Assert.Equal(ctx.TotalDamage, Assert.Single(ctx.AbilityDamage, d => d.Source.Name == "Test Hit").Damage, 6);
+        Assert.Equal(1, CountOf(ctx, "_damageSlotBySource"));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

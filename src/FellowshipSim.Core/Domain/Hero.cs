@@ -688,13 +688,13 @@ public abstract class Hero : Actor
         Talents.OfType<T>().FirstOrDefault();
 
 
-    private readonly Dictionary<string, int> _badLuckMisses = new(StringComparer.Ordinal);
+    private readonly Dictionary<BadLuckProc, int> _badLuckMisses = new();
 
-    public bool RollBadLuckProc(SimulationContext ctx, string procKey, double step, EnemyTarget? target = null)
+    public bool RollBadLuckProc(SimulationContext ctx, BadLuckProc proc, double step, EnemyTarget? target = null)
     {
-        int misses = _badLuckMisses.GetValueOrDefault(procKey);
-        bool procced = ctx.Outcomes.RollProc(procKey, Math.Min(1.0, (misses + 1) * step), ctx, target);
-        _badLuckMisses[procKey] = procced ? 0 : misses + 1;
+        var misses = _badLuckMisses.GetValueOrDefault(proc);
+        var procced = ctx.Outcomes.RollProc(proc.ProcKey, Math.Min(1.0, (misses + 1) * step), ctx, target);
+        _badLuckMisses[proc] = procced ? 0 : misses + 1;
         return procced;
     }
 

@@ -8,9 +8,8 @@ public class SimulationContext
     private readonly Dictionary<(int Id, int InstanceId), EnemyTarget> _enemyLookup = new();
     private readonly List<EnemyTarget> _enemies = new();
 
-    private readonly List<(string Name, double Damage)> _damageByName = new();
-    private readonly Dictionary<string, int> _damageSlotByName = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, int> _damageSlotByInstance = new(ReferenceEqualityComparer.Instance);
+    private readonly List<SourceDamage> _damageBySource = new();
+    private readonly Dictionary<TallyName, int> _damageSlotBySource = new();
     private const int RecentDamageNames = 64;
     private readonly string?[] _recentDamageNames = new string?[RecentDamageNames];
     private readonly int[] _recentDamageSlots = new int[RecentDamageNames];
@@ -110,24 +109,16 @@ public class SimulationContext
 
     public double TotalDamage { get; private set; }
 
-    public IReadOnlyDictionary<string, double> AbilityDamage
-    {
-        get
-        {
-            var totals = new Dictionary<string, double>(_damageByName.Count, StringComparer.OrdinalIgnoreCase);
-            foreach (var (name, damage) in _damageByName) totals[name] = damage;
-            return totals;
-        }
-    }
+    public IReadOnlyList<SourceDamage> AbilityDamage => _damageBySource;
 
     private int DamageSlot(string name)
     {
-        if (!_damageSlotByName.TryGetValue(name, out int slot))
+        var source = TallyName.Of(name);
+        if (!_damageSlotBySource.TryGetValue(source.Folded, out var slot))
         {
-            slot = _damageByName.Count;
-            _damageByName.Add((name, 0.0));
-            _damageSlotByName[name] = slot;
-            _damageSlotByInstance[name] = slot;
+            slot = _damageBySource.Count;
+            _damageBySource.Add(new SourceDamage(source, 0.0));
+            _damageSlotBySource[source.Folded] = slot;
         }
         return slot;
     }
@@ -600,11 +591,12 @@ public class SimulationContext
         if (ReferenceEquals(_recentDamageNames[recent], abilityName)) slot = _recentDamageSlots[recent];
         else
         {
-            if (!_damageSlotByInstance.TryGetValue(abilityName, out slot)) slot = DamageSlot(abilityName);
+            slot = DamageSlot(abilityName);
             _recentDamageNames[recent] = abilityName;
             _recentDamageSlots[recent] = slot;
         }
-        CollectionsMarshal.AsSpan(_damageByName)[slot].Damage += dealt;
+        ref var entry = ref CollectionsMarshal.AsSpan(_damageBySource)[slot];
+        entry = entry with { Damage = entry.Damage + dealt };
         if (target != null)
         {
             target.HeroDamage += dealt;
@@ -770,9 +762,8 @@ public class SimulationContext
         Kernel.Clear();
         Player.Auras.RunOutIn(this);
         TotalDamage = 0;
-        _damageByName.Clear();
-        _damageSlotByName.Clear();
-        _damageSlotByInstance.Clear();
+        _damageBySource.Clear();
+        _damageSlotBySource.Clear();
         Array.Clear(_recentDamageNames);
         foreach (var enemy in _enemies)
         {

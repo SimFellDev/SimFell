@@ -10,3 +10,11 @@ src/FellowshipSim.Engine/Simc/**	A .simc file's text, its tokens and completions
 src/FellowshipSim.Engine/SimProfile.cs	A sim profile's lines and setting names.
 src/FellowshipSim.Engine/IncomingHitLine.cs	A profile's incoming_hit line.
 src/FellowshipSim.Engine/PartyMemberLine.cs	A profile's party member line.
+src/FellowshipSim.Core/Engine/TallyName.cs	The one table from a tally row's name to its TallyName, the key of every tally a fight writes.
+src/FellowshipSim.Core/Engine/MonteCarloChunk.cs	A chunk's totals by name: JSON between the browser app's workers.
+src/FellowshipSim.Core/Engine/MonteCarloResult.cs	A run's result by name, for SimResult and its JSON.
+src/FellowshipSim.Engine/SimResult.cs	A sim's result: JSON between processes and browser workers.
+src/FellowshipSim.Engine/SimProfileReport.cs	The sims of several profiles: JSON and the report page.
+src/FellowshipSim.Engine/SimProfileReportHead.cs	A report's head, read from its rows' profile texts: JSON and the report page.
+src/FellowshipSim.Engine/SimProfileReportRow.cs	A report's row of one profile: JSON and the report page.
+src/FellowshipSim.Reports/SimReportData.cs	A sim report's data: JSON in the report page.

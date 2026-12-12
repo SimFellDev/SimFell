@@ -5,13 +5,15 @@ namespace FellowshipSim.Core.Engine;
 
 internal sealed class DungeonFight
 {
+    private const int FirstPullEnemyId = 1001;
+
     private readonly Hero _hero;
     private readonly SimulationContext _ctx;
     private readonly DungeonProfile _dungeon;
     private readonly double _varianceScale;
     private readonly Func<SimTime, Func<bool>, bool> _act;
     private readonly IReadOnlyList<RunPlan> _plans;
-    private readonly Dictionary<string, int> _enemyIds;
+    private readonly Dictionary<DungeonPull, int> _enemyIds = new(ReferenceEqualityComparer.Instance);
     private readonly SimTime _limit;
     private readonly Dictionary<EnemyTarget, Arrival> _arrivals = new(ReferenceEqualityComparer.Instance);
     private readonly Func<bool> _noEnemy, _enemyInCombat;
@@ -43,10 +45,10 @@ internal sealed class DungeonFight
         _limit = SimTime.FromSeconds(dungeon.TimeLimitSeconds);
         var order = dungeon.RunOrder() ?? throw new ArgumentException(dungeon.Problem() ?? "The pulls refer to each other in a circle.", nameof(dungeon));
         _plans = order.Select(root => new RunPlan(root, dungeon.RunMembers(root), varianceScale)).ToList();
-        _enemyIds = dungeon.Pulls.Select((p, i) => (p.Name, Id: 1001 + i)).ToDictionary(x => x.Name, x => x.Id);
+        for (var i = 0; i < dungeon.Pulls.Count; i++) _enemyIds[dungeon.Pulls[i]] = FirstPullEnemyId + i;
         _noEnemy = () => _current is { Alive: 0 };
         _enemyInCombat = () => _current is { Alive: > 0 };
-        _affixEnemyId = 1001 + dungeon.Pulls.Count;
+        _affixEnemyId = FirstPullEnemyId + dungeon.Pulls.Count;
         _affixes = new AffixRun(ctx, hero, dungeon, _enemyInCombat, () => _ctx.Boss, SpawnByAffix);
         ctx.EnemyDemising += Demising;
         _partyRules = incomingDamage && hero.Record.Role == Role.Healer;
@@ -167,7 +169,7 @@ internal sealed class DungeonFight
         var (state, group) = (entry.Pull, entry.Group);
         for (int i = 0; i < group.Count; i++)
         {
-            var enemy = _ctx.AddEnemy(_enemyIds[state.Pull.Name], entry.Slot + i, group.Name, maxHealth: group.Health!.Value * _dungeon.HealthScale);
+            var enemy = _ctx.AddEnemy(_enemyIds[state.Pull], entry.Slot + i, group.Name, maxHealth: group.Health!.Value * _dungeon.HealthScale);
             enemy.Difficulty = _dungeon.Level;
             enemy.IsBoss = group.Boss;
             enemy.IsPriority = group.Priority;

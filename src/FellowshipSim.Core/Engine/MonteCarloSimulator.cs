@@ -6,62 +6,6 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Core.Engine;
 
-public class MonteCarloResult
-{
-    public double MeanDps { get; init; }
-    public double MinDps { get; init; }
-    public double MaxDps { get; init; }
-    public double StandardDeviation { get; init; }
-    public double TotalMeanDamage { get; init; }
-    public Dictionary<string, double> AbilityDpsBreakdown { get; init; } = new(StringComparer.OrdinalIgnoreCase);
-    public IReadOnlyList<double> IterationDamage { get; init; } = [];
-    public DpsDistribution? Distribution { get; init; }
-    public int Iterations { get; init; }
-    public double? TargetError { get; init; }
-    public double DurationSeconds { get; init; }
-    public SimTimeline? Timeline { get; init; }
-    public IReadOnlyList<AbilityReport> Abilities { get; init; } = [];
-    public IReadOnlyList<BuffReport> Buffs { get; init; } = [];
-    public IReadOnlyList<CastReport> Casts { get; init; } = [];
-    public int? TypicalFight { get; init; }
-    public IReadOnlyList<HitReport> Hits { get; init; } = [];
-    public SpiritTimeline? Spirit { get; init; }
-    public double PrimaryTargetDps { get; init; }
-    public double BossDps { get; init; }
-    public double BossFightDps { get; init; }
-    public double? PartyDps { get; init; }
-    public double? GroupDamageShare { get; init; }
-    public double? GroupDamageShareBossFights { get; init; }
-    public double? GroupDamageShareTrash { get; init; }
-
-    public double? MeanDtps { get; init; }
-    public double? MeanUnmitigatedDtps { get; init; }
-    public double? MeanHps { get; init; }
-    public double? MeanRawHps { get; init; }
-    public double? OverhealShare { get; init; }
-    public IReadOnlyList<DamageTakenReport>? DamageTaken { get; init; }
-    public IReadOnlyList<HealingReport>? Healing { get; init; }
-    public DeathsReport? Deaths { get; init; }
-    public PartyDeathsReport? PartyDeaths { get; init; }
-    public PartyDamageTakenReport? PartyDamageTaken { get; init; }
-    public double? MeanPartyDtps { get; init; }
-    public HealthTimeline? HealthTimeline { get; init; }
-    public IReadOnlyList<HitTakenReport>? HitsTaken { get; init; }
-    public IReadOnlyList<HealReport>? Heals { get; init; }
-    public IReadOnlyList<DeathReport>? DeathEvents { get; init; }
-
-    public double? MeanExternalHealingRequired { get; init; }
-    public double? MeanExternalHealingRequiredShare { get; init; }
-    public double? ExternalHealingRequiredStandardDeviation { get; init; }
-    public double? ExternalHealingRequiredShareStandardDeviation { get; init; }
-    public IReadOnlyList<double>? ExternalHealingTimeline { get; init; }
-    public double? ExternalHealingInterval { get; init; }
-
-    public HeroSeries? HeroSeries { get; init; }
-
-    public DpsDistribution? HpsDistribution { get; init; }
-}
-
 public class MonteCarloSimulator
 {
     private readonly Func<Hero> _newHero;
@@ -229,11 +173,6 @@ public class MonteCarloSimulator
     {
         int fights = (int)total.Count;
         double totalSeconds = total.Count > 0 ? total.LengthSum / total.Count : Math.Max(1.0, duration.TotalSeconds);
-        var abilityDps = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (ability, totalDmg) in total.AbilityDamage)
-        {
-            abilityDps[ability] = (totalDmg / fights) / totalSeconds;
-        }
         double trashPartyDamage = total.Report.PartyDamage - total.Report.PartyBossFightDamage;
         var health = total.Report.Health;
         double seconds = Math.Max(1.0, total.LengthSum);
@@ -246,7 +185,7 @@ public class MonteCarloSimulator
             MaxDps = total.Max,
             StandardDeviation = Math.Sqrt(total.M2 / total.Count),
             TotalMeanDamage = total.Count > 0 ? total.DamageSum / total.Count : 0,
-            AbilityDpsBreakdown = abilityDps,
+            AbilityDpsBreakdown = MonteCarloResult.DpsByName(total.AbilityDamage, fights, totalSeconds),
             IterationDamage = fightDamage?[..fights] ?? [],
             Distribution = DpsDistribution.Of(fightDps[..fights]),
             Iterations = fights,
@@ -354,11 +293,7 @@ public class MonteCarloSimulator
         hero.Auras.FinalizeUptimes(end);
         worker.Recorder.End(end, targetSeconds, bossSeconds, party);
 
-        foreach (var (ability, dmg) in ctx.AbilityDamage)
-        {
-            totals.AbilityDamage.TryGetValue(ability, out double cur);
-            totals.AbilityDamage[ability] = cur + dmg;
-        }
+        foreach (var (source, damage) in ctx.AbilityDamage) totals.AddAbilityDamage(source, damage);
         return (ctx.TotalDamage, end);
     }
 
@@ -457,7 +392,8 @@ public class MonteCarloSimulator
         public double Min = double.PositiveInfinity;
         public double Max = double.NegativeInfinity;
         public double DamageSum, LengthSum;
-        public readonly Dictionary<string, double> AbilityDamage = new(StringComparer.OrdinalIgnoreCase);
+        public readonly List<SourceDamage> AbilityDamage = [];
+        private readonly Dictionary<TallyName, int> _abilityDamageSlots = new();
         public readonly FightRecorder.Tally Report;
 
         public Totals() : this(new FightRecorder.Tally()) { }
@@ -476,6 +412,23 @@ public class MonteCarloSimulator
             Max = Math.Max(Max, dps);
         }
 
+        public void AddAbilityDamage(TallyName source, double damage)
+        {
+            var known = _abilityDamageSlots.TryGetValue(source.Folded, out var slot);
+            SetAbilityDamage(source, (known ? AbilityDamage[slot].Damage : 0.0) + damage);
+        }
+
+        public void SetAbilityDamage(TallyName source, double damage)
+        {
+            if (_abilityDamageSlots.TryGetValue(source.Folded, out var slot))
+            {
+                AbilityDamage[slot] = AbilityDamage[slot] with { Damage = damage };
+                return;
+            }
+            _abilityDamageSlots[source.Folded] = AbilityDamage.Count;
+            AbilityDamage.Add(new SourceDamage(source, damage));
+        }
+
         public DpsMoments Moments => new(Count, Mean, M2);
 
         public TargetErrorMoments ErrorMoments => Report.Health.ExternalErrorMoments(LengthSum) ?? Moments;
@@ -488,11 +441,7 @@ public class MonteCarloSimulator
             LengthSum += other.LengthSum;
             Min = Math.Min(Min, other.Min);
             Max = Math.Max(Max, other.Max);
-            foreach (var (ability, damage) in other.AbilityDamage)
-            {
-                AbilityDamage.TryGetValue(ability, out double cur);
-                AbilityDamage[ability] = cur + damage;
-            }
+            foreach (var (source, damage) in other.AbilityDamage) AddAbilityDamage(source, damage);
             Report.Merge(other.Report);
         }
 
@@ -506,7 +455,7 @@ public class MonteCarloSimulator
             Max = Max,
             DamageSum = DamageSum,
             LengthSum = LengthSum,
-            AbilityDamage = new Dictionary<string, double>(AbilityDamage, StringComparer.OrdinalIgnoreCase),
+            AbilityDamage = MonteCarloChunk.DamageByName(AbilityDamage),
             FightDamage = fightDamage,
             FightDps = fightDps,
             Report = Report.ToTotals(),
@@ -525,7 +474,7 @@ public class MonteCarloSimulator
                 DamageSum = chunk.DamageSum,
                 LengthSum = chunk.LengthSum,
             };
-            foreach (var (ability, damage) in chunk.AbilityDamage) totals.AbilityDamage[ability] = damage;
+            foreach (var (name, damage) in chunk.AbilityDamage) totals.SetAbilityDamage(TallyName.Of(name), damage);
             return totals;
         }
     }

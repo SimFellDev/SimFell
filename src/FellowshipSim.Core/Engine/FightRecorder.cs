@@ -13,7 +13,7 @@ internal sealed class FightRecorder
     private SourceTally? _lastSource;
     private readonly Dictionary<Aura, AuraState> _active = new(ReferenceEqualityComparer.Instance);
     private int _generation;
-    private Dictionary<(string Name, bool OnTarget), List<double>>? _spans;
+    private Dictionary<AuraSpanKey, List<double>>? _spans;
     private List<CastReport>? _casts;
     private readonly Dictionary<Ability, double> _castStarts = new(ReferenceEqualityComparer.Instance);
     private List<HitReport>? _hits;
@@ -44,7 +44,7 @@ internal sealed class FightRecorder
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (_tally == null) return;
-            _tally.Source(ability.Name).Casts++;
+            _tally.Source(TallyName.Of(ability.Name)).Casts++;
             if (_casts != null)
             {
                 double start = _castStarts.Remove(ability, out double started) ? started : now.TotalSeconds;
@@ -139,12 +139,12 @@ internal sealed class FightRecorder
         if (!ReferenceEquals(hit.AbilityName, _lastName))
         {
             _lastName = hit.AbilityName;
-            _lastSource = _tally.Source(hit.AbilityName);
+            _lastSource = _tally.Source(TallyName.Of(hit.AbilityName));
         }
         _hits?.Add(new HitReport(hit.Timestamp.TotalSeconds, hit.AbilityName, hit.AbilityId, hit.Amount, hit.IsCrit));
         var source = _lastSource!;
         if (source.Id == 0) source.Id = hit.AbilityId;
-        if (source.Group == null && hit.AbilityGroup is { } group && group != hit.AbilityName) source.Group = group;
+        if (source.Group == null && hit.AbilityGroup is { } group && group != hit.AbilityName) source.Group = TallyName.Of(group);
         source.Damage += hit.Amount;
         source.Hits++;
         source.Crits += hit.CritChance >= 0 ? hit.CritChance : hit.IsCrit ? 1.0 : 0.0;
@@ -197,7 +197,7 @@ internal sealed class FightRecorder
         if (ReferenceEquals(key.TallyOf, _tally) && ReferenceEquals(key.TallyName, aura.Name)) tally = key.Tally!;
         else
         {
-            tally = _tally.Aura(aura.Name, watch.OnTarget);
+            tally = _tally.Aura(new AuraSpanKey(TallyName.Of(aura.Name), watch.OnTarget));
             (key.Tally, key.TallyOf, key.TallyName) = (tally, _tally, aura.Name);
         }
         if (tally.LogId == 0) tally.LogId = aura.LogId;
@@ -226,7 +226,7 @@ internal sealed class FightRecorder
         Advance(state, end);
         state.Tally.UpSeconds += (end - state.Start).TotalSeconds;
         if (_spans == null) return;
-        var key = (state.Aura.Name, state.OnTarget);
+        var key = new AuraSpanKey(TallyName.Of(state.Aura.Name), state.OnTarget);
         if (!_spans.TryGetValue(key, out var spans)) _spans[key] = spans = [];
         spans.Add(state.Start.TotalSeconds);
         spans.Add(end.TotalSeconds);
@@ -270,6 +270,11 @@ internal sealed class FightRecorder
         public string? TallyName;
     }
 
+    internal readonly record struct AuraSpanKey(TallyName Aura, bool OnTarget);
+
+    internal sealed record Sample(int Fight, double Damage, Dictionary<AuraSpanKey, List<double>> Spans, List<CastReport> Casts, double[] Spirit,
+        double[]? Health);
+
     private sealed class AuraState(AuraKeyState key, bool onTarget)
     {
         public AuraKeyState Key { get; } = key;
@@ -286,7 +291,7 @@ internal sealed class FightRecorder
         public double Damage, Crits;
         public long Casts, Hits;
         public int Id;
-        public string? Group;
+        public TallyName? Group;
 
         public void Add(SourceTally other)
         {
@@ -324,8 +329,8 @@ internal sealed class FightRecorder
     {
         public int Fights;
         public double[] DamageSum = [];
-        public readonly List<(int Fight, float[] Damage)> Band = [];
-        public readonly List<(int Fight, double Damage, Dictionary<(string Name, bool OnTarget), List<double>> Spans, List<CastReport> Casts, double[] Spirit, double[]? Health)> Samples = [];
+        public readonly List<MonteCarloChunk.BandFight> Band = [];
+        public readonly List<Sample> Samples = [];
         public HealthTally Health = new();
         public double[] SpiritSum = [];
         public int[] SpiritFights = [];
@@ -355,8 +360,8 @@ internal sealed class FightRecorder
             var mean = Enumerable.Range(0, seconds).Select(i => SpiritSum[i] / SpiritFights[i]).ToList();
             return new SpiritTimeline(mean, Typical()?.Spirit ?? [], SpiritMax);
         }
-        public readonly Dictionary<string, SourceTally> Sources = new(StringComparer.Ordinal);
-        public readonly Dictionary<(string Name, bool OnTarget), AuraTally> Auras = new();
+        public readonly Dictionary<TallyName, SourceTally> Sources = new();
+        public readonly Dictionary<AuraSpanKey, AuraTally> Auras = new();
         public double PrimaryDamage;
         public double BossDamage, BossFightDamage, BossSeconds;
         public double TargetSeconds;
@@ -390,26 +395,26 @@ internal sealed class FightRecorder
             }
         }
 
-        public SourceTally Source(string name)
+        public SourceTally Source(TallyName name)
         {
             if (!Sources.TryGetValue(name, out var source)) Sources[name] = source = new SourceTally();
             return source;
         }
 
-        public AuraTally Aura(string name, bool onTarget)
+        public AuraTally Aura(AuraSpanKey key)
         {
-            if (!Auras.TryGetValue((name, onTarget), out var aura)) Auras[(name, onTarget)] = aura = new AuraTally();
+            if (!Auras.TryGetValue(key, out var aura)) Auras[key] = aura = new AuraTally();
             return aura;
         }
 
-        public void AddFight(int fight, double[] damage, int seconds, Dictionary<(string Name, bool OnTarget), List<double>>? spans,
+        public void AddFight(int fight, double[] damage, int seconds, Dictionary<AuraSpanKey, List<double>>? spans,
             List<CastReport>? casts, double[]? spirit, double[]? health)
         {
             Fights++;
-            if (spans != null) Samples.Add((fight, damage.Sum(), spans, casts ?? [], spirit ?? [], health));
+            if (spans != null) Samples.Add(new Sample(fight, damage.Sum(), spans, casts ?? [], spirit ?? [], health));
             if (DamageSum.Length < damage.Length) Array.Resize(ref DamageSum, damage.Length);
             for (int i = 0; i < damage.Length; i++) DamageSum[i] += damage[i];
-            if (fight < BandFights) Band.Add((fight, Array.ConvertAll(damage[..Math.Min(seconds, damage.Length)], d => (float)d)));
+            if (fight < BandFights) Band.Add(new MonteCarloChunk.BandFight(fight, Array.ConvertAll(damage[..Math.Min(seconds, damage.Length)], d => (float)d)));
         }
 
         public void Merge(Tally other)
@@ -440,7 +445,7 @@ internal sealed class FightRecorder
             }
             SpiritMax = Math.Max(SpiritMax, other.SpiritMax);
             foreach (var (name, source) in other.Sources) Source(name).Add(source);
-            foreach (var ((name, onTarget), aura) in other.Auras) Aura(name, onTarget).Add(aura);
+            foreach (var (key, aura) in other.Auras) Aura(key).Add(aura);
             Health.Merge(other.Health);
         }
 
@@ -448,14 +453,14 @@ internal sealed class FightRecorder
         {
             Fights = Fights,
             DamageSum = UpToLongest(DamageSum),
-            Band = Band.Select(b => new MonteCarloChunk.BandFight(b.Fight, b.Damage)).ToList(),
+            Band = [.. Band],
             Samples = Samples.Select(s => new MonteCarloChunk.SampleFight(s.Fight, s.Damage,
-                s.Spans.Select(a => new MonteCarloChunk.AuraSpans(a.Key.Name, a.Key.OnTarget, a.Value)).ToList(), s.Casts, s.Spirit, s.Health)).ToList(),
+                s.Spans.Select(a => new MonteCarloChunk.AuraSpans(a.Key.Aura.Name, a.Key.OnTarget, a.Value)).ToList(), s.Casts, s.Spirit, s.Health)).ToList(),
             SpiritSum = UpToLongest(SpiritSum),
             SpiritFights = UpToLongest(SpiritFights),
             SpiritMax = SpiritMax,
-            Sources = Sources.Select(s => new MonteCarloChunk.SourceTotals(s.Key, s.Value.Damage, s.Value.Crits, s.Value.Casts, s.Value.Hits, s.Value.Id, s.Value.Group)).ToList(),
-            Auras = Auras.Select(a => new MonteCarloChunk.AuraTotals(a.Key.Name, a.Key.OnTarget, a.Value.UpSeconds, a.Value.StackSeconds,
+            Sources = Sources.Select(s => new MonteCarloChunk.SourceTotals(s.Key.Name, s.Value.Damage, s.Value.Crits, s.Value.Casts, s.Value.Hits, s.Value.Id, s.Value.Group?.Name)).ToList(),
+            Auras = Auras.Select(a => new MonteCarloChunk.AuraTotals(a.Key.Aura.Name, a.Key.OnTarget, a.Value.UpSeconds, a.Value.StackSeconds,
                 a.Value.AtMaxSeconds, a.Value.GapSeconds, a.Value.Applications, a.Value.Refreshes, a.Value.Gaps, a.Value.MaxStacks,
                 a.Value.StackCap, a.Value.LogId)).ToList(),
             PrimaryDamage = PrimaryDamage,
@@ -497,16 +502,20 @@ internal sealed class FightRecorder
                 HeroPartyBossFightDamage = totals.HeroPartyBossFightDamage,
                 Health = HealthTally.From(totals.Health),
             };
-            tally.Band.AddRange(totals.Band.Select(b => (b.Fight, b.Damage)));
-            tally.Samples.AddRange(totals.Samples.Select(s => (s.Fight, s.Damage,
-                s.Spans.ToDictionary(a => (a.Name, a.OnTarget), a => a.Spans), s.Casts, s.Spirit, s.Health)));
+            tally.Band.AddRange(totals.Band);
+            tally.Samples.AddRange(totals.Samples.Select(s => new Sample(s.Fight, s.Damage,
+                s.Spans.ToDictionary(a => new AuraSpanKey(TallyName.Of(a.Name), a.OnTarget), a => a.Spans), s.Casts, s.Spirit, s.Health)));
             foreach (var s in totals.Sources)
             {
-                tally.Sources[s.Name] = new SourceTally { Damage = s.Damage, Crits = s.Crits, Casts = s.Casts, Hits = s.Hits, Id = s.Id, Group = s.Group };
+                tally.Sources[TallyName.Of(s.Name)] = new SourceTally
+                {
+                    Damage = s.Damage, Crits = s.Crits, Casts = s.Casts, Hits = s.Hits, Id = s.Id,
+                    Group = s.Group is { } group ? TallyName.Of(group) : null,
+                };
             }
             foreach (var a in totals.Auras)
             {
-                tally.Auras[(a.Name, a.OnTarget)] = new AuraTally
+                tally.Auras[new AuraSpanKey(TallyName.Of(a.Name), a.OnTarget)] = new AuraTally
                 {
                     UpSeconds = a.UpSeconds, StackSeconds = a.StackSeconds, AtMaxSeconds = a.AtMaxSeconds, GapSeconds = a.GapSeconds,
                     Applications = a.Applications, Refreshes = a.Refreshes, Gaps = a.Gaps, MaxStacks = a.MaxStacks,
@@ -540,8 +549,8 @@ internal sealed class FightRecorder
                 {
                     var t = s.Value;
                     double fights = Math.Max(1, Fights);
-                    return new AbilityReport(s.Key, t.Damage / fights, t.Damage / fights / seconds, t.Casts / fights, t.Hits / fights,
-                        t.Hits > 0 ? t.Crits / t.Hits : 0, t.Hits > 0 ? t.Damage / t.Hits : 0, t.Id, t.Group);
+                    return new AbilityReport(s.Key.Name, t.Damage / fights, t.Damage / fights / seconds, t.Casts / fights, t.Hits / fights,
+                        t.Hits > 0 ? t.Crits / t.Hits : 0, t.Hits > 0 ? t.Damage / t.Hits : 0, t.Id, t.Group?.Name);
                 })
                 .ToList();
         }
@@ -553,11 +562,11 @@ internal sealed class FightRecorder
             .Where(a => a.Value.LogId != 0)
             .Select(a =>
             {
-                var (name, onTarget) = a.Key;
+                var (aura, onTarget) = a.Key;
                 var t = a.Value;
                 double fights = Math.Max(1, Fights);
                 double span = onTarget && TargetSeconds > 0 ? TargetSeconds : fights * seconds;
-                return new BuffReport(name, onTarget, t.UpSeconds / span, t.Applications / fights, t.Refreshes / fights,
+                return new BuffReport(aura.Name, onTarget, t.UpSeconds / span, t.Applications / fights, t.Refreshes / fights,
                     t.Applications > 0 ? t.UpSeconds / t.Applications : 0, t.UpSeconds > 0 ? t.StackSeconds / t.UpSeconds : 0,
                     t.MaxStacks, t.StackCap > 1 ? t.AtMaxSeconds / span : 0, t.Gaps > 0 ? t.GapSeconds / t.Gaps : 0, t.LogId,
                     typical != null && typical.TryGetValue(a.Key, out var spans) ? Union(spans) : []);
@@ -597,7 +606,7 @@ internal sealed class FightRecorder
 
         public List<CastReport> Casts() => Typical()?.Casts ?? [];
 
-        private (int Fight, double Damage, Dictionary<(string Name, bool OnTarget), List<double>> Spans, List<CastReport> Casts, double[] Spirit, double[]? Health)? Typical()
+        private Sample? Typical()
         {
             if (Samples.Count == 0) return null;
             double mean = Fights == 0 ? 0 : DamageSum.Sum() / Fights;

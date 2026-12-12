@@ -14,8 +14,10 @@ internal sealed class HealthRecorder
 
     private int _lastId = -1;
     private string? _lastName, _lastCreature;
-    private string? _lastKey;
+    private HealthTally.TakenKey _lastKey;
     private HealthTally.TakenTally? _lastHeroRow, _lastPartyRow;
+    private PartyMember? _lastMember;
+    private TallyName? _lastMemberName;
 
     private bool _healthChanged;
     private double[]? _health;
@@ -79,8 +81,11 @@ internal sealed class HealthRecorder
         _sampled = sampled;
         _keep = keep;
         _lastId = -1;
-        _lastName = _lastCreature = _lastKey = null;
+        _lastName = _lastCreature = null;
+        _lastKey = default;
         _lastHeroRow = _lastPartyRow = null;
+        _lastMember = null;
+        _lastMemberName = null;
         _healthChanged = false;
         _health = null;
         _healthFilled = 0;
@@ -170,16 +175,16 @@ internal sealed class HealthRecorder
         if (hit.AbilityId != _lastId || !ReferenceEquals(hit.AbilityName, _lastName) || !ReferenceEquals(creature, _lastCreature))
         {
             (_lastId, _lastName, _lastCreature) = (hit.AbilityId, hit.AbilityName, creature);
-            _lastKey = HealthTally.TakenKey(hit.AbilityId, hit.AbilityName, creature);
+            _lastKey = HealthTally.KeyOf(hit.AbilityId, hit.AbilityName, creature);
             _lastHeroRow = null;
             _lastPartyRow = tally.TakenRow(tally.PartyByAbility, _lastKey, hit.AbilityName, hit.AbilityId, creature);
         }
         _lastPartyRow!.Add(taken);
-        string name = Name(member);
-        tally.TakenRow(tally.PartyByMember, name, name, 0, null).Add(taken);
+        var memberName = MemberName(member);
+        tally.TakenRow(tally.PartyByMember, memberName, memberName.Name, 0, null).Add(taken);
         if (member.IsHero)
         {
-            (_lastHeroRow ??= tally.TakenRow(tally.Taken, _lastKey!, hit.AbilityName, hit.AbilityId, creature)).Add(taken);
+            (_lastHeroRow ??= tally.TakenRow(tally.Taken, _lastKey, hit.AbilityName, hit.AbilityId, creature)).Add(taken);
             _hitsTaken?.Add(new HitTakenReport(ctx.CurrentTime.TotalSeconds, hit.AbilityName, hit.AbilityId, creature, taken.Unmitigated,
                 taken.Mitigated, taken.Absorbed, taken.Amount, taken.Outcome));
             if (_external != null) AddExternal(ctx.CurrentTime, taken.Amount);
@@ -190,11 +195,11 @@ internal sealed class HealthRecorder
         else
         {
             tally.OtherMemberHits++;
-            tally.MemberDeaths.TryAdd(name, 0);
+            tally.MemberDeaths.TryAdd(memberName, 0);
         }
         if (ReferenceEquals(member, _pendingDeath) && (member.Health.IsDead || _pendingAlive))
         {
-            if (member.IsHero) tally.AddCause(hit.AbilityName, hit.AbilityId);
+            if (member.IsHero) tally.AddCause(TallyName.Of(hit.AbilityName), hit.AbilityId);
             if (_deaths != null && _pendingIndex >= 0) _deaths[_pendingIndex] = _deaths[_pendingIndex] with { Name = hit.AbilityName, Id = hit.AbilityId };
             _pendingDeath = null;
             _pendingIndex = -1;
@@ -223,8 +228,9 @@ internal sealed class HealthRecorder
         }
         else
         {
-            tally.MemberDeaths.TryGetValue(Name(member), out long deaths);
-            tally.MemberDeaths[Name(member)] = deaths + 1;
+            var memberName = MemberName(member);
+            tally.MemberDeaths.TryGetValue(memberName, out long deaths);
+            tally.MemberDeaths[memberName] = deaths + 1;
         }
         if (!_everyMemberDeadThisFight && ctx.Party.All(m => m.Health.IsDead))
         {
@@ -252,7 +258,7 @@ internal sealed class HealthRecorder
     private void ResolvePendingDeath()
     {
         if (_pendingDeath == null) return;
-        if (_pendingDeath.IsHero) _tally!.AddCause(DeathCauseReport.NoHitName, 0);
+        if (_pendingDeath.IsHero) _tally!.AddCause(TallyName.Of(DeathCauseReport.NoHitName), 0);
         _pendingDeath = null;
         _pendingIndex = -1;
         _pendingAlive = false;
@@ -286,7 +292,7 @@ internal sealed class HealthRecorder
         if (_tally == null) return;
         string name = ability?.Name ?? HealingReport.NoAbilityName;
         int id = ability?.Id ?? 0;
-        var row = _tally.HealRow(name, id);
+        var row = _tally.HealRow(TallyName.Of(name), id);
         row.Heals++;
         if (heal.IsCrit) row.Crits++;
         row.Amount += heal.Amount;
@@ -312,8 +318,8 @@ internal sealed class HealthRecorder
     }
 
     private HealthTally.HealTally Row(Absorb absorb) => absorb.Ability is { } ability
-        ? _tally!.HealRow(ability.Name, ability.Id)
-        : _tally!.HealRow($"Effect {absorb.EffectId}", LogIds.Effect(absorb.EffectId));
+        ? _tally!.HealRow(TallyName.Of(ability.Name), ability.Id)
+        : _tally!.HealRow(TallyName.Of($"Effect {absorb.EffectId}"), LogIds.Effect(absorb.EffectId));
 
     private void HealthChanged(PartyMember member, SimTime now)
     {
@@ -328,6 +334,14 @@ internal sealed class HealthRecorder
     private void FillHealth(int upTo)
     {
         for (; _healthFilled < upTo; _healthFilled++) _health![_healthFilled] = _lastShare;
+    }
+
+    private TallyName MemberName(PartyMember member)
+    {
+        if (ReferenceEquals(member, _lastMember)) return _lastMemberName!;
+        _lastMember = member;
+        _lastMemberName = TallyName.Of(Name(member));
+        return _lastMemberName;
     }
 
     private static string Name(PartyMember member) => string.IsNullOrEmpty(member.Spec.Name) ? member.Spec.Hero : member.Spec.Name;

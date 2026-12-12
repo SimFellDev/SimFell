@@ -24,12 +24,13 @@ public class BadLuckProtectionTests
         double step = BadLuckProtection.StepFor(0.35);
         var procs = new Dictionary<string, int> { ["a"] = 0, ["b"] = 0 };
         var misses = new Dictionary<string, int> { ["a"] = 0, ["b"] = 0 };
+        var rolled = new Dictionary<string, BadLuckProc> { ["a"] = new("a"), ["b"] = new("b") };
         const int Rolls = 20000;
         for (int i = 0; i < Rolls; i++)
         {
             foreach (string key in i % 3 == 0 ? new[] { "a" } : new[] { "b" })
             {
-                if (hero.RollBadLuckProc(ctx, key, step))
+                if (hero.RollBadLuckProc(ctx, rolled[key], step))
                 {
                     procs[key]++;
                     misses[key] = 0;
