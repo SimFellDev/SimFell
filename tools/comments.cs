@@ -361,7 +361,7 @@ static class Scanners
     public const string HtmlCommentOpen = "<!--";
     public const string HtmlCommentClose = "-->";
     public const int EscapeSequenceLength = 2;
-    public const int DoubledCharacterLength = 2;
+    public const int EscapedDelimiterLength = 2;
     const string DocLinePrefix = "///";
     const string PlainLinePrefix = "////";
     const string DocBlockPrefix = "/**";
@@ -720,7 +720,7 @@ static class Scanners
             if (character == '\'')
             {
                 var probe = position + 1;
-                while (probe < text.Length && !(text[probe] == '\'' && (probe + 1 >= text.Length || text[probe + 1] != '\''))) probe += text[probe] == '\'' ? DoubledCharacterLength : 1;
+                while (probe < text.Length && !(text[probe] == '\'' && (probe + 1 >= text.Length || text[probe + 1] != '\''))) probe += text[probe] == '\'' ? EscapedDelimiterLength : 1;
                 position = probe + 1;
                 continue;
             }
@@ -1058,7 +1058,7 @@ sealed class RazorScanner(string text)
             var character = text[position];
             if (verbatim && character == '"')
             {
-                if (At(1) == '"') { position += Scanners.DoubledCharacterLength; continue; }
+                if (At(1) == '"') { position += Scanners.EscapedDelimiterLength; continue; }
                 position++;
                 return;
             }
@@ -1067,7 +1067,7 @@ sealed class RazorScanner(string text)
             if (!verbatim && character == '\n') return;
             if (dollars > 0 && character == '{')
             {
-                if (At(1) == '{') { position += Scanners.DoubledCharacterLength; continue; }
+                if (At(1) == '{') { position += Scanners.EscapedDelimiterLength; continue; }
                 position++;
                 Interpolation();
                 continue;

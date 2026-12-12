@@ -27,7 +27,7 @@ public static class BuildShareLink
 
     private const int HeroPart = 0, BuildPart = 1, NamePart = 2, PartCount = 3;
 
-    private const double Thousandths = 1000.0;
+    private const double ThousandthsPerUnit = 1000.0;
 
     private const int UnsignedBits = 64, BitsPerSymbol = 6, HighestBitOfSymbol = 5, MaxLeadingZeros = 40;
 
@@ -113,7 +113,7 @@ public static class BuildShareLink
         if (version is < 1 or > Version) throw new FormatException($"The share link is of version {version}; this SimFell reads versions 1 to {Version}.");
         bool thousandths = reader.Bit(), old = reader.Bit(), health = reader.Bit();
         var extra = thousandths ? ThousandthsExtraOrder : 0;
-        double ReadNumber(int order) => thousandths ? reader.EG(order + extra) / Thousandths : reader.EG(order);
+        double ReadNumber(int order) => thousandths ? reader.EG(order + extra) / ThousandthsPerUnit : reader.EG(order);
         var build = new CharacterBuild
         {
             StatsFromOldProfile = old,
@@ -198,7 +198,7 @@ public static class BuildShareLink
     private static int Whole(int value) => value >= 0 ? value : throw Negative(value);
 
     private static long Number(double value, bool thousandths) =>
-        value >= 0 && !double.IsNaN(value) ? (long)Math.Round(thousandths ? value * Thousandths : value) : throw Negative(value);
+        value >= 0 && !double.IsNaN(value) ? (long)Math.Round(thousandths ? value * ThousandthsPerUnit : value) : throw Negative(value);
 
     private static ArgumentOutOfRangeException Negative(object value) => new(nameof(value), value, "A share link holds no negative values or ranks below 1.");
 

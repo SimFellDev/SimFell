@@ -26,8 +26,11 @@ public sealed class CreatureGenerator : IIncrementalGenerator
     private const string ProblemKind = "problem";
     private const char ProblemSeparator = '|';
     private const int ProblemPartCount = 3;
-    private const int FirstDetail = 1;
-    private const int SecondDetail = 2;
+    private const int MissingFilePart = 1;
+    private const int LineNumberPart = 1;
+    private const int LineMessagePart = 2;
+    private const int ProblemCodePart = 1;
+    private const int ProblemMessagePart = 2;
 
     private static readonly DiagnosticDescriptor MissingExport = new(
         "CODEX001", "The Codex export is missing",
@@ -183,20 +186,20 @@ public sealed class CreatureGenerator : IIncrementalGenerator
             switch (parts[0])
             {
                 case MissingProblem:
-                    context.ReportDiagnostic(Diagnostic.Create(MissingExport, Location.None, parts[FirstDetail]));
+                    context.ReportDiagnostic(Diagnostic.Create(MissingExport, Location.None, parts[MissingFilePart]));
                     break;
                 case LineProblem:
-                    context.ReportDiagnostic(Diagnostic.Create(UnreadableLine, Location.None, EntitiesName, parts[FirstDetail], parts[SecondDetail]));
+                    context.ReportDiagnostic(Diagnostic.Create(UnreadableLine, Location.None, EntitiesName, parts[LineNumberPart], parts[LineMessagePart]));
                     break;
                 default:
-                    var descriptor = parts[FirstDetail] switch
+                    var descriptor = parts[ProblemCodePart] switch
                     {
                         CreatureAbilityText.UnknownValue => UnknownValue,
                         CreatureAbilityText.NoCoefficient => NoCoefficient,
                         CreatureAbilityText.NoPhaseTag => NoPhaseTag,
                         _ => SeveralCoefficients,
                     };
-                    context.ReportDiagnostic(Diagnostic.Create(descriptor, Location.None, parts[SecondDetail]));
+                    context.ReportDiagnostic(Diagnostic.Create(descriptor, Location.None, parts[ProblemMessagePart]));
                     break;
             }
         }

@@ -66,7 +66,7 @@ static double Median(List<double> values)
     if (values.Count == 0) return double.NaN;
     var sorted = values.Order().ToList();
     var mid = sorted.Count / 2;
-    return sorted.Count % ParityDivisor == 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    return int.IsOddInteger(sorted.Count) ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 static List<double> Gaps(string path)
@@ -182,7 +182,6 @@ partial class Program
     const string PerHeroOption = "--per-hero";
     const string ByAmountOption = "--by-amount";
     const string PlayerGroup = "player";
-    const int ParityDivisor = 2;
     const string TypeProperty = "type";
     const string DamageType = "damage";
     const string HealType = "heal";

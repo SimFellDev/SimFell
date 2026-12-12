@@ -9,7 +9,7 @@ namespace FellowshipSim.Core.APL;
 
 public static class AplParser
 {
-    private const string DoubleEqualSymbol = "==";
+    private const string AlternateEqualSymbol = "==";
 
     public const string AppendSymbol = "+=";
 
@@ -38,7 +38,7 @@ public static class AplParser
         .Match(Character.EqualTo('*'), AplToken.Star)
         .Match(Span.EqualTo(AplOperatorSymbols.ModuloSymbol), AplToken.DoublePercent)
         .Match(Character.EqualTo('%'), AplToken.Percent)
-        .Match(Span.EqualTo(DoubleEqualSymbol), AplToken.Equal)
+        .Match(Span.EqualTo(AlternateEqualSymbol), AplToken.Equal)
         .Match(Character.EqualTo('='), AplToken.Equal)
         .Match(Span.EqualTo(AplOperatorSymbols.LessEqualSymbol), AplToken.LessEqual)
         .Match(Character.EqualTo('<'), AplToken.Less)

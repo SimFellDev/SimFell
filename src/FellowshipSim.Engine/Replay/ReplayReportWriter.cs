@@ -14,7 +14,7 @@ public static class ReplayReportWriter
 
     private const double ShownZeroDiff = 0.0005;
 
-    private const double Million = 1e6, Thousand = 1e3;
+    private const double MegaSuffixScale = 1e6, KiloSuffixScale = 1e3;
 
     private const double ChartWidth = 1100, ChartHeight = 240, ChartLeft = 64, ChartRight = 12, ChartTop = 10, ChartBottom = 26;
 
@@ -380,7 +380,7 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
         sb.Append("</svg>");
     }
 
-    private static string Short(double value) => value >= Million ? $"{value / Million:0.#}M" : value >= Thousand ? $"{value / Thousand:0.#}k" : $"{value:0}";
+    private static string Short(double value) => value >= MegaSuffixScale ? $"{value / MegaSuffixScale:0.#}M" : value >= KiloSuffixScale ? $"{value / KiloSuffixScale:0.#}k" : $"{value:0}";
 
     private static void RenderAbilityBreakdown(StringBuilder sb, ReplayResult result, List<HitPair> engineHits, double duration)
     {
