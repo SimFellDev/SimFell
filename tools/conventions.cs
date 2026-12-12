@@ -92,7 +92,7 @@ readonly record struct FileRule(string Path, Rule Rule);
 
 readonly record struct FileKind(bool TestData, bool Keyed, bool Exempt, bool Razor);
 
-readonly record struct CodeUnit(string Text, int FirstLine);
+readonly record struct CodeUnit(string Text, int FirstLine, bool Markup);
 
 readonly record struct EdgeFile(Regex Pattern, string Glob, int Line);
 
@@ -359,7 +359,7 @@ static class FileKinds
 static class CodeUnits
 {
     public static List<CodeUnit> Of(string path, string text, ComponentParameters parameters, List<string> problems) =>
-        Path.GetExtension(path) is Repository.CSharpExtension ? [new CodeUnit(text, 0)] : RazorReader.Units(path, text, parameters, problems);
+        Path.GetExtension(path) is Repository.CSharpExtension ? [new CodeUnit(text, 0, false)] : RazorReader.Units(path, text, parameters, problems);
 }
 
 static class RazorText
@@ -665,7 +665,7 @@ sealed class RazorReader
     {
         switch (ValueOf(component, attribute))
         {
-            case AttributeValue.Code:
+            case AttributeValue.Code when component is null || attribute[0] is RazorText.Transition || !NumberValue(text[start..end]):
                 AddExpression(RazorText.At(text, start) is RazorText.Transition ? start + 1 : start, end);
                 break;
             case AttributeValue.Text:
@@ -673,6 +673,14 @@ sealed class RazorReader
                 break;
         }
     }
+
+    static bool NumberValue(string value) =>
+        SyntaxFactory.ParseExpression(value.Trim()) is { ContainsDiagnostics: false } expression && expression switch
+        {
+            LiteralExpressionSyntax literal => literal.IsKind(SyntaxKind.NumericLiteralExpression),
+            PrefixUnaryExpressionSyntax { Operand: LiteralExpressionSyntax literal } => literal.IsKind(SyntaxKind.NumericLiteralExpression),
+            _ => false,
+        };
 
     AttributeValue ValueOf(string? component, string attribute)
     {
@@ -766,14 +774,14 @@ sealed class RazorReader
             CodeShape.Block => BlockOpening + body + BlockClosing,
             _ => StatementOpening + body + StatementClosing,
         };
-        units.Add(new CodeUnit(unit, RazorText.LineOf(text, start)));
+        units.Add(new CodeUnit(unit, RazorText.LineOf(text, start), shape is not CodeShape.Members));
         return end;
     }
 
     void AddExpression(int start, int end)
     {
         if (end <= start || string.IsNullOrWhiteSpace(text[start..end])) return;
-        units.Add(new CodeUnit(ExpressionOpening + text[start..end] + ExpressionClosing, RazorText.LineOf(text, start)));
+        units.Add(new CodeUnit(ExpressionOpening + text[start..end] + ExpressionClosing, RazorText.LineOf(text, start), true));
     }
 }
 
@@ -1333,7 +1341,7 @@ static class Scanner
                 else findings.Add(finding);
             }
             var literalSites = sites.Where(site => Forms.RuleOf(site.Form) is Rule.StringLiteral).Select(site => site.Position).ToHashSet();
-            literals.AddRange(unitLiterals.Where(entry => !literalSites.Contains(entry.Key)).Select(entry => new LiteralUse(entry.Value, LineOf(entry.Key))));
+            if (!unit.Markup) literals.AddRange(unitLiterals.Where(entry => !literalSites.Contains(entry.Key)).Select(entry => new LiteralUse(entry.Value, LineOf(entry.Key))));
         }
         foreach (var repeated in literals.GroupBy(literal => literal.Value, StringComparer.Ordinal).Where(group => group.Count() >= Conventions.RepeatCount))
             findings.AddRange(repeated.Select(literal => new Finding(source.Path, Form.Repeated, literal.Line, lines[literal.Line].Trim())));
