@@ -1,0 +1,12 @@
+src/FellowshipSim.Core/APL/AplParser.cs	The action-list parser: names in an action list's text.
+src/FellowshipSim.Core/APL/AplDocument.cs	An action list's text, its lines and their names.
+src/FellowshipSim.Core/APL/AplVocabulary.cs	A hero's action-list names, for the editor's completions and the check.
+src/FellowshipSim.Core/APL/AplListCheck.cs	The check's problems of an action list's lines, by name.
+src/FellowshipSim.Core/APL/Editing/**	The editor's completions and edits of an action list's text.
+src/FellowshipSim.Core/Import/SimcProfile.cs	A .simc profile's lines and their keys.
+src/FellowshipSim.Core/Dungeons/DungeonProfile.cs	A .simc profile's dungeon lines and their keys.
+src/FellowshipSim.Engine/Replay/**	A combat log's strings: event types, names and JSON.
+src/FellowshipSim.Engine/Simc/**	A .simc file's text, its tokens and completions.
+src/FellowshipSim.Engine/SimProfile.cs	A sim profile's lines and setting names.
+src/FellowshipSim.Engine/IncomingHitLine.cs	A profile's incoming_hit line.
+src/FellowshipSim.Engine/PartyMemberLine.cs	A profile's party member line.

@@ -19,6 +19,13 @@ tools/regenerate-codex.sh
 dotnet run tools/comments.cs -- check
 dotnet run tools/comments.cs -- check --update
 
+# the convention check (CI's check), then the baseline tools/convention-baseline.tsv lowered after sites are fixed
+dotnet run tools/conventions.cs -- check
+dotnet run tools/conventions.cs -- check --update
+
+# each convention rule's sites by project, and each site; --root counts another tree
+dotnet run tools/conventions.cs -- count --sites all
+
 # the solution (the desktop app needs the maui workload)
 dotnet build -c Release
 
