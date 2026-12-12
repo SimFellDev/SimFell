@@ -81,7 +81,7 @@ public sealed class GlyphGenerator : IIncrementalGenerator
         var members = new HashSet<string>(StringComparer.Ordinal) { type.Name };
         for (var t = type; t != null; t = t.BaseType)
         {
-            if (t != type && t.ToDisplayString() == GlyphType) glyph = true;
+            if (!SymbolEqualityComparer.Default.Equals(t, type) && t.ToDisplayString() == GlyphType) glyph = true;
             foreach (var member in t.GetMembers()) members.Add(member.Name);
         }
         if (!glyph) return null;
