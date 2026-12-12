@@ -8,6 +8,8 @@ namespace FellowshipSim.Tests.Apl;
 
 public class AplOffGcdTests
 {
+    private readonly record struct CastAt(string Name, double Time);
+
     [Theory]
     [InlineData("ice_blitz,use_off_gcd=1", true, false)]
     [InlineData("ice_blitz,use_while_casting=1", false, true)]
@@ -27,7 +29,7 @@ public class AplOffGcdTests
     {
         var casts = Casts("actions=ice_blitz,use_while_casting=1,if=prev.frost_bolt\nactions+=/frost_bolt");
 
-        Assert.Equal([(IceBlitz.AbilityName, 0.0), (FrostBolt.AbilityName, 0.0)], casts.Take(2));
+        Assert.Equal([new CastAt(IceBlitz.AbilityName, 0.0), new CastAt(FrostBolt.AbilityName, 0.0)], casts.Take(2));
     }
 
     [Fact]
@@ -35,7 +37,7 @@ public class AplOffGcdTests
     {
         var casts = Casts("actions=ice_blitz,if=prev.frost_bolt\nactions+=/frost_bolt");
 
-        Assert.Equal((FrostBolt.AbilityName, 0.0), casts[0]);
+        Assert.Equal(new CastAt(FrostBolt.AbilityName, 0.0), casts[0]);
         Assert.Equal(IceBlitz.AbilityName, casts[1].Name);
         Assert.True(casts[1].Time > 0.0);
     }
@@ -59,11 +61,11 @@ public class AplOffGcdTests
         Assert.IsType<FrostBolt>(hero.CurrentCast?.Ability);
     }
 
-    private static List<(string Name, double Time)> Casts(string apl)
+    private static List<CastAt> Casts(string apl)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "rime_character.json")))!;
         var fight = new MonteCarloSimulator(build, AplParser.ParseScript(apl)).RollFight(0, SimTime.FromSeconds(5));
-        return fight.Casts.Select(c => (c.Name, c.Time)).ToList();
+        return fight.Casts.Select(c => new CastAt(c.Name, c.Time)).ToList();
     }
 }

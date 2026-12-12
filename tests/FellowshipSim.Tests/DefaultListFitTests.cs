@@ -18,7 +18,19 @@ public class DefaultListFitTests(ITestOutputHelper output)
 {
     private sealed record MemberHit(double At, double Amount);
 
-    internal static readonly (string Name, int Seconds, double Quantile)[] Spikes = [("p95 5 s", 5, 0.95), ("p99 5 s", 5, 0.99), ("p95 2 s", 2, 0.95)];
+    internal readonly record struct SpikeWindow(string Name, int Seconds, double Quantile);
+
+    private readonly record struct SpikeKey(Role Role, IncomingHitPhase Phase, int Spike);
+
+    private readonly record struct CandidateSpikeKey(string Candidate, Role Role, IncomingHitPhase Phase, int Spike);
+
+    internal readonly record struct PatchFile(string Path, byte[] Raw);
+
+    private readonly record struct Candidate(string Name, IReadOnlyList<IncomingHitKind> Kinds);
+
+    private readonly record struct TrainingProfile(string Hero, string Profile);
+
+    internal static readonly SpikeWindow[] Spikes = [new("p95 5 s", 5, 0.95), new("p99 5 s", 5, 0.99), new("p95 2 s", 2, 0.95)];
 
     private static readonly Role[] Roles = [Role.Tank, Role.Healer, Role.Dps];
 
@@ -32,7 +44,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
             output.WriteLine("Set PATTERN_DEFAULT_FIT=1, with the fights in data/fights.");
             return;
         }
-        var runs = int.TryParse(Environment.GetEnvironmentVariable("PATTERN_DEFAULT_FIT_RUNS"), out var n) ? n : 40;
+        var runs = int.TryParse(Environment.GetEnvironmentVariable("PATTERN_DEFAULT_FIT_RUNS"), out var configured) ? configured : 40;
         var files = PatchFiles();
         var candidates = Candidates(files);
         var text = new StringBuilder();
@@ -43,30 +55,30 @@ public class DefaultListFitTests(ITestOutputHelper output)
             text.AppendLine($"  {name,-7} " + string.Join("; ", kinds.Select(k => $"{k.Phase} {k.Name} {k.Target} {k.Spread}/{k.IntervalSigma}")));
         text.AppendLine();
 
-        var logs = new Dictionary<(Role, IncomingHitPhase, int), List<double>>();
-        var ratios = new Dictionary<(string, Role, IncomingHitPhase, int), List<double>>();
+        var logs = new Dictionary<SpikeKey, List<double>>();
+        var ratios = new Dictionary<CandidateSpikeKey, List<double>>();
         foreach (var (path, raw) in files)
         {
             var fight = Fight.Read(raw);
             var log = fight.LogSeries(raw);
             var rng = new Random(Path.GetFileName(path).GetHashCode(StringComparison.Ordinal) & 0x7FFFFFFF);
             var simmed = candidates.ToDictionary(c => c.Name, c => Enumerable.Range(0, runs).Select(_ => fight.Generate(c.Kinds, rng)).ToList());
-            foreach (var m in fight.Party)
+            foreach (var member in fight.Party)
             {
-                var role = GameHeroData.ByName(m.Hero)?.Role ?? Role.Dps;
+                var role = GameHeroData.ByName(member.Hero)?.Role ?? Role.Dps;
                 foreach (var phase in Phases)
                 {
                     var windows = phase switch { IncomingHitPhase.Boss => fight.Boss, IncomingHitPhase.Trash => fight.Trash, _ => fight.Combat };
                     for (var s = 0; s < Spikes.Length; s++)
                     {
-                        var (_, width, q) = Spikes[s];
-                        var logSpike = Percentile(Sums(log.GetValueOrDefault(m.ActorId) ?? [], windows, width), q) * fight.Damage / m.MaxHealth;
+                        var (_, width, quantile) = Spikes[s];
+                        var logSpike = Percentile(Sums(log.GetValueOrDefault(member.ActorId) ?? [], windows, width), quantile) * fight.Damage / member.MaxHealth;
                         if (!(logSpike > 0)) continue;
-                        Add(logs, (role, phase, s), logSpike);
+                        Add(logs, new SpikeKey(role, phase, s), logSpike);
                         foreach (var (name, runsOf) in simmed)
                         {
-                            var sim = Percentile(runsOf.SelectMany(r => Sums(r.GetValueOrDefault(m.ActorId) ?? [], windows, width)), q) * fight.Damage / m.MaxHealth;
-                            Add(ratios, (name, role, phase, s), sim / logSpike);
+                            var sim = Percentile(runsOf.SelectMany(r => Sums(r.GetValueOrDefault(member.ActorId) ?? [], windows, width)), quantile) * fight.Damage / member.MaxHealth;
+                            Add(ratios, new CandidateSpikeKey(name, role, phase, s), sim / logSpike);
                         }
                     }
                 }
@@ -78,7 +90,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
         foreach (var phase in Phases)
             foreach (var role in Roles)
                 text.AppendLine($"  {phase,-5} {role,-6} " + string.Join("  ", Enumerable.Range(0, Spikes.Length).Select(s =>
-                    $"{Spikes[s].Name} {Quartiles(logs.GetValueOrDefault((role, phase, s)) ?? [])}")));
+                    $"{Spikes[s].Name} {Quartiles(logs.GetValueOrDefault(new SpikeKey(role, phase, s)) ?? [])}")));
         text.AppendLine();
         text.AppendLine("The default list's spike over the log's, median [quartiles] over the files' members:");
         var score = new Dictionary<string, List<double>>();
@@ -89,8 +101,8 @@ public class DefaultListFitTests(ITestOutputHelper output)
                 foreach (var role in Roles)
                 {
                     text.AppendLine($"    {phase,-5} {role,-6} " + string.Join("  ", Enumerable.Range(0, Spikes.Length).Select(s =>
-                        $"{Spikes[s].Name} {Quartiles(ratios.GetValueOrDefault((name, role, phase, s)) ?? [])}")));
-                    if (phase != IncomingHitPhase.Any && ratios.GetValueOrDefault((name, role, phase, 0)) is { Count: > 0 } r) Add(score, name, Median(r));
+                        $"{Spikes[s].Name} {Quartiles(ratios.GetValueOrDefault(new CandidateSpikeKey(name, role, phase, s)) ?? [])}")));
+                    if (phase != IncomingHitPhase.Any && ratios.GetValueOrDefault(new CandidateSpikeKey(name, role, phase, 0)) is { Count: > 0 } ratioList) Add(score, name, Median(ratioList));
                 }
         }
         text.AppendLine();
@@ -103,7 +115,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
             text.AppendLine();
             text.AppendLine("The healers' training fights (500 fights of 300 s with deaths, the gated tests' profiles), by candidate, for information:");
             foreach (var (name, kinds) in candidates)
-                foreach (var (hero, profile) in new[] { ("Aeona", "levinhuk_chrono_trigger"), ("Sylvie", "onetoomany_unyielding_bloom"), ("Vigour", "uugg_lights_reverence") })
+                foreach (var (hero, profile) in new TrainingProfile[] { new("Aeona", "levinhuk_chrono_trigger"), new("Sylvie", "onetoomany_unyielding_bloom"), new("Vigour", "uugg_lights_reverence") })
                     text.AppendLine($"  {name,-7} {hero,-7} {Training(hero, profile, kinds)}");
         }
         output.WriteLine(text.ToString());
@@ -113,34 +125,34 @@ public class DefaultListFitTests(ITestOutputHelper output)
 
         if (files.Count != 41) return;
         Assert.Equal(DamagePatternDefaults.Hits, candidates.Single(c => c.Name == "equal").Kinds);
-        foreach (var role in Roles) Assert.InRange(Median(ratios[("equal", role, IncomingHitPhase.Any, 0)]), 0.80, 1.20);
+        foreach (var role in Roles) Assert.InRange(Median(ratios[new CandidateSpikeKey("equal", role, IncomingHitPhase.Any, 0)]), 0.80, 1.20);
     }
 
-    internal static List<(string Path, byte[] Raw)> PatchFiles()
+    internal static List<PatchFile> PatchFiles()
     {
-        var files = new List<(string, byte[])>();
+        var files = new List<PatchFile>();
         foreach (var path in WholeFightFiles.All())
         {
             var raw = File.ReadAllBytes(path);
             using var summary = WholeFight.ToDungeonFight(raw);
             var start = DateTimeOffset.FromUnixTimeMilliseconds((long)summary.RootElement.GetProperty("report_start_time").GetDouble()).UtcDateTime;
-            if (GamePatch.Current.Covers(start, null) && WholeFightFiles.DifficultyOf(summary) != null) files.Add((path, raw));
+            if (GamePatch.Current.Covers(start, null) && WholeFightFiles.DifficultyOf(summary) != null) files.Add(new PatchFile(path, raw));
         }
         return files;
     }
 
-    private static List<(string Name, IReadOnlyList<IncomingHitKind> Kinds)> Candidates(List<(string Path, byte[] Raw)> files)
+    private static List<Candidate> Candidates(List<PatchFile> files)
     {
         var readings = files.Select(f => PatternReader.Read(f.Raw, fight: Path.GetFileName(f.Path))).ToList();
         var all = PatternReading.Combine(readings);
         var lines = all.Kinds();
-        string Key(IncomingHitKind k) => $"{k.Phase} {k.Name} {k.Target} {k.Count}";
+        string Key(IncomingHitKind kind) => $"{kind.Phase} {kind.Name} {kind.Target} {kind.Count}";
         var perFight = readings.SelectMany(r => r.Kinds()).GroupBy(Key).ToDictionary(g => g.Key, g => g.ToList());
         var hosts = all.Hosts();
-        IncomingHitKind Pool(IncomingHitKind k, Func<int, double> weight)
+        IncomingHitKind Pool(IncomingHitKind kind, Func<int, double> weight)
         {
-            var host = all.Folded().Keys.Single(g => g.Name == k.Name && g.Target == k.Target && g.Phase == k.Phase
-                && (k.Target is IncomingHitTarget.Tank or IncomingHitTarget.All || g.Count == k.Count));
+            var host = all.Folded().Keys.Single(g => g.Name == kind.Name && g.Target == kind.Target && g.Phase == kind.Phase
+                && (kind.Target is IncomingHitTarget.Tank or IncomingHitTarget.All || g.Count == kind.Count));
             var casts = hosts.Where(h => h.Value == host).SelectMany(h => h.Key.CastList).ToList();
             var amounts = new List<WeightedValue>();
             var gaps = new List<WeightedValue>();
@@ -148,12 +160,12 @@ public class DefaultListFitTests(ITestOutputHelper output)
             {
                 var landed = fight.SelectMany(c => c.Hits).Where(h => !h.Avoided).Select(h => h.Base).ToList();
                 amounts.AddRange(landed.Select(a => new WeightedValue(a, weight(landed.Count))));
-                var t = fight.Select(c => c.PhaseSeconds).Order().ToList();
-                var own = t.Zip(t.Skip(1), (a, b) => b - a).ToList();
+                var times = fight.Select(c => c.PhaseSeconds).Order().ToList();
+                var own = times.Zip(times.Skip(1), (a, b) => b - a).ToList();
                 if (own.Count > 0 && own.Average() is > 0 and var mean) gaps.AddRange(own.Select(g => new WeightedValue(g / mean, weight(own.Count))));
             }
             var cv = PatternReading.WeightedCoefficientOfVariation(gaps);
-            return k with
+            return kind with
             {
                 Spread = Math.Round(Math.Min(PatternReading.SpreadOfCv * PatternReading.WeightedCoefficientOfVariation(amounts), PatternReading.MaxSpread), 2),
                 IntervalSigma = gaps.Count >= PatternReading.MinGaps && cv > 0 ? Math.Round(Math.Min(Math.Sqrt(Math.Log(1 + cv * cv)), IncomingHitLine.MaxIntervalSigma), 2) : null,
@@ -173,7 +185,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
                 IntervalSigma = sigmas.Count > 0 ? Math.Round(PatternGroup.Median(sigmas), 2) : k.IntervalSigma,
             };
         }).ToList();
-        return [("pooled", pooled), ("median", median), ("equal", equal)];
+        return [new("pooled", pooled), new("median", median), new("equal", equal)];
     }
 
     private static string Training(string hero, string profileName, IReadOnlyList<IncomingHitKind> kinds)
@@ -187,8 +199,8 @@ public class DefaultListFitTests(ITestOutputHelper output)
         var withDeath = new ConcurrentDictionary<object, byte>();
         var sim = new MonteCarloSimulator(() =>
         {
-            var h = HeroImporter.Import(profile.Build);
-            h.FightBegun += ctx =>
+            var trainingHero = HeroImporter.Import(profile.Build);
+            trainingHero.FightBegun += ctx =>
             {
                 var fight = new object();
                 ctx.Schedule(SimTime.Zero, c =>
@@ -196,7 +208,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
                     foreach (var member in c.Party) member.Died += (_, _) => withDeath.TryAdd(fight, 0);
                 }, "Party deaths");
             };
-            return h;
+            return trainingHero;
         }, AplParser.ParseScript(actions));
         var result = sim.Run(SimTime.FromSeconds(300), 500, 1, 1, 4, fight: options);
         var share = 1.0 - withDeath.Count / (double)result.Iterations;
@@ -206,6 +218,8 @@ public class DefaultListFitTests(ITestOutputHelper output)
     private sealed record Fight(IReadOnlyList<FightPartyMember> Party, int? Tank, List<TimeWindow> Boss, List<TimeWindow> Trash,
         List<TimeWindow> Combat, double Damage, double Start)
     {
+        private readonly record struct DotTiming(double Next, double End);
+
         public static Fight Read(byte[] raw)
         {
             var party = FightParty.Read(raw).Members;
@@ -219,8 +233,8 @@ public class DefaultListFitTests(ITestOutputHelper output)
         public Dictionary<int, List<MemberHit>> LogSeries(byte[] raw)
         {
             var series = Party.ToDictionary(m => m.ActorId, _ => new List<MemberHit>());
-            foreach (var h in PatternReader.Hits(raw))
-                if (series.TryGetValue(h.Target, out var list)) list.Add(new MemberHit(h.Time - Start / 1000, h.Counted / Damage));
+            foreach (var hit in PatternReader.Hits(raw))
+                if (series.TryGetValue(hit.Target, out var list)) list.Add(new MemberHit(hit.Time - Start / 1000, hit.Counted / Damage));
             return series;
         }
 
@@ -235,40 +249,40 @@ public class DefaultListFitTests(ITestOutputHelper output)
                 {
                     if (kind.IntervalSigma is { } sigma && sigma > 0)
                     {
-                        var z = Math.Sqrt(-2 * Math.Log(1 - rng.NextDouble())) * Math.Cos(2 * Math.PI * rng.NextDouble());
-                        return kind.Interval * Math.Exp(sigma * z - sigma * sigma / 2);
+                        var standardNormal = Math.Sqrt(-2 * Math.Log(1 - rng.NextDouble())) * Math.Cos(2 * Math.PI * rng.NextDouble());
+                        return kind.Interval * Math.Exp(sigma * standardNormal - sigma * sigma / 2);
                     }
-                    var s = kind.IntervalSpread ?? DamagePattern.DefaultSpread;
-                    return kind.Interval * (1 + s * (rng.NextDouble() - 0.5));
+                    var spread = kind.IntervalSpread ?? DamagePattern.DefaultSpread;
+                    return kind.Interval * (1 + spread * (rng.NextDouble() - 0.5));
                 }
                 double Amount() => kind.Amount * (1 + (kind.Spread ?? DamagePattern.DefaultSpread) * (rng.NextDouble() - 0.5));
-                var dots = new Dictionary<int, (double Next, double End)>();
+                var dots = new Dictionary<int, DotTiming>();
                 void Flush(int member, double upTo)
                 {
-                    if (!dots.TryGetValue(member, out var d)) return;
-                    while (d.Next <= upTo && d.Next <= d.End + 1e-3)
+                    if (!dots.TryGetValue(member, out var dot)) return;
+                    while (dot.Next <= upTo && dot.Next <= dot.End + 1e-3)
                     {
-                        series[member].Add(new MemberHit(d.Next, Amount()));
-                        d.Next += kind.Period;
+                        series[member].Add(new MemberHit(dot.Next, Amount()));
+                        dot = dot with { Next = dot.Next + kind.Period };
                     }
-                    dots[member] = d;
+                    dots[member] = dot;
                 }
                 for (var a = kind.First ?? Gap(); a < total; a += Gap())
                 {
-                    var t = Map(windows, a);
+                    var burstStart = Map(windows, a);
                     for (var b = 0; b < kind.Burst; b++)
                     {
                         foreach (var member in Pick(kind, rng))
                         {
-                            var at = t + b * kind.BurstGap;
+                            var at = burstStart + b * kind.BurstGap;
                             if (!kind.Periodic)
                             {
                                 series[member].Add(new MemberHit(at, Amount()));
                                 continue;
                             }
                             Flush(member, at);
-                            if (dots.TryGetValue(member, out var d) && d.Next <= d.End + 1e-3) dots[member] = (d.Next, at + kind.Duration);
-                            else dots[member] = (at + kind.Period, at + kind.Duration);
+                            if (dots.TryGetValue(member, out var dot) && dot.Next <= dot.End + 1e-3) dots[member] = new DotTiming(dot.Next, at + kind.Duration);
+                            else dots[member] = new DotTiming(at + kind.Period, at + kind.Duration);
                         }
                     }
                 }
@@ -281,7 +295,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
         {
             switch (kind.Target)
             {
-                case IncomingHitTarget.Tank: return Tank is { } t ? [t] : [];
+                case IncomingHitTarget.Tank: return Tank is { } tank ? [tank] : [];
                 case IncomingHitTarget.All: return [.. Party.Select(m => m.ActorId)];
                 default:
                     var pool = Party.Select(m => m.ActorId).Where(id => kind.Target != IncomingHitTarget.NotTank || id != Tank).ToList();
@@ -347,10 +361,10 @@ public class DefaultListFitTests(ITestOutputHelper output)
         list.Add(value);
     }
 
-    private static double Percentile(IEnumerable<double> values, double q)
+    private static double Percentile(IEnumerable<double> values, double quantile)
     {
         var sorted = values.Order().ToList();
-        return sorted.Count == 0 ? double.NaN : sorted[(int)Math.Min(sorted.Count - 1, q * sorted.Count)];
+        return sorted.Count == 0 ? double.NaN : sorted[(int)Math.Min(sorted.Count - 1, quantile * sorted.Count)];
     }
 
     private static double Median(List<double> values) => PatternGroup.Median(values);
@@ -358,7 +372,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
     private static string Quartiles(List<double> values)
     {
         if (values.Count == 0) return "n/a";
-        var s = values.Order().ToList();
-        return $"{PatternGroup.Median(s):F3} [{s[s.Count / 4]:F3}, {s[3 * s.Count / 4]:F3}] n={s.Count}";
+        var sorted = values.Order().ToList();
+        return $"{PatternGroup.Median(sorted):F3} [{sorted[sorted.Count / 4]:F3}, {sorted[3 * sorted.Count / 4]:F3}] n={sorted.Count}";
     }
 }

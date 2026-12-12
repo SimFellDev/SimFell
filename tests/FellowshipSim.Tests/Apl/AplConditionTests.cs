@@ -182,13 +182,13 @@ public class AplConditionTests
         var last = ardeos.Dots.On(target).Max(d => d.ExpiresAt.Milliseconds) / 1000.0 - 3.0;
         foreach (var (text, expected) in new[]
                  {
-                     ("debuff.engulfing_flames.oldest.remains", first),
-                     ("dot.engulfing_flames.oldest.remains", first),
-                     ("debuff.engulfing_flames.newest.remains", last),
-                     ("debuff.engulfing_flames.remains", last),
-                     ("debuff.engulfing_flames.stack", 2.0),
-                     ("debuff.engulfing_flames.oldest.refreshable", 0.0),
-                     ("debuff.searing_blaze.oldest.remains", 0.0),
+                     new ExpressionReading("debuff.engulfing_flames.oldest.remains", first),
+                     new ExpressionReading("dot.engulfing_flames.oldest.remains", first),
+                     new ExpressionReading("debuff.engulfing_flames.newest.remains", last),
+                     new ExpressionReading("debuff.engulfing_flames.remains", last),
+                     new ExpressionReading("debuff.engulfing_flames.stack", 2.0),
+                     new ExpressionReading("debuff.engulfing_flames.oldest.refreshable", 0.0),
+                     new ExpressionReading("debuff.searing_blaze.oldest.remains", 0.0),
                  })
         {
             var expression = AplParser.ParseExpression(text);
@@ -249,15 +249,16 @@ public class AplConditionTests
     [Fact]
     public void Min_And_Max_Read_A_Debuffs_Remains_Alone()
     {
-        var v = AplVocabulary.For("Ardeos");
-        var check = v.Check("min:dot.engulfing_flames.remains<gcd");
+        var vocabulary = AplVocabulary.For("Ardeos");
+        var check = vocabulary.Check("min:dot.engulfing_flames.remains<gcd");
         Assert.Null(check.Error);
         Assert.Equal(AplTokenKind.Keyword, check.Tokens[0].Kind);
-        Assert.Equal((AplTokenKind.Debuff, (string?)null), (check.Tokens[2].Kind, check.Tokens[2].Problem));
+        Assert.Equal(AplTokenKind.Debuff, check.Tokens[2].Kind);
+        Assert.Null(check.Tokens[2].Problem);
 
         foreach (var text in new[] { "min:buff.engulfing_flames.remains", "min:dot.engulfing_flames.stack", "max:dot.engulfing_flames.oldest.remains" })
         {
-            Assert.Equal(AplTokenKind.Unknown, v.Check(text).Tokens[2].Kind);
+            Assert.Equal(AplTokenKind.Unknown, vocabulary.Check(text).Tokens[2].Kind);
             var (hero, ctx) = Fight("Ardeos");
             AssertReads(hero, ctx, text, 0.0);
         }
@@ -265,7 +266,7 @@ public class AplConditionTests
         var targetIf = Assert.IsType<AplTargetIf>(AplParser.ParseActionSyntax("actions+=/incinerate,target_if=min:dot.engulfing_flames.remains").TargetIf);
         Assert.Equal(AplTargetSelection.Min, targetIf.Selection);
         Assert.Null(Assert.IsType<PropertyExpression>(targetIf.Expression).Aggregate);
-        Assert.Null(v.CheckList("actions+=/incinerate,target_if=min:dot.engulfing_flames.remains,if=min:dot.engulfing_flames.remains<gcd").Error);
+        Assert.Null(vocabulary.CheckList("actions+=/incinerate,target_if=min:dot.engulfing_flames.remains,if=min:dot.engulfing_flames.remains<gcd").Error);
     }
 
     private static void AssertReads(Hero hero, SimulationContext ctx, string text, double expected)
@@ -287,7 +288,11 @@ public class AplConditionTests
         Assert.Null(classification.Problem);
     }
 
-    private static (Hero Hero, SimulationContext Ctx) Fight(string heroName = "Rime")
+    private readonly record struct ExpressionReading(string Text, double Expected);
+
+    private readonly record struct HeroFight(Hero Hero, SimulationContext Ctx);
+
+    private static HeroFight Fight(string heroName = "Rime")
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = heroName, PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -295,6 +300,6 @@ public class AplConditionTests
         hero.BeginFight(ctx);
         ctx.AddEnemy(100, 1, "Mob", maxHealth: 100_000);
         ctx.Player.CurrentTarget = ctx.AllEnemies.First();
-        return (hero, ctx);
+        return new HeroFight(hero, ctx);
     }
 }

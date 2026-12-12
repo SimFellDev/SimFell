@@ -145,9 +145,13 @@ public class ConditionBuilderTests
     private static IEnumerable<string> Paths(AplTerm term) =>
         term.Items is { } items ? Paths(items) : term.Path is { } path ? [path] : [];
 
-    private static IEnumerable<(string Hero, string List, AplDocumentAction Action)> BuiltInActions() =>
+    private readonly record struct BuiltInAction(string Hero, string List, AplDocumentAction Action);
+
+    private readonly record struct PathCase(string Path, PathParts Expected);
+
+    private static IEnumerable<BuiltInAction> BuiltInActions() =>
         Catalog.Heroes.Keys.SelectMany(hero => DefaultActionLists.Names(hero)
-            .SelectMany(name => AplDocument.Parse(DefaultActionLists.Read(hero, name)!).Select(action => (hero, name, action))));
+            .SelectMany(name => AplDocument.Parse(DefaultActionLists.Read(hero, name)!).Select(action => new BuiltInAction(hero, name, action))));
 
     [Fact]
     public void A_term_without_a_value_and_a_row_or_group_without_such_terms_are_left_out()
@@ -205,15 +209,15 @@ public class ConditionBuilderTests
     public void Numbered_and_member_paths_are_values_of_the_builder()
     {
         var kinds = ConditionBuilder.Kinds(_v, []);
-        foreach (var (path, expected) in new[]
+        foreach (var (path, expected) in new PathCase[]
                  {
-                     ("party.below.50", new PathParts(ConditionBuilder.NamedKind, "party.below.50")),
-                     ("party.below.35", new PathParts(ConditionBuilder.NamedKind, "party.below.35")),
-                     ("incoming_damage_3s.pct", new PathParts(ConditionBuilder.NamedKind, "incoming_damage_3s.pct")),
-                     ("incoming_damage_12s", new PathParts(ConditionBuilder.NamedKind, "incoming_damage_12s")),
-                     ("member.health.pct", new PathParts(ConditionBuilder.MemberKind, "health.pct")),
-                     ("member.is_hero", new PathParts(ConditionBuilder.MemberKind, "is_hero")),
-                     ("member.buff.chill.remains", new PathParts(ConditionBuilder.MemberBuffKind, "chill", "remains")),
+                     new("party.below.50", new PathParts(ConditionBuilder.NamedKind, "party.below.50")),
+                     new("party.below.35", new PathParts(ConditionBuilder.NamedKind, "party.below.35")),
+                     new("incoming_damage_3s.pct", new PathParts(ConditionBuilder.NamedKind, "incoming_damage_3s.pct")),
+                     new("incoming_damage_12s", new PathParts(ConditionBuilder.NamedKind, "incoming_damage_12s")),
+                     new("member.health.pct", new PathParts(ConditionBuilder.MemberKind, "health.pct")),
+                     new("member.is_hero", new PathParts(ConditionBuilder.MemberKind, "is_hero")),
+                     new("member.buff.chill.remains", new PathParts(ConditionBuilder.MemberBuffKind, "chill", "remains")),
                  })
         {
             var parts = ConditionBuilder.SplitPath(_v, path);
@@ -311,12 +315,12 @@ public class ConditionBuilderTests
         var tokens = new HashSet<AplTokenKind>();
         foreach (var hero in Catalog.Heroes.Keys)
         {
-            var v = AplVocabulary.For(hero);
-            foreach (var kind in ConditionBuilder.Kinds(v, ["x"]).Where(k => k.Names.Count > 0))
+            var vocabulary = AplVocabulary.For(hero);
+            foreach (var kind in ConditionBuilder.Kinds(vocabulary, ["x"]).Where(k => k.Names.Count > 0))
             {
-                var path = ConditionBuilder.JoinPath(v, new PathParts(kind.Id, kind.Names[0].Slug, kind.Properties?.FirstOrDefault()));
+                var path = ConditionBuilder.JoinPath(vocabulary, new PathParts(kind.Id, kind.Names[0].Slug, kind.Properties?.FirstOrDefault()));
 
-                Assert.True(v.Classify(new PropertyExpression(path)).Kind == kind.Token, $"{hero} {kind.Label}: {path}");
+                Assert.True(vocabulary.Classify(new PropertyExpression(path)).Kind == kind.Token, $"{hero} {kind.Label}: {path}");
                 tokens.Add(kind.Token);
             }
         }
@@ -376,13 +380,22 @@ public class ConditionBuilderTests
         Assert.Equal("!-", term.Prefix);
 
         ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.GroupKind), _v, kinds);
-        Assert.Equal(("*", "!-", null, null), (term.Operator, term.Prefix, term.Path, term.Number));
+        Assert.Equal("*", term.Operator);
+        Assert.Equal("!-", term.Prefix);
+        Assert.Null(term.Path);
+        Assert.Null(term.Number);
         var held = Assert.Single(Assert.Single(term.Items!).Left!);
-        Assert.Equal((null, null, "worb"), (held.Operator, held.Prefix, held.Path));
+        Assert.Null(held.Operator);
+        Assert.Null(held.Prefix);
+        Assert.Equal("worb", held.Path);
         Assert.Equal("a * not -(worb)", ConditionBuilder.Text([new ConditionTerm { Path = "a" }, term]));
 
         ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.NumberKind), _v, kinds);
-        Assert.Equal(("*", "!-", null, 0d, null), (term.Operator, term.Prefix, term.Path, term.Number, term.Items));
+        Assert.Equal("*", term.Operator);
+        Assert.Equal("!-", term.Prefix);
+        Assert.Null(term.Path);
+        Assert.Equal(0d, term.Number);
+        Assert.Null(term.Items);
     }
 
     [Fact]
@@ -393,7 +406,10 @@ public class ConditionBuilderTests
         var side = new[] { new ConditionTerm { Path = "a" }, term };
 
         ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.FunctionKind, "floor"), _v, kinds);
-        Assert.Equal(("*", "-", "floor", null), (term.Operator, term.Prefix, term.Function, term.Path));
+        Assert.Equal("*", term.Operator);
+        Assert.Equal("-", term.Prefix);
+        Assert.Equal("floor", term.Function);
+        Assert.Null(term.Path);
         Assert.Equal("a * -floor(worb)", ConditionBuilder.Text(side));
 
         ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.FunctionKind, "max"), _v, kinds);
@@ -402,7 +418,9 @@ public class ConditionBuilderTests
         Assert.Equal("a * -abs(worb)", ConditionBuilder.Text(side));
 
         ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.NumberKind), _v, kinds);
-        Assert.Equal((null, null, 0d), (term.Function, term.Arguments, term.Number));
+        Assert.Null(term.Function);
+        Assert.Null(term.Arguments);
+        Assert.Equal(0d, term.Number);
 
         var row = ConditionBuilder.RowFor(new ValuePick(ConditionBuilder.FunctionKind, "min"), "and", false, _v, kinds);
         Assert.Equal("min(0, 0)", ConditionBuilder.Text([row]));
@@ -424,7 +442,9 @@ public class ConditionBuilderTests
         var aura = kinds.Single(k => k.Id == PropertyExpression.BuffScope).Properties!;
 
         var group = ConditionBuilder.RowFor(new ValuePick(ConditionBuilder.GroupKind), "or", true, _v, kinds);
-        Assert.Equal(("or", true, 0), (group.Join, group.Not, group.Items!.Count));
+        Assert.Equal("or", group.Join);
+        Assert.True(group.Not);
+        Assert.Empty(group.Items!);
         Assert.Null(group.Left);
 
         var number = ConditionBuilder.RowFor(new ValuePick(ConditionBuilder.NumberKind), "and", false, _v, kinds);

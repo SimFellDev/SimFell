@@ -36,17 +36,17 @@ public class BuildShareLinkTests
 
     private static string Text(CharacterBuild build)
     {
-        var b = SimcProfile.Parse(new SimcProfile(build, "").Format()).Build;
-        b.Talents.Sort();
-        b.Augmentations.Sort((x, y) => x.Id.CompareTo(y.Id));
-        b.Glyphs.Sort((x, y) => x.Id.CompareTo(y.Id));
-        b.SocketedGemIds.Sort();
-        b.StatEnchants.Sort((x, y) => x.Id.CompareTo(y.Id));
-        b.LegendaryItemIds.Sort();
-        b.GemPower = b.GemPower.OrderBy(g => g.Key).ToDictionary();
-        b.GearGemBonuses = b.GearGemBonuses.OrderBy(g => g.Key).ToDictionary();
-        b.StatEnchantCounts = b.StatEnchantCounts.OrderBy(g => g.Key).ToDictionary();
-        return new SimcProfile(b, "").Format();
+        var reparsed = SimcProfile.Parse(new SimcProfile(build, "").Format()).Build;
+        reparsed.Talents.Sort();
+        reparsed.Augmentations.Sort((x, y) => x.Id.CompareTo(y.Id));
+        reparsed.Glyphs.Sort((x, y) => x.Id.CompareTo(y.Id));
+        reparsed.SocketedGemIds.Sort();
+        reparsed.StatEnchants.Sort((x, y) => x.Id.CompareTo(y.Id));
+        reparsed.LegendaryItemIds.Sort();
+        reparsed.GemPower = reparsed.GemPower.OrderBy(g => g.Key).ToDictionary();
+        reparsed.GearGemBonuses = reparsed.GearGemBonuses.OrderBy(g => g.Key).ToDictionary();
+        reparsed.StatEnchantCounts = reparsed.StatEnchantCounts.OrderBy(g => g.Key).ToDictionary();
+        return new SimcProfile(reparsed, "").Format();
     }
 
     [Fact]

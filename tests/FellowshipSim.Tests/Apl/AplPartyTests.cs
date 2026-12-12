@@ -19,7 +19,9 @@ public class AplPartyTests
         public override void Execute(SimulationContext ctx, EnemyTarget target) => Targets.Add(CastTargetMember(ctx));
     }
 
-    private static (SimulationContext Ctx, MemberCast Heal, MemberCast Raise) Fight()
+    private readonly record struct PartyFight(SimulationContext Ctx, MemberCast Heal, MemberCast Raise);
+
+    private static PartyFight Fight()
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Xavian", PrimaryStat = 200, Stamina = 500 });
         var heal = new MemberCast(hero, "Test Heal", AbilityTargetKind.LivingMember);
@@ -35,7 +37,7 @@ public class AplPartyTests
         ]);
         ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
         ctx.Player.CurrentTarget = ctx.AddEnemy(1, 1, "Enemy");
-        return (ctx, heal, raise);
+        return new PartyFight(ctx, heal, raise);
     }
 
     private const double XavianMaxHealth = 2556 + 600 * 73.173;
@@ -304,7 +306,7 @@ public class AplPartyTests
         Assert.False(bound.Evaluate(ctx));
     }
 
-    private static PartyMember? CastAt(Func<(SimulationContext Ctx, MemberCast Heal, MemberCast Raise)> fight, Action<SimulationContext> health, string list)
+    private static PartyMember? CastAt(Func<PartyFight> fight, Action<SimulationContext> health, string list)
     {
         PartyMember? Run(bool bound)
         {

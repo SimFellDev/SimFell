@@ -10,6 +10,8 @@ namespace FellowshipSim.Tests;
 
 public class AplFightTraceTests
 {
+    private readonly record struct CastTime(double Time, string? Name);
+
     private static CharacterBuild Fixture(string hero) => JsonSerializer.Deserialize<CharacterBuild>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"{hero.ToLowerInvariant()}_character.json")))!;
 
@@ -101,8 +103,8 @@ public class AplFightTraceTests
 
         Assert.Equal(rolled.Casts, trace.Casts);
         Assert.NotEmpty(trace.Decisions);
-        var decided = trace.Decisions.Where(d => d.Cast != null).Select(d => (d.Time, d.Cast)).ToList();
-        var cast = trace.Casts.Select(c => (c.Time, (string?)c.Name)).ToList();
+        var decided = trace.Decisions.Where(d => d.Cast != null).Select(d => new CastTime(d.Time, d.Cast)).ToList();
+        var cast = trace.Casts.Select(c => new CastTime(c.Time, c.Name)).ToList();
         Assert.Equal(cast, decided.Take(cast.Count));
         Assert.InRange(decided.Count - cast.Count, 0, 1);
     }

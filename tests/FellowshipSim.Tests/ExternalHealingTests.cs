@@ -14,7 +14,9 @@ public class ExternalHealingTests
 
     private sealed record Probe(double At, double Health, double? RestoreDue);
 
-    private static (MonteCarloResult Result, List<Probe> Probes) Fight(Action<SimulationContext, IncomingFights.TestHeal, ScriptedIncomingHits?> script,
+    private readonly record struct FightRun(MonteCarloResult Result, List<Probe> Probes);
+
+    private static FightRun Fight(Action<SimulationContext, IncomingFights.TestHeal, ScriptedIncomingHits?> script,
         double[] probes, double interval = 1.0, double maxHealth = Max, bool deaths = true)
     {
         var read = new List<Probe>();
@@ -27,7 +29,7 @@ public class ExternalHealingTests
                     read.Add(new Probe(c.CurrentTime.TotalSeconds, c.HeroMember.Health.Current, c.ExternalHealing!.RestoreDue?.TotalSeconds)));
             }
         }).Run(Duration, iterations: 1, degreeOfParallelism: 1, fight: TankFights.Options(interval, deaths), rollTypicalFight: true);
-        return (result, read);
+        return new FightRun(result, read);
     }
 
     private static void At(SimulationContext ctx, double seconds, Action<SimulationContext> act) => ctx.ScheduleAt(SimTime.FromSeconds(seconds), act);
@@ -87,7 +89,8 @@ public class ExternalHealingTests
         Assert.Equal(new Probe(2.6, Max - 2000, 3.0), probes[0]);
         Assert.Equal(200, result.MeanExternalHealingRequired!.Value, 9);
         var row = result.Healing!.Single();
-        Assert.Equal((1000.0, 0.0), (row.HeroAmount, row.HeroOverheal));
+        Assert.Equal(1000.0, row.HeroAmount);
+        Assert.Equal(0.0, row.HeroOverheal);
         Assert.Equal([0, 0, 2000, 0, 0, 0, 0, 0, 0, 0], result.ExternalHealingTimeline!);
     }
 
@@ -103,7 +106,8 @@ public class ExternalHealingTests
 
         Assert.Equal(300, result.MeanExternalHealingRequired!.Value, 9);
         var row = result.Healing!.Single();
-        Assert.Equal((0.0, 2000.0), (row.HeroAmount, row.HeroOverheal));
+        Assert.Equal(0.0, row.HeroAmount);
+        Assert.Equal(2000.0, row.HeroOverheal);
     }
 
     [Fact]
@@ -155,9 +159,11 @@ public class ExternalHealingTests
         {
             Assert.Equal(new Probe(2.6, maxHealth, null), probes[0]);
             Assert.Equal(2.5, result.Deaths.FirstDeathTime!.Value, 9);
-            Assert.Equal([("Blast", 12, 1.0)], result.Deaths.ByAbility.Select(c => (c.Name, c.Id, c.Deaths)));
+            Assert.Equal([new DeathCauseReport("Blast", 12, 1.0)], result.Deaths.ByAbility);
             var death = Assert.Single(result.DeathEvents!);
-            Assert.Equal((2.5, "Blast", 12), (death.Time, death.Name, death.Id));
+            Assert.Equal(2.5, death.Time);
+            Assert.Equal("Blast", death.Name);
+            Assert.Equal(12, death.Id);
         }
         else
         {
@@ -290,7 +296,9 @@ public class ExternalHealingTests
         var dps = new DpsMoments(100, 400, 100 * 400);
         Assert.Equal(dps.MarginPercent, ((TargetErrorMoments)dps).MarginPercent);
         var merged = moments.Merge(new TargetErrorMoments(new DpsMoments(100, 0, 100 * 100), 50_000, 1000));
-        Assert.Equal((200L, 100_000.0, 2000.0), (merged.Fights.Count, merged.UnmitigatedDamage, merged.Seconds));
+        Assert.Equal(200L, merged.Fights.Count);
+        Assert.Equal(100_000.0, merged.UnmitigatedDamage);
+        Assert.Equal(2000.0, merged.Seconds);
     }
 
     [Fact]

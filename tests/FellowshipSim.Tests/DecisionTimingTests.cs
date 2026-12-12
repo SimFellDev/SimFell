@@ -8,12 +8,20 @@ namespace FellowshipSim.Tests;
 
 public class DecisionTimingTests
 {
+    private readonly record struct HastedCastStart(SimTime At, Ability Ability, double Haste);
+
+    private readonly record struct CastStart(SimTime At, Ability Ability);
+
+    private readonly record struct CastTiming(string Name, long Milliseconds);
+
+    private readonly record struct AuraRunOut(SimTime Now, SimTime Clock);
+
     [Fact]
     public void After_An_Instant_Cast_The_Next_Decision_Is_At_The_Hasted_Global_Cooldown()
     {
         var hero = HeroImporter.Import(Fixture());
-        var starts = new List<(SimTime At, Ability Ability, double Haste)>();
-        hero.OnCastStarted += (ability, _, now) => starts.Add((now, ability, hero.GetHaste(now)));
+        var starts = new List<HastedCastStart>();
+        hero.OnCastStarted += (ability, _, now) => starts.Add(new HastedCastStart(now, ability, hero.GetHaste(now)));
         Fight(hero, "actions+=/cold_snap\nactions+=/frost_bolt", seconds: 60);
 
         var afterInstants = starts.Zip(starts.Skip(1)).Where(p => p.First.Ability is ColdSnap).ToList();
@@ -39,7 +47,7 @@ public class DecisionTimingTests
         var hero = Tester.Create();
         var starts = CastStarts(hero);
         Fight(hero, "actions+=/strike,if=focus>=5\nactions+=/gather", seconds: 5);
-        Assert.Equal([("Gather", 0L), ("Strike", 2345L)], starts.Select(s => (s.Ability.Name, s.At.Milliseconds)));
+        Assert.Equal([new CastTiming("Gather", 0L), new CastTiming("Strike", 2345L)], starts.Select(s => new CastTiming(s.Ability.Name, s.At.Milliseconds)));
     }
 
     [Fact]
@@ -50,7 +58,7 @@ public class DecisionTimingTests
         SimTime? markExpires = null;
         hero.Auras.OnGained += (aura, _, _) => { if (aura.Def == Tester.Mark) markExpires = aura.ExpiresAt; };
         Fight(hero, "actions+=/strike,if=buff.mark.up&buff.mark.remains<2\nactions+=/mark", seconds: 6);
-        Assert.Equal([("Mark", 0L), ("Strike", markExpires!.Value.Milliseconds - 1999)], starts.Select(s => (s.Ability.Name, s.At.Milliseconds)));
+        Assert.Equal([new CastTiming("Mark", 0L), new CastTiming("Strike", markExpires!.Value.Milliseconds - 1999)], starts.Select(s => new CastTiming(s.Ability.Name, s.At.Milliseconds)));
     }
 
     [Fact]
@@ -74,11 +82,11 @@ public class DecisionTimingTests
     {
         var hero = Tester.Create();
         SimTime? markExpires = null;
-        var runOut = new List<(SimTime Now, SimTime Clock)>();
+        var runOut = new List<AuraRunOut>();
         hero.Auras.OnGained += (aura, _, _) => { if (aura.Def == Tester.Mark) markExpires = aura.ExpiresAt; };
-        hero.Auras.OnRemoved += (aura, now) => { if (aura.Def == Tester.Mark) runOut.Add((now, hero.SimContext!.CurrentTime)); };
+        hero.Auras.OnRemoved += (aura, now) => { if (aura.Def == Tester.Mark) runOut.Add(new AuraRunOut(now, hero.SimContext!.CurrentTime)); };
         Fight(hero, "actions+=/mark\nactions+=/hold", seconds: 12);
-        Assert.Equal([(markExpires!.Value, markExpires.Value)], runOut);
+        Assert.Equal([new AuraRunOut(markExpires!.Value, markExpires.Value)], runOut);
     }
 
     [Fact]
@@ -107,8 +115,8 @@ public class DecisionTimingTests
     public void With_Reaction_Delays_A_Cast_After_An_Instant_Comes_As_The_Global_Cooldown_Ends()
     {
         var hero = HeroImporter.Import(Fixture());
-        var starts = new List<(SimTime At, Ability Ability, double Haste)>();
-        hero.OnCastStarted += (ability, _, now) => starts.Add((now, ability, hero.GetHaste(now)));
+        var starts = new List<HastedCastStart>();
+        hero.OnCastStarted += (ability, _, now) => starts.Add(new HastedCastStart(now, ability, hero.GetHaste(now)));
         Fight(hero, "actions+=/cold_snap\nactions+=/frost_bolt", seconds: 60, Reacting);
 
         var afterInstants = starts.Zip(starts.Skip(1)).Where(p => p.First.Ability is ColdSnap).ToList();
@@ -123,7 +131,7 @@ public class DecisionTimingTests
         var hero = Tester.Create();
         var starts = CastStarts(hero);
         Fight(hero, "actions+=/hold\nactions+=/strike", seconds: 12, Reacting);
-        Assert.Equal([("Hold", 0L), ("Strike", 10000L)], starts.Take(2).Select(s => (s.Ability.Name, s.At.Milliseconds)));
+        Assert.Equal([new CastTiming("Hold", 0L), new CastTiming("Strike", 10000L)], starts.Take(2).Select(s => new CastTiming(s.Ability.Name, s.At.Milliseconds)));
     }
 
     [Fact]
@@ -154,10 +162,10 @@ public class DecisionTimingTests
 
     private static readonly FightOptions Reacting = new(ReactionDelays: true);
 
-    private static List<(SimTime At, Ability Ability)> CastStarts(Hero hero)
+    private static List<CastStart> CastStarts(Hero hero)
     {
-        var starts = new List<(SimTime, Ability)>();
-        hero.OnCastStarted += (ability, _, now) => starts.Add((now, ability));
+        var starts = new List<CastStart>();
+        hero.OnCastStarted += (ability, _, now) => starts.Add(new CastStart(now, ability));
         return starts;
     }
 

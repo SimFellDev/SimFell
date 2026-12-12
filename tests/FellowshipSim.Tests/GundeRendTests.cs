@@ -16,6 +16,10 @@ public class GundeRendTests
 {
     private const double Health = 1_000_000_000;
 
+    private readonly record struct RendHit(double Amount, double HealthBefore);
+
+    private readonly record struct GundeFight(Gunde Hero, SimulationContext Ctx, EnemyTarget Enemy);
+
     [Theory]
     [InlineData(2.51, 3)]
     [InlineData(2.49, 2)]
@@ -141,11 +145,11 @@ public class GundeRendTests
     {
         const double rend = 50_000, health = 10_000;
         var (hero, ctx, enemy) = Fight([SunderedFlesh.TalentId], health: health);
-        var hits = new List<(double Amount, double HealthBefore)>();
+        var hits = new List<RendHit>();
         var healthBefore = health;
         hero.OnDamageDealt += (in DamageContext hit) =>
         {
-            if (hit.AbilityId is Rend.AbilityId or 1_003_209) hits.Add((hit.Amount, healthBefore));
+            if (hit.AbilityId is Rend.AbilityId or 1_003_209) hits.Add(new RendHit(hit.Amount, healthBefore));
             healthBefore = enemy.CurrentHealth;
         };
         hero.Rend.Apply(ctx, enemy, rend);
@@ -226,7 +230,7 @@ public class GundeRendTests
         return hits;
     }
 
-    private static (Gunde Hero, SimulationContext Ctx, EnemyTarget Enemy) Fight(int[] talentIds, double health = Health)
+    private static GundeFight Fight(int[] talentIds, double health = Health)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "gunde_character.json")))!;
@@ -236,6 +240,6 @@ public class GundeRendTests
         hero.ResetForIteration();
         var enemy = ctx.AddEnemy(100, 1, "Enemy", maxHealth: health);
         hero.CurrentTarget = enemy;
-        return (hero, ctx, enemy);
+        return new GundeFight(hero, ctx, enemy);
     }
 }

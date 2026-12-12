@@ -7,6 +7,12 @@ namespace FellowshipSim.Tests;
 
 public class FellowshipLogsDownloadTests
 {
+    private readonly record struct QueryFilter(string? DataType, string? FilterExpression);
+
+    private readonly record struct EventsQuery(string? DataType, string? HostilityType, int SourceId, string? FilterExpression);
+
+    private readonly record struct EventRow(int Timestamp, string? Type, int SourceId);
+
     private const string Meta = """
         { "data": { "reportData": { "report": { "startTime": 1000,
           "fights": [ { "id": 6, "startTime": 100, "endTime": 200, "name": "Wraithtide Vault", "friendlyPlayers": [1], "enemyNPCs": [], "dungeonPulls": [] } ],
@@ -61,8 +67,8 @@ public class FellowshipLogsDownloadTests
             var logs = new FellowshipLogs(answer, Events);
             var client = new FellowshipLogsClient(new HttpClient(logs), "id", "secret");
 
-            var e = await Assert.ThrowsAsync<FellowshipLogsException>(() => client.DownloadFightAsync("rf7qpV3tATCx86hN", 6, 1, new MemoryStream()));
-            Assert.Equal("FellowshipLogs returned no events for fight 6 of report 'rf7qpV3tATCx86hN' from 0s.", e.Message);
+            var exception = await Assert.ThrowsAsync<FellowshipLogsException>(() => client.DownloadFightAsync("rf7qpV3tATCx86hN", 6, 1, new MemoryStream()));
+            Assert.Equal("FellowshipLogs returned no events for fight 6 of report 'rf7qpV3tATCx86hN' from 0s.", exception.Message);
             Assert.Single(logs.EventsQueries);
         }
     }
@@ -72,7 +78,7 @@ public class FellowshipLogsDownloadTests
     {
         var logs = new FellowshipLogs(v => PlayerStream(v)
             ? Page("""[{"timestamp":120,"type":"cast","sourceID":1},{"timestamp":160,"type":"damage","sourceID":9,"targetID":1}]""")
-            : (v.GetProperty("dataType").GetString(), v.GetProperty("filterExpression").GetString()) switch
+            : new QueryFilter(v.GetProperty("dataType").GetString(), v.GetProperty("filterExpression").GetString()) switch
             {
                 ("Debuffs", _) => Page("""[{"timestamp":110,"type":"applydebuff","sourceID":2,"targetID":9},{"timestamp":120,"type":"applydebuff","sourceID":2,"targetID":9},{"timestamp":130,"type":"applydebuff","sourceID":1,"targetID":9}]"""),
                 ("Deaths", _) => Page("""[{"timestamp":150,"type":"death","sourceID":2,"targetID":9}]"""),
@@ -83,10 +89,10 @@ public class FellowshipLogsDownloadTests
         await new FellowshipLogsClient(new HttpClient(logs), "id", "secret").DownloadFightAsync("rf7qpV3tATCx86hN", 6, 1, raw);
 
         Assert.Equal(
-            [("Debuffs", "Enemies", 0, ""), ("Buffs", "Enemies", 0, ""), ("Deaths", "Enemies", 0, ""), ("Casts", "Enemies", 0, ""),
-             ("All", "Friendlies", 0, "type = \"dungeonstart\" or type = \"combatantinfo\""),
-             ("All", "Friendlies", 1, "")],
-            logs.EventsQueries.Select(v => (v.GetProperty("dataType").GetString(), v.GetProperty("hostilityType").GetString(),
+            [new EventsQuery("Debuffs", "Enemies", 0, ""), new EventsQuery("Buffs", "Enemies", 0, ""), new EventsQuery("Deaths", "Enemies", 0, ""), new EventsQuery("Casts", "Enemies", 0, ""),
+             new EventsQuery("All", "Friendlies", 0, "type = \"dungeonstart\" or type = \"combatantinfo\""),
+             new EventsQuery("All", "Friendlies", 1, "")],
+            logs.EventsQueries.Select(v => new EventsQuery(v.GetProperty("dataType").GetString(), v.GetProperty("hostilityType").GetString(),
                 v.GetProperty("sourceID").GetInt32(), v.GetProperty("filterExpression").GetString())));
         var fight = JsonDocument.Parse(raw.ToArray()).RootElement;
         Assert.Equal("rf7qpV3tATCx86hN", fight.GetProperty("report_code").GetString());
@@ -95,9 +101,9 @@ public class FellowshipLogsDownloadTests
         Assert.Equal(JsonValueKind.Array, fight.GetProperty("master_data").GetProperty("actors").ValueKind);
         Assert.Equal(JsonValueKind.Null, fight.GetProperty("character").ValueKind);
         Assert.Equal(
-            [(100, "dungeonstart", 0), (110, "applydebuff", 2), (120, "cast", 1), (120, "applydebuff", 2), (150, "death", 2), (160, "damage", 9)],
-            fight.GetProperty("events").EnumerateArray().Select(e => (e.GetProperty("timestamp").GetInt32(), e.GetProperty("type").GetString(),
-                e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : 0)));
+            [new EventRow(100, "dungeonstart", 0), new EventRow(110, "applydebuff", 2), new EventRow(120, "cast", 1), new EventRow(120, "applydebuff", 2), new EventRow(150, "death", 2), new EventRow(160, "damage", 9)],
+            fight.GetProperty("events").EnumerateArray().Select(e => new EventRow(e.GetProperty("timestamp").GetInt32(), e.GetProperty("type").GetString(),
+                e.TryGetProperty("sourceID", out var sourceElement) ? sourceElement.GetInt32() : 0)));
     }
 
     [Fact]
@@ -105,8 +111,8 @@ public class FellowshipLogsDownloadTests
     {
         var client = new FellowshipLogsClient(new HttpClient(new FellowshipLogs(Events)), "id", "secret");
 
-        var e = await Assert.ThrowsAsync<FellowshipLogsException>(() => client.GetDungeonFightAsync("rf7qpV3tATCx86hN", 6));
-        Assert.Equal("FellowshipLogs returned no enemy deaths for fight 6 of report 'rf7qpV3tATCx86hN'.", e.Message);
+        var exception = await Assert.ThrowsAsync<FellowshipLogsException>(() => client.GetDungeonFightAsync("rf7qpV3tATCx86hN", 6));
+        Assert.Equal("FellowshipLogs returned no enemy deaths for fight 6 of report 'rf7qpV3tATCx86hN'.", exception.Message);
     }
 
     private const string DungeonFight = """
@@ -150,8 +156,12 @@ public class FellowshipLogsDownloadTests
         Assert.Equal(5, fight["fight"]!["gameMode"]!.GetValue<int>());
         Assert.Equal(3, fight["contact_player"]!["id"]!.GetValue<int>());
         var contact = Assert.Single(fight["enemy_contacts"]!.AsArray())!;
-        Assert.Equal((5, 1, 200.0, -7.0, -8.0, 500.0), (contact["id"]!.GetValue<int>(), contact["instance"]!.GetValue<int>(),
-            contact["first"]!.GetValue<double>(), contact["x"]!.GetValue<double>(), contact["y"]!.GetValue<double>(), contact["last"]!.GetValue<double>()));
+        Assert.Equal(5, contact["id"]!.GetValue<int>());
+        Assert.Equal(1, contact["instance"]!.GetValue<int>());
+        Assert.Equal(200.0, contact["first"]!.GetValue<double>());
+        Assert.Equal(-7.0, contact["x"]!.GetValue<double>());
+        Assert.Equal(-8.0, contact["y"]!.GetValue<double>());
+        Assert.Equal(500.0, contact["last"]!.GetValue<double>());
         Assert.Equal(800, Assert.Single(fight["enemy_deaths"]!.AsArray())!["timestamp"]!.GetValue<double>());
     }
 

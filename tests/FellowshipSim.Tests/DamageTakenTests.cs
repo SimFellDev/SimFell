@@ -16,13 +16,23 @@ public class DamageTakenTests
         | EffectCalculationFlags.Block | EffectCalculationFlags.Crit | EffectCalculationFlags.Armor | EffectCalculationFlags.Avoidance
         | EffectCalculationFlags.AoeMultiplier | TestFlags.NoRoll;
 
-    private static (SimulationContext Ctx, ScriptedIncomingHits Script, EnemyTarget Enemy) Fight(string hero = "Rime", double armor = 539, double stamina = 500)
+    private readonly record struct IncomingFight(SimulationContext Ctx, ScriptedIncomingHits Script, EnemyTarget Enemy);
+
+    private readonly record struct WardMultiplier(AuraDef Aura, double Multiplier);
+
+    private readonly record struct RaisedDamage(DamageTaken Taken, IncomingHit Hit);
+
+    private readonly record struct HitReading(string Name, double Time, double Amount, bool Crit);
+
+    private readonly record struct CastReading(string Name, double Time);
+
+    private static IncomingFight Fight(string hero = "Rime", double armor = 539, double stamina = 500)
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = hero, Armor = armor, Stamina = stamina }));
         var script = new ScriptedIncomingHits(ctx.Outcomes);
         ctx.Outcomes = script;
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
-        return (ctx, script, enemy);
+        return new IncomingFight(ctx, script, enemy);
     }
 
     private static IncomingHit Hit(EnemyTarget enemy, double amount, EffectCalculationFlags flags, DamageSchool school = DamageSchool.Physical) =>
@@ -237,7 +247,7 @@ public class DamageTakenTests
     [Fact]
     public void The_Heros_Defensive_Auras_Change_The_Damage_It_Takes()
     {
-        foreach (var (aura, multiplier) in new[] { (FrostWard.Buff, 0.6), (ShadowWard.Buff, 0.6), (Chronoshift.Barrier, 0.5), (MartialInitiative.Buff, 0.85) })
+        foreach (var (aura, multiplier) in new[] { new WardMultiplier(FrostWard.Buff, 0.6), new WardMultiplier(ShadowWard.Buff, 0.6), new WardMultiplier(Chronoshift.Barrier, 0.5), new WardMultiplier(MartialInitiative.Buff, 0.85) })
         {
             var (ctx, _, enemy) = Fight();
             ctx.Player.Auras.Apply(aura, SimTime.Zero);
@@ -284,8 +294,8 @@ public class DamageTakenTests
     public void A_Hit_And_A_Crit_Have_Their_Outcomes()
     {
         var (ctx, script, enemy) = Fight();
-        (DamageTaken Taken, IncomingHit Hit)? raised = null;
-        ctx.HeroMember.DamageTaken += (_, taken, hit, _) => raised = (taken, hit);
+        RaisedDamage? raised = null;
+        ctx.HeroMember.DamageTaken += (_, taken, hit, _) => raised = new RaisedDamage(taken, hit);
 
         var hit = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, AllFlags));
         Assert.Equal(IncomingHitOutcome.Hit, hit.Outcome);
@@ -311,8 +321,8 @@ public class DamageTakenTests
         var counts = new Dictionary<IncomingHitOutcome, int>();
         for (var i = 0; i < 100_000; i++)
         {
-            var o = IncomingRolls.Outcome(rng, chances);
-            counts[o] = counts.GetValueOrDefault(o) + 1;
+            var outcome = IncomingRolls.Outcome(rng, chances);
+            counts[outcome] = counts.GetValueOrDefault(outcome) + 1;
         }
         Assert.InRange(counts[IncomingHitOutcome.Miss], 4_700, 5_300);
         Assert.InRange(counts[IncomingHitOutcome.Block], 14_500, 15_500);
@@ -372,12 +382,12 @@ public class DamageTakenTests
     [Fact]
     public void The_Party_Rng_Is_Seeded_From_A_Hash_Of_The_Fights_Seed()
     {
-        var a = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Rime" }));
-        var b = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Rime" }));
-        a.SeedRolls(3);
-        b.SeedRolls(3);
-        var first = a.PartyRng.NextDouble();
-        Assert.Equal(first, b.PartyRng.NextDouble());
+        var firstContext = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Rime" }));
+        var secondContext = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Rime" }));
+        firstContext.SeedRolls(3);
+        secondContext.SeedRolls(3);
+        var first = firstContext.PartyRng.NextDouble();
+        Assert.Equal(first, secondContext.PartyRng.NextDouble());
 
         var hero = new SimulationRng();
         hero.Seed(3);
@@ -460,7 +470,7 @@ public class DamageTakenTests
 
         Assert.Equal(100, hits);
         Assert.NotEmpty(without.Hits);
-        Assert.Equal(without.Hits.Select(h => (h.Name, h.Time, h.Amount, h.Crit)), with.Hits.Select(h => (h.Name, h.Time, h.Amount, h.Crit)));
-        Assert.Equal(without.Casts.Select(c => (c.Name, c.Time)), with.Casts.Select(c => (c.Name, c.Time)));
+        Assert.Equal(without.Hits.Select(h => new HitReading(h.Name, h.Time, h.Amount, h.Crit)), with.Hits.Select(h => new HitReading(h.Name, h.Time, h.Amount, h.Crit)));
+        Assert.Equal(without.Casts.Select(c => new CastReading(c.Name, c.Time)), with.Casts.Select(c => new CastReading(c.Name, c.Time)));
     }
 }

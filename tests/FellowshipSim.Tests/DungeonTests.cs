@@ -29,7 +29,9 @@ public class DungeonTests
 
     private sealed record Hit(double Time, EnemyTarget Enemy, double Amount, int Active, double HealthPct, bool Boss, bool Trash, bool Final, SimTime NextBossAt);
 
-    private sealed record FightLog(MonteCarloResult Result, List<(double Time, EnemyTarget Enemy)> Deaths, List<Hit> Hits)
+    private sealed record EnemyDeath(double Time, EnemyTarget Enemy);
+
+    private sealed record FightLog(MonteCarloResult Result, List<EnemyDeath> Deaths, List<Hit> Hits)
     {
         public double DeathOf(int pull) => Deaths.Where(d => d.Enemy.Id == 1000 + pull).Max(d => d.Time);
         public double FirstHitOn(int pull) => Hits.Where(h => h.Enemy.Id == 1000 + pull).Min(h => h.Time);
@@ -37,22 +39,22 @@ public class DungeonTests
 
     private static FightLog Fight(DungeonProfile dungeon, string actions, string hero = "Rime", int seed = 1, double lengthVariance = 0)
     {
-        var deaths = new List<(double, EnemyTarget)>();
+        var deaths = new List<EnemyDeath>();
         var hits = new List<Hit>();
         var build = Build(hero);
         var simulator = new MonteCarloSimulator(() =>
         {
-            var h = HeroImporter.Import(build);
-            h.OnEnemyDefeated += (ctx, enemy) => deaths.Add((ctx.CurrentTime.TotalSeconds, enemy));
-            h.OnDamageDealt += (in DamageContext hit) =>
+            var imported = HeroImporter.Import(build);
+            imported.OnEnemyDefeated += (ctx, enemy) => deaths.Add(new EnemyDeath(ctx.CurrentTime.TotalSeconds, enemy));
+            imported.OnDamageDealt += (in DamageContext hit) =>
             {
-                if (hit is { Target: { } target, SimContext: { } c })
+                if (hit is { Target: { } target, SimContext: { } context })
                 {
-                    hits.Add(new Hit(hit.Timestamp.TotalSeconds, target, hit.Amount, c.ActiveEnemies.Count, target.HealthPercent, c.Boss, c.Trash,
-                        c.FinalBoss, c.NextBossAt));
+                    hits.Add(new Hit(hit.Timestamp.TotalSeconds, target, hit.Amount, context.ActiveEnemies.Count, target.HealthPercent, context.Boss, context.Trash,
+                        context.FinalBoss, context.NextBossAt));
                 }
             };
-            return h;
+            return imported;
         }, AplParser.ParseScript(actions));
         deaths.Clear();
         hits.Clear();
@@ -317,8 +319,8 @@ public class DungeonTests
     [InlineData("dungeon=X\ndifficulty=51\npull.1=/duration=1,count=1,name=A,hit_points=1", "The difficulty is an Eternal level from 1 to 50.")]
     public void A_Dungeon_Text_Names_What_Is_Wrong(string text, string problem)
     {
-        var e = Assert.ThrowsAny<FormatException>(() => DungeonProfile.Parse(text));
-        Assert.Contains(problem, e.Message);
+        var exception = Assert.ThrowsAny<FormatException>(() => DungeonProfile.Parse(text));
+        Assert.Contains(problem, exception.Message);
     }
 
     [Fact]
@@ -484,12 +486,12 @@ public class DungeonTests
         var slowTicks = new List<double>();
         var simulator = new MonteCarloSimulator(() =>
         {
-            var h = HeroImporter.Import(build);
-            h.OnDamageDealt += (in DamageContext hit) =>
+            var imported = HeroImporter.Import(build);
+            imported.OnDamageDealt += (in DamageContext hit) =>
             {
                 if (hit.AbilityId == slowId && hit.Amount > 0 && hit.Target?.Id == 1001) slowTicks.Add(hit.Timestamp.TotalSeconds);
             };
-            return h;
+            return imported;
         }, AplParser.ParseScript("actions=alzeracs_shackle\nactions+=/frost_bolt"));
         simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon));
 
@@ -564,18 +566,18 @@ public class DungeonTests
         var build = Build(heroName);
         var simulator = new MonteCarloSimulator(() =>
         {
-            var h = HeroImporter.Import(build);
-            h.OnInterrupt += (ctx, enemy, ability) =>
+            var imported = HeroImporter.Import(build);
+            imported.OnInterrupt += (ctx, enemy, ability) =>
             {
                 Assert.Equal("Big Cast", ability);
                 Assert.False(enemy.IsCasting);
                 interrupts++;
             };
-            h.OnCastCompleted += (ability, _, now) =>
+            imported.OnCastCompleted += (ability, _, now) =>
             {
                 if (ability.Name == interruptName) casts.Add(now.TotalSeconds);
             };
-            return h;
+            return imported;
         }, AplParser.ParseScript($"actions+=/{interrupt},if=target.casting&target.cast.remains>0\nactions+=/{filler}"));
         simulator.Run(SimTime.FromSeconds(100), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon));
 
@@ -645,15 +647,15 @@ public class DungeonTests
         var deadHits = 0;
         var simulator = new MonteCarloSimulator(() =>
         {
-            var h = HeroImporter.Import(build);
-            h.OnDamageDealt += (in DamageContext hit) =>
+            var imported = HeroImporter.Import(build);
+            imported.OnDamageDealt += (in DamageContext hit) =>
             {
                 if (hit.Target is not { IsSleeping: true } target) return;
                 if (target.HasDied && hit.SimContext?.CurrentPeriodicEffect is { TicksAfterTargetDies: true } effect
                     && hit.AbilityId == effect.DamageLogId && target == effect.Target) return;
                 Interlocked.Increment(ref deadHits);
             };
-            return h;
+            return imported;
         }, AplParser.ParseScript(DefaultActionLists.Read(hero, DefaultActionLists.DefaultName)!));
         var dungeon = DefaultDungeons.Default;
         var result = simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 5, degreeOfParallelism: 1,
@@ -699,14 +701,14 @@ public class DungeonTests
         double bossFight = 0, boss = 0;
         var simulator = new MonteCarloSimulator(() =>
         {
-            var h = HeroImporter.Import(Build());
-            h.OnDamageDealt += (in DamageContext hit) =>
+            var imported = HeroImporter.Import(Build());
+            imported.OnDamageDealt += (in DamageContext hit) =>
             {
                 if (hit.SimContext is not { Boss: true }) return;
                 bossFight += hit.Amount;
                 if (hit.Target is { IsBoss: true }) boss += hit.Amount;
             };
-            return h;
+            return imported;
         }, AplParser.ParseScript(FrostBolts));
         var result = simulator.Run(SimTime.FromSeconds(600), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon));
 
@@ -930,9 +932,9 @@ public class DungeonTests
         Assert.Contains("dies=", written.Format());
         Assert.DoesNotContain("dies=", dungeon.Format());
         Assert.DoesNotContain("first_seen=", dungeon.Format());
-        MonteCarloResult Run(DungeonProfile d) =>
+        MonteCarloResult Run(DungeonProfile profile) =>
             new MonteCarloSimulator(Build("Gunde"), AplParser.ParseScript(DefaultActionLists.Read("Gunde", DefaultActionLists.DefaultName)!))
-                .Run(SimTime.FromSeconds(d.TimeLimitSeconds), iterations: 3, degreeOfParallelism: 1, fight: new FightOptions(LengthVariance: 0.2, Dungeon: d));
+                .Run(SimTime.FromSeconds(profile.TimeLimitSeconds), iterations: 3, degreeOfParallelism: 1, fight: new FightOptions(LengthVariance: 0.2, Dungeon: profile));
         Assert.Equal(JsonSerializer.Serialize(Run(dungeon)), JsonSerializer.Serialize(Run(written)));
     }
 }

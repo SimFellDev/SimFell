@@ -9,7 +9,9 @@ namespace FellowshipSim.Tests;
 
 public class GemPowerTests
 {
-    private static (SimulationContext Ctx, EnemyTarget Enemy) Fight(CharacterBuild build, bool deaths = true)
+    private readonly record struct ArenaFight(SimulationContext Ctx, EnemyTarget Enemy);
+
+    private static ArenaFight Fight(CharacterBuild build, bool deaths = true)
     {
         build.Hero = "Rime";
         build.Stamina = 500;
@@ -20,7 +22,7 @@ public class GemPowerTests
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
         hero.ResetForIteration();
         hero.BeginFight(ctx);
-        return (ctx, enemy);
+        return new ArenaFight(ctx, enemy);
     }
 
     private static CharacterBuild Gem(GemColor color, double power)

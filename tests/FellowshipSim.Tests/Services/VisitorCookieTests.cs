@@ -62,21 +62,21 @@ public sealed class VisitorCookieTests : IAsyncLifetime
     [Fact]
     public async Task A_Reviews_Files_Are_Found_Only_For_The_Visitor_Who_Ran_It()
     {
-        string a = await NewVisitorCookieAsync(), b = await NewVisitorCookieAsync();
-        Assert.NotEqual(VisitorId(a), VisitorId(b));
+        string ownerCookie = await NewVisitorCookieAsync(), otherCookie = await NewVisitorCookieAsync();
+        Assert.NotEqual(VisitorId(ownerCookie), VisitorId(otherCookie));
         var summary = new ReviewSummary(ReplayLibrary.ReviewId("aaaa", 1, 2), "aaaa", 1, "Fight", null, 2, "Player", "Rime",
             1, 1, 1, 1, 100, 100, 0, DateTime.UtcNow);
         _app.Services.GetRequiredService<ReplayLibrary>().Save(new ReviewArtifacts(summary, "{}"u8.ToArray(), "<html>review</html>", "", "hits", "{}"));
-        await _app.Services.GetRequiredService<VisitorReviews>().AddAsync(new Visitor(VisitorId(a), OwnsDataFolder: false), summary);
+        await _app.Services.GetRequiredService<VisitorReviews>().AddAsync(new Visitor(VisitorId(ownerCookie), OwnsDataFolder: false), summary);
 
-        using (var page = await GetAsync($"/reviews/{summary.HtmlFile}", a))
+        using (var page = await GetAsync($"/reviews/{summary.HtmlFile}", ownerCookie))
         {
             Assert.Equal(HttpStatusCode.OK, page.StatusCode);
             Assert.Equal("<html>review</html>", await page.Content.ReadAsStringAsync());
         }
-        using (var hits = await GetAsync($"/reviews/{summary.Id}.hits.csv", a)) Assert.Equal(HttpStatusCode.OK, hits.StatusCode);
-        using (var findings = await GetAsync($"/reviews/{summary.Id}.findings.json", a)) Assert.Equal(HttpStatusCode.OK, findings.StatusCode);
-        using (var other = await GetAsync($"/reviews/{summary.HtmlFile}", b)) Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
+        using (var hits = await GetAsync($"/reviews/{summary.Id}.hits.csv", ownerCookie)) Assert.Equal(HttpStatusCode.OK, hits.StatusCode);
+        using (var findings = await GetAsync($"/reviews/{summary.Id}.findings.json", ownerCookie)) Assert.Equal(HttpStatusCode.OK, findings.StatusCode);
+        using (var other = await GetAsync($"/reviews/{summary.HtmlFile}", otherCookie)) Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
         using (var none = await GetAsync($"/reviews/{summary.HtmlFile}", null)) Assert.Equal(HttpStatusCode.NotFound, none.StatusCode);
     }
 

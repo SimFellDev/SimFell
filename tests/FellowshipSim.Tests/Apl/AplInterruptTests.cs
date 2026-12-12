@@ -158,11 +158,11 @@ public class AplInterruptTests
     [Fact]
     public void The_Vocabulary_Has_The_Channels_Of_The_Hero()
     {
-        var v = AplVocabulary.For("Rime");
+        var vocabulary = AplVocabulary.For("Rime");
 
-        Assert.Contains(v.Channels, c => c.Slug == "freezing_torrent");
-        Assert.DoesNotContain(v.Channels, c => c.Slug == "frost_bolt");
-        Assert.Contains("freezing_torrent", v.TickingChannels);
+        Assert.Contains(vocabulary.Channels, c => c.Slug == "freezing_torrent");
+        Assert.DoesNotContain(vocabulary.Channels, c => c.Slug == "frost_bolt");
+        Assert.Contains("freezing_torrent", vocabulary.TickingChannels);
     }
 
     [Fact]

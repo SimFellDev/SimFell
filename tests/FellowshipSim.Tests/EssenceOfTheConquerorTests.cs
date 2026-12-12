@@ -9,6 +9,8 @@ namespace FellowshipSim.Tests;
 
 public class EssenceOfTheConquerorTests
 {
+    private readonly record struct HealAndAbsorbTotals(double Heal, double Absorb);
+
     [Theory]
     [InlineData(4, 1.05)]
     [InlineData(9, 1.15)]
@@ -21,7 +23,7 @@ public class EssenceOfTheConquerorTests
         Assert.Equal(multiplier, absorb / plainAbsorb, 9);
     }
 
-    private static (double Heal, double Absorb) HealAndAbsorb(AuraDef? essence)
+    private static HealAndAbsorbTotals HealAndAbsorb(AuraDef? essence)
     {
         var hero = (Vigour)HeroImporter.Import(new CharacterBuild { Hero = "Vigour", PrimaryStat = 200, Stamina = 500 });
         var ctx = new SimulationContext(hero);
@@ -36,6 +38,6 @@ public class EssenceOfTheConquerorTests
         hero.OnHealingDone += (done, _, _, _) => heal += done.Raw;
         hero.GreaterHeal.Execute(ctx, ctx.ActiveEnemies[0]);
         hero.LuminousBarrier.Execute(ctx, ctx.ActiveEnemies[0]);
-        return (heal, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime));
+        return new HealAndAbsorbTotals(heal, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime));
     }
 }

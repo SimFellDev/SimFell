@@ -79,10 +79,10 @@ public class AplParserTests
 
     private static PropertyExpression FirstPath(IAplExpression expression) => expression switch
     {
-        PropertyExpression p => p,
-        BinaryOpExpression b => FirstPath(b.Left),
-        UnaryOpExpression u => FirstPath(u.Operand),
-        GroupExpression g => FirstPath(g.Inner),
+        PropertyExpression property => property,
+        BinaryOpExpression binary => FirstPath(binary.Left),
+        UnaryOpExpression unary => FirstPath(unary.Operand),
+        GroupExpression grouping => FirstPath(grouping.Inner),
         _ => throw new InvalidOperationException(expression.ToString()),
     };
 
@@ -180,7 +180,7 @@ public class AplParserTests
     [Fact]
     public void Script_Error_Names_The_Line()
     {
-        var e = Assert.Throws<ParseException>(() => AplParser.ParseScript("actions=a\n# c\nactions+=/b,if=(x"));
-        Assert.StartsWith("APL line 3:", e.Message);
+        var exception = Assert.Throws<ParseException>(() => AplParser.ParseScript("actions=a\n# c\nactions+=/b,if=(x"));
+        Assert.StartsWith("APL line 3:", exception.Message);
     }
 }

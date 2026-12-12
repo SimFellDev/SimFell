@@ -103,7 +103,7 @@ public class GemNodeActivationTests
 
     private sealed class RoundedEquality : IEqualityComparer<double>
     {
-        public bool Equals(double x, double y) => Math.Abs(x - y) < 1e-9;
+        public bool Equals(double left, double right) => Math.Abs(left - right) < 1e-9;
         public int GetHashCode(double value) => 0;
     }
 
@@ -131,7 +131,9 @@ public class GemNodeActivationTests
         return [afterRise, afterFall, nodeOn(SecondRise)];
     }
 
-    private static (Hero Hero, SimulationContext Ctx, Gem Gem) HeroWithGem(GemColor color)
+    private readonly record struct HeroGem(Hero Hero, SimulationContext Ctx, Gem Gem);
+
+    private static HeroGem HeroWithGem(GemColor color)
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -140,6 +142,6 @@ public class GemNodeActivationTests
         var gem = Gem.Create(color);
         hero.Gems.Add(gem);
         gem.Bind(hero);
-        return (hero, ctx, gem);
+        return new HeroGem(hero, ctx, gem);
     }
 }

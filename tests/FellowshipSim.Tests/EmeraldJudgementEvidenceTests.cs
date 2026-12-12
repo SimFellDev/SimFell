@@ -15,7 +15,9 @@ public class EmeraldJudgementEvidenceTests
         Target = new UnitRef(enemy.Id, enemy.InstanceId),
     };
 
-    private static (LogOutcomeSource Log, SimulationContext Ctx, EnemyTarget Enemy) Replay(double spikeTime)
+    private readonly record struct SpikeReplay(LogOutcomeSource Log, SimulationContext Ctx, EnemyTarget Enemy);
+
+    private static SpikeReplay Replay(double spikeTime)
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -25,7 +27,7 @@ public class EmeraldJudgementEvidenceTests
         var script = new ReplayScript { Player = new ReplayPlayer { Id = 1, Hero = "Mara" } };
         var options = new ReplayOptions();
         var ledger = new HitLedger([Spike(spikeTime, enemy)]);
-        return (new LogOutcomeSource(script, options, ledger, new ReplayVerifier(script, options, hero)), ctx, enemy);
+        return new SpikeReplay(new LogOutcomeSource(script, options, ledger, new ReplayVerifier(script, options, hero)), ctx, enemy);
     }
 
     [Theory]

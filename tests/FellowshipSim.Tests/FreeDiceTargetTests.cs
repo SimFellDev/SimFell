@@ -42,7 +42,9 @@ public class FreeDiceTargetTests
         Assert.Equal(157, dice(remnant));
     }
 
-    private static async Task<(Func<int, int> Log, Func<int, int> Dice)?> FreeDiceHits(string hero, string reportCode, int fightId)
+    private readonly record struct HitCounts(Func<int, int> Log, Func<int, int> Dice);
+
+    private static async Task<HitCounts?> FreeDiceHits(string hero, string reportCode, int fightId)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         foreach (var (report, fight, playerId) in library.ListDownloadedFights())
@@ -56,7 +58,7 @@ public class FreeDiceTargetTests
             heroUnit.OnDamageDealt += (in dmg) => hits[dmg.AbilityId] = hits.GetValueOrDefault(dmg.AbilityId) + 1;
             new ReplayDriver(heroUnit, script, new ReplayOptions { FreeDiceSeed = 1, StopOnFirstFailure = false, ForceCasts = true }).Run();
             var log = script.Observations.Damage.GroupBy(d => d.AbilityId).ToDictionary(g => g.Key, g => g.Count());
-            return (id => log.GetValueOrDefault(id), id => hits.GetValueOrDefault(id));
+            return new HitCounts(id => log.GetValueOrDefault(id), id => hits.GetValueOrDefault(id));
         }
         return null;
     }

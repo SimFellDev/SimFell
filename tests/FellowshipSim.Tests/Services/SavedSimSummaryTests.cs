@@ -32,7 +32,10 @@ public sealed class SavedSimSummaryTests : IDisposable
 
         var summary = SavedSimSummary.Of(Saved(result));
 
-        Assert.Equal((2231.5, 2231.5, 840.0, 0.25), (summary.MeanExternalHealingRequired, summary.MeanDtps, summary.MeanHps, summary.DeathsAFight));
+        Assert.Equal(2231.5, summary.MeanExternalHealingRequired);
+        Assert.Equal(2231.5, summary.MeanDtps);
+        Assert.Equal(840.0, summary.MeanHps);
+        Assert.Equal(0.25, summary.DeathsAFight);
         Assert.Equal(5000, summary.MeanDps);
         Assert.Equal(string.Join(" · ", $"{2231.5:N0} external healing required", $"{2231.5:N0} DTPS", "840 HPS", "0.25 deaths a fight"), summary.Values);
         Assert.Equal(summary.Values, RecentResult.Of(summary).Values);

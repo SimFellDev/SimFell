@@ -16,7 +16,7 @@ public class AbsorbedPairingTests(ITestOutputHelper output)
     public async Task Each_Absorbed_Event_Of_An_Enemy_Pairs_With_Its_Hit(string heroName, int events, int paired)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        int n = 0, p = 0, over = 0;
+        int eventCount = 0, pairedCount = 0, over = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
@@ -26,18 +26,18 @@ public class AbsorbedPairingTests(ITestOutputHelper output)
                 if (script.FightDate is not { } date || !GamePatch.Current.Covers(date, null)) continue;
                 var shares = HealthReplay.PairAbsorbed(script, new ReplayOptions().AbsorbedPairSeconds);
                 var taken = shares.Values.SelectMany(s => s).ToHashSet(ReferenceEqualityComparer.Instance);
-                foreach (var a in script.Observations.Absorbed.Where(a => a.Target == playerId && !script.Players.ContainsKey(a.Attacker.Id.ToString())))
+                foreach (var absorbedEvent in script.Observations.Absorbed.Where(a => a.Target == playerId && !script.Players.ContainsKey(a.Attacker.Id.ToString())))
                 {
-                    n++;
-                    if (taken.Contains(a)) p++;
+                    eventCount++;
+                    if (taken.Contains(absorbedEvent)) pairedCount++;
                 }
                 over += shares.Count(s => !s.Key.MitigationUnlogged && s.Value.Sum(e => e.Amount) > s.Key.Absorbed + s.Value.Count + 1);
             }
         }
-        output.WriteLine($"{heroName}: absorbed events of enemies {n}, paired {p}");
-        if (n == 0) return;
+        output.WriteLine($"{heroName}: absorbed events of enemies {eventCount}, paired {pairedCount}");
+        if (eventCount == 0) return;
         Assert.Equal(0, over);
-        Assert.Equal(events, n);
-        Assert.Equal(paired, p);
+        Assert.Equal(events, eventCount);
+        Assert.Equal(paired, pairedCount);
     }
 }

@@ -27,14 +27,14 @@ public class FightPartyTests(ITestOutputHelper output)
             var head = RawFightHead.Read(raw);
             var friendly = head["fight"]["friendlyPlayers"].Items.Select(p => (int)RawFightValue.Num(p)).ToHashSet();
             var actors = head["master_data"]["actors"].Items.ToDictionary(a => (int)RawFightValue.Num(a["id"]));
-            foreach (var m in party.Members)
+            foreach (var member in party.Members)
             {
-                Assert.Contains(m.ActorId, friendly);
-                Assert.Equal(RawFightValue.Str(actors[m.ActorId]["name"]), m.Name);
-                Assert.Equal(RawFightValue.Str(actors[m.ActorId]["subType"]), m.Hero);
-                Assert.NotEqual("Unknown", m.Hero);
-                Assert.True(m.MaxHealth > 0, $"{Path.GetFileName(path)}: {m.Name} has no health.");
-                if (m.HasCombatantInfo) Assert.True(m.Stamina > 0 && m.Armor > 0, $"{Path.GetFileName(path)}: {m.Name} has no Stamina or Armor.");
+                Assert.Contains(member.ActorId, friendly);
+                Assert.Equal(RawFightValue.Str(actors[member.ActorId]["name"]), member.Name);
+                Assert.Equal(RawFightValue.Str(actors[member.ActorId]["subType"]), member.Hero);
+                Assert.NotEqual("Unknown", member.Hero);
+                Assert.True(member.MaxHealth > 0, $"{Path.GetFileName(path)}: {member.Name} has no health.");
+                if (member.HasCombatantInfo) Assert.True(member.Stamina > 0 && member.Armor > 0, $"{Path.GetFileName(path)}: {member.Name} has no Stamina or Armor.");
             }
         }
     }
@@ -53,7 +53,11 @@ public class FightPartyTests(ITestOutputHelper output)
 
         Assert.Equal([1, 2, 4, 5], party.Members.Select(m => m.ActorId));
         var mara = party.Members[0];
-        Assert.Equal(("Faeyurae", "Mara", false, 0.0, 0.0), (mara.Name, mara.Hero, mara.HasCombatantInfo, mara.Armor, mara.Stamina));
+        Assert.Equal("Faeyurae", mara.Name);
+        Assert.Equal("Mara", mara.Hero);
+        Assert.False(mara.HasCombatantInfo);
+        Assert.Equal(0.0, mara.Armor);
+        Assert.Equal(0.0, mara.Stamina);
         output.WriteLine($"Faeyurae's health {mara.MaxHealth}");
         Assert.True(mara.MaxHealth > GameHeroData.ByName("Mara")!.BaseHealth);
 
@@ -75,7 +79,9 @@ public class FightPartyTests(ITestOutputHelper output)
         var raw = WholeFightFiles.WithoutCombatantInfo(File.ReadAllBytes(path), "Mara");
         var party = FightParty.Read(raw);
         var mara = party.Members.Single(m => m.Hero == "Mara");
-        Assert.Equal((false, 0.0, 0.0), (mara.HasCombatantInfo, mara.Armor, mara.Stamina));
+        Assert.False(mara.HasCombatantInfo);
+        Assert.Equal(0.0, mara.Armor);
+        Assert.Equal(0.0, mara.Stamina);
         Assert.True(mara.MaxHealth > GameHeroData.ByName("Mara")!.BaseHealth);
 
         var xavian = party.Members.Single(m => m.Hero == "Xavian").ActorId;

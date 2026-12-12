@@ -31,8 +31,11 @@ public class GearTests
 
         Assert.Equal(new GearPiece(GearSlot.Head, 5885, 6), gear[GearSlot.Head]);
         Assert.Equal(new GearPiece(GearSlot.Chest, 5898, 0), gear[GearSlot.Chest]);
-        Assert.Equal((5932, 5942), (gear[GearSlot.Ring1].ItemId, gear[GearSlot.Ring2].ItemId));
-        Assert.Equal((5926, 5924, 3), (gear[GearSlot.Relic1].ItemId, gear[GearSlot.Relic2].ItemId, gear[GearSlot.Relic2].Tempers));
+        Assert.Equal(5932, gear[GearSlot.Ring1].ItemId);
+        Assert.Equal(5942, gear[GearSlot.Ring2].ItemId);
+        Assert.Equal(5926, gear[GearSlot.Relic1].ItemId);
+        Assert.Equal(5924, gear[GearSlot.Relic2].ItemId);
+        Assert.Equal(3, gear[GearSlot.Relic2].Tempers);
         Assert.Equal(new GearPiece(GearSlot.Weapon, 5984, 8), gear[GearSlot.Weapon]);
         Assert.Equal(7, gear.Count);
     }
@@ -155,6 +158,6 @@ public class GearTests
         Assert.Equal(Stats(build), Stats(SimcProfile.Parse(text).Build));
     }
 
-    private static GearStats Stats(CharacterBuild b) =>
-        new((int)b.Stamina, (int)b.PrimaryStat, (int)b.CritRating, (int)b.ExpertiseRating, (int)b.HasteRating, (int)b.SpiritRating);
+    private static GearStats Stats(CharacterBuild build) =>
+        new((int)build.Stamina, (int)build.PrimaryStat, (int)build.CritRating, (int)build.ExpertiseRating, (int)build.HasteRating, (int)build.SpiritRating);
 }

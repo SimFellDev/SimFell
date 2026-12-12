@@ -12,6 +12,14 @@ namespace FellowshipSim.Tests.Apl;
 
 public class AplSwitchTargetTests
 {
+
+    private readonly record struct TokenText(string Text, AplTokenKind Kind);
+
+    private readonly record struct CandidateValue(string Enemy, double Value);
+
+    private readonly record struct CastAt(double Time, string? Name);
+
+    private readonly record struct TrashAndBossState(Hero Hero, SimulationContext Ctx, EnemyTarget Trash, EnemyTarget Boss);
     private static readonly AplVocabulary Gunde = AplVocabulary.For("Gunde");
 
     private static CharacterBuild Build() => JsonSerializer.Deserialize<CharacterBuild>(
@@ -40,7 +48,7 @@ public class AplSwitchTargetTests
 
     private static AplStepTrace SwitchStep(AplDecision decision) => Assert.Single(decision.Steps, s => s.Line == 0);
 
-    private static (Hero Hero, SimulationContext Ctx, EnemyTarget Trash, EnemyTarget Boss) TrashAndBoss()
+    private static TrashAndBossState TrashAndBoss()
     {
         var hero = HeroImporter.Import(Build());
         var ctx = new SimulationContext(hero);
@@ -50,7 +58,7 @@ public class AplSwitchTargetTests
         var boss = ctx.AddEnemy(1001, 2, BossName, maxHealth: 5000);
         boss.IsBoss = true;
         ctx.Player.CurrentTarget = trash;
-        return (hero, ctx, trash, boss);
+        return new TrashAndBossState(hero, ctx, trash, boss);
     }
 
     [Fact]
@@ -100,8 +108,8 @@ public class AplSwitchTargetTests
     public void A_Line_Without_Target_If_Is_A_Problem_Of_The_List()
     {
         const string text = "actions+=/attack\nactions+=/switch_target,if=active_enemies>1";
-        var e = Assert.Throws<ParseException>(() => AplParser.ParseScript(text));
-        Assert.Equal("APL line 2: `switch_target` needs `target_if=<expression>`.", e.Message);
+        var exception = Assert.Throws<ParseException>(() => AplParser.ParseScript(text));
+        Assert.Equal("APL line 2: `switch_target` needs `target_if=<expression>`.", exception.Message);
 
         var check = Gunde.CheckList(text);
         Assert.Equal("Line 2: `switch_target` needs `target_if=<expression>`.", check.Error);
@@ -120,15 +128,15 @@ public class AplSwitchTargetTests
         Assert.Null(check.Error);
         Assert.Equal(
             [
-                ("actions", AplTokenKind.List),
-                ("switch_target", AplTokenKind.Keyword),
-                ("target_if", AplTokenKind.Keyword),
-                ("max", AplTokenKind.Keyword),
-                ("target.health.pct", AplTokenKind.Named),
-                ("if", AplTokenKind.Keyword),
-                ("target.is_boss", AplTokenKind.Named),
+                new TokenText("actions", AplTokenKind.List),
+                new TokenText("switch_target", AplTokenKind.Keyword),
+                new TokenText("target_if", AplTokenKind.Keyword),
+                new TokenText("max", AplTokenKind.Keyword),
+                new TokenText("target.health.pct", AplTokenKind.Named),
+                new TokenText("if", AplTokenKind.Keyword),
+                new TokenText("target.is_boss", AplTokenKind.Named),
             ],
-            check.Tokens.Select(t => (text.Substring(t.Start, t.Length), t.Kind)));
+            check.Tokens.Select(t => new TokenText(text.Substring(t.Start, t.Length), t.Kind)));
         Assert.All(check.Tokens, t => Assert.Null(t.Problem));
     }
 
@@ -154,7 +162,7 @@ public class AplSwitchTargetTests
         Assert.Equal(BossName, step.Target);
         Assert.Equal(AplTargetSelection.First, step.TargetIf!.Selection);
         Assert.Equal(BossName, step.TargetIf.Picked);
-        Assert.Equal([(TrashName, 0.0), (BossName, 1.0)], step.TargetIf.Candidates.Select(c => (c.Enemy, c.Value.Value)));
+        Assert.Equal([new CandidateValue(TrashName, 0.0), new CandidateValue(BossName, 1.0)], step.TargetIf.Candidates.Select(c => new CandidateValue(c.Enemy, c.Value.Value)));
 
         var after = trace.Decisions.Where(d => d.Time >= 5).Skip(1).ToList();
         Assert.Contains(after, d => d.Time < 20 && d.Cast == "Attack");
@@ -344,8 +352,8 @@ public class AplSwitchTargetTests
 
         Assert.Equal(rolled.Casts, trace.Casts);
         Assert.Contains(trace.Decisions, d => d.Steps.Any(s => s.Outcome == AplStepOutcome.TargetSwitched));
-        var decided = trace.Decisions.Where(d => d.Cast != null).Select(d => (d.Time, d.Cast)).ToList();
-        var cast = trace.Casts.Select(c => (c.Time, (string?)c.Name)).ToList();
+        var decided = trace.Decisions.Where(d => d.Cast != null).Select(d => new CastAt(d.Time, d.Cast)).ToList();
+        var cast = trace.Casts.Select(c => new CastAt(c.Time, c.Name)).ToList();
         Assert.Equal(cast, decided.Take(cast.Count));
         Assert.InRange(decided.Count - cast.Count, 0, 1);
     }

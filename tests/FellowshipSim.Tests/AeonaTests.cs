@@ -12,7 +12,19 @@ namespace FellowshipSim.Tests;
 
 public class AeonaTests
 {
-    private static (SimulationContext Ctx, Aeona Hero, EnemyTarget Enemy) Fight(int[]? talents = null, int[]? legendaries = null)
+    private readonly record struct AeonaFight(SimulationContext Ctx, Aeona Hero, EnemyTarget Enemy);
+
+    private readonly record struct HealDone(Ability? Ability, double Raw, PartyMember Member);
+
+    private readonly record struct DamageDealt(int Id, double Amount, bool Crit);
+
+    private readonly record struct BurstTickDamage(double Time, double Amount, bool Crit);
+
+    private readonly record struct BurstTickCritChance(double Amount, bool Crit, double CritChance);
+
+    private readonly record struct BarrageHit(EnemyTarget Target, double Amount, bool Crit);
+
+    private static AeonaFight Fight(int[]? talents = null, int[]? legendaries = null)
     {
         var hero = (Aeona)HeroImporter.Import(new CharacterBuild
         {
@@ -28,7 +40,7 @@ public class AeonaTests
         hero.CurrentTarget = enemy;
         hero.ResetForIteration();
         hero.BeginFight(ctx);
-        return (ctx, hero, enemy);
+        return new AeonaFight(ctx, hero, enemy);
     }
 
     private static double Int(Aeona hero) => hero.PrimaryAttribute(SimTime.Zero);
@@ -39,17 +51,17 @@ public class AeonaTests
         ctx.RunUntil(SimTime.FromSeconds(seconds));
     }
 
-    private static List<(Ability? Ability, double Raw, PartyMember Member)> Heals(Aeona hero)
+    private static List<HealDone> Heals(Aeona hero)
     {
-        var heals = new List<(Ability?, double, PartyMember)>();
-        hero.OnHealingDone += (done, ability, member, _) => heals.Add((ability, done.Raw, member));
+        var heals = new List<HealDone>();
+        hero.OnHealingDone += (done, ability, member, _) => heals.Add(new HealDone(ability, done.Raw, member));
         return heals;
     }
 
-    private static List<(int Id, double Amount, bool Crit)> Hits(Aeona hero)
+    private static List<DamageDealt> Hits(Aeona hero)
     {
-        var hits = new List<(int, double, bool)>();
-        hero.OnDamageDealt += (in DamageContext hit) => hits.Add((hit.AbilityId, hit.Amount, hit.IsCrit));
+        var hits = new List<DamageDealt>();
+        hero.OnDamageDealt += (in DamageContext hit) => hits.Add(new DamageDealt(hit.AbilityId, hit.Amount, hit.IsCrit));
         return hits;
     }
 
@@ -81,7 +93,7 @@ public class AeonaTests
     {
         var (ctx, hero, enemy) = Fight();
         var tank = ctx.Party[1];
-        foreach (var m in ctx.Party) m.Health.Lose(m.Health.Max * 0.5, ctx);
+        foreach (var partyMember in ctx.Party) partyMember.Health.Lose(partyMember.Health.Max * 0.5, ctx);
         tank.Health.Lose(tank.Health.Max * 0.4, ctx);
         var heals = Heals(hero);
         var hits = Hits(hero);
@@ -209,7 +221,7 @@ public class AeonaTests
     public void Restore_Continuity_Cleanses_Every_Member_And_Heals_275_Percent()
     {
         var (ctx, hero, enemy) = Fight();
-        foreach (var m in ctx.Party) m.Health.Set(m.Health.Max, ctx);
+        foreach (var partyMember in ctx.Party) partyMember.Health.Set(partyMember.Health.Max, ctx);
         ctx.DealDamageTo(ctx.Party[2], Hit(enemy, 1000));
         ctx.DealDamageTo(ctx.Party[3], Hit(enemy, 2000));
         hero.GainChrona(ctx, 50);
@@ -224,7 +236,7 @@ public class AeonaTests
     public void Flash_Revision_Heals_1454_Percent_And_Staggers_30_Percent_Of_It()
     {
         var (ctx, hero, enemy) = Fight();
-        foreach (var m in ctx.Party) m.Health.Lose(m.Health.Max * 0.9, ctx);
+        foreach (var partyMember in ctx.Party) partyMember.Health.Lose(partyMember.Health.Max * 0.9, ctx);
         var heals = Heals(hero);
 
         hero.FlashRevision.Execute(ctx, enemy);
@@ -335,7 +347,7 @@ public class AeonaTests
     public void Epoch_Break_Waives_Costs_And_Releases_Aeonas_Gathered_Healing_On_Each_Member()
     {
         var (ctx, hero, enemy) = Fight();
-        foreach (var m in ctx.Party) m.Health.Lose(m.Health.Max * 0.9, ctx);
+        foreach (var partyMember in ctx.Party) partyMember.Health.Lose(partyMember.Health.Max * 0.9, ctx);
         hero.GainResource(Hero.SpiritPoints, 100, ctx);
         hero.EpochBreak.Execute(ctx, enemy);
         var mana = hero.ManaHeld;
@@ -355,7 +367,7 @@ public class AeonaTests
     public void Vestige_Of_Eternity_Raises_Each_Relay_By_10_Percent()
     {
         var (ctx, hero, enemy) = Fight([VestigeOfEternity.TalentId]);
-        foreach (var m in ctx.Party) m.Health.Lose(m.Health.Max * 0.9, ctx);
+        foreach (var partyMember in ctx.Party) partyMember.Health.Lose(partyMember.Health.Max * 0.9, ctx);
         var heals = Heals(hero);
         var hits = Hits(hero);
 
@@ -400,7 +412,7 @@ public class AeonaTests
     public void Continuum_Shift_Enhances_The_Next_Time_Shard_After_Unfolding_Doom()
     {
         var (ctx, hero, enemy) = Fight([ContinuumShift.TalentId]);
-        foreach (var m in ctx.Party) m.Health.Lose(m.Health.Max * 0.9, ctx);
+        foreach (var partyMember in ctx.Party) partyMember.Health.Lose(partyMember.Health.Max * 0.9, ctx);
         var hits = Hits(hero);
         var heals = Heals(hero);
         hero.UnfoldingDoom.Execute(ctx, enemy);
@@ -419,7 +431,7 @@ public class AeonaTests
     public void Oblivions_Embrace_Shields_A_Quarter_Of_Oblivions_Overhealing()
     {
         var (ctx, hero, enemy) = Fight([OblivionsEmbrace.TalentId]);
-        foreach (var m in ctx.Party) m.Health.Set(m.Health.Max, ctx);
+        foreach (var partyMember in ctx.Party) partyMember.Health.Set(partyMember.Health.Max, ctx);
         hero.GainChrona(ctx, 30);
         var hits = Hits(hero);
 
@@ -514,12 +526,12 @@ public class AeonaTests
 
     private static AeonaDot Burst(Aeona hero) => hero.Talents.OfType<EntropicBurst>().Single().Burst!;
 
-    private static List<(double Time, double Amount, bool Crit)> BurstTicks(SimulationContext ctx, Aeona hero)
+    private static List<BurstTickDamage> BurstTicks(SimulationContext ctx, Aeona hero)
     {
-        var ticks = new List<(double, double, bool)>();
+        var ticks = new List<BurstTickDamage>();
         hero.OnDamageDealt += (in DamageContext hit) =>
         {
-            if (hit.AbilityId == LogIds.Effect(EntropicBurst.EffectId)) ticks.Add((ctx.CurrentTime.TotalSeconds, hit.Amount, hit.IsCrit));
+            if (hit.AbilityId == LogIds.Effect(EntropicBurst.EffectId)) ticks.Add(new BurstTickDamage(ctx.CurrentTime.TotalSeconds, hit.Amount, hit.IsCrit));
         };
         return ticks;
     }
@@ -597,10 +609,10 @@ public class AeonaTests
     {
         var (ctx, hero, enemy) = Fight([EntropicBurst.TalentId]);
         var burst = Burst(hero);
-        var ticks = new List<(double Amount, bool Crit, double CritChance)>();
+        var ticks = new List<BurstTickCritChance>();
         hero.OnDamageDealt += (in DamageContext hit) =>
         {
-            if (hit.AbilityId == LogIds.Effect(EntropicBurst.EffectId)) ticks.Add((hit.Amount, hit.IsCrit, hit.CritChance));
+            if (hit.AbilityId == LogIds.Effect(EntropicBurst.EffectId)) ticks.Add(new BurstTickCritChance(hit.Amount, hit.IsCrit, hit.CritChance));
         };
         var sharper = AuraDef.Effect("Test Sharpness", 9903, 60, 1,
             StatModifier.Add(StatType.Expertise, 0.5), StatModifier.Add(StatType.CritChance, 0.3));
@@ -738,10 +750,10 @@ public class AeonaTests
         var (ctx, hero, enemy) = Fight([ParadoxicalTwist.TalentId]);
         var second = ctx.AddEnemy(2, 1, "Second", maxHealth: 100_000_000);
         var third = ctx.AddEnemy(3, 1, "Third", maxHealth: 100_000_000);
-        var targets = new List<(EnemyTarget Target, double Amount, bool Crit)>();
+        var targets = new List<BarrageHit>();
         hero.OnDamageDealt += (in DamageContext hit) =>
         {
-            if (hit.AbilityId == TemporalBarrage.AbilityId) targets.Add((hit.Target!, hit.Amount, hit.IsCrit));
+            if (hit.AbilityId == TemporalBarrage.AbilityId) targets.Add(new BarrageHit(hit.Target!, hit.Amount, hit.IsCrit));
         };
         hero.FleetingHour.Execute(ctx, enemy);
 
@@ -819,7 +831,7 @@ public class AeonaTests
     public void Karmic_Dispersion_Makes_Each_Entropys_Claim_Tick_Heal_Every_Member_For_Half()
     {
         var (ctx, hero, enemy) = Fight([KarmicDispersion.TalentId]);
-        foreach (var m in ctx.Party) m.Health.Lose(m.Health.Max * 0.9, ctx);
+        foreach (var partyMember in ctx.Party) partyMember.Health.Lose(partyMember.Health.Max * 0.9, ctx);
         var hits = Hits(hero);
         var heals = Heals(hero);
 

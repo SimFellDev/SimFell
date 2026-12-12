@@ -10,7 +10,9 @@ namespace FellowshipSim.Tests;
 
 public class ForbiddenTechniqueTests
 {
-    private static (SimulationContext Ctx, Meiko Meiko, EnemyTarget Enemy) Fight(params int[] legendaries)
+    private readonly record struct MeikoFight(SimulationContext Ctx, Meiko Meiko, EnemyTarget Enemy);
+
+    private static MeikoFight Fight(params int[] legendaries)
     {
         var hero = (Meiko)HeroImporter.Import(new CharacterBuild { Hero = "Meiko", PrimaryStat = 200, Stamina = 500, Talents = [104], LegendaryItemIds = [.. legendaries] });
         var ctx = new SimulationContext(hero) { Deaths = false };
@@ -18,7 +20,7 @@ public class ForbiddenTechniqueTests
         ctx.Outcomes = new ScriptedIncomingHits(new NoDamageSpread(ctx.Outcomes));
         var enemy = ctx.AddEnemy(1_000_000_000, 1, "Enemy");
         hero.BeginFight(ctx);
-        return (ctx, hero, enemy);
+        return new MeikoFight(ctx, hero, enemy);
     }
 
     private static void Mark(SimulationContext ctx, Meiko meiko, EnemyTarget enemy) => meiko.GetAbility<DoublePalmStrike>()!.Execute(ctx, enemy);

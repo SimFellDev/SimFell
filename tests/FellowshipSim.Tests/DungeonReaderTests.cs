@@ -16,16 +16,22 @@ public class DungeonReaderTests
 
     private static readonly GameDungeon Dungeon =GameDungeon.ById(CithrelsFall)!;
 
-    private static readonly (CodexPlacement[] Placements, int Creature) Pack = FindPack();
+    private readonly record struct PackSample(CodexPlacement[] Placements, int Creature);
 
-    private static (CodexPlacement[], int) FindPack()
+    private readonly record struct PackedPlacement(CodexPlacement Placement, int PackIndex);
+
+    private readonly record struct PackCreatureKey(int PackIndex, int CreatureId);
+
+    private static readonly PackSample Pack = FindPack();
+
+    private static PackSample FindPack()
     {
         var packOf = DungeonPacks.Of(Dungeon.Placements);
-        var pack = Dungeon.Placements.Select((p, i) => (p, Pack: packOf[i]))
-            .Where(x => x.p.Patrol == null && GameCreatures.ById(x.p.CreatureId)?.Rank != CreatureRank.Boss)
-            .GroupBy(x => (x.Pack, x.p.CreatureId))
+        var pack = Dungeon.Placements.Select((placement, index) => new PackedPlacement(placement, packOf[index]))
+            .Where(x => x.Placement.Patrol == null && GameCreatures.ById(x.Placement.CreatureId)?.Rank != CreatureRank.Boss)
+            .GroupBy(x => new PackCreatureKey(x.PackIndex, x.Placement.CreatureId))
             .First(g => g.Count() >= 2);
-        return (pack.Select(x => x.p).Take(2).ToArray(), pack.Key.CreatureId);
+        return new PackSample(pack.Select(x => x.Placement).Take(2).ToArray(), pack.Key.CreatureId);
     }
 
     private static CodexPlacement KorosPlacement => Dungeon.Placements.Single(p => p.CreatureId == Koros);
@@ -33,9 +39,9 @@ public class DungeonReaderTests
     private static string Contact(int actor, int instance, double firstMs, CodexPlacement at, double lastMs, double offset = 0) =>
         Contact(actor, instance, firstMs, at.PositionY + offset, at.PositionX, lastMs);
 
-    private static string Contact(int actor, int instance, double firstMs, double x, double y, double lastMs) =>
+    private static string Contact(int actor, int instance, double firstMs, double positionX, double positionY, double lastMs) =>
         string.Create(CultureInfo.InvariantCulture,
-            $$"""{ "id": {{actor}}, "instance": {{instance}}, "first": {{firstMs}}, "x": {{x}}, "y": {{y}}, "last": {{lastMs}} }""");
+            $$"""{ "id": {{actor}}, "instance": {{instance}}, "first": {{firstMs}}, "x": {{positionX}}, "y": {{positionY}}, "last": {{lastMs}} }""");
 
     private static string Death(int actor, int instance, int gameId, string name, double ms) => string.Create(CultureInfo.InvariantCulture,
         $$"""{ "id": {{actor}}, "instance": {{instance}}, "gameID": {{gameId}}, "name": "{{name}}", "timestamp": {{ms}} }""");
@@ -107,8 +113,8 @@ public class DungeonReaderTests
     [InlineData(82, null)]
     public void A_Fight_Of_No_Eternal_Level_Gives_The_Problem(int level, int? gameMode)
     {
-        var e = Assert.Throws<ArgumentException>(() => ReadLevel(level, gameMode));
-        Assert.Equal($"The run's difficulty level {level} is no Eternal level.", e.Message);
+        var exception = Assert.Throws<ArgumentException>(() => ReadLevel(level, gameMode));
+        Assert.Equal($"The run's difficulty level {level} is no Eternal level.", exception.Message);
     }
 
     [Theory]
@@ -118,9 +124,9 @@ public class DungeonReaderTests
     [InlineData(82)]
     public void A_Fight_Of_An_Earlier_Patch_Gives_The_Problem(int level)
     {
-        var e = Assert.Throws<ArgumentException>(() => ReadLevel(level, 0));
-        Assert.Contains("before patch", e.Message);
-        Assert.Contains($"difficulty level {level} ", e.Message);
+        var exception = Assert.Throws<ArgumentException>(() => ReadLevel(level, 0));
+        Assert.Contains("before patch", exception.Message);
+        Assert.Contains($"difficulty level {level} ", exception.Message);
     }
 
     [Fact]

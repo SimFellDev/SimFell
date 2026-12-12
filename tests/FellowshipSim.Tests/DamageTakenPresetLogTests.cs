@@ -40,8 +40,8 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
 
     private static double Median(IEnumerable<double> values)
     {
-        var l = values.Order().ToList();
-        return l.Count == 0 ? double.NaN : l[l.Count / 2];
+        var sorted = values.Order().ToList();
+        return sorted.Count == 0 ? double.NaN : sorted[sorted.Count / 2];
     }
 
     private void Print(string label, List<double> ratios) =>
@@ -59,7 +59,10 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
         Print("749 without The Lake", noLake);
         Assert.Equal(1.0, Median(lake), 3);
         Assert.Equal(1.0, Median(noLake), 3);
-        Assert.Equal((140, 128, 32, 31),(lake.Count, lake.Count(r => Math.Abs(r - 1) <= 0.02), noLake.Count, noLake.Count(r => Math.Abs(r - 1) <= 0.02)));
+        Assert.Equal(140, lake.Count);
+        Assert.Equal(128, lake.Count(r => Math.Abs(r - 1) <= 0.02));
+        Assert.Equal(32, noLake.Count);
+        Assert.Equal(31, noLake.Count(r => Math.Abs(r - 1) <= 0.02));
     }
 
     [Fact]
@@ -70,7 +73,8 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
         if (tide.Count == 0) return;
         Print("598 and 1529", tide);
         Assert.Equal(1.0, Median(tide), 3);
-        Assert.Equal((258, 218),(tide.Count, tide.Count(r => Math.Abs(r - 1) <= 0.02)));
+        Assert.Equal(258, tide.Count);
+        Assert.Equal(218, tide.Count(r => Math.Abs(r - 1) <= 0.02));
     }
 
     [Fact]
@@ -81,6 +85,7 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
         if (tagged.Count == 0) return;
         Print("1834 and 2204", tagged);
         Assert.Equal(1.0, Median(tagged), 3);
-        Assert.Equal((40, 36), (tagged.Count, tagged.Count(r => Math.Abs(r - 1) <= 0.02)));
+        Assert.Equal(40, tagged.Count);
+        Assert.Equal(36, tagged.Count(r => Math.Abs(r - 1) <= 0.02));
     }
 }

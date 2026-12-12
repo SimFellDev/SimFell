@@ -10,7 +10,11 @@ public class FreeDiceMemberTests
     private const int PlayerId = 1;
     private const int HealId = 7;
 
-    private static (FreeDiceOutcomeSource Dice, SimulationContext Ctx) Replay(params LogHeal[] heals)
+    private readonly record struct MemberLogId(PartyMember Member, int Id);
+
+    private readonly record struct ReplayedDice(FreeDiceOutcomeSource Dice, SimulationContext Ctx);
+
+    private static ReplayedDice Replay(params LogHeal[] heals)
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Vigour", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -22,11 +26,11 @@ public class FreeDiceMemberTests
         script.Observations.Heals.AddRange(heals);
         var dice = new FreeDiceOutcomeSource(script, new SimulationRng(1), new ReplayOptions())
         {
-            MemberIds = ctx.Party.Select((m, i) => (Member: m, Id: PlayerId + i))
+            MemberIds = ctx.Party.Select((m, i) => new MemberLogId(m, PlayerId + i))
                 .ToDictionary(p => p.Member, p => p.Id, (IEqualityComparer<PartyMember>)ReferenceEqualityComparer.Instance),
         };
         ctx.Outcomes = dice;
-        return (dice, ctx);
+        return new ReplayedDice(dice, ctx);
     }
 
     private static LogHeal Heal(double time, int target) => new() { Time = time, AbilityId = HealId, Source = PlayerId, Target = target };

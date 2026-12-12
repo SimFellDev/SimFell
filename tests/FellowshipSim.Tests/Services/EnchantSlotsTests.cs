@@ -9,6 +9,8 @@ namespace FellowshipSim.Tests.Services;
 
 public class EnchantSlotsTests
 {
+    private readonly record struct EnchantRating(StatEnchant Enchant, double Rating);
+
     private static BuildEditor NewEditor() => new(BuildEditor.NewBuild("Rime"));
 
     [Fact]
@@ -27,7 +29,7 @@ public class EnchantSlotsTests
         Assert.Equal(0, editor.Room(EnchantSlot.Sigils));
         Assert.Equal(7, editor.Room(EnchantSlot.StatEnchants));
         Assert.True(editor.FitsGear);
-        foreach (var p in editor.Catalog.ProtectiveEnchants.Take(3)) Assert.True(editor.ToggleProtectiveEnchant(p));
+        foreach (var protectiveEnchant in editor.Catalog.ProtectiveEnchants.Take(3)) Assert.True(editor.ToggleProtectiveEnchant(protectiveEnchant));
         Assert.False(editor.ToggleProtectiveEnchant(editor.Catalog.ProtectiveEnchants[3]));
     }
 
@@ -74,9 +76,11 @@ public class EnchantSlotsTests
         editor.Weapon = editor.Catalog.Weapons[0].Id;
         var aspect = editor.Catalog.Aspects[0];
         editor.SetAugmentationRank(aspect, 1);
-        Assert.Equal((1, 0), (editor.WeaponUsed(EnchantSlot.Aspects), editor.GearUsed(EnchantSlot.Aspects)));
+        Assert.Equal(1, editor.WeaponUsed(EnchantSlot.Aspects));
+        Assert.Equal(0, editor.GearUsed(EnchantSlot.Aspects));
         editor.SetAugmentationRank(aspect, 3);
-        Assert.Equal((1, 2), (editor.WeaponUsed(EnchantSlot.Aspects), editor.GearUsed(EnchantSlot.Aspects)));
+        Assert.Equal(1, editor.WeaponUsed(EnchantSlot.Aspects));
+        Assert.Equal(2, editor.GearUsed(EnchantSlot.Aspects));
         Assert.Equal(13 - 3, editor.Room(EnchantSlot.Aspects));
     }
 
@@ -112,9 +116,15 @@ public class EnchantSlotsTests
     public void A_Weapon_Adds_Two_Sigils_Two_Stat_Enchants_And_An_Aspect()
     {
         var editor = NewEditor();
-        Assert.Equal((26, 12, 12, 39), (editor.Limit(EnchantSlot.StatEnchants), editor.Limit(EnchantSlot.Aspects), editor.Limit(EnchantSlot.Sigils), editor.TotalLimit));
+        Assert.Equal(26, editor.Limit(EnchantSlot.StatEnchants));
+        Assert.Equal(12, editor.Limit(EnchantSlot.Aspects));
+        Assert.Equal(12, editor.Limit(EnchantSlot.Sigils));
+        Assert.Equal(39, editor.TotalLimit);
         editor.Weapon = editor.Catalog.Weapons[0].Id;
-        Assert.Equal((28, 13, 14, 44), (editor.Limit(EnchantSlot.StatEnchants), editor.Limit(EnchantSlot.Aspects), editor.Limit(EnchantSlot.Sigils), editor.TotalLimit));
+        Assert.Equal(28, editor.Limit(EnchantSlot.StatEnchants));
+        Assert.Equal(13, editor.Limit(EnchantSlot.Aspects));
+        Assert.Equal(14, editor.Limit(EnchantSlot.Sigils));
+        Assert.Equal(44, editor.TotalLimit);
         Assert.Equal(12, editor.Limit(EnchantSlot.Glyphs));
         Assert.Equal(26, editor.Limit(EnchantSlot.Gems));
     }
@@ -167,7 +177,8 @@ public class EnchantSlotsTests
         Assert.Equal(2, read.StatEnchantCount(sphinx.Id));
 
         editor.SetStatEnchantCount(banshee, 2);
-        Assert.Equal((12, 2), (editor.StatEnchantRating(banshee.Id), editor.StatEnchantCount(banshee.Id)));
+        Assert.Equal(12, editor.StatEnchantRating(banshee.Id));
+        Assert.Equal(2, editor.StatEnchantCount(banshee.Id));
         editor.SetStatEnchantRating(sphinx, 13);
         Assert.Equal(3, editor.StatEnchantCount(sphinx.Id));
     }
@@ -177,7 +188,7 @@ public class EnchantSlotsTests
     {
         var build = BuildEditor.NewBuild("Rime");
         var editor = new BuildEditor(build) { Weapon = BuildCatalog.For("Rime").Weapons[0].Id };
-        foreach (var (enchant, rating) in new[] { (StatEnchant.All[0], 18.0), (StatEnchant.All[2], 29.0), (StatEnchant.All[3], 25.0), (StatEnchant.All[4], 6.0) })
+        foreach (var (enchant, rating) in new[] { new EnchantRating(StatEnchant.All[0], 18.0), new EnchantRating(StatEnchant.All[2], 29.0), new EnchantRating(StatEnchant.All[3], 25.0), new EnchantRating(StatEnchant.All[4], 6.0) })
             editor.SetStatEnchantRating(enchant, rating);
         build.GearGemBonuses[GemColor.Sapphire] = 17;
         Assert.Equal(14, editor.Used(EnchantSlot.StatEnchants));

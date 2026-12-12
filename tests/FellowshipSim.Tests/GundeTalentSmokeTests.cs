@@ -12,6 +12,8 @@ namespace FellowshipSim.Tests;
 
 public class GundeTalentSmokeTests(ITestOutputHelper output)
 {
+    private readonly record struct SmokeRun(MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained);
+
     private const string Apl = """
         actions+=/attack
         actions+=/bloodbound_spirit
@@ -87,7 +89,7 @@ public class GundeTalentSmokeTests(ITestOutputHelper output)
         return HeroImporter.Import(build);
     }
 
-    private static (MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained) Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
+    private static SmokeRun Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
         int[]? legendaryItemIds = null)
     {
         var hero = Import(talentIds, legendaryItemIds);
@@ -95,6 +97,6 @@ public class GundeTalentSmokeTests(ITestOutputHelper output)
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
-        return (result, hero, gained);
+        return new SmokeRun(result, hero, gained);
     }
 }

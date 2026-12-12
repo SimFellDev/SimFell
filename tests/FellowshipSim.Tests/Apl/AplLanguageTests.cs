@@ -10,6 +10,10 @@ namespace FellowshipSim.Tests.Apl;
 
 public class AplLanguageTests
 {
+    private readonly record struct ExpressionCase(string Text, double Expected);
+
+    private readonly record struct FightState(Hero Hero, SimulationContext Ctx);
+
     [Theory]
     [InlineData("talent.icy_talons", true, 1.0)]
     [InlineData("talent.icy_talons", false, 0.0)]
@@ -97,14 +101,14 @@ public class AplLanguageTests
         var spirit = hero.Resources.Get(hero.FindResource("spirit")!);
         var frostBolt = AplNames.FindAbility(hero, "frost_bolt")!;
 
-        foreach (var (text, expected) in new[]
+        foreach (var (text, expected) in new ExpressionCase[]
                  {
-                     ("gcd.max", gcd),
-                     ("gcd", gcd),
-                     ("spirit.deficit", spirit.Max - spirit.Current),
-                     ("action.frost_bolt.execute_time", frostBolt.GetAdjustedCastTime(ctx.CurrentTime).TotalSeconds),
-                     ("action.cold_snap.execute_time", gcd),
-                     ("buff.no_such_buff.react", 0.0),
+                     new ExpressionCase("gcd.max", gcd),
+                     new ExpressionCase("gcd", gcd),
+                     new ExpressionCase("spirit.deficit", spirit.Max - spirit.Current),
+                     new ExpressionCase("action.frost_bolt.execute_time", frostBolt.GetAdjustedCastTime(ctx.CurrentTime).TotalSeconds),
+                     new ExpressionCase("action.cold_snap.execute_time", gcd),
+                     new ExpressionCase("buff.no_such_buff.react", 0.0),
                  })
         {
             var expression = AplParser.ParseExpression(text);
@@ -234,7 +238,7 @@ public class AplLanguageTests
         Assert.Empty(hero.RuntimeAuras.Select(a => AplNames.Slug(a.Name)).Where(slug => !auras.Contains(slug)).Distinct());
     }
 
-    private static (Hero Hero, SimulationContext Ctx) Fight(IEnumerable<int> talents, string heroName = "Rime")
+    private static FightState Fight(IEnumerable<int> talents, string heroName = "Rime")
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = heroName, PrimaryStat = 1000, Talents = talents.ToList() });
         var ctx = new SimulationContext(hero);
@@ -242,6 +246,6 @@ public class AplLanguageTests
         hero.BeginFight(ctx);
         ctx.AddEnemy(100, 1, "Mob", maxHealth: 1000);
         ctx.Player.CurrentTarget = ctx.AllEnemies.First();
-        return (hero, ctx);
+        return new FightState(hero, ctx);
     }
 }

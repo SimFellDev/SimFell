@@ -50,7 +50,7 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
     public async Task The_Exact_Replay_Has_The_Logs_Absorb_Crits(string heroName, int compared, int agree)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        int n = 0, same = 0;
+        int hitsCompared = 0, same = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
@@ -59,18 +59,18 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
                 if (script.FightDate is not { } date || !GamePatch.Current.Covers(date, null) || script.Character == null) continue;
                 var hero = ReplayDriver.CreateHero(script);
-                var hits = new List<(Dictionary<int, (double Amount, double Scaler)> Before, Dictionary<int, double> After, Dictionary<int, double> Parts)>();
+                var hits = new List<AbsorbHit>();
                 Dictionary<int, double> parts = new();
-                Dictionary<int, (double, double)> before = new();
-                Dictionary<int, (double Amount, double Scaler)> Pools(Core.Engine.SimulationContext c) => c.HeroMember.Absorbs
-                    .Where(a => a.IsActive(c.CurrentTime) && ReferenceEquals(a.Caster, hero))
-                    .GroupBy(a => LogIds.Effect(a.EffectId)).ToDictionary(g => g.Key, g => (g.Sum(a => a.Amount), g.First().ConsumptionScaler));
+                Dictionary<int, AbsorbPool> before = new();
+                Dictionary<int, AbsorbPool> Pools(Core.Engine.SimulationContext context) => context.HeroMember.Absorbs
+                    .Where(a => a.IsActive(context.CurrentTime) && ReferenceEquals(a.Caster, hero))
+                    .GroupBy(a => LogIds.Effect(a.EffectId)).ToDictionary(g => g.Key, g => new AbsorbPool(g.Sum(a => a.Amount), g.First().ConsumptionScaler));
                 hero.OnIncomingHit += (_, c) => { before = Pools(c); parts = new(); };
                 hero.OnAbsorbed += (absorb, member, amount, c) =>
                 {
                     if (ReferenceEquals(member, c.HeroMember)) parts[LogIds.Effect(absorb.EffectId)] = parts.GetValueOrDefault(LogIds.Effect(absorb.EffectId)) + amount;
                 };
-                hero.OnDamageTaken += (_, _, c) => hits.Add((before, Pools(c).ToDictionary(p => p.Key, p => p.Value.Amount), parts));
+                hero.OnDamageTaken += (_, _, c) => hits.Add(new AbsorbHit(before, Pools(c).ToDictionary(p => p.Key, p => p.Value.Amount), parts));
                 var result = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 if (hits.Count != result.HitsTaken.Count) continue;
                 var logParts = HealthReplay.PairAbsorbed(script, new ReplayOptions().AbsorbedPairSeconds);
@@ -86,16 +86,20 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
                     if (!hits[i].Before.TryGetValue(id, out var pool) || !hits[i].After.TryGetValue(id, out var poolAfter)) continue;
                     var logFactor = (previous.AbsorbLeft.Value - hit.AbsorbLeft.Value) / (logged.Sum(a => a.Amount) * pool.Scaler);
                     var engineFactor = (pool.Amount - poolAfter) / (hits[i].Parts[id] * pool.Scaler);
-                    string Kind(double f) => Math.Abs(f - 1) < 0.03 ? "1" : Math.Abs(f - 0.5) < 0.03 ? "0.5" : "other";
+                    string Kind(double factor) => Math.Abs(factor - 1) < 0.03 ? "1" : Math.Abs(factor - 0.5) < 0.03 ? "0.5" : "other";
                     if (Kind(logFactor) == "other") continue;
-                    n++;
+                    hitsCompared++;
                     if (Kind(logFactor) == Kind(engineFactor)) same++;
                 }
             }
         }
-        output.WriteLine($"{heroName}: hits compared {n}, the engine's crit the log's {same}");
-        if (n == 0) return;
-        Assert.Equal(compared, n);
+        output.WriteLine($"{heroName}: hits compared {hitsCompared}, the engine's crit the log's {same}");
+        if (hitsCompared == 0) return;
+        Assert.Equal(compared, hitsCompared);
         Assert.Equal(agree, same);
     }
+
+    private readonly record struct AbsorbPool(double Amount, double Scaler);
+
+    private readonly record struct AbsorbHit(Dictionary<int, AbsorbPool> Before, Dictionary<int, double> After, Dictionary<int, double> Parts);
 }

@@ -56,7 +56,8 @@ public class CliOptionsTests
         var options = Options("--profile", "rime.simc", "--iterations", "5", "--format", "json", "--output", "a.txt", "--iterations", "7", "--format", "html", "--output", "b.txt");
 
         Assert.Equal(["iterations=7"], options.Lines);
-        Assert.Equal((CliOutputFormat.Html, "b.txt"), (options.Format, options.OutputPath));
+        Assert.Equal(CliOutputFormat.Html, options.Format);
+        Assert.Equal("b.txt", options.OutputPath);
     }
 
     [Theory]
@@ -104,10 +105,14 @@ public class CliOptionsTests
     {
         var options = Options("--profile", "x.simc", "--import-fight", "f.raw.json", "--player=Baiqi", "--print-profile", "--iterations", "3");
 
-        Assert.Equal(("f.raw.json", "Baiqi", true), (options.ImportFightPath, options.Player, options.PrintProfile));
+        Assert.Equal("f.raw.json", options.ImportFightPath);
+        Assert.Equal("Baiqi", options.Player);
+        Assert.True(options.PrintProfile);
         Assert.Equal(["iterations=3"], options.Lines);
         var plain = Options("--profile", "x.simc");
-        Assert.Equal((null, null, false), (plain.ImportFightPath, plain.Player, plain.PrintProfile));
+        Assert.Null(plain.ImportFightPath);
+        Assert.Null(plain.Player);
+        Assert.False(plain.PrintProfile);
     }
 
     [Fact]
@@ -128,7 +133,9 @@ public class CliOptionsTests
         var read = options.Read(character);
         var expected = SimProfile.FromFight(read.Profile, read.Settings with { IncomingDamage = true }, raw, xavian.ActorId);
         Assert.Equal(expected.Format(), sim.Format());
-        Assert.Equal((3, 9, true), (sim.Settings.Iterations, sim.Settings.FirstSeed, sim.Settings.IncomingDamage));
+        Assert.Equal(3, sim.Settings.Iterations);
+        Assert.Equal(9, sim.Settings.FirstSeed);
+        Assert.True(sim.Settings.IncomingDamage);
         Assert.Equal(3, sim.Settings.Party!.Count);
         Assert.NotEmpty(sim.Settings.Pattern!.Hits!);
         Assert.Throws<CliUsageException>(() => CliOptions.PlayerId(raw, "nobody"));

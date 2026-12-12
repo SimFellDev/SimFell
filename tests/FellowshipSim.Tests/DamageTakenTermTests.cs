@@ -28,7 +28,9 @@ public class DamageTakenTermTests
         return taken.Unmitigated - taken.Mitigated;
     }
 
-    private static (double Armor, double Taken) ArmorHit(AuraDef? aura, double armor = 1705, int stacks = 1)
+    private readonly record struct ArmorHitResult(double Armor, double Taken);
+
+    private static ArmorHitResult ArmorHit(AuraDef? aura, double armor = 1705, int stacks = 1)
     {
         var build = new CharacterBuild { Hero = "Helena", PrimaryStat = 200, Stamina = 500, Armor = armor };
         build.Augmentations.Add(new BuildEntry(TheOak.ProtectiveEnchantId, 1, TheOak.ProtectiveEnchantName));
@@ -40,7 +42,7 @@ public class DamageTakenTermTests
         if (aura != null) hero.Auras.Apply(aura with { Duration = SimTime.Infinite, MaxStacks = 99 }, ctx.CurrentTime, setStacks: stacks);
         var heroArmor = ctx.MemberStat(ctx.HeroMember, StatType.Armor);
         var taken = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Hit", 1000, DamageSchool.Physical, EffectCalculationFlags.Armor | TestFlags.NoRoll, false));
-        return (heroArmor, taken.Unmitigated - taken.Mitigated);
+        return new ArmorHitResult(heroArmor, taken.Unmitigated - taken.Mitigated);
     }
 
     [Fact]

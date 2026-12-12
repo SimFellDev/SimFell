@@ -15,10 +15,14 @@ namespace FellowshipSim.Tests;
 
 public class EngineGrowthTests
 {
-    private static (Hero Hero, SimulationContext Ctx) Fight(string heroName, params int[] talents)
+    private readonly record struct HeroFight(Hero Hero, SimulationContext Ctx);
+
+    private readonly record struct TimedEvent(int Index, int At, ScheduledEvent Event);
+
+    private static HeroFight Fight(string heroName, params int[] talents)
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = heroName, PrimaryStat = 200, Stamina = 500, Talents = [.. talents] });
-        return (hero, Begin(hero));
+        return new HeroFight(hero, Begin(hero));
     }
 
     private static SimulationContext Begin(Hero hero)
@@ -47,23 +51,23 @@ public class EngineGrowthTests
     {
         var kernel = new SimulationKernel();
         var random = new Random(7);
-        var events = Enumerable.Range(0, 2000).Select(i => (Index: i, At: random.Next(300))).Select(e =>
-            (e.Index, e.At, Event: kernel.ScheduleAt(SimTime.FromMilliseconds(e.At), _ => { }))).ToList();
-        var left = new List<(int Index, int At, ScheduledEvent Event)>();
-        foreach (var e in events)
+        var events = Enumerable.Range(0, 2000).Select(_ => random.Next(300)).Select((at, index) =>
+            new TimedEvent(index, at, kernel.ScheduleAt(SimTime.FromMilliseconds(at), _ => { }))).ToList();
+        var left = new List<TimedEvent>();
+        foreach (var timed in events)
         {
-            if (random.Next(3) == 0) left.Add(e);
-            else e.Event.Cancel();
+            if (random.Next(3) == 0) left.Add(timed);
+            else timed.Event.Cancel();
         }
-        foreach (var e in events) Assert.Equal(left.Contains(e), e.Event.IsPending);
+        foreach (var timed in events) Assert.Equal(left.Contains(timed), timed.Event.IsPending);
         Assert.Equal(left.Count, kernel.Count);
 
-        foreach (var e in left.OrderBy(e => e.At).ThenBy(e => e.Index))
+        foreach (var timed in left.OrderBy(e => e.At).ThenBy(e => e.Index))
         {
-            Assert.Equal(SimTime.FromMilliseconds(e.At), kernel.PeekNextTime());
-            Assert.True(e.Event.IsPending);
+            Assert.Equal(SimTime.FromMilliseconds(timed.At), kernel.PeekNextTime());
+            Assert.True(timed.Event.IsPending);
             Assert.True(kernel.TryDequeueDue(SimTime.Infinite, out _));
-            Assert.False(e.Event.IsPending);
+            Assert.False(timed.Event.IsPending);
         }
         Assert.Equal(0, kernel.Count);
     }

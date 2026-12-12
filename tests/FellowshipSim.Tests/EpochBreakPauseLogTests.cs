@@ -34,14 +34,16 @@ public class EpochBreakPauseLogTests(ITestOutputHelper output)
                         hits++;
                         var hp = hit.Hp!.Value;
                         if (Math.Abs(hp + hit.HealthAmount - heal.Hp!.Value) <= 0.01 * (hit.MaxHp ?? 1)) held++;
-                        var h = HitTakenPair.HealthLoss(hit, 0);
-                        if (h > 0.02 * (hit.MaxHp ?? 1) && Math.Abs(hp + hit.HealthAmount - h - heal.Hp!.Value) <= 0.01 * (hit.MaxHp ?? 1)) lessH++;
+                        var healthLoss = HitTakenPair.HealthLoss(hit, 0);
+                        if (healthLoss > 0.02 * (hit.MaxHp ?? 1) && Math.Abs(hp + hit.HealthAmount - healthLoss - heal.Hp!.Value) <= 0.01 * (hit.MaxHp ?? 1)) lessH++;
                     }
                 }
             }
         }
         output.WriteLine($"hits under the pause after a heal in the span: {hits}; hitPoints + amount at the heal's health within 1% of max: {held}; less H: {lessH}");
         if (hits == 0) return;
-        Assert.Equal((169, 114, 0), (hits, held, lessH));
+        Assert.Equal(169, hits);
+        Assert.Equal(114, held);
+        Assert.Equal(0, lessH);
     }
 }

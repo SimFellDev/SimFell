@@ -9,10 +9,12 @@ public class CompletionsTests
 {
     private readonly AplVocabulary _v = EditorVocabulary.Create();
 
-    private static (string Text, int Caret) Accept(string text, int at, Completion item)
+    private readonly record struct Accepted(string Text, int Caret);
+
+    private static Accepted Accept(string text, int at, Completion item)
     {
         var (from, to) = CodeEdits.PartAt(text, at);
-        return (text[..from] + item.Written + text[to..], from + item.Written.Length);
+        return new Accepted(text[..from] + item.Written + text[to..], from + item.Written.Length);
     }
 
     [Fact]
@@ -49,7 +51,7 @@ public class CompletionsTests
         {
             foreach (var name in kind.Names)
             {
-                var properties = kind.Properties is { Count: > 0 } p ? p : [null];
+                var properties = kind.Properties is { Count: > 0 } kindProperties ? kindProperties : [null];
                 foreach (var property in properties)
                 {
                     var path = ConditionBuilder.JoinPath(_v, new PathParts(kind.Id, name.Slug, property));
@@ -136,7 +138,8 @@ public class CompletionsTests
         Assert.Equal(Completions.For(_v, "").Count, always.Items.Count);
 
         var list = CodeEdits.Open(_v, "x and bufxy", 8, false)!;
-        Assert.Equal((6, 11), (list.From, list.To));
+        Assert.Equal(6, list.From);
+        Assert.Equal(11, list.To);
     }
 
     [Fact]
@@ -145,20 +148,21 @@ public class CompletionsTests
         var list = CodeEdits.Open(_v, "buff.ch and x", 7, false)!;
 
         Assert.Equal("chill", Assert.Single(list.Items).Text);
-        Assert.Equal((5, 7), (list.From, list.To));
+        Assert.Equal(5, list.From);
+        Assert.Equal(7, list.To);
     }
 
     [Fact]
     public void A_pick_replaces_the_part_at_the_caret_and_a_scope_is_written_with_its_dot()
     {
         var buff = Completions.For(_v, "bu").First();
-        Assert.Equal(("x and buff.", 11), Accept("x and bu", 8, buff));
-        Assert.Equal(("buff. and y", 5), Accept("bufxy and y", 2, buff));
+        Assert.Equal(new Accepted("x and buff.", 11), Accept("x and bu", 8, buff));
+        Assert.Equal(new Accepted("buff. and y", 5), Accept("bufxy and y", 2, buff));
 
         var chill = Completions.For(_v, "buff.c").First();
-        Assert.Equal(("buff.chill.", 11), Accept("buff.c", 6, chill));
+        Assert.Equal(new Accepted("buff.chill.", 11), Accept("buff.c", 6, chill));
 
         var orbs = Completions.For(_v, "winter").First();
-        Assert.Equal(("winter_orbs >= 3", 11), Accept("wi >= 3", 2, orbs));
+        Assert.Equal(new Accepted("winter_orbs >= 3", 11), Accept("wi >= 3", 2, orbs));
     }
 }

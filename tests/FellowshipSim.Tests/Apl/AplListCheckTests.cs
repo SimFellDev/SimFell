@@ -7,8 +7,10 @@ public class AplListCheckTests
 {
     private static readonly AplVocabulary Rime = AplVocabulary.For("Rime");
 
-    private static (string Text, AplTokenKind Kind, string? Problem)[] Tokens(string text, AplExpressionCheck check) =>
-        check.Tokens.Select(t => (text.Substring(t.Start, t.Length), t.Kind, t.Problem)).ToArray();
+    private readonly record struct TokenText(string Text, AplTokenKind Kind, string? Problem);
+
+    private static TokenText[] Tokens(string text, AplExpressionCheck check) =>
+        check.Tokens.Select(t => new TokenText(text.Substring(t.Start, t.Length), t.Kind, t.Problem)).ToArray();
 
     [Fact]
     public void Each_Part_Of_A_Line_Has_Its_Kind()
@@ -19,22 +21,22 @@ public class AplListCheckTests
         Assert.Null(check.Error);
         Assert.Equal(
             [
-                ("# opener", AplTokenKind.Comment, null),
-                ("actions", AplTokenKind.List, null),
-                ("ice_comet", AplTokenKind.Cooldown, null),
-                ("target_if", AplTokenKind.Keyword, null),
-                ("min", AplTokenKind.Keyword, null),
-                ("debuff.bursting_ice.remains", AplTokenKind.Debuff, null),
-                ("if", AplTokenKind.Keyword, null),
-                ("worb", AplTokenKind.Resource, null),
-                (">=", AplTokenKind.Operator, null),
-                ("3", AplTokenKind.Number, null),
-                ("actions.aoe", AplTokenKind.List, null),
-                ("frost_bolt", AplTokenKind.Cooldown, null),
-                ("actions", AplTokenKind.List, null),
-                ("run_action_list", AplTokenKind.Keyword, null),
-                ("name", AplTokenKind.Keyword, null),
-                ("aoe", AplTokenKind.List, null),
+                new TokenText("# opener", AplTokenKind.Comment, null),
+                new TokenText("actions", AplTokenKind.List, null),
+                new TokenText("ice_comet", AplTokenKind.Cooldown, null),
+                new TokenText("target_if", AplTokenKind.Keyword, null),
+                new TokenText("min", AplTokenKind.Keyword, null),
+                new TokenText("debuff.bursting_ice.remains", AplTokenKind.Debuff, null),
+                new TokenText("if", AplTokenKind.Keyword, null),
+                new TokenText("worb", AplTokenKind.Resource, null),
+                new TokenText(">=", AplTokenKind.Operator, null),
+                new TokenText("3", AplTokenKind.Number, null),
+                new TokenText("actions.aoe", AplTokenKind.List, null),
+                new TokenText("frost_bolt", AplTokenKind.Cooldown, null),
+                new TokenText("actions", AplTokenKind.List, null),
+                new TokenText("run_action_list", AplTokenKind.Keyword, null),
+                new TokenText("name", AplTokenKind.Keyword, null),
+                new TokenText("aoe", AplTokenKind.List, null),
             ],
             Tokens(text, check));
     }
@@ -45,9 +47,9 @@ public class AplListCheckTests
         const string text = "actions+=/no_such_ability\nactions+=/call_action_list,name=st,if=prev_gcd.nothing";
         var tokens = Tokens(text, Rime.CheckList(text));
 
-        Assert.Contains(("no_such_ability", AplTokenKind.Unknown, "Line 1: Rime has no ability named `no_such_ability`."), tokens);
-        Assert.Contains(("st", AplTokenKind.Unknown, "Line 2: No action list named `st`."), tokens);
-        Assert.Contains(("prev_gcd.nothing", AplTokenKind.Unknown, "Line 2: Rime has no ability named `nothing`."), tokens);
+        Assert.Contains(new TokenText("no_such_ability", AplTokenKind.Unknown, "Line 1: Rime has no ability named `no_such_ability`."), tokens);
+        Assert.Contains(new TokenText("st", AplTokenKind.Unknown, "Line 2: No action list named `st`."), tokens);
+        Assert.Contains(new TokenText("prev_gcd.nothing", AplTokenKind.Unknown, "Line 2: Rime has no ability named `nothing`."), tokens);
     }
 
     [Fact]

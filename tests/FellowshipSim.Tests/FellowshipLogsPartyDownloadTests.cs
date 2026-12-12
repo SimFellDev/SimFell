@@ -34,12 +34,14 @@ public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
         }
     }
 
-    private static async Task<(JsonElement Download, Recorded Logs)> Download(string wholeFight, int pageSize)
+    private readonly record struct PartyDownload(JsonElement Download, Recorded Logs);
+
+    private static async Task<PartyDownload> Download(string wholeFight, int pageSize)
     {
         var logs = new Recorded(new FellowshipLogsFromFight(Encoding.UTF8.GetBytes(wholeFight), pageSize));
         var stream = new MemoryStream();
         await new FellowshipLogsClient(new HttpClient(logs), "id", "secret").DownloadFightAsync("rf7qpV3tATCx86hN", 6, stream);
-        return (JsonDocument.Parse(stream.ToArray()).RootElement, logs);
+        return new PartyDownload(JsonDocument.Parse(stream.ToArray()).RootElement, logs);
     }
 
     [Fact]
@@ -48,9 +50,12 @@ public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
         var (_, logs) = await Download(Fight, pageSize: 10000);
 
         var events = Assert.Single(logs.Queries, q => q.TryGetProperty("dataType", out _));
-        Assert.Equal(("All", "Friendlies", 0, "", 100.0, 400.0), (events.GetProperty("dataType").GetString(), events.GetProperty("hostilityType").GetString(),
-            events.GetProperty("sourceID").GetInt32(), events.GetProperty("filterExpression").GetString(), events.GetProperty("startTime").GetDouble(),
-            events.GetProperty("endTime").GetDouble()));
+        Assert.Equal("All", events.GetProperty("dataType").GetString());
+        Assert.Equal("Friendlies", events.GetProperty("hostilityType").GetString());
+        Assert.Equal(0, events.GetProperty("sourceID").GetInt32());
+        Assert.Equal("", events.GetProperty("filterExpression").GetString());
+        Assert.Equal(100.0, events.GetProperty("startTime").GetDouble());
+        Assert.Equal(400.0, events.GetProperty("endTime").GetDouble());
     }
 
     [Fact]

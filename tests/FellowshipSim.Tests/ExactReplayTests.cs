@@ -8,6 +8,12 @@ namespace FellowshipSim.Tests;
 
 public class ExactReplayTests
 {
+    private readonly record struct FrostBoltCastScript(List<ReplayCommand> Commands, int DamageId, double Completed);
+
+    private readonly record struct DealtDamage(int Id, double Amount, bool Crit);
+
+    private readonly record struct StruckEnemy(double Time, int Enemy);
+
     private static readonly UnitRef Dummy = new(100, 1);
     private const int UnmodeledId = 1_999_001;
     private const int TickId = 1_999_002;
@@ -33,11 +39,11 @@ public class ExactReplayTests
     private static LogDamage Hit(double time, int id, double amount, bool crit = false) =>
         new() { Time = time, AbilityId = id, AbilityName = id.ToString(), Target = Dummy, Amount = amount, Crit = crit };
 
-    private static (List<ReplayCommand> Commands, int DamageId, double Completed) FrostBoltCast(ReplayScript probe)
+    private static FrostBoltCastScript FrostBoltCast(ReplayScript probe)
     {
         var bolt = ReplayDriver.CreateHero(probe).GetAbility(FrostBolt.AbilityName)!;
         var completed = 1.0 + bolt.GetAdjustedCastTime().TotalSeconds;
-        return ([
+        return new FrostBoltCastScript([
             new ReplayCommand { Time = 1.0, Kind = CommandKind.BeginCast, AbilityId = bolt.Id, AbilityName = bolt.Name, Target = Dummy },
             new ReplayCommand { Time = completed, Kind = CommandKind.CompleteCast, AbilityId = bolt.Id, AbilityName = bolt.Name, Target = Dummy },
         ], bolt.DamageLogId, completed);
@@ -72,8 +78,8 @@ public class ExactReplayTests
         var (commands, boltId, completed) = FrostBoltCast(probe);
         var script = Script(commands, [Hit(completed + 0.3, boltId, 12345, crit: true), Hit(3.0, UnmodeledId, 777)]);
         var hero = ReplayDriver.CreateHero(script);
-        var dealt = new List<(int Id, double Amount, bool Crit)>();
-        hero.OnDamageDealt += (in dmg) => dealt.Add((dmg.AbilityId, dmg.Amount, dmg.IsCrit));
+        var dealt = new List<DealtDamage>();
+        hero.OnDamageDealt += (in dmg) => dealt.Add(new DealtDamage(dmg.AbilityId, dmg.Amount, dmg.IsCrit));
         var driver = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false });
         Assert.IsType<LogOutcomeSource>(driver.Context.Outcomes);
         var recording = new Recording(driver.Context.Outcomes);
@@ -87,8 +93,8 @@ public class ExactReplayTests
         Assert.Equal(2, result.LogHits);
         Assert.Equal(1, result.MatchedLogHits);
         Assert.Equal(1, result.LoggedHitsDealt);
-        Assert.Equal(1, dealt.Count(d => d == (boltId, 12345, true)));
-        Assert.Equal(1, dealt.Count(d => d == (UnmodeledId, 777, false)));
+        Assert.Equal(1, dealt.Count(d => d == new DealtDamage(boltId, 12345, true)));
+        Assert.Equal(1, dealt.Count(d => d == new DealtDamage(UnmodeledId, 777, false)));
         var bolt = Assert.Single(result.AllHits, h => h.AbilityId == boltId);
         Assert.True(bolt.Crit);
         Assert.Same(script.Observations.Damage[0], bolt.Log);
@@ -151,10 +157,10 @@ public class ExactReplayTests
             PeriodicEffect.Begin(Ctx, "Test Dot", seconds, period, tickOnStart: false, partialFinalTick: false,
                 onTick: (c, _) => Tick(c), damageLogId: TickId, target: Enemy);
 
-        public void Tick(SimulationContext c)
+        public void Tick(SimulationContext ctx)
         {
-            Fired.Add(c.CurrentTime.TotalSeconds);
-            c.ApplyDamage(Hero, Enemy, 100, TickId, "Test Dot", canCrit: false, 0.0, 1.0);
+            Fired.Add(ctx.CurrentTime.TotalSeconds);
+            ctx.ApplyDamage(Hero, Enemy, 100, TickId, "Test Dot", canCrit: false, 0.0, 1.0);
         }
     }
 
@@ -229,13 +235,13 @@ public class ExactReplayTests
         var secondPulse = (SimTime.FromSeconds(first) + SimTime.FromSeconds(period)).TotalSeconds;
         var duration = 2.7 * period;
         var partialAt = (SimTime.FromSeconds(duration) + SimTime.FromSeconds(AuraContainer.ExpiryLagSeconds)).TotalSeconds + 0.010;
-        LogDamage On(UnitRef target, double t, double amount) =>
-            new() { Time = t, AbilityId = TickId, AbilityName = "Test Pulse", Target = target, Amount = amount };
+        LogDamage On(UnitRef target, double time, double amount) =>
+            new() { Time = time, AbilityId = TickId, AbilityName = "Test Pulse", Target = target, Amount = amount };
         var fight = new TickFight([On(Dummy, first, 100), On(second, first, 100), On(Dummy, secondPulse, 100), On(second, secondPulse, 100),
             On(Dummy, Math.Round(partialAt, 3), 70)]);
         var other = fight.Ctx.AddEnemy(second.Id, second.Instance, "Second", 1e9);
-        var struck = new List<(double Time, int Enemy)>();
-        fight.Hero.OnDamageDealt += (in dmg) => { if (dmg.AbilityId == TickId) struck.Add((dmg.Timestamp.TotalSeconds, dmg.Target!.Id)); };
+        var struck = new List<StruckEnemy>();
+        fight.Hero.OnDamageDealt += (in dmg) => { if (dmg.AbilityId == TickId) struck.Add(new StruckEnemy(dmg.Timestamp.TotalSeconds, dmg.Target!.Id)); };
         PeriodicEffect.BeginHasted(fight.Ctx, fight.Hero, "Test Pulse", duration, 1.0, tickOnStart: false, partialFinalTick: true,
             onTick: (c, fraction) =>
             {
@@ -249,7 +255,7 @@ public class ExactReplayTests
         fight.Ctx.RunUntil(SimTime.FromSeconds(5));
 
         Assert.Equal([first, secondPulse, Math.Round(partialAt, 3)], fight.Fired);
-        Assert.Equal((Math.Round(partialAt, 3), Dummy.Id), struck[^1]);
+        Assert.Equal(new StruckEnemy(Math.Round(partialAt, 3), Dummy.Id), struck[^1]);
         Assert.Equal(5, struck.Count);
         Assert.Equal(5, fight.Ledger.MatchedHits);
         Assert.Empty(fight.Verifier.Issues);

@@ -47,22 +47,22 @@ public class DamageTakenLogTests(ITestOutputHelper output)
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
         var onPlayer = new HashSet<int>();
         int compared = 0, within = 0;
-        foreach (var e in events)
+        foreach (var logEvent in events)
         {
-            var type = Str(e, "type");
-            var ability = Int(e, "abilityGameID") ?? 0;
-            if (Int(e, "targetID") != player) continue;
+            var type = Str(logEvent, "type");
+            var ability = Int(logEvent, "abilityGameID") ?? 0;
+            if (Int(logEvent, "targetID") != player) continue;
             var defensive = formulaEffects.Contains(ability) || ability == StormShield.Shield.LogId;
             if (type is "applybuff" or "applydebuff" && defensive) onPlayer.Add(ability);
             else if (type is "removebuff" or "removedebuff") onPlayer.Remove(ability);
-            else if (type == "damage" && !players.Contains(Int(e, "sourceID") ?? 0) && autoAttacks.Contains(ability)
-                     && Int(e, "hitType") is 1 or 2 && Num(e, "absorbed") == 0 && Num(e, "blocked") == 0 && Num(e, "unmitigatedAmount") > 0
-                     && onPlayer.Count == 0 && e.TryGetProperty("targetResources", out var resources)
+            else if (type == "damage" && !players.Contains(Int(logEvent, "sourceID") ?? 0) && autoAttacks.Contains(ability)
+                     && Int(logEvent, "hitType") is 1 or 2 && Num(logEvent, "absorbed") == 0 && Num(logEvent, "blocked") == 0 && Num(logEvent, "unmitigatedAmount") > 0
+                     && onPlayer.Count == 0 && logEvent.TryGetProperty("targetResources", out var resources)
                      && Num(resources, "hitPoints") <= Num(resources, "maxHitPoints"))
             {
-                double unmitigated = Num(e, "unmitigatedAmount"), mitigated = Num(e, "mitigated");
+                double unmitigated = Num(logEvent, "unmitigatedAmount"), mitigated = Num(logEvent, "mitigated");
                 var max = Num(resources, "maxHitPoints");
-                var before = (Num(resources, "hitPoints") + Num(e, "amount")) / max;
+                var before = (Num(resources, "hitPoints") + Num(logEvent, "amount")) / max;
                 var resonatingSoul = Sapphire.ResonatingSoulAura(Sapphire.AllNodes[7], before);
                 ctx.Player.Auras.Remove(Sapphire.ResonatingSoulAura(Sapphire.AllNodes[7], 0.5)!, SimTime.Zero);
                 if (resonatingSoul != null) ctx.Player.Auras.Apply(resonatingSoul, SimTime.Zero);
@@ -70,7 +70,7 @@ public class DamageTakenLogTests(ITestOutputHelper output)
                     EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags));
                 compared++;
                 if (Math.Abs(taken.Mitigated - mitigated) <= 0.01 * Math.Max(mitigated, 1)) within++;
-                else output.WriteLine($"  {Num(e, "timestamp")}: mitigated {taken.Mitigated:F0}, log {mitigated}, health before {before:F3}");
+                else output.WriteLine($"  {Num(logEvent, "timestamp")}: mitigated {taken.Mitigated:F0}, log {mitigated}, health before {before:F3}");
             }
         }
 
@@ -85,15 +85,15 @@ public class DamageTakenLogTests(ITestOutputHelper output)
         foreach (var line in File.ReadLines(export))
         {
             if (!line.StartsWith("{\"$type\":\"effect\"", StringComparison.Ordinal)) continue;
-            using var d = JsonDocument.Parse(line);
-            if (!d.RootElement.TryGetProperty("modifiers", out var mods)) continue;
-            if (mods.EnumerateArray().Any(m => m.TryGetProperty("attribute", out var a) && FormulaAttributes.Contains(a.GetString())))
-                ids.Add(LogIds.Effect(d.RootElement.GetProperty("id").GetInt32()));
+            using var document = JsonDocument.Parse(line);
+            if (!document.RootElement.TryGetProperty("modifiers", out var mods)) continue;
+            if (mods.EnumerateArray().Any(m => m.TryGetProperty("attribute", out var attribute) && FormulaAttributes.Contains(attribute.GetString())))
+                ids.Add(LogIds.Effect(document.RootElement.GetProperty("id").GetInt32()));
         }
         return ids;
     }
 
-    private static string Str(JsonElement e, string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
-    private static double Num(JsonElement e, string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
-    private static int? Int(JsonElement e, string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number ? (int)v.GetDouble() : null;
+    private static string Str(JsonElement element, string key) => element.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : "";
+    private static double Num(JsonElement element, string key) => element.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : 0;
+    private static int? Int(JsonElement element, string key) => element.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number ? (int)value.GetDouble() : null;
 }

@@ -10,6 +10,8 @@ internal sealed class FellowshipLogsFromFight(byte[] fight, int pageSize = 10000
 {
     private readonly JsonDocument _fight = JsonDocument.Parse(fight);
 
+    private readonly record struct DataSelection(string DataType, string Hostility);
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
         var root = _fight.RootElement;
@@ -45,10 +47,10 @@ internal sealed class FellowshipLogsFromFight(byte[] fight, int pageSize = 10000
             .Where(a => a.GetProperty("type").GetString() == "NPC").Select(a => a.GetProperty("id").GetInt32()).ToHashSet();
         var attacks = root.GetProperty("master_data").GetProperty("abilities").EnumerateArray()
             .Where(a => a.GetProperty("name").GetString() == "Attack").Select(a => a.GetProperty("gameID").GetInt64()).ToHashSet();
-        var source = variables.TryGetProperty("sourceID", out var s) ? s.GetInt32() : 0;
-        var dataType = variables.TryGetProperty("dataType", out var d) ? d.GetString()! : "All";
-        var hostility = variables.TryGetProperty("hostilityType", out var h) ? h.GetString()! : "Friendlies";
-        var filter = variables.TryGetProperty("filterExpression", out var f) ? f.GetString()! : "";
+        var source = variables.TryGetProperty("sourceID", out var sourceElement) ? sourceElement.GetInt32() : 0;
+        var dataType = variables.TryGetProperty("dataType", out var dataTypeElement) ? dataTypeElement.GetString()! : "All";
+        var hostility = variables.TryGetProperty("hostilityType", out var hostilityElement) ? hostilityElement.GetString()! : "Friendlies";
+        var filter = variables.TryGetProperty("filterExpression", out var filterElement) ? filterElement.GetString()! : "";
         var types = Regex.Matches(filter, "type = \"([^\"]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
         string[] buffs = ["applybuff", "applybuffstack", "removebuff", "removebuffstack", "refreshbuff"];
         string[] debuffs = ["applydebuff", "applydebuffstack", "removedebuff", "removedebuffstack", "refreshdebuff"];
@@ -56,21 +58,21 @@ internal sealed class FellowshipLogsFromFight(byte[] fight, int pageSize = 10000
         {
             var type = e.GetProperty("type").GetString()!;
             int? from = Actor(e, "sourceID"), to = Actor(e, "targetID");
-            var onEnemy = to is { } t && enemies.Contains(t);
+            var onEnemy = to is { } toId && enemies.Contains(toId);
             if (source != 0) return from == source || to == source;
             if (types.Count > 0) return types.Contains(type);
-            return (dataType, hostility) switch
+            return new DataSelection(dataType, hostility) switch
             {
                 ("Debuffs", "Enemies") => debuffs.Contains(type) && onEnemy,
                 ("Buffs", "Enemies") => buffs.Contains(type) && onEnemy,
                 ("Deaths", "Enemies") => type == "death" && onEnemy,
-                ("Casts", "Enemies") => type is "cast" or "begincast" && from is { } f && enemies.Contains(f)
-                    && !(e.TryGetProperty("abilityGameID", out var a) && attacks.Contains(a.GetInt64())),
+                ("Casts", "Enemies") => type is "cast" or "begincast" && from is { } fromId && enemies.Contains(fromId)
+                    && !(e.TryGetProperty("abilityGameID", out var abilityElement) && attacks.Contains(abilityElement.GetInt64())),
                 _ => true,
             };
         };
     }
 
-    private static int? Actor(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var id) && id.ValueKind == JsonValueKind.Number ? id.GetInt32() : null;
+    private static int? Actor(JsonElement eventElement, string name) =>
+        eventElement.TryGetProperty(name, out var id) && id.ValueKind == JsonValueKind.Number ? id.GetInt32() : null;
 }

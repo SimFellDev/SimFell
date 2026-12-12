@@ -9,7 +9,9 @@ namespace FellowshipSim.Tests;
 
 public class FrostweaversWrathTests
 {
-    private static (List<double> Hits, int StacksLeft) Cast<T>(bool withStack) where T : Ability
+    private readonly record struct CastResult(List<double> Hits, int StacksLeft);
+
+    private static CastResult Cast<T>(bool withStack) where T : Ability
     {
         var hero = (Rime)HeroImporter.Import(new CharacterBuild
         {
@@ -28,7 +30,7 @@ public class FrostweaversWrathTests
         hero.OnDamageDealt += (in dmg) => { if (dmg.AbilityId == ability.DamageLogId) chances.Add(dmg.Amount); };
         ability.ResolveCast(ctx, target);
         ctx.RunUntil(SimTime.FromSeconds(5));
-        return (chances, hero.Auras.HasAura(FrostweaversWrath.Buff, ctx.CurrentTime) ? 1 : 0);
+        return new CastResult(chances, hero.Auras.HasAura(FrostweaversWrath.Buff, ctx.CurrentTime) ? 1 : 0);
     }
 
     [Fact]

@@ -12,6 +12,8 @@ namespace FellowshipSim.Tests;
 
 public class DefensiveProcTests
 {
+    private readonly record struct DefensiveProcFire(double Time, int? Enemy);
+
     private static readonly UnitRef Dummy = new(100, 1);
     private static readonly UnitRef Other = new(101, 1);
     private static readonly int ProofId = LogIds.Effect(RubyStorm.DamageEffectId);
@@ -49,11 +51,11 @@ public class DefensiveProcTests
 
     private static readonly UnitRef Player = new(1, 1);
 
-    private static List<(double Time, int? Enemy)> Fired(ReplayScript script, string procKey)
+    private static List<DefensiveProcFire> Fired(ReplayScript script, string procKey)
     {
         var hero = ReplayDriver.CreateHero(script);
-        var fired = new List<(double Time, int? Enemy)>();
-        hero.AddDefensiveProc(procKey, (ctx, enemy) => fired.Add((Math.Round(ctx.CurrentTime.TotalSeconds, 3), enemy?.Id)));
+        var fired = new List<DefensiveProcFire>();
+        hero.AddDefensiveProc(procKey, (ctx, enemy) => fired.Add(new DefensiveProcFire(Math.Round(ctx.CurrentTime.TotalSeconds, 3), enemy?.Id)));
         new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
         return fired;
     }
@@ -64,7 +66,7 @@ public class DefensiveProcTests
         var script = Script(new ReplayObservations { Damage = [Hit(5.0, Dummy), Hit(5.01, Other), Hit(8.0, Other)] });
         Assert.Equal(0.0, ProcEvidence.For(RubyStorm.ProcKey)!.MinDelaySeconds);
         Assert.DoesNotContain(script.Character!.Augmentations, a => a.Id == RubyStorm.AspectId);
-        Assert.Equal([(5.0, Dummy.Id), (8.0, Other.Id)], Fired(script, RubyStorm.ProcKey));
+        Assert.Equal([new DefensiveProcFire(5.0, Dummy.Id), new DefensiveProcFire(8.0, Other.Id)], Fired(script, RubyStorm.ProcKey));
     }
 
     [Fact]
@@ -80,7 +82,7 @@ public class DefensiveProcTests
         var burn = LogIds.Effect(Kindling.DamageEffectId);
         var script = Script(new ReplayObservations { Auras = [Aura(5.0, "applydebuff", burn, Dummy), Aura(8.0, "refreshdebuff", burn, Other)] });
         var frame = Math.Round(PeriodicEffect.ServerFrameSeconds, 3);
-        Assert.Equal([(5.0 + frame, Dummy.Id), (8.0 + frame, Other.Id)], Fired(script, Kindling.ProcKey));
+        Assert.Equal([new DefensiveProcFire(5.0 + frame, Dummy.Id), new DefensiveProcFire(8.0 + frame, Other.Id)], Fired(script, Kindling.ProcKey));
     }
 
     [Fact]
@@ -91,7 +93,7 @@ public class DefensiveProcTests
         {
             Auras = [Aura(5.0, "applydebuff", poison, Dummy), Aura(6.0, "applydebuffstack", poison, Dummy, 2), Aura(6.5, "removedebuffstack", poison, Dummy, 1)],
         });
-        Assert.Equal([(5.0, Dummy.Id), (6.0, Dummy.Id)], Fired(script, Hemotoxin.ProcKey));
+        Assert.Equal([new DefensiveProcFire(5.0, Dummy.Id), new DefensiveProcFire(6.0, Dummy.Id)], Fired(script, Hemotoxin.ProcKey));
     }
 
     [Fact]

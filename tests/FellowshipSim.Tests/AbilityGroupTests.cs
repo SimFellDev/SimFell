@@ -14,7 +14,7 @@ public class AbilityGroupTests(ITestOutputHelper output)
         var build = new CharacterBuild { Hero = "Tariq", PrimaryStat = 1000, CritRating = 400 };
         var result = new MonteCarloSimulator(build, AplParser.ParseScript(DefaultActionLists.Read("Tariq", DefaultActionLists.DefaultName)!))
             .Run(SimTime.FromSeconds(120), 20, 3, degreeOfParallelism: 2);
-        foreach (var a in result.Abilities) output.WriteLine($"{a.Name} ({a.Group ?? "-"}): {a.Damage:N0}, {a.Casts:N1} casts");
+        foreach (var ability in result.Abilities) output.WriteLine($"{ability.Name} ({ability.Group ?? "-"}): {ability.Damage:N0}, {ability.Casts:N1} casts");
 
         var lightning = result.Abilities.Single(a => a.Name == HammerStorm.LightningName);
         Assert.Equal(HammerStorm.AbilityName, lightning.Group);

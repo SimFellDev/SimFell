@@ -9,9 +9,13 @@ public class AmethystSplintersTests
 {
     private const int CritLogId = 999_999;
 
-    private static List<(double Time, double Amount)> Ticks(params double[] crits) => Ticks(diedAt: null, crits);
+    private readonly record struct SplinterTick(double Time, double Amount);
 
-    private static List<(double Time, double Amount)> Ticks(double? diedAt, params double[] crits)
+    private readonly record struct SplinterHealTick(double Time, double Raw, bool Periodic);
+
+    private static List<SplinterTick> Ticks(params double[] crits) => Ticks(diedAt: null, crits);
+
+    private static List<SplinterTick> Ticks(double? diedAt, params double[] crits)
     {
         var hero = HeroImporter.Import(new CharacterBuild
         {
@@ -22,10 +26,10 @@ public class AmethystSplintersTests
         var ctx = new SimulationContext(hero);
         var target = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 100_000_000);
         hero.CurrentTarget = target;
-        var ticks = new List<(double Time, double Amount)>();
+        var ticks = new List<SplinterTick>();
         hero.OnDamageDealt += (in dmg) =>
         {
-            if (dmg.AbilityId == LogIds.Effect(AmethystSplinters.DotEffectId)) ticks.Add((ctx.CurrentTime.TotalSeconds, dmg.Amount));
+            if (dmg.AbilityId == LogIds.Effect(AmethystSplinters.DotEffectId)) ticks.Add(new SplinterTick(ctx.CurrentTime.TotalSeconds, dmg.Amount));
         };
         foreach (var crit in crits)
             ctx.ScheduleAt(SimTime.FromSeconds(crit), c => c.ApplyDamage(hero, target, 1000.0, CritLogId, "Crit", canCrit: true, 1.0, 1.0, forcedCrit: true));
@@ -77,10 +81,10 @@ public class AmethystSplintersTests
         ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 100_000_000);
         var member = ctx.HeroMember;
         var heal = new TestHeal(hero);
-        var ticks = new List<(double Time, double Raw, bool Periodic)>();
+        var ticks = new List<SplinterHealTick>();
         hero.OnHealingDone += (done, ability, _, c) =>
         {
-            if (ability != heal) ticks.Add((c.CurrentTime.TotalSeconds, done.Amount + done.Overheal, done.IsPeriodic));
+            if (ability != heal) ticks.Add(new SplinterHealTick(c.CurrentTime.TotalSeconds, done.Amount + done.Overheal, done.IsPeriodic));
         };
         ctx.ScheduleAt(SimTime.Zero, c => c.ApplyHeal(hero, heal, member, 2000.0, canCrit: true, critChance: 1.0, critMultiplier: 2.0, spread: 0.0));
         ctx.ScheduleAt(SimTime.FromSeconds(3), c => c.ApplyHeal(hero, heal, member, 1000.0, canCrit: true, critChance: 1.0, critMultiplier: 2.0, spread: 0.0));

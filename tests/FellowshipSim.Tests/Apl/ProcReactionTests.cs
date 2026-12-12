@@ -83,7 +83,9 @@ public class ProcReactionTests
     private static double Read(Hero hero, SimulationContext ctx, string expression) =>
         AplParser.ParseExpression(expression).EvaluateNumeric(hero, ctx);
 
-    private static (Hero Hero, SimulationContext Ctx) Fight()
+    private readonly record struct HeroFight(Hero Hero, SimulationContext Ctx);
+
+    private static HeroFight Fight()
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Rime", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero) { ProcReactionTime = Reaction };
@@ -91,6 +93,6 @@ public class ProcReactionTests
         hero.BeginFight(ctx);
         ctx.AddEnemy(100, 1, "Mob", maxHealth: 1000);
         ctx.Player.CurrentTarget = ctx.AllEnemies.First();
-        return (hero, ctx);
+        return new HeroFight(hero, ctx);
     }
 }

@@ -20,7 +20,9 @@ public class DpsDistributionTests
     {
         var distribution = DpsDistribution.Of([10])!;
 
-        Assert.Equal((10, 10, 10), (distribution.LowerQuartile, distribution.Median, distribution.UpperQuartile));
+        Assert.Equal(10, distribution.LowerQuartile);
+        Assert.Equal(10, distribution.Median);
+        Assert.Equal(10, distribution.UpperQuartile);
         Assert.Equal([1], distribution.Counts);
     }
 }

@@ -8,6 +8,8 @@ namespace FellowshipSim.Tests;
 
 public class ArdeosGlobalCooldownTests
 {
+    private readonly record struct CastAt(string Name, double Time);
+
     [Fact]
     public void Incinerate_Starts_During_The_Global_Cooldown()
     {
@@ -32,7 +34,7 @@ public class ArdeosGlobalCooldownTests
     {
         var casts = FirstCasts("actions+=/fire_ball\nactions+=/incinerate,use_off_gcd=1");
 
-        Assert.Equal([(FireBall.AbilityName, 0.0), (Incinerate.AbilityName, 0.0)], casts);
+        Assert.Equal([new CastAt(FireBall.AbilityName, 0.0), new CastAt(Incinerate.AbilityName, 0.0)], casts);
     }
 
     [Fact]
@@ -45,12 +47,12 @@ public class ArdeosGlobalCooldownTests
         Assert.True(casts[1].Time > 0.0);
     }
 
-    private static List<(string Name, double Time)> FirstCasts(string apl)
+    private static List<CastAt> FirstCasts(string apl)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ardeos_character.json")))!;
         var result = new MonteCarloSimulator(build, AplParser.ParseScript(apl))
             .Run(SimTime.FromSeconds(10), iterations: 1, fight: new FightOptions(StartingSpirit: 100));
-        return result.Casts.Take(2).Select(c => (c.Name, c.Time)).ToList();
+        return result.Casts.Take(2).Select(c => new CastAt(c.Name, c.Time)).ToList();
     }
 }

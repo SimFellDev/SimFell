@@ -33,7 +33,7 @@ public class AreaHealTests
             var drawn = MemberRolls.Select(ctx.PartyRng, ctx.Party, 2.0);
             Assert.Equal(2, drawn.Count);
             Assert.Equal(2, drawn.Distinct().Count());
-            foreach (var m in drawn) counts[m]++;
+            foreach (var member in drawn) counts[member]++;
         }
         Assert.All(counts.Values, c => Assert.InRange(c, 1900, 2100));
     }
@@ -67,7 +67,7 @@ public class AreaHealTests
         var ctx = Fight();
         var script = new ScriptedHeals(ctx.Outcomes) { Outcome = new HealOutcome(false, 1.0) };
         ctx.Outcomes = script;
-        foreach (var m in ctx.Party) m.Health.Lose(10000, ctx);
+        foreach (var member in ctx.Party) member.Health.Lose(10000, ctx);
         var rngCopy = Fight().Rng;
         var heal = new TestHeal(ctx.Player);
 

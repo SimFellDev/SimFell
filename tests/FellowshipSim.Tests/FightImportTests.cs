@@ -170,7 +170,8 @@ public class FightImportTests(ITestOutputHelper output)
             return;
         }
         var current = files.Count(path => FightImport.CurrentPatch(File.ReadAllBytes(path)));
-        Assert.Equal((0, 76), (current, files.Count - current));
+        Assert.Equal(0, current);
+        Assert.Equal(76, files.Count - current);
     }
 
     [Fact]
