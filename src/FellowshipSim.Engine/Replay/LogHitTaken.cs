@@ -4,37 +4,37 @@ namespace FellowshipSim.Engine.Replay;
 
 public class LogHitTaken
 {
-    [JsonPropertyName("t")] public double Time { get; set; }
-    [JsonPropertyName("ability_id")] public int AbilityId { get; set; }
-    [JsonPropertyName("ability_name")] public string AbilityName { get; set; } = string.Empty;
-    [JsonPropertyName("source")] public UnitRef Source { get; set; } = new(0, 1);
-    [JsonPropertyName("ability_type")] public int? AbilityType { get; set; }
-    [JsonPropertyName("unmitigated")] public double Unmitigated { get; set; }
-    [JsonPropertyName("amount")] public double Amount { get; set; }
-    [JsonPropertyName("mitigated")] public double Mitigated { get; set; }
-    [JsonPropertyName("absorbed")] public double Absorbed { get; set; }
-    [JsonPropertyName("blocked")] public double Blocked { get; set; }
-    [JsonPropertyName("overkill")] public double Overkill { get; set; }
-    [JsonPropertyName("hit_type")] public int? HitType { get; set; }
-    [JsonPropertyName("tick")] public bool Tick { get; set; }
-    [JsonPropertyName("hp")] public double? Hp { get; set; }
-    [JsonPropertyName("max_hp")] public double? MaxHp { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Time)] public double Time { get; set; }
+    [JsonPropertyName(ReplayScriptFields.AbilityId)] public int AbilityId { get; set; }
+    [JsonPropertyName(ReplayScriptFields.AbilityName)] public string AbilityName { get; set; } = string.Empty;
+    [JsonPropertyName(ReplayScriptFields.Source)] public UnitRef Source { get; set; } = new(0, 1);
+    [JsonPropertyName(ReplayScriptFields.AbilityType)] public int? AbilityType { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Unmitigated)] public double Unmitigated { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Amount)] public double Amount { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Mitigated)] public double Mitigated { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Absorbed)] public double Absorbed { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Blocked)] public double Blocked { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Overkill)] public double Overkill { get; set; }
+    [JsonPropertyName(ReplayScriptFields.HitType)] public int? HitType { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Tick)] public bool Tick { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Hp)] public double? Hp { get; set; }
+    [JsonPropertyName(ReplayScriptFields.MaxHp)] public double? MaxHp { get; set; }
 
     [JsonIgnore] public bool Immune => HitType == (int)RawHitType.Immune;
 
     public double HealthAmount => Amount + Overkill;
 
-    [JsonPropertyName("absorb_left")] public double? AbsorbLeft { get; set; }
+    [JsonPropertyName(ReplayScriptFields.AbsorbLeft)] public double? AbsorbLeft { get; set; }
 
-    [JsonPropertyName("absorb_before")] public double? AbsorbBefore { get; set; }
+    [JsonPropertyName(ReplayScriptFields.AbsorbBefore)] public double? AbsorbBefore { get; set; }
 
-    [JsonPropertyName("resource_shares")] public Dictionary<int, double>? ResourceSharesAt { get; set; }
+    [JsonPropertyName(ReplayScriptFields.ResourceShares)] public Dictionary<int, double>? ResourceSharesAt { get; set; }
 
-    [JsonPropertyName("from_player")] public bool FromPlayer { get; set; }
+    [JsonPropertyName(ReplayScriptFields.FromPlayer)] public bool FromPlayer { get; set; }
 
-    [JsonPropertyName("mitigation_unlogged")] public bool MitigationUnlogged { get; set; }
+    [JsonPropertyName(ReplayScriptFields.MitigationUnlogged)] public bool MitigationUnlogged { get; set; }
 
-    [JsonPropertyName("resource_shares_before")] public Dictionary<int, double>? ResourceSharesBefore { get; set; }
+    [JsonPropertyName(ReplayScriptFields.ResourceSharesBefore)] public Dictionary<int, double>? ResourceSharesBefore { get; set; }
 
     public double? ResourceShare(int logType)
     {

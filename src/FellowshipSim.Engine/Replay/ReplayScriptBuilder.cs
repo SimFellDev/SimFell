@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using static FellowshipSim.Engine.Replay.RawFightValue;
@@ -51,6 +52,70 @@ public static class ReplayScriptBuilder
 
     private readonly record struct CommandEntry(double Time, KindOrder Order, Section Section, int Sequence, long Start, int Length);
 
+    private static class ScriptNames
+    {
+        public static readonly JsonEncodedText Schema = JsonEncodedText.Encode(ReplayScriptFields.Schema);
+        public static readonly JsonEncodedText ReportCode = JsonEncodedText.Encode(ReplayScriptFields.ReportCode);
+        public static readonly JsonEncodedText FightId = JsonEncodedText.Encode(ReplayScriptFields.FightId);
+        public static readonly JsonEncodedText FightName = JsonEncodedText.Encode(ReplayScriptFields.FightName);
+        public static readonly JsonEncodedText FightDate = JsonEncodedText.Encode(ReplayScriptFields.FightDate);
+        public static readonly JsonEncodedText DurationSeconds = JsonEncodedText.Encode(ReplayScriptFields.DurationSeconds);
+        public static readonly JsonEncodedText DungeonModifiers = JsonEncodedText.Encode(ReplayScriptFields.DungeonModifiers);
+        public static readonly JsonEncodedText Difficulty = JsonEncodedText.Encode(ReplayScriptFields.Difficulty);
+        public static readonly JsonEncodedText Player = JsonEncodedText.Encode(ReplayScriptFields.Player);
+        public static readonly JsonEncodedText CombatantInfo = JsonEncodedText.Encode(ReplayScriptFields.CombatantInfo);
+        public static readonly JsonEncodedText Players = JsonEncodedText.Encode(ReplayScriptFields.Players);
+        public static readonly JsonEncodedText Character = JsonEncodedText.Encode(ReplayScriptFields.Character);
+        public static readonly JsonEncodedText Enemies = JsonEncodedText.Encode(ReplayScriptFields.Enemies);
+        public static readonly JsonEncodedText Id = JsonEncodedText.Encode(ReplayScriptFields.Id);
+        public static readonly JsonEncodedText Instance = JsonEncodedText.Encode(ReplayScriptFields.Instance);
+        public static readonly JsonEncodedText Name = JsonEncodedText.Encode(ReplayScriptFields.Name);
+        public static readonly JsonEncodedText Hero = JsonEncodedText.Encode(ReplayScriptFields.Hero);
+        public static readonly JsonEncodedText AriseTime = JsonEncodedText.Encode(ReplayScriptFields.AriseTime);
+        public static readonly JsonEncodedText DemiseTime = JsonEncodedText.Encode(ReplayScriptFields.DemiseTime);
+        public static readonly JsonEncodedText DemiseReason = JsonEncodedText.Encode(ReplayScriptFields.DemiseReason);
+        public static readonly JsonEncodedText Time = JsonEncodedText.Encode(ReplayScriptFields.Time);
+        public static readonly JsonEncodedText Kind = JsonEncodedText.Encode(ReplayScriptFields.Kind);
+        public static readonly JsonEncodedText AbilityId = JsonEncodedText.Encode(ReplayScriptFields.AbilityId);
+        public static readonly JsonEncodedText AbilityName = JsonEncodedText.Encode(ReplayScriptFields.AbilityName);
+        public static readonly JsonEncodedText Target = JsonEncodedText.Encode(ReplayScriptFields.Target);
+        public static readonly JsonEncodedText InferredTime = JsonEncodedText.Encode(ReplayScriptFields.InferredTime);
+        public static readonly JsonEncodedText Enemy = JsonEncodedText.Encode(ReplayScriptFields.Enemy);
+        public static readonly JsonEncodedText MaxHp = JsonEncodedText.Encode(ReplayScriptFields.MaxHp);
+        public static readonly JsonEncodedText Hp = JsonEncodedText.Encode(ReplayScriptFields.Hp);
+        public static readonly JsonEncodedText Reason = JsonEncodedText.Encode(ReplayScriptFields.Reason);
+        public static readonly JsonEncodedText Type = JsonEncodedText.Encode(ReplayScriptFields.Type);
+        public static readonly JsonEncodedText Source = JsonEncodedText.Encode(ReplayScriptFields.Source);
+        public static readonly JsonEncodedText Stack = JsonEncodedText.Encode(ReplayScriptFields.Stack);
+        public static readonly JsonEncodedText DurationMs = JsonEncodedText.Encode(ReplayScriptFields.DurationMs);
+        public static readonly JsonEncodedText Member = JsonEncodedText.Encode(ReplayScriptFields.Member);
+        public static readonly JsonEncodedText Resources = JsonEncodedText.Encode(ReplayScriptFields.Resources);
+        public static readonly JsonEncodedText Absorbed = JsonEncodedText.Encode(ReplayScriptFields.Absorbed);
+        public static readonly JsonEncodedText Amount = JsonEncodedText.Encode(ReplayScriptFields.Amount);
+        public static readonly JsonEncodedText Unmitigated = JsonEncodedText.Encode(ReplayScriptFields.Unmitigated);
+        public static readonly JsonEncodedText Mitigated = JsonEncodedText.Encode(ReplayScriptFields.Mitigated);
+        public static readonly JsonEncodedText Blocked = JsonEncodedText.Encode(ReplayScriptFields.Blocked);
+        public static readonly JsonEncodedText Overkill = JsonEncodedText.Encode(ReplayScriptFields.Overkill);
+        public static readonly JsonEncodedText Overheal = JsonEncodedText.Encode(ReplayScriptFields.Overheal);
+        public static readonly JsonEncodedText Crit = JsonEncodedText.Encode(ReplayScriptFields.Crit);
+        public static readonly JsonEncodedText HitType = JsonEncodedText.Encode(ReplayScriptFields.HitType);
+        public static readonly JsonEncodedText Tick = JsonEncodedText.Encode(ReplayScriptFields.Tick);
+        public static readonly JsonEncodedText AbilityType = JsonEncodedText.Encode(ReplayScriptFields.AbilityType);
+        public static readonly JsonEncodedText AbsorbLeft = JsonEncodedText.Encode(ReplayScriptFields.AbsorbLeft);
+        public static readonly JsonEncodedText AbsorbBefore = JsonEncodedText.Encode(ReplayScriptFields.AbsorbBefore);
+        public static readonly JsonEncodedText ResourceShares = JsonEncodedText.Encode(ReplayScriptFields.ResourceShares);
+        public static readonly JsonEncodedText ResourceSharesBefore = JsonEncodedText.Encode(ReplayScriptFields.ResourceSharesBefore);
+        public static readonly JsonEncodedText FromPlayer = JsonEncodedText.Encode(ReplayScriptFields.FromPlayer);
+        public static readonly JsonEncodedText MitigationUnlogged = JsonEncodedText.Encode(ReplayScriptFields.MitigationUnlogged);
+        public static readonly JsonEncodedText Absorb = JsonEncodedText.Encode(ReplayScriptFields.Absorb);
+        public static readonly JsonEncodedText Attacker = JsonEncodedText.Encode(ReplayScriptFields.Attacker);
+        public static readonly JsonEncodedText HitAbilityId = JsonEncodedText.Encode(ReplayScriptFields.HitAbilityId);
+        public static readonly JsonEncodedText ExtraAbilityId = JsonEncodedText.Encode(ReplayScriptFields.ExtraAbilityId);
+        public static readonly JsonEncodedText Event = JsonEncodedText.Encode(ReplayScriptFields.Event);
+        public static readonly JsonEncodedText Activation = JsonEncodedText.Encode(ReplayScriptFields.Activation);
+        public static readonly JsonEncodedText Max = JsonEncodedText.Encode(ReplayScriptFields.Max);
+    }
+
     private sealed class EnemyLifetime(double firstSeen)
     {
         public double FirstSeen = firstSeen, LastSeen = firstSeen, MaxHp;
@@ -65,10 +130,23 @@ public static class ReplayScriptBuilder
 
         private const int ResourceNameBytes = 16;
 
+        private static readonly byte[] CommandsName = Encoding.UTF8.GetBytes($",\"{ReplayScriptFields.Commands}\":[");
+        private static readonly byte[] IgnoredName = Encoding.UTF8.GetBytes($"],\"{ReplayScriptFields.IgnoredCasts}\":");
+        private static readonly byte[] DamageName = Encoding.UTF8.GetBytes($",\"{ReplayScriptFields.Observations}\":{{\"{ReplayScriptFields.Damage}\":");
+        private static readonly byte[] AurasName = MemberName(ReplayScriptFields.Auras);
+        private static readonly byte[] ResourcesName = MemberName(ReplayScriptFields.Resources);
+        private static readonly byte[] ChannelsName = MemberName(ReplayScriptFields.Channels);
+        private static readonly byte[] TakenName = MemberName(ReplayScriptFields.HitsTaken);
+        private static readonly byte[] HealsName = MemberName(ReplayScriptFields.Heals);
+        private static readonly byte[] AbsorbsName = MemberName(ReplayScriptFields.Absorbs);
+        private static readonly byte[] AbsorbedName = MemberName(ReplayScriptFields.Absorbed);
+        private static readonly byte[] SelfDamageName = MemberName(ReplayScriptFields.SelfDamage);
+        private static readonly byte[] ScriptEnd = "}}"u8.ToArray();
+
         private readonly ReadOnlyMemory<byte> _raw;
         private readonly int _playerId;
         private readonly RawFightHead _head;
-        private double _f0, _fightEnd;
+        private double _fightStart, _fightEnd;
 
         private readonly Dictionary<int, RawFightValue> _actors = new();
         private readonly Dictionary<int, JsonEncodedText> _enemyNames = new();
@@ -138,7 +216,7 @@ public static class ReplayScriptBuilder
 
         private ReadOnlySpan<byte> Raw => _raw.Span;
 
-        private double Rel(double ts) => Math.Round((ts - _f0) / SimTime.MillisecondsPerSecond, TimeDigits);
+        private double Rel(double timestamp) => Math.Round((timestamp - _fightStart) / SimTime.MillisecondsPerSecond, TimeDigits);
 
         private bool IsEnemy(int? id) => id is { } enemyId && _enemyNames.ContainsKey(enemyId);
 
@@ -149,7 +227,7 @@ public static class ReplayScriptBuilder
         {
             var fight = _head[RawFightFile.Fight];
             if (fight.Element.ValueKind != JsonValueKind.Object) throw new ArgumentException("The raw fight has no fight.");
-            _f0 = Num(fight[FellowshipLogsFields.StartTime]);
+            _fightStart = Num(fight[FellowshipLogsFields.StartTime]);
             _fightEnd = Num(fight[FellowshipLogsFields.EndTime]);
             if (!_head[RawFightFile.MasterData][FellowshipLogsFields.Actors].IsArray) throw new ArgumentException("The raw fight has no actors.");
             foreach (var actor in _head[RawFightFile.MasterData][FellowshipLogsFields.Actors].Items) _actors[(int)Num(actor[FellowshipLogsFields.Id])] = actor;
@@ -286,16 +364,16 @@ public static class ReplayScriptBuilder
             }
         }
 
-        private void See(int? id, int instance, double ts, in RawUnitResources resources)
+        private void See(int? id, int instance, double timestamp, in RawUnitResources resources)
         {
             if (!IsEnemy(id)) return;
             var key = new EnemyInstance(id!.Value, instance);
             if (!_lifetimes.TryGetValue(key, out var lifetime))
             {
-                _lifetimes[key] = lifetime = new EnemyLifetime(ts);
+                _lifetimes[key] = lifetime = new EnemyLifetime(timestamp);
                 _enemyOrder.Add(key);
             }
-            lifetime.LastSeen = ts;
+            lifetime.LastSeen = timestamp;
             if (resources.HasMaxHitPoints && resources.MaxHitPoints > 0) lifetime.MaxHp = Math.Max(lifetime.MaxHp, resources.MaxHitPoints);
         }
 
@@ -311,29 +389,29 @@ public static class ReplayScriptBuilder
                 var endT = lifetime.DeathAt ?? lifetime.LastSeen;
                 var name = _enemyNames[key.Id];
                 writer.WriteStartObject();
-                writer.WriteNumber("id"u8, key.Id);
-                writer.WriteNumber("instance"u8, key.Instance);
-                writer.WriteString("name"u8, name);
-                writer.WriteNumber("max_hp"u8, lifetime.MaxHp);
-                writer.WriteNumber("arise_t"u8, Rel(lifetime.FirstSeen));
-                writer.WriteNumber("demise_t"u8, Rel(endT));
-                writer.WriteString("demise_reason"u8, (died ? EnemyRemovalReason.Death : EnemyRemovalReason.LastSeen).LogText());
+                writer.WriteNumber(ScriptNames.Id, key.Id);
+                writer.WriteNumber(ScriptNames.Instance, key.Instance);
+                writer.WriteString(ScriptNames.Name, name);
+                writer.WriteNumber(ScriptNames.MaxHp, lifetime.MaxHp);
+                writer.WriteNumber(ScriptNames.AriseTime, Rel(lifetime.FirstSeen));
+                writer.WriteNumber(ScriptNames.DemiseTime, Rel(endT));
+                writer.WriteString(ScriptNames.DemiseReason, (died ? EnemyRemovalReason.Death : EnemyRemovalReason.LastSeen).LogText());
                 writer.WriteEndObject();
 
                 var command = BeginCommand();
-                command.WriteNumber("t"u8, Rel(lifetime.FirstSeen));
-                command.WriteString("kind"u8, CommandKind.EnemyArise.LogText());
-                WriteUnit(command, "enemy"u8, key.Id, key.Instance);
-                command.WriteString("name"u8, name);
-                command.WriteNumber("max_hp"u8, lifetime.MaxHp);
+                command.WriteNumber(ScriptNames.Time, Rel(lifetime.FirstSeen));
+                command.WriteString(ScriptNames.Kind, CommandKind.EnemyArise.LogText());
+                WriteUnit(command, ScriptNames.Enemy, key.Id, key.Instance);
+                command.WriteString(ScriptNames.Name, name);
+                command.WriteNumber(ScriptNames.MaxHp, lifetime.MaxHp);
                 EndCommand(Rel(lifetime.FirstSeen), KindOrder.EnemyArise, Section.EnemyLifetimes);
                 if (died || endT < _fightEnd - LastSeenBeforeEndMs)
                 {
                     command = BeginCommand();
-                    command.WriteNumber("t"u8, Rel(endT));
-                    command.WriteString("kind"u8, CommandKind.EnemyDemise.LogText());
-                    WriteUnit(command, "enemy"u8, key.Id, key.Instance);
-                    command.WriteString("reason"u8, (died ? EnemyRemovalReason.Death : EnemyRemovalReason.LastSeen).LogText());
+                    command.WriteNumber(ScriptNames.Time, Rel(endT));
+                    command.WriteString(ScriptNames.Kind, CommandKind.EnemyDemise.LogText());
+                    WriteUnit(command, ScriptNames.Enemy, key.Id, key.Instance);
+                    command.WriteString(ScriptNames.Reason, (died ? EnemyRemovalReason.Death : EnemyRemovalReason.LastSeen).LogText());
                     EndCommand(Rel(endT), KindOrder.EnemyDemise, Section.EnemyLifetimes);
                 }
             }
@@ -350,7 +428,8 @@ public static class ReplayScriptBuilder
         {
             if (!IsEnemy(id)) return;
             if (!res.HasHitPoints || !res.HasMaxHitPoints || res.MaxHitPoints == 0) return;
-            double hp = res.HitPoints, maxNow = res.MaxHitPoints;
+            var hp = res.HitPoints;
+            var maxNow = res.MaxHitPoints;
             if (hp > maxNow) hp = 0;
             var key = new EnemyInstance(id!.Value, instance);
             var fraction = hp / maxNow;
@@ -358,11 +437,11 @@ public static class ReplayScriptBuilder
             _lastFraction[key] = fraction;
             var time = Rel(timestamp);
             var command = BeginCommand();
-            command.WriteNumber("t"u8, time);
-            command.WriteString("kind"u8, CommandKind.EnemyHealth.LogText());
-            WriteUnit(command, "enemy"u8, key.Id, key.Instance);
-            command.WriteNumber("hp"u8, hp);
-            command.WritePropertyName("max_hp"u8);
+            command.WriteNumber(ScriptNames.Time, time);
+            command.WriteString(ScriptNames.Kind, CommandKind.EnemyHealth.LogText());
+            WriteUnit(command, ScriptNames.Enemy, key.Id, key.Instance);
+            command.WriteNumber(ScriptNames.Hp, hp);
+            command.WritePropertyName(ScriptNames.MaxHp);
             res.MaxHitPointsText.WriteTo(command, Raw);
             EndCommand(time, KindOrder.EnemyHealth, Section.EnemyHealth);
         }
@@ -372,7 +451,8 @@ public static class ReplayScriptBuilder
 
         private void FollowPlayerDeath(in RawEvent rawEvent)
         {
-            bool onPlayer = rawEvent.TargetId == _playerId, byPlayer = rawEvent.SourceId == _playerId;
+            var onPlayer = rawEvent.TargetId == _playerId;
+            var byPlayer = rawEvent.SourceId == _playerId;
             if (!_dead)
             {
                 if (rawEvent.Type != RawEventType.Death || !onPlayer) return;
@@ -390,8 +470,8 @@ public static class ReplayScriptBuilder
         private void AddMoment(double time, CommandKind kind, KindOrder order)
         {
             var command = BeginCommand();
-            command.WriteNumber("t"u8, time);
-            command.WriteString("kind"u8, kind.LogText());
+            command.WriteNumber(ScriptNames.Time, time);
+            command.WriteString(ScriptNames.Kind, kind.LogText());
             EndCommand(time, order, Section.PlayerDeaths);
         }
 
@@ -425,11 +505,11 @@ public static class ReplayScriptBuilder
             _memberFraction[member] = fraction;
             var time = Rel(timestamp);
             var command = BeginCommand();
-            command.WriteNumber("t"u8, time);
-            command.WriteString("kind"u8, CommandKind.MemberHealth.LogText());
-            command.WriteNumber("member"u8, member);
-            command.WriteNumber("hp"u8, resources.HitPoints);
-            command.WritePropertyName("max_hp"u8);
+            command.WriteNumber(ScriptNames.Time, time);
+            command.WriteString(ScriptNames.Kind, CommandKind.MemberHealth.LogText());
+            command.WriteNumber(ScriptNames.Member, member);
+            command.WriteNumber(ScriptNames.Hp, resources.HitPoints);
+            command.WritePropertyName(ScriptNames.MaxHp);
             resources.MaxHitPointsText.WriteTo(command, Raw);
             EndCommand(time, KindOrder.MemberHealth, Section.Members);
         }
@@ -437,16 +517,18 @@ public static class ReplayScriptBuilder
         private void AddMemberMoment(double time, int member, CommandKind kind, KindOrder order)
         {
             var command = BeginCommand();
-            command.WriteNumber("t"u8, time);
-            command.WriteString("kind"u8, kind.LogText());
-            command.WriteNumber("member"u8, member);
+            command.WriteNumber(ScriptNames.Time, time);
+            command.WriteString(ScriptNames.Kind, kind.LogText());
+            command.WriteNumber(ScriptNames.Member, member);
             EndCommand(time, order, Section.Members);
         }
 
         private void AddHealthEvents(in RawEvent rawEvent)
         {
-            int? src = rawEvent.SourceId, tgt = rawEvent.TargetId;
-            bool byPlayer = src == _playerId, onPlayer = tgt == _playerId;
+            var src = rawEvent.SourceId;
+            var tgt = rawEvent.TargetId;
+            var byPlayer = src == _playerId;
+            var onPlayer = tgt == _playerId;
             if (!byPlayer && !onPlayer) return;
             FollowPlayerAbsorb(in rawEvent, onPlayer);
         }
@@ -486,12 +568,13 @@ public static class ReplayScriptBuilder
                     continue;
                 }
                 int? type = null;
-                double amount = 0, max = 0;
+                var amount = 0.0;
+                var max = 0.0;
                 while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
                 {
-                    if (reader.ValueTextEquals("type"u8)) { reader.Read(); type = RawEvent.Int(ref reader); }
-                    else if (reader.ValueTextEquals("amount"u8)) { reader.Read(); if (reader.TokenType == JsonTokenType.Number) amount = reader.GetDouble(); }
-                    else if (reader.ValueTextEquals("max"u8)) { reader.Read(); if (reader.TokenType == JsonTokenType.Number) max = reader.GetDouble(); }
+                    if (reader.ValueTextEquals(RawEventNames.ResourceType.EncodedUtf8Bytes)) { reader.Read(); type = RawEvent.Int(ref reader); }
+                    else if (reader.ValueTextEquals(RawEventNames.ResourceAmount.EncodedUtf8Bytes)) { reader.Read(); if (reader.TokenType == JsonTokenType.Number) amount = reader.GetDouble(); }
+                    else if (reader.ValueTextEquals(RawEventNames.ResourceMax.EncodedUtf8Bytes)) { reader.Read(); if (reader.TokenType == JsonTokenType.Number) max = reader.GetDouble(); }
                     else reader.Read();
                     if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
                 }
@@ -499,7 +582,7 @@ public static class ReplayScriptBuilder
             }
         }
 
-        private static void WriteShares(Utf8JsonWriter writer, ReadOnlySpan<byte> name, Dictionary<int, double> shares)
+        private static void WriteShares(Utf8JsonWriter writer, JsonEncodedText name, Dictionary<int, double> shares)
         {
             if (shares.Count == 0) return;
             writer.WriteStartObject(name);
@@ -539,28 +622,28 @@ public static class ReplayScriptBuilder
             var gid = (long)rawEvent.AbilityGameId;
             var writer = _taken;
             writer.WriteStartObject();
-            writer.WriteNumber("t"u8, Rel(rawEvent.Timestamp));
-            writer.WriteNumber("ability_id"u8, gid);
-            writer.WriteString("ability_name"u8, AbilityName(gid));
-            WriteUnit(writer, "source"u8, rawEvent.SourceId, rawEvent.SourceInstance);
-            if (_abilityTypes.TryGetValue(gid, out var type)) writer.WriteNumber("ability_type"u8, type);
-            else writer.WriteNull("ability_type"u8);
-            WriteOrZero(writer, "unmitigated"u8, rawEvent.UnmitigatedAmount);
-            WriteOrZero(writer, "amount"u8, rawEvent.Amount);
-            WriteOrZero(writer, "mitigated"u8, rawEvent.Mitigated);
-            WriteOrZero(writer, "absorbed"u8, rawEvent.Absorbed);
-            WriteOrZero(writer, "blocked"u8, rawEvent.Blocked);
-            WriteOrZero(writer, "overkill"u8, rawEvent.Overkill);
-            writer.WritePropertyName("hit_type"u8);
+            writer.WriteNumber(ScriptNames.Time, Rel(rawEvent.Timestamp));
+            writer.WriteNumber(ScriptNames.AbilityId, gid);
+            writer.WriteString(ScriptNames.AbilityName, AbilityName(gid));
+            WriteUnit(writer, ScriptNames.Source, rawEvent.SourceId, rawEvent.SourceInstance);
+            if (_abilityTypes.TryGetValue(gid, out var type)) writer.WriteNumber(ScriptNames.AbilityType, type);
+            else writer.WriteNull(ScriptNames.AbilityType);
+            WriteOrZero(writer, ScriptNames.Unmitigated, rawEvent.UnmitigatedAmount);
+            WriteOrZero(writer, ScriptNames.Amount, rawEvent.Amount);
+            WriteOrZero(writer, ScriptNames.Mitigated, rawEvent.Mitigated);
+            WriteOrZero(writer, ScriptNames.Absorbed, rawEvent.Absorbed);
+            WriteOrZero(writer, ScriptNames.Blocked, rawEvent.Blocked);
+            WriteOrZero(writer, ScriptNames.Overkill, rawEvent.Overkill);
+            writer.WritePropertyName(ScriptNames.HitType);
             rawEvent.HitTypeText.WriteTo(writer, Raw);
-            writer.WriteBoolean("tick"u8, rawEvent.Tick);
+            writer.WriteBoolean(ScriptNames.Tick, rawEvent.Tick);
             WriteHealth(writer, in rawEvent.TargetResources);
-            if (rawEvent.TargetResources.HasAbsorb) writer.WriteNumber("absorb_left"u8, rawEvent.TargetResources.Absorb);
-            if (_playerAbsorbBefore is { } before) writer.WriteNumber("absorb_before"u8, before);
-            WriteShares(writer, "resource_shares"u8, _hitResourceSharesNow);
-            WriteShares(writer, "resource_shares_before"u8, _hitResourceSharesBefore);
-            if (fromPlayer) writer.WriteBoolean("from_player"u8, true);
-            if (fromPlayer && rawEvent.UnmitigatedAmount.IsNone && rawEvent.Absorbed.IsNone) writer.WriteBoolean("mitigation_unlogged"u8, true);
+            if (rawEvent.TargetResources.HasAbsorb) writer.WriteNumber(ScriptNames.AbsorbLeft, rawEvent.TargetResources.Absorb);
+            if (_playerAbsorbBefore is { } before) writer.WriteNumber(ScriptNames.AbsorbBefore, before);
+            WriteShares(writer, ScriptNames.ResourceShares, _hitResourceSharesNow);
+            WriteShares(writer, ScriptNames.ResourceSharesBefore, _hitResourceSharesBefore);
+            if (fromPlayer) writer.WriteBoolean(ScriptNames.FromPlayer, true);
+            if (fromPlayer && rawEvent.UnmitigatedAmount.IsNone && rawEvent.Absorbed.IsNone) writer.WriteBoolean(ScriptNames.MitigationUnlogged, true);
             writer.WriteEndObject();
         }
 
@@ -569,16 +652,16 @@ public static class ReplayScriptBuilder
             var gid = (long)rawEvent.AbilityGameId;
             var writer = _heals;
             writer.WriteStartObject();
-            writer.WriteNumber("t"u8, Rel(rawEvent.Timestamp));
-            writer.WriteNumber("ability_id"u8, gid);
-            writer.WriteString("ability_name"u8, AbilityName(gid));
-            writer.WriteNumber("source"u8, rawEvent.SourceId ?? -1);
-            writer.WriteNumber("target"u8, rawEvent.TargetId ?? -1);
-            WriteOrZero(writer, "amount"u8, rawEvent.Amount);
-            WriteOrZero(writer, "overheal"u8, rawEvent.Overheal);
-            writer.WritePropertyName("hit_type"u8);
+            writer.WriteNumber(ScriptNames.Time, Rel(rawEvent.Timestamp));
+            writer.WriteNumber(ScriptNames.AbilityId, gid);
+            writer.WriteString(ScriptNames.AbilityName, AbilityName(gid));
+            writer.WriteNumber(ScriptNames.Source, rawEvent.SourceId ?? -1);
+            writer.WriteNumber(ScriptNames.Target, rawEvent.TargetId ?? -1);
+            WriteOrZero(writer, ScriptNames.Amount, rawEvent.Amount);
+            WriteOrZero(writer, ScriptNames.Overheal, rawEvent.Overheal);
+            writer.WritePropertyName(ScriptNames.HitType);
             rawEvent.HitTypeText.WriteTo(writer, Raw);
-            writer.WriteBoolean("tick"u8, rawEvent.Tick);
+            writer.WriteBoolean(ScriptNames.Tick, rawEvent.Tick);
             WriteHealth(writer, in rawEvent.TargetResources);
             writer.WriteEndObject();
         }
@@ -589,16 +672,16 @@ public static class ReplayScriptBuilder
             if (rawEvent.Type == RawEventType.ApplyBuff) _absorbAuras.Add(new AbsorbAura(gid, rawEvent.SourceId, rawEvent.TargetId));
             var writer = _absorbs;
             writer.WriteStartObject();
-            writer.WriteNumber("t"u8, Rel(rawEvent.Timestamp));
-            writer.WritePropertyName("type"u8);
+            writer.WriteNumber(ScriptNames.Time, Rel(rawEvent.Timestamp));
+            writer.WritePropertyName(ScriptNames.Type);
             rawEvent.TypeText.WriteString(writer, Raw);
-            writer.WriteNumber("ability_id"u8, gid);
-            writer.WriteString("ability_name"u8, AbilityName(gid));
-            writer.WriteNumber("source"u8, rawEvent.SourceId ?? -1);
-            writer.WriteNumber("target"u8, rawEvent.TargetId ?? -1);
-            writer.WritePropertyName("absorb"u8);
+            writer.WriteNumber(ScriptNames.AbilityId, gid);
+            writer.WriteString(ScriptNames.AbilityName, AbilityName(gid));
+            writer.WriteNumber(ScriptNames.Source, rawEvent.SourceId ?? -1);
+            writer.WriteNumber(ScriptNames.Target, rawEvent.TargetId ?? -1);
+            writer.WritePropertyName(ScriptNames.Absorb);
             rawEvent.Absorb.WriteTo(writer, Raw);
-            writer.WritePropertyName("duration_ms"u8);
+            writer.WritePropertyName(ScriptNames.DurationMs);
             rawEvent.Duration.WriteTo(writer, Raw);
             writer.WriteEndObject();
         }
@@ -611,13 +694,13 @@ public static class ReplayScriptBuilder
             if (!_memberEffectIds.Contains(gid)) return;
             var writer = _selfDamage!;
             writer.WriteStartObject();
-            writer.WriteNumber("t"u8, Rel(rawEvent.Timestamp));
-            writer.WriteNumber("ability_id"u8, gid);
-            writer.WriteString("ability_name"u8, AbilityName(gid));
-            writer.WriteNumber("target"u8, src);
-            WriteOrZero(writer, "amount"u8, rawEvent.Amount);
-            WriteOrZero(writer, "absorbed"u8, rawEvent.Absorbed);
-            if (rawEvent.TargetResources.HasAbsorb) writer.WriteNumber("absorb_left"u8, rawEvent.TargetResources.Absorb);
+            writer.WriteNumber(ScriptNames.Time, Rel(rawEvent.Timestamp));
+            writer.WriteNumber(ScriptNames.AbilityId, gid);
+            writer.WriteString(ScriptNames.AbilityName, AbilityName(gid));
+            writer.WriteNumber(ScriptNames.Target, src);
+            WriteOrZero(writer, ScriptNames.Amount, rawEvent.Amount);
+            WriteOrZero(writer, ScriptNames.Absorbed, rawEvent.Absorbed);
+            if (rawEvent.TargetResources.HasAbsorb) writer.WriteNumber(ScriptNames.AbsorbLeft, rawEvent.TargetResources.Absorb);
             writer.WriteEndObject();
         }
 
@@ -626,14 +709,14 @@ public static class ReplayScriptBuilder
             var gid = (long)rawEvent.AbilityGameId;
             var writer = _absorbed;
             writer.WriteStartObject();
-            writer.WriteNumber("t"u8, Rel(rawEvent.Timestamp));
-            writer.WriteNumber("ability_id"u8, gid);
-            writer.WriteString("ability_name"u8, AbilityName(gid));
-            writer.WriteNumber("source"u8, rawEvent.SourceId ?? -1);
-            writer.WriteNumber("target"u8, rawEvent.TargetId ?? -1);
-            WriteUnit(writer, "attacker"u8, rawEvent.AttackerId, rawEvent.AttackerInstance);
-            WriteOrZero(writer, "amount"u8, rawEvent.Amount);
-            writer.WritePropertyName("hit_ability_id"u8);
+            writer.WriteNumber(ScriptNames.Time, Rel(rawEvent.Timestamp));
+            writer.WriteNumber(ScriptNames.AbilityId, gid);
+            writer.WriteString(ScriptNames.AbilityName, AbilityName(gid));
+            writer.WriteNumber(ScriptNames.Source, rawEvent.SourceId ?? -1);
+            writer.WriteNumber(ScriptNames.Target, rawEvent.TargetId ?? -1);
+            WriteUnit(writer, ScriptNames.Attacker, rawEvent.AttackerId, rawEvent.AttackerInstance);
+            WriteOrZero(writer, ScriptNames.Amount, rawEvent.Amount);
+            writer.WritePropertyName(ScriptNames.HitAbilityId);
             rawEvent.ExtraAbilityGameId.WriteTo(writer, Raw);
             writer.WriteEndObject();
         }
@@ -642,12 +725,12 @@ public static class ReplayScriptBuilder
         {
             if (resources.HasHitPoints && resources.HasMaxHitPoints && resources.MaxHitPoints > 0)
             {
-                writer.WriteNumber("hp"u8, resources.HitPoints > resources.MaxHitPoints ? 0 : resources.HitPoints);
-                writer.WriteNumber("max_hp"u8, resources.MaxHitPoints);
+                writer.WriteNumber(ScriptNames.Hp, resources.HitPoints > resources.MaxHitPoints ? 0 : resources.HitPoints);
+                writer.WriteNumber(ScriptNames.MaxHp, resources.MaxHitPoints);
                 return;
             }
-            writer.WriteNull("hp"u8);
-            writer.WriteNull("max_hp"u8);
+            writer.WriteNull(ScriptNames.Hp);
+            writer.WriteNull(ScriptNames.MaxHp);
         }
 
         private void AddPlayerActions()
@@ -659,15 +742,15 @@ public static class ReplayScriptBuilder
                 var time = firstActionSinceOpen ?? fallbackT;
                 var command = BeginCommand();
                 WriteAction(command, openCast!.Value, time);
-                command.WriteString("kind"u8, CommandKind.CancelCast.LogText());
-                command.WriteBoolean("inferred_time"u8, true);
+                command.WriteString(ScriptNames.Kind, CommandKind.CancelCast.LogText());
+                command.WriteBoolean(ScriptNames.InferredTime, true);
                 EndCommand(time, KindOrder.CancelCast, Section.PlayerActions);
             }
             void Add(in RawEvent rawEvent, double time, CommandKind kind, KindOrder order)
             {
                 var command = BeginCommand();
                 WriteAction(command, rawEvent, time);
-                command.WriteString("kind"u8, kind.LogText());
+                command.WriteString(ScriptNames.Kind, kind.LogText());
                 EndCommand(time, order, Section.PlayerActions);
             }
 
@@ -703,7 +786,7 @@ public static class ReplayScriptBuilder
                         {
                             _ignored.WriteStartObject();
                             WriteAction(_ignored, rawEvent, time);
-                            _ignored.WriteString("reason"u8, "cast event right before its own begincast"u8);
+                            _ignored.WriteString(ScriptNames.Reason, "cast event right before its own begincast"u8);
                             _ignored.WriteEndObject();
                             break;
                         }
@@ -713,14 +796,14 @@ public static class ReplayScriptBuilder
                     case RawEventType.BeginChannel:
                         _channels.WriteStartObject();
                         WriteAction(_channels, rawEvent, time);
-                        _channels.WriteString("kind"u8, CommandKind.BeginChannel.LogText());
+                        _channels.WriteString(ScriptNames.Kind, CommandKind.BeginChannel.LogText());
                         _channels.WriteEndObject();
                         break;
 
                     case RawEventType.EndChannel:
                         _channels.WriteStartObject();
                         WriteAction(_channels, rawEvent, time);
-                        _channels.WriteString("kind"u8, CommandKind.EndChannel.LogText());
+                        _channels.WriteString(ScriptNames.Kind, CommandKind.EndChannel.LogText());
                         _channels.WriteEndObject();
                         Add(in rawEvent, time, CommandKind.StopChannel, KindOrder.StopChannel);
                         break;
@@ -742,15 +825,16 @@ public static class ReplayScriptBuilder
         private void WriteAction(Utf8JsonWriter writer, in RawEvent rawEvent, double time)
         {
             var gid = (long)rawEvent.AbilityGameId;
-            writer.WriteNumber("t"u8, time);
-            writer.WriteNumber("ability_id"u8, gid);
-            writer.WriteString("ability_name"u8, AbilityName(gid));
-            WriteUnit(writer, "target"u8, rawEvent.TargetId ?? -1, rawEvent.TargetInstance);
+            writer.WriteNumber(ScriptNames.Time, time);
+            writer.WriteNumber(ScriptNames.AbilityId, gid);
+            writer.WriteString(ScriptNames.AbilityName, AbilityName(gid));
+            WriteUnit(writer, ScriptNames.Target, rawEvent.TargetId ?? -1, rawEvent.TargetInstance);
         }
 
         private void AddAuraDamageResources(in RawEvent rawEvent)
         {
-            int? src = rawEvent.SourceId, tgt = rawEvent.TargetId;
+            var src = rawEvent.SourceId;
+            var tgt = rawEvent.TargetId;
             if (rawEvent.IsAura)
             {
                 if (tgt == _playerId && src == _playerId) WriteAura(_auras, in rawEvent);
@@ -759,7 +843,7 @@ public static class ReplayScriptBuilder
                     var time = Rel(rawEvent.Timestamp);
                     var command = BeginCommand();
                     WriteAuraFields(command, in rawEvent);
-                    command.WriteString("kind"u8, CommandKind.ExternalAura.LogText());
+                    command.WriteString(ScriptNames.Kind, CommandKind.ExternalAura.LogText());
                     EndCommand(time, KindOrder.ExternalAura, Section.Auras);
                     if (IsEnemy(tgt) && DamageTakenReductionLogIds.Contains((long)rawEvent.AbilityGameId))
                     {
@@ -776,22 +860,22 @@ public static class ReplayScriptBuilder
                 var gid = (long)rawEvent.AbilityGameId;
                 var writer = _damage;
                 writer.WriteStartObject();
-                writer.WriteNumber("t"u8, Rel(rawEvent.Timestamp));
-                writer.WriteNumber("ability_id"u8, gid);
-                writer.WriteString("ability_name"u8, AbilityName(gid));
-                WriteUnit(writer, "target"u8, tgt, rawEvent.TargetInstance);
-                WriteOrZero(writer, "amount"u8, rawEvent.Amount);
-                writer.WritePropertyName("unmitigated"u8);
+                writer.WriteNumber(ScriptNames.Time, Rel(rawEvent.Timestamp));
+                writer.WriteNumber(ScriptNames.AbilityId, gid);
+                writer.WriteString(ScriptNames.AbilityName, AbilityName(gid));
+                WriteUnit(writer, ScriptNames.Target, tgt, rawEvent.TargetInstance);
+                WriteOrZero(writer, ScriptNames.Amount, rawEvent.Amount);
+                writer.WritePropertyName(ScriptNames.Unmitigated);
                 rawEvent.UnmitigatedAmount.WriteTo(writer, Raw);
-                WriteOrZero(writer, "absorbed"u8, rawEvent.Absorbed);
-                WriteOrZero(writer, "blocked"u8, rawEvent.Blocked);
-                if (_damageTakenReduced.Contains(new EnemyInstance(tgt!.Value, rawEvent.TargetInstance))) writer.WriteNumber("mitigated"u8, 0);
-                else WriteOrZero(writer, "mitigated"u8, rawEvent.Mitigated);
-                WriteOrZero(writer, "overkill"u8, rawEvent.Overkill);
-                writer.WriteBoolean("crit"u8, rawEvent.HitType is HitTypeCrit or HitTypeGrievousCrit);
-                writer.WritePropertyName("hit_type"u8);
+                WriteOrZero(writer, ScriptNames.Absorbed, rawEvent.Absorbed);
+                WriteOrZero(writer, ScriptNames.Blocked, rawEvent.Blocked);
+                if (_damageTakenReduced.Contains(new EnemyInstance(tgt!.Value, rawEvent.TargetInstance))) writer.WriteNumber(ScriptNames.Mitigated, 0);
+                else WriteOrZero(writer, ScriptNames.Mitigated, rawEvent.Mitigated);
+                WriteOrZero(writer, ScriptNames.Overkill, rawEvent.Overkill);
+                writer.WriteBoolean(ScriptNames.Crit, rawEvent.HitType is HitTypeCrit or HitTypeGrievousCrit);
+                writer.WritePropertyName(ScriptNames.HitType);
                 rawEvent.HitTypeText.WriteTo(writer, Raw);
-                writer.WriteBoolean("tick"u8, rawEvent.Tick);
+                writer.WriteBoolean(ScriptNames.Tick, rawEvent.Tick);
                 writer.WriteEndObject();
             }
 
@@ -808,18 +892,18 @@ public static class ReplayScriptBuilder
         private void WriteAuraFields(Utf8JsonWriter writer, in RawEvent rawEvent)
         {
             var gid = (long)rawEvent.AbilityGameId;
-            writer.WriteNumber("t"u8, Rel(rawEvent.Timestamp));
-            writer.WritePropertyName("type"u8);
+            writer.WriteNumber(ScriptNames.Time, Rel(rawEvent.Timestamp));
+            writer.WritePropertyName(ScriptNames.Type);
             rawEvent.TypeText.WriteString(writer, Raw);
-            writer.WriteNumber("ability_id"u8, gid);
-            writer.WriteString("ability_name"u8, AbilityName(gid));
-            WriteUnit(writer, "source"u8, rawEvent.SourceId, rawEvent.SourceInstance);
-            WriteUnit(writer, "target"u8, rawEvent.TargetId, rawEvent.TargetInstance);
-            writer.WritePropertyName("stack"u8);
+            writer.WriteNumber(ScriptNames.AbilityId, gid);
+            writer.WriteString(ScriptNames.AbilityName, AbilityName(gid));
+            WriteUnit(writer, ScriptNames.Source, rawEvent.SourceId, rawEvent.SourceInstance);
+            WriteUnit(writer, ScriptNames.Target, rawEvent.TargetId, rawEvent.TargetInstance);
+            writer.WritePropertyName(ScriptNames.Stack);
             rawEvent.Stack.WriteTo(writer, Raw);
-            writer.WritePropertyName("duration_ms"u8);
+            writer.WritePropertyName(ScriptNames.DurationMs);
             rawEvent.Duration.WriteTo(writer, Raw);
-            writer.WritePropertyName("extra_ability_id"u8);
+            writer.WritePropertyName(ScriptNames.ExtraAbilityId);
             rawEvent.ExtraAbilityGameId.WriteTo(writer, Raw);
         }
 
@@ -835,14 +919,15 @@ public static class ReplayScriptBuilder
                 any = true;
                 if (reader.TokenType == JsonTokenType.Null) continue;
                 int? type = null;
-                RawSlice amount = default, max = default;
+                var amount = default(RawSlice);
+                var max = default(RawSlice);
                 if (reader.TokenType == JsonTokenType.StartObject)
                 {
                     while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
                     {
-                        if (reader.ValueTextEquals("type"u8)) { reader.Read(); type = RawEvent.Int(ref reader); }
-                        else if (reader.ValueTextEquals("amount"u8)) { reader.Read(); amount = RawSlice.Read(ref reader, slice.Start); }
-                        else if (reader.ValueTextEquals("max"u8)) { reader.Read(); max = RawSlice.Read(ref reader, slice.Start); }
+                        if (reader.ValueTextEquals(RawEventNames.ResourceType.EncodedUtf8Bytes)) { reader.Read(); type = RawEvent.Int(ref reader); }
+                        else if (reader.ValueTextEquals(RawEventNames.ResourceAmount.EncodedUtf8Bytes)) { reader.Read(); amount = RawSlice.Read(ref reader, slice.Start); }
+                        else if (reader.ValueTextEquals(RawEventNames.ResourceMax.EncodedUtf8Bytes)) { reader.Read(); max = RawSlice.Read(ref reader, slice.Start); }
                         else reader.Read();
                         if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
                     }
@@ -858,21 +943,21 @@ public static class ReplayScriptBuilder
 
             var writer = _resources;
             writer.WriteStartObject();
-            writer.WriteNumber("t"u8, Rel(rawEvent.Timestamp));
-            writer.WritePropertyName("event"u8);
+            writer.WriteNumber(ScriptNames.Time, Rel(rawEvent.Timestamp));
+            writer.WritePropertyName(ScriptNames.Event);
             rawEvent.TypeText.WriteString(writer, Raw);
-            writer.WritePropertyName("ability_id"u8);
+            writer.WritePropertyName(ScriptNames.AbilityId);
             rawEvent.AbilityGameIdText.WriteTo(writer, Raw);
-            writer.WriteBoolean("activation"u8, rawEvent.Activation);
-            writer.WriteStartObject("resources"u8);
+            writer.WriteBoolean(ScriptNames.Activation, rawEvent.Activation);
+            writer.WriteStartObject(ScriptNames.Resources);
             Span<byte> name = stackalloc byte[ResourceNameBytes];
             foreach (var (type, amount, max) in _snapshot)
             {
                 type.TryFormat(name, out var written, default, CultureInfo.CurrentCulture);
                 writer.WriteStartObject(name[..written]);
-                writer.WritePropertyName("amount"u8);
+                writer.WritePropertyName(ScriptNames.Amount);
                 amount.WriteTo(writer, Raw);
-                writer.WritePropertyName("max"u8);
+                writer.WritePropertyName(ScriptNames.Max);
                 max.WriteTo(writer, Raw);
                 writer.WriteEndObject();
             }
@@ -897,16 +982,16 @@ public static class ReplayScriptBuilder
             _commands.Add(new CommandEntry(time, order, section, _sequence++, _commandStart, (int)(_commandBytes.Length - _commandStart)));
         }
 
-        private static void WriteUnit(Utf8JsonWriter writer, ReadOnlySpan<byte> name, int? id, int instance)
+        private static void WriteUnit(Utf8JsonWriter writer, JsonEncodedText name, int? id, int instance)
         {
             writer.WriteStartObject(name);
-            if (id is { } unitId) writer.WriteNumber("id"u8, unitId);
-            else writer.WriteNull("id"u8);
-            writer.WriteNumber("instance"u8, instance);
+            if (id is { } unitId) writer.WriteNumber(ScriptNames.Id, unitId);
+            else writer.WriteNull(ScriptNames.Id);
+            writer.WriteNumber(ScriptNames.Instance, instance);
             writer.WriteEndObject();
         }
 
-        private void WriteOrZero(Utf8JsonWriter writer, ReadOnlySpan<byte> name, RawSlice value)
+        private void WriteOrZero(Utf8JsonWriter writer, JsonEncodedText name, RawSlice value)
         {
             writer.WritePropertyName(name);
             if (value.IsNone) writer.WriteNumberValue(0);
@@ -923,14 +1008,14 @@ public static class ReplayScriptBuilder
             var head = new ScriptBuffer();
             using var writer = new Utf8JsonWriter(head);
             writer.WriteStartObject();
-            writer.WriteString("schema"u8, Schema);
-            WriteNode(writer, "report_code"u8, Copy(_head[RawFightFile.ReportCode]));
-            WriteNode(writer, "fight_id"u8, Copy(fight[FellowshipLogsFields.Id]));
-            WriteNode(writer, "fight_name"u8, Copy(fight[FellowshipLogsFields.Name]));
-            if (FightDate() is { } date) writer.WriteString("fight_date"u8, date);
-            else writer.WriteNull("fight_date"u8);
-            writer.WriteNumber("duration_s"u8, Rel(_fightEnd));
-            writer.WritePropertyName("dungeon_modifiers"u8);
+            writer.WriteString(ScriptNames.Schema, Schema);
+            WriteNode(writer, ScriptNames.ReportCode, Copy(_head[RawFightFile.ReportCode]));
+            WriteNode(writer, ScriptNames.FightId, Copy(fight[FellowshipLogsFields.Id]));
+            WriteNode(writer, ScriptNames.FightName, Copy(fight[FellowshipLogsFields.Name]));
+            if (FightDate() is { } date) writer.WriteString(ScriptNames.FightDate, date);
+            else writer.WriteNull(ScriptNames.FightDate);
+            writer.WriteNumber(ScriptNames.DurationSeconds, Rel(_fightEnd));
+            writer.WritePropertyName(ScriptNames.DungeonModifiers);
             if (_affixes.IsNone)
             {
                 writer.WriteStartArray();
@@ -939,20 +1024,20 @@ public static class ReplayScriptBuilder
             else _affixes.WriteTo(writer, Raw);
             if (_writesDifficulty && int.TryParse(_level.Of(Raw), out var level) && LoggedDifficulty.RowOf(level, _gameMode) != null)
             {
-                writer.WriteNumber("difficulty"u8, level);
+                writer.WriteNumber(ScriptNames.Difficulty, level);
             }
-            writer.WriteStartObject("player"u8);
-            writer.WriteNumber("id"u8, _playerId);
-            writer.WriteString("name"u8, playerName);
-            writer.WriteString("hero"u8, hero);
+            writer.WriteStartObject(ScriptNames.Player);
+            writer.WriteNumber(ScriptNames.Id, _playerId);
+            writer.WriteString(ScriptNames.Name, playerName);
+            writer.WriteString(ScriptNames.Hero, hero);
             writer.WriteEndObject();
-            writer.WritePropertyName("combatant_info"u8);
+            writer.WritePropertyName(ScriptNames.CombatantInfo);
             combatant.WriteTo(writer);
-            writer.WritePropertyName("players"u8);
+            writer.WritePropertyName(ScriptNames.Players);
             PlayersNode().WriteTo(writer);
-            writer.WritePropertyName("character"u8);
+            writer.WritePropertyName(ScriptNames.Character);
             JsonSerializer.Serialize(writer, CharacterReader.FromCombatantInfo(combatant, playerName ?? "player", hero ?? ""));
-            writer.WritePropertyName("enemies"u8);
+            writer.WritePropertyName(ScriptNames.Enemies);
             writer.Flush();
             var enemyBytes = new byte[enemies.Length];
             enemies.CopyTo(enemyBytes);
@@ -961,7 +1046,7 @@ public static class ReplayScriptBuilder
             return head;
         }
 
-        private static void WriteNode(Utf8JsonWriter writer, ReadOnlySpan<byte> name, JsonNode? value)
+        private static void WriteNode(Utf8JsonWriter writer, JsonEncodedText name, JsonNode? value)
         {
             writer.WritePropertyName(name);
             if (value is null) writer.WriteNullValue();
@@ -977,10 +1062,10 @@ public static class ReplayScriptBuilder
                 var gearTraits = new Dictionary<string, int>();
                 foreach (var item in combatant[CombatantInfoFields.Gear].Items)
                 {
-                    foreach (var tr in item[CombatantInfoFields.Traits].Items)
+                    foreach (var trait in item[CombatantInfoFields.Traits].Items)
                     {
-                        var name = Str(tr[FellowshipLogsFields.Name]);
-                        gearTraits[name] = gearTraits.GetValueOrDefault(name) + (Int(tr[CombatantInfoFields.Rank]) ?? 1);
+                        var name = Str(trait[FellowshipLogsFields.Name]);
+                        gearTraits[name] = gearTraits.GetValueOrDefault(name) + (Int(trait[CombatantInfoFields.Rank]) ?? 1);
                     }
                 }
                 var weaponTraits = new JsonObject();
@@ -990,14 +1075,14 @@ public static class ReplayScriptBuilder
                 var sid = Int(combatant[RawFightFile.EventSourceId]) ?? 0;
                 players[sid.ToString()] = new JsonObject
                 {
-                    [ReplayPartyMember.NameField] = _actors.TryGetValue(sid, out var who) ? Copy(who[FellowshipLogsFields.Name]) : null,
-                    [ReplayPartyMember.HeroField] = _actors.TryGetValue(sid, out var actor) ? Copy(actor[FellowshipLogsFields.SubType]) : null,
-                    [ReplayPartyMember.StaminaField] = Num(combatant[CombatantInfoFields.Stamina]),
-                    [ReplayPartyMember.ArmorField] = Num(combatant[CombatantInfoFields.Armor]),
-                    [ReplayPartyMember.MaxHealthField] = Num(combatant[CombatantInfoFields.Health]),
-                    [ReplayPartyMember.GearTraitsField] = new JsonObject(gearTraits.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
-                    [ReplayPartyMember.WeaponTraitsField] = weaponTraits,
-                    [ReplayPartyMember.TalentsField] = talents,
+                    [ReplayScriptFields.Name] = _actors.TryGetValue(sid, out var who) ? Copy(who[FellowshipLogsFields.Name]) : null,
+                    [ReplayScriptFields.Hero] = _actors.TryGetValue(sid, out var actor) ? Copy(actor[FellowshipLogsFields.SubType]) : null,
+                    [ReplayScriptFields.Stamina] = Num(combatant[CombatantInfoFields.Stamina]),
+                    [ReplayScriptFields.Armor] = Num(combatant[CombatantInfoFields.Armor]),
+                    [ReplayScriptFields.MaxHealth] = Num(combatant[CombatantInfoFields.Health]),
+                    [ReplayScriptFields.GearTraits] = new JsonObject(gearTraits.ToDictionary(kv => kv.Key, kv => (JsonNode?)kv.Value)),
+                    [ReplayScriptFields.WeaponTraits] = weaponTraits,
+                    [ReplayScriptFields.Talents] = talents,
                 };
             }
             return players;
@@ -1006,9 +1091,11 @@ public static class ReplayScriptBuilder
         private string? FightDate()
         {
             if (_head[RawFightFile.ReportStartTime] is not { IsNull: false } start) return null;
-            var ms = Num(start) + Num(_head[RawFightFile.Fight][FellowshipLogsFields.StartTime]);
-            return DateTimeOffset.FromUnixTimeMilliseconds((long)ms).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
+            var startMilliseconds = Num(start) + Num(_head[RawFightFile.Fight][FellowshipLogsFields.StartTime]);
+            return DateTimeOffset.FromUnixTimeMilliseconds((long)startMilliseconds).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
         }
+
+        private static byte[] MemberName(string name) => Encoding.UTF8.GetBytes($",\"{name}\":");
 
         private byte[] Script(ScriptBuffer head)
         {
@@ -1019,16 +1106,12 @@ public static class ReplayScriptBuilder
                 if (order == 0) order = a.Section.CompareTo(b.Section);
                 return order != 0 ? order : a.Sequence.CompareTo(b.Sequence);
             });
-            ReadOnlySpan<byte> commandsName = ",\"commands\":["u8, ignoredName = "],\"ignored_casts\":"u8,
-                damageName = ",\"observations\":{\"damage\":"u8, aurasName = ",\"auras\":"u8, resourcesName = ",\"resources\":"u8,
-                channelsName = ",\"channels\":"u8, takenName = ",\"hits_taken\":"u8, healsName = ",\"heals\":"u8,
-                absorbsName = ",\"absorbs\":"u8, absorbedName = ",\"absorbed\":"u8, selfDamageName = ",\"self_damage\":"u8, end = "}}"u8;
-            var length = head.Length + commandsName.Length + _commandBytes.Length + Math.Max(0, _commands.Count - 1)
-                + ignoredName.Length + _ignoredBytes.Length + damageName.Length + _damageBytes.Length + aurasName.Length
-                + _auraBytes.Length + resourcesName.Length + _resourceBytes.Length + channelsName.Length + _channelBytes.Length
-                + takenName.Length + _takenBytes.Length + healsName.Length + _healBytes.Length + absorbsName.Length + _absorbBytes.Length
-                + absorbedName.Length + _absorbedBytes.Length + end.Length
-                + (_selfDamage != null ? selfDamageName.Length + _selfDamageBytes.Length : 0);
+            var length = head.Length + CommandsName.Length + _commandBytes.Length + Math.Max(0, _commands.Count - 1)
+                + IgnoredName.Length + _ignoredBytes.Length + DamageName.Length + _damageBytes.Length + AurasName.Length
+                + _auraBytes.Length + ResourcesName.Length + _resourceBytes.Length + ChannelsName.Length + _channelBytes.Length
+                + TakenName.Length + _takenBytes.Length + HealsName.Length + _healBytes.Length + AbsorbsName.Length + _absorbBytes.Length
+                + AbsorbedName.Length + _absorbedBytes.Length + ScriptEnd.Length
+                + (_selfDamage != null ? SelfDamageName.Length + _selfDamageBytes.Length : 0);
             var script = new byte[length];
             var rest = script.AsSpan();
             void Put(ReadOnlySpan<byte> bytes, ref Span<byte> rest)
@@ -1042,7 +1125,7 @@ public static class ReplayScriptBuilder
                 rest = rest[(int)buffer.Length..];
             }
             PutBuffer(head, ref rest);
-            Put(commandsName, ref rest);
+            Put(CommandsName, ref rest);
             for (var i = 0; i < _commands.Count; i++)
             {
                 if (i > 0) Put(","u8, ref rest);
@@ -1050,30 +1133,30 @@ public static class ReplayScriptBuilder
                 _commandBytes.CopyTo(entry.Start, rest[..entry.Length]);
                 rest = rest[entry.Length..];
             }
-            Put(ignoredName, ref rest);
+            Put(IgnoredName, ref rest);
             PutBuffer(_ignoredBytes, ref rest);
-            Put(damageName, ref rest);
+            Put(DamageName, ref rest);
             PutBuffer(_damageBytes, ref rest);
-            Put(aurasName, ref rest);
+            Put(AurasName, ref rest);
             PutBuffer(_auraBytes, ref rest);
-            Put(resourcesName, ref rest);
+            Put(ResourcesName, ref rest);
             PutBuffer(_resourceBytes, ref rest);
-            Put(channelsName, ref rest);
+            Put(ChannelsName, ref rest);
             PutBuffer(_channelBytes, ref rest);
-            Put(takenName, ref rest);
+            Put(TakenName, ref rest);
             PutBuffer(_takenBytes, ref rest);
-            Put(healsName, ref rest);
+            Put(HealsName, ref rest);
             PutBuffer(_healBytes, ref rest);
-            Put(absorbsName, ref rest);
+            Put(AbsorbsName, ref rest);
             PutBuffer(_absorbBytes, ref rest);
-            Put(absorbedName, ref rest);
+            Put(AbsorbedName, ref rest);
             PutBuffer(_absorbedBytes, ref rest);
             if (_selfDamage != null)
             {
-                Put(selfDamageName, ref rest);
+                Put(SelfDamageName, ref rest);
                 PutBuffer(_selfDamageBytes, ref rest);
             }
-            Put(end, ref rest);
+            Put(ScriptEnd, ref rest);
             return script;
         }
 

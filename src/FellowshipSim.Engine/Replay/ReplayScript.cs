@@ -8,23 +8,21 @@ public class ReplayScript
 {
     public const string SchemaVersion = "fellowship-replay/2";
 
-    public const string SchemaProperty = "schema";
-
-    [JsonPropertyName(SchemaProperty)] public string Schema { get; set; } = string.Empty;
-    [JsonPropertyName("report_code")] public string ReportCode { get; set; } = string.Empty;
-    [JsonPropertyName("fight_id")] public int FightId { get; set; }
-    [JsonPropertyName("fight_name")] public string FightName { get; set; } = string.Empty;
-    [JsonPropertyName("fight_date")] public DateTime? FightDate { get; set; }
-    [JsonPropertyName("duration_s")] public double DurationSeconds { get; set; }
-    [JsonPropertyName("dungeon_modifiers")] public List<int> DungeonModifierIds { get; set; } = new();
-    [JsonPropertyName("difficulty")]
+    [JsonPropertyName(ReplayScriptFields.Schema)] public string Schema { get; set; } = string.Empty;
+    [JsonPropertyName(ReplayScriptFields.ReportCode)] public string ReportCode { get; set; } = string.Empty;
+    [JsonPropertyName(ReplayScriptFields.FightId)] public int FightId { get; set; }
+    [JsonPropertyName(ReplayScriptFields.FightName)] public string FightName { get; set; } = string.Empty;
+    [JsonPropertyName(ReplayScriptFields.FightDate)] public DateTime? FightDate { get; set; }
+    [JsonPropertyName(ReplayScriptFields.DurationSeconds)] public double DurationSeconds { get; set; }
+    [JsonPropertyName(ReplayScriptFields.DungeonModifiers)] public List<int> DungeonModifierIds { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Difficulty)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Difficulty { get; set; }
-    [JsonPropertyName("player")] public ReplayPlayer Player { get; set; } = new();
-    [JsonPropertyName("character")] public CharacterBuild? Character { get; set; }
-    [JsonPropertyName("players")] public Dictionary<string, ReplayPartyMember> Players { get; set; } = new();
-    [JsonPropertyName("commands")] public List<ReplayCommand> Commands { get; set; } = new();
-    [JsonPropertyName("observations")] public ReplayObservations Observations { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Player)] public ReplayPlayer Player { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Character)] public CharacterBuild? Character { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Players)] public Dictionary<string, ReplayPartyMember> Players { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Commands)] public List<ReplayCommand> Commands { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Observations)] public ReplayObservations Observations { get; set; } = new();
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
@@ -55,7 +53,7 @@ public class ReplayScript
         var schema = string.Empty;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
-            var named = string.Equals(reader.GetString(), SchemaProperty, StringComparison.OrdinalIgnoreCase);
+            var named = string.Equals(reader.GetString(), ReplayScriptFields.Schema, StringComparison.OrdinalIgnoreCase);
             reader.Read();
             if (named)
             {
@@ -70,61 +68,52 @@ public class ReplayScript
 
 public class ReplayPlayer
 {
-    [JsonPropertyName("id")] public int Id { get; set; }
-    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
-    [JsonPropertyName("hero")] public string Hero { get; set; } = string.Empty;
+    [JsonPropertyName(ReplayScriptFields.Id)] public int Id { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Name)] public string Name { get; set; } = string.Empty;
+    [JsonPropertyName(ReplayScriptFields.Hero)] public string Hero { get; set; } = string.Empty;
 }
 
 public class ReplayPartyMember
 {
-    public const string NameField = "name";
-    public const string GearTraitsField = "gear_traits";
-    public const string WeaponTraitsField = "weapon_traits";
-    public const string HeroField = "hero";
-    public const string StaminaField = "stamina";
-    public const string ArmorField = "armor";
-    public const string MaxHealthField = "max_health";
-    public const string TalentsField = "talents";
-
-    [JsonPropertyName(NameField)] public string? Name { get; set; }
-    [JsonPropertyName(GearTraitsField)] public Dictionary<string, int> GearTraits { get; set; } = new();
-    [JsonPropertyName(WeaponTraitsField)] public Dictionary<string, int> WeaponTraits { get; set; } = new();
-    [JsonPropertyName(HeroField)] public string? Hero { get; set; }
-    [JsonPropertyName(StaminaField)] public double Stamina { get; set; }
-    [JsonPropertyName(ArmorField)] public double Armor { get; set; }
-    [JsonPropertyName(MaxHealthField)] public double MaxHealth { get; set; }
-    [JsonPropertyName(TalentsField)] public List<int> Talents { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Name)] public string? Name { get; set; }
+    [JsonPropertyName(ReplayScriptFields.GearTraits)] public Dictionary<string, int> GearTraits { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.WeaponTraits)] public Dictionary<string, int> WeaponTraits { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Hero)] public string? Hero { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Stamina)] public double Stamina { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Armor)] public double Armor { get; set; }
+    [JsonPropertyName(ReplayScriptFields.MaxHealth)] public double MaxHealth { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Talents)] public List<int> Talents { get; set; } = new();
 }
 
 public record UnitRef(
-    [property: JsonPropertyName("id")] int Id,
-    [property: JsonPropertyName("instance")] int Instance)
+    [property: JsonPropertyName(ReplayScriptFields.Id)] int Id,
+    [property: JsonPropertyName(ReplayScriptFields.Instance)] int Instance)
 {
     public override string ToString() => $"{Id}.{Instance}";
 }
 
 public class ReplayCommand
 {
-    [JsonPropertyName("t")] public double Time { get; set; }
-    [JsonPropertyName("kind")] public CommandKind Kind { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Time)] public double Time { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Kind)] public CommandKind Kind { get; set; }
 
-    [JsonPropertyName("ability_id")] public int AbilityId { get; set; }
-    [JsonPropertyName("ability_name")] public string AbilityName { get; set; } = string.Empty;
-    [JsonPropertyName("target")] public UnitRef? Target { get; set; }
-    [JsonPropertyName("inferred_time")] public bool InferredTime { get; set; }
+    [JsonPropertyName(ReplayScriptFields.AbilityId)] public int AbilityId { get; set; }
+    [JsonPropertyName(ReplayScriptFields.AbilityName)] public string AbilityName { get; set; } = string.Empty;
+    [JsonPropertyName(ReplayScriptFields.Target)] public UnitRef? Target { get; set; }
+    [JsonPropertyName(ReplayScriptFields.InferredTime)] public bool InferredTime { get; set; }
 
-    [JsonPropertyName("enemy")] public UnitRef? Enemy { get; set; }
-    [JsonPropertyName("name")] public string? Name { get; set; }
-    [JsonPropertyName("max_hp")] public double MaxHp { get; set; }
-    [JsonPropertyName("hp")] public double Hp { get; set; }
-    [JsonPropertyName("reason")] public EnemyRemovalReason? Reason { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Enemy)] public UnitRef? Enemy { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Name)] public string? Name { get; set; }
+    [JsonPropertyName(ReplayScriptFields.MaxHp)] public double MaxHp { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Hp)] public double Hp { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Reason)] public EnemyRemovalReason? Reason { get; set; }
 
-    [JsonPropertyName("type")] public LogAuraType AuraEventType { get; set; }
-    [JsonPropertyName("source")] public UnitRef? Source { get; set; }
-    [JsonPropertyName("stack")] public int? Stack { get; set; }
-    [JsonPropertyName("duration_ms")] public double? DurationMs { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Type)] public LogAuraType AuraEventType { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Source)] public UnitRef? Source { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Stack)] public int? Stack { get; set; }
+    [JsonPropertyName(ReplayScriptFields.DurationMs)] public double? DurationMs { get; set; }
 
-    [JsonPropertyName("member")] public int? Member { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Member)] public int? Member { get; set; }
 
     public bool IsPlayerAction => Kind is CommandKind.Cast or CommandKind.BeginCast;
 
@@ -138,15 +127,15 @@ public class ReplayCommand
 
 public class ReplayObservations
 {
-    [JsonPropertyName("damage")] public List<LogDamage> Damage { get; set; } = new();
-    [JsonPropertyName("auras")] public List<LogAura> Auras { get; set; } = new();
-    [JsonPropertyName("resources")] public List<LogResourceSnapshot> Resources { get; set; } = new();
-    [JsonPropertyName("channels")] public List<ReplayCommand> Channels { get; set; } = new();
-    [JsonPropertyName("hits_taken")] public List<LogHitTaken> HitsTaken { get; set; } = new();
-    [JsonPropertyName("heals")] public List<LogHeal> Heals { get; set; } = new();
-    [JsonPropertyName("absorbs")] public List<LogAbsorbAura> Absorbs { get; set; } = new();
-    [JsonPropertyName("absorbed")] public List<LogAbsorbed> Absorbed { get; set; } = new();
-    [JsonPropertyName("self_damage")]
+    [JsonPropertyName(ReplayScriptFields.Damage)] public List<LogDamage> Damage { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Auras)] public List<LogAura> Auras { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Resources)] public List<LogResourceSnapshot> Resources { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Channels)] public List<ReplayCommand> Channels { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.HitsTaken)] public List<LogHitTaken> HitsTaken { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Heals)] public List<LogHeal> Heals { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Absorbs)] public List<LogAbsorbAura> Absorbs { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Absorbed)] public List<LogAbsorbed> Absorbed { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.SelfDamage)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<LogSelfDamage>? SelfDamage { get; set; }
 
@@ -155,20 +144,20 @@ public class ReplayObservations
 
 public class LogDamage
 {
-    [JsonPropertyName("t")] public double Time { get; set; }
-    [JsonPropertyName("ability_id")] public int AbilityId { get; set; }
-    [JsonPropertyName("ability_name")] public string AbilityName { get; set; } = string.Empty;
-    [JsonPropertyName("target")] public UnitRef Target { get; set; } = new(0, 1);
-    [JsonPropertyName("amount")] public double Amount { get; set; }
-    [JsonPropertyName("absorbed")] public double Absorbed { get; set; }
-    [JsonPropertyName("overkill")] public double Overkill { get; set; }
-    [JsonPropertyName("crit")] public bool Crit { get; set; }
-    [JsonPropertyName("hit_type")] public int? HitType { get; set; }
-    [JsonPropertyName("tick")] public bool Tick { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Time)] public double Time { get; set; }
+    [JsonPropertyName(ReplayScriptFields.AbilityId)] public int AbilityId { get; set; }
+    [JsonPropertyName(ReplayScriptFields.AbilityName)] public string AbilityName { get; set; } = string.Empty;
+    [JsonPropertyName(ReplayScriptFields.Target)] public UnitRef Target { get; set; } = new(0, 1);
+    [JsonPropertyName(ReplayScriptFields.Amount)] public double Amount { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Absorbed)] public double Absorbed { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Overkill)] public double Overkill { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Crit)] public bool Crit { get; set; }
+    [JsonPropertyName(ReplayScriptFields.HitType)] public int? HitType { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Tick)] public bool Tick { get; set; }
 
-    [JsonPropertyName("blocked")] public double Blocked { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Blocked)] public double Blocked { get; set; }
 
-    [JsonPropertyName("mitigated")] public double Mitigated { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Mitigated)] public double Mitigated { get; set; }
 
     public double TotalAmount => Amount + Absorbed;
 
@@ -187,15 +176,15 @@ public class LogDamage
 
 public class LogAura
 {
-    [JsonPropertyName("t")] public double Time { get; set; }
-    [JsonPropertyName("type")] public LogAuraType Type { get; set; }
-    [JsonPropertyName("ability_id")] public int AbilityId { get; set; }
-    [JsonPropertyName("ability_name")] public string AbilityName { get; set; } = string.Empty;
-    [JsonPropertyName("source")] public UnitRef Source { get; set; } = new(0, 1);
-    [JsonPropertyName("target")] public UnitRef Target { get; set; } = new(0, 1);
-    [JsonPropertyName("stack")] public int? Stack { get; set; }
-    [JsonPropertyName("duration_ms")] public double? DurationMs { get; set; }
-    [JsonPropertyName("extra_ability_id")] public int? ExtraAbilityId { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Time)] public double Time { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Type)] public LogAuraType Type { get; set; }
+    [JsonPropertyName(ReplayScriptFields.AbilityId)] public int AbilityId { get; set; }
+    [JsonPropertyName(ReplayScriptFields.AbilityName)] public string AbilityName { get; set; } = string.Empty;
+    [JsonPropertyName(ReplayScriptFields.Source)] public UnitRef Source { get; set; } = new(0, 1);
+    [JsonPropertyName(ReplayScriptFields.Target)] public UnitRef Target { get; set; } = new(0, 1);
+    [JsonPropertyName(ReplayScriptFields.Stack)] public int? Stack { get; set; }
+    [JsonPropertyName(ReplayScriptFields.DurationMs)] public double? DurationMs { get; set; }
+    [JsonPropertyName(ReplayScriptFields.ExtraAbilityId)] public int? ExtraAbilityId { get; set; }
 
     public bool IsGain => Type is LogAuraType.ApplyBuff or LogAuraType.ApplyBuffStack or LogAuraType.ApplyDebuff or LogAuraType.ApplyDebuffStack
         or LogAuraType.RefreshBuff or LogAuraType.RefreshDebuff;
@@ -204,15 +193,15 @@ public class LogAura
 
 public class LogResourceSnapshot
 {
-    [JsonPropertyName("t")] public double Time { get; set; }
-    [JsonPropertyName("event")] public LogEventType Event { get; set; }
-    [JsonPropertyName("ability_id")] public int? AbilityId { get; set; }
-    [JsonPropertyName("activation")] public bool Activation { get; set; }
-    [JsonPropertyName("resources")] public Dictionary<string, LogResourceValue> Resources { get; set; } = new();
+    [JsonPropertyName(ReplayScriptFields.Time)] public double Time { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Event)] public LogEventType Event { get; set; }
+    [JsonPropertyName(ReplayScriptFields.AbilityId)] public int? AbilityId { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Activation)] public bool Activation { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Resources)] public Dictionary<string, LogResourceValue> Resources { get; set; } = new();
 }
 
 public class LogResourceValue
 {
-    [JsonPropertyName("amount")] public double Amount { get; set; }
-    [JsonPropertyName("max")] public double Max { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Amount)] public double Amount { get; set; }
+    [JsonPropertyName(ReplayScriptFields.Max)] public double Max { get; set; }
 }

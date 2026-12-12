@@ -20,7 +20,7 @@ internal sealed class RawFightHead
         var seen = 0;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
-            if (reader.ValueTextEquals("events"u8))
+            if (reader.ValueTextEquals(RawFightFile.Events))
             {
                 reader.Read();
                 head.EventsStart = reader.TokenType == JsonTokenType.StartArray ? (int)reader.TokenStartIndex : -1;
