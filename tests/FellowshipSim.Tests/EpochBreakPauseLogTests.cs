@@ -13,7 +13,9 @@ public class EpochBreakPauseLogTests(ITestOutputHelper output)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         var pauseId = LogIds.Effect(EpochBreak.MemberEffectId);
-        int hits = 0, held = 0, lessH = 0;
+        var hits = 0;
+        var held = 0;
+        var lessH = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
@@ -26,7 +28,8 @@ public class EpochBreakPauseLogTests(ITestOutputHelper output)
                 for (var i = 0; i < events.Count; i++)
                 {
                     if (!events[i].IsGain) continue;
-                    double from = events[i].Time, to = events.Skip(i + 1).FirstOrDefault(a => a.IsLoss)?.Time ?? from + EpochBreak.AbilityDuration;
+                    var from = events[i].Time;
+                    var to = events.Skip(i + 1).FirstOrDefault(a => a.IsLoss)?.Time ?? from + EpochBreak.AbilityDuration;
                     foreach (var hit in script.Observations.HitsTaken.Where(h => h.Time > from && h.Time < to && h.Hp != null && h.HealthAmount > 0 && h.Overkill <= 0))
                     {
                         var heal = heals.LastOrDefault(h => h.Time > from && h.Time < hit.Time);

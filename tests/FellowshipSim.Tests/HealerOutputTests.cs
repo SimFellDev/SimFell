@@ -87,20 +87,24 @@ public class HealerOutputTests(ITestOutputHelper output)
         var names = new Dictionary<long, string>();
         var root = JsonNode.Parse(raw)!;
         foreach (var ability in root["master_data"]!["abilities"]!.AsArray()) names[(long)(double)ability!["gameID"]!] = (string?)ability["name"] ?? "";
-        double start = (double)root["fight"]!["startTime"]!, end = (double)root["fight"]!["endTime"]!;
-        double? manaAt = null, mana = null, max = null;
+        var start = (double)root["fight"]!["startTime"]!;
+        var end = (double)root["fight"]!["endTime"]!;
+        double? manaAt = null;
+        double? mana = null;
+        double? max = null;
         side.Seconds += (end - start) / 1000;
         side.Fights++;
         foreach (var logEvent in root["events"]!.AsArray())
         {
             var type = (string)logEvent!["type"]!;
-            int source = (int?)logEvent["sourceID"] ?? -1, target = (int?)logEvent["targetID"] ?? -1;
+            var source = (int?)logEvent["sourceID"] ?? -1;
+            var target = (int?)logEvent["targetID"] ?? -1;
             var time = (double)logEvent["timestamp"]!;
             var name = names.GetValueOrDefault((long)((double?)logEvent["abilityGameID"] ?? 0), "?");
             if (source == player && logEvent["sourceResources"]?["resources"] is JsonArray resources && resources.Count > 0)
             {
                 var pool = resources.OrderByDescending(r => (double?)r!["max"] ?? 0).First()!;
-                if (mana is { } manaAmount && max is { } mx && manaAt is { } at && manaAmount < 0.01 * mx) side.ManaEmpty += (time - at) / 1000;
+                if (mana is { } manaAmount && max is { } maxMana && manaAt is { } at && manaAmount < 0.01 * maxMana) side.ManaEmpty += (time - at) / 1000;
                 mana = (double?)pool["amount"];
                 max = (double?)pool["max"];
                 manaAt = time;

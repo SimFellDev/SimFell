@@ -21,7 +21,7 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
 
     private sealed class Sums
     {
-        public readonly double[] L1 = new double[3], L2 = new double[3];
+        public readonly double[] Level1 = new double[3], Level2 = new double[3];
         public double Formula, Landed, BeforeAbsorbs, Answered, Seconds, Deaths;
         public readonly List<FightTerms> Fights = [];
     }
@@ -33,7 +33,9 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
         var byHero = new Dictionary<MemberKey, Sums>();
         var absorbCheck = new double[5];
         var poolCheck = new double[8];
-        double bossWindows = 0, bossDeaths = 0, bossMs = 0;
+        var bossWindows = 0.0;
+        var bossDeaths = 0.0;
+        var bossMs = 0.0;
         var files = 0;
         foreach (var path in WholeFightFiles.All())
         {
@@ -62,9 +64,9 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
             foreach (var hitGroup in PatternReader.Hits(raw).Where(h => !h.Avoided).GroupBy(h => new TargetAbility(h.Target, h.Ability)))
             {
                 var none = hitGroup.Where(h => h.Absorbed <= 0).ToList();
-                var u0 = none.Sum(h => h.Unmitigated);
-                if (u0 <= 0) continue;
-                var rate = none.Sum(h => h.Amount) / u0;
+                var unmitigatedTotal = none.Sum(h => h.Unmitigated);
+                if (unmitigatedTotal <= 0) continue;
+                var rate = none.Sum(h => h.Amount) / unmitigatedTotal;
                 foreach (var (hits, at) in new[] { new PoolHits(hitGroup.Where(h => h.Absorbed > 0 && h.AbsorbLeft <= 0), 0), new PoolHits(hitGroup.Where(h => h.Absorbed > 0 && h.AbsorbLeft > 0), 4) })
                 {
                     foreach (var hit in hits)
@@ -87,8 +89,8 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
                 if (!byHero.TryGetValue(key, out var sums)) byHero[key] = sums = new Sums();
                 for (var c = 0; c < 3; c++)
                 {
-                    sums.L1[c] += member.UnmitigatedOutside[c];
-                    sums.L2[c] += member.BeforeAbsorbsOutside[c];
+                    sums.Level1[c] += member.UnmitigatedOutside[c];
+                    sums.Level2[c] += member.BeforeAbsorbsOutside[c];
                 }
                 var landed = member.BeforeAbsorbsOutside.Sum();
                 sums.Formula += member.FormulaOutside;
@@ -114,12 +116,12 @@ public class PartyTermMeasureTests(ITestOutputHelper output)
         {
             var sustain = sums.Fights.Select(f => f.Sustain).Order().ToList();
             var rate = sums.Fights.Select(f => f.Rate).ToList();
-            double Cv(IReadOnlyList<double> values) => values.Count < 2 || values.Average() == 0 ? 0 : Math.Sqrt(values.Sum(x => (x - values.Average()) * (x - values.Average())) / (values.Count - 1)) / values.Average();
+            double CoefficientOfVariation(IReadOnlyList<double> values) => values.Count < 2 || values.Average() == 0 ? 0 : Math.Sqrt(values.Sum(x => (x - values.Average()) * (x - values.Average())) / (values.Count - 1)) / values.Average();
             var shares = role == Role.Tank
-                ? $"shares {sums.L2[0] / sums.L1[0]:F4}/{sums.L2[1] / sums.L1[1]:F4}/{sums.L2[2] / sums.L1[2]:F4} (level 1 {sums.L1[0] / 1e6:F1} M, {sums.L1[1] / 1e6:F1} M, {sums.L1[2] / 1e6:F1} M)"
+                ? $"shares {sums.Level2[0] / sums.Level1[0]:F4}/{sums.Level2[1] / sums.Level1[1]:F4}/{sums.Level2[2] / sums.Level1[2]:F4} (level 1 {sums.Level1[0] / 1e6:F1} M, {sums.Level1[1] / 1e6:F1} M, {sums.Level1[2] / 1e6:F1} M)"
                 : role == Role.Dps ? $"mitigation {sums.Landed / sums.Formula:F4} ({sums.Landed / 1e6:F2} M over {sums.Formula / 1e6:F2} M)" : "";
             text.AppendLine($"{role} {hero}: {sums.Fights.Count} players; {shares}; sustain {sums.Answered / sums.BeforeAbsorbs:F4} ({sums.Answered / 1e6:F2} M over {sums.BeforeAbsorbs / 1e6:F2} M), "
-                + $"per file median {PatternFidelityTests.Median(sustain):F3} [{sustain[0]:F3}, {sustain[^1]:F3}] cv {Cv(sustain):F3}; other sustain a second cv {Cv(rate):F3}; deaths an hour {sums.Deaths / sums.Seconds * 3600:F2}");
+                + $"per file median {PatternFidelityTests.Median(sustain):F3} [{sustain[0]:F3}, {sustain[^1]:F3}] cv {CoefficientOfVariation(sustain):F3}; other sustain a second cv {CoefficientOfVariation(rate):F3}; deaths an hour {sums.Deaths / sums.Seconds * 3600:F2}");
             foreach (var terms in sums.Fights.OrderBy(f => f.Fight)) text.AppendLine($"    {terms.Fight,-28} mitigation {terms.Mitigation:F3} sustain {terms.Sustain:F3} other a second {terms.Rate:F0}");
         }
         output.WriteLine(text.ToString());

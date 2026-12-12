@@ -71,7 +71,8 @@ public class DecisionTimingTests
         Fight(hero, "actions+=/mark\nactions+=/strike\nactions+=/gather,if=buff.mark.remains*cooldown.strike.remains<4", seconds: 5);
 
         var strike = starts.Single(s => s.Ability.Name == "Strike").At.Milliseconds;
-        long expires = markExpires!.Value.Milliseconds, ready = strike + 4250;
+        var expires = markExpires!.Value.Milliseconds;
+        var ready = strike + 4250;
         var expected = strike + 1500;
         while ((expires - expected) / 1000.0 * ((ready - expected) / 1000.0) >= 4) expected++;
         Assert.Equal(expected, starts.Single(s => s.Ability.Name == "Gather").At.Milliseconds);

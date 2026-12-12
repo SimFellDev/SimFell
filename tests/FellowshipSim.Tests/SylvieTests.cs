@@ -344,7 +344,8 @@ public class SylvieTests
     {
         var (ctx, _, _) = Fight();
         ctx.Party[1].Health.Restore(ctx.Party[1].Health.Max, ctx);
-        double current = ctx.Party.Sum(m => m.Health.Current), max = ctx.Party.Sum(m => m.Health.Max);
+        var current = ctx.Party.Sum(m => m.Health.Current);
+        var max = ctx.Party.Sum(m => m.Health.Max);
         FluttercallJubilee.Even(ctx);
         Assert.All(ctx.Party, m => Assert.Equal(current / max, m.Health.Share, 9));
     }

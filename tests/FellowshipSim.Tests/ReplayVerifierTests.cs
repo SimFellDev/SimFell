@@ -123,7 +123,8 @@ public class ReplayVerifierTests
         _verifier.CheckHit(_ctx, Hit(1000, forcedCrit: forced), Log(loggedCrit ? 2000 : 1000, crit: loggedCrit), 0);
         var issue = Only(IssueCategory.Hits);
         if (!flagged) { Assert.Null(issue); return; }
-        double expected = forced ? 1 : 0, observed = loggedCrit ? 1 : 0;
+        var expected = forced ? 1.0 : 0.0;
+        var observed = loggedCrit ? 1.0 : 0.0;
         AssertIssue(issue, expected, expected, observed, observed - expected, forced ? -1.0 : null);
     }
 
@@ -170,7 +171,8 @@ public class ReplayVerifierTests
         _verifier.CheckInstantOrCast(_ctx, Bolt, engine, logged, logged == 0 ? CommandKind.Cast : CommandKind.BeginCast);
         var issue = Only(IssueCategory.Casts);
         if (!flagged) { Assert.Null(issue); return; }
-        double low = Math.Max(0, engine - 0.1), high = engine + 0.1;
+        var low = Math.Max(0, engine - 0.1);
+        var high = engine + 0.1;
         var bound = logged < low ? low : high;
         AssertIssue(issue, low, high, logged, logged - bound, (logged - bound) / bound);
     }

@@ -14,7 +14,9 @@ public class RubyLiveStaminaTests
         var ctx = new SimulationContext(hero);
         hero.BeginFight(ctx);
         Assert.DoesNotContain(hero.Gems, g => g.Color == GemColor.Ruby);
-        double before = ctx.HeroMember.Health.Max, stamina = hero.Stats.Stamina, baseHealth = hero.Stats.BaseHealth;
+        var before = ctx.HeroMember.Health.Max;
+        var stamina = hero.Stats.Stamina;
+        var baseHealth = hero.Stats.BaseHealth;
 
         AnomalousOrbs.SetResidue(hero, GemColor.Ruby, 3, ctx.CurrentTime);
         Assert.Equal(1440, hero.Gems.Single(g => g.Color == GemColor.Ruby).Power, 6);

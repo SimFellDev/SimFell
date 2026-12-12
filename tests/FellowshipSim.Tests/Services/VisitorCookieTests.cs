@@ -62,7 +62,8 @@ public sealed class VisitorCookieTests : IAsyncLifetime
     [Fact]
     public async Task A_Reviews_Files_Are_Found_Only_For_The_Visitor_Who_Ran_It()
     {
-        string ownerCookie = await NewVisitorCookieAsync(), otherCookie = await NewVisitorCookieAsync();
+        var ownerCookie = await NewVisitorCookieAsync();
+        var otherCookie = await NewVisitorCookieAsync();
         Assert.NotEqual(VisitorId(ownerCookie), VisitorId(otherCookie));
         var summary = new ReviewSummary(ReplayLibrary.ReviewId("aaaa", 1, 2), "aaaa", 1, "Fight", null, 2, "Player", "Rime",
             1, 1, 1, 1, 100, 100, 0, DateTime.UtcNow);

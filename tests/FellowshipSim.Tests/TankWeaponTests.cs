@@ -36,7 +36,9 @@ public class TankWeaponTests
             {
                 Hero = "Rime", PrimaryStat = 1000, WeaponAbilityId = AlzeracsShackle.AbilityId, Augmentations = augmentations,
             });
-            int slowId = LogIds.Effect(AlzeracsShackle.SlowEffectId), ticks = 0, crits = 0;
+            var slowId = LogIds.Effect(AlzeracsShackle.SlowEffectId);
+            var ticks = 0;
+            var crits = 0;
             hero.OnDamageDealt += (in dmg) =>
             {
                 if (dmg.AbilityId != slowId) return;
@@ -106,7 +108,9 @@ public class TankWeaponTests
         var slowId = LogIds.Effect(AlzeracsShackle.SlowEffectId);
         var beamId = LogIds.Effect(DiamondStrike.DamageEffectId);
         var died = AlzeracsShackle.FreezeLandSeconds + FreezeSeconds + 1.0;
-        int ticksAfterDeath = 0, beamsBeforeDeath = 0, beamsAfterDeath = 0;
+        var ticksAfterDeath = 0;
+        var beamsBeforeDeath = 0;
+        var beamsAfterDeath = 0;
         for (var seed = 1; seed <= 100; seed++)
         {
             var hero = HeroImporter.Import(new CharacterBuild

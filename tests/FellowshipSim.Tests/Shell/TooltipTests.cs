@@ -12,14 +12,14 @@ public partial class TooltipTests
     [Fact]
     public void No_component_or_script_has_a_title_attribute()
     {
-        var ui = Path.Combine(TestPaths.RepositoryRoot, "src", "FellowshipSim.UI");
-        var titles = Directory.EnumerateFiles(ui, "*", SearchOption.AllDirectories)
+        var userInterfaceFolder = Path.Combine(TestPaths.RepositoryRoot, "src", "FellowshipSim.UI");
+        var titles = Directory.EnumerateFiles(userInterfaceFolder, "*", SearchOption.AllDirectories)
             .Where(path => Path.GetExtension(path) is ".razor" or ".cs" or ".js")
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                            && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
             .SelectMany(path => File.ReadLines(path).Select((line, i) => new LineAt(path, line, i)))
             .Where(l => TitleAttribute().IsMatch(l.Line))
-            .Select(l => $"{Path.GetRelativePath(ui, l.Path)}:{l.Index + 1}: {l.Line.Trim()}")
+            .Select(l => $"{Path.GetRelativePath(userInterfaceFolder, l.Path)}:{l.Index + 1}: {l.Line.Trim()}")
             .ToList();
         Assert.True(titles.Count == 0, string.Join(Environment.NewLine, titles));
     }

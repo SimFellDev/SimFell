@@ -14,7 +14,8 @@ public class ProtectiveEnchantAuraLogTests(ITestOutputHelper output)
     public async Task The_Defensive_Perk_Auras_Are_Up_At_The_Logs_Hits_Under_Them()
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        int duneLogId = LogIds.Effect(TheDune.BuffEffectId), wolfLogId = LogIds.Effect(TheWolf.BuffEffectId);
+        var duneLogId = LogIds.Effect(TheDune.BuffEffectId);
+        var wolfLogId = LogIds.Effect(TheWolf.BuffEffectId);
         var under = new Dictionary<int, List<double>> { [duneLogId] = new(), [wolfLogId] = new() };
         var mismatched = new Dictionary<int, int> { [duneLogId] = 0, [wolfLogId] = 0 };
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())

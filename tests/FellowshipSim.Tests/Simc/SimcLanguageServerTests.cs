@@ -388,7 +388,8 @@ public class SimcLanguageServerTests
 
         var data = SimcLanguageServer.SemanticTokenData(text, check);
         var lines = new List<int>();
-        for (int i = 0, line = 0; i < data.Count; i += 5) lines.Add(line += data[i]);
+        var line = 0;
+        for (var i = 0; i < data.Count; i += 5) lines.Add(line += data[i]);
         Assert.Equal([0, 1, 2, 3, 4, 5], lines.Distinct());
 
         var diagnostics = SimcLanguageServer.Diagnostics(text, check);

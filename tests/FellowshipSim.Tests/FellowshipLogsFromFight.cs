@@ -57,7 +57,8 @@ internal sealed class FellowshipLogsFromFight(byte[] fight, int pageSize = 10000
         return e =>
         {
             var type = e.GetProperty("type").GetString()!;
-            int? from = Actor(e, "sourceID"), to = Actor(e, "targetID");
+            var from = Actor(e, "sourceID");
+            var to = Actor(e, "targetID");
             var onEnemy = to is { } toId && enemies.Contains(toId);
             if (source != 0) return from == source || to == source;
             if (types.Count > 0) return types.Contains(type);

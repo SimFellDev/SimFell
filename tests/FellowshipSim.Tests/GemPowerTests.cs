@@ -152,7 +152,8 @@ public class GemPowerTests
     {
         var (ctx, _) = Fight(Gem(GemColor.Ruby, power));
         Lose(ctx, 0.5);
-        double max = ctx.HeroMember.Health.Max, healed = 0;
+        var max = ctx.HeroMember.Health.Max;
+        var healed = 0.0;
         ctx.Player.OnHealingDone += (done, _, _, _) => healed += done.Amount;
 
         ctx.RunUntil(SimTime.FromSeconds(1.9));
@@ -170,7 +171,8 @@ public class GemPowerTests
     {
         var (ctx, enemy) = Fight(Gem(GemColor.Amethyst, power));
         Lose(ctx, 0.9);
-        double max = ctx.HeroMember.Health.Max, healed = 0;
+        var max = ctx.HeroMember.Health.Max;
+        var healed = 0.0;
         var ticks = 0;
         ctx.Player.OnHealingDone += (done, _, _, _) => { healed += done.Amount; ticks++; };
 
@@ -190,7 +192,8 @@ public class GemPowerTests
         var (ctx, enemy) = Fight(Gem(GemColor.Amethyst, 220));
         ctx.RemoveEnemy(enemy, defeated: true);
         ctx.RunUntil(SimTime.FromSeconds(5.0));
-        double max = ctx.HeroMember.Health.Max, healed = 0;
+        var max = ctx.HeroMember.Health.Max;
+        var healed = 0.0;
         var ticks = 0;
         ctx.Player.OnHealingDone += (done, _, _, _) => { healed += done.Amount; ticks++; };
 

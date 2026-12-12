@@ -97,7 +97,7 @@ public class DamagePatternTests(ITestOutputHelper output)
 
     private static DamagePattern Of(params IncomingHitKind[] kinds) => DamagePattern.Default with { Hits = kinds };
 
-    private const double D47 = 266.94;
+    private const double DifficultyScale47 = 266.94;
 
     [Fact]
     public void A_Kinds_Events_Are_An_Interval_Apart_And_The_First_Is_At_First()
@@ -123,9 +123,9 @@ public class DamagePatternTests(ITestOutputHelper output)
         var expected = seconds / 7.5 - 0.5;
         output.WriteLine($"{taken.Count / (double)fights:F3} hits a fight against {expected:F3}; mean amount {taken.Average(t => t.Hit.Amount):F2}");
         Assert.InRange(taken.Count / (double)fights, expected * 0.995, expected * 1.005);
-        Assert.InRange(taken.Average(t => t.Hit.Amount), 100 * D47 * 0.998, 100 * D47 * 1.002);
-        Assert.InRange(taken.Min(t => t.Hit.Amount) / (100 * D47), 0.9, 0.905);
-        Assert.InRange(taken.Max(t => t.Hit.Amount) / (100 * D47), 1.095, 1.1);
+        Assert.InRange(taken.Average(t => t.Hit.Amount), 100 * DifficultyScale47 * 0.998, 100 * DifficultyScale47 * 1.002);
+        Assert.InRange(taken.Min(t => t.Hit.Amount) / (100 * DifficultyScale47), 0.9, 0.905);
+        Assert.InRange(taken.Max(t => t.Hit.Amount) / (100 * DifficultyScale47), 1.095, 1.1);
     }
 
     [Fact]
@@ -136,13 +136,14 @@ public class DamagePatternTests(ITestOutputHelper output)
         var rng = new SimulationRng(7);
         var rolls = Enumerable.Range(0, draws).Select(_ => IncomingRolls.LogNormal(rng, sigma)).Order().ToList();
         var mean = rolls.Average();
-        var cv = Math.Sqrt(rolls.Sum(r => (r - mean) * (r - mean)) / (draws - 1)) / mean;
-        double median = rolls[draws / 2], p99 = rolls[(int)(0.99 * draws)];
-        output.WriteLine($"mean {mean:F4}, CV {cv:F3}, median {median:F4}, p99 {p99:F3}");
+        var coefficientOfVariation = Math.Sqrt(rolls.Sum(r => (r - mean) * (r - mean)) / (draws - 1)) / mean;
+        var median = rolls[draws / 2];
+        var ninetyNinthPercentile = rolls[(int)(0.99 * draws)];
+        output.WriteLine($"mean {mean:F4}, CV {coefficientOfVariation:F3}, median {median:F4}, p99 {ninetyNinthPercentile:F3}");
         Assert.InRange(mean, 0.995, 1.005);
         Assert.InRange(median, 0.6065 * 0.98, 0.6065 * 1.02);
-        Assert.InRange(p99, 6.211 * 0.97, 6.211 * 1.03);
-        Assert.InRange(cv, 1.3108 * 0.95, 1.3108 * 1.05);
+        Assert.InRange(ninetyNinthPercentile, 6.211 * 0.97, 6.211 * 1.03);
+        Assert.InRange(coefficientOfVariation, 1.3108 * 0.95, 1.3108 * 1.05);
         Assert.All(rolls, r => Assert.True(r > 0));
         Assert.Equal(1.0, IncomingRolls.LogNormal(rng, 0));
 
@@ -179,7 +180,7 @@ public class DamagePatternTests(ITestOutputHelper output)
         var once = Fights(Of(dot), 1, 15, Vigour, Party);
         Assert.Equal([11.0, 12, 13], once.Select(t => t.At));
         Assert.All(once, t => Assert.True(t.Hit.Periodic));
-        Assert.All(once, t => Assert.Equal(100 * D47 * 0.3, t.Result.Amount, 6));
+        Assert.All(once, t => Assert.Equal(100 * DifficultyScale47 * 0.3, t.Result.Amount, 6));
 
         var refreshed = Fights(Of(dot with { Interval = 2 }), 1, 10.5, Vigour, Party);
         Assert.Equal([3.0, 4, 5, 6, 7, 8, 9, 10], refreshed.Select(t => t.At));
@@ -265,7 +266,7 @@ public class DamagePatternTests(ITestOutputHelper output)
     public void A_Tank_Heros_Hit_Takes_Its_Formula_Once()
     {
         var taken = Fights(Of(Kind("physical", preset: "EnemyPhysicalDirect", school: DamageSchool.Physical), Kind("magic")), 1, 3, Unavoiding, []);
-        var raw = 100 * D47;
+        var raw = 100 * DifficultyScale47;
         var physical = taken.Single(t => t.Hit.AbilityName == "physical");
         var magic = taken.Single(t => t.Hit.AbilityName == "magic");
         Assert.Equal(raw, physical.Result.Unmitigated, 6);
@@ -278,7 +279,7 @@ public class DamagePatternTests(ITestOutputHelper output)
     {
         var taken = Fights(Of(Kind("physical", preset: "EnemyPhysicalDirect", school: DamageSchool.Physical), Kind("magic"),
             Kind("auto", preset: "EnemyPhysicalAutoAttack", school: DamageSchool.Physical)), 1, 3, Vigour, Party);
-        var raw = 100 * D47;
+        var raw = 100 * DifficultyScale47;
         Assert.Equal(raw * 0.2, taken.Single(t => t.Hit.AbilityName == "physical").Result.Amount, 6);
         Assert.Equal(raw * 0.3, taken.Single(t => t.Hit.AbilityName == "magic").Result.Amount, 6);
         Assert.Equal(raw * 0.1, taken.Single(t => t.Hit.AbilityName == "auto").Result.Amount, 6);
@@ -291,7 +292,7 @@ public class DamagePatternTests(ITestOutputHelper output)
         var party = new PartyMemberSpec[] { new("Archer", Role.Dps, "Elarion", 450, 539, OwnDamageTaken: share) };
         var taken = Fights(Of(Kind("physical", IncomingHitTarget.NotTank, preset: "EnemyPhysicalArea", school: DamageSchool.Physical),
             Kind("magic", IncomingHitTarget.NotTank)), 1, 3, Vigour, party, setup: ctx => ctx.HeroMember.Health.Restore(0, ctx));
-        var raw = 100 * D47;
+        var raw = 100 * DifficultyScale47;
         var archer = taken.Where(t => t.Member.Spec.Name == "Archer").ToList();
         foreach (var archerHit in archer)
         {
@@ -308,7 +309,7 @@ public class DamagePatternTests(ITestOutputHelper output)
         var effect = TankMemberEffects.For(GameHeroData.ByName("Helena"))!;
         var party = new PartyMemberSpec[] { new("Tanky", Role.Tank, "Helena", 600, 700, new DamageTakenShares(0.1, 0.2, 0.3)), new("Mender", Role.Healer, "Vigour", 450, 300) };
         var taken = Fights(Of(Kind("magic", IncomingHitTarget.All)), 1, 3, Vigour, party);
-        var raw = 100 * D47;
+        var raw = 100 * DifficultyScale47;
         Assert.Equal(raw * effect.AllyDamageTaken * effect.AllyMagicDamageTaken, taken.Single(t => t.Member.Spec.Name == "Mender").Result.Amount, 6);
         Assert.Equal(raw * effect.AllyDamageTaken * effect.AllyMagicDamageTaken, taken.Single(t => t.Member.IsHero).Result.Amount, 6);
         Assert.Equal(raw * 0.3, taken.Single(t => t.Member.Spec.Name == "Tanky").Result.Amount, 6);

@@ -400,7 +400,9 @@ public class PartyTextTests(ITestOutputHelper output)
     {
         var files = WholeFightFiles.All();
         if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
-        int within = 0, outside = 0, noHealth = 0;
+        var within = 0;
+        var outside = 0;
+        var noHealth = 0;
         foreach (var path in files)
         {
             var raw = File.ReadAllBytes(path);

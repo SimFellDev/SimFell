@@ -8,7 +8,7 @@ namespace FellowshipSim.Tests.Apl.Editor;
 
 public class ConditionBuilderTests
 {
-    private readonly AplVocabulary _v = EditorVocabulary.Create();
+    private readonly AplVocabulary _vocabulary = EditorVocabulary.Create();
 
     [Theory]
     [InlineData("worb >= 3")]
@@ -104,7 +104,7 @@ public class ConditionBuilderTests
     public void Every_path_the_text_completes_is_a_value_of_the_builder()
     {
         string[] variables = ["orbs"];
-        var kinds = ConditionBuilder.Kinds(_v, variables);
+        var kinds = ConditionBuilder.Kinds(_vocabulary, variables);
         var paths = new List<string>();
         void Walk(CompletionNode node, string prefix)
         {
@@ -115,8 +115,8 @@ public class ConditionBuilderTests
                 Walk(child, path);
             }
         }
-        Walk(Completions.TreeOf(_v), "");
-        foreach (var aura in _v.Auras)
+        Walk(Completions.TreeOf(_vocabulary), "");
+        foreach (var aura in _vocabulary.Auras)
         {
             foreach (var aggregate in Enum.GetValues<AplEnemyAggregate>())
             {
@@ -131,7 +131,7 @@ public class ConditionBuilderTests
 
         var missing = paths.Where(path =>
         {
-            var parts = ConditionBuilder.SplitPath(_v, path);
+            var parts = ConditionBuilder.SplitPath(_vocabulary, path);
             var kind = kinds.SingleOrDefault(k => k.Id == parts.Kind);
             return kind == null || !ConditionBuilder.Knows(kind, parts.Name) || (kind.Properties != null && !kind.Properties.Contains(parts.Property!));
         }).ToList();
@@ -183,32 +183,32 @@ public class ConditionBuilderTests
     [Fact]
     public void Paths_split_into_kind_name_and_property()
     {
-        Assert.Equal(new PathParts("buff", "chill", "up"), ConditionBuilder.SplitPath(_v, "buff.chill.up"));
-        Assert.Equal(new PathParts(ConditionBuilder.ResourceKind, "worb", ConditionBuilder.CurrentProperty), ConditionBuilder.SplitPath(_v, PropertyExpression.ResourcePrefix + "worb"));
-        Assert.Equal(new PathParts(ConditionBuilder.ResourceKind, "winter_orbs", ConditionBuilder.DeficitProperty), ConditionBuilder.SplitPath(_v, "winter_orbs.deficit"));
-        Assert.Equal(new PathParts(ConditionBuilder.NamedKind, "target.health.pct"), ConditionBuilder.SplitPath(_v, "target.health.pct"));
-        Assert.Equal(new PathParts(ConditionBuilder.ActionValueKind, "full_recharge_time"), ConditionBuilder.SplitPath(_v, "full_recharge_time"));
-        Assert.Equal(new PathParts(PropertyExpression.TalentScope, "icy_talons"), ConditionBuilder.SplitPath(_v, "talent.icy_talons"));
-        Assert.Equal(new PathParts(PropertyExpression.ActiveDotScope, "chill"), ConditionBuilder.SplitPath(_v, "active_dot.chill"));
-        Assert.Equal(new PathParts(PropertyExpression.VariableScope, "x"), ConditionBuilder.SplitPath(_v, "variable.x"));
-        Assert.Equal(new PathParts("dot", "chill", "min:remains"), ConditionBuilder.SplitPath(_v, "min:dot.chill.remains"));
-        Assert.Equal(new PathParts("debuff", "chill", "max:remains"), ConditionBuilder.SplitPath(_v, "max:debuff.chill.remains"));
-        Assert.Equal(new PathParts(ConditionBuilder.NamedKind, "min:buff.chill.remains"), ConditionBuilder.SplitPath(_v, "min:buff.chill.remains"));
-        Assert.Equal("min:dot.chill.remains", ConditionBuilder.JoinPath(_v, new PathParts("dot", "chill", "min:remains")));
-        Assert.Equal("max:debuff.chill.remains", ConditionBuilder.JoinPath(_v, new PathParts("debuff", "chill", "max:remains")));
-        Assert.Equal(new PathParts(ConditionBuilder.NamedKind, "member.incoming_damage_5s"), ConditionBuilder.SplitPath(_v, "member.incoming_damage_5s"));
+        Assert.Equal(new PathParts("buff", "chill", "up"), ConditionBuilder.SplitPath(_vocabulary, "buff.chill.up"));
+        Assert.Equal(new PathParts(ConditionBuilder.ResourceKind, "worb", ConditionBuilder.CurrentProperty), ConditionBuilder.SplitPath(_vocabulary, PropertyExpression.ResourcePrefix + "worb"));
+        Assert.Equal(new PathParts(ConditionBuilder.ResourceKind, "winter_orbs", ConditionBuilder.DeficitProperty), ConditionBuilder.SplitPath(_vocabulary, "winter_orbs.deficit"));
+        Assert.Equal(new PathParts(ConditionBuilder.NamedKind, "target.health.pct"), ConditionBuilder.SplitPath(_vocabulary, "target.health.pct"));
+        Assert.Equal(new PathParts(ConditionBuilder.ActionValueKind, "full_recharge_time"), ConditionBuilder.SplitPath(_vocabulary, "full_recharge_time"));
+        Assert.Equal(new PathParts(PropertyExpression.TalentScope, "icy_talons"), ConditionBuilder.SplitPath(_vocabulary, "talent.icy_talons"));
+        Assert.Equal(new PathParts(PropertyExpression.ActiveDotScope, "chill"), ConditionBuilder.SplitPath(_vocabulary, "active_dot.chill"));
+        Assert.Equal(new PathParts(PropertyExpression.VariableScope, "x"), ConditionBuilder.SplitPath(_vocabulary, "variable.x"));
+        Assert.Equal(new PathParts("dot", "chill", "min:remains"), ConditionBuilder.SplitPath(_vocabulary, "min:dot.chill.remains"));
+        Assert.Equal(new PathParts("debuff", "chill", "max:remains"), ConditionBuilder.SplitPath(_vocabulary, "max:debuff.chill.remains"));
+        Assert.Equal(new PathParts(ConditionBuilder.NamedKind, "min:buff.chill.remains"), ConditionBuilder.SplitPath(_vocabulary, "min:buff.chill.remains"));
+        Assert.Equal("min:dot.chill.remains", ConditionBuilder.JoinPath(_vocabulary, new PathParts("dot", "chill", "min:remains")));
+        Assert.Equal("max:debuff.chill.remains", ConditionBuilder.JoinPath(_vocabulary, new PathParts("debuff", "chill", "max:remains")));
+        Assert.Equal(new PathParts(ConditionBuilder.NamedKind, "member.incoming_damage_5s"), ConditionBuilder.SplitPath(_vocabulary, "member.incoming_damage_5s"));
 
-        Assert.Equal("cooldown.ice_comet.ready", ConditionBuilder.JoinPath(_v, new PathParts("cooldown", "ice_comet", "ready")));
-        Assert.Equal("worb", ConditionBuilder.JoinPath(_v, new PathParts(ConditionBuilder.ResourceKind, "worb", ConditionBuilder.CurrentProperty)));
-        Assert.Equal("worb.deficit", ConditionBuilder.JoinPath(_v, new PathParts(ConditionBuilder.ResourceKind, "worb", ConditionBuilder.DeficitProperty)));
-        Assert.Equal("weapon.chronoshift", ConditionBuilder.JoinPath(_v, new PathParts(PropertyExpression.WeaponScope, "chronoshift")));
-        Assert.Equal("charges", ConditionBuilder.JoinPath(_v, new PathParts(ConditionBuilder.ActionValueKind, "charges")));
+        Assert.Equal("cooldown.ice_comet.ready", ConditionBuilder.JoinPath(_vocabulary, new PathParts("cooldown", "ice_comet", "ready")));
+        Assert.Equal("worb", ConditionBuilder.JoinPath(_vocabulary, new PathParts(ConditionBuilder.ResourceKind, "worb", ConditionBuilder.CurrentProperty)));
+        Assert.Equal("worb.deficit", ConditionBuilder.JoinPath(_vocabulary, new PathParts(ConditionBuilder.ResourceKind, "worb", ConditionBuilder.DeficitProperty)));
+        Assert.Equal("weapon.chronoshift", ConditionBuilder.JoinPath(_vocabulary, new PathParts(PropertyExpression.WeaponScope, "chronoshift")));
+        Assert.Equal("charges", ConditionBuilder.JoinPath(_vocabulary, new PathParts(ConditionBuilder.ActionValueKind, "charges")));
     }
 
     [Fact]
     public void Numbered_and_member_paths_are_values_of_the_builder()
     {
-        var kinds = ConditionBuilder.Kinds(_v, []);
+        var kinds = ConditionBuilder.Kinds(_vocabulary, []);
         foreach (var (path, expected) in new PathCase[]
                  {
                      new("party.below.50", new PathParts(ConditionBuilder.NamedKind, "party.below.50")),
@@ -220,9 +220,9 @@ public class ConditionBuilderTests
                      new("member.buff.chill.remains", new PathParts(ConditionBuilder.MemberBuffKind, "chill", "remains")),
                  })
         {
-            var parts = ConditionBuilder.SplitPath(_v, path);
+            var parts = ConditionBuilder.SplitPath(_vocabulary, path);
             Assert.Equal(expected, parts);
-            Assert.Equal(path, ConditionBuilder.JoinPath(_v, parts));
+            Assert.Equal(path, ConditionBuilder.JoinPath(_vocabulary, parts));
             var kind = kinds.Single(k => k.Id == parts.Kind);
             Assert.True(ConditionBuilder.Knows(kind, parts.Name), path);
             Assert.NotNull(ConditionBuilder.Listed(kind, parts.Name));
@@ -236,7 +236,7 @@ public class ConditionBuilderTests
     [Fact]
     public void Kinds_are_the_scopes_resource_fight_value_action_build_enemies_and_variables()
     {
-        var kinds = ConditionBuilder.Kinds(_v, ["will_spend_orbs"]);
+        var kinds = ConditionBuilder.Kinds(_vocabulary, ["will_spend_orbs"]);
 
         Assert.Equal(
             [
@@ -247,7 +247,7 @@ public class ConditionBuilderTests
             ],
             kinds.Select(k => k.Id));
         Assert.Equal("Debuff on target", kinds.Single(k => k.Id == PropertyExpression.DebuffScope).Label);
-        Assert.Equal(_v.Abilities, kinds.Single(k => k.Id == PropertyExpression.CooldownScope).Names);
+        Assert.Equal(_vocabulary.Abilities, kinds.Single(k => k.Id == PropertyExpression.CooldownScope).Names);
         Assert.Equal(["will_spend_orbs"], kinds.Single(k => k.Id == PropertyExpression.VariableScope).Names.Select(n => n.Slug));
         Assert.Equal(PropertyExpression.ActionValues.Keys, kinds.Single(k => k.Id == ConditionBuilder.ActionValueKind).Names.Select(n => n.Slug));
     }
@@ -264,7 +264,7 @@ public class ConditionBuilderTests
     public void Every_kind_has_its_own_colour()
     {
         var css = File.ReadAllText(Path.Combine(TestPaths.RepositoryRoot, "src", "FellowshipSim.UI", "wwwroot", "css", "app.css"));
-        var colours = ConditionBuilder.Kinds(_v, []).ToDictionary(k => k.Id, k =>
+        var colours = ConditionBuilder.Kinds(_vocabulary, []).ToDictionary(k => k.Id, k =>
         {
             var match = System.Text.RegularExpressions.Regex.Match(css, $@"--kind-{k.Id}:\s*([^;]+);");
             Assert.True(match.Success, $"app.css has no --kind-{k.Id}.");
@@ -277,10 +277,10 @@ public class ConditionBuilderTests
     [Fact]
     public void A_shared_name_shows_its_slug()
     {
-        var resource = ConditionBuilder.Kinds(_v, []).Single(k => k.Id == ConditionBuilder.ResourceKind);
+        var resource = ConditionBuilder.Kinds(_vocabulary, []).Single(k => k.Id == ConditionBuilder.ResourceKind);
 
         Assert.Equal("Winter Orbs (worb)", ConditionBuilder.NameLabel(resource, resource.Names.Single(n => n.Slug == "worb")));
-        var buff = ConditionBuilder.Kinds(_v, []).First();
+        var buff = ConditionBuilder.Kinds(_vocabulary, []).First();
         Assert.Equal("Chill", ConditionBuilder.NameLabel(buff, buff.Names.First()));
     }
 
@@ -331,29 +331,29 @@ public class ConditionBuilderTests
     [Fact]
     public void A_picked_name_takes_its_kinds_first_property_or_keeps_the_property_it_has()
     {
-        var kinds = ConditionBuilder.Kinds(_v, []);
+        var kinds = ConditionBuilder.Kinds(_vocabulary, []);
         var aura = kinds.Single(k => k.Id == PropertyExpression.BuffScope).Properties!;
         var term = new ConditionTerm { Number = 4 };
 
-        ConditionBuilder.Apply(term, new ValuePick(PropertyExpression.BuffScope, "chill"), _v, kinds);
+        ConditionBuilder.Apply(term, new ValuePick(PropertyExpression.BuffScope, "chill"), _vocabulary, kinds);
         Assert.Equal($"buff.chill.{aura[0]}", term.Path);
         Assert.Null(term.Number);
 
         term.Path = $"buff.chill.{aura[1]}";
-        ConditionBuilder.Apply(term, new ValuePick(PropertyExpression.BuffScope, "glacial_assault"), _v, kinds);
+        ConditionBuilder.Apply(term, new ValuePick(PropertyExpression.BuffScope, "glacial_assault"), _vocabulary, kinds);
         Assert.Equal($"buff.glacial_assault.{aura[1]}", term.Path);
 
-        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.ResourceKind, "worb"), _v, kinds);
+        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.ResourceKind, "worb"), _vocabulary, kinds);
         Assert.Equal("worb", term.Path);
 
-        ConditionBuilder.Apply(term, new ValuePick(PropertyExpression.TalentScope, "icy_talons"), _v, kinds);
+        ConditionBuilder.Apply(term, new ValuePick(PropertyExpression.TalentScope, "icy_talons"), _vocabulary, kinds);
         Assert.Equal("talent.icy_talons", term.Path);
     }
 
     [Fact]
     public void A_debuffs_min_and_max_are_properties_of_its_kind_with_a_doc()
     {
-        var kinds = ConditionBuilder.Kinds(_v, []);
+        var kinds = ConditionBuilder.Kinds(_vocabulary, []);
         foreach (var scope in new[] { PropertyExpression.DebuffScope, PropertyExpression.DotScope })
         {
             var properties = kinds.Single(k => k.Id == scope).Properties!;
@@ -364,22 +364,22 @@ public class ConditionBuilderTests
         Assert.DoesNotContain("min:remains", kinds.Single(k => k.Id == PropertyExpression.BuffScope).Properties!);
 
         var term = new ConditionTerm { Path = "min:dot.chill.remains" };
-        ConditionBuilder.Apply(term, new ValuePick(PropertyExpression.DotScope, "glacial_assault"), _v, kinds);
+        ConditionBuilder.Apply(term, new ValuePick(PropertyExpression.DotScope, "glacial_assault"), _vocabulary, kinds);
         Assert.Equal("min:dot.glacial_assault.remains", term.Path);
-        ConditionBuilder.Apply(term, new ValuePick(PropertyExpression.BuffScope, "chill"), _v, kinds);
+        ConditionBuilder.Apply(term, new ValuePick(PropertyExpression.BuffScope, "chill"), _vocabulary, kinds);
         Assert.Equal("buff.chill.up", term.Path);
     }
 
     [Fact]
     public void A_picked_number_group_or_prefix_changes_the_term()
     {
-        var kinds = ConditionBuilder.Kinds(_v, []);
+        var kinds = ConditionBuilder.Kinds(_vocabulary, []);
         var term = new ConditionTerm { Operator = "*", Prefix = "-", Path = "worb" };
 
-        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.PrefixKind, Prefix: "!"), _v, kinds);
+        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.PrefixKind, Prefix: "!"), _vocabulary, kinds);
         Assert.Equal("!-", term.Prefix);
 
-        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.GroupKind), _v, kinds);
+        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.GroupKind), _vocabulary, kinds);
         Assert.Equal("*", term.Operator);
         Assert.Equal("!-", term.Prefix);
         Assert.Null(term.Path);
@@ -390,7 +390,7 @@ public class ConditionBuilderTests
         Assert.Equal("worb", held.Path);
         Assert.Equal("a * not -(worb)", ConditionBuilder.Text([new ConditionTerm { Path = "a" }, term]));
 
-        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.NumberKind), _v, kinds);
+        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.NumberKind), _vocabulary, kinds);
         Assert.Equal("*", term.Operator);
         Assert.Equal("!-", term.Prefix);
         Assert.Null(term.Path);
@@ -401,28 +401,28 @@ public class ConditionBuilderTests
     [Fact]
     public void A_picked_function_takes_the_term_as_its_first_argument()
     {
-        var kinds = ConditionBuilder.Kinds(_v, []);
+        var kinds = ConditionBuilder.Kinds(_vocabulary, []);
         var term = new ConditionTerm { Operator = "*", Prefix = "-", Path = "worb" };
         var side = new[] { new ConditionTerm { Path = "a" }, term };
 
-        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.FunctionKind, "floor"), _v, kinds);
+        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.FunctionKind, "floor"), _vocabulary, kinds);
         Assert.Equal("*", term.Operator);
         Assert.Equal("-", term.Prefix);
         Assert.Equal("floor", term.Function);
         Assert.Null(term.Path);
         Assert.Equal("a * -floor(worb)", ConditionBuilder.Text(side));
 
-        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.FunctionKind, "max"), _v, kinds);
+        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.FunctionKind, "max"), _vocabulary, kinds);
         Assert.Equal("a * -max(worb, 0)", ConditionBuilder.Text(side));
-        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.FunctionKind, "abs"), _v, kinds);
+        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.FunctionKind, "abs"), _vocabulary, kinds);
         Assert.Equal("a * -abs(worb)", ConditionBuilder.Text(side));
 
-        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.NumberKind), _v, kinds);
+        ConditionBuilder.Apply(term, new ValuePick(ConditionBuilder.NumberKind), _vocabulary, kinds);
         Assert.Null(term.Function);
         Assert.Null(term.Arguments);
         Assert.Equal(0d, term.Number);
 
-        var row = ConditionBuilder.RowFor(new ValuePick(ConditionBuilder.FunctionKind, "min"), "and", false, _v, kinds);
+        var row = ConditionBuilder.RowFor(new ValuePick(ConditionBuilder.FunctionKind, "min"), "and", false, _vocabulary, kinds);
         Assert.Equal("min(0, 0)", ConditionBuilder.Text([row]));
     }
 
@@ -438,20 +438,20 @@ public class ConditionBuilderTests
     [Fact]
     public void A_pick_on_a_groups_empty_row_makes_a_group_number_or_name_row()
     {
-        var kinds = ConditionBuilder.Kinds(_v, []);
+        var kinds = ConditionBuilder.Kinds(_vocabulary, []);
         var aura = kinds.Single(k => k.Id == PropertyExpression.BuffScope).Properties!;
 
-        var group = ConditionBuilder.RowFor(new ValuePick(ConditionBuilder.GroupKind), "or", true, _v, kinds);
+        var group = ConditionBuilder.RowFor(new ValuePick(ConditionBuilder.GroupKind), "or", true, _vocabulary, kinds);
         Assert.Equal("or", group.Join);
         Assert.True(group.Not);
         Assert.Empty(group.Items!);
         Assert.Null(group.Left);
 
-        var number = ConditionBuilder.RowFor(new ValuePick(ConditionBuilder.NumberKind), "and", false, _v, kinds);
+        var number = ConditionBuilder.RowFor(new ValuePick(ConditionBuilder.NumberKind), "and", false, _vocabulary, kinds);
         Assert.Equal(0d, Assert.Single(number.Left!).Number);
         Assert.Null(number.Items);
 
-        var name = ConditionBuilder.RowFor(new ValuePick(PropertyExpression.BuffScope, "chill"), "and", true, _v, kinds);
+        var name = ConditionBuilder.RowFor(new ValuePick(PropertyExpression.BuffScope, "chill"), "and", true, _vocabulary, kinds);
         Assert.Equal($"buff.chill.{aura[0]}", Assert.Single(name.Left!).Path);
         Assert.Equal($"not buff.chill.{aura[0]}", ConditionBuilder.Text([name]));
     }

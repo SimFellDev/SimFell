@@ -68,7 +68,8 @@ public class RimeGearTests
     private static int Hits(CharacterBuild build, string apl, Func<Hero, int> damageId)
     {
         var hero = HeroImporter.Import(build);
-        int id = damageId(hero), hits = 0;
+        var id = damageId(hero);
+        var hits = 0;
         hero.OnDamageDealt += (in dmg) => { if (dmg.AbilityId == id) hits++; };
         new MonteCarloSimulator(() => hero, AplParser.ParseScript(apl)).Run(SimTime.FromSeconds(120), 1, 1, degreeOfParallelism: 1);
         return hits;

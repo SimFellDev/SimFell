@@ -46,7 +46,8 @@ public class DamageTakenLogTests(ITestOutputHelper output)
         ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
         var onPlayer = new HashSet<int>();
-        int compared = 0, within = 0;
+        var compared = 0;
+        var within = 0;
         foreach (var logEvent in events)
         {
             var type = Str(logEvent, "type");
@@ -60,7 +61,8 @@ public class DamageTakenLogTests(ITestOutputHelper output)
                      && onPlayer.Count == 0 && logEvent.TryGetProperty("targetResources", out var resources)
                      && Num(resources, "hitPoints") <= Num(resources, "maxHitPoints"))
             {
-                double unmitigated = Num(logEvent, "unmitigatedAmount"), mitigated = Num(logEvent, "mitigated");
+                var unmitigated = Num(logEvent, "unmitigatedAmount");
+                var mitigated = Num(logEvent, "mitigated");
                 var max = Num(resources, "maxHitPoints");
                 var before = (Num(resources, "hitPoints") + Num(logEvent, "amount")) / max;
                 var resonatingSoul = Sapphire.ResonatingSoulAura(Sapphire.AllNodes[7], before);

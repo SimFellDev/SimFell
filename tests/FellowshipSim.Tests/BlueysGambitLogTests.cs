@@ -29,7 +29,7 @@ public class BlueysGambitLogTests(ITestOutputHelper output)
                 var spans = new List<ProtectSpan>();
                 using (var doc = JsonDocument.Parse(raw))
                 {
-                    var f0 = doc.RootElement.GetProperty("fight").GetProperty("startTime").GetDouble();
+                    var fightStart = doc.RootElement.GetProperty("fight").GetProperty("startTime").GetDouble();
                     var open = new Dictionary<int, double>();
                     foreach (var logEvent in doc.RootElement.GetProperty("events").EnumerateArray())
                     {
@@ -37,7 +37,7 @@ public class BlueysGambitLogTests(ITestOutputHelper output)
                         if (!logEvent.TryGetProperty("abilityGameID", out var abilityId) || abilityId.ValueKind != JsonValueKind.Number || (int)abilityId.GetDouble() != protectId) continue;
                         var type = logEvent.GetProperty("type").GetString() ?? "";
                         var giver = logEvent.GetProperty("sourceID").GetInt32();
-                        var time = (logEvent.GetProperty("timestamp").GetDouble() - f0) / 1000.0;
+                        var time = (logEvent.GetProperty("timestamp").GetDouble() - fightStart) / 1000.0;
                         if (type == "applybuff") open[giver] = time;
                         else if (type == "removebuff" && open.Remove(giver, out var from)) spans.Add(new ProtectSpan(from, time, giver));
                     }

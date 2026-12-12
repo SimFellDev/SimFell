@@ -31,7 +31,8 @@ public class HelenaToughnessTierLogTests(ITestOutputHelper output)
                     if (pair.Engine.Outcome != IncomingOutcomes.FromHitType(log.HitType)) continue;
                     if (log.ResourceSharesAt?.GetValueOrDefault(3) is not { } at || log.ResourceSharesBefore?.GetValueOrDefault(3) is not { } before) continue;
                     var ratio = pair.EngineAfterMitigation / pair.LogAfterMitigation;
-                    int tierAt = Helena.ToughnessTier(at), tierBefore = Helena.ToughnessTier(before);
+                    var tierAt = Helena.ToughnessTier(at);
+                    var tierBefore = Helena.ToughnessTier(before);
                     (tierAt > tierBefore ? atHigher : tierBefore > tierAt ? beforeHigher : same).Add(ratio);
                 }
             }

@@ -164,11 +164,11 @@ public class DefaultListFitTests(ITestOutputHelper output)
                 var own = times.Zip(times.Skip(1), (a, b) => b - a).ToList();
                 if (own.Count > 0 && own.Average() is > 0 and var mean) gaps.AddRange(own.Select(g => new WeightedValue(g / mean, weight(own.Count))));
             }
-            var cv = PatternReading.WeightedCoefficientOfVariation(gaps);
+            var coefficientOfVariation = PatternReading.WeightedCoefficientOfVariation(gaps);
             return kind with
             {
                 Spread = Math.Round(Math.Min(PatternReading.SpreadOfCv * PatternReading.WeightedCoefficientOfVariation(amounts), PatternReading.MaxSpread), 2),
-                IntervalSigma = gaps.Count >= PatternReading.MinGaps && cv > 0 ? Math.Round(Math.Min(Math.Sqrt(Math.Log(1 + cv * cv)), IncomingHitLine.MaxIntervalSigma), 2) : null,
+                IntervalSigma = gaps.Count >= PatternReading.MinGaps && coefficientOfVariation > 0 ? Math.Round(Math.Min(Math.Sqrt(Math.Log(1 + coefficientOfVariation * coefficientOfVariation)), IncomingHitLine.MaxIntervalSigma), 2) : null,
             };
         }
         var pooled = lines.Select(k => Pool(k, _ => 1)).ToList();
@@ -327,10 +327,10 @@ public class DefaultListFitTests(ITestOutputHelper output)
         foreach (var (start, end) in from)
         {
             var at = start;
-            foreach (var (ls, le) in less.Where(l => l.End > start && l.Start < end).OrderBy(l => l.Start))
+            foreach (var (lessStart, lessEnd) in less.Where(l => l.End > start && l.Start < end).OrderBy(l => l.Start))
             {
-                if (ls > at) result.Add(new TimeWindow(at, ls));
-                at = Math.Max(at, le);
+                if (lessStart > at) result.Add(new TimeWindow(at, lessStart));
+                at = Math.Max(at, lessEnd);
             }
             if (at < end) result.Add(new TimeWindow(at, end));
         }
@@ -342,14 +342,14 @@ public class DefaultListFitTests(ITestOutputHelper output)
         var sorted = hits.OrderBy(h => h.At).ToList();
         foreach (var (wStart, wEnd) in windows)
         {
-            var lo = sorted.FindIndex(h => h.At >= wStart);
-            if (lo < 0) lo = sorted.Count;
-            var hi = lo;
+            var low = sorted.FindIndex(h => h.At >= wStart);
+            if (low < 0) low = sorted.Count;
+            var high = low;
             var sum = 0.0;
             for (var start = wStart; start + width <= wEnd; start += 1)
             {
-                while (hi < sorted.Count && sorted[hi].At < start + width) sum += sorted[hi++].Amount;
-                while (lo < hi && sorted[lo].At < start) sum -= sorted[lo++].Amount;
+                while (high < sorted.Count && sorted[high].At < start + width) sum += sorted[high++].Amount;
+                while (low < high && sorted[low].At < start) sum -= sorted[low++].Amount;
                 yield return sum;
             }
         }

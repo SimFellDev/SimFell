@@ -13,7 +13,12 @@ public class LashingStormkickHealLogTests(ITestOutputHelper output)
     public async Task A_Kicks_Heal_Is_Half_Of_All_Its_Hits_Raised_By_The_Mystic()
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        int logHeals = 0, fitting = 0, fitting2 = 0, paired = 0, engineOnly = 0, pairedWithin = 0;
+        var logHeals = 0;
+        var fitting = 0;
+        var fitting2 = 0;
+        var paired = 0;
+        var engineOnly = 0;
+        var pairedWithin = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);

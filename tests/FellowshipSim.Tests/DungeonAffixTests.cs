@@ -148,7 +148,9 @@ public class DungeonAffixTests
     {
         var log = Fight(Dungeon(OrbPull()), Attacks);
         var changes = log.Casts.Where(c => c.Enemy.Name == AnomalousOrbs.OrbName).ToList();
-        double stop = AnomalousOrbs.PartyFirstStopSeconds, recast = AnomalousOrbs.DetonateCcCooldown, again = AnomalousOrbs.PartyRecastStopSeconds;
+        var stop = AnomalousOrbs.PartyFirstStopSeconds;
+        var recast = (double)AnomalousOrbs.DetonateCcCooldown;
+        var again = AnomalousOrbs.PartyRecastStopSeconds;
         var expected = new List<CastToggle> { new(0, true), new(stop, false) };
         for (var t = stop + recast; t < 30; t += again + recast) expected.AddRange([new CastToggle(t, true), new CastToggle(t + again, false)]);
         Assert.Equal(expected.Count, changes.Count);

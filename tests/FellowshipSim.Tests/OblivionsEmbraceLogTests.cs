@@ -16,7 +16,10 @@ public class OblivionsEmbraceLogTests(ITestOutputHelper output)
     public async Task A_Running_Shield_Stops_At_Its_Max_Health_Share_Times_One_Plus_Expertise()
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        int added = 0, atCap = 0, aboveCap = 0, aboveHealthShare = 0;
+        var added = 0;
+        var atCap = 0;
+        var aboveCap = 0;
+        var aboveHealthShare = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);

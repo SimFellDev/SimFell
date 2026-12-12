@@ -53,7 +53,8 @@ public class GundeResourceEconomy
     [InlineData(12, 0.15)]
     public void A_Rend_Ticks_Chance_Of_A_Blood_Feather_Is_By_The_Enemies_With_Rend(int enemies, double chance)
     {
-        double feathers = 0, ticks = 0;
+        var feathers = 0.0;
+        var ticks = 0.0;
         for (var seed = 1; seed <= 300; seed++)
         {
             var fight = StepFights.Gunde(enemies: enemies, seed: seed);

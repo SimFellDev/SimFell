@@ -125,7 +125,8 @@ public class PartyHealthTests
         var kept = AuraDef.Effect("Kept", 9002, 30) with { KeepsOnDeath = true };
         hero.Auras.Apply(buff, ctx.CurrentTime);
         hero.Auras.Apply(kept, ctx.CurrentTime);
-        int died = 0, heroDied = 0;
+        var died = 0;
+        var heroDied = 0;
         member.Died += (_, _) => died++;
         hero.OnDied += _ => heroDied++;
 

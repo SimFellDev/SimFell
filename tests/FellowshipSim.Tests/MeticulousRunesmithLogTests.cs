@@ -17,7 +17,16 @@ public class MeticulousRunesmithLogTests(ITestOutputHelper output)
     public async Task A_Shield_Is_Half_The_Heal_And_An_Added_Shield_Stops_At_Nine_Intellect_Times_One_Plus_Expertise()
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        int bigHalf = 0, bigAtCap = 0, bigAtHalf = 0; int first = 0, firstWithin = 0, added = 0, addedAtCap = 0, addedAboveCap = 0, addedAboveIntellectCap = 0, aboveCapHalf = 0;
+        var bigHalf = 0;
+        var bigAtCap = 0;
+        var bigAtHalf = 0;
+        var first = 0;
+        var firstWithin = 0;
+        var added = 0;
+        var addedAtCap = 0;
+        var addedAboveCap = 0;
+        var addedAboveIntellectCap = 0;
+        var aboveCapHalf = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);

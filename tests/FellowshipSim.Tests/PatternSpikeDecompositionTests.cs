@@ -60,7 +60,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
                 size = 1;
             }
         }
-        return new ClusterShape(sizes.Average(), inside.Count > 0 ? PatternGroup.Median(inside) : 0, Cv(starts));
+        return new ClusterShape(sizes.Average(), inside.Count > 0 ? PatternGroup.Median(inside) : 0, CoefficientOfVariation(starts));
     }
 
     [Fact]
@@ -246,7 +246,8 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
             var kind = line.Kind;
             if (line.Landed.Length == 0) continue;
             double Uniform(double spread) => spread <= 0 ? 1 : 1 + spread * (rng.NextDouble() - 0.5);
-            double cvAmount = Cv(line.Landed), cvGap = line.Gaps.Length > 1 ? Cv(line.Gaps) : 0;
+            var cvAmount = CoefficientOfVariation(line.Landed);
+            var cvGap = line.Gaps.Length > 1 ? CoefficientOfVariation(line.Gaps) : 0;
             var meanGap = line.Gaps.Length > 0 ? line.Gaps.Average() : 0;
             Func<double> amount = variant switch
             {
@@ -265,13 +266,14 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
                 _ => line.Mean,
             };
             var burst = kind.Burst;
-            double burstGap = kind.BurstGap, startCv = 0;
+            var burstGap = kind.BurstGap;
+            var startCv = 0.0;
             if (variant.StartsWith("bursts", StringComparison.Ordinal) && !kind.Periodic)
             {
-                var (size, inside, cv) = Clusters(line, variant.StartsWith("bursts 1", StringComparison.Ordinal) ? 1 : 2);
+                var (size, inside, startVariation) = Clusters(line, variant.StartsWith("bursts 1", StringComparison.Ordinal) ? 1 : 2);
                 burst = Math.Max(1, (int)Math.Round(size));
                 burstGap = inside;
-                startCv = cv;
+                startCv = startVariation;
             }
             if (variant is "log times" or "log times, mean")
             {
@@ -377,17 +379,17 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         foreach (var (start, end) in from)
         {
             var at = start;
-            foreach (var (ls, le) in less.Where(l => l.End > start && l.Start < end).OrderBy(l => l.Start))
+            foreach (var (lessStart, lessEnd) in less.Where(l => l.End > start && l.Start < end).OrderBy(l => l.Start))
             {
-                if (ls > at) result.Add(new TimeWindow(at, ls));
-                at = Math.Max(at, le);
+                if (lessStart > at) result.Add(new TimeWindow(at, lessStart));
+                at = Math.Max(at, lessEnd);
             }
             if (at < end) result.Add(new TimeWindow(at, end));
         }
         return result;
     }
 
-    internal static double Cv(IReadOnlyCollection<double> values)
+    internal static double CoefficientOfVariation(IReadOnlyCollection<double> values)
     {
         if (values.Count < 2) return 0;
         var mean = values.Average();
@@ -397,12 +399,13 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
     private static IEnumerable<double> Windows(List<MemberHit> hits, double seconds, int width)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();
-        int lo = 0, hi = 0;
+        var low = 0;
+        var high = 0;
         var sum = 0.0;
         for (double start = 0; start + width <= seconds; start += 1)
         {
-            while (hi < sorted.Count && sorted[hi].At < start + width) sum += sorted[hi++].Amount;
-            while (lo < hi && sorted[lo].At < start) sum -= sorted[lo++].Amount;
+            while (high < sorted.Count && sorted[high].At < start + width) sum += sorted[high++].Amount;
+            while (low < high && sorted[low].At < start) sum -= sorted[low++].Amount;
             yield return sum;
         }
     }
@@ -410,16 +413,19 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
     private static CooccurrenceShare Cooccurrence(List<MemberHit> hits, double seconds)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();
-        int lo = 0, hi = 0, withHit = 0, severalLines = 0;
+        var low = 0;
+        var high = 0;
+        var withHit = 0;
+        var severalLines = 0;
         var lineSum = 0.0;
         var counts = new Dictionary<int, int>();
         for (double start = 0; start + 5 <= seconds; start += 1)
         {
-            while (hi < sorted.Count && sorted[hi].At < start + 5) { counts[sorted[hi].Line] = counts.GetValueOrDefault(sorted[hi].Line) + 1; hi++; }
-            while (lo < hi && sorted[lo].At < start)
+            while (high < sorted.Count && sorted[high].At < start + 5) { counts[sorted[high].Line] = counts.GetValueOrDefault(sorted[high].Line) + 1; high++; }
+            while (low < high && sorted[low].At < start)
             {
-                if (--counts[sorted[lo].Line] == 0) counts.Remove(sorted[lo].Line);
-                lo++;
+                if (--counts[sorted[low].Line] == 0) counts.Remove(sorted[low].Line);
+                low++;
             }
             if (counts.Count == 0) continue;
             withHit++;
@@ -460,10 +466,10 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
             var gaps = line.Gaps.Order().ToList();
             var meanGap = gaps.Count > 0 ? gaps.Average() : 0;
             text.AppendLine($"  {IncomingHitLine.Format(line.Kind)}");
-            text.AppendLine($"    amounts {sorted.Count}: mean/median {line.Mean / median:F3}, CV {Cv(sorted):F3} (no crit {Cv(line.LandedNoCrit):F3}), crits {crits} " +
+            text.AppendLine($"    amounts {sorted.Count}: mean/median {line.Mean / median:F3}, CV {CoefficientOfVariation(sorted):F3} (no crit {CoefficientOfVariation(line.LandedNoCrit):F3}), crits {crits} " +
                 $"({(double)crits / Math.Max(1, sorted.Count):P1}), p10 {QuantileOver(sorted, 0.1, median)} p90 {QuantileOver(sorted, 0.9, median)} p95 {QuantileOver(sorted, 0.95, median)} p99 {QuantileOver(sorted, 0.99, median)} max {sorted[^1] / median:F2}");
             if (gaps.Count > 1)
-                text.AppendLine($"    gaps {gaps.Count}: CV {Cv(gaps):F3}, p10 {QuantileOver(gaps, 0.1, meanGap)} p50 {QuantileOver(gaps, 0.5, meanGap)} p90 {QuantileOver(gaps, 0.9, meanGap)} p99 {QuantileOver(gaps, 0.99, meanGap)}; " +
+                text.AppendLine($"    gaps {gaps.Count}: CV {CoefficientOfVariation(gaps):F3}, p10 {QuantileOver(gaps, 0.1, meanGap)} p50 {QuantileOver(gaps, 0.5, meanGap)} p90 {QuantileOver(gaps, 0.9, meanGap)} p99 {QuantileOver(gaps, 0.99, meanGap)}; " +
                     $"clusters within 1 s {Clusters(line, 1).Size:F2} casts, gap {Clusters(line, 1).Gap:F2} s, start CV {Clusters(line, 1).StartCv:F3}; within 2 s {Clusters(line, 2).Size:F2}, {Clusters(line, 2).Gap:F2} s, {Clusters(line, 2).StartCv:F3}; " +
                     $"casts {line.Casts.Count} against the pattern's {line.Rate * all.Seconds(line.Kind.Phase) / (line.Kind.Amount * MembersOf(all, line.Kind) * line.Kind.HitsAnEvent):F0} at the median, {line.Rate * all.Seconds(line.Kind.Phase) / (line.Mean * MembersOf(all, line.Kind) * line.Kind.HitsAnEvent):F0} at the mean");
         }

@@ -121,7 +121,12 @@ public class SylvieSimTests(ITestOutputHelper output)
             var abilities = root.GetProperty("master_data").GetProperty("abilities").EnumerateArray()
                 .ToDictionary(a => a.GetProperty("gameID").GetInt32(), a => a.GetProperty("name").GetString() ?? "");
             JsonObject? combatant = null;
-            double amount = 0, raw2 = 0, absorbed = 0, applied = 0, damage = 0, deaths = 0;
+            var amount = 0.0;
+            var raw2 = 0.0;
+            var absorbed = 0.0;
+            var applied = 0.0;
+            var damage = 0.0;
+            var deaths = 0.0;
             var casts = new Dictionary<string, int>();
             var heals = new Dictionary<string, double>();
             var taken = new LoggedUnmitigatedTaken();

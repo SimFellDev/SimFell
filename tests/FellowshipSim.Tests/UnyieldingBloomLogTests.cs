@@ -18,7 +18,9 @@ public class UnyieldingBloomLogTests(ITestOutputHelper output)
     public async Task A_First_Absorb_Is_Half_The_Overhealing_Times_One_Plus_Expertise()
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        int compared = 0, within = 0, withinWithoutExpertise = 0;
+        var compared = 0;
+        var within = 0;
+        var withinWithoutExpertise = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);

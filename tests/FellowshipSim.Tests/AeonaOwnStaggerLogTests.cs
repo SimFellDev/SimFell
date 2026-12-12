@@ -20,7 +20,8 @@ public class AeonaOwnStaggerLogTests(ITestOutputHelper output)
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         var alone = new List<StaggerAlone>();
         var withAbsorbs = new List<StaggerWithAbsorbs>();
-        int poolLeft = 0, poolLeftWithPart = 0;
+        var poolLeft = 0;
+        var poolLeftWithPart = 0;
         var auraId = LogIds.Effect(DeferredFate.AuraEffectId);
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
@@ -63,7 +64,7 @@ public class AeonaOwnStaggerLogTests(ITestOutputHelper output)
                 }
             }
         }
-        static double Median(IEnumerable<double> xs) { var sorted = xs.Order().ToList(); return sorted.Count == 0 ? double.NaN : sorted[sorted.Count / 2]; }
+        static double Median(IEnumerable<double> values) { var sorted = values.Order().ToList(); return sorted.Count == 0 ? double.NaN : sorted[sorted.Count / 2]; }
         output.WriteLine($"Stagger alone: {alone.Count}, engine T over the log's T {Median(alone.Select(s => s.Replay)):F4}, over amount alone "
             + $"{Median(alone.Select(s => s.AmountAlone)):F4}, part over amount + part {Median(alone.Select(s => s.Share)):F4}");
         output.WriteLine($"Stagger with absorbs: {withAbsorbs.Count}, engine T over the log's T {Median(withAbsorbs.Select(s => s.Replay)):F4}, part over H before "

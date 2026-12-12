@@ -13,7 +13,12 @@ public class HitsFromPlayersLogTests(ITestOutputHelper output)
     public async Task The_Replay_Has_Each_Hit_From_A_Player(string heroName, int staggerTicks, int transfers, int others, int absorbedEvents, int unpaired)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        int stagger = 0, transfer = 0, other = 0, lonely = 0, total = 0, fights = 0;
+        var stagger = 0;
+        var transfer = 0;
+        var other = 0;
+        var lonely = 0;
+        var total = 0;
+        var fights = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);

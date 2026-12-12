@@ -594,7 +594,8 @@ public class GundeTalents
     [InlineData(0.1, 1.0)]
     public void Harvesters_Toll_Adds_7_5_Percent_Damage_For_10_Seconds(double offset, double multiplier)
     {
-        double plainRuptureDamage = PlainHit<Rupture>(), plainWarboundDamage = PlainHit<Warbound>();
+        var plainRuptureDamage = PlainHit<Rupture>();
+        var plainWarboundDamage = PlainHit<Warbound>();
         var fight = StepFights.Gunde(talents: [HarvestersToll.TalentId]).WithoutDamageSpread();
 
         fight.Cast<Rupture>();

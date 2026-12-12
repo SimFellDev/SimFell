@@ -13,7 +13,10 @@ public class StoicsTeachingsLogTests(ITestOutputHelper output)
     [Fact]
     public void The_Logged_Armor_Has_The_Gears_Armor_And_Stoics_Teachings()
     {
-        int players = 0, withNode = 0, exact = 0, under = 0;
+        var players = 0;
+        var withNode = 0;
+        var exact = 0;
+        var under = 0;
         foreach (var path in WholeFightFiles.All())
         {
             using var doc = JsonDocument.Parse(File.ReadAllBytes(path));

@@ -698,7 +698,8 @@ public class DungeonTests
     public void A_Boss_Fights_DPS_Has_The_Damage_To_Every_Enemy_While_A_Boss_Is_In_Combat()
     {
         var dungeon = Dungeon(Trash(1, 1, 10) with { Join = new PullJoin("2") }, Boss(2, 30), Trash(3, 1, 10));
-        double bossFight = 0, boss = 0;
+        var bossFight = 0.0;
+        var boss = 0.0;
         var simulator = new MonteCarloSimulator(() =>
         {
             var imported = HeroImporter.Import(Build());
@@ -715,7 +716,8 @@ public class DungeonTests
         Assert.True(boss > 0);
         Assert.True(bossFight > boss);
         Assert.Equal(boss / bossFight, result.BossDps / result.BossFightDps, 9);
-        double bossFights = result.GroupDamageShareBossFights!.Value, trash = result.GroupDamageShareTrash!.Value;
+        var bossFights = result.GroupDamageShareBossFights!.Value;
+        var trash = result.GroupDamageShareTrash!.Value;
         Assert.InRange(result.GroupDamageShare!.Value, Math.Min(bossFights, trash) - 1e-12, Math.Max(bossFights, trash) + 1e-12);
     }
 

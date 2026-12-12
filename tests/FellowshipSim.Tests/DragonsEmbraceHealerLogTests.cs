@@ -15,7 +15,8 @@ public class DragonsEmbraceHealerLogTests(ITestOutputHelper output)
     public async Task The_Dragons_Embrace_Comes_With_The_Logs_Applications(string heroName, int logged, int within)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        int applications = 0, same = 0;
+        var applications = 0;
+        var same = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);

@@ -12,7 +12,7 @@ namespace FellowshipSim.Tests;
 
 public class PatternFidelityTests(ITestOutputHelper output)
 {
-    internal sealed record Levels(double L1, double L2, double L3, double L4, double Deaths, double Spike)
+    internal sealed record Levels(double Level1, double Level2, double Level3, double Level4, double Deaths, double Spike)
     {
         public double[] Spikes { get; init; } = [];
     }
@@ -64,8 +64,9 @@ public class PatternFidelityTests(ITestOutputHelper output)
         text.AppendLine("tank heroes by class (auto attack, physical, magic): level 1 a second and level 2 over level 1, sim / log, over the slices");
         foreach (var byHero in Classes.GroupBy(c => c.Hero))
         {
-            double[] logTotals = new double[6], simTotals = new double[6];
-            foreach (var (_, lv, sv) in byHero) for (var i = 0; i < 6; i++) { logTotals[i] += lv[i]; simTotals[i] += sv[i]; }
+            var logTotals = new double[6];
+            var simTotals = new double[6];
+            foreach (var (_, logClassLevels, simClassLevels) in byHero) for (var i = 0; i < 6; i++) { logTotals[i] += logClassLevels[i]; simTotals[i] += simClassLevels[i]; }
             text.AppendLine($"{byHero.Key,-8} " + string.Join("  ", Enumerable.Range(0, 3).Select(c =>
                 $"{(DamageTakenClass)c}: L1 {simTotals[c] / byHero.Count():F0}/{logTotals[c] / byHero.Count():F0}, L2/L1 {(simTotals[c] > 0 ? simTotals[3 + c] / simTotals[c] : 0):F3}/{(logTotals[c] > 0 ? logTotals[3 + c] / logTotals[c] : 0):F3}")));
         }
@@ -82,13 +83,13 @@ public class PatternFidelityTests(ITestOutputHelper output)
             {
                 bool Which(Row row) => row.Role == role && row.IsHero == isHero;
                 if (!rows.Any(Which)) continue;
-                var l1 = Pooled(Which, l => l.L1);
-                output.WriteLine($"{role} {(isHero ? "hero" : "member")}: level 1 {l1:F3}, level 2 {Pooled(Which, l => l.L2):F3}, level 3 {Pooled(Which, l => l.L3):F3}, "
+                var level1 = Pooled(Which, l => l.Level1);
+                output.WriteLine($"{role} {(isHero ? "hero" : "member")}: level 1 {level1:F3}, level 2 {Pooled(Which, l => l.Level2):F3}, level 3 {Pooled(Which, l => l.Level3):F3}, "
                     + $"p95 of 5 s {SpikeRatio(rows, role, isHero, 0):F3}");
-                Assert.InRange(l1, 0.95, 1.05);
+                Assert.InRange(level1, 0.95, 1.05);
                 if (isHero) continue;
-                Assert.InRange(Pooled(Which, l => l.L2), 0.90, 1.10);
-                Assert.InRange(Pooled(Which, l => l.L3), 0.85, 1.15);
+                Assert.InRange(Pooled(Which, l => l.Level2), 0.90, 1.10);
+                Assert.InRange(Pooled(Which, l => l.Level3), 0.85, 1.15);
                 Assert.InRange(SpikeRatio(rows, role, isHero, 0), 0.80, 1.20);
             }
         }
@@ -114,8 +115,8 @@ public class PatternFidelityTests(ITestOutputHelper output)
 
     private static string Format(Row row) =>
         $"{row.Fight,-26} {row.Simulated,-8} {row.Role,-6} {row.Hero,-8}{(row.IsHero ? "*" : " ")} "
-        + $"L1 {row.Sim.L1,8:F0}/{row.Log.L1,8:F0} ({Ratio(row.Sim.L1, row.Log.L1):F3})  L2 {row.Sim.L2,7:F0}/{row.Log.L2,7:F0} ({Ratio(row.Sim.L2, row.Log.L2):F3})  "
-        + $"L3 {row.Sim.L3,7:F0}/{row.Log.L3,7:F0} ({Ratio(row.Sim.L3, row.Log.L3):F3})  L4 {row.Sim.L4,7:F0}/{row.Log.L4,7:F0} ({Ratio(row.Sim.L4, row.Log.L4):F3})  "
+        + $"L1 {row.Sim.Level1,8:F0}/{row.Log.Level1,8:F0} ({Ratio(row.Sim.Level1, row.Log.Level1):F3})  L2 {row.Sim.Level2,7:F0}/{row.Log.Level2,7:F0} ({Ratio(row.Sim.Level2, row.Log.Level2):F3})  "
+        + $"L3 {row.Sim.Level3,7:F0}/{row.Log.Level3,7:F0} ({Ratio(row.Sim.Level3, row.Log.Level3):F3})  L4 {row.Sim.Level4,7:F0}/{row.Log.Level4,7:F0} ({Ratio(row.Sim.Level4, row.Log.Level4):F3})  "
         + $"deaths {row.Sim.Deaths:F2}/{row.Log.Deaths:F0}  spike {row.Sim.Spike:F3}/{row.Log.Spike:F3} ({Ratio(row.Sim.Spike, row.Log.Spike):F3})";
 
     private static double Ratio(double sim, double log) => log > 0 ? sim / log : double.NaN;
@@ -130,8 +131,8 @@ public class PatternFidelityTests(ITestOutputHelper output)
                 var ratios = rowGroup.Select(r => Ratio(level(r.Sim), level(r.Log))).Where(double.IsFinite).Order().ToList();
                 return ratios.Count == 0 ? "n/a" : $"{Median(ratios):F3} [{ratios[0]:F3}, {ratios[^1]:F3}]";
             }
-            text.AppendLine($"{rowGroup.Key.Simulated,-8} {rowGroup.Key.Role,-6}{(rowGroup.Key.IsHero ? " (hero)" : "       ")} n={rowGroup.Count(),-3} L1 {Cell(l => l.L1)}  L2 {Cell(l => l.L2)}  "
-                + $"L3 {Cell(l => l.L3)}  L4 {Cell(l => l.L4)}  spike {Cell(l => l.Spike)}  deaths sim {rowGroup.Average(r => r.Sim.Deaths):F2} log {rowGroup.Average(r => r.Log.Deaths):F2}");
+            text.AppendLine($"{rowGroup.Key.Simulated,-8} {rowGroup.Key.Role,-6}{(rowGroup.Key.IsHero ? " (hero)" : "       ")} n={rowGroup.Count(),-3} L1 {Cell(l => l.Level1)}  L2 {Cell(l => l.Level2)}  "
+                + $"L3 {Cell(l => l.Level3)}  L4 {Cell(l => l.Level4)}  spike {Cell(l => l.Spike)}  deaths sim {rowGroup.Average(r => r.Sim.Deaths):F2} log {rowGroup.Average(r => r.Log.Deaths):F2}");
         }
         return text.ToString();
     }
@@ -181,9 +182,9 @@ public class PatternFidelityTests(ITestOutputHelper output)
             var simmed = sim.Members.Where(s => s.IsHero ? member.Simulated : !member.Simulated && s.ActorName == name).ToList();
             if (simmed.Count == 0) continue;
             var simSeconds = simmed.Sum(s => s.Seconds);
-            var l2 = simmed.Sum(s => s.L2) / simSeconds;
-            var l3 = member.Simulated && member.Role == Role.Tank ? l2 - (sim.External ?? 0) : simmed.Sum(s => s.L3) / simSeconds;
-            var simLevels = new Levels(simmed.Sum(s => s.L1) / simSeconds, l2, l3, simmed.Sum(s => s.L4) / simSeconds, simmed.Average(s => s.Falls),
+            var level2 = simmed.Sum(s => s.Level2) / simSeconds;
+            var level3 = member.Simulated && member.Role == Role.Tank ? level2 - (sim.External ?? 0) : simmed.Sum(s => s.Level3) / simSeconds;
+            var simLevels = new Levels(simmed.Sum(s => s.Level1) / simSeconds, level2, level3, simmed.Sum(s => s.Level4) / simSeconds, simmed.Average(s => s.Falls),
                 Percentile(simmed.SelectMany(s => Windows(s.Hits, s.Seconds, s.MaxHealth)), 0.95))
             {
                 Spikes = [.. SpikeNames.Select(w => Percentile(simmed.SelectMany(s => Windows(s.Hits, s.Seconds, s.MaxHealth, w.Seconds)), w.Quantile))],
@@ -202,12 +203,13 @@ public class PatternFidelityTests(ITestOutputHelper output)
     private static IEnumerable<double> Windows(List<TimedHit> hits, double seconds, double maxHealth, int width = 5)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();
-        int lo = 0, hi = 0;
+        var low = 0;
+        var high = 0;
         var sum = 0.0;
         for (double start = 0; start + width <= seconds; start += 1)
         {
-            while (hi < sorted.Count && sorted[hi].At < start + width) sum += sorted[hi++].Amount;
-            while (lo < hi && sorted[lo].At < start) sum -= sorted[lo++].Amount;
+            while (high < sorted.Count && sorted[high].At < start + width) sum += sorted[high++].Amount;
+            while (low < high && sorted[low].At < start) sum -= sorted[low++].Amount;
             yield return sum / maxHealth;
         }
     }
@@ -223,7 +225,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
         public bool IsHero { get; } = isHero;
         public string ActorName { get; } = actorName;
         public double MaxHealth { get; } = maxHealth;
-        public double L1, L2, L3, L4, Seconds;
+        public double Level1, Level2, Level3, Level4, Seconds;
         public int Falls;
         public bool AtOne;
         public List<TimedHit> Hits { get; } = [];
@@ -281,15 +283,15 @@ public class PatternFidelityTests(ITestOutputHelper output)
                         {
                             var avoided = taken.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry;
                             var raw1 = avoided ? hit.Amount : taken.Unmitigated;
-                            into.L1 += raw1;
+                            into.Level1 += raw1;
                             var after = taken.Amount + taken.Absorbed;
                             var before = after / m.Sustain;
                             var damageClass = (int)DamageTakenShares.ClassOf(hit.School, hit.Flags);
                             into.ByClass[damageClass] += raw1;
                             into.ByClass[3 + damageClass] += before;
-                            into.L2 += before;
-                            into.L3 += after;
-                            into.L4 += taken.Amount;
+                            into.Level2 += before;
+                            into.Level3 += after;
+                            into.Level4 += taken.Amount;
                             if (before > 0) into.Hits.Add(new TimedHit(cc.CurrentTime.TotalSeconds, before));
                             if (m.Health.Current <= 1 && !into.AtOne) { into.Falls++; into.AtOne = true; }
                             else if (m.Health.Current > 1) into.AtOne = false;

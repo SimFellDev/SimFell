@@ -17,7 +17,12 @@ public class NaturalSelectionLogTests(ITestOutputHelper output)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         var logId = LogIds.Effect(PartyBuffs.NaturalSelectionEffectId);
-        int inSpans = 0, within = 0, outside = 0, outsideWithin = 0, firstIsRemoval = 0, players = 0;
+        var inSpans = 0;
+        var within = 0;
+        var outside = 0;
+        var outsideWithin = 0;
+        var firstIsRemoval = 0;
+        var players = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);

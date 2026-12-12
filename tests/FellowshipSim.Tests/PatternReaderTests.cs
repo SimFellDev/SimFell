@@ -169,11 +169,11 @@ public class PatternReaderTests(ITestOutputHelper output)
             var casts = hosts.Where(h => h.Value == host).SelectMany(h => h.Key.CastList).ToList();
             var landed = casts.SelectMany(c => c.Hits).Where(h => !h.Avoided).Select(h => h.Base).ToList();
             var gaps = casts.Select(c => c.PhaseSeconds).Order().Zip(casts.Select(c => c.PhaseSeconds).Order().Skip(1), (a, b) => b - a).ToList();
-            var cv = PatternReading.CoefficientOfVariation(gaps);
-            output.WriteLine($"{IncomingHitLine.Format(kind)}: {landed.Count} landed, amounts CV {PatternReading.CoefficientOfVariation(landed):F3}, {gaps.Count} gaps, CV {cv:F3}");
+            var coefficientOfVariation = PatternReading.CoefficientOfVariation(gaps);
+            output.WriteLine($"{IncomingHitLine.Format(kind)}: {landed.Count} landed, amounts CV {PatternReading.CoefficientOfVariation(landed):F3}, {gaps.Count} gaps, CV {coefficientOfVariation:F3}");
             if (!(kind.Periodic && kind.Interval == kind.Duration)) Assert.Equal(Math.Round(landed.Average(), 1), kind.Amount, 1);
             Assert.Equal(Math.Round(Math.Min(2, 2 * Math.Sqrt(3) * PatternReading.CoefficientOfVariation(landed)), 2), kind.Spread);
-            Assert.Equal(gaps.Count >= 2 ? Math.Round(Math.Min(3, Math.Sqrt(Math.Log(1 + cv * cv))), 2) : null, kind.IntervalSigma);
+            Assert.Equal(gaps.Count >= 2 ? Math.Round(Math.Min(3, Math.Sqrt(Math.Log(1 + coefficientOfVariation * coefficientOfVariation))), 2) : null, kind.IntervalSigma);
         }
         Assert.Contains(kinds, k => k.Spread > 0);
         Assert.Contains(kinds, k => k.IntervalSigma > 0);

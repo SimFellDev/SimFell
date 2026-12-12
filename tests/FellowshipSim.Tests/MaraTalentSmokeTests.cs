@@ -94,7 +94,8 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         var (result, hero, gained) = Run([.. without, VenomousDelight.TalentId], targets, apl: StarvingApl);
         var (_, _, baseGained) = Run(without, targets, apl: StarvingApl);
         Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
-        double with = gained.GetValueOrDefault(EnergyGained), baseline = baseGained.GetValueOrDefault(EnergyGained);
+        var with = (double)gained.GetValueOrDefault(EnergyGained);
+        var baseline = (double)baseGained.GetValueOrDefault(EnergyGained);
         output.WriteLine($"Venomous Delight on {targets} target(s): {result.MeanDps:N0} DPS, energy -> {with:N0} (without: {baseline:N0})");
         Assert.True(with > baseline, $"Venomous Delight: no more Energy on {targets} target(s) ({with:N0} against {baseline:N0})");
     }

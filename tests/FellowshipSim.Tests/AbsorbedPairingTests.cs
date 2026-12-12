@@ -16,7 +16,9 @@ public class AbsorbedPairingTests(ITestOutputHelper output)
     public async Task Each_Absorbed_Event_Of_An_Enemy_Pairs_With_Its_Hit(string heroName, int events, int paired)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        int eventCount = 0, pairedCount = 0, over = 0;
+        var eventCount = 0;
+        var pairedCount = 0;
+        var over = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);

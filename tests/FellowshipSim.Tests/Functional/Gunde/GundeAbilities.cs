@@ -470,7 +470,8 @@ public class GundeAbilities
         var rendFight = StepFights.Gunde(enemies: 2).WithoutDamageSpread();
         rendFight.Cast<DoubleStrike>();
         rendFight.Cast<HeartSplitter>(rendFight.Enemies()[1]);
-        double firstEnemyRend = GundeRend.Dealt(rendFight, rendFight.Enemy), otherEnemyRend = GundeRend.Dealt(rendFight, rendFight.Enemies()[1]);
+        var firstEnemyRend = GundeRend.Dealt(rendFight, rendFight.Enemy);
+        var otherEnemyRend = GundeRend.Dealt(rendFight, rendFight.Enemies()[1]);
 
         var fight = StepFights.Gunde(enemies: 2).WithoutDamageSpread();
         var other = fight.Enemies()[1];
@@ -479,7 +480,8 @@ public class GundeAbilities
 
         double RendLeft(EnemyTarget enemy, double total) =>
             total - fight.Damage("Rend").Where(tick => tick.Target == enemy.Name).Sum(tick => tick.Value);
-        double firstEnemyLeft = RendLeft(fight.Enemy, firstEnemyRend), otherEnemyLeft = RendLeft(other, otherEnemyRend);
+        var firstEnemyLeft = RendLeft(fight.Enemy, firstEnemyRend);
+        var otherEnemyLeft = RendLeft(other, otherEnemyRend);
 
         fight.Cast<Slaughter>();
         fight.Wait(3.5);

@@ -18,7 +18,7 @@ public class HelenaHitDiagnostics(ITestOutputHelper output)
         if (Environment.GetEnvironmentVariable("HELENA_HIT_DIAG") is not { Length: > 0 } list) return;
         var wanted = list.Split(',', StringSplitOptions.TrimEntries).ToHashSet();
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        var sb = new StringBuilder();
+        var builder = new StringBuilder();
         var rows = new Dictionary<HitKey, List<HitRow>>();
         foreach (var (report, fight, player) in library.ListDownloadedFights())
         {
@@ -44,16 +44,16 @@ public class HelenaHitDiagnostics(ITestOutputHelper output)
         }
         static double Median(IEnumerable<double> values) { var sorted = values.Order().ToArray(); return sorted.Length == 0 ? double.NaN : sorted[sorted.Length / 2]; }
         static double Quantile(IEnumerable<double> values, double quantile) { var sorted = values.Order().ToArray(); return sorted.Length == 0 ? double.NaN : sorted[(int)Math.Min(sorted.Length - 1, quantile * sorted.Length)]; }
-        sb.AppendLine("fight\tid\tname\thits\tmedian engine/log share\tp10\tp90\tfirst half\tsecond half\tunblocked\tblocked\tlog share median\tengine share median\twith log absorb");
+        builder.AppendLine("fight\tid\tname\thits\tmedian engine/log share\tp10\tp90\tfirst half\tsecond half\tunblocked\tblocked\tlog share median\tengine share median\twith log absorb");
         foreach (var ((fightName, id), hitRows) in rows.OrderBy(r => r.Key.Fight).ThenByDescending(r => r.Value.Count))
         {
             if (hitRows.Count < 10) continue;
             var ratios = hitRows.Select(x => x.Ratio).ToList();
-            sb.AppendLine($"{fightName}\t{id}\t{hitRows[0].Name}\t{hitRows.Count}\t{Median(ratios):F3}\t{Quantile(ratios, 0.1):F3}\t{Quantile(ratios, 0.9):F3}\t{Median(hitRows.Where(x => x.Time < 0.5).Select(x => x.Ratio)):F3}\t{Median(hitRows.Where(x => x.Time >= 0.5).Select(x => x.Ratio)):F3}\t" +
+            builder.AppendLine($"{fightName}\t{id}\t{hitRows[0].Name}\t{hitRows.Count}\t{Median(ratios):F3}\t{Quantile(ratios, 0.1):F3}\t{Quantile(ratios, 0.9):F3}\t{Median(hitRows.Where(x => x.Time < 0.5).Select(x => x.Ratio)):F3}\t{Median(hitRows.Where(x => x.Time >= 0.5).Select(x => x.Ratio)):F3}\t" +
                           $"{Median(hitRows.Where(x => !x.Block).Select(x => x.Ratio)):F3}\t{Median(hitRows.Where(x => x.Block).Select(x => x.Ratio)):F3}\t{Median(hitRows.Select(x => x.LogShare)):F4}\t{Median(hitRows.Select(x => x.EngineShare)):F4}\t{hitRows.Count(x => x.LogAbsorbed)}");
         }
         var path = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp14-helena", "hit-diagnostics.txt");
-        File.WriteAllText(path, sb.ToString());
-        output.WriteLine(sb.ToString());
+        File.WriteAllText(path, builder.ToString());
+        output.WriteLine(builder.ToString());
     }
 }

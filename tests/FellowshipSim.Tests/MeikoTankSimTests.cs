@@ -47,7 +47,11 @@ public class MeikoTankSimTests(ITestOutputHelper output)
         var pets = root.GetProperty("master_data").GetProperty("actors").EnumerateArray()
             .Where(a => a.TryGetProperty("petOwner", out var owner) && owner.ValueKind == JsonValueKind.Number && owner.GetInt32() == player)
             .Select(a => a.GetProperty("id").GetInt32()).ToHashSet();
-        double other = 0, own = 0, heal = 0, overheal = 0, damage = 0;
+        var other = 0.0;
+        var own = 0.0;
+        var heal = 0.0;
+        var overheal = 0.0;
+        var damage = 0.0;
         var casts = new Dictionary<int, int>();
         foreach (var logEvent in root.GetProperty("events").EnumerateArray())
         {

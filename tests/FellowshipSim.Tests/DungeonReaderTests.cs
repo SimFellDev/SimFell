@@ -43,8 +43,8 @@ public class DungeonReaderTests
         string.Create(CultureInfo.InvariantCulture,
             $$"""{ "id": {{actor}}, "instance": {{instance}}, "first": {{firstMs}}, "x": {{positionX}}, "y": {{positionY}}, "last": {{lastMs}} }""");
 
-    private static string Death(int actor, int instance, int gameId, string name, double ms) => string.Create(CultureInfo.InvariantCulture,
-        $$"""{ "id": {{actor}}, "instance": {{instance}}, "gameID": {{gameId}}, "name": "{{name}}", "timestamp": {{ms}} }""");
+    private static string Death(int actor, int instance, int gameId, string name, double timestampMs) => string.Create(CultureInfo.InvariantCulture,
+        $$"""{ "id": {{actor}}, "instance": {{instance}}, "gameID": {{gameId}}, "name": "{{name}}", "timestamp": {{timestampMs}} }""");
 
     private static string Fight(string contacts, string deaths, string affixes = "", int difficultyLevel = 50, int? gameMode = 5) => $$"""
         {

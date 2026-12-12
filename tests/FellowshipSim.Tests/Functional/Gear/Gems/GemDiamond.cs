@@ -16,7 +16,10 @@ public class GemDiamond
     public void Harmonious_Soul_Gives_0_6_Percent_Crit_Haste_Expertise_And_Spirit_Per_Kill()
     {
         var fight = Fight(80, enemies: 4);
-        double critBefore = fight.CritChance(), hasteBefore = fight.Haste(), expertiseBefore = fight.Expertise(), spiritBefore = fight.Spirit();
+        var critBefore = fight.CritChance();
+        var hasteBefore = fight.Haste();
+        var expertiseBefore = fight.Expertise();
+        var spiritBefore = fight.Spirit();
 
         Defeat(fight, 3);
 

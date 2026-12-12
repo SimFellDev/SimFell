@@ -39,14 +39,22 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         var friendly = root["fight"]!["friendlyPlayers"]!.AsArray().Select(p => (int)p!).ToHashSet();
         var names = root["master_data"]!["abilities"]!.AsArray().ToDictionary(a => (int)a!["gameID"]!, a => (string?)a!["name"] ?? "");
         var seconds = ((long)root["fight"]!["endTime"]! - (long)root["fight"]!["startTime"]!) / 1000.0;
-        double loss = 0, other = 0, own = 0, heal = 0, healRaw = 0, dealt = 0, unmitigated = 0;
+        var loss = 0.0;
+        var other = 0.0;
+        var own = 0.0;
+        var heal = 0.0;
+        var healRaw = 0.0;
+        var dealt = 0.0;
+        var unmitigated = 0.0;
         var byAbility = new Dictionary<string, double>();
         var casts = new Dictionary<string, double>();
         var actor = player.ActorId;
         foreach (var logEvent in root["events"]!.AsArray())
         {
             var type = (string)logEvent!["type"]!;
-            int source = (int?)logEvent["sourceID"] ?? -1, target = (int?)logEvent["targetID"] ?? -1, ability = (int?)logEvent["abilityGameID"] ?? 0;
+            var source = (int?)logEvent["sourceID"] ?? -1;
+            var target = (int?)logEvent["targetID"] ?? -1;
+            var ability = (int?)logEvent["abilityGameID"] ?? 0;
             var value = (double?)logEvent["amount"] ?? 0;
             if (type == "cast" && source == actor) casts[names.GetValueOrDefault(ability, "")] = casts.GetValueOrDefault(names.GetValueOrDefault(ability, "")) + 1;
             else if (type == "damage" && target == actor && !friendly.Contains(source))
@@ -92,7 +100,8 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         };
         var lists = AplParser.ParseScript(actions ?? DefaultActionLists.Read(nameof(Xavian), DefaultActionLists.Names(nameof(Xavian))[0])!);
         var casts = new Dictionary<string, double>();
-        double selfHealing = 0, ownAbsorbed = 0;
+        var selfHealing = 0.0;
+        var ownAbsorbed = 0.0;
         var sim = new MonteCarloSimulator(() =>
         {
             var hero = HeroImporter.Import(build);

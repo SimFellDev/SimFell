@@ -185,11 +185,11 @@ public class ExactReplayTests
         var probe = new TickFight();
         var period = 1.0 / (1.0 + probe.Hero.GetHaste(SimTime.Zero));
         var log = new List<double>();
-        for (double t = 0; ;)
+        for (double tickTime = 0; ;)
         {
-            t = (SimTime.FromSeconds(t) + SimTime.FromSeconds(period)).TotalSeconds + 0.020;
-            if (t > 3.9) break;
-            log.Add(Math.Round(t, 3));
+            tickTime = (SimTime.FromSeconds(tickTime) + SimTime.FromSeconds(period)).TotalSeconds + 0.020;
+            if (tickTime > 3.9) break;
+            log.Add(Math.Round(tickTime, 3));
         }
         var fight = new TickFight(log.ToArray());
         PeriodicEffect.BeginHasted(fight.Ctx, fight.Hero, "Test Dot", log[^1] + period / 2, 1.0, tickOnStart: false, partialFinalTick: false,
@@ -208,11 +208,11 @@ public class ExactReplayTests
         var probe = new TickFight();
         var period = 1.0 / (1.0 + probe.Hero.GetHaste(SimTime.Zero));
         var log = new List<double>();
-        for (double t = 0; ;)
+        for (double tickTime = 0; ;)
         {
-            t = (SimTime.FromSeconds(t) + SimTime.FromSeconds(period)).TotalSeconds + 0.020;
-            if (t > 3.9) break;
-            log.Add(Math.Round(t, 3));
+            tickTime = (SimTime.FromSeconds(tickTime) + SimTime.FromSeconds(period)).TotalSeconds + 0.020;
+            if (tickTime > 3.9) break;
+            log.Add(Math.Round(tickTime, 3));
         }
         var fight = new TickFight(log.ToArray());
         PeriodicEffect.BeginHasted(fight.Ctx, fight.Hero, "Test Dot", log[^1] + period / 2, 1.0, tickOnStart: false, partialFinalTick: false,

@@ -54,7 +54,12 @@ public static class HelenaTankFights
         var fight = root.GetProperty("fight");
         var seconds = (fight.GetProperty("endTime").GetDouble() - fight.GetProperty("startTime").GetDouble()) / 1000.0;
         var players = fight.GetProperty("friendlyPlayers").EnumerateArray().Select(p => p.GetInt32()).ToHashSet();
-        double damage = 0, loss = 0, own = 0, other = 0, heals = 0, rawHeals = 0;
+        var damage = 0.0;
+        var loss = 0.0;
+        var own = 0.0;
+        var other = 0.0;
+        var heals = 0.0;
+        var rawHeals = 0.0;
         var casts = new Dictionary<int, double>();
         foreach (var logEvent in root.GetProperty("events").EnumerateArray())
         {
@@ -69,7 +74,7 @@ public static class HelenaTankFights
                     break;
                 case "damage" when target == player && !players.Contains(source):
                     var hit = logEvent.GetProperty("amount").GetDouble();
-                    var absorbedPart = logEvent.TryGetProperty("absorbed", out var ab) ? ab.GetDouble() : 0.0;
+                    var absorbedPart = logEvent.TryGetProperty("absorbed", out var absorbedElement) ? absorbedElement.GetDouble() : 0.0;
                     loss += amountIsHealth ? hit : Math.Max(hit - absorbedPart, 0.0);
                     break;
                 case "absorbed" when target == player:

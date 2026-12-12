@@ -408,7 +408,8 @@ public class HealthReplayTests
             """{ "timestamp": 102000, "type": "applybuff", "sourceID": 1, "targetID": 1, "abilityGameID": 1001215, "duration": 14000 }, { "timestamp": 102000, "type": "damage",""");
         var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(fight), 1));
         var hero = ReplayDriver.CreateHero(script);
-        int fromLog = 0, fromEngine = 0;
+        var fromLog = 0;
+        var fromEngine = 0;
         hero.AddDefensiveProc(Core.Heroes.Helena.Talents.SecondWind.ProcKey, (_, _) => fromLog++);
         hero.AddDefensiveProc(Core.Heroes.Helena.Talents.SecondWind.ProcKey, (_, _) => fromEngine++, simTriggered: true);
         new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();

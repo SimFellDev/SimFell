@@ -89,7 +89,8 @@ public sealed class CliProgramTests : IDisposable
     public void Two_Runs_Of_One_Seed_Write_Equal_Rows()
     {
         var profiles = Profiles(FilesOfEachRole());
-        string first = Path.Combine(_folder, "first.json"), second = Path.Combine(_folder, "second.json");
+        var first = Path.Combine(_folder, "first.json");
+        var second = Path.Combine(_folder, "second.json");
 
         Assert.Equal(0, Run([.. profiles, "--iterations", "2", "--threads", "1", "--format", "json", "--output", first]));
         Assert.Equal(0, Run([.. profiles, "--iterations", "2", "--threads", "1", "--format", "json", "--output", second]));
@@ -101,7 +102,8 @@ public sealed class CliProgramTests : IDisposable
     [Fact]
     public void Two_Files_Of_One_Hero_Are_Two_Rows_In_The_Order_Given()
     {
-        string first = Write("first.simc", Character() + "seed=3\n"), second = Write("second.simc", Character() + "seed=4\n");
+        var first = Write("first.simc", Character() + "seed=3\n");
+        var second = Write("second.simc", Character() + "seed=4\n");
         var output = Path.Combine(_folder, "report.json");
 
         Assert.Equal(0, Run("--profile", second, "--profile", first, "--iterations", "2", "--threads", "1", "--format", "json", "--output", output));
@@ -117,7 +119,9 @@ public sealed class CliProgramTests : IDisposable
     public void Several_Profiles_Write_The_Table_As_Text_And_The_Page_As_Html()
     {
         var profiles = Profiles(FilesOfEachRole());
-        string json = Path.Combine(_folder, "report.json"), text = Path.Combine(_folder, "report.txt"), html = Path.Combine(_folder, "report.html");
+        var json = Path.Combine(_folder, "report.json");
+        var text = Path.Combine(_folder, "report.txt");
+        var html = Path.Combine(_folder, "report.html");
 
         Assert.Equal(0, Run([.. profiles, "--iterations", "2", "--threads", "1", "--format", "json", "--output", json]));
         Assert.Equal(0, Run([.. profiles, "--iterations", "2", "--threads", "1", "--output", text]));
@@ -134,7 +138,9 @@ public sealed class CliProgramTests : IDisposable
     public async Task One_Profile_Writes_Its_Summary_As_Text_Its_Sim_Result_As_Json_And_A_Page_Of_One_Row_As_Html()
     {
         var path = Write("rime.simc", Character());
-        string json = Path.Combine(_folder, "result.json"), text = Path.Combine(_folder, "result.txt"), html = Path.Combine(_folder, "result.html");
+        var json = Path.Combine(_folder, "result.json");
+        var text = Path.Combine(_folder, "result.txt");
+        var html = Path.Combine(_folder, "result.html");
         string[] args = ["--profile", path, "--iterations", "2", "--duration", "30", "--threads", "1"];
         var options = CliOptions.Of(new SimfellCommand().Parse(args, SimfellCommand.ParserConfiguration));
         var sim = options.Read(Character());

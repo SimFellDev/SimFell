@@ -43,7 +43,8 @@ public class WholeFightTests(ITestOutputHelper output)
     {
         var files = WholeFightFiles.All();
         if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
-        int compared = 0, noContact = 0;
+        var compared = 0;
+        var noContact = 0;
         foreach (var path in files)
         {
             using var whole = WholeFight.ToDungeonFight(File.ReadAllBytes(path));

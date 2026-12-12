@@ -51,7 +51,8 @@ public class MeikoDefensiveTests
         Assert.Equal(0.5, EarthfistBarrage.HealDamageShare);
         var (ctx, meiko, enemy, _) = Fight();
         ctx.HeroMember.Health.Lose(ctx.HeroMember.Health.Max - 1, ctx);
-        double healed = 0, dealt = 0;
+        var healed = 0.0;
+        var dealt = 0.0;
         meiko.OnHealingDone += (done, _, _, _) => healed += done.Amount;
         var kick = meiko.GetAbility<LashingStormkick>()!;
         kick.Hit += (in h) => dealt += h.Amount;
@@ -299,7 +300,8 @@ public class MeikoDefensiveTests
         Assert.Equal(9, Peacefield.TalentDuration);
         var (ctx, meiko, enemy, _) = Fight(Peacefield.TalentId);
         ctx.HeroMember.Health.Lose(ctx.HeroMember.Health.Max - 1, ctx);
-        double serenity = 0, hot = 0;
+        var serenity = 0.0;
+        var hot = 0.0;
         meiko.OnHealingDone += (done, ability, _, _) =>
         {
             if (ability is Serenity) serenity += done.Amount;

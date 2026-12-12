@@ -27,7 +27,8 @@ public class HelenaTankFightTests(ITestOutputHelper output)
         var lines = new List<string> { $"label {label}, {iterations} fights a file at {Threads} threads" };
         foreach (var (fight, player, dungeon) in Fights)
         {
-            string whole = FightPath(fight), slice = FightPath($"{fight}_p{player}");
+            var whole = FightPath(fight);
+            var slice = FightPath($"{fight}_p{player}");
             if (!File.Exists(whole) || !File.Exists(slice)) continue;
             var log = HelenaTankFights.Log(slice, player);
             var (sim, result) = HelenaTankFights.Sim(whole, player, DefaultActionLists.Read("Helena", DefaultActionLists.DefaultName)!, iterations, Threads);

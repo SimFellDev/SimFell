@@ -63,11 +63,16 @@ public class BrilliantFlareLogTests(ITestOutputHelper output)
         var stats = new Dictionary<int, CombatantStats>();
         var auras = new Dictionary<int, HashSet<int>>();
         HashSet<int> On(int unit) => auras.TryGetValue(unit, out var set) ? set : auras[unit] = [];
-        int flareCount = 0, flareWithin = 0, shieldCount = 0, shieldWithin = 0;
+        var flareCount = 0;
+        var flareWithin = 0;
+        var shieldCount = 0;
+        var shieldWithin = 0;
         foreach (var logEvent in root.GetProperty("events").EnumerateArray())
         {
             var type = Str(logEvent, "type");
-            int source = Int(logEvent, "sourceID"), target = Int(logEvent, "targetID"), ability = Int(logEvent, "abilityGameID");
+            var source = Int(logEvent, "sourceID");
+            var target = Int(logEvent, "targetID");
+            var ability = Int(logEvent, "abilityGameID");
             switch (type)
             {
                 case "combatantinfo":

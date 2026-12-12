@@ -126,7 +126,14 @@ public class AeonaSimTests(ITestOutputHelper output)
             var abilities = root.GetProperty("master_data").GetProperty("abilities").EnumerateArray()
                 .ToDictionary(a => a.GetProperty("gameID").GetInt32(), a => a.GetProperty("name").GetString() ?? "");
             JsonObject? combatant = null;
-            double amount = 0, raw2 = 0, absorbed = 0, applied = 0, damage = 0, deaths = 0, staggered = 0, ticks = 0;
+            var amount = 0.0;
+            var raw2 = 0.0;
+            var absorbed = 0.0;
+            var applied = 0.0;
+            var damage = 0.0;
+            var deaths = 0.0;
+            var staggered = 0.0;
+            var ticks = 0.0;
             var casts = new Dictionary<string, int>();
             var taken = new LoggedUnmitigatedTaken();
             foreach (var logEvent in root.GetProperty("events").EnumerateArray())
@@ -155,7 +162,7 @@ public class AeonaSimTests(ITestOutputHelper output)
                         break;
                     case "damage" when logEvent.GetProperty("abilityGameID").GetInt32() == StaggerTickLogId && players.Contains(target):
                     {
-                        var left = logEvent.TryGetProperty("targetResources", out var tr) && tr.TryGetProperty("absorb", out var pool)
+                        var left = logEvent.TryGetProperty("targetResources", out var targetResources) && targetResources.TryGetProperty("absorb", out var pool)
                             && pool.ValueKind == JsonValueKind.Number ? pool.GetDouble() : 0;
                         ticks += Num("absorbed") + LoggedHit.HealthLostOf(Num("amount"), Num("absorbed"), left);
                         break;

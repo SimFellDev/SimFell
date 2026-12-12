@@ -5,21 +5,21 @@ namespace FellowshipSim.Tests.Apl.Editor;
 
 public class ListEditsTests
 {
-    private readonly AplVocabulary _v = EditorVocabulary.Create();
+    private readonly AplVocabulary _vocabulary = EditorVocabulary.Create();
 
     private const string Lists = "actions+=/frost_bolt\nactions.aoe+=/ice_comet\nactions+=/variable,name=orbs,value=1\n";
 
     private IReadOnlyList<string>? Items(string before, bool always = false)
     {
         var text = Lists + before;
-        return ListEdits.Open(_v, text, text.Length, always)?.Items.Select(i => i.Text).ToList();
+        return ListEdits.Open(_vocabulary, text, text.Length, always)?.Items.Select(i => i.Text).ToList();
     }
 
     [Fact]
     public void After_The_Prefix_The_List_Has_The_Actions()
     {
         Assert.Equal(["frost_bolt"], Items("actions+=/fr"));
-        Assert.Equal([.. _v.Abilities.Select(a => a.Slug), .. _v.ListActions, AplVariable.ActionName, AplSwitchTarget.ActionName], Items("actions.aoe+=/", always: true));
+        Assert.Equal([.. _vocabulary.Abilities.Select(a => a.Slug), .. _vocabulary.ListActions, AplVariable.ActionName, AplSwitchTarget.ActionName], Items("actions.aoe+=/", always: true));
         Assert.Equal([AplSwitchTarget.ActionName], Items("actions+=/sw"));
         Assert.Null(Items("actions+=/"));
     }

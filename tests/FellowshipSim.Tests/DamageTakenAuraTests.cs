@@ -96,7 +96,8 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
                 }
                 hits.AddRange(fightHits);
 
-                double logSum = fightHits.Sum(h => h.Log), engineSum = fightHits.Sum(h => h.Engine);
+                var logSum = fightHits.Sum(h => h.Log);
+                var engineSum = fightHits.Sum(h => h.Engine);
                 fightLines.AppendLine($"{fight} {script.FightName} ({result.PlayerName}): engine {engineSum:N0} log {logSum:N0} ratio {Ratio(engineSum, logSum):F3}, {fightHits.Count} hits");
                 var healers = script.Players.Where(kv => kv.Key != player.Id.ToString(CultureInfo.InvariantCulture)).Select(kv => $"{kv.Value.Name} ({kv.Value.Hero})");
                 fightLines.AppendLine($"  party: {string.Join(", ", healers)}");
@@ -119,26 +120,28 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
             return;
         }
 
-        var sb = new StringBuilder();
-        sb.AppendLine($"{hero}: {hits.Select(h => h.Fight).Distinct().Count()} fights, {hits.Count} compared hits, engine {hits.Sum(h => h.Engine):N0} log {hits.Sum(h => h.Log):N0} ratio {Ratio(hits.Sum(h => h.Engine), hits.Sum(h => h.Log)):F3}");
-        foreach (var school in hits.GroupBy(h => h.School)) sb.AppendLine($"  {school.Key}: {school.Count()} hits, ratio {Ratio(school.Sum(h => h.Engine), school.Sum(h => h.Log)):F3}");
-        sb.AppendLine();
-        sb.AppendLine("each aura on 200 compared hits or more: effect = Σ E(with) ÷ Σ L(with) × r(without), over the fight and ability cells with hits of both; largest effect first");
-        sb.AppendLine("id        aura                             source                                    hits with  cells  hits in cells  effect   ratio with  ratio without");
+        var builder = new StringBuilder();
+        builder.AppendLine($"{hero}: {hits.Select(h => h.Fight).Distinct().Count()} fights, {hits.Count} compared hits, engine {hits.Sum(h => h.Engine):N0} log {hits.Sum(h => h.Log):N0} ratio {Ratio(hits.Sum(h => h.Engine), hits.Sum(h => h.Log)):F3}");
+        foreach (var school in hits.GroupBy(h => h.School)) builder.AppendLine($"  {school.Key}: {school.Count()} hits, ratio {Ratio(school.Sum(h => h.Engine), school.Sum(h => h.Log)):F3}");
+        builder.AppendLine();
+        builder.AppendLine("each aura on 200 compared hits or more: effect = Σ E(with) ÷ Σ L(with) × r(without), over the fight and ability cells with hits of both; largest effect first");
+        builder.AppendLine("id        aura                             source                                    hits with  cells  hits in cells  effect   ratio with  ratio without");
         var rows = new List<AuraEffectRow>();
         foreach (var id in hits.SelectMany(h => h.Auras).Distinct())
         {
             var count = hits.Count(h => h.Auras.Contains(id));
             if (count < minimum) continue;
-            double engineWith = 0, expected = 0;
-            int cells = 0, inCells = 0;
+            var engineWith = 0.0;
+            var expected = 0.0;
+            var cells = 0;
+            var inCells = 0;
             foreach (var cell in hits.GroupBy(h => new FightAbilityKey(h.Fight, h.AbilityId)))
             {
                 var with = cell.Where(h => h.Auras.Contains(id)).ToList();
                 var without = cell.Where(h => !h.Auras.Contains(id)).ToList();
-                var lw = without.Sum(h => h.Log);
-                if (with.Count == 0 || without.Count == 0 || lw <= 0) continue;
-                var ratio = without.Sum(h => h.Engine) / lw;
+                var logWithout = without.Sum(h => h.Log);
+                if (with.Count == 0 || without.Count == 0 || logWithout <= 0) continue;
+                var ratio = without.Sum(h => h.Engine) / logWithout;
                 engineWith += with.Sum(h => h.Engine);
                 expected += with.Sum(h => h.Log) * ratio;
                 cells++;
@@ -150,22 +153,22 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
             var info = auraInfo[id];
             rows.Add(new AuraEffectRow(effect, $"{id,-9} {info.Name.PadRight(32)[..32]} {info.Source.PadRight(40)[..40]}  {count,9}  {cells,5}  {inCells,13}  {effect,6:F3}  {Ratio(all.Sum(h => h.Engine), all.Sum(h => h.Log)),10:F3}  {Ratio(rest.Sum(h => h.Engine), rest.Sum(h => h.Log)),13:F3}"));
         }
-        foreach (var (_, line) in rows.OrderByDescending(r => double.IsNaN(r.Effect) ? 0 : Math.Abs(Math.Log(r.Effect)))) sb.AppendLine(line);
-        sb.AppendLine();
-        sb.AppendLine("by fight:");
-        sb.Append(fightLines);
+        foreach (var (_, line) in rows.OrderByDescending(r => double.IsNaN(r.Effect) ? 0 : Math.Abs(Math.Log(r.Effect)))) builder.AppendLine(line);
+        builder.AppendLine();
+        builder.AppendLine("by fight:");
+        builder.Append(fightLines);
 
         var folder = Path.Combine(library.DataDirectory, "research", "tank-healer",
             Environment.GetEnvironmentVariable("DTAURA_FOLDER") is { Length: > 0 } configuredFolder ? configuredFolder : "damage-taken-terms");
         Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, $"{hero}-{label}.txt"), sb.ToString());
+        File.WriteAllText(Path.Combine(folder, $"{hero}-{label}.txt"), builder.ToString());
         var tsv = new StringBuilder("fight\tt\tability\tname\tschool\tflags\tbylogrule\tcrit\tunmitigated\tarmor\tenginearmor\tlog\tengine\tauras\n");
         foreach (var hit in hits)
         {
             tsv.Append(CultureInfo.InvariantCulture, $"{hit.Fight}\t{hit.Time:F3}\t{hit.AbilityId}\t{hit.AbilityName}\t{hit.School}\t{hit.Flags}\t{(hit.ByLogRule ? 1 : 0)}\t{(hit.Crit ? 1 : 0)}\t{hit.Unmitigated:F0}\t{hit.Armor:F0}\t{hit.EngineArmor:F1}\t{hit.Log:F1}\t{hit.Engine:F1}\t{string.Join(';', hit.Auras.Order())}\n");
         }
         File.WriteAllText(Path.Combine(folder, $"{hero}-{label}.tsv"), tsv.ToString());
-        output.WriteLine(sb.ToString());
+        output.WriteLine(builder.ToString());
     }
 
     private static List<AuraInterval> Interval(Dictionary<int, List<AuraInterval>> intervals, int id)

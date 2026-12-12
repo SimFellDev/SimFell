@@ -50,7 +50,8 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
     public async Task The_Exact_Replay_Has_The_Logs_Absorb_Crits(string heroName, int compared, int agree)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        int hitsCompared = 0, same = 0;
+        var hitsCompared = 0;
+        var same = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
