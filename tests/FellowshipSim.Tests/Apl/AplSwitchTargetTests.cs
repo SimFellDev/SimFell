@@ -253,11 +253,11 @@ public class AplSwitchTargetTests
         Assert.True(boss.HeroDamage > 0);
         Assert.Equal(0, trash.HeroDamage);
 
-        var (hero2, ctx2, _, boss2) = TrashAndBoss();
-        Assert.False(AplParser.ParseScript(SwitchToBoss).TryAct(hero2, ctx2));
-        Assert.Same(boss2, ctx2.Player.CurrentTarget);
-        Assert.Null(ctx2.PreviousCast);
-        Assert.True(hero2.GlobalCooldownEndTime <= ctx2.CurrentTime);
+        var (secondHero, secondContext, _, secondBoss) = TrashAndBoss();
+        Assert.False(AplParser.ParseScript(SwitchToBoss).TryAct(secondHero, secondContext));
+        Assert.Same(secondBoss, secondContext.Player.CurrentTarget);
+        Assert.Null(secondContext.PreviousCast);
+        Assert.True(secondHero.GlobalCooldownEndTime <= secondContext.CurrentTime);
     }
 
     [Fact]
@@ -271,9 +271,9 @@ public class AplSwitchTargetTests
         Assert.Null(ctx.Player.CurrentTarget);
         Assert.Empty(ctx.AllEnemies);
 
-        var (hero2, ctx2, trash, _) = TrashAndBoss();
-        Assert.False(AplParser.ParseScript("actions=switch_target,target_if=!target.is_boss").TryAct(hero2, ctx2));
-        Assert.Same(trash, ctx2.Player.CurrentTarget);
+        var (secondHero, secondContext, trash, _) = TrashAndBoss();
+        Assert.False(AplParser.ParseScript("actions=switch_target,target_if=!target.is_boss").TryAct(secondHero, secondContext));
+        Assert.Same(trash, secondContext.Player.CurrentTarget);
     }
 
     [Fact]

@@ -31,8 +31,8 @@ foreach (var path in Directory.GetFiles(folder).Where(p => wholeFight.IsMatch(Pa
     try
     {
         using var summary = WholeFight.ToDungeonFight(bytes);
-        var root2 = summary.RootElement;
-        var start = DateTimeOffset.FromUnixTimeMilliseconds((long)root2.GetProperty(ReportStartTimeProperty).GetDouble()).UtcDateTime;
+        var summaryRoot = summary.RootElement;
+        var start = DateTimeOffset.FromUnixTimeMilliseconds((long)summaryRoot.GetProperty(ReportStartTimeProperty).GetDouble()).UtcDateTime;
         if (!GamePatch.Current.Covers(start, null))
         {
             refused.Add($"{name}: {start:yyyy-MM-dd}, before {GamePatch.Current.Name}");
@@ -40,7 +40,7 @@ foreach (var path in Directory.GetFiles(folder).Where(p => wholeFight.IsMatch(Pa
         }
         var reading = PatternReader.Read(bytes, fight: name);
         readings.Add(reading);
-        var dungeon = root2.GetProperty(FightProperty).GetProperty(GameZoneProperty).GetProperty(NameProperty).GetString() ?? "";
+        var dungeon = summaryRoot.GetProperty(FightProperty).GetProperty(GameZoneProperty).GetProperty(NameProperty).GetString() ?? "";
         dungeons[dungeon] = dungeons.GetValueOrDefault(dungeon) + 1;
         var log = reading.Groups.Sum(g => g.BaseAmount) / reading.Seconds(IncomingHitPhase.Any);
         var sim = reading.Kinds().Sum(k => reading.PatternRate(k) * reading.Seconds(k.Phase)) / reading.Seconds(IncomingHitPhase.Any);

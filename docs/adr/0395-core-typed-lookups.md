@@ -80,7 +80,7 @@ Status: Accepted
     and `ImmutableList` of `string`;
   - `Func<string, ...>`;
   - a `string[]` field, property or record parameter a `Contains`, `IndexOf`, `Any`, `Exists` or `BinarySearch` call of
-    the file reads;
+    the file reads by its name or as a member (`this.names`);
   - a `ToDictionary`, `ToHashSet`, `ToLookup`, `ToFrozenDictionary`, `ToFrozenSet`, `ToImmutableDictionary`,
     `ToImmutableHashSet`, `GroupBy`, `DistinctBy` or `CountBy` call with a key selector of a string literal, an
     interpolated string, `nameof`, `ToString()`, `.Name`, `.Slug` or `.Key` (a `ToHashSet` reads its

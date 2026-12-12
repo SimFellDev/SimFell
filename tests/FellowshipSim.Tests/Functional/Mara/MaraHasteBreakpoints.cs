@@ -14,7 +14,7 @@ public class MaraHasteBreakpoints
     [InlineData(2, 0.5)]
     public void The_Bleed_Ticks_Floor_Of_Duration_Over_Period_Times_1_Plus_Haste_Plus_A_Partial(int points, double haste)
     {
-        double duration = 12 + 3 * points;
+        var duration = 12.0 + 3 * points;
         var tick = 3 / (1 + haste);
         var fight = StepFights.Mara(haste: haste).WithoutDamageSpread();
         fight.Set(Mara.ComboPoints, points);

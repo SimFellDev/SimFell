@@ -83,10 +83,10 @@ public class PatternFidelityTests(ITestOutputHelper output)
             {
                 bool Which(Row row) => row.Role == role && row.IsHero == isHero;
                 if (!rows.Any(Which)) continue;
-                var level1 = Pooled(Which, l => l.Level1);
-                output.WriteLine($"{role} {(isHero ? "hero" : "member")}: level 1 {level1:F3}, level 2 {Pooled(Which, l => l.Level2):F3}, level 3 {Pooled(Which, l => l.Level3):F3}, "
+                var firstLevel = Pooled(Which, l => l.Level1);
+                output.WriteLine($"{role} {(isHero ? "hero" : "member")}: level 1 {firstLevel:F3}, level 2 {Pooled(Which, l => l.Level2):F3}, level 3 {Pooled(Which, l => l.Level3):F3}, "
                     + $"p95 of 5 s {SpikeRatio(rows, role, isHero, 0):F3}");
-                Assert.InRange(level1, 0.95, 1.05);
+                Assert.InRange(firstLevel, 0.95, 1.05);
                 if (isHero) continue;
                 Assert.InRange(Pooled(Which, l => l.Level2), 0.90, 1.10);
                 Assert.InRange(Pooled(Which, l => l.Level3), 0.85, 1.15);
@@ -182,9 +182,9 @@ public class PatternFidelityTests(ITestOutputHelper output)
             var simmed = sim.Members.Where(s => s.IsHero ? member.Simulated : !member.Simulated && s.ActorName == name).ToList();
             if (simmed.Count == 0) continue;
             var simSeconds = simmed.Sum(s => s.Seconds);
-            var level2 = simmed.Sum(s => s.Level2) / simSeconds;
-            var level3 = member.Simulated && member.Role == Role.Tank ? level2 - (sim.External ?? 0) : simmed.Sum(s => s.Level3) / simSeconds;
-            var simLevels = new Levels(simmed.Sum(s => s.Level1) / simSeconds, level2, level3, simmed.Sum(s => s.Level4) / simSeconds, simmed.Average(s => s.Falls),
+            var secondLevel = simmed.Sum(s => s.Level2) / simSeconds;
+            var thirdLevel = member.Simulated && member.Role == Role.Tank ? secondLevel - (sim.External ?? 0) : simmed.Sum(s => s.Level3) / simSeconds;
+            var simLevels = new Levels(simmed.Sum(s => s.Level1) / simSeconds, secondLevel, thirdLevel, simmed.Sum(s => s.Level4) / simSeconds, simmed.Average(s => s.Falls),
                 Percentile(simmed.SelectMany(s => Windows(s.Hits, s.Seconds, s.MaxHealth)), 0.95))
             {
                 Spikes = [.. SpikeNames.Select(w => Percentile(simmed.SelectMany(s => Windows(s.Hits, s.Seconds, s.MaxHealth, w.Seconds)), w.Quantile))],
@@ -206,7 +206,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
         var low = 0;
         var high = 0;
         var sum = 0.0;
-        for (double start = 0; start + width <= seconds; start += 1)
+        for (var start = 0.0; start + width <= seconds; start += 1)
         {
             while (high < sorted.Count && sorted[high].At < start + width) sum += sorted[high++].Amount;
             while (low < high && sorted[low].At < start) sum -= sorted[low++].Amount;
@@ -254,14 +254,14 @@ public class PatternFidelityTests(ITestOutputHelper output)
         var build = CharacterReader.FromCombatantInfo(info, self.Name, self.Hero);
         using var document = WholeFight.ToDungeonFight(raw);
         var dungeon = DungeonReader.FromFight(document.RootElement);
-        var hero0 = HeroImporter.Import(build);
+        var importedHero = HeroImporter.Import(build);
         var options = new FightOptions(Dungeon: dungeon)
         {
             IncomingDamage = true,
             Deaths = false,
             Party = [.. PartyReader.FromFight(raw, player)
                 .Select(l => Environment.GetEnvironmentVariable("PATTERN_FIDELITY_TERMS") == "default" ? l with { DamageTaken = null, Sustain = null } : l)
-                .Select(l => l.Resolve(hero0.Stats.TotalStamina, hero0.Stats.Armor))],
+                .Select(l => l.Resolve(importedHero.Stats.TotalStamina, importedHero.Stats.Armor))],
             Pattern = DamagePattern.Default with { Hits = PatternReader.FromFight(raw, player) },
         };
         var recorded = new List<RecordedFight>();
@@ -282,12 +282,12 @@ public class PatternFidelityTests(ITestOutputHelper output)
                         member.DamageTaken += (m, taken, hit, cc) =>
                         {
                             var avoided = taken.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry;
-                            var raw1 = avoided ? hit.Amount : taken.Unmitigated;
-                            into.Level1 += raw1;
+                            var rawAmount = avoided ? hit.Amount : taken.Unmitigated;
+                            into.Level1 += rawAmount;
                             var after = taken.Amount + taken.Absorbed;
                             var before = after / m.Sustain;
                             var damageClass = (int)DamageTakenShares.ClassOf(hit.School, hit.Flags);
-                            into.ByClass[damageClass] += raw1;
+                            into.ByClass[damageClass] += rawAmount;
                             into.ByClass[3 + damageClass] += before;
                             into.Level2 += before;
                             into.Level3 += after;

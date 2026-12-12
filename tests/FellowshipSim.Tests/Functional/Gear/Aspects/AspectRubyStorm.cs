@@ -37,7 +37,7 @@ public class AspectRubyStorm
     [Fact]
     public void A_Ruby_Storm_Gets_Bonus_Damage_From_Expertise()
     {
-        double Storm1(double expertise)
+        double FirstStormDamage(double expertise)
         {
             var fight = Fight("Rime", rank: 4, expertise: expertise);
             fight.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
@@ -46,7 +46,7 @@ public class AspectRubyStorm
             return fight.Damage(Storm)[0].Value;
         }
 
-        AssertRatio(1.5, Storm1(0.5) / Storm1(0));
+        AssertRatio(1.5, FirstStormDamage(0.5) / FirstStormDamage(0));
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public class AspectRubyStorm
     [Fact]
     public void A_Ruby_Storm_Gets_Bonus_Damage_From_Other_Effects()
     {
-        double Storm1(bool blitz)
+        double FirstStormDamage(bool blitz)
         {
             var fight = Fight("Rime", rank: 4);
             fight.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
@@ -74,7 +74,7 @@ public class AspectRubyStorm
             return fight.Damage(Storm)[0].Value;
         }
 
-        AssertRatio(IceBlitz.BuffDamage, Storm1(true) / Storm1(false));
+        AssertRatio(IceBlitz.BuffDamage, FirstStormDamage(true) / FirstStormDamage(false));
     }
 
     [Fact]

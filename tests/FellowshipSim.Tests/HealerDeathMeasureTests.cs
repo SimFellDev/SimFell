@@ -174,7 +174,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         var text = new StringBuilder();
         var totals = abilities.ToDictionary(a => a, _ => new long[8]);
         var seconds = abilities.ToDictionary(a => a, _ => new List<double>());
-        var ccSeconds = abilities.ToDictionary(a => a, _ => new List<double>());
+        var crowdControlSeconds = abilities.ToDictionary(a => a, _ => new List<double>());
         foreach (var path in WholeFightFiles.All())
         {
             var raw = File.ReadAllBytes(path);
@@ -212,7 +212,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                     {
                         case "applydebuff" when roles.ContainsKey(source):
                         {
-                            var targetInstance = logEvent.TryGetProperty("targetInstance", out var tii) ? tii.GetInt32() : 1;
+                            var targetInstance = logEvent.TryGetProperty("targetInstance", out var instanceValue) ? instanceValue.GetInt32() : 1;
                             if (begun.TryGetValue(new ActorInstance(target, targetInstance), out var at) && !debuffed.ContainsKey(new ActorInstance(target, targetInstance))) debuffed[new ActorInstance(target, targetInstance)] = time - at;
                             break;
                         }
@@ -220,7 +220,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                             if (begun.Remove(new ActorInstance(source, instance)))
                             {
                                 counts[4]++;
-                                if (debuffed.TryGetValue(new ActorInstance(source, instance), out var into)) ccSeconds[ability].Add(into);
+                                if (debuffed.TryGetValue(new ActorInstance(source, instance), out var into)) crowdControlSeconds[ability].Add(into);
                             }
                             debuffed.Remove(new ActorInstance(source, instance));
                             if (id == ability)
@@ -237,7 +237,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                         case "interrupt" when roles.TryGetValue(source, out var role)
                             && logEvent.TryGetProperty("extraAbilityGameID", out var extraElement) && extraElement.GetInt32() == ability:
                         {
-                            var targetInstance = logEvent.TryGetProperty("targetInstance", out var tii) ? tii.GetInt32() : 1;
+                            var targetInstance = logEvent.TryGetProperty("targetInstance", out var instanceValue) ? instanceValue.GetInt32() : 1;
                             if (!begun.Remove(new ActorInstance(target, targetInstance), out var at)) break;
                             counts[role == Role.Tank ? 1 : role == Role.Dps ? 2 : 3]++;
                             seconds[ability].Add(time - at);
@@ -245,7 +245,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                         }
                         case "death" when !roles.ContainsKey(target):
                         {
-                            var targetInstance = logEvent.TryGetProperty("targetInstance", out var tii) ? tii.GetInt32() : 1;
+                            var targetInstance = logEvent.TryGetProperty("targetInstance", out var instanceValue) ? instanceValue.GetInt32() : 1;
                             begun.Remove(new ActorInstance(target, targetInstance));
                             break;
                         }
@@ -272,7 +272,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         {
             var abilityTotals = totals[ability];
             var stopSeconds = seconds[ability].Order().ToList();
-            var orderedCcSeconds = ccSeconds[ability].Order().ToList();
+            var orderedCcSeconds = crowdControlSeconds[ability].Order().ToList();
             text.AppendLine($"   {ability} stops with no interrupt after a player's debuff on the instance: {orderedCcSeconds.Count}, median {(orderedCcSeconds.Count > 0 ? orderedCcSeconds[orderedCcSeconds.Count / 2] : 0):F2} s into the cast");
             text.AppendLine($"== {ability} {slots[ability].AbilityName}: begun {abilityTotals[0]}, stops tank {abilityTotals[1]} dps {abilityTotals[2]} ({(abilityTotals[0] > 0 ? abilityTotals[2] / (double)abilityTotals[0] : 0):F3} of begun) healer {abilityTotals[3]} other {abilityTotals[4]} ({(abilityTotals[0] > 0 ? abilityTotals[4] / (double)abilityTotals[0] : 0):F3}),"
                 + $" median {(stopSeconds.Count > 0 ? stopSeconds[stopSeconds.Count / 2] : 0):F2} s; completed {abilityTotals[5]}, picked {abilityTotals[6]} ({(abilityTotals[5] > 0 ? abilityTotals[6] / (double)abilityTotals[5] : 0):F3}), others {abilityTotals[7]} of {_otherChances.GetValueOrDefault(ability)} ({(_otherChances.GetValueOrDefault(ability) > 0 ? abilityTotals[7] / (double)_otherChances[ability] : 0):F3})");
@@ -457,9 +457,9 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                 text.AppendLine($"    type {school,-4} {damage.Unmitigated / totalUnmitigated:P1} of the unmitigated, ratio {damage.BeforeAbsorbs / damage.Unmitigated:F3}");
             foreach (var ((_, aura), damage) in under.Where(x => x.Key.Role == role && x.Value.Unmitigated >= 0.02 * totalUnmitigated).OrderByDescending(x => x.Value.Unmitigated))
             {
-                var outU = totalUnmitigated - damage.Unmitigated;
-                var outP = totalBeforeAbsorbs - damage.BeforeAbsorbs;
-                text.AppendLine($"    aura {aura,8} {abilities.GetValueOrDefault(aura).Name,-34} {damage.Unmitigated / totalUnmitigated,7:P1} under: {damage.BeforeAbsorbs / damage.Unmitigated:F3} without: {(outU > 0 ? outP / outU : 0):F3}");
+                var outsideUnmitigated = totalUnmitigated - damage.Unmitigated;
+                var outsideBeforeAbsorbs = totalBeforeAbsorbs - damage.BeforeAbsorbs;
+                text.AppendLine($"    aura {aura,8} {abilities.GetValueOrDefault(aura).Name,-34} {damage.Unmitigated / totalUnmitigated,7:P1} under: {damage.BeforeAbsorbs / damage.Unmitigated:F3} without: {(outsideUnmitigated > 0 ? outsideBeforeAbsorbs / outsideUnmitigated : 0):F3}");
             }
         }
         output.WriteLine(text.ToString());
@@ -672,7 +672,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                     && targetResources.TryGetProperty("hitPoints", out var hp) && type != "death")
                 {
                     member.Samples.Add(new HealthSample(time, hp.GetDouble()));
-                    if (targetResources.TryGetProperty("maxHitPoints", out var mhp)) maxes[target].Add(mhp.GetDouble());
+                    if (targetResources.TryGetProperty("maxHitPoints", out var maxPoints)) maxes[target].Add(maxPoints.GetDouble());
                 }
                 switch (type)
                 {

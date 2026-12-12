@@ -38,16 +38,16 @@ public sealed class VisitorJobsTests
         using var firstVisitorJobs = new VisitorJobs(queue, FirstVisitor);
         using var secondVisitorJobs = new VisitorJobs(queue, SecondVisitor);
         firstVisitorJobs.Enqueue(SimJobKind.Sim, "running", _ => gate.Task);
-        var bQueued = secondVisitorJobs.Enqueue(SimJobKind.Sim, "b queued", _ => gate.Task);
-        var aQueued = firstVisitorJobs.Enqueue(SimJobKind.Sim, "a queued", _ => gate.Task);
+        var secondQueued = secondVisitorJobs.Enqueue(SimJobKind.Sim, "b queued", _ => gate.Task);
+        var firstQueued = firstVisitorJobs.Enqueue(SimJobKind.Sim, "a queued", _ => gate.Task);
         var heard = new List<SimJob>();
         firstVisitorJobs.Changed += heard.Add;
 
-        Assert.Equal(1, firstVisitorJobs.JobsAhead(aQueued));
-        secondVisitorJobs.Cancel(bQueued.Id);
+        Assert.Equal(1, firstVisitorJobs.JobsAhead(firstQueued));
+        secondVisitorJobs.Cancel(secondQueued.Id);
 
-        Assert.Equal([aQueued], heard);
-        Assert.Equal(0, firstVisitorJobs.JobsAhead(aQueued));
+        Assert.Equal([firstQueued], heard);
+        Assert.Equal(0, firstVisitorJobs.JobsAhead(firstQueued));
         gate.SetResult(1);
     }
 }

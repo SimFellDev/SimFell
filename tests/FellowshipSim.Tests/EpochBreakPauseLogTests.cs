@@ -15,7 +15,7 @@ public class EpochBreakPauseLogTests(ITestOutputHelper output)
         var pauseId = LogIds.Effect(EpochBreak.MemberEffectId);
         var hits = 0;
         var held = 0;
-        var lessH = 0;
+        var heldLessLoss = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
@@ -38,15 +38,15 @@ public class EpochBreakPauseLogTests(ITestOutputHelper output)
                         var hp = hit.Hp!.Value;
                         if (Math.Abs(hp + hit.HealthAmount - heal.Hp!.Value) <= 0.01 * (hit.MaxHp ?? 1)) held++;
                         var healthLoss = HitTakenPair.HealthLoss(hit, 0);
-                        if (healthLoss > 0.02 * (hit.MaxHp ?? 1) && Math.Abs(hp + hit.HealthAmount - healthLoss - heal.Hp!.Value) <= 0.01 * (hit.MaxHp ?? 1)) lessH++;
+                        if (healthLoss > 0.02 * (hit.MaxHp ?? 1) && Math.Abs(hp + hit.HealthAmount - healthLoss - heal.Hp!.Value) <= 0.01 * (hit.MaxHp ?? 1)) heldLessLoss++;
                     }
                 }
             }
         }
-        output.WriteLine($"hits under the pause after a heal in the span: {hits}; hitPoints + amount at the heal's health within 1% of max: {held}; less H: {lessH}");
+        output.WriteLine($"hits under the pause after a heal in the span: {hits}; hitPoints + amount at the heal's health within 1% of max: {held}; less H: {heldLessLoss}");
         if (hits == 0) return;
         Assert.Equal(169, hits);
         Assert.Equal(114, held);
-        Assert.Equal(0, lessH);
+        Assert.Equal(0, heldLessLoss);
     }
 }

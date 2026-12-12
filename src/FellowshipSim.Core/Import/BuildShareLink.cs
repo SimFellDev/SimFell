@@ -27,7 +27,7 @@ public static class BuildShareLink
 
     private const int HeroPart = 0, BuildPart = 1, NamePart = 2, PartCount = 3;
 
-    private const double ThousandthsPerUnit = 1000.0;
+    private const double FractionalValueScale = 1000.0;
 
     private const int UnsignedBits = 64, BitsPerSymbol = 6, HighestBitOfSymbol = 5, MaxLeadingZeros = 40;
 
@@ -64,43 +64,43 @@ public static class BuildShareLink
     {
         var writer = new BitWriter();
         var version = build.Gear.Count > 0 ? GearVersion : 1;
-        writer.EG(version, 0);
+        writer.ExpGolomb(version, 0);
         var stats = Stats(build);
         var thousandths = stats.Append(build.MaxHealth).Concat(build.GemPower.Values).Any(v => v != Math.Floor(v));
         var extra = thousandths ? ThousandthsExtraOrder : 0;
         writer.Bit(thousandths);
         writer.Bit(build.StatsFromOldProfile);
         writer.Bit(build.MaxHealth > 0);
-        foreach (var stat in stats) writer.EG(Number(stat, thousandths), StatOrder + extra);
-        if (build.MaxHealth > 0) writer.EG(Number(build.MaxHealth, thousandths), HealthOrder + extra);
+        foreach (var stat in stats) writer.ExpGolomb(Number(stat, thousandths), StatOrder + extra);
+        if (build.MaxHealth > 0) writer.ExpGolomb(Number(build.MaxHealth, thousandths), HealthOrder + extra);
 
         WriteSorted(writer, build.Talents, id => id, TalentFirstOrder, TalentGapOrder, _ => { });
-        WriteSorted(writer, build.Augmentations, e => e.Id, AugmentationFirstOrder, AugmentationGapOrder, e => writer.EG(Rank(e.Rank), 0));
-        WriteSorted(writer, build.Glyphs, e => e.Id, GlyphFirstOrder, GlyphGapOrder, e => writer.EG(Rank(e.Rank), 0));
-        WriteSorted(writer, build.GemPower.ToList(), g => (int)g.Key, 0, 0, g => writer.EG(Number(g.Value, thousandths), GemPowerOrder + extra));
+        WriteSorted(writer, build.Augmentations, e => e.Id, AugmentationFirstOrder, AugmentationGapOrder, e => writer.ExpGolomb(Rank(e.Rank), 0));
+        WriteSorted(writer, build.Glyphs, e => e.Id, GlyphFirstOrder, GlyphGapOrder, e => writer.ExpGolomb(Rank(e.Rank), 0));
+        WriteSorted(writer, build.GemPower.ToList(), g => (int)g.Key, 0, 0, g => writer.ExpGolomb(Number(g.Value, thousandths), GemPowerOrder + extra));
         WriteSorted(writer, build.SocketedGemIds, id => id, GemFirstOrder, 0, _ => { });
-        WriteSorted(writer, build.GearGemBonuses.ToList(), g => (int)g.Key, 0, 0, g => writer.EG(Whole(g.Value), 0));
+        WriteSorted(writer, build.GearGemBonuses.ToList(), g => (int)g.Key, 0, 0, g => writer.ExpGolomb(Whole(g.Value), 0));
         var enchants = build.StatEnchants.Select(e => e.Id).Union(build.StatEnchantCounts.Keys).ToList();
         WriteSorted(writer, enchants, id => id, EnchantFirstOrder, 0, id =>
         {
-            writer.EG(Whole(build.StatEnchants.FirstOrDefault(e => e.Id == id)?.Rank ?? 0), EnchantRatingOrder);
-            writer.EG(Whole(build.StatEnchantCounts.GetValueOrDefault(id)), 0);
+            writer.ExpGolomb(Whole(build.StatEnchants.FirstOrDefault(e => e.Id == id)?.Rank ?? 0), EnchantRatingOrder);
+            writer.ExpGolomb(Whole(build.StatEnchantCounts.GetValueOrDefault(id)), 0);
         });
 
         WriteOptional(writer, build.Relic1ItemId, RelicBase);
         WriteOptional(writer, build.Relic2ItemId, RelicBase);
-        writer.EG(build.LegendaryItemIds.Count, 0);
-        foreach (var id in build.LegendaryItemIds) writer.EG(Zigzag(id - LegendaryBase), OffsetOrder);
+        writer.ExpGolomb(build.LegendaryItemIds.Count, 0);
+        foreach (var id in build.LegendaryItemIds) writer.ExpGolomb(Zigzag(id - LegendaryBase), OffsetOrder);
         WriteOptional(writer, build.WeaponAbilityId, WeaponBase);
         if (version >= GearVersion)
         {
             var gear = build.Gear.OrderBy(p => p.Slot).ToList();
-            writer.EG(gear.Count, 0);
+            writer.ExpGolomb(gear.Count, 0);
             foreach (var piece in gear)
             {
-                writer.EG((int)piece.Slot, 0);
-                writer.EG(Zigzag(Whole(piece.ItemId) - GearBase), GearItemOrder);
-                writer.EG(Whole(piece.Tempers), TempersOrder);
+                writer.ExpGolomb((int)piece.Slot, 0);
+                writer.ExpGolomb(Zigzag(Whole(piece.ItemId) - GearBase), GearItemOrder);
+                writer.ExpGolomb(Whole(piece.Tempers), TempersOrder);
             }
         }
         return writer.Text();
@@ -109,13 +109,13 @@ public static class BuildShareLink
     public static CharacterBuild FromCode(string code)
     {
         var reader = new BitReader(code);
-        var version = reader.EG(0);
+        var version = reader.ExpGolomb(0);
         if (version is < 1 or > Version) throw new FormatException($"The share link is of version {version}; this SimFell reads versions 1 to {Version}.");
         var thousandths = reader.Bit();
         var old = reader.Bit();
         var health = reader.Bit();
         var extra = thousandths ? ThousandthsExtraOrder : 0;
-        double ReadNumber(int order) => thousandths ? reader.EG(order + extra) / ThousandthsPerUnit : reader.EG(order);
+        double ReadNumber(int order) => thousandths ? reader.ExpGolomb(order + extra) / FractionalValueScale : reader.ExpGolomb(order);
         var build = new CharacterBuild
         {
             StatsFromOldProfile = old,
@@ -140,19 +140,19 @@ public static class BuildShareLink
 
         build.Relic1ItemId = ReadOptional(reader, RelicBase);
         build.Relic2ItemId = ReadOptional(reader, RelicBase);
-        var legendaries = reader.EG(0);
+        var legendaries = reader.ExpGolomb(0);
         if (legendaries > MaxListItems) throw reader.Broken();
-        for (var i = 0; i < legendaries; i++) build.LegendaryItemIds.Add(Id(LegendaryBase + Unzigzag(reader.EG(OffsetOrder)), reader));
+        for (var i = 0; i < legendaries; i++) build.LegendaryItemIds.Add(Id(LegendaryBase + Unzigzag(reader.ExpGolomb(OffsetOrder)), reader));
         build.WeaponAbilityId = ReadOptional(reader, WeaponBase);
         if (version >= GearVersion)
         {
-            var pieces = reader.EG(0);
+            var pieces = reader.ExpGolomb(0);
             if (pieces > GearSlots.All.Count) throw reader.Broken();
             for (var i = 0; i < pieces; i++)
             {
-                var slot = reader.EG(0);
+                var slot = reader.ExpGolomb(0);
                 if (slot >= GearSlots.All.Count) throw reader.Broken();
-                build.Gear.Add(new GearPiece((GearSlot)slot, Id(GearBase + Unzigzag(reader.EG(GearItemOrder)), reader), reader.Int(TempersOrder)));
+                build.Gear.Add(new GearPiece((GearSlot)slot, Id(GearBase + Unzigzag(reader.ExpGolomb(GearItemOrder)), reader), reader.Int(TempersOrder)));
             }
         }
         reader.End();
@@ -165,12 +165,12 @@ public static class BuildShareLink
     private static void WriteSorted<T>(BitWriter writer, IEnumerable<T> items, Func<T, int> id, int firstOrder, int gapOrder, Action<T> rest)
     {
         var list = items.OrderBy(id).ToList();
-        writer.EG(list.Count, 0);
+        writer.ExpGolomb(list.Count, 0);
         var previous = 0;
         for (var i = 0; i < list.Count; i++)
         {
             var current = Whole(id(list[i]));
-            writer.EG(current - previous, i == 0 ? firstOrder : gapOrder);
+            writer.ExpGolomb(current - previous, i == 0 ? firstOrder : gapOrder);
             previous = current;
             rest(list[i]);
         }
@@ -178,21 +178,21 @@ public static class BuildShareLink
 
     private static void ReadSorted(BitReader reader, int firstOrder, int gapOrder, Action<int> item)
     {
-        var count = reader.EG(0);
+        var count = reader.ExpGolomb(0);
         if (count > MaxListItems) throw reader.Broken();
         var id = 0L;
         for (var i = 0; i < count; i++)
         {
-            id += reader.EG(i == 0 ? firstOrder : gapOrder);
+            id += reader.ExpGolomb(i == 0 ? firstOrder : gapOrder);
             item(Id(id, reader));
         }
     }
 
-    private static void WriteOptional(BitWriter writer, int id, int baseId) => writer.EG(id == 0 ? 0 : Zigzag(Whole(id) - baseId) + 1, OffsetOrder);
+    private static void WriteOptional(BitWriter writer, int id, int baseId) => writer.ExpGolomb(id == 0 ? 0 : Zigzag(Whole(id) - baseId) + 1, OffsetOrder);
 
     private static int ReadOptional(BitReader reader, int baseId)
     {
-        var encoded = reader.EG(OffsetOrder);
+        var encoded = reader.ExpGolomb(OffsetOrder);
         return encoded == 0 ? 0 : Id(baseId + Unzigzag(encoded - 1), reader);
     }
 
@@ -201,7 +201,7 @@ public static class BuildShareLink
     private static int Whole(int value) => value >= 0 ? value : throw Negative(value);
 
     private static long Number(double value, bool thousandths) =>
-        value >= 0 && !double.IsNaN(value) ? (long)Math.Round(thousandths ? value * ThousandthsPerUnit : value) : throw Negative(value);
+        value >= 0 && !double.IsNaN(value) ? (long)Math.Round(thousandths ? value * FractionalValueScale : value) : throw Negative(value);
 
     private static ArgumentOutOfRangeException Negative(object value) => new(nameof(value), value, "A share link holds no negative values or ranks below 1.");
 
@@ -219,7 +219,7 @@ public static class BuildShareLink
 
         public void Bit(bool bit) => _bits.Add(bit);
 
-        public void EG(long value, int order)
+        public void ExpGolomb(long value, int order)
         {
             var shifted = (ulong)value + (1UL << order);
             var length = UnsignedBits - System.Numerics.BitOperations.LeadingZeroCount(shifted);
@@ -257,7 +257,7 @@ public static class BuildShareLink
 
         public bool Bit() => _at < _bits.Count ? _bits[_at++] : throw Broken();
 
-        public long EG(int order)
+        public long ExpGolomb(int order)
         {
             var zeros = 0;
             while (!Bit())
@@ -271,7 +271,7 @@ public static class BuildShareLink
 
         public int Int(int order)
         {
-            var value = EG(order);
+            var value = ExpGolomb(order);
             return value <= int.MaxValue ? (int)value : throw Broken();
         }
 

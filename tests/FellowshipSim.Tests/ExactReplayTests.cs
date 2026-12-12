@@ -185,7 +185,7 @@ public class ExactReplayTests
         var probe = new TickFight();
         var period = 1.0 / (1.0 + probe.Hero.GetHaste(SimTime.Zero));
         var log = new List<double>();
-        for (double tickTime = 0; ;)
+        for (var tickTime = 0.0; ;)
         {
             tickTime = (SimTime.FromSeconds(tickTime) + SimTime.FromSeconds(period)).TotalSeconds + 0.020;
             if (tickTime > 3.9) break;
@@ -208,7 +208,7 @@ public class ExactReplayTests
         var probe = new TickFight();
         var period = 1.0 / (1.0 + probe.Hero.GetHaste(SimTime.Zero));
         var log = new List<double>();
-        for (double tickTime = 0; ;)
+        for (var tickTime = 0.0; ;)
         {
             tickTime = (SimTime.FromSeconds(tickTime) + SimTime.FromSeconds(period)).TotalSeconds + 0.020;
             if (tickTime > 3.9) break;

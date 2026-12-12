@@ -127,7 +127,7 @@ public class AeonaSimTests(ITestOutputHelper output)
                 .ToDictionary(a => a.GetProperty("gameID").GetInt32(), a => a.GetProperty("name").GetString() ?? "");
             JsonObject? combatant = null;
             var amount = 0.0;
-            var raw2 = 0.0;
+            var rawHealing = 0.0;
             var absorbed = 0.0;
             var applied = 0.0;
             var damage = 0.0;
@@ -149,7 +149,7 @@ public class AeonaSimTests(ITestOutputHelper output)
                         break;
                     case "heal" when source == aeona:
                         amount += Num("amount");
-                        raw2 += Num("amount") + Num("overheal");
+                        rawHealing += Num("amount") + Num("overheal");
                         break;
                     case "absorbed" when source == aeona && logEvent.GetProperty("abilityGameID").GetInt32() == StaggeredLogId:
                         staggered += Num("amount");
@@ -184,7 +184,7 @@ public class AeonaSimTests(ITestOutputHelper output)
                 }
             }
             return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Aeona"), seconds, (amount + absorbed) / seconds,
-                (raw2 + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
+                (rawHealing + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
                 taken.PerSecond(seconds), staggered / seconds, ticks / seconds, names.GetValueOrDefault(aeona, "Aeona"));
         }
     }

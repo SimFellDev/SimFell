@@ -343,18 +343,23 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
   `.cs` file the build enforces `var`: `.editorconfig` has the three `csharp_style_var_*` rules at `error` for
   `[*.cs]`, and `Directory.Build.props` has `EnforceCodeStyleInBuild`. An explicit local type is error IDE0007 in every
   project and in every single-file script under the repository root. `tools/conventions.cs`'s `var` rule has the other
-  two forms: a local declaration or `for` header with two or more declarators, in any file; and in a `.razor` file, a
-  `foreach` with a type other than `var`, and a local declaration or `for` header with a type other than `var` and one
-  declarator. The `.razor` form has an exception: an initializer of `null`, `default`, target-typed `new()`, a
+  forms: a local declaration or `for` header with two or more declarators, in any file; in a `.cs` file, a local
+  declaration or `for` header with an `int`, `uint`, `long`, `ulong`, `float`, `double` or `decimal` type and a numeric
+  literal of another type among its initializer's operands (through parentheses, a sign, a conditional's branches and
+  `+`, `-`, `*`, `/` and `%`: `double duration = 12 + 3 * points`); and in a `.razor` file, a `foreach` with a type
+  other than `var`, and a local declaration or `for` header with a type other than `var`, one declarator and an
+  initializer. The `.razor` form has an exception: an initializer of `null`, `default`, target-typed `new()`, a
   collection expression, an array initializer, a lambda, an anonymous method or `stackalloc`, and a conditional or
   switch expression with such a branch.
 - A numeric literal other than `0` and `1` is a named constant (`-1` is the literal `1`). The exceptions are a `2` or
   `0.5` that halves or doubles (either factor of `*`, the right side of `*=`, and a `2` as the divisor of `/` or the
-  right side of `/=`, under a minus sign too), a named argument's value in an invocation's or object creation's
-  arguments (`count: 2`), an interpolation's alignment (`{value,8}`), an attribute's argument, an enum member's value,
-  the initializer of a `const` field or local, of a `static readonly` field and of a static get-only property, a
-  component parameter's value of one numeric literal in a `.razor` file (`<GameIcon Size="36" />`), and test data (the
-  files under `tests/`). A lambda or local function in such an initializer is code. A string literal (UTF-8 `"..."u8`
+  right side of `/=`, under a minus sign too), a named argument's value in an argument list (`count: 2`: an
+  invocation's, an object creation's, a constructor initializer's, a base type's), an interpolation's alignment
+  (`{value,8}`), an attribute's argument, an enum member's value, the initializer of a `const` field or local, of a
+  `static readonly` field and of a static get-only property, a component parameter's value of one numeric literal in a
+  `.razor` file (`<GameIcon Size="36" />`), and test data (the files under `tests/`). The value of a parameter of a
+  component of another library, or declared on a base class outside the repository and the ASP.NET Core assemblies, is
+  markup text. A lambda or local function in such an initializer is code. A string literal (UTF-8 `"..."u8`
   too) outside those initializers and test data is a named constant where code:
   - compares it: an operand of `==` or `!=`, a constant pattern or `case` label, and any argument or the receiver of
     `Equals`, `StartsWith`, `EndsWith`, `Contains`, `Compare` and `CompareOrdinal`;
@@ -381,14 +386,17 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
 - A declared name has three or more letters, or two letters whose lower case is a row of
   `tools/conventions-words.tsv`: the name of a local, field, parameter, `out` or pattern designation, `foreach`,
   `catch` or query variable, type, delegate, method, local function, property, event, enum member or `using` alias. A
-  name of one letter (`x`, `_x`) or of one letter and digits (`x1`, `H10`) is a site. The exceptions are a `for`
-  counter, a lambda's or anonymous method's parameter and a type parameter. A `for` counter is a variable of a `for`
-  header that the `for`'s incrementors name, or a local of the same block that a `for`'s incrementors name. A row of
-  the word list is a two-letter name, a tab and the reason the name is a word (`of`, `to`) or a term of the game data,
-  the logs or .NET (`id`, `hp`, `ct`).
+  name of one letter (`x`, `_x`) or of one letter and digits (`x1`, `H10`) is a site. So are a name that starts with one
+  or two lower-case letters before an upper-case letter, those letters no row of the word list (`cvGap`), and the name
+  of a local, designation, `foreach`, `catch` or query variable or local function ending in a digit (`raw2`). The
+  exceptions are a `for` counter, a lambda's or anonymous method's parameter and a type parameter. A `for` counter is a
+  variable of a `for` header that the `for`'s incrementors name, or a local of the same block that a `for`'s
+  incrementors name. A row of the word list is a two-letter name, a tab and the reason the name is a word (`of`, `to`,
+  `is`) or a term of the game data, the logs or .NET (`id`, `hp`, `ct`, `js`). The rule reads names of one and two
+  letters, first segments and final digits: a three-letter name passes it (`ctx`, the name of a `SimulationContext`).
 - A named `readonly record struct` or record replaces each tuple and anonymous type: a tuple type, a tuple expression,
-  an anonymous object creation, `ValueTuple<...>`, `Tuple<...>`, `ValueTuple.Create`, `Tuple.Create`,
-  `KeyValuePair.Create` and an `ItemN` member are sites. The exceptions are a deconstruction's target and value
+  an anonymous object creation, `ValueTuple<...>`, `Tuple<...>`, `ValueTuple.Create`, `Tuple.Create` and
+  `KeyValuePair.Create` (`System.Tuple.Create` too) and an `ItemN` member (`?.ItemN` too) are sites. The exceptions are a deconstruction's target and value
   (`var (first, second) = pair`) and a `foreach` deconstruction (`foreach (var (key, value) in table)`). A type one
   class uses is nested in that class; a type several classes use has its own file. `FellowshipSim.Core.Generators`
   targets netstandard2.0, so its types are `readonly struct` with a constructor.
@@ -421,11 +429,12 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
     interpolation, `nameof`, `ToString()`, `.Name`, `.Slug`, or the `.Key` of a source with a string key), or after a
     `Select` to one;
   - a `string[]` field, property or record parameter that a `Contains`, `IndexOf`, `Any`, `Exists` or `BinarySearch`
-    call reads.
+    call reads by its name or as a member (`this.names`).
 
   A row of `tools/conventions-edge.tsv` is the path of one file of Core or Engine with a `string-key` site, a tab and
-  the reason its strings are the edge's (ADR 0395).
-- `dotnet run tools/conventions.cs -- check` is CI's check of these conventions: the Comments job of
+  the reason its strings are the edge's (ADR 0395). `Domain/UnmodeledFeatureList.cs` is display text with its own row:
+  the names of a hero's customizations the engine has no model of, listed in a replay's review.
+- `dotnet run tools/conventions.cs -- check` is CI's check of the six rules of these conventions: the Comments job of
   `.github/workflows/tests.yml` runs it after the comment lint. It reads every `.cs` and `.razor` file `git ls-files`
   lists, outside `Generated/`, `obj/`, `bin/`, `node_modules/` and `.git/`. A `.razor` file's C# is its `@code` and
   `@functions`, and its markup's C#: `@(...)`, an implicit expression, an `@{ }` block, `@if`, `@for`, `@foreach` and
@@ -434,7 +443,7 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
   with all of them. The rules are `var`, `tuple`, `name`, `number`, `string-literal` and `string-key`, each with the
   exceptions above, and every exception is in the tool and in this text. `tools/convention-baseline.tsv` has no row:
   one site fails the check. A parse error, a missing baseline file, and a row of `tools/conventions-edge.tsv` that
-  matches no file of Core or Engine or exempts a file with no `string-key` site fail it too. `check --update` lowers
+  names no file of Core or Engine or exempts a file with no `string-key` site fail it too. `check --update` lowers
   rows and adds none (ADR 0397).
 - The engine models one game patch, `GamePatch.Current` (`FellowshipSim.Logs/GamePatch.cs`): the day it went live and
   its combat-log format version (the report's `logVersion`). A log from an earlier day or with a lower `logVersion` is

@@ -194,14 +194,14 @@ public class RelicPowerAndEnchantTests
         ctx.DealDamageTo(member, Hit(enemy, 10 * max));
         Assert.True(member.Health.IsDead);
 
-        var (ctx2, enemy2) = Fight(0, TheMountain.ProtectiveEnchantId);
-        var member2 = ctx2.HeroMember;
-        ctx2.DealDamageTo(member2, Hit(enemy2, 10 * max));
-        ctx2.RunUntil(SimTime.FromSeconds(480.1));
-        member2.Health.Restore(max, ctx2);
-        ctx2.DealDamageTo(member2, Hit(enemy2, 10 * max));
-        Assert.False(member2.Health.IsDead);
-        Assert.Equal(1, member2.Health.Current);
+        var (secondContext, secondEnemy) = Fight(0, TheMountain.ProtectiveEnchantId);
+        var secondMember = secondContext.HeroMember;
+        secondContext.DealDamageTo(secondMember, Hit(secondEnemy, 10 * max));
+        secondContext.RunUntil(SimTime.FromSeconds(480.1));
+        secondMember.Health.Restore(max, secondContext);
+        secondContext.DealDamageTo(secondMember, Hit(secondEnemy, 10 * max));
+        Assert.False(secondMember.Health.IsDead);
+        Assert.Equal(1, secondMember.Health.Current);
     }
 
     [Fact]
@@ -229,13 +229,13 @@ public class RelicPowerAndEnchantTests
     {
         Assert.Equal(1.25, TheOak.Constants.ArmorMultiplier);
         var (without, enemy) = Fight(539);
-        var (with, enemy2) = Fight(673.75, TheOak.ProtectiveEnchantId);
+        var (with, secondEnemy) = Fight(673.75, TheOak.ProtectiveEnchantId);
 
         Assert.Equal(539, without.MemberStat(without.HeroMember, StatType.Armor), 6);
         Assert.Equal(539, with.Player.Stats.Armor, 6);
         Assert.Equal(673.75, with.MemberStat(with.HeroMember, StatType.Armor), 6);
         Assert.Equal(1000 * DamageTakenFormula.ArmorMultiplier(539), without.DealDamageTo(without.HeroMember, Hit(enemy, 1000, EffectCalculationFlags.Armor)).Amount, 6);
-        Assert.Equal(1000 * DamageTakenFormula.ArmorMultiplier(673.75), with.DealDamageTo(with.HeroMember, Hit(enemy2, 1000, EffectCalculationFlags.Armor)).Amount, 6);
+        Assert.Equal(1000 * DamageTakenFormula.ArmorMultiplier(673.75), with.DealDamageTo(with.HeroMember, Hit(secondEnemy, 1000, EffectCalculationFlags.Armor)).Amount, 6);
 
         var stones = AuraDef.Effect("Three stones", 1574, 0, 3, StatModifier.Increased(StatType.Armor, 1.2));
         with.Player.Auras.Apply(stones, with.CurrentTime, setStacks: 3);

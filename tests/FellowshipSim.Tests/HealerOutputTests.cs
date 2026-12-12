@@ -146,7 +146,7 @@ public class HealerOutputTests(ITestOutputHelper output)
         });
         var info = JsonNode.Parse(raw.AsSpan(at!.Value.Start, at.Value.Length))!.AsObject();
         var build = CharacterReader.FromCombatantInfo(info, self.Name, self.Hero);
-        var hero0 = HeroImporter.Import(build);
+        var importedHero = HeroImporter.Import(build);
         FightOptions options;
         SimTime duration;
         if (dungeon)
@@ -156,7 +156,7 @@ public class HealerOutputTests(ITestOutputHelper output)
             options = new FightOptions(Dungeon: fight)
             {
                 IncomingDamage = true,
-                Party = [.. PartyReader.FromFight(raw, player).Select(l => l.Resolve(hero0.Stats.TotalStamina, hero0.Stats.Armor))],
+                Party = [.. PartyReader.FromFight(raw, player).Select(l => l.Resolve(importedHero.Stats.TotalStamina, importedHero.Stats.Armor))],
                 Pattern = DamagePattern.Default with { Hits = PatternReader.FromFight(raw, player) },
             };
             duration = SimTime.FromSeconds(fight.TimeLimitSeconds);
@@ -166,7 +166,7 @@ public class HealerOutputTests(ITestOutputHelper output)
             options = new FightOptions
             {
                 IncomingDamage = true,
-                Party = [.. StandardParty.For(Role.Healer, self.Hero).Select(l => l.Resolve(hero0.Stats.TotalStamina, hero0.Stats.Armor))],
+                Party = [.. StandardParty.For(Role.Healer, self.Hero).Select(l => l.Resolve(importedHero.Stats.TotalStamina, importedHero.Stats.Armor))],
             };
             duration = SimTime.FromSeconds(300);
         }

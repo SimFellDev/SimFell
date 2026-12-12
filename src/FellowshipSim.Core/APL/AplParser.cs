@@ -281,8 +281,8 @@ public static class AplParser
             throw new ParseException($"`{AplVariable.ActionName}` needs `{AplVariable.NameKey}=<variable>`.", Position.Empty);
         }
         var variableOperation = AplVariableOp.Set;
-        if (Argument(AplVariable.OpKey) is { } opArgument
-            && !(opArgument is PropertyExpression opName && Enum.TryParse(opName.PropertyPath, ignoreCase: true, out variableOperation)))
+        if (Argument(AplVariable.OpKey) is { } operationArgument
+            && !(operationArgument is PropertyExpression operationName && Enum.TryParse(operationName.PropertyPath, ignoreCase: true, out variableOperation)))
         {
             throw new ParseException($"`{AplVariable.OpKey}=` is one of {string.Join(", ", Enum.GetNames<AplVariableOp>().Select(n => n.ToLowerInvariant()))}.", Position.Empty);
         }

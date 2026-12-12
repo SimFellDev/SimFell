@@ -479,10 +479,10 @@ public class MaraTalents
     [Fact]
     public void Hemotoxins_Burst_Grows_With_The_Combo_Points_Spent()
     {
-        var at1 = BurstFight(points: 1).Ticks(Hemotoxin.BurstEffectId).Single().Value;
-        var at6 = BurstFight(points: 6).Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        var atOnePoint = BurstFight(points: 1).Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        var atSixPoints = BurstFight(points: 6).Ticks(Hemotoxin.BurstEffectId).Single().Value;
 
-        AssertRatio(2.0, at6 / at1);
+        AssertRatio(2.0, atSixPoints / atOnePoint);
     }
 
     [Fact]

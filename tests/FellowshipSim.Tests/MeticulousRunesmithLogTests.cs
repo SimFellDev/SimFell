@@ -44,25 +44,25 @@ public class MeticulousRunesmithLogTests(ITestOutputHelper output)
                 {
                     var absorb = events[i];
                     if (absorb.Type != LogAuraType.ApplyBuff || absorb.Absorb is not > 0) continue;
-                    var raw0 = script.Observations.Heals
+                    var rawHeal = script.Observations.Heals
                         .Where(h => h.Source == playerId && h.Target == absorb.Target && h.AbilityId == DawnbreakerOrb.AbilityId && Math.Abs(h.Time - absorb.Time) <= 0.0015)
                         .Sum(h => h.Raw);
                     var heal = heals.Where(p => Math.Abs(p.Time - absorb.Time) <= 0.1).OrderBy(p => Math.Abs(p.Time - absorb.Time)).FirstOrDefault();
-                    if (raw0 <= 0 || heal.Time == 0) continue;
+                    if (rawHeal <= 0 || heal.Time == 0) continue;
                     var previous = events.Take(i).LastOrDefault(p => p.Target == absorb.Target);
                     if (previous == null || (previous.Type == LogAuraType.RemoveBuff && previous.Time < absorb.Time - 0.0015))
                     {
                         first++;
-                        if (Math.Abs(absorb.Absorb.Value / (MeticulousRunesmith.Constants.HealToAbsorbScaler * raw0) - 1) <= 0.01) firstWithin++;
+                        if (Math.Abs(absorb.Absorb.Value / (MeticulousRunesmith.Constants.HealToAbsorbScaler * rawHeal) - 1) <= 0.01) firstWithin++;
                         continue;
                     }
                     var intellectCap = MeticulousRunesmith.Constants.AbsorbValueIntellectLimit * heal.Intellect;
                     var cap = intellectCap * (1.0 + heal.Expertise);
                     added++;
                     if (Math.Abs(absorb.Absorb.Value / cap - 1) <= 0.01) addedAtCap++;
-                    else if (absorb.Absorb.Value > cap * 1.01) { addedAboveCap++; if (Math.Abs(absorb.Absorb.Value / (MeticulousRunesmith.Constants.HealToAbsorbScaler * raw0) - 1) <= 0.01) aboveCapHalf++; }
+                    else if (absorb.Absorb.Value > cap * 1.01) { addedAboveCap++; if (Math.Abs(absorb.Absorb.Value / (MeticulousRunesmith.Constants.HealToAbsorbScaler * rawHeal) - 1) <= 0.01) aboveCapHalf++; }
                     if (absorb.Absorb.Value > intellectCap * 1.01) addedAboveIntellectCap++;
-                    if (0.5 * raw0 > cap * 1.01) { bigHalf++; if (Math.Abs(absorb.Absorb.Value / cap - 1) <= 0.01) bigAtCap++; else if (Math.Abs(absorb.Absorb.Value / (0.5 * raw0) - 1) <= 0.01) bigAtHalf++; }
+                    if (0.5 * rawHeal > cap * 1.01) { bigHalf++; if (Math.Abs(absorb.Absorb.Value / cap - 1) <= 0.01) bigAtCap++; else if (Math.Abs(absorb.Absorb.Value / (0.5 * rawHeal) - 1) <= 0.01) bigAtHalf++; }
                 }
             }
         }

@@ -121,7 +121,7 @@ public static class ReplayFindings
         var tickOffsets = Ticks(ticks);
         var lags = matched.Select(h => h.Log!.Time - h.EngineTime).Order().ToList();
         var lagMedian = Percentile(lags, MedianFraction);
-        var lag90 = Percentile(lags, NinetiethPercentile);
+        var lagNinetiethPercentile = Percentile(lags, NinetiethPercentile);
 
         var facts = new List<string>();
         if (matched.Count > 1)
@@ -138,7 +138,7 @@ public static class ReplayFindings
         }
         if (outOfRange.Count > 0)
         {
-            facts.Add(Invariant($"{fits:N0} of the {outOfRange.Count:N0} hits out of range fit another engine hit of their release. Log hits land {lagMedian:F3}s after release at the median, {lag90:F3}s at the 90th percentile."));
+            facts.Add(Invariant($"{fits:N0} of the {outOfRange.Count:N0} hits out of range fit another engine hit of their release. Log hits land {lagMedian:F3}s after release at the median, {lagNinetiethPercentile:F3}s at the 90th percentile."));
         }
         if (totals.Count > 0)
         {
@@ -158,7 +158,7 @@ public static class ReplayFindings
         {
             Damage = new DamageMetrics(logDamage, share, logHits.Count, matched.Count, Stats(normal), Stats(crit), outOfRange.Count,
                 engineOnly.Count, engineOnlyGroups, missing.Count, missingGroups, ratioDeviation, spreadDeviation, fits,
-                new RatioStats(totals.Count, totalsMean, totalsDeviation), lagMedian, lag90, tickOffsets,
+                new RatioStats(totals.Count, totalsMean, totalsDeviation), lagMedian, lagNinetiethPercentile, tickOffsets,
                 new DamageGates(inScope, normalOff, critOff, inScope && scattered, engineOnlyOff, missingOff, mispaired)),
             SampleHits = Samples(normal, crit, engineOnly, missing),
         };

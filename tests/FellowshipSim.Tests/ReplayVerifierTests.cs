@@ -59,7 +59,7 @@ public class ReplayVerifierTests
         _verifier.CheckHit(_ctx, Hit(1000), Log(logged), 0);
         var issue = Only(IssueCategory.Damage);
         if (!flagged) { Assert.Null(issue); return; }
-        double bound = logged < 899 ? 899 : 1101;
+        var bound = logged < 899 ? 899.0 : 1101.0;
         AssertIssue(issue, 899, 1101, logged, logged - bound, (logged - bound) / bound);
     }
 
@@ -75,7 +75,7 @@ public class ReplayVerifierTests
         Assert.Equal(2201, pair.ExpectedHigh, Precision);
         var issue = Only(IssueCategory.Damage);
         if (!flagged) { Assert.Null(issue); return; }
-        double bound = logged < 1799 ? 1799 : 2201;
+        var bound = logged < 1799 ? 1799.0 : 2201.0;
         AssertIssue(issue, 1799, 2201, logged, logged - bound, (logged - bound) / bound);
     }
 
@@ -88,7 +88,7 @@ public class ReplayVerifierTests
         _verifier.CheckHit(_ctx, Hit(500, tickFraction: 0.5), Log(logged), 0);
         var issue = Only(IssueCategory.Damage);
         if (!flagged) { Assert.Null(issue); return; }
-        double bound = logged < 349 ? 349 : 651;
+        var bound = logged < 349 ? 349.0 : 651.0;
         AssertIssue(issue, 349, 651, logged, logged - bound, (logged - bound) / bound);
     }
 

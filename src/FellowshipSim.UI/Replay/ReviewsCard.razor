@@ -49,10 +49,10 @@
                                 <td class="num @RatioClass(damage, DamageGoodDifference, DamageWarnDifference)">@Percent(damage)</td>
                                 @if (freeDice != null)
                                 {
-                                    var fdDamage = freeDice.EngineMean / freeDice.LogDamage;
-                                    <td class="num @RatioClass(fdDamage, FreeDiceGoodDifference, FreeDiceWarnDifference)"
+                                    var freeDiceDamage = freeDice.EngineMean / freeDice.LogDamage;
+                                    <td class="num @RatioClass(freeDiceDamage, FreeDiceGoodDifference, FreeDiceWarnDifference)"
                                         data-tooltip="@($"{freeDice.Runs} runs, engine 5-95%: {Math.Round(freeDice.Engine5, MidpointRounding.AwayFromZero):N0} - {Math.Round(freeDice.Engine95, MidpointRounding.AwayFromZero):N0}")">
-                                        <button type="button" class="link-button" @onclick="() => Views.ShowReview(FreeDiceFile(review), ReviewTitle.FreeDice(review))">@Percent(fdDamage)</button>
+                                        <button type="button" class="link-button" @onclick="() => Views.ShowReview(FreeDiceFile(review), ReviewTitle.FreeDice(review))">@Percent(freeDiceDamage)</button>
                                     </td>
                                     <td class="num @PlaceClass(freeDice.LogPercentile)">@(Math.Round(freeDice.LogPercentile * Core.Domain.Percentage.PerFraction, MidpointRounding.AwayFromZero))%</td>
                                 }

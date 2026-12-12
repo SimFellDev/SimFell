@@ -1,12 +1,13 @@
 at	English word: a time or place (`at`, `Date at`).
 by	English word: a ratio or a key (`GearStats.By`).
-cs	C#, the language a script writes (`Cs(text)` quotes text as a C# literal).
-ct	.NET's name for a CancellationToken parameter.
-eg	Exp-Golomb, the build link's integer code (`EG(value, order)`).
+ct	The common short name of a CancellationToken parameter.
 go	English word: a step to a place (`AplDebuggerState.Go`).
 hp	Hit points, the replay script's JSON property `hp` and the logs' `max_hp`.
 id	Identifier, the game data's and the combat log's word for a record's number.
 in	English word: an incoming direction (`In`).
+is	English word: a state test (`isCrit`, `isHero`).
+js	JavaScript, .NET's `IJSRuntime` and `IJSObjectReference`.
+no	English word: an absence (`noCrit`, `noEnemy`).
 of	English word: a factory of one value (`CliOptions.Of`, `TallyName.Of`).
 ok	English word: a state with no problem (`MessageKind.Ok`).
 on	English word: a switch state or a time (`On`).

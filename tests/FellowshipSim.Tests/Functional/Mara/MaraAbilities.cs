@@ -189,7 +189,7 @@ public class MaraAbilities
         fight.Set(Mara.ComboPoints, points);
         fight.Cast<HemorrhagingStrike>();
         var refresh = fight.CompletedAt("Hemorrhaging Strike");
-        double duration = 12 + 3 * points;
+        var duration = 12.0 + 3 * points;
         var end = refresh + duration + Math.Min(firstEnd - refresh, 0.3 * duration);
 
         fight.WaitUntil(end - 0.1);

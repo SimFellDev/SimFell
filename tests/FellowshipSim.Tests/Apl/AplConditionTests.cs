@@ -102,7 +102,7 @@ public class AplConditionTests
     [InlineData("round(debuff.bursting_ice.remains) < 2", 1500, -1)]
     [InlineData("min(debuff.bursting_ice.remains, 5) < 2", 2000, -1)]
     [InlineData("abs(debuff.bursting_ice.remains - 2) < 0.5", 2500, -1)]
-    public void A_Function_Of_A_Remaining_Time_Changes_At_Its_Millisecond(string text, int msBeforeExpiry, int offset)
+    public void A_Function_Of_A_Remaining_Time_Changes_At_Its_Millisecond(string text, int millisecondsBeforeExpiry, int offset)
     {
         var (hero, ctx) = Fight();
         ctx.Player.CurrentTarget!.Auras.Apply(Core.Heroes.Rime.Abilities.BurstingIce.Debuff, ctx.CurrentTime);
@@ -110,7 +110,7 @@ public class AplConditionTests
         var bound = BoundExpression.Bind(AplParser.ParseExpression(text), hero);
         Assert.False(bound.Evaluate(ctx));
 
-        var expected = SimTime.FromMilliseconds(expires.Milliseconds - msBeforeExpiry - offset);
+        var expected = SimTime.FromMilliseconds(expires.Milliseconds - millisecondsBeforeExpiry - offset);
         for (var decisions = 0; !bound.Evaluate(ctx); decisions++)
         {
             Assert.True(decisions < 5, $"{decisions} decisions before the change");

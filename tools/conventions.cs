@@ -41,6 +41,8 @@ enum Form
     OneLetter,
     LetterAndDigits,
     TwoLetters,
+    DigitEnd,
+    ShortFirstSegment,
     Literal,
     Compared,
     Switched,
@@ -59,6 +61,7 @@ enum Form
     StringFunction,
     ExplicitType,
     Declarators,
+    LiteralType,
 }
 
 enum CodeShape
@@ -94,7 +97,7 @@ readonly record struct FileKind(bool TestData, bool Keyed, bool Exempt, bool Raz
 
 readonly record struct CodeUnit(string Text, int FirstLine, bool Markup);
 
-readonly record struct EdgeFile(Regex Pattern, string Glob, int Line);
+readonly record struct EdgeFile(string Path, int Line);
 
 readonly record struct SourceFile(string Path, string Text);
 
@@ -179,10 +182,10 @@ static class Forms
     {
         Form.TupleType or Form.TupleExpression or Form.AnonymousType or Form.SpelledTuple or Form.TupleFactory or Form.TupleItem
             or Form.PairFactory => Rule.Tuple,
-        Form.OneLetter or Form.LetterAndDigits or Form.TwoLetters => Rule.Name,
+        Form.OneLetter or Form.LetterAndDigits or Form.TwoLetters or Form.DigitEnd or Form.ShortFirstSegment => Rule.Name,
         Form.Literal => Rule.Number,
         Form.KeyType or Form.Comparer or Form.KeyingCall or Form.MembershipArray or Form.StringFunction => Rule.StringKey,
-        Form.ExplicitType or Form.Declarators => Rule.Var,
+        Form.ExplicitType or Form.Declarators or Form.LiteralType => Rule.Var,
         _ => Rule.StringLiteral,
     };
 
@@ -198,6 +201,8 @@ static class Forms
         Form.OneLetter => "one letter",
         Form.LetterAndDigits => "one letter and digits",
         Form.TwoLetters => "two letters, no word",
+        Form.DigitEnd => "ends in a digit",
+        Form.ShortFirstSegment => "first segment of one or two letters, no word",
         Form.Literal => "numeric literal",
         Form.Compared => "compared",
         Form.Switched => "switched on",
@@ -216,6 +221,7 @@ static class Forms
         Form.StringFunction => "Func of a string",
         Form.ExplicitType => "explicit type",
         Form.Declarators => "several declarators",
+        Form.LiteralType => "numeric literal of another type",
         _ => throw new UnreachableException(),
     };
 }
@@ -295,28 +301,16 @@ static class Repository
 static class EdgeFiles
 {
     public const string DefaultPath = "tools/conventions-edge.tsv";
-    const string AnyFolders = @"\*\*";
-    const string AnyName = @"\*";
-    const string AnyCharacter = @"\?";
-    const string AnyFoldersPattern = ".*";
-    const string AnyNamePattern = "[^/]*";
-    const string AnyCharacterPattern = "[^/]";
-    const string PatternStart = "^";
-    const string PatternEnd = "$";
 
     public static List<EdgeFile> Read(string repo)
     {
         var path = Path.Combine(repo, DefaultPath);
         return [.. NumberedLine.Read(path).Select(line => line.Text.Split('\t') switch
         {
-            [var glob, var reason] when glob.Length > 0 && reason.Length > 0 => new EdgeFile(Glob(glob), glob, line.Number),
-            _ => throw new ConventionToolException($"{DefaultPath}({line.Number}): \"{line.Text}\" is not a path or glob, a tab and a reason."),
+            [var path, var reason] when path.Length > 0 && reason.Length > 0 => new EdgeFile(path, line.Number),
+            _ => throw new ConventionToolException($"{DefaultPath}({line.Number}): \"{line.Text}\" is not a path, a tab and a reason."),
         })];
     }
-
-    static Regex Glob(string glob) =>
-        new(PatternStart + Regex.Escape(glob).Replace(AnyFolders, AnyFoldersPattern, StringComparison.Ordinal)
-            .Replace(AnyName, AnyNamePattern, StringComparison.Ordinal).Replace(AnyCharacter, AnyCharacterPattern, StringComparison.Ordinal) + PatternEnd);
 }
 
 static class Words
@@ -352,7 +346,7 @@ static class FileKinds
     public static FileKind Of(string path, List<EdgeFile> edge) => new(
         path.StartsWith(TestsFolder, StringComparison.Ordinal),
         InKeyedFolder(path),
-        edge.Any(file => file.Pattern.IsMatch(path)),
+        edge.Any(file => file.Path == path),
         Path.GetExtension(path) is Repository.RazorExtension);
 }
 
@@ -920,6 +914,10 @@ static class Conventions
     static readonly HashSet<string> StringMembers = ["Name", KeyMemberName, "Slug"];
     static readonly Regex Word = new(@"^[A-Za-z_][A-Za-z0-9_]*$");
     static readonly Regex FormatString = new(@"^[A-Za-z][0-9]{0,2}$");
+    static readonly HashSet<SyntaxKind> NumericKeywords =
+        [SyntaxKind.IntKeyword, SyntaxKind.UIntKeyword, SyntaxKind.LongKeyword, SyntaxKind.ULongKeyword, SyntaxKind.FloatKeyword, SyntaxKind.DoubleKeyword, SyntaxKind.DecimalKeyword];
+    static readonly HashSet<SyntaxKind> ArithmeticKinds =
+        [SyntaxKind.AddExpression, SyntaxKind.SubtractExpression, SyntaxKind.MultiplyExpression, SyntaxKind.DivideExpression, SyntaxKind.ModuloExpression];
     static readonly HashSet<string> MembershipMethods = ["Contains", "IndexOf", "Any", "Exists", "BinarySearch"];
 
     public static void Collect(SyntaxNode root, FileKind kind, HashSet<string> words, HashSet<Site> sites, Dictionary<int, string> literals)
@@ -952,14 +950,24 @@ static class Conventions
         GenericNameSyntax { Identifier.ValueText: ValueTupleTypeName or TupleTypeName } spelled => new Site(Form.SpelledTuple, spelled.SpanStart),
         InvocationExpressionSyntax
         {
-            Expression: MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: var type }, Name.Identifier.ValueText: CreateMethodName } access,
-        } => type switch
+            Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: CreateMethodName } access,
+        } => RightName(access.Expression) switch
         {
             ValueTupleTypeName or TupleTypeName => new Site(Form.TupleFactory, access.SpanStart),
             KeyValuePairTypeName => new Site(Form.PairFactory, access.SpanStart),
             _ => null,
         },
         MemberAccessExpressionSyntax { Name.Identifier.ValueText: var member } access when TupleItem(member) => new Site(Form.TupleItem, access.Name.SpanStart),
+        MemberBindingExpressionSyntax { Name.Identifier.ValueText: var member } binding when TupleItem(member) => new Site(Form.TupleItem, binding.Name.SpanStart),
+        _ => null,
+    };
+
+    static string? RightName(ExpressionSyntax expression) => expression switch
+    {
+        IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
+        MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText,
+        AliasQualifiedNameSyntax alias => alias.Name.Identifier.ValueText,
+        QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
         _ => null,
     };
 
@@ -974,15 +982,27 @@ static class Conventions
     };
 
     static Site? NameSite(SyntaxNode node, HashSet<string> words) =>
-        DeclaredIdentifier(node) is { } identifier && NameForm(identifier.ValueText, words) is { } form ? new Site(form, identifier.SpanStart) : null;
+        DeclaredIdentifier(node) is { } identifier && NameForm(identifier.ValueText, words, Local(node)) is { } form ? new Site(form, identifier.SpanStart) : null;
 
-    static Form? NameForm(string name, HashSet<string> words)
+    static Form? NameForm(string name, HashSet<string> words, bool local)
     {
         var letters = new string([.. name.Where(char.IsLetter)]);
         if (letters.Length == 1) return name.Any(char.IsDigit) ? Form.LetterAndDigits : Form.OneLetter;
         if (letters.Length == ShortNameLength && !words.Contains(letters.ToLowerInvariant())) return Form.TwoLetters;
-        return null;
+        if (local && name.Length > 0 && char.IsAsciiDigit(name[^1])) return Form.DigitEnd;
+        var camel = name.TrimStart(RazorText.Underscore);
+        if (camel.Length == 0 || !char.IsLower(camel[0]) || !camel.Any(char.IsUpper)) return null;
+        var first = new string([.. camel.TakeWhile(char.IsLower)]);
+        return first.Length <= ShortNameLength && !words.Contains(first) ? Form.ShortFirstSegment : null;
     }
+
+    static bool Local(SyntaxNode node) => node switch
+    {
+        VariableDeclaratorSyntax { Parent.Parent: LocalDeclarationStatementSyntax or ForStatementSyntax or UsingStatementSyntax or FixedStatementSyntax } => true,
+        SingleVariableDesignationSyntax or ForEachStatementSyntax or LocalFunctionStatementSyntax or CatchDeclarationSyntax or FromClauseSyntax or LetClauseSyntax
+            or JoinClauseSyntax or JoinIntoClauseSyntax or QueryContinuationSyntax => true,
+        _ => false,
+    };
 
     static SyntaxToken? DeclaredIdentifier(SyntaxNode node) => node switch
     {
@@ -1029,11 +1049,41 @@ static class Conventions
             new Site(Form.ExplicitType, declaration.Type.SpanStart),
         ForStatementSyntax { Declaration: { } declaration } when kind.Razor && Explicit(declaration) => new Site(Form.ExplicitType, declaration.Type.SpanStart),
         ForEachStatementSyntax { Type.IsVar: false } loop when kind.Razor => new Site(Form.ExplicitType, loop.Type.SpanStart),
+        LocalDeclarationStatementSyntax { IsConst: false, Declaration: var declaration } when !kind.Razor && OtherTypeLiteral(declaration) is { } literal =>
+            new Site(Form.LiteralType, literal.SpanStart),
+        ForStatementSyntax { Declaration: { } declaration } when !kind.Razor && OtherTypeLiteral(declaration) is { } literal => new Site(Form.LiteralType, literal.SpanStart),
         _ => null,
     };
 
     static bool Explicit(VariableDeclarationSyntax declaration) =>
         !declaration.Type.IsVar && declaration.Variables is [{ Initializer.Value: var value }] && !TargetTyped(value);
+
+    static LiteralExpressionSyntax? OtherTypeLiteral(VariableDeclarationSyntax declaration) =>
+        declaration is { Type: PredefinedTypeSyntax type, Variables: [{ Initializer.Value: var value }] } && NumericKeywords.Contains(type.Keyword.Kind())
+            ? OtherTypeLiteral(type.Keyword.Kind(), value)
+            : null;
+
+    static LiteralExpressionSyntax? OtherTypeLiteral(SyntaxKind keyword, ExpressionSyntax value) => value switch
+    {
+        LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.NumericLiteralExpression) => KeywordOf(literal.Token.Value) == keyword ? null : literal,
+        ParenthesizedExpressionSyntax parenthesized => OtherTypeLiteral(keyword, parenthesized.Expression),
+        PrefixUnaryExpressionSyntax unary => OtherTypeLiteral(keyword, unary.Operand),
+        ConditionalExpressionSyntax conditional => OtherTypeLiteral(keyword, conditional.WhenTrue) ?? OtherTypeLiteral(keyword, conditional.WhenFalse),
+        BinaryExpressionSyntax binary when ArithmeticKinds.Contains(binary.Kind()) => OtherTypeLiteral(keyword, binary.Left) ?? OtherTypeLiteral(keyword, binary.Right),
+        _ => null,
+    };
+
+    static SyntaxKind KeywordOf(object? value) => value switch
+    {
+        int => SyntaxKind.IntKeyword,
+        uint => SyntaxKind.UIntKeyword,
+        long => SyntaxKind.LongKeyword,
+        ulong => SyntaxKind.ULongKeyword,
+        float => SyntaxKind.FloatKeyword,
+        double => SyntaxKind.DoubleKeyword,
+        decimal => SyntaxKind.DecimalKeyword,
+        _ => SyntaxKind.None,
+    };
 
     static bool TargetTyped(ExpressionSyntax value) => value switch
     {
@@ -1302,9 +1352,9 @@ static class Conventions
     {
         MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: ArrayTypeName } } access
             when MembershipMethods.Contains(access.Name.Identifier.ValueText) =>
-            invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is IdentifierNameSyntax list ? list.Identifier.ValueText : null,
-        MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax list } access when MembershipMethods.Contains(access.Name.Identifier.ValueText) =>
-            list.Identifier.ValueText,
+            invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is IdentifierNameSyntax or MemberAccessExpressionSyntax ? RightName(invocation.ArgumentList.Arguments[0].Expression) : null,
+        MemberAccessExpressionSyntax { Expression: var list } access when MembershipMethods.Contains(access.Name.Identifier.ValueText) && list is IdentifierNameSyntax or MemberAccessExpressionSyntax =>
+            RightName(list),
         _ => null,
     };
 }
@@ -1345,10 +1395,10 @@ static class Scanner
         var problems = new List<string>();
         foreach (var row in edge)
         {
-            var matched = keyedFiles.Where(path => row.Pattern.IsMatch(path)).ToList();
-            if (matched.Count == 0) problems.Add($"{EdgeFiles.DefaultPath}({row.Line}): {row.Glob} matches no file of FellowshipSim.Core or FellowshipSim.Engine");
+            var matched = keyedFiles.Where(path => path == row.Path).ToList();
+            if (matched.Count == 0) problems.Add($"{EdgeFiles.DefaultPath}({row.Line}): {row.Path} matches no file of FellowshipSim.Core or FellowshipSim.Engine");
             foreach (var path in matched.Where(path => !withSites.Contains(path)))
-                problems.Add($"{EdgeFiles.DefaultPath}({row.Line}): {row.Glob} exempts {path}, which has no string-key site");
+                problems.Add($"{EdgeFiles.DefaultPath}({row.Line}): {row.Path} exempts {path}, which has no string-key site");
         }
         return problems;
     }

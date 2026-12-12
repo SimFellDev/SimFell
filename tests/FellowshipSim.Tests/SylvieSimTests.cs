@@ -122,7 +122,7 @@ public class SylvieSimTests(ITestOutputHelper output)
                 .ToDictionary(a => a.GetProperty("gameID").GetInt32(), a => a.GetProperty("name").GetString() ?? "");
             JsonObject? combatant = null;
             var amount = 0.0;
-            var raw2 = 0.0;
+            var rawHealing = 0.0;
             var absorbed = 0.0;
             var applied = 0.0;
             var damage = 0.0;
@@ -143,7 +143,7 @@ public class SylvieSimTests(ITestOutputHelper output)
                         break;
                     case "heal" when source == sylvie:
                         amount += Num("amount");
-                        raw2 += Num("amount") + Num("overheal");
+                        rawHealing += Num("amount") + Num("overheal");
                         var heal = abilities.GetValueOrDefault(logEvent.GetProperty("abilityGameID").GetInt32(), "?");
                         heals[heal] = heals.GetValueOrDefault(heal) + Num("amount") + Num("overheal");
                         break;
@@ -171,7 +171,7 @@ public class SylvieSimTests(ITestOutputHelper output)
             }
             return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Sylvie"), names.GetValueOrDefault(sylvie, "Sylvie"),
                 heals.ToDictionary(h => h.Key, h => h.Value / seconds), seconds, (amount + absorbed) / seconds,
-                (raw2 + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
+                (rawHealing + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
                 taken.PerSecond(seconds));
         }
     }

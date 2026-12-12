@@ -1,4 +1,4 @@
-# 0397. The code conventions: the build checks `var` in a `.cs` file, and tools/conventions.cs checks the rest
+# 0397. The code conventions: the build checks `var` in a `.cs` file, and tools/conventions.cs checks six rules
 
 Status: Accepted
 
@@ -18,7 +18,7 @@ Status: Accepted
 - **The build.** `.editorconfig` has `csharp_style_var_for_built_in_types`, `csharp_style_var_when_type_is_apparent`
   and `csharp_style_var_elsewhere` at `true:error` for `[*.cs]`, and `Directory.Build.props` has
   `EnforceCodeStyleInBuild`. An explicit local type in a `.cs` file is error IDE0007 in every project and in every
-  single-file script under the repository root. A numeric literal has the local's type (`0.0`, `0f`, `0L`).
+  single-file script under the repository root.
 - **The tool.** `tools/conventions.cs` is a single-file Roslyn tool (`#:sdk Microsoft.NET.Sdk.Web`). It reads every
   `.cs` and `.razor` file `git ls-files` lists, outside `Generated/`, `obj/`, `bin/`, `node_modules/` and `.git/`;
   `count --root <folder>` reads another tree's files from its folders. A file with `#if` or `#elif` is parsed with no
@@ -40,40 +40,45 @@ Status: Accepted
 
   | Rule | Site | Exceptions |
   | --- | --- | --- |
-  | `var` | a local declaration or `for` header with two or more declarators, in any file; in a `.razor` file, a `foreach` with a type other than `var`, and a local declaration or `for` header with a type other than `var` and one declarator | a `const` local; in a `.razor` file, an initializer of `null`, `default`, target-typed `new()`, a collection expression, an array initializer, a lambda, an anonymous method or `stackalloc`, and a conditional or switch expression with such a branch |
-  | `tuple` | a tuple type, a tuple expression, an anonymous object creation, `ValueTuple<...>`, `Tuple<...>`, `ValueTuple.Create`, `Tuple.Create`, `KeyValuePair.Create`, an `ItemN` member | a deconstruction's target and value, a `foreach` deconstruction |
-  | `name` | a declared name of a local, field, parameter, designation, `foreach`, `catch` or query variable, type, delegate, method, local function, property, event, enum member or `using` alias, of one letter (`x`, `_x`), one letter and digits (`x1`, `H10`), or two letters whose lower case is no row of `tools/conventions-words.tsv` | a `for` counter (a variable of a `for` header, or a local of the same block, that a `for`'s incrementors name), a lambda's or anonymous method's parameter, a type parameter |
-  | `number` | a numeric literal other than `0` and `1` (`-1` is the literal `1`) | a `2` or `0.5` as either factor of `*` or the right side of `*=`, and a `2` as the divisor of `/` or the right side of `/=`, under a minus sign too; a named argument's value in an invocation's or object creation's arguments; an interpolation's alignment; an attribute's argument; an enum member's value; the initializer of a `const` field or local, a `static readonly` field or a static get-only property; a component parameter's value of one numeric literal in a `.razor` file; the files under `tests/` |
+  | `var` | a local declaration or `for` header with two or more declarators, in any file; in a `.cs` file, a local declaration or `for` header with an `int`, `uint`, `long`, `ulong`, `float`, `double` or `decimal` type and a numeric literal of another type among its initializer's operands (through parentheses, a sign, a conditional's branches and `+`, `-`, `*`, `/` and `%`: `double duration = 12 + 3 * points`); in a `.razor` file, a `foreach` with a type other than `var`, and a local declaration or `for` header with a type other than `var`, one declarator and an initializer | a `const` local; in a `.razor` file, an initializer of `null`, `default`, target-typed `new()`, a collection expression, an array initializer, a lambda, an anonymous method or `stackalloc`, and a conditional or switch expression with such a branch |
+  | `tuple` | a tuple type, a tuple expression, an anonymous object creation, `ValueTuple<...>`, `Tuple<...>`, `ValueTuple.Create`, `Tuple.Create` and `KeyValuePair.Create` (`System.Tuple.Create` too), an `ItemN` member (`?.ItemN` too) | a deconstruction's target and value, a `foreach` deconstruction |
+  | `name` | a declared name of a local, field, parameter, designation, `foreach`, `catch` or query variable, type, delegate, method, local function, property, event, enum member or `using` alias, of one letter (`x`, `_x`), one letter and digits (`x1`, `H10`), or two letters whose lower case is no row of `tools/conventions-words.tsv`; a name that starts with one or two lower-case letters before an upper-case letter, those letters no row of the list (`cvGap`); the name of a local, designation, `foreach`, `catch` or query variable or local function ending in a digit (`raw2`) | a `for` counter (a variable of a `for` header, or a local of the same block, that a `for`'s incrementors name), a lambda's or anonymous method's parameter, a type parameter |
+  | `number` | a numeric literal other than `0` and `1` (`-1` is the literal `1`) | a `2` or `0.5` as either factor of `*` or the right side of `*=`, and a `2` as the divisor of `/` or the right side of `/=`, under a minus sign too; a named argument's value in an argument list (an invocation's, an object creation's, a constructor initializer's, a base type's); an interpolation's alignment; an attribute's argument; an enum member's value; the initializer of a `const` field or local, a `static readonly` field or a static get-only property; a component parameter's value of one numeric literal in a `.razor` file; the files under `tests/` |
   | `string-literal` | a string literal (UTF-8 too) as an operand of `==` or `!=`; in a constant pattern or `case` label; as an indexer's argument; as any argument or the receiver of `Equals`, `StartsWith`, `EndsWith`, `Contains`, `Compare` or `CompareOrdinal`; as the first argument of `ContainsKey`, `TryGetValue`, `GetValueOrDefault`, `TryAdd`, `GetOrAdd`, `AddOrUpdate`, `Remove`, `TryRemove`, `GetProperty`, `TryGetProperty`, an `Add` of two or more arguments, `WriteString`, `WriteNumber`, `WriteBoolean`, `WriteNull`, `WriteStartObject`, `WriteStartArray`, `WritePropertyName`, `WriteBase64String`, `ValueTextEquals`, `NameEquals`, a method named `Map...`, `NavigateTo`, `Environment.GetEnvironmentVariable` and `Environment.SetEnvironmentVariable`; as any argument of a method of `Path`, `File` or `Directory` and of `new FileInfo(...)` and `new DirectoryInfo(...)`; as the key of a collection initializer's `{ key, value }`; and a word literal three or more times in its file | the initializers of the `number` rule, the files under `tests/`; for the repeated word, a format string of one letter and up to two digits, a literal in an attribute, in markup's C# or in a form of this rule |
-  | `string-key` | ADR 0395's string-keyed types, `Func<string, ...>`, `StringComparer` names, keying calls and `string[]` membership lists, in FellowshipSim.Core and FellowshipSim.Engine | the files of `tools/conventions-edge.tsv`; a `.Key` of a source with another key type; a local `List<string>` of joined text |
+  | `string-key` | ADR 0395's string-keyed types, `Func<string, ...>`, `StringComparer` names, keying calls and `string[]` membership lists (read by name or as a member, `this.names`), in FellowshipSim.Core and FellowshipSim.Engine | the files of `tools/conventions-edge.tsv`; a `.Key` of a source with another key type; a local `List<string>` of joined text |
 
   A lambda or local function in an initializer is code, for `number` and `string-literal`.
 - **The word list.** A row of `tools/conventions-words.tsv` is a two-letter name in lower case, a tab and the reason the
-  name is a word or a term of the game data, the logs or .NET (`at`, `by`, `cs`, `ct`, `eg`, `go`, `hp`, `id`, `in`,
-  `of`, `ok`, `on`, `or`, `to`, `up`).
+  name is a word or a term of the game data, the logs or .NET (`at`, `by`, `ct`, `go`, `hp`, `id`, `in`, `is`, `js`,
+  `no`, `of`, `ok`, `on`, `or`, `to`, `up`). The `name` rule reads names of one and two letters, a first segment of one
+  or two letters and a local's final digit, so a three-letter name passes it (`ctx`, the codebase's name of a
+  `SimulationContext`). The `string-literal` rule's repeat count is three, so a word literal two times in a file passes
+  it.
 - **The baseline.** `tools/convention-baseline.tsv` has no row: every rule has 0 sites in every project and every
   `.razor` file, and one site fails `check`. `check` also fails on a parse error in any code unit and with no baseline
   file. `check --update` lowers rows and adds none; `baseline` writes a first file of every site, and refuses an
   existing file or a tree with a parse error. An exception is a rule of the tool and a sentence of `CLAUDE.md`'s
   Conventions.
-- **The edge list.** `check` fails on a row of `tools/conventions-edge.tsv` that matches no file of FellowshipSim.Core or
-  FellowshipSim.Engine, and on a row that exempts a file with no `string-key` site (`Commands.EdgeRows` is
-  `EdgeCheck.Fail`).
+- **The edge list.** A row of `tools/conventions-edge.tsv` is the path of one file, a tab and a reason. `check` fails on
+  a row whose path is no file of FellowshipSim.Core or FellowshipSim.Engine, and on a row that exempts a file with no
+  `string-key` site (`Commands.EdgeRows` is `EdgeCheck.Fail`). `Domain/UnmodeledFeatureList.cs`
+  (`UnmodeledFeatureList : List<string>`, `Hero.UnmodeledFeatures`) is display text: the names of a hero's
+  customizations the engine has no model of, listed in a replay's review (`ReplayResult.UnmodeledCustomizations`). It has a row of its own, and a type of its
+  own so `Hero` holds no `List<string>`.
 - **What the syntax shows.** The tool reads syntax with no compilation, and these facts are outside a syntax tree:
   - the parameters of a component of another library, or declared on a base class outside the repository and the
     ASP.NET Core assemblies: their attribute values are text. A `Context="..."` name, an `@inject` name, an `@page`
     route, an `@attribute` argument and the text inside `<!-- -->` are skipped;
   - an `#if` condition with two symbols on and a third off;
-  - a `string` parameter with an identity on a per-event path, a string list behind a wrapper type
-    (`UnmodeledFeatureList : List<string>`, its own edge row) or a `using` alias, a string-keyed collection created by
-    target-typed `new()` or `[]`, and a key selector of a method group or a block lambda;
+  - a `string` parameter with an identity on a per-event path, a comparison of two strings with no literal
+    (`enemy.Name == other.Name`: the syntax has no operand types), a string list behind a wrapper type or a `using`
+    alias, a string-keyed collection created by target-typed `new()` or `[]`, and a key selector of a method group or a
+    block lambda;
   - in a `.razor` file, an explicit type with an initializer of another type (`long total = count;`): the rule counts it,
     and `var` would change the type;
   - a `2` or `0.5` beside `*` or `/` as a value, not a halving or doubling: the rule exempts every such `2` and `0.5`;
-  - a name of three or more letters that is no word (`ctx`), and a two-letter word with no row of the list;
   - a JSON property value, JSON written through a helper method of the code's own, a file name inside an interpolated or
-    concatenated string, a literal two times in a file, and a repeated literal of other characters (punctuation,
-    markup, format strings);
+    concatenated string, and a repeated literal of other characters (punctuation, markup, format strings);
   - an untracked file.
 - **Tolerances.** A floating-point comparison's tolerance is a member of `Tolerance`: `Comparison`, `Change`,
   `Rounding`, `CountRounding`, `AplTruth` and `AplEquality`. `Rounding` and `CountRounding` are each the slack before
@@ -108,10 +113,11 @@ Status: Accepted
 
 ## Code
 
-- `tools/conventions.cs`: `Conventions.Collect`, `Conventions.VarSite`, `Conventions.TupleSite`, `Conventions.NameForm`,
+- `tools/conventions.cs`: `Conventions.Collect`, `Conventions.VarSite`, `Conventions.OtherTypeLiteral`,
+  `Conventions.TupleSite`, `Conventions.RightName`, `Conventions.NameForm`, `Conventions.Local`,
   `Conventions.DeclaredIdentifier`, `Conventions.ForCounter`, `Conventions.NumberExempt`, `Conventions.Halves`,
-  `Conventions.Initializer`, `Conventions.LiteralForm`, `Conventions.KeySite`, `RazorReader`, `ComponentParameters`,
-  `FileKinds`, `Words`, `EdgeFiles`, `Scanner`, `Commands`
+  `Conventions.Initializer`, `Conventions.LiteralForm`, `Conventions.KeySite`, `Conventions.MembershipTest`,
+  `RazorReader`, `ComponentParameters`, `FileKinds`, `Words`, `EdgeFiles`, `Scanner`, `Commands`
 - `tools/convention-baseline.tsv`, `tools/conventions-edge.tsv`, `tools/conventions-words.tsv`
 - `.editorconfig`, `Directory.Build.props`
 - `.github/workflows/tests.yml`: the step "Check the convention baseline"

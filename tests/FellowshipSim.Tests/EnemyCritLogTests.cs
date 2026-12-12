@@ -76,15 +76,15 @@ public class EnemyCritLogTests(ITestOutputHelper output)
                     maxFacing = Math.Max(maxFacing, facing);
                     var deltaX = sourceX.GetDouble() - targetX.GetDouble();
                     var deltaY = sourceResources.GetProperty("y").GetDouble() - targetResources.GetProperty("y").GetDouble();
-                    var len = Math.Sqrt(deltaX * deltaX + deltaY * deltaY);
+                    var length = Math.Sqrt(deltaX * deltaX + deltaY * deltaY);
                     var angle = facing / 100.0;
-                    if (len > 0)
+                    if (length > 0)
                     {
-                        dot = (Math.Cos(angle) * deltaX + Math.Sin(angle) * deltaY) / len;
+                        dot = (Math.Cos(angle) * deltaX + Math.Sin(angle) * deltaY) / length;
                         dots = Conventions.Select(c =>
                         {
                             var rotation = (c.Mirror ? -angle : angle) + c.Quarter * Math.PI / 2;
-                            return (Math.Cos(rotation) * deltaX + Math.Sin(rotation) * deltaY) / len;
+                            return (Math.Cos(rotation) * deltaX + Math.Sin(rotation) * deltaY) / length;
                         }).ToArray();
                     }
                 }

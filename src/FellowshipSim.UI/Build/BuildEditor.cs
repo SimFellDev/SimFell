@@ -206,8 +206,8 @@ public sealed class BuildEditor(CharacterBuild build)
     private IEnumerable<GearPiece> Implied()
     {
         var items = GearItem.Of(Build.Hero);
-        if (items.FirstOrDefault(i => i.Id == Build.Relic1ItemId && i.Kind == GearKind.Relic) is { } relic1) yield return new GearPiece(GearSlot.Relic1, relic1.Id, relic1.MaxTempers);
-        if (items.FirstOrDefault(i => i.Id == Build.Relic2ItemId && i.Kind == GearKind.Relic) is { } relic2) yield return new GearPiece(GearSlot.Relic2, relic2.Id, relic2.MaxTempers);
+        if (items.FirstOrDefault(i => i.Id == Build.Relic1ItemId && i.Kind == GearKind.Relic) is { } firstRelic) yield return new GearPiece(GearSlot.Relic1, firstRelic.Id, firstRelic.MaxTempers);
+        if (items.FirstOrDefault(i => i.Id == Build.Relic2ItemId && i.Kind == GearKind.Relic) is { } secondRelic) yield return new GearPiece(GearSlot.Relic2, secondRelic.Id, secondRelic.MaxTempers);
         if (Build.WeaponAbilityId != 0 && items.FirstOrDefault(i => i.Kind == GearKind.Weapon && i.WeaponAbilityId == Build.WeaponAbilityId) is { } weapon)
         {
             yield return new GearPiece(GearSlot.Weapon, weapon.Id, weapon.MaxTempers);

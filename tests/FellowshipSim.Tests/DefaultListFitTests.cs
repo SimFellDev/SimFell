@@ -340,13 +340,13 @@ public class DefaultListFitTests(ITestOutputHelper output)
     private static IEnumerable<double> Sums(List<MemberHit> hits, List<TimeWindow> windows, int width)
     {
         var sorted = hits.OrderBy(h => h.At).ToList();
-        foreach (var (wStart, wEnd) in windows)
+        foreach (var (windowStart, windowEnd) in windows)
         {
-            var low = sorted.FindIndex(h => h.At >= wStart);
+            var low = sorted.FindIndex(h => h.At >= windowStart);
             if (low < 0) low = sorted.Count;
             var high = low;
             var sum = 0.0;
-            for (var start = wStart; start + width <= wEnd; start += 1)
+            for (var start = windowStart; start + width <= windowEnd; start += 1)
             {
                 while (high < sorted.Count && sorted[high].At < start + width) sum += sorted[high++].Amount;
                 while (low < high && sorted[low].At < start) sum -= sorted[low++].Amount;

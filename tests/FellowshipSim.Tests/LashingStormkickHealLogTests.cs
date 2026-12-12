@@ -14,8 +14,8 @@ public class LashingStormkickHealLogTests(ITestOutputHelper output)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         var logHeals = 0;
-        var fitting = 0;
-        var fitting2 = 0;
+        var fittingAtFour = 0;
+        var fittingAtTwo = 0;
         var paired = 0;
         var engineOnly = 0;
         var pairedWithin = 0;
@@ -34,8 +34,8 @@ public class LashingStormkickHealLogTests(ITestOutputHelper output)
                 {
                     logHeals++;
                     double Within(double seconds) => kicks.Where(k => k.Time <= heal.Time + 0.0005 && k.Time >= heal.Time - seconds).Sum(k => k.Amount);
-                    if (Math.Abs(heal.Raw / (share * Within(0.004)) - 1) < 0.01) fitting++;
-                    if (Math.Abs(heal.Raw / (share * Within(0.002)) - 1) < 0.01) fitting2++;
+                    if (Math.Abs(heal.Raw / (share * Within(0.004)) - 1) < 0.01) fittingAtFour++;
+                    if (Math.Abs(heal.Raw / (share * Within(0.002)) - 1) < 0.01) fittingAtTwo++;
                 }
                 var result = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 foreach (var pair in result.Heals.Where(h => h.Id == LashingStormkick.AbilityId && h.Target == playerId))
@@ -46,11 +46,11 @@ public class LashingStormkickHealLogTests(ITestOutputHelper output)
                 }
             }
         }
-        output.WriteLine($"log heals {logHeals}: half the hits of 4 ms {fitting}, of 2 ms {fitting2}; replay pairs {paired}, engine only {engineOnly}, within 1% {pairedWithin}");
+        output.WriteLine($"log heals {logHeals}: half the hits of 4 ms {fittingAtFour}, of 2 ms {fittingAtTwo}; replay pairs {paired}, engine only {engineOnly}, within 1% {pairedWithin}");
         if (logHeals == 0) return;
         Assert.Equal(2890, logHeals);
-        Assert.Equal(2849, fitting);
-        Assert.Equal(2669, fitting2);
+        Assert.Equal(2849, fittingAtFour);
+        Assert.Equal(2669, fittingAtTwo);
         Assert.Equal(2883, paired);
         Assert.Equal(3, engineOnly);
         Assert.Equal(2875, pairedWithin);

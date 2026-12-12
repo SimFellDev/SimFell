@@ -115,8 +115,8 @@ public class HelenaDefensiveTests
         Assert.Equal(expected, barrier.Amount, 6);
         Assert.Equal(12.0, (barrier.EndTime - ctx.CurrentTime).TotalSeconds, 6);
         Assert.Equal(1.0, barrier.ConsumptionScaler);
-        var (ctx2, hero2, _, _) = Fight(UnscarredSoul.TalentId);
-        Assert.Equal(0.8, hero2.GetAbility<HoldTheLine>()!.ApplyBarrier(ctx2)!.ConsumptionScaler, 9);
+        var (secondContext, secondHero, _, _) = Fight(UnscarredSoul.TalentId);
+        Assert.Equal(0.8, secondHero.GetAbility<HoldTheLine>()!.ApplyBarrier(secondContext)!.ConsumptionScaler, 9);
     }
 
     [Theory]
@@ -160,7 +160,7 @@ public class HelenaDefensiveTests
             var ctx = new SimulationContext(hero);
             hero.BeginFight(ctx);
             var buff = hero.Talents.OfType<GleamingShield>().Single().Buff;
-            double baseArmor = oak ? 1364 : 1705;
+            var baseArmor = oak ? 1364.0 : 1705.0;
             Assert.Equal(0.03 * baseArmor, buff.Modifiers.Single().Value, 9);
             for (var i = 0; i < 10; i++) hero.Auras.Apply(buff, ctx.CurrentTime);
             Assert.Equal(1705 * 1.3, ctx.MemberStat(ctx.HeroMember, StatType.Armor), 6);

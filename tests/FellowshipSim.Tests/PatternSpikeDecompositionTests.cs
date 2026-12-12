@@ -246,15 +246,15 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
             var kind = line.Kind;
             if (line.Landed.Length == 0) continue;
             double Uniform(double spread) => spread <= 0 ? 1 : 1 + spread * (rng.NextDouble() - 0.5);
-            var cvAmount = CoefficientOfVariation(line.Landed);
-            var cvGap = line.Gaps.Length > 1 ? CoefficientOfVariation(line.Gaps) : 0;
+            var amountVariation = CoefficientOfVariation(line.Landed);
+            var gapVariation = line.Gaps.Length > 1 ? CoefficientOfVariation(line.Gaps) : 0;
             var meanGap = line.Gaps.Length > 0 ? line.Gaps.Average() : 0;
             Func<double> amount = variant switch
             {
                 "today" or "gaps, today's amounts" or "log-normal gaps, today's amounts" => () => kind.Amount * Uniform(kind.Spread ?? DamagePattern.DefaultSpread),
                 "mean" => () => line.Mean * Uniform(kind.Spread ?? DamagePattern.DefaultSpread),
                 "uniform at CV" or "gaps, uniform at CV" or "bursts 1 s, uniform at CV" or "bursts 2 s, uniform at CV" or "log-normal gaps, uniform at CV" =>
-                    () => line.Mean * Uniform(Math.Min(2, 2 * Math.Sqrt(3) * cvAmount)),
+                    () => line.Mean * Uniform(Math.Min(2, 2 * Math.Sqrt(3) * amountVariation)),
                 "no crit" => () => line.LandedNoCrit.Length > 0 ? line.LandedNoCrit[rng.Next(line.LandedNoCrit.Length)] : line.Mean,
                 "log times, mean" => () => line.Mean,
                 _ => () => line.Landed[rng.Next(line.Landed.Length)],
@@ -295,9 +295,9 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
             var interval = mean * members * kind.HitsAnEvent / kind.Burst * burst / line.Rate;
             var gap = variant switch
             {
-                "uniform at CV" =>() => interval * Uniform(Math.Min(2, 2 * Math.Sqrt(3) * cvGap)),
+                "uniform at CV" =>() => interval * Uniform(Math.Min(2, 2 * Math.Sqrt(3) * gapVariation)),
                 "gaps" or "gaps, today's amounts" or "gaps, uniform at CV" when meanGap > 0 => () => line.Gaps[rng.Next(line.Gaps.Length)] * interval / meanGap,
-                "log-normal gaps, today's amounts" or "log-normal gaps, uniform at CV" when cvGap > 0 => LogNormal(interval, Math.Sqrt(Math.Log(1 + cvGap * cvGap)), rng),
+                "log-normal gaps, today's amounts" or "log-normal gaps, uniform at CV" when gapVariation > 0 => LogNormal(interval, Math.Sqrt(Math.Log(1 + gapVariation * gapVariation)), rng),
                 _ when variant.StartsWith("bursts", StringComparison.Ordinal) && !kind.Periodic => () => interval * Uniform(Math.Min(2, 2 * Math.Sqrt(3) * startCv)),
                 _ => () => interval * Uniform(kind.IntervalSpread ?? DamagePattern.DefaultSpread),
             };
@@ -402,7 +402,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         var low = 0;
         var high = 0;
         var sum = 0.0;
-        for (double start = 0; start + width <= seconds; start += 1)
+        for (var start = 0.0; start + width <= seconds; start += 1)
         {
             while (high < sorted.Count && sorted[high].At < start + width) sum += sorted[high++].Amount;
             while (low < high && sorted[low].At < start) sum -= sorted[low++].Amount;
@@ -419,7 +419,7 @@ public class PatternSpikeDecompositionTests(ITestOutputHelper output)
         var severalLines = 0;
         var lineSum = 0.0;
         var counts = new Dictionary<int, int>();
-        for (double start = 0; start + 5 <= seconds; start += 1)
+        for (var start = 0.0; start + 5 <= seconds; start += 1)
         {
             while (high < sorted.Count && sorted[high].At < start + 5) { counts[sorted[high].Line] = counts.GetValueOrDefault(sorted[high].Line) + 1; high++; }
             while (low < high && sorted[low].At < start)

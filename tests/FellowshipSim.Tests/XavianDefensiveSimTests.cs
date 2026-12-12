@@ -91,11 +91,11 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         var build = BuildOf(raw, player);
         using var document = WholeFight.ToDungeonFight(raw);
         var dungeon = DungeonReader.FromFight(document.RootElement);
-        var hero0 = HeroImporter.Import(build);
+        var importedHero = HeroImporter.Import(build);
         var options = new FightOptions(Dungeon: dungeon)
         {
             IncomingDamage = true,
-            Party = [.. PartyReader.FromFight(raw, player.ActorId).Select(l => l.Resolve(hero0.Stats.TotalStamina, hero0.Stats.Armor))],
+            Party = [.. PartyReader.FromFight(raw, player.ActorId).Select(l => l.Resolve(importedHero.Stats.TotalStamina, importedHero.Stats.Armor))],
             Pattern = DamagePattern.Default with { Hits = PatternReader.FromFight(raw, player.ActorId) },
         };
         var lists = AplParser.ParseScript(actions ?? DefaultActionLists.Read(nameof(Xavian), DefaultActionLists.Names(nameof(Xavian))[0])!);
