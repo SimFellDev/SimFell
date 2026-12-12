@@ -17,7 +17,8 @@ public sealed partial record SimcFile(string? Hero, string? ProfileHero, string 
         var actionList = text.ToCharArray();
         var profile = text.ToCharArray();
         var profileLines = new HashSet<int>();
-        for (int n = 0, lineStart = 0; n < lines.Length; lineStart += lines[n].Length + 1, n++)
+        var lineStart = 0;
+        for (var n = 0; n < lines.Length; lineStart += lines[n].Length + 1, n++)
         {
             var line = lines[n].Trim();
             var isProfileLine = line.Length > 0 && !line.StartsWith('#') && !SimcProfile.IsActionLine(line) && (profileHero != null || KeyedLine().IsMatch(line));

@@ -25,7 +25,11 @@ public sealed record IncomingOutcomes(double Hits, double Misses, double Dodges,
             left -= taken;
             return taken;
         }
-        double miss = Take(chances.Miss), dodge = Take(chances.Dodge), parry = Take(chances.Parry), block = Take(chances.Block), crit = Take(chances.Crit);
+        var miss = Take(chances.Miss);
+        var dodge = Take(chances.Dodge);
+        var parry = Take(chances.Parry);
+        var block = Take(chances.Block);
+        var crit = Take(chances.Crit);
         return new(1, miss, dodge, parry, block, crit);
     }
 

@@ -43,7 +43,8 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
     public override IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx)
     {
         var selected = new List<PartyMember>();
-        double now = ctx.CurrentTime.TotalSeconds, window = _options.HealMatchSeconds;
+        var now = ctx.CurrentTime.TotalSeconds;
+        var window = _options.HealMatchSeconds;
         foreach (var member in candidates)
         {
             if (member.Health.IsDead || !MemberIds.TryGetValue(member, out var target)) continue;

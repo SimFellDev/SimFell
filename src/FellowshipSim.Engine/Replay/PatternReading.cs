@@ -108,8 +108,8 @@ public sealed class PatternReading
                 if (between.Count > 0 && between.Average() is > 0 and var mean) gaps.AddRange(between.Select(g => new WeightedValue(g / mean, 1.0 / between.Count)));
             }
             var spread = Math.Round(Math.Min(SpreadOfCv * WeightedCoefficientOfVariation(amounts), MaxSpread), SpreadDigits);
-            double? sigma = gaps.Count >= MinGaps && WeightedCoefficientOfVariation(gaps) is > 0 and var cv
-                ? Math.Round(Math.Min(Math.Sqrt(Math.Log(1 + cv * cv)), IncomingHitLine.MaxIntervalSigma), SigmaDigits) : null;
+            double? sigma = gaps.Count >= MinGaps && WeightedCoefficientOfVariation(gaps) is > 0 and var variation
+                ? Math.Round(Math.Min(Math.Sqrt(Math.Log(1 + variation * variation)), IncomingHitLine.MaxIntervalSigma), SigmaDigits) : null;
             var burst = 1;
             var burstGap = 0.0;
             if (group.Bursts.Count > 0 && PatternGroup.Median(group.Bursts.Select(b => (double)b).ToList()) is >= MinBurst and var median)
@@ -117,7 +117,8 @@ public sealed class PatternReading
                 burst = (int)Math.Round(median);
                 burstGap = Math.Round(PatternGroup.Median(group.BurstGaps), BurstGapDigits);
             }
-            double period = 0, duration = 0;
+            var period = 0.0;
+            var duration = 0.0;
             if (group.Periods.Count > 0)
             {
                 period = Math.Round(PatternGroup.Median(group.Periods), 1);

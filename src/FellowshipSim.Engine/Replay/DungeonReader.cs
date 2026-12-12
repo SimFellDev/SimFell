@@ -30,7 +30,8 @@ public static class DungeonReader
         var raw = new RawFightValue(dungeonFight);
         var fight = raw[RawFightFile.Fight];
         if (fight.Element.ValueKind != JsonValueKind.Object) throw new ArgumentException("The fight is missing.");
-        double start = Num(fight[FellowshipLogsFields.StartTime]), end = Num(fight[FellowshipLogsFields.EndTime]);
+        var start = Num(fight[FellowshipLogsFields.StartTime]);
+        var end = Num(fight[FellowshipLogsFields.EndTime]);
         var gameDifficulty = Int(fight[FellowshipLogsFields.DifficultyLevel]) ?? throw new ArgumentException("The fight has no difficulty level.");
         var difficulty = LoggedDifficulty.Of(gameDifficulty, Int(fight[FellowshipLogsFields.GameMode]))?.Eternal
             ?? throw new ArgumentException(LoggedDifficulty.Problem(gameDifficulty, Int(fight[FellowshipLogsFields.GameMode])));
@@ -66,9 +67,12 @@ public static class DungeonReader
             if (!creatureOf.ContainsKey(key.Id) || !met.Add(key) || Creature(key) is not { } creature) continue;
             var first = Seconds(contact[DungeonFightFile.First]);
             var last = deaths.TryGetValue(key, out var died) ? died : Seconds(contact[DungeonFightFile.Last]);
-            double positionX = Num(contact[FellowshipLogsFields.PositionY]), positionY = Num(contact[FellowshipLogsFields.PositionX]);
-            int nearest = -1, open = -1;
-            double nearestDistance = PlacementRange, openDistance = double.MaxValue;
+            var positionX = Num(contact[FellowshipLogsFields.PositionY]);
+            var positionY = Num(contact[FellowshipLogsFields.PositionX]);
+            var nearest = -1;
+            var open = -1;
+            var nearestDistance = PlacementRange;
+            var openDistance = double.MaxValue;
             for (var i = 0; i < placements.Count; i++)
             {
                 if (taken[i] || placements[i].CreatureId != creature.Id) continue;
@@ -153,7 +157,8 @@ public static class DungeonReader
         }
         foreach (var line in lines)
         {
-            double firstSeen = Math.Round(line.Average(e => e.FirstSeen), 1), dies = Math.Min(duration, Math.Round(line.Average(e => e.Dies), 1));
+            var firstSeen = Math.Round(line.Average(e => e.FirstSeen), 1);
+            var dies = Math.Min(duration, Math.Round(line.Average(e => e.Dies), 1));
             if (dies <= firstSeen)
             {
                 dies = Math.Max(dies, ProfileTimeStep);

@@ -21,7 +21,7 @@ internal static class MemberDamageTakenAuras
         foreach (var buff in PartyBuffs.All) if (Changes(buff.Aura)) auras.Add(buff.Aura.LogId);
         foreach (var type in typeof(Hero).Assembly.GetTypes())
         {
-            var healerClass = type.Namespace is { } ns && healers.Any(h => ns.StartsWith($"FellowshipSim.Core.Heroes.{h}"));
+            var healerClass = type.Namespace is { } typeNamespace && healers.Any(h => typeNamespace.StartsWith($"FellowshipSim.Core.Heroes.{h}"));
             var legendary = type.Namespace == typeof(Core.Customization.Legendaries.Legendary).Namespace;
             if (!healerClass && !legendary) continue;
             foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Static))

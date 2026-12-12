@@ -67,7 +67,8 @@ public sealed class LogOutcomeSource : IOutcomeSource
     private bool ClaimEnemyDebuffEvidence(ProcEvidence.Evidence evidence, double now, EnemyTarget? target)
     {
         if (target == null || !_enemyDebuffApplications.TryGetValue(new LogIdUnit(evidence.LogId, new UnitRef(target.Id, target.InstanceId)), out var applied)) return false;
-        double from = now + evidence.MinDelaySeconds - _options.SameTickSeconds, to = now + evidence.DelaySeconds + _options.SameTickSeconds;
+        var from = now + evidence.MinDelaySeconds - _options.SameTickSeconds;
+        var to = now + evidence.DelaySeconds + _options.SameTickSeconds;
         foreach (var application in applied)
         {
             if (application.Time < from || _claimedDebuffApplications.Contains(application)) continue;
@@ -233,7 +234,8 @@ public sealed class LogOutcomeSource : IOutcomeSource
     public IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx)
     {
         var selected = new List<PartyMember>();
-        double now = ctx.CurrentTime.TotalSeconds, window = _options.HealMatchSeconds;
+        var now = ctx.CurrentTime.TotalSeconds;
+        var window = _options.HealMatchSeconds;
         foreach (var member in candidates)
         {
             if (member.Health.IsDead || !HealTargetIds.TryGetValue(member, out var target)) continue;
@@ -338,9 +340,9 @@ public sealed class LogOutcomeSource : IOutcomeSource
             {
                 if (logged.Time < now - _options.SameTickSeconds || _claimedDurations.Contains(logged)) continue;
                 if (logged.Time > now + _options.SameTickSeconds) break;
-                if (logged.DurationMs is not { } ms) continue;
+                if (logged.DurationMs is not { } durationMs) continue;
                 _claimedDurations.Add(logged);
-                return ms / SimTime.MillisecondsPerSecond;
+                return durationMs / SimTime.MillisecondsPerSecond;
             }
         }
         return (application.MinSeconds + application.MaxSeconds) / 2.0;
@@ -460,13 +462,13 @@ public sealed class LogOutcomeSource : IOutcomeSource
 
     private bool ClaimAuraEvidence(int logId, double now, int notCausedBy = 0)
     {
-        foreach (var ev in _playerAuraEvents)
+        foreach (var auraEvent in _playerAuraEvents)
         {
-            if (ev.Time < now - _options.ProcEarlySeconds) continue;
-            if (ev.Time > now + _options.ProcAuraWindowSeconds) break;
-            if (ev.AbilityId != logId || !ev.IsGain || _claimedAuraEvidence.Contains(ev)) continue;
-            if (notCausedBy != 0 && ev.ExtraAbilityId == notCausedBy) continue;
-            _claimedAuraEvidence.Add(ev);
+            if (auraEvent.Time < now - _options.ProcEarlySeconds) continue;
+            if (auraEvent.Time > now + _options.ProcAuraWindowSeconds) break;
+            if (auraEvent.AbilityId != logId || !auraEvent.IsGain || _claimedAuraEvidence.Contains(auraEvent)) continue;
+            if (notCausedBy != 0 && auraEvent.ExtraAbilityId == notCausedBy) continue;
+            _claimedAuraEvidence.Add(auraEvent);
             return true;
         }
         return false;

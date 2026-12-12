@@ -110,19 +110,19 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
                 comments.Add(i);
                 continue;
             }
-            var eq = line.IndexOf('=');
-            var key = eq > 0 ? line[..eq].Trim().TrimEnd('+') : "";
+            var assignAt = line.IndexOf('=');
+            var key = assignAt > 0 ? line[..assignAt].Trim().TrimEnd('+') : "";
             string[] part;
             if (key == Party)
             {
                 keys.Add(Party);
-                party.Add(new PartyBlock(i + 1, line, line[(eq + 1)..].Trim(), []));
+                party.Add(new PartyBlock(i + 1, line, line[(assignAt + 1)..].Trim(), []));
                 comments.Clear();
                 continue;
             }
             if (party.Count > 0 && PartyMemberLine.Keys.Contains(key))
             {
-                party[^1].Lines.Add(new MemberKeyLine(i + 1, line, key, line[(eq + 1)..].Trim()));
+                party[^1].Lines.Add(new MemberKeyLine(i + 1, line, key, line[(assignAt + 1)..].Trim()));
                 comments.Clear();
                 continue;
             }
@@ -131,7 +131,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             if (key == IncomingHit)
             {
                 keys.Add(IncomingHit);
-                hits.Add(new SettingLine(i + 1, line, line[(eq + 1)..].Trim()));
+                hits.Add(new SettingLine(i + 1, line, line[(assignAt + 1)..].Trim()));
                 comments.Clear();
                 continue;
             }
@@ -144,7 +144,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             else if (IsSettingKey(key))
             {
                 keys.Add(key);
-                values[key] = new SettingLine(i + 1, line, line[(eq + 1)..].Trim());
+                values[key] = new SettingLine(i + 1, line, line[(assignAt + 1)..].Trim());
                 comments.Clear();
                 continue;
             }
@@ -368,7 +368,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         }
     }
 
-    public static string KeyOf(string line) => line.IndexOf('=') is > 0 and var eq ? line[..eq].Trim().TrimEnd('+') : "";
+    public static string KeyOf(string line) => line.IndexOf('=') is > 0 and var assignAt ? line[..assignAt].Trim().TrimEnd('+') : "";
 
     public static bool IsCharacterLine(string line)
     {

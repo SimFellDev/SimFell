@@ -20,8 +20,10 @@ public static class AbsorbCritReading
             if (scalerOf(parts[i].Id) is not { } scaler) return null;
             full[i] = parts[i].Part * scaler;
         }
-        double fall = before - after, tolerance = Tolerance(count);
-        int agreeCrit = -1, agreeNone = -1;
+        var fall = before - after;
+        var tolerance = Tolerance(count);
+        var agreeCrit = -1;
+        var agreeNone = -1;
         var any = false;
         for (var mask = 0; mask < 1 << count; mask++)
         {

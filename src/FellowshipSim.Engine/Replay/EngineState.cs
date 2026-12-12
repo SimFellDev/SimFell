@@ -82,11 +82,7 @@ public sealed record EngineHero(
 
 public sealed record EngineResource(string Name, double Current, double Max);
 
-public sealed record EngineAura(string Name, int LogId, int Stacks, double? SecondsLeft, IReadOnlyList<StatModifier> Modifiers)
-{
-    public IEnumerable<string> ModifierTexts =>
-        Modifiers.Select(m => $"{Name} x{Stacks}: {m.Type} {m.Op} {m.Value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}");
-}
+public sealed record EngineAura(string Name, int LogId, int Stacks, double? SecondsLeft, IReadOnlyList<StatModifier> Modifiers);
 
 public sealed record EngineTarget(int Id, int InstanceId, string Name, double HealthFraction, IReadOnlyList<EngineAura> Auras,
     double IncomingDamageMultiplier);

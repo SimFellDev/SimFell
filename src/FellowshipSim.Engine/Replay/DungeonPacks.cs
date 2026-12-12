@@ -39,5 +39,5 @@ public static class DungeonPacks
         return pack;
     }
 
-    public static double Distance(double x1, double y1, double x2, double y2) => Math.Sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
+    public static double Distance(double fromX, double fromY, double toX, double toY) => Math.Sqrt((fromX - toX) * (fromX - toX) + (fromY - toY) * (fromY - toY));
 }

@@ -87,9 +87,9 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
         var member = new PartyMemberLine(name);
         foreach (var option in parts.Skip(1))
         {
-            var eq = option.IndexOf('=');
-            if (eq <= 0) throw new FormatException($"expected option=value, not '{option}'");
-            member = member.With(option[..eq].Trim(), option[(eq + 1)..].Trim(), seen);
+            var assignAt = option.IndexOf('=');
+            if (assignAt <= 0) throw new FormatException($"expected option=value, not '{option}'");
+            member = member.With(option[..assignAt].Trim(), option[(assignAt + 1)..].Trim(), seen);
         }
         return member;
     }

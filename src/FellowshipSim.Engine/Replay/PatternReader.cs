@@ -122,7 +122,8 @@ public static class PatternReader
             var key = new EnemyInstance((int)Num(contact[FellowshipLogsFields.Id]), Int(contact[FellowshipLogsFields.Instance]) ?? 1);
             var creature = GameCreatures.ById(creatureOf.GetValueOrDefault(key.Id));
             if (creature == null) continue;
-            double first = Num(contact[DungeonFightFile.First]), last = deaths.TryGetValue(key, out var died) ? Math.Max(died, Num(contact[DungeonFightFile.Last])) : Num(contact[DungeonFightFile.Last]);
+            var first = Num(contact[DungeonFightFile.First]);
+            var last = deaths.TryGetValue(key, out var died) ? Math.Max(died, Num(contact[DungeonFightFile.Last])) : Num(contact[DungeonFightFile.Last]);
             combat.Add(new TimeWindow(first, last));
             if (creature.Rank == CreatureRank.Boss) bosses.Add(new TimeWindow(first, last));
         }

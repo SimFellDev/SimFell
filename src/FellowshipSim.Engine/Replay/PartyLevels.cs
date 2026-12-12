@@ -16,7 +16,8 @@ internal static class PartyLevels
             GameHeroData.ByName(m.Hero)?.Role ?? Role.Dps, m.MaxHealth, m.ActorId == simulatedPlayer));
         var armor = party.Members.ToDictionary(m => m.ActorId, m => m.Armor);
         var head = RawFightHead.Read(wholeFight.Span);
-        double start = Num(head[RawFightFile.Fight][FellowshipLogsFields.StartTime]), end = Num(head[RawFightFile.Fight][FellowshipLogsFields.EndTime]);
+        var start = Num(head[RawFightFile.Fight][FellowshipLogsFields.StartTime]);
+        var end = Num(head[RawFightFile.Fight][FellowshipLogsFields.EndTime]);
         var hits = PatternReader.Hits(wholeFight);
         var counted = hits.Select(h => new TimedTarget(h.Target, Math.Round(h.Time * SimTime.MillisecondsPerSecond))).ToHashSet();
 

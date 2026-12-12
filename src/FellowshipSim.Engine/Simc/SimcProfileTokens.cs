@@ -13,7 +13,8 @@ public static class SimcProfileTokens
     {
         var tokens = new List<AplTokenSpan>();
         var lines = text.Split('\n');
-        for (int n = 0, lineStart = 0; n < lines.Length; lineStart += lines[n].Length + 1, n++)
+        var lineStart = 0;
+        for (var n = 0; n < lines.Length; lineStart += lines[n].Length + 1, n++)
         {
             var line = lines[n].TrimEnd('\r');
             var start = line.Length - line.TrimStart().Length;
@@ -27,44 +28,44 @@ public static class SimcProfileTokens
     {
         void Add(int from, int to, AplTokenKind kind) => tokens.Add(new AplTokenSpan(lineStart + from, to - from, kind));
 
-        var eq = line.IndexOf('=');
-        if (eq <= start) return;
-        var key = line[start..eq].TrimEnd().TrimEnd('+').TrimEnd();
+        var assignAt = line.IndexOf('=');
+        if (assignAt <= start) return;
+        var key = line[start..assignAt].TrimEnd().TrimEnd('+').TrimEnd();
         var keyEnd = start + key.Length;
         Add(start, keyEnd, SimcProfile.HeroOf(key) != null || key.StartsWith(DungeonProfile.PullPrefix, StringComparison.Ordinal) ? AplTokenKind.List : AplTokenKind.Keyword);
-        Add(keyEnd, eq + 1, AplTokenKind.Operator);
+        Add(keyEnd, assignAt + 1, AplTokenKind.Operator);
         if (key == SimcProfile.SourceKey)
         {
             var end = line.TrimEnd().Length;
-            if (end > eq + 1) Add(eq + 1 + (line.Length - eq - 1 - line[(eq + 1)..].TrimStart().Length), end, AplTokenKind.Named);
+            if (end > assignAt + 1) Add(assignAt + 1 + (line.Length - assignAt - 1 - line[(assignAt + 1)..].TrimStart().Length), end, AplTokenKind.Named);
             return;
         }
 
-        for (var i = eq + 1; i < line.Length;)
+        for (var position = assignAt + 1; position < line.Length;)
         {
-            var character = line[i];
+            var character = line[position];
             if (char.IsWhiteSpace(character))
             {
-                i++;
+                position++;
             }
             else if (character == '"')
             {
-                var close = line.IndexOf('"', i + 1);
+                var close = line.IndexOf('"', position + 1);
                 var end = close < 0 ? line.Length : close + 1;
-                Add(i, end, AplTokenKind.Named);
-                i = end;
+                Add(position, end, AplTokenKind.Named);
+                position = end;
             }
             else if (Punctuation.Contains(character))
             {
-                Add(i, i + 1, AplTokenKind.Operator);
-                i++;
+                Add(position, position + 1, AplTokenKind.Operator);
+                position++;
             }
             else
             {
-                var end = i;
+                var end = position;
                 while (end < line.Length && !char.IsWhiteSpace(line[end]) && line[end] != '"' && !Punctuation.Contains(line[end])) end++;
-                Add(i, end, KindOf(line[i..end], end < line.Length && line[end] == '='));
-                i = end;
+                Add(position, end, KindOf(line[position..end], end < line.Length && line[end] == '='));
+                position = end;
             }
         }
     }

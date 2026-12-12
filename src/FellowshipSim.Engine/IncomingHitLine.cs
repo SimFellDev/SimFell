@@ -69,11 +69,11 @@ public static class IncomingHitLine
         var values = new Dictionary<string, string>();
         foreach (var option in parts.Skip(1))
         {
-            var eq = option.IndexOf('=');
-            if (eq <= 0) throw new FormatException($"expected option=value, not '{option}'");
-            var key = option[..eq].Trim();
+            var assignAt = option.IndexOf('=');
+            if (assignAt <= 0) throw new FormatException($"expected option=value, not '{option}'");
+            var key = option[..assignAt].Trim();
             if (!Keys.Contains(key)) throw new FormatException($"'{key}' is not an incoming hit key ({string.Join(", ", Keys)})");
-            if (!values.TryAdd(key, option[(eq + 1)..].Trim())) throw new FormatException($"'{key}' is given twice");
+            if (!values.TryAdd(key, option[(assignAt + 1)..].Trim())) throw new FormatException($"'{key}' is given twice");
         }
         foreach (var key in RequiredKeys)
         {
@@ -86,7 +86,8 @@ public static class IncomingHitLine
         double? Optional(string key, Func<string, double> read) => values.TryGetValue(key, out var text) ? read(text) : null;
         var count = values.TryGetValue(CountKey, out var countText) ? Whole(countText) : 1;
         if (values.ContainsKey(CountKey) && target is IncomingHitTarget.Tank or IncomingHitTarget.All) throw new FormatException(CountTargetProblem);
-        double period = Optional(PeriodKey, Seconds) ?? 0, duration = Optional(DurationKey, Seconds) ?? 0;
+        var period = Optional(PeriodKey, Seconds) ?? 0;
+        var duration = Optional(DurationKey, Seconds) ?? 0;
         if (values.ContainsKey(PeriodKey) != values.ContainsKey(DurationKey)) throw new FormatException(PeriodProblem);
         if (values.ContainsKey(IntervalSpreadKey) && values.ContainsKey(IntervalSigmaKey)) throw new FormatException(IntervalShapeProblem);
         return new IncomingHitKind(name, target, school, preset, NonNegative(values[AmountKey]), Seconds(values[IntervalKey]), count,
