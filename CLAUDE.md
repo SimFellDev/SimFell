@@ -342,8 +342,8 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
   or repeats it. Constants are at the top of the class. Floating-point comparison tolerances are in `Tolerance`. The log
   strings the replay compares are enums (`LogAuraType`, `LogEventType`, `CommandKind`), and an enum in JSON has
   `[JsonStringEnumMemberName]` with the log's string on each member.
-- Every name has two or more letters and is a word, except a `for` counter, a lambda parameter and a type parameter. A
-  local that a `for` of its block steps is a `for` counter.
+- Every name has two or more letters and is a word, except a `for` counter, a lambda's or anonymous method's parameter
+  and a type parameter. A local that a `for` of its block steps is a `for` counter.
 - A named `readonly record struct` or record replaces each tuple and anonymous type. The exceptions are a
   deconstruction's target and value (`var (first, second) = pair`, `foreach (var (key, value) in table)`). A type one
   class uses is nested in that class; a type several classes use has its own file. `FellowshipSim.Core.Generators`

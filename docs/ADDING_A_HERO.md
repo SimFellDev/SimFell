@@ -263,7 +263,7 @@ What the base class gives you:
 | Cooldown, charges, haste-scaled cooldown | `SetCooldown(seconds, charges, scalesWithHaste)` in the constructor, `TriggerCooldown(ctx)` when cast |
 | Channel | `SetChannel(duration, tickPeriod)`, then override `OnChannelTick` / `OnChannelEnd` |
 | Usable during the global cooldown | `IgnoresGcd = true` |
-| Can it be cast now (costs, requirements) | override `CanCast` |
+| Can it be cast now (costs, requirements) | override `CanCast(ctx, explain, out CastRefusal refusal)`: a wait for the ability to be ready is `CastRefusalKind.Cooldown`, any other refusal `Requirement`. A replay reads a refused press as not ready by the kind |
 | One hit | `DealDamage(ctx, target, damageMultiplier, canCrit, ..., onLanded, extraCritChance)` |
 | Hits on every enemy, with sqrt(T/N) falloff beyond T targets | `AoeTargetThreshold = T`, then `DealAoeDamage(ctx, ctx.ActiveEnemies)` |
 | A party member as the target | `TargetKind = AbilityTargetKind.LivingMember` (or `Hero`, `DeadMember`, `Party`) in the constructor; `CastTargetMember(ctx)` in `Execute` is the cast's member (`SimulationContext.BeginCast(..., member: m)`), the hero's member when the cast names none, and `hero.CastMember` is that member inside the cast hooks |

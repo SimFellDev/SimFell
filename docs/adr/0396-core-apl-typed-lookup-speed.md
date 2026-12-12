@@ -1,4 +1,4 @@
-# 0396. Bound expressions' aura, dot and cooldown lookups by handle: an Ardeos sim 7 to 10% faster
+# 0396. Bound expressions' aura, dot and cooldown lookups by handle: an Ardeos sim 6 to 10% faster
 
 Status: Accepted
 
@@ -26,8 +26,9 @@ Status: Accepted
 | --- | --- | --- | --- | --- |
 | Base and the aura, dot and cooldown handles (48f41182), alternating | 9 pairs | 34.32 s (32.26 to 35.75 s) | 30.79 s (29.58 to 31.75 s) | 2.31 to 5.16 s faster in each pair, mean 3.53 s (10.3%) |
 | Base, 48f41182 and the tally handles (78acbaa9), in turn | 6 rounds | 32.14 s (31.56 to 32.79 s) | 48f41182 29.82 s (29.02 to 31.03 s), 78acbaa9 29.79 s (29.34 to 30.59 s) | 78acbaa9 1.23 to 2.95 s faster in each round, mean 2.35 s (7.3%) |
+| Base and the branch with conventions 1 to 4 (67da8035), alternating | 6 pairs | 32.31 s (31.12 to 33.15 s) | 30.21 s (29.30 to 31.41 s) | 1.30 to 3.58 s faster in each pair, mean 2.10 s (6.5%) |
 
-- The slowest run of the typed lookups is faster than the fastest run of the base in both sets.
+- The slowest run of the typed lookups is faster than the fastest run of the base in the first two sets.
 - `AuraId` keys alone (9c7606f8) measure inside the base runs' spread, and the tally handles (78acbaa9 against
   48f41182, a mean of −0.04 s) measure inside both builds' spread.
 
