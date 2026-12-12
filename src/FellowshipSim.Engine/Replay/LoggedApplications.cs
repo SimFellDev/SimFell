@@ -9,7 +9,7 @@ public sealed class LoggedApplications
     {
         _lines = script.Observations.Auras
             .Where(a => a.AbilityId == effectLogId && a.Source.Id == script.Player.Id && a.Target.Id != script.Player.Id
-                        && a.Type is "applydebuff" or "applydebuffstack" or "refreshdebuff")
+                        && a.AuraType is LogAuraType.ApplyDebuff or LogAuraType.ApplyDebuffStack or LogAuraType.RefreshDebuff)
             .OrderBy(a => a.Time)
             .ToList();
     }

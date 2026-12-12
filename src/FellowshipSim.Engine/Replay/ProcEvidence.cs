@@ -173,7 +173,7 @@ public static class ProcEvidence
         var debuffs = script.Observations.Auras.Where(a => a.AbilityId == evidence.LogId && a.Source.Id == player && a.Target.Id != player);
         if (evidence.EnemyDebuffApplied)
         {
-            foreach (var a in debuffs.Where(a => a.Type is "applydebuff" or "refreshdebuff").OrderBy(a => a.Time)) yield return new ProvenProc(a.Time, a.Target);
+            foreach (var a in debuffs.Where(a => a.AuraType is LogAuraType.ApplyDebuff or LogAuraType.RefreshDebuff).OrderBy(a => a.Time)) yield return new ProvenProc(a.Time, a.Target);
             yield break;
         }
         if (evidence.StackJump > 0)
@@ -222,7 +222,7 @@ public static class ProcEvidence
             var amount = log.EngineAmount(value);
             if (previous != null && reading.Time - previous.Time <= ResourceEvidenceWindowSeconds && previousAmount < max - 0.5)
             {
-                var fromCast = previous.Event == "cast" && previous.Activation;
+                var fromCast = previous.Event == LogEventTypes.Cast && previous.Activation;
                 var spent = fromCast && previous.AbilityId is { } abilityId ? evidence.ResourceSpent?.Invoke(hero, abilityId) ?? 0.0 : 0.0;
                 var rise = amount - previousAmount + spent;
                 if (rise >= 0.7 * evidence.ResourceGain) rises.Add(new ResourceRise(previous.Time, reading.Time, rise, fromCast, amount >= max - 0.5));
@@ -251,7 +251,7 @@ public static class ProcEvidence
         var losses = new List<double>();
         foreach (var a in events.OrderBy(a => a.Time))
         {
-            var now = a.Type is "removedebuff" or "removebuff" ? 0 : a.Stack ?? (a.IsGain ? Math.Max(stacks, 1) : stacks);
+            var now = a.AuraType is LogAuraType.RemoveDebuff or LogAuraType.RemoveBuff ? 0 : a.Stack ?? (a.IsGain ? Math.Max(stacks, 1) : stacks);
             if (a.IsGain && now > stacks) gains.Add(new StackGain(a, now - stacks));
             if (a.IsLoss && now < stacks) losses.Add(a.Time);
             stacks = now;

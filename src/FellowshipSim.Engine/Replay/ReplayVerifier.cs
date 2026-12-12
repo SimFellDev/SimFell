@@ -127,7 +127,7 @@ public sealed class ReplayVerifier
             $"cast time: {ability.Name}", range, logSeconds, EngineState.Capture(ctx, _hero.CurrentTarget, cast: ability));
     }
 
-    public void CheckInstantOrCast(SimulationContext ctx, Ability ability, double engineSeconds, double? logSeconds, string kind)
+    public void CheckInstantOrCast(SimulationContext ctx, Ability ability, double engineSeconds, double? logSeconds, CommandKind kind)
     {
         var range = logSeconds.HasValue ? CastTimeRange(engineSeconds) : null;
         if (logSeconds is { } logged && range!.Contains(logged)) return;

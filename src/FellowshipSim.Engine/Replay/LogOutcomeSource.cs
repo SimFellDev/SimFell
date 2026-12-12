@@ -43,11 +43,11 @@ public sealed class LogOutcomeSource : IOutcomeSource
                      .Where(a => a.Source.Id == script.Player.Id && a.Target.Id != script.Player.Id)
                      .GroupBy(a => (a.AbilityId, a.Target)))
         {
-            _enemyDebuffApplications[group.Key] = group.Where(a => a.Type is "applydebuff" or "refreshdebuff").OrderBy(a => a.Time).ToList();
+            _enemyDebuffApplications[group.Key] = group.Where(a => a.AuraType is LogAuraType.ApplyDebuff or LogAuraType.RefreshDebuff).OrderBy(a => a.Time).ToList();
             (_enemyStackGains[group.Key], _enemyStackLosses[group.Key]) = ProcEvidence.StackChanges(group);
         }
         foreach (var group in script.Observations.Absorbs
-                     .Where(a => a.Source == script.Player.Id && a.Type is "applybuff" or "refreshbuff")
+                     .Where(a => a.Source == script.Player.Id && a.AuraType is LogAuraType.ApplyBuff or LogAuraType.RefreshBuff)
                      .GroupBy(a => (a.AbilityId, a.Target)))
         {
             _absorbsByKey[group.Key] = group.Select(a => a.Time).OrderBy(t => t).ToList();

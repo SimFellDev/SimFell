@@ -27,7 +27,7 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         (_healsByKey, _absorbsByKey) = MemberEvents.GetValue(script, s => new MemberLog(
             s.Observations.Heals.Where(h => h.Source == s.Player.Id).GroupBy(h => (h.AbilityId, h.Target))
                 .ToDictionary(g => g.Key, g => g.OrderBy(h => h.Time).ToList()),
-            s.Observations.Absorbs.Where(a => a.Source == s.Player.Id && a.Type is "applybuff" or "refreshbuff").GroupBy(a => (a.AbilityId, a.Target))
+            s.Observations.Absorbs.Where(a => a.Source == s.Player.Id && a.AuraType is LogAuraType.ApplyBuff or LogAuraType.RefreshBuff).GroupBy(a => (a.AbilityId, a.Target))
                 .ToDictionary(g => g.Key, g => g.Select(a => a.Time).Order().ToList())));
     }
 
