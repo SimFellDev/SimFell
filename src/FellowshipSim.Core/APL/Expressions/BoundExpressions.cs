@@ -38,7 +38,7 @@ public abstract class BoundExpression
 
     private static BoundExpression BindProperty(PropertyExpression p, Hero hero, BoundVariables? variables)
     {
-        if (p.Aggregate is { } aggregate) return p.IsEnemyAggregate ? new BoundEnemyAggregate(hero, p.Name!, aggregate) : new BoundConstant(0.0);
+        if (p.Aggregate is { } aggregate) return p.IsEnemyAggregate ? new BoundEnemyAggregate(hero, string.Intern(p.Name!), aggregate) : new BoundConstant(0.0);
         if (p.PropertyPath == "time") return new BoundTime();
         if (p.PropertyPath == "target.cast.remains") return new BoundCastRemains();
         if (PropertyExpression.Countdowns.TryGetValue(p.PropertyPath, out var end)) return new BoundCountdown(end);
@@ -58,9 +58,9 @@ public abstract class BoundExpression
         switch (p.Scope)
         {
             case PropertyExpression.BuffScope:
-                return new BoundAura(hero, debuff: false, p.Name!, BoundAura.PropertyOf(p.Property!));
+                return new BoundAura(hero, debuff: false, string.Intern(p.Name!), BoundAura.PropertyOf(p.Property!));
             case PropertyExpression.DebuffScope:
-                return new BoundAura(hero, debuff: true, p.Name!, BoundAura.PropertyOf(p.Property!), p.Pick);
+                return new BoundAura(hero, debuff: true, string.Intern(p.Name!), BoundAura.PropertyOf(p.Property!), p.Pick);
             case PropertyExpression.CooldownScope:
                 return BoundCooldown.For(hero, AplNames.FindAbility(hero, p.Name!), p.Name!, p.Property!);
             case PropertyExpression.ActionScope:
@@ -79,7 +79,7 @@ public abstract class BoundExpression
             case PropertyExpression.PrevGcdScope:
                 return AplNames.FindAbility(hero, p.Name!) is { } previousGcd ? new BoundPreviousGcd(previousGcd) : new BoundConstant(0.0);
             case PropertyExpression.ActiveDotScope:
-                return new BoundActiveDot(hero, p.Name!);
+                return new BoundActiveDot(hero, string.Intern(p.Name!));
             case PropertyExpression.VariableScope:
                 return variables != null ? new BoundVariable(variables.Slot(p.Name!)) : new BoundConstant(0.0);
             case PropertyExpression.MemberScope:

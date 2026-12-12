@@ -47,14 +47,9 @@ public sealed class DotTracker
 
     public IReadOnlyList<DotInstance> On(EnemyTarget target)
     {
-        if (ReferenceEquals(target, _lastTarget)) return _lastOn!;
-        if (!_byTarget.TryGetValue(target, out var on)) return None;
-        (_lastTarget, _lastOn) = (target, on);
-        return on;
+        if (ReferenceEquals(target.EffectTracker, this)) return (List<DotInstance>)target.TrackedEffects!;
+        return _byTarget.TryGetValue(target, out var on) ? on : None;
     }
-
-    private EnemyTarget? _lastTarget;
-    private List<DotInstance>? _lastOn;
 
     public IEnumerable<DotInstance> On(EnemyTarget target, DamageOverTime effect) => On(target).Where(d => d.Effect == effect);
 
@@ -96,7 +91,12 @@ public sealed class DotTracker
                 TickAmount = pool / effect.BaseTicks, Stacks = Math.Min(effect.MaxStacks, stacks), Rate = Rate(effect, now),
             };
             _active.Add(dot);
-            if (!_byTarget.TryGetValue(target, out var on)) _byTarget[target] = on = new List<DotInstance>();
+            var on = (List<DotInstance>)On(target);
+            if (ReferenceEquals(on, None))
+            {
+                _byTarget[target] = on = new List<DotInstance>();
+                (target.EffectTracker, target.TrackedEffects) = (this, on);
+            }
             on.Add(dot);
         }
         dot.CinderScale = cinderScale;
@@ -127,8 +127,11 @@ public sealed class DotTracker
             dot.Event?.Cancel();
         }
         _active.Clear();
+        foreach (var target in _byTarget.Keys)
+        {
+            if (ReferenceEquals(target.EffectTracker, this)) (target.EffectTracker, target.TrackedEffects) = (null, null);
+        }
         _byTarget.Clear();
-        (_lastTarget, _lastOn) = (null, null);
         _fight = null;
     }
 
@@ -215,7 +218,7 @@ public sealed class DotTracker
         dot.IsActive = false;
         dot.Event?.Cancel();
         _active.Remove(dot);
-        if (_byTarget.TryGetValue(dot.Target, out var on)) on.Remove(dot);
+        ((List<DotInstance>)On(dot.Target)).Remove(dot);
         UpdateDebuff(dot.Effect, dot.Target, ctx.CurrentTime);
     }
 

@@ -33,6 +33,10 @@ public class EnemyTarget : Actor
 
     public bool IsTrainingDummy { get; set; }
 
+    internal object? EffectTracker { get; set; }
+
+    internal object? TrackedEffects { get; set; }
+
     public void FollowTime(SimulationContext ctx, SimTime start, SimTime end)
     {
         _clock = ctx;
