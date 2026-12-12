@@ -10,11 +10,13 @@ public class SimProfileReportRowTests
     private const string Lines = "iterations=2\nseed=3\nthreads=1\n";
     private readonly LocalSimEngine _engine = new();
 
-    private async Task<(string Text, SimProfile Sim, SimResult Result)> SimOf(SimProfileReportRow fixtureRow, string lines = Lines)
+    private readonly record struct SimulatedProfile(string Text, SimProfile Sim, SimResult Result);
+
+    private async Task<SimulatedProfile> SimOf(SimProfileReportRow fixtureRow, string lines = Lines)
     {
         var text = fixtureRow.Profile + "\n" + lines;
         var sim = SimProfile.Parse(text);
-        return (text, sim, await _engine.SimulateAsync(sim.Profile, sim.Settings, null));
+        return new SimulatedProfile(text, sim, await _engine.SimulateAsync(sim.Profile, sim.Settings, null));
     }
 
     [Fact]

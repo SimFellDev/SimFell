@@ -110,7 +110,9 @@ public class XavianTalentSmokeTests(ITestOutputHelper output)
         };
     }
 
-    private static (MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained) Run(IEnumerable<int> talentIds, int targets,
+    private readonly record struct SmokeRun(MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained);
+
+    private static SmokeRun Run(IEnumerable<int> talentIds, int targets,
         int iterations = 200, int? legendaryItemId = null)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
@@ -127,6 +129,6 @@ public class XavianTalentSmokeTests(ITestOutputHelper output)
         };
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
-        return (result, hero, gained);
+        return new SmokeRun(result, hero, gained);
     }
 }

@@ -162,10 +162,22 @@ public class PartyTextTests(ITestOutputHelper output)
         var given = new PartyMemberLine("G", Role.Dps, "Rime", PrimaryStat: 1500, CritRating: 1, HasteRating: 2, ExpertiseRating: 3, SpiritRating: 4).Resolve(1000, 800, hero);
         var defaulted = new PartyMemberLine("D", Role.Dps, "Rime").Resolve(1000, 800, hero);
 
-        Assert.Equal((1500.0, 1.0, 2.0, 3.0, 4.0), (given.PrimaryStat, given.CritRating, given.HasteRating, given.ExpertiseRating, given.SpiritRating));
-        Assert.Equal((900.0, 10.0, 20.0, 30.0, 40.0), (defaulted.PrimaryStat, defaulted.CritRating, defaulted.HasteRating, defaulted.ExpertiseRating, defaulted.SpiritRating));
+        Assert.Equal(1500.0, given.PrimaryStat);
+        Assert.Equal(1.0, given.CritRating);
+        Assert.Equal(2.0, given.HasteRating);
+        Assert.Equal(3.0, given.ExpertiseRating);
+        Assert.Equal(4.0, given.SpiritRating);
+        Assert.Equal(900.0, defaulted.PrimaryStat);
+        Assert.Equal(10.0, defaulted.CritRating);
+        Assert.Equal(20.0, defaulted.HasteRating);
+        Assert.Equal(30.0, defaulted.ExpertiseRating);
+        Assert.Equal(40.0, defaulted.SpiritRating);
         var actor = new PartyActor(given, GameHeroData.ByName("Rime")!);
-        Assert.Equal((1500.0, 1.0, 2.0, 3.0, 4.0), (actor.Stats.PrimaryStat, actor.Stats.CritRating, actor.Stats.HasteRating, actor.Stats.ExpertiseRating, actor.Stats.SpiritRating));
+        Assert.Equal(1500.0, actor.Stats.PrimaryStat);
+        Assert.Equal(1.0, actor.Stats.CritRating);
+        Assert.Equal(2.0, actor.Stats.HasteRating);
+        Assert.Equal(3.0, actor.Stats.ExpertiseRating);
+        Assert.Equal(4.0, actor.Stats.SpiritRating);
     }
 
     [Fact]
@@ -455,8 +467,10 @@ public class PartyTextTests(ITestOutputHelper output)
                 {
                     if (!logged.HasCombatantInfo) continue;
                     Assert.True(line.PrimaryStat > 0, $"{line.Name} has no primary stat");
-                    Assert.Equal((logged.CritRating, logged.HasteRating, logged.ExpertiseRating, logged.SpiritRating),
-                        (line.CritRating, line.HasteRating, line.ExpertiseRating, line.SpiritRating));
+                    Assert.Equal(logged.CritRating, line.CritRating);
+                    Assert.Equal(logged.HasteRating, line.HasteRating);
+                    Assert.Equal(logged.ExpertiseRating, line.ExpertiseRating);
+                    Assert.Equal(logged.SpiritRating, line.SpiritRating);
                 }
             }
         }

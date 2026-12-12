@@ -39,8 +39,8 @@ public class HeroAccuracyTests(ITestOutputHelper output)
             return;
         }
         var label = Environment.GetEnvironmentVariable("ACCURACY_LABEL") ?? DateTime.Now.ToString("yyyyMMdd-HHmmss");
-        var iterations = int.TryParse(Environment.GetEnvironmentVariable("ACCURACY_FREEDICE_ITERATIONS"), out var n) ? n : 100;
-        var threads = int.TryParse(Environment.GetEnvironmentVariable("ACCURACY_THREADS"), out var t) ? t : 8;
+        var iterations = int.TryParse(Environment.GetEnvironmentVariable("ACCURACY_FREEDICE_ITERATIONS"), out var configuredIterations) ? configuredIterations : 100;
+        var threads = int.TryParse(Environment.GetEnvironmentVariable("ACCURACY_THREADS"), out var configuredThreads) ? configuredThreads : 8;
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
 
         var fights = new List<FightAccuracy>();
@@ -127,117 +127,117 @@ public class HeroAccuracyTests(ITestOutputHelper output)
 
     private static List<IssueCount> Issues(List<ReplayResult> results) =>
         results.SelectMany(r => r.Steps.SelectMany(s => s.Issues))
-            .GroupBy(i => (i.Category, i.Subject))
+            .GroupBy(i => new ReplayIssueKind(i.Category, i.Subject))
             .OrderByDescending(g => g.Count())
             .Take(40)
             .Select(g => new IssueCount(g.Key.Category.ToString(), g.Key.Subject, g.Count(), g.First().Message))
             .ToList();
 
-    private static string Format(HeroAccuracy a, HeroAccuracy? baseline)
+    private static string Format(HeroAccuracy accuracy, HeroAccuracy? baseline)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"{a.Hero} accuracy '{a.Label}', patch {a.Patch}: {a.Fights} fights");
-        Headline(sb, "hits matched", a.LogHits == 0 ? 0 : (double)a.MatchedHits / a.LogHits, baseline is { LogHits: > 0 } b1 ? (double)b1.MatchedHits / b1.LogHits : null);
-        Headline(sb, "exact replay damage / log", a.LogDamage == 0 ? 0 : a.ExactDamage / a.LogDamage, baseline is { LogDamage: > 0 } b2 ? b2.ExactDamage / b2.LogDamage : null);
-        Headline(sb, "free dice mean / log", a.FreeDiceLogDamage == 0 ? 0 : a.FreeDiceMean / a.FreeDiceLogDamage, baseline is { FreeDiceLogDamage: > 0 } b3 ? b3.FreeDiceMean / b3.FreeDiceLogDamage : null);
-        Headline(sb, "mean log percentile in free dice", a.MeanFreeDiceLogPercentile, baseline?.MeanFreeDiceLogPercentile);
+        sb.AppendLine($"{accuracy.Hero} accuracy '{accuracy.Label}', patch {accuracy.Patch}: {accuracy.Fights} fights");
+        Headline(sb, "hits matched", accuracy.LogHits == 0 ? 0 : (double)accuracy.MatchedHits / accuracy.LogHits, baseline is { LogHits: > 0 } b1 ? (double)b1.MatchedHits / b1.LogHits : null);
+        Headline(sb, "exact replay damage / log", accuracy.LogDamage == 0 ? 0 : accuracy.ExactDamage / accuracy.LogDamage, baseline is { LogDamage: > 0 } b2 ? b2.ExactDamage / b2.LogDamage : null);
+        Headline(sb, "free dice mean / log", accuracy.FreeDiceLogDamage == 0 ? 0 : accuracy.FreeDiceMean / accuracy.FreeDiceLogDamage, baseline is { FreeDiceLogDamage: > 0 } b3 ? b3.FreeDiceMean / b3.FreeDiceLogDamage : null);
+        Headline(sb, "mean log percentile in free dice", accuracy.MeanFreeDiceLogPercentile, baseline?.MeanFreeDiceLogPercentile);
 
         sb.AppendLine();
         sb.AppendLine("fight                              player            hits matched  exact/log  dice/log  log pct  clean steps  forced");
-        foreach (var f in a.FightResults)
+        foreach (var fightResult in accuracy.FightResults)
         {
-            var fight = $"{f.ReportCode}#{f.FightId} {f.FightName}".PadRight(34)[..34];
-            sb.AppendLine($"{fight} {f.PlayerName.PadRight(16)[..16]}  {Ratio(f.MatchedHits, f.LogHits),12:P1}  {Ratio(f.ExactDamage, f.LogDamage),9:P1}  " +
-                          $"{Ratio(f.FreeDiceMean, f.LogDamage),8:P1}  {f.FreeDiceLogPercentile,7:P0}  {f.PassedSteps,5}/{f.TotalSteps,-5}  {f.ForcedCasts,6}");
+            var fight = $"{fightResult.ReportCode}#{fightResult.FightId} {fightResult.FightName}".PadRight(34)[..34];
+            sb.AppendLine($"{fight} {fightResult.PlayerName.PadRight(16)[..16]}  {Ratio(fightResult.MatchedHits, fightResult.LogHits),12:P1}  {Ratio(fightResult.ExactDamage, fightResult.LogDamage),9:P1}  " +
+                          $"{Ratio(fightResult.FreeDiceMean, fightResult.LogDamage),8:P1}  {fightResult.FreeDiceLogPercentile,7:P0}  {fightResult.PassedSteps,5}/{fightResult.TotalSteps,-5}  {fightResult.ForcedCasts,6}");
         }
 
         sb.AppendLine();
         sb.AppendLine("id        ability               log hits  matched  engine-only  log dmg        exact/log  dice/log  normal (n)       crit (n)");
-        foreach (var x in a.Abilities)
+        foreach (var ability in accuracy.Abilities)
         {
-            sb.AppendLine($"{x.Id,-9} {x.Name.PadRight(20)[..20]}  {x.LogHits,8}  {x.MatchedHits,7}  {x.EngineOnlyHits,11}  {x.LogDamage,13:N0}  " +
-                          $"{Ratio(x.ExactDamage, x.LogDamage),9:P1}  {Ratio(x.FreeDiceMean, x.FreeDiceLogDamage),8:P1}  " +
-                          $"{(x.NormalN == 0 ? "-" : $"{x.NormalRatio:F3} ({x.NormalN})"),-15}  {(x.CritN == 0 ? "-" : $"{x.CritRatio:F3} ({x.CritN})")}");
+            sb.AppendLine($"{ability.Id,-9} {ability.Name.PadRight(20)[..20]}  {ability.LogHits,8}  {ability.MatchedHits,7}  {ability.EngineOnlyHits,11}  {ability.LogDamage,13:N0}  " +
+                          $"{Ratio(ability.ExactDamage, ability.LogDamage),9:P1}  {Ratio(ability.FreeDiceMean, ability.FreeDiceLogDamage),8:P1}  " +
+                          $"{(ability.NormalN == 0 ? "-" : $"{ability.NormalRatio:F3} ({ability.NormalN})"),-15}  {(ability.CritN == 0 ? "-" : $"{ability.CritRatio:F3} ({ability.CritN})")}");
         }
 
         sb.AppendLine();
         sb.AppendLine("most common issues over all fights:");
-        foreach (var issue in a.Issues) sb.AppendLine($"{issue.Count,6} [{issue.Category}] {issue.Subject}: {issue.Example}");
-        if (a.UnmodeledAbilities.Count > 0)
+        foreach (var issue in accuracy.Issues) sb.AppendLine($"{issue.Count,6} [{issue.Category}] {issue.Subject}: {issue.Example}");
+        if (accuracy.UnmodeledAbilities.Count > 0)
         {
             sb.AppendLine();
-            sb.AppendLine("unmodeled abilities: " + string.Join(", ", a.UnmodeledAbilities.OrderByDescending(u => u.Value).Select(u => $"{u.Key} ({u.Value})")));
+            sb.AppendLine("unmodeled abilities: " + string.Join(", ", accuracy.UnmodeledAbilities.OrderByDescending(u => u.Value).Select(u => $"{u.Key} ({u.Value})")));
         }
-        if (a.UnmodeledCustomizations.Count > 0)
+        if (accuracy.UnmodeledCustomizations.Count > 0)
         {
-            sb.AppendLine("unmodeled customizations: " + string.Join(", ", a.UnmodeledCustomizations));
+            sb.AppendLine("unmodeled customizations: " + string.Join(", ", accuracy.UnmodeledCustomizations));
         }
-        if (a.Health != null) FormatHealth(sb, a.Health);
+        if (accuracy.Health != null) FormatHealth(sb, accuracy.Health);
         return sb.ToString();
     }
 
-    internal static void FormatHealth(StringBuilder sb, HealthMeasure.Tables t)
+    internal static void FormatHealth(StringBuilder sb, HealthMeasure.Tables tables)
     {
-        var takenTotal = t.Taken.Sum(r => r.LogAmount);
+        var takenTotal = tables.Taken.Sum(r => r.LogAmount);
         sb.AppendLine();
         sb.AppendLine("damage taken: each enemy ability's hits on the hero in exact replay; after mitigation, the log's T = absorbed + H; health lost, the log's H = 0 with an absorb pool left, else max(amount + overkill - the absorbs' parts, 0); calibration is after mitigation; compared: the hits whose log has unmitigated = amount + mitigated + absorbed");
-        sb.AppendLine($"  hits with the log's rule of school and preset (an ID of no creature hit): {t.Taken.Sum(r => r.ByLogRule):N0} of {t.Taken.Sum(r => r.Hits):N0}, in {t.Taken.Count(r => r.ByLogRule > 0)} rows");
+        sb.AppendLine($"  hits with the log's rule of school and preset (an ID of no creature hit): {tables.Taken.Sum(r => r.ByLogRule):N0} of {tables.Taken.Sum(r => r.Hits):N0}, in {tables.Taken.Count(r => r.ByLogRule > 0)} rows");
         sb.AppendLine("id        ability               hits  compared  sum broken  log mitigated  engine mitigated   log absorbed  engine absorbed   log after mit  engine after mit  share   calibration  within 2%   log health  engine health  health cal");
-        foreach (var r in t.Taken)
+        foreach (var row in tables.Taken)
         {
-            sb.AppendLine($"{r.Id,-9} {r.Name.PadRight(20)[..20]}  {r.Hits,5}  {r.Compared,8}  {r.SumBroken,10}  {r.LogMitigated,13:N0}  {r.EngineMitigated,16:N0}  " +
-                          $"{r.LogAbsorbed,13:N0}  {r.EngineAbsorbed,15:N0}  {r.LogAmount,14:N0}  {r.EngineAmount,16:N0}  {Ratio(r.LogAmount, takenTotal),5:P1}  " +
-                          $"{Calibration(r.Calibration, r.LogAmount, takenTotal),11}  {r.WithinTwoPercent,9}  {r.LogHealthLoss,11:N0}  {r.EngineHealthLoss,13:N0}  {r.HealthCalibration,10:F3}");
+            sb.AppendLine($"{row.Id,-9} {row.Name.PadRight(20)[..20]}  {row.Hits,5}  {row.Compared,8}  {row.SumBroken,10}  {row.LogMitigated,13:N0}  {row.EngineMitigated,16:N0}  " +
+                          $"{row.LogAbsorbed,13:N0}  {row.EngineAbsorbed,15:N0}  {row.LogAmount,14:N0}  {row.EngineAmount,16:N0}  {Ratio(row.LogAmount, takenTotal),5:P1}  " +
+                          $"{Calibration(row.Calibration, row.LogAmount, takenTotal),11}  {row.WithinTwoPercent,9}  {row.LogHealthLoss,11:N0}  {row.EngineHealthLoss,13:N0}  {row.HealthCalibration,10:F3}");
         }
-        sb.AppendLine($"  total after mitigation: engine {t.Taken.Sum(r => r.EngineAmount):N0} against {takenTotal:N0}; health lost: engine {t.Taken.Sum(r => r.EngineHealthLoss):N0} against {t.Taken.Sum(r => r.LogHealthLoss):N0}");
+        sb.AppendLine($"  total after mitigation: engine {tables.Taken.Sum(r => r.EngineAmount):N0} against {takenTotal:N0}; health lost: engine {tables.Taken.Sum(r => r.EngineHealthLoss):N0} against {tables.Taken.Sum(r => r.LogHealthLoss):N0}");
 
         sb.AppendLine();
         sb.AppendLine("outcomes: the hits on the hero by outcome; exact expected: the sum of each hit's chance in exact replay; free dice expected: the same, the mean over the runs");
         sb.AppendLine("outcome   log count  exact expected  free dice expected");
-        foreach (var r in t.Outcomes)
+        foreach (var row in tables.Outcomes)
         {
-            sb.AppendLine($"{r.Outcome,-8}  {r.LogCount,9:N0}  {r.ExactExpected,14:N1}  {(r.FreeDiceExpected is { } f ? f.ToString("N1") : "-"),18}");
+            sb.AppendLine($"{row.Outcome,-8}  {row.LogCount,9:N0}  {row.ExactExpected,14:N1}  {(row.FreeDiceExpected is { } freeDice ? freeDice.ToString("N1") : "-"),18}");
         }
 
-        var healTotal = t.Healing.Sum(r => r.LogRaw);
+        var healTotal = tables.Healing.Sum(r => r.LogRaw);
         sb.AppendLine();
         sb.AppendLine("healing: each heal ID of the hero's; raw is amount + overheal over the pairs of an engine heal and its log heal; then amount and overheal over every heal");
         sb.AppendLine("id        heal                  log heals  engine heals  pairs        log raw     engine raw  share   calibration  log crits  engine crits  within spread     log amount  engine amount   log overheal  engine overheal");
-        foreach (var r in t.Healing)
+        foreach (var row in tables.Healing)
         {
-            sb.AppendLine($"{r.Id,-9} {r.Name.PadRight(20)[..20]}  {r.LogHeals,9}  {r.EngineHeals,12}  {r.Paired,5}  {r.LogRaw,13:N0}  {r.EngineRaw,13:N0}  " +
-                          $"{Ratio(r.LogRaw, healTotal),5:P1}  {Calibration(r.Calibration, r.LogRaw, healTotal),11}  {r.LogCrits,9}  {r.EngineCrits,12}  {r.WithinSpread,13}  " +
-                          $"{r.LogAmount,13:N0}  {r.EngineAmount,13:N0}  {r.LogOverheal,13:N0}  {r.EngineOverheal,15:N0}");
+            sb.AppendLine($"{row.Id,-9} {row.Name.PadRight(20)[..20]}  {row.LogHeals,9}  {row.EngineHeals,12}  {row.Paired,5}  {row.LogRaw,13:N0}  {row.EngineRaw,13:N0}  " +
+                          $"{Ratio(row.LogRaw, healTotal),5:P1}  {Calibration(row.Calibration, row.LogRaw, healTotal),11}  {row.LogCrits,9}  {row.EngineCrits,12}  {row.WithinSpread,13}  " +
+                          $"{row.LogAmount,13:N0}  {row.EngineAmount,13:N0}  {row.LogOverheal,13:N0}  {row.EngineOverheal,15:N0}");
         }
 
-        var absorbTotal = t.Absorbs.Where(r => r.ByHero).Sum(r => r.LogApplied);
+        var absorbTotal = tables.Absorbs.Where(r => r.ByHero).Sum(r => r.LogApplied);
         sb.AppendLine();
         sb.AppendLine("absorbs: each absorb ID, the hero's and other casters' on the hero (the log's amounts in the engine); calibration is the engine's applied amount over the log's");
         sb.AppendLine("id        absorb                caster  log applications  engine applications    log applied  engine applied  calibration   log absorbed  engine absorbed");
-        foreach (var r in t.Absorbs)
+        foreach (var row in tables.Absorbs)
         {
-            sb.AppendLine($"{r.Id,-9} {r.Name.PadRight(20)[..20]}  {(r.ByHero ? "hero" : "other"),-6}  {r.LogApplications,16}  {r.EngineApplications,19}  {r.LogApplied,13:N0}  " +
-                          $"{r.EngineApplied,14:N0}  {(r.ByHero ? Calibration(r.Calibration, r.LogApplied, absorbTotal) : "-"),11}  {r.LogAbsorbed,13:N0}  {r.EngineAbsorbed,15:N0}");
+            sb.AppendLine($"{row.Id,-9} {row.Name.PadRight(20)[..20]}  {(row.ByHero ? "hero" : "other"),-6}  {row.LogApplications,16}  {row.EngineApplications,19}  {row.LogApplied,13:N0}  " +
+                          $"{row.EngineApplied,14:N0}  {(row.ByHero ? Calibration(row.Calibration, row.LogApplied, absorbTotal) : "-"),11}  {row.LogAbsorbed,13:N0}  {row.EngineAbsorbed,15:N0}");
         }
 
-        if (t.Effects is { Count: > 0 } effects)
+        if (tables.Effects is { Count: > 0 } effects)
         {
             sb.AppendLine();
             sb.AppendLine("member effects: each member effect ID of the hero's; on the hero: the log's absorbed parts of it and the hero's damage of it on itself before absorbs; calibration is the engine's amount over the log's");
             sb.AppendLine("id        effect                log count  engine count     log amount  engine amount  calibration");
-            foreach (var r in effects)
+            foreach (var row in effects)
             {
-                sb.AppendLine($"{r.Id,-9} {r.Name.PadRight(20)[..20]}  {r.LogCount,9}  {r.EngineCount,12}  {r.LogAmount,13:N0}  {r.EngineAmount,13:N0}  " +
-                              $"{(r.LogAmount > 0 ? $"{r.Calibration:F3}{(HealthMeasure.OnTarget(r.Calibration) ? "  " : " *")}" : "-"),11}");
+                sb.AppendLine($"{row.Id,-9} {row.Name.PadRight(20)[..20]}  {row.LogCount,9}  {row.EngineCount,12}  {row.LogAmount,13:N0}  {row.EngineAmount,13:N0}  " +
+                              $"{(row.LogAmount > 0 ? $"{row.Calibration:F3}{(HealthMeasure.OnTarget(row.Calibration) ? "  " : " *")}" : "-"),11}");
             }
         }
 
-        var h = t.Health;
+        var health = tables.Health;
         sb.AppendLine();
         sb.AppendLine("health: the hero's health in the log at each hit taken and heal of another's, against the engine's nearer reading");
-        sb.AppendLine($"  readings {h.Readings}, corrections {h.Corrections} ({h.CorrectionShare:P1} of {h.HitsTaken} hits taken{(t.HealthOnTarget() ? "" : ", off target")}), " +
-                      $"mean share difference {h.MeanShareDifference:+0.000;-0.000;0.000}, mean absolute share difference {h.MeanAbsoluteShareDifference:F3}, " +
-                      $"mean max health engine/log {h.MeanMaxHealthRatio:F3}");
+        sb.AppendLine($"  readings {health.Readings}, corrections {health.Corrections} ({health.CorrectionShare:P1} of {health.HitsTaken} hits taken{(tables.HealthOnTarget() ? "" : ", off target")}), " +
+                      $"mean share difference {health.MeanShareDifference:+0.000;-0.000;0.000}, mean absolute share difference {health.MeanAbsoluteShareDifference:F3}, " +
+                      $"mean max health engine/log {health.MeanMaxHealthRatio:F3}");
     }
 
     private static string Calibration(double calibration, double value, double total)
@@ -248,7 +248,7 @@ public class HeroAccuracyTests(ITestOutputHelper output)
     }
 
     private static void Headline(StringBuilder sb, string name, double value, double? baseline) =>
-        sb.AppendLine($"  {name,-34} {value,8:P1}" + (baseline is { } b ? $"   baseline {b,8:P1}   change {value - b:+0.0%;-0.0%;0.0%}" : ""));
+        sb.AppendLine($"  {name,-34} {value,8:P1}" + (baseline is { } baselineValue ? $"   baseline {baselineValue,8:P1}   change {value - baselineValue:+0.0%;-0.0%;0.0%}" : ""));
 
-    private static double Ratio(double a, double b) => b == 0 ? 0 : a / b;
+    private static double Ratio(double numerator, double denominator) => denominator == 0 ? 0 : numerator / denominator;
 }

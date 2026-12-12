@@ -412,11 +412,13 @@ public class PartyHealthTests
         Assert.Equal(alone.MeanDps, withParty.MeanDps);
     }
 
-    private static (SimulationContext Ctx, Hero Hero) Fight(string hero)
+    private readonly record struct FightRun(SimulationContext Context, Hero Hero);
+
+    private static FightRun Fight(string hero)
     {
-        var h = HeroImporter.Import(new CharacterBuild { Hero = hero, Stamina = 400, PrimaryStat = 500 });
-        var ctx = new SimulationContext(h);
-        h.CurrentTarget = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 100_000_000);
-        return (ctx, h);
+        var imported = HeroImporter.Import(new CharacterBuild { Hero = hero, Stamina = 400, PrimaryStat = 500 });
+        var ctx = new SimulationContext(imported);
+        imported.CurrentTarget = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 100_000_000);
+        return new FightRun(ctx, imported);
     }
 }

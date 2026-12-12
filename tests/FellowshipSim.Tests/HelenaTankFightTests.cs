@@ -5,11 +5,13 @@ namespace FellowshipSim.Tests;
 
 public class HelenaTankFightTests(ITestOutputHelper output)
 {
-    public static readonly (string Fight, int Player, string Dungeon)[] Fights =
+    public readonly record struct TankFight(string Fight, int Player, string Dungeon);
+
+    public static readonly TankFight[] Fights =
     [
-        ("Prvc4XmbdHBaVRKy_fight12", 2, "Cithrel's Fall"),
-        ("xkGbdm8aNDwTcgjF_fight17", 2, "Cithrel's Fall"),
-        ("xkGbdm8aNDwTcgjF_fight2", 2, "Empyrean Sands"),
+        new("Prvc4XmbdHBaVRKy_fight12", 2, "Cithrel's Fall"),
+        new("xkGbdm8aNDwTcgjF_fight17", 2, "Cithrel's Fall"),
+        new("xkGbdm8aNDwTcgjF_fight2", 2, "Empyrean Sands"),
     ];
 
     private const int Iterations = 500;
@@ -21,7 +23,7 @@ public class HelenaTankFightTests(ITestOutputHelper output)
     public void Report()
     {
         if (Environment.GetEnvironmentVariable("HELENA_TANK_REPORT") is not { Length: > 0 } label) return;
-        var iterations = int.TryParse(Environment.GetEnvironmentVariable("HELENA_TANK_ITERATIONS"), out var n) ? n : Iterations;
+        var iterations = int.TryParse(Environment.GetEnvironmentVariable("HELENA_TANK_ITERATIONS"), out var configured) ? configured : Iterations;
         var lines = new List<string> { $"label {label}, {iterations} fights a file at {Threads} threads" };
         foreach (var (fight, player, dungeon) in Fights)
         {

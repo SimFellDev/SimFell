@@ -8,6 +8,8 @@ namespace FellowshipSim.Tests;
 
 public class OblivionsEmbraceLogTests(ITestOutputHelper output)
 {
+    private readonly record struct HealSample(double Time, double Expertise);
+
     private const int AbsorbLogId = 1_000_000 + OblivionsEmbrace.AbsorbEffectId;
 
     [Fact]
@@ -23,10 +25,10 @@ public class OblivionsEmbraceLogTests(ITestOutputHelper output)
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
                 if (script.FightDate is not { } date || !GamePatch.Current.Covers(date, null) || script.Character == null) continue;
                 var hero = (Aeona)ReplayDriver.CreateHero(script);
-                var heals = new List<(double Time, double Expertise)>();
+                var heals = new List<HealSample>();
                 hero.OnHealingDone += (_, ability, _, ctx) =>
                 {
-                    if (ability == hero.Oblivion) heals.Add((ctx.CurrentTime.TotalSeconds, hero.Expertise(ctx.CurrentTime)));
+                    if (ability == hero.Oblivion) heals.Add(new(ctx.CurrentTime.TotalSeconds, hero.Expertise(ctx.CurrentTime)));
                 };
                 new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 var events = script.Observations.Absorbs.Where(a => a.AbilityId == AbsorbLogId && a.Source == playerId).ToList();
@@ -51,6 +53,9 @@ public class OblivionsEmbraceLogTests(ITestOutputHelper output)
         }
         output.WriteLine($"running shields {added}, at 0.15 x max health x (1 + Expertise) {atCap}, above it {aboveCap}, above 0.15 x max health {aboveHealthShare}");
         if (added == 0) return;
-        Assert.Equal((56405, 27527, 452, 35616), (added, atCap, aboveCap, aboveHealthShare));
+        Assert.Equal(56405, added);
+        Assert.Equal(27527, atCap);
+        Assert.Equal(452, aboveCap);
+        Assert.Equal(35616, aboveHealthShare);
     }
 }

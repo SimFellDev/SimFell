@@ -19,12 +19,14 @@ public class MemberAuraTests
         public override void ResetForIteration() => ResetCombatState();
     }
 
-    private static (SimulationContext Ctx, HavenHero Hero, PartyMember Tank) Fight()
+    private readonly record struct FightSetup(SimulationContext Ctx, HavenHero Hero, PartyMember Tank);
+
+    private static FightSetup Fight()
     {
         var hero = new HavenHero();
         var ctx = new SimulationContext(hero);
         ctx.MakeParty([new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700)]);
-        return (ctx, hero, ctx.Party[1]);
+        return new(ctx, hero, ctx.Party[1]);
     }
 
     [Fact]

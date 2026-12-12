@@ -59,7 +59,9 @@ public class MaraCloneTests
         Assert.Equal(MatriarchMacabre.Clones * enemies, clones.Count);
     }
 
-    private static (double Cast, List<double> Clones) CloneHits<T>(string name, Action<Mara> afterCast, Action<Mara>? beforeCast = null, int enemies = 1, int enemiesAfterCast = 0) where T : Finisher
+    private readonly record struct CloneHitsResult(double Cast, List<double> Clones);
+
+    private static CloneHitsResult CloneHits<T>(string name, Action<Mara> afterCast, Action<Mara>? beforeCast = null, int enemies = 1, int enemiesAfterCast = 0) where T : Finisher
     {
         var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -81,20 +83,22 @@ public class MaraCloneTests
         for (var i = 0; i < enemiesAfterCast; i++) ctx.AddEnemy(100, 1 + enemies + i, "Dummy", 1e12);
         ctx.RunUntil(SimTime.FromSeconds(CastTime + 2.0));
 
-        return (outcomes.Hits.First(h => h.Name == name).Damage,
+        return new(outcomes.Hits.First(h => h.Name == name).Damage,
             outcomes.Hits.Where(h => h.Name == MatriarchMacabre.CloneHitName(name)).Select(h => h.Damage).ToList());
     }
 
+    private readonly record struct BaseDamage(string Name, double Damage);
+
     private sealed class BaseDamages(IOutcomeSource inner) : IOutcomeSource
     {
-        public List<(string Name, double Damage)> Hits { get; } = new();
+        public List<BaseDamage> Hits { get; } = new();
         public bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => inner.RollProc(procKey, chance, ctx, target);
         public IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) => inner.SelectTargets(damageLogId, candidates, ctx);
         public EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null) => inner.ChooseTarget(damageLogId, candidates, ctx, preferred);
         public HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx) => inner.ResolveHit(hit, ctx);
         public double Land(in HitRequest landed, HitOutcome outcome, SimulationContext ctx)
         {
-            Hits.Add((landed.AbilityName, landed.BaseDamage));
+            Hits.Add(new(landed.AbilityName, landed.BaseDamage));
             return inner.Land(landed, outcome, ctx);
         }
         public SimTime TickAt(in TickRequest tick, SimulationContext ctx) => inner.TickAt(tick, ctx);

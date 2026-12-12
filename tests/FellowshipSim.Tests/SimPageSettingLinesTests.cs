@@ -75,7 +75,9 @@ public class SimPageSettingLinesTests
         Assert.Equal(MessageState.None, status);
         Assert.Equal(["Gwen", "Ada"], state.Party!.Select(m => m.Name));
         Assert.Equal(1200, state.Party![0].Stamina);
-        Assert.Equal((dungeon, pattern, mode), (state.Dungeon, state.Pattern, state.Mode));
+        Assert.Equal(dungeon, state.Dungeon);
+        Assert.Equal(pattern, state.Pattern);
+        Assert.Equal(mode, state.Mode);
     }
 
     [Fact]

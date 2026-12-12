@@ -47,15 +47,25 @@ public class HealthReplayTests
           ] }
         """;
 
+    private readonly record struct ReplayRun(ReplayResult Result, ReplayDriver Driver);
+
+    private readonly record struct HealLook(int Source, int AbilityId, double Amount);
+
+    private readonly record struct AbsorbLook(int Source, int AbilityId, double Absorb);
+
+    private readonly record struct AbsorbedLook(int AbilityId, double Amount, int HitAbilityId);
+
+    private readonly record struct MemberCommand(double Time, string? Kind, int Member);
+
     private static ReplayScript Script() => ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(Fight), 1));
 
-    private static (ReplayResult Result, ReplayDriver Driver) Replay(ReplayOptions? options = null)
+    private static ReplayRun Replay(ReplayOptions? options = null)
     {
         var script = Script();
         var hero = ReplayDriver.CreateHero(script);
         var driver = new ReplayDriver(hero, script, options ?? new ReplayOptions { StopOnFirstFailure = false });
         driver.Context.ScheduleAt(SimTime.FromSeconds(10), c => c.ApplyHeal(hero, null, c.HeroMember, 500, false, 0.0, 1.0, 0.2));
-        return (driver.Run(), driver);
+        return new ReplayRun(driver.Run(), driver);
     }
 
     [Fact]
@@ -75,18 +85,18 @@ public class HealthReplayTests
         Assert.Equal(JsonValueKind.Null, hits[1].GetProperty("hp").ValueKind);
 
         var heals = observations.GetProperty("heals").EnumerateArray().ToList();
-        Assert.Equal([(2, 995, 1000.0), (1, 1001932, 400.0)], heals.Select(h => (h.GetProperty("source").GetInt32(), h.GetProperty("ability_id").GetInt32(), h.GetProperty("amount").GetDouble())));
+        Assert.Equal([new HealLook(2, 995, 1000.0), new HealLook(1, 1001932, 400.0)], heals.Select(h => new HealLook(h.GetProperty("source").GetInt32(), h.GetProperty("ability_id").GetInt32(), h.GetProperty("amount").GetDouble())));
         Assert.Equal(200, heals[1].GetProperty("overheal").GetDouble());
 
         var absorbs = observations.GetProperty("absorbs").EnumerateArray().ToList();
-        Assert.Equal([(2, 1001321, 500.0), (1, 1001969, 1000.0)], absorbs.Select(a => (a.GetProperty("source").GetInt32(), a.GetProperty("ability_id").GetInt32(), a.GetProperty("absorb").GetDouble())));
+        Assert.Equal([new AbsorbLook(2, 1001321, 500.0), new AbsorbLook(1, 1001969, 1000.0)], absorbs.Select(a => new AbsorbLook(a.GetProperty("source").GetInt32(), a.GetProperty("ability_id").GetInt32(), a.GetProperty("absorb").GetDouble())));
         var absorbed = observations.GetProperty("absorbed").EnumerateArray().ToList();
-        Assert.Equal([(1001321, 300.0, 999901), (1001969, 400.0, 999901)], absorbed.Select(a => (a.GetProperty("ability_id").GetInt32(), a.GetProperty("amount").GetDouble(), a.GetProperty("hit_ability_id").GetInt32())));
+        Assert.Equal([new AbsorbedLook(1001321, 300.0, 999901), new AbsorbedLook(1001969, 400.0, 999901)], absorbed.Select(a => new AbsorbedLook(a.GetProperty("ability_id").GetInt32(), a.GetProperty("amount").GetDouble(), a.GetProperty("hit_ability_id").GetInt32())));
 
         var members = doc.RootElement.GetProperty("commands").EnumerateArray()
             .Where(c => c.GetProperty("kind").GetString()!.StartsWith("member_"))
-            .Select(c => (c.GetProperty("t").GetDouble(), c.GetProperty("kind").GetString(), c.GetProperty("member").GetInt32())).ToList();
-        Assert.Equal([(7.0, "member_health", 2), (8.0, "member_death", 2), (9.0, "member_revive", 2), (9.0, "member_health", 2)], members);
+            .Select(c => new MemberCommand(c.GetProperty("t").GetDouble(), c.GetProperty("kind").GetString(), c.GetProperty("member").GetInt32())).ToList();
+        Assert.Equal([new MemberCommand(7.0, "member_health", 2), new MemberCommand(8.0, "member_death", 2), new MemberCommand(9.0, "member_revive", 2), new MemberCommand(9.0, "member_health", 2)], members);
 
         var player = doc.RootElement.GetProperty("players").GetProperty("2");
         Assert.Equal("Helena", player.GetProperty("hero").GetString());
@@ -152,7 +162,8 @@ public class HealthReplayTests
         Assert.False(health.IsDead);
         Assert.Equal(Math.Max(1.0, Core.Customization.CommonAbilities.Revive.HealthShare * health.Max) + 300, health.Current, 6);
         var heal = Assert.Single(result.Heals);
-        Assert.Equal((1001933, 300.0), (heal.Id, heal.Engine.Raw));
+        Assert.Equal(1001933, heal.Id);
+        Assert.Equal(300.0, heal.Engine.Raw);
     }
 
     [Fact]
@@ -164,7 +175,8 @@ public class HealthReplayTests
         Assert.Equal(19792.348, readings[2].EngineHp, 3);
         Assert.False(readings[2].Corrected);
         var external = result.AbsorbApplications.Single(a => !a.ByHero);
-        Assert.Equal((1001321, 500.0), (external.Id, external.Amount));
+        Assert.Equal(1001321, external.Id);
+        Assert.Equal(500.0, external.Amount);
         Assert.Equal(300, result.ExternalAbsorbed[1001321], 6);
     }
 
@@ -186,29 +198,37 @@ public class HealthReplayTests
     {
         var withPool = new HitTakenPair(new LogHitTaken { Unmitigated = 1000, Amount = 100, Absorbed = 600, AbsorbLeft = 500 }, default,
             DamageSchool.Magic, EffectCalculationFlags.None, default);
-        Assert.Equal((0.0, 600.0), (withPool.LogHealthLoss, withPool.LogAfterMitigation));
+        Assert.Equal(0.0, withPool.LogHealthLoss);
+        Assert.Equal(600.0, withPool.LogAfterMitigation);
         var emptied = new HitTakenPair(new LogHitTaken { Unmitigated = 1000, Amount = 700, Absorbed = 400, AbsorbLeft = 0 }, default,
             DamageSchool.Magic, EffectCalculationFlags.None, default);
-        Assert.Equal((300.0, 700.0), (emptied.LogHealthLoss, emptied.LogAfterMitigation));
+        Assert.Equal(300.0, emptied.LogHealthLoss);
+        Assert.Equal(700.0, emptied.LogAfterMitigation);
         var staggered = new HitTakenPair(new LogHitTaken { Unmitigated = 1000, Amount = 510, Absorbed = 390, AbsorbLeft = 0 }, default,
             DamageSchool.Magic, EffectCalculationFlags.None, default, HookParts: 90);
-        Assert.Equal((210.0, 600.0), (staggered.LogHealthLoss, staggered.LogAfterMitigation));
+        Assert.Equal(210.0, staggered.LogHealthLoss);
+        Assert.Equal(600.0, staggered.LogAfterMitigation);
     }
 
     [Fact]
     public void The_Sections_Have_The_Replays_Numbers()
     {
         var (result, _) = Replay();
-        var t = HealthMeasure.From(result);
+        var measure = HealthMeasure.From(result);
 
-        var attack = t.Taken.Single(r => r.Id == 999900);
-        Assert.Equal((3, 3, 0, 3), (attack.Hits, attack.Compared, attack.SumBroken, attack.WithinTwoPercent));
+        var attack = measure.Taken.Single(r => r.Id == 999900);
+        Assert.Equal(3, attack.Hits);
+        Assert.Equal(3, attack.Compared);
+        Assert.Equal(0, attack.SumBroken);
+        Assert.Equal(3, attack.WithinTwoPercent);
         Assert.Equal(643, attack.LogMitigated);
         Assert.Equal(643.166, attack.EngineMitigated, 3);
         Assert.Equal(1557, attack.LogAmount);
         Assert.Equal(1556.834, attack.EngineAmount, 3);
-        var bolt = t.Taken.Single(r => r.Id == 999901);
-        Assert.Equal((3, 3, 0), (bolt.Hits, bolt.Compared, bolt.SumBroken));
+        var bolt = measure.Taken.Single(r => r.Id == 999901);
+        Assert.Equal(3, bolt.Hits);
+        Assert.Equal(3, bolt.Compared);
+        Assert.Equal(0, bolt.SumBroken);
         Assert.Equal(700, bolt.LogAbsorbed);
         Assert.Equal(700, bolt.EngineAbsorbed, 6);
         Assert.Equal(100900, bolt.LogAmount);
@@ -216,32 +236,49 @@ public class HealthReplayTests
         Assert.Equal(100200, bolt.LogHealthLoss);
         Assert.Equal(100500, bolt.EngineHealthLoss, 6);
 
-        var outcomes = t.Outcomes.ToDictionary(o => o.Outcome);
+        var outcomes = measure.Outcomes.ToDictionary(o => o.Outcome);
         Assert.Equal(6, outcomes["Hits"].LogCount);
         Assert.Equal(1, outcomes["Dodges"].LogCount);
         Assert.Equal(1, outcomes["Crits"].LogCount);
         Assert.Equal(0.15, outcomes["Misses"].ExactExpected, 9);
 
-        var mine = Assert.Single(t.Healing, h => h.Id == 0);
-        Assert.Equal((0, 1, 0), (mine.LogHeals, mine.EngineHeals, mine.Paired));
-        var heal = Assert.Single(t.Healing, h => h.Id == 1001932);
-        Assert.Equal((1, 1, 1, 1), (heal.LogHeals, heal.EngineHeals, heal.Paired, heal.WithinSpread));
+        var mine = Assert.Single(measure.Healing, h => h.Id == 0);
+        Assert.Equal(0, mine.LogHeals);
+        Assert.Equal(1, mine.EngineHeals);
+        Assert.Equal(0, mine.Paired);
+        var heal = Assert.Single(measure.Healing, h => h.Id == 1001932);
+        Assert.Equal(1, heal.LogHeals);
+        Assert.Equal(1, heal.EngineHeals);
+        Assert.Equal(1, heal.Paired);
+        Assert.Equal(1, heal.WithinSpread);
         Assert.Equal(600, heal.LogRaw);
         Assert.Equal(600, heal.EngineRaw, 6);
         Assert.Equal(1.0, heal.Calibration, 9);
 
-        var own = t.Absorbs.Single(r => r.ByHero);
-        Assert.Equal((1001969, 1, 1, 1000.0, 1000.0, 400.0), (own.Id, own.LogApplications, own.EngineApplications, own.LogApplied, own.EngineApplied, own.LogAbsorbed));
+        var own = measure.Absorbs.Single(r => r.ByHero);
+        Assert.Equal(1001969, own.Id);
+        Assert.Equal(1, own.LogApplications);
+        Assert.Equal(1, own.EngineApplications);
+        Assert.Equal(1000.0, own.LogApplied);
+        Assert.Equal(1000.0, own.EngineApplied);
+        Assert.Equal(400.0, own.LogAbsorbed);
         Assert.Equal(400, own.EngineAbsorbed, 6);
-        var other = t.Absorbs.Single(r => !r.ByHero);
-        Assert.Equal((1001321, 1, 1, 500.0, 500.0, 300.0), (other.Id, other.LogApplications, other.EngineApplications, other.LogApplied, other.EngineApplied, other.LogAbsorbed));
+        var other = measure.Absorbs.Single(r => !r.ByHero);
+        Assert.Equal(1001321, other.Id);
+        Assert.Equal(1, other.LogApplications);
+        Assert.Equal(1, other.EngineApplications);
+        Assert.Equal(500.0, other.LogApplied);
+        Assert.Equal(500.0, other.EngineApplied);
+        Assert.Equal(300.0, other.LogAbsorbed);
         Assert.Equal(300, other.EngineAbsorbed, 6);
 
-        Assert.Equal((4, 1, 6), (t.Health.Readings, t.Health.Corrections, t.Health.HitsTaken));
-        Assert.False(t.HealthOnTarget());
+        Assert.Equal(4, measure.Health.Readings);
+        Assert.Equal(1, measure.Health.Corrections);
+        Assert.Equal(6, measure.Health.HitsTaken);
+        Assert.False(measure.HealthOnTarget());
 
         var text = new StringBuilder();
-        HeroAccuracyTests.FormatHealth(text, HealthMeasure.Merge([t, t]));
+        HeroAccuracyTests.FormatHealth(text, HealthMeasure.Merge([measure, measure]));
         var formatted = text.ToString();
         Assert.Contains("damage taken:", formatted);
         Assert.Contains($"readings 8, corrections 2 ({2 / 12.0:P1} of 12 hits taken, off target)", formatted);
@@ -317,13 +354,22 @@ public class HealthReplayTests
         {
             Assert.True(pair.Log.Immune);
             Assert.Equal(new DamageTaken(unmitigated, unmitigated, 0, 0, 0, IncomingHitOutcome.Hit), pair.Engine);
-            Assert.Equal((0.0, 0.0, 0.0), (pair.LogAbsorbed, pair.LogHealthLoss, pair.LogAfterMitigation));
+            Assert.Equal(0.0, pair.LogAbsorbed);
+            Assert.Equal(0.0, pair.LogHealthLoss);
+            Assert.Equal(0.0, pair.LogAfterMitigation);
         }
-        Assert.All(result.HealthReadings, r => Assert.Equal((17500.0, 17500.0, false), (r.LogHp, r.EngineHp, r.Corrected)));
+        Assert.All(result.HealthReadings, r =>
+        {
+            Assert.Equal(17500.0, r.LogHp);
+            Assert.Equal(17500.0, r.EngineHp);
+            Assert.False(r.Corrected);
+        });
         Assert.Equal(17500, driver.Context.HeroMember.Health.Current, 6);
 
         var taken = HealthMeasure.From(result).Taken.Single();
-        Assert.Equal((2, 0.0, 0.0), (taken.Compared, taken.LogAbsorbed, taken.EngineAbsorbed));
+        Assert.Equal(2, taken.Compared);
+        Assert.Equal(0.0, taken.LogAbsorbed);
+        Assert.Equal(0.0, taken.EngineAbsorbed);
     }
 
     [Fact]
@@ -331,7 +377,9 @@ public class HealthReplayTests
     {
         var hit = new LoggedHit(1, IncomingHitPhase.Boss, 1, 2, default, Avoided: false, Unmitigated: 30000, Counted: 30000, Amount: 0,
             Absorbed: 30000, AbsorbLeft: 0, default, Immune: true);
-        Assert.Equal((30000.0, 0.0, 0.0), (hit.Counted, hit.BeforeAbsorbs, hit.HealthLost));
+        Assert.Equal(30000.0, hit.Counted);
+        Assert.Equal(0.0, hit.BeforeAbsorbs);
+        Assert.Equal(0.0, hit.HealthLost);
         Assert.Equal(30000, (hit with { Immune = false }).BeforeAbsorbs);
     }
 
@@ -347,7 +395,9 @@ public class HealthReplayTests
         var driver = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false });
         var result = driver.Run();
         var reading = result.HealthReadings[1];
-        Assert.Equal((2.0, 17500.0, true), (reading.Time, reading.EngineHp, reading.Corrected));
+        Assert.Equal(2.0, reading.Time);
+        Assert.Equal(17500.0, reading.EngineHp);
+        Assert.True(reading.Corrected);
         Assert.Equal(12000, driver.Context.HeroMember.Health.Current, 6);
     }
 
@@ -362,7 +412,8 @@ public class HealthReplayTests
         hero.AddDefensiveProc(Core.Heroes.Helena.Talents.SecondWind.ProcKey, (_, _) => fromLog++);
         hero.AddDefensiveProc(Core.Heroes.Helena.Talents.SecondWind.ProcKey, (_, _) => fromEngine++, simTriggered: true);
         new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
-        Assert.Equal((1, 0), (fromLog, fromEngine));
+        Assert.Equal(1, fromLog);
+        Assert.Equal(0, fromEngine);
     }
 
     [Fact]

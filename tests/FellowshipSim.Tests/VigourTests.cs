@@ -12,9 +12,15 @@ namespace FellowshipSim.Tests;
 
 public class VigourTests
 {
-    private static (SimulationContext Ctx, Vigour Hero, ScriptedHeals Script) Fight(params int[] talents) => Fight(talents, []);
+    private readonly record struct VigourFight(SimulationContext Ctx, Vigour Hero, ScriptedHeals Script);
 
-    private static (SimulationContext Ctx, Vigour Hero, ScriptedHeals Script) Fight(int[] talents, int[] legendaries)
+    private readonly record struct RecordedHeal(int Id, double Raw, PartyMember Member, double Time);
+
+    private readonly record struct RecordedHit(int Id, double Amount, bool Crit);
+
+    private static VigourFight Fight(params int[] talents) => Fight(talents, []);
+
+    private static VigourFight Fight(int[] talents, int[] legendaries)
     {
         var hero = (Vigour)HeroImporter.Import(new CharacterBuild
         {
@@ -31,8 +37,8 @@ public class VigourTests
         hero.CurrentTarget = ctx.ActiveEnemies[0];
         hero.ResetForIteration();
         hero.BeginFight(ctx);
-        foreach (var m in ctx.Party) m.Health.Lose(m.Health.Max * 0.9, ctx);
-        return (ctx, hero, script);
+        foreach (var member in ctx.Party) member.Health.Lose(member.Health.Max * 0.9, ctx);
+        return new VigourFight(ctx, hero, script);
     }
 
     private static double Int(Vigour hero) => hero.PrimaryAttribute(SimTime.Zero);
@@ -43,21 +49,21 @@ public class VigourTests
         ctx.RunUntil(SimTime.FromSeconds(seconds));
     }
 
-    private static List<(int Id, double Raw, PartyMember Member, double Time)> Heals(Vigour hero)
+    private static List<RecordedHeal> Heals(Vigour hero)
     {
-        var heals = new List<(int, double, PartyMember, double)>();
-        hero.OnHealingDone += (done, ability, member, ctx) => heals.Add((((ScriptedHeals)ctx.Outcomes).Requests[^1].AbilityId, done.Raw, member, ctx.CurrentTime.TotalSeconds));
+        var heals = new List<RecordedHeal>();
+        hero.OnHealingDone += (done, ability, member, ctx) => heals.Add(new RecordedHeal(((ScriptedHeals)ctx.Outcomes).Requests[^1].AbilityId, done.Raw, member, ctx.CurrentTime.TotalSeconds));
         return heals;
     }
 
-    private static List<(int Id, double Amount, bool Crit)> Hits(Vigour hero)
+    private static List<RecordedHit> Hits(Vigour hero)
     {
-        var hits = new List<(int, double, bool)>();
-        hero.OnDamageDealt += (in DamageContext hit) => hits.Add((hit.AbilityId, hit.Amount, hit.IsCrit));
+        var hits = new List<RecordedHit>();
+        hero.OnDamageDealt += (in DamageContext hit) => hits.Add(new RecordedHit(hit.AbilityId, hit.Amount, hit.IsCrit));
         return hits;
     }
 
-    private static double PerCoefficient(List<(int Id, double Amount, bool Crit)> hits, int id, double coefficient) =>
+    private static double PerCoefficient(List<RecordedHit> hits, int id, double coefficient) =>
         hits.Where(h => h.Id == id && !h.Crit).Select(h => h.Amount / coefficient).DefaultIfEmpty(double.NaN).Average();
 
     [Fact]

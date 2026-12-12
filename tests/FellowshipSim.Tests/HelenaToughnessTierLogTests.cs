@@ -36,12 +36,14 @@ public class HelenaToughnessTierLogTests(ITestOutputHelper output)
                 }
             }
         }
-        static double Median(List<double> l) => l.Order().ElementAt(l.Count / 2);
+        static double Median(List<double> ratios) => ratios.Order().ElementAt(ratios.Count / 2);
         output.WriteLine($"tier at the hit higher: {atHigher.Count}, median {(atHigher.Count > 0 ? Median(atHigher) : 0):F4}; before higher: {beforeHigher.Count}, median {(beforeHigher.Count > 0 ? Median(beforeHigher) : 0):F4}; same tier: {same.Count}");
         if (same.Count == 0) return;
         Assert.Equal(1.0, Median(atHigher), 3);
         Assert.Equal(1.0, Median(beforeHigher), 3);
         Assert.Equal(1.0, Median(same), 3);
-        Assert.Equal((463, 1457, 21490), (atHigher.Count, beforeHigher.Count, same.Count));
+        Assert.Equal(463, atHigher.Count);
+        Assert.Equal(1457, beforeHigher.Count);
+        Assert.Equal(21490, same.Count);
     }
 }

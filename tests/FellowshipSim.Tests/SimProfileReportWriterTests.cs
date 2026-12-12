@@ -105,8 +105,8 @@ public class SimProfileReportWriterTests
         {
             var cells = Regex.Match(table, $"<tr class=\"hero-row\" data-hero=\"{row.Hero}\"[^>]*>(.*?)</tr>", RegexOptions.Singleline).Groups[1].Value;
             Assert.Contains($"{Value(row.Dps)} <span class=\"margin\">± {Value(row.DpsMargin)}</span>", cells);
-            Assert.Contains($"data-label=\"HPS\">{(row.Hps is { } h ? Value(h) : "—")}<", cells);
-            Assert.Contains($"data-label=\"DTPS\">{(row.Dtps is { } d ? Value(d) : "—")}<", cells);
+            Assert.Contains($"data-label=\"HPS\">{(row.Hps is { } hps ? Value(hps) : "—")}<", cells);
+            Assert.Contains($"data-label=\"DTPS\">{(row.Dtps is { } dtps ? Value(dtps) : "—")}<", cells);
             Assert.Contains($"data-label=\"Iterations\">{Value(row.Iterations)}<", cells);
             Assert.Contains($"<pre>{WebUtility.HtmlEncode(row.Profile)}</pre>", table);
         }
@@ -216,9 +216,11 @@ public class SimProfileReportWriterTests
         Assert.DoesNotContain("<!--", markup);
     }
 
-    private static List<(string Key, JsonElement Data)> Reports(string html) =>
+    private readonly record struct EmbeddedReport(string Key, JsonElement Data);
+
+    private static List<EmbeddedReport> Reports(string html) =>
         [.. Regex.Matches(html, "<script type=\"application/json\" data-report=\"([^\"]*)\">(.*?)</script>", RegexOptions.Singleline)
-            .Select(m => (WebUtility.HtmlDecode(m.Groups[1].Value), JsonDocument.Parse(m.Groups[2].Value).RootElement))];
+            .Select(m => new EmbeddedReport(WebUtility.HtmlDecode(m.Groups[1].Value), JsonDocument.Parse(m.Groups[2].Value).RootElement))];
 
     [Fact]
     public void EachRowHasASimReportItsBarsAndItsHeroLinkTo()
@@ -251,12 +253,12 @@ public class SimProfileReportWriterTests
     public void ADpsBarsTooltipHasTheSpreadOfTheFights()
     {
         var row = Report.Rows.First(r => r.Role == Role.Dps);
-        string N(double value) => value.ToString("N1", CultureInfo.InvariantCulture);
+        string OneDecimal(double value) => value.ToString("N1", CultureInfo.InvariantCulture);
 
         var bar = Regex.Match(Section("dps"), $"<li class=\"bar\" data-hero=\"{row.Hero}\"[^>]*><a [^>]*data-tooltip=\"([^\"]*)\"").Groups[1].Value;
 
-        Assert.Equal([row.ProfileName, $"Maximum: {N(row.Dps + 100)}", $"Upper quartile: {N(row.Dps + 50)}", $"Mean: {N(row.Dps)}", $"Median: {N(row.Dps + 1)}",
-            $"Lower quartile: {N(row.Dps - 50)}", $"Minimum: {N(row.Dps - 100)}", $"Margin of error: {N(row.DpsMargin)}"], WebUtility.HtmlDecode(bar).Split('\n'));
+        Assert.Equal([row.ProfileName, $"Maximum: {OneDecimal(row.Dps + 100)}", $"Upper quartile: {OneDecimal(row.Dps + 50)}", $"Mean: {OneDecimal(row.Dps)}", $"Median: {OneDecimal(row.Dps + 1)}",
+            $"Lower quartile: {OneDecimal(row.Dps - 50)}", $"Minimum: {OneDecimal(row.Dps - 100)}", $"Margin of error: {OneDecimal(row.DpsMargin)}"], WebUtility.HtmlDecode(bar).Split('\n'));
     }
 
     [Fact]

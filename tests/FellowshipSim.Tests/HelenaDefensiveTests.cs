@@ -12,7 +12,9 @@ public class HelenaDefensiveTests
 {
     private const double Passive = 0.9;
 
-    private static (SimulationContext Ctx, Helena Hero, EnemyTarget Enemy, ScriptedIncomingHits Hits) Fight(params int[] talents)
+    private readonly record struct FightSetup(SimulationContext Ctx, Helena Hero, EnemyTarget Enemy, ScriptedIncomingHits Hits);
+
+    private static FightSetup Fight(params int[] talents)
     {
         var build = new CharacterBuild { Hero = "Helena", Stamina = 500, PrimaryStat = 200, Talents = [.. talents] };
         var hero = (Helena)HeroImporter.Import(build);
@@ -21,7 +23,7 @@ public class HelenaDefensiveTests
         var hits = new ScriptedIncomingHits(ctx.Outcomes);
         ctx.Outcomes = hits;
         hero.BeginFight(ctx);
-        return (ctx, hero, ctx.AddEnemy(1, 1, "Enemy"), hits);
+        return new(ctx, hero, ctx.AddEnemy(1, 1, "Enemy"), hits);
     }
 
     private static IncomingHit Magic(EnemyTarget enemy, double amount) => new(enemy, 1, "Bolt", amount, DamageSchool.Magic, TestFlags.NoRoll);
@@ -46,8 +48,8 @@ public class HelenaDefensiveTests
         SetToughness(hero, share);
         var taken = ctx.DealDamageTo(ctx.HeroMember, Magic(enemy, 1000));
         Assert.Equal(1000 * Passive * multiplier, taken.Amount, 6);
-        var r = 1 - multiplier;
-        var cost = taken.Amount * (r == 0 ? 0 : r / (1 - r));
+        var reduction = 1 - multiplier;
+        var cost = taken.Amount * (reduction == 0 ? 0 : reduction / (1 - reduction));
         Assert.Equal(Math.Max(0, share - cost / hero.ToughnessMaximum(ctx.CurrentTime)), hero.ToughnessShare, 9);
     }
 

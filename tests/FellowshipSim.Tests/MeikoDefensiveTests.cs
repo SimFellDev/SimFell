@@ -10,10 +10,12 @@ namespace FellowshipSim.Tests;
 
 public class MeikoDefensiveTests
 {
-    private static (SimulationContext Ctx, Meiko Meiko, EnemyTarget Enemy, ScriptedIncomingHits Hits) Fight(params int[] talents) =>
+    private readonly record struct FightSetup(SimulationContext Ctx, Meiko Meiko, EnemyTarget Enemy, ScriptedIncomingHits Hits);
+
+    private static FightSetup Fight(params int[] talents) =>
         Fight(null, talents);
 
-    private static (SimulationContext Ctx, Meiko Meiko, EnemyTarget Enemy, ScriptedIncomingHits Hits) Fight(int? legendaryItemId, params int[] talents)
+    private static FightSetup Fight(int? legendaryItemId, params int[] talents)
     {
         var hero = (Meiko)HeroImporter.Import(new CharacterBuild
         {
@@ -26,7 +28,7 @@ public class MeikoDefensiveTests
         ctx.Outcomes = new ScriptedHeals(hits) { Outcome = new HealOutcome(false, 1.0) };
         var enemy = ctx.AddEnemy(1_000_000_000, 1, "Enemy");
         hero.BeginFight(ctx);
-        return (ctx, hero, enemy, hits);
+        return new(ctx, hero, enemy, hits);
     }
 
     private static DamageTaken Hit(SimulationContext ctx, EnemyTarget enemy, double amount) =>

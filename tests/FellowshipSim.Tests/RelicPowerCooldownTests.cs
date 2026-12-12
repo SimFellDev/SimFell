@@ -7,10 +7,12 @@ namespace FellowshipSim.Tests;
 
 public class RelicPowerCooldownTests
 {
+    private readonly record struct RelicCooldown(string Name, double Cooldown);
+
     public static TheoryData<string, double, double> DiamondCases()
     {
         var cases = new TheoryData<string, double, double>();
-        foreach (var (name, cooldown) in new[] { ("Bloodrite Fervor", 90.0), ("Conjure Portal", 120.0), ("Rejuvenate", 120.0) })
+        foreach (var (name, cooldown) in new[] { new RelicCooldown("Bloodrite Fervor", 90.0), new RelicCooldown("Conjure Portal", 120.0), new RelicCooldown("Rejuvenate", 120.0) })
         {
             cases.Add(name, 0, cooldown);
             cases.Add(name, 450, cooldown * 0.92);
@@ -23,9 +25,9 @@ public class RelicPowerCooldownTests
     [MemberData(nameof(DiamondCases))]
     public void Relic_Cooldown_Is_Its_Cooldown_Times_The_Diamond_Relic_Factor(string ability, double diamondPower, double expected)
     {
-        var f = StepFights.Mara(gemPower: new() { [GemColor.Diamond] = diamondPower });
+        var fight = StepFights.Mara(gemPower: new() { [GemColor.Diamond] = diamondPower });
 
-        Assert.Equal(expected, CooldownAfterCast(f, ability), 6);
+        Assert.Equal(expected, CooldownAfterCast(fight, ability), 6);
     }
 
     [Theory]
@@ -34,11 +36,11 @@ public class RelicPowerCooldownTests
     [InlineData("Rejuvenate", 120.0)]
     public void Ability_Cooldown_Reduction_Leaves_A_Relic_Cooldown_Unchanged(string ability, double cooldown)
     {
-        var f = StepFights.Mara(gemPower: new() { [GemColor.Emerald] = 450 });
-        DungeonAffix.ById(16)!.ApplyToHero(f.Hero);
+        var fight = StepFights.Mara(gemPower: new() { [GemColor.Emerald] = 450 });
+        DungeonAffix.ById(16)!.ApplyToHero(fight.Hero);
 
-        Assert.True(f.Hero.Stats.CooldownReductionPct >= 0.04 + 0.10 - 1e-9);
-        Assert.Equal(cooldown, CooldownAfterCast(f, ability), 6);
+        Assert.True(fight.Hero.Stats.CooldownReductionPct >= 0.04 + 0.10 - 1e-9);
+        Assert.Equal(cooldown, CooldownAfterCast(fight, ability), 6);
     }
 
     [Theory]
@@ -55,18 +57,18 @@ public class RelicPowerCooldownTests
 
     private static double CooldownAfterTrigger(double diamondPower, string name)
     {
-        var f = StepFights.Mara(gemPower: new() { [GemColor.Diamond] = diamondPower });
-        DungeonAffix.ById(16)!.ApplyToHero(f.Hero);
-        var ability = f.Hero.Abilities.OfType<RelicPower>().Single(a => a.Name == name);
-        ability.TriggerCooldown(f.Hero.SimContext!);
-        return (f.Hero.CooldownOf(ability).NextChargeAt - f.Hero.SimContext!.CurrentTime).TotalSeconds;
+        var fight = StepFights.Mara(gemPower: new() { [GemColor.Diamond] = diamondPower });
+        DungeonAffix.ById(16)!.ApplyToHero(fight.Hero);
+        var ability = fight.Hero.Abilities.OfType<RelicPower>().Single(a => a.Name == name);
+        ability.TriggerCooldown(fight.Hero.SimContext!);
+        return (fight.Hero.CooldownOf(ability).NextChargeAt - fight.Hero.SimContext!.CurrentTime).TotalSeconds;
     }
 
-    private static double CooldownAfterCast(StepDriver f, string name)
+    private static double CooldownAfterCast(StepDriver fight, string name)
     {
-        var ability = f.Hero.Abilities.OfType<RelicPower>().Single(a => a.Name == name);
-        var start = f.Now;
-        f.Cast(ability);
-        return (f.Hero.CooldownOf(ability).NextChargeAt - start).TotalSeconds;
+        var ability = fight.Hero.Abilities.OfType<RelicPower>().Single(a => a.Name == name);
+        var start = fight.Now;
+        fight.Cast(ability);
+        return (fight.Hero.CooldownOf(ability).NextChargeAt - start).TotalSeconds;
     }
 }

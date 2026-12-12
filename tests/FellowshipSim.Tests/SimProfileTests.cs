@@ -120,8 +120,8 @@ public class SimProfileTests
         var character = new SimcProfile(BuildEditor.NewBuild("Rime"), "").Format();
         var lineNumber = character.TrimEnd().Split('\n').Length + 1;
 
-        var e = Assert.ThrowsAny<FormatException>(() => SimProfile.Parse(character + line + "\n"));
+        var exception = Assert.ThrowsAny<FormatException>(() => SimProfile.Parse(character + line + "\n"));
 
-        Assert.StartsWith($"Profile line {lineNumber} ", e.Message);
+        Assert.StartsWith($"Profile line {lineNumber} ", exception.Message);
     }
 }

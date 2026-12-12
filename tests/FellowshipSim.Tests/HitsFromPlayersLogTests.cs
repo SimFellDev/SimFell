@@ -37,6 +37,10 @@ public class HitsFromPlayersLogTests(ITestOutputHelper output)
         }
         if (fights == 0) return;
         output.WriteLine($"{heroName}: Stagger ticks {stagger}, Aura of Solace transfers {transfer}, others {other}; absorbed events of players' hits {total}, unpaired {lonely}");
-        Assert.Equal((staggerTicks, transfers, others, absorbedEvents, unpaired), (stagger, transfer, other, total, lonely));
+        Assert.Equal(staggerTicks, stagger);
+        Assert.Equal(transfers, transfer);
+        Assert.Equal(others, other);
+        Assert.Equal(absorbedEvents, total);
+        Assert.Equal(unpaired, lonely);
     }
 }

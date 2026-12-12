@@ -51,17 +51,17 @@ public class VigourSimTests(ITestOutputHelper output)
             fight: profile.Settings.FightFor(profile.Profile));
         var seconds = result.DurationSeconds * result.Iterations;
 
-        var rows = new List<(string Check, double Sim, double Log, double Limit)>
+        var rows = new List<CheckRow>
         {
-            ("MeanHps (healing + absorbed)", result.MeanHps ?? 0, log.Hps, 0.20),
-            ("MeanRawHps", result.MeanRawHps ?? 0, log.RawHps, 0.15),
-            ("DPS", result.MeanDps, log.Dps, 0.15),
+            new("MeanHps (healing + absorbed)", result.MeanHps ?? 0, log.Hps, 0.20),
+            new("MeanRawHps", result.MeanRawHps ?? 0, log.RawHps, 0.15),
+            new("DPS", result.MeanDps, log.Dps, 0.15),
         };
         foreach (var (name, perMinute) in log.CastsPerMinute.Where(c => c.Value >= 0.5))
-            rows.Add(($"casts a minute: {name}", casts.GetValueOrDefault(name) / seconds * 60.0, perMinute, 0.25));
+            rows.Add(new CheckRow($"casts a minute: {name}", casts.GetValueOrDefault(name) / seconds * 60.0, perMinute, 0.25));
         var byMember = result.PartyDamageTaken?.ByMember ?? [];
         foreach (var (name, perSecond) in log.UnmitigatedTakenPerSecond)
-            rows.Add(($"unmitigated taken a second: {name}", byMember.FirstOrDefault(r => r.Name == name)?.Unmitigated / result.DurationSeconds ?? 0, perSecond, 0.15));
+            rows.Add(new CheckRow($"unmitigated taken a second: {name}", byMember.FirstOrDefault(r => r.Name == name)?.Unmitigated / result.DurationSeconds ?? 0, perSecond, 0.15));
         var simDeaths = (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0);
         var lines = new List<string> { $"{file}: {result.Iterations} fights of {result.DurationSeconds:F0} s (log {log.Seconds:F0} s), deaths {(deaths ? "on" : "off")}" };
         foreach (var (check, simValue, logValue, limit) in rows)
@@ -102,6 +102,8 @@ public class VigourSimTests(ITestOutputHelper output)
         File.AppendAllLines(Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp15-vigour", "sims.txt"), [line]);
     }
 
+    private readonly record struct CheckRow(string Check, double Sim, double Log, double Limit);
+
     private sealed record LogSide(JsonObject Combatant, string Name, double Seconds, double Hps, double RawHps, double Dps, double Deaths,
         Dictionary<string, double> CastsPerMinute, Dictionary<string, double> UnmitigatedTakenPerSecond)
     {
@@ -120,16 +122,16 @@ public class VigourSimTests(ITestOutputHelper output)
             double amount = 0, raw2 = 0, absorbed = 0, applied = 0, damage = 0, deaths = 0;
             var casts = new Dictionary<string, int>();
             var taken = new LoggedUnmitigatedTaken();
-            foreach (var e in root.GetProperty("events").EnumerateArray())
+            foreach (var logEvent in root.GetProperty("events").EnumerateArray())
             {
-                var type = e.GetProperty("type").GetString()!;
-                var source = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : -1;
-                var target = e.TryGetProperty("targetID", out var t) ? t.GetInt32() : -1;
-                double Num(string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
+                var type = logEvent.GetProperty("type").GetString()!;
+                var source = logEvent.TryGetProperty("sourceID", out var sourceId) ? sourceId.GetInt32() : -1;
+                var target = logEvent.TryGetProperty("targetID", out var targetId) ? targetId.GetInt32() : -1;
+                double Num(string key) => logEvent.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : 0;
                 switch (type)
                 {
                     case "combatantinfo" when source == vigour:
-                        combatant = JsonNode.Parse(e.GetRawText())!.AsObject();
+                        combatant = JsonNode.Parse(logEvent.GetRawText())!.AsObject();
                         break;
                     case "heal" when source == vigour:
                         amount += Num("amount");
@@ -138,7 +140,7 @@ public class VigourSimTests(ITestOutputHelper output)
                     case "absorbed" when source == vigour:
                         absorbed += Num("amount");
                         break;
-                    case "applybuff" when source == vigour && e.TryGetProperty("absorb", out _):
+                    case "applybuff" when source == vigour && logEvent.TryGetProperty("absorb", out _):
                         applied += Num("absorb");
                         break;
                     case "damage" when source == vigour && !players.Contains(target):
@@ -146,13 +148,13 @@ public class VigourSimTests(ITestOutputHelper output)
                         break;
                     case "damage" when players.Contains(target) && !players.Contains(source):
                         var member = names.GetValueOrDefault(target, "?");
-                        taken.Add(member, e.GetProperty("abilityGameID").GetInt32(), e);
+                        taken.Add(member, logEvent.GetProperty("abilityGameID").GetInt32(), logEvent);
                         break;
                     case "death" when players.Contains(target):
                         deaths++;
                         break;
-                    case "cast" when source == vigour && !(e.TryGetProperty("fake", out var f) && f.GetBoolean()):
-                        var ability = abilities.GetValueOrDefault(e.GetProperty("abilityGameID").GetInt32(), "?");
+                    case "cast" when source == vigour && !(logEvent.TryGetProperty("fake", out var fake) && fake.GetBoolean()):
+                        var ability = abilities.GetValueOrDefault(logEvent.GetProperty("abilityGameID").GetInt32(), "?");
                         casts[ability] = casts.GetValueOrDefault(ability) + 1;
                         break;
                 }

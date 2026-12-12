@@ -110,8 +110,8 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
             },
         };
         var hero = ReplayDriver.CreateHero(script);
-        var gains = new List<(string Name, int Stacks)>();
-        hero.Auras.OnGained += (aura, _, now) => gains.Add((aura.Def.Name, aura.Stacks));
+        var gains = new List<AuraGain>();
+        hero.Auras.OnGained += (aura, _, now) => gains.Add(new(aura.Def.Name, aura.Stacks));
         var result = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
         switch (talentId)
         {
@@ -189,7 +189,11 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
         return HeroImporter.Import(build);
     }
 
-    private static (MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained) Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
+    private readonly record struct AuraGain(string Name, int Stacks);
+
+    private readonly record struct TalentRun(MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained);
+
+    private static TalentRun Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
         int[]? legendaryItemIds = null)
     {
         var hero = Import(talentIds, legendaryItemIds);
@@ -197,6 +201,6 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
-        return (result, hero, gained);
+        return new(result, hero, gained);
     }
 }

@@ -7,6 +7,8 @@ namespace FellowshipSim.Tests;
 
 public class NaturalSelectionLogTests(ITestOutputHelper output)
 {
+    private readonly record struct AbsenceSpan(double From, double To);
+
     [Theory]
     [InlineData("Helena", 356, 344)]
     [InlineData("Meiko", 208, 208)]
@@ -27,19 +29,19 @@ public class NaturalSelectionLogTests(ITestOutputHelper output)
                 if (events.Count == 0) continue;
                 players++;
                 if (events[0].AuraEventType == "removebuff") firstIsRemoval++;
-                var spans = new List<(double From, double To)>();
+                var spans = new List<AbsenceSpan>();
                 for (var i = 0; i < events.Count; i++)
                 {
                     if (events[i].AuraEventType != "removebuff") continue;
                     var back = events.Skip(i + 1).FirstOrDefault(c => c.AuraEventType == "applybuff");
-                    spans.Add((events[i].Time, back?.Time ?? double.PositiveInfinity));
+                    spans.Add(new(events[i].Time, back?.Time ?? double.PositiveInfinity));
                 }
                 var hero = ReplayDriver.CreateHero(script);
                 var result = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
-                foreach (var r in result.HealthReadings)
+                foreach (var reading in result.HealthReadings)
                 {
-                    var near = Math.Abs(r.EngineMax / r.LogMax - 1) <= 0.01;
-                    if (spans.Any(s => r.Time > s.From + 0.0005 && r.Time < s.To - 0.0005)) { inSpans++; if (near) within++; }
+                    var near = Math.Abs(reading.EngineMax / reading.LogMax - 1) <= 0.01;
+                    if (spans.Any(s => reading.Time > s.From + 0.0005 && reading.Time < s.To - 0.0005)) { inSpans++; if (near) within++; }
                     else { outside++; if (near) outsideWithin++; }
                 }
             }
@@ -47,6 +49,7 @@ public class NaturalSelectionLogTests(ITestOutputHelper output)
         output.WriteLine($"{heroName}: players with Natural Selection {players}, first event a removal {firstIsRemoval}; readings in its spans {inSpans}, max health within 1% {within}; outside {outside}, within 1% {outsideWithin}");
         if (players == 0) return;
         Assert.Equal(players, firstIsRemoval);
-        Assert.Equal((expectedInSpans, expectedWithin), (inSpans, within));
+        Assert.Equal(expectedInSpans, inSpans);
+        Assert.Equal(expectedWithin, within);
     }
 }

@@ -310,7 +310,9 @@ public class SimEngineContractTests
 
         using var empty = new MemoryStream("{}"u8.ToArray());
         var problem = await _engine.ImportFightAsync(empty, 1, sent.Profile, sent.Settings);
-        Assert.Equal((null, false, null), (problem.Text, string.IsNullOrEmpty(problem.Problem), problem.CurrentPatch));
+        Assert.Null(problem.Text);
+        Assert.False(string.IsNullOrEmpty(problem.Problem));
+        Assert.Null(problem.CurrentPatch);
         AssertRoundTrip(problem);
         AssertRoundTrip(problem, SimChunks.Json);
         AssertRoundTrip(new ImportedProfile(new SimProfile(character, settings).Format(), null, true));
@@ -375,7 +377,8 @@ public class SimEngineContractTests
         Assert.Contains(trace.Decisions.SelectMany(d => d.Steps), s => s.Outcome == AplStepOutcome.TargetKept);
         AssertRoundTrip(trace, SimChunks.Json);
         var read = JsonSerializer.Deserialize<AplFightTrace>(JsonSerializer.Serialize(trace, SimChunks.Json), SimChunks.Json)!;
-        Assert.Equal(trace.Decisions.SelectMany(d => d.Steps).Select(s => (s.Outcome, s.Target)), read.Decisions.SelectMany(d => d.Steps).Select(s => (s.Outcome, s.Target)));
+        Assert.Equal(trace.Decisions.SelectMany(d => d.Steps).Select(s => s.Outcome), read.Decisions.SelectMany(d => d.Steps).Select(s => s.Outcome));
+        Assert.Equal(trace.Decisions.SelectMany(d => d.Steps).Select(s => s.Target), read.Decisions.SelectMany(d => d.Steps).Select(s => s.Target));
     }
 
     [Fact]

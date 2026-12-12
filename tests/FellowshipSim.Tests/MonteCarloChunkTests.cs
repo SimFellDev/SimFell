@@ -57,7 +57,8 @@ public class MonteCarloChunkTests
         }
         Assert.Equal(wholeJson.ToJsonString(), combinedJson.ToJsonString());
         Assert.Equal(iterations, combined.Distribution!.Counts.Sum());
-        Assert.Equal((combined.MinDps, combined.MaxDps), (combined.Distribution.Min, combined.Distribution.Max));
+        Assert.Equal(combined.MinDps, combined.Distribution.Min);
+        Assert.Equal(combined.MaxDps, combined.Distribution.Max);
     }
 
     [Theory]

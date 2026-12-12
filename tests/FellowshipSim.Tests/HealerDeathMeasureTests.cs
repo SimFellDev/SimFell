@@ -45,7 +45,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             output.WriteLine($"HEALER_DEATHS does not name {heroName} or there is no {file}.");
             return;
         }
-        var fights = int.TryParse(Environment.GetEnvironmentVariable("HEALER_DEATHS_FIGHTS"), out var n) ? n : 100;
+        var fights = int.TryParse(Environment.GetEnvironmentVariable("HEALER_DEATHS_FIGHTS"), out var fightsParsed) ? fightsParsed : 100;
         var label = Environment.GetEnvironmentVariable("HEALER_DEATHS_LABEL") ?? "measure";
         var raw = File.ReadAllBytes(path);
         var log = LogFight.Read(raw, healerId);
@@ -78,14 +78,14 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                 foreach (var hit in slot.Hits)
                 {
                     if (hit.Healing) continue;
-                    var f = hit.Preset?.Flags ?? TestFlags.NoRoll;
-                    flags.TryAdd(slot.AbilityId, f);
-                    flags.TryAdd(LogIds.Effect(hit.EffectId), f);
+                    var hitFlags = hit.Preset?.Flags ?? TestFlags.NoRoll;
+                    flags.TryAdd(slot.AbilityId, hitFlags);
+                    flags.TryAdd(LogIds.Effect(hit.EffectId), hitFlags);
                 }
             }
         }
         var byHero = new Dictionary<string, double[]>();
-        var perFight = new List<(string Hero, string Fight, double[] Sums)>();
+        var perFight = new List<DpsSelfFight>();
         foreach (var path in WholeFightFiles.All())
         {
             var raw = File.ReadAllBytes(path);
@@ -96,14 +96,14 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             var active = dps.Keys.ToDictionary(k => k, _ => new HashSet<int>());
             var sums = dps.Keys.ToDictionary(k => k, _ => new double[6]);
             using var doc = JsonDocument.Parse(raw, new JsonDocumentOptions { MaxDepth = 256 });
-            foreach (var e in doc.RootElement.GetProperty("events").EnumerateArray())
+            foreach (var logEvent in doc.RootElement.GetProperty("events").EnumerateArray())
             {
-                var type = e.GetProperty("type").GetString()!;
-                var source = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : -1;
-                var target = e.TryGetProperty("targetID", out var t) ? t.GetInt32() : -1;
+                var type = logEvent.GetProperty("type").GetString()!;
+                var source = logEvent.TryGetProperty("sourceID", out var sourceElement) ? sourceElement.GetInt32() : -1;
+                var target = logEvent.TryGetProperty("targetID", out var targetElement) ? targetElement.GetInt32() : -1;
                 if (!dps.TryGetValue(target, out var player)) continue;
-                var ability = e.TryGetProperty("abilityGameID", out var a) ? a.GetInt32() : 0;
-                double Num(string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
+                var ability = logEvent.TryGetProperty("abilityGameID", out var abilityElement) ? abilityElement.GetInt32() : 0;
+                double Num(string key) => logEvent.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : 0;
                 var sum = sums[target];
                 switch (type)
                 {
@@ -122,19 +122,19 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                     case "absorbed" when source == target:
                         sum[4] += Num("amount");
                         break;
-                    case "damage" when !players.Contains(source) && e.TryGetProperty("unmitigatedAmount", out var u) && u.ValueKind == JsonValueKind.Number:
+                    case "damage" when !players.Contains(source) && logEvent.TryGetProperty("unmitigatedAmount", out var unmitigatedElement) && unmitigatedElement.ValueKind == JsonValueKind.Number:
                     {
                         double amount = Num("amount"), absorbed = Num("absorbed");
                         var pre = amount - Math.Min(absorbed, amount) + absorbed;
                         sum[2] += pre;
-                        if (!flags.TryGetValue(ability, out var f))
+                        if (!flags.TryGetValue(ability, out var damageFlags))
                         {
-                            sum[5] += u.GetDouble();
+                            sum[5] += unmitigatedElement.GetDouble();
                             break;
                         }
                         if (active[target].Overlaps(ModelledAuras)) break;
                         sum[0] += pre;
-                        sum[1] += u.GetDouble() * ((f & EffectCalculationFlags.Armor) != 0 ? DamageTakenFormula.ArmorMultiplier(player.Armor) : 1.0);
+                        sum[1] += unmitigatedElement.GetDouble() * ((damageFlags & EffectCalculationFlags.Armor) != 0 ? DamageTakenFormula.ArmorMultiplier(player.Armor) : 1.0);
                         break;
                     }
                 }
@@ -144,18 +144,18 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                 var hero = dps[id].Hero;
                 if (!byHero.TryGetValue(hero, out var into)) byHero[hero] = into = new double[6];
                 for (var i = 0; i < 6; i++) into[i] += sum[i];
-                perFight.Add((hero, Path.GetFileName(path).Replace(".raw.json", ""), sum));
+                perFight.Add(new DpsSelfFight(hero, Path.GetFileName(path).Replace(".raw.json", ""), sum));
             }
         }
         var text = new StringBuilder();
         text.AppendLine($"auras left out: {string.Join(", ", ModelledAuras.Order())}");
-        foreach (var (hero, v) in byHero.OrderBy(h => h.Key))
+        foreach (var (hero, heroSums) in byHero.OrderBy(h => h.Key))
         {
             var fights = perFight.Where(p => p.Hero == hero).ToList();
-            text.AppendLine($"{hero}: {fights.Count} players; outside the modelled auras, before absorbs {v[0]:N0} over the formula's {v[1]:N0} = {v[0] / v[1]:F4};"
-                + $" own heals {v[3]:N0} and own absorbs {v[4]:N0} over before absorbs {v[2]:N0} = {(v[3] + v[4]) / v[2]:F4}; unmitigated of no slot {v[5]:N0}");
-            foreach (var (_, fight, s) in fights)
-                text.AppendLine($"  {fight,-28} mitigation {(s[1] > 0 ? s[0] / s[1] : 0):F3}  own {(s[2] > 0 ? (s[3] + s[4]) / s[2] : 0):F3}");
+            text.AppendLine($"{hero}: {fights.Count} players; outside the modelled auras, before absorbs {heroSums[0]:N0} over the formula's {heroSums[1]:N0} = {heroSums[0] / heroSums[1]:F4};"
+                + $" own heals {heroSums[3]:N0} and own absorbs {heroSums[4]:N0} over before absorbs {heroSums[2]:N0} = {(heroSums[3] + heroSums[4]) / heroSums[2]:F4}; unmitigated of no slot {heroSums[5]:N0}");
+            foreach (var (_, fight, playerSums) in fights)
+                text.AppendLine($"  {fight,-28} mitigation {(playerSums[1] > 0 ? playerSums[0] / playerSums[1] : 0):F3}  own {(playerSums[2] > 0 ? (playerSums[3] + playerSums[4]) / playerSums[2] : 0):F3}");
         }
         output.WriteLine(text.ToString());
         var dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "healer-sim-deaths");
@@ -181,9 +181,9 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             var root = doc.RootElement;
             var events = root.GetProperty("events");
             string? name = null;
-            foreach (var e in events.EnumerateArray())
+            foreach (var logEvent in events.EnumerateArray())
             {
-                if (e.GetProperty("type").GetString() == "dungeonstart") { name = e.TryGetProperty("name", out var n) ? n.GetString() : null; break; }
+                if (logEvent.GetProperty("type").GetString() == "dungeonstart") { name = logEvent.TryGetProperty("name", out var nameElement) ? nameElement.GetString() : null; break; }
             }
             if (name != dungeon) continue;
             var party = FightParty.Read(raw);
@@ -194,64 +194,64 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                 var slot = slots[ability];
                 var logIds = slot.Hits.Select(h => LogIds.Effect(h.EffectId)).Append(ability).ToHashSet();
                 var window = slot.ChannelTime + 1.0;
-                var begun = new Dictionary<(int, int), double>();
-                var debuffed = new Dictionary<(int, int), double>();
-                var casts = new List<(double T, int Picked, HashSet<int> Hit)>();
-                var c = new long[8];
-                foreach (var e in events.EnumerateArray())
+                var begun = new Dictionary<ActorInstance, double>();
+                var debuffed = new Dictionary<ActorInstance, double>();
+                var casts = new List<StopCast>();
+                var counts = new long[8];
+                foreach (var logEvent in events.EnumerateArray())
                 {
-                    var type = e.GetProperty("type").GetString()!;
-                    var t = e.GetProperty("timestamp").GetInt64() / 1000.0;
-                    var source = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : -1;
-                    var instance = e.TryGetProperty("sourceInstance", out var si) ? si.GetInt32() : 1;
-                    var target = e.TryGetProperty("targetID", out var tg) ? tg.GetInt32() : -1;
-                    var id = e.TryGetProperty("abilityGameID", out var a) ? a.GetInt32() : 0;
-                    var fake = e.TryGetProperty("fake", out var f) && f.GetBoolean();
+                    var type = logEvent.GetProperty("type").GetString()!;
+                    var time = logEvent.GetProperty("timestamp").GetInt64() / 1000.0;
+                    var source = logEvent.TryGetProperty("sourceID", out var sourceElement) ? sourceElement.GetInt32() : -1;
+                    var instance = logEvent.TryGetProperty("sourceInstance", out var si) ? si.GetInt32() : 1;
+                    var target = logEvent.TryGetProperty("targetID", out var tg) ? tg.GetInt32() : -1;
+                    var id = logEvent.TryGetProperty("abilityGameID", out var abilityElement) ? abilityElement.GetInt32() : 0;
+                    var fake = logEvent.TryGetProperty("fake", out var fakeElement) && fakeElement.GetBoolean();
                     switch (type)
                     {
                         case "applydebuff" when roles.ContainsKey(source):
                         {
-                            var ti = e.TryGetProperty("targetInstance", out var tii) ? tii.GetInt32() : 1;
-                            if (begun.TryGetValue((target, ti), out var at) && !debuffed.ContainsKey((target, ti))) debuffed[(target, ti)] = t - at;
+                            var ti = logEvent.TryGetProperty("targetInstance", out var tii) ? tii.GetInt32() : 1;
+                            if (begun.TryGetValue(new ActorInstance(target, ti), out var at) && !debuffed.ContainsKey(new ActorInstance(target, ti))) debuffed[new ActorInstance(target, ti)] = time - at;
                             break;
                         }
                         case "begincast" when !roles.ContainsKey(source):
-                            if (begun.Remove((source, instance)))
+                            if (begun.Remove(new ActorInstance(source, instance)))
                             {
-                                c[4]++;
-                                if (debuffed.TryGetValue((source, instance), out var into)) ccSeconds[ability].Add(into);
+                                counts[4]++;
+                                if (debuffed.TryGetValue(new ActorInstance(source, instance), out var into)) ccSeconds[ability].Add(into);
                             }
-                            debuffed.Remove((source, instance));
+                            debuffed.Remove(new ActorInstance(source, instance));
                             if (id == ability)
                             {
-                                begun[(source, instance)] = t;
-                                c[0]++;
+                                begun[new ActorInstance(source, instance)] = time;
+                                counts[0]++;
                             }
                             break;
                         case "cast" when id == ability && !fake && !roles.ContainsKey(source):
-                            begun.Remove((source, instance));
-                            casts.Add((t, roles.ContainsKey(target) ? target : tank, []));
-                            c[5]++;
+                            begun.Remove(new ActorInstance(source, instance));
+                            casts.Add(new StopCast(time, roles.ContainsKey(target) ? target : tank, []));
+                            counts[5]++;
                             break;
                         case "interrupt" when roles.TryGetValue(source, out var role)
-                            && e.TryGetProperty("extraAbilityGameID", out var x) && x.GetInt32() == ability:
+                            && logEvent.TryGetProperty("extraAbilityGameID", out var extraElement) && extraElement.GetInt32() == ability:
                         {
-                            var ti = e.TryGetProperty("targetInstance", out var tii) ? tii.GetInt32() : 1;
-                            if (!begun.Remove((target, ti), out var at)) break;
-                            c[role == Role.Tank ? 1 : role == Role.Dps ? 2 : 3]++;
-                            seconds[ability].Add(t - at);
+                            var ti = logEvent.TryGetProperty("targetInstance", out var tii) ? tii.GetInt32() : 1;
+                            if (!begun.Remove(new ActorInstance(target, ti), out var at)) break;
+                            counts[role == Role.Tank ? 1 : role == Role.Dps ? 2 : 3]++;
+                            seconds[ability].Add(time - at);
                             break;
                         }
                         case "death" when !roles.ContainsKey(target):
                         {
-                            var ti = e.TryGetProperty("targetInstance", out var tii) ? tii.GetInt32() : 1;
-                            begun.Remove((target, ti));
+                            var ti = logEvent.TryGetProperty("targetInstance", out var tii) ? tii.GetInt32() : 1;
+                            begun.Remove(new ActorInstance(target, ti));
                             break;
                         }
                         case "damage" when roles.ContainsKey(target) && logIds.Contains(id):
-                            for (var i = casts.Count - 1; i >= 0 && t - casts[i].T <= window; i--)
+                            for (var i = casts.Count - 1; i >= 0 && time - casts[i].Time <= window; i--)
                             {
-                                if (t >= casts[i].T) { casts[i].Hit.Add(target); break; }
+                                if (time >= casts[i].Time) { casts[i].Hit.Add(target); break; }
                             }
                             break;
                     }
@@ -259,22 +259,22 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                 var others = Math.Max(1, roles.Count - 1);
                 foreach (var cast in casts)
                 {
-                    if (cast.Hit.Contains(cast.Picked)) c[6]++;
-                    c[7] += cast.Hit.Count(m => m != cast.Picked);
+                    if (cast.Hit.Contains(cast.Picked)) counts[6]++;
+                    counts[7] += cast.Hit.Count(m => m != cast.Picked);
                 }
-                text.AppendLine($"{ability} {slot.AbilityName,-22} {Path.GetFileName(path),-36} begun {c[0],4} stops tank {c[1],3} dps {c[2],3} healer {c[3],3} other {c[4],3} completed {c[5],4} picked {c[6],4} others {c[7],4} of {c[5] * others,5}");
-                for (var i = 0; i < 8; i++) totals[ability][i] += c[i];
-                _otherChances[ability] = _otherChances.GetValueOrDefault(ability) + c[5] * others;
+                text.AppendLine($"{ability} {slot.AbilityName,-22} {Path.GetFileName(path),-36} begun {counts[0],4} stops tank {counts[1],3} dps {counts[2],3} healer {counts[3],3} other {counts[4],3} completed {counts[5],4} picked {counts[6],4} others {counts[7],4} of {counts[5] * others,5}");
+                for (var i = 0; i < 8; i++) totals[ability][i] += counts[i];
+                _otherChances[ability] = _otherChances.GetValueOrDefault(ability) + counts[5] * others;
             }
         }
         foreach (var ability in abilities)
         {
-            var c = totals[ability];
-            var s = seconds[ability].Order().ToList();
+            var abilityTotals = totals[ability];
+            var stopSeconds = seconds[ability].Order().ToList();
             var cc = ccSeconds[ability].Order().ToList();
             text.AppendLine($"   {ability} stops with no interrupt after a player's debuff on the instance: {cc.Count}, median {(cc.Count > 0 ? cc[cc.Count / 2] : 0):F2} s into the cast");
-            text.AppendLine($"== {ability} {slots[ability].AbilityName}: begun {c[0]}, stops tank {c[1]} dps {c[2]} ({(c[0] > 0 ? c[2] / (double)c[0] : 0):F3} of begun) healer {c[3]} other {c[4]} ({(c[0] > 0 ? c[4] / (double)c[0] : 0):F3}),"
-                + $" median {(s.Count > 0 ? s[s.Count / 2] : 0):F2} s; completed {c[5]}, picked {c[6]} ({(c[5] > 0 ? c[6] / (double)c[5] : 0):F3}), others {c[7]} of {_otherChances.GetValueOrDefault(ability)} ({(_otherChances.GetValueOrDefault(ability) > 0 ? c[7] / (double)_otherChances[ability] : 0):F3})");
+            text.AppendLine($"== {ability} {slots[ability].AbilityName}: begun {abilityTotals[0]}, stops tank {abilityTotals[1]} dps {abilityTotals[2]} ({(abilityTotals[0] > 0 ? abilityTotals[2] / (double)abilityTotals[0] : 0):F3} of begun) healer {abilityTotals[3]} other {abilityTotals[4]} ({(abilityTotals[0] > 0 ? abilityTotals[4] / (double)abilityTotals[0] : 0):F3}),"
+                + $" median {(stopSeconds.Count > 0 ? stopSeconds[stopSeconds.Count / 2] : 0):F2} s; completed {abilityTotals[5]}, picked {abilityTotals[6]} ({(abilityTotals[5] > 0 ? abilityTotals[6] / (double)abilityTotals[5] : 0):F3}), others {abilityTotals[7]} of {_otherChances.GetValueOrDefault(ability)} ({(_otherChances.GetValueOrDefault(ability) > 0 ? abilityTotals[7] / (double)_otherChances[ability] : 0):F3})");
         }
         output.WriteLine(text.ToString());
         var dir = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "healer-sim-deaths");
@@ -295,8 +295,8 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         text.AppendLine("  the non-tank members' unmitigated a second by ability, log against sim with no deaths:");
         foreach (var ability in logBy.Keys.Union(simBy.Keys).OrderByDescending(a => Math.Max(logBy.GetValueOrDefault(a), simBy.GetValueOrDefault(a))).Take(20))
         {
-            double l = logBy.GetValueOrDefault(ability), s = simBy.GetValueOrDefault(ability);
-            text.AppendLine($"    {ability,-34} log {l,8:F0} sim {s,8:F0} ratio {(l > 0 ? s / l : 0),6:F2}");
+            double logRate = logBy.GetValueOrDefault(ability), simRate = simBy.GetValueOrDefault(ability);
+            text.AppendLine($"    {ability,-34} log {logRate,8:F0} sim {simRate,8:F0} ratio {(logRate > 0 ? simRate / logRate : 0),6:F2}");
         }
         text.AppendLine("  the absorbs on each role a second by absorb, log against sim with no deaths:");
         foreach (var role in new[] { Role.Tank, Role.Healer, Role.Dps })
@@ -317,10 +317,10 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
     {
         if (Environment.GetEnvironmentVariable("HEALER_TANK_AURAS") != "1") return;
         var total = new Dictionary<string, double>();
-        var under = new Dictionary<(string Hero, int Aura), double>();
+        var under = new Dictionary<HeroAura, double>();
         var fights = new Dictionary<string, List<string>>();
         var names = new Dictionary<int, string>();
-        var perFight = new List<(string Hero, string Fight, double Total, Dictionary<int, double> Under)>();
+        var perFight = new List<TankAuraFight>();
         foreach (var path in WholeFightFiles.All())
         {
             var raw = File.ReadAllBytes(path);
@@ -334,15 +334,15 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             var fightUnder = new Dictionary<int, double>();
             using var doc = JsonDocument.Parse(raw, new JsonDocumentOptions { MaxDepth = 256 });
             var root = doc.RootElement;
-            foreach (var a in root.GetProperty("master_data").GetProperty("abilities").EnumerateArray())
-                names.TryAdd(a.GetProperty("gameID").GetInt32(), a.GetProperty("name").GetString() ?? "");
-            foreach (var e in root.GetProperty("events").EnumerateArray())
+            foreach (var abilityRecord in root.GetProperty("master_data").GetProperty("abilities").EnumerateArray())
+                names.TryAdd(abilityRecord.GetProperty("gameID").GetInt32(), abilityRecord.GetProperty("name").GetString() ?? "");
+            foreach (var logEvent in root.GetProperty("events").EnumerateArray())
             {
-                var type = e.GetProperty("type").GetString()!;
-                var source = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : -1;
-                var target = e.TryGetProperty("targetID", out var t) ? t.GetInt32() : -1;
+                var type = logEvent.GetProperty("type").GetString()!;
+                var source = logEvent.TryGetProperty("sourceID", out var sourceElement) ? sourceElement.GetInt32() : -1;
+                var target = logEvent.TryGetProperty("targetID", out var targetElement) ? targetElement.GetInt32() : -1;
                 if (!active.TryGetValue(target, out var auras)) continue;
-                var ability = e.TryGetProperty("abilityGameID", out var ab) ? ab.GetInt32() : 0;
+                var ability = logEvent.TryGetProperty("abilityGameID", out var ab) ? ab.GetInt32() : 0;
                 switch (type)
                 {
                     case "applybuff" or "applybuffstack" or "refreshbuff" when source == tank.ActorId:
@@ -354,26 +354,26 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                     case "death":
                         auras.Clear();
                         break;
-                    case "damage" when !players.Contains(source) && e.TryGetProperty("unmitigatedAmount", out var u) && u.ValueKind == JsonValueKind.Number:
-                        fightTotal += u.GetDouble();
-                        foreach (var aura in auras) fightUnder[aura] = fightUnder.GetValueOrDefault(aura) + u.GetDouble();
+                    case "damage" when !players.Contains(source) && logEvent.TryGetProperty("unmitigatedAmount", out var unmitigatedElement) && unmitigatedElement.ValueKind == JsonValueKind.Number:
+                        fightTotal += unmitigatedElement.GetDouble();
+                        foreach (var aura in auras) fightUnder[aura] = fightUnder.GetValueOrDefault(aura) + unmitigatedElement.GetDouble();
                         break;
                 }
             }
             total[tank.Hero] = total.GetValueOrDefault(tank.Hero) + fightTotal;
-            foreach (var (aura, v) in fightUnder) under[(tank.Hero, aura)] = under.GetValueOrDefault((tank.Hero, aura)) + v;
-            perFight.Add((tank.Hero, Path.GetFileName(path).Replace(".raw.json", ""), fightTotal, fightUnder));
+            foreach (var (aura, unmitigated) in fightUnder) under[new HeroAura(tank.Hero, aura)] = under.GetValueOrDefault(new HeroAura(tank.Hero, aura)) + unmitigated;
+            perFight.Add(new TankAuraFight(tank.Hero, Path.GetFileName(path).Replace(".raw.json", ""), fightTotal, fightUnder));
         }
         var text = new StringBuilder();
         foreach (var (hero, sum) in total.OrderBy(t => t.Key))
         {
             var count = perFight.Count(f => f.Hero == hero);
             text.AppendLine($"{hero}: {count} fights, the allies' unmitigated {sum:N0}");
-            foreach (var ((h, aura), v) in under.Where(x => x.Key.Hero == hero && x.Value >= 0.01 * sum).OrderByDescending(x => x.Value))
+            foreach (var ((_, aura), unmitigated) in under.Where(x => x.Key.Hero == hero && x.Value >= 0.01 * sum).OrderByDescending(x => x.Value))
             {
-                text.AppendLine($"  aura {aura} {names.GetValueOrDefault(aura),-30} {v / sum:F4} of the allies' unmitigated");
-                foreach (var f in perFight.Where(f => f.Hero == hero))
-                    text.AppendLine($"    {f.Fight,-28} {(f.Total > 0 ? f.Under.GetValueOrDefault(aura) / f.Total : 0):F3}");
+                text.AppendLine($"  aura {aura} {names.GetValueOrDefault(aura),-30} {unmitigated / sum:F4} of the allies' unmitigated");
+                foreach (var tankFight in perFight.Where(f => f.Hero == hero))
+                    text.AppendLine($"    {tankFight.Fight,-28} {(tankFight.Total > 0 ? tankFight.Under.GetValueOrDefault(aura) / tankFight.Total : 0):F3}");
             }
         }
         output.WriteLine(text.ToString());
@@ -395,19 +395,19 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         using var doc = JsonDocument.Parse(raw, new JsonDocumentOptions { MaxDepth = 256 });
         var root = doc.RootElement;
         var abilities = root.GetProperty("master_data").GetProperty("abilities").EnumerateArray()
-            .GroupBy(a => a.GetProperty("gameID").GetInt32()).ToDictionary(g => g.Key, g => (Name: g.First().GetProperty("name").GetString() ?? "", Type: g.First().GetProperty("type").GetString() ?? ""));
+            .GroupBy(a => a.GetProperty("gameID").GetInt32()).ToDictionary(g => g.Key, g => new AbilityInfo(g.First().GetProperty("name").GetString() ?? "", g.First().GetProperty("type").GetString() ?? ""));
         var active = roles.Keys.ToDictionary(k => k, _ => new HashSet<int>());
-        var total = new Dictionary<string, (double U, double P)>();
-        var byType = new Dictionary<(string Role, string Type), (double U, double P)>();
-        var under = new Dictionary<(string Role, int Aura), (double U, double P)>();
-        var byHeroRole = new Dictionary<(string Role, string Hero), (double U, double P)>();
-        foreach (var e in root.GetProperty("events").EnumerateArray())
+        var total = new Dictionary<string, DamageSum>();
+        var byType = new Dictionary<RoleType, DamageSum>();
+        var under = new Dictionary<RoleAura, DamageSum>();
+        var byHeroRole = new Dictionary<RoleHero, DamageSum>();
+        foreach (var logEvent in root.GetProperty("events").EnumerateArray())
         {
-            var type = e.GetProperty("type").GetString()!;
-            var source = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : -1;
-            var target = e.TryGetProperty("targetID", out var t) ? t.GetInt32() : -1;
+            var type = logEvent.GetProperty("type").GetString()!;
+            var source = logEvent.TryGetProperty("sourceID", out var sourceElement) ? sourceElement.GetInt32() : -1;
+            var target = logEvent.TryGetProperty("targetID", out var targetElement) ? targetElement.GetInt32() : -1;
             if (!roles.TryGetValue(target, out var role)) continue;
-            var ability = e.TryGetProperty("abilityGameID", out var a) ? a.GetInt32() : 0;
+            var ability = logEvent.TryGetProperty("abilityGameID", out var abilityElement) ? abilityElement.GetInt32() : 0;
             switch (type)
             {
                 case "applybuff" or "applydebuff" or "applybuffstack" or "refreshbuff":
@@ -421,42 +421,42 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                     break;
                 case "damage" when !roles.ContainsKey(source):
                 {
-                    if (!e.TryGetProperty("unmitigatedAmount", out var u) || u.ValueKind != JsonValueKind.Number) break;
-                    var unmit = u.GetDouble();
-                    var amount = e.TryGetProperty("amount", out var am) ? am.GetDouble() : 0;
-                    var absorbed = e.TryGetProperty("absorbed", out var ab) ? ab.GetDouble() : 0;
+                    if (!logEvent.TryGetProperty("unmitigatedAmount", out var unmitigatedElement) || unmitigatedElement.ValueKind != JsonValueKind.Number) break;
+                    var unmit = unmitigatedElement.GetDouble();
+                    var amount = logEvent.TryGetProperty("amount", out var am) ? am.GetDouble() : 0;
+                    var absorbed = logEvent.TryGetProperty("absorbed", out var ab) ? ab.GetDouble() : 0;
                     var pre = amount - Math.Min(absorbed, amount) + absorbed;
-                    void Add<TKey>(Dictionary<TKey, (double U, double P)> d, TKey key) where TKey : notnull
+                    void Add<TKey>(Dictionary<TKey, DamageSum> sums, TKey key) where TKey : notnull
                     {
-                        var v = d.GetValueOrDefault(key);
-                        d[key] = (v.U + unmit, v.P + pre);
+                        var current = sums.GetValueOrDefault(key);
+                        sums[key] = new DamageSum(current.Unmitigated + unmit, current.BeforeAbsorbs + pre);
                     }
                     Add(total, role);
-                    Add(byType, (role, abilities.GetValueOrDefault(ability).Type ?? "?"));
+                    Add(byType, new RoleType(role, abilities.GetValueOrDefault(ability).Type ?? "?"));
                     if (absorbed == 0)
                     {
-                        Add(byType, (role + " no absorb", abilities.GetValueOrDefault(ability).Type ?? "?"));
+                        Add(byType, new RoleType(role + " no absorb", abilities.GetValueOrDefault(ability).Type ?? "?"));
                         Add(total, role + " no absorb");
                         if (!active[target].Overlaps(ModelledAuras)) Add(total, role + " no absorb, no modelled aura");
                     }
-                    Add(byHeroRole, (role, heroes[target]));
-                    foreach (var aura in active[target]) Add(under, (role, aura));
+                    Add(byHeroRole, new RoleHero(role, heroes[target]));
+                    foreach (var aura in active[target]) Add(under, new RoleAura(role, aura));
                     break;
                 }
             }
         }
         var text = new StringBuilder();
         text.AppendLine($"=== {heroName} {file}");
-        foreach (var (role, (U, P)) in total.OrderBy(x => x.Key))
+        foreach (var (role, (totalUnmitigated, totalBeforeAbsorbs)) in total.OrderBy(x => x.Key))
         {
-            text.AppendLine($"  {role}: before absorbs / unmitigated {P / U:F3} over {U:N0}");
-            foreach (var ((r, hero), v) in byHeroRole.Where(x => x.Key.Role == role)) text.AppendLine($"    hero {hero,-10} {v.P / v.U:F3} over {v.U:N0}");
-            foreach (var ((r, school), v) in byType.Where(x => x.Key.Role == role).OrderByDescending(x => x.Value.U))
-                text.AppendLine($"    type {school,-4} {v.U / U:P1} of the unmitigated, ratio {v.P / v.U:F3}");
-            foreach (var ((r, aura), v) in under.Where(x => x.Key.Role == role && x.Value.U >= 0.02 * U).OrderByDescending(x => x.Value.U))
+            text.AppendLine($"  {role}: before absorbs / unmitigated {totalBeforeAbsorbs / totalUnmitigated:F3} over {totalUnmitigated:N0}");
+            foreach (var ((_, hero), damage) in byHeroRole.Where(x => x.Key.Role == role)) text.AppendLine($"    hero {hero,-10} {damage.BeforeAbsorbs / damage.Unmitigated:F3} over {damage.Unmitigated:N0}");
+            foreach (var ((_, school), damage) in byType.Where(x => x.Key.Role == role).OrderByDescending(x => x.Value.Unmitigated))
+                text.AppendLine($"    type {school,-4} {damage.Unmitigated / totalUnmitigated:P1} of the unmitigated, ratio {damage.BeforeAbsorbs / damage.Unmitigated:F3}");
+            foreach (var ((_, aura), damage) in under.Where(x => x.Key.Role == role && x.Value.Unmitigated >= 0.02 * totalUnmitigated).OrderByDescending(x => x.Value.Unmitigated))
             {
-                double outU = U - v.U, outP = P - v.P;
-                text.AppendLine($"    aura {aura,8} {abilities.GetValueOrDefault(aura).Name,-34} {v.U / U,7:P1} under: {v.P / v.U:F3} without: {(outU > 0 ? outP / outU : 0):F3}");
+                double outU = totalUnmitigated - damage.Unmitigated, outP = totalBeforeAbsorbs - damage.BeforeAbsorbs;
+                text.AppendLine($"    aura {aura,8} {abilities.GetValueOrDefault(aura).Name,-34} {damage.Unmitigated / totalUnmitigated,7:P1} under: {damage.BeforeAbsorbs / damage.Unmitigated:F3} without: {(outU > 0 ? outP / outU : 0):F3}");
             }
         }
         output.WriteLine(text.ToString());
@@ -467,6 +467,48 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
 
     private enum Source { Healer, Self, Other }
 
+    private readonly record struct DpsSelfFight(string Hero, string Fight, double[] Sums);
+
+    private readonly record struct TankAuraFight(string Hero, string Fight, double Total, Dictionary<int, double> Under);
+
+    private readonly record struct ActorInstance(int Actor, int Instance);
+
+    private readonly record struct StopCast(double Time, int Picked, HashSet<int> Hit);
+
+    private readonly record struct HeroAura(string Hero, int Aura);
+
+    private readonly record struct AbilityInfo(string Name, string Type);
+
+    private readonly record struct DamageSum(double Unmitigated, double BeforeAbsorbs);
+
+    private readonly record struct RoleType(string Role, string Type);
+
+    private readonly record struct RoleAura(string Role, int Aura);
+
+    private readonly record struct RoleHero(string Role, string Hero);
+
+    private readonly record struct HitTaken(double Time, double Loss, double Unmitigated, string Ability);
+
+    private readonly record struct SourcedAmount(double Time, double Amount, Source Source);
+
+    private readonly record struct HealthSample(double Time, double Health);
+
+    private readonly record struct DeathWindow(double Loss, double Healer, double Self, double Other, double Absorbed, double H10, double H5, double H2);
+
+    private readonly record struct BurstShares(double P90, double P99, double Over50, double Over100);
+
+    private readonly record struct DeathRow(Member Member, Death Death, DeathWindow Window);
+
+    private readonly record struct HealerCast(double Time, string Ability);
+
+    private readonly record struct EnemyHit(double Time, string Enemy);
+
+    private readonly record struct MemberCasts(Member Member, List<HealerCast> Casts);
+
+    private readonly record struct SimFightMembers(List<Member> Members, List<HealerCast> Casts, int[] Wipes);
+
+    private readonly record struct ChainDeath(Role Role, double Time, string Ability);
+
     private sealed class Member(string name, Role role, string hero, bool isHealer)
     {
         public readonly string Name = name;
@@ -476,107 +518,107 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         public double MaxHealth;
         public double Unmitigated, Loss;
         public readonly double[] Heal = new double[3], Overheal = new double[3], Absorb = new double[3];
-        public readonly List<(double T, double Loss, double Unmitigated, string Ability)> Hits = [];
-        public readonly List<(double T, double Amount, Source Source)> Heals = [];
-        public readonly List<(double T, double Amount, Source Source)> Absorbs = [];
+        public readonly List<HitTaken> Hits = [];
+        public readonly List<SourcedAmount> Heals = [];
+        public readonly List<SourcedAmount> Absorbs = [];
         public readonly Dictionary<string, double> AbsorbByName = [];
-        public readonly List<(double T, double Health)> Samples = [];
+        public readonly List<HealthSample> Samples = [];
         public readonly List<Death> Deaths = [];
         public double DeadSeconds;
     }
 
-    private sealed record Death(double T, string Ability, string Enemies, string Casting);
+    private sealed record Death(double Time, string Ability, string Enemies, string Casting);
 
     private static Source SourceOf(int source, int target, int healer) =>
         source == healer ? Source.Healer : source == target ? Source.Self : Source.Other;
 
-    private static double HealthAt(Member m, double t)
+    private static double HealthAt(Member member, double time)
     {
-        var health = m.MaxHealth;
-        foreach (var (time, h) in m.Samples)
+        var health = member.MaxHealth;
+        foreach (var (sampleTime, sampleHealth) in member.Samples)
         {
-            if (time > t) break;
-            health = h;
+            if (sampleTime > time) break;
+            health = sampleHealth;
         }
         return health;
     }
 
-    private static (double Loss, double Healer, double Self, double Other, double Absorbed, double H10, double H5, double H2) WindowOf(Member m, double t)
+    private static DeathWindow WindowOf(Member member, double time)
     {
-        var from = t - Window;
-        var loss = m.Hits.Where(h => h.T > from && h.T <= t).Sum(h => h.Loss);
+        var from = time - Window;
+        var loss = member.Hits.Where(h => h.Time > from && h.Time <= time).Sum(h => h.Loss);
         var heal = new double[3];
-        foreach (var h in m.Heals.Where(h => h.T > from && h.T <= t)) heal[(int)h.Source] += h.Amount;
-        var absorbed = m.Absorbs.Where(a => a.T > from && a.T <= t).Sum(a => a.Amount);
-        var max = Math.Max(1, m.MaxHealth);
-        return (loss / max, heal[0] / max, heal[1] / max, heal[2] / max, absorbed / max,
-            HealthAt(m, from) / max, HealthAt(m, t - 5) / max, HealthAt(m, t - 2) / max);
+        foreach (var healed in member.Heals.Where(h => h.Time > from && h.Time <= time)) heal[(int)healed.Source] += healed.Amount;
+        var absorbed = member.Absorbs.Where(a => a.Time > from && a.Time <= time).Sum(a => a.Amount);
+        var max = Math.Max(1, member.MaxHealth);
+        return new DeathWindow(loss / max, heal[0] / max, heal[1] / max, heal[2] / max, absorbed / max,
+            HealthAt(member, from) / max, HealthAt(member, time - 5) / max, HealthAt(member, time - 2) / max);
     }
 
-    private static (double P90, double P99, double Over50, double Over100) Bursts(IEnumerable<Member> members, double seconds)
+    private static BurstShares Bursts(IEnumerable<Member> members, double seconds)
     {
         var all = new List<double>();
-        foreach (var m in members)
+        foreach (var member in members)
         {
             var length = (int)Math.Ceiling(seconds) + 1;
             var perSecond = new double[length];
-            foreach (var h in m.Hits)
+            foreach (var hit in member.Hits)
             {
-                var i = (int)h.T;
-                if (i >= 0 && i < length) perSecond[i] += h.Loss;
+                var second = (int)hit.Time;
+                if (second >= 0 && second < length) perSecond[second] += hit.Loss;
             }
             var rolling = 0.0;
             for (var i = 0; i < length; i++)
             {
                 rolling += perSecond[i];
                 if (i >= BurstSeconds) rolling -= perSecond[i - (int)BurstSeconds];
-                if (rolling > 0) all.Add(rolling / Math.Max(1, m.MaxHealth));
+                if (rolling > 0) all.Add(rolling / Math.Max(1, member.MaxHealth));
             }
         }
-        if (all.Count == 0) return (0, 0, 0, 0);
+        if (all.Count == 0) return new BurstShares(0.0, 0.0, 0.0, 0.0);
         all.Sort();
-        return (all[(int)(0.9 * (all.Count - 1))], all[(int)(0.99 * (all.Count - 1))], all.Count(v => v > 0.5) / (double)all.Count,
+        return new BurstShares(all[(int)(0.9 * (all.Count - 1))], all[(int)(0.99 * (all.Count - 1))], all.Count(v => v > 0.5) / (double)all.Count,
             all.Count(v => v > 1) / (double)all.Count);
     }
 
     private static void WriteMembers(StringBuilder text, IReadOnlyList<Member> members, double seconds, int fights)
     {
-        var s = seconds * fights;
+        var totalSeconds = seconds * fights;
         text.AppendLine($"  {"member",-14} {"role",-6} {"hero",-8} {"max hp",8} {"unmit/s",9} {"loss/s",8} {"heal:healer",11} {"self",7} {"other",7} {"abs:healer",10} {"self",7} {"other",7} {"overheal hlr",12} {"deaths",7} {"dead s",7}");
-        foreach (var m in members)
+        foreach (var member in members)
         {
-            text.AppendLine($"  {m.Name,-14} {m.Role,-6} {m.Hero,-8} {m.MaxHealth,8:F0} {m.Unmitigated / s,9:F0} {m.Loss / s,8:F0} {m.Heal[0] / s,11:F0} {m.Heal[1] / s,7:F0} {m.Heal[2] / s,7:F0} {m.Absorb[0] / s,10:F0} {m.Absorb[1] / s,7:F0} {m.Absorb[2] / s,7:F0} {m.Overheal[0] / s,12:F0} {m.Deaths.Count / (double)fights,7:F2} {m.DeadSeconds / fights,7:F0}");
+            text.AppendLine($"  {member.Name,-14} {member.Role,-6} {member.Hero,-8} {member.MaxHealth,8:F0} {member.Unmitigated / totalSeconds,9:F0} {member.Loss / totalSeconds,8:F0} {member.Heal[0] / totalSeconds,11:F0} {member.Heal[1] / totalSeconds,7:F0} {member.Heal[2] / totalSeconds,7:F0} {member.Absorb[0] / totalSeconds,10:F0} {member.Absorb[1] / totalSeconds,7:F0} {member.Absorb[2] / totalSeconds,7:F0} {member.Overheal[0] / totalSeconds,12:F0} {member.Deaths.Count / (double)fights,7:F2} {member.DeadSeconds / fights,7:F0}");
         }
         foreach (var role in new[] { Role.Tank, Role.Healer, Role.Dps })
         {
-            var b = Bursts(members.Where(m => m.Role == role), seconds);
-            text.AppendLine($"  5 s loss / max health, {role,-6}: p90 {b.P90:F3} p99 {b.P99:F3} over 0.5 {b.Over50:P2} over 1 {b.Over100:P2}");
+            var bursts = Bursts(members.Where(m => m.Role == role), seconds);
+            text.AppendLine($"  5 s loss / max health, {role,-6}: p90 {bursts.P90:F3} p99 {bursts.P99:F3} over 0.5 {bursts.Over50:P2} over 1 {bursts.Over100:P2}");
         }
     }
 
     private static void WriteDeaths(StringBuilder text, IReadOnlyList<Member> members, int fights, Func<Member, double, string> healerCasts, int detail,
         Func<Member, bool> detailOf)
     {
-        var rows = members.SelectMany(m => m.Deaths.Select(d => (m, d, w: WindowOf(m, d.T)))).ToList();
+        var rows = members.SelectMany(m => m.Deaths.Select(d => new DeathRow(m, d, WindowOf(m, d.Time)))).ToList();
         foreach (var role in new[] { Role.Tank, Role.Healer, Role.Dps })
         {
-            var r = rows.Where(x => x.m.Role == role).ToList();
-            if (r.Count == 0) continue;
-            text.AppendLine($"  deaths of {role,-6} {r.Count / (double)fights,7:F2} a fight; 10 s before (share of max hp): loss {r.Average(x => x.w.Loss):F2}"
-                + $" heal healer {r.Average(x => x.w.Healer):F2} self {r.Average(x => x.w.Self):F2} other {r.Average(x => x.w.Other):F2} absorbed {r.Average(x => x.w.Absorbed):F2}"
-                + $" health at -10 s {r.Average(x => x.w.H10):F2} -5 s {r.Average(x => x.w.H5):F2} -2 s {r.Average(x => x.w.H2):F2}");
+            var roleRows = rows.Where(x => x.Member.Role == role).ToList();
+            if (roleRows.Count == 0) continue;
+            text.AppendLine($"  deaths of {role,-6} {roleRows.Count / (double)fights,7:F2} a fight; 10 s before (share of max hp): loss {roleRows.Average(x => x.Window.Loss):F2}"
+                + $" heal healer {roleRows.Average(x => x.Window.Healer):F2} self {roleRows.Average(x => x.Window.Self):F2} other {roleRows.Average(x => x.Window.Other):F2} absorbed {roleRows.Average(x => x.Window.Absorbed):F2}"
+                + $" health at -10 s {roleRows.Average(x => x.Window.H10):F2} -5 s {roleRows.Average(x => x.Window.H5):F2} -2 s {roleRows.Average(x => x.Window.H2):F2}");
         }
-        foreach (var g in rows.GroupBy(x => x.d.Ability).OrderByDescending(g => g.Count()).Take(8))
-            text.AppendLine($"    killing ability {g.Key,-34} {g.Count() / (double)fights,7:F2} a fight");
-        var times = rows.Select(x => x.d.T).OrderBy(t => t).ToList();
+        foreach (var abilityGroup in rows.GroupBy(x => x.Death.Ability).OrderByDescending(g => g.Count()).Take(8))
+            text.AppendLine($"    killing ability {abilityGroup.Key,-34} {abilityGroup.Count() / (double)fights,7:F2} a fight");
+        var times = rows.Select(x => x.Death.Time).OrderBy(t => t).ToList();
         if (times.Count > 0)
         {
             text.AppendLine($"    death times: first quartile {times[times.Count / 4]:F0} s, median {times[times.Count / 2]:F0} s");
         }
-        foreach (var (m, d, w) in rows.Where(x => detailOf(x.m)).OrderBy(x => x.m.Name).ThenBy(x => x.d.T).Take(detail))
+        foreach (var (member, death, window) in rows.Where(x => detailOf(x.Member)).OrderBy(x => x.Member.Name).ThenBy(x => x.Death.Time).Take(detail))
         {
-            text.AppendLine($"    {d.T,8:F1} s {m.Name,-12} {m.Role,-6} by {d.Ability,-28} loss {w.Loss:F2} heal {w.Healer:F2}/{w.Self:F2}/{w.Other:F2} abs {w.Absorbed:F2}"
-                + $" health {w.H10:F2} {w.H5:F2} {w.H2:F2} | {d.Enemies} | healer: {healerCasts(m, d.T)} {d.Casting}");
+            text.AppendLine($"    {death.Time,8:F1} s {member.Name,-12} {member.Role,-6} by {death.Ability,-28} loss {window.Loss:F2} heal {window.Healer:F2}/{window.Self:F2}/{window.Other:F2} abs {window.Absorbed:F2}"
+                + $" health {window.H10:F2} {window.H5:F2} {window.H2:F2} | {death.Enemies} | healer: {healerCasts(member, death.Time)} {death.Casting}");
         }
     }
 
@@ -585,7 +627,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         public string Name = "";
         public double Seconds;
         public List<Member> Members = [];
-        public List<(double T, string Ability)> HealerCasts = [];
+        public List<HealerCast> HealerCasts = [];
         public int Resurrects;
 
         public static LogFight Read(byte[] raw, int healerId)
@@ -594,39 +636,39 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             var party = FightParty.Read(raw);
             using var doc = JsonDocument.Parse(raw, new JsonDocumentOptions { MaxDepth = 256 });
             var root = doc.RootElement;
-            var f = root.GetProperty("fight");
-            var start = f.GetProperty("startTime").GetInt64();
-            fight.Seconds = (f.GetProperty("endTime").GetInt64() - start) / 1000.0;
+            var fightElement = root.GetProperty("fight");
+            var start = fightElement.GetProperty("startTime").GetInt64();
+            fight.Seconds = (fightElement.GetProperty("endTime").GetInt64() - start) / 1000.0;
             var abilities = root.GetProperty("master_data").GetProperty("abilities").EnumerateArray()
                 .GroupBy(a => a.GetProperty("gameID").GetInt32()).ToDictionary(g => g.Key, g => g.First().GetProperty("name").GetString() ?? "");
             var names = root.GetProperty("master_data").GetProperty("actors").EnumerateArray()
                 .GroupBy(a => a.GetProperty("id").GetInt32()).ToDictionary(g => g.Key, g => g.First().GetProperty("name").GetString() ?? "");
             var byId = new Dictionary<int, Member>();
-            foreach (var p in party.Members)
+            foreach (var partyMember in party.Members)
             {
-                var record = GameHeroData.ByName(p.Hero);
-                var m = new Member(p.Name, record?.Role ?? Role.Dps, p.Hero, p.ActorId == healerId) { MaxHealth = p.MaxHealth };
-                byId[p.ActorId] = m;
-                fight.Members.Add(m);
+                var record = GameHeroData.ByName(partyMember.Hero);
+                var created = new Member(partyMember.Name, record?.Role ?? Role.Dps, partyMember.Hero, partyMember.ActorId == healerId) { MaxHealth = partyMember.MaxHealth };
+                byId[partyMember.ActorId] = created;
+                fight.Members.Add(created);
             }
             fight.Name = byId[healerId].Name;
             var maxes = byId.Keys.ToDictionary(k => k, _ => new List<double>());
             var deadSince = new Dictionary<int, double>();
-            var recent = byId.Keys.ToDictionary(k => k, _ => new List<(double T, string Enemy)>());
-            foreach (var e in root.GetProperty("events").EnumerateArray())
+            var recent = byId.Keys.ToDictionary(k => k, _ => new List<EnemyHit>());
+            foreach (var logEvent in root.GetProperty("events").EnumerateArray())
             {
-                var type = e.GetProperty("type").GetString()!;
-                var t = (e.GetProperty("timestamp").GetInt64() - start) / 1000.0;
-                var source = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : -1;
-                var target = e.TryGetProperty("targetID", out var tg) ? tg.GetInt32() : -1;
-                double Num(string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
-                string Ability() => abilities.GetValueOrDefault(e.TryGetProperty("abilityGameID", out var a) ? a.GetInt32() : 0, "?");
+                var type = logEvent.GetProperty("type").GetString()!;
+                var time = (logEvent.GetProperty("timestamp").GetInt64() - start) / 1000.0;
+                var source = logEvent.TryGetProperty("sourceID", out var sourceElement) ? sourceElement.GetInt32() : -1;
+                var target = logEvent.TryGetProperty("targetID", out var tg) ? tg.GetInt32() : -1;
+                double Num(string key) => logEvent.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : 0;
+                string Ability() => abilities.GetValueOrDefault(logEvent.TryGetProperty("abilityGameID", out var abilityElement) ? abilityElement.GetInt32() : 0, "?");
                 if (byId.ContainsKey(source) && type is "cast" or "damage" or "heal" or "begincast" && deadSince.Remove(source, out var since))
-                    byId[source].DeadSeconds += t - since;
-                if (byId.TryGetValue(target, out var member) && e.TryGetProperty("targetResources", out var tr) && tr.ValueKind == JsonValueKind.Object
+                    byId[source].DeadSeconds += time - since;
+                if (byId.TryGetValue(target, out var member) && logEvent.TryGetProperty("targetResources", out var tr) && tr.ValueKind == JsonValueKind.Object
                     && tr.TryGetProperty("hitPoints", out var hp) && type != "death")
                 {
-                    member.Samples.Add((t, hp.GetDouble()));
+                    member.Samples.Add(new HealthSample(time, hp.GetDouble()));
                     if (tr.TryGetProperty("maxHitPoints", out var mhp)) maxes[target].Add(mhp.GetDouble());
                 }
                 switch (type)
@@ -637,8 +679,8 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                         var loss = Math.Max(amount - absorbed, 0);
                         member.Unmitigated += Num("unmitigatedAmount");
                         member.Loss += loss;
-                        member.Hits.Add((t, loss, Num("unmitigatedAmount"), Ability()));
-                        recent[target].Add((t, names.GetValueOrDefault(source, "?")));
+                        member.Hits.Add(new HitTaken(time, loss, Num("unmitigatedAmount"), Ability()));
+                        recent[target].Add(new EnemyHit(time, names.GetValueOrDefault(source, "?")));
                         break;
                     }
                     case "heal" when member != null && byId.ContainsKey(source):
@@ -646,31 +688,31 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
                         var src = SourceOf(source, target, healerId);
                         member.Heal[(int)src] += Num("amount");
                         member.Overheal[(int)src] += Num("overheal");
-                        member.Heals.Add((t, Num("amount"), src));
+                        member.Heals.Add(new SourcedAmount(time, Num("amount"), src));
                         break;
                     }
                     case "absorbed" when member != null && byId.ContainsKey(source):
                     {
                         var src = SourceOf(source, target, healerId);
                         member.Absorb[(int)src] += Num("amount");
-                        member.Absorbs.Add((t, Num("amount"), src));
+                        member.Absorbs.Add(new SourcedAmount(time, Num("amount"), src));
                         var absorbName = src == Source.Healer ? Ability() : $"{Ability()} ({src})";
                         member.AbsorbByName[absorbName] = member.AbsorbByName.GetValueOrDefault(absorbName) + Num("amount");
                         break;
                     }
                     case "death" when member != null:
                     {
-                        var enemies = string.Join(", ", recent[target].Where(r => r.T > t - Window).GroupBy(r => r.Enemy).OrderByDescending(g => g.Count()).Take(3).Select(g => g.Key));
-                        member.Deaths.Add(new Death(t, Ability(), enemies, ""));
-                        member.Samples.Add((t, 0));
-                        deadSince[target] = t;
+                        var enemies = string.Join(", ", recent[target].Where(r => r.Time > time - Window).GroupBy(r => r.Enemy).OrderByDescending(g => g.Count()).Take(3).Select(g => g.Key));
+                        member.Deaths.Add(new Death(time, Ability(), enemies, ""));
+                        member.Samples.Add(new HealthSample(time, 0.0));
+                        deadSince[target] = time;
                         break;
                     }
                     case "resurrect" when member != null:
                         fight.Resurrects++;
                         break;
-                    case "cast" when source == healerId && !(e.TryGetProperty("fake", out var fk) && fk.GetBoolean()):
-                        fight.HealerCasts.Add((t, Ability()));
+                    case "cast" when source == healerId && !(logEvent.TryGetProperty("fake", out var fk) && fk.GetBoolean()):
+                        fight.HealerCasts.Add(new HealerCast(time, Ability()));
                         break;
                 }
             }
@@ -692,8 +734,8 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         }
     }
 
-    private static string Casts(IEnumerable<(double T, string Ability)> casts, double t) =>
-        string.Join(" ", casts.Where(c => c.T > t - Window && c.T <= t).GroupBy(c => c.Ability).Select(g => $"{g.Key}×{g.Count()}"));
+    private static string Casts(IEnumerable<HealerCast> casts, double time) =>
+        string.Join(" ", casts.Where(c => c.Time > time - Window && c.Time <= time).GroupBy(c => c.Ability).Select(g => $"{g.Key}×{g.Count()}"));
 
     private sealed class SimFight
     {
@@ -703,7 +745,7 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         public double Hps, RawHps, Dps;
         public int Wipes;
         public List<Member> Members = [];
-        public readonly List<(Member Member, List<(double T, string Ability)> Casts)> Owners = [];
+        public readonly List<MemberCasts> Owners = [];
 
         public static SimFight Run(byte[] raw, int healerId, string heroName, string logName, int fights, bool deaths)
         {
@@ -712,18 +754,18 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             var actions = DefaultActionLists.Read(heroName, DefaultActionLists.DefaultName)!;
             var settings = new SimSettings(fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: deaths);
             var profile = SimProfile.FromFight(new SimcProfile(build, actions), settings, raw, healerId);
-            var all = new ConcurrentBag<(List<Member> Members, List<(double T, string Ability)> Casts, int[] Wipes)>();
+            var all = new ConcurrentBag<SimFightMembers>();
             var sim = new MonteCarloSimulator(() =>
             {
                 var hero = HeroImporter.Import(build);
-                List<(double, string)>? current = null;
-                hero.OnCastCompleted += (ability, _, at) => current?.Add((at.TotalSeconds, ability.Name));
+                List<HealerCast>? current = null;
+                hero.OnCastCompleted += (ability, _, at) => current?.Add(new HealerCast(at.TotalSeconds, ability.Name));
                 var members = new Dictionary<PartyMember, Member>();
                 hero.OnAbsorbed += (absorb, pm, amount, _) =>
                 {
-                    if (!members.TryGetValue(pm, out var m)) return;
+                    if (!members.TryGetValue(pm, out var tracked)) return;
                     var name = absorb.Ability?.Name ?? $"effect {absorb.EffectId}";
-                    m.AbsorbByName[name] = m.AbsorbByName.GetValueOrDefault(name) + amount;
+                    tracked.AbsorbByName[name] = tracked.AbsorbByName.GetValueOrDefault(name) + amount;
                 };
                 hero.FightBegun += ctx => ctx.Schedule(SimTime.Zero, c => current = Attach(hero, c, all, members), "Measure");
                 return hero;
@@ -740,34 +782,34 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             foreach (var (members, casts, wipes) in all)
             {
                 simFight.Wipes += wipes[0];
-                foreach (var m in members)
+                foreach (var member in members)
                 {
-                    if (!merged.TryGetValue(m.Name, out var into))
+                    if (!merged.TryGetValue(member.Name, out var into))
                     {
-                        into = new Member(m.Name, m.Role, m.Hero, m.IsHealer) { MaxHealth = m.MaxHealth };
-                        merged[m.Name] = into;
+                        into = new Member(member.Name, member.Role, member.Hero, member.IsHealer) { MaxHealth = member.MaxHealth };
+                        merged[member.Name] = into;
                     }
-                    into.Unmitigated += m.Unmitigated;
-                    into.Loss += m.Loss;
-                    into.DeadSeconds += m.DeadSeconds;
-                    foreach (var (name, v) in m.AbsorbByName) into.AbsorbByName[name] = into.AbsorbByName.GetValueOrDefault(name) + v;
+                    into.Unmitigated += member.Unmitigated;
+                    into.Loss += member.Loss;
+                    into.DeadSeconds += member.DeadSeconds;
+                    foreach (var (name, absorbed) in member.AbsorbByName) into.AbsorbByName[name] = into.AbsorbByName.GetValueOrDefault(name) + absorbed;
                     for (var i = 0; i < 3; i++)
                     {
-                        into.Heal[i] += m.Heal[i];
-                        into.Overheal[i] += m.Overheal[i];
-                        into.Absorb[i] += m.Absorb[i];
+                        into.Heal[i] += member.Heal[i];
+                        into.Overheal[i] += member.Overheal[i];
+                        into.Absorb[i] += member.Absorb[i];
                     }
                     if (fight < 100)
                     {
-                        var copy = new Member(m.Name + "#" + fight, m.Role, m.Hero, m.IsHealer) { MaxHealth = m.MaxHealth };
-                        copy.Hits.AddRange(m.Hits);
-                        copy.Heals.AddRange(m.Heals);
-                        copy.Absorbs.AddRange(m.Absorbs);
-                        copy.Samples.AddRange(m.Samples);
-                        copy.Deaths.AddRange(m.Deaths);
-                        simFight.Owners.Add((copy, casts));
+                        var copy = new Member(member.Name + "#" + fight, member.Role, member.Hero, member.IsHealer) { MaxHealth = member.MaxHealth };
+                        copy.Hits.AddRange(member.Hits);
+                        copy.Heals.AddRange(member.Heals);
+                        copy.Absorbs.AddRange(member.Absorbs);
+                        copy.Samples.AddRange(member.Samples);
+                        copy.Deaths.AddRange(member.Deaths);
+                        simFight.Owners.Add(new MemberCasts(copy, casts));
                     }
-                    into.Deaths.AddRange(m.Deaths);
+                    into.Deaths.AddRange(member.Deaths);
                 }
                 fight++;
             }
@@ -778,67 +820,67 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
         private static System.Text.Json.Nodes.JsonObject CombatantOf(byte[] raw, int id)
         {
             using var doc = JsonDocument.Parse(raw, new JsonDocumentOptions { MaxDepth = 256 });
-            foreach (var e in doc.RootElement.GetProperty("events").EnumerateArray())
+            foreach (var logEvent in doc.RootElement.GetProperty("events").EnumerateArray())
             {
-                if (e.GetProperty("type").GetString() == "combatantinfo" && e.GetProperty("sourceID").GetInt32() == id)
-                    return System.Text.Json.Nodes.JsonNode.Parse(e.GetRawText())!.AsObject();
+                if (logEvent.GetProperty("type").GetString() == "combatantinfo" && logEvent.GetProperty("sourceID").GetInt32() == id)
+                    return System.Text.Json.Nodes.JsonNode.Parse(logEvent.GetRawText())!.AsObject();
             }
             throw new ArgumentException("no combatantinfo");
         }
 
-        private static List<(double, string)> Attach(Hero hero, SimulationContext ctx, ConcurrentBag<(List<Member>, List<(double, string)>, int[])> all,
+        private static List<HealerCast> Attach(Hero hero, SimulationContext ctx, ConcurrentBag<SimFightMembers> all,
             Dictionary<PartyMember, Member> map)
         {
             var members = new List<Member>();
-            var casts = new List<(double, string)>();
+            var casts = new List<HealerCast>();
             var wipes = new int[1];
             var deadSince = new Dictionary<PartyMember, double>();
             map.Clear();
             foreach (var pm in ctx.Party)
             {
-                var m = new Member(pm.Spec.Name, pm.Spec.Role, pm.Spec.Hero, pm.IsHero) { MaxHealth = pm.Health.Max };
-                members.Add(m);
-                map[pm] = m;
+                var tally = new Member(pm.Spec.Name, pm.Spec.Role, pm.Spec.Hero, pm.IsHero) { MaxHealth = pm.Health.Max };
+                members.Add(tally);
+                map[pm] = tally;
                 pm.DamageTaken += (member, taken, hit, c) =>
                 {
-                    var t = c.CurrentTime.TotalSeconds;
-                    m.Unmitigated += taken.Unmitigated;
-                    m.Loss += taken.Amount;
-                    m.Hits.Add((t, taken.Amount, taken.Unmitigated, hit.AbilityName));
+                    var time = c.CurrentTime.TotalSeconds;
+                    tally.Unmitigated += taken.Unmitigated;
+                    tally.Loss += taken.Amount;
+                    tally.Hits.Add(new HitTaken(time, taken.Amount, taken.Unmitigated, hit.AbilityName));
                     if (taken.Absorbed > 0)
                     {
-                        m.Absorb[0] += taken.Absorbed;
-                        m.Absorbs.Add((t, taken.Absorbed, Source.Healer));
+                        tally.Absorb[0] += taken.Absorbed;
+                        tally.Absorbs.Add(new SourcedAmount(time, taken.Absorbed, Source.Healer));
                     }
-                    m.Samples.Add((t, member.Health.Current));
-                    if (member.Health.IsDead && m.Deaths.Count > 0 && m.Deaths[^1] is { Ability: "" } d && d.T == t)
-                        m.Deaths[^1] = d with { Ability = hit.AbilityName };
+                    tally.Samples.Add(new HealthSample(time, member.Health.Current));
+                    if (member.Health.IsDead && tally.Deaths.Count > 0 && tally.Deaths[^1] is { Ability: "" } pendingDeath && pendingDeath.Time == time)
+                        tally.Deaths[^1] = pendingDeath with { Ability = hit.AbilityName };
                 };
                 pm.HealingTaken += (member, heal, source, ability, c) =>
                 {
-                    var t = c.CurrentTime.TotalSeconds;
-                    m.Heal[0] += heal.Amount;
-                    m.Overheal[0] += heal.Overheal;
-                    m.Heals.Add((t, heal.Amount, Source.Healer));
-                    m.Samples.Add((t, member.Health.Current));
+                    var time = c.CurrentTime.TotalSeconds;
+                    tally.Heal[0] += heal.Amount;
+                    tally.Overheal[0] += heal.Overheal;
+                    tally.Heals.Add(new SourcedAmount(time, heal.Amount, Source.Healer));
+                    tally.Samples.Add(new HealthSample(time, member.Health.Current));
                 };
                 pm.Died += (member, c) =>
                 {
-                    var t = c.CurrentTime.TotalSeconds;
+                    var time = c.CurrentTime.TotalSeconds;
                     var enemies = string.Join(", ", c.ActiveEnemies.GroupBy(e => e.Name).Select(g => $"{g.Key}×{g.Count()}").Take(4));
                     var casting = hero.CurrentCast is { } cast ? $"(casting {cast.Ability.Name} on {cast.Member?.Spec.Name})" : "";
                     if (c.Party.First(p => p.IsHero).Health.IsDead && !member.IsHero) casting += " (healer dead)";
-                    m.Deaths.Add(new Death(t, "", enemies, casting));
-                    m.Samples.Add((t, 0));
-                    deadSince[member] = t;
+                    tally.Deaths.Add(new Death(time, "", enemies, casting));
+                    tally.Samples.Add(new HealthSample(time, 0.0));
+                    deadSince[member] = time;
                     if (c.Party.All(p => p.Health.IsDead)) wipes[0]++;
                 };
                 pm.Revived += (member, c) =>
                 {
-                    if (deadSince.Remove(member, out var since)) m.DeadSeconds += c.CurrentTime.TotalSeconds - since;
+                    if (deadSince.Remove(member, out var since)) tally.DeadSeconds += c.CurrentTime.TotalSeconds - since;
                 };
             }
-            all.Add((members, casts, wipes));
+            all.Add(new SimFightMembers(members, casts, wipes));
             return casts;
         }
 
@@ -849,8 +891,8 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             WriteMembers(text, Members, Seconds, Fights);
             foreach (var role in new[] { Role.Tank, Role.Healer, Role.Dps })
             {
-                var b = Bursts(Owners.Where(o => o.Member.Role == role).Select(o => o.Member), Seconds);
-                text.AppendLine($"  5 s loss / max health over the series, {role,-6}: p90 {b.P90:F3} p99 {b.P99:F3} over 0.5 {b.Over50:P2} over 1 {b.Over100:P2}");
+                var bursts = Bursts(Owners.Where(o => o.Member.Role == role).Select(o => o.Member), Seconds);
+                text.AppendLine($"  5 s loss / max health over the series, {role,-6}: p90 {bursts.P90:F3} p99 {bursts.P99:F3} over 0.5 {bursts.Over50:P2} over 1 {bursts.Over100:P2}");
             }
             if (!DeathsOn) return;
             var sampled = Math.Min(100, Fights);
@@ -860,15 +902,15 @@ public class HealerDeathMeasureTests(ITestOutputHelper output)
             var sizes = new List<int>();
             foreach (var fight in series.GroupBy(m => m.Name[(m.Name.LastIndexOf('#') + 1)..]))
             {
-                var deaths = fight.SelectMany(m => m.Deaths.Select(d => (m.Role, d.T, d.Ability))).OrderBy(d => d.T).ToList();
+                var deaths = fight.SelectMany(m => m.Deaths.Select(d => new ChainDeath(m.Role, d.Time, d.Ability))).OrderBy(d => d.Time).ToList();
                 for (var i = 0; i < deaths.Count;)
                 {
-                    var j = i + 1;
-                    while (j < deaths.Count && deaths[j].T - deaths[j - 1].T <= 10) j++;
+                    var chainEnd = i + 1;
+                    while (chainEnd < deaths.Count && deaths[chainEnd].Time - deaths[chainEnd - 1].Time <= 10) chainEnd++;
                     var key = $"{deaths[i].Role} by {deaths[i].Ability}";
                     chains[key] = chains.GetValueOrDefault(key) + 1;
-                    sizes.Add(j - i);
-                    i = j;
+                    sizes.Add(chainEnd - i);
+                    i = chainEnd;
                 }
             }
             text.AppendLine($"  chains of deaths: {sizes.Count / (double)sampled:F2} a fight, mean {(sizes.Count > 0 ? sizes.Average() : 0):F2} deaths; the first death of a chain:");

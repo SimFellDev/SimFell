@@ -87,7 +87,9 @@ public class RealPpmTests
         Assert.Equal(Rate * 1.25 / RealPpm.FirstProcFloorDivisor, dice.Chances[^1], 9);
     }
 
-    private static (Hero Hero, SimulationContext Ctx, RecordingDice Dice) Fight()
+    private readonly record struct FightRun(Hero Hero, SimulationContext Context, RecordingDice Dice);
+
+    private static FightRun Fight()
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -95,7 +97,7 @@ public class RealPpmTests
         hero.BeginFight(ctx);
         var dice = new RecordingDice(ctx.Rng);
         ctx.Outcomes = dice;
-        return (hero, ctx, dice);
+        return new FightRun(hero, ctx, dice);
     }
 
     private sealed class RecordingDice(SimulationRng rng) : RandomOutcomeSource(rng), IOutcomeSource

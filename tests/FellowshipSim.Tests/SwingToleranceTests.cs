@@ -65,6 +65,7 @@ public class SwingToleranceTests
         var def = ModeledAuras.Defs(HeroImporter.Import(build))[1003184];
 
         var haste = Assert.Single(def.Modifiers);
-        Assert.Equal((StatType.Haste, 0.25), (haste.Type, haste.Value));
+        Assert.Equal(StatType.Haste, haste.Type);
+        Assert.Equal(0.25, haste.Value);
     }
 }

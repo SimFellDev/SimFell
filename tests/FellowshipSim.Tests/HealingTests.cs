@@ -16,14 +16,28 @@ public class HealingTests
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
     }
 
-    private static (SimulationContext Ctx, ScriptedHeals Script, TestHeal Heal, PartyMember Tank) Fight(bool crit = false)
+    private readonly record struct FightSetup(SimulationContext Ctx, ScriptedHeals Script, TestHeal Heal, PartyMember Tank);
+
+    private readonly record struct HealEvent(HealingDone Done, Ability? Ability, PartyMember Target);
+
+    private readonly record struct HealingTakenEvent(PartyMember Member, HealingDone Done, Hero Source, Ability? Ability);
+
+    private readonly record struct AbsorbAppliedEvent(Absorb Shield, PartyMember Member);
+
+    private readonly record struct AbsorbedEvent(Absorb Shield, PartyMember Member, double Amount);
+
+    private readonly record struct HitLook(string Name, double Time, double Amount, bool Crit);
+
+    private readonly record struct CastLook(string Name, double Time);
+
+    private static FightSetup Fight(bool crit = false)
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Xavian", PrimaryStat = 200, Stamina = 500 })) { Deaths = true };
         ctx.MakeParty([new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700)]);
         var script = new ScriptedHeals(ctx.Outcomes) { Outcome = new HealOutcome(crit, 1.0) };
         ctx.Outcomes = script;
         ctx.AddEnemy(1, 1, "Enemy");
-        return (ctx, script, new TestHeal(ctx.Player), ctx.Party[1]);
+        return new FightSetup(ctx, script, new TestHeal(ctx.Player), ctx.Party[1]);
     }
 
     private static void Give(Actor actor, params StatModifier[] modifiers) =>
@@ -52,7 +66,13 @@ public class HealingTests
         Assert.Equal(1488.96, heal.Heal(ctx, hero, 7.52).Amount, 6);
 
         Assert.Equal(4, script.Requests.Count);
-        Assert.All(script.Requests, r => Assert.Equal((0.05, 0.2, true, 1), (r.CritChance, r.Spread, r.CanCrit, r.AbilityId)));
+        Assert.All(script.Requests, r =>
+        {
+            Assert.Equal(0.05, r.CritChance);
+            Assert.Equal(0.2, r.Spread);
+            Assert.True(r.CanCrit);
+            Assert.Equal(1, r.AbilityId);
+        });
     }
 
     [Fact]
@@ -257,19 +277,19 @@ public class HealingTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void N_Absorbs_Split_A_Hit_Equally(int n)
+    public void N_Absorbs_Split_A_Hit_Equally(int absorbCount)
     {
         var (ctx, _, _, tank) = Fight();
         ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
         var parts = new List<double>();
         ctx.Player.OnAbsorbed += (_, _, amount, _) => parts.Add(amount);
-        var absorbs = Enumerable.Range(0, n).Select(i => ctx.ApplyAbsorb(tank, ctx.Player, 990 + i, 1000, 12, 0.5)!).ToList();
+        var absorbs = Enumerable.Range(0, absorbCount).Select(i => ctx.ApplyAbsorb(tank, ctx.Player, 990 + i, 1000, 12, 0.5)!).ToList();
         var taken = ctx.DealDamageTo(tank, new IncomingHit(ctx.AllEnemies[0], 1, "Attack", 600, DamageSchool.Magic, TestFlags.NoRoll));
         Assert.Equal(600, taken.Absorbed, 6);
         Assert.Equal(0, taken.Amount, 6);
-        Assert.All(absorbs, a => Assert.Equal(1000 - 300.0 / n, a.Amount, 6));
-        Assert.All(parts, d => Assert.Equal(600.0 / n, d, 6));
-        Assert.Equal(n, parts.Count);
+        Assert.All(absorbs, a => Assert.Equal(1000 - 300.0 / absorbCount, a.Amount, 6));
+        Assert.All(parts, d => Assert.Equal(600.0 / absorbCount, d, 6));
+        Assert.Equal(absorbCount, parts.Count);
     }
 
     [Fact]
@@ -364,25 +384,25 @@ public class HealingTests
         var enemy = ctx.AllEnemies[0];
         tank.Health.Lose(1000, ctx);
 
-        var healed = new List<(HealingDone, Ability?, PartyMember)>();
-        var taken = new List<(PartyMember, HealingDone, Hero, Ability?)>();
-        var applied = new List<(Absorb, PartyMember)>();
-        var absorbed = new List<(Absorb, PartyMember, double)>();
-        ctx.Player.OnHealingDone += (h, a, m, _) => healed.Add((h, a, m));
-        tank.HealingTaken += (m, h, s, a, _) => taken.Add((m, h, s, a));
-        ctx.Player.OnAbsorbApplied += (a, m, _) => applied.Add((a, m));
-        ctx.Player.OnAbsorbed += (a, m, x, _) => absorbed.Add((a, m, x));
+        var healed = new List<HealEvent>();
+        var taken = new List<HealingTakenEvent>();
+        var applied = new List<AbsorbAppliedEvent>();
+        var absorbed = new List<AbsorbedEvent>();
+        ctx.Player.OnHealingDone += (h, a, m, _) => healed.Add(new HealEvent(h, a, m));
+        tank.HealingTaken += (m, h, s, a, _) => taken.Add(new HealingTakenEvent(m, h, s, a));
+        ctx.Player.OnAbsorbApplied += (a, m, _) => applied.Add(new AbsorbAppliedEvent(a, m));
+        ctx.Player.OnAbsorbed += (a, m, x, _) => absorbed.Add(new AbsorbedEvent(a, m, x));
 
         var done = heal.Heal(ctx, tank, 7.52);
-        Assert.Equal((new HealingDone(1000, 1256, false, false), (Ability?)heal, tank), (healed.Single().Item1 with { Overheal = Math.Round(healed.Single().Item1.Overheal, 6) }, healed.Single().Item2, healed.Single().Item3));
-        Assert.Equal((tank, done, ctx.Player, (Ability?)heal), taken.Single());
+        Assert.Equal(new HealEvent(new HealingDone(1000, 1256, false, false), heal, tank), healed.Single() with { Done = healed.Single().Done with { Overheal = Math.Round(healed.Single().Done.Overheal, 6) } });
+        Assert.Equal(new HealingTakenEvent(tank, done, ctx.Player, heal), taken.Single());
 
         var shield = ctx.ApplyAbsorb(tank, ctx.Player, 2551, 1000, 8, 1.0)!;
-        Assert.Equal((shield, tank), applied.Single());
-        Assert.Equal(1000, applied.Single().Item1.Amount);
+        Assert.Equal(new AbsorbAppliedEvent(shield, tank), applied.Single());
+        Assert.Equal(1000, applied.Single().Shield.Amount);
 
         ctx.DealDamageTo(tank, new IncomingHit(enemy, 1, "Attack", 300, DamageSchool.Magic, TestFlags.NoRoll));
-        Assert.Equal((shield, tank, 300.0), absorbed.Single());
+        Assert.Equal(new AbsorbedEvent(shield, tank, 300.0), absorbed.Single());
     }
 
     [Fact]
@@ -473,8 +493,8 @@ public class HealingTests
 
         Assert.True(rolledHeals > 0);
         Assert.NotEmpty(rolled.Hits);
-        Assert.Equal(rolled.Hits.Select(h => (h.Name, h.Time, h.Name == "Solaris" ? 0 : h.Amount, h.Crit)),
-            scripted.Hits.Select(h => (h.Name, h.Time, h.Name == "Solaris" ? 0 : h.Amount, h.Crit)));
-        Assert.Equal(rolled.Casts.Select(c => (c.Name, c.Time)), scripted.Casts.Select(c => (c.Name, c.Time)));
+        Assert.Equal(rolled.Hits.Select(h => new HitLook(h.Name, h.Time, h.Name == "Solaris" ? 0 : h.Amount, h.Crit)),
+            scripted.Hits.Select(h => new HitLook(h.Name, h.Time, h.Name == "Solaris" ? 0 : h.Amount, h.Crit)));
+        Assert.Equal(rolled.Casts.Select(c => new CastLook(c.Name, c.Time)), scripted.Casts.Select(c => new CastLook(c.Name, c.Time)));
     }
 }

@@ -12,11 +12,17 @@ public class HealerPartyTests
 {
     private static readonly DamageTakenShares Shares = new(0.1, 0.2, 0.3);
 
-    private static (SimulationContext Ctx, EnemyTarget Enemy) HealerFight()
+    private readonly record struct HealerFightSetup(SimulationContext Ctx, EnemyTarget Enemy);
+
+    private readonly record struct PullLook(double At, double TankShare, bool ArcherDead);
+
+    private readonly record struct RevivalLook(double At, bool AllAlive, bool AllFull, double Spirit);
+
+    private static HealerFightSetup HealerFight()
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }));
         ctx.MakeParty([new("Tanky", Role.Tank, "Xavian", 500, 900, Shares), new("Archer", Role.Dps, "Elarion", 450, 539)]);
-        return (ctx, ctx.AddEnemy(1, 1, "Imp", maxHealth: 1_000_000));
+        return new HealerFightSetup(ctx, ctx.AddEnemy(1, 1, "Imp", maxHealth: 1_000_000));
     }
 
     private static IncomingHit Hit(EnemyTarget enemy, EffectCalculationPreset preset, DamageSchool school, double amount) =>
@@ -80,7 +86,11 @@ public class HealerPartyTests
         var magic = ctx.DealDamageTo(tank, Hit(enemy, EffectCalculationPresets.EnemyMagicalDirect, DamageSchool.Magic, 1000));
 
         Assert.Equal([100.0, 200.0, 200.0, 300.0], new[] { auto, physical, area, magic }.Select(t => Math.Round(t.Amount, 9)));
-        Assert.All(new[] { auto, physical, area, magic }, t => Assert.Equal((1000.0, IncomingHitOutcome.Hit), (t.Unmitigated, t.Outcome)));
+        Assert.All(new[] { auto, physical, area, magic }, t =>
+        {
+            Assert.Equal(1000.0, t.Unmitigated);
+            Assert.Equal(IncomingHitOutcome.Hit, t.Outcome);
+        });
         Assert.Equal(900, auto.Mitigated, 9);
         Assert.Equal(tank.Health.Max - 800, tank.Health.Current, 9);
         Assert.Equal(DamageTakenClass.PhysicalAutoAttack, DamageTakenShares.ClassOf(DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags));
@@ -116,7 +126,8 @@ public class HealerPartyTests
         var absorbed = ctx.DealDamageTo(tank, Hit(enemy, EffectCalculationPresets.EnemyMagicalDirect, DamageSchool.Magic, 1000));
 
         Assert.Equal(255, reduced.Amount, 9);
-        Assert.Equal((155.0, 100.0), (Math.Round(absorbed.Amount, 9), absorbed.Absorbed));
+        Assert.Equal(155.0, Math.Round(absorbed.Amount, 9));
+        Assert.Equal(100.0, absorbed.Absorbed);
         Assert.Equal(1000, absorbed.Unmitigated, 9);
     }
 
@@ -140,14 +151,14 @@ public class HealerPartyTests
     [Fact]
     public void A_Pull_After_Downtime_Starts_With_The_Party_Alive_At_Full_Health_And_A_Chained_Pull_Keeps_It()
     {
-        var seen = new List<(double At, double TankShare, bool ArcherDead)>();
+        var seen = new List<PullLook>();
         HealerDungeon(
             "pull.1=/duration=30\npull.1+=/count=1,name=Imp,hit_points=1000\n"
             + "pull.2=/duration=30,downtime=20\npull.2+=/count=1,name=Imp,hit_points=1000\n"
             + "pull.3=/duration=30,chain_with=2\npull.3+=/count=1,name=Imp,hit_points=1000",
             ctx =>
             {
-                void Look(double at) => ctx.ScheduleAt(SimTime.FromSeconds(at), c => seen.Add((at, c.Party[1].Health.Share, c.Party[2].Health.IsDead)));
+                void Look(double at) => ctx.ScheduleAt(SimTime.FromSeconds(at), c => seen.Add(new PullLook(at, c.Party[1].Health.Share, c.Party[2].Health.IsDead)));
                 void Hurt(double at) => ctx.ScheduleAt(SimTime.FromSeconds(at), c =>
                 {
                     c.Party[1].Health.Lose(c.Party[1].Health.Max / 2, c);
@@ -160,13 +171,13 @@ public class HealerPartyTests
                 Look(85);
             }, Party);
 
-        Assert.Equal([(49.0, 0.5, true), (51.0, 1.0, false), (85.0, 0.5, true)], seen.Select(s => (s.At, Math.Round(s.TankShare, 9), s.ArcherDead)));
+        Assert.Equal([new PullLook(49.0, 0.5, true), new PullLook(51.0, 1.0, false), new PullLook(85.0, 0.5, true)], seen.Select(s => s with { TankShare = Math.Round(s.TankShare, 9) }));
     }
 
     [Fact]
     public void With_Every_Member_Dead_The_Party_Revives_At_Full_Health_Eight_Seconds_Later()
     {
-        var seen = new List<(double At, bool AllAlive, bool AllFull, double Spirit)>();
+        var seen = new List<RevivalLook>();
         var result = HealerDungeon(
             "pull.1=/duration=100\npull.1+=/count=1,name=Barbarous Lasher,creature=128,hit_points=1000000",
             ctx =>
@@ -177,15 +188,17 @@ public class HealerPartyTests
                 });
                 foreach (var at in new[] { 27.999, 28.001 })
                 {
-                    ctx.ScheduleAt(SimTime.FromSeconds(at), c => seen.Add((at, c.Party.All(m => !m.Health.IsDead),
+                    ctx.ScheduleAt(SimTime.FromSeconds(at), c => seen.Add(new RevivalLook(at, c.Party.All(m => !m.Health.IsDead),
                         c.Party.All(m => m.Health.Current == m.Health.Max), c.Player.ResourceAmount(Hero.SpiritPoints))));
                 }
             }, Party, startingSpirit: 40);
 
         Assert.Equal(8, PartyRevival.Seconds);
         Assert.Equal(0.75, PartyRevival.SpiritShare);
-        Assert.Equal((false, false), (seen[0].AllAlive, seen[0].AllFull));
-        Assert.Equal((true, true), (seen[1].AllAlive, seen[1].AllFull));
+        Assert.False(seen[0].AllAlive);
+        Assert.False(seen[0].AllFull);
+        Assert.True(seen[1].AllAlive);
+        Assert.True(seen[1].AllFull);
         Assert.True(seen[0].Spirit > 40);
         Assert.Equal(seen[0].Spirit * 0.75, seen[1].Spirit, 0.05);
         Assert.Equal(1, result.PartyDeaths!.FightsWithEveryMemberDead);

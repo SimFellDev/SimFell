@@ -6,6 +6,8 @@ namespace FellowshipSim.Tests;
 
 public class MaraReplayTests(ITestOutputHelper output)
 {
+    private readonly record struct HitTally(string Name, int Hits, int Crits, double Damage);
+
     [Fact]
     public async Task Mara_Fights_Replay()
     {
@@ -32,23 +34,23 @@ public class MaraReplayTests(ITestOutputHelper output)
                     ? new ReplayOptions { StopOnFirstFailure = false, FreeDiceSeed = seed, ForceCasts = true }
                     : new ReplayOptions { StopOnFirstFailure = false };
                 var freeDice = options.FreeDiceSeed != null;
-                var tallies = new Dictionary<int, (string Name, int Hits, int Crits, double Damage)>();
+                var tallies = new Dictionary<int, HitTally>();
                 if (freeDice)
                 {
                     hero.OnDamageDealt += (in dmg) =>
                     {
-                        var t = tallies.GetValueOrDefault(dmg.AbilityId, (Name: dmg.AbilityName, Hits: 0, Crits: 0, Damage: 0.0));
-                        tallies[dmg.AbilityId] = (t.Name, t.Hits + 1, t.Crits + (dmg.IsCrit ? 1 : 0), t.Damage + dmg.Amount);
+                        var tally = tallies.GetValueOrDefault(dmg.AbilityId, new HitTally(dmg.AbilityName, 0, 0, 0.0));
+                        tallies[dmg.AbilityId] = new(tally.Name, tally.Hits + 1, tally.Crits + (dmg.IsCrit ? 1 : 0), tally.Damage + dmg.Amount);
                     };
                 }
                 var result = new ReplayDriver(hero, script, options).Run();
                 if (freeDice)
                 {
-                    foreach (var g in script.Observations.Damage.GroupBy(d => d.AbilityId).OrderByDescending(g => g.Sum(d => d.TotalAmount)))
+                    foreach (var abilityGroup in script.Observations.Damage.GroupBy(d => d.AbilityId).OrderByDescending(g => g.Sum(d => d.TotalAmount)))
                     {
-                        var t = tallies.GetValueOrDefault(g.Key);
-                        output.WriteLine($"free dice {g.Key,-9} {g.First().AbilityName,-22} log {g.Count(),6} hits {g.Count(d => d.Crit) / (double)g.Count(),6:P1} crit " +
-                                         $"{g.Sum(d => d.TotalAmount),12:N0}  engine {t.Hits,6} hits {(t.Hits == 0 ? 0 : t.Crits / (double)t.Hits),6:P1} crit {t.Damage,12:N0}");
+                        var tally = tallies.GetValueOrDefault(abilityGroup.Key);
+                        output.WriteLine($"free dice {abilityGroup.Key,-9} {abilityGroup.First().AbilityName,-22} log {abilityGroup.Count(),6} hits {abilityGroup.Count(d => d.Crit) / (double)abilityGroup.Count(),6:P1} crit " +
+                                         $"{abilityGroup.Sum(d => d.TotalAmount),12:N0}  engine {tally.Hits,6} hits {(tally.Hits == 0 ? 0 : tally.Crits / (double)tally.Hits),6:P1} crit {tally.Damage,12:N0}");
                     }
                     continue;
                 }
@@ -80,7 +82,7 @@ public class MaraReplayTests(ITestOutputHelper output)
                              $"{matched.Count(h => h.WithinRange),9}  {ratio,6:F3}");
         }
         output.WriteLine("");
-        foreach (var group in result.Steps.SelectMany(s => s.Issues).GroupBy(i => (i.Category, i.Subject)).OrderByDescending(g => g.Count()).Take(40))
+        foreach (var group in result.Steps.SelectMany(s => s.Issues).GroupBy(i => new ReplayIssueKind(i.Category, i.Subject)).OrderByDescending(g => g.Count()).Take(40))
         {
             output.WriteLine($"{group.Count(),5} [{group.Key.Category}] {group.Key.Subject}: {group.First().Message}");
         }
@@ -99,30 +101,30 @@ public class MaraReplayTests(ITestOutputHelper output)
                 foreach (var issue in step.Issues) output.WriteLine($"    {issue.Message}");
             }
         }
-        foreach (var g in result.Steps.SelectMany(s => s.Resources).Where(r => r.Resource != "Spirit" && r.Log < 195).GroupBy(r => r.Resource))
+        foreach (var resourceGroup in result.Steps.SelectMany(s => s.Resources).Where(r => r.Resource != "Spirit" && r.Log < 195).GroupBy(r => r.Resource))
         {
-            var diffs = g.Select(r => r.Engine - r.Log).OrderBy(d => d).ToList();
-            output.WriteLine($"{g.Key}: {diffs.Count} readings, engine - log median {diffs[diffs.Count / 2]:F2}, p10 {diffs[diffs.Count / 10]:F2}, " +
-                             $"p90 {diffs[diffs.Count * 9 / 10]:F2}, within tolerance {g.Count(r => r.Matches) * 100.0 / diffs.Count:F1}%");
+            var diffs = resourceGroup.Select(r => r.Engine - r.Log).OrderBy(d => d).ToList();
+            output.WriteLine($"{resourceGroup.Key}: {diffs.Count} readings, engine - log median {diffs[diffs.Count / 2]:F2}, p10 {diffs[diffs.Count / 10]:F2}, " +
+                             $"p90 {diffs[diffs.Count * 9 / 10]:F2}, within tolerance {resourceGroup.Count(r => r.Matches) * 100.0 / diffs.Count:F1}%");
         }
         if (Environment.GetEnvironmentVariable("MARA_BREAKDOWN") is { } ids)
         {
             var all = result.AllHits.Where(h => h.Log != null && h.EngineAmount > 0 && h.Log.Overkill <= 0).ToList();
-            foreach (var g in all.GroupBy(h => (int)(h.EngineTime / 60)).OrderBy(g => g.Key))
+            foreach (var minuteGroup in all.GroupBy(h => (int)(h.EngineTime / 60)).OrderBy(g => g.Key))
             {
-                output.WriteLine($"minute {g.Key}: {g.Count()} hits, ratio {g.Sum(h => h.Log!.UnblockedAmount) / g.Sum(h => h.EngineAmount):F3}");
+                output.WriteLine($"minute {minuteGroup.Key}: {minuteGroup.Count()} hits, ratio {minuteGroup.Sum(h => h.Log!.UnblockedAmount) / minuteGroup.Sum(h => h.EngineAmount):F3}");
             }
             foreach (var id in ids.Split(',').Select(int.Parse))
             {
                 var matched = result.AllHits.Where(h => h.AbilityId == id && h.Log != null && h.EngineAmount > 0 && h.Log.Overkill <= 0).ToList();
                 double Ratio(IEnumerable<HitPair> hits) => hits.Sum(h => h.Log!.UnblockedAmount) / Math.Max(1e-9, hits.Sum(h => h.EngineAmount));
                 output.WriteLine($"breakdown {id}: {matched.Count} hits, ratio {Ratio(matched):F3} (crit {Ratio(matched.Where(h => h.Crit)):F3}, normal {Ratio(matched.Where(h => !h.Crit)):F3})");
-                foreach (var g in matched.Where(h => h.Crit).GroupBy(h => h.CritChance >= 1.0))
+                foreach (var critGroup in matched.Where(h => h.Crit).GroupBy(h => h.CritChance >= 1.0))
                 {
-                    output.WriteLine($"  crits with engine crit chance {(g.Key ? ">= 100%" : "< 100%")}: {g.Count()} {Ratio(g):F3}");
+                    output.WriteLine($"  crits with engine crit chance {(critGroup.Key ? ">= 100%" : "< 100%")}: {critGroup.Count()} {Ratio(critGroup):F3}");
                 }
-                foreach (var g in matched.GroupBy(h => h.AbilityName)) output.WriteLine($"  as {g.Key}: {g.Count()} {Ratio(g):F3}");
-                foreach (var g in matched.Where(h => h.AbilityName.EndsWith("(shadowy clone)")).GroupBy(h => h.State?.Hero.Auras.Any(a => a.LogId == 1002245) == true)) output.WriteLine($"  clone with Assassin's Guile {g.Key}: {g.Count()} {Ratio(g):F3}");
+                foreach (var nameGroup in matched.GroupBy(h => h.AbilityName)) output.WriteLine($"  as {nameGroup.Key}: {nameGroup.Count()} {Ratio(nameGroup):F3}");
+                foreach (var cloneGroup in matched.Where(h => h.AbilityName.EndsWith("(shadowy clone)")).GroupBy(h => h.State?.Hero.Auras.Any(a => a.LogId == 1002245) == true)) output.WriteLine($"  clone with Assassin's Guile {cloneGroup.Key}: {cloneGroup.Count()} {Ratio(cloneGroup):F3}");
                 foreach (var aura in matched.SelectMany(h => h.State?.Hero.Auras.Where(a => a.LogId > 0).Select(a => a.LogId) ?? []).Distinct().OrderBy(a => a))
                 {
                     var with = matched.Where(h => h.State!.Hero.Auras.Any(a => a.LogId == aura)).ToList();
@@ -131,9 +133,9 @@ public class MaraReplayTests(ITestOutputHelper output)
                     output.WriteLine($"  aura {aura}: with {with.Count} {Ratio(with):F3}, without {without.Count} {Ratio(without):F3}");
                 }
                 var together = matched.GroupBy(h => Math.Round(h.EngineTime, 3)).ToDictionary(g => g.Key, g => g.Count());
-                foreach (var g in matched.GroupBy(h => together[Math.Round(h.EngineTime, 3)]).OrderBy(g => g.Key))
+                foreach (var togetherGroup in matched.GroupBy(h => together[Math.Round(h.EngineTime, 3)]).OrderBy(g => g.Key))
                 {
-                    output.WriteLine($"  {g.Key} hit together: {g.Count()} {Ratio(g):F3} (crit {Ratio(g.Where(h => h.Crit)):F3}, normal {Ratio(g.Where(h => !h.Crit)):F3})");
+                    output.WriteLine($"  {togetherGroup.Key} hit together: {togetherGroup.Count()} {Ratio(togetherGroup):F3} (crit {Ratio(togetherGroup.Where(h => h.Crit)):F3}, normal {Ratio(togetherGroup.Where(h => !h.Crit)):F3})");
                 }
             }
         }

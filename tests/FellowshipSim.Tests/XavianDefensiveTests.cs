@@ -12,10 +12,20 @@ namespace FellowshipSim.Tests;
 
 public class XavianDefensiveTests
 {
+    private readonly record struct HealedDone(HealingDone Done, PartyMember Member);
+
+    private readonly record struct DecreeHeal(double At, PartyMember Member, HealingDone Done);
+
+    private readonly record struct HealedRaw(PartyMember Member, double Raw);
+
+    private readonly record struct SolarisHit(double At, double Damage);
+
+    private readonly record struct SolarisSetup(SimulationContext Ctx, List<DamageContext> Solaris);
+
     private static SimulationContext Fight(params int[] talents)
     {
         var build = new CharacterBuild { Hero = "Xavian", PrimaryStat = 200, Stamina = 500 };
-        foreach (var t in talents) build.Talents.Add(t);
+        foreach (var talentId in talents) build.Talents.Add(talentId);
         var ctx = new SimulationContext(HeroImporter.Import(build)) { Deaths = false };
         ctx.MakeParty([new PartyMemberSpec("Leafy", Role.Dps, "Rime", 600, 300)]);
         ctx.AddEnemy(1, 1_000_000, "Enemy");
@@ -53,8 +63,8 @@ public class XavianDefensiveTests
     {
         var ctx = Fight();
         var xavian = (Xavian)ctx.Player;
-        var healed = new List<(HealingDone Done, PartyMember Member)>();
-        xavian.OnHealingDone += (h, _, m, _) => healed.Add((h, m));
+        var healed = new List<HealedDone>();
+        xavian.OnHealingDone += (h, _, m, _) => healed.Add(new HealedDone(h, m));
         ctx.HeroMember.Health.Lose(20000, ctx);
         xavian.GrantSwiftReprieval(ctx);
         Cast(ctx, xavian.BrilliantFlash);
@@ -115,9 +125,9 @@ public class XavianDefensiveTests
         var ctx = Fight();
         var xavian = (Xavian)ctx.Player;
         xavian.Resources.Get(Hero.SpiritPoints).Current = 100;
-        var heals = new List<(double At, PartyMember Member, HealingDone Done)>();
-        xavian.OnHealingDone += (h, a, m, c) => { if (a is DecreeOfTheSun) heals.Add((c.CurrentTime.TotalSeconds, m, h)); };
-        foreach (var m in ctx.Party) m.Health.Lose(30000, ctx);
+        var heals = new List<DecreeHeal>();
+        xavian.OnHealingDone += (h, a, m, c) => { if (a is DecreeOfTheSun) heals.Add(new DecreeHeal(c.CurrentTime.TotalSeconds, m, h)); };
+        foreach (var member in ctx.Party) member.Health.Lose(30000, ctx);
         Cast(ctx, xavian.GetAbility<DecreeOfTheSun>()!, 0.1);
         Assert.Equal(0.0, Stat(ctx, StatType.DamageMitigationScale));
         ctx.RunUntil(SimTime.FromSeconds(3.5));
@@ -220,8 +230,8 @@ public class XavianDefensiveTests
         var ctx = Fight(HealingHalo.TalentId);
         var xavian = (Xavian)ctx.Player;
         ctx.Party[1].Health.Lose(ctx.Party[1].Health.Max * 0.5, ctx);
-        var healed = new List<(PartyMember Member, double Raw)>();
-        xavian.OnHealingDone += (h, _, m, _) => healed.Add((m, h.Amount + h.Overheal));
+        var healed = new List<HealedRaw>();
+        xavian.OnHealingDone += (h, _, m, _) => healed.Add(new HealedRaw(m, h.Amount + h.Overheal));
         var dealt = 0.0;
         xavian.ShiningHalo.Pulsed += (_, d) => dealt = d;
         Cast(ctx, xavian.ShiningHalo, 0.1);
@@ -235,8 +245,8 @@ public class XavianDefensiveTests
     {
         var ctx = Fight();
         var xavian = (Xavian)ctx.Player;
-        var hits = new List<(double At, double Damage)>();
-        xavian.OnDamageDealtBy(Xavian.SolarisLogId, (in DamageContext d) => hits.Add((d.Timestamp.TotalSeconds, d.Amount)));
+        var hits = new List<SolarisHit>();
+        xavian.OnDamageDealtBy(Xavian.SolarisLogId, (in DamageContext d) => hits.Add(new SolarisHit(d.Timestamp.TotalSeconds, d.Amount)));
         var heal = new TestHeal(xavian);
         ctx.ApplyHeal(xavian, heal, ctx.HeroMember, 10_000, canCrit: false, 0, 1, 0);
         ctx.RunUntil(SimTime.FromSeconds(1));
@@ -245,7 +255,7 @@ public class XavianDefensiveTests
         Assert.Equal(500, damage, 6);
     }
 
-    private static (SimulationContext Ctx, List<DamageContext> Solaris) SolarisFight(CharacterBuild build)
+    private static SolarisSetup SolarisFight(CharacterBuild build)
     {
         build.Hero = "Xavian";
         build.PrimaryStat = 200;
@@ -256,7 +266,7 @@ public class XavianDefensiveTests
         ctx.Player.BeginFight(ctx);
         var solaris = new List<DamageContext>();
         ctx.Player.OnDamageDealtBy(Xavian.SolarisLogId, (in DamageContext d) => solaris.Add(d));
-        return (ctx, solaris);
+        return new SolarisSetup(ctx, solaris);
     }
 
     [Fact]

@@ -9,6 +9,8 @@ namespace FellowshipSim.Tests;
 
 public class MeticulousRunesmithLogTests(ITestOutputHelper output)
 {
+    private readonly record struct HealSample(double Time, double Expertise, double Intellect);
+
     private const int AbsorbLogId = 1_000_000 + MeticulousRunesmith.AbsorbEffectId;
 
     [Fact]
@@ -24,9 +26,9 @@ public class MeticulousRunesmithLogTests(ITestOutputHelper output)
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
                 if (script.FightDate is not { } date || !GamePatch.Current.Covers(date, null) || script.Character == null) continue;
                 var hero = (Vigour)ReplayDriver.CreateHero(script);
-                var heals = new List<(double Time, double Expertise, double Intellect)>();
+                var heals = new List<HealSample>();
                 hero.DawnbreakerOrb.Healed += (ctx, _, _) =>
-                    heals.Add((ctx.CurrentTime.TotalSeconds, hero.Expertise(ctx.CurrentTime), hero.PrimaryAttribute(ctx.CurrentTime)));
+                    heals.Add(new(ctx.CurrentTime.TotalSeconds, hero.Expertise(ctx.CurrentTime), hero.PrimaryAttribute(ctx.CurrentTime)));
                 new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 var events = script.Observations.Absorbs.Where(a => a.AbilityId == AbsorbLogId && a.Source == playerId).ToList();
                 for (var i = 0; i < events.Count; i++)
@@ -58,8 +60,15 @@ public class MeticulousRunesmithLogTests(ITestOutputHelper output)
         output.WriteLine($"first {first}, within 1% of half the heal {firstWithin}; added {added}, at 9 x Intellect x (1 + Expertise) {addedAtCap}, above it {addedAboveCap} (half the heal {aboveCapHalf}), above 9 x Intellect {addedAboveIntellectCap}");
         output.WriteLine($"half above cap {bigHalf}: log at cap {bigAtCap}, at half {bigAtHalf}");
         if (first == 0) return;
-        Assert.Equal((4729, 4725), (first, firstWithin));
-        Assert.Equal((7552, 7313, 11), (bigHalf, bigAtCap, bigAtHalf));
-        Assert.Equal((17741, 16391, 314, 11, 17582), (added, addedAtCap, addedAboveCap, aboveCapHalf, addedAboveIntellectCap));
+        Assert.Equal(4729, first);
+        Assert.Equal(4725, firstWithin);
+        Assert.Equal(7552, bigHalf);
+        Assert.Equal(7313, bigAtCap);
+        Assert.Equal(11, bigAtHalf);
+        Assert.Equal(17741, added);
+        Assert.Equal(16391, addedAtCap);
+        Assert.Equal(314, addedAboveCap);
+        Assert.Equal(11, aboveCapHalf);
+        Assert.Equal(17582, addedAboveIntellectCap);
     }
 }

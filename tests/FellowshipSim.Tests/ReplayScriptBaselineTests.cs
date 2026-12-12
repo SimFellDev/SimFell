@@ -35,9 +35,9 @@ public class ReplayScriptBaselineTests(ITestOutputHelper output)
                     var script = ReplayScriptBuilder.Build(raw, player.Id);
                     got = $"{script.Length}\t{Convert.ToHexString(SHA256.HashData(script))}";
                 }
-                catch (Exception e)
+                catch (Exception exception)
                 {
-                    got = $"error\t{e.GetType().Name}: {e.Message}";
+                    got = $"error\t{exception.GetType().Name}: {exception.Message}";
                 }
                 compared++;
                 if (got != want) differences.Add($"{reportCode} fight {fightId} player {player.Id}: {got} (baseline {want})");

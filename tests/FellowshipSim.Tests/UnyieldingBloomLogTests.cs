@@ -12,6 +12,8 @@ public class UnyieldingBloomLogTests(ITestOutputHelper output)
 {
     private const int AbsorbLogId = 1_000_000 + UnyieldingBloom.AbsorbEffectId;
 
+    private readonly record struct Pulse(double Time, double Expertise, double Intellect, double Outgoing);
+
     [Fact]
     public async Task A_First_Absorb_Is_Half_The_Overhealing_Times_One_Plus_Expertise()
     {
@@ -25,9 +27,9 @@ public class UnyieldingBloomLogTests(ITestOutputHelper output)
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
                 if (script.FightDate is not { } date || !GamePatch.Current.Covers(date, null) || script.Character == null) continue;
                 var hero = (Sylvie)ReplayDriver.CreateHero(script);
-                var pulses = new List<(double Time, double Expertise, double Intellect, double Outgoing)>();
+                var pulses = new List<Pulse>();
                 hero.HeartBloom.PulseHealed += (ctx, _, _) =>
-                    pulses.Add((ctx.CurrentTime.TotalSeconds, hero.Expertise(ctx.CurrentTime), hero.PrimaryAttribute(ctx.CurrentTime), hero.OutgoingAbsorptionMultiplier(ctx.CurrentTime)));
+                    pulses.Add(new Pulse(ctx.CurrentTime.TotalSeconds, hero.Expertise(ctx.CurrentTime), hero.PrimaryAttribute(ctx.CurrentTime), hero.OutgoingAbsorptionMultiplier(ctx.CurrentTime)));
                 new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 var events = script.Observations.Absorbs.Where(a => a.AbilityId == AbsorbLogId && a.Source == playerId).ToList();
                 for (var i = 0; i < events.Count; i++)

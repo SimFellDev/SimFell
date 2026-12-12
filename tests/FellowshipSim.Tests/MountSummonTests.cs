@@ -34,12 +34,14 @@ public class MountSummonTests
         Assert.Equal($"already casting {MountSummon.AbilityName}", attempt.Reason);
     }
 
-    private static (Mara Hero, SimulationContext Context, Ability Mount) Mara()
+    private readonly record struct MaraSetup(Mara Hero, SimulationContext Context, Ability Mount);
+
+    private static MaraSetup Mara()
     {
         var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
         hero.ResetForIteration();
         hero.BeginFight(ctx);
-        return (hero, ctx, hero.Abilities.OfType<MountSummon>().Single());
+        return new(hero, ctx, hero.Abilities.OfType<MountSummon>().Single());
     }
 }

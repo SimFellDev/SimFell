@@ -96,6 +96,10 @@ public class VolatilePoisonTests
         Assert.All(run.Ticks(), tick => Assert.True(tick.Time <= 3.0));
     }
 
+    private readonly record struct TimedDamage(double Time, double Damage);
+
+    private readonly record struct LandedHit(int Id, double Time, double Damage);
+
     private sealed class Run
     {
         private readonly Mara _hero;
@@ -123,18 +127,18 @@ public class VolatilePoisonTests
 
         public void ToSeconds(double seconds) => Context.RunUntil(SimTime.FromSeconds(seconds));
 
-        public List<(double Time, double Damage)> Ticks() => _hits.OfId(LogIds.Effect(VolatilePoison.EffectId));
+        public List<TimedDamage> Ticks() => _hits.OfId(LogIds.Effect(VolatilePoison.EffectId));
 
-        public List<(double Time, double Damage)> Eruptions() => _hits.OfId(LogIds.Effect(VolatilePoison.EruptionEffectId));
+        public List<TimedDamage> Eruptions() => _hits.OfId(LogIds.Effect(VolatilePoison.EruptionEffectId));
     }
 
     private sealed class Hits(IOutcomeSource inner, double[] durations) : IOutcomeSource
     {
-        private readonly List<(int Id, double Time, double Damage)> _hits = new();
+        private readonly List<LandedHit> _hits = new();
         private int _rolls;
 
-        public List<(double Time, double Damage)> OfId(int id) =>
-            _hits.Where(h => h.Id == id).Select(h => (h.Time, h.Damage)).ToList();
+        public List<TimedDamage> OfId(int id) =>
+            _hits.Where(h => h.Id == id).Select(h => new TimedDamage(h.Time, h.Damage)).ToList();
 
         public bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => inner.RollProc(procKey, chance, ctx, target);
         public IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) => inner.SelectTargets(damageLogId, candidates, ctx);
@@ -142,7 +146,7 @@ public class VolatilePoisonTests
         public HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx) => inner.ResolveHit(hit, ctx);
         public double Land(in HitRequest landed, HitOutcome outcome, SimulationContext ctx)
         {
-            _hits.Add((landed.AbilityId, ctx.CurrentTime.TotalSeconds, landed.BaseDamage));
+            _hits.Add(new LandedHit(landed.AbilityId, ctx.CurrentTime.TotalSeconds, landed.BaseDamage));
             return inner.Land(landed, outcome, ctx);
         }
         public SimTime TickAt(in TickRequest tick, SimulationContext ctx) => inner.TickAt(tick, ctx);

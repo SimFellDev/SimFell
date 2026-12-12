@@ -11,6 +11,10 @@ namespace FellowshipSim.Tests;
 
 public class RimeGearTests
 {
+    private readonly record struct DamageHit(double Time, double Amount, bool Crit);
+
+    private readonly record struct BoltStacks(double Time, int Stacks);
+
     [Fact]
     public void Skandis_Decree_Makes_Bursting_Ice_Pulse_For_Two_Seconds_More()
     {
@@ -30,8 +34,8 @@ public class RimeGearTests
         var hero = HeroImporter.Import(build);
         Assert.IsType<NaturesFury>(hero.WeaponAbility);
 
-        var hits = new List<(double Time, double Amount, bool Crit)>();
-        hero.OnDamageDealt += (in dmg) => { if (dmg.AbilityId == NaturesFury.AbilityId) hits.Add((dmg.Timestamp.TotalSeconds, dmg.Amount, dmg.IsCrit)); };
+        var hits = new List<DamageHit>();
+        hero.OnDamageDealt += (in dmg) => { if (dmg.AbilityId == NaturesFury.AbilityId) hits.Add(new DamageHit(dmg.Timestamp.TotalSeconds, dmg.Amount, dmg.IsCrit)); };
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions=natures_fury\nactions+=/frost_bolt"))
             .Run(SimTime.FromSeconds(30), 1, NaturesFury.Hits, degreeOfParallelism: 1);
 
@@ -48,10 +52,10 @@ public class RimeGearTests
 
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Rime", PrimaryStat = 1000, WeaponAbilityId = VoidbringersTouch.AbilityId });
         var frostBolt = hero.GetAbility<FrostBolt>()!.DamageLogId;
-        var bolts = new List<(double Time, int Stacks)>();
+        var bolts = new List<BoltStacks>();
         hero.OnDamageDealt += (in dmg) =>
         {
-            if (dmg.AbilityId == frostBolt) bolts.Add((dmg.Timestamp.TotalSeconds, dmg.Target!.Auras.GetStacks(VoidbringersTouch.Debuff, dmg.Timestamp)));
+            if (dmg.AbilityId == frostBolt) bolts.Add(new BoltStacks(dmg.Timestamp.TotalSeconds, dmg.Target!.Auras.GetStacks(VoidbringersTouch.Debuff, dmg.Timestamp)));
         };
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions=voidbringers_touch,if=!debuff.voidbringers_touch.up\nactions+=/frost_bolt"))
             .Run(SimTime.FromSeconds(40), 1, 1, degreeOfParallelism: 1);

@@ -8,6 +8,10 @@ namespace FellowshipSim.Tests;
 
 public class HelenaHitDiagnostics(ITestOutputHelper output)
 {
+    private readonly record struct HitKey(string Fight, int AbilityId);
+
+    private readonly record struct HitRow(double Time, double Ratio, bool Block, string Name, double LogShare, double EngineShare, bool LogAbsorbed);
+
     [Fact]
     public async Task Hit_Shares_By_Row()
     {
@@ -15,38 +19,38 @@ public class HelenaHitDiagnostics(ITestOutputHelper output)
         var wanted = list.Split(',', StringSplitOptions.TrimEntries).ToHashSet();
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         var sb = new StringBuilder();
-        var rows = new Dictionary<(string Fight, int Id), List<(double T, double Ratio, bool Block, string Name, double LogShare, double EngineShare, bool LogAbsorbed)>>();
+        var rows = new Dictionary<HitKey, List<HitRow>>();
         foreach (var (report, fight, player) in library.ListDownloadedFights())
         {
             if (!wanted.Contains($"{report}#{fight}")) continue;
             var raw = await library.GetRawFightBytesAsync(null, report, fight, player);
-            foreach (var p in ReplayScriptBuilder.Players(raw).Where(p => p.Id == player && p.Hero == "Helena"))
+            foreach (var participant in ReplayScriptBuilder.Players(raw).Where(p => p.Id == player && p.Hero == "Helena"))
             {
-                var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, p.Id));
+                var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, participant.Id));
                 var result = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 var duration = script.DurationSeconds;
-                foreach (var h in result.HitsTaken)
+                foreach (var hit in result.HitsTaken)
                 {
-                    if (!h.Log.SumHolds || h.Log.Unmitigated <= 0 || h.Engine.Unmitigated <= 0) continue;
-                    if (h.Engine.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry) continue;
-                    var logShare = h.LogAfterMitigation / h.Log.Unmitigated;
-                    var engineShare = (h.Engine.Amount + h.Engine.Absorbed) / h.Engine.Unmitigated;
+                    if (!hit.Log.SumHolds || hit.Log.Unmitigated <= 0 || hit.Engine.Unmitigated <= 0) continue;
+                    if (hit.Engine.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry) continue;
+                    var logShare = hit.LogAfterMitigation / hit.Log.Unmitigated;
+                    var engineShare = (hit.Engine.Amount + hit.Engine.Absorbed) / hit.Engine.Unmitigated;
                     if (logShare <= 0) continue;
-                    var key = ($"{report}#{fight}", h.Log.AbilityId);
-                    if (!rows.TryGetValue(key, out var l)) rows[key] = l = new();
-                    l.Add((h.Log.Time / Math.Max(1, duration), engineShare / logShare, h.Engine.Outcome == IncomingHitOutcome.Block, h.Log.AbilityName, logShare, engineShare, h.Log.Absorbed > 0));
+                    var key = new HitKey($"{report}#{fight}", hit.Log.AbilityId);
+                    if (!rows.TryGetValue(key, out var hitRows)) rows[key] = hitRows = new();
+                    hitRows.Add(new(hit.Log.Time / Math.Max(1, duration), engineShare / logShare, hit.Engine.Outcome == IncomingHitOutcome.Block, hit.Log.AbilityName, logShare, engineShare, hit.Log.Absorbed > 0));
                 }
             }
         }
-        static double Median(IEnumerable<double> v) { var a = v.Order().ToArray(); return a.Length == 0 ? double.NaN : a[a.Length / 2]; }
-        static double Q(IEnumerable<double> v, double q) { var a = v.Order().ToArray(); return a.Length == 0 ? double.NaN : a[(int)Math.Min(a.Length - 1, q * a.Length)]; }
+        static double Median(IEnumerable<double> values) { var sorted = values.Order().ToArray(); return sorted.Length == 0 ? double.NaN : sorted[sorted.Length / 2]; }
+        static double Quantile(IEnumerable<double> values, double quantile) { var sorted = values.Order().ToArray(); return sorted.Length == 0 ? double.NaN : sorted[(int)Math.Min(sorted.Length - 1, quantile * sorted.Length)]; }
         sb.AppendLine("fight\tid\tname\thits\tmedian engine/log share\tp10\tp90\tfirst half\tsecond half\tunblocked\tblocked\tlog share median\tengine share median\twith log absorb");
-        foreach (var ((fightName, id), l) in rows.OrderBy(r => r.Key.Fight).ThenByDescending(r => r.Value.Count))
+        foreach (var ((fightName, id), hitRows) in rows.OrderBy(r => r.Key.Fight).ThenByDescending(r => r.Value.Count))
         {
-            if (l.Count < 10) continue;
-            var r = l.Select(x => x.Ratio).ToList();
-            sb.AppendLine($"{fightName}\t{id}\t{l[0].Name}\t{l.Count}\t{Median(r):F3}\t{Q(r, 0.1):F3}\t{Q(r, 0.9):F3}\t{Median(l.Where(x => x.T < 0.5).Select(x => x.Ratio)):F3}\t{Median(l.Where(x => x.T >= 0.5).Select(x => x.Ratio)):F3}\t" +
-                          $"{Median(l.Where(x => !x.Block).Select(x => x.Ratio)):F3}\t{Median(l.Where(x => x.Block).Select(x => x.Ratio)):F3}\t{Median(l.Select(x => x.LogShare)):F4}\t{Median(l.Select(x => x.EngineShare)):F4}\t{l.Count(x => x.LogAbsorbed)}");
+            if (hitRows.Count < 10) continue;
+            var ratios = hitRows.Select(x => x.Ratio).ToList();
+            sb.AppendLine($"{fightName}\t{id}\t{hitRows[0].Name}\t{hitRows.Count}\t{Median(ratios):F3}\t{Quantile(ratios, 0.1):F3}\t{Quantile(ratios, 0.9):F3}\t{Median(hitRows.Where(x => x.Time < 0.5).Select(x => x.Ratio)):F3}\t{Median(hitRows.Where(x => x.Time >= 0.5).Select(x => x.Ratio)):F3}\t" +
+                          $"{Median(hitRows.Where(x => !x.Block).Select(x => x.Ratio)):F3}\t{Median(hitRows.Where(x => x.Block).Select(x => x.Ratio)):F3}\t{Median(hitRows.Select(x => x.LogShare)):F4}\t{Median(hitRows.Select(x => x.EngineShare)):F4}\t{hitRows.Count(x => x.LogAbsorbed)}");
         }
         var path = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp14-helena", "hit-diagnostics.txt");
         File.WriteAllText(path, sb.ToString());

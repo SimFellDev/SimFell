@@ -27,7 +27,7 @@ public class PerkEnchantTests
         Assert.Equal(with, Cooldown(hero, TheTower.ProtectiveEnchantId), 3);
 
         double Cooldown(string name, params int[] enchantIds) =>
-            Fight(name, enchantIds).Ctx.Player.Abilities.Single(a => a.Name == ability).Cooldown.TotalSeconds;
+            Fight(name, enchantIds).Context.Player.Abilities.Single(a => a.Name == ability).Cooldown.TotalSeconds;
     }
 
     [Theory]
@@ -62,7 +62,9 @@ public class PerkEnchantTests
         Assert.Equal(24.3, rate * (helena.CooldownOf(shieldsUp).NextChargeAt - ctx.CurrentTime).TotalSeconds, 2);
     }
 
-    private static (SimulationContext Ctx, EnemyTarget Enemy) Fight(string hero, params int[] enchantIds)
+    private readonly record struct FightRun(SimulationContext Context, EnemyTarget Enemy);
+
+    private static FightRun Fight(string hero, params int[] enchantIds)
     {
         var build = new CharacterBuild { Hero = hero, Stamina = 500, PrimaryStat = 200 };
         build.Augmentations.AddRange(enchantIds.Select(id => new BuildEntry(id)));
@@ -71,7 +73,7 @@ public class PerkEnchantTests
         var ctx = new SimulationContext(player) { Deaths = true };
         ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
         player.BeginFight(ctx);
-        return (ctx, ctx.AddEnemy(1, 1, "Enemy"));
+        return new FightRun(ctx, ctx.AddEnemy(1, 1, "Enemy"));
     }
 
     private static void Cast(SimulationContext ctx, Ability ability, EnemyTarget enemy)

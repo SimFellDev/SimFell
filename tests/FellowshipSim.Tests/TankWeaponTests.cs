@@ -157,12 +157,14 @@ public class TankWeaponTests
         return ticks;
     }
 
-    private static List<(int Id, double Time, double Amount)> Hits(int weaponAbilityId, string action, double seconds)
+    private readonly record struct Hit(int Id, double Time, double Amount);
+
+    private static List<Hit> Hits(int weaponAbilityId, string action, double seconds)
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Rime", PrimaryStat = 1000, WeaponAbilityId = weaponAbilityId });
         Assert.Equal(weaponAbilityId, hero.WeaponAbility!.Id);
-        var hits = new List<(int Id, double Time, double Amount)>();
-        hero.OnDamageDealt += (in dmg) => hits.Add((dmg.AbilityId, dmg.Timestamp.TotalSeconds, dmg.Amount));
+        var hits = new List<Hit>();
+        hero.OnDamageDealt += (in dmg) => hits.Add(new Hit(dmg.AbilityId, dmg.Timestamp.TotalSeconds, dmg.Amount));
         new MonteCarloSimulator(() => hero, AplParser.ParseScript($"actions={action}\nactions+=/frost_bolt"))
             .Run(SimTime.FromSeconds(seconds), 1, 1, degreeOfParallelism: 1);
         return hits;

@@ -35,7 +35,9 @@ public class MaraHemorrhagePeriodTests
         AssertGaps(ticks, 3.0 / (1.0 + hero.GetHaste(ctx.CurrentTime)) * 0.87 / 1.2);
     }
 
-    private static (Mara Hero, SimulationContext Ctx, EnemyTarget Struck, EnemyTarget Other) Setup()
+    private readonly record struct HemorrhageSetup(Mara Hero, SimulationContext Ctx, EnemyTarget Struck, EnemyTarget Other);
+
+    private static HemorrhageSetup Setup()
     {
         var hero = (Mara)HeroImporter.Import(new CharacterBuild
         {
@@ -49,7 +51,7 @@ public class MaraHemorrhagePeriodTests
         hero.BeginFight(ctx);
         var struck = ctx.AddEnemy(100, 1, "Dummy", 1e12);
         var other = ctx.AddEnemy(101, 1, "Dummy", 1e12);
-        return (hero, ctx, struck, other);
+        return new(hero, ctx, struck, other);
     }
 
     private static List<double> TickTimes(Mara hero, EnemyTarget enemy)

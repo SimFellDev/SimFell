@@ -33,7 +33,9 @@ public class MaraComboPointTests
         Assert.Equal(MaidenOfDeath.ComboPointsPerGenerator, hero.ComboPointsHeld);
     }
 
-    private static (Mara Hero, SimulationContext Context) Cast(bool strikes, Action<Mara> beforeCast, Action<Mara>? afterCast = null)
+    private readonly record struct CastResult(Mara Hero, SimulationContext Context);
+
+    private static CastResult Cast(bool strikes, Action<Mara> beforeCast, Action<Mara>? afterCast = null)
     {
         var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -48,7 +50,7 @@ public class MaraComboPointTests
         Assert.True(ctx.BeginCast(hero, hero.GetAbility<SkitteringBlades>()!, enemy).Succeeded);
         afterCast?.Invoke(hero);
         ctx.RunUntil(SimTime.FromSeconds(0.2));
-        return (hero, ctx);
+        return new(hero, ctx);
     }
 
     private sealed class HitsLateOrNever(IOutcomeSource inner, bool strikes) : IOutcomeSource

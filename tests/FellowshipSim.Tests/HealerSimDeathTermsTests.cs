@@ -10,11 +10,13 @@ public class HealerSimDeathTermsTests
 {
     private static readonly DamageTakenShares Shares = new(0.1, 0.2, 0.3);
 
-    private static (SimulationContext Ctx, EnemyTarget Enemy) HealerFight(string tankHero = "Xavian")
+    private readonly record struct HealerFightSetup(SimulationContext Ctx, EnemyTarget Enemy);
+
+    private static HealerFightSetup HealerFight(string tankHero = "Xavian")
     {
         var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }));
         ctx.MakeParty([new("Tanky", Role.Tank, tankHero, 500, 900, Shares), new("Archer", Role.Dps, "Elarion", 450, 539, OwnDamageTaken: DpsMemberDamageTaken.For("Elarion"))]);
-        return (ctx, ctx.AddEnemy(1, 1, "Imp", maxHealth: 1_000_000));
+        return new HealerFightSetup(ctx, ctx.AddEnemy(1, 1, "Imp", maxHealth: 1_000_000));
     }
 
     private static IncomingHit Magic(EnemyTarget enemy) => new(enemy, 5, "Strike", 1000, DamageSchool.Magic, EffectCalculationPresets.EnemyMagicalDirect.Flags);
@@ -92,7 +94,8 @@ public class HealerSimDeathTermsTests
         var effect = TankMemberEffects.For("Helena")!;
         Assert.Equal(0.93436, effect.AllyDamageTaken, 5);
         Assert.Equal(0.98874, effect.AllyMagicDamageTaken, 5);
-        Assert.Equal((1.0, 1.0), (TankMemberEffects.For("Meiko")!.AllyDamageTaken, TankMemberEffects.For("Xavian")!.AllyMagicDamageTaken));
+        Assert.Equal(1.0, TankMemberEffects.For("Meiko")!.AllyDamageTaken);
+        Assert.Equal(1.0, TankMemberEffects.For("Xavian")!.AllyMagicDamageTaken);
 
         var (ctx, enemy) = HealerFight("Helena");
         var physical = ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 5, "Strike", 1000, DamageSchool.Physical, TestFlags.NoRoll));

@@ -8,6 +8,8 @@ public class HealthResultTests
 {
     private static readonly SimTime Duration = SimTime.FromSeconds(10);
 
+    private readonly record struct MemberDeaths(string Name, double Deaths);
+
     private static double MaxHealth()
     {
         var ctx = new SimulationContext(Core.Import.HeroImporter.Import(IncomingFights.Build));
@@ -53,16 +55,21 @@ public class HealthResultTests
         var rows = result.DamageTaken!;
 
         var strike = rows.Single(r => r.Name == "Strike");
-        Assert.Equal((11, "Training Dummy 1"), (strike.Id, strike.Creature));
+        Assert.Equal(11, strike.Id);
+        Assert.Equal("Training Dummy 1", strike.Creature);
         Assert.Equal(3, strike.Hits);
         Assert.Equal(103_400, strike.Unmitigated, 6);
         Assert.Equal(103_400, strike.Amount, 6);
-        Assert.Equal((0, 0.0, 1.0), (strike.Mitigated, strike.Absorbed, strike.Crits));
+        Assert.Equal(0, strike.Mitigated);
+        Assert.Equal(0.0, strike.Absorbed);
+        Assert.Equal(1.0, strike.Crits);
 
         var blast = rows.Single(r => r.Name == "Blast");
         Assert.Equal(3, blast.Hits);
-        Assert.Equal((1.0, 1.0), (blast.Dodges, blast.Blocks));
-        Assert.Equal((0.0, 0.0), (blast.Misses, blast.Parries));
+        Assert.Equal(1.0, blast.Dodges);
+        Assert.Equal(1.0, blast.Blocks);
+        Assert.Equal(0.0, blast.Misses);
+        Assert.Equal(0.0, blast.Parries);
         Assert.Equal(1500, blast.Unmitigated, 6);
         Assert.Equal(300, blast.Absorbed, 6);
         Assert.Equal(140, blast.Blocked, 6);
@@ -86,13 +93,22 @@ public class HealthResultTests
         var row = result.Healing!.Single();
 
         Assert.True(max > 3900);
-        Assert.Equal(("Test Heal", 901), (row.Name, row.Id));
-        Assert.Equal((2.0, 0.0, 0.0), (row.Heals, row.Crits, row.Casts));
+        Assert.Equal("Test Heal", row.Name);
+        Assert.Equal(901, row.Id);
+        Assert.Equal(2.0, row.Heals);
+        Assert.Equal(0.0, row.Crits);
+        Assert.Equal(0.0, row.Casts);
         Assert.Equal(3900, row.Amount, 6);
         Assert.Equal(2600, row.Overheal, 6);
-        Assert.Equal((2.0, 3900.0, 2600.0), (row.HeroHeals, row.HeroAmount, row.HeroOverheal));
-        Assert.Equal((0.0, 0.0, 0.0), (row.OtherHeals, row.OtherAmount, row.OtherOverheal));
-        Assert.Equal((1.0, 300.0, 300.0), (row.AbsorbApplications, row.AbsorbApplied, row.Absorbed));
+        Assert.Equal(2.0, row.HeroHeals);
+        Assert.Equal(3900.0, row.HeroAmount);
+        Assert.Equal(2600.0, row.HeroOverheal);
+        Assert.Equal(0.0, row.OtherHeals);
+        Assert.Equal(0.0, row.OtherAmount);
+        Assert.Equal(0.0, row.OtherOverheal);
+        Assert.Equal(1.0, row.AbsorbApplications);
+        Assert.Equal(300.0, row.AbsorbApplied);
+        Assert.Equal(300.0, row.Absorbed);
 
         Assert.Equal(420, result.MeanHps!.Value, 6);
         Assert.Equal(680, result.MeanRawHps!.Value, 6);
@@ -105,20 +121,26 @@ public class HealthResultTests
         var result = HeroFight();
         var deaths = result.Deaths!;
 
-        Assert.Equal((1.0, 1.0), (deaths.Deaths, deaths.FightsWithDeath));
+        Assert.Equal(1.0, deaths.Deaths);
+        Assert.Equal(1.0, deaths.FightsWithDeath);
         Assert.Equal(6.5, deaths.FirstDeathTime!.Value, 9);
         Assert.Equal(3.5, deaths.SecondsDead, 9);
         var cause = Assert.Single(deaths.ByAbility);
-        Assert.Equal(("Strike", 11, 1.0), (cause.Name, cause.Id, cause.Deaths));
+        Assert.Equal("Strike", cause.Name);
+        Assert.Equal(11, cause.Id);
+        Assert.Equal(1.0, cause.Deaths);
         Assert.Null(result.PartyDeaths);
         Assert.Null(result.PartyDamageTaken);
         Assert.Null(result.MeanPartyDtps);
 
         var death = Assert.Single(result.DeathEvents!);
-        Assert.Equal((6.5, "Strike", 11), (death.Time, death.Name, death.Id));
+        Assert.Equal(6.5, death.Time);
+        Assert.Equal("Strike", death.Name);
+        Assert.Equal(11, death.Id);
         var hitsTaken = result.HitsTaken!;
         Assert.Equal([0.5, 1.5, 2.5, 3.5, 5.8, 6.5], hitsTaken.Select(h => h.Time));
-        Assert.Equal((IncomingHitOutcome.Block, 560.0), (hitsTaken[4].Outcome, hitsTaken[4].Amount));
+        Assert.Equal(IncomingHitOutcome.Block, hitsTaken[4].Outcome);
+        Assert.Equal(560.0, hitsTaken[4].Amount);
         var heals = result.Heals!;
         Assert.Equal([3.2, 4.5, 5.5], heals.Select(h => h.Time));
         Assert.Equal([true, false, false], heals.Select(h => h.IsAbsorb));
@@ -168,10 +190,14 @@ public class HealthResultTests
         var partyTaken = result.PartyDamageTaken!;
         Assert.Equal(["Wipe", "Blast", "Strike"], partyTaken.ByAbility.Select(r => r.Name));
         var strike = partyTaken.ByAbility.Single(r => r.Name == "Strike");
-        Assert.Equal((3.0, 300.0, 300.0, 0.0), (strike.Hits, strike.Unmitigated, strike.Amount, strike.Absorbed));
+        Assert.Equal(3.0, strike.Hits);
+        Assert.Equal(300.0, strike.Unmitigated);
+        Assert.Equal(300.0, strike.Amount);
+        Assert.Equal(0.0, strike.Absorbed);
         Assert.Equal(30, strike.Dtps, 9);
         var blast = partyTaken.ByAbility.Single(r => r.Name == "Blast");
-        Assert.Equal((2.0, 500.0), (blast.Hits, blast.Amount));
+        Assert.Equal(2.0, blast.Hits);
+        Assert.Equal(500.0, blast.Amount);
 
         Assert.Equal(["Rime", "Tanky", "Healy"], partyTaken.ByMember.Select(r => r.Name));
         Assert.Equal([2.0, 3.0, 3.0], partyTaken.ByMember.Select(r => r.Hits));
@@ -180,9 +206,10 @@ public class HealthResultTests
 
         Assert.Equal(1_000_100 / 10.0, result.MeanDtps!.Value, 6);
         var deaths = result.PartyDeaths!;
-        Assert.Equal([("Tanky", 1.0), ("Healy", 1.0)], deaths.Members.Select(m => (m.Name, m.Deaths)));
+        Assert.Equal([new MemberDeaths("Tanky", 1.0), new MemberDeaths("Healy", 1.0)], deaths.Members.Select(m => new MemberDeaths(m.Name, m.Deaths)));
         Assert.Equal(1, deaths.FightsWithEveryMemberDead);
-        Assert.Equal(("Wipe", 13), (result.Deaths!.ByAbility.Single().Name, result.Deaths.ByAbility.Single().Id));
+        Assert.Equal("Wipe", result.Deaths!.ByAbility.Single().Name);
+        Assert.Equal(13, result.Deaths.ByAbility.Single().Id);
     }
 
     [Fact]
@@ -246,7 +273,8 @@ public class HealthResultTests
 
         var distribution = result.HpsDistribution!;
         Assert.Equal([1], distribution.Counts);
-        Assert.Equal((420.0, 420.0), (distribution.Min, distribution.Max));
+        Assert.Equal(420.0, distribution.Min);
+        Assert.Equal(420.0, distribution.Max);
 
         var row = result.Healing!.Single();
         Assert.Equal(300, row.HeroAbsorbed, 6);

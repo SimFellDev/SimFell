@@ -12,11 +12,11 @@ public class ReplayFindingsDocumentTests
     private static ReviewedFight Fight(ReplayResult result, int fightId = 1) =>
         new(result, new ReplayScript { ReportCode = "code", FightId = fightId, FightName = "Fight", Player = new ReplayPlayer { Hero = "Rime" } }, 7);
 
-    private static void Hit(ReplayResult r, double engine, double log, double time)
+    private static void Hit(ReplayResult replay, double engine, double log, double time)
     {
         var hit = new LogDamage { Time = time, AbilityId = Bolt, AbilityName = "Bolt", Amount = log };
-        r.LogDamage.Add(hit);
-        r.AllHits.Add(new HitPair(time, "Bolt", Bolt, null, engine, hit, false, 0.0, 1.0)
+        replay.LogDamage.Add(hit);
+        replay.AllHits.Add(new HitPair(time, "Bolt", Bolt, null, engine, hit, false, 0.0, 1.0)
         {
             ExpectedLow = engine * 0.9,
             ExpectedHigh = engine * 1.1,
@@ -27,9 +27,9 @@ public class ReplayFindingsDocumentTests
 
     private static ReplayResult Calibrated(double log)
     {
-        var r = new ReplayResult();
-        for (var i = 0; i < 40; i++) Hit(r, 100, log + i % 2, i);
-        return r;
+        var replay = new ReplayResult();
+        for (var i = 0; i < 40; i++) Hit(replay, 100, log + i % 2, i);
+        return replay;
     }
 
     private static ReplayIssue Damage(double time, double observed) =>
@@ -46,25 +46,25 @@ public class ReplayFindingsDocumentTests
     [Fact]
     public void A_Fights_Document_Holds_Every_Issue_Once()
     {
-        var r = Calibrated(110);
-        r.Issues.Add(Damage(1, 80));
-        r.Issues.Add(new ReplayIssue(2, 1, IssueCategory.Resources, Mana, "Mana too low", "Mana too low") { Observed = 15, Expected = new ExpectedRange(9, 11, "Mana") });
+        var replay = Calibrated(110);
+        replay.Issues.Add(Damage(1, 80));
+        replay.Issues.Add(new ReplayIssue(2, 1, IssueCategory.Resources, Mana, "Mana too low", "Mana too low") { Observed = 15, Expected = new ExpectedRange(9, 11, "Mana") });
 
-        using var document = JsonDocument.Parse(ReplayFindingsDocument.ForFight(Fight(r)));
+        using var document = JsonDocument.Parse(ReplayFindingsDocument.ForFight(Fight(replay)));
 
         var root = document.RootElement;
         Assert.Equal(ReplayFindingsDocument.Schema, root.GetProperty("schema").GetInt32());
-        Assert.Equal(r.Issues.Count, root.GetProperty("totals").GetProperty("issues").GetInt32());
-        Assert.Equal(r.Issues.Count, root.GetProperty("findings").EnumerateArray().Sum(f => f.GetProperty("issues").GetInt32()));
+        Assert.Equal(replay.Issues.Count, root.GetProperty("totals").GetProperty("issues").GetInt32());
+        Assert.Equal(replay.Issues.Count, root.GetProperty("findings").EnumerateArray().Sum(f => f.GetProperty("issues").GetInt32()));
     }
 
     [Fact]
     public void A_Fights_Document_Has_The_Evidence_And_One_State_For_Each_Kind_Of_Issue()
     {
-        var r = Calibrated(110);
-        for (var i = 0; i < 6; i++) r.Issues.Add(Damage(i, 80 - i));
+        var replay = Calibrated(110);
+        for (var i = 0; i < 6; i++) replay.Issues.Add(Damage(i, 80 - i));
 
-        using var document = JsonDocument.Parse(ReplayFindingsDocument.ForFight(Fight(r)));
+        using var document = JsonDocument.Parse(ReplayFindingsDocument.ForFight(Fight(replay)));
 
         var finding = Finding(document, "DamageId:1000001");
         Assert.Equal("Calibration", finding.GetProperty("group").GetString());
@@ -77,14 +77,14 @@ public class ReplayFindingsDocumentTests
     [Fact]
     public void An_Infinite_Bound_Is_Left_Out()
     {
-        var r = new ReplayResult();
-        r.Issues.Add(new ReplayIssue(1, 1, IssueCategory.Auras, IssueEntity.Aura(5, "Focus"), "Focus too long", "Focus")
+        var replay = new ReplayResult();
+        replay.Issues.Add(new ReplayIssue(1, 1, IssueCategory.Auras, IssueEntity.Aura(5, "Focus"), "Focus too long", "Focus")
         {
             Observed = 9,
             Expected = new ExpectedRange(double.NegativeInfinity, 3, "s"),
         });
 
-        using var document = JsonDocument.Parse(ReplayFindingsDocument.ForFight(Fight(r)));
+        using var document = JsonDocument.Parse(ReplayFindingsDocument.ForFight(Fight(replay)));
 
         var example = Finding(document, "Aura:5").GetProperty("examples")[0];
         Assert.False(example.TryGetProperty("expectedLow", out _));

@@ -74,6 +74,8 @@ public class WholeFightTests(ITestOutputHelper output)
     private static Dictionary<string, int> Enemies(DungeonProfile dungeon) =>
         dungeon.Pulls.SelectMany(p => p.Groups).GroupBy(g => g.Name).ToDictionary(g => g.Key, g => g.Sum(x => x.Count));
 
-    private static HashSet<(int, int)> ContactKeys(JsonDocument fight) =>
-        fight.RootElement.GetProperty("enemy_contacts").EnumerateArray().Select(c => (c.GetProperty("id").GetInt32(), c.GetProperty("instance").GetInt32())).ToHashSet();
+    private readonly record struct EnemyContact(int Id, int Instance);
+
+    private static HashSet<EnemyContact> ContactKeys(JsonDocument fight) =>
+        fight.RootElement.GetProperty("enemy_contacts").EnumerateArray().Select(c => new EnemyContact(c.GetProperty("id").GetInt32(), c.GetProperty("instance").GetInt32())).ToHashSet();
 }

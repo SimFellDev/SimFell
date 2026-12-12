@@ -86,13 +86,15 @@ public class MaraDeadlySchemeTests
         Assert.Equal(1, log.TrackedStateAt(12.5)[StacksId]);
     }
 
-    private static (Mara Hero, SimulationContext Context) Mara()
+    private readonly record struct MaraSetup(Mara Hero, SimulationContext Context);
+
+    private static MaraSetup Mara()
     {
         var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000, Talents = [DeadlyScheme.TalentId] });
         var ctx = new SimulationContext(hero);
         hero.ResetForIteration();
         hero.BeginFight(ctx);
-        return (hero, ctx);
+        return new(hero, ctx);
     }
 
     private static void Spend(Mara hero, double energy, double seconds) =>

@@ -17,13 +17,15 @@ public class ManaRegenerationTests
         public override void ResetForIteration() => ResetCombatState();
     }
 
-    private static (SimulationContext Ctx, ManaHero Hero, ManaRegeneration Regen) Fight()
+    private readonly record struct FightSetup(SimulationContext Ctx, ManaHero Hero, ManaRegeneration Regen);
+
+    private static FightSetup Fight()
     {
         var hero = new ManaHero();
         hero.Initialize();
         var ctx = new SimulationContext(hero);
         var regen = new ManaRegeneration(hero, ManaHero.Mana, 0.0005, 0.1, 0.0036, 0.1);
-        return (ctx, hero, regen);
+        return new(ctx, hero, regen);
     }
 
     [Fact]

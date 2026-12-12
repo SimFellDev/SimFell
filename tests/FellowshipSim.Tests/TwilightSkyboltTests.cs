@@ -8,7 +8,13 @@ namespace FellowshipSim.Tests;
 
 public class TwilightSkyboltTests
 {
-    private static (SimulationContext Ctx, TwilightSkybolt Skybolt, PartyMember Tank, EnemyTarget Enemy, ScriptedHeals Heals) Fight()
+    private readonly record struct SkyboltFight(SimulationContext Ctx, TwilightSkybolt Skybolt, PartyMember Tank, EnemyTarget Enemy, ScriptedHeals Heals);
+
+    private readonly record struct HealedMember(PartyMember Member, double Amount);
+
+    private readonly record struct SkyboltHit(double Amount, bool Crit);
+
+    private static SkyboltFight Fight()
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Xavian", PrimaryStat = 200, Stamina = 500, WeaponAbilityId = TwilightSkybolt.AbilityId });
         var ctx = new SimulationContext(hero) { Deaths = true };
@@ -16,7 +22,7 @@ public class TwilightSkyboltTests
         var heals = new ScriptedHeals(ctx.Outcomes);
         ctx.Outcomes = heals;
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
-        return (ctx, Assert.IsType<TwilightSkybolt>(hero.WeaponAbility), ctx.Party[1], enemy, heals);
+        return new SkyboltFight(ctx, Assert.IsType<TwilightSkybolt>(hero.WeaponAbility), ctx.Party[1], enemy, heals);
     }
 
     [Fact]
@@ -40,8 +46,8 @@ public class TwilightSkyboltTests
     {
         var (ctx, skybolt, tank, _, _) = Fight();
         tank.Health.Lose(tank.Health.Max - 1, ctx);
-        var healed = new List<(PartyMember Member, double Amount)>();
-        ctx.Player.OnHealingDone += (done, _, member, _) => healed.Add((member, done.Raw));
+        var healed = new List<HealedMember>();
+        ctx.Player.OnHealingDone += (done, _, member, _) => healed.Add(new HealedMember(member, done.Raw));
 
         for (var i = 0; i < 4; i++) skybolt.Execute(ctx, null!);
 
@@ -54,8 +60,8 @@ public class TwilightSkyboltTests
     public void On_An_Enemy_A_Cast_Deals_Its_Damage_Times_Eclipse()
     {
         var (ctx, skybolt, _, enemy, _) = Fight();
-        var hits = new List<(double Amount, bool Crit)>();
-        ctx.Player.OnDamageDealt += (in hit) => { if (hit.AbilityId == TwilightSkybolt.AbilityId) hits.Add((hit.Amount, hit.IsCrit)); };
+        var hits = new List<SkyboltHit>();
+        ctx.Player.OnDamageDealt += (in hit) => { if (hit.AbilityId == TwilightSkybolt.AbilityId) hits.Add(new SkyboltHit(hit.Amount, hit.IsCrit)); };
 
         for (var i = 0; i < 3; i++) skybolt.Execute(ctx, enemy);
 

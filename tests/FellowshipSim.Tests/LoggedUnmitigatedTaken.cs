@@ -4,14 +4,19 @@ namespace FellowshipSim.Tests;
 
 public sealed class LoggedUnmitigatedTaken
 {
-    private readonly Dictionary<(string Member, int Ability), (double Sum, int Landed, int Avoided)> _hits = [];
+    private readonly record struct HitKey(string Member, int Ability);
+
+    private readonly record struct HitTally(double Sum, int Landed, int Avoided);
+
+    private readonly Dictionary<HitKey, HitTally> _hits = [];
 
     public void Add(string member, int ability, JsonElement damage)
     {
-        var h = _hits.GetValueOrDefault((member, ability));
-        _hits[(member, ability)] = damage.TryGetProperty("unmitigatedAmount", out var u) && u.ValueKind == JsonValueKind.Number
-            ? (h.Sum + u.GetDouble(), h.Landed + 1, h.Avoided)
-            : (h.Sum, h.Landed, h.Avoided + 1);
+        var key = new HitKey(member, ability);
+        var tally = _hits.GetValueOrDefault(key);
+        _hits[key] = damage.TryGetProperty("unmitigatedAmount", out var unmitigated) && unmitigated.ValueKind == JsonValueKind.Number
+            ? new(tally.Sum + unmitigated.GetDouble(), tally.Landed + 1, tally.Avoided)
+            : new(tally.Sum, tally.Landed, tally.Avoided + 1);
     }
 
     public Dictionary<string, double> PerSecond(double seconds) => _hits

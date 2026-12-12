@@ -19,7 +19,11 @@ public class MaraEnergyEvidenceTests
         Resources = new() { ["2"] = new LogResourceValue { Amount = energy * 100, Max = 20000 } },
     };
 
-    private static (LogOutcomeSource Log, SimulationContext Ctx) Replay(params LogResourceSnapshot[] readings)
+    private readonly record struct ReplaySetup(LogOutcomeSource Log, SimulationContext Ctx);
+
+    private readonly record struct EnergyReading(double Energy, double Rate);
+
+    private static ReplaySetup Replay(params LogResourceSnapshot[] readings)
     {
         var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -28,7 +32,7 @@ public class MaraEnergyEvidenceTests
         var script = new ReplayScript { Player = new ReplayPlayer { Id = 1, Hero = "Mara" } };
         script.Observations.Resources.AddRange(readings);
         var options = new ReplayOptions();
-        return (new LogOutcomeSource(script, options, new HitLedger([]), new ReplayVerifier(script, options, hero)), ctx);
+        return new(new LogOutcomeSource(script, options, new HitLedger([]), new ReplayVerifier(script, options, hero)), ctx);
     }
 
     private static bool Roll(LogOutcomeSource log, SimulationContext ctx) => log.RollProc(VenomousDelight.ProcKey, VenomousDelight.Constants.Chance, ctx);
@@ -129,7 +133,7 @@ public class MaraEnergyEvidenceTests
         Assert.Equal(100 + hero.EnergyRate(ctx.CurrentTime) * 0.25, hero.ResourceAmount(Mara.Energy), 6);
     }
 
-    private static (double Energy, double Rate) EnergyAfter(Action<Mara, SimulationContext> change)
+    private static EnergyReading EnergyAfter(Action<Mara, SimulationContext> change)
     {
         var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -139,7 +143,7 @@ public class MaraEnergyEvidenceTests
         change(hero, ctx);
         var rate = hero.EnergyRate(ctx.CurrentTime);
         ctx.RunUntil(SimTime.FromSeconds(0.5));
-        return (hero.EnergyAt(ctx.CurrentTime), rate);
+        return new(hero.EnergyAt(ctx.CurrentTime), rate);
     }
 
     [Fact]

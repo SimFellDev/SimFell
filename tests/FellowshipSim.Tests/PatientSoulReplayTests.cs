@@ -8,6 +8,8 @@ namespace FellowshipSim.Tests;
 
 public class PatientSoulReplayTests
 {
+    private readonly record struct RoundedHealthReading(double Time, double EngineMax);
+
     private const string Fight = """
         { "report_code": "rf7qpV3tATCx86hN", "report_start_time": 1000,
           "fight": { "id": 9, "name": "Wraithtide Vault", "startTime": 100000, "endTime": 110000, "friendlyPlayers": [1, 2] },
@@ -29,12 +31,15 @@ public class PatientSoulReplayTests
     [Fact]
     public void Both_Effects_Raise_Max_Health_By_The_Game_Datas_Multiplier()
     {
-        Assert.Equal((2149, 2150, 1.05), (PatientSoul.BuffEffectId, PatientSoul.PersistingBuffEffectId, PatientSoul.MaxHealthMultiplier));
+        Assert.Equal(2149, PatientSoul.BuffEffectId);
+        Assert.Equal(2150, PatientSoul.PersistingBuffEffectId);
+        Assert.Equal(1.05, PatientSoul.MaxHealthMultiplier);
         var hero = FellowshipSim.Core.Catalog.CreateHero("Sylvie");
         new PatientSoul().Bind(hero);
         var standing = Assert.Single(hero.SituationalAuras);
         var persisting = Assert.Single(hero.LoggedSituationalAuras);
-        Assert.Equal((1002149, 1002150), (standing.LogId, persisting.LogId));
+        Assert.Equal(1002149, standing.LogId);
+        Assert.Equal(1002150, persisting.LogId);
         foreach (var aura in new[] { standing, persisting })
             Assert.Contains(aura.Modifiers, m => m.Type == StatType.MaxHealth && m.Op == ModifierOp.MultiplyCompound && m.Value == 1.05);
     }
@@ -45,7 +50,7 @@ public class PatientSoulReplayTests
         var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(Fight), 1));
         script.Character!.Augmentations.Add(new BuildEntry(PatientSoul.SigilId, 1));
         var result = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false }).Run();
-        Assert.Equal([(0.5, 21000.0), (2.0, 20000.0)], result.HealthReadings.Select(r => (r.Time, Math.Round(r.EngineMax, 6))));
+        Assert.Equal([new RoundedHealthReading(0.5, 21000.0), new RoundedHealthReading(2.0, 20000.0)], result.HealthReadings.Select(r => new RoundedHealthReading(r.Time, Math.Round(r.EngineMax, 6))));
         Assert.DoesNotContain(result.HealthReadings, r => r.Corrected);
     }
 }

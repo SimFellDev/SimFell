@@ -56,30 +56,30 @@ public static class HelenaTankFights
         var players = fight.GetProperty("friendlyPlayers").EnumerateArray().Select(p => p.GetInt32()).ToHashSet();
         double damage = 0, loss = 0, own = 0, other = 0, heals = 0, rawHeals = 0;
         var casts = new Dictionary<int, double>();
-        foreach (var e in root.GetProperty("events").EnumerateArray())
+        foreach (var logEvent in root.GetProperty("events").EnumerateArray())
         {
-            var type = e.GetProperty("type").GetString()!;
-            var source = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : -1;
-            var target = e.TryGetProperty("targetID", out var t) ? t.GetInt32() : -1;
-            var ability = e.TryGetProperty("abilityGameID", out var a) ? a.GetInt32() : 0;
+            var type = logEvent.GetProperty("type").GetString()!;
+            var source = logEvent.TryGetProperty("sourceID", out var sourceElement) ? sourceElement.GetInt32() : -1;
+            var target = logEvent.TryGetProperty("targetID", out var targetElement) ? targetElement.GetInt32() : -1;
+            var ability = logEvent.TryGetProperty("abilityGameID", out var abilityElement) ? abilityElement.GetInt32() : 0;
             switch (type)
             {
                 case "damage" when source == player && !players.Contains(target):
-                    damage += e.GetProperty("amount").GetDouble();
+                    damage += logEvent.GetProperty("amount").GetDouble();
                     break;
                 case "damage" when target == player && !players.Contains(source):
-                    var hit = e.GetProperty("amount").GetDouble();
-                    var absorbedPart = e.TryGetProperty("absorbed", out var ab) ? ab.GetDouble() : 0.0;
+                    var hit = logEvent.GetProperty("amount").GetDouble();
+                    var absorbedPart = logEvent.TryGetProperty("absorbed", out var ab) ? ab.GetDouble() : 0.0;
                     loss += amountIsHealth ? hit : Math.Max(hit - absorbedPart, 0.0);
                     break;
                 case "absorbed" when target == player:
-                    if (source == player) own += e.GetProperty("amount").GetDouble();
-                    else other += e.GetProperty("amount").GetDouble();
+                    if (source == player) own += logEvent.GetProperty("amount").GetDouble();
+                    else other += logEvent.GetProperty("amount").GetDouble();
                     break;
                 case "heal" when source == player && target == player:
-                    var healed = e.GetProperty("amount").GetDouble();
+                    var healed = logEvent.GetProperty("amount").GetDouble();
                     heals += healed;
-                    rawHeals += healed + (e.TryGetProperty("overheal", out var o) ? o.GetDouble() : 0.0);
+                    rawHeals += healed + (logEvent.TryGetProperty("overheal", out var overhealElement) ? overhealElement.GetDouble() : 0.0);
                     break;
                 case "cast" when source == player && Tracked(ability):
                     casts[ability] = casts.GetValueOrDefault(ability) + 1;
@@ -98,16 +98,16 @@ public static class HelenaTankFights
         var fight = root.GetProperty("fight");
         var seconds = (fight.GetProperty("endTime").GetDouble() - fight.GetProperty("startTime").GetDouble()) / 1000.0;
         var players = fight.GetProperty("friendlyPlayers").EnumerateArray().Select(p => p.GetInt32()).ToHashSet();
-        var sums = new Dictionary<int, (double Sum, int Hits, int Avoided)>();
-        foreach (var e in root.GetProperty("events").EnumerateArray())
+        var sums = new Dictionary<int, HitTally>();
+        foreach (var logEvent in root.GetProperty("events").EnumerateArray())
         {
-            if (e.GetProperty("type").GetString() != "damage") continue;
-            if (!e.TryGetProperty("targetID", out var t) || t.GetInt32() != player) continue;
-            if (!e.TryGetProperty("sourceID", out var s) || players.Contains(s.GetInt32())) continue;
-            var ability = e.TryGetProperty("abilityGameID", out var a) ? a.GetInt32() : 0;
+            if (logEvent.GetProperty("type").GetString() != "damage") continue;
+            if (!logEvent.TryGetProperty("targetID", out var targetElement) || targetElement.GetInt32() != player) continue;
+            if (!logEvent.TryGetProperty("sourceID", out var sourceElement) || players.Contains(sourceElement.GetInt32())) continue;
+            var ability = logEvent.TryGetProperty("abilityGameID", out var abilityElement) ? abilityElement.GetInt32() : 0;
             var row = sums.GetValueOrDefault(ability);
-            if (e.TryGetProperty("unmitigatedAmount", out var u) && u.GetDouble() > 0) row = (row.Sum + u.GetDouble(), row.Hits + 1, row.Avoided);
-            else row = (row.Sum, row.Hits, row.Avoided + 1);
+            if (logEvent.TryGetProperty("unmitigatedAmount", out var unmitigatedElement) && unmitigatedElement.GetDouble() > 0) row = new(row.Sum + unmitigatedElement.GetDouble(), row.Hits + 1, row.Avoided);
+            else row = new(row.Sum, row.Hits, row.Avoided + 1);
             sums[ability] = row;
         }
         var total = sums.Values.Sum(r => r.Sum + (r.Hits > 0 ? r.Avoided * r.Sum / r.Hits : 0.0));
@@ -137,7 +137,11 @@ public static class HelenaTankFights
 
     public static CharacterBuild Build(byte[] raw, int player) => CharacterReader.FromCombatantInfo(CombatantInfo(raw, player), "Helena", "Helena");
 
-    private static (MonteCarloSimulator Simulator, Dictionary<int, long> Casts) Simulator(CharacterBuild build, string actions)
+    private readonly record struct SimulatorRun(MonteCarloSimulator Simulator, Dictionary<int, long> Casts);
+
+    private readonly record struct HitTally(double Sum, int Hits, int Avoided);
+
+    private static SimulatorRun Simulator(CharacterBuild build, string actions)
     {
         var casts = new Dictionary<int, long>();
         var simulator = new MonteCarloSimulator(() =>
@@ -158,7 +162,7 @@ public static class HelenaTankFights
             };
             return hero;
         }, AplParser.ParseScript(actions));
-        return (simulator, casts);
+        return new(simulator, casts);
     }
 
     private static Rates RatesOf(MonteCarloResult result, Dictionary<int, long> casts)

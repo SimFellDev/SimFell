@@ -120,8 +120,8 @@ public sealed class SimPageFightImportTests : IDisposable
     public async Task With_No_Party_File_And_No_Sign_In_The_Import_Asks_For_The_Sign_In()
     {
         var page = Page("Vigour");
-        var e = await Assert.ThrowsAsync<FellowshipLogsException>(() => ImportAsync(page));
-        Assert.Equal("Sign in with FellowshipLogs to download fights.", e.Message);
+        var exception = await Assert.ThrowsAsync<FellowshipLogsException>(() => ImportAsync(page));
+        Assert.Equal("Sign in with FellowshipLogs to download fights.", exception.Message);
         Assert.Null(_engine.Profile);
     }
 
@@ -131,8 +131,8 @@ public sealed class SimPageFightImportTests : IDisposable
     [InlineData("", "Paste a FellowshipLogs report link or code.")]
     public async Task A_Link_Needs_A_Fight_And_A_Player(string link, string problem)
     {
-        var e = await Assert.ThrowsAsync<ArgumentException>(() => ImportAsync(Page("Vigour"), link));
-        Assert.StartsWith(problem, e.Message);
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => ImportAsync(Page("Vigour"), link));
+        Assert.StartsWith(problem, exception.Message);
     }
 
     private sealed class SyncProgress(List<string> lines) : IProgress<string>

@@ -51,23 +51,23 @@ public class SylvieSimTests(ITestOutputHelper output)
             fight: profile.Settings.FightFor(profile.Profile));
         var seconds = result.DurationSeconds * result.Iterations;
 
-        var rows = new List<(string Check, double Sim, double Log, double Limit)>
+        var rows = new List<CheckRow>
         {
-            ("MeanHps (healing + absorbed)", result.MeanHps ?? 0, log.Hps, 0.20),
-            ("MeanRawHps", result.MeanRawHps ?? 0, log.RawHps, 0.15),
-            ("DPS", result.MeanDps, log.Dps, 0.15),
+            new("MeanHps (healing + absorbed)", result.MeanHps ?? 0, log.Hps, 0.20),
+            new("MeanRawHps", result.MeanRawHps ?? 0, log.RawHps, 0.15),
+            new("DPS", result.MeanDps, log.Dps, 0.15),
         };
         foreach (var (name, perMinute) in log.CastsPerMinute.Where(c => c.Value >= 0.5))
-            rows.Add(($"casts a minute: {name}", casts.GetValueOrDefault(name) / seconds * 60.0, perMinute, 0.25));
+            rows.Add(new CheckRow($"casts a minute: {name}", casts.GetValueOrDefault(name) / seconds * 60.0, perMinute, 0.25));
         var byMember = result.PartyDamageTaken?.ByMember ?? [];
         foreach (var (name, perSecond) in log.UnmitigatedTakenPerSecond)
-            rows.Add(($"unmitigated taken a second: {name}", byMember.FirstOrDefault(r => r.Name == name)?.Unmitigated / result.DurationSeconds ?? 0, perSecond, 0.15));
+            rows.Add(new CheckRow($"unmitigated taken a second: {name}", byMember.FirstOrDefault(r => r.Name == name)?.Unmitigated / result.DurationSeconds ?? 0, perSecond, 0.15));
         var simDeaths = (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0);
         var lines = new List<string> { $"{file}{(deaths ? "" : " (no deaths)")}: {result.Iterations} fights of {result.DurationSeconds:F0} s (log {log.Seconds:F0} s)" };
-        foreach (var h in (result.Healing ?? []).OrderByDescending(h => h.Amount + h.Overheal).Take(8))
-            lines.Add($"  heal {h.Name,-30} sim raw a second {(h.Amount + h.Overheal) / result.DurationSeconds,10:N1} log {log.RawHealPerSecond.GetValueOrDefault(h.Name),10:N1}");
-        foreach (var r in (result.PartyDamageTaken?.ByAbility ?? []).OrderByDescending(r => r.Unmitigated).Take(5))
-            lines.Add($"  taken {r.Name,-30} ({r.Creature}) unmitigated a second {r.Unmitigated / result.DurationSeconds,10:N1}");
+        foreach (var healing in (result.Healing ?? []).OrderByDescending(h => h.Amount + h.Overheal).Take(8))
+            lines.Add($"  heal {healing.Name,-30} sim raw a second {(healing.Amount + healing.Overheal) / result.DurationSeconds,10:N1} log {log.RawHealPerSecond.GetValueOrDefault(healing.Name),10:N1}");
+        foreach (var abilityTaken in (result.PartyDamageTaken?.ByAbility ?? []).OrderByDescending(r => r.Unmitigated).Take(5))
+            lines.Add($"  taken {abilityTaken.Name,-30} ({abilityTaken.Creature}) unmitigated a second {abilityTaken.Unmitigated / result.DurationSeconds,10:N1}");
         foreach (var (check, simValue, logValue, limit) in rows)
         {
             var ratio = logValue == 0 ? 0 : simValue / logValue;
@@ -106,6 +106,8 @@ public class SylvieSimTests(ITestOutputHelper output)
         File.AppendAllLines(Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp15-sylvie", "sims.txt"), [line]);
     }
 
+    private readonly record struct CheckRow(string Check, double Sim, double Log, double Limit);
+
     private sealed record LogSide(JsonObject Combatant, string Name, Dictionary<string, double> RawHealPerSecond, double Seconds, double Hps, double RawHps, double Dps, double Deaths,
         Dictionary<string, double> CastsPerMinute, Dictionary<string, double> UnmitigatedTakenPerSecond)
     {
@@ -125,27 +127,27 @@ public class SylvieSimTests(ITestOutputHelper output)
             var casts = new Dictionary<string, int>();
             var heals = new Dictionary<string, double>();
             var taken = new LoggedUnmitigatedTaken();
-            foreach (var e in root.GetProperty("events").EnumerateArray())
+            foreach (var logEvent in root.GetProperty("events").EnumerateArray())
             {
-                var type = e.GetProperty("type").GetString()!;
-                var source = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : -1;
-                var target = e.TryGetProperty("targetID", out var t) ? t.GetInt32() : -1;
-                double Num(string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
+                var type = logEvent.GetProperty("type").GetString()!;
+                var source = logEvent.TryGetProperty("sourceID", out var sourceId) ? sourceId.GetInt32() : -1;
+                var target = logEvent.TryGetProperty("targetID", out var targetId) ? targetId.GetInt32() : -1;
+                double Num(string key) => logEvent.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : 0;
                 switch (type)
                 {
                     case "combatantinfo" when source == sylvie:
-                        combatant = JsonNode.Parse(e.GetRawText())!.AsObject();
+                        combatant = JsonNode.Parse(logEvent.GetRawText())!.AsObject();
                         break;
                     case "heal" when source == sylvie:
                         amount += Num("amount");
                         raw2 += Num("amount") + Num("overheal");
-                        var heal = abilities.GetValueOrDefault(e.GetProperty("abilityGameID").GetInt32(), "?");
+                        var heal = abilities.GetValueOrDefault(logEvent.GetProperty("abilityGameID").GetInt32(), "?");
                         heals[heal] = heals.GetValueOrDefault(heal) + Num("amount") + Num("overheal");
                         break;
                     case "absorbed" when source == sylvie:
                         absorbed += Num("amount");
                         break;
-                    case "applybuff" or "refreshbuff" when source == sylvie && e.TryGetProperty("absorb", out _):
+                    case "applybuff" or "refreshbuff" when source == sylvie && logEvent.TryGetProperty("absorb", out _):
                         applied += Num("absorb");
                         break;
                     case "damage" when source == sylvie && !players.Contains(target):
@@ -153,13 +155,13 @@ public class SylvieSimTests(ITestOutputHelper output)
                         break;
                     case "damage" when players.Contains(target) && !players.Contains(source):
                         var member = names.GetValueOrDefault(target, "?");
-                        taken.Add(member, e.GetProperty("abilityGameID").GetInt32(), e);
+                        taken.Add(member, logEvent.GetProperty("abilityGameID").GetInt32(), logEvent);
                         break;
                     case "death" when players.Contains(target):
                         deaths++;
                         break;
-                    case "cast" when source == sylvie && !(e.TryGetProperty("fake", out var f) && f.GetBoolean()):
-                        var ability = abilities.GetValueOrDefault(e.GetProperty("abilityGameID").GetInt32(), "?");
+                    case "cast" when source == sylvie && !(logEvent.TryGetProperty("fake", out var fake) && fake.GetBoolean()):
+                        var ability = abilities.GetValueOrDefault(logEvent.GetProperty("abilityGameID").GetInt32(), "?");
                         casts[ability] = casts.GetValueOrDefault(ability) + 1;
                         break;
                 }

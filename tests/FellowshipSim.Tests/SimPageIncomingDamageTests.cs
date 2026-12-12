@@ -279,7 +279,9 @@ public class SimPageIncomingDamageTests
         var state = Reload(Text(Page("Vigour")) + $"{Swing}\n");
         state.Pattern = state.Pattern with { Spread = 0.4, IntervalSpread = 0.3, Scale = 2 };
         var back = Reload(Text(state));
-        Assert.Equal((0.4, 0.3, 2.0), (back.Pattern.Spread, back.Pattern.IntervalSpread, back.Pattern.Scale));
+        Assert.Equal(0.4, back.Pattern.Spread);
+        Assert.Equal(0.3, back.Pattern.IntervalSpread);
+        Assert.Equal(2.0, back.Pattern.Scale);
         Assert.Equal(["swing"], back.Pattern.Kinds.Select(k => k.Name));
     }
 }

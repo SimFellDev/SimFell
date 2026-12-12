@@ -89,7 +89,7 @@ public class VigourReplayTests(ITestOutputHelper output)
             output.WriteLine($"{id,-9} {name}  {log.Count,8}  {matched.Count,7}  {engine.Count - matched.Count,11}  {log.Sum(h => h.TotalAmount),11:N0}  {engine.Sum(h => h.EngineAmount),11:N0}  " +
                              $"{matched.Count(h => h.WithinRange),9}  {ratio,6:F3}");
         }
-        foreach (var group in result.Steps.SelectMany(s => s.Issues).GroupBy(i => (i.Category, i.Subject)).OrderByDescending(g => g.Count()).Take(30))
+        foreach (var group in result.Steps.SelectMany(s => s.Issues).GroupBy(i => new ReplayIssueKind(i.Category, i.Subject)).OrderByDescending(g => g.Count()).Take(30))
         {
             output.WriteLine($"{group.Count(),5} [{group.Key.Category}] {group.Key.Subject}: {group.First().Message}");
         }
@@ -127,18 +127,20 @@ public class VigourReplayTests(ITestOutputHelper output)
             h.TargetHealthFraction)));
     }
 
+    private readonly record struct OrbBin(int Log, int Unmatched);
+
     private void ReportOrb(ReplayResult result)
     {
         var orb = FellowshipSim.Core.Heroes.Vigour.Abilities.DawnbreakerOrb.AbilityId;
         var casts = result.Steps.Where(s => s.AbilityId == orb).Select(s => s.Time).OrderBy(t => t).ToList();
         var matched = result.AllHits.Where(h => h.AbilityId == orb && h.Log != null && h.LandedTime.HasValue).Select(h => h.Log!).ToHashSet();
         var log = result.LogDamage.Where(h => h.AbilityId == orb).OrderBy(h => h.Time).ToList();
-        var bins = new SortedDictionary<string, (int Log, int Unmatched)>();
+        var bins = new SortedDictionary<string, OrbBin>();
         var lines = new List<string>();
         foreach (var hit in log)
         {
-            var i = casts.FindLastIndex(t => t <= hit.Time + 0.05);
-            var after = i < 0 ? -1 : hit.Time - casts[i];
+            var castIndex = casts.FindLastIndex(t => t <= hit.Time + 0.05);
+            var after = castIndex < 0 ? -1 : hit.Time - casts[castIndex];
             var bin = after < 0 ? "before any cast" : after < 2.75 ? "a 0-2.75" : after < 4.25 ? "b 2.75-4.25" : after < 7.25 ? "c 4.25-7.25"
                 : after < 7.6 ? "d 7.25-7.6" : "e 7.6+";
             var touchLog = log.Count(h => Math.Abs(h.Time - hit.Time) <= 0.05);
@@ -148,11 +150,11 @@ public class VigourReplayTests(ITestOutputHelper output)
                 bin += touchMatched > 0 ? " (touch has a match)" : " (touch has none)";
                 if (lines.Count < 40) lines.Add($"  {hit.Time:F3} +{after:F3} target {hit.Target.Id}.{hit.Target.Instance} touch log {touchLog} matched {touchMatched}");
             }
-            var b = bins.GetValueOrDefault(bin);
-            bins[bin] = (b.Log + 1, b.Unmatched + (matched.Contains(hit) ? 0 : 1));
+            var previous = bins.GetValueOrDefault(bin);
+            bins[bin] = new OrbBin(previous.Log + 1, previous.Unmatched + (matched.Contains(hit) ? 0 : 1));
         }
         output.WriteLine($"orb: {log.Count} log hits, {log.Count - log.Count(matched.Contains)} unmatched, {casts.Count} casts");
-        foreach (var (bin, n) in bins) output.WriteLine($"  {bin}: {n.Log} log, {n.Unmatched} unmatched");
+        foreach (var (bin, count) in bins) output.WriteLine($"  {bin}: {count.Log} log, {count.Unmatched} unmatched");
         foreach (var line in lines) output.WriteLine(line);
     }
 }

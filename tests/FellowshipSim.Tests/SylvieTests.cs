@@ -15,9 +15,13 @@ public class SylvieTests
 {
     private const double Int = 300;
 
-    private static (SimulationContext Ctx, Sylvie Hero, ScriptedHeals Script) Fight(params int[] talents) => Fight(talents, []);
+    private readonly record struct SylvieFight(SimulationContext Ctx, Sylvie Hero, ScriptedHeals Script);
 
-    private static (SimulationContext Ctx, Sylvie Hero, ScriptedHeals Script) Fight(int[] talents, int[] legendaries,
+    private readonly record struct RecordedHeal(int Id, double Raw, PartyMember Member, double Time);
+
+    private static SylvieFight Fight(params int[] talents) => Fight(talents, []);
+
+    private static SylvieFight Fight(int[] talents, int[] legendaries,
         Action<CharacterBuild>? gear = null)
     {
         var build = new CharacterBuild
@@ -37,8 +41,8 @@ public class SylvieTests
         hero.CurrentTarget = ctx.ActiveEnemies[0];
         hero.ResetForIteration();
         hero.BeginFight(ctx);
-        foreach (var m in ctx.Party) m.Health.Lose(m.Health.Max * 0.9, ctx);
-        return (ctx, hero, script);
+        foreach (var member in ctx.Party) member.Health.Lose(member.Health.Max * 0.9, ctx);
+        return new SylvieFight(ctx, hero, script);
     }
 
     private static void RunTo(SimulationContext ctx, double seconds)
@@ -47,10 +51,10 @@ public class SylvieTests
         ctx.RunUntil(SimTime.FromSeconds(seconds));
     }
 
-    private static List<(int Id, double Raw, PartyMember Member, double Time)> Heals(Sylvie hero)
+    private static List<RecordedHeal> Heals(Sylvie hero)
     {
-        var heals = new List<(int, double, PartyMember, double)>();
-        hero.OnHealingDone += (done, ability, member, ctx) => heals.Add((((ScriptedHeals)ctx.Outcomes).Requests[^1].AbilityId, done.Raw, member, ctx.CurrentTime.TotalSeconds));
+        var heals = new List<RecordedHeal>();
+        hero.OnHealingDone += (done, ability, member, ctx) => heals.Add(new RecordedHeal(((ScriptedHeals)ctx.Outcomes).Requests[^1].AbilityId, done.Raw, member, ctx.CurrentTime.TotalSeconds));
         return heals;
     }
 
@@ -381,7 +385,7 @@ public class SylvieTests
     public void Unyielding_Bloom_Turns_Half_The_Pulses_Overheal_Into_An_Absorb()
     {
         var (ctx, hero, _) = Fight([FlowerPower.TalentId], [UnyieldingBloom.ChestItemId]);
-        foreach (var m in ctx.Party) m.Health.Restore(m.Health.Max, ctx);
+        foreach (var member in ctx.Party) member.Health.Restore(member.Health.Max, ctx);
         hero.HeartBloom.Execute(ctx, ctx.ActiveEnemies[0]);
         hero.FluttercallHeal.Assign(ctx, ctx.Party[1]);
         var heals = Heals(hero);

@@ -9,7 +9,7 @@ public class RisingSpiritTests
     {
         var auras = new AuraContainer();
         Aura? aura = null;
-        foreach (var s in seconds) aura = auras.Apply(Hero.RisingSpirit, SimTime.FromSeconds(s));
+        foreach (var second in seconds) aura = auras.Apply(Hero.RisingSpirit, SimTime.FromSeconds(second));
         return aura!;
     }
 
