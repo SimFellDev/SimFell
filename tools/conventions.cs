@@ -861,8 +861,9 @@ static class Conventions
 {
     public const int ShortNameLength = 2;
     public const int RepeatCount = 3;
-    const double Doubling = 2;
-    const double Halving = 0.5;
+    const double ExemptFactor = 2;
+    const double ExemptFraction = 0.5;
+    const int MostDeclarationSteps = 8;
     const string StringTypeName = nameof(String);
     const string StringComparerName = nameof(StringComparer);
     const string KeyMemberName = "Key";
@@ -881,6 +882,8 @@ static class Conventions
     const string ItemMemberPrefix = "Item";
     const string FuncTypeName = "Func";
     const string AddMethodName = "Add";
+    const string CountMemberName = "Count";
+    const string ListTypeName = "List";
     const string RouteMethodPrefix = "Map";
     const string NavigateMethodName = "NavigateTo";
     const string EnvironmentTypeName = nameof(Environment);
@@ -901,11 +904,19 @@ static class Conventions
     ];
     static readonly HashSet<string> ListedTypes =
     [
-        "HashSet", "List", "IReadOnlyList", "ISet", "IReadOnlySet", "FrozenSet", "ImmutableHashSet", "IList", "ImmutableArray",
+        "HashSet", ListTypeName, "IReadOnlyList", "ISet", "IReadOnlySet", "FrozenSet", "ImmutableHashSet", "IList", "ImmutableArray",
         "IEnumerable", "ICollection", "IReadOnlyCollection", "SortedSet", "Queue", "Stack", "LinkedList", "ImmutableList",
     ];
     static readonly HashSet<string> KeyingMethods =
         ["ToDictionary", "ToHashSet", "ToLookup", "ToFrozenDictionary", "ToFrozenSet", "ToImmutableDictionary", "ToImmutableHashSet", GroupByMethodName, "DistinctBy", "CountBy"];
+    static readonly HashSet<string> KeyMakingMethods =
+        [GroupByMethodName, "ToDictionary", "ToLookup", "ToFrozenDictionary", "ToImmutableDictionary", "ToImmutableSortedDictionary", "CountBy"];
+    static readonly HashSet<string> ElementKeepingMethods =
+    [
+        "Where", "OrderBy", "OrderByDescending", "ThenBy", "ThenByDescending", "Distinct", "DistinctBy", "Skip", "SkipWhile", "Take", "TakeWhile",
+        "Reverse", "AsEnumerable", "ToList", "ToArray",
+    ];
+    static readonly HashSet<string> TextJoiningMethods = [nameof(string.Join), nameof(string.Concat)];
     static readonly HashSet<string> StringMembers = ["Name", KeyMemberName, "Slug"];
     static readonly Regex Word = new(@"^[A-Za-z_][A-Za-z0-9_]*$");
     static readonly Regex FormatString = new(@"^[A-Za-z][0-9]{0,2}$");
@@ -1045,15 +1056,15 @@ static class Conventions
         var value = Convert.ToDouble(literal.Token.Value, CultureInfo.InvariantCulture);
         var operand = literal.Parent is PrefixUnaryExpressionSyntax sign ? sign : (ExpressionSyntax)literal;
         if (value is 0 or 1) return true;
-        if (value is Halving or Doubling && Halves(operand, value)) return true;
+        if (value is ExemptFraction or ExemptFactor && Halves(operand, value)) return true;
         if (operand.Parent is ArgumentSyntax { NameColon: not null, Parent: ArgumentListSyntax } or InterpolationAlignmentClauseSyntax) return true;
         return InInitializer(literal) || InAttribute(literal);
     }
 
     static bool Halves(ExpressionSyntax operand, double value) => operand.Parent switch
     {
-        BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.DivideExpression) => value is Doubling && binary.Right == operand,
-        AssignmentExpressionSyntax assignment when assignment.IsKind(SyntaxKind.DivideAssignmentExpression) => value is Doubling && assignment.Right == operand,
+        BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.DivideExpression) => value is ExemptFactor && binary.Right == operand,
+        AssignmentExpressionSyntax assignment when assignment.IsKind(SyntaxKind.DivideAssignmentExpression) => value is ExemptFactor && assignment.Right == operand,
         BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.MultiplyExpression) => true,
         AssignmentExpressionSyntax assignment when assignment.IsKind(SyntaxKind.MultiplyAssignmentExpression) => assignment.Right == operand,
         _ => false,
@@ -1138,7 +1149,7 @@ static class Conventions
 
     static Site? KeySite(SyntaxNode node) => node switch
     {
-        GenericNameSyntax generic when StringKeyed(generic) => new Site(Form.KeyType, generic.SpanStart),
+        GenericNameSyntax generic when StringKeyed(generic) && !JoinedText(generic) => new Site(Form.KeyType, generic.SpanStart),
         GenericNameSyntax { Identifier.ValueText: FuncTypeName, TypeArgumentList.Arguments: [var input, _, ..] } function when IsString(input) =>
             new Site(Form.StringFunction, function.SpanStart),
         IdentifierNameSyntax { Identifier.ValueText: StringComparerName } comparer => new Site(Form.Comparer, comparer.SpanStart),
@@ -1176,40 +1187,48 @@ static class Conventions
             && ShowsString(elementSelector.Expression, select.Expression);
     }
 
-    static bool ShowsString(ExpressionSyntax selector, ExpressionSyntax source) => selector switch
+    static bool ShowsString(ExpressionSyntax selector, ExpressionSyntax source, int steps = 0) => selector switch
     {
-        LambdaExpressionSyntax { ExpressionBody: { } body } => IsStringValue(body, source),
+        LambdaExpressionSyntax { ExpressionBody: { } body } => IsStringValue(body, source, steps),
         _ => false,
     };
 
-    static bool IsStringValue(ExpressionSyntax value, ExpressionSyntax source) => value switch
+    static bool IsStringValue(ExpressionSyntax value, ExpressionSyntax source, int steps = 0) => value switch
     {
-        ParenthesizedExpressionSyntax parenthesized => IsStringValue(parenthesized.Expression, source),
+        ParenthesizedExpressionSyntax parenthesized => IsStringValue(parenthesized.Expression, source, steps),
         LiteralExpressionSyntax literal => literal.IsKind(SyntaxKind.StringLiteralExpression),
         InterpolatedStringExpressionSyntax => true,
         InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: NameofKeyword } } => true,
         InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: ToStringMethodName } } => true,
-        MemberAccessExpressionSyntax { Name.Identifier.ValueText: KeyMemberName } => !KeyedByOtherType(source),
+        MemberAccessExpressionSyntax { Name.Identifier.ValueText: KeyMemberName } => !KeyedByOtherType(source, steps),
         MemberAccessExpressionSyntax member => StringMembers.Contains(member.Name.Identifier.ValueText),
         _ => false,
     };
 
-    static bool KeyedByOtherType(ExpressionSyntax source) => source switch
+    static bool KeyedByOtherType(ExpressionSyntax source, int steps = 0) => steps < MostDeclarationSteps && source switch
     {
-        InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: GroupByMethodName } group } grouping =>
-            grouping.ArgumentList.Arguments.FirstOrDefault() is not { } keySelector || !ShowsString(keySelector.Expression, group.Expression),
+        InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: var method } keying } invocation
+            when KeyMakingMethods.Contains(method) =>
+            invocation.ArgumentList.Arguments.FirstOrDefault() is not { } keySelector || !ShowsString(keySelector.Expression, keying.Expression, steps + 1),
+        InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: var method } step }
+            when ElementKeepingMethods.Contains(method) => KeyedByOtherType(step.Expression, steps + 1),
         InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: SelectMethodName or SelectManyMethodName } } projection =>
             projection.ArgumentList.DescendantNodes().OfType<ArgumentSyntax>()
                 .FirstOrDefault(element => element is { NameColon.Name.Identifier.ValueText: KeyMemberName, Parent: TupleExpressionSyntax }) is { } keyElement
-            && !IsStringValue(keyElement.Expression, projection),
-        IdentifierNameSyntax name => DeclaredType(source, name.Identifier.ValueText) switch
-        {
-            GenericNameSyntax { TypeArgumentList.Arguments: [var key, _] } => !IsString(key),
-            GenericNameSyntax { TypeArgumentList.Arguments: [var element] } => ElementKeyedByOtherType(element),
-            ArrayTypeSyntax array => ElementKeyedByOtherType(array.ElementType),
-            _ => false,
-        },
-        MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } member => KeyedByOtherType(member.Name),
+            && !IsStringValue(keyElement.Expression, projection, steps + 1),
+        InvocationExpressionSyntax { Expression: IdentifierNameSyntax method } => TypeKeyedByOtherType(ReturnType(source, method.Identifier.ValueText)),
+        IdentifierNameSyntax name => DeclaredValue(source, name.Identifier.ValueText) is { } value
+            ? KeyedByOtherType(value, steps + 1)
+            : TypeKeyedByOtherType(DeclaredType(source, name.Identifier.ValueText)),
+        MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } member => KeyedByOtherType(member.Name, steps + 1),
+        _ => false,
+    };
+
+    static bool TypeKeyedByOtherType(TypeSyntax? type) => type switch
+    {
+        GenericNameSyntax { TypeArgumentList.Arguments: [var key, _] } => !IsString(key),
+        GenericNameSyntax { TypeArgumentList.Arguments: [var element] } => ElementKeyedByOtherType(element),
+        ArrayTypeSyntax array => ElementKeyedByOtherType(array.ElementType),
         _ => false,
     };
 
@@ -1228,6 +1247,42 @@ static class Conventions
         ParameterSyntax parameter when parameter.Identifier.ValueText == name => parameter.Type,
         _ => null,
     }).FirstOrDefault(type => type is not null);
+
+    static ExpressionSyntax? DeclaredValue(SyntaxNode site, string name) =>
+        site.SyntaxTree.GetRoot().DescendantNodes().OfType<VariableDeclaratorSyntax>().FirstOrDefault(declarator => declarator.Identifier.ValueText == name)
+            is { Parent: VariableDeclarationSyntax { Type.IsVar: true }, Initializer.Value: { } value } && value is not ObjectCreationExpressionSyntax
+            ? value
+            : null;
+
+    static TypeSyntax? ReturnType(SyntaxNode site, string name) => site.SyntaxTree.GetRoot().DescendantNodes().Select(node => node switch
+    {
+        MethodDeclarationSyntax method when method.Identifier.ValueText == name => method.ReturnType,
+        LocalFunctionStatementSyntax function when function.Identifier.ValueText == name => function.ReturnType,
+        _ => null,
+    }).FirstOrDefault(type => type is not null);
+
+    static bool JoinedText(GenericNameSyntax generic)
+    {
+        if (generic.Identifier.ValueText != ListTypeName) return false;
+        var declarator = generic.Parent switch
+        {
+            ObjectCreationExpressionSyntax { Parent: EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax created } } => created,
+            VariableDeclarationSyntax { Variables: [var declared] } => declared,
+            _ => null,
+        };
+        if (declarator is not { Parent.Parent: LocalDeclarationStatementSyntax { Parent: { } scope } }) return false;
+        var name = declarator.Identifier.ValueText;
+        return scope.DescendantNodes().OfType<IdentifierNameSyntax>().Where(use => use.Identifier.ValueText == name).All(TextUse);
+    }
+
+    static bool TextUse(IdentifierNameSyntax use) => use.Parent switch
+    {
+        MemberAccessExpressionSyntax { Name.Identifier.ValueText: AddMethodName, Parent: InvocationExpressionSyntax } access => access.Expression == use,
+        MemberAccessExpressionSyntax { Name.Identifier.ValueText: CountMemberName, Parent: not InvocationExpressionSyntax } access => access.Expression == use,
+        ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Expression: PredefinedTypeSyntax text } joining } } =>
+            text.Keyword.IsKind(SyntaxKind.StringKeyword) && TextJoiningMethods.Contains(joining.Name.Identifier.ValueText),
+        _ => false,
+    };
 
     static bool MembershipList(ArrayTypeSyntax array)
     {
@@ -1373,7 +1428,7 @@ static class Commands
     const int CellPadding = 2;
 
     static readonly string[] ProjectFolders = ["src", "tests", "benchmarks"];
-    static readonly EdgeCheck EdgeRows = EdgeCheck.Warn;
+    static readonly EdgeCheck EdgeRows = EdgeCheck.Fail;
 
     public static int Count(string repo, ToolOptions options)
     {

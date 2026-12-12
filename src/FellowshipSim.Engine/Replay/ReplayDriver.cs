@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Text;
 using FellowshipSim.Core;
 using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Core.Import;
@@ -790,36 +789,36 @@ public sealed class ReplayDriver
     private void SyncToLog(ReplayStep step, ReplayCommand cmd)
     {
         var now = _ctx.CurrentTime;
-        var changes = new StringBuilder();
-        void Change(string change) => changes.Append(changes.Length == 0 ? string.Empty : ", ").Append(change);
+        var changes = new List<string>();
         foreach (var check in step.Resources.Where(c => !c.Matches))
         {
             var resource = _hero.ResourceDefs.FirstOrDefault(r => r.Name == check.Resource);
             if (resource == null) continue;
             var state = _hero.Resources.Get(resource);
             state.Current = Math.Clamp(check.Log, 0.0, state.Max);
-            Change($"{check.Resource} {check.Engine:0.##} -> {state.Current:0.##}");
+            changes.Add($"{check.Resource} {check.Engine:0.##} -> {state.Current:0.##}");
         }
         _modeledAuras ??= ModeledAuras.Defs(_hero);
-        _sharedAuraIds ??= [.. _script.Observations.Auras
+        _sharedAuraIds ??= _script.Observations.Auras
             .Where(a => a.Target.Id == _script.Player.Id)
             .GroupBy(a => a.AbilityId)
             .Where(g => g.Select(a => a.Source.Id).Distinct().Count() > 1)
-            .Select(g => g.Key)];
+            .Select(g => g.Key)
+            .ToHashSet();
         foreach (var check in step.Auras.Where(c => !c.Matches))
         {
             if (_sharedAuraIds.Contains(check.LogId) || !_modeledAuras.TryGetValue(check.LogId, out var def)) continue;
             if (check.LogStacks == 0) _hero.Auras.Remove(def, now);
             else _hero.Auras.Apply(def, now, setStacks: check.LogStacks);
-            Change($"{check.Aura} {check.EngineStacks} -> {check.LogStacks} stacks");
+            changes.Add($"{check.Aura} {check.EngineStacks} -> {check.LogStacks} stacks");
         }
         if (FindAbility(cmd)?.RecastEnds is { } toggled && _hero.Auras.HasAura(toggled, now)
             && _logAuras!.GainedAfterAbsence(toggled.LogId, cmd.Time, _options.AuraToleranceSeconds))
         {
             _hero.Auras.Remove(toggled, now);
-            Change($"{toggled.Name} 1 -> 0 stacks");
+            changes.Add($"{toggled.Name} 1 -> 0 stacks");
         }
-        if (changes.Length > 0) step.Note = (step.Note == null ? "" : step.Note + "; ") + "Synced to the log: " + changes;
+        if (changes.Count > 0) step.Note = (step.Note == null ? "" : step.Note + "; ") + "Synced to the log: " + string.Join(", ", changes);
     }
 
     private bool Halt(ReplayResult result)

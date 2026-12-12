@@ -2,7 +2,10 @@ src/FellowshipSim.Core/APL/AplParser.cs	The action-list parser: names in an acti
 src/FellowshipSim.Core/APL/AplDocument.cs	An action list's text, its lines and their names.
 src/FellowshipSim.Core/APL/AplVocabulary.cs	A hero's action-list names, for the editor's completions and the check.
 src/FellowshipSim.Core/APL/AplListCheck.cs	The check's problems of an action list's lines, by name.
-src/FellowshipSim.Core/APL/Editing/**	The editor's completions and edits of an action list's text.
+src/FellowshipSim.Core/APL/Editing/CodeEdits.cs	The editor's completion list at a place in an action list's text, with the variable names of that text.
+src/FellowshipSim.Core/APL/Editing/CompletionNode.cs	The editor's completion tree, its children by the words of an action list's text.
+src/FellowshipSim.Core/APL/Editing/Completions.cs	The editor's completions of a word of an action list's text, from the vocabulary's names and the text's variable names.
+src/FellowshipSim.Core/APL/Editing/ListEdits.cs	The editor's edits of an action list's text: the keys and variable names of its lines.
 src/FellowshipSim.Core/Import/SimcProfile.cs	A .simc profile's lines and their keys.
 src/FellowshipSim.Core/Dungeons/DungeonProfile.cs	A .simc profile's dungeon lines and their keys.
 src/FellowshipSim.Engine/Replay/CharacterReader.cs	A player's character read from a log's combatant info: gear attributes by the log's names.
@@ -21,7 +24,8 @@ src/FellowshipSim.Engine/Replay/ReplayModel.cs	A replay's result: the log's name
 src/FellowshipSim.Engine/Replay/ReplayReportWriter.cs	A review page's HTML.
 src/FellowshipSim.Engine/Replay/ReplayScript.cs	A replay script's JSON: players, traits and resources by the log's keys.
 src/FellowshipSim.Engine/Replay/ReplayScriptBuilder.cs	A replay script's JSON, built from a combat log's JSON.
-src/FellowshipSim.Engine/Simc/**	A .simc file's text, its tokens and completions.
+src/FellowshipSim.Engine/Simc/SimcLanguage.cs	A .simc file's check and completions of its lines, by the line keys of the text.
+src/FellowshipSim.Engine/Simc/SimcProfileEdits.cs	A .simc file's completions: the keys of a line block and the names of the text.
 src/FellowshipSim.Engine/SimProfile.cs	A sim profile's lines and setting names.
 src/FellowshipSim.Engine/IncomingHitLine.cs	A profile's incoming_hit line.
 src/FellowshipSim.Engine/PartyMemberLine.cs	A profile's party member line.

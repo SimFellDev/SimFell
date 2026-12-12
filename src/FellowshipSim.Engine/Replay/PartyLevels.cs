@@ -56,7 +56,7 @@ internal static class PartyLevels
             }
         });
         foreach (var (id, auras) in open) foreach (var (_, at) in auras) windows[id].Add(new TimeWindow(at, end));
-        var merged = members.Keys.ToDictionary(id => id, id => Merge(windows[id]));
+        var merged = windows.ToDictionary(w => w.Key, w => Merge(w.Value));
         var next = members.Keys.ToDictionary(k => k, _ => 0);
 
         foreach (var hit in hits)
