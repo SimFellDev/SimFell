@@ -72,7 +72,7 @@ public class DefensiveProcTests
     [Fact]
     public void A_Replay_Fires_A_Defensive_Proc_At_Each_Aura_Proof()
     {
-        var script = Script(new ReplayObservations { Auras = [Aura(5.0, "applybuff", HiddenPower.Stack.LogId, Player), Aura(7.0, "applybuffstack", HiddenPower.Stack.LogId, Player, 2)] });
+        var script = Script(new ReplayObservations { Auras = [Aura(5.0, LogAuraType.ApplyBuff, HiddenPower.Stack.LogId, Player), Aura(7.0, LogAuraType.ApplyBuffStack, HiddenPower.Stack.LogId, Player, 2)] });
         Assert.Equal([5.0, 7.0], Fired(script, HiddenPower.ProcKey).Select(f => f.Time));
     }
 
@@ -80,7 +80,7 @@ public class DefensiveProcTests
     public void A_Replay_Fires_A_Defensive_Proc_At_Each_Enemy_Debuff_Proof()
     {
         var burn = LogIds.Effect(Kindling.DamageEffectId);
-        var script = Script(new ReplayObservations { Auras = [Aura(5.0, "applydebuff", burn, Dummy), Aura(8.0, "refreshdebuff", burn, Other)] });
+        var script = Script(new ReplayObservations { Auras = [Aura(5.0, LogAuraType.ApplyDebuff, burn, Dummy), Aura(8.0, LogAuraType.RefreshDebuff, burn, Other)] });
         var frame = Math.Round(PeriodicEffect.ServerFrameSeconds, 3);
         Assert.Equal([new DefensiveProcFire(5.0 + frame, Dummy.Id), new DefensiveProcFire(8.0 + frame, Other.Id)], Fired(script, Kindling.ProcKey));
     }
@@ -91,7 +91,7 @@ public class DefensiveProcTests
         var poison = LogIds.Effect(Hemotoxin.PoisonEffectId);
         var script = Script(new ReplayObservations
         {
-            Auras = [Aura(5.0, "applydebuff", poison, Dummy), Aura(6.0, "applydebuffstack", poison, Dummy, 2), Aura(6.5, "removedebuffstack", poison, Dummy, 1)],
+            Auras = [Aura(5.0, LogAuraType.ApplyDebuff, poison, Dummy), Aura(6.0, LogAuraType.ApplyDebuffStack, poison, Dummy, 2), Aura(6.5, LogAuraType.RemoveDebuffStack, poison, Dummy, 1)],
         });
         Assert.Equal([new DefensiveProcFire(5.0, Dummy.Id), new DefensiveProcFire(6.0, Dummy.Id)], Fired(script, Hemotoxin.ProcKey));
     }
@@ -101,7 +101,7 @@ public class DefensiveProcTests
     {
         LogResourceSnapshot Energy(double time, double energy) => new()
         {
-            Time = time, Event = "damage",
+            Time = time, Event = LogEventType.Damage,
             Resources = new() { ["2"] = new LogResourceValue { Amount = energy * 100, Max = 200 * 100 } },
         };
         var script = Script(new ReplayObservations { Resources = [Energy(4.96, 50), Energy(5.0, 61), Energy(7.0, 110)] },
@@ -162,6 +162,6 @@ public class DefensiveProcTests
     private static LogDamage Hit(double time, UnitRef target, double amount = 1000) =>
         new() { Time = time, AbilityId = ProofId, AbilityName = RubyStorm.AspectName, Target = target, Amount = amount };
 
-    private static LogAura Aura(double time, string type, int logId, UnitRef target, int? stack = null) =>
+    private static LogAura Aura(double time, LogAuraType type, int logId, UnitRef target, int? stack = null) =>
         new() { Time = time, Type = type, AbilityId = logId, AbilityName = logId.ToString(), Source = Player, Target = target, Stack = stack };
 }

@@ -179,7 +179,7 @@ public static class ProcEvidence
         var debuffs = script.Observations.Auras.Where(a => a.AbilityId == evidence.LogId && a.Source.Id == player && a.Target.Id != player);
         if (evidence.EnemyDebuffApplied)
         {
-            foreach (var debuff in debuffs.Where(a => a.AuraType is LogAuraType.ApplyDebuff or LogAuraType.RefreshDebuff).OrderBy(a => a.Time)) yield return new ProvenProc(debuff.Time, debuff.Target);
+            foreach (var debuff in debuffs.Where(a => a.Type is LogAuraType.ApplyDebuff or LogAuraType.RefreshDebuff).OrderBy(a => a.Time)) yield return new ProvenProc(debuff.Time, debuff.Target);
             yield break;
         }
         if (evidence.StackJump > 0)
@@ -228,7 +228,7 @@ public static class ProcEvidence
             var amount = log.EngineAmount(value);
             if (previous != null && reading.Time - previous.Time <= ResourceEvidenceWindowSeconds && previousAmount < max - FullResourceMargin)
             {
-                var fromCast = previous.Event == LogEventTypes.Cast && previous.Activation;
+                var fromCast = previous.Event == LogEventType.Cast && previous.Activation;
                 var spent = fromCast && previous.AbilityId is { } abilityId ? evidence.ResourceSpent?.Invoke(hero, abilityId) ?? 0.0 : 0.0;
                 var rise = amount - previousAmount + spent;
                 if (rise >= RiseShareOfGain * evidence.ResourceGain) rises.Add(new ResourceRise(previous.Time, reading.Time, rise, fromCast, amount >= max - FullResourceMargin));
@@ -257,7 +257,7 @@ public static class ProcEvidence
         var losses = new List<double>();
         foreach (var aura in events.OrderBy(a => a.Time))
         {
-            var now = aura.AuraType is LogAuraType.RemoveDebuff or LogAuraType.RemoveBuff ? 0 : aura.Stack ?? (aura.IsGain ? Math.Max(stacks, 1) : stacks);
+            var now = aura.Type is LogAuraType.RemoveDebuff or LogAuraType.RemoveBuff ? 0 : aura.Stack ?? (aura.IsGain ? Math.Max(stacks, 1) : stacks);
             if (aura.IsGain && now > stacks) gains.Add(new StackGain(aura, now - stacks));
             if (aura.IsLoss && now < stacks) losses.Add(aura.Time);
             stacks = now;

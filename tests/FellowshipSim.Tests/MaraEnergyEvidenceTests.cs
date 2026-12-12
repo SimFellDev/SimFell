@@ -10,12 +10,12 @@ namespace FellowshipSim.Tests;
 
 public class MaraEnergyEvidenceTests
 {
-    private static LogResourceSnapshot Reading(double time, double energy, string kind = "damage", int? abilityId = null) => new()
+    private static LogResourceSnapshot Reading(double time, double energy, LogEventType kind = LogEventType.Damage, int? abilityId = null) => new()
     {
         Time = time,
         Event = kind,
         AbilityId = abilityId,
-        Activation = kind == "cast",
+        Activation = kind == LogEventType.Cast,
         Resources = new() { ["2"] = new LogResourceValue { Amount = energy * 100, Max = 20000 } },
     };
 
@@ -92,7 +92,7 @@ public class MaraEnergyEvidenceTests
     public void A_Rise_From_A_Cast_Counts_Its_Cost_Back()
     {
         var after = 150 - 40 + Regenerated(0.2) + 10;
-        var (log, ctx) = Replay(Reading(1.0, 150, "cast", QueensFang.AbilityId), Reading(1.2, after));
+        var (log, ctx) = Replay(Reading(1.0, 150, LogEventType.Cast, QueensFang.AbilityId), Reading(1.2, after));
         ctx.RunUntil(SimTime.FromSeconds(1.1));
 
         Assert.True(Roll(log, ctx));
@@ -102,7 +102,7 @@ public class MaraEnergyEvidenceTests
     public void A_Rise_From_A_Casts_Reading_Proves_No_Proc_Before_The_Cast()
     {
         var after = 150 - 40 + Regenerated(0.05) + 10;
-        var (log, ctx) = Replay(Reading(1.0, 150, "cast", QueensFang.AbilityId), Reading(1.05, after));
+        var (log, ctx) = Replay(Reading(1.0, 150, LogEventType.Cast, QueensFang.AbilityId), Reading(1.05, after));
         ctx.RunUntil(SimTime.FromSeconds(0.98));
 
         Assert.False(Roll(log, ctx));

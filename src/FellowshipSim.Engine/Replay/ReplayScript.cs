@@ -83,8 +83,6 @@ public record UnitRef(
 
 public class ReplayCommand
 {
-    private string? _auraEventType;
-
     [JsonPropertyName("t")] public double Time { get; set; }
     [JsonPropertyName("kind")] public CommandKind Kind { get; set; }
 
@@ -99,18 +97,7 @@ public class ReplayCommand
     [JsonPropertyName("hp")] public double Hp { get; set; }
     [JsonPropertyName("reason")] public EnemyRemovalReason? Reason { get; set; }
 
-    [JsonPropertyName("type")]
-    public string? AuraEventType
-    {
-        get => _auraEventType;
-        set
-        {
-            _auraEventType = value;
-            AuraType = LogAuraTypes.Of(value);
-        }
-    }
-
-    [JsonIgnore] public LogAuraType AuraType { get; private set; }
+    [JsonPropertyName("type")] public LogAuraType AuraEventType { get; set; }
     [JsonPropertyName("source")] public UnitRef? Source { get; set; }
     [JsonPropertyName("stack")] public int? Stack { get; set; }
     [JsonPropertyName("duration_ms")] public double? DurationMs { get; set; }
@@ -122,7 +109,7 @@ public class ReplayCommand
     public override string ToString() => Kind switch
     {
         CommandKind.EnemyArise or CommandKind.EnemyDemise => $"{Time:F3} {Kind.LogText()} {Name} {Enemy}",
-        CommandKind.ExternalAura => $"{Time:F3} {AuraEventType} {AbilityName} ({Source} -> {Target})",
+        CommandKind.ExternalAura => $"{Time:F3} {AuraEventType.LogText()} {AbilityName} ({Source} -> {Target})",
         _ => $"{Time:F3} {Kind.LogText()} {AbilityName}{(Target is { Id: > 0 } ? $" -> {Target}" : "")}"
     };
 }
@@ -178,22 +165,8 @@ public class LogDamage
 
 public class LogAura
 {
-    private string _type = string.Empty;
-
     [JsonPropertyName("t")] public double Time { get; set; }
-    [JsonPropertyName("type")]
-    public string Type
-    {
-        get => _type;
-        set
-        {
-            _type = value;
-            AuraType = LogAuraTypes.Of(value);
-        }
-    }
-
-    [JsonIgnore] public LogAuraType AuraType { get; private set; }
-
+    [JsonPropertyName("type")] public LogAuraType Type { get; set; }
     [JsonPropertyName("ability_id")] public int AbilityId { get; set; }
     [JsonPropertyName("ability_name")] public string AbilityName { get; set; } = string.Empty;
     [JsonPropertyName("source")] public UnitRef Source { get; set; } = new(0, 1);
@@ -202,15 +175,15 @@ public class LogAura
     [JsonPropertyName("duration_ms")] public double? DurationMs { get; set; }
     [JsonPropertyName("extra_ability_id")] public int? ExtraAbilityId { get; set; }
 
-    public bool IsGain => AuraType is LogAuraType.ApplyBuff or LogAuraType.ApplyBuffStack or LogAuraType.ApplyDebuff or LogAuraType.ApplyDebuffStack
+    public bool IsGain => Type is LogAuraType.ApplyBuff or LogAuraType.ApplyBuffStack or LogAuraType.ApplyDebuff or LogAuraType.ApplyDebuffStack
         or LogAuraType.RefreshBuff or LogAuraType.RefreshDebuff;
-    public bool IsLoss => AuraType is LogAuraType.RemoveBuff or LogAuraType.RemoveBuffStack or LogAuraType.RemoveDebuff or LogAuraType.RemoveDebuffStack;
+    public bool IsLoss => Type is LogAuraType.RemoveBuff or LogAuraType.RemoveBuffStack or LogAuraType.RemoveDebuff or LogAuraType.RemoveDebuffStack;
 }
 
 public class LogResourceSnapshot
 {
     [JsonPropertyName("t")] public double Time { get; set; }
-    [JsonPropertyName("event")] public string Event { get; set; } = string.Empty;
+    [JsonPropertyName("event")] public LogEventType Event { get; set; }
     [JsonPropertyName("ability_id")] public int? AbilityId { get; set; }
     [JsonPropertyName("activation")] public bool Activation { get; set; }
     [JsonPropertyName("resources")] public Dictionary<string, LogResourceValue> Resources { get; set; } = new();

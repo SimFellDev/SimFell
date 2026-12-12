@@ -101,7 +101,7 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
             {
                 Auras = talentId == UnscarredSoul.TalentId ? [] :
                 [
-                    new LogAura { Time = 5.0, Type = "applybuff", AbilityId = proof, Source = new UnitRef(1, 1), Target = new UnitRef(1, 1),
+                    new LogAura { Time = 5.0, Type = LogAuraType.ApplyBuff, AbilityId = proof, Source = new UnitRef(1, 1), Target = new UnitRef(1, 1),
                         Stack = talentId == PunishingStrikes.TalentId ? 2 : null },
                 ],
                 Damage = talentId == UnscarredSoul.TalentId

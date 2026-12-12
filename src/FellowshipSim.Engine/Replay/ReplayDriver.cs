@@ -494,7 +494,7 @@ public sealed class ReplayDriver
     }
 
     private bool AppliedDebuff(int logId, double time) => _script.Observations.Auras.Any(a => a.AbilityId == logId
-        && a.Source.Id == _script.Player.Id && a.AuraType is LogAuraType.ApplyDebuff or LogAuraType.RefreshDebuff
+        && a.Source.Id == _script.Player.Id && a.Type is LogAuraType.ApplyDebuff or LogAuraType.RefreshDebuff
         && a.Time >= time - _options.SameTickSeconds && a.Time <= time + PeriodicEffect.ServerFrameSeconds);
 
     private static void Force(ReplayStep? step, ReplayResult result, ReplayCommand cmd, string why)
@@ -528,10 +528,10 @@ public sealed class ReplayDriver
         Actor? actor = onPlayer ? _hero : cmd.Target == null ? null : _ctx.FindEnemy(cmd.Target.Id, cmd.Target.Instance);
         if (actor == null) return;
 
-        var removed = cmd.AuraType is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff;
+        var removed = cmd.AuraEventType is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff;
         if (onPlayer && AnomalousResidue.ColourByLogId.TryGetValue(cmd.AbilityId, out var colour))
         {
-            ChangeResidue(colour, removed ? 0 : cmd.Stack ?? (cmd.AuraType is LogAuraType.RefreshBuff ? null : 1));
+            ChangeResidue(colour, removed ? 0 : cmd.Stack ?? (cmd.AuraEventType is LogAuraType.RefreshBuff ? null : 1));
             return;
         }
 
@@ -672,11 +672,11 @@ public sealed class ReplayDriver
             {
                 _ctx.Schedule(SimTime.FromSeconds(Math.Max(0.0, auraEvent.Time)), c =>
                 {
-                    if (auraEvent.AuraType is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff) c.Player.Auras.Remove(aura, c.CurrentTime);
+                    if (auraEvent.Type is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff) c.Player.Auras.Remove(aura, c.CurrentTime);
                     else if (auraEvent.IsGain || auraEvent.Stack != null)
                     {
                         var held = c.Player.Auras.GetStacks(aura, c.CurrentTime);
-                        var refresh = auraEvent.AuraType is LogAuraType.RefreshBuff or LogAuraType.RefreshDebuff;
+                        var refresh = auraEvent.Type is LogAuraType.RefreshBuff or LogAuraType.RefreshDebuff;
                         c.Player.Auras.Apply(aura, c.CurrentTime, setStacks: auraEvent.Stack ?? (refresh && held > 0 ? held : 1));
                     }
                 }, $"{aura.Name} (log)");
@@ -750,7 +750,7 @@ public sealed class ReplayDriver
                      .GroupBy(c => new AuraSource(c.AbilityId, c.Source?.Id ?? 0)))
         {
             var first = events.OrderBy(c => c.Time).First();
-            if (first.AuraType is not (LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff)) continue;
+            if (first.AuraEventType is not (LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff)) continue;
             if (ExternalAuraDef(first.AbilityId, events.Key.Source) is not { } def || _hero.Auras.HasAura(def, SimTime.Zero)) continue;
             _hero.Auras.Apply(def, SimTime.Zero);
         }
@@ -763,7 +763,7 @@ public sealed class ReplayDriver
         foreach (var events in _script.Observations.Auras.Where(a => a.Target.Id == _script.Player.Id).GroupBy(a => a.AbilityId))
         {
             var first = events.OrderBy(a => a.Time).First();
-            if (first.AuraType != LogAuraType.RemoveBuff || !defs.TryGetValue(first.AbilityId, out var def)) continue;
+            if (first.Type != LogAuraType.RemoveBuff || !defs.TryGetValue(first.AbilityId, out var def)) continue;
             if (_hero.SituationalAuras.Contains(def) || _hero.Auras.HasAura(def, SimTime.Zero)) continue;
             var carried = def with { Duration = SimTime.Infinite };
             _hero.Auras.Apply(carried, SimTime.Zero);
@@ -889,7 +889,7 @@ public sealed class LogAuraTimeline
         _tracked = modeledLogIds.ToHashSet();
         foreach (var auraEvent in _events)
         {
-            if (_names.TryAdd(auraEvent.AbilityId, auraEvent.AbilityName) && auraEvent.AuraType is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff) _initial[auraEvent.AbilityId] = 1;
+            if (_names.TryAdd(auraEvent.AbilityId, auraEvent.AbilityName) && auraEvent.Type is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff) _initial[auraEvent.AbilityId] = 1;
         }
     }
 
@@ -906,13 +906,13 @@ public sealed class LogAuraTimeline
         for (var i = 0; i < events.Count; i++)
         {
             var removal = events[i];
-            if (removal.AuraType is not (LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff)) continue;
+            if (removal.Type is not (LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff)) continue;
             if (!ticks.TryGetValue(new TickSource(removal.AbilityId, removal.Source.Id), out var times)) continue;
             var replaced = false;
             for (var j = i - 1; j >= 0 && removal.Time - events[j].Time <= ReplacedRemovalSeconds; j--)
             {
                 var auraEvent = events[j];
-                if (auraEvent.AbilityId == removal.AbilityId && auraEvent.Source.Id == removal.Source.Id && auraEvent.AuraType is LogAuraType.ApplyBuff or LogAuraType.ApplyDebuff) { replaced = true; break; }
+                if (auraEvent.AbilityId == removal.AbilityId && auraEvent.Source.Id == removal.Source.Id && auraEvent.Type is LogAuraType.ApplyBuff or LogAuraType.ApplyDebuff) { replaced = true; break; }
             }
             if (!replaced) continue;
             var next = double.PositiveInfinity;
@@ -944,7 +944,7 @@ public sealed class LogAuraTimeline
             if (auraEvent.AbilityId != logId || auraEvent.Time < time - seconds) continue;
             if (auraEvent.Time > time + seconds) break;
             if (auraEvent.Time < time - ShownBeforeCastSeconds) return false;
-            gained |= auraEvent.AuraType is LogAuraType.ApplyBuff or LogAuraType.ApplyDebuff;
+            gained |= auraEvent.Type is LogAuraType.ApplyBuff or LogAuraType.ApplyDebuff;
         }
         return gained && StacksAt(time - seconds).GetValueOrDefault(logId) == 0;
     }
@@ -960,7 +960,7 @@ public sealed class LogAuraTimeline
         foreach (var auraEvent in _events)
         {
             if (auraEvent.Time > time) break;
-            switch (auraEvent.AuraType)
+            switch (auraEvent.Type)
             {
                 case LogAuraType.ApplyBuff or LogAuraType.ApplyDebuff or LogAuraType.ApplyBuffStack or LogAuraType.ApplyDebuffStack or LogAuraType.RemoveBuffStack or LogAuraType.RemoveDebuffStack:
                     stacks[auraEvent.AbilityId] = auraEvent.Stack == InhibitedAuras.StackNotLogged ? _engineStacks(auraEvent.AbilityId) : auraEvent.Stack ?? 1;

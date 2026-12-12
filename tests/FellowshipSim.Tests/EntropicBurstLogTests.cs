@@ -111,25 +111,25 @@ public class EntropicBurstLogTests(ITestOutputHelper output)
     {
         var stack = 0;
         LogAura? applied = null;
-        foreach (var e in events)
+        foreach (var auraEvent in events)
         {
-            if (e.Time > time) break;
-            if (e.Target != target) continue;
-            stack = e.Type switch
+            if (auraEvent.Time > time) break;
+            if (auraEvent.Target != target) continue;
+            stack = auraEvent.Type switch
             {
-                "applydebuff" => 1,
-                "applydebuffstack" => e.Stack ?? stack + 1,
-                "removedebuffstack" => e.Stack ?? stack - 1,
-                "removedebuff" => 0,
+                LogAuraType.ApplyDebuff => 1,
+                LogAuraType.ApplyDebuffStack => auraEvent.Stack ?? stack + 1,
+                LogAuraType.RemoveDebuffStack => auraEvent.Stack ?? stack - 1,
+                LogAuraType.RemoveDebuff => 0,
                 _ => stack,
             };
-            if (IsApplication(e)) applied = e;
+            if (IsApplication(auraEvent)) applied = auraEvent;
         }
         var count = applied == null ? 0 : events.Count(e => IsApplication(e) && Math.Abs(e.Time - applied.Time) <= EruptionSeconds);
         return new LogStackState(stack, count, applied?.Time ?? 0.0);
     }
 
-    private static bool IsApplication(LogAura e) => e.Type is "applydebuff" or "applydebuffstack" or "refreshdebuff";
+    private static bool IsApplication(LogAura auraEvent) => auraEvent.Type is LogAuraType.ApplyDebuff or LogAuraType.ApplyDebuffStack or LogAuraType.RefreshDebuff;
 
     private static double Median(List<double> values)
     {

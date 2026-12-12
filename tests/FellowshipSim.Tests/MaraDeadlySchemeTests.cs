@@ -54,9 +54,9 @@ public class MaraDeadlySchemeTests
     public void The_Log_Shows_No_Stacks_Under_Active_And_Its_Return_Has_The_Last_Number()
     {
         var log = Timeline(engineStacks: 99,
-            Aura(10.0, "applybuffstack", StacksId, 40), Aura(10.002, "removebuff", StacksId), Aura(10.002, "applybuff", ActiveId),
-            Aura(11.0, "refreshbuff", StacksId),
-            Aura(12.0, "applybuffstack", StacksId, 21), Aura(12.004, "applybuff", StacksId), Aura(12.004, "removebuff", ActiveId));
+            Aura(10.0, LogAuraType.ApplyBuffStack, StacksId, 40), Aura(10.002, LogAuraType.RemoveBuff, StacksId), Aura(10.002, LogAuraType.ApplyBuff, ActiveId),
+            Aura(11.0, LogAuraType.RefreshBuff, StacksId),
+            Aura(12.0, LogAuraType.ApplyBuffStack, StacksId, 21), Aura(12.004, LogAuraType.ApplyBuff, StacksId), Aura(12.004, LogAuraType.RemoveBuff, ActiveId));
 
         Assert.False(log.TrackedStateAt(11.5).ContainsKey(StacksId));
         Assert.Equal(21, log.TrackedStateAt(12.5)[StacksId]);
@@ -66,9 +66,9 @@ public class MaraDeadlySchemeTests
     public void A_Return_With_No_Number_Reads_As_The_Engine_Until_The_Next_Number()
     {
         var log = Timeline(engineStacks: 13,
-            Aura(10.0, "removebuff", StacksId), Aura(10.0, "applybuff", ActiveId),
-            Aura(11.0, "refreshbuff", StacksId), Aura(11.005, "applybuff", StacksId), Aura(11.005, "removebuff", ActiveId),
-            Aura(12.0, "applybuffstack", StacksId, 20));
+            Aura(10.0, LogAuraType.RemoveBuff, StacksId), Aura(10.0, LogAuraType.ApplyBuff, ActiveId),
+            Aura(11.0, LogAuraType.RefreshBuff, StacksId), Aura(11.005, LogAuraType.ApplyBuff, StacksId), Aura(11.005, LogAuraType.RemoveBuff, ActiveId),
+            Aura(12.0, LogAuraType.ApplyBuffStack, StacksId, 20));
 
         Assert.False(log.TrackedStateAt(10.5).ContainsKey(StacksId));
         Assert.Equal(13, log.TrackedStateAt(11.5)[StacksId]);
@@ -79,8 +79,8 @@ public class MaraDeadlySchemeTests
     public void A_Removal_Away_From_Active_Stays_A_Removal()
     {
         var log = Timeline(engineStacks: 99,
-            Aura(10.0, "applybuffstack", StacksId, 21), Aura(11.0, "removebuff", StacksId),
-            Aura(12.0, "applybuff", StacksId), Aura(20.0, "applybuff", ActiveId));
+            Aura(10.0, LogAuraType.ApplyBuffStack, StacksId, 21), Aura(11.0, LogAuraType.RemoveBuff, StacksId),
+            Aura(12.0, LogAuraType.ApplyBuff, StacksId), Aura(20.0, LogAuraType.ApplyBuff, ActiveId));
 
         Assert.False(log.TrackedStateAt(11.5).ContainsKey(StacksId));
         Assert.Equal(1, log.TrackedStateAt(12.5)[StacksId]);
@@ -103,6 +103,6 @@ public class MaraDeadlySchemeTests
     private static LogAuraTimeline Timeline(int engineStacks, params LogAura[] events) =>
         new(events, [StacksId, ActiveId], _ => engineStacks);
 
-    private static LogAura Aura(double time, string type, int id, int? stack = null) =>
+    private static LogAura Aura(double time, LogAuraType type, int id, int? stack = null) =>
         new() { Time = time, Type = type, AbilityId = id, AbilityName = "Deadly Scheme", Stack = stack };
 }

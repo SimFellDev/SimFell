@@ -34,20 +34,20 @@ public class OblivionsEmbraceLogTests(ITestOutputHelper output)
                 var events = script.Observations.Absorbs.Where(a => a.AbilityId == AbsorbLogId && a.Source == playerId).ToList();
                 for (var i = 0; i < events.Count; i++)
                 {
-                    var e = events[i];
-                    if (e.Type != "applybuff" || e.Absorb is not > 0) continue;
-                    var previous = events.Take(i).LastOrDefault(p => p.Target == e.Target);
-                    if (previous == null || (previous.Type == "removebuff" && previous.Time < e.Time - 0.0015)) continue;
-                    var logHeal = script.Observations.Heals.FirstOrDefault(h => h.Source == playerId && h.Target == e.Target
-                        && h.AbilityName == hero.Oblivion.Name && Math.Abs(h.Time - e.Time) <= 0.0015 && h.MaxHp is > 0);
-                    var heal = heals.Where(p => Math.Abs(p.Time - e.Time) <= 0.05).OrderBy(p => Math.Abs(p.Time - e.Time)).FirstOrDefault();
+                    var absorb = events[i];
+                    if (absorb.Type != LogAuraType.ApplyBuff || absorb.Absorb is not > 0) continue;
+                    var previous = events.Take(i).LastOrDefault(p => p.Target == absorb.Target);
+                    if (previous == null || (previous.Type == LogAuraType.RemoveBuff && previous.Time < absorb.Time - 0.0015)) continue;
+                    var logHeal = script.Observations.Heals.FirstOrDefault(h => h.Source == playerId && h.Target == absorb.Target
+                        && h.AbilityName == hero.Oblivion.Name && Math.Abs(h.Time - absorb.Time) <= 0.0015 && h.MaxHp is > 0);
+                    var heal = heals.Where(p => Math.Abs(p.Time - absorb.Time) <= 0.05).OrderBy(p => Math.Abs(p.Time - absorb.Time)).FirstOrDefault();
                     if (logHeal == null || heal.Time == 0) continue;
                     var share = OblivionsEmbrace.Constants.MaxHealthBasedAbsorbLimit * logHeal.MaxHp!.Value;
                     var cap = share * (1.0 + heal.Expertise);
                     added++;
-                    if (Math.Abs(e.Absorb.Value / cap - 1) <= 0.01) atCap++;
-                    else if (e.Absorb.Value > cap * 1.01) aboveCap++;
-                    if (e.Absorb.Value > share * 1.01) aboveHealthShare++;
+                    if (Math.Abs(absorb.Absorb.Value / cap - 1) <= 0.01) atCap++;
+                    else if (absorb.Absorb.Value > cap * 1.01) aboveCap++;
+                    if (absorb.Absorb.Value > share * 1.01) aboveHealthShare++;
                 }
             }
         }

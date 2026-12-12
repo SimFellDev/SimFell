@@ -27,4 +27,19 @@ public static class LogAuraTypes
         RemoveDebuffStack => LogAuraType.RemoveDebuffStack,
         _ => LogAuraType.Other,
     };
+
+    public static string? LogText(this LogAuraType type) => type switch
+    {
+        LogAuraType.ApplyBuff => ApplyBuff,
+        LogAuraType.ApplyBuffStack => ApplyBuffStack,
+        LogAuraType.ApplyDebuff => ApplyDebuff,
+        LogAuraType.ApplyDebuffStack => ApplyDebuffStack,
+        LogAuraType.RefreshBuff => RefreshBuff,
+        LogAuraType.RefreshDebuff => RefreshDebuff,
+        LogAuraType.RemoveBuff => RemoveBuff,
+        LogAuraType.RemoveBuffStack => RemoveBuffStack,
+        LogAuraType.RemoveDebuff => RemoveDebuff,
+        LogAuraType.RemoveDebuffStack => RemoveDebuffStack,
+        _ => null,
+    };
 }

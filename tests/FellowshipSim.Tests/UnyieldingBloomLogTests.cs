@@ -34,21 +34,21 @@ public class UnyieldingBloomLogTests(ITestOutputHelper output)
                 var events = script.Observations.Absorbs.Where(a => a.AbilityId == AbsorbLogId && a.Source == playerId).ToList();
                 for (var i = 0; i < events.Count; i++)
                 {
-                    var e = events[i];
-                    if (e.Type != "applybuff" || e.Absorb is not > 0) continue;
-                    var previous = events.Take(i).LastOrDefault(p => p.Target == e.Target);
-                    if (previous != null && (previous.Type != "removebuff" || previous.Time > e.Time - 0.0015)) continue;
+                    var absorb = events[i];
+                    if (absorb.Type != LogAuraType.ApplyBuff || absorb.Absorb is not > 0) continue;
+                    var previous = events.Take(i).LastOrDefault(p => p.Target == absorb.Target);
+                    if (previous != null && (previous.Type != LogAuraType.RemoveBuff || previous.Time > absorb.Time - 0.0015)) continue;
                     var overheal = script.Observations.Heals
-                        .Where(h => h.Source == playerId && h.Target == e.Target && h.AbilityId == HeartBloom.AbilityId && Math.Abs(h.Time - e.Time) <= 0.0015)
+                        .Where(h => h.Source == playerId && h.Target == absorb.Target && h.AbilityId == HeartBloom.AbilityId && Math.Abs(h.Time - absorb.Time) <= 0.0015)
                         .Sum(h => h.Overheal);
-                    var pulse = pulses.Where(p => Math.Abs(p.Time - e.Time) <= 0.05).OrderBy(p => Math.Abs(p.Time - e.Time)).FirstOrDefault();
+                    var pulse = pulses.Where(p => Math.Abs(p.Time - absorb.Time) <= 0.05).OrderBy(p => Math.Abs(p.Time - absorb.Time)).FirstOrDefault();
                     if (overheal <= 0 || pulse.Time == 0) continue;
                     var scale = 1.0 + pulse.Expertise;
-                    if (e.Absorb.Value >= 0.99 * UnyieldingBloom.Constants.MaxAbsorbMainStatFraction * pulse.Intellect * scale * scale) continue;
+                    if (absorb.Absorb.Value >= 0.99 * UnyieldingBloom.Constants.MaxAbsorbMainStatFraction * pulse.Intellect * scale * scale) continue;
                     var expected = UnyieldingBloom.Constants.OverhealScaler * overheal * scale * pulse.Outgoing;
                     compared++;
-                    if (Math.Abs(e.Absorb.Value / expected - 1) <= 0.01) within++;
-                    if (Math.Abs(e.Absorb.Value / (expected / scale) - 1) <= 0.01) withinWithoutExpertise++;
+                    if (Math.Abs(absorb.Absorb.Value / expected - 1) <= 0.01) within++;
+                    if (Math.Abs(absorb.Absorb.Value / (expected / scale) - 1) <= 0.01) withinWithoutExpertise++;
                 }
             }
         }

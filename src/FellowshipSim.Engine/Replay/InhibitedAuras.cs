@@ -40,14 +40,14 @@ public static class InhibitedAuras
             if (!off)
             {
                 read.Add(auraEvent);
-                if (auraEvent.AuraType == LogAuraType.RemoveBuff && inhibited.Any(s => Overlaps(s, auraEvent.Time, NextReturn(events, i, effect))))
+                if (auraEvent.Type == LogAuraType.RemoveBuff && inhibited.Any(s => Overlaps(s, auraEvent.Time, NextReturn(events, i, effect))))
                 {
                     off = true;
                     held = null;
                 }
                 continue;
             }
-            if (auraEvent.AuraType != LogAuraType.ApplyBuff)
+            if (auraEvent.Type != LogAuraType.ApplyBuff)
             {
                 held = auraEvent.Stack;
                 continue;
@@ -75,11 +75,11 @@ public static class InhibitedAuras
         double? on = null;
         foreach (var auraEvent in events.Where(e => e.AbilityId == inhibitor))
         {
-            if (auraEvent.AuraType == LogAuraType.ApplyBuff)
+            if (auraEvent.Type == LogAuraType.ApplyBuff)
             {
                 on ??= auraEvent.Time;
             }
-            else if (auraEvent.AuraType == LogAuraType.RemoveBuff && on is { } from)
+            else if (auraEvent.Type == LogAuraType.RemoveBuff && on is { } from)
             {
                 spans.Add(new TimeWindow(from, auraEvent.Time));
                 on = null;
@@ -93,7 +93,7 @@ public static class InhibitedAuras
     {
         for (var i = from + 1; i < events.Count; i++)
         {
-            if (events[i].AbilityId == effect && events[i].AuraType == LogAuraType.ApplyBuff) return events[i].Time;
+            if (events[i].AbilityId == effect && events[i].Type == LogAuraType.ApplyBuff) return events[i].Time;
         }
         return double.PositiveInfinity;
     }

@@ -31,7 +31,7 @@ public class DragonsEmbraceHealerLogTests(ITestOutputHelper output)
                 };
                 new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 foreach (var logAbsorb in script.Observations.Absorbs.Where(a => a.AbilityId == 1_000_000 + TheDragon.AbsorbEffectId && a.Source == playerId
-                    && a.Target == playerId && a.Type == "applybuff" && a.Absorb is > 0))
+                    && a.Target == playerId && a.Type == LogAuraType.ApplyBuff && a.Absorb is > 0))
                 {
                     applications++;
                     if (applied.Any(a => Math.Abs(a.Time - logAbsorb.Time) <= 0.1 && Math.Abs(a.Amount / logAbsorb.Absorb!.Value - 1) <= 0.01)) same++;

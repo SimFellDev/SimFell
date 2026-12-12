@@ -54,8 +54,8 @@ public class EnemyCritLogTests(ITestOutputHelper output)
                 if (eventElement.GetProperty("type").GetString() != "damage") continue;
                 if (!eventElement.TryGetProperty("sourceID", out var sourceElement) || !eventElement.TryGetProperty("targetID", out var targetElement)) continue;
                 int source = sourceElement.GetInt32(), target = targetElement.GetInt32();
-                if (!actors.TryGetValue(target, out var tgt) || tgt.Type != "Player") continue;
-                if (actors.TryGetValue(source, out var src) && src.Type == "Player") continue;
+                if (!actors.TryGetValue(target, out var tgt) || tgt.Type != LogActorTypes.Player) continue;
+                if (actors.TryGetValue(source, out var src) && src.Type == LogActorTypes.Player) continue;
                 if (!eventElement.TryGetProperty("hitType", out var ht)) continue;
                 var hitType = ht.GetInt32();
                 if (hitType is ReplayScriptBuilder.HitTypeMiss or ReplayScriptBuilder.HitTypeDodge or 8 or 10) continue;

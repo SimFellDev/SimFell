@@ -21,6 +21,8 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
 
     private readonly record struct FightAbilityKey(string Fight, int AbilityId);
 
+    private readonly record struct AuraEvent(double Time, LogAuraType Type, int AbilityId, string AbilityName, UnitRef? Source);
+
     [Fact]
     public async Task Auras_At_The_Hits_Taken()
     {
@@ -57,26 +59,26 @@ public class DamageTakenAuraTests(ITestOutputHelper output)
                 }
 
                 var events = script.Commands.Where(c => c.Kind == CommandKind.ExternalAura && c.Target?.Id == player.Id)
-                    .Select(c => (c.Time, Type: c.AuraEventType ?? "", c.AbilityId, c.AbilityName, Source: c.Source))
+                    .Select(c => new AuraEvent(c.Time, c.AuraEventType, c.AbilityId, c.AbilityName, c.Source))
                     .Concat(script.Observations.Auras.Where(a => a.Target.Id == player.Id)
-                        .Select(a => (a.Time, a.Type, a.AbilityId, a.AbilityName, Source: (UnitRef?)a.Source)))
+                        .Select(a => new AuraEvent(a.Time, a.Type, a.AbilityId, a.AbilityName, a.Source)))
                     .OrderBy(e => e.Time).ToList();
                 var fightSources = new Dictionary<int, string>();
                 foreach (var auraEvent in events) fightSources.TryAdd(auraEvent.AbilityId, SourceOf(auraEvent.Source));
                 var starts = new Dictionary<AuraSourceKey, double>();
                 var intervals = new Dictionary<int, List<AuraInterval>>();
                 var seen = new HashSet<AuraSourceKey>();
-                foreach (var e in events)
+                foreach (var auraEvent in events)
                 {
-                    var key = new AuraSourceKey(e.AbilityId, e.Source?.Id ?? -1);
-                    if (!auraInfo.ContainsKey(e.AbilityId)) auraInfo[e.AbilityId] = new AuraInfo(e.AbilityId, e.AbilityName, GenericSource(SourceOf(e.Source)));
-                    var end = e.Type is "removebuff" or "removedebuff";
+                    var key = new AuraSourceKey(auraEvent.AbilityId, auraEvent.Source?.Id ?? -1);
+                    if (!auraInfo.ContainsKey(auraEvent.AbilityId)) auraInfo[auraEvent.AbilityId] = new AuraInfo(auraEvent.AbilityId, auraEvent.AbilityName, GenericSource(SourceOf(auraEvent.Source)));
+                    var end = auraEvent.Type is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff;
                     if (end)
                     {
                         var from = starts.Remove(key, out var start) ? start : seen.Contains(key) ? double.NaN : 0.0;
-                        if (!double.IsNaN(from)) Interval(intervals, e.AbilityId).Add(new AuraInterval(from, e.Time));
+                        if (!double.IsNaN(from)) Interval(intervals, auraEvent.AbilityId).Add(new AuraInterval(from, auraEvent.Time));
                     }
-                    else if (!starts.ContainsKey(key)) starts[key] = e.Time;
+                    else if (!starts.ContainsKey(key)) starts[key] = auraEvent.Time;
                     seen.Add(key);
                 }
                 foreach (var (key, start) in starts) Interval(intervals, key.AbilityId).Add(new AuraInterval(start, double.PositiveInfinity));

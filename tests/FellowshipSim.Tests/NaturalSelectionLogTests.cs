@@ -28,12 +28,12 @@ public class NaturalSelectionLogTests(ITestOutputHelper output)
                 var events = script.Commands.Where(c => c.Kind == CommandKind.ExternalAura && c.AbilityId == logId && c.Target?.Id == playerId).OrderBy(c => c.Time).ToList();
                 if (events.Count == 0) continue;
                 players++;
-                if (events[0].AuraEventType == "removebuff") firstIsRemoval++;
+                if (events[0].AuraEventType == LogAuraType.RemoveBuff) firstIsRemoval++;
                 var spans = new List<AbsenceSpan>();
                 for (var i = 0; i < events.Count; i++)
                 {
-                    if (events[i].AuraEventType != "removebuff") continue;
-                    var back = events.Skip(i + 1).FirstOrDefault(c => c.AuraEventType == "applybuff");
+                    if (events[i].AuraEventType != LogAuraType.RemoveBuff) continue;
+                    var back = events.Skip(i + 1).FirstOrDefault(c => c.AuraEventType == LogAuraType.ApplyBuff);
                     spans.Add(new(events[i].Time, back?.Time ?? double.PositiveInfinity));
                 }
                 var hero = ReplayDriver.CreateHero(script);
