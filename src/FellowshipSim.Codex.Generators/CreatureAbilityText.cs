@@ -40,8 +40,8 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
     private static string TagMember(string tag)
     {
         var member = new StringBuilder();
-        bool start = true;
-        foreach (char character in tag.StartsWith(TagPrefix, StringComparison.Ordinal) ? tag.Substring(TagPrefix.Length) : tag)
+        var start = true;
+        foreach (var character in tag.StartsWith(TagPrefix, StringComparison.Ordinal) ? tag.Substring(TagPrefix.Length) : tag)
         {
             if (char.IsLetterOrDigit(character))
             {

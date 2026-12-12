@@ -11,7 +11,7 @@ public sealed class RecentTallyNames
 
     public TallyName Of(string name)
     {
-        int recent = RuntimeHelpers.GetHashCode(name) & (Size - 1);
+        var recent = RuntimeHelpers.GetHashCode(name) & (Size - 1);
         if (ReferenceEquals(_names[recent], name)) return _tallyNames[recent]!;
         var tallyName = TallyName.Of(name);
         _names[recent] = name;
