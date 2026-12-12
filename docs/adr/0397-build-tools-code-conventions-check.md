@@ -31,21 +31,26 @@ Status: Accepted
 
   A lambda or local function in an initializer is code, for `number` and `string-literal`.
 - **Tolerances.** A floating-point comparison's tolerance is a member of `Tolerance`: `Comparison`, `Change`,
-  `Rounding`, `CountRounding`, `AplTruth` and `AplEquality`. `Rounding` and `CountRounding` are each the slack
-  before a quotient rounds to a whole count: `Rounding` (1e-6) in `PeriodicEffect`'s tick count, Reaper's Reprieve's
-  tick count and Rend's frame count, and `CountRounding` (1e-9) in the other counts. A constant of another meaning with one of these values is a constant of the class it belongs to:
-  `CooldownState.LeastRechargeRate`, `MonteCarloSimulator.LeastTrashDamageShare`,
-  `PeriodicEffect.LeastPartialTickSeconds`, `Polynomial.LeastHalvingWidth` and `EnemyTarget.LeastHealthSeconds`.
-  FellowshipSim.Codex.Generators has no reference to Core, and its `CreatureAbilityText.ComparisonTolerance` is its own.
+  `Rounding`, `CountRounding`, `AplTruth` and `AplEquality`. `Rounding` and `CountRounding` are each the slack before
+  a quotient rounds to a whole count: `Rounding` (1e-6) in `PeriodicEffect`'s tick count, Reaper's Reprieve's tick
+  count and Rend's frame count, and `CountRounding` (1e-9) in the other counts. A constant of another meaning with one
+  of these values belongs to its own class: `CooldownState.LeastRechargeRate`,
+  `MonteCarloSimulator.LeastTrashDamageShare`, `PeriodicEffect.LeastPartialTickSeconds`, `Polynomial.LeastHalvingWidth`
+  and `EnemyTarget.LeastHealthSeconds`. FellowshipSim.Codex.Generators has no reference to Core, and its
+  `CreatureAbilityText.ComparisonTolerance` is its own.
 - **The log's strings.** The strings the replay compares are enums: `LogAuraType` (`LogAura.Type`, `LogAbsorbAura.Type`,
   `ReplayCommand.AuraEventType`), `LogEventType` (`LogResourceSnapshot.Event`), `CommandKind`, `EnemyRemovalReason` and
   `LogActorType`. The text tables `LogAuraTypes`, `LogEventTypes`, `CommandKindText` and `EnemyRemovalReasonText` have
-  the log's string of each member, and `ReplayScriptBuilder` writes the kinds and reasons from them. Each enum read from
-  JSON has a converter of its own (`LogAuraTypeConverter`, `LogEventTypeConverter`, `CommandKindConverter`,
-  `EnemyRemovalReasonConverter`), and the replay script reads as the strings did before the enums: a member's string is
-  the member, any other string and a null are `Other`, a null or absent `reason` is null, and a number, a boolean, an
-  object or an array fails with a `JsonException`, as in a string property. `ReplayScript.FromJson` reads the `schema`
-  property before the commands, so a script of another schema fails on its schema.
+  the log's string of each member. `ReplayScriptBuilder` writes the kinds and reasons from `CommandKindText` and
+  `EnemyRemovalReasonText`, and the aura and event types as the log's own text. Each enum read from JSON has a
+  converter of its own (`LogAuraTypeConverter`, `LogEventTypeConverter`, `CommandKindConverter`,
+  `EnemyRemovalReasonConverter`):
+  - a member's string is the member;
+  - any other string and a null are `Other`, and a null or absent `reason` is null;
+  - a number, a boolean, an object or an array throws a `JsonException`.
+
+  `ReplayScript.FromJson` reads the `schema` property before the commands, so a script of another schema fails on its
+  schema.
 - **The baseline.** `tools/convention-baseline.tsv` has a row per file and rule with a count above zero, and `check`
   fails on a file above or below its row. The file has no row, so a site in any file fails the check.
 - **CI.** The Comments job of `.github/workflows/tests.yml` runs `dotnet run tools/conventions.cs -- check` after the

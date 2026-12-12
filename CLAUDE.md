@@ -342,7 +342,8 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
   or repeats it. Constants are at the top of the class. Floating-point comparison tolerances are in `Tolerance`. The log
   strings the replay compares are enums (`LogAuraType`, `LogEventType`, `CommandKind`, `EnemyRemovalReason`). Each
   enum's text table (`LogAuraTypes`, `LogEventTypes`, `CommandKindText`, `EnemyRemovalReasonText`) has the log's string
-  of each member, and the enum's converter and `ReplayScriptBuilder` read and write the strings from it.
+  of each member, and the enum's converter reads the strings from it. `ReplayScriptBuilder` writes the kinds and reasons
+  from `CommandKindText` and `EnemyRemovalReasonText`, and the aura and event types as the log's own text.
 - Every name has two or more letters and is a word, except a `for` counter, a lambda's or anonymous method's parameter
   and a type parameter. A local that a `for` of its block steps is a `for` counter.
 - A named `readonly record struct` or record replaces each tuple and anonymous type. The exceptions are a
