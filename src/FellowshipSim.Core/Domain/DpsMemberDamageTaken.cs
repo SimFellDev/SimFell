@@ -1,3 +1,11 @@
+using FellowshipSim.Core.Heroes.Ardeos;
+using FellowshipSim.Core.Heroes.Elarion;
+using FellowshipSim.Core.Heroes.Gunde;
+using FellowshipSim.Core.Heroes.Mara;
+using FellowshipSim.Core.Heroes.Rime;
+using FellowshipSim.Core.Heroes.Tariq;
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Domain;
 
 public static class DpsMemberDamageTaken
@@ -26,25 +34,25 @@ public static class DpsMemberDamageTaken
 
     public const double TariqSustain = 0.8923;
 
-    public static double For(string hero) => hero.ToLowerInvariant() switch
+    public static double For(string hero) => GameHeroData.ByName(hero)?.Id switch
     {
-        "ardeos" => ArdeosMitigation,
-        "elarion" => ElarionMitigation,
-        "gunde" => GundeMitigation,
-        "mara" => MaraMitigation,
-        "rime" => RimeMitigation,
-        "tariq" => TariqMitigation,
+        Ardeos.HeroId => ArdeosMitigation,
+        Elarion.HeroId => ElarionMitigation,
+        Gunde.HeroId => GundeMitigation,
+        Mara.HeroId => MaraMitigation,
+        Rime.HeroId => RimeMitigation,
+        Tariq.HeroId => TariqMitigation,
         _ => 1.0,
     };
 
-    public static double SustainFor(string hero) => hero.ToLowerInvariant() switch
+    public static double SustainFor(string hero) => GameHeroData.ByName(hero)?.Id switch
     {
-        "ardeos" => ArdeosSustain,
-        "elarion" => ElarionSustain,
-        "gunde" => GundeSustain,
-        "mara" => MaraSustain,
-        "rime" => RimeSustain,
-        "tariq" => TariqSustain,
+        Ardeos.HeroId => ArdeosSustain,
+        Elarion.HeroId => ElarionSustain,
+        Gunde.HeroId => GundeSustain,
+        Mara.HeroId => MaraSustain,
+        Rime.HeroId => RimeSustain,
+        Tariq.HeroId => TariqSustain,
         _ => 1.0,
     };
 }

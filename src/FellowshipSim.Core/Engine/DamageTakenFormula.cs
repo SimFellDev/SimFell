@@ -28,8 +28,8 @@ public static class DamageTakenFormula
 
     public static double ArmorMultiplier(double armor)
     {
-        var a = Math.Truncate(armor);
-        return 1.0 - ArmorScalar * a / (ArmorToDamageReductionMultiplier + ArmorAbsScalar * Math.Abs(a));
+        var wholeArmor = Math.Truncate(armor);
+        return 1.0 - ArmorScalar * wholeArmor / (ArmorToDamageReductionMultiplier + ArmorAbsScalar * Math.Abs(wholeArmor));
     }
 
     public static double Blocked(double amount, double blockMultiplier, double armor) =>

@@ -4,6 +4,8 @@ namespace FellowshipSim.Core.APL.Editing;
 
 public static partial class ListEdits
 {
+    private const int ArgumentValueGroup = 2;
+
     [GeneratedRegex(@"^\s*[A-Za-z0-9_.]*\z")]
     private static partial Regex Prefix();
 
@@ -26,7 +28,7 @@ public static partial class ListEdits
         $@"\b{Regex.Escape(AplVariable.ActionName)}\s*,(?:[^\n]*?,)?\s*{Regex.Escape(AplVariable.NameKey)}\s*=\s*([A-Za-z0-9_]+)",
         RegexOptions.CultureInvariant);
 
-    public static CompletionList? Open(AplVocabulary v, string text, int at, bool always)
+    public static CompletionList? Open(AplVocabulary vocabulary, string text, int at, bool always)
     {
         at = Math.Min(at, text.Length);
         var lineStart = at == 0 ? 0 : text.LastIndexOf('\n', at - 1) + 1;
@@ -34,26 +36,26 @@ public static partial class ListEdits
         if (before.TrimStart().StartsWith('#')) return null;
 
         var lineEnd = text.IndexOf('\n', at) is var end and >= 0 ? end : text.Length;
-        var items = Items(v, () => text[..lineStart] + text[lineEnd..], before, always);
+        var items = Items(vocabulary, () => text[..lineStart] + text[lineEnd..], before, always);
         if (items == null || items.Count == 0) return null;
         var (from, to) = CodeEdits.PartAt(text, at);
         return new CompletionList(items.Take(CodeEdits.MaxItems).ToList(), from, to);
     }
 
-    private static IReadOnlyList<Completion>? Items(AplVocabulary v, Func<string> otherLines, string before, bool always)
+    private static IReadOnlyList<Completion>? Items(AplVocabulary vocabulary, Func<string> otherLines, string before, bool always)
     {
         var comma = LastTopLevelComma(before);
         if (comma < 0)
         {
             if (ActionName().Match(before) is { Success: true } action)
             {
-                return Filter(Actions(v), action.Groups[1].Value, always);
+                return Filter(Actions(vocabulary), action.Groups[1].Value, always);
             }
             if (!Prefix().IsMatch(before)) return null;
             var prefix = before.Trim();
             var dot = prefix.IndexOf('.');
             return dot < 0
-                ? Filter([Item(AplActionLine.ListPrefix, AplTokenKind.List), .. Actions(v)], prefix, always)
+                ? Filter([Item(AplActionLine.ListPrefix, AplTokenKind.List), .. Actions(vocabulary)], prefix, always)
                 : prefix[..dot] == AplActionLine.ListPrefix ? Filter(Lists(otherLines()), prefix[(dot + 1)..], always) : null;
         }
 
@@ -61,15 +63,15 @@ public static partial class ListEdits
         var segment = before[(comma + 1)..];
         if (Key().Match(segment) is { Success: true } key)
         {
-            return Filter(Keys(v, actionName), key.Groups[1].Value, always);
+            return Filter(Keys(vocabulary, actionName), key.Groups[1].Value, always);
         }
         if (Argument().Match(segment) is not { Success: true } argument) return null;
 
-        var value = argument.Groups[2].Value;
+        var value = argument.Groups[ArgumentValueGroup].Value;
         var partial = CodeEdits.PartBefore().Match(value).Value;
         switch (argument.Groups[1].Value.ToLowerInvariant())
         {
-            case AplActionLine.ListNameKey when v.ListActions.Contains(actionName):
+            case AplActionLine.ListNameKey when vocabulary.ListActions.Contains(actionName):
                 return Filter(Lists(otherLines()), partial, always);
             case AplVariable.NameKey when actionName == AplVariable.ActionName:
                 return Filter(Variables(otherLines()).Select(n => Item(n, AplTokenKind.Named)).ToList(), partial, always);
@@ -77,12 +79,12 @@ public static partial class ListEdits
                 return Filter(Enum.GetValues<AplVariableOp>().Select(op => Item(op.ToString().ToLowerInvariant(), AplTokenKind.Keyword)).ToList(),
                     partial, always);
             case AplActionLine.TargetIfKey when !value.Contains(':') && Key().IsMatch(value):
-                return Filter(v.TargetSelections.Select(s => Item(s.Prefix, AplTokenKind.Keyword, s.Label))
-                    .Concat(Completions.For(v, value.Trim(), Variables(otherLines()))).ToList(), partial, always);
+                return Filter(vocabulary.TargetSelections.Select(s => Item(s.Prefix, AplTokenKind.Keyword, s.Label))
+                    .Concat(Completions.For(vocabulary, value.Trim(), Variables(otherLines()))).ToList(), partial, always);
             case AplActionLine.ConditionKey or AplActionLine.TargetIfKey or AplVariable.ValueKey:
                 var path = CodeEdits.PathBefore().Match(value).Value;
                 if ((path.Length > 0 && char.IsAsciiDigit(path[0])) || (path.Length == 0 && !always)) return null;
-                return Completions.For(v, path, Variables(otherLines()));
+                return Completions.For(vocabulary, path, Variables(otherLines()));
             default:
                 return null;
         }
@@ -103,23 +105,23 @@ public static partial class ListEdits
         return comma;
     }
 
-    private static List<Completion> Actions(AplVocabulary v) =>
+    private static List<Completion> Actions(AplVocabulary vocabulary) =>
     [
-        .. v.Abilities.Select(a => Item(a.Slug, AplTokenKind.Cooldown, a.Name == a.Slug ? "" : a.Name)),
-        .. v.ListActions.Select(a => Item(a, AplTokenKind.Keyword)),
+        .. vocabulary.Abilities.Select(a => Item(a.Slug, AplTokenKind.Cooldown, a.Name == a.Slug ? "" : a.Name)),
+        .. vocabulary.ListActions.Select(a => Item(a, AplTokenKind.Keyword)),
         Item(AplVariable.ActionName, AplTokenKind.Keyword),
         Item(AplSwitchTarget.ActionName, AplTokenKind.Keyword),
     ];
 
-    private static List<Completion> Keys(AplVocabulary v, string action)
+    private static List<Completion> Keys(AplVocabulary vocabulary, string action)
     {
         var keys = new List<string> { AplActionLine.ConditionKey };
-        if (v.ListActions.Contains(action)) keys.Add(AplActionLine.ListNameKey);
+        if (vocabulary.ListActions.Contains(action)) keys.Add(AplActionLine.ListNameKey);
         else if (action == AplVariable.ActionName) keys.AddRange([AplVariable.NameKey, AplVariable.ValueKey, AplVariable.OpKey, AplVariable.DefaultKey]);
         else if (action == AplSwitchTarget.ActionName) keys.Add(AplActionLine.TargetIfKey);
         else keys.AddRange([AplActionLine.TargetIfKey, AplActionLine.UseOffGcdKey, AplActionLine.UseWhileCastingKey]);
-        if (v.Channels.Any(c => c.Slug == action)) keys.AddRange([AplActionLine.InterruptIfKey, AplActionLine.InterruptImmediateKey]);
-        if (v.AllyTargets.Contains(action)) keys.Add(AplActionLine.TargetAllyKey);
+        if (vocabulary.Channels.Any(c => c.Slug == action)) keys.AddRange([AplActionLine.InterruptIfKey, AplActionLine.InterruptImmediateKey]);
+        if (vocabulary.AllyTargets.Contains(action)) keys.Add(AplActionLine.TargetAllyKey);
         return keys.Select(k => Item(k, AplTokenKind.Keyword)).ToList();
     }
 

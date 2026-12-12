@@ -9,6 +9,14 @@ namespace FellowshipSim.Core.APL;
 
 public static class AplParser
 {
+    private const string DoubleEqualSymbol = "==";
+
+    private const string AppendSymbol = "+=";
+
+    private readonly record struct ParsedArgument(string Key, AplTargetSelection? Selection, IAplExpression Value);
+
+    private readonly record struct ListActionLine(int LineNumber, AplAction Action);
+
     internal static readonly HashSet<string> SkippedActions = ["snapshot_stats"];
 
     private static readonly TextParser<TextSpan> Word = Span.WithAll(c => char.IsLetterOrDigit(c) || c is '_' or '.');
@@ -24,27 +32,27 @@ public static class AplParser
         .Match(Character.EqualTo(')'), AplToken.RParen)
         .Match(Character.EqualTo('&'), AplToken.And)
         .Match(Character.EqualTo('|'), AplToken.Or)
-        .Match(Span.EqualTo("!="), AplToken.NotEqual)
+        .Match(Span.EqualTo(AplOperatorSymbols.NotEqualSymbol), AplToken.NotEqual)
         .Match(Character.EqualTo('!'), AplToken.Not)
         .Match(Character.EqualTo('-'), AplToken.Minus)
         .Match(Character.EqualTo('*'), AplToken.Star)
-        .Match(Span.EqualTo("%%"), AplToken.DoublePercent)
+        .Match(Span.EqualTo(AplOperatorSymbols.ModuloSymbol), AplToken.DoublePercent)
         .Match(Character.EqualTo('%'), AplToken.Percent)
-        .Match(Span.EqualTo("=="), AplToken.Equal)
+        .Match(Span.EqualTo(DoubleEqualSymbol), AplToken.Equal)
         .Match(Character.EqualTo('='), AplToken.Equal)
-        .Match(Span.EqualTo("<="), AplToken.LessEqual)
+        .Match(Span.EqualTo(AplOperatorSymbols.LessEqualSymbol), AplToken.LessEqual)
         .Match(Character.EqualTo('<'), AplToken.Less)
-        .Match(Span.EqualTo(">="), AplToken.GreaterEqual)
+        .Match(Span.EqualTo(AplOperatorSymbols.GreaterEqualSymbol), AplToken.GreaterEqual)
         .Match(Character.EqualTo('>'), AplToken.Greater)
-        .Match(Span.EqualTo("+="), AplToken.PlusEqual)
+        .Match(Span.EqualTo(AppendSymbol), AplToken.PlusEqual)
         .Match(Character.EqualTo('+'), AplToken.Plus)
         .Match(Character.EqualTo('/'), AplToken.Slash)
         .Match(Character.EqualTo(','), AplToken.Comma)
         .Match(Character.EqualTo(':'), AplToken.Colon)
         .Match(Word.Where(w => IsNumber(w.ToStringValue()), "number"), AplToken.Number)
-        .Match(Keyword("and"), AplToken.And)
-        .Match(Keyword("or"), AplToken.Or)
-        .Match(Keyword("not"), AplToken.Not)
+        .Match(Keyword(AplOperatorSymbols.AndWord), AplToken.And)
+        .Match(Keyword(AplOperatorSymbols.OrWord), AplToken.Or)
+        .Match(Keyword(AplOperatorSymbols.NotWord), AplToken.Not)
         .Match(Word, AplToken.Identifier)
         .Build();
 
@@ -145,7 +153,7 @@ public static class AplParser
          from colon in Token.EqualTo(AplToken.Colon)
          select Enum.Parse<AplTargetSelection>(name.ToStringValue(), ignoreCase: true)).Try();
 
-    private static readonly TokenListParser<AplToken, (string Key, AplTargetSelection? Selection, IAplExpression Value)> Argument =
+    private static readonly TokenListParser<AplToken, ParsedArgument> Argument =
         from comma in Token.EqualTo(AplToken.Comma)
         from key in Token.EqualTo(AplToken.Identifier)
         from equal in Token.EqualTo(AplToken.Equal)
@@ -153,7 +161,7 @@ public static class AplParser
             ? Selection.Select(s => (AplTargetSelection?)s).OptionalOrDefault()
             : Parse.Return<AplToken, AplTargetSelection?>(null)
         from value in Expression
-        select (key.ToStringValue(), selection, value);
+        select new ParsedArgument(key.ToStringValue(), selection, value);
 
     private static readonly TokenListParser<AplToken, AplActionLine> ActionLine =
         (from list in ListPrefix.OptionalOrDefault(AplActionLine.DefaultList)
@@ -174,7 +182,7 @@ public static class AplParser
     public static AplActionLists ParseScript(string script)
     {
         var lists = new Dictionary<string, List<AplAction>>();
-        var listActions = new List<(int LineNumber, AplAction Action)>();
+        var listActions = new List<ListActionLine>();
         using var reader = new StringReader(script);
         string? line;
         var lineNumber = 0;
@@ -193,9 +201,9 @@ public static class AplParser
                 syntax = ParseActionSyntax(trimmed);
                 action = ToAction(syntax, trimmed);
             }
-            catch (ParseException e)
+            catch (ParseException exception)
             {
-                throw new ParseException($"APL line {lineNumber}: {e.Message}", e.ErrorPosition, e);
+                throw new ParseException($"APL line {lineNumber}: {exception.Message}", exception.ErrorPosition, exception);
             }
 
             if (action == null) continue;
@@ -205,7 +213,7 @@ public static class AplParser
                 lists[syntax.List] = actions = [];
             }
             actions.Add(action);
-            if (action.ListAction != null) listActions.Add((lineNumber, action));
+            if (action.ListAction != null) listActions.Add(new ListActionLine(lineNumber, action));
         }
 
         foreach (var (number, action) in listActions)
@@ -283,17 +291,17 @@ public static class AplParser
         {
             throw new ParseException($"`{AplVariable.ActionName}` needs `{AplVariable.ValueKey}=<expression>`.", Position.Empty);
         }
-        var @default = Argument(AplVariable.DefaultKey) is ConstantExpression c ? c.Value : 0.0;
+        var @default = Argument(AplVariable.DefaultKey) is ConstantExpression constant ? constant.Value : 0.0;
         return new AplVariable(name.PropertyPath, op, value, @default);
     }
 
     private static IAplExpression? OfAction(IAplExpression? expression, string ability) => expression switch
     {
-        PropertyExpression p when PropertyExpression.OfAction(p.PropertyPath, ability) is { } path => new PropertyExpression(path),
-        GroupExpression g => new GroupExpression(OfAction(g.Inner, ability)!),
-        UnaryOpExpression u => new UnaryOpExpression(u.Operator, OfAction(u.Operand, ability)!),
-        BinaryOpExpression b => new BinaryOpExpression(OfAction(b.Left, ability)!, b.Operator, OfAction(b.Right, ability)!),
-        FunctionExpression f => new FunctionExpression(f.Function, f.Arguments.Select(a => OfAction(a, ability)!).ToList()),
+        PropertyExpression property when PropertyExpression.OfAction(property.PropertyPath, ability) is { } path => new PropertyExpression(path),
+        GroupExpression group => new GroupExpression(OfAction(group.Inner, ability)!),
+        UnaryOpExpression unary => new UnaryOpExpression(unary.Operator, OfAction(unary.Operand, ability)!),
+        BinaryOpExpression binary => new BinaryOpExpression(OfAction(binary.Left, ability)!, binary.Operator, OfAction(binary.Right, ability)!),
+        FunctionExpression call => new FunctionExpression(call.Function, call.Arguments.Select(a => OfAction(a, ability)!).ToList()),
         _ => expression,
     };
 

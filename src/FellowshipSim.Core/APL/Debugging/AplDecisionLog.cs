@@ -49,7 +49,7 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
     {
         var pick = step.Pick(ctx);
         var targetIf = TargetIf(step, ctx, step.TargetSelection, pick);
-        var condition = pick != null && step.ConditionProbe is { } c ? AtTarget(ctx, pick, c) : null;
+        var condition = pick != null && step.ConditionProbe is { } conditionProbe ? AtTarget(ctx, pick, conditionProbe) : null;
         var outcome = pick == null ? AplStepOutcome.NoTarget
             : condition is { Value: 0.0 } ? AplStepOutcome.ConditionFalse
             : pick == ctx.Player.CurrentTarget ? AplStepOutcome.TargetKept
@@ -74,7 +74,7 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
         }
         var found = step.TrySelectTarget(ctx, out var target);
         var targetIf = step.TargetSelection is { } selection ? TargetIf(step, ctx, selection, found ? target : null) : null;
-        var condition = found && step.ConditionProbe is { } c ? AtTarget(ctx, target, c) : null;
+        var condition = found && step.ConditionProbe is { } conditionProbe ? AtTarget(ctx, target, conditionProbe) : null;
         var procRefusal = canExecute ? null : ProcReactionRefusal(step, ctx);
         var outcome = procRefusal != null ? AplStepOutcome.CastRefused
             : !found ? AplStepOutcome.NoTarget
@@ -93,7 +93,7 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
             var candidates = step.MemberCandidates(ctx).Select(m => new AplCandidateTrace(m.Spec.Name, AtMember(ctx, m, probe))).ToList();
             targetIf = new AplTargetIfTrace(selection, candidates, found ? member!.Spec.Name : null);
         }
-        var condition = found && step.ConditionProbe is { } c ? AtMember(ctx, member, c) : null;
+        var condition = found && step.ConditionProbe is { } conditionProbe ? AtMember(ctx, member, conditionProbe) : null;
         var procRefusal = canExecute ? null : ProcReactionRefusal(step, ctx);
         var outcome = procRefusal != null ? AplStepOutcome.CastRefused
             : !found ? AplStepOutcome.NoTarget

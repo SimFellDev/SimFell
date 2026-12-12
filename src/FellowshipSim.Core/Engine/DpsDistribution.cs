@@ -4,6 +4,12 @@ public sealed record DpsDistribution(double Min, double Max, IReadOnlyList<int> 
 {
     public const int Bins = 50;
 
+    public const double LowerQuartileFraction = 0.25;
+
+    public const double MedianFraction = 0.5;
+
+    public const double UpperQuartileFraction = 0.75;
+
     public static DpsDistribution? Of(IReadOnlyList<double> fightDps)
     {
         if (fightDps.Count == 0) return null;
@@ -12,7 +18,7 @@ public sealed record DpsDistribution(double Min, double Max, IReadOnlyList<int> 
         var bins = max > min ? Bins : 1;
         var counts = new int[bins];
         foreach (var dps in sorted) counts[Bin(dps, min, max, bins)]++;
-        return new DpsDistribution(min, max, counts, Quantile(sorted, 0.25), Quantile(sorted, 0.5), Quantile(sorted, 0.75));
+        return new DpsDistribution(min, max, counts, Quantile(sorted, LowerQuartileFraction), Quantile(sorted, MedianFraction), Quantile(sorted, UpperQuartileFraction));
     }
 
     public int BinOf(double dps) => Bin(dps, Min, Max, Counts.Count);

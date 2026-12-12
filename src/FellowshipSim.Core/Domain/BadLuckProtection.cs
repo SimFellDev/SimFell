@@ -4,12 +4,14 @@ namespace FellowshipSim.Core.Domain;
 
 public static class BadLuckProtection
 {
+    private const int BisectionSteps = 60;
+
     private static readonly ConcurrentDictionary<double, double> Steps = new();
 
     public static double StepFor(double averageChance) => Steps.GetOrAdd(averageChance, average =>
     {
         double low = 0.0, high = 1.0;
-        for (var i = 0; i < 60; i++)
+        for (var i = 0; i < BisectionSteps; i++)
         {
             var mid = (low + high) / 2;
             if (AverageChance(mid) < average) low = mid;

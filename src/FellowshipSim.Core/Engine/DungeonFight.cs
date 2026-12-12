@@ -262,9 +262,9 @@ internal sealed class DungeonFight
     private void MemberDied(PartyMember member, SimulationContext ctx)
     {
         if (_wiped) return;
-        foreach (var m in ctx.Party)
+        foreach (var partyMember in ctx.Party)
         {
-            if (!m.Health.IsDead) return;
+            if (!partyMember.Health.IsDead) return;
         }
         _wiped = true;
         _pattern?.Update();

@@ -10,18 +10,28 @@ public static class AplListCheck
 {
     private const int MaxLines = 20_000;
 
+    private const int ListPrefixTokens = 2;
+
+    private const int ArgumentEqualOffset = 2;
+
+    private const int ArgumentValueOffset = 3;
+
+    private const int TargetSelectionTokens = 2;
+
+    private readonly record struct ListNameUse(int Index, string Name, int Line);
+
     private static readonly ConditionalWeakTable<AplVocabulary, ConcurrentDictionary<string, AplLineCheck>> Lines = new();
 
-    public static AplExpressionCheck Check(AplVocabulary v, string text)
+    public static AplExpressionCheck Check(AplVocabulary vocabulary, string text)
     {
-        var checkedLines = Lines.GetValue(v, _ => new ConcurrentDictionary<string, AplLineCheck>(StringComparer.Ordinal));
+        var checkedLines = Lines.GetValue(vocabulary, _ => new ConcurrentDictionary<string, AplLineCheck>(StringComparer.Ordinal));
         if (checkedLines.Count > MaxLines) checkedLines.Clear();
 
         var tokens = new List<AplTokenSpan>();
         string? error = null;
         int? errorStart = null;
         var lists = new HashSet<string>();
-        var listNames = new List<(int Index, string Name, int Line)>();
+        var listNames = new List<ListNameUse>();
 
         var lineStart = 0;
         var lines = text.Split('\n');
@@ -30,13 +40,13 @@ public static class AplListCheck
             var line = lines[n].TrimEnd('\r');
             if (string.IsNullOrWhiteSpace(line)) continue;
             var lineNumber = n + 1;
-            var lineCheck = checkedLines.GetOrAdd(line, l => CheckLine(v, l));
+            var lineCheck = checkedLines.GetOrAdd(line, l => CheckLine(vocabulary, l));
 
             if (lineCheck.List != null) lists.Add(lineCheck.List);
-            foreach (var (token, name) in lineCheck.ListNames) listNames.Add((tokens.Count + token, name, lineNumber));
+            foreach (var (token, name) in lineCheck.ListNames) listNames.Add(new ListNameUse(tokens.Count + token, name, lineNumber));
             foreach (var token in lineCheck.Tokens)
             {
-                tokens.Add(token with { Start = lineStart + token.Start, Problem = token.Problem is { } p ? $"Line {lineNumber}: {p}" : null });
+                tokens.Add(token with { Start = lineStart + token.Start, Problem = token.Problem is { } problem ? $"Line {lineNumber}: {problem}" : null });
             }
             if (error == null && lineCheck.Error != null)
             {
@@ -52,7 +62,7 @@ public static class AplListCheck
         return new AplExpressionCheck(tokens, error, errorStart);
     }
 
-    private static AplLineCheck CheckLine(AplVocabulary v, string line)
+    private static AplLineCheck CheckLine(AplVocabulary vocabulary, string line)
     {
         var trimmed = line.Trim();
         if (trimmed.StartsWith('#')) return new AplLineCheck([new AplTokenSpan(line.IndexOf('#'), trimmed.Length, AplTokenKind.Comment)], null, 0, null, []);
@@ -66,7 +76,7 @@ public static class AplListCheck
         static AplTokenSpan Span(Token<AplToken> token, AplTokenKind kind, string? problem = null) =>
             new(token.Position.Absolute, token.Span.Length, kind, problem);
 
-        var i = 0;
+        var index = 0;
         string? list = null;
         if (lineTokens.Length > 1 && lineTokens[0].Kind == AplToken.Identifier
             && AplActionLine.ListOf(lineTokens[0].ToStringValue()) is { } prefixList
@@ -74,42 +84,42 @@ public static class AplListCheck
         {
             list = prefixList;
             tokens.Add(Span(lineTokens[0], AplTokenKind.List));
-            i = 2;
-            if (i < lineTokens.Length && lineTokens[i].Kind == AplToken.Slash) i++;
+            index = ListPrefixTokens;
+            if (index < lineTokens.Length && lineTokens[index].Kind == AplToken.Slash) index++;
         }
 
         string? action = null;
-        if (i < lineTokens.Length && lineTokens[i].Kind == AplToken.Identifier)
+        if (index < lineTokens.Length && lineTokens[index].Kind == AplToken.Identifier)
         {
-            action = lineTokens[i].ToStringValue();
-            tokens.Add(IsControl(v, action) ? Span(lineTokens[i], AplTokenKind.Keyword)
-                : v.Abilities.Any(a => a.Slug == action) ? Span(lineTokens[i], AplTokenKind.Cooldown)
-                : Span(lineTokens[i], AplTokenKind.Unknown, $"{v.Hero} has no ability named `{action}`."));
-            i++;
+            action = lineTokens[index].ToStringValue();
+            tokens.Add(IsControl(vocabulary, action) ? Span(lineTokens[index], AplTokenKind.Keyword)
+                : vocabulary.Abilities.Any(a => a.Slug == action) ? Span(lineTokens[index], AplTokenKind.Cooldown)
+                : Span(lineTokens[index], AplTokenKind.Unknown, $"{vocabulary.Hero} has no ability named `{action}`."));
+            index++;
         }
 
-        while (i < lineTokens.Length)
+        while (index < lineTokens.Length)
         {
-            if (lineTokens[i].Kind != AplToken.Comma || i + 2 >= lineTokens.Length
-                || lineTokens[i + 1].Kind != AplToken.Identifier || lineTokens[i + 2].Kind != AplToken.Equal)
+            if (lineTokens[index].Kind != AplToken.Comma || index + ArgumentEqualOffset >= lineTokens.Length
+                || lineTokens[index + 1].Kind != AplToken.Identifier || lineTokens[index + ArgumentEqualOffset].Kind != AplToken.Equal)
             {
-                i++;
+                index++;
                 continue;
             }
-            var key = lineTokens[i + 1].ToStringValue().ToLowerInvariant();
-            var ability = action != null && !IsControl(v, action) && v.Abilities.Any(a => a.Slug == action);
-            tokens.Add(key is AplActionLine.InterruptIfKey or AplActionLine.InterruptImmediateKey && ability && v.Channels.All(c => c.Slug != action)
-                ? Span(lineTokens[i + 1], AplTokenKind.Unknown, $"`{action}` is not a channel; `{key}` has no effect.")
-                : key == AplActionLine.TargetAllyKey && ability && !v.AllyTargets.Contains(action!)
-                    ? Span(lineTokens[i + 1], AplTokenKind.Unknown, $"`{action}` heals no ally; `{key}` has no effect.")
-                    : Span(lineTokens[i + 1], AplTokenKind.Keyword));
-            int start = i + 3, end = start;
+            var key = lineTokens[index + 1].ToStringValue().ToLowerInvariant();
+            var ability = action != null && !IsControl(vocabulary, action) && vocabulary.Abilities.Any(a => a.Slug == action);
+            tokens.Add(key is AplActionLine.InterruptIfKey or AplActionLine.InterruptImmediateKey && ability && vocabulary.Channels.All(c => c.Slug != action)
+                ? Span(lineTokens[index + 1], AplTokenKind.Unknown, $"`{action}` is not a channel; `{key}` has no effect.")
+                : key == AplActionLine.TargetAllyKey && ability && !vocabulary.AllyTargets.Contains(action!)
+                    ? Span(lineTokens[index + 1], AplTokenKind.Unknown, $"`{action}` heals no ally; `{key}` has no effect.")
+                    : Span(lineTokens[index + 1], AplTokenKind.Keyword));
+            int start = index + ArgumentValueOffset, end = start;
             for (var depth = 0; end < lineTokens.Length && (depth > 0 || lineTokens[end].Kind != AplToken.Comma); end++)
             {
                 if (lineTokens[end].Kind == AplToken.LParen) depth++;
                 else if (lineTokens[end].Kind == AplToken.RParen) depth--;
             }
-            i = end;
+            index = end;
             if (start >= end) continue;
 
             var value = lineTokens[start..end];
@@ -131,14 +141,14 @@ public static class AplListCheck
                 if (key == AplActionLine.TargetIfKey && value.Length > 1 && value[1].Kind == AplToken.Colon)
                 {
                     tokens.Add(Span(value[0], AplTokenKind.Keyword));
-                    value = value[2..];
+                    value = value[TargetSelectionTokens..];
                 }
-                var classified = v.Classified(value);
+                var classified = vocabulary.Classified(value);
                 for (var t = 0; ability && t < value.Length; t++)
                 {
                     if (value[t].Kind == AplToken.Identifier && ChannelValues.Contains(value[t].ToStringValue().ToLowerInvariant()))
                     {
-                        var (kind, problem) = v.ClassifyChannel(action!, value[t].ToStringValue().ToLowerInvariant());
+                        var (kind, problem) = vocabulary.ClassifyChannel(action!, value[t].ToStringValue().ToLowerInvariant());
                         classified[t] = classified[t] with { Kind = kind == AplTokenKind.Unknown ? kind : AplTokenKind.Named, Problem = problem };
                     }
                 }
@@ -151,16 +161,16 @@ public static class AplListCheck
             AplParser.ParseActionLine(line);
             return new AplLineCheck(tokens, null, 0, list, listNames);
         }
-        catch (ParseException e)
+        catch (ParseException exception)
         {
-            var at = e.ErrorPosition.HasValue ? e.ErrorPosition.Absolute : line.Length - line.TrimStart().Length;
-            return new AplLineCheck(tokens, e.Message, at, list, listNames);
+            var at = exception.ErrorPosition.HasValue ? exception.ErrorPosition.Absolute : line.Length - line.TrimStart().Length;
+            return new AplLineCheck(tokens, exception.Message, at, list, listNames);
         }
     }
 
     private static readonly HashSet<string> ChannelValues =
         [PropertyExpression.ChannelTicksProperty, PropertyExpression.ChannelSecondsProperty, PropertyExpression.ChannelPercentProperty];
 
-    private static bool IsControl(AplVocabulary v, string action) =>
-        v.ListActions.Contains(action) || action is AplVariable.ActionName or AplSwitchTarget.ActionName || AplParser.SkippedActions.Contains(action);
+    private static bool IsControl(AplVocabulary vocabulary, string action) =>
+        vocabulary.ListActions.Contains(action) || action is AplVariable.ActionName or AplSwitchTarget.ActionName || AplParser.SkippedActions.Contains(action);
 }

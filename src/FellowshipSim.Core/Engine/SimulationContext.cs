@@ -5,7 +5,9 @@ namespace FellowshipSim.Core.Engine;
 
 public class SimulationContext
 {
-    private readonly Dictionary<(int Id, int InstanceId), EnemyTarget> _enemyLookup = new();
+    private readonly record struct EnemyKey(int Id, int InstanceId);
+
+    private readonly Dictionary<EnemyKey, EnemyTarget> _enemyLookup = new();
     private readonly List<EnemyTarget> _enemies = new();
 
     private readonly List<SourceDamage> _damageBySource = new();
@@ -26,9 +28,9 @@ public class SimulationContext
             if (_activeEnemies == null)
             {
                 var active = new List<EnemyTarget>();
-                foreach (var e in _enemies)
+                foreach (var enemy in _enemies)
                 {
-                    if (!e.IsSleeping) active.Add(e);
+                    if (!enemy.IsSleeping) active.Add(enemy);
                 }
                 _activeEnemies = active;
             }
@@ -43,9 +45,9 @@ public class SimulationContext
         if (_others == null || !ReferenceEquals(active, _othersOf) || target != _othersExcept)
         {
             var others = new List<EnemyTarget>(active.Count);
-            foreach (var e in active)
+            foreach (var enemy in active)
             {
-                if (e != target) others.Add(e);
+                if (enemy != target) others.Add(enemy);
             }
             (_others, _othersOf, _othersExcept) = (others, active, target);
         }
@@ -197,7 +199,7 @@ public class SimulationContext
 
     public EnemyTarget GetOrSpawnEnemy(int id, int instanceId, string name = "Target")
     {
-        var key = (id, instanceId);
+        var key = new EnemyKey(id, instanceId);
         if (!_enemyLookup.TryGetValue(key, out var enemy))
         {
             enemy = new EnemyTarget(id, instanceId, name)
@@ -214,7 +216,7 @@ public class SimulationContext
     }
 
     public EnemyTarget? FindEnemy(int id, int instanceId) =>
-        _enemyLookup.TryGetValue((id, instanceId), out var enemy) ? enemy : null;
+        _enemyLookup.TryGetValue(new EnemyKey(id, instanceId), out var enemy) ? enemy : null;
 
     public EnemyTarget AddEnemy(int id, int instanceId, string name, double maxHealth = 0)
     {
@@ -526,18 +528,18 @@ public class SimulationContext
 
     private HitRequest Request(PendingHit hit)
     {
-        var n = hit.Compute(this);
-        double chance = 0.0, baseDamage = n.BaseDamage;
+        var numbers = hit.Compute(this);
+        double chance = 0.0, baseDamage = numbers.BaseDamage;
         if (hit.CanCrit)
         {
-            if (n.CritChance > 1.0 && n.CritMultiplier > 0.0)
+            if (numbers.CritChance > 1.0 && numbers.CritMultiplier > 0.0)
             {
-                baseDamage *= (n.CritMultiplier + (n.CritChance - 1.0) * GrievousCritScalar) / n.CritMultiplier;
+                baseDamage *= (numbers.CritMultiplier + (numbers.CritChance - 1.0) * GrievousCritScalar) / numbers.CritMultiplier;
             }
-            chance = Math.Clamp(n.CritChance, 0.0, 1.0);
+            chance = Math.Clamp(numbers.CritChance, 0.0, 1.0);
         }
         var tickFraction = hit.TickFraction;
-        return new HitRequest(hit.Source, hit.Target, hit.AbilityId, hit.AbilityName, baseDamage, hit.CanCrit, chance, n.CritMultiplier, CurrentTime, tickFraction,
+        return new HitRequest(hit.Source, hit.Target, hit.AbilityId, hit.AbilityName, baseDamage, hit.CanCrit, chance, numbers.CritMultiplier, CurrentTime, tickFraction,
             hit.ForcedCrit);
     }
 

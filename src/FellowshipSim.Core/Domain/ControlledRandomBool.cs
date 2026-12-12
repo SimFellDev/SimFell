@@ -4,6 +4,10 @@ public sealed class ControlledRandomBool
 {
     public const int AlwaysIndex = 100;
 
+    public const int HighestIndex = 99;
+
+    private const double NearestPercentOffset = 0.5;
+
     private static readonly Dictionary<int, double> MissFactors = new()
     {
         [10] = 0.98435807,
@@ -32,7 +36,7 @@ public sealed class ControlledRandomBool
         if (chance != _chance)
         {
             var isNew = double.IsNaN(_chance);
-            _index = chance >= 1.0 && isNew ? AlwaysIndex : Math.Clamp((int)Math.Floor(Percentage.PerFraction * chance + 0.5), 1, 99);
+            _index = chance >= 1.0 && isNew ? AlwaysIndex : Math.Clamp((int)Math.Floor(Percentage.PerFraction * chance + NearestPercentOffset), 1, HighestIndex);
             _chance = chance;
         }
         _missChance = _index == AlwaysIndex ? 0.0 : _missChance * MissFactors[_index];

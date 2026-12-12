@@ -24,7 +24,7 @@ src/FellowshipSim.Core/APL/DefaultActionLists.cs	The built-in action lists, by t
 src/FellowshipSim.Core/APL/Expressions/AplEnemyAggregate.cs	The parser's table from an enemy aggregate's prefix in an action list's text to its AplEnemyAggregate.
 src/FellowshipSim.Core/APL/Expressions/AplFunction.cs	The parser's table from a function's name in an action list's text to its AplFunction.
 src/FellowshipSim.Core/APL/Expressions/BoundVariables.cs	An action list's variable names. The binder gives each name its slot once.
-src/FellowshipSim.Core/APL/Expressions/Expressions.cs	The parse tree of an action list's text and the name tables of its scopes, properties and values. The binder resolves each name once.
+src/FellowshipSim.Core/APL/Expressions/PropertyExpression.Names.cs	The parse tree of an action list's text and the name tables of its scopes, properties and values. The binder resolves each name once.
 src/FellowshipSim.Core/Catalog.cs	Hero classes and glyph IDs by the names of a profile's text, resolved at import.
 src/FellowshipSim.Core/Domain/AuraSlots.cs	The one table from an aura's key and slug to its AuraId and AuraName, read at an AuraDef's construction and a program's bind.
 src/FellowshipSim.Core/Domain/ResourceDef.cs	A resource's names in an action list's text. Hero.FindResource resolves a name to its ResourceDef once.

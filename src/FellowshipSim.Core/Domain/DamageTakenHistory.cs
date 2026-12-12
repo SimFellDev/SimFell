@@ -2,6 +2,8 @@ namespace FellowshipSim.Core.Domain;
 
 public sealed class DamageTakenHistory
 {
+    private const int InitialCapacity = 16;
+
     private long[] _times = [];
     private double[] _totals = [];
     private int _count;
@@ -13,7 +15,7 @@ public sealed class DamageTakenHistory
         if (amount <= 0) return;
         if (_count == _times.Length)
         {
-            var size = Math.Max(16, _count * 2);
+            var size = Math.Max(InitialCapacity, _count * 2);
             Array.Resize(ref _times, size);
             Array.Resize(ref _totals, size);
         }

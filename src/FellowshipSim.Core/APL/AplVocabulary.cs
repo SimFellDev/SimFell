@@ -38,6 +38,8 @@ public sealed record AplExpressionCheck(
 
 public sealed class AplVocabulary
 {
+    private const int AggregatePrefixOffset = 2;
+
     private readonly Hero? _hero;
 
     public string Hero { get; }
@@ -236,9 +238,9 @@ public sealed class AplVocabulary
             var expression = AplParser.ParseExpression(text);
             return new AplExpressionCheck(tokens, null, null, inWords, AplCondition.Rows(expression));
         }
-        catch (ParseException e)
+        catch (ParseException exception)
         {
-            return new AplExpressionCheck(tokens, e.Message, e.ErrorPosition.HasValue ? e.ErrorPosition.Absolute : text.Length, inWords);
+            return new AplExpressionCheck(tokens, exception.Message, exception.ErrorPosition.HasValue ? exception.ErrorPosition.Absolute : text.Length, inWords);
         }
     }
 
@@ -252,9 +254,9 @@ public sealed class AplVocabulary
                                      && AplFunctions.ByName.ContainsKey(t.ToStringValue()) => new AplTokenClassification(AplTokenKind.Function, null),
             AplToken.Identifier when i + 1 < all.Length && all[i + 1].Kind == AplToken.Colon
                                      && AplEnemyAggregates.ByPrefix.ContainsKey(t.ToStringValue()) => new AplTokenClassification(AplTokenKind.Keyword, null),
-            AplToken.Identifier when i >= 2 && all[i - 1].Kind == AplToken.Colon && all[i - 2].Kind == AplToken.Identifier
-                                     && AplEnemyAggregates.ByPrefix.ContainsKey(all[i - 2].ToStringValue()) =>
-                ClassifyAggregated(new PropertyExpression($"{all[i - 2].ToStringValue()}:{t.ToStringValue()}")),
+            AplToken.Identifier when i >= AggregatePrefixOffset && all[i - 1].Kind == AplToken.Colon && all[i - AggregatePrefixOffset].Kind == AplToken.Identifier
+                                     && AplEnemyAggregates.ByPrefix.ContainsKey(all[i - AggregatePrefixOffset].ToStringValue()) =>
+                ClassifyAggregated(new PropertyExpression($"{all[i - AggregatePrefixOffset].ToStringValue()}:{t.ToStringValue()}")),
             AplToken.Identifier => Classify(new PropertyExpression(t.ToStringValue())),
             _ => new AplTokenClassification(AplTokenKind.Operator, null),
         };
@@ -269,9 +271,9 @@ public sealed class AplVocabulary
         {
             var word = token.Kind switch
             {
-                AplToken.And => "and",
-                AplToken.Or => "or",
-                AplToken.Not => "not",
+                AplToken.And => AplOperatorSymbols.AndWord,
+                AplToken.Or => AplOperatorSymbols.OrWord,
+                AplToken.Not => AplOperatorSymbols.NotWord,
                 _ => null
             };
             if (word == null || char.IsLetter(text[token.Position.Absolute])) continue;

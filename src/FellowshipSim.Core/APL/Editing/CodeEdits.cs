@@ -14,12 +14,12 @@ public static partial class CodeEdits
 
     [GeneratedRegex("^[A-Za-z0-9_]*")]
     private static partial Regex PartAfter();
-    public static CompletionList? Open(AplVocabulary v, string text, int at, bool always, IReadOnlyList<string>? variables = null)
+    public static CompletionList? Open(AplVocabulary vocabulary, string text, int at, bool always, IReadOnlyList<string>? variables = null)
     {
         at = Math.Min(at, text.Length);
         var word = PathBefore().Match(text[..at]).Value;
         if ((word.Length > 0 && char.IsAsciiDigit(word[0])) || (word.Length == 0 && !always)) return null;
-        var items = Completions.For(v, word, variables).Take(MaxItems).ToList();
+        var items = Completions.For(vocabulary, word, variables).Take(MaxItems).ToList();
         if (items.Count == 0) return null;
         var (from, to) = PartAt(text, at);
         return new CompletionList(items, from, to);

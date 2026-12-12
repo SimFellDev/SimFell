@@ -2,6 +2,8 @@ namespace FellowshipSim.Core.APL.Expressions;
 
 internal sealed class BoundFunction(AplFunction function, BoundExpression[] arguments) : BoundNumeric
 {
+    private const double RoundingMidpoint = 0.5;
+
     public override double EvaluateNumeric(SimulationContext ctx)
     {
         Span<double> values = stackalloc double[arguments.Length];
@@ -72,8 +74,8 @@ internal sealed class BoundFunction(AplFunction function, BoundExpression[] argu
                 var curve = arguments[0].Curve(ctx);
                 var value = arguments[0].EvaluateNumeric(ctx);
                 var whole = function == AplFunction.Round ? Math.Round(value, MidpointRounding.AwayFromZero) : Math.Floor(value);
-                var low = function == AplFunction.Round ? whole - 0.5 : function == AplFunction.Ceil ? Math.Ceiling(value) - 1.0 : whole;
-                var high = function == AplFunction.Round ? whole + 0.5 : function == AplFunction.Ceil ? Math.Ceiling(value) : whole + 1.0;
+                var low = function == AplFunction.Round ? whole - RoundingMidpoint : function == AplFunction.Ceil ? Math.Ceiling(value) - 1.0 : whole;
+                var high = function == AplFunction.Round ? whole + RoundingMidpoint : function == AplFunction.Ceil ? Math.Ceiling(value) : whole + 1.0;
                 Crossings(curve, low);
                 Crossings(curve, high);
                 break;

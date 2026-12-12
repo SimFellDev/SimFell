@@ -12,12 +12,14 @@ public enum AplFunction
 
 public static class AplFunctions
 {
+    public const int MinMaxLeastArguments = 2;
+
     public static IReadOnlyDictionary<string, AplFunction> ByName { get; } =
         Enum.GetValues<AplFunction>().ToDictionary(Name, f => f, StringComparer.OrdinalIgnoreCase);
 
     public static string Name(this AplFunction function) => function.ToString().ToLowerInvariant();
 
-    public static int MinArguments(this AplFunction function) => function is AplFunction.Min or AplFunction.Max ? 2 : 1;
+    public static int MinArguments(this AplFunction function) => function is AplFunction.Min or AplFunction.Max ? MinMaxLeastArguments : 1;
 
     public static int MaxArguments(this AplFunction function) => function is AplFunction.Min or AplFunction.Max ? int.MaxValue : 1;
 

@@ -15,7 +15,7 @@ public readonly record struct DpsMoments(long Count, double Mean, double M2)
     public static double MarginOf(double standardDeviation, long count) => count > 0 ? Z95 * standardDeviation / Math.Sqrt(count) : 0;
 
     public static double MarginPercentOf(double standardDeviation, long count, double mean) =>
-        mean > 0 && count > 0 ? MarginOf(standardDeviation, count) / mean * 100 : double.PositiveInfinity;
+        mean > 0 && count > 0 ? MarginOf(standardDeviation, count) / mean * Percentage.PerFraction : double.PositiveInfinity;
 
     public bool Reached(double targetError) => targetError > 0 && Count >= TargetErrorMinimumFights && MarginPercent < targetError;
 

@@ -9,6 +9,8 @@ namespace FellowshipSim.Core.Domain;
 
 public abstract class Hero : Actor
 {
+    public const double BaseGlobalCooldownSeconds = 1.5;
+
     protected Hero()
     {
         Stats.BaseHealth = Record.BaseHealth;
@@ -86,7 +88,7 @@ public abstract class Hero : Actor
     public int CooldownsVersion { get; private set; }
     public SimTime GlobalCooldownEndTime { get; set; } = SimTime.Zero;
 
-    public double GlobalCooldownSeconds { get; set; } = 1.5;
+    public double GlobalCooldownSeconds { get; set; } = BaseGlobalCooldownSeconds;
 
     public bool GlobalCooldownScalesWithHaste { get; protected set; } = true;
 
@@ -188,9 +190,9 @@ public abstract class Hero : Actor
         add { if (value != null) Subscribe(new DamageDealtSubscriber(null, null, value)); }
         remove
         {
-            var i = _damageDealt.FindLastIndex(s => s.Ability == null && s.DamageId == null && s.Handler == value);
-            if (i < 0) return;
-            _damageDealt.RemoveAt(i);
+            var index = _damageDealt.FindLastIndex(s => s.Ability == null && s.DamageId == null && s.Handler == value);
+            if (index < 0) return;
+            _damageDealt.RemoveAt(index);
             ForgetDamageDealtTables();
         }
     }
@@ -323,11 +325,11 @@ public abstract class Hero : Actor
         return subscribers;
     }
 
-    public void TriggerCastStarted(Ability a, EnemyTarget? t, SimTime now = default) => OnCastStarted?.Invoke(a, t, now);
-    public void TriggerCastCompleted(Ability a, EnemyTarget? t, SimTime now = default) => OnCastCompleted?.Invoke(a, t, now);
-    public void TriggerCastCancelled(Ability a, EnemyTarget? t, SimTime now = default) => OnCastCancelled?.Invoke(a, t, now);
-    public void TriggerChannelEnded(Ability a, EnemyTarget? t, SimTime now, bool clipped) => OnChannelEnded?.Invoke(a, t, now, clipped);
-    public void TriggerChannelTick(Ability a, EnemyTarget? t, double fraction, SimulationContext ctx) => OnChannelTick?.Invoke(a, t, fraction, ctx);
+    public void TriggerCastStarted(Ability ability, EnemyTarget? target, SimTime now = default) => OnCastStarted?.Invoke(ability, target, now);
+    public void TriggerCastCompleted(Ability ability, EnemyTarget? target, SimTime now = default) => OnCastCompleted?.Invoke(ability, target, now);
+    public void TriggerCastCancelled(Ability ability, EnemyTarget? target, SimTime now = default) => OnCastCancelled?.Invoke(ability, target, now);
+    public void TriggerChannelEnded(Ability ability, EnemyTarget? target, SimTime now, bool clipped) => OnChannelEnded?.Invoke(ability, target, now, clipped);
+    public void TriggerChannelTick(Ability ability, EnemyTarget? target, double fraction, SimulationContext ctx) => OnChannelTick?.Invoke(ability, target, fraction, ctx);
 
     public static readonly ResourceDef SpiritPoints = new("Spirit", Max: 100);
     public const double SpiritPointRegenSeconds = 3.0;
@@ -498,14 +500,14 @@ public abstract class Hero : Actor
     public double AbilityDamageMultiplier(Ability ability, SimTime now)
     {
         var mult = 1.0;
-        foreach (var m in AbilityDamageMultipliers) mult *= m(ability, now);
+        foreach (var multiplier in AbilityDamageMultipliers) mult *= multiplier(ability, now);
         return mult;
     }
 
     public double AbilityHealMultiplier(Ability ability, SimTime now)
     {
         var mult = 1.0;
-        foreach (var m in AbilityHealMultipliers) mult *= m(ability, now);
+        foreach (var multiplier in AbilityHealMultipliers) mult *= multiplier(ability, now);
         return mult;
     }
 
@@ -526,7 +528,7 @@ public abstract class Hero : Actor
     public double CooldownAcceleration(Ability ability, SimTime now)
     {
         var accel = 0.0;
-        foreach (var a in CooldownAccelerations) accel += a(ability, now);
+        foreach (var acceleration in CooldownAccelerations) accel += acceleration(ability, now);
         return accel;
     }
 
@@ -605,7 +607,7 @@ public abstract class Hero : Actor
         var mult = 1.0;
         if (target != null)
         {
-            foreach (var m in TargetDamageMultipliers) mult *= m(target, now);
+            foreach (var multiplier in TargetDamageMultipliers) mult *= multiplier(target, now);
             if (incoming) mult *= target.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, now);
         }
         return mult;
@@ -829,18 +831,18 @@ public sealed class CooldownState
         _advancing = true;
         try
         {
-            var t = _last;
-            while (t < now && Recharging)
+            var time = _last;
+            while (time < now && Recharging)
             {
-                var span = (now - t).TotalSeconds;
+                var span = (now - time).TotalSeconds;
                 var rate = Math.Max(Tolerance.Comparison, _rate);
-                var charged = t + SimTime.FromSeconds(_remaining / rate);
+                var charged = time + SimTime.FromSeconds(_remaining / rate);
                 if (charged > now)
                 {
                     _remaining -= span * rate;
                     break;
                 }
-                t = charged;
+                time = charged;
                 _charges++;
                 _remaining = Recharging ? _rechargeBase : 0;
             }

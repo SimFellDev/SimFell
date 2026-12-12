@@ -11,31 +11,41 @@ public enum AplOperatorStyle
 
 public static class AplFormatter
 {
+    private const int OrPrecedence = 1;
+
+    private const int AndPrecedence = 2;
+
+    private const int ComparisonPrecedence = 3;
+
+    private const int SumPrecedence = 4;
+
+    private const int ProductPrecedence = 5;
+
     private const int PrefixPrecedence = 6;
 
     private static int Precedence(BinaryOperator op) => op switch
     {
-        BinaryOperator.Or => 1,
-        BinaryOperator.And => 2,
+        BinaryOperator.Or => OrPrecedence,
+        BinaryOperator.And => AndPrecedence,
         BinaryOperator.Equal or BinaryOperator.NotEqual or BinaryOperator.Less or BinaryOperator.LessEqual
-            or BinaryOperator.Greater or BinaryOperator.GreaterEqual => 3,
-        BinaryOperator.Add or BinaryOperator.Subtract => 4,
-        BinaryOperator.Multiply or BinaryOperator.Divide or BinaryOperator.Modulo => 5,
+            or BinaryOperator.Greater or BinaryOperator.GreaterEqual => ComparisonPrecedence,
+        BinaryOperator.Add or BinaryOperator.Subtract => SumPrecedence,
+        BinaryOperator.Multiply or BinaryOperator.Divide or BinaryOperator.Modulo => ProductPrecedence,
         _ => throw new ArgumentOutOfRangeException(nameof(op), op, null)
     };
 
     private static int Precedence(IAplExpression expression) =>
         expression is BinaryOpExpression binary ? Precedence(binary.Operator) : PrefixPrecedence;
 
-    private static string Symbol(BinaryOperator op, AplOperatorStyle style) => (op, style) switch
+    private static string Symbol(BinaryOperator op, AplOperatorStyle style) => op switch
     {
-        (BinaryOperator.And, AplOperatorStyle.Words) => "and",
-        (BinaryOperator.Or, AplOperatorStyle.Words) => "or",
+        BinaryOperator.And when style == AplOperatorStyle.Words => AplOperatorSymbols.AndWord,
+        BinaryOperator.Or when style == AplOperatorStyle.Words => AplOperatorSymbols.OrWord,
         _ => op.Symbol()
     };
 
     public static string Prefix(UnaryOperator op, AplOperatorStyle style) =>
-        op == UnaryOperator.Not && style == AplOperatorStyle.Words ? "not " : op.Symbol();
+        op == UnaryOperator.Not && style == AplOperatorStyle.Words ? AplOperatorSymbols.NotWord + " " : op.Symbol();
 
     public static string Format(IAplExpression expression, AplOperatorStyle style = AplOperatorStyle.Symbols) => expression switch
     {

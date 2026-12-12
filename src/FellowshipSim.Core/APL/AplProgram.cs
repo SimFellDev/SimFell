@@ -5,6 +5,8 @@ namespace FellowshipSim.Core.APL;
 
 public sealed class AplProgram
 {
+    private readonly record struct SourceLine(string List, AplAction Action);
+
     private readonly Hero _hero;
     private readonly BoundAplList? _default;
     private readonly BoundAplList[] _lists;
@@ -55,9 +57,9 @@ public sealed class AplProgram
 
     internal static AplProgram BindTraced(AplActionLists lists, Hero hero)
     {
-        var sourceLines = lists.Lists.SelectMany(kv => kv.Value.Select(action => (List: kv.Key, Action: action)))
+        var sourceLines = lists.Lists.SelectMany(kv => kv.Value.Select(action => new SourceLine(kv.Key, action)))
             .OrderBy(line => line.Action.LineNumber).ToList();
-        var lineOf = sourceLines.Select((line, index) => (line.Action, index)).ToDictionary(x => x.Action, x => x.index);
+        var lineOf = sourceLines.Select((line, index) => KeyValuePair.Create(line.Action, index)).ToDictionary();
         var bound = lists.Lists.Values.ToDictionary(actions => actions, _ => new BoundAplList());
         var variables = new BoundVariables();
         var inBuild = new HashSet<AplAction>();
@@ -418,8 +420,8 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
             for (var j = i + 1; j < curves.Length; j++)
             {
                 var difference = curves[i] - curves[j];
-                Polynomial.Roots(difference.Numerator, -3.0, next.Milliseconds - (double)now.Milliseconds, roots);
-                Polynomial.Roots(difference.Denominator, -3.0, next.Milliseconds - (double)now.Milliseconds, roots);
+                Polynomial.Roots(difference.Numerator, Crossing.SearchStartMilliseconds, next.Milliseconds - (double)now.Milliseconds, roots);
+                Polynomial.Roots(difference.Denominator, Crossing.SearchStartMilliseconds, next.Milliseconds - (double)now.Milliseconds, roots);
             }
         }
         roots.Sort();
@@ -610,8 +612,8 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
             for (var j = i + 1; j < curves.Length; j++)
             {
                 var difference = curves[i] - curves[j];
-                Polynomial.Roots(difference.Numerator, -3.0, next.Milliseconds - (double)now.Milliseconds, roots);
-                Polynomial.Roots(difference.Denominator, -3.0, next.Milliseconds - (double)now.Milliseconds, roots);
+                Polynomial.Roots(difference.Numerator, Crossing.SearchStartMilliseconds, next.Milliseconds - (double)now.Milliseconds, roots);
+                Polynomial.Roots(difference.Denominator, Crossing.SearchStartMilliseconds, next.Milliseconds - (double)now.Milliseconds, roots);
             }
         }
         roots.Sort();

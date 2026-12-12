@@ -97,10 +97,12 @@ public sealed class DamagePatternRun
 
     private sealed class Line(DamagePatternRun run, IncomingHitKind kind)
     {
+        private readonly record struct MemberDot(SimTime Ends, ScheduledEvent Tick);
+
         public readonly IncomingHitKind Kind = kind;
         private ScheduledEvent? _due;
         private SimTime? _left;
-        private readonly Dictionary<PartyMember, (SimTime Ends, ScheduledEvent Tick)> _dots = new(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<PartyMember, MemberDot> _dots = new(ReferenceEqualityComparer.Instance);
 
         public void Update()
         {
@@ -139,10 +141,10 @@ public sealed class DamagePatternRun
             var ends = ctx.CurrentTime + SimTime.FromSeconds(Kind.Duration);
             if (_dots.TryGetValue(member, out var dot) && dot.Tick.IsPending)
             {
-                _dots[member] = (ends, dot.Tick);
+                _dots[member] = new MemberDot(ends, dot.Tick);
                 return;
             }
-            _dots[member] = (ends, ctx.Schedule(SimTime.FromSeconds(Kind.Period), c => Tick(c, member), Kind.Name));
+            _dots[member] = new MemberDot(ends, ctx.Schedule(SimTime.FromSeconds(Kind.Period), c => Tick(c, member), Kind.Name));
         }
 
         private void Tick(SimulationContext ctx, PartyMember member)
@@ -156,7 +158,7 @@ public sealed class DamagePatternRun
             if (run._enemy(Kind.Phase) is { } enemy) run.Hit(Kind, enemy, member, periodic: true);
             var next = ctx.CurrentTime + SimTime.FromSeconds(Kind.Period);
             if (next > ends + SimTime.FromMilliseconds(1) || member.Health.IsDead) _dots.Remove(member);
-            else _dots[member] = (ends, ctx.ScheduleAt(next, c => Tick(c, member), Kind.Name));
+            else _dots[member] = new MemberDot(ends, ctx.ScheduleAt(next, c => Tick(c, member), Kind.Name));
         }
     }
 }

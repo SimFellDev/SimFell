@@ -30,7 +30,7 @@ internal sealed class AplProbe
             FunctionExpression call => [.. call.Arguments],
             _ => [],
         };
-        BinaryOperator? logical = inner is BinaryOpExpression { Operator: BinaryOperator.And or BinaryOperator.Or } l ? l.Operator : null;
+        BinaryOperator? logical = inner is BinaryOpExpression { Operator: BinaryOperator.And or BinaryOperator.Or } connective ? connective.Operator : null;
         var truth = inner switch
         {
             BinaryOpExpression binary => binary.Operator is not (BinaryOperator.Add or BinaryOperator.Subtract

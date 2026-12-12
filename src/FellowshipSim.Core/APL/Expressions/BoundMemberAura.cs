@@ -16,9 +16,9 @@ internal sealed class BoundMemberAura(AuraName name, bool remains) : BoundNumeri
 
     private double Read(TargetEffect? aura, SimTime time) =>
         !remains ? (aura != null ? 1.0 : 0.0)
-        : aura is not { } a ? 0.0
-        : a.ExpiresAt == SimTime.Infinite ? double.MaxValue
-        : (a.ExpiresAt - time).TotalSeconds;
+        : aura is not { } effect ? 0.0
+        : effect.ExpiresAt == SimTime.Infinite ? double.MaxValue
+        : (effect.ExpiresAt - time).TotalSeconds;
 
     public override double EvaluateNumeric(SimulationContext ctx)
     {
@@ -37,11 +37,11 @@ internal sealed class BoundMemberAura(AuraName name, bool remains) : BoundNumeri
         !remains || Find(ctx, ctx.CurrentTime, out _) is not { } aura || aura.ExpiresAt == SimTime.Infinite;
 
     internal override TimeCurve Curve(SimulationContext ctx) =>
-        IsLevel(ctx) ? TimeCurve.Constant(EvaluateNumeric(ctx)) : TimeCurve.Line(EvaluateNumeric(ctx), -0.001);
+        IsLevel(ctx) ? TimeCurve.Constant(EvaluateNumeric(ctx)) : TimeCurve.Line(EvaluateNumeric(ctx), -SimTime.SecondsPerMillisecond);
 
     internal override double NumericAt(SimulationContext ctx, SimTime time)
     {
         var aura = Find(ctx, ctx.CurrentTime, out _);
-        return Read(aura is { } a && time >= a.ExpiresAt ? null : aura, time);
+        return Read(aura is { } effect && time >= effect.ExpiresAt ? null : aura, time);
     }
 }

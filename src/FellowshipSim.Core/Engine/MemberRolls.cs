@@ -17,9 +17,9 @@ public static class MemberRolls
         if (count >= living.Count) return living;
         for (var i = 0; i < count; i++)
         {
-            var j = i + (int)(rng.NextDouble() * (living.Count - i));
-            if (j >= living.Count) j = living.Count - 1;
-            (living[i], living[j]) = (living[j], living[i]);
+            var picked = i + (int)(rng.NextDouble() * (living.Count - i));
+            if (picked >= living.Count) picked = living.Count - 1;
+            (living[i], living[picked]) = (living[picked], living[i]);
         }
         living.RemoveRange(count, living.Count - count);
         return living;

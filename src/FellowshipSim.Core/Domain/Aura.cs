@@ -105,6 +105,8 @@ public class Aura
 
 public class AuraContainer
 {
+    private const int FinishedTimersBeforeCompaction = 32;
+
     private readonly Dictionary<AuraId, Aura> _auras = new();
     private readonly Dictionary<AuraId, long> _uptimeMs = new();
     private readonly Dictionary<AuraId, SimTime> _activeSince = new();
@@ -155,7 +157,7 @@ public class AuraContainer
 
     internal void RemoveTimer(HastedTimer timer)
     {
-        if (++_finishedTimers < 32 || _finishedTimers * 2 < _timers.Count || _notifying > 0) return;
+        if (++_finishedTimers < FinishedTimersBeforeCompaction || _finishedTimers * 2 < _timers.Count || _notifying > 0) return;
         _timers.RemoveAll(t => !t.IsActive);
         _finishedTimers = 0;
     }
@@ -460,14 +462,14 @@ public class AuraContainer
     public double Fold(StatType type, double baseValue, SimTime now = default)
     {
         CleanExpired(now);
-        var t = (int)type;
-        if (_foldVersions[t] != _statVersions[t]) Refold(type);
-        return _folds[t].Apply(baseValue);
+        var statIndex = (int)type;
+        if (_foldVersions[statIndex] != _statVersions[statIndex]) Refold(type);
+        return _folds[statIndex].Apply(baseValue);
     }
 
     private void Refold(StatType type)
     {
-        var t = (int)type;
+        var statIndex = (int)type;
         var stat = AuraDef.MaskOf(type);
         var fold = new ModifierFold();
         foreach (var aura in _auras.Values)
@@ -479,22 +481,22 @@ public class AuraContainer
                 if (mods[i].Type == type) fold.Accept(mods[i], aura.Stacks);
             }
         }
-        _folds[t] = fold;
-        _foldVersions[t] = _statVersions[t];
+        _folds[statIndex] = fold;
+        _foldVersions[statIndex] = _statVersions[statIndex];
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double SumBonuses(StatType type, SimTime now = default)
     {
         CleanExpired(now);
-        var t = (int)type;
-        if (_bonusVersions[t] != _statVersions[t]) Resum(type);
-        return _bonuses[t];
+        var statIndex = (int)type;
+        if (_bonusVersions[statIndex] != _statVersions[statIndex]) Resum(type);
+        return _bonuses[statIndex];
     }
 
     private void Resum(StatType type)
     {
-        var t = (int)type;
+        var statIndex = (int)type;
         var stat = AuraDef.MaskOf(type);
         var sum = 0.0;
         foreach (var aura in _auras.Values)
@@ -506,8 +508,8 @@ public class AuraContainer
                 if (mods[i].Type == type) sum += mods[i].Value - 1.0;
             }
         }
-        _bonuses[t] = sum;
-        _bonusVersions[t] = _statVersions[t];
+        _bonuses[statIndex] = sum;
+        _bonusVersions[statIndex] = _statVersions[statIndex];
     }
 
     public double GetTotalModifier(StatType type, SimTime now = default) => Fold(type, 0.0, now);

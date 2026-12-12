@@ -50,10 +50,10 @@ public sealed class ManaRegeneration
     {
         if (TickSeconds != OutOfCombatTickSeconds)
             throw new InvalidOperationException($"{_hero.Name}'s Mana ticks every {TickSeconds} s in combat and {OutOfCombatTickSeconds} s out of it.");
-        void Tick(SimulationContext c)
+        void Tick(SimulationContext context)
         {
-            _hero.GainResource(_mana, PerTick(c), c);
-            c.Schedule(SimTime.FromSeconds(TickPeriod(c.CurrentTime)), Tick, "Mana regeneration");
+            _hero.GainResource(_mana, PerTick(context), context);
+            context.Schedule(SimTime.FromSeconds(TickPeriod(context.CurrentTime)), Tick, "Mana regeneration");
         }
         ctx.Schedule(SimTime.FromSeconds(TickPeriod(ctx.CurrentTime)), Tick, "Mana regeneration");
     }

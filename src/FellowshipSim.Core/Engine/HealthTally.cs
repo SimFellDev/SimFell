@@ -175,25 +175,25 @@ internal sealed class HealthTally
     {
         var tally = new HealthTally();
         if (totals == null) return tally;
-        foreach (var t in totals.Taken) tally.Taken[KeyOf(t.Id, t.Name, t.Creature)] = TakenTally.From(t);
-        foreach (var h in totals.Healing)
+        foreach (var taken in totals.Taken) tally.Taken[KeyOf(taken.Id, taken.Name, taken.Creature)] = TakenTally.From(taken);
+        foreach (var healing in totals.Healing)
         {
-            var source = TallyName.Of(h.Name);
-            tally.Healing[source] = new HealTally(source, h.Id)
+            var source = TallyName.Of(healing.Name);
+            tally.Healing[source] = new HealTally(source, healing.Id)
             {
-                Heals = h.Heals, HeroHeals = h.HeroHeals, Crits = h.Crits, Amount = h.Amount, Overheal = h.Overheal,
-                HeroAmount = h.HeroAmount, HeroOverheal = h.HeroOverheal, AbsorbApplications = h.AbsorbApplications,
-                AbsorbApplied = h.AbsorbApplied, Absorbed = h.Absorbed, HeroAbsorbed = h.HeroAbsorbed,
+                Heals = healing.Heals, HeroHeals = healing.HeroHeals, Crits = healing.Crits, Amount = healing.Amount, Overheal = healing.Overheal,
+                HeroAmount = healing.HeroAmount, HeroOverheal = healing.HeroOverheal, AbsorbApplications = healing.AbsorbApplications,
+                AbsorbApplied = healing.AbsorbApplied, Absorbed = healing.Absorbed, HeroAbsorbed = healing.HeroAbsorbed,
             };
         }
         tally.HeroDeaths = totals.HeroDeaths;
         tally.DeathFights = totals.DeathFights;
         tally.FirstDeathSeconds = totals.FirstDeathSeconds;
         tally.DeadSeconds = totals.DeadSeconds;
-        foreach (var c in totals.DeathCauses) tally.DeathCauses[TallyName.Of(c.Name)] = new CauseTally(c.Name, c.Id) { Deaths = c.Deaths };
-        foreach (var t in totals.PartyByAbility) tally.PartyByAbility[KeyOf(t.Id, t.Name, t.Creature)] = TakenTally.From(t);
-        foreach (var t in totals.PartyByMember) tally.PartyByMember[TallyName.Of(t.Name)] = TakenTally.From(t);
-        foreach (var m in totals.MemberDeaths) tally.MemberDeaths[TallyName.Of(m.Name)] = m.Deaths;
+        foreach (var cause in totals.DeathCauses) tally.DeathCauses[TallyName.Of(cause.Name)] = new CauseTally(cause.Name, cause.Id) { Deaths = cause.Deaths };
+        foreach (var taken in totals.PartyByAbility) tally.PartyByAbility[KeyOf(taken.Id, taken.Name, taken.Creature)] = TakenTally.From(taken);
+        foreach (var taken in totals.PartyByMember) tally.PartyByMember[TallyName.Of(taken.Name)] = TakenTally.From(taken);
+        foreach (var member in totals.MemberDeaths) tally.MemberDeaths[TallyName.Of(member.Name)] = member.Deaths;
         tally.EveryMemberDeadFights = totals.EveryMemberDeadFights;
         tally.OtherMemberHits = totals.OtherMemberHits;
         tally.HealthChangedFights = totals.HealthChangedFights;
@@ -227,11 +227,11 @@ internal sealed class HealthTally
     public List<DamageTakenReport>? DamageTaken(int fights)
     {
         if (Taken.Count == 0) return null;
-        double n = Math.Max(1, fights), total = Taken.Values.Sum(t => t.Amount);
+        double fightCount = Math.Max(1, fights), total = Taken.Values.Sum(t => t.Amount);
         return Taken.Values
             .OrderByDescending(t => t.Amount)
-            .Select(t => new DamageTakenReport(t.Name, t.Id, t.Creature ?? "", t.Hits / n, t.Unmitigated / n, t.Mitigated / n, t.Blocked / n,
-                t.Absorbed / n, t.Amount / n, t.Misses / n, t.Dodges / n, t.Parries / n, t.Blocks / n, t.Crits / n,
+            .Select(t => new DamageTakenReport(t.Name, t.Id, t.Creature ?? "", t.Hits / fightCount, t.Unmitigated / fightCount, t.Mitigated / fightCount, t.Blocked / fightCount,
+                t.Absorbed / fightCount, t.Amount / fightCount, t.Misses / fightCount, t.Dodges / fightCount, t.Parries / fightCount, t.Blocks / fightCount, t.Crits / fightCount,
                 total > 0 ? t.Amount / total : 0))
             .ToList();
     }
@@ -239,36 +239,36 @@ internal sealed class HealthTally
     public List<HealingReport>? HealingRows(int fights, Func<TallyName, long> casts)
     {
         if (Healing.Count == 0) return null;
-        double n = Math.Max(1, fights);
+        double fightCount = Math.Max(1, fights);
         return Healing.Values
             .OrderByDescending(h => h.Amount + h.Absorbed)
-            .Select(h => new HealingReport(h.Name, h.Id, casts(h.Source) / n, h.Heals / n, h.Crits / n, h.Amount / n, h.Overheal / n,
-                h.HeroHeals / n, h.HeroAmount / n, h.HeroOverheal / n, (h.Heals - h.HeroHeals) / n, (h.Amount - h.HeroAmount) / n,
-                (h.Overheal - h.HeroOverheal) / n, h.AbsorbApplications / n, h.AbsorbApplied / n, h.Absorbed / n, h.HeroAbsorbed / n))
+            .Select(h => new HealingReport(h.Name, h.Id, casts(h.Source) / fightCount, h.Heals / fightCount, h.Crits / fightCount, h.Amount / fightCount, h.Overheal / fightCount,
+                h.HeroHeals / fightCount, h.HeroAmount / fightCount, h.HeroOverheal / fightCount, (h.Heals - h.HeroHeals) / fightCount, (h.Amount - h.HeroAmount) / fightCount,
+                (h.Overheal - h.HeroOverheal) / fightCount, h.AbsorbApplications / fightCount, h.AbsorbApplied / fightCount, h.Absorbed / fightCount, h.HeroAbsorbed / fightCount))
             .ToList();
     }
 
     public DeathsReport? Deaths(int fights)
     {
         if (Taken.Count == 0 && HeroDeaths == 0) return null;
-        double n = Math.Max(1, fights);
-        return new DeathsReport(HeroDeaths / n, DeathFights / n, DeathFights > 0 ? FirstDeathSeconds / DeathFights : null, DeadSeconds / n,
-            DeathCauses.Values.OrderByDescending(c => c.Deaths).Select(c => new DeathCauseReport(c.Name, c.Id, c.Deaths / n)).ToList());
+        double fightCount = Math.Max(1, fights);
+        return new DeathsReport(HeroDeaths / fightCount, DeathFights / fightCount, DeathFights > 0 ? FirstDeathSeconds / DeathFights : null, DeadSeconds / fightCount,
+            DeathCauses.Values.OrderByDescending(c => c.Deaths).Select(c => new DeathCauseReport(c.Name, c.Id, c.Deaths / fightCount)).ToList());
     }
 
     public PartyDeathsReport? PartyDeaths(int fights)
     {
         if (MemberDeaths.Count == 0) return null;
-        double n = Math.Max(1, fights);
-        return new PartyDeathsReport(MemberDeaths.Select(m => new MemberDeathsReport(m.Key.Name, m.Value / n)).ToList(), EveryMemberDeadFights / n);
+        double fightCount = Math.Max(1, fights);
+        return new PartyDeathsReport(MemberDeaths.Select(m => new MemberDeathsReport(m.Key.Name, m.Value / fightCount)).ToList(), EveryMemberDeadFights / fightCount);
     }
 
     public PartyDamageTakenReport? PartyDamageTaken(int fights, double seconds)
     {
         if (OtherMemberHits == 0) return null;
-        double n = Math.Max(1, fights);
-        PartyDamageTakenRow Row(TakenTally t) =>
-            new(t.Name, t.Id, t.Creature, t.Hits / n, t.Unmitigated / n, t.Absorbed / n, t.Amount / n, t.Amount / seconds);
+        double fightCount = Math.Max(1, fights);
+        PartyDamageTakenRow Row(TakenTally taken) =>
+            new(taken.Name, taken.Id, taken.Creature, taken.Hits / fightCount, taken.Unmitigated / fightCount, taken.Absorbed / fightCount, taken.Amount / fightCount, taken.Amount / seconds);
         return new PartyDamageTakenReport(PartyByAbility.Values.OrderByDescending(t => t.Amount).Select(Row).ToList(),
             PartyByMember.Values.Select(Row).ToList());
     }
@@ -344,10 +344,10 @@ internal sealed class HealthTally
         public MonteCarloChunk.TakenTotals ToTotals() =>
             new(Name, Id, Creature, Hits, Unmitigated, Mitigated, Blocked, Absorbed, Amount, Misses, Dodges, Parries, Blocks, Crits);
 
-        public static TakenTally From(MonteCarloChunk.TakenTotals t) => new(t.Name, t.Id, t.Creature)
+        public static TakenTally From(MonteCarloChunk.TakenTotals totals) => new(totals.Name, totals.Id, totals.Creature)
         {
-            Hits = t.Hits, Misses = t.Misses, Dodges = t.Dodges, Parries = t.Parries, Blocks = t.Blocks, Crits = t.Crits,
-            Unmitigated = t.Unmitigated, Mitigated = t.Mitigated, Blocked = t.Blocked, Absorbed = t.Absorbed, Amount = t.Amount,
+            Hits = totals.Hits, Misses = totals.Misses, Dodges = totals.Dodges, Parries = totals.Parries, Blocks = totals.Blocks, Crits = totals.Crits,
+            Unmitigated = totals.Unmitigated, Mitigated = totals.Mitigated, Blocked = totals.Blocked, Absorbed = totals.Absorbed, Amount = totals.Amount,
         };
     }
 

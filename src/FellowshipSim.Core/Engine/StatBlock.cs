@@ -153,11 +153,13 @@ public class StatBlock
     public const double BaseStamina = 100;
     public const double BaseSpirit = 0.0;
     public const double BaseCritMultiplier = 2.0;
+    public const double DefaultStamina = 635;
+    public const double DefaultArmor = 539;
 
     public double PrimaryStat { get; set { field = value; Version++; } }
-    public double Stamina { get; set; } = 635;
+    public double Stamina { get; set; } = DefaultStamina;
     public double StaminaMultiplier { get; set; } = 1.0;
-    public double Armor { get; set; } = 539;
+    public double Armor { get; set; } = DefaultArmor;
 
     public double TotalStamina => Stamina * StaminaMultiplier;
 

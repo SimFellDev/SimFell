@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Domain;
 
 public sealed record DamageTakenShares(double PhysicalAutoAttack, double Physical, double Magic)
 {
-    public double Of(DamageTakenClass c) => c switch
+    public double Of(DamageTakenClass damageClass) => damageClass switch
     {
         DamageTakenClass.PhysicalAutoAttack => PhysicalAutoAttack,
         DamageTakenClass.Physical => Physical,

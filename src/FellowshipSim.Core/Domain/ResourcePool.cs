@@ -18,8 +18,12 @@ public class ResourceState
 
 public class ResourcePool
 {
+    private const double DefaultMax = 100;
+
+    private readonly record struct ResourceEntry(ResourceDef Type, ResourceState State);
+
     private readonly Dictionary<ResourceDef, ResourceState> _resources = new();
-    private (ResourceDef Type, ResourceState State)[] _byReference = [];
+    private ResourceEntry[] _byReference = [];
 
     private bool TryGet(ResourceDef type, out ResourceState state)
     {
@@ -35,7 +39,7 @@ public class ResourcePool
     private void Set(ResourceDef type, ResourceState state)
     {
         _resources[type] = state;
-        _byReference = _resources.Select(kv => (kv.Key, kv.Value)).ToArray();
+        _byReference = _resources.Select(kv => new ResourceEntry(kv.Key, kv.Value)).ToArray();
     }
 
     public void Register(ResourceDef type, double max, double initial)
@@ -65,7 +69,7 @@ public class ResourcePool
     {
         if (!TryGet(type, out var res))
         {
-            res = new ResourceState(100, 0);
+            res = new ResourceState(DefaultMax, 0);
             Set(type, res);
         }
         return res;
@@ -82,24 +86,24 @@ public class ResourcePool
     public Dictionary<ResourceDef, double> CreateSnapshot()
     {
         var dict = new Dictionary<ResourceDef, double>();
-        foreach (var (k, v) in _resources)
+        foreach (var (type, state) in _resources)
         {
-            dict[k] = v.Current;
+            dict[type] = state.Current;
         }
         return dict;
     }
 
     public void RestoreSnapshot(Dictionary<ResourceDef, double> snapshot)
     {
-        foreach (var (k, v) in snapshot)
+        foreach (var (type, amount) in snapshot)
         {
-            if (TryGet(k, out var state))
+            if (TryGet(type, out var state))
             {
-                state.Current = v;
+                state.Current = amount;
             }
             else
             {
-                Set(k, new ResourceState(100, v));
+                Set(type, new ResourceState(DefaultMax, amount));
             }
         }
     }

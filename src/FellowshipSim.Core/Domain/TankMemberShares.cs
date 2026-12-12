@@ -1,3 +1,8 @@
+using FellowshipSim.Core.Import;
+using HelenaHero = FellowshipSim.Core.Heroes.Helena.Helena;
+using MeikoHero = FellowshipSim.Core.Heroes.Meiko.Meiko;
+using XavianHero = FellowshipSim.Core.Heroes.Xavian.Xavian;
+
 namespace FellowshipSim.Core.Domain;
 
 public static class TankMemberShares
@@ -14,19 +19,19 @@ public static class TankMemberShares
 
     public const double XavianSustain = 0.4279;
 
-    public static DamageTakenShares? For(string hero) => hero.ToLowerInvariant() switch
+    public static DamageTakenShares? For(string hero) => GameHeroData.ByName(hero)?.Id switch
     {
-        "helena" => Helena,
-        "meiko" => Meiko,
-        "xavian" => Xavian,
+        HelenaHero.HeroId => Helena,
+        MeikoHero.HeroId => Meiko,
+        XavianHero.HeroId => Xavian,
         _ => null,
     };
 
-    public static double SustainFor(string hero) => hero.ToLowerInvariant() switch
+    public static double SustainFor(string hero) => GameHeroData.ByName(hero)?.Id switch
     {
-        "helena" => HelenaSustain,
-        "meiko" => MeikoSustain,
-        "xavian" => XavianSustain,
+        HelenaHero.HeroId => HelenaSustain,
+        MeikoHero.HeroId => MeikoSustain,
+        XavianHero.HeroId => XavianSustain,
         _ => 1.0,
     };
 }

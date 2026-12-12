@@ -4,14 +4,16 @@ namespace FellowshipSim.Core.Domain;
 
 public class EnemyTarget : Actor
 {
-    public double MaxHealth { get; set; } = 1_000_000;
+    public const double DefaultHealth = 1_000_000;
+
+    public double MaxHealth { get; set; } = DefaultHealth;
 
     public double CurrentHealth
     {
         get => _clock == null ? field
             : MaxHealth * Math.Clamp(1.0 - (_clock.CurrentTime.TotalSeconds - _healthStart) / _healthSeconds, 0.0, 1.0);
         set;
-    } = 1_000_000;
+    } = DefaultHealth;
 
     private SimulationContext? _clock;
     private double _healthStart, _healthSeconds;
@@ -41,7 +43,7 @@ public class EnemyTarget : Actor
     {
         _clock = ctx;
         _healthStart = start.TotalSeconds;
-        _healthSeconds = Math.Max(0.001, (end - start).TotalSeconds);
+        _healthSeconds = Math.Max(SimTime.SecondsPerMillisecond, (end - start).TotalSeconds);
         _diesAt = end;
     }
 
@@ -73,13 +75,13 @@ public class EnemyTarget : Actor
     public void CastOnCooldown(SimulationContext ctx, EnemyCast cast)
     {
         var cooldown = SimTime.FromSeconds(cast.CooldownSeconds);
-        void Begin(SimulationContext c)
+        void Begin(SimulationContext context)
         {
             CastAbility = cast.Ability;
-            CastStart = c.CurrentTime;
-            CastEnd = c.CurrentTime + SimTime.FromSeconds(cast.CastSeconds);
-            _castEnd = c.ScheduleAt(CastEnd, _ => StopCast(), cast.Ability);
-            _nextCast = c.Schedule(cooldown, Begin, cast.Ability);
+            CastStart = context.CurrentTime;
+            CastEnd = context.CurrentTime + SimTime.FromSeconds(cast.CastSeconds);
+            _castEnd = context.ScheduleAt(CastEnd, _ => StopCast(), cast.Ability);
+            _nextCast = context.Schedule(cooldown, Begin, cast.Ability);
         }
         _nextCast = ctx.Schedule(cooldown, Begin, cast.Ability);
     }

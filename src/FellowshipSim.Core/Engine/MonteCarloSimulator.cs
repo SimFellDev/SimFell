@@ -8,6 +8,20 @@ namespace FellowshipSim.Core.Engine;
 
 public class MonteCarloSimulator
 {
+    public const int DefaultIterations = 100;
+
+    public const int CoreShareNumerator = 4;
+
+    public const int CoreShareDenominator = 5;
+
+    private const int ProgressReports = 100;
+
+    private const double WholeFightShare = 0.999;
+
+    private const int TrainingDummyIdBase = 100;
+
+    private readonly record struct FightOutcome(double Damage, SimTime End);
+
     private readonly Func<Hero> _newHero;
     private readonly AplActionLists _actions;
     private readonly ConcurrentBag<Worker> _idle = [];
@@ -21,9 +35,9 @@ public class MonteCarloSimulator
 
     public MonteCarloSimulator(CharacterBuild build, AplActionLists actions) : this(() => HeroImporter.Import(build), actions) { }
 
-    public static int DefaultDegreeOfParallelism => Math.Max(1, Environment.ProcessorCount * 4 / 5);
+    public static int DefaultDegreeOfParallelism => Math.Max(1, Environment.ProcessorCount * CoreShareNumerator / CoreShareDenominator);
 
-    public MonteCarloResult Run(SimTime duration, int iterations = 100, int targetCount = 1, int firstSeed = 1,
+    public MonteCarloResult Run(SimTime duration, int iterations = DefaultIterations, int targetCount = 1, int firstSeed = 1,
         int? degreeOfParallelism = null, bool keepFightDamage = false, Action<int>? progress = null,
         CancellationToken cancellationToken = default, FightOptions? fight = null, bool rollTypicalFight = false,
         double targetError = 0, Action<TargetErrorMoments>? merged = null)
@@ -72,14 +86,14 @@ public class MonteCarloSimulator
         reporter?.Finish((int)total.Count);
         var typical = total.Report.TypicalFight();
         return Result(total, fightDamage, fightDps, duration, targetError,
-            rollTypicalFight && typical is { } t ? RollFight(t, duration, targetCount, firstSeed, fight) : null);
+            rollTypicalFight && typical is { } typicalFight ? RollFight(typicalFight, duration, targetCount, firstSeed, fight) : null);
     }
 
     public static int ChunkCount(int iterations, double targetError = 0) =>
         (iterations + ChunkSize(iterations, targetError) - 1) / ChunkSize(iterations, targetError);
 
     private static int ChunkSize(int iterations, double targetError) =>
-        Math.Min(Math.Clamp(iterations / 100, 1, MaxProgressBatch), targetError > 0 ? DpsMoments.TargetErrorMinimumFights : MaxProgressBatch);
+        Math.Min(Math.Clamp(iterations / ProgressReports, 1, MaxProgressBatch), targetError > 0 ? DpsMoments.TargetErrorMinimumFights : MaxProgressBatch);
 
     public MonteCarloChunk RunChunk(int chunk, SimTime duration, int iterations, int targetCount = 1, int firstSeed = 1,
         bool keepFightDamage = false, CancellationToken cancellationToken = default, FightOptions? fight = null, double targetError = 0)
@@ -234,7 +248,7 @@ public class MonteCarloSimulator
     }
 
     private static bool BossFighting(Totals total) =>
-        total.Report.BossSeconds > 0 && total.Report.BossSeconds < total.LengthSum * 0.999;
+        total.Report.BossSeconds > 0 && total.Report.BossSeconds < total.LengthSum * WholeFightShare;
 
     private Worker NewWorker()
     {
@@ -242,7 +256,7 @@ public class MonteCarloSimulator
         return new Worker(hero, _actions.Bind(hero), new FightRecorder(hero));
     }
 
-    private static (double Damage, SimTime End) Fight(Worker worker, SimTime duration, int targetCount, int seed, int fight, int seconds,
+    private static FightOutcome Fight(Worker worker, SimTime duration, int targetCount, int seed, int fight, int seconds,
         FightOptions options, Totals totals)
     {
         var hero = worker.Hero;
@@ -276,7 +290,7 @@ public class MonteCarloSimulator
             ctx.Boss = options.Boss;
             for (var i = 1; i <= targetCount; i++)
             {
-                var enemy = ctx.AddEnemy(100 + i, i, $"Training Dummy {i}", maxHealth: TrainingDummyHealth);
+                var enemy = ctx.AddEnemy(TrainingDummyIdBase + i, i, $"Training Dummy {i}", maxHealth: TrainingDummyHealth);
                 enemy.IsBoss = options.Boss;
                 enemy.IsTrainingDummy = true;
                 if (options.HealthFollowsTime) enemy.FollowTime(ctx, SimTime.Zero, duration);
@@ -294,7 +308,7 @@ public class MonteCarloSimulator
         worker.Recorder.End(end, targetSeconds, bossSeconds, party);
 
         foreach (var (source, damage) in ctx.AbilityDamage) totals.AddAbilityDamage(source, damage);
-        return (ctx.TotalDamage, end);
+        return new FightOutcome(ctx.TotalDamage, end);
     }
 
     private const double TrainingDummyHealth = 100_000_000;

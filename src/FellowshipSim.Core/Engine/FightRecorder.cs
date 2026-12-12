@@ -240,7 +240,7 @@ internal sealed class FightRecorder
         state.Changed = now;
     }
 
-    private static SimTime Earlier(SimTime a, SimTime b) => a < b ? a : b;
+    private static SimTime Earlier(SimTime first, SimTime second) => first < second ? first : second;
 
     private Dictionary<AuraId, AuraKeyState> KeysOf(AuraWatch watch)
     {
@@ -327,6 +327,14 @@ internal sealed class FightRecorder
 
     internal sealed class Tally
     {
+        public const double BandLowPercentile = 0.05;
+
+        public const double BandHighPercentile = 0.95;
+
+        public const double FullUptime = 0.999;
+
+        private readonly record struct AuraSpan(double Start, double End);
+
         public int Fights;
         public double[] DamageSum = [];
         public readonly List<MonteCarloChunk.BandFight> Band = [];
@@ -505,21 +513,21 @@ internal sealed class FightRecorder
             tally.Band.AddRange(totals.Band);
             tally.Samples.AddRange(totals.Samples.Select(s => new Sample(s.Fight, s.Damage,
                 s.Spans.ToDictionary(a => new AuraSpanKey(TallyName.Of(a.Name), a.OnTarget), a => a.Spans), s.Casts, s.Spirit, s.Health)));
-            foreach (var s in totals.Sources)
+            foreach (var source in totals.Sources)
             {
-                tally.Sources[TallyName.Of(s.Name)] = new SourceTally
+                tally.Sources[TallyName.Of(source.Name)] = new SourceTally
                 {
-                    Damage = s.Damage, Crits = s.Crits, Casts = s.Casts, Hits = s.Hits, Id = s.Id,
-                    Group = s.Group is { } group ? TallyName.Of(group) : null,
+                    Damage = source.Damage, Crits = source.Crits, Casts = source.Casts, Hits = source.Hits, Id = source.Id,
+                    Group = source.Group is { } group ? TallyName.Of(group) : null,
                 };
             }
-            foreach (var a in totals.Auras)
+            foreach (var aura in totals.Auras)
             {
-                tally.Auras[new AuraSpanKey(TallyName.Of(a.Name), a.OnTarget)] = new AuraTally
+                tally.Auras[new AuraSpanKey(TallyName.Of(aura.Name), aura.OnTarget)] = new AuraTally
                 {
-                    UpSeconds = a.UpSeconds, StackSeconds = a.StackSeconds, AtMaxSeconds = a.AtMaxSeconds, GapSeconds = a.GapSeconds,
-                    Applications = a.Applications, Refreshes = a.Refreshes, Gaps = a.Gaps, MaxStacks = a.MaxStacks,
-                    StackCap = a.StackCap, LogId = a.LogId,
+                    UpSeconds = aura.UpSeconds, StackSeconds = aura.StackSeconds, AtMaxSeconds = aura.AtMaxSeconds, GapSeconds = aura.GapSeconds,
+                    Applications = aura.Applications, Refreshes = aura.Refreshes, Gaps = aura.Gaps, MaxStacks = aura.MaxStacks,
+                    StackCap = aura.StackCap, LogId = aura.LogId,
                 };
             }
             return tally;
@@ -535,8 +543,8 @@ internal sealed class FightRecorder
             var bandRolling = Band.Select(b => Rolling(Seconds(b.Damage, seconds))).ToList();
             var partyDps = PartyDamageSum.Length == 0 ? null
                 : Rolling(Enumerable.Range(0, seconds).Select(i => i < PartyDamageSum.Length && Fights > 0 ? PartyDamageSum[i] / Fights : 0).ToArray());
-            return new SimTimeline(cumulative, Percentile(bandCumulative, seconds, 0.05), Percentile(bandCumulative, seconds, 0.95),
-                rolling, Percentile(bandRolling, seconds, 0.05), Percentile(bandRolling, seconds, 0.95), RollingSeconds, partyDps);
+            return new SimTimeline(cumulative, Percentile(bandCumulative, seconds, BandLowPercentile), Percentile(bandCumulative, seconds, BandHighPercentile),
+                rolling, Percentile(bandRolling, seconds, BandLowPercentile), Percentile(bandRolling, seconds, BandHighPercentile), RollingSeconds, partyDps);
         }
 
         public List<AbilityReport> Abilities(double seconds)
@@ -547,10 +555,10 @@ internal sealed class FightRecorder
                 .OrderByDescending(s => s.Value.Damage)
                 .Select(s =>
                 {
-                    var t = s.Value;
+                    var source = s.Value;
                     double fights = Math.Max(1, Fights);
-                    return new AbilityReport(s.Key.Name, t.Damage / fights, t.Damage / fights / seconds, t.Casts / fights, t.Hits / fights,
-                        t.Hits > 0 ? t.Crits / t.Hits : 0, t.Hits > 0 ? t.Damage / t.Hits : 0, t.Id, t.Group?.Name);
+                    return new AbilityReport(s.Key.Name, source.Damage / fights, source.Damage / fights / seconds, source.Casts / fights, source.Hits / fights,
+                        source.Hits > 0 ? source.Crits / source.Hits : 0, source.Hits > 0 ? source.Damage / source.Hits : 0, source.Id, source.Group?.Name);
                 })
                 .ToList();
         }
@@ -563,15 +571,15 @@ internal sealed class FightRecorder
             .Select(a =>
             {
                 var (aura, onTarget) = a.Key;
-                var t = a.Value;
+                var tally = a.Value;
                 double fights = Math.Max(1, Fights);
                 var span = onTarget && TargetSeconds > 0 ? TargetSeconds : fights * seconds;
-                return new BuffReport(aura.Name, onTarget, t.UpSeconds / span, t.Applications / fights, t.Refreshes / fights,
-                    t.Applications > 0 ? t.UpSeconds / t.Applications : 0, t.UpSeconds > 0 ? t.StackSeconds / t.UpSeconds : 0,
-                    t.MaxStacks, t.StackCap > 1 ? t.AtMaxSeconds / span : 0, t.Gaps > 0 ? t.GapSeconds / t.Gaps : 0, t.LogId,
+                return new BuffReport(aura.Name, onTarget, tally.UpSeconds / span, tally.Applications / fights, tally.Refreshes / fights,
+                    tally.Applications > 0 ? tally.UpSeconds / tally.Applications : 0, tally.UpSeconds > 0 ? tally.StackSeconds / tally.UpSeconds : 0,
+                    tally.MaxStacks, tally.StackCap > 1 ? tally.AtMaxSeconds / span : 0, tally.Gaps > 0 ? tally.GapSeconds / tally.Gaps : 0, tally.LogId,
                     typical != null && typical.TryGetValue(a.Key, out var spans) ? Union(spans) : []);
             })
-            .Where(b => !(b.Uptime >= 0.999 && b.Applications <= 1.0 && b.Refreshes == 0))
+            .Where(b => !(b.Uptime >= FullUptime && b.Applications <= 1.0 && b.Refreshes == 0))
             .OrderBy(b => b.OnTarget)
             .ThenByDescending(b => b.Uptime)
             .ToList();
@@ -593,7 +601,7 @@ internal sealed class FightRecorder
                 }
                 values.Sort();
                 var sum = 0.0;
-                foreach (var v in values) sum += v;
+                foreach (var value in values) sum += value;
                 mean[i] = sum / values.Count;
                 percentile[i] = values[(int)Math.Round(HealthPercentile * (values.Count - 1))];
             }
@@ -615,7 +623,7 @@ internal sealed class FightRecorder
 
         private static List<double> Union(List<double> spans)
         {
-            var ordered = Enumerable.Range(0, spans.Count / 2).Select(i => (Start: spans[2 * i], End: spans[2 * i + 1])).OrderBy(s => s.Start);
+            var ordered = Enumerable.Range(0, spans.Count / 2).Select(i => new AuraSpan(spans[2 * i], spans[2 * i + 1])).OrderBy(s => s.Start);
             var merged = new List<double>();
             foreach (var (start, end) in ordered)
             {
@@ -658,12 +666,12 @@ internal sealed class FightRecorder
             return dps;
         }
 
-        private static double[] Percentile(List<double[]> fights, int seconds, double p)
+        private static double[] Percentile(List<double[]> fights, int seconds, double percentile)
         {
             var result = new double[seconds];
             if (fights.Count == 0) return result;
             var values = new double[fights.Count];
-            var rank = (int)Math.Round(p * (fights.Count - 1));
+            var rank = (int)Math.Round(percentile * (fights.Count - 1));
             for (var s = 0; s < seconds; s++)
             {
                 for (var f = 0; f < fights.Count; f++) values[f] = fights[f][s];

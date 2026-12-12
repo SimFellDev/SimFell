@@ -22,7 +22,7 @@ public static class IncomingRolls
     public static double LogNormal(SimulationRng rng, double sigma)
     {
         if (sigma <= 0) return 1.0;
-        var z = Math.Sqrt(-2.0 * Math.Log(1.0 - rng.NextDouble())) * Math.Cos(2.0 * Math.PI * rng.NextDouble());
-        return Math.Exp(sigma * z - sigma * sigma / 2);
+        var standardNormal = Math.Sqrt(-2.0 * Math.Log(1.0 - rng.NextDouble())) * Math.Cos(2.0 * Math.PI * rng.NextDouble());
+        return Math.Exp(sigma * standardNormal - sigma * sigma / 2);
     }
 }

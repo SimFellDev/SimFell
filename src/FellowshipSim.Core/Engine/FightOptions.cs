@@ -30,7 +30,7 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 
     public double VarianceScale(int seed) => LengthVariance <= 0 ? 1.0 : 1 + LengthVariance * (2 * Uniform(seed) - 1);
 
-    private static double Uniform(int seed) => (SimulationRng.SeedHash(seed) >> 11) * (1.0 / (1UL << 53));
+    private static double Uniform(int seed) => (SimulationRng.SeedHash(seed) >> SimulationRng.DoubleShift) * SimulationRng.DoubleUnit;
 
     public SimTime LongestLength(SimTime duration) => Dungeon != null
         ? SimTime.FromSeconds(Dungeon.TimeLimitSeconds)
