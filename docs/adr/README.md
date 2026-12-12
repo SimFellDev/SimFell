@@ -96,7 +96,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0080. NextChange is the earliest time a decision's outcome can change with no event](0080-core-apl-next-change.md)
 - [0081. Polynomial roots by turning points, and crossings by whole milliseconds](0081-core-apl-polynomial-roots-and-crossing.md)
 - [0082. Property paths resolve in one order, with SimulationCraft's names](0082-core-apl-property-path-resolution.md)
-- [0396. Ardeos's dots by an enemy's slot, and bound expressions' aura, dot and cooldown lookups by handle: an Ardeos sim 17% faster](0396-core-apl-typed-lookup-speed.md)
+- [0396. Ardeos's dots by an enemy's slot, and bound expressions' aura, dot and cooldown lookups by handle: an Ardeos sim 19% faster](0396-core-apl-typed-lookup-speed.md)
 
 ## Core: Customization
 

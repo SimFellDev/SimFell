@@ -1,4 +1,4 @@
-# 0396. Ardeos's dots by an enemy's slot, and bound expressions' aura, dot and cooldown lookups by handle: an Ardeos sim 17% faster
+# 0396. Ardeos's dots by an enemy's slot, and bound expressions' aura, dot and cooldown lookups by handle: an Ardeos sim 19% faster
 
 Status: Accepted
 
@@ -23,21 +23,20 @@ Status: Accepted
 ## Measure
 
 `simfell` in Release on `profiles/winter-reset/winter-reset_ardeos.simc`, `--dungeon Default`, 1,000 fights, one thread,
-on one machine. Each build is a `git archive` of its commit built with `dotnet build src/FellowshipSim.Cli -c Release`.
-One warm-up round of the three builds, then six rounds, each the three builds in turn. The 18 JSON results are
-byte-identical.
+on one machine. Each build is a Release build of its commit's tree. One warm-up round of the three builds, then five
+rounds, each the three builds in turn. The 18 JSON results are byte-identical.
 
 | Build | Mean | Range |
 | --- | ---: | --- |
-| `upstream/main` 3b63153d | 35.89 s | 35.09 to 36.51 s |
-| The first commit (dots by the enemy's slot) | 31.67 s | 31.23 to 32.53 s |
-| The branch (the first commit and the handles) | 29.63 s | 29.00 to 30.51 s |
+| `upstream/main` 3b63153d | 36.40 s | 35.78 to 36.94 s |
+| The first commit (dots by the enemy's slot) | 32.11 s | 31.75 to 32.39 s |
+| The branch (the first commit and the handles) | 29.44 s | 29.18 to 29.60 s |
 
 | Difference | Mean | In each round |
 | --- | ---: | --- |
-| The branch against `upstream/main` | 6.26 s (17.4%) | 4.58 to 7.25 s |
-| The first commit against `upstream/main` | 4.22 s (11.8%) | 3.37 to 4.83 s |
-| The branch against the first commit | 2.04 s (6.4%) | 1.21 to 2.77 s |
+| The branch against `upstream/main` | 6.96 s (19.1%) | 6.55 to 7.36 s |
+| The first commit against `upstream/main` | 4.29 s (11.8%) | 3.67 to 4.82 s |
+| The branch against the first commit | 2.67 s (8.3%) | 2.15 to 3.03 s |
 
 The slowest run of each build is faster than the fastest run of the build above it.
 
