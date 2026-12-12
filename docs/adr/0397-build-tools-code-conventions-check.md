@@ -35,8 +35,13 @@ Status: Accepted
   `CreatureAbilityText.ComparisonTolerance` is its own.
 - **The log's strings.** The strings the replay compares are enums: `LogAuraType` (`LogAura.Type`, `LogAbsorbAura.Type`,
   `ReplayCommand.AuraEventType`), `LogEventType` (`LogResourceSnapshot.Event`), `CommandKind`, `EnemyRemovalReason` and
-  `LogActorType`. Each member of an enum in JSON has `[JsonStringEnumMemberName]` with the log's string. The converters
-  of `LogAuraType` and `LogEventType` read a string of no member, a null and a value of another JSON type as `Other`.
+  `LogActorType`. The text tables `LogAuraTypes`, `LogEventTypes`, `CommandKindText` and `EnemyRemovalReasonText` have
+  the log's string of each member, and `ReplayScriptBuilder` writes the kinds and reasons from them. Each enum read from
+  JSON has a converter of its own (`LogAuraTypeConverter`, `LogEventTypeConverter`, `CommandKindConverter`,
+  `EnemyRemovalReasonConverter`), and the replay script reads as the strings did before the enums: a member's string is
+  the member, any other string and a null are `Other`, a null or absent `reason` is null, and a number, a boolean, an
+  object or an array fails with a `JsonException`, as in a string property. `ReplayScript.FromJson` reads the `schema`
+  property before the commands, so a script of another schema fails on its schema.
 - **The baseline.** `tools/convention-baseline.tsv` has a row per file and rule with a count above zero, and `check`
   fails on a file above or below its row. The file has no row, so a site in any file fails the check.
 - **CI.** The Comments job of `.github/workflows/tests.yml` runs `dotnet run tools/conventions.cs -- check` after the
@@ -52,5 +57,7 @@ Status: Accepted
 - `.editorconfig`, `Directory.Build.props`
 - `.github/workflows/tests.yml`: the step "Check the convention baseline"
 - `src/FellowshipSim.Engine/Replay/LogAuraType.cs`, `LogAuraTypeConverter.cs`, `LogEventType.cs`,
-  `LogEventTypeConverter.cs`, `CommandKind.cs`, `EnemyRemovalReason.cs`
+  `LogEventTypeConverter.cs`, `CommandKind.cs`, `CommandKindConverter.cs`, `CommandKindText.cs`, `EnemyRemovalReason.cs`,
+  `EnemyRemovalReasonConverter.cs`, `EnemyRemovalReasonText.cs`, `ReplayScript.cs` (`ReplayScript.FromJson`),
+  `ReplayScriptBuilder.cs`
 - `src/FellowshipSim.Core/Engine/Tolerance.cs`

@@ -8,7 +8,9 @@ public class ReplayScript
 {
     public const string SchemaVersion = "fellowship-replay/2";
 
-    [JsonPropertyName("schema")] public string Schema { get; set; } = string.Empty;
+    public const string SchemaProperty = "schema";
+
+    [JsonPropertyName(SchemaProperty)] public string Schema { get; set; } = string.Empty;
     [JsonPropertyName("report_code")] public string ReportCode { get; set; } = string.Empty;
     [JsonPropertyName("fight_id")] public int FightId { get; set; }
     [JsonPropertyName("fight_name")] public string FightName { get; set; } = string.Empty;
@@ -28,12 +30,10 @@ public class ReplayScript
 
     public static ReplayScript FromJson(ReadOnlySpan<byte> json)
     {
+        if (SchemaOf(json) is { } schema && schema != SchemaVersion) throw Unsupported(schema);
         var script = JsonSerializer.Deserialize<ReplayScript>(json, Json)
                      ?? throw new InvalidOperationException("Failed to read replay script");
-        if (script.Schema != SchemaVersion)
-        {
-            throw new InvalidOperationException($"Unsupported replay schema '{script.Schema}', expected '{SchemaVersion}'. Rebuild it with tools/replay/build_replay_script.py.");
-        }
+        if (script.Schema != SchemaVersion) throw Unsupported(script.Schema);
         var observations = script.Observations;
         if (observations.HitsTaken.Any(h => h.FromPlayer))
         {
@@ -44,6 +44,28 @@ public class ReplayScript
     }
 
     public static ReplayScript Load(string path) => FromJson(File.ReadAllBytes(path));
+
+    private static InvalidOperationException Unsupported(string? schema) =>
+        new($"Unsupported replay schema '{schema}', expected '{SchemaVersion}'. Rebuild it with tools/replay/build_replay_script.py.");
+
+    private static string? SchemaOf(ReadOnlySpan<byte> json)
+    {
+        var reader = new Utf8JsonReader(json);
+        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) return null;
+        var schema = string.Empty;
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var named = string.Equals(reader.GetString(), SchemaProperty, StringComparison.OrdinalIgnoreCase);
+            reader.Read();
+            if (named)
+            {
+                if (reader.TokenType is not (JsonTokenType.String or JsonTokenType.Null)) return null;
+                schema = reader.GetString() ?? string.Empty;
+            }
+            reader.Skip();
+        }
+        return schema;
+    }
 }
 
 public class ReplayPlayer

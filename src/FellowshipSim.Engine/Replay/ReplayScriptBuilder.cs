@@ -317,12 +317,12 @@ public static class ReplayScriptBuilder
                 writer.WriteNumber("max_hp"u8, lifetime.MaxHp);
                 writer.WriteNumber("arise_t"u8, Rel(lifetime.FirstSeen));
                 writer.WriteNumber("demise_t"u8, Rel(endT));
-                writer.WriteString("demise_reason"u8, died ? "death"u8 : "last_seen"u8);
+                writer.WriteString("demise_reason"u8, (died ? EnemyRemovalReason.Death : EnemyRemovalReason.LastSeen).LogText());
                 writer.WriteEndObject();
 
                 var command = BeginCommand();
                 command.WriteNumber("t"u8, Rel(lifetime.FirstSeen));
-                command.WriteString("kind"u8, "enemy_arise"u8);
+                command.WriteString("kind"u8, CommandKind.EnemyArise.LogText());
                 WriteUnit(command, "enemy"u8, key.Id, key.Instance);
                 command.WriteString("name"u8, name);
                 command.WriteNumber("max_hp"u8, lifetime.MaxHp);
@@ -331,9 +331,9 @@ public static class ReplayScriptBuilder
                 {
                     command = BeginCommand();
                     command.WriteNumber("t"u8, Rel(endT));
-                    command.WriteString("kind"u8, "enemy_demise"u8);
+                    command.WriteString("kind"u8, CommandKind.EnemyDemise.LogText());
                     WriteUnit(command, "enemy"u8, key.Id, key.Instance);
-                    command.WriteString("reason"u8, died ? "death"u8 : "last_seen"u8);
+                    command.WriteString("reason"u8, (died ? EnemyRemovalReason.Death : EnemyRemovalReason.LastSeen).LogText());
                     EndCommand(Rel(endT), KindOrder.EnemyDemise, Section.EnemyLifetimes);
                 }
             }
@@ -359,7 +359,7 @@ public static class ReplayScriptBuilder
             var time = Rel(timestamp);
             var command = BeginCommand();
             command.WriteNumber("t"u8, time);
-            command.WriteString("kind"u8, "enemy_health"u8);
+            command.WriteString("kind"u8, CommandKind.EnemyHealth.LogText());
             WriteUnit(command, "enemy"u8, key.Id, key.Instance);
             command.WriteNumber("hp"u8, hp);
             command.WritePropertyName("max_hp"u8);
@@ -377,21 +377,21 @@ public static class ReplayScriptBuilder
             {
                 if (rawEvent.Type != RawEventType.Death || !onPlayer) return;
                 _dead = true;
-                AddMoment(Rel(rawEvent.Timestamp), "player_death"u8, KindOrder.PlayerDeath);
+                AddMoment(Rel(rawEvent.Timestamp), CommandKind.PlayerDeath, KindOrder.PlayerDeath);
                 return;
             }
             if ((rawEvent.Type == RawEventType.Resurrect && onPlayer) || (byPlayer && Alive(in rawEvent.SourceResources)) || (onPlayer && Alive(in rawEvent.TargetResources)))
             {
                 _dead = false;
-                AddMoment(Rel(rawEvent.Timestamp), "player_revive"u8, KindOrder.PlayerRevive);
+                AddMoment(Rel(rawEvent.Timestamp), CommandKind.PlayerRevive, KindOrder.PlayerRevive);
             }
         }
 
-        private void AddMoment(double time, ReadOnlySpan<byte> kind, KindOrder order)
+        private void AddMoment(double time, CommandKind kind, KindOrder order)
         {
             var command = BeginCommand();
             command.WriteNumber("t"u8, time);
-            command.WriteString("kind"u8, kind);
+            command.WriteString("kind"u8, kind.LogText());
             EndCommand(time, order, Section.PlayerDeaths);
         }
 
@@ -401,7 +401,7 @@ public static class ReplayScriptBuilder
         {
             if (IsMember(rawEvent.TargetId) && rawEvent.Type == RawEventType.Death && _deadMembers.Add(rawEvent.TargetId!.Value))
             {
-                AddMemberMoment(Rel(rawEvent.Timestamp), rawEvent.TargetId.Value, "member_death"u8, KindOrder.MemberDeath);
+                AddMemberMoment(Rel(rawEvent.Timestamp), rawEvent.TargetId.Value, CommandKind.MemberDeath, KindOrder.MemberDeath);
                 return;
             }
             FollowMember(rawEvent.SourceId, in rawEvent.SourceResources, rawEvent.Timestamp, resurrected: false);
@@ -417,7 +417,7 @@ public static class ReplayScriptBuilder
                 if (!resurrected && !Alive(in resources)) return;
                 _deadMembers.Remove(member);
                 _memberFraction.Remove(member);
-                AddMemberMoment(Rel(timestamp), member, "member_revive"u8, KindOrder.MemberRevive);
+                AddMemberMoment(Rel(timestamp), member, CommandKind.MemberRevive, KindOrder.MemberRevive);
             }
             if (!Alive(in resources)) return;
             var fraction = resources.HitPoints / resources.MaxHitPoints;
@@ -426,7 +426,7 @@ public static class ReplayScriptBuilder
             var time = Rel(timestamp);
             var command = BeginCommand();
             command.WriteNumber("t"u8, time);
-            command.WriteString("kind"u8, "member_health"u8);
+            command.WriteString("kind"u8, CommandKind.MemberHealth.LogText());
             command.WriteNumber("member"u8, member);
             command.WriteNumber("hp"u8, resources.HitPoints);
             command.WritePropertyName("max_hp"u8);
@@ -434,11 +434,11 @@ public static class ReplayScriptBuilder
             EndCommand(time, KindOrder.MemberHealth, Section.Members);
         }
 
-        private void AddMemberMoment(double time, int member, ReadOnlySpan<byte> kind, KindOrder order)
+        private void AddMemberMoment(double time, int member, CommandKind kind, KindOrder order)
         {
             var command = BeginCommand();
             command.WriteNumber("t"u8, time);
-            command.WriteString("kind"u8, kind);
+            command.WriteString("kind"u8, kind.LogText());
             command.WriteNumber("member"u8, member);
             EndCommand(time, order, Section.Members);
         }
@@ -659,15 +659,15 @@ public static class ReplayScriptBuilder
                 var time = firstActionSinceOpen ?? fallbackT;
                 var command = BeginCommand();
                 WriteAction(command, openCast!.Value, time);
-                command.WriteString("kind"u8, "cancel_cast"u8);
+                command.WriteString("kind"u8, CommandKind.CancelCast.LogText());
                 command.WriteBoolean("inferred_time"u8, true);
                 EndCommand(time, KindOrder.CancelCast, Section.PlayerActions);
             }
-            void Add(in RawEvent rawEvent, double time, ReadOnlySpan<byte> kind, KindOrder order)
+            void Add(in RawEvent rawEvent, double time, CommandKind kind, KindOrder order)
             {
                 var command = BeginCommand();
                 WriteAction(command, rawEvent, time);
-                command.WriteString("kind"u8, kind);
+                command.WriteString("kind"u8, kind.LogText());
                 EndCommand(time, order, Section.PlayerActions);
             }
 
@@ -682,14 +682,14 @@ public static class ReplayScriptBuilder
                         if (openCast != null) CancelOpen(time);
                         openCast = rawEvent;
                         firstActionSinceOpen = null;
-                        Add(in rawEvent, time, "begin_cast"u8, KindOrder.BeginCast);
+                        Add(in rawEvent, time, CommandKind.BeginCast, KindOrder.BeginCast);
                         break;
 
                     case RawEventType.Cast:
                         if (rawEvent.Fake) break;
                         if (openCast != null && (long)openCast.Value.AbilityGameId == gid)
                         {
-                            Add(in rawEvent, time, "complete_cast"u8, KindOrder.CompleteCast);
+                            Add(in rawEvent, time, CommandKind.CompleteCast, KindOrder.CompleteCast);
                             openCast = null;
                             break;
                         }
@@ -707,22 +707,22 @@ public static class ReplayScriptBuilder
                             _ignored.WriteEndObject();
                             break;
                         }
-                        Add(in rawEvent, time, "cast"u8, KindOrder.Cast);
+                        Add(in rawEvent, time, CommandKind.Cast, KindOrder.Cast);
                         break;
 
                     case RawEventType.BeginChannel:
                         _channels.WriteStartObject();
                         WriteAction(_channels, rawEvent, time);
-                        _channels.WriteString("kind"u8, "begin_channel"u8);
+                        _channels.WriteString("kind"u8, CommandKind.BeginChannel.LogText());
                         _channels.WriteEndObject();
                         break;
 
                     case RawEventType.EndChannel:
                         _channels.WriteStartObject();
                         WriteAction(_channels, rawEvent, time);
-                        _channels.WriteString("kind"u8, "end_channel"u8);
+                        _channels.WriteString("kind"u8, CommandKind.EndChannel.LogText());
                         _channels.WriteEndObject();
-                        Add(in rawEvent, time, "stop_channel"u8, KindOrder.StopChannel);
+                        Add(in rawEvent, time, CommandKind.StopChannel, KindOrder.StopChannel);
                         break;
                 }
             }
@@ -759,7 +759,7 @@ public static class ReplayScriptBuilder
                     var time = Rel(rawEvent.Timestamp);
                     var command = BeginCommand();
                     WriteAuraFields(command, in rawEvent);
-                    command.WriteString("kind"u8, "external_aura"u8);
+                    command.WriteString("kind"u8, CommandKind.ExternalAura.LogText());
                     EndCommand(time, KindOrder.ExternalAura, Section.Auras);
                     if (IsEnemy(tgt) && DamageTakenReductionLogIds.Contains((long)rawEvent.AbilityGameId))
                     {

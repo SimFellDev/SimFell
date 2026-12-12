@@ -19,6 +19,27 @@ public static class CommandKindText
     public const string MemberDeath = "member_death";
     public const string MemberRevive = "member_revive";
 
+    public static CommandKind Of(string? text) => text switch
+    {
+        EnemyArise => CommandKind.EnemyArise,
+        EnemyDemise => CommandKind.EnemyDemise,
+        EnemyHealth => CommandKind.EnemyHealth,
+        ExternalAura => CommandKind.ExternalAura,
+        Cast => CommandKind.Cast,
+        BeginCast => CommandKind.BeginCast,
+        CompleteCast => CommandKind.CompleteCast,
+        CancelCast => CommandKind.CancelCast,
+        StopChannel => CommandKind.StopChannel,
+        BeginChannel => CommandKind.BeginChannel,
+        EndChannel => CommandKind.EndChannel,
+        PlayerDeath => CommandKind.PlayerDeath,
+        PlayerRevive => CommandKind.PlayerRevive,
+        MemberHealth => CommandKind.MemberHealth,
+        MemberDeath => CommandKind.MemberDeath,
+        MemberRevive => CommandKind.MemberRevive,
+        _ => CommandKind.Other,
+    };
+
     public static string LogText(this CommandKind kind) => kind switch
     {
         CommandKind.EnemyArise => EnemyArise,
