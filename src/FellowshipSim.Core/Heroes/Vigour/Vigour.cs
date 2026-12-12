@@ -98,7 +98,7 @@ public sealed partial class Vigour : Hero
         if (runes <= 0) return;
         var before = RunesHeld;
         GainResource(RadiantRunes, runes, ctx);
-        var made = (int)Math.Floor(RunesHeld + Tolerance.Comparison) - (int)Math.Floor(before + Tolerance.Comparison);
+        var made = (int)Math.Floor(RunesHeld + Tolerance.CountRounding) - (int)Math.Floor(before + Tolerance.CountRounding);
         if (made > 0) RunesGenerated?.Invoke(ctx, made);
     }
 

@@ -129,6 +129,8 @@ internal static class Polynomial
 {
     private const int HalvingSteps = 200;
 
+    private const double LeastHalvingWidth = 1e-6;
+
     public static int Degree(double[] coefficients)
     {
         var degree = coefficients.Length - 1;
@@ -207,7 +209,7 @@ internal static class Polynomial
 
     private static double Halve(double[] coefficients, double low, double fa, double high)
     {
-        for (var i = 0; i < HalvingSteps && high - low > Tolerance.Rounding; i++)
+        for (var i = 0; i < HalvingSteps && high - low > LeastHalvingWidth; i++)
         {
             var middle = 0.5 * (low + high);
             var fm = Evaluate(coefficients, middle);

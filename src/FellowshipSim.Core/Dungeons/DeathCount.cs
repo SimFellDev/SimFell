@@ -4,10 +4,10 @@ namespace FellowshipSim.Core.Dungeons;
 
 public readonly record struct DeathCount(double Value, bool Percent = false)
 {
-    public int Of(int enemies) => Percent ? (int)Math.Ceiling(enemies * Value / Percentage.PerFraction - Tolerance.Comparison) : (int)Value;
+    public int Of(int enemies) => Percent ? (int)Math.Ceiling(enemies * Value / Percentage.PerFraction - Tolerance.CountRounding) : (int)Value;
 
     public string? Problem() => Percent
-        ? Value > 0 && Value <= Percentage.PerFraction ? null : "a death percent is more than 0 and at most 100"
+        ? Value > 0 && Value <= Percentage.Whole ? null : "a death percent is more than 0 and at most 100"
         : Value >= 1 && Value == Math.Floor(Value) ? null : "a death count is a whole number of at least 1";
 
     public override string ToString() =>

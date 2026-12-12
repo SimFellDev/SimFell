@@ -6,6 +6,8 @@ public class EnemyTarget : Actor
 {
     public const double DefaultHealth = 1_000_000;
 
+    private const double LeastHealthSeconds = 0.001;
+
     public double MaxHealth { get; set; } = DefaultHealth;
 
     public double CurrentHealth
@@ -43,7 +45,7 @@ public class EnemyTarget : Actor
     {
         _clock = ctx;
         _healthStart = start.TotalSeconds;
-        _healthSeconds = Math.Max(SimTime.SecondsPerMillisecond, (end - start).TotalSeconds);
+        _healthSeconds = Math.Max(LeastHealthSeconds, (end - start).TotalSeconds);
         _diesAt = end;
     }
 

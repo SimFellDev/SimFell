@@ -725,6 +725,8 @@ public abstract class Hero : Actor
 
 public sealed class CooldownState
 {
+    private const double LeastRechargeRate = 1e-9;
+
     private readonly Hero? _hero;
     private readonly Ability? _ability;
     private int _charges;
@@ -756,7 +758,7 @@ public sealed class CooldownState
     public int MaxCharges { get; }
     private bool Recharging => _charges < MaxCharges;
 
-    public SimTime NextChargeAt => _last + SimTime.FromSeconds(_remaining / Math.Max(Tolerance.Comparison, _rate));
+    public SimTime NextChargeAt => _last + SimTime.FromSeconds(_remaining / Math.Max(LeastRechargeRate, _rate));
 
     public int ChargesAt(SimTime now)
     {
@@ -835,7 +837,7 @@ public sealed class CooldownState
             while (time < now && Recharging)
             {
                 var span = (now - time).TotalSeconds;
-                var rate = Math.Max(Tolerance.Comparison, _rate);
+                var rate = Math.Max(LeastRechargeRate, _rate);
                 var charged = time + SimTime.FromSeconds(_remaining / rate);
                 if (charged > now)
                 {

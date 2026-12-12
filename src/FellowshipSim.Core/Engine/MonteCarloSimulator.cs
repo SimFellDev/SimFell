@@ -18,6 +18,8 @@ public class MonteCarloSimulator
 
     private const double WholeFightShare = 0.999;
 
+    private const double LeastTrashDamageShare = 1e-9;
+
     private const int TrainingDummyIdBase = 100;
 
     private readonly record struct FightOutcome(double Damage, SimTime End);
@@ -219,7 +221,7 @@ public class MonteCarloSimulator
             GroupDamageShare = total.Report.PartyDamage > 0 ? total.Report.HeroPartyDamage / total.Report.PartyDamage : null,
             GroupDamageShareBossFights = total.Report.PartyBossFightDamage > 0
                 ? total.Report.HeroPartyBossFightDamage / total.Report.PartyBossFightDamage : null,
-            GroupDamageShareTrash = trashPartyDamage > total.Report.PartyDamage * Tolerance.Comparison
+            GroupDamageShareTrash = trashPartyDamage > total.Report.PartyDamage * LeastTrashDamageShare
                 ? (total.Report.HeroPartyDamage - total.Report.HeroPartyBossFightDamage) / trashPartyDamage : null,
             MeanDtps = health.MeanDtps(seconds),
             MeanUnmitigatedDtps = health.MeanUnmitigatedDtps(seconds),

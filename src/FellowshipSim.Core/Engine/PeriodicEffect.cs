@@ -4,6 +4,8 @@ public sealed class PeriodicEffect
 {
     private const int EndEvents = 2;
 
+    private const double LeastPartialTickSeconds = 1e-6;
+
     private readonly List<ScheduledEvent> _events;
     private readonly Action<SimulationContext, double> _onTick;
     private readonly Action<SimulationContext, bool>? _onEnd;
@@ -96,7 +98,7 @@ public sealed class PeriodicEffect
         var fullTicks = (int)Math.Floor((durationSeconds + Tolerance.Rounding) / periodSeconds);
         var firstTick = tickOnStart && tickDelaySeconds > 0 ? 0 : 1;
         var remainder = durationSeconds - fullTicks * periodSeconds;
-        var partial = partialFinalTick && remainder >= Math.Max(minPartialSeconds, Tolerance.Rounding);
+        var partial = partialFinalTick && remainder >= Math.Max(minPartialSeconds, LeastPartialTickSeconds);
         var tickNow = tickOnStart && tickDelaySeconds <= 0;
         var events = Math.Max(0, fullTicks - firstTick + 1) + (partial ? 1 : 0) + 1 + (damageLogId != 0 ? 1 : 0);
         var effect = new PeriodicEffect(name, start, end, periodSeconds, onTick, onEnd, ctx.Player, damageLogId, target, hastedBy: null,

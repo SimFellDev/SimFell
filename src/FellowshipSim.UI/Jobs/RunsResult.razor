@@ -238,7 +238,7 @@ else
     private double Position(double change)
     {
         var (low, high) = Range();
-        return Math.Clamp((change - low) / (high - low) * Core.Domain.Percentage.PerFraction, 0, Core.Domain.Percentage.PerFraction);
+        return Math.Clamp((change - low) / (high - low) * Core.Domain.Percentage.PerFraction, 0, Core.Domain.Percentage.Whole);
     }
 
     private string Span(double from, double to) => $"left: {FormatPosition(Position(from))}%; width: {FormatPosition(Math.Max(0, Position(to) - Position(from)))}%";
