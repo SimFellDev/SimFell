@@ -54,6 +54,16 @@ you delete comments, lower it and commit it with the deletion:
 dotnet run tools/comments.cs -- check --update
 ```
 
+A local is `var`, and the build fails on an explicit type (IDE0007). CI's Tests workflow also runs the convention
+check: a tuple, a one-letter name, a literal in place of a named constant or a string-keyed lookup in engine code is a
+site, and one site fails it. `count --sites all` lists each site with its file and line (`CLAUDE.md`, Conventions;
+ADR 0397):
+
+```
+dotnet run tools/conventions.cs -- check
+dotnet run tools/conventions.cs -- count --sites all
+```
+
 On Windows the solution builds the desktop app for Windows; on macOS it builds it for Mac Catalyst.
 
 ## Run the web app

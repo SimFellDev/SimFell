@@ -39,7 +39,8 @@ hero's build is fixed once the hero is built.
 ## Code
 
 - `src/FellowshipSim.Core/APL/Expressions/Expressions.cs`: `PropertyExpression`, `PropertyExpression.DotScope`,
-  `PropertyExpression.RefreshableFraction`, `PropertyExpression.AuraProperties`, `PropertyExpression.Property`,
-  `PropertyExpression.MemberAuraProperties`, `PropertyExpression.BuildScopes`, `PropertyExpression.EvaluateNumeric`,
+  `PropertyExpression.RefreshableFraction`, `PropertyExpression.Property`, `PropertyExpression.EvaluateNumeric`,
   `GroupExpression`
+- `src/FellowshipSim.Core/APL/Expressions/PropertyExpression.Names.cs`: `PropertyExpression.AuraProperties`,
+  `PropertyExpression.MemberAuraProperties`, `PropertyExpression.BuildScopes`
 - `src/FellowshipSim.Core/APL/Expressions/BoundExpressions.cs`: `BoundExpression.BindProperty`, `BoundCooldown.For`

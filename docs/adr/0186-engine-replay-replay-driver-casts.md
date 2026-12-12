@@ -25,10 +25,11 @@ Status: Accepted
 - A cast the log completes without its proof debuff is cancelled at the log's completion time.
 - A cast completes at the log's complete_cast time (`SimulationContext.SetCastCompletion`).
 - `CheckedCast` records a step note for a never-completed begin_cast refused for readiness, and skips the cast.
+  `UncheckedCast` reads readiness from the refusal's `CastRefusalKind`: `Cooldown` or `GlobalCooldown`.
 - `QueueFlushingTimer` finds the period timer of the damage over time whose tick the log has in this cast's server frame,
   when that tick ended an ability of the hero (`Hero.QueueFlushingTick`). The cast then starts in that timer's last tick.
 
 ## Code
 
 - `src/FellowshipSim.Engine/Replay/ReplayDriver.cs`: `ReplayDriver.StartCast`, `ReplayDriver.CheckedCast`,
-  `ReplayDriver.QueueFlushingTimer`
+  `ReplayDriver.UncheckedCast`, `ReplayDriver.QueueFlushingTimer`

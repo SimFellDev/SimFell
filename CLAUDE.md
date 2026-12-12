@@ -19,9 +19,8 @@ tools/regenerate-codex.sh
 dotnet run tools/comments.cs -- check
 dotnet run tools/comments.cs -- check --update
 
-# the convention check (CI's check), then the baseline tools/convention-baseline.tsv lowered after sites are fixed
+# the convention check (CI's check): every rule of conventions 2 to 5 at zero sites, as tools/convention-baseline.tsv has no row
 dotnet run tools/conventions.cs -- check
-dotnet run tools/conventions.cs -- check --update
 
 # each convention rule's sites by project, and each site; --root counts another tree
 dotnet run tools/conventions.cs -- count --sites all
@@ -331,6 +330,24 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
 - Combat log IDs are game IDs plus an offset: effects + 1,000,000, talents + 2,000,000, traits + 3,000,000
   (`Domain/LogIds.cs`). Logs match blessings by name.
 - Each hero's `Heroes/<Hero>/NOTES.md` lists the mechanics the combat logs showed for that hero.
+- A local uses `var` wherever its initializer has the declared type. A numeric literal is written in that type (`0.0`,
+  `0f`, `0L`). The build fails on an explicit type: `.editorconfig` has the three `csharp_style_var_*` rules at
+  `error`, and `Directory.Build.props` has `EnforceCodeStyleInBuild`.
+- A numeric literal in code is a named constant. The exceptions are `0`, `1`, `-1`, a `2` or `0.5` that halves or
+  doubles, a named argument's value (`count: 2`), an interpolation's alignment (`{value,8}`), attribute arguments, an
+  enum member's value, the initializers of `const` fields and locals, of `static readonly` fields and of static
+  get-only properties, and test data (the files under `tests/`). A lambda or local function in such an initializer is
+  code. A string outside those initializers and test data is a named constant when code compares it, switches on it,
+  keys a lookup with it, reads or writes it as a JSON property name, uses it as a file, folder, route or variable name,
+  or repeats it. Constants are at the top of the class. Floating-point comparison tolerances are in `Tolerance`. The log
+  strings the replay compares are enums (`LogAuraType`, `LogEventType`, `CommandKind`), and an enum in JSON has
+  `[JsonStringEnumMemberName]` with the log's string on each member.
+- Every name has two or more letters and is a word, except a `for` counter, a lambda parameter and a type parameter. A
+  local that a `for` of its block steps is a `for` counter.
+- A named `readonly record struct` or record replaces each tuple and anonymous type. The exceptions are a
+  deconstruction's target and value (`var (first, second) = pair`, `foreach (var (key, value) in table)`). A type one
+  class uses is nested in that class; a type several classes use has its own file. `FellowshipSim.Core.Generators`
+  targets netstandard2.0, so its types are `readonly struct` with a constructor.
 - Engine work keys every lookup, set and list by a type the compiler checks: an enum (`GemValue`, `CreatureTag`), a
   `readonly record struct` ID (`AuraId`, `CooldownId`), or a reference to the object itself (`AuraDef`, `Ability`,
   `DamageOverTime`, `EnemyTarget`) or to its handle (`AuraName`, `TallyName`). A string is a runtime value at the edge:
@@ -339,8 +356,11 @@ row has) and `CreatedAt`. Every link to a report is relative, since the site is 
   its line. A fight's tally rows are keyed by `TallyName`, one object per name; an `Ability`, an `AuraDef` and a
   `PartyMember` have theirs from construction. `Dictionary<string, …>`, `HashSet<string>`, `List<string>` and
   `StringComparer` are in the edge files alone, and `tools/conventions-edge.tsv` lists each edge file with its reason.
-  `dotnet run tools/conventions.cs -- check` counts each of them outside those files as a `string-key` site, and
-  `tools/convention-baseline.tsv` has no `string-key` row (ADR 0395).
+  `dotnet run tools/conventions.cs -- check` counts each of them outside those files as a `string-key` site (ADR 0395).
+- `dotnet run tools/conventions.cs -- check` is CI's check of conventions 2 to 5, over every `.cs` file and the `@code`
+  of every `.razor` file outside `Generated/`, `obj/`, `bin/` and `node_modules/`. Its rules are `tuple`, `name`,
+  `number`, `string-literal` and `string-key`, each with the exceptions above. `tools/convention-baseline.tsv` has no
+  row, so one site fails the check (ADR 0397).
 - The engine models one game patch, `GamePatch.Current` (`FellowshipSim.Logs/GamePatch.cs`): the day it went live and
   its combat-log format version (the report's `logVersion`). A log from an earlier day or with a lower `logVersion` is
   flagged as old patch on import and in the reviews, and still runs. When a patch changes a mechanic, the engine takes

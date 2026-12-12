@@ -49,5 +49,6 @@ it follows until then.
   `BoundCooldown.Until`, `BoundCooldown.Falls`, `BoundCooldown.Rises`
 - `src/FellowshipSim.Core/APL/Expressions/BoundIncomingDamage.cs`: `BoundIncomingDamage`
 - `src/FellowshipSim.Core/APL/Expressions/BoundAbsorb.cs`: `BoundAbsorb`
-- `src/FellowshipSim.Core/APL/Expressions/Expressions.cs`: `PropertyExpression.Countdowns`,
-  `PropertyExpression.AbsorbValue`, `PropertyExpression.IncomingDamageValue.Leaves`
+- `src/FellowshipSim.Core/APL/Expressions/PropertyExpression.Names.cs`: `PropertyExpression.Countdowns`
+- `src/FellowshipSim.Core/APL/Expressions/Expressions.cs`: `PropertyExpression.AbsorbValue`,
+  `PropertyExpression.IncomingDamageValue.Leaves`

@@ -34,6 +34,9 @@ The following conventions apply to every change:
 - Each class has its own file, named after the class.
 - Code has no comments. A file has at most the comment lines `tools/comment-baseline.tsv` lists for it. After you
   delete comments, lower the baseline with `dotnet run tools/comments.cs -- check --update`.
+- A local is `var`. A literal is a named constant, a name is a word of two or more letters, a named record replaces a
+  tuple, and engine lookups are keyed by typed handles, with the exceptions in `CLAUDE.md`'s Conventions.
+  `dotnet run tools/conventions.cs -- check` passes.
 - Game values are public constants at the top of the class. A hero mechanic's source (the tooltip text, the game data
   record, or the combat logs with their fights) is in the hero's `Heroes/<Hero>/NOTES.md`, and a value no log has
   confirmed is under its `Unverified` heading. The source of an engine, replay, UI or tooling decision is in an ADR,

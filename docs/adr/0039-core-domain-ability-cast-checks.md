@@ -15,9 +15,9 @@ A replay begins a held press with a `begincast` in the log.
 
 - `Ability` has `[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.NonPublicMethods)]`. Trimming keeps its
   non-public methods for `APL.AplVocabulary`, and `AplVocabulary` finds the overrides of `CanCast(SimulationContext)`.
-- `Ability.CanCast(SimulationContext, bool explain, out string? reason)` builds `reason` only when `explain` is true. The
-  default checks charges and cooldown. An ability with a resource cost or another requirement overrides it with its own
-  checks.
+- `Ability.CanCast(SimulationContext, bool explain, out CastRefusal refusal)` gives a refusal's `CastRefusalKind`, and
+  builds its `Reason` text only when `explain` is true. The default checks charges and cooldown (`Cooldown`). An
+  ability with a resource cost or another requirement overrides it with its own checks (`Requirement`).
 - `Ability.NextCastChange` is the earliest time after now at which `CanCast` can change with no event before it: the return
   of a charge while none is left. The resources and auras the checks read change in events.
 - `Ability.UsableDuringGcd` allows a cast while the global cooldown runs. The cast still waits for a cast or channel to end
@@ -35,3 +35,4 @@ A replay begins a held press with a `begincast` in the log.
   `Ability.UsableDuringGcd`, `Ability.GlobalCooldownSeconds`, `Ability.Held`
 - `src/FellowshipSim.Core/Domain/Hero.cs`: `Hero.GlobalCooldownSeconds`, `Hero.GlobalCooldownScalesWithHaste`
 - `src/FellowshipSim.Core/Domain/CastBonus.cs`: `CastBonus.SimContext`
+- `src/FellowshipSim.Core/Engine/CastRefusal.cs`, `CastRefusalKind.cs`
