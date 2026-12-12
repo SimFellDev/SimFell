@@ -8,6 +8,16 @@ namespace FellowshipSim.Benchmarks;
 
 public static class Fight
 {
+    public const string SingleTargetWorkload = "mc";
+    public const string MultiTargetWorkload = "mc8";
+    public const string SingleTargetIdleWorkload = "mc-idle";
+    public const string MultiTargetIdleWorkload = "mc8-idle";
+    public const string FreeDiceWorkload = "freedice";
+    public const int MultiTargetCount = 8;
+    private const string FrostBoltActionName = "frost_bolt";
+    private const int EnemyIdOffset = 100;
+    private const int TrainingDummyMaxHealth = 100_000_000;
+
     public static readonly SimTime Duration = SimTime.FromSeconds(300);
 
     public static readonly SimTime MidFight = SimTime.FromSeconds(60);
@@ -20,7 +30,7 @@ public static class Fight
     public static AplActionLists Actions() => AplParser.ParseScript(AplText);
 
     public static string IdleAplText { get; } = string.Join('\n', AplText.Split('\n').Where(line =>
-        line.Trim() is not { Length: > 0 } action || action.StartsWith('#') || AplParser.ParseActionLine(action) is not { AbilityName: "frost_bolt" }));
+        line.Trim() is not { Length: > 0 } action || action.StartsWith('#') || AplParser.ParseActionLine(action) is not { AbilityName: FrostBoltActionName }));
 
     public static AplActionLists IdleActions() => AplParser.ParseScript(IdleAplText);
 
@@ -28,10 +38,10 @@ public static class Fight
 
     public static MonteCarloWorkloadSetup? MonteCarloWorkload(string workload) => workload switch
     {
-        "mc" => new MonteCarloWorkloadSetup(1, false),
-        "mc8" => new MonteCarloWorkloadSetup(8, false),
-        "mc-idle" => new MonteCarloWorkloadSetup(1, true),
-        "mc8-idle" => new MonteCarloWorkloadSetup(8, true),
+        SingleTargetWorkload => new MonteCarloWorkloadSetup(1, false),
+        MultiTargetWorkload => new MonteCarloWorkloadSetup(MultiTargetCount, false),
+        SingleTargetIdleWorkload => new MonteCarloWorkloadSetup(1, true),
+        MultiTargetIdleWorkload => new MonteCarloWorkloadSetup(MultiTargetCount, true),
         _ => null,
     };
 
@@ -44,7 +54,7 @@ public static class Fight
         hero.BeginFight(ctx);
         for (var i = 1; i <= targets; i++)
         {
-            ctx.AddEnemy(100 + i, i, $"Training Dummy {i}", maxHealth: 100_000_000);
+            ctx.AddEnemy(EnemyIdOffset + i, i, $"Training Dummy {i}", maxHealth: TrainingDummyMaxHealth);
         }
         ctx.Player.CurrentTarget = ctx.AllEnemies.First();
         return ctx;

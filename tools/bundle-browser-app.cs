@@ -9,13 +9,16 @@ var site = Path.GetFullPath(args[0]);
 var framework = Path.Combine(site, "_framework");
 var indexPath = Path.Combine(site, "index.html");
 
+const string JavaScriptExtension = ".js";
+const string BrotliExtension = ".br";
+const string GzipExtension = ".gz";
 const string EmptyMeta = "<meta name=\"simfell-bundle\" content=\"\" />";
 var index = File.ReadAllText(indexPath);
 if (!index.Contains(EmptyMeta, StringComparison.Ordinal))
     throw new InvalidOperationException($"{indexPath} has no empty simfell-bundle meta: the folder has a bundle already, or is not the browser app's.");
 
 string[] files = [.. Directory.EnumerateFiles(framework, "*", SearchOption.AllDirectories)
-    .Where(f => Path.GetExtension(f) is not (".js" or ".br" or ".gz"))
+    .Where(f => Path.GetExtension(f) is not (JavaScriptExtension or BrotliExtension or GzipExtension))
     .Order(StringComparer.Ordinal)];
 if (files.Length == 0) throw new InvalidOperationException($"{framework} has no runtime files to bundle.");
 

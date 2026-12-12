@@ -8,8 +8,79 @@ using System.Text.Json.Nodes;
 using FellowshipSim.Core;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Engine;
 using FellowshipSim.Engine.Replay;
+
+const string FightFile = "fight.json";
+const string DungeonFightFile = "dungeon-fight.json";
+const string TablesFile = "log-tables.txt";
+const string CastsFile = "log-casts.txt";
+const string LogFile = "log.json";
+const string PlayerProperty = "player";
+const string HeroProperty = "hero";
+const string RawFightProperty = "rawFight";
+const string FightNameProperty = "fightName";
+const string PlayerNameProperty = "playerName";
+const string ReportProperty = "report";
+const string FightProperty = "fight";
+const string StartTimeProperty = "startTime";
+const string EndTimeProperty = "endTime";
+const string EnemyNpcsProperty = "enemyNPCs";
+const string IdProperty = "id";
+const string GameIdProperty = "gameID";
+const string MasterDataProperty = "master_data";
+const string AbilitiesProperty = "abilities";
+const string ActorsProperty = "actors";
+const string NameProperty = "name";
+const string PetOwnerProperty = "petOwner";
+const string EnemyContactsProperty = "enemy_contacts";
+const string EnemyDeathsProperty = "enemy_deaths";
+const string InstanceProperty = "instance";
+const string FirstProperty = "first";
+const string LastProperty = "last";
+const string TimestampProperty = "timestamp";
+const string EventsProperty = "events";
+const string TypeProperty = "type";
+const string SourceIdProperty = "sourceID";
+const string TargetIdProperty = "targetID";
+const string TargetInstanceProperty = "targetInstance";
+const string AbilityGameIdProperty = "abilityGameID";
+const string TargetResourcesProperty = "targetResources";
+const string MaxHitPointsProperty = "maxHitPoints";
+const string HitPointsProperty = "hitPoints";
+const string AmountProperty = "amount";
+const string HitTypeProperty = "hitType";
+const string FakeProperty = "fake";
+const string SourceResourcesProperty = "sourceResources";
+const string ResourcesProperty = "resources";
+const string MaxProperty = "max";
+const string FightSecondsProperty = "fightSeconds";
+const string MeanAliveProperty = "meanAlive";
+const string HeroDamageProperty = "heroDamage";
+const string CastsProperty = "casts";
+const string DamageProperty = "damage";
+const string CountProperty = "count";
+const string HitsProperty = "hits";
+const string CritsProperty = "crits";
+const string DamageEvent = "damage";
+const string CastEvent = "cast";
+const string ApplyBuffEvent = "applybuff";
+const string RemoveBuffEvent = "removebuff";
+const string ApplyDebuffEvent = "applydebuff";
+const string RemoveDebuffEvent = "removedebuff";
+const int FullHealthPercent = 100;
+const double HitWindowBeforeCastSeconds = 0.05;
+const double HitWindowAfterCastSeconds = 0.3;
+const int PairBucketEnemies = 2;
+const int SmallBucketMaxEnemies = 4;
+const int MediumBucketMaxEnemies = 7;
+const int ResourceStep = 10;
+const int LargeResourceMax = 20;
+const int TargetHealthStep = 20;
+const int TargetHealthTopBucket = 80;
+const int NextCastsListed = 8;
+const double MinimumCastShare = 0.1;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -19,9 +90,9 @@ if (args.Length != 1)
     return 1;
 }
 var outDir = Path.GetFullPath(args[0]);
-var meta = JsonNode.Parse(File.ReadAllText(Path.Combine(outDir, "fight.json")))!;
-var player = (int)meta["player"]!;
-var hero = (string)meta["hero"]!;
+var meta = JsonNode.Parse(File.ReadAllText(Path.Combine(outDir, FightFile)))!;
+var player = (int)meta[PlayerProperty]!;
+var hero = (string)meta[HeroProperty]!;
 var vocabulary = (await new LocalSimEngine().GetVocabularyAsync(hero))!;
 var auraSlugs = vocabulary.Auras.Select(a => a.Slug).ToHashSet();
 var resourceSlugs = vocabulary.Resources.Select(r => r.Slug).ToHashSet();
@@ -30,111 +101,111 @@ var heroModel = Catalog.CreateHero(hero);
 heroModel.Initialize();
 var offGcd = heroModel.Abilities.Where(a => a.IgnoresGcd).Select(a => a.Id).ToHashSet();
 
-using var raw = JsonDocument.Parse(File.ReadAllBytes((string)meta["rawFight"]!));
+using var raw = JsonDocument.Parse(File.ReadAllBytes((string)meta[RawFightProperty]!));
 var root = raw.RootElement;
-var fight = root.GetProperty("fight");
-double start = fight.GetProperty("startTime").GetDouble(), fightSeconds = (fight.GetProperty("endTime").GetDouble() - start) / 1000;
-double Seconds(double timestamp) => (timestamp - start) / 1000;
-var creatureOf = fight.GetProperty("enemyNPCs").EnumerateArray().ToDictionary(x => x.GetProperty("id").GetInt32(), x => x.GetProperty("gameID").GetInt32());
-bool IsBoss(int actor) => creatureOf.TryGetValue(actor, out var g) && GameCreatures.ById(g)?.Rank == CreatureRank.Boss;
-string CreatureName(int actor) => creatureOf.TryGetValue(actor, out var g) ? GameCreatures.ById(g)?.Name ?? $"creature {g}" : $"actor {actor}";
+var fight = root.GetProperty(FightProperty);
+double start = fight.GetProperty(StartTimeProperty).GetDouble(), fightSeconds = (fight.GetProperty(EndTimeProperty).GetDouble() - start) / SimTime.MillisecondsPerSecond;
+double Seconds(double timestamp) => (timestamp - start) / SimTime.MillisecondsPerSecond;
+var creatureOf = fight.GetProperty(EnemyNpcsProperty).EnumerateArray().ToDictionary(x => x.GetProperty(IdProperty).GetInt32(), x => x.GetProperty(GameIdProperty).GetInt32());
+bool IsBoss(int actor) => creatureOf.TryGetValue(actor, out var creatureId) && GameCreatures.ById(creatureId)?.Rank == CreatureRank.Boss;
+string CreatureName(int actor) => creatureOf.TryGetValue(actor, out var creatureId) ? GameCreatures.ById(creatureId)?.Name ?? $"creature {creatureId}" : $"actor {actor}";
 var abilityName = new Dictionary<int, string>();
-foreach (var a in root.GetProperty("master_data").GetProperty("abilities").EnumerateArray())
-    abilityName.TryAdd(a.GetProperty("gameID").GetInt32(), a.GetProperty("name").GetString() ?? "");
+foreach (var ability in root.GetProperty(MasterDataProperty).GetProperty(AbilitiesProperty).EnumerateArray())
+    abilityName.TryAdd(ability.GetProperty(GameIdProperty).GetInt32(), ability.GetProperty(NameProperty).GetString() ?? "");
 string Name(int abilityId) => abilityName.GetValueOrDefault(abilityId, abilityId.ToString());
 var petOwner = new Dictionary<int, int>();
-foreach (var a in root.GetProperty("master_data").GetProperty("actors").EnumerateArray())
-    if (a.TryGetProperty("petOwner", out var o) && o.ValueKind == JsonValueKind.Number) petOwner[a.GetProperty("id").GetInt32()] = o.GetInt32();
+foreach (var actor in root.GetProperty(MasterDataProperty).GetProperty(ActorsProperty).EnumerateArray())
+    if (actor.TryGetProperty(PetOwnerProperty, out var owner) && owner.ValueKind == JsonValueKind.Number) petOwner[actor.GetProperty(IdProperty).GetInt32()] = owner.GetInt32();
 bool Mine(int source) => source == player || petOwner.GetValueOrDefault(source) == player;
 
-var dungeonFight = JsonNode.Parse(File.ReadAllText(Path.Combine(outDir, "dungeon-fight.json")))!;
-var spans = new Dictionary<(int, int), (double From, double To)>();
-foreach (var c in dungeonFight["enemy_contacts"]!.AsArray())
-    spans[((int)c!["id"]!, (int)c["instance"]!)] = (Seconds((double)c["first"]!), Seconds((double)c["last"]!));
-var deaths = new Dictionary<(int, int), double>();
-foreach (var d in dungeonFight["enemy_deaths"]!.AsArray())
-    deaths.TryAdd(((int)d!["id"]!, (int?)d["instance"] ?? 1), Seconds((double)d["timestamp"]!));
+var dungeonFight = JsonNode.Parse(File.ReadAllText(Path.Combine(outDir, DungeonFightFile)))!;
+var spans = new Dictionary<EnemyKey, ContactSpan>();
+foreach (var contact in dungeonFight[EnemyContactsProperty]!.AsArray())
+    spans[new EnemyKey((int)contact![IdProperty]!, (int)contact[InstanceProperty]!)] = new ContactSpan(Seconds((double)contact[FirstProperty]!), Seconds((double)contact[LastProperty]!));
+var deaths = new Dictionary<EnemyKey, double>();
+foreach (var death in dungeonFight[EnemyDeathsProperty]!.AsArray())
+    deaths.TryAdd(new EnemyKey((int)death![IdProperty]!, (int?)death[InstanceProperty] ?? 1), Seconds((double)death[TimestampProperty]!));
 
-var events = root.GetProperty("events").EnumerateArray().ToList();
-int Int(JsonElement e, string name, int fallback) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : fallback;
-foreach (var e in events)
+var events = root.GetProperty(EventsProperty).EnumerateArray().ToList();
+int Int(JsonElement element, string name, int fallback) => element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetInt32() : fallback;
+foreach (var entry in events)
 {
-    if (e.GetProperty("type").GetString() != "damage" || !Mine(Int(e, "sourceID", -1))) continue;
-    var key = (Int(e, "targetID", -1), Int(e, "targetInstance", 1));
-    if (!creatureOf.ContainsKey(key.Item1)) continue;
-    var t = Seconds(e.GetProperty("timestamp").GetDouble());
-    spans[key] = spans.TryGetValue(key, out var s) ? (Math.Min(s.From, t), Math.Max(s.To, t)) : (t, t);
+    if (entry.GetProperty(TypeProperty).GetString() != DamageEvent || !Mine(Int(entry, SourceIdProperty, -1))) continue;
+    var key = new EnemyKey(Int(entry, TargetIdProperty, -1), Int(entry, TargetInstanceProperty, 1));
+    if (!creatureOf.ContainsKey(key.Target)) continue;
+    var second = Seconds(entry.GetProperty(TimestampProperty).GetDouble());
+    spans[key] = spans.TryGetValue(key, out var span) ? new ContactSpan(Math.Min(span.From, second), Math.Max(span.To, second)) : new ContactSpan(second, second);
 }
-var combat = spans.Select(kv => (Key: kv.Key, From: kv.Value.From, To: deaths.TryGetValue(kv.Key, out var d) ? Math.Max(d, kv.Value.From) : kv.Value.To, Boss: IsBoss(kv.Key.Item1))).ToList();
-int Alive(double t) => combat.Count(c => c.From <= t && c.To > t);
-bool BossUp(double t) => combat.Any(c => c.Boss && c.From <= t && c.To > t);
+var combat = spans.Select(kv => new EnemyCombat(kv.Key, kv.Value.From, deaths.TryGetValue(kv.Key, out var death) ? Math.Max(death, kv.Value.From) : kv.Value.To, IsBoss(kv.Key.Target))).ToList();
+int Alive(double second) => combat.Count(c => c.From <= second && c.To > second);
+bool BossUp(double second) => combat.Any(c => c.Boss && c.From <= second && c.To > second);
 
 var buffs = new Dictionary<int, double>();
 var uptime = new Dictionary<int, double>();
-var health = new Dictionary<(int, int), double>();
-var debuffs = new HashSet<(int Target, int Instance, int Ability)>();
+var health = new Dictionary<EnemyKey, double>();
+var debuffs = new HashSet<Debuff>();
 var casts = new List<Cast>();
-var hits = new List<(double T, int Ability, int Target, int Instance, double Amount, bool Crit)>();
-foreach (var e in events)
+var hits = new List<Hit>();
+foreach (var entry in events)
 {
-    var type = e.GetProperty("type").GetString()!;
-    var t = Seconds(e.GetProperty("timestamp").GetDouble());
-    int source = Int(e, "sourceID", -1), target = Int(e, "targetID", -1), ability = Int(e, "abilityGameID", 0);
-    var targetInstance = Int(e, "targetInstance", 1);
-    if (creatureOf.ContainsKey(target) && e.TryGetProperty("targetResources", out var tr) && tr.TryGetProperty("maxHitPoints", out var mh) && mh.GetDouble() > 0)
-        health[(target, targetInstance)] = 100 * tr.GetProperty("hitPoints").GetDouble() / mh.GetDouble();
-    if (target == player && type == "applybuff") buffs.TryAdd(ability, t);
-    if (target == player && type == "removebuff" && buffs.Remove(ability, out var since)) uptime[ability] = uptime.GetValueOrDefault(ability) + t - since;
+    var type = entry.GetProperty(TypeProperty).GetString()!;
+    var second = Seconds(entry.GetProperty(TimestampProperty).GetDouble());
+    int source = Int(entry, SourceIdProperty, -1), target = Int(entry, TargetIdProperty, -1), ability = Int(entry, AbilityGameIdProperty, 0);
+    var targetInstance = Int(entry, TargetInstanceProperty, 1);
+    if (creatureOf.ContainsKey(target) && entry.TryGetProperty(TargetResourcesProperty, out var tr) && tr.TryGetProperty(MaxHitPointsProperty, out var mh) && mh.GetDouble() > 0)
+        health[new EnemyKey(target, targetInstance)] = Percentage.PerFraction * tr.GetProperty(HitPointsProperty).GetDouble() / mh.GetDouble();
+    if (target == player && type == ApplyBuffEvent) buffs.TryAdd(ability, second);
+    if (target == player && type == RemoveBuffEvent && buffs.Remove(ability, out var since)) uptime[ability] = uptime.GetValueOrDefault(ability) + second - since;
     if (Mine(source) && creatureOf.ContainsKey(target))
     {
-        var debuff = (target, targetInstance, ability);
-        if (type == "applydebuff") debuffs.Add(debuff);
-        if (type == "removedebuff") debuffs.Remove(debuff);
+        var debuff = new Debuff(target, targetInstance, ability);
+        if (type == ApplyDebuffEvent) debuffs.Add(debuff);
+        if (type == RemoveDebuffEvent) debuffs.Remove(debuff);
     }
-    if (type == "damage" && Mine(source) && creatureOf.ContainsKey(target))
-        hits.Add((t, ability, target, targetInstance, e.GetProperty("amount").GetDouble(),
-            Int(e, "hitType", 0) is ReplayScriptBuilder.HitTypeCrit or ReplayScriptBuilder.HitTypeGrievousCrit));
-    if (type != "cast" || source != player || e.TryGetProperty("fake", out var fake) && fake.ValueKind == JsonValueKind.True) continue;
+    if (type == DamageEvent && Mine(source) && creatureOf.ContainsKey(target))
+        hits.Add(new Hit(second, ability, target, targetInstance, entry.GetProperty(AmountProperty).GetDouble(),
+            Int(entry, HitTypeProperty, 0) is ReplayScriptBuilder.HitTypeCrit or ReplayScriptBuilder.HitTypeGrievousCrit));
+    if (type != CastEvent || source != player || entry.TryGetProperty(FakeProperty, out var fake) && fake.ValueKind == JsonValueKind.True) continue;
     var amounts = new Dictionary<string, double>();
-    if (e.TryGetProperty("sourceResources", out var sr) && sr.TryGetProperty("resources", out var list))
-        foreach (var r in list.EnumerateArray())
-            foreach (var logged in resources.Where(x => x.LogResourceType == r.GetProperty("type").GetInt32()))
+    if (entry.TryGetProperty(SourceResourcesProperty, out var sr) && sr.TryGetProperty(ResourcesProperty, out var list))
+        foreach (var reading in list.EnumerateArray())
+            foreach (var logged in resources.Where(x => x.LogResourceType == reading.GetProperty(TypeProperty).GetInt32()))
             {
-                double amount = r.GetProperty("amount").GetDouble(), max = r.TryGetProperty("max", out var m) ? m.GetDouble() : 0;
+                double amount = reading.GetProperty(AmountProperty).GetDouble(), max = reading.TryGetProperty(MaxProperty, out var maxValue) ? maxValue.GetDouble() : 0;
                 amounts[logged.Resource.AplName] = logged.ShareOfMaximum ? (max > 0 ? amount / max * logged.Resource.Max : 0) : amount * logged.Scale;
             }
     var onEnemy = creatureOf.ContainsKey(target);
-    casts.Add(new Cast(t, ability, Name(ability), amounts, target, targetInstance, onEnemy ? health.GetValueOrDefault((target, targetInstance), 100) : -1,
-        onEnemy && IsBoss(target), Alive(t), BossUp(t), buffs.Keys.ToHashSet(),
+    casts.Add(new Cast(second, ability, Name(ability), amounts, target, targetInstance, onEnemy ? health.GetValueOrDefault(new EnemyKey(target, targetInstance), FullHealthPercent) : -1,
+        onEnemy && IsBoss(target), Alive(second), BossUp(second), buffs.Keys.ToHashSet(),
         onEnemy ? debuffs.Where(d => d.Target == target && d.Instance == targetInstance).Select(d => d.Ability).ToHashSet() : []));
 }
 foreach (var (ability, since) in buffs) uptime[ability] = uptime.GetValueOrDefault(ability) + fightSeconds - since;
 
-var hitsByAbility = hits.GroupBy(h => h.Ability).ToDictionary(g => g.Key, g => g.OrderBy(h => h.T).ToList());
-int EnemiesHit(Cast c) => hitsByAbility.TryGetValue(c.Ability, out var l)
-    ? l.Where(h => h.T >= c.T - 0.05 && h.T <= c.T + 0.3).Select(h => (h.Target, h.Instance)).Distinct().Count() : 0;
+var hitsByAbility = hits.GroupBy(h => h.Ability).ToDictionary(g => g.Key, g => g.OrderBy(h => h.AtSecond).ToList());
+int EnemiesHit(Cast cast) => hitsByAbility.TryGetValue(cast.Ability, out var abilityHits)
+    ? abilityHits.Where(h => h.AtSecond >= cast.AtSecond - HitWindowBeforeCastSeconds && h.AtSecond <= cast.AtSecond + HitWindowAfterCastSeconds).Select(h => new EnemyKey(h.Target, h.Instance)).Distinct().Count() : 0;
 var enemiesHit = casts.ToDictionary(c => c, EnemiesHit);
 
-string Bucket(int n) => n <= 1 ? "1" : n == 2 ? "2" : n <= 4 ? "3-4" : n <= 7 ? "5-7" : "8+";
+string Bucket(int enemies) => enemies <= 1 ? "1" : enemies == PairBucketEnemies ? "2" : enemies <= SmallBucketMaxEnemies ? "3-4" : enemies <= MediumBucketMaxEnemies ? "5-7" : "8+";
 string[] buckets = ["1", "2", "3-4", "5-7", "8+"];
 string Counts<T>(IEnumerable<T> values) where T : notnull => string.Join("  ", values.GroupBy(v => v).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
 string Slug(int buffId) => AplNames.Slug(Name(buffId));
 var heroDamage = hits.Sum(h => h.Amount);
 
 var sb = new StringBuilder();
-sb.AppendLine($"{meta["fightName"]}, {fightSeconds:F0} s. {meta["playerName"]} ({player}), {hero}. Report {meta["report"]} fight {meta["fight"]}.");
+sb.AppendLine($"{meta[FightNameProperty]}, {fightSeconds:F0} s. {meta[PlayerNameProperty]} ({player}), {hero}. Report {meta[ReportProperty]} fight {meta[FightProperty]}.");
 sb.AppendLine($"Hero DPS {heroDamage / fightSeconds:N0}. {casts.Count} casts. Mean enemies alive {Enumerable.Range(0, (int)fightSeconds).Average(s => (double)Alive(s)):F1}; a boss is up {Enumerable.Range(0, (int)fightSeconds).Count(s => BossUp(s))} s.");
 sb.AppendLine($"Resources at cast: {string.Join(", ", resources.Select(r => $"{r.Resource.AplName} (log type {r.LogResourceType})"))}.");
 sb.AppendLine();
 sb.AppendLine("== Casts");
 sb.AppendLine($"{"Ability",-28}{"n",6}{"/min",7}" + string.Concat(resources.Select(r => $"{r.Resource.AplName,14}")) + $"{"alive",7}{"hit",6}{"tgtHP",7}{"bossUp",8}{"onBoss",8}");
-foreach (var g in casts.GroupBy(c => c.Name).OrderByDescending(g => g.Count()))
+foreach (var group in casts.GroupBy(c => c.Name).OrderByDescending(g => g.Count()))
 {
-    var l = g.ToList();
-    var onEnemy = l.Where(c => c.TargetHealth >= 0).ToList();
-    sb.Append($"{g.Key,-28}{l.Count,6}{l.Count / fightSeconds * 60,7:F2}");
-    foreach (var r in resources) sb.Append($"{(l.Any(c => c.Resources.ContainsKey(r.Resource.AplName)) ? l.Where(c => c.Resources.ContainsKey(r.Resource.AplName)).Average(c => c.Resources[r.Resource.AplName]) : double.NaN),14:F1}");
-    sb.AppendLine($"{l.Average(c => c.Alive),7:F1}{l.Average(c => enemiesHit[c]),6:F1}{(onEnemy.Count > 0 ? onEnemy.Average(c => c.TargetHealth) : double.NaN),7:F0}{l.Count(c => c.BossUp),8}{l.Count(c => c.OnBoss),8}");
+    var groupCasts = group.ToList();
+    var onEnemy = groupCasts.Where(c => c.TargetHealth >= 0).ToList();
+    sb.Append($"{group.Key,-28}{groupCasts.Count,6}{groupCasts.Count / fightSeconds * SimTime.SecondsPerMinute,7:F2}");
+    foreach (var logResource in resources) sb.Append($"{(groupCasts.Any(c => c.Resources.ContainsKey(logResource.Resource.AplName)) ? groupCasts.Where(c => c.Resources.ContainsKey(logResource.Resource.AplName)).Average(c => c.Resources[logResource.Resource.AplName]) : double.NaN),14:F1}");
+    sb.AppendLine($"{groupCasts.Average(c => c.Alive),7:F1}{groupCasts.Average(c => enemiesHit[c]),6:F1}{(onEnemy.Count > 0 ? onEnemy.Average(c => c.TargetHealth) : double.NaN),7:F0}{groupCasts.Count(c => c.BossUp),8}{groupCasts.Count(c => c.OnBoss),8}");
 }
 
 sb.AppendLine();
@@ -144,93 +215,103 @@ foreach (var boss in new[] { true, false })
     var seconds = buckets.ToDictionary(b => b, b => (double)Enumerable.Range(0, (int)fightSeconds).Count(s => Alive(s) > 0 && BossUp(s) == boss && Bucket(Alive(s)) == b));
     sb.AppendLine(boss ? "Boss up:" : "Trash only:");
     sb.AppendLine($"  {"Ability",-28}" + string.Concat(buckets.Select(b => $"{b + " (" + seconds[b] + "s)",14}")));
-    foreach (var g in casts.Where(c => c.Alive > 0 && c.BossUp == boss).GroupBy(c => c.Name).OrderByDescending(g => g.Count()))
-        sb.AppendLine($"  {g.Key,-28}" + string.Concat(buckets.Select(b => $"{(seconds[b] > 0 ? g.Count(c => Bucket(c.Alive) == b) / seconds[b] * 60 : 0),14:F2}")));
+    foreach (var group in casts.Where(c => c.Alive > 0 && c.BossUp == boss).GroupBy(c => c.Name).OrderByDescending(g => g.Count()))
+        sb.AppendLine($"  {group.Key,-28}" + string.Concat(buckets.Select(b => $"{(seconds[b] > 0 ? group.Count(c => Bucket(c.Alive) == b) / seconds[b] * SimTime.SecondsPerMinute : 0),14:F2}")));
 }
 
 sb.AppendLine();
 sb.AppendLine($"== Each ability's casts: resources, enemies alive and hit, target health (20% steps), and the next cast on the global cooldown (passing over {string.Join(", ", offGcd.Select(Name))})");
-foreach (var g in casts.GroupBy(c => c.Name).OrderByDescending(g => g.Count()))
+foreach (var group in casts.GroupBy(c => c.Name).OrderByDescending(g => g.Count()))
 {
-    var l = g.ToList();
-    sb.AppendLine($"{g.Key} ({l.Count}):");
-    foreach (var r in resources)
-        if (l.Any(c => c.Resources.ContainsKey(r.Resource.AplName)))
-            sb.AppendLine($"  {r.Resource.AplName}: {Counts(l.Where(c => c.Resources.ContainsKey(r.Resource.AplName)).Select(c => (int)Math.Round(r.Resource.Max > 20 ? Math.Floor(c.Resources[r.Resource.AplName] / 10) * 10 : c.Resources[r.Resource.AplName])))}");
-    sb.AppendLine($"  alive: {string.Join("  ", buckets.Select(b => $"{b}:{l.Count(c => Bucket(c.Alive) == b)}"))}");
-    sb.AppendLine($"  hit: {string.Join("  ", buckets.Select(b => $"{b}:{l.Count(c => enemiesHit[c] > 0 && Bucket(enemiesHit[c]) == b)}"))}  none:{l.Count(c => enemiesHit[c] == 0)}");
-    var onEnemy = l.Where(c => c.TargetHealth >= 0).ToList();
-    if (onEnemy.Count > 0) sb.AppendLine($"  target health: {Counts(onEnemy.Select(c => (int)Math.Min(80, Math.Floor(c.TargetHealth / 20) * 20)))}; boss target {l.Count(c => c.OnBoss)}");
+    var groupCasts = group.ToList();
+    sb.AppendLine($"{group.Key} ({groupCasts.Count}):");
+    foreach (var logResource in resources)
+        if (groupCasts.Any(c => c.Resources.ContainsKey(logResource.Resource.AplName)))
+            sb.AppendLine($"  {logResource.Resource.AplName}: {Counts(groupCasts.Where(c => c.Resources.ContainsKey(logResource.Resource.AplName)).Select(c => (int)Math.Round(logResource.Resource.Max > LargeResourceMax ? Math.Floor(c.Resources[logResource.Resource.AplName] / ResourceStep) * ResourceStep : c.Resources[logResource.Resource.AplName])))}");
+    sb.AppendLine($"  alive: {string.Join("  ", buckets.Select(b => $"{b}:{groupCasts.Count(c => Bucket(c.Alive) == b)}"))}");
+    sb.AppendLine($"  hit: {string.Join("  ", buckets.Select(b => $"{b}:{groupCasts.Count(c => enemiesHit[c] > 0 && Bucket(enemiesHit[c]) == b)}"))}  none:{groupCasts.Count(c => enemiesHit[c] == 0)}");
+    var onEnemy = groupCasts.Where(c => c.TargetHealth >= 0).ToList();
+    if (onEnemy.Count > 0) sb.AppendLine($"  target health: {Counts(onEnemy.Select(c => (int)Math.Min(TargetHealthTopBucket, Math.Floor(c.TargetHealth / TargetHealthStep) * TargetHealthStep)))}; boss target {groupCasts.Count(c => c.OnBoss)}");
     var next = new List<string>();
-    foreach (var c in l)
+    foreach (var groupCast in groupCasts)
     {
-        var i = casts.IndexOf(c) + 1;
-        while (i < casts.Count && offGcd.Contains(casts[i].Ability)) i++;
-        if (i < casts.Count) next.Add(casts[i].Name);
+        var nextIndex = casts.IndexOf(groupCast) + 1;
+        while (nextIndex < casts.Count && offGcd.Contains(casts[nextIndex].Ability)) nextIndex++;
+        if (nextIndex < casts.Count) next.Add(casts[nextIndex].Name);
     }
-    sb.AppendLine($"  next: {string.Join("  ", next.GroupBy(n => n).OrderByDescending(n => n.Count()).Take(8).Select(n => $"{n.Key}:{n.Count()}"))}");
+    sb.AppendLine($"  next: {string.Join("  ", next.GroupBy(n => n).OrderByDescending(n => n.Count()).Take(NextCastsListed).Select(n => $"{n.Key}:{n.Count()}"))}");
 }
 
 sb.AppendLine();
 sb.AppendLine("== The player's buffs at each ability's casts, against the buff's uptime (buffs up at 10% of the casts or more, the largest gap first)");
 sb.AppendLine("An action-list name in [brackets] is not in the hero's vocabulary.");
-foreach (var g in casts.GroupBy(c => c.Name).OrderByDescending(g => g.Count()))
+foreach (var group in casts.GroupBy(c => c.Name).OrderByDescending(g => g.Count()))
 {
-    var l = g.ToList();
-    var rows = l.SelectMany(c => c.Buffs).GroupBy(b => b).Where(b => b.Count() >= 0.1 * l.Count)
-        .OrderByDescending(b => Math.Abs((double)b.Count() / l.Count - uptime.GetValueOrDefault(b.Key) / fightSeconds)).ToList();
+    var groupCasts = group.ToList();
+    var rows = groupCasts.SelectMany(c => c.Buffs).GroupBy(b => b).Where(b => b.Count() >= MinimumCastShare * groupCasts.Count)
+        .OrderByDescending(b => Math.Abs((double)b.Count() / groupCasts.Count - uptime.GetValueOrDefault(b.Key) / fightSeconds)).ToList();
     if (rows.Count == 0) continue;
-    sb.AppendLine($"{g.Key} ({l.Count}):");
-    foreach (var b in rows)
+    sb.AppendLine($"{group.Key} ({groupCasts.Count}):");
+    foreach (var buff in rows)
     {
-        var slug = Slug(b.Key);
-        sb.AppendLine($"  {Name(b.Key),-32}{(auraSlugs.Contains(slug) ? slug : $"[{slug}]"),-36}{b.Key,9}  at cast {(double)b.Count() / l.Count,5:P0}  uptime {uptime.GetValueOrDefault(b.Key) / fightSeconds,5:P0}");
+        var slug = Slug(buff.Key);
+        sb.AppendLine($"  {Name(buff.Key),-32}{(auraSlugs.Contains(slug) ? slug : $"[{slug}]"),-36}{buff.Key,9}  at cast {(double)buff.Count() / groupCasts.Count,5:P0}  uptime {uptime.GetValueOrDefault(buff.Key) / fightSeconds,5:P0}");
     }
 }
 
 sb.AppendLine();
 sb.AppendLine("== The player's debuffs on the target at each ability's casts on an enemy (debuffs up at 10% of the casts or more)");
-foreach (var g in casts.Where(c => c.TargetHealth >= 0).GroupBy(c => c.Name).OrderByDescending(g => g.Count()))
+foreach (var group in casts.Where(c => c.TargetHealth >= 0).GroupBy(c => c.Name).OrderByDescending(g => g.Count()))
 {
-    var l = g.ToList();
-    var rows = l.SelectMany(c => c.TargetDebuffs).GroupBy(d => d).Where(d => d.Count() >= 0.1 * l.Count).OrderByDescending(d => d.Count()).ToList();
+    var groupCasts = group.ToList();
+    var rows = groupCasts.SelectMany(c => c.TargetDebuffs).GroupBy(d => d).Where(d => d.Count() >= MinimumCastShare * groupCasts.Count).OrderByDescending(d => d.Count()).ToList();
     if (rows.Count == 0) continue;
-    sb.AppendLine($"{g.Key} ({l.Count} on an enemy):");
-    foreach (var d in rows)
+    sb.AppendLine($"{group.Key} ({groupCasts.Count} on an enemy):");
+    foreach (var debuff in rows)
     {
-        var slug = Slug(d.Key);
-        sb.AppendLine($"  {Name(d.Key),-32}{(auraSlugs.Contains(slug) ? slug : $"[{slug}]"),-36}{d.Key,9}  at cast {(double)d.Count() / l.Count,5:P0}");
+        var slug = Slug(debuff.Key);
+        sb.AppendLine($"  {Name(debuff.Key),-32}{(auraSlugs.Contains(slug) ? slug : $"[{slug}]"),-36}{debuff.Key,9}  at cast {(double)debuff.Count() / groupCasts.Count,5:P0}");
     }
 }
 
 sb.AppendLine();
 sb.AppendLine("== Damage by damage ID");
 sb.AppendLine($"{"Damage",-34}{"ID",9}{"DPS",10}{"hits/min",10}{"avg hit",10}{"crit",7}");
-foreach (var g in hits.GroupBy(h => h.Ability).OrderByDescending(g => g.Sum(h => h.Amount)))
-    sb.AppendLine($"{Name(g.Key),-34}{g.Key,9}{g.Sum(h => h.Amount) / fightSeconds,10:N0}{g.Count() / fightSeconds * 60,10:F1}{g.Average(h => h.Amount),10:N0}{(double)g.Count(h => h.Crit) / g.Count(),7:P0}");
-File.WriteAllText(Path.Combine(outDir, "log-tables.txt"), sb.ToString());
+foreach (var group in hits.GroupBy(h => h.Ability).OrderByDescending(g => g.Sum(h => h.Amount)))
+    sb.AppendLine($"{Name(group.Key),-34}{group.Key,9}{group.Sum(h => h.Amount) / fightSeconds,10:N0}{group.Count() / fightSeconds * SimTime.SecondsPerMinute,10:F1}{group.Average(h => h.Amount),10:N0}{(double)group.Count(h => h.Crit) / group.Count(),7:P0}");
+File.WriteAllText(Path.Combine(outDir, TablesFile), sb.ToString());
 
 var sequence = new StringBuilder();
-foreach (var c in casts)
-    sequence.AppendLine($"{c.T,8:F2} {c.Name,-26}" + string.Concat(resources.Select(r => $" {r.Resource.AplName}={(c.Resources.TryGetValue(r.Resource.AplName, out var v) ? v.ToString("F0") : "-"),-4}")) +
-                        $" alive={c.Alive,-3} hit={enemiesHit[c],-3} hp={(c.TargetHealth >= 0 ? c.TargetHealth.ToString("F0") : "-"),-4} {(c.BossUp ? "BOSS" : "    ")} {(c.TargetHealth >= 0 ? CreatureName(c.Target) : "")}");
-File.WriteAllText(Path.Combine(outDir, "log-casts.txt"), sequence.ToString());
+foreach (var cast in casts)
+    sequence.AppendLine($"{cast.AtSecond,8:F2} {cast.Name,-26}" + string.Concat(resources.Select(r => $" {r.Resource.AplName}={(cast.Resources.TryGetValue(r.Resource.AplName, out var resourceValue) ? resourceValue.ToString("F0") : "-"),-4}")) +
+                        $" alive={cast.Alive,-3} hit={enemiesHit[cast],-3} hp={(cast.TargetHealth >= 0 ? cast.TargetHealth.ToString("F0") : "-"),-4} {(cast.BossUp ? "BOSS" : "    ")} {(cast.TargetHealth >= 0 ? CreatureName(cast.Target) : "")}");
+File.WriteAllText(Path.Combine(outDir, CastsFile), sequence.ToString());
 
-File.WriteAllText(Path.Combine(outDir, "log.json"), new JsonObject
+File.WriteAllText(Path.Combine(outDir, LogFile), new JsonObject
 {
-    ["fightSeconds"] = fightSeconds,
-    ["meanAlive"] = combat.Sum(c => Math.Max(0, Math.Min(c.To, fightSeconds) - Math.Max(c.From, 0))) / fightSeconds,
-    ["heroDamage"] = heroDamage,
-    ["casts"] = new JsonArray(casts.GroupBy(c => c.Ability).Select(g => (JsonNode)new JsonObject { ["id"] = g.Key, ["name"] = Name(g.Key), ["count"] = g.Count() }).ToArray()),
-    ["damage"] = new JsonArray(hits.GroupBy(h => h.Ability).Select(g => (JsonNode)new JsonObject
+    [FightSecondsProperty] = fightSeconds,
+    [MeanAliveProperty] = combat.Sum(c => Math.Max(0, Math.Min(c.To, fightSeconds) - Math.Max(c.From, 0))) / fightSeconds,
+    [HeroDamageProperty] = heroDamage,
+    [CastsProperty] = new JsonArray(casts.GroupBy(c => c.Ability).Select(g => (JsonNode)new JsonObject { [IdProperty] = g.Key, [NameProperty] = Name(g.Key), [CountProperty] = g.Count() }).ToArray()),
+    [DamageProperty] = new JsonArray(hits.GroupBy(h => h.Ability).Select(g => (JsonNode)new JsonObject
     {
-        ["id"] = g.Key, ["name"] = Name(g.Key), ["damage"] = g.Sum(h => h.Amount), ["hits"] = g.Count(), ["crits"] = g.Count(h => h.Crit),
+        [IdProperty] = g.Key, [NameProperty] = Name(g.Key), [DamageProperty] = g.Sum(h => h.Amount), [HitsProperty] = g.Count(), [CritsProperty] = g.Count(h => h.Crit),
     }).ToArray()),
 }.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 
 Console.WriteLine($"Hero DPS {heroDamage / fightSeconds:N0}, {casts.Count} casts, {fightSeconds:F0} s.");
-Console.WriteLine($"Wrote {Path.Combine(outDir, "log-tables.txt")}, log-casts.txt and log.json.");
+Console.WriteLine($"Wrote {Path.Combine(outDir, TablesFile)}, log-casts.txt and log.json.");
 return 0;
 
-record Cast(double T, int Ability, string Name, Dictionary<string, double> Resources, int Target, int TargetInstance, double TargetHealth,
+readonly record struct EnemyKey(int Target, int Instance);
+
+readonly record struct ContactSpan(double From, double To);
+
+readonly record struct EnemyCombat(EnemyKey Key, double From, double To, bool Boss);
+
+readonly record struct Debuff(int Target, int Instance, int Ability);
+
+readonly record struct Hit(double AtSecond, int Ability, int Target, int Instance, double Amount, bool Crit);
+
+record Cast(double AtSecond, int Ability, string Name, Dictionary<string, double> Resources, int Target, int TargetInstance, double TargetHealth,
     bool OnBoss, int Alive, bool BossUp, HashSet<int> Buffs, HashSet<int> TargetDebuffs);

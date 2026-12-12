@@ -7,13 +7,15 @@ namespace FellowshipSim.Benchmarks;
 
 public static class Counters
 {
+    private const int FightsOnOneHero = 12;
+
     private static readonly FieldInfo Sequence = typeof(SimulationKernel).GetField("_sequence", BindingFlags.NonPublic | BindingFlags.Instance)!;
     private static readonly FieldInfo DamageDealt = typeof(Hero).GetField("_damageDealt", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
     public static void Run()
     {
         foreach (var idle in new[] { false, true })
-        foreach (var targets in new[] { 1, 8 })
+        foreach (var targets in new[] { 1, Fight.MultiTargetCount })
         {
             var hero = Fight.NewHero();
             var ctx = Fight.Start(hero, targets);
@@ -50,7 +52,7 @@ public static class Counters
         Console.WriteLine($"Fights on one hero, {Fight.Duration.TotalSeconds:F0} s, {targets} target(s)");
         Console.WriteLine("  fight      ms        damage  casts   hits  events  hasted timers");
         var simulator = new MonteCarloSimulator(() => hero, actions);
-        for (var fight = 1; fight <= 12; fight++)
+        for (var fight = 1; fight <= FightsOnOneHero; fight++)
         {
             (casts, hits) = (0, 0);
             var clock = System.Diagnostics.Stopwatch.StartNew();

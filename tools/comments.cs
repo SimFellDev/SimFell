@@ -16,6 +16,12 @@ sealed class CommentToolException(string message) : Exception(message);
 
 static class CommentTool
 {
+    const int UsageExitCode = 2;
+    const string CountCommand = "count";
+    const string ExtractCommand = "extract";
+    const string StripCommand = "strip";
+    const string CheckCommand = "check";
+
     const string Usage = """
         Usage: dotnet run tools/comments.cs -- <command> [options]
 
@@ -30,7 +36,7 @@ static class CommentTool
         if (args.Length == 0)
         {
             Console.Error.WriteLine(Usage);
-            return 2;
+            return UsageExitCode;
         }
         try
         {
@@ -38,16 +44,16 @@ static class CommentTool
             var repo = Repository.Root();
             return args[0] switch
             {
-                "count" => Commands.Count(repo, options),
-                "extract" => Commands.Extract(repo, options),
-                "strip" => Commands.Strip(repo, options),
-                "check" => Commands.Check(repo, options),
+                CountCommand => Commands.Count(repo, options),
+                ExtractCommand => Commands.Extract(repo, options),
+                StripCommand => Commands.Strip(repo, options),
+                CheckCommand => Commands.Check(repo, options),
                 _ => throw new CommentToolException($"Unknown command {args[0]}.\n{Usage}"),
             };
         }
-        catch (CommentToolException e)
+        catch (CommentToolException exception)
         {
-            Console.Error.WriteLine(e.Message);
+            Console.Error.WriteLine(exception.Message);
             return 1;
         }
     }
@@ -55,6 +61,10 @@ static class CommentTool
 
 sealed class Options
 {
+    public const string DryRunFlag = "dry-run";
+    public const string UpdateFlag = "update";
+    const string OptionPrefix = "--";
+
     readonly Dictionary<string, string> values = [];
     readonly HashSet<string> flags = [];
 
@@ -64,9 +74,9 @@ sealed class Options
         for (var i = 0; i < args.Length; i++)
         {
             var arg = args[i];
-            if (!arg.StartsWith("--", StringComparison.Ordinal)) throw new CommentToolException($"Unexpected argument {arg}.");
-            var name = arg[2..];
-            if (name is "dry-run" or "update") options.flags.Add(name);
+            if (!arg.StartsWith(OptionPrefix, StringComparison.Ordinal)) throw new CommentToolException($"Unexpected argument {arg}.");
+            var name = arg[OptionPrefix.Length..];
+            if (name is DryRunFlag or UpdateFlag) options.flags.Add(name);
             else if (i + 1 < args.Length) options.values[name] = args[++i];
             else throw new CommentToolException($"--{name} has no value.");
         }
@@ -78,9 +88,43 @@ sealed class Options
     public bool Flag(string name) => flags.Contains(name);
 }
 
+static class FileExtension
+{
+    public const string CSharpSource = ".cs";
+    public const string Razor = ".razor";
+    public const string JavaScript = ".js";
+    public const string JavaScriptModule = ".mjs";
+    public const string Css = ".css";
+    public const string Shell = ".sh";
+    public const string PowerShellScript = ".ps1";
+    public const string Yaml = ".yml";
+    public const string ProjectFile = ".csproj";
+    public const string BuildProps = ".props";
+    public const string Solution = ".slnx";
+    public const string Html = ".html";
+}
+
+static class CommentKind
+{
+    public const string Doc = "doc";
+    public const string Line = "line";
+    public const string Block = "block";
+    public const string Css = "css";
+    public const string Html = "html";
+    public const string Hash = "hash";
+    public const string Razor = "razor";
+    public const string Trailing = "trailing";
+}
+
 static class Repository
 {
-    static readonly string[] Extensions = [".cs", ".razor", ".js", ".mjs", ".css", ".sh", ".ps1", ".yml", ".csproj", ".props", ".slnx", ".html"];
+    const string GeneratedFolder = "Generated";
+
+    static readonly string[] Extensions =
+    [
+        FileExtension.CSharpSource, FileExtension.Razor, FileExtension.JavaScript, FileExtension.JavaScriptModule, FileExtension.Css, FileExtension.Shell,
+        FileExtension.PowerShellScript, FileExtension.Yaml, FileExtension.ProjectFile, FileExtension.BuildProps, FileExtension.Solution, FileExtension.Html,
+    ];
 
     public static string Root() => Git(Directory.GetCurrentDirectory(), "rev-parse", "--show-toplevel").Trim();
 
@@ -89,7 +133,7 @@ static class Repository
             .Where(path => Extensions.Contains(Path.GetExtension(path)))
             .Order(StringComparer.Ordinal)];
 
-    public static bool IsGenerated(string path) => path.Split('/').Contains("Generated");
+    public static bool IsGenerated(string path) => path.Split('/').Contains(GeneratedFolder);
 
     static string Git(string directory, params string[] args)
     {
@@ -112,7 +156,9 @@ sealed record Block(int Start, int End, string Kind, int StartLine, int EndLine,
 
 static class TextHash
 {
-    public static string Of(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
+    const int HashLength = 16;
+
+    public static string Of(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..HashLength];
 }
 
 sealed class SourceFile
@@ -133,7 +179,7 @@ sealed class SourceFile
     public static SourceFile Load(string root, string path)
     {
         var bytes = File.ReadAllBytes(System.IO.Path.Combine(root, path));
-        var bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
+        var bom = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
         string text;
         try
         {
@@ -275,13 +321,19 @@ sealed class SourceFile
     {
         int start = run[0].Start, end = run[^1].End;
         bool before = CodeBefore(start), after = CodeAfter(end);
-        return new Block(start, end, before ? "trailing" : run[0].Kind, LineOf(start) + 1, LineOf(end - 1) + 1, before, after,
+        return new Block(start, end, before ? CommentKind.Trailing : run[0].Kind, LineOf(start) + 1, LineOf(end - 1) + 1, before, after,
             Text[start..end], run.Count);
     }
 }
 
 static class Exemptions
 {
+    const string ShebangPrefix = "#!";
+    const string SourceMapPrefix = "//# sourceMappingURL=";
+    const string LegacySourceMapPrefix = "//@ sourceMappingURL=";
+    const string PowerShellRequiresPrefix = "#Requires ";
+    const string LicenceBlockPrefix = "/*!";
+
     static readonly Regex ToolDirective = new(
         @"^(//|/\*+|#|<!--|@\*)\s*(ReSharper (disable|restore|enable)|resharper_|eslint-|eslint\s|eslint$|global\s+\w|jshint|prettier-ignore|stylelint-|shellcheck\s|@ts-(check|nocheck|ignore|expect-error)|istanbul ignore|c8 ignore|yaml-language-server:|webpackChunkName|@vite-ignore|<reference\s)",
         RegexOptions.Compiled);
@@ -291,384 +343,407 @@ static class Exemptions
 
     public static string? Of(string text, int start)
     {
-        if (start == 0 && text.StartsWith("#!", StringComparison.Ordinal)) return "shebang";
+        if (start == 0 && text.StartsWith(ShebangPrefix, StringComparison.Ordinal)) return "shebang";
         if (Regex.IsMatch(text, @"^//\s*<auto-generated")) return "auto-generated header";
-        if (text.StartsWith("//# sourceMappingURL=", StringComparison.Ordinal) || text.StartsWith("//@ sourceMappingURL=", StringComparison.Ordinal))
+        if (text.StartsWith(SourceMapPrefix, StringComparison.Ordinal) || text.StartsWith(LegacySourceMapPrefix, StringComparison.Ordinal))
             return "source map directive";
-        if (text.StartsWith("#Requires ", StringComparison.Ordinal)) return "PowerShell #Requires directive";
+        if (text.StartsWith(PowerShellRequiresPrefix, StringComparison.Ordinal)) return "PowerShell #Requires directive";
         if (ToolDirective.IsMatch(text)) return "tool directive";
-        if (text.StartsWith("/*!", StringComparison.Ordinal) || LicenceNotice.IsMatch(text)) return "licence notice";
+        if (text.StartsWith(LicenceBlockPrefix, StringComparison.Ordinal) || LicenceNotice.IsMatch(text)) return "licence notice";
         return null;
     }
 }
 
 static class Scanners
 {
+    public const string BlockCommentOpen = "/*";
+    public const string BlockCommentClose = "*/";
+    public const string HtmlCommentOpen = "<!--";
+    public const string HtmlCommentClose = "-->";
+    public const int EscapeSequenceLength = 2;
+    public const int DoubledCharacterLength = 2;
+    const string DocLinePrefix = "///";
+    const string PlainLinePrefix = "////";
+    const string DocBlockPrefix = "/**";
+    const string EmptyBlockComment = "/**/";
+    const string InterpolationOpen = "${";
+    const string InterpolationClose = "}";
+    const string PowerShellBlockOpen = "<#";
+    const string PowerShellBlockClose = "#>";
+    const string HeredocOpen = "<<";
+    const string HeredocTabsMarker = "-";
+    const string ShellArgumentCount = "$#";
+    const string SrcAttribute = "src=";
+    const int HereStringOpeningLength = 2;
+    const int HeredocHeaderWindow = 80;
+    const int HeredocTabsGroup = 1;
+    const int HeredocWordGroup = 3;
+
     public static List<Part> Scan(SourceFile file) => file.Extension switch
     {
-        ".cs" => CSharp.Comments(file.Text),
-        ".razor" => new RazorScanner(file.Text).Scan(),
-        ".js" or ".mjs" => Js(file.Text, 0, file.Text.Length),
-        ".css" => Css(file.Text, 0, file.Text.Length),
-        ".sh" => Hash(file.Text, yaml: false),
-        ".yml" => Hash(file.Text, yaml: true),
-        ".ps1" => PowerShell(file.Text),
-        ".html" => Html(file.Text),
+        FileExtension.CSharpSource => CSharp.Comments(file.Text),
+        FileExtension.Razor => new RazorScanner(file.Text).Scan(),
+        FileExtension.JavaScript or FileExtension.JavaScriptModule => Js(file.Text, 0, file.Text.Length),
+        FileExtension.Css => Css(file.Text, 0, file.Text.Length),
+        FileExtension.Shell => Hash(file.Text, yaml: false),
+        FileExtension.Yaml => Hash(file.Text, yaml: true),
+        FileExtension.PowerShellScript => PowerShell(file.Text),
+        FileExtension.Html => Html(file.Text),
         _ => Xml(file.Text),
     };
 
     public static Part Make(string text, int start, int end, string kind) => new(start, end, kind, Exemptions.Of(text[start..end], start));
 
-    public static int LineEnd(string t, int i)
+    public static int LineEnd(string text, int position)
     {
-        while (i < t.Length && t[i] is not ('\n' or '\r')) i++;
-        return i;
+        while (position < text.Length && text[position] is not ('\n' or '\r')) position++;
+        return position;
     }
 
-    static int Close(string t, int from, string terminator)
+    static int Close(string text, int from, string terminator)
     {
-        var at = t.IndexOf(terminator, from, StringComparison.Ordinal);
-        return at < 0 ? t.Length : at + terminator.Length;
+        var at = text.IndexOf(terminator, from, StringComparison.Ordinal);
+        return at < 0 ? text.Length : at + terminator.Length;
     }
 
-    public static string SlashKind(string t, int start) =>
-        (t.AsSpan(start).StartsWith("///") && !t.AsSpan(start).StartsWith("////"))
-        || (t.AsSpan(start).StartsWith("/**") && !t.AsSpan(start).StartsWith("/**/")) ? "doc"
-        : t[start + 1] == '/' ? "line" : "block";
+    public static string SlashKind(string text, int start) =>
+        (text.AsSpan(start).StartsWith(DocLinePrefix) && !text.AsSpan(start).StartsWith(PlainLinePrefix))
+        || (text.AsSpan(start).StartsWith(DocBlockPrefix) && !text.AsSpan(start).StartsWith(EmptyBlockComment)) ? CommentKind.Doc
+        : text[start + 1] == '/' ? CommentKind.Line : CommentKind.Block;
 
     static readonly HashSet<string> RegexKeywords = ["return", "typeof", "case", "do", "else", "in", "of", "new", "delete", "void", "throw", "instanceof", "yield", "await"];
 
-    public static List<Part> Js(string t, int from, int to)
+    public static List<Part> Js(string text, int from, int to)
     {
         var parts = new List<Part>();
         var substitutions = new Stack<int>();
         var braces = 0;
         var previous = '\0';
         var previousWord = "";
-        var i = from;
-        while (i < to)
+        var position = from;
+        while (position < to)
         {
-            var c = t[i];
-            var next = i + 1 < to ? t[i + 1] : '\0';
-            if (c == '/' && next == '/')
+            var character = text[position];
+            var next = position + 1 < to ? text[position + 1] : '\0';
+            if (character == '/' && next == '/')
             {
-                var end = Math.Min(LineEnd(t, i), to);
-                parts.Add(Make(t, i, end, SlashKind(t, i)));
-                i = end;
+                var end = Math.Min(LineEnd(text, position), to);
+                parts.Add(Make(text, position, end, SlashKind(text, position)));
+                position = end;
                 continue;
             }
-            if (c == '/' && next == '*')
+            if (character == '/' && next == '*')
             {
-                var end = Math.Min(Close(t, i + 2, "*/"), to);
-                parts.Add(Make(t, i, end, SlashKind(t, i) == "doc" ? "doc" : "block"));
-                i = end;
+                var end = Math.Min(Close(text, position + BlockCommentOpen.Length, BlockCommentClose), to);
+                parts.Add(Make(text, position, end, SlashKind(text, position) == CommentKind.Doc ? CommentKind.Doc : CommentKind.Block));
+                position = end;
                 continue;
             }
-            if (c is '\'' or '"')
+            if (character is '\'' or '"')
             {
-                i = QuotedEnd(t, i, to, c);
+                position = QuotedEnd(text, position, to, character);
                 previous = 'a';
                 previousWord = "";
                 continue;
             }
-            if (c == '`')
+            if (character == '`')
             {
-                i = TemplateText(t, i + 1, to, out var substitution);
+                position = TemplateText(text, position + 1, to, out var substitution);
                 if (substitution) substitutions.Push(braces++);
                 previous = 'a';
                 previousWord = "";
                 continue;
             }
-            if (c == '{')
+            if (character == '{')
             {
                 braces++;
-                previous = c;
+                previous = character;
                 previousWord = "";
-                i++;
+                position++;
                 continue;
             }
-            if (c == '}')
+            if (character == '}')
             {
                 if (substitutions.Count > 0 && substitutions.Peek() == braces - 1)
                 {
                     substitutions.Pop();
                     braces--;
-                    i = TemplateText(t, i + 1, to, out var substitution);
+                    position = TemplateText(text, position + 1, to, out var substitution);
                     if (substitution) substitutions.Push(braces++);
                     previous = 'a';
                     previousWord = "";
                     continue;
                 }
                 braces--;
-                previous = c;
+                previous = character;
                 previousWord = "";
-                i++;
+                position++;
                 continue;
             }
-            if (c == '/')
+            if (character == '/')
             {
                 var regex = previous == '\0' || "(,=:[!&|?{};+-*%<>~^".Contains(previous) || RegexKeywords.Contains(previousWord);
                 if (regex)
                 {
-                    var k = i + 1;
+                    var probe = position + 1;
                     var inClass = false;
-                    while (k < to && t[k] != '\n')
+                    while (probe < to && text[probe] != '\n')
                     {
-                        if (t[k] == '\\') { k += 2; continue; }
-                        if (t[k] == '[') inClass = true;
-                        else if (t[k] == ']') inClass = false;
-                        else if (t[k] == '/' && !inClass) break;
-                        k++;
+                        if (text[probe] == '\\') { probe += EscapeSequenceLength; continue; }
+                        if (text[probe] == '[') inClass = true;
+                        else if (text[probe] == ']') inClass = false;
+                        else if (text[probe] == '/' && !inClass) break;
+                        probe++;
                     }
-                    k++;
-                    while (k < to && char.IsLetter(t[k])) k++;
-                    i = k;
+                    probe++;
+                    while (probe < to && char.IsLetter(text[probe])) probe++;
+                    position = probe;
                     previous = 'a';
                     previousWord = "";
                     continue;
                 }
             }
-            if (char.IsLetterOrDigit(c) || c is '_' or '$')
+            if (char.IsLetterOrDigit(character) || character is '_' or '$')
             {
-                var k = i;
-                while (k < to && (char.IsLetterOrDigit(t[k]) || t[k] is '_' or '$')) k++;
-                previousWord = t[i..k];
+                var probe = position;
+                while (probe < to && (char.IsLetterOrDigit(text[probe]) || text[probe] is '_' or '$')) probe++;
+                previousWord = text[position..probe];
                 previous = 'a';
-                i = k;
+                position = probe;
                 continue;
             }
-            if (!char.IsWhiteSpace(c))
+            if (!char.IsWhiteSpace(character))
             {
-                previous = c;
+                previous = character;
                 previousWord = "";
             }
-            i++;
+            position++;
         }
         return parts;
     }
 
-    static int QuotedEnd(string t, int i, int to, char quote)
+    static int QuotedEnd(string text, int position, int to, char quote)
     {
-        var k = i + 1;
-        while (k < to && t[k] != quote && t[k] != '\n')
-            k += t[k] == '\\' ? 2 : 1;
-        return Math.Min(k + 1, to);
+        var probe = position + 1;
+        while (probe < to && text[probe] != quote && text[probe] != '\n')
+            probe += text[probe] == '\\' ? EscapeSequenceLength : 1;
+        return Math.Min(probe + 1, to);
     }
 
-    static int TemplateText(string t, int k, int to, out bool substitution)
+    static int TemplateText(string text, int position, int to, out bool substitution)
     {
-        while (k < to)
+        while (position < to)
         {
-            if (t[k] == '\\') { k += 2; continue; }
-            if (t[k] == '`') { substitution = false; return k + 1; }
-            if (t[k] == '$' && k + 1 < to && t[k + 1] == '{') { substitution = true; return k + 2; }
-            k++;
+            if (text[position] == '\\') { position += EscapeSequenceLength; continue; }
+            if (text[position] == '`') { substitution = false; return position + 1; }
+            if (text[position] == '$' && position + 1 < to && text[position + 1] == '{') { substitution = true; return position + InterpolationOpen.Length; }
+            position++;
         }
         substitution = false;
         return to;
     }
 
-    public static List<Part> Css(string t, int from, int to)
+    public static List<Part> Css(string text, int from, int to)
     {
         var parts = new List<Part>();
-        var i = from;
-        while (i < to)
+        var position = from;
+        while (position < to)
         {
-            var c = t[i];
-            if (c is '\'' or '"') { i = QuotedEnd(t, i, to, c); continue; }
-            if (c == '/' && i + 1 < to && t[i + 1] == '*')
+            var character = text[position];
+            if (character is '\'' or '"') { position = QuotedEnd(text, position, to, character); continue; }
+            if (character == '/' && position + 1 < to && text[position + 1] == '*')
             {
-                var end = Math.Min(Close(t, i + 2, "*/"), to);
-                parts.Add(Make(t, i, end, "css"));
-                i = end;
+                var end = Math.Min(Close(text, position + BlockCommentOpen.Length, BlockCommentClose), to);
+                parts.Add(Make(text, position, end, CommentKind.Css));
+                position = end;
                 continue;
             }
-            i++;
+            position++;
         }
         return parts;
     }
 
-    public static List<Part> Xml(string t)
+    public static List<Part> Xml(string text)
     {
         var parts = new List<Part>();
-        var i = 0;
-        while ((i = t.IndexOf("<!--", i, StringComparison.Ordinal)) >= 0)
+        var position = 0;
+        while ((position = text.IndexOf(HtmlCommentOpen, position, StringComparison.Ordinal)) >= 0)
         {
-            var end = Close(t, i + 4, "-->");
-            parts.Add(Make(t, i, end, "html"));
-            i = end;
+            var end = Close(text, position + HtmlCommentOpen.Length, HtmlCommentClose);
+            parts.Add(Make(text, position, end, CommentKind.Html));
+            position = end;
         }
         return parts;
     }
 
-    public static List<Part> Html(string t)
+    public static List<Part> Html(string text)
     {
         var parts = new List<Part>();
-        var i = 0;
-        while (i < t.Length)
+        var position = 0;
+        while (position < text.Length)
         {
-            if (string.CompareOrdinal(t, i, "<!--", 0, 4) == 0)
+            if (string.CompareOrdinal(text, position, HtmlCommentOpen, 0, HtmlCommentOpen.Length) == 0)
             {
-                var end = Close(t, i + 4, "-->");
-                parts.Add(Make(t, i, end, "html"));
-                i = end;
+                var end = Close(text, position + HtmlCommentOpen.Length, HtmlCommentClose);
+                parts.Add(Make(text, position, end, CommentKind.Html));
+                position = end;
                 continue;
             }
-            if (t[i] == '<' && TagNamed(t, i, "style", out var styleOpen))
+            if (text[position] == '<' && TagNamed(text, position, "style", out var styleOpen))
             {
-                var close = CloseTag(t, styleOpen, "style");
-                parts.AddRange(Css(t, styleOpen, close));
-                i = close;
+                var close = CloseTag(text, styleOpen, "style");
+                parts.AddRange(Css(text, styleOpen, close));
+                position = close;
                 continue;
             }
-            if (t[i] == '<' && TagNamed(t, i, "script", out var scriptOpen))
+            if (text[position] == '<' && TagNamed(text, position, "script", out var scriptOpen))
             {
-                var close = CloseTag(t, scriptOpen, "script");
-                if (!t[i..scriptOpen].Contains("src=", StringComparison.OrdinalIgnoreCase)) parts.AddRange(Js(t, scriptOpen, close));
-                i = close;
+                var close = CloseTag(text, scriptOpen, "script");
+                if (!text[position..scriptOpen].Contains(SrcAttribute, StringComparison.OrdinalIgnoreCase)) parts.AddRange(Js(text, scriptOpen, close));
+                position = close;
                 continue;
             }
-            i++;
+            position++;
         }
         return parts;
     }
 
-    static bool TagNamed(string t, int i, string name, out int contentStart)
+    static bool TagNamed(string text, int position, string name, out int contentStart)
     {
         contentStart = 0;
-        if (string.Compare(t, i + 1, name, 0, name.Length, StringComparison.OrdinalIgnoreCase) != 0) return false;
-        var after = i + 1 + name.Length;
-        if (after >= t.Length || !(t[after] == '>' || char.IsWhiteSpace(t[after]))) return false;
-        var gt = t.IndexOf('>', after);
+        if (string.Compare(text, position + 1, name, 0, name.Length, StringComparison.OrdinalIgnoreCase) != 0) return false;
+        var after = position + 1 + name.Length;
+        if (after >= text.Length || !(text[after] == '>' || char.IsWhiteSpace(text[after]))) return false;
+        var gt = text.IndexOf('>', after);
         if (gt < 0) return false;
         contentStart = gt + 1;
         return true;
     }
 
-    static int CloseTag(string t, int from, string name)
+    static int CloseTag(string text, int from, string name)
     {
-        var at = t.IndexOf("</" + name, from, StringComparison.OrdinalIgnoreCase);
-        return at < 0 ? t.Length : at;
+        var at = text.IndexOf("</" + name, from, StringComparison.OrdinalIgnoreCase);
+        return at < 0 ? text.Length : at;
     }
 
-    public static List<Part> Hash(string t, bool yaml)
+    public static List<Part> Hash(string text, bool yaml)
     {
         var parts = new List<Part>();
-        var i = 0;
-        while (i < t.Length)
+        var position = 0;
+        while (position < text.Length)
         {
-            var c = t[i];
-            var next = i + 1 < t.Length ? t[i + 1] : '\0';
-            if (c == '\\' && !yaml) { i += 2; continue; }
-            if (c == '\'')
+            var character = text[position];
+            var next = position + 1 < text.Length ? text[position + 1] : '\0';
+            if (character == '\\' && !yaml) { position += EscapeSequenceLength; continue; }
+            if (character == '\'')
             {
-                if (yaml && i > 0 && char.IsLetterOrDigit(t[i - 1])) { i++; continue; }
-                var k = i + 1;
-                while (k < t.Length && t[k] != '\'' && !(yaml && t[k] == '\n')) k++;
-                i = k + 1;
+                if (yaml && position > 0 && char.IsLetterOrDigit(text[position - 1])) { position++; continue; }
+                var probe = position + 1;
+                while (probe < text.Length && text[probe] != '\'' && !(yaml && text[probe] == '\n')) probe++;
+                position = probe + 1;
                 continue;
             }
-            if (c == '"')
+            if (character == '"')
             {
-                var k = i + 1;
-                while (k < t.Length && t[k] != '"' && !(yaml && t[k] == '\n')) k += t[k] == '\\' ? 2 : 1;
-                i = k + 1;
+                var probe = position + 1;
+                while (probe < text.Length && text[probe] != '"' && !(yaml && text[probe] == '\n')) probe += text[probe] == '\\' ? EscapeSequenceLength : 1;
+                position = probe + 1;
                 continue;
             }
-            if (c == '$' && next == '{')
+            if (character == '$' && next == '{')
             {
-                int depth = 0, k = i + 1;
-                for (; k < t.Length; k++)
+                int depth = 0, probe = position + 1;
+                for (; probe < text.Length; probe++)
                 {
-                    if (t[k] == '{') depth++;
-                    else if (t[k] == '}' && --depth == 0) break;
-                    else if (t[k] == '\n') break;
+                    if (text[probe] == '{') depth++;
+                    else if (text[probe] == '}' && --depth == 0) break;
+                    else if (text[probe] == '\n') break;
                 }
-                i = k + 1;
+                position = probe + 1;
                 continue;
             }
-            if (c == '$') { i += next == '#' ? 2 : 1; continue; }
-            if (c == '<' && next == '<' && !(i + 2 < t.Length && t[i + 2] == '<'))
+            if (character == '$') { position += next == '#' ? ShellArgumentCount.Length : 1; continue; }
+            if (character == '<' && next == '<' && !(position + HeredocOpen.Length < text.Length && text[position + HeredocOpen.Length] == '<'))
             {
-                var heredoc = Regex.Match(t[i..Math.Min(t.Length, i + 80)], @"^<<(-?)\s*(['""]?)([A-Za-z_][A-Za-z0-9_]*)\2");
+                var heredoc = Regex.Match(text[position..Math.Min(text.Length, position + HeredocHeaderWindow)], @"^<<(-?)\s*(['""]?)([A-Za-z_][A-Za-z0-9_]*)\2");
                 if (heredoc.Success)
                 {
-                    var word = heredoc.Groups[3].Value;
-                    var tabs = heredoc.Groups[1].Value == "-";
-                    var line = LineEnd(t, i);
-                    i = line;
-                    while (i < t.Length)
+                    var word = heredoc.Groups[HeredocWordGroup].Value;
+                    var tabs = heredoc.Groups[HeredocTabsGroup].Value == HeredocTabsMarker;
+                    var line = LineEnd(text, position);
+                    position = line;
+                    while (position < text.Length)
                     {
-                        var lineStart = t.IndexOf('\n', i);
-                        if (lineStart < 0) { i = t.Length; break; }
+                        var lineStart = text.IndexOf('\n', position);
+                        if (lineStart < 0) { position = text.Length; break; }
                         lineStart++;
-                        var lineEnd = LineEnd(t, lineStart);
-                        var content = t[lineStart..lineEnd];
-                        i = lineEnd;
+                        var lineEnd = LineEnd(text, lineStart);
+                        var content = text[lineStart..lineEnd];
+                        position = lineEnd;
                         if ((tabs ? content.TrimStart('\t') : content) == word) break;
                     }
                     continue;
                 }
             }
-            if (c == '#' && (i == 0 || char.IsWhiteSpace(t[i - 1]) || ";|&(".Contains(t[i - 1])))
+            if (character == '#' && (position == 0 || char.IsWhiteSpace(text[position - 1]) || ";|&(".Contains(text[position - 1])))
             {
-                var end = LineEnd(t, i);
-                parts.Add(Make(t, i, end, "hash"));
-                i = end;
+                var end = LineEnd(text, position);
+                parts.Add(Make(text, position, end, CommentKind.Hash));
+                position = end;
                 continue;
             }
-            i++;
+            position++;
         }
         return parts;
     }
 
-    public static List<Part> PowerShell(string t)
+    public static List<Part> PowerShell(string text)
     {
         var parts = new List<Part>();
-        var i = 0;
-        while (i < t.Length)
+        var position = 0;
+        while (position < text.Length)
         {
-            var c = t[i];
-            var next = i + 1 < t.Length ? t[i + 1] : '\0';
-            if (c == '<' && next == '#')
+            var character = text[position];
+            var next = position + 1 < text.Length ? text[position + 1] : '\0';
+            if (character == '<' && next == '#')
             {
-                var end = Close(t, i + 2, "#>");
-                parts.Add(Make(t, i, end, "hash"));
-                i = end;
+                var end = Close(text, position + PowerShellBlockOpen.Length, PowerShellBlockClose);
+                parts.Add(Make(text, position, end, CommentKind.Hash));
+                position = end;
                 continue;
             }
-            if (c == '@' && next is '\'' or '"' && i + 2 < t.Length && t[i + 2] is '\n' or '\r')
+            if (character == '@' && next is '\'' or '"' && position + HereStringOpeningLength < text.Length && text[position + HereStringOpeningLength] is '\n' or '\r')
             {
-                i = Close(t, i + 2, "\n" + next + "@");
+                position = Close(text, position + HereStringOpeningLength, "\n" + next + "@");
                 continue;
             }
-            if (c == '\'')
+            if (character == '\'')
             {
-                var k = i + 1;
-                while (k < t.Length && !(t[k] == '\'' && (k + 1 >= t.Length || t[k + 1] != '\''))) k += t[k] == '\'' ? 2 : 1;
-                i = k + 1;
+                var probe = position + 1;
+                while (probe < text.Length && !(text[probe] == '\'' && (probe + 1 >= text.Length || text[probe + 1] != '\''))) probe += text[probe] == '\'' ? DoubledCharacterLength : 1;
+                position = probe + 1;
                 continue;
             }
-            if (c == '"')
+            if (character == '"')
             {
-                var k = i + 1;
-                while (k < t.Length && t[k] != '"') k += t[k] == '`' ? 2 : 1;
-                i = k + 1;
+                var probe = position + 1;
+                while (probe < text.Length && text[probe] != '"') probe += text[probe] == '`' ? EscapeSequenceLength : 1;
+                position = probe + 1;
                 continue;
             }
-            if (c == '$' && next == '{')
+            if (character == '$' && next == '{')
             {
-                i = Close(t, i + 2, "}");
+                position = Close(text, position + InterpolationOpen.Length, InterpolationClose);
                 continue;
             }
-            if (c == '#' && (i == 0 || char.IsWhiteSpace(t[i - 1]) || ";|({".Contains(t[i - 1])))
+            if (character == '#' && (position == 0 || char.IsWhiteSpace(text[position - 1]) || ";|({".Contains(text[position - 1])))
             {
-                var end = LineEnd(t, i);
-                parts.Add(Make(t, i, end, "hash"));
-                i = end;
+                var end = LineEnd(text, position);
+                parts.Add(Make(text, position, end, CommentKind.Hash));
+                position = end;
                 continue;
             }
-            i++;
+            position++;
         }
         return parts;
     }
@@ -717,13 +792,29 @@ static class CSharp
     }
 }
 
-sealed class RazorScanner(string t)
+sealed class RazorScanner(string text)
 {
+    const string RazorCommentOpen = "@*";
+    const string RazorCommentClose = "*@";
+    const string EscapedTransition = "@@";
+    const string CodeDirective = "code";
+    const string FunctionsDirective = "functions";
+    const string UsingKeyword = "using";
+    const string IfKeyword = "if";
+    const string ElseKeyword = "else";
+    const string CatchKeyword = "catch";
+    const string FinallyKeyword = "finally";
+    const string WhileKeyword = "while";
+    const int TransitionMarkerLength = 2;
+    const int RawStringQuoteCount = 3;
+    const int EmptyStringQuoteCount = 2;
+    const int CharLiteralScanLimit = 12;
+
     static readonly HashSet<string> Controls = ["if", "foreach", "for", "while", "switch", "lock", "do", "try"];
     static readonly HashSet<string> VoidElements = ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"];
 
     readonly List<Part> parts = [];
-    int i;
+    int position;
 
     public List<Part> Scan()
     {
@@ -731,54 +822,54 @@ sealed class RazorScanner(string t)
         return parts;
     }
 
-    char At(int offset = 0) => i + offset < t.Length ? t[i + offset] : '\0';
-    bool Starts(string s) => string.CompareOrdinal(t, i, s, 0, s.Length) == 0;
-    static bool IdentifierStart(char c) => char.IsLetter(c) || c == '_';
-    static bool IdentifierChar(char c) => char.IsLetterOrDigit(c) || c == '_';
+    char At(int offset = 0) => position + offset < text.Length ? text[position + offset] : '\0';
+    bool Starts(string prefix) => string.CompareOrdinal(text, position, prefix, 0, prefix.Length) == 0;
+    static bool IdentifierStart(char character) => char.IsLetter(character) || character == '_';
+    static bool IdentifierChar(char character) => char.IsLetterOrDigit(character) || character == '_';
 
     string Identifier()
     {
-        var start = i;
-        while (i < t.Length && IdentifierChar(t[i])) i++;
-        return t[start..i];
+        var start = position;
+        while (position < text.Length && IdentifierChar(text[position])) position++;
+        return text[start..position];
     }
 
     void SkipWhitespace()
     {
-        while (i < t.Length && char.IsWhiteSpace(t[i])) i++;
+        while (position < text.Length && char.IsWhiteSpace(text[position])) position++;
     }
 
     void RazorComment()
     {
-        var start = i;
-        var at = t.IndexOf("*@", i + 2, StringComparison.Ordinal);
-        i = at < 0 ? t.Length : at + 2;
-        parts.Add(Scanners.Make(t, start, i, "razor"));
+        var start = position;
+        var at = text.IndexOf(RazorCommentClose, position + RazorCommentOpen.Length, StringComparison.Ordinal);
+        position = at < 0 ? text.Length : at + RazorCommentClose.Length;
+        parts.Add(Scanners.Make(text, start, position, CommentKind.Razor));
     }
 
     void HtmlComment()
     {
-        var start = i;
-        var at = t.IndexOf("-->", i + 4, StringComparison.Ordinal);
-        i = at < 0 ? t.Length : at + 3;
-        parts.Add(Scanners.Make(t, start, i, "html"));
+        var start = position;
+        var at = text.IndexOf(Scanners.HtmlCommentClose, position + Scanners.HtmlCommentOpen.Length, StringComparison.Ordinal);
+        position = at < 0 ? text.Length : at + Scanners.HtmlCommentClose.Length;
+        parts.Add(Scanners.Make(text, start, position, "html"));
     }
 
     void Markup(bool element)
     {
         var depth = 0;
-        while (i < t.Length)
+        while (position < text.Length)
         {
-            if (Starts("@*")) { RazorComment(); continue; }
-            if (Starts("<!--")) { HtmlComment(); continue; }
-            if (Starts("@@")) { i += 2; continue; }
+            if (Starts(RazorCommentOpen)) { RazorComment(); continue; }
+            if (Starts(Scanners.HtmlCommentOpen)) { HtmlComment(); continue; }
+            if (Starts(EscapedTransition)) { position += EscapedTransition.Length; continue; }
             if (At() == '@') { Transition(); continue; }
             if (element && At() == '<')
             {
                 if (At(1) == '/')
                 {
-                    var gt = t.IndexOf('>', i);
-                    i = gt < 0 ? t.Length : gt + 1;
+                    var gt = text.IndexOf('>', position);
+                    position = gt < 0 ? text.Length : gt + 1;
                     if (--depth <= 0) return;
                     continue;
                 }
@@ -789,75 +880,75 @@ sealed class RazorScanner(string t)
                     continue;
                 }
             }
-            i++;
+            position++;
         }
     }
 
     bool Tag()
     {
-        i++;
+        position++;
         var name = Identifier().ToLowerInvariant();
-        while (i < t.Length && t[i] != '>')
+        while (position < text.Length && text[position] != '>')
         {
-            var c = t[i];
-            if (c is '"' or '\'')
+            var character = text[position];
+            if (character is '"' or '\'')
             {
-                i++;
-                while (i < t.Length && t[i] != c)
+                position++;
+                while (position < text.Length && text[position] != character)
                 {
-                    if (Starts("@(")) { i++; Balanced(); continue; }
-                    i++;
+                    if (Starts("@(")) { position++; Balanced(); continue; }
+                    position++;
                 }
-                i++;
+                position++;
                 continue;
             }
-            if (Starts("@(")) { i++; Balanced(); continue; }
-            i++;
+            if (Starts("@(")) { position++; Balanced(); continue; }
+            position++;
         }
-        var selfClosing = i > 0 && i < t.Length && t[i - 1] == '/';
-        i++;
+        var selfClosing = position > 0 && position < text.Length && text[position - 1] == '/';
+        position++;
         return selfClosing || VoidElements.Contains(name);
     }
 
     void Transition()
     {
-        if (At(1) == '{') { i += 2; CodeBlock(); return; }
-        if (At(1) == '(') { i++; Balanced(); return; }
-        if (At(1) == ':') { i += 2; return; }
-        if (!IdentifierStart(At(1))) { i++; return; }
-        var start = i;
-        i++;
+        if (At(1) == '{') { position += TransitionMarkerLength; CodeBlock(); return; }
+        if (At(1) == '(') { position++; Balanced(); return; }
+        if (At(1) == ':') { position += TransitionMarkerLength; return; }
+        if (!IdentifierStart(At(1))) { position++; return; }
+        var start = position;
+        position++;
         var word = Identifier();
-        if (word is "code" or "functions")
+        if (word is CodeDirective or FunctionsDirective)
         {
-            var after = i;
+            var after = position;
             SkipWhitespace();
-            if (At() == '{') { i++; CodeBlock(); return; }
-            i = after;
+            if (At() == '{') { position++; CodeBlock(); return; }
+            position = after;
             return;
         }
-        if (Controls.Contains(word) || (word == "using" && NextIs('(')))
+        if (Controls.Contains(word) || (word == UsingKeyword && NextIs('(')))
         {
             Control();
             return;
         }
-        i = start + 1;
+        position = start + 1;
         Implicit();
     }
 
-    bool NextIs(char c)
+    bool NextIs(char character)
     {
-        var k = i;
-        while (k < t.Length && char.IsWhiteSpace(t[k])) k++;
-        return k < t.Length && t[k] == c;
+        var probe = position;
+        while (probe < text.Length && char.IsWhiteSpace(text[probe])) probe++;
+        return probe < text.Length && text[probe] == character;
     }
 
     void Implicit()
     {
         Identifier();
-        while (i < t.Length)
+        while (position < text.Length)
         {
-            if (At() == '.' && IdentifierStart(At(1))) { i++; Identifier(); continue; }
+            if (At() == '.' && IdentifierStart(At(1))) { position++; Identifier(); continue; }
             if (At() is '(' or '[') { Balanced(); continue; }
             break;
         }
@@ -868,45 +959,45 @@ sealed class RazorScanner(string t)
         SkipWhitespace();
         if (At() == '(') { Balanced(); SkipWhitespace(); }
         if (At() != '{') return;
-        i++;
+        position++;
         CodeBlock();
         while (true)
         {
-            var resume = i;
+            var resume = position;
             SkipWhitespace();
-            if (KeywordHere("else"))
+            if (KeywordHere(ElseKeyword))
             {
-                i += 4;
+                position += ElseKeyword.Length;
                 SkipWhitespace();
-                if (KeywordHere("if")) { i += 2; SkipWhitespace(); if (At() == '(') Balanced(); SkipWhitespace(); }
+                if (KeywordHere(IfKeyword)) { position += IfKeyword.Length; SkipWhitespace(); if (At() == '(') Balanced(); SkipWhitespace(); }
             }
-            else if (KeywordHere("catch"))
+            else if (KeywordHere(CatchKeyword))
             {
-                i += 5;
+                position += CatchKeyword.Length;
                 SkipWhitespace();
                 if (At() == '(') Balanced();
                 SkipWhitespace();
             }
-            else if (KeywordHere("finally"))
+            else if (KeywordHere(FinallyKeyword))
             {
-                i += 7;
+                position += FinallyKeyword.Length;
                 SkipWhitespace();
             }
-            else if (KeywordHere("while"))
+            else if (KeywordHere(WhileKeyword))
             {
-                i += 5;
+                position += WhileKeyword.Length;
                 SkipWhitespace();
                 if (At() == '(') Balanced();
-                if (NextIs(';')) { SkipWhitespace(); i++; }
+                if (NextIs(';')) { SkipWhitespace(); position++; }
                 return;
             }
             else
             {
-                i = resume;
+                position = resume;
                 return;
             }
             if (At() != '{') return;
-            i++;
+            position++;
             CodeBlock();
         }
     }
@@ -918,25 +1009,25 @@ sealed class RazorScanner(string t)
         var open = At();
         var close = open == '(' ? ')' : open == '[' ? ']' : '}';
         var depth = 0;
-        while (i < t.Length)
+        while (position < text.Length)
         {
-            var c = t[i];
-            if (c is '"' or '$' && IsStringStart()) { CsString(); continue; }
-            if (c == '@' && At(1) is '"' or '$') { CsString(); continue; }
-            if (c == '\'') { CharLiteral(); continue; }
-            if (c == open) depth++;
-            else if (c == close && --depth == 0) { i++; return; }
-            i++;
+            var character = text[position];
+            if (character is '"' or '$' && IsStringStart()) { CsString(); continue; }
+            if (character == '@' && At(1) is '"' or '$') { CsString(); continue; }
+            if (character == '\'') { CharLiteral(); continue; }
+            if (character == open) depth++;
+            else if (character == close && --depth == 0) { position++; return; }
+            position++;
         }
     }
 
     bool IsStringStart()
     {
         if (At() == '"') return true;
-        var k = i;
-        while (k < t.Length && t[k] == '$') k++;
-        if (k < t.Length && t[k] == '@') k++;
-        return k < t.Length && t[k] == '"';
+        var probe = position;
+        while (probe < text.Length && text[probe] == '$') probe++;
+        if (probe < text.Length && text[probe] == '@') probe++;
+        return probe < text.Length && text[probe] == '"';
     }
 
     void CsString()
@@ -947,117 +1038,119 @@ sealed class RazorScanner(string t)
         {
             if (At() == '$') dollars++;
             else verbatim = true;
-            i++;
+            position++;
         }
         var quotes = 0;
         while (At(quotes) == '"') quotes++;
-        if (quotes >= 3)
+        if (quotes >= RawStringQuoteCount)
         {
-            i += quotes;
+            position += quotes;
             string closing = new('"', quotes);
-            var at = t.IndexOf(closing, i, StringComparison.Ordinal);
-            i = at < 0 ? t.Length : at + quotes;
-            while (At() == '"') i++;
+            var at = text.IndexOf(closing, position, StringComparison.Ordinal);
+            position = at < 0 ? text.Length : at + quotes;
+            while (At() == '"') position++;
             return;
         }
-        i++;
-        if (quotes == 2) { i++; return; }
-        while (i < t.Length)
+        position++;
+        if (quotes == EmptyStringQuoteCount) { position++; return; }
+        while (position < text.Length)
         {
-            var c = t[i];
-            if (verbatim && c == '"')
+            var character = text[position];
+            if (verbatim && character == '"')
             {
-                if (At(1) == '"') { i += 2; continue; }
-                i++;
+                if (At(1) == '"') { position += Scanners.DoubledCharacterLength; continue; }
+                position++;
                 return;
             }
-            if (!verbatim && c == '\\') { i += 2; continue; }
-            if (!verbatim && c == '"') { i++; return; }
-            if (!verbatim && c == '\n') return;
-            if (dollars > 0 && c == '{')
+            if (!verbatim && character == '\\') { position += Scanners.EscapeSequenceLength; continue; }
+            if (!verbatim && character == '"') { position++; return; }
+            if (!verbatim && character == '\n') return;
+            if (dollars > 0 && character == '{')
             {
-                if (At(1) == '{') { i += 2; continue; }
-                i++;
+                if (At(1) == '{') { position += Scanners.DoubledCharacterLength; continue; }
+                position++;
                 Interpolation();
                 continue;
             }
-            i++;
+            position++;
         }
     }
 
     void Interpolation()
     {
         var depth = 0;
-        while (i < t.Length)
+        while (position < text.Length)
         {
-            var c = t[i];
-            if (IsStringStart() || (c == '@' && At(1) is '"' or '$')) { CsString(); continue; }
-            if (c == '\'') { CharLiteral(); continue; }
-            if (c is '(' or '[' or '{') depth++;
-            else if (c is ')' or ']') depth--;
-            else if (c == '}')
+            var character = text[position];
+            if (IsStringStart() || (character == '@' && At(1) is '"' or '$')) { CsString(); continue; }
+            if (character == '\'') { CharLiteral(); continue; }
+            if (character is '(' or '[' or '{') depth++;
+            else if (character is ')' or ']') depth--;
+            else if (character == '}')
             {
-                if (depth == 0) { i++; return; }
+                if (depth == 0) { position++; return; }
                 depth--;
             }
-            i++;
+            position++;
         }
     }
 
     void CharLiteral()
     {
-        var k = i + 1;
-        if (k < t.Length && t[k] == '\\') k += 2;
-        else k++;
-        var limit = Math.Min(t.Length, i + 12);
-        while (k < limit && t[k] != '\'') k++;
-        i = k < limit ? k + 1 : i + 1;
+        var probe = position + 1;
+        if (probe < text.Length && text[probe] == '\\') probe += Scanners.EscapeSequenceLength;
+        else probe++;
+        var limit = Math.Min(text.Length, position + CharLiteralScanLimit);
+        while (probe < limit && text[probe] != '\'') probe++;
+        position = probe < limit ? probe + 1 : position + 1;
     }
 
     void CodeBlock()
     {
         var depth = 1;
         var statementStart = true;
-        while (i < t.Length)
+        while (position < text.Length)
         {
-            var c = t[i];
-            if (c == '/' && At(1) == '/')
+            var character = text[position];
+            if (character == '/' && At(1) == '/')
             {
-                var start = i;
-                i = Scanners.LineEnd(t, i);
-                parts.Add(Scanners.Make(t, start, i, Scanners.SlashKind(t, start)));
+                var start = position;
+                position = Scanners.LineEnd(text, position);
+                parts.Add(Scanners.Make(text, start, position, Scanners.SlashKind(text, start)));
                 continue;
             }
-            if (c == '/' && At(1) == '*')
+            if (character == '/' && At(1) == '*')
             {
-                var start = i;
-                var at = t.IndexOf("*/", i + 2, StringComparison.Ordinal);
-                i = at < 0 ? t.Length : at + 2;
-                parts.Add(Scanners.Make(t, start, i, Scanners.SlashKind(t, start)));
+                var start = position;
+                var at = text.IndexOf(Scanners.BlockCommentClose, position + Scanners.BlockCommentOpen.Length, StringComparison.Ordinal);
+                position = at < 0 ? text.Length : at + Scanners.BlockCommentClose.Length;
+                parts.Add(Scanners.Make(text, start, position, Scanners.SlashKind(text, start)));
                 continue;
             }
-            if (Starts("@*")) { RazorComment(); continue; }
-            if (Starts("@<")) { i++; Markup(element: true); statementStart = true; continue; }
-            if (Starts("@:")) { i = Scanners.LineEnd(t, i); statementStart = true; continue; }
-            if (IsStringStart() || (c == '@' && At(1) is '"' or '$')) { CsString(); statementStart = false; continue; }
-            if (c == '\'') { CharLiteral(); statementStart = false; continue; }
-            if (c == '{') { depth++; statementStart = true; i++; continue; }
-            if (c == '}')
+            if (Starts(RazorCommentOpen)) { RazorComment(); continue; }
+            if (Starts("@<")) { position++; Markup(element: true); statementStart = true; continue; }
+            if (Starts("@:")) { position = Scanners.LineEnd(text, position); statementStart = true; continue; }
+            if (IsStringStart() || (character == '@' && At(1) is '"' or '$')) { CsString(); statementStart = false; continue; }
+            if (character == '\'') { CharLiteral(); statementStart = false; continue; }
+            if (character == '{') { depth++; statementStart = true; position++; continue; }
+            if (character == '}')
             {
-                i++;
+                position++;
                 if (--depth == 0) return;
                 statementStart = true;
                 continue;
             }
-            if (c == ';') { statementStart = true; i++; continue; }
-            if (c == '<' && statementStart && IdentifierStart(At(1))) { Markup(element: true); statementStart = true; continue; }
-            if (!char.IsWhiteSpace(c)) statementStart = c == ':' && At(1) != ':' && (i == 0 || t[i - 1] != ':');
-            i++;
+            if (character == ';') { statementStart = true; position++; continue; }
+            if (character == '<' && statementStart && IdentifierStart(At(1))) { Markup(element: true); statementStart = true; continue; }
+            if (!char.IsWhiteSpace(character)) statementStart = character == ':' && At(1) != ':' && (position == 0 || text[position - 1] != ':');
+            position++;
         }
     }
 }
 
-sealed record StripResult(string Text, int CommentLinesDeleted, int BlankLinesDeleted, List<(int Start, int End, string Replacement)> Edits)
+readonly record struct StripEdit(int Start, int End, string Replacement);
+
+sealed record StripResult(string Text, int CommentLinesDeleted, int BlankLinesDeleted, List<StripEdit> Edits)
 {
     public int Moved(int position) =>
         position - Edits.Where(e => e.End <= position).Sum(e => e.End - e.Start - e.Replacement.Length);
@@ -1065,12 +1158,14 @@ sealed record StripResult(string Text, int CommentLinesDeleted, int BlankLinesDe
 
 static class Stripper
 {
-    static bool IsHorizontalSpace(char c) => c is ' ' or '\t';
+    readonly record struct LineRun(int First, int Last);
+
+    static bool IsHorizontalSpace(char character) => character is ' ' or '\t';
 
     public static StripResult Strip(SourceFile file, IReadOnlyCollection<Block> blocks)
     {
-        var t = file.Text;
-        var edits = new List<(int Start, int End, string Replacement)>();
+        var text = file.Text;
+        var edits = new List<StripEdit>();
         var lineCount = file.LineStarts.Length;
         var deleted = new bool[lineCount];
         foreach (var block in blocks)
@@ -1083,38 +1178,38 @@ static class Stripper
             else if (block.CodeBefore && !block.CodeAfter)
             {
                 var start = block.Start;
-                while (start > file.LineStart(startLine) && IsHorizontalSpace(t[start - 1])) start--;
-                edits.Add((start, file.LineContentEnd(endLine), ""));
+                while (start > file.LineStart(startLine) && IsHorizontalSpace(text[start - 1])) start--;
+                edits.Add(new StripEdit(start, file.LineContentEnd(endLine), ""));
             }
             else if (!block.CodeBefore && block.CodeAfter)
             {
                 var end = block.End;
-                while (end < t.Length && IsHorizontalSpace(t[end])) end++;
-                edits.Add((block.Start, end, ""));
+                while (end < text.Length && IsHorizontalSpace(text[end])) end++;
+                edits.Add(new StripEdit(block.Start, end, ""));
             }
             else
             {
                 var end = block.End;
-                bool spaceBefore = IsHorizontalSpace(t[block.Start - 1]), spaceAfter = IsHorizontalSpace(t[end]);
+                bool spaceBefore = IsHorizontalSpace(text[block.Start - 1]), spaceAfter = IsHorizontalSpace(text[end]);
                 if (spaceBefore && spaceAfter)
                 {
-                    while (end < t.Length && IsHorizontalSpace(t[end])) end++;
-                    edits.Add((block.Start, end, ""));
+                    while (end < text.Length && IsHorizontalSpace(text[end])) end++;
+                    edits.Add(new StripEdit(block.Start, end, ""));
                 }
-                else if (!spaceBefore && !spaceAfter && NeedsSpace(t[block.Start - 1], t[end])) edits.Add((block.Start, end, " "));
-                else edits.Add((block.Start, end, ""));
+                else if (!spaceBefore && !spaceAfter && NeedsSpace(text[block.Start - 1], text[end])) edits.Add(new StripEdit(block.Start, end, " "));
+                else edits.Add(new StripEdit(block.Start, end, ""));
             }
         }
         var commentLines = deleted.Count(d => d);
         var blankLines = 0;
-        var lastLine = lineCount - (file.LineStart(lineCount - 1) == t.Length && lineCount > 1 ? 1 : 0);
-        var runs = new List<(int First, int Last)>();
+        var lastLine = lineCount - (file.LineStart(lineCount - 1) == text.Length && lineCount > 1 ? 1 : 0);
+        var runs = new List<LineRun>();
         for (var line = 0; line < lineCount; line++)
         {
             if (!deleted[line]) continue;
             var last = line;
             while (last + 1 < lineCount && deleted[last + 1]) last++;
-            runs.Add((line, last));
+            runs.Add(new LineRun(line, last));
             line = last;
         }
         foreach (var (first, last) in runs)
@@ -1139,17 +1234,17 @@ static class Stripper
             }
         }
         for (var line = 0; line < lineCount; line++)
-            if (deleted[line]) edits.Add((file.LineStart(line), file.LineFullEnd(line), ""));
+            if (deleted[line]) edits.Add(new StripEdit(file.LineStart(line), file.LineFullEnd(line), ""));
         edits.Sort((a, b) => a.Start.CompareTo(b.Start));
-        var output = new StringBuilder(t.Length);
+        var output = new StringBuilder(text.Length);
         var at = 0;
         foreach (var edit in edits)
         {
             if (edit.Start < at) throw new CommentToolException($"{file.Path}: overlapping deletions at character {edit.Start}.");
-            output.Append(t, at, edit.Start - at).Append(edit.Replacement);
+            output.Append(text, at, edit.Start - at).Append(edit.Replacement);
             at = edit.End;
         }
-        output.Append(t, at, t.Length - at);
+        output.Append(text, at, text.Length - at);
         return new StripResult(output.ToString(), commentLines, blankLines, edits);
     }
 
@@ -1173,7 +1268,7 @@ static class Stripper
             throw new CommentToolException($"{file.Path}: the strip leaves {remaining} comments where {expected} were to remain.");
         if (after.Parts.Count(p => p.Exemption is not null) != file.Parts.Count(p => p.Exemption is not null))
             throw new CommentToolException($"{file.Path}: the strip changes the exempt comments.");
-        if (file.Extension != ".cs") return;
+        if (file.Extension != FileExtension.CSharpSource) return;
         var before = CSharp.Tokens(file.Text);
         var now = CSharp.Tokens(stripped);
         var index = 0;
@@ -1189,8 +1284,37 @@ sealed record IndexEntry(string Id, string File, int StartLine, int EndLine, str
 static class Commands
 {
     const string DefaultBaseline = "tools/comment-baseline.tsv";
+    const string AllIds = "all";
+    const string SourceAreaPrefix = "src/";
+    const string SourceFolder = "src";
+    const string TestsFolder = "tests";
     const int ShardBlocks = 200;
     const int ShardBytes = 60_000;
+    const int CountColumns = 5;
+    const int FileCountColumn = 0;
+    const int FilesWithCommentsColumn = 1;
+    const int BlockCountColumn = 2;
+    const int CommentLineColumn = 3;
+    const int StripDeletionColumn = 4;
+    const int CellPadding = 2;
+    const int AreaDepth = 4;
+    const int ProjectRootPrefixDepth = 2;
+    const int ContextStartOffset = 3;
+    const int TrailingCodeLines = 10;
+    const int IdColumn = 0;
+    const int FileColumn = 1;
+    const int StartLineColumn = 2;
+    const int EndLineColumn = 3;
+    const int KindColumn = 4;
+    const int CharStartColumn = 5;
+    const int CharEndColumn = 6;
+    const int HashColumn = 7;
+
+    readonly record struct ExemptPart(SourceFile File, Part Part);
+    readonly record struct ShardEntry(SourceFile File, string Text);
+    readonly record struct AreaChunk(string Area, bool Whole, List<ShardEntry> Entries);
+    readonly record struct Shard(List<string> Areas, List<ShardEntry> Entries);
+    readonly record struct FileStrip(SourceFile File, StripResult Result, int Blocks);
 
     static List<SourceFile> LoadAll(string repo, string root)
     {
@@ -1206,34 +1330,34 @@ static class Commands
         var files = LoadAll(repo, root);
         var rows = new List<string[]>();
         var header = new[] { "Extension", "Files", "Files with comments", "Comment blocks", "Comment lines", "Lines strip deletes" };
-        var totals = new int[5];
+        var totals = new int[CountColumns];
         foreach (var generated in new[] { false, true })
         {
             var group = files.Where(f => f.Generated == generated).ToList();
             if (group.Count == 0) continue;
-            var groupTotals = new int[5];
+            var groupTotals = new int[CountColumns];
             foreach (var byExtension in group.GroupBy(f => f.Extension).OrderBy(g => g.Key, StringComparer.Ordinal))
             {
-                var counts = new int[5];
+                var counts = new int[CountColumns];
                 foreach (var file in byExtension)
                 {
-                    counts[0]++;
-                    if (file.Blocks.Count > 0) counts[1]++;
-                    counts[2] += file.Blocks.Count;
-                    counts[3] += file.CommentLines().Count;
+                    counts[FileCountColumn]++;
+                    if (file.Blocks.Count > 0) counts[FilesWithCommentsColumn]++;
+                    counts[BlockCountColumn] += file.Blocks.Count;
+                    counts[CommentLineColumn] += file.CommentLines().Count;
                     if (!generated && file.Blocks.Count > 0)
-                        counts[4] += file.LineCountTotal - SourceFile.LineCount(Stripper.Strip(file, file.Blocks).Text);
+                        counts[StripDeletionColumn] += file.LineCountTotal - SourceFile.LineCount(Stripper.Strip(file, file.Blocks).Text);
                 }
                 rows.Add([(generated ? "Generated/ " : "") + byExtension.Key, .. counts.Select(Number)]);
-                for (var k = 0; k < 5; k++) groupTotals[k] += counts[k];
+                for (var k = 0; k < CountColumns; k++) groupTotals[k] += counts[k];
             }
             rows.Add([generated ? "Generated/ total" : "Hand-written total", .. groupTotals.Select(Number)]);
-            for (var k = 0; k < 5; k++) totals[k] += groupTotals[k];
+            for (var k = 0; k < CountColumns; k++) totals[k] += groupTotals[k];
         }
         rows.Add(["Total", .. totals.Select(Number)]);
         PrintTable(header, rows);
 
-        var exempt = files.SelectMany(f => f.Parts.Where(p => p.Exemption is not null).Select(p => (f, p))).GroupBy(x => x.p.Exemption!).ToList();
+        var exempt = files.SelectMany(f => f.Parts.Where(p => p.Exemption is not null).Select(p => new ExemptPart(f, p))).GroupBy(x => x.Part.Exemption!).ToList();
         if (exempt.Count > 0)
         {
             Console.WriteLine();
@@ -1241,11 +1365,11 @@ static class Commands
             foreach (var kind in exempt.OrderBy(g => g.Key, StringComparer.Ordinal))
             {
                 var first = kind.First();
-                var example = first.f.Text[first.p.Start..first.p.End].Split('\n')[0].Trim();
-                Console.WriteLine($"  {kind.Key}: {kind.Count()} in {kind.Select(x => x.f.Path).Distinct().Count()} files, e.g. {first.f.Path}: {example}");
+                var example = first.File.Text[first.Part.Start..first.Part.End].Split('\n')[0].Trim();
+                Console.WriteLine($"  {kind.Key}: {kind.Count()} in {kind.Select(x => x.File.Path).Distinct().Count()} files, e.g. {first.File.Path}: {example}");
             }
         }
-        var csharp = files.Where(f => f.Extension == ".cs").ToList();
+        var csharp = files.Where(f => f.Extension == FileExtension.CSharpSource).ToList();
         var unparsed = csharp.Where(f => CSharp.Problems(f.Text).Count > 0).Select(f => f.Path).ToList();
         var disabled = csharp.Where(f => CSharp.DisabledTextHasCommentMarker(f.Text)).Select(f => f.Path).ToList();
         foreach (var path in unparsed) Console.WriteLine($"warning: {path} has C# syntax errors; its comments may be misread.");
@@ -1253,26 +1377,26 @@ static class Commands
         return 0;
     }
 
-    static string Number(int n) => n.ToString("N0", CultureInfo.InvariantCulture);
+    static string Number(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
 
     static void PrintTable(string[] header, List<string[]> rows)
     {
         var widths = header.Select((h, k) => Math.Max(h.Length, rows.Max(r => r[k].Length))).ToArray();
         string Line(string[] cells) => "| " + string.Join(" | ", cells.Select((c, k) => k == 0 ? c.PadRight(widths[k]) : c.PadLeft(widths[k]))) + " |";
         Console.WriteLine(Line(header));
-        Console.WriteLine("|" + string.Join("|", widths.Select((w, k) => k == 0 ? new string('-', w + 2) : new string('-', w + 1) + ":")) + "|");
+        Console.WriteLine("|" + string.Join("|", widths.Select((w, k) => k == 0 ? new string('-', w + CellPadding) : new string('-', w + 1) + ":")) + "|");
         foreach (var row in rows) Console.WriteLine(Line(row));
     }
 
     static string Area(string path)
     {
         var segments = path.Split('/')[..^1];
-        return segments.Length == 0 ? "." : string.Join('/', segments.Take(4));
+        return segments.Length == 0 ? "." : string.Join('/', segments.Take(AreaDepth));
     }
 
     static string Slug(string area)
     {
-        var slug = area.StartsWith("src/", StringComparison.Ordinal) ? area[4..] : area;
+        var slug = area.StartsWith(SourceAreaPrefix, StringComparison.Ordinal) ? area[SourceAreaPrefix.Length..] : area;
         slug = slug.Replace("FellowshipSim.", "", StringComparison.Ordinal).ToLowerInvariant();
         slug = Regex.Replace(slug, "[^a-z0-9]+", "-").Trim('-');
         return slug.Length == 0 ? "root" : slug;
@@ -1281,9 +1405,9 @@ static class Commands
     static string CommonArea(IEnumerable<string> areas)
     {
         var split = areas.Select(a => a.Split('/')).ToList();
-        var n = 0;
-        while (split.All(s => s.Length > n && s[n] == split[0][n])) n++;
-        return n == 0 ? "." : string.Join('/', split[0].Take(n));
+        var common = 0;
+        while (split.All(s => s.Length > common && s[common] == split[0][common])) common++;
+        return common == 0 ? "." : string.Join('/', split[0].Take(common));
     }
 
     static string Entry(SourceFile file, Block block, string id)
@@ -1295,13 +1419,13 @@ static class Commands
         var lineCount = file.LineCountTotal;
         if (block.CodeBefore || block.CodeAfter)
         {
-            for (var line = Math.Max(0, block.StartLine - 3); line <= Math.Min(lineCount - 1, block.EndLine + 1); line++)
+            for (var line = Math.Max(0, block.StartLine - ContextStartOffset); line <= Math.Min(lineCount - 1, block.EndLine + 1); line++)
                 text.Append(file.LineText(line)).Append('\n');
         }
         else
         {
             var taken = 0;
-            for (var line = block.EndLine; line < lineCount && taken < 10; line++)
+            for (var line = block.EndLine; line < lineCount && taken < TrailingCodeLines; line++)
             {
                 if (file.IsBlankLine(line) || file.IsCommentOnlyLine(line)) continue;
                 text.Append(file.LineText(line)).Append('\n');
@@ -1321,7 +1445,7 @@ static class Commands
             .OrderBy(f => Area(f.Path), StringComparer.Ordinal).ThenBy(f => f.Path, StringComparer.Ordinal).ToList();
 
         var index = new List<IndexEntry>();
-        var entries = new List<(SourceFile File, string Text)>();
+        var entries = new List<ShardEntry>();
         var next = 0;
         foreach (var file in files)
         {
@@ -1329,18 +1453,18 @@ static class Commands
             {
                 var id = (++next).ToString("D6", CultureInfo.InvariantCulture);
                 index.Add(new IndexEntry(id, file.Path, block.StartLine, block.EndLine, block.Kind, block.Start, block.End, block.Hash));
-                entries.Add((file, Entry(file, block, id)));
+                entries.Add(new ShardEntry(file, Entry(file, block, id)));
             }
         }
 
-        var chunks = new List<(string Area, bool Whole, List<(SourceFile File, string Text)> Entries)>();
+        var chunks = new List<AreaChunk>();
         foreach (var area in entries.GroupBy(e => Area(e.File.Path)))
         {
-            var areaChunks = new List<List<(SourceFile, string)>> { new() };
+            var areaChunks = new List<List<ShardEntry>> { new() };
             foreach (var fileEntries in area.GroupBy(e => e.File.Path))
             {
                 var current = areaChunks[^1];
-                var bytes = current.Sum(e => Encoding.UTF8.GetByteCount(e.Item2));
+                var bytes = current.Sum(e => Encoding.UTF8.GetByteCount(e.Text));
                 var fileBytes = fileEntries.Sum(e => Encoding.UTF8.GetByteCount(e.Text));
                 if (current.Count > 0 && (current.Count + fileEntries.Count() > ShardBlocks || bytes + fileBytes > ShardBytes))
                 {
@@ -1349,9 +1473,9 @@ static class Commands
                 }
                 foreach (var entry in fileEntries)
                 {
-                    bytes = current.Sum(e => Encoding.UTF8.GetByteCount(e.Item2));
+                    bytes = current.Sum(e => Encoding.UTF8.GetByteCount(e.Text));
                     var full = current.Count >= ShardBlocks || bytes + Encoding.UTF8.GetByteCount(entry.Text) > ShardBytes;
-                    if (full && current.Count > 0 && current.All(e => e.Item1.Path == entry.File.Path))
+                    if (full && current.Count > 0 && current.All(e => e.File.Path == entry.File.Path))
                     {
                         current = [];
                         areaChunks.Add(current);
@@ -1359,10 +1483,10 @@ static class Commands
                     current.Add(entry);
                 }
             }
-            foreach (var chunk in areaChunks.Where(c => c.Count > 0)) chunks.Add((area.Key, areaChunks.Count == 1, chunk));
+            foreach (var chunk in areaChunks.Where(c => c.Count > 0)) chunks.Add(new AreaChunk(area.Key, areaChunks.Count == 1, chunk));
         }
 
-        var shards = new List<(List<string> Areas, List<(SourceFile File, string Text)> Entries)>();
+        var shards = new List<Shard>();
         foreach (var chunk in chunks)
         {
             if (shards.Count > 0 && chunk.Whole)
@@ -1379,7 +1503,7 @@ static class Commands
                     continue;
                 }
             }
-            shards.Add(([chunk.Area], [.. chunk.Entries]));
+            shards.Add(new Shard([chunk.Area], [.. chunk.Entries]));
         }
 
         var shardTable = new StringBuilder("shard\tarea\tfiles\tblocks\n");
@@ -1399,27 +1523,27 @@ static class Commands
     static string Prefix(string area)
     {
         var segments = area.Split('/');
-        return string.Join('/', segments.Take(segments[0] is "src" or "tests" ? 2 : 1));
+        return string.Join('/', segments.Take(segments[0] is SourceFolder or TestsFolder ? ProjectRootPrefixDepth : 1));
     }
 
     static List<IndexEntry> ReadIndex(string path) =>
         [.. File.ReadAllLines(path).Skip(1).Where(l => l.Length > 0).Select(l => l.Split('\t')).Select(c =>
-            new IndexEntry(c[0], c[1], int.Parse(c[2], CultureInfo.InvariantCulture), int.Parse(c[3], CultureInfo.InvariantCulture), c[4],
-                int.Parse(c[5], CultureInfo.InvariantCulture), int.Parse(c[6], CultureInfo.InvariantCulture), c[7]))];
+            new IndexEntry(c[IdColumn], c[FileColumn], int.Parse(c[StartLineColumn], CultureInfo.InvariantCulture), int.Parse(c[EndLineColumn], CultureInfo.InvariantCulture), c[KindColumn],
+                int.Parse(c[CharStartColumn], CultureInfo.InvariantCulture), int.Parse(c[CharEndColumn], CultureInfo.InvariantCulture), c[HashColumn]))];
 
     public static int Strip(string repo, Options options)
     {
         var index = ReadIndex(Path.GetFullPath(options.Required("index")));
         var idsArgument = options.Required("ids");
-        var chosen = idsArgument == "all"
+        var chosen = idsArgument == AllIds
             ? index
             : File.ReadAllLines(Path.GetFullPath(idsArgument)).Select(l => l.Trim()).Where(l => l.Length > 0).Select(id =>
                 index.FirstOrDefault(e => e.Id == id) ?? throw new CommentToolException($"Id {id} is not in the index.")).ToList();
-        var dryRun = options.Flag("dry-run");
+        var dryRun = options.Flag(Options.DryRunFlag);
         var mirror = dryRun ? Path.GetFullPath(options.Required("out")) : null;
 
         var byFile = chosen.GroupBy(e => e.File).ToDictionary(g => g.Key, g => g.ToList());
-        var results = new Dictionary<string, (SourceFile File, StripResult Result, int Blocks)>(StringComparer.Ordinal);
+        var results = new Dictionary<string, FileStrip>(StringComparer.Ordinal);
         foreach (var (path, entries) in byFile)
         {
             var file = SourceFile.Load(repo, path);
@@ -1433,7 +1557,7 @@ static class Commands
             }
             var result = Stripper.Strip(file, selected);
             Stripper.Verify(file, selected, result.Text);
-            results[path] = (file, result, selected.Count);
+            results[path] = new FileStrip(file, result, selected.Count);
         }
 
         if (mirror is not null)
@@ -1475,8 +1599,8 @@ static class Commands
 
     const string IndexHeader = "id\tfile\tstart_line\tend_line\tkind\tchar_start\tchar_end\thash\n";
 
-    static string IndexLine(IndexEntry e) =>
-        string.Create(CultureInfo.InvariantCulture, $"{e.Id}\t{e.File}\t{e.StartLine}\t{e.EndLine}\t{e.Kind}\t{e.CharStart}\t{e.CharEnd}\t{e.Hash}\n");
+    static string IndexLine(IndexEntry entry) =>
+        string.Create(CultureInfo.InvariantCulture, $"{entry.Id}\t{entry.File}\t{entry.StartLine}\t{entry.EndLine}\t{entry.Kind}\t{entry.CharStart}\t{entry.CharEnd}\t{entry.Hash}\n");
 
     static void WriteIndex(string path, IEnumerable<IndexEntry> entries) =>
         File.WriteAllText(path, IndexHeader + string.Concat(entries.Select(IndexLine)), new UTF8Encoding(false));
@@ -1492,7 +1616,7 @@ static class Commands
         var files = LoadAll(repo, repo).ToDictionary(f => f.Path, StringComparer.Ordinal);
         var lines = files.Values.ToDictionary(f => f.Path, f => f.CommentLines(), StringComparer.Ordinal);
 
-        if (options.Flag("update"))
+        if (options.Flag(Options.UpdateFlag))
         {
             var updated = new SortedDictionary<string, int>(StringComparer.Ordinal);
             foreach (var (path, commentLines) in lines)
@@ -1507,7 +1631,7 @@ static class Commands
         }
 
         var over = lines.Where(kv => kv.Value.Count > baseline.GetValueOrDefault(kv.Key)).OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList();
-        var under = baseline.Where(kv => lines.GetValueOrDefault(kv.Key)?.Count is not { } n || n < kv.Value)
+        var under = baseline.Where(kv => lines.GetValueOrDefault(kv.Key)?.Count is not { } commentLineCount || commentLineCount < kv.Value)
             .OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList();
         var baselineName = Path.GetRelativePath(repo, baselinePath).Replace('\\', '/');
         if (over.Count > 0)

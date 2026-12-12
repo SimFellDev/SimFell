@@ -93,6 +93,7 @@ public class HasteAuraBenchmarks
 public class HitBenchmarks
 {
     private const int HitsPerIteration = 2048;
+    private const double HitDamage = 1000.0;
 
     private Hero _hero = null!;
     private SimulationContext _ctx = null!;
@@ -117,12 +118,12 @@ public class HitBenchmarks
     [Benchmark]
     [InvocationCount(HitsPerIteration)]
     public double ApplyDamageFixedNumbers() =>
-        _ctx.ApplyDamage(_hero, _target, 1000.0, _frostBolt.DamageLogId, _frostBolt.Name, canCrit: true, critChance: 0.3, critMultiplier: 2.0);
+        _ctx.ApplyDamage(_hero, _target, HitDamage, _frostBolt.DamageLogId, _frostBolt.Name, canCrit: true, critChance: 0.3, critMultiplier: 2.0);
 
     [Benchmark]
     [InvocationCount(HitsPerIteration)]
     public void DamageDealtFanOut() =>
-        _hero.TriggerDamageDealt(new DamageContext(_hero, _target, _frostBolt.DamageLogId, _frostBolt.Name, _frostBolt.TallyName, 1000.0, false, _ctx.CurrentTime, _ctx));
+        _hero.TriggerDamageDealt(new DamageContext(_hero, _target, _frostBolt.DamageLogId, _frostBolt.Name, _frostBolt.TallyName, HitDamage, false, _ctx.CurrentTime, _ctx));
 
     [Benchmark]
     [InvocationCount(HitsPerIteration)]
@@ -134,6 +135,10 @@ public class HitBenchmarks
 public class EventQueueBenchmarks
 {
     private const int Events = 128;
+    private const int RandomSeed = 7;
+    private const double EventWindowSeconds = 30.0;
+    private const int CancelledEventMask = 3;
+    private const double PeriodicEffectDurationSeconds = 10.0;
     private static readonly Action<SimulationContext> NoOp = static _ => { };
 
     private SimulationKernel _kernel = null!;
@@ -146,8 +151,8 @@ public class EventQueueBenchmarks
     {
         _kernel = new SimulationKernel();
         _ctx = new SimulationContext(Fight.NewHero());
-        var rng = new Random(7);
-        for (var i = 0; i < Events; i++) _times[i] = SimTime.FromSeconds(rng.NextDouble() * 30.0);
+        var rng = new Random(RandomSeed);
+        for (var i = 0; i < Events; i++) _times[i] = SimTime.FromSeconds(rng.NextDouble() * EventWindowSeconds);
     }
 
     [Benchmark(OperationsPerInvoke = Events)]
@@ -156,7 +161,7 @@ public class EventQueueBenchmarks
         for (var i = 0; i < Events; i++)
         {
             var ev = _kernel.ScheduleAt(_times[i], NoOp, "Benchmark");
-            if ((i & 3) == 0) ev.Cancel();
+            if ((i & CancelledEventMask) == 0) ev.Cancel();
         }
         var fired = 0;
         while (_kernel.TryDequeueDue(SimTime.Infinite, out _)) fired++;
@@ -179,7 +184,7 @@ public class EventQueueBenchmarks
     [Benchmark]
     public SimTime? PeriodicEffectBeginStop()
     {
-        var effect = PeriodicEffect.Begin(_ctx, "Benchmark", 10.0, 1.0, tickOnStart: false, partialFinalTick: true,
+        var effect = PeriodicEffect.Begin(_ctx, "Benchmark", PeriodicEffectDurationSeconds, 1.0, tickOnStart: false, partialFinalTick: true,
             onTick: static (_, _) => { });
         effect.Stop(_ctx);
         return _ctx.Kernel.PeekNextTime();

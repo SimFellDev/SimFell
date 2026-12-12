@@ -2,12 +2,13 @@
 #:property PublishAot=false
 using System.Text.Json;
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine.Replay;
 
 var root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
 var folder = args.Length > 0 ? args[0] : Path.Combine(root, "data", "fights");
-var files = Directory.GetFiles(folder, "*_fight*.raw.json").Where(f => !Path.GetFileName(f).Contains("_p")).Order().ToList();
+var files = Directory.GetFiles(folder, FightFilePattern).Where(f => !Path.GetFileName(f).Contains(SliceMarker)).Order().ToList();
 
 var classes = new Dictionary<int, DamageTakenClass>();
 foreach (var creature in GameCreatures.All)
@@ -17,45 +18,45 @@ foreach (var creature in GameCreatures.All)
         foreach (var hit in slot.Hits)
         {
             if (hit.Healing) continue;
-            var c = DamageTakenShares.ClassOf(hit.School ?? DamageSchool.Physical, hit.Preset?.Flags ?? EffectCalculationFlags.None);
-            classes.TryAdd(slot.AbilityId, c);
-            classes.TryAdd(LogIds.Effect(hit.EffectId), c);
+            var damageClass = DamageTakenShares.ClassOf(hit.School ?? DamageSchool.Physical, hit.Preset?.Flags ?? EffectCalculationFlags.None);
+            classes.TryAdd(slot.AbilityId, damageClass);
+            classes.TryAdd(LogIds.Effect(hit.EffectId), damageClass);
         }
     }
 }
 
 var byHero = new Dictionary<string, Tally>();
-var unmapped = new Dictionary<string, (int Hits, double Unmitigated)>();
-var revivals = new List<(string Fight, double Seconds)>();
+var unmapped = new Dictionary<string, UnmappedHits>();
+var revivals = new List<Revival>();
 var wipesWithoutResurrect = new List<string>();
 int avoidedImputed = 0, avoidedNoLanded = 0;
 foreach (var file in files)
 {
     var bytes = File.ReadAllBytes(file);
     var party = FightParty.Read(bytes);
-    using var doc = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 256 });
+    using var doc = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = JsonDocumentMaxDepth });
     var rootElement = doc.RootElement;
-    var fight = rootElement.GetProperty("fight");
-    var players = fight.GetProperty("friendlyPlayers").EnumerateArray().Select(p => (int)p.GetDouble()).ToHashSet();
+    var fight = rootElement.GetProperty(FightProperty);
+    var players = fight.GetProperty(FriendlyPlayersProperty).EnumerateArray().Select(p => (int)p.GetDouble()).ToHashSet();
     var types = new Dictionary<int, int>();
     var names = new Dictionary<int, string>();
-    foreach (var a in rootElement.GetProperty("master_data").GetProperty("abilities").EnumerateArray())
+    foreach (var abilityRecord in rootElement.GetProperty(MasterDataProperty).GetProperty(AbilitiesProperty).EnumerateArray())
     {
-        var id = (int)a.GetProperty("gameID").GetDouble();
-        types[id] = a.TryGetProperty("type", out var t) && int.TryParse(t.ToString(), out var type) ? type : 0;
-        names[id] = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+        var id = (int)abilityRecord.GetProperty(GameIdProperty).GetDouble();
+        types[id] = abilityRecord.TryGetProperty(TypeProperty, out var typeElement) && int.TryParse(typeElement.ToString(), out var type) ? type : 0;
+        names[id] = abilityRecord.TryGetProperty(NameProperty, out var nameElement) ? nameElement.GetString() ?? "" : "";
     }
-    var events = rootElement.GetProperty("events");
-    var label = Path.GetFileName(file).Replace(".raw.json", "");
+    var events = rootElement.GetProperty(EventsProperty);
+    var label = Path.GetFileName(file).Replace(RawFileSuffix, "");
 
     var avoided = new HashSet<int>();
-    foreach (var e in events.EnumerateArray())
+    foreach (var logEvent in events.EnumerateArray())
     {
-        if (Str(e, "type") == "damage" && IsAvoided(Int(e, "hitType")) && players.Contains(Int(e, "targetID"))) avoided.Add(Int(e, "abilityGameID"));
+        if (Str(logEvent, TypeProperty) == DamageType && IsAvoided(Int(logEvent, HitTypeProperty)) && players.Contains(Int(logEvent, TargetIdProperty))) avoided.Add(Int(logEvent, AbilityGameIdProperty));
     }
     DamageTakenClass ClassOf(int ability)
     {
-        if (classes.TryGetValue(ability, out var c)) return c;
+        if (classes.TryGetValue(ability, out var mapped)) return mapped;
         if (types.GetValueOrDefault(ability) == IncomingHitTerms.MagicAbilityType) return DamageTakenClass.Magic;
         return avoided.Contains(ability) ? DamageTakenClass.PhysicalAutoAttack : DamageTakenClass.Physical;
     }
@@ -65,167 +66,214 @@ foreach (var file in files)
     var alive = party.Members.ToDictionary(m => m.ActorId, _ => true);
     double? wipedAt = null, revivedFrom = null;
     var resurrects = new List<string>();
-    var start = fight.GetProperty("startTime").GetDouble();
-    foreach (var e in events.EnumerateArray())
+    var start = fight.GetProperty(StartTimeProperty).GetDouble();
+    foreach (var logEvent in events.EnumerateArray())
     {
-        var type = Str(e, "type");
-        int source = Int(e, "sourceID"), target = Int(e, "targetID"), ability = Int(e, "abilityGameID");
-        var ts = Num(e, "timestamp");
-        if (type == "death" && alive.ContainsKey(target))
+        var type = Str(logEvent, TypeProperty);
+        int source = Int(logEvent, SourceIdProperty), target = Int(logEvent, TargetIdProperty), ability = Int(logEvent, AbilityGameIdProperty);
+        var ts = Num(logEvent, TimestampProperty);
+        if (type == DeathType && alive.ContainsKey(target))
         {
             alive[target] = false;
             if (alive.Values.All(a => !a)) wipedAt = ts;
         }
-        else if (type == "resurrect" && alive.ContainsKey(target))
+        else if (type == ResurrectType && alive.ContainsKey(target))
         {
             if (wipedAt is { } at)
             {
-                revivals.Add(($"{label} at {(at - start) / 1000:F1} s", (ts - at) / 1000));
+                revivals.Add(new Revival($"{label} at {(at - start) / SimTime.MillisecondsPerSecond:F1} s", (ts - at) / SimTime.MillisecondsPerSecond));
                 wipedAt = null;
                 revivedFrom = at;
             }
             alive[target] = true;
             if (revivedFrom is { } from)
-                resurrects.Add($"{(ts - from) / 1000:F3} s resurrect of {party.Members.First(m => m.ActorId == target).Hero} (source {source}, ability {ability})");
+                resurrects.Add($"{(ts - from) / SimTime.MillisecondsPerSecond:F3} s resurrect of {party.Members.First(m => m.ActorId == target).Hero} (source {source}, ability {ability})");
         }
-        else if (alive.TryGetValue(source, out var living) && !living && type != "death"
-            && e.TryGetProperty("sourceResources", out var res) && res.TryGetProperty("hitPoints", out var hp) && hp.GetDouble() > 0)
+        else if (alive.TryGetValue(source, out var living) && !living && type != DeathType
+            && logEvent.TryGetProperty(SourceResourcesProperty, out var res) && res.TryGetProperty(HitPointsProperty, out var hp) && hp.GetDouble() > 0)
         {
             if (wipedAt is { } at)
             {
-                revivals.Add(($"{label} at {(at - start) / 1000:F1} s (first sign of life, {type})", (ts - at) / 1000));
+                revivals.Add(new Revival($"{label} at {(at - start) / SimTime.MillisecondsPerSecond:F1} s (first sign of life, {type})", (ts - at) / SimTime.MillisecondsPerSecond));
                 wipedAt = null;
                 revivedFrom = at;
             }
             alive[source] = true;
             if (revivedFrom is { } from)
-                resurrects.Add($"{(ts - from) / 1000:F3} s {party.Members.First(m => m.ActorId == source).Hero} alive at a {type} event");
+                resurrects.Add($"{(ts - from) / SimTime.MillisecondsPerSecond:F3} s {party.Members.First(m => m.ActorId == source).Hero} alive at a {type} event");
         }
         if (revivedFrom is { } back && alive.Values.All(a => a))
         {
-            Console.WriteLine($"{label}: after the wipe at {(back - start) / 1000:F1} s: {string.Join("; ", resurrects)}");
+            Console.WriteLine($"{label}: after the wipe at {(back - start) / SimTime.MillisecondsPerSecond:F1} s: {string.Join("; ", resurrects)}");
             resurrects.Clear();
             revivedFrom = null;
         }
         if (!fightTallies.TryGetValue(target, out var tally)) continue;
-        if (type == "damage" && !players.Contains(source) && source >= 0)
+        if (type == DamageType && !players.Contains(source) && source >= 0)
         {
-            var c = ClassOf(ability);
-            double amount = Num(e, "amount"), absorbed = Num(e, "absorbed");
-            if (IsAvoided(Int(e, "hitType")))
+            var damageClass = ClassOf(ability);
+            double amount = Num(logEvent, AmountProperty), absorbed = Num(logEvent, AbsorbedProperty);
+            if (IsAvoided(Int(logEvent, HitTypeProperty)))
             {
-                var a = tally.Avoided.GetValueOrDefault(ability);
-                tally.Avoided[ability] = (a.Count + 1, c);
+                var avoidedHits = tally.Avoided.GetValueOrDefault(ability);
+                tally.Avoided[ability] = new AvoidedHits(avoidedHits.Count + 1, damageClass);
                 continue;
             }
-            var unmitigated = e.TryGetProperty("unmitigatedAmount", out var u) ? u.GetDouble() : amount + Num(e, "mitigated") + absorbed;
-            tally.Add(c, amount, unmitigated, 0, Math.Min(absorbed, amount));
-            var l = tally.Landed.GetValueOrDefault(ability);
-            tally.Landed[ability] = (l.Count + 1, l.Unmitigated + unmitigated);
+            var unmitigated = logEvent.TryGetProperty(UnmitigatedAmountProperty, out var unmitigatedElement) ? unmitigatedElement.GetDouble() : amount + Num(logEvent, MitigatedProperty) + absorbed;
+            tally.Add(damageClass, amount, unmitigated, 0, Math.Min(absorbed, amount));
+            var landedHits = tally.Landed.GetValueOrDefault(ability);
+            tally.Landed[ability] = new LandedHits(landedHits.Count + 1, landedHits.Unmitigated + unmitigated);
             if (!classes.ContainsKey(ability))
             {
-                var key = $"{ability} {names.GetValueOrDefault(ability)} ({c})";
-                var r = unmapped.GetValueOrDefault(key);
-                unmapped[key] = (r.Hits + 1, r.Unmitigated + unmitigated);
+                var key = $"{ability} {names.GetValueOrDefault(ability)} ({damageClass})";
+                var unmappedHits = unmapped.GetValueOrDefault(key);
+                unmapped[key] = new UnmappedHits(unmappedHits.Hits + 1, unmappedHits.Unmitigated + unmitigated);
             }
         }
-        else if (type == "absorbed" && source != target && !players.Contains(Int(e, "attackerID")))
-            tally.Add(ClassOf(Int(e, "extraAbilityGameID")), 0, 0, Num(e, "amount"), 0);
-        else if (type == "heal" && source == target) tally.OwnHeals += Num(e, "amount");
+        else if (type == AbsorbedType && source != target && !players.Contains(Int(logEvent, AttackerIdProperty)))
+            tally.Add(ClassOf(Int(logEvent, ExtraAbilityGameIdProperty)), 0, 0, Num(logEvent, AmountProperty), 0);
+        else if (type == HealType && source == target) tally.OwnHeals += Num(logEvent, AmountProperty);
     }
-    if (revivedFrom is { } partly) Console.WriteLine($"{label}: resurrects after the wipe at {(partly - start) / 1000:F1} s, not every member: {string.Join("; ", resurrects)}");
-    if (wipedAt is { } never) wipesWithoutResurrect.Add($"{label} at {(never - start) / 1000:F1} s");
-    foreach (var (id, t) in fightTallies)
+    if (revivedFrom is { } partly) Console.WriteLine($"{label}: resurrects after the wipe at {(partly - start) / SimTime.MillisecondsPerSecond:F1} s, not every member: {string.Join("; ", resurrects)}");
+    if (wipedAt is { } never) wipesWithoutResurrect.Add($"{label} at {(never - start) / SimTime.MillisecondsPerSecond:F1} s");
+    foreach (var (id, fightTally) in fightTallies)
     {
-        foreach (var (ability, (count, c)) in t.Avoided)
+        foreach (var (ability, (count, damageClass)) in fightTally.Avoided)
         {
-            if (t.Landed.TryGetValue(ability, out var landed) && landed.Count > 0)
+            if (fightTally.Landed.TryGetValue(ability, out var landed) && landed.Count > 0)
             {
-                t.Add(c, 0, count * landed.Unmitigated / landed.Count, 0, 0);
+                fightTally.Add(damageClass, 0, count * landed.Unmitigated / landed.Count, 0, 0);
                 avoidedImputed += count;
             }
             else avoidedNoLanded += count;
         }
         var hero = tanks[id].Hero;
         if (!byHero.TryGetValue(hero, out var all)) byHero[hero] = all = new Tally();
-        all.Merge(t);
+        all.Merge(fightTally);
         all.Fights.Add(label);
-        var s = t.Shares();
-        Console.WriteLine($"{label} {hero} ({tanks[id].Name}): amount {t.Amount.Sum():F0}, unmitigated {t.Unmitigated.Sum():F0}, other absorbs {t.OtherAbsorbs.Sum():F0}, own heals {t.OwnHeals:F0}, restores {t.Restores.Sum():F0}; shares {s[0]:F4} / {s[1]:F4} / {s[2]:F4}, all {t.AllShare():F4}");
+        var shares = fightTally.Shares();
+        Console.WriteLine($"{label} {hero} ({tanks[id].Name}): amount {fightTally.Amount.Sum():F0}, unmitigated {fightTally.Unmitigated.Sum():F0}, other absorbs {fightTally.OtherAbsorbs.Sum():F0}, own heals {fightTally.OwnHeals:F0}, restores {fightTally.Restores.Sum():F0}; shares {shares[0]:F4} / {shares[1]:F4} / {shares[MagicIndex]:F4}, all {fightTally.AllShare():F4}");
     }
 }
 
 Console.WriteLine();
 Console.WriteLine("== TankMemberShares (physical auto attack / physical / magic)");
-foreach (var (hero, t) in byHero.OrderBy(h => h.Key))
+foreach (var (hero, heroTally) in byHero.OrderBy(h => h.Key))
 {
-    var s = t.Shares();
-    var perHit = t.SharesWithRestoresByClass();
-    Console.WriteLine($"{hero}: {t.Fights.Count} fights; shares {s[0]:F4} / {s[1]:F4} / {s[2]:F4}; all classes {t.AllShare():F4}");
-    Console.WriteLine($"   unmitigated by class {t.Unmitigated[0]:F0} / {t.Unmitigated[1]:F0} / {t.Unmitigated[2]:F0}; amount {t.Amount[0]:F0} / {t.Amount[1]:F0} / {t.Amount[2]:F0}; other absorbs {t.OtherAbsorbs[0]:F0} / {t.OtherAbsorbs[1]:F0} / {t.OtherAbsorbs[2]:F0}");
-    Console.WriteLine($"   own heals {t.OwnHeals:F0}; restores by class {t.Restores[0]:F0} / {t.Restores[1]:F0} / {t.Restores[2]:F0}; with each class's own restores {perHit[0]:F4} / {perHit[1]:F4} / {perHit[2]:F4}");
-    Console.WriteLine($"   fights: {string.Join(", ", t.Fights)}");
+    var shares = heroTally.Shares();
+    var perHit = heroTally.SharesWithRestoresByClass();
+    Console.WriteLine($"{hero}: {heroTally.Fights.Count} fights; shares {shares[0]:F4} / {shares[1]:F4} / {shares[MagicIndex]:F4}; all classes {heroTally.AllShare():F4}");
+    Console.WriteLine($"   unmitigated by class {heroTally.Unmitigated[0]:F0} / {heroTally.Unmitigated[1]:F0} / {heroTally.Unmitigated[MagicIndex]:F0}; amount {heroTally.Amount[0]:F0} / {heroTally.Amount[1]:F0} / {heroTally.Amount[MagicIndex]:F0}; other absorbs {heroTally.OtherAbsorbs[0]:F0} / {heroTally.OtherAbsorbs[1]:F0} / {heroTally.OtherAbsorbs[MagicIndex]:F0}");
+    Console.WriteLine($"   own heals {heroTally.OwnHeals:F0}; restores by class {heroTally.Restores[0]:F0} / {heroTally.Restores[1]:F0} / {heroTally.Restores[MagicIndex]:F0}; with each class's own restores {perHit[0]:F4} / {perHit[1]:F4} / {perHit[MagicIndex]:F4}");
+    Console.WriteLine($"   fights: {string.Join(", ", heroTally.Fights)}");
 }
 Console.WriteLine($"   avoided hits (miss, dodge, parry) with the mean landed raw amount of their ability: {avoidedImputed}; with no landed hit of their ability, left out: {avoidedNoLanded}");
 Console.WriteLine();
 Console.WriteLine("== Hits of abilities of no creature (the log's rule), by unmitigated");
-foreach (var (k, v) in unmapped.OrderByDescending(x => x.Value.Unmitigated).Take(30)) Console.WriteLine($"{v.Unmitigated,14:F0} {v.Hits,6} {k}");
+foreach (var (key, hits) in unmapped.OrderByDescending(x => x.Value.Unmitigated).Take(UnmappedAbilitiesListed)) Console.WriteLine($"{hits.Unmitigated,14:F0} {hits.Hits,6} {key}");
 Console.WriteLine($"   all: {unmapped.Values.Sum(v => v.Hits)} hits, unmitigated {unmapped.Values.Sum(v => v.Unmitigated):F0}");
 Console.WriteLine();
 Console.WriteLine("== PartyRevival: every member dead, then the first resurrect");
 if (revivals.Count == 0 && wipesWithoutResurrect.Count == 0) Console.WriteLine($"   no file of the {files.Count} has every member dead at one time");
-foreach (var (f, s) in revivals) Console.WriteLine($"{s,8:F3} s  {f}");
-foreach (var f in wipesWithoutResurrect) Console.WriteLine($"   no resurrect after: {f}");
+foreach (var (fightLabel, seconds) in revivals) Console.WriteLine($"{seconds,8:F3} s  {fightLabel}");
+foreach (var fightLabel in wipesWithoutResurrect) Console.WriteLine($"   no resurrect after: {fightLabel}");
 return 0;
 
-static string Str(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
-static double Num(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
+static string Str(JsonElement logEvent, string property) => logEvent.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : "";
+static double Num(JsonElement logEvent, string property) => logEvent.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : 0;
 static bool IsAvoided(int hitType) => hitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry;
-static int Int(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.Number ? (int)v.GetDouble() : -1;
+static int Int(JsonElement logEvent, string property) => logEvent.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number ? (int)value.GetDouble() : -1;
+
+readonly record struct LandedHits(int Count, double Unmitigated);
+
+readonly record struct AvoidedHits(int Count, DamageTakenClass Class);
+
+partial class Program
+{
+    const string FightFilePattern = "*_fight*.raw.json";
+    const string SliceMarker = "_p";
+    const string RawFileSuffix = ".raw.json";
+    const int JsonDocumentMaxDepth = 256;
+    const string FightProperty = "fight";
+    const string FriendlyPlayersProperty = "friendlyPlayers";
+    const string MasterDataProperty = "master_data";
+    const string AbilitiesProperty = "abilities";
+    const string GameIdProperty = "gameID";
+    const string TypeProperty = "type";
+    const string NameProperty = "name";
+    const string EventsProperty = "events";
+    const string HitTypeProperty = "hitType";
+    const string TargetIdProperty = "targetID";
+    const string SourceIdProperty = "sourceID";
+    const string AbilityGameIdProperty = "abilityGameID";
+    const string StartTimeProperty = "startTime";
+    const string TimestampProperty = "timestamp";
+    const string SourceResourcesProperty = "sourceResources";
+    const string HitPointsProperty = "hitPoints";
+    const string AmountProperty = "amount";
+    const string AbsorbedProperty = "absorbed";
+    const string UnmitigatedAmountProperty = "unmitigatedAmount";
+    const string MitigatedProperty = "mitigated";
+    const string AttackerIdProperty = "attackerID";
+    const string ExtraAbilityGameIdProperty = "extraAbilityGameID";
+    const string DamageType = "damage";
+    const string DeathType = "death";
+    const string ResurrectType = "resurrect";
+    const string AbsorbedType = "absorbed";
+    const string HealType = "heal";
+    const int MagicIndex = (int)DamageTakenClass.Magic;
+    const int UnmappedAbilitiesListed = 30;
+
+    readonly record struct UnmappedHits(int Hits, double Unmitigated);
+
+    readonly record struct Revival(string Fight, double Seconds);
+}
 
 sealed class Tally
 {
-    public readonly double[] Amount = new double[3], Unmitigated = new double[3], OtherAbsorbs = new double[3], Restores = new double[3];
+    static readonly int ClassCount = Enum.GetValues<DamageTakenClass>().Length;
+
+    public readonly double[] Amount = new double[ClassCount], Unmitigated = new double[ClassCount], OtherAbsorbs = new double[ClassCount], Restores = new double[ClassCount];
     public double OwnHeals;
     public readonly List<string> Fights = [];
-    public readonly Dictionary<int, (int Count, double Unmitigated)> Landed = new();
-    public readonly Dictionary<int, (int Count, DamageTakenClass Class)> Avoided = new();
+    public readonly Dictionary<int, LandedHits> Landed = new();
+    public readonly Dictionary<int, AvoidedHits> Avoided = new();
 
-    public void Add(DamageTakenClass c, double amount, double unmitigated, double otherAbsorbs, double restore)
+    public void Add(DamageTakenClass damageClass, double amount, double unmitigated, double otherAbsorbs, double restore)
     {
-        Amount[(int)c] += amount;
-        Unmitigated[(int)c] += unmitigated;
-        OtherAbsorbs[(int)c] += otherAbsorbs;
-        Restores[(int)c] += restore;
+        Amount[(int)damageClass] += amount;
+        Unmitigated[(int)damageClass] += unmitigated;
+        OtherAbsorbs[(int)damageClass] += otherAbsorbs;
+        Restores[(int)damageClass] += restore;
     }
 
-    public void Merge(Tally t)
+    public void Merge(Tally other)
     {
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < ClassCount; i++)
         {
-            Amount[i] += t.Amount[i]; Unmitigated[i] += t.Unmitigated[i]; OtherAbsorbs[i] += t.OtherAbsorbs[i]; Restores[i] += t.Restores[i];
+            Amount[i] += other.Amount[i]; Unmitigated[i] += other.Unmitigated[i]; OtherAbsorbs[i] += other.OtherAbsorbs[i]; Restores[i] += other.Restores[i];
         }
-        OwnHeals += t.OwnHeals;
+        OwnHeals += other.OwnHeals;
     }
 
     public double[] Shares()
     {
-        var gross = Enumerable.Range(0, 3).Sum(i => Amount[i] + OtherAbsorbs[i]);
+        var gross = Enumerable.Range(0, ClassCount).Sum(i => Amount[i] + OtherAbsorbs[i]);
         var back = OwnHeals + Restores.Sum();
-        return [.. Enumerable.Range(0, 3).Select(i =>
+        return [.. Enumerable.Range(0, ClassCount).Select(i =>
         {
-            var g = Amount[i] + OtherAbsorbs[i];
-            return Unmitigated[i] > 0 ? Math.Max(0, (g - (gross > 0 ? back * g / gross : 0)) / Unmitigated[i]) : 0;
+            var classGross = Amount[i] + OtherAbsorbs[i];
+            return Unmitigated[i] > 0 ? Math.Max(0, (classGross - (gross > 0 ? back * classGross / gross : 0)) / Unmitigated[i]) : 0;
         })];
     }
 
     public double[] SharesWithRestoresByClass()
     {
-        var gross = Enumerable.Range(0, 3).Sum(i => Amount[i] + OtherAbsorbs[i]);
-        return [.. Enumerable.Range(0, 3).Select(i =>
+        var gross = Enumerable.Range(0, ClassCount).Sum(i => Amount[i] + OtherAbsorbs[i]);
+        return [.. Enumerable.Range(0, ClassCount).Select(i =>
         {
-            var g = Amount[i] + OtherAbsorbs[i];
-            return Unmitigated[i] > 0 ? Math.Max(0, (g - Restores[i] - (gross > 0 ? OwnHeals * g / gross : 0)) / Unmitigated[i]) : 0;
+            var classGross = Amount[i] + OtherAbsorbs[i];
+            return Unmitigated[i] > 0 ? Math.Max(0, (classGross - Restores[i] - (gross > 0 ? OwnHeals * classGross / gross : 0)) / Unmitigated[i]) : 0;
         })];
     }
 

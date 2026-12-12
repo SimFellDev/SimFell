@@ -6,24 +6,37 @@ using FellowshipSim.Benchmarks;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Engine.Replay;
 
+const string CountersCommand = "counters";
+const string SequenceCommand = "sequence";
+const string ScaleCommand = "scale";
+const string ScaleRunCommand = "scale-run";
+const string ProfileCommand = "profile";
+const string HeroCommand = "hero";
+const string JobOption = "--job";
+const string JobShortOption = "-j";
+const string DefaultProfileSeconds = "30";
+const int ProfileSecondsArgument = 2;
+const int FightsPerProfilePass = 10;
+const int MicrosecondsPerMillisecond = 1000;
+
 switch (args.FirstOrDefault())
 {
-    case "counters":
+    case CountersCommand:
         Counters.Run();
         return;
-    case "sequence":
+    case SequenceCommand:
         Counters.FightSequence(int.Parse(args.ElementAtOrDefault(1) ?? "1"));
         return;
-    case "scale":
+    case ScaleCommand:
         Scaling.Run(args);
         return;
-    case "scale-run":
+    case ScaleRunCommand:
         Scaling.RunChild(args);
         return;
-    case "profile":
-        Profile(args.ElementAtOrDefault(1) ?? "mc", double.Parse(args.ElementAtOrDefault(2) ?? "30", System.Globalization.CultureInfo.InvariantCulture));
+    case ProfileCommand:
+        Profile(args.ElementAtOrDefault(1) ?? Fight.SingleTargetWorkload, double.Parse(args.ElementAtOrDefault(ProfileSecondsArgument) ?? DefaultProfileSeconds, System.Globalization.CultureInfo.InvariantCulture));
         return;
-    case "hero":
+    case HeroCommand:
         FirstHero();
         return;
 }
@@ -39,7 +52,7 @@ if (FreeDiceBenchmarks.ScriptPath == null)
     types.Remove(typeof(FreeDiceBenchmarks));
 }
 
-var config = args.Any(a => a is "--job" or "-j")
+var config = args.Any(a => a is JobOption or JobShortOption)
     ? DefaultConfig.Instance
     : DefaultConfig.Instance.AddJob(Job.Default.WithGcServer(true).WithGcConcurrent(false));
 BenchmarkSwitcher.FromTypes(types.ToArray()).Run(args, config);
@@ -53,7 +66,7 @@ static void FirstHero()
     const int heroes = 1000;
     clock.Restart();
     for (var i = 0; i < heroes; i++) Fight.NewHero();
-    Console.WriteLine($"first hero {first:F2} ms; next {heroes} heroes {clock.Elapsed.TotalMilliseconds / heroes * 1000:F1} µs each");
+    Console.WriteLine($"first hero {first:F2} ms; next {heroes} heroes {clock.Elapsed.TotalMilliseconds / heroes * MicrosecondsPerMillisecond:F1} µs each");
 }
 
 static void Profile(string workload, double seconds)
@@ -65,11 +78,11 @@ static void Profile(string workload, double seconds)
         var simulator = new MonteCarloSimulator(Fight.NewHero, Fight.Actions(idle));
         while (clock.Elapsed.TotalSeconds < seconds)
         {
-            simulator.Run(Fight.Duration, iterations: 10, targetCount: targets, degreeOfParallelism: 1);
-            fights += 10;
+            simulator.Run(Fight.Duration, iterations: FightsPerProfilePass, targetCount: targets, degreeOfParallelism: 1);
+            fights += FightsPerProfilePass;
         }
     }
-    else if (workload == "freedice")
+    else if (workload == Fight.FreeDiceWorkload)
     {
         var script = ReplayScript.Load(FreeDiceBenchmarks.ScriptPath
             ?? throw new InvalidOperationException($"{FreeDiceBenchmarks.ScriptVariable} names no replay script"));

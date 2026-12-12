@@ -2,6 +2,7 @@
 #:property PublishAot=false
 using System.Globalization;
 using System.Text.RegularExpressions;
+using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Engine;
 using FellowshipSim.Engine.Replay;
@@ -11,6 +12,10 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 var root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
 var folder = args.Length > 0 ? args[0] : Path.Combine(root, "data", "fights");
+const string ReportStartTimeProperty = "report_start_time";
+const string FightProperty = "fight";
+const string GameZoneProperty = "gameZone";
+const string NameProperty = "name";
 var wholeFight = new Regex(@"^[A-Za-z0-9]+_fight\d+\.raw\.json$");
 
 var readings = new List<PatternReading>();
@@ -25,7 +30,7 @@ foreach (var path in Directory.GetFiles(folder).Where(p => wholeFight.IsMatch(Pa
     {
         using var summary = WholeFight.ToDungeonFight(bytes);
         var root2 = summary.RootElement;
-        var start = DateTimeOffset.FromUnixTimeMilliseconds((long)root2.GetProperty("report_start_time").GetDouble()).UtcDateTime;
+        var start = DateTimeOffset.FromUnixTimeMilliseconds((long)root2.GetProperty(ReportStartTimeProperty).GetDouble()).UtcDateTime;
         if (!GamePatch.Current.Covers(start, null))
         {
             refused.Add($"{name}: {start:yyyy-MM-dd}, before {GamePatch.Current.Name}");
@@ -33,33 +38,33 @@ foreach (var path in Directory.GetFiles(folder).Where(p => wholeFight.IsMatch(Pa
         }
         var reading = PatternReader.Read(bytes, fight: name);
         readings.Add(reading);
-        var dungeon = root2.GetProperty("fight").GetProperty("gameZone").GetProperty("name").GetString() ?? "";
+        var dungeon = root2.GetProperty(FightProperty).GetProperty(GameZoneProperty).GetProperty(NameProperty).GetString() ?? "";
         dungeons[dungeon] = dungeons.GetValueOrDefault(dungeon) + 1;
         var log = reading.Groups.Sum(g => g.BaseAmount) / reading.Seconds(IncomingHitPhase.Any);
         var sim = reading.Kinds().Sum(k => reading.PatternRate(k) * reading.Seconds(k.Phase)) / reading.Seconds(IncomingHitPhase.Any);
         perFile.Add($"  {name} ({dungeon}): boss {reading.BossSeconds:F0} s, trash {reading.TrashSeconds:F0} s, log {log:F1} base a second, pattern {sim:F1} ({sim / log:F4})");
     }
-    catch (ArgumentException e)
+    catch (ArgumentException exception)
     {
-        refused.Add($"{name}: {e.Message}");
+        refused.Add($"{name}: {exception.Message}");
     }
 }
 
 var all = PatternReading.Combine(readings);
 Console.WriteLine($"Files read: {readings.Count}; refused: {refused.Count}");
-foreach (var r in refused) Console.WriteLine($"  {r}");
+foreach (var reason in refused) Console.WriteLine($"  {reason}");
 Console.WriteLine($"Dungeons: {dungeons.Count}: {string.Join(", ", dungeons.Select(d => $"{d.Key} {d.Value}"))}");
 Console.WriteLine($"Boss seconds {all.BossSeconds:F0}, trash seconds {all.TrashSeconds:F0}; members {all.Members(IncomingHitPhase.Boss):F3} (boss), {all.Members(IncomingHitPhase.Trash):F3} (trash)");
 Console.WriteLine();
 Console.WriteLine("Groups:");
-foreach (var g in all.Groups)
+foreach (var group in all.Groups)
 {
-    Console.WriteLine($"{g.Phase} {g.Name} target={g.Target} count={g.Count}: {g.Hits} hits, {g.Casts} casts, {g.Fights.Count} fights; median base {PatternGroup.Median(g.Amounts):F1} of {g.Amounts.Count} landed; " +
-        $"{all.BaseRate(g):F2} base a second ({g.BaseAmount / (all.Seconds(IncomingHitPhase.Boss) + all.Seconds(IncomingHitPhase.Trash)) * 100 / all.Groups.Sum(x => x.BaseAmount / (all.Seconds(IncomingHitPhase.Boss) + all.Seconds(IncomingHitPhase.Trash))):F2}% of all)");
-    Console.WriteLine($"    presets {string.Join(", ", g.Presets.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value}"))}; schools {string.Join(", ", g.Schools.Select(s => $"{s.Key} {s.Value}"))}");
-    if (g.Bursts.Count > 0) Console.WriteLine($"    bursts: {g.Bursts.Count}, median {PatternGroup.Median(g.Bursts.Select(b => (double)b).ToList()):F1}, sizes {string.Join(" ", g.Bursts.GroupBy(b => b).OrderBy(b => b.Key).Select(b => $"{b.Key}:{b.Count()}"))}; median gap {PatternGroup.Median(g.BurstGaps):F2} s");
-    if (g.Periods.Count > 0) Console.WriteLine($"    dot: {g.Periods.Count} applications, median period {PatternGroup.Median(g.Periods):F2} s, median duration {PatternGroup.Median(g.Durations):F2} s");
-    Console.WriteLine($"    fights: {string.Join(", ", g.Fights.Order(StringComparer.Ordinal))}");
+    Console.WriteLine($"{group.Phase} {group.Name} target={group.Target} count={group.Count}: {group.Hits} hits, {group.Casts} casts, {group.Fights.Count} fights; median base {PatternGroup.Median(group.Amounts):F1} of {group.Amounts.Count} landed; " +
+        $"{all.BaseRate(group):F2} base a second ({group.BaseAmount / (all.Seconds(IncomingHitPhase.Boss) + all.Seconds(IncomingHitPhase.Trash)) * Percentage.PerFraction / all.Groups.Sum(x => x.BaseAmount / (all.Seconds(IncomingHitPhase.Boss) + all.Seconds(IncomingHitPhase.Trash))):F2}% of all)");
+    Console.WriteLine($"    presets {string.Join(", ", group.Presets.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value}"))}; schools {string.Join(", ", group.Schools.Select(s => $"{s.Key} {s.Value}"))}");
+    if (group.Bursts.Count > 0) Console.WriteLine($"    bursts: {group.Bursts.Count}, median {PatternGroup.Median(group.Bursts.Select(b => (double)b).ToList()):F1}, sizes {string.Join(" ", group.Bursts.GroupBy(b => b).OrderBy(b => b.Key).Select(b => $"{b.Key}:{b.Count()}"))}; median gap {PatternGroup.Median(group.BurstGaps):F2} s");
+    if (group.Periods.Count > 0) Console.WriteLine($"    dot: {group.Periods.Count} applications, median period {PatternGroup.Median(group.Periods):F2} s, median duration {PatternGroup.Median(group.Durations):F2} s");
+    Console.WriteLine($"    fights: {string.Join(", ", group.Fights.Order(StringComparer.Ordinal))}");
 }
 Console.WriteLine();
 Console.WriteLine("Lines (every file together):");
@@ -82,14 +87,20 @@ Console.WriteLine();
 var onTank = all.Groups.Where(g => g.Target == IncomingHitTarget.Tank && g.Name is PatternReader.TankBuster or PatternReader.PhysicalHit or PatternReader.Spell)
     .SelectMany(g => g.Amounts).Order().ToList();
 var auto = all.Groups.Where(g => g.Name == PatternReader.AutoAttack).SelectMany(g => g.Amounts).Order().ToList();
-string Quantiles(List<double> v) => v.Count == 0 ? "none" : string.Join(", ", new[] { 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99 }.Select(q => $"p{q * 100:F0} {v[(int)Math.Min(v.Count - 1, q * v.Count)]:F2}"));
+string Quantiles(List<double> values) => values.Count == 0 ? "none" : string.Join(", ", MeasureEdges.Quantiles.Select(q => $"p{q * Percentage.PerFraction:F0} {values[(int)Math.Min(values.Count - 1, q * values.Count)]:F2}"));
 Console.WriteLine($"Auto attack base amounts ({auto.Count}): {Quantiles(auto)}");
 Console.WriteLine($"Base amounts of the hits on the tank alone, no auto attack, no damage over time ({onTank.Count}): {Quantiles(onTank)}");
-foreach (var edge in new[] { 250.0, 500, 750, 1000, 1500, 2000, 3000, 5000 })
-    Console.WriteLine($"  at or above {edge}: {onTank.Count(a => a >= edge)} hits ({onTank.Where(a => a >= edge).Sum() / Math.Max(1, onTank.Sum()) * 100:F1}% of their base amount)");
+foreach (var edge in MeasureEdges.TankHitAmounts)
+    Console.WriteLine($"  at or above {edge}: {onTank.Count(a => a >= edge)} hits ({onTank.Where(a => a >= edge).Sum() / Math.Max(1, onTank.Sum()) * Percentage.PerFraction:F1}% of their base amount)");
 var gaps = all.Groups.SelectMany(g => g.BurstGaps).Order().ToList();
 Console.WriteLine($"Burst gaps within {PatternReader.BurstGapSeconds} s ({gaps.Count}): {Quantiles(gaps)}");
-foreach (var edge in new[] { 0.25, 0.5, 1.0, 1.5, 2.0 }) Console.WriteLine($"  up to {edge} s: {gaps.Count(g => g <= edge)}");
+foreach (var edge in MeasureEdges.BurstGaps) Console.WriteLine($"  up to {edge} s: {gaps.Count(g => g <= edge)}");
 Console.WriteLine();
 Console.WriteLine("Each file's pattern rate against its log's:");
 foreach (var line in perFile) Console.WriteLine(line);
+static class MeasureEdges
+{
+    public static readonly double[] Quantiles = [0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99];
+    public static readonly double[] TankHitAmounts = [250.0, 500, 750, 1000, 1500, 2000, 3000, 5000];
+    public static readonly double[] BurstGaps = [0.25, 0.5, 1.0, 1.5, 2.0];
+}

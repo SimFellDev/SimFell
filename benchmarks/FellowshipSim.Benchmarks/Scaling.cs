@@ -8,15 +8,31 @@ namespace FellowshipSim.Benchmarks;
 public static class Scaling
 {
     private const string RunMode = "scale-run";
+    private const int WorkloadArgument = 1;
+    private const int IterationsArgument = 2;
+    private const int ProcessorMaskArgument = 3;
+    private const string DefaultIterations = "100000";
+    private const string ProcessorCountVariable = "DOTNET_PROCESSOR_COUNT";
+    private const string GcHeapCountVariable = "DOTNET_GCHeapCount";
+    private const string GcHeapAffinitizeMaskVariable = "DOTNET_GCHeapAffinitizeMask";
+    private const string HexadecimalFormat = "x";
+    private const int PollIntervalMilliseconds = 1000;
+    private const double BytesPerGigabyte = 1e9;
+    private const int OldestGeneration = 2;
+    private const int MaxListedProcessors = 2;
+    private const int LogicalProcessorOffset = 14;
+    private const int CoreIndexOffset = 15;
+    private const int EfficiencyClassOffset = 18;
+    private static readonly int[] DefaultCoreCounts = [1, 2, 4, 8];
 
     public static void Run(string[] args)
     {
-        var workload = args.ElementAtOrDefault(1) ?? "mc";
-        var iterations = int.Parse(args.ElementAtOrDefault(2) ?? "100000");
+        var workload = args.ElementAtOrDefault(WorkloadArgument) ?? Fight.SingleTargetWorkload;
+        var iterations = int.Parse(args.ElementAtOrDefault(IterationsArgument) ?? DefaultIterations);
         var order = ProcessorOrder();
-        var counts = args.ElementAtOrDefault(3) is { } list
+        var counts = args.ElementAtOrDefault(ProcessorMaskArgument) is { } list
             ? list.Split(',').Select(int.Parse).ToList()
-            : new[] { 1, 2, 4, 8 }.Where(n => n <= order.Count).ToList();
+            : DefaultCoreCounts.Where(n => n <= order.Count).ToList();
 
         Console.WriteLine($"{workload}, {iterations:N0} iterations. Logical processors, first chosen first: {string.Join(",", order)}");
         Console.WriteLine("cores  logical processors        wall s    CPU s   iter/s  efficiency  allocated GB   gen0  gen1  gen2  GC pause  peak GB");
@@ -30,15 +46,15 @@ public static class Scaling
                 RedirectStandardOutput = true,
                 UseShellExecute = false,
             };
-            foreach (var a in new[] { RunMode, workload, iterations.ToString(), mask.ToString() }) start.ArgumentList.Add(a);
-            start.Environment["DOTNET_PROCESSOR_COUNT"] = cores.ToString();
-            start.Environment["DOTNET_GCHeapCount"] = cores.ToString("x");
-            start.Environment["DOTNET_GCHeapAffinitizeMask"] = mask.ToString("x");
+            foreach (var argument in new[] { RunMode, workload, iterations.ToString(), mask.ToString() }) start.ArgumentList.Add(argument);
+            start.Environment[ProcessorCountVariable] = cores.ToString();
+            start.Environment[GcHeapCountVariable] = cores.ToString(HexadecimalFormat);
+            start.Environment[GcHeapAffinitizeMaskVariable] = mask.ToString(HexadecimalFormat);
             using var child = Process.Start(start)!;
             var output = child.StandardOutput.ReadToEndAsync();
             var clock = Stopwatch.StartNew();
             var peak = 0L;
-            while (!child.WaitForExit(1000))
+            while (!child.WaitForExit(PollIntervalMilliseconds))
             {
                 child.Refresh();
                 try { peak = Math.Max(peak, child.WorkingSet64); }
@@ -46,15 +62,15 @@ public static class Scaling
                 if (peak <= WorkingSetLimitBytes) continue;
                 child.Kill(entireProcessTree: true);
                 child.WaitForExit();
-                Console.WriteLine($"{cores,5}  {Ranges(chosen),-22} aborted: working set passed {WorkingSetLimitBytes / 1e9:F0} GB after {clock.Elapsed.TotalSeconds:F0} s");
+                Console.WriteLine($"{cores,5}  {Ranges(chosen),-22} aborted: working set passed {WorkingSetLimitBytes / BytesPerGigabyte:F0} GB after {clock.Elapsed.TotalSeconds:F0} s");
                 break;
             }
             if (peak > WorkingSetLimitBytes) continue;
-            var m = Measurement.Parse(output.Result.Trim().Split('\n').Last().Trim());
-            var rate = iterations / m.WallSeconds;
+            var measurement = Measurement.Parse(output.Result.Trim().Split('\n').Last().Trim());
+            var rate = iterations / measurement.WallSeconds;
             single ??= cores == 1 ? rate : null;
             var efficiency = single is { } one ? $"{rate / (one * cores),9:P0}" : "        -";
-            Console.WriteLine($"{cores,5}  {Ranges(chosen),-22} {m.WallSeconds,9:F1} {m.CpuSeconds,8:F1} {rate,8:N0}  {efficiency}  {m.AllocatedBytes / 1e9,12:F1} {m.Gen0,6} {m.Gen1,5} {m.Gen2,5} {m.PausePercent,8:P1} {m.PeakWorkingSetBytes / 1e9,8:F2}");
+            Console.WriteLine($"{cores,5}  {Ranges(chosen),-22} {measurement.WallSeconds,9:F1} {measurement.CpuSeconds,8:F1} {rate,8:N0}  {efficiency}  {measurement.AllocatedBytes / BytesPerGigabyte,12:F1} {measurement.Gen0,6} {measurement.Gen1,5} {measurement.Gen2,5} {measurement.PausePercent,8:P1} {measurement.PeakWorkingSetBytes / BytesPerGigabyte,8:F2}");
         }
     }
 
@@ -62,17 +78,17 @@ public static class Scaling
 
     public static void RunChild(string[] args)
     {
-        var workload = args[1];
-        var iterations = int.Parse(args[2]);
+        var workload = args[WorkloadArgument];
+        var iterations = int.Parse(args[IterationsArgument]);
         if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
         {
-            Process.GetCurrentProcess().ProcessorAffinity = (nint)long.Parse(args[3]);
+            Process.GetCurrentProcess().ProcessorAffinity = (nint)long.Parse(args[ProcessorMaskArgument]);
         }
 
-        var cores = System.Numerics.BitOperations.PopCount(ulong.Parse(args[3]));
+        var cores = System.Numerics.BitOperations.PopCount(ulong.Parse(args[ProcessorMaskArgument]));
         var work = Fight.MonteCarloWorkload(workload) is (int targets, bool idle)
             ? MonteCarlo(iterations, targets, idle, cores)
-            : workload == "freedice"
+            : workload == Fight.FreeDiceWorkload
                 ? FreeDice(iterations)
                 : throw new ArgumentException($"Unknown workload '{workload}' (mc, mc8, mc-idle, mc8-idle or freedice)");
 
@@ -80,19 +96,19 @@ public static class Scaling
         var cpu = process.TotalProcessorTime;
         var allocated = GC.GetTotalAllocatedBytes(precise: true);
         var pause = GC.GetTotalPauseDuration();
-        int gen0 = GC.CollectionCount(0), gen1 = GC.CollectionCount(1), gen2 = GC.CollectionCount(2);
+        int gen0 = GC.CollectionCount(0), gen1 = GC.CollectionCount(1), gen2 = GC.CollectionCount(OldestGeneration);
         var clock = Stopwatch.StartNew();
         work();
         clock.Stop();
         process.Refresh();
-        var m = new Measurement(
+        var measurement = new Measurement(
             clock.Elapsed.TotalSeconds,
             (process.TotalProcessorTime - cpu).TotalSeconds,
             GC.GetTotalAllocatedBytes(precise: true) - allocated,
-            GC.CollectionCount(0) - gen0, GC.CollectionCount(1) - gen1, GC.CollectionCount(2) - gen2,
+            GC.CollectionCount(0) - gen0, GC.CollectionCount(1) - gen1, GC.CollectionCount(OldestGeneration) - gen2,
             (GC.GetTotalPauseDuration() - pause).TotalSeconds / clock.Elapsed.TotalSeconds,
             process.PeakWorkingSet64);
-        Console.WriteLine(m.ToString());
+        Console.WriteLine(measurement.ToString());
     }
 
     private static Action MonteCarlo(int iterations, int targets, bool idle, int cores)
@@ -110,16 +126,29 @@ public static class Scaling
 
     private sealed record Measurement(double WallSeconds, double CpuSeconds, long AllocatedBytes, int Gen0, int Gen1, int Gen2, double PausePercent, long PeakWorkingSetBytes)
     {
+        private const int WallSecondsField = 0;
+        private const int CpuSecondsField = 1;
+        private const int AllocatedBytesField = 2;
+        private const int Gen0Field = 3;
+        private const int Gen1Field = 4;
+        private const int Gen2Field = 5;
+        private const int PausePercentField = 6;
+        private const int PeakWorkingSetBytesField = 7;
+
         public override string ToString() =>
             FormattableString.Invariant($"{WallSeconds:R} {CpuSeconds:R} {AllocatedBytes} {Gen0} {Gen1} {Gen2} {PausePercent:R} {PeakWorkingSetBytes}");
 
         public static Measurement Parse(string line)
         {
-            var p = line.Split(' ');
-            var c = System.Globalization.CultureInfo.InvariantCulture;
-            return new(double.Parse(p[0], c), double.Parse(p[1], c), long.Parse(p[2], c), int.Parse(p[3], c), int.Parse(p[4], c), int.Parse(p[5], c), double.Parse(p[6], c), long.Parse(p[7], c));
+            var fields = line.Split(' ');
+            var culture = System.Globalization.CultureInfo.InvariantCulture;
+            return new(double.Parse(fields[WallSecondsField], culture), double.Parse(fields[CpuSecondsField], culture), long.Parse(fields[AllocatedBytesField], culture), int.Parse(fields[Gen0Field], culture), int.Parse(fields[Gen1Field], culture), int.Parse(fields[Gen2Field], culture), double.Parse(fields[PausePercentField], culture), long.Parse(fields[PeakWorkingSetBytesField], culture));
         }
     }
+
+    private readonly record struct CpuSet(int Logical, int Core, int Efficiency);
+
+    private readonly record struct ThreadedCpuSet(int Logical, int Thread, int Efficiency, int Core);
 
     private static List<int> ProcessorOrder()
     {
@@ -129,16 +158,16 @@ public static class Scaling
         try
         {
             if (!GetSystemCpuSetInformation(buffer, length, out length, IntPtr.Zero, 0)) throw new InvalidOperationException("GetSystemCpuSetInformation failed");
-            var sets = new List<(int Logical, int Core, int Efficiency)>();
+            var sets = new List<CpuSet>();
             for (var offset = 0; offset < length;)
             {
                 var size = Marshal.ReadInt32(buffer, offset);
-                sets.Add((Marshal.ReadByte(buffer, offset + 14), Marshal.ReadByte(buffer, offset + 15), Marshal.ReadByte(buffer, offset + 18)));
+                sets.Add(new CpuSet(Marshal.ReadByte(buffer, offset + LogicalProcessorOffset), Marshal.ReadByte(buffer, offset + CoreIndexOffset), Marshal.ReadByte(buffer, offset + EfficiencyClassOffset)));
                 offset += size;
             }
             return sets
                 .GroupBy(s => s.Core)
-                .SelectMany(core => core.OrderBy(s => s.Logical).Select((s, i) => (s.Logical, Thread: i, s.Efficiency, s.Core)))
+                .SelectMany(core => core.OrderBy(s => s.Logical).Select((s, i) => new ThreadedCpuSet(s.Logical, i, s.Efficiency, s.Core)))
                 .OrderBy(s => s.Thread).ThenByDescending(s => s.Efficiency).ThenBy(s => s.Core)
                 .Select(s => s.Logical)
                 .ToList();
@@ -148,8 +177,8 @@ public static class Scaling
 
     private static string Ranges(List<int> processors)
     {
-        if (processors.Count == Environment.ProcessorCount && processors.Count > 2) return $"all {processors.Count}";
-        if (processors.Count <= 2) return string.Join(",", processors);
+        if (processors.Count == Environment.ProcessorCount && processors.Count > MaxListedProcessors) return $"all {processors.Count}";
+        if (processors.Count <= MaxListedProcessors) return string.Join(",", processors);
         var step = processors[1] - processors[0];
         var even = step > 0 && processors.Zip(processors.Skip(1)).All(p => p.Second - p.First == step);
         return even ? $"{processors[0]}-{processors[^1]}" + (step > 1 ? $" step {step}" : "") : string.Join(",", processors);
