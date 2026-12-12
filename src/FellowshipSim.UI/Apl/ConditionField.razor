@@ -44,16 +44,21 @@
 
     [Parameter] public EventCallback<string> OnChange { get; set; }
 
+    private const int CheckDelayMilliseconds = 200;
     private const string AndJoin = "and";
     private const string OperatorPick = "operator:";
     private const string ComparisonPick = "comparison:";
     private const string JoinPick = "join:";
 
     private string _mode = ActionListEditor.BuilderMode;
-    private (string Text, List<ConditionRow> Rows)? _built;
-    private readonly Dictionary<string, (string Join, bool Not)> _placeholders = [];
+    private readonly record struct BuiltRows(string Text, List<ConditionRow> Rows);
+    private readonly record struct ReadConditionRows(CheckedText Read, List<ConditionRow> Rows);
+    private readonly record struct PlaceholderState(string Join, bool Not);
+
+    private BuiltRows? _built;
+    private readonly Dictionary<string, PlaceholderState> _placeholders = [];
     private DebouncedCheck _read = null!;
-    private (CheckedText Read, List<ConditionRow> Rows)? _readRows;
+    private ReadConditionRows? _readRows;
     private IReadOnlyList<ConditionKind> _kinds = [];
     private int _picks;
 
@@ -68,7 +73,7 @@
     private List<ConditionRow>? ReadRows(CheckedText read)
     {
         if (read.Check?.Condition is not { } condition) return null;
-        if (_readRows is not { } cached || !ReferenceEquals(cached.Read, read)) _readRows = (read, ConditionRow.From(condition));
+        if (_readRows is not { } cached || !ReferenceEquals(cached.Read, read)) _readRows = new ReadConditionRows(read, ConditionRow.From(condition));
         return _readRows.Value.Rows;
     }
 
@@ -77,7 +82,7 @@
     protected override void OnInitialized()
     {
         _mode = Editor.ConditionMode;
-        _read = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(200), change => InvokeAsync(() =>
+        _read = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(CheckDelayMilliseconds), change => InvokeAsync(() =>
         {
             change();
             StateHasChanged();
@@ -101,7 +106,7 @@
         var next = (Rows ?? []).Select(r => r.Clone()).ToList();
         change(next);
         var written = ConditionBuilder.Text(next);
-        _built = (written, next);
+        _built = new BuiltRows(written, next);
         return OnChange.InvokeAsync(written);
     }
 
@@ -109,7 +114,7 @@
     {
         var next = (Rows ?? []).Select(r => r.Clone()).ToList();
         change(next);
-        _built = (Text, next);
+        _built = new BuiltRows(Text, next);
     }
 
     private void ToggleGroup(ConditionRow group)
@@ -335,15 +340,15 @@
         </div>
     }
 
-    private Task PickName(ChangeEventArgs e, Func<string, Task> pick)
+    private Task PickName(ChangeEventArgs change, Func<string, Task> pick)
     {
         _picks++;
-        return e.Value is string name && name.Length > 0 ? pick(name) : Task.CompletedTask;
+        return change.Value is string name && name.Length > 0 ? pick(name) : Task.CompletedTask;
     }
 
     private void RenderPlaceholder(RenderTreeBuilder __builder, List<ConditionRow> items, string key, int depth, bool nested, Func<ConditionRow, Task> add)
     {
-        var state = _placeholders.TryGetValue(key, out var stored) ? stored : (Join: AndJoin, Not: false);
+        var state = _placeholders.TryGetValue(key, out var stored) ? stored : new PlaceholderState(AndJoin, false);
         <div @key="@($"{key}:placeholder")" class="condition-row placeholder">
             @{ RenderRowStart(__builder, state.Join, state.Not, items.Count, depth, nested,
                    join => SetPlaceholder(key, state with { Join = join }), () => SetPlaceholder(key, state with { Not = !state.Not })); }
@@ -351,13 +356,13 @@
         </div>
     }
 
-    private Task SetPlaceholder(string key, (string Join, bool Not) state)
+    private Task SetPlaceholder(string key, PlaceholderState state)
     {
         _placeholders[key] = state;
         return Task.CompletedTask;
     }
 
-    private Task PickRow(ValuePick pick, string key, (string Join, bool Not) state, Func<ConditionRow, Task> add)
+    private Task PickRow(ValuePick pick, string key, PlaceholderState state, Func<ConditionRow, Task> add)
     {
         _placeholders.Remove(key);
         return add(ConditionBuilder.RowFor(pick, state.Join, state.Not, Vocabulary, _kinds));

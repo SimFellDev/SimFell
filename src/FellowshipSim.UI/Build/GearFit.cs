@@ -23,13 +23,13 @@ public static class GearFit
     {
         var counts = Kinds.Select(used).ToArray();
         var different = Distinct(distinct);
-        var k = IndexOf(kind);
-        var most = GearLimit(kind) + WeaponLimit(kind, weapon) - counts[k];
+        var kindIndex = IndexOf(kind);
+        var most = GearLimit(kind) + WeaponLimit(kind, weapon) - counts[kindIndex];
         var room = 0;
         while (room < most)
         {
-            counts[k]++;
-            if (another && room == 0) different[k]++;
+            counts[kindIndex]++;
+            if (another && room == 0) different[kindIndex]++;
             if (!Fits(counts, weapon, different)) break;
             room++;
         }

@@ -104,12 +104,13 @@
 @code {
     private const string SimValue = "sim";
     private const string NewValue = "new";
+    private const string SavedPrefix = "saved/";
 
     private bool _running;
     private ElementReference _decisions;
     private bool _focusDecisions;
 
-    private static string SavedValue(ProfileEntry saved) => $"saved/{saved.Name}";
+    private static string SavedValue(ProfileEntry saved) => $"{SavedPrefix}{saved.Name}";
 
     private bool SimPageHasHero => SimPage.Build.Hero.Equals(State.Hero, StringComparison.OrdinalIgnoreCase);
 
@@ -135,9 +136,9 @@
             {
                 State.Builds = (await Profiles.ListAsync(Visitor, [State.Hero])).ToList();
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                State.Status = MessageState.Error(e.Message);
+                State.Status = MessageState.Error(exception.Message);
             }
             if (State.BuildValue.Length == 0)
             {
@@ -172,16 +173,16 @@
     {
         State.BuildValue = value;
         State.SavedBuild = null;
-        if (!value.StartsWith("saved/", StringComparison.Ordinal)) return;
+        if (!value.StartsWith(SavedPrefix, StringComparison.Ordinal)) return;
         try
         {
-            var text = await Profiles.ReadAsync(Visitor, new ProfileEntry(State.Hero, value["saved/".Length..]));
+            var text = await Profiles.ReadAsync(Visitor, new ProfileEntry(State.Hero, value[SavedPrefix.Length..]));
             State.SavedBuild = text == null ? null : SimcProfile.Parse(text).Build;
             if (State.SavedBuild == null) State.Status = MessageState.Error("That build is no longer saved.");
         }
-        catch (Exception e) when (e is IOException or FormatException)
+        catch (Exception exception) when (exception is IOException or FormatException)
         {
-            State.Status = MessageState.Error(e.Message);
+            State.Status = MessageState.Error(exception.Message);
         }
     }
 
@@ -231,9 +232,9 @@
                 : new MessageState($"{counts} Its casts differ from the sim's typical fight's: the engine has changed since the sim ran.", MessageKind.Warning);
             _focusDecisions = State.Source == AplDebuggerSource.ActionList;
         }
-        catch (Exception e) when (e is SimEngineException or FormatException or HttpRequestException)
+        catch (Exception exception) when (exception is SimEngineException or FormatException or HttpRequestException)
         {
-            State.Status = MessageState.Error(e.Message);
+            State.Status = MessageState.Error(exception.Message);
         }
         finally
         {

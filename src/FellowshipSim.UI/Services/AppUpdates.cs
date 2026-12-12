@@ -12,6 +12,7 @@ public sealed class AppUpdates(HttpClient http, Version? version, AppRelease? pr
     public const string LatestReleasePage = "https://github.com/" + ReleasesRepository + "/releases/latest";
 
     private const string TagPrefix = "v";
+    private const int ReleaseFieldCount = 3;
 
     private Task<AppRelease?>? _latest;
 
@@ -23,12 +24,12 @@ public sealed class AppUpdates(HttpClient http, Version? version, AppRelease? pr
         Version is { } version && await LatestAsync() is { } latest && latest.Version > version ? latest : null;
 
     public static Version? Parse(string? text) =>
-        System.Version.TryParse(text, out var v) && v.Build >= 0 && v.Revision < 0 ? v : null;
+        System.Version.TryParse(text, out var version) && version.Build >= 0 && version.Revision < 0 ? version : null;
 
     public static Version? VersionOf(string? tag) =>
         tag != null && tag.StartsWith(TagPrefix, StringComparison.Ordinal) ? Parse(tag[TagPrefix.Length..]) : null;
 
-    public static string TagOf(Version version) => TagPrefix + version.ToString(3);
+    public static string TagOf(Version version) => TagPrefix + version.ToString(ReleaseFieldCount);
 
     private async Task<AppRelease?> ReadLatestAsync()
     {
@@ -40,9 +41,9 @@ public sealed class AppUpdates(HttpClient http, Version? version, AppRelease? pr
             using var response = await http.SendAsync(request);
             if (!response.IsSuccessStatusCode) return null;
             var release = await response.Content.ReadFromJsonAsync<GitHubRelease>();
-            return VersionOf(release?.TagName) is { } v ? new AppRelease(v, release!.TagName!, release.HtmlUrl ?? LatestReleasePage) : null;
+            return VersionOf(release?.TagName) is { } version ? new AppRelease(version, release!.TagName!, release.HtmlUrl ?? LatestReleasePage) : null;
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
             return null;
         }

@@ -32,6 +32,8 @@
     }</div>
 
 @code {
+    private const int CheckDelayMilliseconds = 300;
+
     [CascadingParameter] public ActionListEditor Editor { get; set; } = null!;
 
     [Parameter, EditorRequired] public AplVocabulary Vocabulary { get; set; } = null!;
@@ -51,10 +53,10 @@
             change();
             StateHasChanged();
         });
-        _condition = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(300), dispatch);
-        _target = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(300), dispatch);
-        _value = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(300), dispatch);
-        _interrupt = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(300), dispatch);
+        _condition = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(CheckDelayMilliseconds), dispatch);
+        _target = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(CheckDelayMilliseconds), dispatch);
+        _value = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(CheckDelayMilliseconds), dispatch);
+        _interrupt = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(CheckDelayMilliseconds), dispatch);
     }
 
     protected override void OnParametersSet()

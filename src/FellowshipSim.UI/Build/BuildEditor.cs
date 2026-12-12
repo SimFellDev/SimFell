@@ -11,6 +11,8 @@ namespace FellowshipSim.UI.Build;
 
 public sealed class BuildEditor(CharacterBuild build)
 {
+    private readonly record struct WornGear(GearPiece Piece, GearItem? Item);
+
     public CharacterBuild Build { get; } = build;
 
     public BuildCatalog Catalog => BuildCatalog.For(Build.Hero);
@@ -189,11 +191,11 @@ public sealed class BuildEditor(CharacterBuild build)
     private void SetGear(List<GearPiece> gear)
     {
         Build.Gear = gear.OrderBy(p => p.Slot).ToList();
-        var worn = Build.Gear.Select(p => (Piece: p, Item: GearItem.Find(Build.Hero, p.ItemId))).Where(w => w.Item != null).ToList();
+        var worn = Build.Gear.Select(p => new WornGear(p, GearItem.Find(Build.Hero, p.ItemId))).Where(w => w.Item != null).ToList();
         Build.SetGearStats();
         Build.MaxHealth = 0;
         Build.StatsFromOldProfile = false;
-        int RelicOf(GearSlot slot) => worn.FirstOrDefault(w => w.Piece.Slot == slot).Piece is { } p && CoreCatalog.RelicItemOf(p.ItemId) != null ? p.ItemId : 0;
+        int RelicOf(GearSlot slot) => worn.FirstOrDefault(w => w.Piece.Slot == slot).Piece is { } piece && CoreCatalog.RelicItemOf(piece.ItemId) != null ? piece.ItemId : 0;
         Build.Relic1ItemId = RelicOf(GearSlot.Relic1);
         Build.Relic2ItemId = RelicOf(GearSlot.Relic2);
         Build.WeaponAbilityId = worn.FirstOrDefault(w => w.Piece.Slot == GearSlot.Weapon).Item?.WeaponAbilityId ?? 0;
@@ -423,15 +425,15 @@ public sealed class BuildEditor(CharacterBuild build)
             build.Talents.Remove(id);
             removed.Add($"talent {id}");
         }
-        foreach (var a in build.Augmentations.Where(a => CoreCatalog.CreateAugmentation(a.Id, a.Rank) == null).ToList())
+        foreach (var augmentation in build.Augmentations.Where(a => CoreCatalog.CreateAugmentation(a.Id, a.Rank) == null).ToList())
         {
-            build.Augmentations.Remove(a);
-            removed.Add($"augmentation {a.Name ?? a.Id.ToString()}");
+            build.Augmentations.Remove(augmentation);
+            removed.Add($"augmentation {augmentation.Name ?? augmentation.Id.ToString()}");
         }
-        foreach (var g in build.Glyphs.Where(g => CoreCatalog.CreateGlyph(g.Id, g.Rank) == null).ToList())
+        foreach (var glyph in build.Glyphs.Where(g => CoreCatalog.CreateGlyph(g.Id, g.Rank) == null).ToList())
         {
-            build.Glyphs.Remove(g);
-            removed.Add($"glyph {g.Name ?? g.Id.ToString()}");
+            build.Glyphs.Remove(glyph);
+            removed.Add($"glyph {glyph.Name ?? glyph.Id.ToString()}");
         }
         if (build.Relic1ItemId != 0 && CoreCatalog.RelicPassiveOfItem(build.Relic1ItemId) == null)
         {

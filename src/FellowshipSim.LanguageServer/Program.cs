@@ -1,6 +1,8 @@
 using FellowshipSim.LanguageServer;
 
-if (args is ["--contributes", var packageJson, var cssFolder])
+const string ContributesOption = "--contributes";
+
+if (args is [ContributesOption, var packageJson, var cssFolder])
 {
     ExtensionContributes.Write(packageJson, cssFolder);
     return 0;

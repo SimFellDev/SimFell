@@ -66,10 +66,10 @@
             State.ReviewJob = ReviewJobs.Start(Jobs.Visitor, target.ReportCode, target.FightId, target.PlayerId);
             Followed.Follow(State.ReviewJob);
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
             State.ReviewJob = null;
-            State.StartError = e.Message;
+            State.StartError = exception.Message;
         }
     }
 

@@ -183,7 +183,7 @@
     private IReadOnlyList<DungeonEntry> _saved = [];
     private MessageState _status = MessageState.None;
     private int _pickerKey;
-    private (string What, Func<Task> Then)? _pending;
+    private PendingAction? _pending;
     private bool _exportOpen;
 
     private bool _importOpen, _importBusy, _focusLink;
@@ -230,9 +230,9 @@
         {
             _saved = await Store.ListAsync(Visitor);
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            _status = MessageState.Error(e.Message);
+            _status = MessageState.Error(exception.Message);
         }
     }
 
@@ -251,7 +251,7 @@
         var picked = _saved.FirstOrDefault(s => ValueOf(s) == value);
         if (picked == null) return Task.CompletedTask;
         if (!State.HasDungeonEdits) return Pick(picked);
-        _pending = ($"opening {picked.Name}", () => Pick(picked));
+        _pending = new PendingAction($"opening {picked.Name}", () => Pick(picked));
         _pickerKey++;
         return Task.CompletedTask;
     }
@@ -267,10 +267,10 @@
             State.MarkDungeonClean();
             _status = MessageState.None;
         }
-        catch (Exception e) when (e is FormatException or KeyNotFoundException)
+        catch (Exception exception) when (exception is FormatException or KeyNotFoundException)
         {
             State.DungeonValue = ValueOf(entry);
-            _status = MessageState.Error(entry.BuiltIn ? e.Message : $"{e.Message} Delete it, or fix its file.");
+            _status = MessageState.Error(entry.BuiltIn ? exception.Message : $"{exception.Message} Delete it, or fix its file.");
         }
         await OnChanged.InvokeAsync();
     }
@@ -312,14 +312,14 @@
     {
         var pending = _pending;
         _pending = null;
-        if (await SaveDungeon() && pending is { } p) await p.Then();
+        if (await SaveDungeon() && pending is { } action) await action.Then();
     }
 
     private async Task DiscardThenContinue()
     {
         var pending = _pending;
         _pending = null;
-        if (pending is { } p) await p.Then();
+        if (pending is { } action) await action.Then();
     }
 
     private async Task Delete()
@@ -357,7 +357,7 @@
             _status = MessageState.None;
             Toasts.Ok("Copied the dungeon to the clipboard. Import takes it as a profile.");
         }
-        catch (Exception e) when (e is JSException or TaskCanceledException or InvalidOperationException)
+        catch (Exception exception) when (exception is JSException or TaskCanceledException or InvalidOperationException)
         {
             _status = new MessageState("Select the dungeon's text below and copy it. Import takes it as a profile.");
         }
@@ -388,9 +388,9 @@
         if (!_importBusy) _importOpen = false;
     }
 
-    private void OnImportKeyDown(KeyboardEventArgs e)
+    private void OnImportKeyDown(KeyboardEventArgs keyboard)
     {
-        if (e.Key == "Escape") CloseImport();
+        if (keyboard.Key == KeyboardKeys.Escape) CloseImport();
     }
 
     private Task ImportAsync() => LogLink && _importLink.Trim().Length > 0 ? FindFightAsync() : ImportTextAsync();
@@ -409,10 +409,10 @@
                 _status = new MessageState($"This log is from before patch {GamePatch.Current.Name}: its enemies and pulls may have changed.", MessageKind.Warning);
             }
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
             _importStatus = MessageState.None;
-            Toasts.Show(MessageState.Error(e.Message));
+            Toasts.Show(MessageState.Error(exception.Message));
         }
         finally
         {
@@ -426,18 +426,18 @@
         {
             return UseImported(DungeonProfile.Parse(_importText));
         }
-        catch (FormatException e)
+        catch (FormatException exception)
         {
-            _importStatus = MessageState.Error(e.Message);
+            _importStatus = MessageState.Error(exception.Message);
             return Task.CompletedTask;
         }
     }
 
-    private async Task LoadFileAsync(InputFileChangeEventArgs e)
+    private async Task LoadFileAsync(InputFileChangeEventArgs fileChange)
     {
         try
         {
-            using var reader = new StreamReader(e.File.OpenReadStream(MaxDungeonBytes));
+            using var reader = new StreamReader(fileChange.File.OpenReadStream(MaxDungeonBytes));
             _importText = await reader.ReadToEndAsync();
         }
         catch (Exception ex)
@@ -458,5 +458,5 @@
         return Change(dungeon);
     }
 
-    private static string N(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);
+    private static string FormatNumber(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);
 }

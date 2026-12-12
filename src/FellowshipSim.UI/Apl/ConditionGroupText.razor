@@ -6,6 +6,8 @@
 </Tooltip>
 
 @code {
+    private const int CheckDelayMilliseconds = 300;
+
     [CascadingParameter] public ActionListEditor Editor { get; set; } = null!;
 
     [Parameter, EditorRequired] public AplVocabulary Vocabulary { get; set; } = null!;
@@ -15,7 +17,7 @@
     private DebouncedCheck _text = null!;
 
     protected override void OnInitialized() =>
-        _text = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(300), change => InvokeAsync(() =>
+        _text = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(CheckDelayMilliseconds), change => InvokeAsync(() =>
         {
             change();
             StateHasChanged();

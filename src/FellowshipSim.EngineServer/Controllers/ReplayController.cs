@@ -19,12 +19,12 @@ public sealed class ReplayController(ISimEngine engine, ILogger<ReplayController
         }
         catch (SimEngineException ex)
         {
-            return BadRequest(new { error = ex.Message });
+            return BadRequest(new EngineErrorReply(ex.Message));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             log.LogError(ex, "Replay review of player {Player} failed", playerId);
-            return StatusCode(StatusCodes.Status500InternalServerError, new { error = $"{ex.GetType().Name}: {ex.Message}" });
+            return StatusCode(StatusCodes.Status500InternalServerError, new EngineErrorReply($"{ex.GetType().Name}: {ex.Message}"));
         }
     }
 
@@ -39,9 +39,9 @@ public sealed class ReplayController(ISimEngine engine, ILogger<ReplayController
         }
         catch (JsonException ex)
         {
-            return BadRequest(new { error = $"The import's request is no sim request: {ex.Message}" });
+            return BadRequest(new EngineErrorReply($"The import's request is no sim request: {ex.Message}"));
         }
-        if (fight == null || sim?.Profile == null || sim.Settings == null) return BadRequest(new { error = "An import needs a fight and a profile." });
+        if (fight == null || sim?.Profile == null || sim.Settings == null) return BadRequest(new EngineErrorReply("An import needs a fight and a profile."));
         await using var body = fight.OpenReadStream();
         return Ok(await engine.ImportFightAsync(body, playerId, sim.Profile, sim.Settings, ct));
     }

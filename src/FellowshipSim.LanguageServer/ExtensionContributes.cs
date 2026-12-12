@@ -10,6 +10,26 @@ public static partial class ExtensionContributes
 {
     public const string Language = "simc";
 
+    private const string ContributesProperty = "contributes";
+    private const string SemanticTokenTypesProperty = "semanticTokenTypes";
+    private const string ConfigurationDefaultsProperty = "configurationDefaults";
+    private const string TokenColorCustomizationsProperty = "editor.semanticTokenColorCustomizations";
+    private const string RulesProperty = "rules";
+    private const string IdProperty = "id";
+    private const string DescriptionProperty = "description";
+    private const string ForegroundProperty = "foreground";
+    private const string ItalicProperty = "italic";
+    private const string UnderlineProperty = "underline";
+    private const string ColorDeclaration = "color";
+    private const string FontStyleDeclaration = "font-style";
+    private const string TextDecorationDeclaration = "text-decoration";
+    private const string ItalicValue = "italic";
+    private const string UnderlineValue = "underline";
+    private const int ValueGroup = 2;
+    private const int JsonIndentSize = 2;
+
+    public readonly record struct Contribution(JsonArray Types, JsonObject Rules);
+
     [GeneratedRegex(@"\.tok-([a-z]+)\s*\{([^}]*)\}")]
     private static partial Regex TokenRule();
 
@@ -26,48 +46,48 @@ public static partial class ExtensionContributes
     {
         var package = JsonNode.Parse(File.ReadAllText(packageJson))!.AsObject();
         Apply(package, cssFolder);
-        File.WriteAllText(packageJson, package.ToJsonString(new JsonSerializerOptions { WriteIndented = true, IndentSize = 2 }) + "\n");
+        File.WriteAllText(packageJson, package.ToJsonString(new JsonSerializerOptions { WriteIndented = true, IndentSize = JsonIndentSize }) + "\n");
     }
 
     public static void Apply(JsonObject package, string cssFolder)
     {
         var (types, rules) = Of(cssFolder);
-        var contributes = package["contributes"]!.AsObject();
-        contributes["semanticTokenTypes"] = types;
-        var defaults = contributes["configurationDefaults"] as JsonObject ?? [];
-        defaults["editor.semanticTokenColorCustomizations"] = new JsonObject { ["rules"] = rules };
-        contributes["configurationDefaults"] = defaults;
+        var contributes = package[ContributesProperty]!.AsObject();
+        contributes[SemanticTokenTypesProperty] = types;
+        var defaults = contributes[ConfigurationDefaultsProperty] as JsonObject ?? [];
+        defaults[TokenColorCustomizationsProperty] = new JsonObject { [RulesProperty] = rules };
+        contributes[ConfigurationDefaultsProperty] = defaults;
     }
 
-    public static (JsonArray Types, JsonObject Rules) Of(string cssFolder)
+    public static Contribution Of(string cssFolder)
     {
         var appCss = File.ReadAllText(Path.Combine(cssFolder, "app.css"));
         var designSystem = File.ReadAllText(Path.Combine(cssFolder, "design-system.css"));
-        var properties = CustomProperty().Matches(appCss).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value.Trim());
-        var classes = TokenRule().Matches(designSystem).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+        var properties = CustomProperty().Matches(appCss).ToDictionary(m => m.Groups[1].Value, m => m.Groups[ValueGroup].Value.Trim());
+        var classes = TokenRule().Matches(designSystem).ToDictionary(m => m.Groups[1].Value, m => m.Groups[ValueGroup].Value);
 
         var types = new JsonArray();
         var rules = new JsonObject();
         foreach (var kind in Enum.GetValues<AplTokenKind>())
         {
             var type = SemanticTokenTypes.Of(kind);
-            types.Add(new JsonObject { ["id"] = type, ["description"] = $"An action list's {kind.ToString().ToLowerInvariant()} token." });
+            types.Add(new JsonObject { [IdProperty] = type, [DescriptionProperty] = $"An action list's {kind.ToString().ToLowerInvariant()} token." });
             if (!classes.TryGetValue(kind.ToString().ToLowerInvariant(), out var body)) continue;
 
             var style = new JsonObject();
             foreach (Match declaration in Declaration().Matches(body))
             {
-                var value = declaration.Groups[2].Value.Trim();
+                var value = declaration.Groups[ValueGroup].Value.Trim();
                 switch (declaration.Groups[1].Value)
                 {
-                    case "color": style["foreground"] = Resolve(value, properties); break;
-                    case "font-style" when value == "italic": style["italic"] = true; break;
-                    case "text-decoration" when value.StartsWith("underline", StringComparison.Ordinal): style["underline"] = true; break;
+                    case ColorDeclaration: style[ForegroundProperty] = Resolve(value, properties); break;
+                    case FontStyleDeclaration when value == ItalicValue: style[ItalicProperty] = true; break;
+                    case TextDecorationDeclaration when value.StartsWith(UnderlineValue, StringComparison.Ordinal): style[UnderlineProperty] = true; break;
                 }
             }
             if (style.Count > 0) rules[$"{type}:{Language}"] = style;
         }
-        return (types, rules);
+        return new Contribution(types, rules);
     }
 
     private static string Resolve(string value, Dictionary<string, string> properties)

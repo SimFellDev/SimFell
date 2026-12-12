@@ -9,6 +9,8 @@ public sealed class LoopbackSignInLauncher(Func<string, Task> openBrowser) : ISi
 {
     public static readonly TimeSpan Wait = TimeSpan.FromMinutes(5);
 
+    private const string SignInRoute = "/signin";
+
     public async Task<LogsUserToken?> SignInAsync(HttpClient http, string returnTo, CancellationToken ct)
     {
         string verifier = FellowshipLogsSignIn.NewVerifier(), state = FellowshipLogsSignIn.NewState();
@@ -31,20 +33,20 @@ public sealed class LoopbackSignInLauncher(Func<string, Task> openBrowser) : ISi
                 using var connection = await listener.AcceptTcpClientAsync(timeout.Token);
                 var stream = connection.GetStream();
                 var target = (await new StreamReader(stream).ReadLineAsync(timeout.Token))?.Split(' ').ElementAtOrDefault(1);
-                if (target == null || !target.StartsWith("/signin", StringComparison.Ordinal))
+                if (target == null || !target.StartsWith(SignInRoute, StringComparison.Ordinal))
                 {
                     await RespondAsync(stream, "404 Not Found", "Not here.", timeout.Token);
                     continue;
                 }
                 var query = LogsSignIn.Query(target.Contains('?') ? target[target.IndexOf('?')..] : "");
-                var ours = query.GetValueOrDefault("state") == state;
-                var done = ours && query.ContainsKey("code");
+                var ours = query.GetValueOrDefault(SignInQuery.State) == state;
+                var done = ours && query.ContainsKey(SignInQuery.Code);
                 await RespondAsync(stream, "200 OK", done
                     ? "You are signed in to SimFell. You can close this tab."
                     : "SimFell did not sign you in. You can close this tab and try again.", timeout.Token);
                 if (!ours) continue;
-                if (!done) throw new FellowshipLogsException(query.GetValueOrDefault("error") == "access_denied" ? "Signing in was cancelled." : "FellowshipLogs did not sign you in.");
-                return await FellowshipLogsSignIn.ExchangeAsync(http, query["code"], verifier, FellowshipLogsSignIn.LoopbackRedirect, ct);
+                if (!done) throw new FellowshipLogsException(query.GetValueOrDefault(SignInQuery.Error) == SignInQuery.AccessDenied ? "Signing in was cancelled." : "FellowshipLogs did not sign you in.");
+                return await FellowshipLogsSignIn.ExchangeAsync(http, query[SignInQuery.Code], verifier, FellowshipLogsSignIn.LoopbackRedirect, ct);
             }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)

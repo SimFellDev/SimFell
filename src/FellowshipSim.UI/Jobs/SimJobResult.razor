@@ -35,7 +35,9 @@
     private ElementReference _report;
     private IJSObjectReference? _module;
     private IJSObjectReference? _mounted;
-    private (SimResult Result, string? Profile)? _shown;
+    private readonly record struct ShownResult(SimResult Result, string? Profile);
+
+    private ShownResult? _shown;
     private bool _mounting;
     private bool _disposed;
 
@@ -69,9 +71,9 @@
         _mounting = true;
         try
         {
-            while (!_disposed && _shown != (Result, Profile))
+            while (!_disposed && _shown != new ShownResult(Result, Profile))
             {
-                _shown = (Result, Profile);
+                _shown = new ShownResult(Result, Profile);
                 _module ??= await JS.InvokeAsync<IJSObjectReference>("import", Module);
                 await UnmountAsync();
                 var culture = CultureInfo.CurrentCulture.Name;

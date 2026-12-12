@@ -22,13 +22,19 @@ public static class EnchantSlots
 
     public const double RatingPerStatEnchant = 6;
 
+    public const int StatEnchantsPerBuild = 26;
+    public const int GemsPerBuild = 26;
+    public const int AspectsPerBuild = 12;
+    public const int SigilsPerBuild = 12;
+    public const int GlyphsPerBuild = 12;
+
     public static int Limit(EnchantSlot slot, bool weapon) => slot switch
     {
-        EnchantSlot.StatEnchants => 26 + (weapon ? WeaponStatEnchants : 0),
-        EnchantSlot.Gems => 26,
-        EnchantSlot.Aspects => 12 + (weapon ? WeaponAspects : 0),
-        EnchantSlot.Sigils => 12 + (weapon ? WeaponSigils : 0),
-        EnchantSlot.Glyphs => 12,
+        EnchantSlot.StatEnchants => StatEnchantsPerBuild + (weapon ? WeaponStatEnchants : 0),
+        EnchantSlot.Gems => GemsPerBuild,
+        EnchantSlot.Aspects => AspectsPerBuild + (weapon ? WeaponAspects : 0),
+        EnchantSlot.Sigils => SigilsPerBuild + (weapon ? WeaponSigils : 0),
+        EnchantSlot.Glyphs => GlyphsPerBuild,
         _ => ProtectiveEnchant.MaxPerBuild,
     };
 

@@ -6,6 +6,8 @@ namespace FellowshipSim.UI.Services;
 
 public sealed class LogsSignIn(ReplayLibrary library, IHttpClientFactory httpClients, IServiceProvider services)
 {
+    private const int QueryPairPartCount = 2;
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerOptions.Web) { WriteIndented = true };
 
     private ISignInLauncher? Launcher => services.GetService<ISignInLauncher>();
@@ -30,8 +32,8 @@ public sealed class LogsSignIn(ReplayLibrary library, IHttpClientFactory httpCli
     {
         var query = Query(uri.Query);
         var pending = Launcher is { } launcher ? await launcher.TakePendingAsync() : null;
-        if (query.TryGetValue("error", out var error)) throw new FellowshipLogsException(error == "access_denied" ? "Signing in was cancelled." : $"FellowshipLogs did not sign you in ({error}).");
-        if (pending == null || !query.TryGetValue("state", out var state) || state != pending.State || !query.TryGetValue("code", out var code))
+        if (query.TryGetValue(SignInQuery.Error, out var error)) throw new FellowshipLogsException(error == SignInQuery.AccessDenied ? "Signing in was cancelled." : $"FellowshipLogs did not sign you in ({error}).");
+        if (pending == null || !query.TryGetValue(SignInQuery.State, out var state) || state != pending.State || !query.TryGetValue(SignInQuery.Code, out var code))
         {
             throw new FellowshipLogsException("This sign-in did not start here. Sign in again.");
         }
@@ -85,7 +87,7 @@ public sealed class LogsSignIn(ReplayLibrary library, IHttpClientFactory httpCli
 
     internal static Dictionary<string, string> Query(string query) =>
         query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Select(pair => pair.Split('=', 2))
+            .Select(pair => pair.Split('=', QueryPairPartCount))
             .GroupBy(p => Uri.UnescapeDataString(p[0]))
             .ToDictionary(g => g.Key, g => g.First().Length > 1 ? Uri.UnescapeDataString(g.First()[1].Replace('+', ' ')) : "");
 }

@@ -139,6 +139,10 @@
 </li>
 
 @code {
+    private const int DefaultOffsetMilliseconds = 5000;
+    private const int DefaultHealthPercent = 50;
+    private const int DefaultTotalDeathPercent = 50;
+
     [Parameter, EditorRequired] public DungeonPull Pull { get; set; } = null!;
 
     [Parameter, EditorRequired] public IReadOnlyList<DungeonPull> Pulls { get; set; } = [];
@@ -227,13 +231,13 @@
 
     private Task SetDuration(double seconds) => seconds > 0 ? Set(Pull with { DurationSeconds = seconds }) : Task.CompletedTask;
 
-    private Task ChangeStart(ChangeEventArgs e) => (string?)e.Value == ChainStart && Others.Count > 0
+    private Task ChangeStart(ChangeEventArgs change) => (string?)change.Value == ChainStart && Others.Count > 0
         ? Set(Pull with { ChainWith = (Index > 0 ? Pulls[Index - 1] : Others[0]).Name, DowntimeSeconds = 0 })
         : Set(Pull with { ChainWith = null });
 
-    private Task ChangeWith(ChangeEventArgs e) => string.IsNullOrEmpty((string?)e.Value)
+    private Task ChangeWith(ChangeEventArgs change) => string.IsNullOrEmpty((string?)change.Value)
         ? Set(Pull with { Join = null })
-        : Set(Pull with { Join = (Pull.Join ?? new PullJoin("")) with { Pull = (string)e.Value! } });
+        : Set(Pull with { Join = (Pull.Join ?? new PullJoin("")) with { Pull = (string)change.Value! } });
 
     private static string TriggerOf(PullJoin join) =>
         join.OffsetMs != null ? OffsetTrigger : join.OffsetPct != null ? HealthTrigger
@@ -250,10 +254,10 @@
         {
             Join = trigger switch
             {
-                OffsetTrigger => join with { OffsetMs = 5000 },
-                HealthTrigger => join with { OffsetPct = 50 },
+                OffsetTrigger => join with { OffsetMs = DefaultOffsetMilliseconds },
+                HealthTrigger => join with { OffsetPct = DefaultHealthPercent },
                 DeathsTrigger => join with { AfterDeaths = new DeathCount(1) },
-                TotalTrigger => join with { AfterDeathsTotal = new DeathCount(50, Percent: true) },
+                TotalTrigger => join with { AfterDeathsTotal = new DeathCount(DefaultTotalDeathPercent, Percent: true) },
                 _ => join,
             },
         });
@@ -307,6 +311,6 @@
         _entered = 0;
         var from = DragFrom;
         await OnDrag.InvokeAsync(null);
-        if (from is { } f && f != Index) await OnMove.InvokeAsync(new RowMove(f, Index));
+        if (from is { } fromIndex && fromIndex != Index) await OnMove.InvokeAsync(new RowMove(fromIndex, Index));
     }
 }

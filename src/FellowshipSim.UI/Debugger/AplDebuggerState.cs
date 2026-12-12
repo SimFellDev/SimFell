@@ -83,7 +83,7 @@ public sealed class AplDebuggerState
 
     private readonly HashSet<int> _toggled = [];
 
-    public AplDecision? Decision => Trace is { Decisions.Count: > 0 } t ? t.Decisions[Index] : null;
+    public AplDecision? Decision => Trace is { Decisions.Count: > 0 } trace ? trace.Decisions[Index] : null;
 
     public void Show(AplFightTrace trace, string build)
     {

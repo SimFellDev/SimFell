@@ -216,9 +216,13 @@
     private bool _fromText;
     private bool _keystroke;
 
-    private (string What, Func<Task> Then)? _pending;
+    private PendingAction? _pending;
     private int _pickerKey;
 
+    private const int WriteDelayMilliseconds = 250;
+    private const int ParseDelayMilliseconds = 400;
+    private const int HeroPart = 1;
+    private const int ListNamePart = 2;
     private const string SharedValue = "shared";
     private const string BuiltInValue = "builtin";
 
@@ -241,9 +245,9 @@
             {
                 State.Saved = await _savedLists.ListAsync();
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-                Fail(e);
+                Fail(exception);
             }
             return;
         }
@@ -257,24 +261,24 @@
                 State.Loaded = true;
                 await LoadSelected();
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-                Fail(e);
+                Fail(exception);
             }
             return;
         }
         try
         {
             State.Heroes = await Engine.GetHeroesAsync();
-            var v = await VocabularyOf(State.Heroes[0]);
+            var vocabulary = await VocabularyOf(State.Heroes[0]);
             State.Saved = await _savedLists.ListAsync();
-            State.Editor.Load(v, []);
+            State.Editor.Load(vocabulary, []);
             State.Loaded = true;
-            await PickDefault(v.Hero);
+            await PickDefault(vocabulary.Hero);
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.Editor.SetStatus(MessageState.Error(e.Message));
+            State.Editor.SetStatus(MessageState.Error(exception.Message));
         }
     }
 
@@ -314,11 +318,11 @@
             {
                 LoadFromText(await Engine.ParseActionListAsync(State.Text));
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
                 State.TextEdited = true;
                 State.TextOpen = true;
-                State.Editor.SetStatus(MessageState.Error($"The list does not parse: {e.Message}"));
+                State.Editor.SetStatus(MessageState.Error($"The list does not parse: {exception.Message}"));
             }
             State.MarkClean();
         }
@@ -346,9 +350,9 @@
 
     private void CloseNaming() => _naming = false;
 
-    private void OnNamingKeyDown(KeyboardEventArgs e)
+    private void OnNamingKeyDown(KeyboardEventArgs keyboard)
     {
-        if (e.Key == "Escape") CloseNaming();
+        if (keyboard.Key == KeyboardKeys.Escape) CloseNaming();
     }
 
     private async Task ConfirmNamingAsync()
@@ -380,10 +384,10 @@
         }
     }
 
-    private RenderFragment TextPane(AplVocabulary v) => __builder =>
+    private RenderFragment TextPane(AplVocabulary vocabulary) => __builder =>
     {
         <div class="text-field">
-            <CodeField Vocabulary="v" Lines="true" Value="@State.Text" OnChange="TextChanged" Placeholder="actions+=/ability,if=condition" />
+            <CodeField Vocabulary="vocabulary" Lines="true" Value="@State.Text" OnChange="TextChanged" Placeholder="actions+=/ability,if=condition" />
         </div>
         <Message Kind="State.TextStatus.Kind">@State.TextStatus.Text</Message>
     };
@@ -426,7 +430,7 @@
         {
             if (_module != null) await _module.InvokeVoidAsync("writeConditionMode", mode);
         }
-        catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException)
+        catch (Exception exception) when (exception is JSDisconnectedException or JSException or OperationCanceledException)
         {
         }
     }
@@ -434,15 +438,15 @@
     private async Task<AplVocabulary> VocabularyOf(string hero) =>
         await Engine.GetVocabularyAsync(hero) ?? throw new KeyNotFoundException($"No hero named {hero}.");
 
-    private void Fail(Exception e) => State.Editor.SetStatus(MessageState.Error(e.Message));
+    private void Fail(Exception exception) => State.Editor.SetStatus(MessageState.Error(exception.Message));
 
     private void WriteText()
     {
-        if (State.Editor.Vocabulary is not { } v) return;
+        if (State.Editor.Vocabulary is not { } vocabulary) return;
         var lists = State.Editor.Lists;
-        if (ReferenceEquals(lists, _writtenLists) && ReferenceEquals(v, _writtenVocabulary)) return;
+        if (ReferenceEquals(lists, _writtenLists) && ReferenceEquals(vocabulary, _writtenVocabulary)) return;
         _writtenLists = lists;
-        _writtenVocabulary = v;
+        _writtenVocabulary = vocabulary;
         _write?.Cancel();
         if (_fromText) return;
         if (State.TextEdited)
@@ -451,27 +455,27 @@
             return;
         }
         _write = new CancellationTokenSource();
-        _ = Write(v, lists, _write.Token);
+        _ = Write(vocabulary, lists, _write.Token);
     }
 
-    private async Task Write(AplVocabulary v, IReadOnlyList<ActionList> lists, CancellationToken ct)
+    private async Task Write(AplVocabulary vocabulary, IReadOnlyList<ActionList> lists, CancellationToken ct)
     {
         MessageState? status = null;
         string? text = null;
         try
         {
-            await Task.Delay(250, ct);
+            await Task.Delay(WriteDelayMilliseconds, ct);
             var result = await Engine.WriteActionListAsync(ActionListModel.DocumentActions(lists), ct);
             if (result.Text != null) text = result.Text;
-            else status = MessageState.Error(ActionListModel.ErrorText(v, lists, result.Errors));
+            else status = MessageState.Error(ActionListModel.ErrorText(vocabulary, lists, result.Errors));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             return;
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            status = MessageState.Error(e.Message);
+            status = MessageState.Error(exception.Message);
         }
         await InvokeAsync(() =>
         {
@@ -499,9 +503,9 @@
             State.Editor.SetVocabulary(await VocabularyOf(hero));
             await PickDefault(State.Editor.Vocabulary!.Hero);
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            Fail(e);
+            Fail(exception);
         }
     }
 
@@ -525,33 +529,33 @@
 
     private async Task DebugAsync()
     {
-        if (State.Editor.Vocabulary is not { } v) return;
+        if (State.Editor.Vocabulary is not { } vocabulary) return;
         var lists = State.Editor.Lists;
         try
         {
             var written = await Engine.WriteActionListAsync(ActionListModel.DocumentActions(lists));
             if (written.Text == null)
             {
-                State.Editor.SetStatus(MessageState.Error(ActionListModel.ErrorText(v, lists, written.Errors)));
+                State.Editor.SetStatus(MessageState.Error(ActionListModel.ErrorText(vocabulary, lists, written.Errors)));
                 return;
             }
-            Debugger.OpenActionList(v.Hero, State.Name.Trim().Length > 0 ? State.Name.Trim() : "Unsaved list", written.Text);
+            Debugger.OpenActionList(vocabulary.Hero, State.Name.Trim().Length > 0 ? State.Name.Trim() : "Unsaved list", written.Text);
             Views.ShowDebugger();
         }
-        catch (Exception e) when (e is SimEngineException or HttpRequestException)
+        catch (Exception exception) when (exception is SimEngineException or HttpRequestException)
         {
-            State.Editor.SetStatus(MessageState.Error(e.Message));
+            State.Editor.SetStatus(MessageState.Error(exception.Message));
         }
     }
 
     private const long MaxFileBytes = 1024 * 1024;
 
-    private async Task ImportFileAsync(InputFileChangeEventArgs e)
+    private async Task ImportFileAsync(InputFileChangeEventArgs fileChange)
     {
         string text;
         try
         {
-            using var reader = new StreamReader(e.File.OpenReadStream(MaxFileBytes));
+            using var reader = new StreamReader(fileChange.File.OpenReadStream(MaxFileBytes));
             text = await reader.ReadToEndAsync();
         }
         catch (IOException ex)
@@ -559,8 +563,8 @@
             State.Editor.SetStatus(MessageState.Error(ex.Message));
             return;
         }
-        var name = ActionListStore.ValidName(Path.GetFileNameWithoutExtension(e.File.Name), "Imported list");
-        await AskFirst($"importing {e.File.Name}", () =>
+        var name = ActionListStore.ValidName(Path.GetFileNameWithoutExtension(fileChange.File.Name), "Imported list");
+        await AskFirst($"importing {fileChange.File.Name}", () =>
         {
             State.SelectedSaved = "";
             State.Name = name;
@@ -615,10 +619,10 @@
             LoadFromText(result);
             return true;
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.TextStatus = MessageState.Error(e.Message);
-            State.Editor.SetStatus(MessageState.Error($"Fix the action list text first. {e.Message}"));
+            State.TextStatus = MessageState.Error(exception.Message);
+            State.Editor.SetStatus(MessageState.Error($"Fix the action list text first. {exception.Message}"));
             return false;
         }
     }
@@ -644,16 +648,16 @@
         MessageState? status = null;
         try
         {
-            await Task.Delay(400, ct);
+            await Task.Delay(ParseDelayMilliseconds, ct);
             result = await Engine.ParseActionListAsync(text, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             return;
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            status = MessageState.Error($"{(e is SimEngineException ? "" : e.Message + " ")}The lists above keep the text's last version that parsed.");
+            status = MessageState.Error($"{(exception is SimEngineException ? "" : exception.Message + " ")}The lists above keep the text's last version that parsed.");
         }
         await InvokeAsync(() =>
         {
@@ -699,7 +703,7 @@
             return;
         }
         var parts = value.Split('/');
-        string hero = parts.Length > 1 ? parts[1] : "", savedName = parts.Length > 2 ? parts[2] : "";
+        string hero = parts.Length > HeroPart ? parts[HeroPart] : "", savedName = parts.Length > ListNamePart ? parts[ListNamePart] : "";
         try
         {
             var list = await _savedLists.ReadAsync(new ActionListEntry(hero, savedName, Shared: parts[0] == SharedValue, BuiltIn: parts[0] == BuiltInValue));
@@ -719,9 +723,9 @@
             State.Editor.Load(heroVocabulary, list.Actions ?? []);
             State.MarkClean();
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            Fail(e);
+            Fail(exception);
         }
     }
 
@@ -745,7 +749,7 @@
     private Task AskFirst(string what, Func<Task> then)
     {
         if (!State.HasEdits) return then();
-        _pending = (what, then);
+        _pending = new PendingAction(what, then);
         _pickerKey++;
         return Task.CompletedTask;
     }
@@ -786,9 +790,9 @@
             State.Editor.SetStatus(MessageState.None);
             Toasts.Ok($"Deleted {list.Name}. The editor keeps its actions until you change them.");
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            Fail(e);
+            Fail(exception);
         }
     }
 
@@ -802,7 +806,7 @@
             return;
         }
         _saveFailed = true;
-        var v = State.Editor.Vocabulary!;
+        var vocabulary = State.Editor.Vocabulary!;
         var listName = State.Name.Trim();
         if (listName.Length == 0)
         {
@@ -814,7 +818,7 @@
         var lists = State.Editor.Lists;
         try
         {
-            var saved = await _savedLists.SaveAsync(v.Hero, listName, ActionListModel.DocumentActions(lists));
+            var saved = await _savedLists.SaveAsync(vocabulary.Hero, listName, ActionListModel.DocumentActions(lists));
             State.MarkClean();
             State.Editor.SetStatus(MessageState.None);
             Toasts.Ok($"Saved {saved.Name} to your action lists.");
@@ -826,13 +830,13 @@
                 await OnSaved.InvokeAsync();
             }
         }
-        catch (ActionListNotSavedException e)
+        catch (ActionListNotSavedException exception)
         {
-            State.Editor.SetStatus(MessageState.Error($"{e.Message} {ActionListModel.ErrorText(v, lists, e.Errors)}".Trim()));
+            State.Editor.SetStatus(MessageState.Error($"{exception.Message} {ActionListModel.ErrorText(vocabulary, lists, exception.Errors)}".Trim()));
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            Fail(e);
+            Fail(exception);
         }
     }
 

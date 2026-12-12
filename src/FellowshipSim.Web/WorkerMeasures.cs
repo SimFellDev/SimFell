@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices.JavaScript;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Engine;
 using FellowshipSim.Engine.Replay;
@@ -13,11 +14,20 @@ namespace FellowshipSim.Web;
 
 public static partial class WorkerMeasures
 {
+    private sealed record MemoryMeasure([property: JsonPropertyName("heap")] long Heap, [property: JsonPropertyName("collections")] int Collections);
+
+    private sealed record ConstructorFailure([property: JsonPropertyName("type")] string? Type, [property: JsonPropertyName("error")] string Error);
+
+    private sealed record ConstructorReport(
+        [property: JsonPropertyName("assemblies")] IEnumerable<string> Assemblies,
+        [property: JsonPropertyName("types")] int Types,
+        [property: JsonPropertyName("failures")] List<ConstructorFailure> Failures);
+
     [JSExport]
     public static string Memory()
     {
         var heap = GC.GetTotalMemory(forceFullCollection: true);
-        return JsonSerializer.Serialize(new { heap, collections = GC.CollectionCount(0) });
+        return JsonSerializer.Serialize(new MemoryMeasure(heap, GC.CollectionCount(0)));
     }
 
     [JSExport]
@@ -51,7 +61,7 @@ public static partial class WorkerMeasures
         }
 
         var types = 0;
-        var failures = new List<object>();
+        var failures = new List<ConstructorFailure>();
         foreach (var type in assemblies.Values.SelectMany(a => a.GetTypes()).Where(t => !t.ContainsGenericParameters))
         {
             types++;
@@ -59,12 +69,12 @@ public static partial class WorkerMeasures
             {
                 RuntimeHelpers.RunClassConstructor(type.TypeHandle);
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-                failures.Add(new { type = type.FullName, error = (e.InnerException ?? e).Message });
+                failures.Add(new ConstructorFailure(type.FullName, (exception.InnerException ?? exception).Message));
             }
         }
-        return JsonSerializer.Serialize(new { assemblies = assemblies.Keys.Order(), types, failures });
+        return JsonSerializer.Serialize(new ConstructorReport(assemblies.Keys.Order(), types, failures));
     }
 
     [JSImport("answer", "workerMeasures")]

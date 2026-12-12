@@ -44,9 +44,9 @@ public static partial class SimWorker
             var progress = new ProgressTo(callId);
             reply = new ReviewReply(await Task.Run(() => ReplayReview.Run(fight, playerId, progress: progress)), null);
         }
-        catch (Exception e) when (e is NotSupportedException or ArgumentException)
+        catch (Exception exception) when (exception is NotSupportedException or ArgumentException)
         {
-            reply = new ReviewReply(null, e.Message);
+            reply = new ReviewReply(null, exception.Message);
         }
         return Bytes(reply.ToBytes());
     }
@@ -84,9 +84,9 @@ public static partial class SimWorker
             var settings = Read<SimSettings>(settingsJson);
             imported = await Task.Run(() => FightImport.Run(fight.Take(), playerId, profile, settings));
         }
-        catch (Exception e) when (e is FellowshipLogsException or HttpRequestException)
+        catch (Exception exception) when (exception is FellowshipLogsException or HttpRequestException)
         {
-            imported = new ImportedProfile(null, e.Message, null);
+            imported = new ImportedProfile(null, exception.Message, null);
         }
         return JsonSerializer.Serialize(imported, SimChunks.Json);
     }
@@ -109,9 +109,9 @@ public static partial class SimWorker
             var fight = await Download(client, reportCode, fightId, playerId, progress);
             reply = new ReviewReply(await Task.Run(() => ReplayReview.Run(fight, playerId, progress: progress)), null);
         }
-        catch (Exception e) when (e is FellowshipLogsException or HttpRequestException or NotSupportedException or ArgumentException)
+        catch (Exception exception) when (exception is FellowshipLogsException or HttpRequestException or NotSupportedException or ArgumentException)
         {
-            reply = new ReviewReply(null, e.Message);
+            reply = new ReviewReply(null, exception.Message);
         }
         return Bytes(reply.ToBytes());
     }
@@ -135,9 +135,9 @@ public static partial class SimWorker
         {
             reply = new TraceReply(await new LocalSimEngine().TraceFightAsync(Read<SimcProfile>(profileJson), Read<SimSettings>(settingsJson)), null);
         }
-        catch (SimEngineException e)
+        catch (SimEngineException exception)
         {
-            reply = new TraceReply(null, e.Message);
+            reply = new TraceReply(null, exception.Message);
         }
         return JsonSerializer.Serialize(reply, SimChunks.Json);
     }

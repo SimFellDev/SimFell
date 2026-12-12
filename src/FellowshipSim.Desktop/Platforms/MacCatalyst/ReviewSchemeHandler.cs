@@ -5,6 +5,8 @@ namespace FellowshipSim.Desktop;
 
 internal sealed class ReviewSchemeHandler(ReviewPages reviews) : NSObject, IWKUrlSchemeHandler
 {
+    private const int OkStatusCode = 200;
+
     [Export("webView:startURLSchemeTask:")]
     public void StartUrlSchemeTask(WKWebView webView, IWKUrlSchemeTask urlSchemeTask)
     {
@@ -16,7 +18,7 @@ internal sealed class ReviewSchemeHandler(ReviewPages reviews) : NSObject, IWKUr
         }
         using var data = NSData.FromFile(path);
         using var headers = NSDictionary.FromObjectAndKey(new NSString("text/html; charset=utf-8"), new NSString("Content-Type"));
-        using var response = new NSHttpUrlResponse(url, 200, "HTTP/1.1", headers);
+        using var response = new NSHttpUrlResponse(url, OkStatusCode, "HTTP/1.1", headers);
         urlSchemeTask.DidReceiveResponse(response);
         urlSchemeTask.DidReceiveData(data);
         urlSchemeTask.DidFinish();

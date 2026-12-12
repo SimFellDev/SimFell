@@ -22,4 +22,7 @@ public sealed record SimRun(
     string ActionListName,
     string ActionListValue,
     string Profile,
-    SimResult Result);
+    SimResult Result)
+{
+    public const string CurrentBuildLabel = "Current build";
+}

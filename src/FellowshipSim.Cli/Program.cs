@@ -7,6 +7,9 @@ using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 using FellowshipSim.Reports;
 
+const int UsageExitCode = 2;
+const int CancelledExitCode = 130;
+
 var command = new SimfellCommand();
 command.SetAction(RunAsync);
 var parse = command.Parse(args, SimfellCommand.ParserConfiguration);
@@ -25,7 +28,7 @@ else
     parse.Invoke();
 }
 Console.Error.WriteLine("Run simfell --help for the options.");
-return 2;
+return UsageExitCode;
 
 static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
 {
@@ -47,7 +50,7 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
     }
 
     var engine = new LocalSimEngine();
-    var sims = new List<(string Text, SimProfile Sim)>(paths.Length);
+    var sims = new List<SimulatedProfile>(paths.Length);
     foreach (var path in paths)
     {
         SimProfile sim;
@@ -58,25 +61,25 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
             (sim, var currentPatch) = await (options with { ImportFightPath = fightPath }).ImportAsync(text, engine, cancel);
             if (!currentPatch) error.WriteLine($"simfell: {fightPath} is a fight of a patch before {FellowshipSim.Logs.GamePatch.Current.Name}, the patch the engine models.");
         }
-        catch (FormatException e)
+        catch (FormatException exception)
         {
-            error.WriteLine($"simfell: {path}: {e.Message}");
+            error.WriteLine($"simfell: {path}: {exception.Message}");
             return 1;
         }
-        catch (CliUsageException e)
+        catch (CliUsageException exception)
         {
-            error.WriteLine($"simfell: {e.Message}");
-            return 2;
+            error.WriteLine($"simfell: {exception.Message}");
+            return UsageExitCode;
         }
-        catch (SimEngineException e)
+        catch (SimEngineException exception)
         {
-            error.WriteLine($"simfell: {fightPath}: {e.Message}");
+            error.WriteLine($"simfell: {fightPath}: {exception.Message}");
             return 1;
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
             error.WriteLine("simfell: the sim was cancelled.");
-            return 130;
+            return CancelledExitCode;
         }
         if (options.PrintProfile) return await WriteAsync(sim.Format(), options.OutputPath, output, error);
         if (string.IsNullOrWhiteSpace(sim.Profile.ActionList))
@@ -84,7 +87,7 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
             error.WriteLine($"simfell: {path} has no actions lines, so the hero casts nothing.");
             return 1;
         }
-        sims.Add((fightPath == null ? options.Text(text) : sim.Format(), sim));
+        sims.Add(new SimulatedProfile(fightPath == null ? options.Text(text) : sim.Format(), sim));
     }
 
     var results = new List<SimResult>(sims.Count);
@@ -102,12 +105,12 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
         {
             progress.Clear();
             error.WriteLine("simfell: the sim was cancelled.");
-            return 130;
+            return CancelledExitCode;
         }
-        catch (SimEngineException e)
+        catch (SimEngineException exception)
         {
             progress.Clear();
-            error.WriteLine($"simfell: {e.Message}");
+            error.WriteLine($"simfell: {exception.Message}");
             return 1;
         }
         progress.Clear();
@@ -142,9 +145,9 @@ static async Task<int> WriteAsync(string text, string? outputPath, TextWriter ou
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await File.WriteAllTextAsync(path, text, CancellationToken.None);
     }
-    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
     {
-        error.WriteLine($"simfell: {e.Message}");
+        error.WriteLine($"simfell: {exception.Message}");
         return 1;
     }
     return 0;

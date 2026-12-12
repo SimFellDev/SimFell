@@ -8,7 +8,9 @@ else
 }
 
 @code {
+    private const int DefaultSize = 32;
+
     [Parameter] public string? Url { get; set; }
 
-    [Parameter] public int Size { get; set; } = 32;
+    [Parameter] public int Size { get; set; } = DefaultSize;
 }

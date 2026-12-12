@@ -120,6 +120,7 @@
 
 @code {
     private const long MaxProfileBytes = 1024 * 1024;
+    private const int SavedBuildPartCount = 2;
 
     private static int MaxThreads => SimThreads.Available;
 
@@ -136,9 +137,9 @@
             _lists = await _savedLists.ListAsync();
             _heroes = await Engine.GetHeroesAsync();
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.Status = MessageState.Error(e.Message);
+            State.Status = MessageState.Error(exception.Message);
         }
     }
 
@@ -158,7 +159,7 @@
                 StateHasChanged();
             }
         }
-        catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException)
+        catch (Exception exception) when (exception is JSDisconnectedException or JSException or OperationCanceledException)
         {
         }
     }
@@ -169,7 +170,7 @@
         try
         {
             var last = await JS.InvokeAsync<string?>("localStorage.getItem", HeroEditor.LastBuildKey);
-            if (State.BuildPlaced || State.HasBuildEdits || last?.Split('/', 2) is not [{ } hero, { } name]) return;
+            if (State.BuildPlaced || State.HasBuildEdits || last?.Split('/', SavedBuildPartCount) is not [{ } hero, { } name]) return;
             var text = await Profiles.ReadAsync(Visitor, new ProfileEntry(hero, name));
             if (State.BuildPlaced || State.HasBuildEdits || text == null) return;
             var build = SimcProfile.Parse(text).Build;
@@ -179,7 +180,7 @@
             State.MarkBuildClean();
             State.NotifyChanged();
         }
-        catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException or FormatException)
+        catch (Exception exception) when (exception is JSDisconnectedException or JSException or OperationCanceledException or FormatException)
         {
         }
     }
@@ -191,7 +192,7 @@
         {
             await JS.InvokeVoidAsync("localStorage.setItem", ThreadsKey, State.Threads.ToString(CultureInfo.InvariantCulture));
         }
-        catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException)
+        catch (Exception exception) when (exception is JSDisconnectedException or JSException or OperationCanceledException)
         {
         }
     }
@@ -208,9 +209,9 @@
         {
             _lists = await _savedLists.ListAsync();
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.Status = MessageState.Error(e.Message);
+            State.Status = MessageState.Error(exception.Message);
         }
     }
 
@@ -235,9 +236,9 @@
 
     private void CloseImport() => State.ImportOpen = false;
 
-    private void OnImportKeyDown(KeyboardEventArgs e)
+    private void OnImportKeyDown(KeyboardEventArgs keyboard)
     {
-        if (e.Key == "Escape") CloseImport();
+        if (keyboard.Key == KeyboardKeys.Escape) CloseImport();
     }
 
     private string Summary() => State.Extra switch
@@ -263,7 +264,7 @@
     }
 
     private string FightsText() => State.TargetError > 0
-        ? string.Format(CultureInfo.CurrentCulture, "±{0}% error", N(State.TargetError))
+        ? string.Format(CultureInfo.CurrentCulture, "±{0}% error", FormatNumber(State.TargetError))
         : State.Iterations.ToString("N0", CultureInfo.CurrentCulture);
 
     private static readonly string TargetErrorTip = "Ends the sim once the margin of error of the mean DPS at 95% confidence is below this percent of the mean, " +
@@ -275,7 +276,7 @@
     private string TargetsText() => State.Mode == SimMode.Dungeon ? $"dungeon {State.Dungeon.Name}"
         : State.TrainingDummies == 1 ? "1 training dummy" : $"{State.TrainingDummies} training dummies";
 
-    private static string N(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);
+    private static string FormatNumber(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);
 
     private string ProfilePreview()
     {
@@ -283,9 +284,9 @@
         {
             return State.SimProfileText(State.Build, ActionListText());
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            return e.Message;
+            return exception.Message;
         }
     }
 
@@ -308,17 +309,17 @@
             State.ImportStatus = MessageState.None;
             CloseImport();
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.ImportStatus = MessageState.Error(e.Message);
+            State.ImportStatus = MessageState.Error(exception.Message);
         }
     }
 
-    private async Task LoadFileAsync(InputFileChangeEventArgs e)
+    private async Task LoadFileAsync(InputFileChangeEventArgs fileChange)
     {
         try
         {
-            using var reader = new StreamReader(e.File.OpenReadStream(MaxProfileBytes));
+            using var reader = new StreamReader(fileChange.File.OpenReadStream(MaxProfileBytes));
             State.ProfileText = await reader.ReadToEndAsync();
             await ImportProfileAsync();
         }
@@ -379,9 +380,9 @@
                     break;
             }
         }
-        catch (Exception e) when (e is FormatException or InvalidOperationException or IOException)
+        catch (Exception exception) when (exception is FormatException or InvalidOperationException or IOException)
         {
-            State.Status = MessageState.Error(e.Message);
+            State.Status = MessageState.Error(exception.Message);
         }
     }
 
@@ -424,7 +425,7 @@
                 : (await _savedLists.ReadAsync(list)).Text;
             runs.Add(Plan(row.Saved?.Name ?? $"{build.Name} (current)", listName, build, listName, row.ListValue, listText));
         }
-        Enqueue($"Compare: {CompareCard.Runs(runs.Count)}, {TargetsText()}, {N(State.FightSeconds)} s", runs);
+        Enqueue($"Compare: {CompareCard.Runs(runs.Count)}, {TargetsText()}, {FormatNumber(State.FightSeconds)} s", runs);
     }
 
     private void StartFinder()
@@ -436,7 +437,7 @@
             return;
         }
         var listText = ActionListText();
-        var runs = new List<PlannedRun> { Plan("Current build", State.Build.Name, State.Build, ActionListName(), State.ActionListValue, listText) };
+        var runs = new List<PlannedRun> { Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, listText) };
         runs.AddRange(variants.Select(v => Plan(v.Label, v.Detail, v.Build, ActionListName(), State.ActionListValue, listText)));
         Enqueue($"{FinderCard.Title(State.Finder)} finder: {State.Build.Name} ({State.Build.Hero}), {CompareCard.Runs(runs.Count)}, {TargetsText()}", runs);
     }
@@ -480,9 +481,9 @@
             profileText = State.SimProfileText(State.Build, ActionListText());
             profile = SimProfile.Parse(profileText).Profile;
         }
-        catch (Exception e) when (e is FormatException or InvalidOperationException)
+        catch (Exception exception) when (exception is FormatException or InvalidOperationException)
         {
-            State.Status = MessageState.Error(e.Message);
+            State.Status = MessageState.Error(exception.Message);
             return;
         }
         if (profile.ActionList.Trim().Length == 0)
@@ -491,7 +492,7 @@
             return;
         }
         var title = string.Format(CultureInfo.CurrentCulture, "{0} ({1}): {2} iterations, {3} s, {4}",
-            profile.Build.Name, profile.Build.Hero, FightsText(), N(State.FightSeconds), TargetsText());
+            profile.Build.Name, profile.Build.Hero, FightsText(), FormatNumber(State.FightSeconds), TargetsText());
         var (engine, results, visitor) = (Engine, Results, Jobs.Visitor);
         var job = Jobs.Enqueue(SimJobKind.Sim, title, async c =>
         {

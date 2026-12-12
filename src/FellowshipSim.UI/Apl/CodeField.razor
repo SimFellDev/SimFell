@@ -19,6 +19,8 @@
 </div>
 
 @code {
+    private const int CheckDelayMilliseconds = 150;
+
     [CascadingParameter] public ActionListEditor Editor { get; set; } = null!;
 
     [Parameter, EditorRequired] public AplVocabulary Vocabulary { get; set; } = null!;
@@ -45,15 +47,17 @@
 
     private AplExpressionCheck? Check => string.IsNullOrWhiteSpace(Text) ? null : _checked.Result?.Check;
 
-    private (AplExpressionCheck? Check, IReadOnlyList<string> Problems)? _problems;
+    private readonly record struct CheckProblems(AplExpressionCheck? Check, IReadOnlyList<string> Problems);
+
+    private CheckProblems? _problems;
 
     private IReadOnlyList<string> Problems => _problems is { } last && ReferenceEquals(last.Check, Check)
         ? last.Problems
-        : (_problems = (Check, ActionListModel.ProblemsOf(Check))).Value.Problems;
+        : (_problems = new CheckProblems(Check, ActionListModel.ProblemsOf(Check))).Value.Problems;
 
     protected override void OnInitialized()
     {
-        _checked = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(150), change => InvokeAsync(() =>
+        _checked = new DebouncedCheck(Editor.Checks, TimeSpan.FromMilliseconds(CheckDelayMilliseconds), change => InvokeAsync(() =>
         {
             change();
             StateHasChanged();

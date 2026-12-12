@@ -56,7 +56,7 @@ public sealed class DungeonEditor
         {
             Name = i == index ? name : p.Name,
             ChainWith = p.ChainWith == old ? name : p.ChainWith,
-            Join = p.Join is { } j && j.Pull == old ? j with { Pull = name } : p.Join,
+            Join = p.Join is { } join && join.Pull == old ? join with { Pull = name } : p.Join,
         }).ToList();
     }
 }

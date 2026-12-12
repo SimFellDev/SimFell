@@ -89,10 +89,12 @@
 
     private bool Pickable(FightPlayer player) => player.Supported || (BuildOnlyHeroes && BuildHeroes.IsBuildOnly(player.Hero));
 
-    private (ReportFight Fight, FightPlayer Player)? PickedIn(Report report)
+    private readonly record struct PickedFightPlayer(ReportFight Fight, FightPlayer Player);
+
+    private PickedFightPlayer? PickedIn(Report report)
     {
         if (State.Picked is not { } picked || report.Fights.FirstOrDefault(f => f.Id == picked.FightId) is not { } fight) return null;
-        return fight.Players.FirstOrDefault(p => p.Id == picked.PlayerId && Pickable(p)) is { } player ? (fight, player) : null;
+        return fight.Players.FirstOrDefault(p => p.Id == picked.PlayerId && Pickable(p)) is { } player ? new PickedFightPlayer(fight, player) : null;
     }
 
     private Task OnPick(Report report, ReportFight fight, FightPlayer player) =>
@@ -106,9 +108,9 @@
 
     private static string FormatDuration(double seconds)
     {
-        var m = (int)Math.Floor(seconds / 60);
-        var s = (int)Math.Round(seconds % 60, MidpointRounding.AwayFromZero);
-        return $"{m}:{s:00}";
+        var minutes = (int)Math.Floor(seconds / Core.Engine.SimTime.SecondsPerMinute);
+        var remainder = (int)Math.Round(seconds % Core.Engine.SimTime.SecondsPerMinute, MidpointRounding.AwayFromZero);
+        return $"{minutes}:{remainder:00}";
     }
 
     private async Task LoadAsync()
@@ -127,9 +129,9 @@
             State.Report = loaded;
             if (loaded.SelectedFightId is { } linkFight && loaded.SelectedPlayerId is { } linkPlayer) State.Picked = new PickedIds(linkFight, linkPlayer);
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.Status = new MessageState(e.Message, MessageKind.Error);
+            State.Status = new MessageState(exception.Message, MessageKind.Error);
         }
     }
 }

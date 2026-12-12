@@ -56,7 +56,7 @@
                     @foreach (var column in StatColumns)
                     {
                         int value = Value(item, column);
-                        <span @key="column" class="stat @(value == 0 ? "none" : value == highest[column] && column != StaminaColumn ? "high" : "") @(Sort == column && value > 0 ? "sorted" : "")">
+                        <span @key="column" class="stat @(value == 0 ? "none" : value == highest[column] && column != GearStatColumn.Stamina ? "high" : "") @(Sort == column && value > 0 ? "sorted" : "")">
                             @(value == 0 ? "–" : value.ToString(CultureInfo.CurrentCulture))
                         </span>
                     }
@@ -80,9 +80,7 @@
 @code {
     public const string ItemColumn = "Item";
 
-    private const string StaminaColumn = "Stam";
-
-    private static readonly string[] StatColumns = ["Main", "Crit", "Exp", "Haste", "Spirit", StaminaColumn];
+    private static readonly string[] StatColumns = [GearStatColumn.Main, GearStatColumn.Crit, GearStatColumn.Expertise, GearStatColumn.Haste, GearStatColumn.Spirit, GearStatColumn.Stamina];
 
     private static readonly string[] Columns = [ItemColumn, .. StatColumns];
 
@@ -106,18 +104,18 @@
 
     public static string EmptyIconUrl(GearSlot slot) => GameGearData.EmptySlotIcons[GearSlots.Kind(slot)];
 
-    private string Label(string column) => column == "Main" ? Editor.Catalog.MainStatShort : column;
+    private string Label(string column) => column == GearStatColumn.Main ? Editor.Catalog.MainStatShort : column;
 
     private int Value(GearItem item, string column)
     {
         var stats = item.StatsAt(Tempers);
         return column switch
         {
-            "Main" => stats.Primary,
-            "Crit" => stats.Crit,
-            "Exp" => stats.Expertise,
-            "Haste" => stats.Haste,
-            "Spirit" => stats.Spirit,
+            GearStatColumn.Main => stats.Primary,
+            GearStatColumn.Crit => stats.Crit,
+            GearStatColumn.Expertise => stats.Expertise,
+            GearStatColumn.Haste => stats.Haste,
+            GearStatColumn.Spirit => stats.Spirit,
             _ => stats.Stamina,
         };
     }
@@ -145,5 +143,5 @@
 
     private Task Close() => OnClose.InvokeAsync();
 
-    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+    private Task OnKeyDown(KeyboardEventArgs keyboard) => keyboard.Key == KeyboardKeys.Escape ? Close() : Task.CompletedTask;
 }

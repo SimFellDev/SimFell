@@ -29,14 +29,14 @@ public sealed class MainPage : ContentPage
         Content = view;
     }
 
-    private void OnUrlLoading(object? sender, UrlLoadingEventArgs e)
+    private void OnUrlLoading(object? sender, UrlLoadingEventArgs loading)
     {
-        if (_reviews.File(e.Url) is not { } path)
+        if (_reviews.File(loading.Url) is not { } path)
             return;
 #if MACCATALYST
-        e.UrlLoadingStrategy = UrlLoadingStrategy.OpenInWebView;
+        loading.UrlLoadingStrategy = UrlLoadingStrategy.OpenInWebView;
 #else
-        e.UrlLoadingStrategy = UrlLoadingStrategy.CancelLoad;
+        loading.UrlLoadingStrategy = UrlLoadingStrategy.CancelLoad;
         _ = Launcher.OpenAsync(new OpenFileRequest(Path.GetFileName(path), new ReadOnlyFile(path)));
 #endif
     }

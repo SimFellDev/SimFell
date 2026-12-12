@@ -6,6 +6,8 @@ namespace FellowshipSim.EngineServer;
 
 public static class EngineApp
 {
+    private const string EngineKeySetting = "EngineKey";
+
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? configure = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -15,7 +17,7 @@ public static class EngineApp
         });
         configure?.Invoke(builder);
 
-        var key = builder.Configuration["EngineKey"]
+        var key = builder.Configuration[EngineKeySetting]
             ?? throw new InvalidOperationException("Set EngineKey: the key FellowshipSim.Service sends with each request.");
 
         builder.AddServiceDefaults();

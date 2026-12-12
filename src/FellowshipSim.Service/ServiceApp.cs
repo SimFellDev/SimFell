@@ -14,10 +14,17 @@ namespace FellowshipSim.Service;
 public static class ServiceApp
 {
     public const string LocalKey = "Local";
+    private const string VersionMetadataKey = "SimFellVersion";
+    private const string DataDirectorySetting = "DataDirectory";
+    private const string UrlsSetting = "urls";
+    private const string PretendLatestVersionSetting = "PretendLatestVersion";
+    private const string DataProtectionCategory = "Microsoft.AspNetCore.DataProtection";
+    private const int MaximumReceiveMessageBytes = 1024 * 1024;
+    private const int AppUpdateTimeoutSeconds = 10;
 
     public static Version? AppVersion { get; } = AppUpdates.Parse(typeof(ServiceApp).Assembly
         .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
-        .Cast<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "SimFellVersion")?.Value);
+        .Cast<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == VersionMetadataKey)?.Value);
 
     public static bool IsLocal(IConfiguration configuration) => configuration.GetValue<bool>(LocalKey);
 
@@ -34,19 +41,19 @@ public static class ServiceApp
         configure?.Invoke(builder);
         var local = IsLocal(builder.Configuration);
 
-        var dataDirectory = builder.Configuration["DataDirectory"]
+        var dataDirectory = builder.Configuration[DataDirectorySetting]
             ?? (local ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FellowshipSim")
                 : DefaultDataDirectory(builder.Environment.ContentRootPath));
-        if (local && string.IsNullOrEmpty(builder.Configuration["urls"])) builder.WebHost.UseUrls("http://127.0.0.1:0");
+        if (local && string.IsNullOrEmpty(builder.Configuration[UrlsSetting])) builder.WebHost.UseUrls("http://127.0.0.1:0");
         if (local)
         {
             builder.Logging.AddFilter((category, level) => level >= LogLevel.Warning
-                && (level >= LogLevel.Error || category?.StartsWith("Microsoft.AspNetCore.DataProtection", StringComparison.Ordinal) != true));
+                && (level >= LogLevel.Error || category?.StartsWith(DataProtectionCategory, StringComparison.Ordinal) != true));
         }
 
         builder.AddServiceDefaults();
         builder.Services.AddRazorComponents().AddInteractiveServerComponents()
-            .AddHubOptions(o => o.MaximumReceiveMessageSize = 1024 * 1024);
+            .AddHubOptions(o => o.MaximumReceiveMessageSize = MaximumReceiveMessageBytes);
         if (local) builder.Services.AddSingleton<ISimEngine, LocalSimEngine>();
         else builder.Services.AddHttpClient<ISimEngine, RemoteSimEngine>(c => c.Timeout = Timeout.InfiniteTimeSpan);
         builder.Services.AddSingleton<IReviewPages, ReviewPages>();
@@ -63,9 +70,9 @@ public static class ServiceApp
                 using var _ = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
                 return Task.CompletedTask;
             }));
-            builder.Services.AddHttpClient(nameof(AppUpdates), c => c.Timeout = TimeSpan.FromSeconds(10));
-            var pretend = AppUpdates.Parse(builder.Configuration["PretendLatestVersion"]) is { } v
-                ? new AppRelease(v, AppUpdates.TagOf(v), AppUpdates.LatestReleasePage) : null;
+            builder.Services.AddHttpClient(nameof(AppUpdates), c => c.Timeout = TimeSpan.FromSeconds(AppUpdateTimeoutSeconds));
+            var pretend = AppUpdates.Parse(builder.Configuration[PretendLatestVersionSetting]) is { } version
+                ? new AppRelease(version, AppUpdates.TagOf(version), AppUpdates.LatestReleasePage) : null;
             builder.Services.AddSingleton(s => new AppUpdates(s.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(AppUpdates)), AppVersion, pretend));
         }
         else builder.Services.AddScoped(s => VisitorIdentity.Of(s.GetRequiredService<AuthenticationStateProvider>()));

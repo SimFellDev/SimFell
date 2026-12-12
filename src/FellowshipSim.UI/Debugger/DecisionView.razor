@@ -50,20 +50,22 @@
 }
 
 @code {
+    private const int MinutesAndSecondsPartCount = 2;
+
     private string _time = "";
 
     private static double? Seconds(string text)
     {
         var parts = text.Trim().Split(':');
-        var c = System.Globalization.CultureInfo.InvariantCulture;
-        if (parts.Length == 1 && double.TryParse(parts[0], c, out var s)) return s;
-        if (parts.Length == 2 && int.TryParse(parts[0], c, out var m) && double.TryParse(parts[1], c, out var ms)) return m * 60 + ms;
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        if (parts.Length == 1 && double.TryParse(parts[0], culture, out var seconds)) return seconds;
+        if (parts.Length == MinutesAndSecondsPartCount && int.TryParse(parts[0], culture, out var minutes) && double.TryParse(parts[1], culture, out var remainingSeconds)) return minutes * Core.Engine.SimTime.SecondsPerMinute + remainingSeconds;
         return null;
     }
 
-    private void OnTimeKey(KeyboardEventArgs e)
+    private void OnTimeKey(KeyboardEventArgs keyboard)
     {
-        if (e.Key == "Enter" && Seconds(_time) is { } seconds) State.GoToTime(seconds);
+        if (keyboard.Key == KeyboardKeys.Enter && Seconds(_time) is { } seconds) State.GoToTime(seconds);
     }
 
     private void GoCast(int direction)
@@ -71,12 +73,12 @@
         if (State.NextCast(direction) is { } index) State.Go(index);
     }
 
-    private void OnKey(KeyboardEventArgs e)
+    private void OnKey(KeyboardEventArgs keyboard)
     {
-        switch (e.Key)
+        switch (keyboard.Key)
         {
-            case "ArrowLeft": State.Go(State.Index - 1); break;
-            case "ArrowRight": State.Go(State.Index + 1); break;
+            case KeyboardKeys.ArrowLeft: State.Go(State.Index - 1); break;
+            case KeyboardKeys.ArrowRight: State.Go(State.Index + 1); break;
         }
     }
 }

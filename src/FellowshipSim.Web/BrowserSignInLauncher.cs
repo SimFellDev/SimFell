@@ -9,11 +9,12 @@ namespace FellowshipSim.Web;
 public sealed class BrowserSignInLauncher(IJSRuntime js, NavigationManager navigation) : ISignInLauncher
 {
     private const string Key = "simfell.signin";
+    private const string LocalSiteAddress = "http://127.0.0.1:5000/";
 
     public async Task<LogsUserToken?> SignInAsync(HttpClient http, string returnTo, CancellationToken ct)
     {
         string verifier = FellowshipLogsSignIn.NewVerifier(), state = FellowshipLogsSignIn.NewState();
-        var redirect = navigation.BaseUri.StartsWith("http://127.0.0.1:5000/", StringComparison.Ordinal)
+        var redirect = navigation.BaseUri.StartsWith(LocalSiteAddress, StringComparison.Ordinal)
             ? FellowshipLogsSignIn.LocalSiteRedirect
             : FellowshipLogsSignIn.SiteRedirect;
         await js.InvokeVoidAsync("sessionStorage.setItem", ct, Key, JsonSerializer.Serialize(new PendingSignIn(verifier, state, redirect, returnTo)));

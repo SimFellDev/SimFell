@@ -7,6 +7,7 @@ using FellowshipSim.Core.Customization.ProtectiveEnchants;
 using FellowshipSim.Core.Customization.Sigils;
 using FellowshipSim.Core.Customization.StatEnchants;
 using FellowshipSim.Core.Customization.Legendaries;
+using FellowshipSim.Core.Customization.Weapons;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Import;
 
@@ -15,6 +16,14 @@ namespace FellowshipSim.UI.Build;
 public sealed class BuildCatalog
 {
     public const int DefaultMaxRank = 4;
+
+    private readonly record struct WeaponName(int Id, string Name);
+
+    private readonly record struct EngineWeapon(int Id, string Name, Weapon? Engine);
+
+    private readonly record struct LegendaryEntry(int Item, string Name, Legendary? Engine);
+
+    private readonly record struct LegendaryItem(int Item, int Option);
 
     public static readonly int[] LegendarySlotOrder = [5899, 5898, 5900];
 
@@ -33,16 +42,16 @@ public sealed class BuildCatalog
             .ToList();
         var weapons = heroClass.WeaponNames;
         Weapons = weapons
-            .Select(w => (Id: w.Key, Name: weapons.Values.Count(n => n == w.Value) == 1
+            .Select(w => new WeaponName(w.Key, weapons.Values.Count(n => n == w.Value) == 1
                 ? w.Value
                 : Catalog.CreateWeapon(w.Key)?.Name ?? GameHeroData.WeaponAbilityNames.GetValueOrDefault(w.Key, w.Value)))
-            .Select(w => (w.Id, w.Name, Engine: Catalog.CreateWeapon(w.Id)))
+            .Select(w => new EngineWeapon(w.Id, w.Name, Catalog.CreateWeapon(w.Id)))
             .Select(w => new BuildOption(w.Id, w.Name, w.Engine?.Icon ?? GameIcons.WeaponAbilities.GetValueOrDefault(w.Id), Modeled: w.Engine != null))
             .OrderBy(o => o.Name).ToList();
         var gameLegendaries = GameHeroData.Legendaries.GetValueOrDefault(hero) ?? new Dictionary<int, string>();
         var engineLegendaries = Catalog.Legendaries(hero).Where(l => l.ItemIds.Count > 0).ToList();
-        var legendaries = gameLegendaries.Select(l => (Item: l.Key, Name: l.Value, Engine: Catalog.CreateLegendary(hero, l.Key)))
-            .Concat(engineLegendaries.Where(e => !e.ItemIds.Any(gameLegendaries.ContainsKey)).Select(e => (Item: e.ItemIds[0], e.Name, Engine: (Legendary?)e)))
+        var legendaries = gameLegendaries.Select(l => new LegendaryEntry(l.Key, l.Value, Catalog.CreateLegendary(hero, l.Key)))
+            .Concat(engineLegendaries.Where(e => !e.ItemIds.Any(gameLegendaries.ContainsKey)).Select(e => new LegendaryEntry(e.ItemIds[0], e.Name, e)))
             .ToList();
         Legendaries = legendaries
             .Select(l => new BuildOption(l.Item, l.Engine?.Name ?? l.Name,
@@ -50,7 +59,7 @@ public sealed class BuildCatalog
                 l.Engine?.IsModeled == true))
             .OrderBy(o => Array.IndexOf(LegendarySlotOrder, o.Id) is >= 0 and var slot ? slot : LegendarySlotOrder.Length)
             .ThenBy(o => o.Name).ToList();
-        _legendaryOfItem = legendaries.SelectMany(l => (l.Engine?.ItemIds ?? []).Append(l.Item).Select(id => (Item: id, Option: l.Item)))
+        _legendaryOfItem = legendaries.SelectMany(l => (l.Engine?.ItemIds ?? []).Append(l.Item).Select(id => new LegendaryItem(id, l.Item)))
             .DistinctBy(x => x.Item).ToDictionary(x => x.Item, x => x.Option);
         Relics = Catalog.AllRelicPassives
             .SelectMany(r => r.Items.Select(i => new RelicOption(i.Id, i.Name, r.Name, i.Icon)))

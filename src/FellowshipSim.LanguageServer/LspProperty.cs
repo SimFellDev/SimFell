@@ -1,0 +1,51 @@
+namespace FellowshipSim.LanguageServer;
+
+public static class LspProperty
+{
+    public const string Capabilities = "capabilities";
+    public const string Character = "character";
+    public const string Code = "code";
+    public const string Command = "command";
+    public const string CompletionProvider = "completionProvider";
+    public const string ContentChanges = "contentChanges";
+    public const string Context = "context";
+    public const string Data = "data";
+    public const string Detail = "detail";
+    public const string Diagnostics = "diagnostics";
+    public const string End = "end";
+    public const string Error = "error";
+    public const string FilterText = "filterText";
+    public const string Full = "full";
+    public const string Id = "id";
+    public const string IsIncomplete = "isIncomplete";
+    public const string Items = "items";
+    public const string JsonRpc = "jsonrpc";
+    public const string Kind = "kind";
+    public const string Label = "label";
+    public const string Legend = "legend";
+    public const string Line = "line";
+    public const string Message = "message";
+    public const string Method = "method";
+    public const string Name = "name";
+    public const string NewText = "newText";
+    public const string Params = "params";
+    public const string Position = "position";
+    public const string Range = "range";
+    public const string Result = "result";
+    public const string SemanticTokensProvider = "semanticTokensProvider";
+    public const string ServerInfo = "serverInfo";
+    public const string Severity = "severity";
+    public const string SortText = "sortText";
+    public const string Source = "source";
+    public const string Start = "start";
+    public const string Text = "text";
+    public const string TextDocument = "textDocument";
+    public const string TextDocumentSync = "textDocumentSync";
+    public const string TextEdit = "textEdit";
+    public const string Title = "title";
+    public const string TokenModifiers = "tokenModifiers";
+    public const string TokenTypes = "tokenTypes";
+    public const string TriggerCharacters = "triggerCharacters";
+    public const string TriggerKind = "triggerKind";
+    public const string Uri = "uri";
+}

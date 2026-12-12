@@ -16,7 +16,7 @@ else
     <div class="tiles">
         <div class="tile">
             <span>@BaseName</span>
-            <strong>@N(Base.Result.MeanDps) DPS</strong>
+            <strong>@FormatNumber(Base.Result.MeanDps) DPS</strong>
             <em>@(BaseName == "Baseline" ? Base.Label : "what the others are measured against")</em>
         </div>
         <div class="tile">
@@ -91,27 +91,27 @@ else
                                 }
                             </td>
                             <td class="two">
-                                <strong>@N(run.Result.MeanDps)</strong>
+                                <strong>@FormatNumber(run.Result.MeanDps)</strong>
                                 @if (Primary && run.Result.PrimaryTargetDps is { } primary)
                                 {
-                                    <span data-tooltip="The DPS to the first target alone">@N(primary) main target</span>
+                                    <span data-tooltip="The DPS to the first target alone">@FormatNumber(primary) main target</span>
                                 }
                                 @if (Boss && run.Result.BossDps is { } boss)
                                 {
-                                    <span data-tooltip="The DPS to bosses over the time of boss fighting">@N(boss) bosses</span>
+                                    <span data-tooltip="The DPS to bosses over the time of boss fighting">@FormatNumber(boss) bosses</span>
                                 }
                             </td>
                             @if (Runs.Any(r => r.Result.MeanExternalHealingRequired != null))
                             {
-                                <td>@(run.Result.MeanExternalHealingRequired is { } external ? N(external) : "–")</td>
+                                <td>@(run.Result.MeanExternalHealingRequired is { } external ? FormatNumber(external) : "–")</td>
                             }
                             @if (Runs.Any(r => r.Result.MeanDtps != null))
                             {
-                                <td>@(run.Result.MeanDtps is { } dtps ? N(dtps) : "–")</td>
+                                <td>@(run.Result.MeanDtps is { } dtps ? FormatNumber(dtps) : "–")</td>
                             }
                             @if (Runs.Any(r => r.Result.MeanHps != null))
                             {
-                                <td>@(run.Result.MeanHps is { } hps ? N(hps) : "–")</td>
+                                <td>@(run.Result.MeanHps is { } hps ? FormatNumber(hps) : "–")</td>
                             }
                             @if (Runs.Any(r => r.Result.Deaths != null))
                             {
@@ -131,7 +131,7 @@ else
                             <td class="change">
                                 <div class="track">
                                     <i class="band" style="@Span(-Margin(Base) / Base.Result.MeanDps * 100, Margin(Base) / Base.Result.MeanDps * 100)"></i>
-                                    <i class="zero" style="left: @P(X(0))%"></i>
+                                    <i class="zero" style="left: @FormatPosition(Position(0))%"></i>
                                     @if (!isBase)
                                     {
                                         double change = Change(run);
@@ -181,21 +181,26 @@ else
 
     private string? _loaded;
 
+    private const double PrimaryTargetShownBelowShare = 0.999;
+    private const double RangePaddingShare = 0.05;
+    private const double MinimumRangePadding = 0.1;
+
+
     private SimRun Base => Runs[0];
 
-    private string BaseName => Base.Label == "Current build" ? "Current build" : "Baseline";
+    private string BaseName => Base.Label == SimRun.CurrentBuildLabel ? SimRun.CurrentBuildLabel : "Baseline";
 
     private IReadOnlyList<SimRun> Others => Runs.Skip(1).ToList();
 
     private SimRun Best => Others.Where(r => Change(r) > 0).MaxBy(r => r.Result.MeanDps) ?? Base;
 
-    private bool Primary => Runs.Any(r => r.Result.PrimaryTargetDps is { } p && p > 0 && p < r.Result.MeanDps * 0.999);
+    private bool Primary => Runs.Any(r => r.Result.PrimaryTargetDps is { } targetDps && targetDps > 0 && targetDps < r.Result.MeanDps * PrimaryTargetShownBelowShare);
 
     private bool Boss => Runs.Any(r => r.Result.BossDps is > 0);
 
     private bool Heroes => Runs.Select(r => r.Hero).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
 
-    private double Change(SimRun run) => Base.Result.MeanDps > 0 ? (run.Result.MeanDps / Base.Result.MeanDps - 1) * 100 : 0;
+    private double Change(SimRun run) => Base.Result.MeanDps > 0 ? (run.Result.MeanDps / Base.Result.MeanDps - 1) * Core.Domain.Percentage.PerFraction : 0;
 
     private static double Margin(SimRun run) => run.Result.Margin;
 
@@ -210,35 +215,37 @@ else
     private string VerdictText(SimRun run) => Verdict(run) switch { > 0 => "Better", < 0 => "Worse", _ => "Too close to call" };
 
     private string VerdictTitle(SimRun run) =>
-        $"{SignedN(run.Result.MeanDps - Base.Result.MeanDps)} DPS; chance alone could move it by up to {N(DifferenceMargin(run))} DPS " +
-        $"over {N(run.Result.Iterations)} fights, so the change is {(Verdict(run) == 0 ? "no bigger than chance" : "bigger than chance (95% sure)")}.";
+        $"{SignedN(run.Result.MeanDps - Base.Result.MeanDps)} DPS; chance alone could move it by up to {FormatNumber(DifferenceMargin(run))} DPS " +
+        $"over {FormatNumber(run.Result.Iterations)} fights, so the change is {(Verdict(run) == 0 ? "no bigger than chance" : "bigger than chance (95% sure)")}.";
 
     private string Class(SimRun run) => run == Base ? "same" : Verdict(run) switch { > 0 => "gain", < 0 => "loss", _ => "same" };
 
-    private (double Low, double High) Range()
+    private readonly record struct ChangeRange(double Low, double High);
+
+    private ChangeRange Range()
     {
         double low = 0, high = 0;
         foreach (var run in Others)
         {
-            double change = Change(run), whisker = DifferenceMargin(run) / Math.Max(1, Base.Result.MeanDps) * 100;
+            double change = Change(run), whisker = DifferenceMargin(run) / Math.Max(1, Base.Result.MeanDps) * Core.Domain.Percentage.PerFraction;
             low = Math.Min(low, change - whisker);
             high = Math.Max(high, change + whisker);
         }
-        var pad = Math.Max(0.1, (high - low) * 0.05);
-        return (low - pad, high + pad);
+        var pad = Math.Max(MinimumRangePadding, (high - low) * RangePaddingShare);
+        return new ChangeRange(low - pad, high + pad);
     }
 
-    private double X(double change)
+    private double Position(double change)
     {
         var (low, high) = Range();
-        return Math.Clamp((change - low) / (high - low) * 100, 0, 100);
+        return Math.Clamp((change - low) / (high - low) * Core.Domain.Percentage.PerFraction, 0, Core.Domain.Percentage.PerFraction);
     }
 
-    private string Span(double from, double to) => $"left: {P(X(from))}%; width: {P(Math.Max(0, X(to) - X(from)))}%";
+    private string Span(double from, double to) => $"left: {FormatPosition(Position(from))}%; width: {FormatPosition(Math.Max(0, Position(to) - Position(from)))}%";
 
-    private static string P(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+    private static string FormatPosition(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 
-    private static string N(double value) => value.ToString("N0", CultureInfo.CurrentCulture);
+    private static string FormatNumber(double value) => value.ToString("N0", CultureInfo.CurrentCulture);
 
     private static string SignedN(double value) => (value >= 0 ? "+" : "−") + Math.Abs(value).ToString("N0", CultureInfo.CurrentCulture);
 
@@ -261,9 +268,9 @@ else
             Sim.NotifyChanged();
             Views.ShowPage(AppPage.Sim);
         }
-        catch (FormatException e)
+        catch (FormatException exception)
         {
-            _loaded = e.Message;
+            _loaded = exception.Message;
         }
     }
 }

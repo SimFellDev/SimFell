@@ -4,6 +4,7 @@ namespace FellowshipSim.UI.Services;
 
 public sealed class SimResultLibrary(IBlobStore store)
 {
+    private const string ResultExtension = ".json";
     private const string SummarySuffix = ".summary.json";
 
     public const int DefaultKeep = 20;
@@ -42,7 +43,7 @@ public sealed class SimResultLibrary(IBlobStore store)
         var sims = new List<SavedSimSummary>();
         foreach (var key in await store.ListAsync(visitor.Key("results"), ct))
         {
-            if (!key.EndsWith(".json", StringComparison.Ordinal) || key.EndsWith(SummarySuffix, StringComparison.Ordinal)) continue;
+            if (!key.EndsWith(ResultExtension, StringComparison.Ordinal) || key.EndsWith(SummarySuffix, StringComparison.Ordinal)) continue;
             var id = Path.GetFileNameWithoutExtension(key);
             if (await ReadSummaryAsync(visitor, id, ct) is { } summary)
             {
@@ -74,7 +75,7 @@ public sealed class SimResultLibrary(IBlobStore store)
     private Task WriteSummaryAsync(Visitor visitor, SavedSimSummary summary, CancellationToken ct) =>
         store.WriteAsync(SummaryKeyOf(visitor, summary.Id), JsonSerializer.Serialize(summary, JsonSerializerOptions.Web), ct);
 
-    private static string KeyOf(Visitor visitor, string id) => visitor.Key($"results/{id}.json");
+    private static string KeyOf(Visitor visitor, string id) => visitor.Key($"results/{id}{ResultExtension}");
 
     private static string SummaryKeyOf(Visitor visitor, string id) => visitor.Key($"results/{id}{SummarySuffix}");
 

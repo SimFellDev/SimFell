@@ -26,9 +26,19 @@ public static class ConditionBuilder
     public const string CurrentProperty = "current";
     public const string DeficitProperty = "deficit";
 
-    public static IReadOnlyList<ConditionKind> Kinds(AplVocabulary v, IReadOnlyList<string> variables)
+    private const int ScopePart = 0;
+    private const int NamePart = 1;
+    private const int PropertyPart = 2;
+    private const int MemberBuffNamePart = 2;
+    private const int MemberBuffPropertyPart = 3;
+    private const int MemberBuffPartCount = 4;
+    private const int MemberPartCount = 2;
+    private const int ScopedPropertyPartCount = 3;
+    private const int NamedPartCount = 2;
+
+    public static IReadOnlyList<ConditionKind> Kinds(AplVocabulary vocabulary, IReadOnlyList<string> variables)
     {
-        var scopeNames = v.ScopeNames;
+        var scopeNames = vocabulary.ScopeNames;
         var activeDot = PropertyExpression.ScopeDocs[PropertyExpression.ActiveDotScope];
         var variable = PropertyExpression.ScopeDocs[PropertyExpression.VariableScope];
         var prev = PropertyExpression.ScopeDocs[PropertyExpression.PrevScope];
@@ -37,30 +47,30 @@ public static class ConditionBuilder
         var memberBuff = PropertyExpression.ScopeDocs[PropertyExpression.MemberBuffScope];
         return
         [
-            .. v.Scopes.Select(scope => new ConditionKind(scope.Key, PropertyExpression.ScopeDocs[scope.Key].Label, scope.Key switch
+            .. vocabulary.Scopes.Select(scope => new ConditionKind(scope.Key, PropertyExpression.ScopeDocs[scope.Key].Label, scope.Key switch
             {
                 PropertyExpression.BuffScope => AplTokenKind.Buff,
                 PropertyExpression.DebuffScope or PropertyExpression.DotScope => AplTokenKind.Debuff,
                 PropertyExpression.CooldownScope or PropertyExpression.ActionScope or PropertyExpression.ChannelScope => AplTokenKind.Cooldown,
                 _ => AplTokenKind.Named,
             }, scopeNames[scope.Key], [.. scope.Value, .. AggregateProperties(scope.Key)], Description: PropertyExpression.ScopeDocs[scope.Key].Description)),
-            new ConditionKind(ResourceKind, Resource.Label, AplTokenKind.Resource, v.Resources, [CurrentProperty, DeficitProperty], Description: Resource.Description),
+            new ConditionKind(ResourceKind, Resource.Label, AplTokenKind.Resource, vocabulary.Resources, [CurrentProperty, DeficitProperty], Description: Resource.Description),
             new ConditionKind(NamedKind, FightValue.Label, AplTokenKind.Named,
-                [.. v.Named.Select(n => Described(n, PropertyExpression.Named[n].Doc)), .. v.NumberedExamples.Select(n => Described(n, PropertyExpression.NamedDoc(n)!))],
+                [.. vocabulary.Named.Select(n => Described(n, PropertyExpression.Named[n].Doc)), .. vocabulary.NumberedExamples.Select(n => Described(n, PropertyExpression.NamedDoc(n)!))],
                 Description: FightValue.Description),
             new ConditionKind(MemberKind, member.Label, AplTokenKind.Named,
-                v.MemberValues.Select(n => Described(n, PropertyExpression.MemberValues[n].Doc)).ToList(), Description: member.Description),
-            new ConditionKind(MemberBuffKind, memberBuff.Label, AplTokenKind.Buff, v.Auras, v.MemberAuraProperties, Description: memberBuff.Description),
+                vocabulary.MemberValues.Select(n => Described(n, PropertyExpression.MemberValues[n].Doc)).ToList(), Description: member.Description),
+            new ConditionKind(MemberBuffKind, memberBuff.Label, AplTokenKind.Buff, vocabulary.Auras, vocabulary.MemberAuraProperties, Description: memberBuff.Description),
             new ConditionKind(ActionValueKind, ThisAction.Label, AplTokenKind.Named,
-                v.ActionValues.Select(n => Described(n, PropertyExpression.ActionValueDoc(n)!)).ToList(),
+                vocabulary.ActionValues.Select(n => Described(n, PropertyExpression.ActionValueDoc(n)!)).ToList(),
                 Description: ThisAction.Description),
-            .. v.BuildNames.Select(scope => new ConditionKind(scope.Key, PropertyExpression.BuildScopes[scope.Key].Doc.Label, AplTokenKind.Named, scope.Value,
+            .. vocabulary.BuildNames.Select(scope => new ConditionKind(scope.Key, PropertyExpression.BuildScopes[scope.Key].Doc.Label, AplTokenKind.Named, scope.Value,
                 MatchesStart: scope.Key == PropertyExpression.WeaponScope, Description: PropertyExpression.BuildScopes[scope.Key].Doc.Description)),
-            new ConditionKind(PropertyExpression.ActiveDotScope, activeDot.Label, AplTokenKind.Debuff, v.Auras, Description: activeDot.Description),
+            new ConditionKind(PropertyExpression.ActiveDotScope, activeDot.Label, AplTokenKind.Debuff, vocabulary.Auras, Description: activeDot.Description),
             new ConditionKind(PropertyExpression.VariableScope, variable.Label, AplTokenKind.Named, variables.Select(n => new AplName(n, n)).ToList(),
                 Description: variable.Description),
-            new ConditionKind(PropertyExpression.PrevScope, prev.Label, AplTokenKind.Cooldown, v.Abilities, Description: prev.Description),
-            new ConditionKind(PropertyExpression.PrevGcdScope, prevGcd.Label, AplTokenKind.Cooldown, v.Abilities, Description: prevGcd.Description),
+            new ConditionKind(PropertyExpression.PrevScope, prev.Label, AplTokenKind.Cooldown, vocabulary.Abilities, Description: prev.Description),
+            new ConditionKind(PropertyExpression.PrevGcdScope, prevGcd.Label, AplTokenKind.Cooldown, vocabulary.Abilities, Description: prevGcd.Description),
         ];
     }
 
@@ -102,47 +112,47 @@ public static class ConditionBuilder
             .Distinct()
             .ToList();
 
-    public static PathParts SplitPath(AplVocabulary v, string path)
+    public static PathParts SplitPath(AplVocabulary vocabulary, string path)
     {
         var colon = path.IndexOf(':');
         if (colon > 0 && AplEnemyAggregates.ByPrefix.TryGetValue(path[..colon], out var aggregate))
         {
-            var inner = SplitPath(v, path[(colon + 1)..]);
+            var inner = SplitPath(vocabulary, path[(colon + 1)..]);
             return IsDebuffKind(inner.Kind) && inner.Property == AplEnemyAggregates.Property
                 ? inner with { Property = AggregateProperty(aggregate) }
                 : new PathParts(NamedKind, path);
         }
         if (PropertyExpression.NumberedOf(path) != null) return new PathParts(NamedKind, path);
         var parts = path.Split('.');
-        if (parts.Length == 4 && parts[0] == PropertyExpression.MemberScope && parts[1] == PropertyExpression.BuffScope)
+        if (parts.Length == MemberBuffPartCount && parts[ScopePart] == PropertyExpression.MemberScope && parts[NamePart] == PropertyExpression.BuffScope)
         {
-            return new PathParts(MemberBuffKind, parts[2], parts[3]);
+            return new PathParts(MemberBuffKind, parts[MemberBuffNamePart], parts[MemberBuffPropertyPart]);
         }
-        if (parts.Length >= 2 && parts[0] == PropertyExpression.MemberScope) return new PathParts(MemberKind, string.Join(".", parts[1..]));
-        if (parts.Length >= 3 && v.Scopes.ContainsKey(parts[0])) return new PathParts(parts[0], parts[1], string.Join(".", parts[2..]));
-        if (parts.Length == 2 && IsNameScope(v, parts[0])) return new PathParts(parts[0], parts[1]);
-        var resource = path.StartsWith(v.ResourcePrefix, StringComparison.Ordinal) ? path[v.ResourcePrefix.Length..] : path;
-        var deficit = resource.EndsWith(v.DeficitSuffix, StringComparison.Ordinal);
-        if (deficit) resource = resource[..^v.DeficitSuffix.Length];
-        if (v.Resources.Any(r => r.Slug == resource)) return new PathParts(ResourceKind, resource, deficit ? DeficitProperty : CurrentProperty);
-        if (v.ActionValues.Contains(path)) return new PathParts(ActionValueKind, path);
+        if (parts.Length >= MemberPartCount && parts[ScopePart] == PropertyExpression.MemberScope) return new PathParts(MemberKind, string.Join(".", parts[1..]));
+        if (parts.Length >= ScopedPropertyPartCount && vocabulary.Scopes.ContainsKey(parts[ScopePart])) return new PathParts(parts[ScopePart], parts[NamePart], string.Join(".", parts[PropertyPart..]));
+        if (parts.Length == NamedPartCount && IsNameScope(vocabulary, parts[ScopePart])) return new PathParts(parts[ScopePart], parts[NamePart]);
+        var resource = path.StartsWith(vocabulary.ResourcePrefix, StringComparison.Ordinal) ? path[vocabulary.ResourcePrefix.Length..] : path;
+        var deficit = resource.EndsWith(vocabulary.DeficitSuffix, StringComparison.Ordinal);
+        if (deficit) resource = resource[..^vocabulary.DeficitSuffix.Length];
+        if (vocabulary.Resources.Any(r => r.Slug == resource)) return new PathParts(ResourceKind, resource, deficit ? DeficitProperty : CurrentProperty);
+        if (vocabulary.ActionValues.Contains(path)) return new PathParts(ActionValueKind, path);
         return new PathParts(NamedKind, path);
     }
 
-    public static string JoinPath(AplVocabulary v, PathParts parts) => parts.Kind switch
+    public static string JoinPath(AplVocabulary vocabulary, PathParts parts) => parts.Kind switch
     {
         _ when IsDebuffKind(parts.Kind) && AggregateOf(parts.Property) is { } aggregate =>
             $"{aggregate.Prefix()}:{parts.Kind}.{parts.Name}.{AplEnemyAggregates.Property}",
-        _ when v.Scopes.ContainsKey(parts.Kind) => $"{parts.Kind}.{parts.Name}.{parts.Property}",
+        _ when vocabulary.Scopes.ContainsKey(parts.Kind) => $"{parts.Kind}.{parts.Name}.{parts.Property}",
         MemberBuffKind => $"{PropertyExpression.MemberBuffScope}.{parts.Name}.{parts.Property}",
         MemberKind => $"{PropertyExpression.MemberScope}.{parts.Name}",
-        _ when IsNameScope(v, parts.Kind) => $"{parts.Kind}.{parts.Name}",
-        ResourceKind when parts.Property == DeficitProperty => parts.Name + v.DeficitSuffix,
+        _ when IsNameScope(vocabulary, parts.Kind) => $"{parts.Kind}.{parts.Name}",
+        ResourceKind when parts.Property == DeficitProperty => parts.Name + vocabulary.DeficitSuffix,
         _ => parts.Name,
     };
 
-    private static bool IsNameScope(AplVocabulary v, string scope) =>
-        v.BuildNames.ContainsKey(scope) || scope is PropertyExpression.ActiveDotScope or PropertyExpression.VariableScope or PropertyExpression.PrevScope
+    private static bool IsNameScope(AplVocabulary vocabulary, string scope) =>
+        vocabulary.BuildNames.ContainsKey(scope) || scope is PropertyExpression.ActiveDotScope or PropertyExpression.VariableScope or PropertyExpression.PrevScope
             or PropertyExpression.PrevGcdScope;
 
     public static bool IsComplete(ConditionRow row) => row.Items is { } items ? items.Any(IsComplete) : row.Left is { } left && left.Any(IsComplete);
@@ -152,7 +162,7 @@ public static class ConditionBuilder
         : term.Items is { } items ? items.Any(IsComplete)
         : !string.IsNullOrEmpty(term.Path) || term.Number != null;
 
-    public static void Apply(ConditionTerm term, ValuePick pick, AplVocabulary v, IReadOnlyList<ConditionKind> kinds)
+    public static void Apply(ConditionTerm term, ValuePick pick, AplVocabulary vocabulary, IReadOnlyList<ConditionKind> kinds)
     {
         if (pick.Prefix != null)
         {
@@ -192,11 +202,11 @@ public static class ConditionBuilder
             return;
         }
         var kind = kinds.First(k => k.Id == pick.Kind);
-        var property = !string.IsNullOrEmpty(term.Path) && SplitPath(v, term.Path) is { } current && current.Kind == kind.Id
+        var property = !string.IsNullOrEmpty(term.Path) && SplitPath(vocabulary, term.Path) is { } current && current.Kind == kind.Id
                            && kind.Properties?.Contains(current.Property!) == true
             ? current.Property
             : kind.Properties?.FirstOrDefault();
-        SetValue(term, path: JoinPath(v, new PathParts(kind.Id, pick.Name ?? "", property)));
+        SetValue(term, path: JoinPath(vocabulary, new PathParts(kind.Id, pick.Name ?? "", property)));
     }
 
     private static void SetValue(ConditionTerm term, string? path = null, double? number = null, List<ConditionRow>? items = null,
@@ -205,7 +215,7 @@ public static class ConditionBuilder
 
     private static List<ConditionRow> NumberArgument() => [new ConditionRow { Left = [new ConditionTerm { Number = 0 }] }];
 
-    public static ConditionRow RowFor(ValuePick pick, string join, bool not, AplVocabulary v, IReadOnlyList<ConditionKind> kinds) => pick.Kind switch
+    public static ConditionRow RowFor(ValuePick pick, string join, bool not, AplVocabulary vocabulary, IReadOnlyList<ConditionKind> kinds) => pick.Kind switch
     {
         GroupKind => new ConditionRow { Join = join, Not = not, Items = [] },
         NumberKind => new ConditionRow { Join = join, Not = not, Left = [new ConditionTerm { Number = 0 }] },
@@ -224,7 +234,7 @@ public static class ConditionBuilder
         _ => new ConditionRow
         {
             Join = join, Not = not,
-            Left = [new ConditionTerm { Path = JoinPath(v, new PathParts(pick.Kind, pick.Name ?? "", kinds.First(k => k.Id == pick.Kind).Properties?.FirstOrDefault())) }],
+            Left = [new ConditionTerm { Path = JoinPath(vocabulary, new PathParts(pick.Kind, pick.Name ?? "", kinds.First(k => k.Id == pick.Kind).Properties?.FirstOrDefault())) }],
         },
     };
 

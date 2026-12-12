@@ -49,9 +49,9 @@
 
     private string LengthText()
     {
-        var share = State.LengthVariancePercent / 100;
-        return $"Each fight lasts {N(State.FightSeconds * (1 - share))} – {N(State.FightSeconds * (1 + share))} s.";
+        var share = State.LengthVariancePercent / Core.Domain.Percentage.PerFraction;
+        return $"Each fight lasts {FormatNumber(State.FightSeconds * (1 - share))} – {FormatNumber(State.FightSeconds * (1 + share))} s.";
     }
 
-    private static string N(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);
+    private static string FormatNumber(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);
 }

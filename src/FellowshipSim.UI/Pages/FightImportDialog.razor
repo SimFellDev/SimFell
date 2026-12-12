@@ -56,7 +56,7 @@
 
     private Task Close() => _busy ? Task.CompletedTask : OnClose.InvokeAsync();
 
-    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+    private Task OnKeyDown(KeyboardEventArgs keyboard) => keyboard.Key == KeyboardKeys.Escape ? Close() : Task.CompletedTask;
 
     private async Task ImportAsync()
     {
@@ -77,9 +77,9 @@
             _busy = false;
             await OnClose.InvokeAsync();
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            _status = MessageState.Error(e.Message);
+            _status = MessageState.Error(exception.Message);
         }
         finally
         {

@@ -10,7 +10,7 @@
 
     protected override void OnInitialized() => _draft = ConditionBuilder.Number(Value);
 
-    private Task Key(KeyboardEventArgs e) => e.Key == "Enter" ? Commit() : Task.CompletedTask;
+    private Task Key(KeyboardEventArgs keyboard) => keyboard.Key == KeyboardKeys.Enter ? Commit() : Task.CompletedTask;
 
     private Task Commit() =>
         OnChange.InvokeAsync(double.TryParse(_draft, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : 0);

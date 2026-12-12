@@ -130,13 +130,13 @@
     private string Summary => string.Join(" · ", new[]
     {
         Hero == Member.Name ? null : Hero,
-        Member.Stamina is { } s ? $"{N(s)} Stamina" : null,
-        Member.Armor is { } a ? $"{N(a)} Armor" : null,
-        Member.Sustain is { } u ? $"{N(u)} sustain" : null,
-        Member.DamageTaken is { } d ? $"shares {PartyMemberLine.FormatShares(d)}" : null,
+        Member.Stamina is { } stamina ? $"{FormatNumber(stamina)} Stamina" : null,
+        Member.Armor is { } armor ? $"{FormatNumber(armor)} Armor" : null,
+        Member.Sustain is { } sustain ? $"{FormatNumber(sustain)} sustain" : null,
+        Member.DamageTaken is { } damageTaken ? $"shares {PartyMemberLine.FormatShares(damageTaken)}" : null,
     }.OfType<string>());
 
-    private static string N(double value) => value.ToString("#,0.###", CultureInfo.CurrentCulture);
+    private static string FormatNumber(double value) => value.ToString("#,0.###", CultureInfo.CurrentCulture);
 
     private Task SetName(string name) =>
         string.IsNullOrWhiteSpace(name) ? Task.CompletedTask : OnChange.InvokeAsync(Member with { Name = name.Trim() });
@@ -144,12 +144,12 @@
     private Task SetHero(string hero) => OnChange.InvokeAsync(Member with { Hero = hero, Role = null });
 
     private Task SetStat(double? value, Func<PartyMemberLine, double?, PartyMemberLine> with) =>
-        OnChange.InvokeAsync(with(Member, value is { } v ? Math.Max(0, v) : null));
+        OnChange.InvokeAsync(with(Member, value is { } amount ? Math.Max(0, amount) : null));
 
     private Task SetShares(Func<DamageTakenShares, DamageTakenShares> change) =>
         OnChange.InvokeAsync(Member with { DamageTaken = change(Shares ?? new DamageTakenShares(0, 0, 0)) });
 
-    private Task SetSustain(double? sustain) => OnChange.InvokeAsync(Member with { Sustain = sustain is { } s ? Math.Max(0, s) : null });
+    private Task SetSustain(double? sustain) => OnChange.InvokeAsync(Member with { Sustain = sustain is { } points ? Math.Max(0, points) : null });
 
     private Task ResetShares() => OnChange.InvokeAsync(Member with { DamageTaken = null });
 }

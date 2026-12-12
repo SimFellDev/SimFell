@@ -29,7 +29,7 @@ public sealed class ActionListEditor(ISimEngine engine)
         ConditionModePicked?.Invoke(mode);
     }
 
-    private AplVocabulary V => Vocabulary ?? throw new InvalidOperationException("The editor has no vocabulary yet.");
+    private AplVocabulary RequiredVocabulary => Vocabulary ?? throw new InvalidOperationException("The editor has no vocabulary yet.");
 
     public void SetVocabulary(AplVocabulary vocabulary)
     {
@@ -53,7 +53,7 @@ public sealed class ActionListEditor(ISimEngine engine)
 
     public void Replace(IReadOnlyList<AplDocumentAction> actions)
     {
-        var lists = ActionListModel.ListsOf(V, actions).Select(list =>
+        var lists = ActionListModel.ListsOf(RequiredVocabulary, actions).Select(list =>
             Lists.FirstOrDefault(l => l.Name == list.Name) is { } old ? Kept(old, list) : list).ToList();
         if (lists.Count == Lists.Count && lists.Zip(Lists).All(pair => ReferenceEquals(pair.First, pair.Second))) return;
         Lists = lists;
@@ -63,7 +63,7 @@ public sealed class ActionListEditor(ISimEngine engine)
 
     private static ActionList Kept(ActionList old, ActionList list)
     {
-        static bool Same(EditorAction a, EditorAction b) => a with { Key = 0 } == b with { Key = 0 };
+        static bool Same(EditorAction first, EditorAction second) => first with { Key = 0 } == second with { Key = 0 };
         var actions = list.Actions.ToArray();
         var start = 0;
         while (start < actions.Length && start < old.Actions.Count && Same(old.Actions[start], actions[start]))
@@ -150,7 +150,7 @@ public sealed class ActionListEditor(ISimEngine engine)
 
     public bool RenameList(string listName, string renamed)
     {
-        var v = V;
+        var vocabulary = RequiredVocabulary;
         if (ActionListModel.ListNameProblem(Lists, renamed, listName) is { } problem)
         {
             SetStatus(MessageState.Error(problem));
@@ -159,7 +159,7 @@ public sealed class ActionListEditor(ISimEngine engine)
         Status = MessageState.None;
         Lists = Lists.Select(l => new ActionList(
             l.Name == listName ? renamed : l.Name,
-            l.Actions.Select(a => ActionListModel.IsListAction(v, a) && a.ActionList == listName ? a with { ActionList = renamed } : a).ToList()))
+            l.Actions.Select(a => ActionListModel.IsListAction(vocabulary, a) && a.ActionList == listName ? a with { ActionList = renamed } : a).ToList()))
             .ToList();
         Changed?.Invoke();
         return true;
@@ -167,11 +167,11 @@ public sealed class ActionListEditor(ISimEngine engine)
 
     public void RemoveList(string listName)
     {
-        var v = V;
-        var runBy = Lists.FirstOrDefault(l => l.Actions.Any(a => ActionListModel.IsListAction(v, a) && a.ActionList == listName));
+        var vocabulary = RequiredVocabulary;
+        var runBy = Lists.FirstOrDefault(l => l.Actions.Any(a => ActionListModel.IsListAction(vocabulary, a) && a.ActionList == listName));
         if (runBy != null)
         {
-            SetStatus(MessageState.Error($"{ActionListModel.ListTitle(v, runBy)} has an action naming {listName}. Change that action first."));
+            SetStatus(MessageState.Error($"{ActionListModel.ListTitle(vocabulary, runBy)} has an action naming {listName}. Change that action first."));
             return;
         }
         Status = MessageState.None;

@@ -4,10 +4,12 @@ namespace FellowshipSim.UI.Services;
 
 public sealed partial class DiskBlobStore(string root) : IBlobStore
 {
+    private const string ParentSegment = "..";
+
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,127}$")]
     private static partial Regex SegmentPattern();
 
-    public static bool IsSegment(string segment) => SegmentPattern().IsMatch(segment) && !segment.Contains("..");
+    public static bool IsSegment(string segment) => SegmentPattern().IsMatch(segment) && !segment.Contains(ParentSegment);
 
     public async Task<string?> ReadAsync(string key, CancellationToken ct = default)
     {

@@ -91,7 +91,7 @@
 
     private Task SetName(string name) => OnChange.InvokeAsync(Group with { Name = name.Trim() });
 
-    private Task SetSpirit(double? spirit) => OnChange.InvokeAsync(Group with { SpiritPoints = spirit is { } s ? Math.Max(0, s) : null });
+    private Task SetSpirit(double? spirit) => OnChange.InvokeAsync(Group with { SpiritPoints = spirit is { } points ? Math.Max(0, points) : null });
 
     private Task SetHitPoints(double? hitPoints) => OnChange.InvokeAsync(Group with { HitPoints = hitPoints is > 0 ? hitPoints : null });
 

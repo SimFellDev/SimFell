@@ -8,11 +8,15 @@ public sealed class BrowserDataFolder(IJSRuntime js)
 
     public const int KeptReviews = 10;
 
+    private const string SummarySuffix = ".summary.json";
+
+    private readonly record struct FileStamp(long Length, DateTime Written);
+
     private static readonly string[] NotKept = ["fights/", "scripts/", "settings.json"];
 
     private static readonly TimeSpan SaveEvery = TimeSpan.FromSeconds(2);
 
-    private readonly Dictionary<string, (long Length, DateTime Written)> _copied = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FileStamp> _copied = new(StringComparer.Ordinal);
     private IJSObjectReference? _storage;
 
     private async Task<IJSObjectReference> StorageAsync() =>
@@ -47,9 +51,9 @@ public sealed class BrowserDataFolder(IJSRuntime js)
             {
                 await SaveAsync();
             }
-            catch (Exception e) when (e is IOException or JSException)
+            catch (Exception exception) when (exception is IOException or JSException)
             {
-                Console.Error.WriteLine($"SimFell could not save its files in the browser: {e.Message}");
+                Console.Error.WriteLine($"SimFell could not save its files in the browser: {exception.Message}");
             }
         }
     }
@@ -84,17 +88,17 @@ public sealed class BrowserDataFolder(IJSRuntime js)
         }
         var reviews = new DirectoryInfo(Path.Combine(Root, "reviews"));
         if (!reviews.Exists) return;
-        foreach (var old in reviews.GetFiles("*.summary.json").OrderByDescending(f => f.LastWriteTimeUtc).Skip(KeptReviews))
+        foreach (var old in reviews.GetFiles("*" + SummarySuffix).OrderByDescending(f => f.LastWriteTimeUtc).Skip(KeptReviews))
         {
-            var id = old.Name[..^".summary.json".Length];
+            var id = old.Name[..^SummarySuffix.Length];
             foreach (var file in reviews.GetFiles($"{id}.*")) file.Delete();
         }
     }
 
-    private static (long Length, DateTime Written) Stamp(string path)
+    private static FileStamp Stamp(string path)
     {
         var file = new FileInfo(path);
-        return (file.Length, file.LastWriteTimeUtc);
+        return new FileStamp(file.Length, file.LastWriteTimeUtc);
     }
 
     private static string? PathOf(string key)

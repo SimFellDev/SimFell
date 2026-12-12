@@ -47,6 +47,8 @@
 </dialog>
 
 @code {
+    private const int SyntaxPropertyPart = 2;
+
     private ElementReference _dialog;
     private IJSObjectReference? _module;
 
@@ -106,7 +108,7 @@
                 Properties(PropertyExpression.BuffScope, "aura")),
             new("application", "Debuff and dot application properties",
                 "debuff and dot also read one application: oldest is the application applied first, and newest the application applied last.",
-                [.. Properties(PropertyExpression.DebuffScope, "aura").Where(p => PropertyExpression.PickOf(p.Syntax.Split('.')[2]) != null)]),
+                [.. Properties(PropertyExpression.DebuffScope, "aura").Where(p => PropertyExpression.PickOf(p.Syntax.Split('.')[SyntaxPropertyPart]) != null)]),
             new("enemy-aggregates", "Debuff and dot time remaining on any enemy",
                 "min: or max: before a debuff or dot remains reads every application on every enemy in combat. debuff is the same as dot.",
                 [.. Enum.GetValues<AplEnemyAggregate>().Select(a => a.Doc())]),

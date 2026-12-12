@@ -23,14 +23,14 @@ public sealed class CharacterImport(ReplayLibrary library, LogsSettingsStore set
         {
             using var fight = await library.GetRawFightDocumentAsync(null, reportCode, fightId, playerId, progress, ct);
             if (!fight.RootElement.TryGetProperty(RawFightFile.Events, out var events) || events.ValueKind != JsonValueKind.Array) return null;
-            foreach (var e in events.EnumerateArray())
+            foreach (var logEvent in events.EnumerateArray())
             {
-                if (e.ValueKind == JsonValueKind.Object
-                    && e.TryGetProperty(RawFightFile.EventType, out var type) && type.ValueEquals(RawFightFile.CombatantInfo)
-                    && e.TryGetProperty(RawFightFile.EventSourceId, out var source) && source.ValueKind == JsonValueKind.Number
+                if (logEvent.ValueKind == JsonValueKind.Object
+                    && logEvent.TryGetProperty(RawFightFile.EventType, out var type) && type.ValueEquals(RawFightFile.CombatantInfo)
+                    && logEvent.TryGetProperty(RawFightFile.EventSourceId, out var source) && source.ValueKind == JsonValueKind.Number
                     && source.TryGetInt32(out var id) && id == playerId)
                 {
-                    return JsonNode.Parse(e.GetRawText())!.AsObject();
+                    return JsonNode.Parse(logEvent.GetRawText())!.AsObject();
                 }
             }
             return null;

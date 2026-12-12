@@ -10,6 +10,7 @@ public static class VisitorIdentity
 {
     public const string ClaimType = "simfell:visitor";
     public const string CookieName = "simfell_visitor";
+    private const int CookieLifetimeDays = 400;
 
     public static void ConfigureCookie(CookieAuthenticationOptions options)
     {
@@ -17,7 +18,7 @@ public static class VisitorIdentity
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-        options.ExpireTimeSpan = TimeSpan.FromDays(400);
+        options.ExpireTimeSpan = TimeSpan.FromDays(CookieLifetimeDays);
         options.SlidingExpiration = true;
     }
 

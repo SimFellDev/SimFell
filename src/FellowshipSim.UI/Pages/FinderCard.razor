@@ -42,10 +42,10 @@
 
     private bool On => State.Extra == SimExtra.Finder;
 
-    public static IReadOnlyList<(FinderRanks Ranks, string Label)> Choices(FinderKind kind) => kind switch
+    public static IReadOnlyList<FinderChoice> Choices(FinderKind kind) => kind switch
     {
-        FinderKind.Aspects or FinderKind.Sigils or FinderKind.Glyphs => [(FinderRanks.NextRank, "+1 rank"), (FinderRanks.MaxRank, "Max rank")],
-        FinderKind.Gems => [(FinderRanks.NextRank, "Next node"), (FinderRanks.EveryRank, "Every node")],
+        FinderKind.Aspects or FinderKind.Sigils or FinderKind.Glyphs => [new(FinderRanks.NextRank, "+1 rank"), new(FinderRanks.MaxRank, "Max rank")],
+        FinderKind.Gems => [new(FinderRanks.NextRank, "Next node"), new(FinderRanks.EveryRank, "Every node")],
         _ => [],
     };
 
@@ -77,9 +77,9 @@
         }
     }
 
-    private async Task Toggle(ChangeEventArgs e)
+    private async Task Toggle(ChangeEventArgs change)
     {
-        State.Extra = e.Value is true ? SimExtra.Finder : SimExtra.None;
+        State.Extra = change.Value is true ? SimExtra.Finder : SimExtra.None;
         await OnChanged.InvokeAsync();
     }
 

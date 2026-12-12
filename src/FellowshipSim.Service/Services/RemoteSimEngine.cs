@@ -16,6 +16,9 @@ public sealed class RemoteSimEngine : ISimEngine
 {
     public static readonly TimeSpan RequestTimeout = TimeSpan.FromMinutes(10);
 
+    private const string EngineKeySetting = "EngineKey";
+    private const string ErrorProperty = "error";
+
     private static readonly JsonSerializerOptions Json = JsonSerializerOptions.Web;
     private readonly HttpClient _http;
 
@@ -24,7 +27,7 @@ public sealed class RemoteSimEngine : ISimEngine
         _http = http;
         _http.BaseAddress ??= new Uri("http://engine");
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            configuration["EngineKey"] ?? throw new InvalidOperationException("Set EngineKey: the key the engine expects with each request."));
+            configuration[EngineKeySetting] ?? throw new InvalidOperationException("Set EngineKey: the key the engine expects with each request."));
     }
 
     public async Task<IReadOnlyList<string>> GetHeroesAsync(CancellationToken ct = default) =>
@@ -92,9 +95,9 @@ public sealed class RemoteSimEngine : ISimEngine
             }
             throw new HttpRequestException("The engine server ended the sim's stream with no result.");
         }
-        catch (Exception e) when (ct.IsCancellationRequested && e is not OperationCanceledException)
+        catch (Exception exception) when (ct.IsCancellationRequested && exception is not OperationCanceledException)
         {
-            throw new OperationCanceledException(null, e, ct);
+            throw new OperationCanceledException(null, exception, ct);
         }
     }
 
@@ -116,9 +119,9 @@ public sealed class RemoteSimEngine : ISimEngine
             return await response.Content.ReadFromJsonAsync<T>(replyJson ?? Json, timeout.Token)
                 ?? throw new HttpRequestException($"The engine server sent an empty reply to {path}.");
         }
-        catch (OperationCanceledException e) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException exception) when (!ct.IsCancellationRequested)
         {
-            throw new TimeoutException($"The engine server sent no reply to {path} in {RequestTimeout.TotalMinutes} minutes.", e);
+            throw new TimeoutException($"The engine server sent no reply to {path} in {RequestTimeout.TotalMinutes} minutes.", exception);
         }
     }
 
@@ -136,9 +139,9 @@ public sealed class RemoteSimEngine : ISimEngine
         var text = await response.Content.ReadAsStringAsync(ct);
         try
         {
-            return JsonNode.Parse(text)?["error"]?.GetValue<string>();
+            return JsonNode.Parse(text)?[ErrorProperty]?.GetValue<string>();
         }
-        catch (Exception e) when (e is JsonException or InvalidOperationException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
             return null;
         }

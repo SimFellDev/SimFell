@@ -153,6 +153,8 @@
 </div>
 
 @code {
+    private const string NoActionType = "";
+
     [CascadingParameter] public ActionListEditor Editor { get; set; } = null!;
 
     [Parameter, EditorRequired] public AplVocabulary Vocabulary { get; set; } = null!;
@@ -231,7 +233,7 @@
         var firstOther = OtherLists.FirstOrDefault()?.Name;
         Change(a => type switch
         {
-            "" => a with
+            NoActionType => a with
             {
                 Ability = "", ActionList = null, Variable = null,
                 TargetSelection = string.IsNullOrWhiteSpace(a.TargetExpression) ? null : a.TargetSelection,

@@ -98,7 +98,7 @@ public sealed class SimfellCommand : RootCommand
 
     public Option<double?> ProcReaction { get; } = new("--proc-reaction")
     {
-        Description = $"Milliseconds a proc's gain takes to reach the action list (default {CliOptions.DefaultSettings.ProcReactionSeconds * 1000:0}). Until then, buff.<proc> reads the proc as it was before the gain. 0 shows the gain at once.",
+        Description = $"Milliseconds a proc's gain takes to reach the action list (default {CliOptions.DefaultSettings.ProcReactionSeconds * SimTime.MillisecondsPerSecond:0}). Until then, buff.<proc> reads the proc as it was before the gain. 0 shows the gain at once.",
         HelpName = "ms",
         CustomParser = Number(ms => ms >= 0, "a number of milliseconds of at least 0"),
         AllowMultipleArgumentsPerToken = true,
@@ -178,7 +178,7 @@ public sealed class SimfellCommand : RootCommand
         if (parse.GetValue(Seed) is { } seed) yield return CliOptions.Line(SimProfile.Seed, seed);
         if (parse.GetValue(Threads) is { } threads) yield return CliOptions.Line(SimProfile.Threads, threads);
         if (parse.GetValue(Reactions) is { } reactions) yield return $"{SimProfile.ReactionDelays}={(reactions == On ? "true" : "false")}";
-        if (parse.GetValue(ProcReaction) is { } milliseconds) yield return CliOptions.Line(SimProfile.ProcReaction, milliseconds / 1000);
+        if (parse.GetValue(ProcReaction) is { } milliseconds) yield return CliOptions.Line(SimProfile.ProcReaction, milliseconds / SimTime.MillisecondsPerSecond);
     }
 
     private void Check(CommandResult result)
@@ -194,13 +194,13 @@ public sealed class SimfellCommand : RootCommand
     }
 
     private static Func<ArgumentResult, int?> Whole(int min) => result =>
-        int.TryParse(Value(result), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) && n >= min
-            ? n
+        int.TryParse(Value(result), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) && number >= min
+            ? number
             : Refused<int>(result, min == int.MinValue ? "a whole number" : $"a whole number of at least {min}");
 
     private static Func<ArgumentResult, double?> Number(Func<double, bool> allowed, string rule) => result =>
-        double.TryParse(Value(result), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) && allowed(n)
-            ? n
+        double.TryParse(Value(result), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number) && allowed(number)
+            ? number
             : Refused<double>(result, rule);
 
     private static DungeonProfile? ReadDungeon(ArgumentResult result)
@@ -211,9 +211,9 @@ public sealed class SimfellCommand : RootCommand
             if (dungeon.Problem() is not { } problem) return dungeon;
             result.AddError(problem);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException)
         {
-            result.AddError($"--dungeon is a built-in dungeon or a dungeon file: {e.Message}");
+            result.AddError($"--dungeon is a built-in dungeon or a dungeon file: {exception.Message}");
         }
         return null;
     }

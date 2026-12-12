@@ -18,7 +18,7 @@ public sealed class SimController(ISimEngine engine, ILogger<SimController> log)
             !double.IsFinite(request.Settings.TargetError))
         {
             Response.StatusCode = StatusCodes.Status400BadRequest;
-            await Response.WriteAsJsonAsync(new { error = "A sim needs at least one fight, a duration above 0 seconds and a target error of at least 0." }, ct);
+            await Response.WriteAsJsonAsync(new EngineErrorReply("A sim needs at least one fight, a duration above 0 seconds and a target error of at least 0."), ct);
             return;
         }
 
@@ -53,15 +53,15 @@ public sealed class SimController(ISimEngine engine, ILogger<SimController> log)
     [HttpPost("sims/trace")]
     public async Task<IActionResult> Trace([FromBody] SimRequest request, CancellationToken ct)
     {
-        if (request.Settings.DurationSeconds <= 0) return BadRequest(new { error = "A fight needs a duration above 0 seconds." });
+        if (request.Settings.DurationSeconds <= 0) return BadRequest(new EngineErrorReply("A fight needs a duration above 0 seconds."));
         try
         {
             var trace = await engine.TraceFightAsync(request.Profile, request.Settings, ct);
             return Content(JsonSerializer.Serialize(trace, SimChunks.Json), "application/json");
         }
-        catch (SimEngineException e)
+        catch (SimEngineException exception)
         {
-            return BadRequest(new { error = e.Message });
+            return BadRequest(new EngineErrorReply(exception.Message));
         }
     }
 

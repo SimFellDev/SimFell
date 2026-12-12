@@ -12,10 +12,12 @@ namespace FellowshipSim.UI;
 
 public static class SimFellUIServiceCollectionExtensions
 {
+    private const int LogsRequestTimeoutMinutes = 2;
+
     public static IServiceCollection AddSimFellUI(this IServiceCollection services, string dataDirectory, SimJobQueueOptions? jobs = null)
     {
         var library = new ReplayLibrary(dataDirectory);
-        services.AddHttpClient(LogsSettingsStore.HttpClientName, c => c.Timeout = TimeSpan.FromMinutes(2));
+        services.AddHttpClient(LogsSettingsStore.HttpClientName, c => c.Timeout = TimeSpan.FromMinutes(LogsRequestTimeoutMinutes));
         services.AddSingleton(library);
         services.TryAddSingleton<IBlobStore>(new DiskBlobStore(library.DataDirectory));
         services.AddSingleton<LogsSignIn>();

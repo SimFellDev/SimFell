@@ -56,7 +56,7 @@
             </label>
         </div>
         <label class="field @(State.StartWithSpirit ? "" : "off")">
-            Spirit (0 – @N(MaxStartingSpirit))
+            Spirit (0 – @FormatNumber(MaxStartingSpirit))
             <input type="number" class="short" min="0" max="@MaxStartingSpirit" step="1" disabled="@(!State.StartWithSpirit)"
                    @bind:get="State.StartingSpirit" @bind:set="v => State.StartingSpirit = Math.Clamp(v, 0, MaxStartingSpirit)" />
         </label>
@@ -77,5 +77,5 @@
 
     private readonly string _group = $"mode-{Guid.NewGuid():N}";
 
-    private static string N(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);
+    private static string FormatNumber(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);
 }

@@ -83,7 +83,9 @@
 
     private string ClassName => string.Join(" ", new[] { "action", Open ? "open" : null, _dragging ? "dragging" : null, DropClass }.OfType<string>());
 
-    private (EditorAction Action, int Index, bool Open, DragFrom? DragFrom, int Count, IReadOnlyList<ActionList>? Lists, AplVocabulary Vocabulary)? _drawn;
+    private readonly record struct DrawnState(EditorAction Action, int Index, bool Open, DragFrom? DragFrom, int Count, IReadOnlyList<ActionList>? Lists, AplVocabulary Vocabulary);
+
+    private DrawnState? _drawn;
     private bool _fromParent;
 
     protected override void OnParametersSet()
@@ -97,7 +99,7 @@
         if (!_fromParent) return true;
         _fromParent = false;
         var readsLists = Open || ActionListModel.IsListAction(Vocabulary, Action);
-        var drawn = (Action, Index, Open, DragFrom, List.Actions.Count, readsLists ? Lists : null, Vocabulary);
+        var drawn = new DrawnState(Action, Index, Open, DragFrom, List.Actions.Count, readsLists ? Lists : null, Vocabulary);
         if (_drawn == drawn) return false;
         _drawn = drawn;
         return true;

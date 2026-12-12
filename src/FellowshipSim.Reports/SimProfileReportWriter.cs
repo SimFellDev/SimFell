@@ -11,6 +11,16 @@ public static class SimProfileReportWriter
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+    private const string DpsChart = "dps";
+    private const string HpsChart = "hps";
+    private const string DtpsChart = "dtps";
+    private const int FirstDuplicateNumber = 2;
+    private const int HexColorLength = 6;
+
+    private readonly record struct ChartBar(SimProfileReportRow Row, double Value);
+
+    private readonly record struct ChartGroup(string? Group, List<ChartBar> Bars);
+
     private const string Style = """
 main{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
 main:has(>#report:not([hidden])){max-width:min(1500px,100%)}
@@ -67,14 +77,14 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         Head(sb, report);
 
         var rows = report.Rows;
-        Chart(sb, report, views, "dps", "Damage per second", [(null, rows.OrderByDescending(r => r.Dps).Select(r => (r, r.Dps)).ToList())]);
+        Chart(sb, report, views, DpsChart, "Damage per second", [new(null, rows.OrderByDescending(r => r.Dps).Select(r => new ChartBar(r, r.Dps)).ToList())]);
 
-        var healers = rows.Where(r => r.Role == Role.Healer && r.Hps != null).OrderByDescending(r => r.Hps).Select(r => (r, r.Hps!.Value)).ToList();
-        var tankHealing = rows.Where(r => r.Role == Role.Tank && r.Hps != null).OrderByDescending(r => r.Hps).Select(r => (r, r.Hps!.Value)).ToList();
-        if (healers.Count + tankHealing.Count > 0) Chart(sb, report, views, "hps", "Healing per second", [("Healers", healers), ("Tanks", tankHealing)]);
+        var healers = rows.Where(r => r.Role == Role.Healer && r.Hps != null).OrderByDescending(r => r.Hps).Select(r => new ChartBar(r, r.Hps!.Value)).ToList();
+        var tankHealing = rows.Where(r => r.Role == Role.Tank && r.Hps != null).OrderByDescending(r => r.Hps).Select(r => new ChartBar(r, r.Hps!.Value)).ToList();
+        if (healers.Count + tankHealing.Count > 0) Chart(sb, report, views, HpsChart, "Healing per second", [new("Healers", healers), new("Tanks", tankHealing)]);
 
-        var tanks = rows.Where(r => r.Role == Role.Tank && r.Dtps != null).OrderBy(r => r.Dtps).Select(r => (r, r.Dtps!.Value)).ToList();
-        if (tanks.Count > 0) Chart(sb, report, views, "dtps", "Damage taken per second", [(null, tanks)]);
+        var tanks = rows.Where(r => r.Role == Role.Tank && r.Dtps != null).OrderBy(r => r.Dtps).Select(r => new ChartBar(r, r.Dtps!.Value)).ToList();
+        if (tanks.Count > 0) Chart(sb, report, views, DtpsChart, "Damage taken per second", [new(null, tanks)]);
 
         Table(sb, report, views);
         sb.Append("</div>\n");
@@ -84,13 +94,13 @@ tr.profile-row td{padding:6px 0 12px;border:none}
     private static void Head(StringBuilder sb, SimProfileReport report)
     {
         sb.Append("<header><h1>Sim results</h1>\n<p class=\"meta\">");
-        sb.Append("<span>Patch ").Append(E(report.Patch.Name)).Append("</span>");
-        sb.Append("<span>").Append(E(report.CreatedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", Inv))).Append(" UTC</span></p>\n");
+        sb.Append("<span>Patch ").Append(Encoded(report.Patch.Name)).Append("</span>");
+        sb.Append("<span>").Append(Encoded(report.CreatedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", Inv))).Append(" UTC</span></p>\n");
         var shared = SharedSettings(SimProfileReportHead.Of(report));
         if (shared.Count > 0)
         {
             sb.Append("<p class=\"meta\">");
-            foreach (var text in shared) sb.Append("<span>").Append(E(text)).Append("</span>");
+            foreach (var text in shared) sb.Append("<span>").Append(Encoded(text)).Append("</span>");
             sb.Append("</p>");
         }
         sb.Append("</header>\n");
@@ -106,27 +116,27 @@ tr.profile-row td{padding:6px 0 12px;border:none}
     }
 
     private static void Chart(StringBuilder sb, SimProfileReport report, IReadOnlyDictionary<SimProfileReportRow, View> views, string id, string heading,
-        IReadOnlyList<(string? Group, List<(SimProfileReportRow Row, double Value)> Bars)> groups)
+        IReadOnlyList<ChartGroup> groups)
     {
         var max = groups.SelectMany(g => g.Bars).Select(b => b.Value).DefaultIfEmpty(0).Max();
-        sb.Append("<section id=\"").Append(id).Append("\"><h2>").Append(E(heading)).Append("</h2>\n");
+        sb.Append("<section id=\"").Append(id).Append("\"><h2>").Append(Encoded(heading)).Append("</h2>\n");
         foreach (var (group, bars) in groups)
         {
             if (bars.Count == 0) continue;
-            if (group != null) sb.Append("<h3>").Append(E(group)).Append("</h3>\n");
+            if (group != null) sb.Append("<h3>").Append(Encoded(group)).Append("</h3>\n");
             sb.Append("<ol class=\"bars\" data-chart=\"").Append(id).Append("\">\n");
             foreach (var (row, value) in bars)
             {
                 var ratio = max > 0 ? Math.Clamp(value / max, 0, 1) : 0;
-                sb.Append("<li class=\"bar\" data-hero=\"").Append(E(row.Hero)).Append("\" data-profile=\"").Append(E(row.ProfileName)).Append("\">");
-                sb.Append("<a href=\"").Append(E(views[row].Address)).Append("\" data-tooltip=\"").Append(E(BarTip(id, views[row]))).Append("\">");
-                sb.Append("<img src=\"").Append(E(row.Portrait)).Append("\" alt=\"\" width=\"28\" height=\"28\">");
-                sb.Append("<span class=\"name\">").Append(E(row.Hero));
-                if (report.SharesHero(row)) sb.Append("<small>").Append(E(row.ProfileName)).Append("</small>");
+                sb.Append("<li class=\"bar\" data-hero=\"").Append(Encoded(row.Hero)).Append("\" data-profile=\"").Append(Encoded(row.ProfileName)).Append("\">");
+                sb.Append("<a href=\"").Append(Encoded(views[row].Address)).Append("\" data-tooltip=\"").Append(Encoded(BarTip(id, views[row]))).Append("\">");
+                sb.Append("<img src=\"").Append(Encoded(row.Portrait)).Append("\" alt=\"\" width=\"28\" height=\"28\">");
+                sb.Append("<span class=\"name\">").Append(Encoded(row.Hero));
+                if (report.SharesHero(row)) sb.Append("<small>").Append(Encoded(row.ProfileName)).Append("</small>");
                 sb.Append("</span>");
                 sb.Append("<span class=\"track\"><span class=\"fill\" style=\"width:calc((100% - 4.5em) * ").Append(ratio.ToString("0.####", Inv))
                     .Append(");background:#").Append(Color(row.Color)).Append("\"></span>");
-                sb.Append("<span class=\"value\">").Append(N(value)).Append("</span></span></a></li>\n");
+                sb.Append("<span class=\"value\">").Append(FormatNumber(value)).Append("</span></span></a></li>\n");
             }
             sb.Append("</ol>\n");
         }
@@ -140,16 +150,16 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         sb.Append("</tr></thead><tbody>\n");
         foreach (var row in report.Rows.OrderBy(r => r.Hero, StringComparer.Ordinal).ThenBy(r => r.ProfileName, StringComparer.Ordinal))
         {
-            sb.Append("<tr class=\"hero-row\" data-hero=\"").Append(E(row.Hero)).Append("\" data-profile=\"").Append(E(row.ProfileName)).Append("\">");
-            sb.Append("<td class=\"hero\"><img src=\"").Append(E(row.Portrait)).Append("\" alt=\"\" width=\"24\" height=\"24\"><a href=\"").Append(E(views[row].Address)).Append("\">").Append(E(row.Hero)).Append("</a></td>");
+            sb.Append("<tr class=\"hero-row\" data-hero=\"").Append(Encoded(row.Hero)).Append("\" data-profile=\"").Append(Encoded(row.ProfileName)).Append("\">");
+            sb.Append("<td class=\"hero\"><img src=\"").Append(Encoded(row.Portrait)).Append("\" alt=\"\" width=\"24\" height=\"24\"><a href=\"").Append(Encoded(views[row].Address)).Append("\">").Append(Encoded(row.Hero)).Append("</a></td>");
             sb.Append("<td data-label=\"Role\">").Append(RoleName(row.Role)).Append("</td>");
-            sb.Append("<td class=\"profile\" data-label=\"Profile\">").Append(E(row.ProfileName)).Append("</td>");
-            sb.Append("<td class=\"num\" data-label=\"DPS\">").Append(N(row.Dps)).Append(" <span class=\"margin\">± ").Append(N(row.DpsMargin)).Append("</span></td>");
+            sb.Append("<td class=\"profile\" data-label=\"Profile\">").Append(Encoded(row.ProfileName)).Append("</td>");
+            sb.Append("<td class=\"num\" data-label=\"DPS\">").Append(FormatNumber(row.Dps)).Append(" <span class=\"margin\">± ").Append(FormatNumber(row.DpsMargin)).Append("</span></td>");
             sb.Append("<td class=\"num\" data-label=\"HPS\">").Append(Optional(row.Hps)).Append("</td>");
             sb.Append("<td class=\"num\" data-label=\"DTPS\">").Append(Optional(row.Dtps)).Append("</td>");
-            sb.Append("<td class=\"num\" data-label=\"Iterations\">").Append(N(row.Iterations)).Append("</td></tr>\n");
-            sb.Append("<tr class=\"profile-row\"><td colspan=\"7\"><details><summary>Profile of ").Append(E(report.LabelOf(row))).Append("</summary><pre>")
-                .Append(E(row.Profile)).Append("</pre></details></td></tr>\n");
+            sb.Append("<td class=\"num\" data-label=\"Iterations\">").Append(FormatNumber(row.Iterations)).Append("</td></tr>\n");
+            sb.Append("<tr class=\"profile-row\"><td colspan=\"7\"><details><summary>Profile of ").Append(Encoded(report.LabelOf(row))).Append("</summary><pre>")
+                .Append(Encoded(row.Profile)).Append("</pre></details></td></tr>\n");
         }
         sb.Append("</tbody></table></div></section>\n");
     }
@@ -166,7 +176,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         for (var i = 0; i < results.Count; i++)
         {
             string name = report.Rows[i].ProfileName, key = name;
-            for (var n = 2; !keys.Add(key); n++) key = $"{name}-{n.ToString(Inv)}";
+            for (var n = FirstDuplicateNumber; !keys.Add(key); n++) key = $"{name}-{n.ToString(Inv)}";
             views[report.Rows[i]] = new View(key, report.Rows[i], results[i]);
         }
         return views;
@@ -178,7 +188,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         var lines = new List<string> { view.Row.ProfileName };
         void Line(string label, double? value)
         {
-            if (value is { } v) lines.Add($"{label}: {v.ToString("N1", Inv)}");
+            if (value is { } number) lines.Add($"{label}: {number.ToString("N1", Inv)}");
         }
         void Spread(DpsDistribution? spread, double? mean)
         {
@@ -191,11 +201,11 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         }
         switch (chart)
         {
-            case "dps":
+            case DpsChart:
                 Spread(result.Distribution, view.Row.Dps);
                 Line("Margin of error", view.Row.DpsMargin);
                 break;
-            case "hps":
+            case HpsChart:
                 Spread(result.HpsDistribution, view.Row.Hps);
                 break;
             default:
@@ -213,12 +223,12 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         _ => "DPS",
     };
 
-    private static string Optional(double? value) => value is { } v ? N(v) : "—";
+    private static string Optional(double? value) => value is { } number ? FormatNumber(number) : "—";
 
     private static string Color(string color) =>
-        color.Length == 6 && color.All(Uri.IsHexDigit) ? color : "a1a1aa";
+        color.Length == HexColorLength && color.All(Uri.IsHexDigit) ? color : "a1a1aa";
 
-    private static string N(double value) => E(value.ToString("N0", Inv));
+    private static string FormatNumber(double value) => Encoded(value.ToString("N0", Inv));
 
-    private static string E(string s) => WebUtility.HtmlEncode(s);
+    private static string Encoded(string text) => WebUtility.HtmlEncode(text);
 }

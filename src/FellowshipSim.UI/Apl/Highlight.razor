@@ -6,9 +6,11 @@
 
     [Parameter] public AplExpressionCheck? Check { get; set; }
 
-    private (string Text, AplExpressionCheck? Check, string Html)? _last;
+    private readonly record struct HighlightedText(string Text, AplExpressionCheck? Check, string Html);
+
+    private HighlightedText? _last;
 
     private string Html => _last is { } last && last.Text == Text && ReferenceEquals(last.Check, Check)
         ? last.Html
-        : (_last = (Text, Check, HighlightSegment.Html(Text, Check))).Value.Html;
+        : (_last = new HighlightedText(Text, Check, HighlightSegment.Html(Text, Check))).Value.Html;
 }

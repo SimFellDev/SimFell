@@ -156,9 +156,9 @@
 
     private void Close() => _open = false;
 
-    private void OnKeyDown(KeyboardEventArgs e)
+    private void OnKeyDown(KeyboardEventArgs keyboard)
     {
-        if (e.Key == "Escape") _open = false;
+        if (keyboard.Key == KeyboardKeys.Escape) _open = false;
     }
 
     private async Task LoadRecent()
@@ -186,10 +186,10 @@
         _focusRename = true;
     }
 
-    private async Task RenameKey(KeyboardEventArgs e, RecentResult result)
+    private async Task RenameKey(KeyboardEventArgs keyboard, RecentResult result)
     {
-        if (e.Key == "Enter") await Rename(result);
-        else if (e.Key == "Escape") _renaming = null;
+        if (keyboard.Key == KeyboardKeys.Enter) await Rename(result);
+        else if (keyboard.Key == KeyboardKeys.Escape) _renaming = null;
     }
 
     private async Task Rename(RecentResult result)

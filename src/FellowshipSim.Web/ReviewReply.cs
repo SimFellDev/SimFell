@@ -8,29 +8,31 @@ namespace FellowshipSim.Web;
 
 public sealed record ReviewReply(ReviewArtifacts? Review, string? Error)
 {
+    private const int LengthPrefixBytes = 4;
+
     private sealed record Head(ReviewSummary? Summary, string? Error);
 
     public byte[] ToBytes()
     {
         var head = JsonSerializer.SerializeToUtf8Bytes(new Head(Review?.Summary, Error), SimChunks.Json);
         var script = Review?.ScriptJson ?? [];
-        string[] texts = Review is { } r ? [r.Html, r.SummaryText, r.HitsCsv, r.FindingsJson] : [];
-        var bytes = new byte[4 + head.Length + (Review is null ? 0 : 4 + script.Length) + texts.Sum(t => 4 + Encoding.UTF8.GetByteCount(t))];
+        string[] texts = Review is { } review ? [review.Html, review.SummaryText, review.HitsCsv, review.FindingsJson] : [];
+        var bytes = new byte[LengthPrefixBytes + head.Length + (Review is null ? 0 : LengthPrefixBytes + script.Length) + texts.Sum(t => LengthPrefixBytes + Encoding.UTF8.GetByteCount(t))];
         var rest = bytes.AsSpan();
         BinaryPrimitives.WriteInt32LittleEndian(rest, head.Length);
-        head.CopyTo(rest[4..]);
-        rest = rest[(4 + head.Length)..];
+        head.CopyTo(rest[LengthPrefixBytes..]);
+        rest = rest[(LengthPrefixBytes + head.Length)..];
         if (Review is not null)
         {
             BinaryPrimitives.WriteInt32LittleEndian(rest, script.Length);
-            script.CopyTo(rest[4..]);
-            rest = rest[(4 + script.Length)..];
+            script.CopyTo(rest[LengthPrefixBytes..]);
+            rest = rest[(LengthPrefixBytes + script.Length)..];
         }
         foreach (var text in texts)
         {
-            var length = Encoding.UTF8.GetBytes(text, rest[4..]);
+            var length = Encoding.UTF8.GetBytes(text, rest[LengthPrefixBytes..]);
             BinaryPrimitives.WriteInt32LittleEndian(rest, length);
-            rest = rest[(4 + length)..];
+            rest = rest[(LengthPrefixBytes + length)..];
         }
         return bytes;
     }
@@ -49,8 +51,8 @@ public sealed record ReviewReply(ReviewArtifacts? Review, string? Error)
     private static ReadOnlySpan<byte> Next(ref ReadOnlySpan<byte> bytes)
     {
         var length = BinaryPrimitives.ReadInt32LittleEndian(bytes);
-        var part = bytes.Slice(4, length);
-        bytes = bytes[(4 + length)..];
+        var part = bytes.Slice(LengthPrefixBytes, length);
+        bytes = bytes[(LengthPrefixBytes + length)..];
         return part;
     }
 }

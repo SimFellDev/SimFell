@@ -36,9 +36,9 @@ public sealed record CliOptions(IReadOnlyList<string> ProfilePaths, IReadOnlyLis
         {
             members = FightParty.Read(wholeFight).Members;
         }
-        catch (Exception e) when (e is ArgumentException or JsonException)
+        catch (Exception exception) when (exception is ArgumentException or JsonException)
         {
-            throw new SimEngineException(e.Message, e);
+            throw new SimEngineException(exception.Message, exception);
         }
         var member = int.TryParse(player, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
             ? members.FirstOrDefault(m => m.ActorId == id)

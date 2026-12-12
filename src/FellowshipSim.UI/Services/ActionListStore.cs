@@ -7,6 +7,10 @@ public sealed record ActionListEntry(string Hero, string Name, bool Shared = fal
 
 public sealed partial class ActionListStore(ReplayLibrary library, IBlobStore store)
 {
+    private const string FileExtension = ".simc";
+    private const string FileSearchPattern = "*" + FileExtension;
+    private const int MostNameLength = 64;
+
     public string SharedDirectory => Path.Combine(library.DataDirectory, "apls");
 
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9 _-]{0,63}$")]
@@ -14,12 +18,12 @@ public sealed partial class ActionListStore(ReplayLibrary library, IBlobStore st
 
     public static bool IsValidName(string name) => NamePattern().IsMatch(name);
 
-    public static bool IsStoredName(string name) => DiskBlobStore.IsSegment($"{name}.simc");
+    public static bool IsStoredName(string name) => DiskBlobStore.IsSegment($"{name}{FileExtension}");
 
     public static string ValidName(string name, string fallback)
     {
         var valid = new string(name.Where(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '_' or '-').ToArray()).Trim(' ', '_', '-');
-        valid = valid.Length > 64 ? valid[..64].TrimEnd() : valid;
+        valid = valid.Length > MostNameLength ? valid[..MostNameLength].TrimEnd() : valid;
         return IsValidName(valid) ? valid : fallback;
     }
 
@@ -30,12 +34,12 @@ public sealed partial class ActionListStore(ReplayLibrary library, IBlobStore st
         {
             var prefix = visitor.Key($"apls/{hero}");
             entries.AddRange((await store.ListAsync(prefix, ct))
-                .Where(key => key.EndsWith(".simc", StringComparison.Ordinal) && key.LastIndexOf('/') == prefix.Length)
-                .Select(key => new ActionListEntry(hero, key[(prefix.Length + 1)..^".simc".Length])));
+                .Where(key => key.EndsWith(FileExtension, StringComparison.Ordinal) && key.LastIndexOf('/') == prefix.Length)
+                .Select(key => new ActionListEntry(hero, key[(prefix.Length + 1)..^FileExtension.Length])));
             var shared = Path.Combine(SharedDirectory, hero);
             if (!visitor.OwnsDataFolder && Directory.Exists(shared))
             {
-                entries.AddRange(Directory.GetFiles(shared, "*.simc").Select(path => new ActionListEntry(hero, Path.GetFileNameWithoutExtension(path), Shared: true)));
+                entries.AddRange(Directory.GetFiles(shared, FileSearchPattern).Select(path => new ActionListEntry(hero, Path.GetFileNameWithoutExtension(path), Shared: true)));
             }
         }
         return entries.OrderBy(e => e.Hero).ThenBy(e => e.Shared).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
@@ -55,7 +59,7 @@ public sealed partial class ActionListStore(ReplayLibrary library, IBlobStore st
     public Task DeleteAsync(Visitor visitor, string hero, string name, CancellationToken ct = default) =>
         IsStoredName(name) ? store.DeleteAsync(KeyOf(visitor, hero, name), ct) : Task.CompletedTask;
 
-    public string PathOf(string hero, string name) => Path.Combine(SharedDirectory, hero, $"{name}.simc");
+    public string PathOf(string hero, string name) => Path.Combine(SharedDirectory, hero, $"{name}{FileExtension}");
 
-    private static string KeyOf(Visitor visitor, string hero, string name) => visitor.Key($"apls/{hero}/{name}.simc");
+    private static string KeyOf(Visitor visitor, string hero, string name) => visitor.Key($"apls/{hero}/{name}{FileExtension}");
 }

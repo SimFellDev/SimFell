@@ -592,9 +592,11 @@
         else State.CollapsedCards.Remove(card);
     }
 
-    private IEnumerable<(string Name, int Value)> SlotStats(GearStats stats) =>
-        new (string, int)[] { (Catalog.MainStatShort, stats.Primary), ("Crit", stats.Crit), ("Exp", stats.Expertise), ("Haste", stats.Haste), ("Spirit", stats.Spirit), ("Stam", stats.Stamina) }
-            .Where(s => s.Item2 > 0);
+    private readonly record struct SlotStat(string Name, int Value);
+
+    private IEnumerable<SlotStat> SlotStats(GearStats stats) =>
+        new SlotStat[] { new(Catalog.MainStatShort, stats.Primary), new(GearStatColumn.Crit, stats.Crit), new(GearStatColumn.Expertise, stats.Expertise), new(GearStatColumn.Haste, stats.Haste), new(GearStatColumn.Spirit, stats.Spirit), new(GearStatColumn.Stamina, stats.Stamina) }
+            .Where(s => s.Value > 0);
 
     private IReadOnlyList<string> _heroes = [];
     private IReadOnlyList<ProfileEntry> _saved = [];
@@ -625,7 +627,7 @@
 
     public const string LastBuildKey = "sim-build";
 
-    private (string What, Func<Task> Then)? _pending;
+    private PendingAction? _pending;
 
     private BuildEditor Editor => State.Editor;
     private CharacterBuild Build => State.Build;
@@ -640,9 +642,9 @@
             await LoadSavedListAsync();
             await SaveImportedAsync();
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.BuildStatus = MessageState.Error(e.Message);
+            State.BuildStatus = MessageState.Error(exception.Message);
         }
     }
 
@@ -673,7 +675,7 @@
 
     public void Dispose() => State.Changed -= OnStateChanged;
 
-    private static string EnchantLabel(StatEnchantOption e) => $"{e.Name} count";
+    private static string EnchantLabel(StatEnchantOption option) => $"{option.Name} count";
 
     private string SlotCount(EnchantSlot slot) => $"{Editor.Used(slot)} / {Editor.Limit(slot)}";
 
@@ -710,9 +712,9 @@
             : $"No armor slot left for {EnchantSlots.Name(slot)}: stat enchants and gems fill the other pieces first, then armor")
         + (GearFit.WeaponLimit(slot, Editor.HasWeapon) > 1 ? ". The weapon's slots take different ones, never two of the same" : "");
 
-    private static string TalentTitle(TalentOption t) => $"{t.Slot.Code}: {t.Talent.Name}";
+    private static string TalentTitle(TalentOption option) => $"{option.Slot.Code}: {option.Talent.Name}";
 
-    private static string Roman(int row) => row switch { 1 => "I", 2 => "II", 3 => "III", 4 => "IV", 5 => "V", 6 => "VI", _ => row.ToString() };
+    private static string Roman(int row) => row is >= 1 && row < RomanNumerals.Length ? RomanNumerals[row] : row.ToString();
 
     private static int? Id(string value) => int.TryParse(value, out var id) ? id : null;
 
@@ -737,9 +739,9 @@
 
     private bool IsSupported(string hero) => _heroes.Contains(hero, StringComparer.OrdinalIgnoreCase);
 
-    private void OnHeroKeyDown(KeyboardEventArgs e)
+    private void OnHeroKeyDown(KeyboardEventArgs keyboard)
     {
-        if (e.Key == "Escape") _heroMenuOpen = false;
+        if (keyboard.Key == KeyboardKeys.Escape) _heroMenuOpen = false;
     }
 
     private Task PickHeroFromMenu(string hero)
@@ -761,7 +763,7 @@
     private Task AskFirst(string what, Func<Task> then)
     {
         if (!State.HasBuildEdits) return then();
-        _pending = (what, then);
+        _pending = new PendingAction(what, then);
         return Task.CompletedTask;
     }
 
@@ -805,13 +807,17 @@
     }
 
     private const string PublicSite = "https://simfelldev.github.io/";
+    private const string AnyAddressHost = "0.0.0.0";
+    private const string HttpScheme = "http";
+    private const string HttpsScheme = "https";
+    private static readonly string[] RomanNumerals = ["", "I", "II", "III", "IV", "V", "VI"];
 
     private bool _shareOpen;
 
     private string ShareSite()
     {
         var site = new Uri(Navigation.BaseUri);
-        var shareable = site.Scheme is "http" or "https" && !site.IsLoopback && site.Host != "0.0.0.0";
+        var shareable = site.Scheme is HttpScheme or HttpsScheme && !site.IsLoopback && site.Host != AnyAddressHost;
         return shareable ? Navigation.BaseUri : PublicSite;
     }
 
@@ -832,7 +838,7 @@
             State.BuildStatus = MessageState.None;
             Toasts.Ok("Copied the build's share link. Opening it, or pasting it into Import, loads the build.");
         }
-        catch (Exception e) when (e is JSException or TaskCanceledException or InvalidOperationException)
+        catch (Exception exception) when (exception is JSException or TaskCanceledException or InvalidOperationException)
         {
             State.BuildStatus = new MessageState("Select the link below and copy it. Opening it, or pasting it into Import, loads the build.");
         }
@@ -848,7 +854,7 @@
             State.BuildStatus = MessageState.None;
             Toasts.Ok("Copied the build to the clipboard. Import takes it as a profile.");
         }
-        catch (Exception e) when (e is JSException or TaskCanceledException or InvalidOperationException)
+        catch (Exception exception) when (exception is JSException or TaskCanceledException or InvalidOperationException)
         {
             State.BuildStatus = new MessageState("Select the build's text below and copy it. Import takes it as a profile.");
         }
@@ -899,9 +905,9 @@
         _focusSearch = _buildMenuOpen;
     }
 
-    private void OnBuildKeyDown(KeyboardEventArgs e)
+    private void OnBuildKeyDown(KeyboardEventArgs keyboard)
     {
-        if (e.Key == "Escape") _buildMenuOpen = false;
+        if (keyboard.Key == KeyboardKeys.Escape) _buildMenuOpen = false;
     }
 
     private Task LoadSavedAsked(ProfileEntry saved)
@@ -926,9 +932,9 @@
             await RememberAsync();
             await Changed();
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.BuildStatus = MessageState.Error(e.Message);
+            State.BuildStatus = MessageState.Error(exception.Message);
         }
     }
 
@@ -938,7 +944,7 @@
         {
             await JS.InvokeVoidAsync("localStorage.setItem", LastBuildKey, $"{Build.Hero}/{State.SavedName}");
         }
-        catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException)
+        catch (Exception exception) when (exception is JSDisconnectedException or JSException or OperationCanceledException)
         {
         }
     }
@@ -970,9 +976,9 @@
         _pending = null;
     }
 
-    private void OnDialogKeyDown(KeyboardEventArgs e)
+    private void OnDialogKeyDown(KeyboardEventArgs keyboard)
     {
-        if (e.Key != "Escape") return;
+        if (keyboard.Key != KeyboardKeys.Escape) return;
         _newOpen = false;
         if (_nameDialog != null) CloseNameDialog();
     }
@@ -1009,9 +1015,9 @@
                 await LoadSavedListAsync();
                 Toasts.Ok($"Renamed {old} to {name}.");
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-                State.BuildStatus = MessageState.Error($"Saved {name}; {old} is still saved too: {e.Message}");
+                State.BuildStatus = MessageState.Error($"Saved {name}; {old} is still saved too: {exception.Message}");
             }
         }
         _nameDialog = null;
@@ -1048,10 +1054,10 @@
             await RememberAsync();
             return true;
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.BuildStatus = MessageState.Error(e.Message);
-            _nameError = e.Message;
+            State.BuildStatus = MessageState.Error(exception.Message);
+            _nameError = exception.Message;
             return false;
         }
     }
@@ -1087,9 +1093,9 @@
         if (!_refreshBusy) _refreshOpen = false;
     }
 
-    private void OnRefreshKeyDown(KeyboardEventArgs e)
+    private void OnRefreshKeyDown(KeyboardEventArgs keyboard)
     {
-        if (e.Key == "Escape") CloseRefresh();
+        if (keyboard.Key == KeyboardKeys.Escape) CloseRefresh();
     }
 
     private async Task FindRefreshAsync()
@@ -1103,9 +1109,9 @@
         {
             found = await LogPlayers.FindAsync(_refreshLink, Build.Hero);
         }
-        catch (Exception e) when (e is ArgumentException or FellowshipLogsException or InvalidOperationException or HttpRequestException)
+        catch (Exception exception) when (exception is ArgumentException or FellowshipLogsException or InvalidOperationException or HttpRequestException)
         {
-            _refreshStatus = MessageState.Error(e.Message);
+            _refreshStatus = MessageState.Error(exception.Message);
         }
         finally
         {
@@ -1154,9 +1160,9 @@
             }
             _refreshStatus = MessageState.Error("None of the character's recent fights has their character information.");
         }
-        catch (Exception e) when (e is FellowshipLogsException or InvalidOperationException or HttpRequestException)
+        catch (Exception exception) when (exception is FellowshipLogsException or InvalidOperationException or HttpRequestException)
         {
-            _refreshStatus = MessageState.Error(e.Message);
+            _refreshStatus = MessageState.Error(exception.Message);
         }
         finally
         {
@@ -1175,9 +1181,9 @@
             State.BuildStatus = MessageState.None;
             Toasts.Ok($"Deleted {name}. The editor keeps the build until you change it.");
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.BuildStatus = MessageState.Error(e.Message);
+            State.BuildStatus = MessageState.Error(exception.Message);
         }
     }
 }

@@ -10,7 +10,7 @@
 @code {
     [Parameter, EditorRequired] public SimJob Job { get; set; } = null!;
 
-    private string Percent => Math.Floor((Job.Progress ?? 0) * 100).ToString(CultureInfo.InvariantCulture);
+    private string Percent => Math.Floor((Job.Progress ?? 0) * Core.Domain.Percentage.PerFraction).ToString(CultureInfo.InvariantCulture);
 
     private string StatusClass => Job.Status.ToString().ToLowerInvariant();
 

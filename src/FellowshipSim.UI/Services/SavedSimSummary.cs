@@ -23,13 +23,13 @@ public sealed record SavedSimSummary(
         get
         {
             var parts = new List<string>();
-            if (MeanExternalHealingRequired is { } external) parts.Add($"{N(external)} external healing required");
-            if (MeanDtps is { } dtps) parts.Add($"{N(dtps)} DTPS");
-            if (MeanHps is { } hps) parts.Add($"{N(hps)} HPS");
+            if (MeanExternalHealingRequired is { } external) parts.Add($"{FormatNumber(external)} external healing required");
+            if (MeanDtps is { } dtps) parts.Add($"{FormatNumber(dtps)} DTPS");
+            if (MeanHps is { } hps) parts.Add($"{FormatNumber(hps)} HPS");
             if (DeathsAFight is { } deaths) parts.Add($"{deaths.ToString("0.##", CultureInfo.CurrentCulture)} deaths a fight");
             return parts.Count > 0 ? string.Join(" · ", parts) : null;
         }
     }
 
-    private static string N(double value) => value.ToString("N0", CultureInfo.CurrentCulture);
+    private static string FormatNumber(double value) => value.ToString("N0", CultureInfo.CurrentCulture);
 }

@@ -26,6 +26,7 @@ public sealed class CompareRow
 public sealed class SimPageState
 {
     public const double DefaultLengthVariancePercent = 20;
+    public const double DefaultStartingSpirit = 100;
 
     public SimTab Tab { get; set; } = SimTab.Hero;
 
@@ -103,9 +104,9 @@ public sealed class SimPageState
             UseSettings(sim);
             ImportStatus = MessageState.None;
         }
-        catch (FormatException e)
+        catch (FormatException exception)
         {
-            ImportStatus = MessageState.Error(e.Message);
+            ImportStatus = MessageState.Error(exception.Message);
         }
     }
 
@@ -154,7 +155,7 @@ public sealed class SimPageState
         if (keys.Contains(SimProfile.LengthVariance))
         {
             VaryLength = settings.LengthVariance > 0;
-            if (VaryLength) LengthVariancePercent = settings.LengthVariance * 100;
+            if (VaryLength) LengthVariancePercent = settings.LengthVariance * Core.Domain.Percentage.PerFraction;
         }
         if (keys.Contains(SimProfile.HealthFollowsTime)) HealthFollowsTime = settings.HealthFollowsTime;
         if (keys.Contains(SimProfile.Boss)) Boss = settings.Boss;
@@ -164,7 +165,7 @@ public sealed class SimPageState
             if (StartWithSpirit) StartingSpirit = settings.StartingSpirit;
         }
         if (keys.Contains(SimProfile.ReactionDelays)) ReactionDelays = settings.ReactionDelays;
-        if (keys.Contains(SimProfile.ProcReaction)) ProcReactionMilliseconds = settings.ProcReactionSeconds * 1000;
+        if (keys.Contains(SimProfile.ProcReaction)) ProcReactionMilliseconds = settings.ProcReactionSeconds * Core.Engine.SimTime.MillisecondsPerSecond;
         UseIncomingDamageSettings(sim);
     }
 
@@ -296,9 +297,9 @@ public sealed class SimPageState
         {
             return IncomingHitLine.Parse(value) == kind ? null : $"'{kind.Name}' is no name: a name has no ',' or '='";
         }
-        catch (FormatException e)
+        catch (FormatException exception)
         {
-            return e.Message;
+            return exception.Message;
         }
     }
 
@@ -409,21 +410,21 @@ public sealed class SimPageState
 
     public bool StartWithSpirit { get; set; }
 
-    public double StartingSpirit { get; set; } = 100;
+    public double StartingSpirit { get; set; } = DefaultStartingSpirit;
 
     public bool ReactionDelays { get; set; } = true;
 
-    public double ProcReactionMilliseconds { get; set; } = SimSettings.DefaultProcReactionSeconds * 1000;
+    public double ProcReactionMilliseconds { get; set; } = SimSettings.DefaultProcReactionSeconds * Core.Engine.SimTime.MillisecondsPerSecond;
 
     public SimSettings FightSettings(int iterations, int threads, int firstSeed = 1, Role? role = null) => new(iterations, FightSeconds, Targets, firstSeed,
         DegreeOfParallelism: threads,
-        LengthVariance: VaryLength ? LengthVariancePercent / 100 : 0,
+        LengthVariance: VaryLength ? LengthVariancePercent / Core.Domain.Percentage.PerFraction : 0,
         HealthFollowsTime: HealthFollowsTime,
         StartingSpirit: StartWithSpirit ? StartingSpirit : 0,
         Boss: Boss,
         Dungeon: Mode == SimMode.Dungeon ? Dungeon : null,
         ReactionDelays: ReactionDelays,
-        ProcReactionSeconds: ProcReactionMilliseconds / 1000,
+        ProcReactionSeconds: ProcReactionMilliseconds / Core.Engine.SimTime.MillisecondsPerSecond,
         TargetError: TargetError,
         Deaths: Deaths,
         Party: Party,
@@ -451,14 +452,16 @@ public sealed class SimPageState
     public string? ActionListText { get; set; }
 
     private string _actionListHero = "Rime";
-    private readonly Dictionary<string, (string Value, string Name, string? Text)> _heroActionLists = new(StringComparer.OrdinalIgnoreCase);
+    private readonly record struct HeroActionList(string Value, string Name, string? Text);
+
+    private readonly Dictionary<string, HeroActionList> _heroActionLists = new(StringComparer.OrdinalIgnoreCase);
 
     private void SwapActionList(string hero)
     {
-        _heroActionLists[_actionListHero] = (ActionListValue, ActionListName, ActionListText);
+        _heroActionLists[_actionListHero] = new HeroActionList(ActionListValue, ActionListName, ActionListText);
         (ActionListValue, ActionListName, ActionListText) = _heroActionLists.TryGetValue(hero, out var last)
             ? last
-            : ($"builtin/{hero}/{Core.APL.DefaultActionLists.DefaultName}", Core.APL.DefaultActionLists.DefaultName, null);
+            : new HeroActionList($"builtin/{hero}/{Core.APL.DefaultActionLists.DefaultName}", Core.APL.DefaultActionLists.DefaultName, null);
         _actionListHero = hero;
     }
 

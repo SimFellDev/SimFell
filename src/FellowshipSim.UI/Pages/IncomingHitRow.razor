@@ -129,11 +129,11 @@
                     <div class="edit-fields">
                         <label class="edit-field" data-tooltip="The kind's hit spread, from 0 to 2; empty is the pattern's Hit spread.">
                             Hit
-                            <input type="number" min="0" max="2" step="any" placeholder="@N(PatternSpread)" @bind:get="Kind.Spread" @bind:set="v => Set(Kind with { Spread = v })" />
+                            <input type="number" min="0" max="2" step="any" placeholder="@FormatNumber(PatternSpread)" @bind:get="Kind.Spread" @bind:set="v => Set(Kind with { Spread = v })" />
                         </label>
                         <label class="edit-field" data-tooltip="The kind's interval spread, from 0 to 2; empty is the pattern's Interval spread.">
                             Interval
-                            <input type="number" min="0" max="2" step="any" placeholder="@N(PatternIntervalSpread)" @bind:get="Kind.IntervalSpread" @bind:set="v => Set(Kind with { IntervalSpread = v })" />
+                            <input type="number" min="0" max="2" step="any" placeholder="@FormatNumber(PatternIntervalSpread)" @bind:get="Kind.IntervalSpread" @bind:set="v => Set(Kind with { IntervalSpread = v })" />
                         </label>
                         <label class="edit-field" data-tooltip="The log-normal sigma of the kind's intervals, from 0 to 3: casts that come in clusters, with the interval as their mean gap. A line has this or an interval spread; empty is the interval spread.">
                             Interval sigma
@@ -190,9 +190,9 @@
         {
             var target = Word(IncomingHitLine.TargetNames, Kind.Target) + (CountShown && Kind.Count > 1 ? $" ×{Kind.Count}" : "");
             var school = Word(IncomingHitLine.SchoolNames, Kind.School);
-            var dot = Kind.Period > 0 ? $" · ticks every {N(Kind.Period)} s for {N(Kind.Duration)} s" : "";
+            var dot = Kind.Period > 0 ? $" · ticks every {FormatNumber(Kind.Period)} s for {FormatNumber(Kind.Duration)} s" : "";
             var burst = Kind.Burst > 1 ? $" · bursts of {Kind.Burst}" : "";
-            return $"{target} · {school} · {Amount(Kind.Amount)} every {N(Kind.Interval)} s{burst}{dot}";
+            return $"{target} · {school} · {Amount(Kind.Amount)} every {FormatNumber(Kind.Interval)} s{burst}{dot}";
         }
     }
 
@@ -224,7 +224,7 @@
 
     private static double? Zero(double value) => value == 0 ? null : value;
 
-    private static string N(double value) => value.ToString("0.###", CultureInfo.CurrentCulture);
+    private static string FormatNumber(double value) => value.ToString("0.###", CultureInfo.CurrentCulture);
 
     private static string Amount(double value) => value.ToString("#,0", CultureInfo.CurrentCulture);
 }
