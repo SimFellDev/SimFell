@@ -245,7 +245,7 @@ internal sealed class HealthReplay
 
     private EnemyTarget UnknownEnemy(UnitRef source)
     {
-        if (!_unknownEnemies.TryGetValue(source, out var enemy)) _unknownEnemies[source] = enemy = new EnemyTarget(source.Id, source.Instance, "Environment");
+        if (!_unknownEnemies.TryGetValue(source, out var enemy)) _unknownEnemies[source] = enemy = new EnemyTarget(source.Id, source.Instance, ReplayScriptBuilder.EnvironmentActorName);
         return enemy;
     }
 

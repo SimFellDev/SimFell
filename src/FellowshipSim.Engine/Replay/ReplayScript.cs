@@ -55,14 +55,23 @@ public class ReplayPlayer
 
 public class ReplayPartyMember
 {
-    [JsonPropertyName("name")] public string? Name { get; set; }
-    [JsonPropertyName("gear_traits")] public Dictionary<string, int> GearTraits { get; set; } = new();
-    [JsonPropertyName("weapon_traits")] public Dictionary<string, int> WeaponTraits { get; set; } = new();
-    [JsonPropertyName("hero")] public string? Hero { get; set; }
-    [JsonPropertyName("stamina")] public double Stamina { get; set; }
-    [JsonPropertyName("armor")] public double Armor { get; set; }
-    [JsonPropertyName("max_health")] public double MaxHealth { get; set; }
-    [JsonPropertyName("talents")] public List<int> Talents { get; set; } = new();
+    public const string NameField = "name";
+    public const string GearTraitsField = "gear_traits";
+    public const string WeaponTraitsField = "weapon_traits";
+    public const string HeroField = "hero";
+    public const string StaminaField = "stamina";
+    public const string ArmorField = "armor";
+    public const string MaxHealthField = "max_health";
+    public const string TalentsField = "talents";
+
+    [JsonPropertyName(NameField)] public string? Name { get; set; }
+    [JsonPropertyName(GearTraitsField)] public Dictionary<string, int> GearTraits { get; set; } = new();
+    [JsonPropertyName(WeaponTraitsField)] public Dictionary<string, int> WeaponTraits { get; set; } = new();
+    [JsonPropertyName(HeroField)] public string? Hero { get; set; }
+    [JsonPropertyName(StaminaField)] public double Stamina { get; set; }
+    [JsonPropertyName(ArmorField)] public double Armor { get; set; }
+    [JsonPropertyName(MaxHealthField)] public double MaxHealth { get; set; }
+    [JsonPropertyName(TalentsField)] public List<int> Talents { get; set; } = new();
 }
 
 public record UnitRef(
