@@ -22,14 +22,14 @@ public static class ReplayFindingsDocument
         using (var writer = new Utf8JsonWriter(stream))
         {
             writer.WriteStartObject();
-            writer.WriteNumber("schema", Schema);
-            writer.WriteString("hero", fight.Script.Player.Hero);
-            writer.WriteString("patch", GamePatch.Current.Name);
+            writer.WriteNumber(ReplayFindingsFields.Schema, Schema);
+            writer.WriteString(ReplayFindingsFields.Hero, fight.Script.Player.Hero);
+            writer.WriteString(ReplayFindingsFields.Patch, GamePatch.Current.Name);
             Thresholds(writer, fight.Result.Options);
             Totals(writer, fight.Result, findings);
             Unmodeled(writer, fight.Result);
             Fight(writer, fight);
-            writer.WriteStartArray("findings");
+            writer.WriteStartArray(ReplayFindingsFields.Findings);
             for (var i = 0; i < findings.Count; i++) WriteFinding(writer, findings[i], i + 1, fight.Result);
             writer.WriteEndArray();
             Health(writer, HealthMeasure.From(fight.Result));
@@ -40,91 +40,91 @@ public static class ReplayFindingsDocument
 
     private static void Health(Utf8JsonWriter writer, HealthMeasure.Tables tables)
     {
-        writer.WriteStartObject("health");
-        writer.WriteStartArray("damageTaken");
+        writer.WriteStartObject(ReplayFindingsFields.Health);
+        writer.WriteStartArray(ReplayFindingsFields.DamageTaken);
         foreach (var row in tables.TakenOffTarget())
         {
             writer.WriteStartObject();
-            writer.WriteNumber("id", row.Id);
-            writer.WriteString("name", row.Name);
-            writer.WriteNumber("hits", row.Hits);
-            writer.WriteNumber("compared", row.Compared);
-            writer.WriteNumber("logMitigated", Math.Round(row.LogMitigated, AmountDigits));
-            writer.WriteNumber("engineMitigated", Math.Round(row.EngineMitigated, AmountDigits));
-            writer.WriteNumber("logAbsorbed", Math.Round(row.LogAbsorbed, AmountDigits));
-            writer.WriteNumber("engineAbsorbed", Math.Round(row.EngineAbsorbed, AmountDigits));
-            writer.WriteNumber("logAmount", Math.Round(row.LogAmount, AmountDigits));
-            writer.WriteNumber("engineAmount", Math.Round(row.EngineAmount, AmountDigits));
-            writer.WriteNumber("calibration", Math.Round(row.Calibration, RatioDigits));
-            writer.WriteNumber("withinTwoPercent", row.WithinTwoPercent);
+            writer.WriteNumber(ReplayFindingsFields.Id, row.Id);
+            writer.WriteString(ReplayFindingsFields.Name, row.Name);
+            writer.WriteNumber(ReplayFindingsFields.Hits, row.Hits);
+            writer.WriteNumber(ReplayFindingsFields.Compared, row.Compared);
+            writer.WriteNumber(ReplayFindingsFields.LogMitigated, Math.Round(row.LogMitigated, AmountDigits));
+            writer.WriteNumber(ReplayFindingsFields.EngineMitigated, Math.Round(row.EngineMitigated, AmountDigits));
+            writer.WriteNumber(ReplayFindingsFields.LogAbsorbed, Math.Round(row.LogAbsorbed, AmountDigits));
+            writer.WriteNumber(ReplayFindingsFields.EngineAbsorbed, Math.Round(row.EngineAbsorbed, AmountDigits));
+            writer.WriteNumber(ReplayFindingsFields.LogAmount, Math.Round(row.LogAmount, AmountDigits));
+            writer.WriteNumber(ReplayFindingsFields.EngineAmount, Math.Round(row.EngineAmount, AmountDigits));
+            writer.WriteNumber(ReplayFindingsFields.Calibration, Math.Round(row.Calibration, RatioDigits));
+            writer.WriteNumber(ReplayFindingsFields.WithinTwoPercent, row.WithinTwoPercent);
             writer.WriteEndObject();
         }
         writer.WriteEndArray();
-        writer.WriteStartArray("healing");
+        writer.WriteStartArray(ReplayFindingsFields.Healing);
         foreach (var row in tables.HealingOffTarget())
         {
             writer.WriteStartObject();
-            writer.WriteNumber("id", row.Id);
-            writer.WriteString("name", row.Name);
-            writer.WriteNumber("logHeals", row.LogHeals);
-            writer.WriteNumber("engineHeals", row.EngineHeals);
-            writer.WriteNumber("pairs", row.Paired);
-            writer.WriteNumber("logRaw", Math.Round(row.LogRaw, AmountDigits));
-            writer.WriteNumber("engineRaw", Math.Round(row.EngineRaw, AmountDigits));
-            writer.WriteNumber("calibration", Math.Round(row.Calibration, RatioDigits));
+            writer.WriteNumber(ReplayFindingsFields.Id, row.Id);
+            writer.WriteString(ReplayFindingsFields.Name, row.Name);
+            writer.WriteNumber(ReplayFindingsFields.LogHeals, row.LogHeals);
+            writer.WriteNumber(ReplayFindingsFields.EngineHeals, row.EngineHeals);
+            writer.WriteNumber(ReplayFindingsFields.Pairs, row.Paired);
+            writer.WriteNumber(ReplayFindingsFields.LogRaw, Math.Round(row.LogRaw, AmountDigits));
+            writer.WriteNumber(ReplayFindingsFields.EngineRaw, Math.Round(row.EngineRaw, AmountDigits));
+            writer.WriteNumber(ReplayFindingsFields.Calibration, Math.Round(row.Calibration, RatioDigits));
             writer.WriteEndObject();
         }
         writer.WriteEndArray();
-        writer.WriteStartArray("absorbs");
+        writer.WriteStartArray(ReplayFindingsFields.Absorbs);
         foreach (var row in tables.AbsorbsOffTarget())
         {
             writer.WriteStartObject();
-            writer.WriteNumber("id", row.Id);
-            writer.WriteString("name", row.Name);
-            writer.WriteNumber("logApplications", row.LogApplications);
-            writer.WriteNumber("engineApplications", row.EngineApplications);
-            writer.WriteNumber("logApplied", Math.Round(row.LogApplied, AmountDigits));
-            writer.WriteNumber("engineApplied", Math.Round(row.EngineApplied, AmountDigits));
-            writer.WriteNumber("calibration", Math.Round(row.Calibration, RatioDigits));
+            writer.WriteNumber(ReplayFindingsFields.Id, row.Id);
+            writer.WriteString(ReplayFindingsFields.Name, row.Name);
+            writer.WriteNumber(ReplayFindingsFields.LogApplications, row.LogApplications);
+            writer.WriteNumber(ReplayFindingsFields.EngineApplications, row.EngineApplications);
+            writer.WriteNumber(ReplayFindingsFields.LogApplied, Math.Round(row.LogApplied, AmountDigits));
+            writer.WriteNumber(ReplayFindingsFields.EngineApplied, Math.Round(row.EngineApplied, AmountDigits));
+            writer.WriteNumber(ReplayFindingsFields.Calibration, Math.Round(row.Calibration, RatioDigits));
             writer.WriteEndObject();
         }
         writer.WriteEndArray();
-        writer.WriteNumber("corrections", tables.Health.Corrections);
-        writer.WriteNumber("hitsTaken", tables.Health.HitsTaken);
-        writer.WriteNumber("correctionShare", Math.Round(tables.Health.CorrectionShare, RatioDigits));
-        writer.WriteBoolean("healthOnTarget", tables.HealthOnTarget());
+        writer.WriteNumber(ReplayFindingsFields.Corrections, tables.Health.Corrections);
+        writer.WriteNumber(ReplayFindingsFields.HitsTaken, tables.Health.HitsTaken);
+        writer.WriteNumber(ReplayFindingsFields.CorrectionShare, Math.Round(tables.Health.CorrectionShare, RatioDigits));
+        writer.WriteBoolean(ReplayFindingsFields.HealthOnTarget, tables.HealthOnTarget());
         writer.WriteEndObject();
     }
 
     private static void Thresholds(Utf8JsonWriter writer, ReplayOptions options)
     {
-        writer.WriteStartObject("thresholds");
-        writer.WriteNumber("calibrationTolerance", ReplayFindings.CalibrationTolerance);
-        writer.WriteNumber("targetDamageShare", ReplayFindings.TargetDamageShare);
-        writer.WriteNumber("hitCountTolerance", ReplayFindings.HitCountTolerance);
-        writer.WriteNumber("damageSpread", options.DamageSpread);
-        writer.WriteNumber("tickTimeToleranceSeconds", options.TickTimeToleranceSeconds);
-        writer.WriteNumber("auraToleranceSeconds", options.AuraToleranceSeconds);
-        writer.WriteNumber("castTimeToleranceSeconds", options.CastTimeToleranceSeconds);
-        writer.WriteNumber("globalCooldownToleranceSeconds", options.GlobalCooldownToleranceSeconds);
+        writer.WriteStartObject(ReplayFindingsFields.Thresholds);
+        writer.WriteNumber(ReplayFindingsFields.CalibrationTolerance, ReplayFindings.CalibrationTolerance);
+        writer.WriteNumber(ReplayFindingsFields.TargetDamageShare, ReplayFindings.TargetDamageShare);
+        writer.WriteNumber(ReplayFindingsFields.HitCountTolerance, ReplayFindings.HitCountTolerance);
+        writer.WriteNumber(ReplayFindingsFields.DamageSpread, options.DamageSpread);
+        writer.WriteNumber(ReplayFindingsFields.TickTimeToleranceSeconds, options.TickTimeToleranceSeconds);
+        writer.WriteNumber(ReplayFindingsFields.AuraToleranceSeconds, options.AuraToleranceSeconds);
+        writer.WriteNumber(ReplayFindingsFields.CastTimeToleranceSeconds, options.CastTimeToleranceSeconds);
+        writer.WriteNumber(ReplayFindingsFields.GlobalCooldownToleranceSeconds, options.GlobalCooldownToleranceSeconds);
         writer.WriteEndObject();
     }
 
     private static void Totals(Utf8JsonWriter writer, ReplayResult result, IReadOnlyList<Finding> findings)
     {
         var (engine, log) = ReplayReportWriter.DamageTotals(result);
-        writer.WriteStartObject("totals");
-        Number(writer, "logDamage", log, AmountDigits);
-        Number(writer, "engineDamage", engine, AmountDigits);
-        writer.WriteNumber("logHits", result.LogHits);
-        writer.WriteNumber("matchedLogHits", result.MatchedLogHits);
-        writer.WriteNumber("steps", result.Steps.Count);
-        writer.WriteNumber("passedSteps", result.PassedSteps);
-        writer.WriteNumber("forcedCasts", result.ForcedCasts.Count);
-        writer.WriteNumber("issues", ReplayFindings.IssuesOf(result).Count);
-        writer.WriteNumber("findings", findings.Count);
-        Number(writer, "impact", findings.Where(f => f.Group != FindingGroup.WithinTargets).Sum(f => f.Impact ?? 0), RatioDigits);
-        writer.WriteStartObject("groups");
+        writer.WriteStartObject(ReplayFindingsFields.Totals);
+        Number(writer, ReplayFindingsFields.LogDamage, log, AmountDigits);
+        Number(writer, ReplayFindingsFields.EngineDamage, engine, AmountDigits);
+        writer.WriteNumber(ReplayFindingsFields.LogHits, result.LogHits);
+        writer.WriteNumber(ReplayFindingsFields.MatchedLogHits, result.MatchedLogHits);
+        writer.WriteNumber(ReplayFindingsFields.Steps, result.Steps.Count);
+        writer.WriteNumber(ReplayFindingsFields.PassedSteps, result.PassedSteps);
+        writer.WriteNumber(ReplayFindingsFields.ForcedCasts, result.ForcedCasts.Count);
+        writer.WriteNumber(ReplayFindingsFields.Issues, ReplayFindings.IssuesOf(result).Count);
+        writer.WriteNumber(ReplayFindingsFields.Findings, findings.Count);
+        Number(writer, ReplayFindingsFields.Impact, findings.Where(f => f.Group != FindingGroup.WithinTargets).Sum(f => f.Impact ?? 0), RatioDigits);
+        writer.WriteStartObject(ReplayFindingsFields.Groups);
         foreach (var group in findings.GroupBy(f => f.Group).OrderBy(g => g.Key)) writer.WriteNumber(group.Key.ToString(), group.Count());
         writer.WriteEndObject();
         writer.WriteEndObject();
@@ -139,35 +139,35 @@ public static class ReplayFindingsDocument
             writer.WriteEndObject();
         }
 
-        writer.WriteStartObject("unmodeled");
-        Counts("abilities", result.UnmodeledAbilities);
-        writer.WriteStartArray("customizations");
+        writer.WriteStartObject(ReplayFindingsFields.Unmodeled);
+        Counts(ReplayFindingsFields.Abilities, result.UnmodeledAbilities);
+        writer.WriteStartArray(ReplayFindingsFields.Customizations);
         foreach (var customization in result.UnmodeledCustomizations.Distinct().Order()) writer.WriteStringValue(customization);
         writer.WriteEndArray();
-        Counts("externalAuras", result.UnmodeledExternalAuras);
-        Counts("untrackedLogAuras", result.UntrackedLogAuras);
+        Counts(ReplayFindingsFields.ExternalAuras, result.UnmodeledExternalAuras);
+        Counts(ReplayFindingsFields.UntrackedLogAuras, result.UntrackedLogAuras);
         writer.WriteEndObject();
     }
 
     private static void Fight(Utf8JsonWriter writer, ReviewedFight fight)
     {
         var id = fight.ReviewId;
-        writer.WriteStartObject("fight");
-        writer.WriteString("review", id);
-        writer.WriteString("reportCode", fight.Script.ReportCode);
-        writer.WriteNumber("fightId", fight.Script.FightId);
-        writer.WriteString("fightName", fight.Script.FightName);
-        if (fight.Script.FightDate is { } date) writer.WriteString("fightDate", date);
-        writer.WriteString("player", fight.Result.PlayerName);
-        writer.WriteNumber("playerId", fight.PlayerId);
-        Number(writer, "durationSeconds", fight.Result.DurationSeconds, SecondsDigits);
-        writer.WriteStartObject("files");
+        writer.WriteStartObject(ReplayFindingsFields.Fight);
+        writer.WriteString(ReplayFindingsFields.Review, id);
+        writer.WriteString(ReplayFindingsFields.ReportCode, fight.Script.ReportCode);
+        writer.WriteNumber(ReplayFindingsFields.FightId, fight.Script.FightId);
+        writer.WriteString(ReplayFindingsFields.FightName, fight.Script.FightName);
+        if (fight.Script.FightDate is { } date) writer.WriteString(ReplayFindingsFields.FightDate, date);
+        writer.WriteString(ReplayFindingsFields.Player, fight.Result.PlayerName);
+        writer.WriteNumber(ReplayFindingsFields.PlayerId, fight.PlayerId);
+        Number(writer, ReplayFindingsFields.DurationSeconds, fight.Result.DurationSeconds, SecondsDigits);
+        writer.WriteStartObject(ReplayFindingsFields.Files);
 
-        writer.WriteString("summary", $"data/reviews/{id}.summary.txt");
-        writer.WriteString("hits", $"data/reviews/{id}.hits.csv");
-        writer.WriteString("page", $"data/reviews/{id}.html");
-        writer.WriteString("script", $"data/scripts/{id}.replay.json");
-        writer.WriteString("rawFight", $"data/fights/{id}.raw.json");
+        writer.WriteString(ReplayFindingsFields.Summary, $"data/reviews/{id}.summary.txt");
+        writer.WriteString(ReplayFindingsFields.Hits, $"data/reviews/{id}.hits.csv");
+        writer.WriteString(ReplayFindingsFields.Page, $"data/reviews/{id}.html");
+        writer.WriteString(ReplayFindingsFields.Script, $"data/scripts/{id}.replay.json");
+        writer.WriteString(ReplayFindingsFields.RawFight, $"data/fights/{id}.raw.json");
         writer.WriteEndObject();
         writer.WriteEndObject();
     }
@@ -175,35 +175,35 @@ public static class ReplayFindingsDocument
     private static void WriteFinding(Utf8JsonWriter writer, Finding finding, int rank, ReplayResult result)
     {
         writer.WriteStartObject();
-        writer.WriteNumber("rank", rank);
-        writer.WriteString("key", finding.Entity.KeyText);
-        writer.WriteString("group", finding.Group.ToString());
-        writer.WriteString("kind", finding.Entity.Kind.ToString());
-        writer.WriteNumber("id", finding.Entity.Id);
-        writer.WriteString("name", finding.Name);
-        Number(writer, "impact", finding.Impact, ImpactDigits);
-        writer.WriteNumber("issues", finding.Issues.Count);
-        writer.WriteStartObject("issueKinds");
+        writer.WriteNumber(ReplayFindingsFields.Rank, rank);
+        writer.WriteString(ReplayFindingsFields.Key, finding.Entity.KeyText);
+        writer.WriteString(ReplayFindingsFields.Group, finding.Group.ToString());
+        writer.WriteString(ReplayFindingsFields.Kind, finding.Entity.Kind.ToString());
+        writer.WriteNumber(ReplayFindingsFields.Id, finding.Entity.Id);
+        writer.WriteString(ReplayFindingsFields.Name, finding.Name);
+        Number(writer, ReplayFindingsFields.Impact, finding.Impact, ImpactDigits);
+        writer.WriteNumber(ReplayFindingsFields.Issues, finding.Issues.Count);
+        writer.WriteStartObject(ReplayFindingsFields.IssueKinds);
         foreach (var kind in finding.Issues.GroupBy(ReplayFindings.Kind).OrderByDescending(g => g.Count())) writer.WriteNumber(kind.Key, kind.Count());
         writer.WriteEndObject();
         if (finding.Damage is { } damage) Damage(writer, damage);
         if (finding.Drift is { } drift) Drift(writer, drift);
         if (finding.Proc is { } proc)
         {
-            writer.WriteStartObject("proc");
-            writer.WriteNumber("rolls", proc.Rolls);
-            Number(writer, "expectedProcs", proc.ExpectedProcs, AmountDigits);
-            writer.WriteNumber("procs", proc.Procs);
+            writer.WriteStartObject(ReplayFindingsFields.Proc);
+            writer.WriteNumber(ReplayFindingsFields.Rolls, proc.Rolls);
+            Number(writer, ReplayFindingsFields.ExpectedProcs, proc.ExpectedProcs, AmountDigits);
+            writer.WriteNumber(ReplayFindingsFields.Procs, proc.Procs);
             writer.WriteEndObject();
         }
         if (finding.Group != FindingGroup.WithinTargets)
         {
             Splits(writer, finding.Splits);
-            writer.WriteStartArray("examples");
+            writer.WriteStartArray(ReplayFindingsFields.Examples);
             var kinds = new HashSet<string>();
             foreach (var example in finding.Examples) Example(writer, example, result, kinds.Add(ReplayFindings.Kind(example)));
             writer.WriteEndArray();
-            writer.WriteStartArray("sampleHits");
+            writer.WriteStartArray(ReplayFindingsFields.SampleHits);
             foreach (var hit in finding.SampleHits) Hit(writer, hit);
             writer.WriteEndArray();
         }
@@ -212,40 +212,40 @@ public static class ReplayFindingsDocument
 
     private static void Damage(Utf8JsonWriter writer, DamageMetrics metrics)
     {
-        writer.WriteStartObject("damage");
-        Number(writer, "logDamage", metrics.LogDamage, AmountDigits);
-        Number(writer, "share", metrics.Share, RatioDigits);
-        writer.WriteNumber("logHits", metrics.LogHits);
-        writer.WriteNumber("matched", metrics.Matched);
-        Ratios(writer, "normal", metrics.Normal);
-        Ratios(writer, "crit", metrics.Crit);
-        writer.WriteNumber("outOfRange", metrics.OutOfRange);
-        writer.WriteNumber("engineOnly", metrics.EngineOnly);
-        writer.WriteNumber("engineOnlyGroups", metrics.EngineOnlyGroups);
-        writer.WriteNumber("missing", metrics.Missing);
-        writer.WriteNumber("missingGroups", metrics.MissingGroups);
-        Number(writer, "ratioDeviation", metrics.RatioDeviation, RatioDigits);
-        Number(writer, "spreadDeviation", metrics.SpreadDeviation, RatioDigits);
-        writer.WriteNumber("releaseFits", metrics.ReleaseFits);
-        Ratios(writer, "releases", metrics.Releases);
-        Number(writer, "lagMedianSeconds", metrics.LagMedian, SecondsDigits);
-        Number(writer, "lag90Seconds", metrics.Lag90, SecondsDigits);
+        writer.WriteStartObject(ReplayFindingsFields.Damage);
+        Number(writer, ReplayFindingsFields.LogDamage, metrics.LogDamage, AmountDigits);
+        Number(writer, ReplayFindingsFields.Share, metrics.Share, RatioDigits);
+        writer.WriteNumber(ReplayFindingsFields.LogHits, metrics.LogHits);
+        writer.WriteNumber(ReplayFindingsFields.Matched, metrics.Matched);
+        Ratios(writer, ReplayFindingsFields.Normal, metrics.Normal);
+        Ratios(writer, ReplayFindingsFields.Crit, metrics.Crit);
+        writer.WriteNumber(ReplayFindingsFields.OutOfRange, metrics.OutOfRange);
+        writer.WriteNumber(ReplayFindingsFields.EngineOnly, metrics.EngineOnly);
+        writer.WriteNumber(ReplayFindingsFields.EngineOnlyGroups, metrics.EngineOnlyGroups);
+        writer.WriteNumber(ReplayFindingsFields.Missing, metrics.Missing);
+        writer.WriteNumber(ReplayFindingsFields.MissingGroups, metrics.MissingGroups);
+        Number(writer, ReplayFindingsFields.RatioDeviation, metrics.RatioDeviation, RatioDigits);
+        Number(writer, ReplayFindingsFields.SpreadDeviation, metrics.SpreadDeviation, RatioDigits);
+        writer.WriteNumber(ReplayFindingsFields.ReleaseFits, metrics.ReleaseFits);
+        Ratios(writer, ReplayFindingsFields.Releases, metrics.Releases);
+        Number(writer, ReplayFindingsFields.LagMedianSeconds, metrics.LagMedian, SecondsDigits);
+        Number(writer, ReplayFindingsFields.Lag90Seconds, metrics.Lag90, SecondsDigits);
         if (metrics.Ticks is { } ticks)
         {
-            writer.WriteStartObject("tickOffsets");
-            writer.WriteNumber("count", ticks.Count);
-            Number(writer, "medianSeconds", ticks.MedianSeconds, SecondsDigits);
-            Number(writer, "lateShare", ticks.LateShare, RatioDigits);
+            writer.WriteStartObject(ReplayFindingsFields.TickOffsets);
+            writer.WriteNumber(ReplayFindingsFields.Count, ticks.Count);
+            Number(writer, ReplayFindingsFields.MedianSeconds, ticks.MedianSeconds, SecondsDigits);
+            Number(writer, ReplayFindingsFields.LateShare, ticks.LateShare, RatioDigits);
             writer.WriteEndObject();
         }
-        writer.WriteStartObject("gates");
-        writer.WriteBoolean("inScope", metrics.Gates.InScope);
-        writer.WriteBoolean("normalOff", metrics.Gates.NormalOff);
-        writer.WriteBoolean("critOff", metrics.Gates.CritOff);
-        writer.WriteBoolean("scattered", metrics.Gates.Scattered);
-        writer.WriteBoolean("engineOnlyOff", metrics.Gates.EngineOnlyOff);
-        writer.WriteBoolean("missingOff", metrics.Gates.MissingOff);
-        writer.WriteBoolean("mispaired", metrics.Gates.Mispaired);
+        writer.WriteStartObject(ReplayFindingsFields.Gates);
+        writer.WriteBoolean(ReplayFindingsFields.InScope, metrics.Gates.InScope);
+        writer.WriteBoolean(ReplayFindingsFields.NormalOff, metrics.Gates.NormalOff);
+        writer.WriteBoolean(ReplayFindingsFields.CritOff, metrics.Gates.CritOff);
+        writer.WriteBoolean(ReplayFindingsFields.Scattered, metrics.Gates.Scattered);
+        writer.WriteBoolean(ReplayFindingsFields.EngineOnlyOff, metrics.Gates.EngineOnlyOff);
+        writer.WriteBoolean(ReplayFindingsFields.MissingOff, metrics.Gates.MissingOff);
+        writer.WriteBoolean(ReplayFindingsFields.Mispaired, metrics.Gates.Mispaired);
         writer.WriteEndObject();
         writer.WriteEndObject();
     }
@@ -253,26 +253,26 @@ public static class ReplayFindingsDocument
     private static void Ratios(Utf8JsonWriter writer, string name, RatioStats ratios)
     {
         writer.WriteStartObject(name);
-        writer.WriteNumber("count", ratios.Count);
-        Number(writer, "mean", ratios.Mean, RatioDigits);
-        Number(writer, "deviation", ratios.Deviation, RatioDigits);
+        writer.WriteNumber(ReplayFindingsFields.Count, ratios.Count);
+        Number(writer, ReplayFindingsFields.Mean, ratios.Mean, RatioDigits);
+        Number(writer, ReplayFindingsFields.Deviation, ratios.Deviation, RatioDigits);
         writer.WriteEndObject();
     }
 
     private static void Drift(Utf8JsonWriter writer, DriftMetrics drift)
     {
-        writer.WriteStartObject("drift");
-        writer.WriteNumber("checks", drift.Checks);
-        Number(writer, "net", drift.Net, ResourceDigits);
-        Number(writer, "gross", drift.Gross, ResourceDigits);
-        writer.WriteNumber("cancelling", drift.Cancelling);
-        writer.WriteStartArray("afterAbilities");
+        writer.WriteStartObject(ReplayFindingsFields.Drift);
+        writer.WriteNumber(ReplayFindingsFields.Checks, drift.Checks);
+        Number(writer, ReplayFindingsFields.Net, drift.Net, ResourceDigits);
+        Number(writer, ReplayFindingsFields.Gross, drift.Gross, ResourceDigits);
+        writer.WriteNumber(ReplayFindingsFields.Cancelling, drift.Cancelling);
+        writer.WriteStartArray(ReplayFindingsFields.AfterAbilities);
         foreach (var ability in drift.Abilities)
         {
             writer.WriteStartObject();
-            writer.WriteString("ability", ability.Ability);
-            writer.WriteNumber("steps", ability.Steps);
-            Number(writer, "net", ability.Net, ResourceDigits);
+            writer.WriteString(ReplayFindingsFields.Ability, ability.Ability);
+            writer.WriteNumber(ReplayFindingsFields.Steps, ability.Steps);
+            Number(writer, ReplayFindingsFields.Net, ability.Net, ResourceDigits);
             writer.WriteEndObject();
         }
         writer.WriteEndArray();
@@ -281,15 +281,15 @@ public static class ReplayFindingsDocument
 
     private static void Splits(Utf8JsonWriter writer, IReadOnlyList<DamageSplit> splits)
     {
-        writer.WriteStartArray("splits");
+        writer.WriteStartArray(ReplayFindingsFields.Splits);
         foreach (var split in splits)
         {
             writer.WriteStartObject();
-            writer.WriteString("condition", split.Condition);
-            writer.WriteNumber("hitsWith", split.HitsWith);
-            Number(writer, "ratioWith", split.RatioWith, RatioDigits);
-            writer.WriteNumber("hitsWithout", split.HitsWithout);
-            Number(writer, "ratioWithout", split.RatioWithout, RatioDigits);
+            writer.WriteString(ReplayFindingsFields.Condition, split.Condition);
+            writer.WriteNumber(ReplayFindingsFields.HitsWith, split.HitsWith);
+            Number(writer, ReplayFindingsFields.RatioWith, split.RatioWith, RatioDigits);
+            writer.WriteNumber(ReplayFindingsFields.HitsWithout, split.HitsWithout);
+            Number(writer, ReplayFindingsFields.RatioWithout, split.RatioWithout, RatioDigits);
             writer.WriteEndObject();
         }
         writer.WriteEndArray();
@@ -298,21 +298,21 @@ public static class ReplayFindingsDocument
     private static void Example(Utf8JsonWriter writer, ReplayIssue issue, ReplayResult result, bool withState)
     {
         writer.WriteStartObject();
-        Number(writer, "time", issue.Time, SecondsDigits);
-        writer.WriteNumber("step", issue.Step);
-        if (issue.Step >= 1 && issue.Step <= result.Steps.Count) writer.WriteString("ability", result.Steps[issue.Step - 1].AbilityName);
-        writer.WriteString("issueKind", ReplayFindings.Kind(issue));
-        writer.WriteString("category", issue.Category.ToString());
-        writer.WriteString("message", issue.Message);
+        Number(writer, ReplayFindingsFields.Time, issue.Time, SecondsDigits);
+        writer.WriteNumber(ReplayFindingsFields.Step, issue.Step);
+        if (issue.Step >= 1 && issue.Step <= result.Steps.Count) writer.WriteString(ReplayFindingsFields.Ability, result.Steps[issue.Step - 1].AbilityName);
+        writer.WriteString(ReplayFindingsFields.IssueKind, ReplayFindings.Kind(issue));
+        writer.WriteString(ReplayFindingsFields.Category, issue.Category.ToString());
+        writer.WriteString(ReplayFindingsFields.Message, issue.Message);
         if (issue.Expected is { } expected)
         {
-            Number(writer, "expectedLow", expected.Low, SecondsDigits);
-            Number(writer, "expectedHigh", expected.High, SecondsDigits);
-            writer.WriteString("unit", expected.Unit);
+            Number(writer, ReplayFindingsFields.ExpectedLow, expected.Low, SecondsDigits);
+            Number(writer, ReplayFindingsFields.ExpectedHigh, expected.High, SecondsDigits);
+            writer.WriteString(ReplayFindingsFields.Unit, expected.Unit);
         }
-        Number(writer, "observed", issue.Observed, SecondsDigits);
-        Number(writer, "deviation", issue.Deviation, SecondsDigits);
-        Number(writer, "relativeDeviation", issue.RelativeDeviation, RatioDigits);
+        Number(writer, ReplayFindingsFields.Observed, issue.Observed, SecondsDigits);
+        Number(writer, ReplayFindingsFields.Deviation, issue.Deviation, SecondsDigits);
+        Number(writer, ReplayFindingsFields.RelativeDeviation, issue.RelativeDeviation, RatioDigits);
         if (withState && issue.State is { } state) State(writer, state);
         writer.WriteEndObject();
     }
@@ -320,78 +320,78 @@ public static class ReplayFindingsDocument
     private static void Hit(Utf8JsonWriter writer, HitPair hit)
     {
         writer.WriteStartObject();
-        Number(writer, "engineTime", hit.EngineTime, SecondsDigits);
-        Number(writer, "logTime", hit.Log?.Time, SecondsDigits);
-        if (hit.Target is { } target) writer.WriteString("target", $"{target.Id}.{target.Instance}");
-        Number(writer, "engineAmount", hit.EngineAmount, AmountDigits);
-        Number(writer, "expectedLow", hit.ExpectedLow, AmountDigits);
-        Number(writer, "expectedHigh", hit.ExpectedHigh, AmountDigits);
-        Number(writer, "logAmount", hit.Log?.UnblockedAmount, AmountDigits);
-        Number(writer, "ratio", hit.Ratio, RatioDigits);
-        writer.WriteBoolean("crit", hit.Crit);
-        Number(writer, "critChance", hit.CritChance, RatioDigits);
-        Number(writer, "tickFraction", hit.TickFraction, RatioDigits);
-        Number(writer, "targetHealthFraction", hit.TargetHealthFraction, RatioDigits);
+        Number(writer, ReplayFindingsFields.EngineTime, hit.EngineTime, SecondsDigits);
+        Number(writer, ReplayFindingsFields.LogTime, hit.Log?.Time, SecondsDigits);
+        if (hit.Target is { } target) writer.WriteString(ReplayFindingsFields.Target, $"{target.Id}.{target.Instance}");
+        Number(writer, ReplayFindingsFields.EngineAmount, hit.EngineAmount, AmountDigits);
+        Number(writer, ReplayFindingsFields.ExpectedLow, hit.ExpectedLow, AmountDigits);
+        Number(writer, ReplayFindingsFields.ExpectedHigh, hit.ExpectedHigh, AmountDigits);
+        Number(writer, ReplayFindingsFields.LogAmount, hit.Log?.UnblockedAmount, AmountDigits);
+        Number(writer, ReplayFindingsFields.Ratio, hit.Ratio, RatioDigits);
+        writer.WriteBoolean(ReplayFindingsFields.Crit, hit.Crit);
+        Number(writer, ReplayFindingsFields.CritChance, hit.CritChance, RatioDigits);
+        Number(writer, ReplayFindingsFields.TickFraction, hit.TickFraction, RatioDigits);
+        Number(writer, ReplayFindingsFields.TargetHealthFraction, hit.TargetHealthFraction, RatioDigits);
         if (hit.State is { } state) State(writer, state);
         writer.WriteEndObject();
     }
 
     private static void State(Utf8JsonWriter writer, EngineState state)
     {
-        writer.WriteStartObject("state");
+        writer.WriteStartObject(ReplayFindingsFields.State);
         var hero = state.Hero;
-        writer.WriteStartObject("hero");
-        Number(writer, "primaryAttribute", hero.PrimaryAttribute, AmountDigits);
-        Number(writer, "critChance", hero.CritChance, RatioDigits);
-        Number(writer, "critMultiplier", hero.CritMultiplier, RatioDigits);
-        Number(writer, "haste", hero.Haste, RatioDigits);
-        Number(writer, "expertise", hero.Expertise, RatioDigits);
-        Number(writer, "spirit", hero.Spirit, RatioDigits);
-        Number(writer, "damageScale", hero.DamageScale, RatioDigits);
-        writer.WriteNumber("activeEnemies", hero.ActiveEnemies);
-        writer.WriteStartObject("resources");
+        writer.WriteStartObject(ReplayFindingsFields.Hero);
+        Number(writer, ReplayFindingsFields.PrimaryAttribute, hero.PrimaryAttribute, AmountDigits);
+        Number(writer, ReplayFindingsFields.CritChance, hero.CritChance, RatioDigits);
+        Number(writer, ReplayFindingsFields.CritMultiplier, hero.CritMultiplier, RatioDigits);
+        Number(writer, ReplayFindingsFields.Haste, hero.Haste, RatioDigits);
+        Number(writer, ReplayFindingsFields.Expertise, hero.Expertise, RatioDigits);
+        Number(writer, ReplayFindingsFields.Spirit, hero.Spirit, RatioDigits);
+        Number(writer, ReplayFindingsFields.DamageScale, hero.DamageScale, RatioDigits);
+        writer.WriteNumber(ReplayFindingsFields.ActiveEnemies, hero.ActiveEnemies);
+        writer.WriteStartObject(ReplayFindingsFields.Resources);
         foreach (var resource in hero.Resources) Number(writer, resource.Name, resource.Current, ResourceDigits);
         writer.WriteEndObject();
         Auras(writer, hero.Auras);
         writer.WriteEndObject();
         if (state.Target is { } target)
         {
-            writer.WriteStartObject("target");
-            writer.WriteString("name", target.Name);
-            writer.WriteString("unit", $"{target.Id}.{target.InstanceId}");
-            Number(writer, "healthFraction", target.HealthFraction, RatioDigits);
-            Number(writer, "incomingDamageMultiplier", target.IncomingDamageMultiplier, RatioDigits);
+            writer.WriteStartObject(ReplayFindingsFields.Target);
+            writer.WriteString(ReplayFindingsFields.Name, target.Name);
+            writer.WriteString(ReplayFindingsFields.Unit, $"{target.Id}.{target.InstanceId}");
+            Number(writer, ReplayFindingsFields.HealthFraction, target.HealthFraction, RatioDigits);
+            Number(writer, ReplayFindingsFields.IncomingDamageMultiplier, target.IncomingDamageMultiplier, RatioDigits);
             Auras(writer, target.Auras);
             writer.WriteEndObject();
         }
         if (state.Hit is { } hit)
         {
-            writer.WriteStartObject("hit");
-            Number(writer, "baseDamage", hit.BaseDamage, AmountDigits);
-            Number(writer, "hitDamageMultiplier", hit.HitDamageMultiplier, RatioDigits);
-            Number(writer, "abilityDamageMultiplier", hit.AbilityDamageMultiplier, RatioDigits);
-            Number(writer, "targetDamageMultiplier", hit.TargetDamageMultiplier, RatioDigits);
-            Number(writer, "critChance", hit.CritChance, RatioDigits);
-            Number(writer, "castCritChance", hit.CastCritChance, RatioDigits);
-            Number(writer, "extraCritChance", hit.ExtraCritChance, RatioDigits);
-            Number(writer, "critMultiplier", hit.CritMultiplier, RatioDigits);
-            Number(writer, "tickFraction", hit.TickFraction, RatioDigits);
-            if (hit.Snapshot is { } snapshot) writer.WriteBoolean("snapshot", snapshot);
-            Number(writer, "releaseTime", hit.ReleaseTime, SecondsDigits);
-            Number(writer, "landingTime", hit.LandingTime, SecondsDigits);
+            writer.WriteStartObject(ReplayFindingsFields.Hit);
+            Number(writer, ReplayFindingsFields.BaseDamage, hit.BaseDamage, AmountDigits);
+            Number(writer, ReplayFindingsFields.HitDamageMultiplier, hit.HitDamageMultiplier, RatioDigits);
+            Number(writer, ReplayFindingsFields.AbilityDamageMultiplier, hit.AbilityDamageMultiplier, RatioDigits);
+            Number(writer, ReplayFindingsFields.TargetDamageMultiplier, hit.TargetDamageMultiplier, RatioDigits);
+            Number(writer, ReplayFindingsFields.CritChance, hit.CritChance, RatioDigits);
+            Number(writer, ReplayFindingsFields.CastCritChance, hit.CastCritChance, RatioDigits);
+            Number(writer, ReplayFindingsFields.ExtraCritChance, hit.ExtraCritChance, RatioDigits);
+            Number(writer, ReplayFindingsFields.CritMultiplier, hit.CritMultiplier, RatioDigits);
+            Number(writer, ReplayFindingsFields.TickFraction, hit.TickFraction, RatioDigits);
+            if (hit.Snapshot is { } snapshot) writer.WriteBoolean(ReplayFindingsFields.Snapshot, snapshot);
+            Number(writer, ReplayFindingsFields.ReleaseTime, hit.ReleaseTime, SecondsDigits);
+            Number(writer, ReplayFindingsFields.LandingTime, hit.LandingTime, SecondsDigits);
             writer.WriteEndObject();
         }
         if (state.Cast is { } cast)
         {
-            writer.WriteStartObject("cast");
-            writer.WriteString("ability", cast.Ability);
-            Number(writer, "castTime", cast.CastTime, SecondsDigits);
-            Number(writer, "globalCooldown", cast.GlobalCooldown, SecondsDigits);
-            writer.WriteBoolean("globalCooldownScalesWithHaste", cast.GlobalCooldownScalesWithHaste);
-            Number(writer, "cooldownLeft", cast.CooldownLeft, SecondsDigits);
-            writer.WriteNumber("charges", cast.Charges);
-            Number(writer, "cooldownRate", cast.CooldownRate, RatioDigits);
-            if (cast.Refusal != null) writer.WriteString("refusal", cast.Refusal);
+            writer.WriteStartObject(ReplayFindingsFields.Cast);
+            writer.WriteString(ReplayFindingsFields.Ability, cast.Ability);
+            Number(writer, ReplayFindingsFields.CastTime, cast.CastTime, SecondsDigits);
+            Number(writer, ReplayFindingsFields.GlobalCooldown, cast.GlobalCooldown, SecondsDigits);
+            writer.WriteBoolean(ReplayFindingsFields.GlobalCooldownScalesWithHaste, cast.GlobalCooldownScalesWithHaste);
+            Number(writer, ReplayFindingsFields.CooldownLeft, cast.CooldownLeft, SecondsDigits);
+            writer.WriteNumber(ReplayFindingsFields.Charges, cast.Charges);
+            Number(writer, ReplayFindingsFields.CooldownRate, cast.CooldownRate, RatioDigits);
+            if (cast.Refusal != null) writer.WriteString(ReplayFindingsFields.Refusal, cast.Refusal);
             writer.WriteEndObject();
         }
         writer.WriteEndObject();
@@ -399,7 +399,7 @@ public static class ReplayFindingsDocument
 
     private static void Auras(Utf8JsonWriter writer, IReadOnlyList<EngineAura> auras)
     {
-        writer.WriteStartArray("auras");
+        writer.WriteStartArray(ReplayFindingsFields.Auras);
         foreach (var aura in auras) writer.WriteStringValue(AuraText(aura));
         writer.WriteEndArray();
     }
