@@ -15,40 +15,40 @@ internal static class FindingsSection
 
     private const string StatesProperty = "s", AurasProperty = "a";
 
-    public static HashSet<int> Render(StringBuilder sb, IReadOnlyList<Finding> findings, ReplayResult result)
+    public static HashSet<int> Render(StringBuilder html, IReadOnlyList<Finding> findings, ReplayResult result)
     {
         var linkedSteps = new HashSet<int>();
         var states = new List<IssueState>();
         var issues = findings.Sum(f => f.Issues.Count);
-        sb.Append($"<h2>Findings ({findings.Count:N0})</h2><div class=\"muted\">{issues:N0} issues, one finding for each damage ID, resource, aura, ability and proc, in the order of work of docs/REPLAY_ACCURACY.md. A row opens to its numbers and examples. Findings JSON has these findings for /replay-fix.</div>");
+        html.Append($"<h2>Findings ({findings.Count:N0})</h2><div class=\"muted\">{issues:N0} issues, one finding for each damage ID, resource, aura, ability and proc, in the order of work of docs/REPLAY_ACCURACY.md. A row opens to its numbers and examples. Findings JSON has these findings for /replay-fix.</div>");
 
         if (result.UnmodeledAbilities.Count > 0 || result.UnmodeledCustomizations.Count > 0)
         {
-            sb.Append("<h3>Unmodeled content</h3><div class=\"panel\">");
+            html.Append("<h3>Unmodeled content</h3><div class=\"panel\">");
             if (result.UnmodeledAbilities.Count > 0)
             {
-                sb.Append($"<div>Abilities: {Html(string.Join(", ", result.UnmodeledAbilities.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} ({kv.Value:N0} casts)")))}</div>");
+                html.Append($"<div>Abilities: {Html(string.Join(", ", result.UnmodeledAbilities.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} ({kv.Value:N0} casts)")))}</div>");
             }
-            if (result.UnmodeledCustomizations.Count > 0) sb.Append($"<div>Customizations: {Html(string.Join(", ", result.UnmodeledCustomizations))}</div>");
-            sb.Append("</div>");
+            if (result.UnmodeledCustomizations.Count > 0) html.Append($"<div>Customizations: {Html(string.Join(", ", result.UnmodeledCustomizations))}</div>");
+            html.Append("</div>");
         }
 
         foreach (var group in findings.GroupBy(f => f.Group))
         {
             var collapsed = group.Key == FindingGroup.WithinTargets;
-            if (collapsed) sb.Append($"<details class=\"panel\"><summary>{GroupTitle(group.Key)} ({group.Count():N0})</summary>");
-            else sb.Append($"<h3>{GroupTitle(group.Key)} ({group.Count():N0})</h3><div class=\"muted\">{GroupNote(group.Key)}</div>");
-            sb.Append($"<div class=\"{(collapsed ? "scroll" : "panel scroll")}\"><table class=\"findings\"><thead><tr><th>Subject</th><th class=num>ID</th><th class=num>Impact</th><th class=num>Issues</th><th>Numbers</th><th class=num>First</th></tr></thead><tbody>");
-            foreach (var finding in group) RenderFinding(sb, finding, result, states, linkedSteps);
-            sb.Append("</tbody></table></div>");
-            if (collapsed) sb.Append("</details>");
+            if (collapsed) html.Append($"<details class=\"panel\"><summary>{GroupTitle(group.Key)} ({group.Count():N0})</summary>");
+            else html.Append($"<h3>{GroupTitle(group.Key)} ({group.Count():N0})</h3><div class=\"muted\">{GroupNote(group.Key)}</div>");
+            html.Append($"<div class=\"{(collapsed ? "scroll" : "panel scroll")}\"><table class=\"findings\"><thead><tr><th>Subject</th><th class=num>ID</th><th class=num>Impact</th><th class=num>Issues</th><th>Numbers</th><th class=num>First</th></tr></thead><tbody>");
+            foreach (var finding in group) RenderFinding(html, finding, result, states, linkedSteps);
+            html.Append("</tbody></table></div>");
+            if (collapsed) html.Append("</details>");
         }
 
-        sb.Append("<script type=\"application/json\" id=\"engine-states\">");
-        sb.Append(StatesJson(states));
-        sb.Append("</script><script>");
-        sb.Append(Script);
-        sb.Append("</script>");
+        html.Append("<script type=\"application/json\" id=\"engine-states\">");
+        html.Append(StatesJson(states));
+        html.Append("</script><script>");
+        html.Append(Script);
+        html.Append("</script>");
         return linkedSteps;
     }
 
@@ -80,74 +80,74 @@ internal static class FindingsSection
         _ => "",
     };
 
-    private static void RenderFinding(StringBuilder sb, Finding finding, ReplayResult result, List<IssueState> states, HashSet<int> linkedSteps)
+    private static void RenderFinding(StringBuilder html, Finding finding, ReplayResult result, List<IssueState> states, HashSet<int> linkedSteps)
     {
-        sb.Append($"<tr class=\"finding\" tabindex=\"0\"><td>{Html(finding.Name)}</td><td class=num>{(finding.Entity.Id > 0 ? finding.Entity.Id : "—")}</td>");
-        sb.Append($"<td class=num>{(finding.Impact is { } impact ? impact.ToString("0.00%", CultureInfo.InvariantCulture) : "—")}</td><td class=num>{finding.Issues.Count:N0}</td>");
-        sb.Append($"<td class=\"wrap\">{Html(finding.Headline)}</td><td class=num>{(finding.Issues.Count > 0 ? $"{finding.Issues.Min(i => i.Time):F1}s" : "—")}</td></tr>");
+        html.Append($"<tr class=\"finding\" tabindex=\"0\"><td>{Html(finding.Name)}</td><td class=num>{(finding.Entity.Id > 0 ? finding.Entity.Id : "—")}</td>");
+        html.Append($"<td class=num>{(finding.Impact is { } impact ? impact.ToString("0.00%", CultureInfo.InvariantCulture) : "—")}</td><td class=num>{finding.Issues.Count:N0}</td>");
+        html.Append($"<td class=\"wrap\">{Html(finding.Headline)}</td><td class=num>{(finding.Issues.Count > 0 ? $"{finding.Issues.Min(i => i.Time):F1}s" : "—")}</td></tr>");
 
-        sb.Append("<tr class=\"finding-detail\" hidden><td colspan=\"6\">");
+        html.Append("<tr class=\"finding-detail\" hidden><td colspan=\"6\">");
         if (finding.Issues.Count > 0)
         {
-            sb.Append("<strong>Issues over the fight</strong>");
-            Timeline(sb, finding.Issues, result.DurationSeconds);
+            html.Append("<strong>Issues over the fight</strong>");
+            Timeline(html, finding.Issues, result.DurationSeconds);
         }
         if (finding.Facts.Count > 0)
         {
-            sb.Append("<ul>");
-            foreach (var fact in finding.Facts) sb.Append($"<li>{Html(fact)}</li>");
-            sb.Append("</ul>");
+            html.Append("<ul>");
+            foreach (var fact in finding.Facts) html.Append($"<li>{Html(fact)}</li>");
+            html.Append("</ul>");
         }
         if (finding.Splits.Count > 0)
         {
-            sb.Append("<strong>Conditions dividing the ratio</strong><div class=\"scroll\"><table><thead><tr><th>Condition</th><th class=num>Ratio with</th><th class=num>Hits</th><th class=num>Ratio without</th><th class=num>Hits</th></tr></thead><tbody>");
+            html.Append("<strong>Conditions dividing the ratio</strong><div class=\"scroll\"><table><thead><tr><th>Condition</th><th class=num>Ratio with</th><th class=num>Hits</th><th class=num>Ratio without</th><th class=num>Hits</th></tr></thead><tbody>");
             foreach (var split in finding.Splits)
             {
-                sb.Append($"<tr><td class=\"wrap\">{Html(split.Condition)}</td><td class=num>{split.RatioWith:F3}</td><td class=num>{split.HitsWith:N0}</td><td class=num>{split.RatioWithout:F3}</td><td class=num>{split.HitsWithout:N0}</td></tr>");
+                html.Append($"<tr><td class=\"wrap\">{Html(split.Condition)}</td><td class=num>{split.RatioWith:F3}</td><td class=num>{split.HitsWith:N0}</td><td class=num>{split.RatioWithout:F3}</td><td class=num>{split.HitsWithout:N0}</td></tr>");
             }
-            sb.Append("</tbody></table></div>");
+            html.Append("</tbody></table></div>");
         }
         if (finding.Examples.Count > 0)
         {
-            sb.Append("<div class=\"muted\">");
-            sb.Append(Html(string.Join(" · ", finding.Issues.GroupBy(ReplayFindings.Kind).OrderByDescending(g => g.Count()).Select(g => $"{g.Count():N0} {g.Key}"))));
-            sb.Append("</div><div class=\"scroll\"><table class=\"issues\"><thead><tr><th class=num>Time</th><th class=num>Step</th><th>Example</th><th class=num>Expected</th><th class=num>Observed</th><th class=num>Deviation</th><th class=num>Relative</th><th></th></tr></thead><tbody>");
+            html.Append("<div class=\"muted\">");
+            html.Append(Html(string.Join(" · ", finding.Issues.GroupBy(ReplayFindings.Kind).OrderByDescending(g => g.Count()).Select(g => $"{g.Count():N0} {g.Key}"))));
+            html.Append("</div><div class=\"scroll\"><table class=\"issues\"><thead><tr><th class=num>Time</th><th class=num>Step</th><th>Example</th><th class=num>Expected</th><th class=num>Observed</th><th class=num>Deviation</th><th class=num>Relative</th><th></th></tr></thead><tbody>");
             foreach (var example in finding.Examples)
             {
                 linkedSteps.Add(example.Step);
                 var unit = example.Expected?.Unit ?? "";
-                sb.Append($"<tr><td class=num>{example.Time:F3}</td><td class=num><a href=\"#step-{example.Step}\">{example.Step}</a></td><td class=\"wrap\">{Html(example.Message)}</td>");
-                sb.Append($"<td class=num>{(example.Expected is { } expected ? Html(expected.ToString()) : "—")}</td>");
-                sb.Append($"<td class=num>{(example.Observed is { } observed ? Html(ExpectedRange.Format(observed, unit)) : "—")}</td>");
-                sb.Append($"<td class=num>{(example.Deviation is { } deviation ? Html((deviation > 0 ? "+" : "") + ExpectedRange.Format(deviation, unit)) : "—")}</td>");
-                sb.Append($"<td class=num>{(example.RelativeDeviation is { } rel ? rel.ToString("+0.0%;-0.0%;0.0%", CultureInfo.InvariantCulture) : "—")}</td>");
+                html.Append($"<tr><td class=num>{example.Time:F3}</td><td class=num><a href=\"#step-{example.Step}\">{example.Step}</a></td><td class=\"wrap\">{Html(example.Message)}</td>");
+                html.Append($"<td class=num>{(example.Expected is { } expected ? Html(expected.ToString()) : "—")}</td>");
+                html.Append($"<td class=num>{(example.Observed is { } observed ? Html(ExpectedRange.Format(observed, unit)) : "—")}</td>");
+                html.Append($"<td class=num>{(example.Deviation is { } deviation ? Html((deviation > 0 ? "+" : "") + ExpectedRange.Format(deviation, unit)) : "—")}</td>");
+                html.Append($"<td class=num>{(example.RelativeDeviation is { } rel ? rel.ToString("+0.0%;-0.0%;0.0%", CultureInfo.InvariantCulture) : "—")}</td>");
                 if (example.State is { } state)
                 {
-                    sb.Append($"<td><button class=\"state\" data-s=\"{states.Count}\">Engine state</button></td></tr>");
+                    html.Append($"<td><button class=\"state\" data-s=\"{states.Count}\">Engine state</button></td></tr>");
                     states.Add(new IssueState(example, state));
                 }
-                else sb.Append("<td></td></tr>");
+                else html.Append("<td></td></tr>");
             }
-            sb.Append("</tbody></table></div>");
+            html.Append("</tbody></table></div>");
         }
-        sb.Append("</td></tr>");
+        html.Append("</td></tr>");
     }
 
-    private static void Timeline(StringBuilder sb, IReadOnlyList<ReplayIssue> issues, double duration)
+    private static void Timeline(StringBuilder html, IReadOnlyList<ReplayIssue> issues, double duration)
     {
         const double Height = 24;
         var bins = new int[TimelineBins];
         var seconds = Math.Max(1.0, Math.Max(duration, issues.Max(i => i.Time)));
         foreach (var issue in issues) bins[Math.Clamp((int)(issue.Time / seconds * TimelineBins), 0, TimelineBins - 1)]++;
         var peak = bins.Max();
-        sb.Append($"<svg class=\"timeline\" viewBox=\"0 0 {TimelineBins} {Height:F0}\" preserveAspectRatio=\"none\" role=\"img\"><rect class=\"track\" width=\"{TimelineBins}\" height=\"{Height:F0}\"/>");
+        html.Append($"<svg class=\"timeline\" viewBox=\"0 0 {TimelineBins} {Height:F0}\" preserveAspectRatio=\"none\" role=\"img\"><rect class=\"track\" width=\"{TimelineBins}\" height=\"{Height:F0}\"/>");
         for (var i = 0; i < TimelineBins; i++)
         {
             if (bins[i] == 0) continue;
             var height = Math.Max(MinBarHeight, Height * bins[i] / peak);
-            sb.Append(FormattableString.Invariant($"<rect x=\"{i}\" y=\"{Height - height:F1}\" width=\"0.9\" height=\"{height:F1}\"/>"));
+            html.Append(FormattableString.Invariant($"<rect x=\"{i}\" y=\"{Height - height:F1}\" width=\"0.9\" height=\"{height:F1}\"/>"));
         }
-        sb.Append($"</svg><div class=\"timeline-axis muted\"><span>0:00</span><span>{(int)seconds / SimTime.SecondsPerMinute}:{(int)seconds % SimTime.SecondsPerMinute:00}</span></div>");
+        html.Append($"</svg><div class=\"timeline-axis muted\"><span>0:00</span><span>{(int)seconds / SimTime.SecondsPerMinute}:{(int)seconds % SimTime.SecondsPerMinute:00}</span></div>");
     }
 
     private static string StatesJson(List<IssueState> states)
