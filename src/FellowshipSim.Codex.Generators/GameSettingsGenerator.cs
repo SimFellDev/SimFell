@@ -98,7 +98,7 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         var tables = new List<Table>();
         if (settings.EffectCalculationPresets is { } presets) tables.Add(Presets(presets, problems));
         if (settings.Threat is { } threat) tables.Add(Scalars(DomainNamespace, "ThreatSettings", threat));
-        if (settings.AiGlobals is { } aiGlobals) tables.Add(Scalars(DomainNamespace, "AiGlobals", aiGlobals));
+        if (settings.AiGlobals is { } globals) tables.Add(Scalars(DomainNamespace, "AiGlobals", globals));
         if (settings.PartyScaling is { } party) tables.Add(PartyScalingTable(party, problems));
         if (settings.DungeonModifiers is { } modifiers) tables.Add(DungeonModifiers(modifiers, problems));
         if (settings.DifficultyScaling is { } difficulties) tables.Add(Difficulties(difficulties, problems));
@@ -146,7 +146,7 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         {
             if (property.GetValue(settings) is not { } value || value is not (double or bool or int)) continue;
             var type = value is bool ? CSharpTypes.Bool : value is int ? CSharpTypes.Int : CSharpTypes.Double;
-            var literal = value is bool flag ? (flag ? "true" : "false") : value is int whole ? whole.ToString(CultureInfo.InvariantCulture) : Number((double)value);
+            var literal = value is bool flag ? (flag ? CSharpKeywords.True : CSharpKeywords.False) : value is int whole ? whole.ToString(CultureInfo.InvariantCulture) : Number((double)value);
             members.Add(new Member(property.Name, $"    public const {type} {property.Name} = {literal};\n"));
         }
         return new Table(namespaceName, className, new([.. members]));

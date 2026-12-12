@@ -64,12 +64,12 @@
                 </label>
                 <label class="field" data-tooltip="@SpreadTip">
                     Hit spread
-                    <input type="number" min="0" max="2" step="any" @bind:get="State.Pattern.Spread"
+                    <input type="number" min="0" max="@MostSpread" step="any" @bind:get="State.Pattern.Spread"
                            @bind:set="v => Change(() => State.Pattern = State.Pattern with { Spread = Math.Clamp(v, 0, MostSpread) })" />
                 </label>
                 <label class="field" data-tooltip="@IntervalSpreadTip">
                     Interval spread
-                    <input type="number" min="0" max="2" step="any" @bind:get="State.Pattern.IntervalSpread"
+                    <input type="number" min="0" max="@MostSpread" step="any" @bind:get="State.Pattern.IntervalSpread"
                            @bind:set="v => Change(() => State.Pattern = State.Pattern with { IntervalSpread = Math.Clamp(v, 0, MostSpread) })" />
                 </label>
             </div>

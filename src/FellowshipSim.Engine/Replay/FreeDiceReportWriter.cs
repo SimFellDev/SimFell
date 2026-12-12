@@ -28,7 +28,7 @@ public static class FreeDiceReportWriter
                   "If the engine is right, the log should look like a typical run (somewhere near the middle).</div>");
 
         var place = result.LogPercentile;
-        var placeClass = place is >= FreeDicePlace.TypicalLow and <= FreeDicePlace.TypicalHigh ? "ok" : place is >= FreeDicePlace.UnusualLow and <= FreeDicePlace.UnusualHigh ? "warn" : "bad";
+        var placeClass = place is >= FreeDicePlace.TypicalLow and <= FreeDicePlace.TypicalHigh ? ReplayReportWriter.OkClass : place is >= FreeDicePlace.UnusualLow and <= FreeDicePlace.UnusualHigh ? "warn" : ReplayReportWriter.BadClass;
         html.Append("<div class=\"panel grid\">");
         Stat(html, "Log damage", Amount(result.LogDamage), "");
         Stat(html, "Engine average", $"{Amount(result.Mean)} <span class=\"{RatioClass(result.Mean / result.LogDamage, TotalGoodShare, TotalWarnShare)}\">({Share(result.Mean / result.LogDamage)} of log)</span>", "");
@@ -101,7 +101,7 @@ public static class FreeDiceReportWriter
     private static string RatioClass(double ratio, double good, double warn)
     {
         var off = Math.Abs(1 - ratio);
-        return off <= good ? "ok" : off <= warn ? "warn" : "bad";
+        return off <= good ? ReplayReportWriter.OkClass : off <= warn ? "warn" : ReplayReportWriter.BadClass;
     }
 
     private static string Rate(double crits, double hits) => hits > 0 ? (crits / hits).ToString("P1", Inv) : "-";

@@ -273,7 +273,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? CSharpKeywords.True : CSharpKeywords.False, false);
             case JsonValueKind.String:
                 return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:

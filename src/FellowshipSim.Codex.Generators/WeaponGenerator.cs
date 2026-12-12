@@ -219,7 +219,7 @@ public sealed class WeaponGenerator : IIncrementalGenerator
     private static void AddBool(List<Constant> fields, string name, string field, bool? value)
     {
         if (value is not { } flag) return;
-        fields.Add(new Constant(FieldPrefix + name, CSharpTypes.Bool, flag ? "true" : "false", field));
+        fields.Add(new Constant(FieldPrefix + name, CSharpTypes.Bool, flag ? CSharpKeywords.True : CSharpKeywords.False, field));
     }
 
     private static List<TuningEntry> TuningsOf(WeaponPowerDocument power) =>
@@ -236,7 +236,7 @@ public sealed class WeaponGenerator : IIncrementalGenerator
                 return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? CSharpKeywords.True : CSharpKeywords.False, false);
             case JsonValueKind.String:
                 return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:

@@ -11,7 +11,7 @@
 </div>
 <label class="field @(State.VaryLength ? "" : "off")">
     By ± %
-    <input type="number" min="0" max="90" step="1" disabled="@(!State.VaryLength)"
+    <input type="number" min="0" max="@MostLengthVariancePercent" step="1" disabled="@(!State.VaryLength)"
            @bind:get="State.LengthVariancePercent" @bind:set="v => State.LengthVariancePercent = Math.Clamp(v, 0, MostLengthVariancePercent)" />
 </label>
 <div class="toggle-block">

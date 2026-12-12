@@ -178,7 +178,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
         AddNumber(fields, "Offense", hero.Offense);
         AddNumber(fields, "Defense", hero.Defense);
         AddNumber(fields, "Control", hero.Control);
-        if (hero.EnabledInGame is { } enabled) fields.Add(new Constant("HeroEnabledInGame", CSharpTypes.Bool, enabled ? "true" : "false"));
+        if (hero.EnabledInGame is { } enabled) fields.Add(new Constant(FieldPrefix + "EnabledInGame", CSharpTypes.Bool, enabled ? CSharpKeywords.True : CSharpKeywords.False));
         foreach (var attribute in hero.BaseAttributes ?? new Dictionary<string, double>())
         {
             var name = PascalCase(attribute.Key);
@@ -237,7 +237,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
                 return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? CSharpKeywords.True : CSharpKeywords.False, false);
             case JsonValueKind.String:
                 return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:

@@ -33,7 +33,7 @@ else
 
     [SupplyParameterFromQuery(Name = "review")] public string? Review { get; set; }
 
-    public static string Href(string htmlFile) => $"replay?review={Uri.EscapeDataString(htmlFile)}";
+    public static string Href(string htmlFile) => $"{ReplayAddress}?review={Uri.EscapeDataString(htmlFile)}";
 
     private LogReplayTab Shown => string.IsNullOrEmpty(Review) ? State.Tab : LogReplayTab.Reviews;
 

@@ -14,7 +14,7 @@ public static class ReplayReportWriter
 
     private const double ShownZeroDiff = 0.0005;
 
-    private const string OkClass = "ok", BadClass = "bad";
+    internal const string OkClass = "ok", BadClass = "bad";
 
     private const double MegaSuffixScale = 1e6, KiloSuffixScale = 1e3;
 
@@ -26,45 +26,45 @@ public static class ReplayReportWriter
 
     public static string Summary(ReplayResult result)
     {
-        var html = new StringBuilder();
-        html.AppendLine($"Replay {result.ReportCode} fight {result.FightId} ({result.FightName}) - {result.PlayerName} ({result.Hero})");
-        html.AppendLine(result.HaltedAt == null
+        var summary = new StringBuilder();
+        summary.AppendLine($"Replay {result.ReportCode} fight {result.FightId} ({result.FightName}) - {result.PlayerName} ({result.Hero})");
+        summary.AppendLine(result.HaltedAt == null
             ? $"Replayed all {result.Steps.Count} steps: {result.PassedSteps} passed, {result.Steps.Count - result.PassedSteps} failed"
             : $"HALTED at step {result.HaltedAt.Index}/{result.TotalSteps} ({result.HaltedAt.AbilityName} @ {result.HaltedAt.Time:F3}s); {result.Steps.Count(s => s.Index < result.HaltedAt.Index)} steps passed before it");
-        if (result.ForcedCasts.Count > 0) html.AppendLine($"  casts forced to follow the log: {result.ForcedCasts.Count}");
+        if (result.ForcedCasts.Count > 0) summary.AppendLine($"  casts forced to follow the log: {result.ForcedCasts.Count}");
         if (result.HaltedAt == null && result.PassedSteps < result.Steps.Count)
         {
             var first = result.Steps.First(s => !s.Passed);
-            html.AppendLine($"  first failing step: {first.Index} ({first.AbilityName} @ {first.Time:F3}s)");
+            summary.AppendLine($"  first failing step: {first.Index} ({first.AbilityName} @ {first.Time:F3}s)");
         }
         var findings = ReplayFindings.From(result);
         foreach (var group in findings.GroupBy(f => f.Group))
         {
-            html.AppendLine($"  {group.Key}: {group.Count()} findings");
+            summary.AppendLine($"  {group.Key}: {group.Count()} findings");
             foreach (var finding in group.Take(SummaryFindings))
             {
                 var first = finding.Issues.Count > 0 ? $" (first at step {finding.Issues.Min(i => i.Step)})" : "";
                 var impact = finding.Impact is { } share ? $"impact {share:0.00%}, " : "";
                 var id = finding.Entity.Id > 0 ? $" ({finding.Entity.Id})" : "";
-                html.AppendLine($"      {finding.Name}{id}: {impact}{finding.Issues.Count} issues{first}: {finding.Headline}");
+                summary.AppendLine($"      {finding.Name}{id}: {impact}{finding.Issues.Count} issues{first}: {finding.Headline}");
                 foreach (var split in finding.Splits)
                 {
-                    html.AppendLine($"          {split.Condition}: {split.RatioWith:F3} with (n={split.HitsWith}), {split.RatioWithout:F3} without (n={split.HitsWithout})");
+                    summary.AppendLine($"          {split.Condition}: {split.RatioWith:F3} with (n={split.HitsWith}), {split.RatioWithout:F3} without (n={split.HitsWithout})");
                 }
             }
-            if (group.Count() > SummaryFindings) html.AppendLine($"      and {group.Count() - SummaryFindings} more");
+            if (group.Count() > SummaryFindings) summary.AppendLine($"      and {group.Count() - SummaryFindings} more");
         }
         if (result.AllHits.Count > 0)
         {
-            html.AppendLine("  calibration (mean log/engine over matched hits; spread averages out to 1.000):");
+            summary.AppendLine("  calibration (mean log/engine over matched hits; spread averages out to 1.000):");
             foreach (var row in Calibration(result))
             {
-                html.AppendLine($"    {row.Name,-26} {row.Id,8}  normal {Fmt(row.Normal)}  crit {Fmt(row.Crit)}");
+                summary.AppendLine($"    {row.Name,-26} {row.Id,8}  normal {Fmt(row.Normal)}  crit {Fmt(row.Crit)}");
             }
         }
-        foreach (var issue in result.HaltIssues) html.AppendLine($"  {issue}");
-        html.AppendLine($"  log hits matched: {result.MatchedLogHits}/{result.LogHits}; dealt by the replay: {result.LoggedHitsDealt}");
-        return html.ToString();
+        foreach (var issue in result.HaltIssues) summary.AppendLine($"  {issue}");
+        summary.AppendLine($"  log hits matched: {result.MatchedLogHits}/{result.LogHits}; dealt by the replay: {result.LoggedHitsDealt}");
+        return summary.ToString();
     }
 
     public static void Write(ReplayResult result, string path, string? navigation = null) => File.WriteAllText(path, Render(result, navigation));
@@ -202,8 +202,8 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
             var index = exampleSteps.Contains(step.Index) ? $"<a href=\"#step-{step.Index}\">{step.Index}</a>" : step.Index.ToString();
             html.Append($"<tr class=\"{cls}\"><td class=\"num\">{index}</td><td class=\"num\">{step.Time:F3}</td><td>{Html(step.Kind)}</td><td>{Html(step.AbilityName)}</td><td class=\"num\">{step.ActiveEnemies}</td>");
             html.Append($"<td class=\"num\">{matched.Count}/{step.Hits.Count}</td><td class=\"num\">{(engineSum > 0 ? (logSum / engineSum).ToString("F3") : "—")}</td>");
-            html.Append($"<td>{(stateOk ? "<span class=ok>match</span>" : "<span class=bad>differs</span>")}</td>");
-            html.Append($"<td>{(!step.Modeled ? "skipped (no model)" : step.Passed ? "<span class=ok>pass</span>" : $"<span class=bad>{step.Issues.Count} issue(s)</span>")}</td></tr>");
+            html.Append($"<td>{(stateOk ? $"<span class={OkClass}>match</span>" : $"<span class={BadClass}>differs</span>")}</td>");
+            html.Append($"<td>{(!step.Modeled ? "skipped (no model)" : step.Passed ? $"<span class={OkClass}>pass</span>" : $"<span class={BadClass}>{step.Issues.Count} issue(s)</span>")}</td></tr>");
         }
         html.Append("</tbody></table></div>");
 
@@ -434,7 +434,7 @@ tr.finding-detail>td{white-space:normal;background:var(--bg);padding:10px 12px}
 
     private static void RenderStepDetail(StringBuilder html, ReplayStep step, bool open)
     {
-        var status = !step.Modeled ? "skipped" : step.Passed ? "<span class=ok>pass</span>" : $"<span class=bad>{step.Issues.Count} issue(s)</span>";
+        var status = !step.Modeled ? "skipped" : step.Passed ? $"<span class={OkClass}>pass</span>" : $"<span class={BadClass}>{step.Issues.Count} issue(s)</span>";
         html.Append($"<details class=\"panel\" id=\"step-{step.Index}\"{(open ? " open" : "")}><summary>Step {step.Index} · {step.Time:F3}s · {Html(step.Kind)} {Html(step.AbilityName)}{(step.Target != null ? $" → {Html(step.Target)}" : "")} · {status}</summary>");
         if (step.Note != null) html.Append($"<p class=\"muted\">{Html(step.Note)}</p>");
         if (step.Issues.Count > 0)

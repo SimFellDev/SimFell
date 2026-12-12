@@ -18,6 +18,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
 {
     private const string HeroesNamespace = "FellowshipSim.Core.Heroes.";
     private const string AbilityType = "FellowshipSim.Core.Domain.Ability";
+    private const string FieldPrefix = "Ability";
 
     private static readonly DiagnosticDescriptor NoAbility = new(
         "CODEX006", "A partial ability class names no ability record",
@@ -211,14 +212,14 @@ public sealed class AbilityGenerator : IIncrementalGenerator
     {
         if (value is not { } number) return;
         var whole = number == Math.Floor(number) && Math.Abs(number) <= int.MaxValue;
-        fields.Add(new Constant("Ability" + name, whole ? CSharpTypes.Int : CSharpTypes.Double,
+        fields.Add(new Constant(FieldPrefix + name, whole ? CSharpTypes.Int : CSharpTypes.Double,
             whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number), field));
     }
 
     private static void AddBool(List<Constant> fields, string name, string field, bool? value)
     {
         if (value is not { } flag) return;
-        fields.Add(new Constant("Ability" + name, CSharpTypes.Bool, flag ? "true" : "false", field));
+        fields.Add(new Constant(FieldPrefix + name, CSharpTypes.Bool, flag ? CSharpKeywords.True : CSharpKeywords.False, field));
     }
 
     private static List<TuningEntry> TuningsOf(AbilityDocument ability) =>
@@ -235,7 +236,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
                 return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? "true" : "false", false);
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? CSharpKeywords.True : CSharpKeywords.False, false);
             case JsonValueKind.String:
                 return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:

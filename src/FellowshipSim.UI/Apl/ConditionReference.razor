@@ -98,12 +98,12 @@
                 .. PropertyExpression.Scopes.Keys.Select(scope =>
                     new AplSyntaxDoc($"{scope}.<{(scope is PropertyExpression.CooldownScope or PropertyExpression.ActionScope ? AbilityPlaceholder : AuraPlaceholder)}>.<property>",
                         PropertyExpression.ScopeDocs[scope])),
-                new AplSyntaxDoc($"{PropertyExpression.ActiveDotScope}.<aura>", PropertyExpression.ScopeDocs[PropertyExpression.ActiveDotScope]),
+                new AplSyntaxDoc($"{PropertyExpression.ActiveDotScope}.<{AuraPlaceholder}>", PropertyExpression.ScopeDocs[PropertyExpression.ActiveDotScope]),
                 new AplSyntaxDoc($"{PropertyExpression.VariableScope}.<name>", PropertyExpression.ScopeDocs[PropertyExpression.VariableScope]),
                 new AplSyntaxDoc($"{PropertyExpression.PrevScope}.<ability>", PropertyExpression.ScopeDocs[PropertyExpression.PrevScope]),
                 new AplSyntaxDoc($"{PropertyExpression.PrevGcdScope}.<ability>", PropertyExpression.ScopeDocs[PropertyExpression.PrevGcdScope]),
                 new AplSyntaxDoc($"{PropertyExpression.MemberScope}.<value>", PropertyExpression.ScopeDocs[PropertyExpression.MemberScope]),
-                new AplSyntaxDoc($"{PropertyExpression.MemberBuffScope}.<aura>.<property>", PropertyExpression.ScopeDocs[PropertyExpression.MemberBuffScope]),
+                new AplSyntaxDoc($"{PropertyExpression.MemberBuffScope}.<{AuraPlaceholder}>.<property>", PropertyExpression.ScopeDocs[PropertyExpression.MemberBuffScope]),
                 .. PropertyExpression.BuildScopes.Select(scope => new AplSyntaxDoc($"{scope.Key}.<name>", scope.Value.Doc)),
             ]),
             new("aura", "Buff, debuff and dot properties", "buff refers to the hero. debuff and dot refer to the current target.",
@@ -133,7 +133,7 @@
             [
                 .. PropertyExpression.MemberValues.Select(value => new AplSyntaxDoc($"{PropertyExpression.MemberScope}.{value.Key}", value.Value.Doc)),
                 .. PropertyExpression.MemberAuraProperties.Select(property =>
-                    new AplSyntaxDoc($"{PropertyExpression.MemberBuffScope}.<aura>.{property}", PropertyExpression.PropertyDoc(PropertyExpression.MemberBuffScope, property)!)),
+                    new AplSyntaxDoc($"{PropertyExpression.MemberBuffScope}.<{AuraPlaceholder}>.{property}", PropertyExpression.PropertyDoc(PropertyExpression.MemberBuffScope, property)!)),
             ]),
         ];
     }
