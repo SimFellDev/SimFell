@@ -17,7 +17,7 @@ the `.claude/` folder has the project's agents and skills. Every contributor can
 
 An AI model's answer is no source for a game value. Every constant, multiplier, period, chance and cap has a source:
 a game data record, a tooltip, or a combat log pattern with its fights. A hero mechanic's source is in the hero's
-`NOTES.md`. The source of an engine, replay, UI or tooling decision is in an ADR under `docs/adr/`.
+`NOTES.md`. The source of an engine, replay, UI or tooling decision is in the commit message of its change.
 
 - Check each value an AI tool gives against that source before you commit it.
 - List a value no log has confirmed under the `Unverified` heading of the hero's `NOTES.md`.

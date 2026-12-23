@@ -100,7 +100,7 @@ members besides the hero, adding up to 3: `party_composition=0/2/1` for a DPS he
 heroes. With `party_member` lines the composition is their roles, and a `party_composition` line that differs from them
 is a problem.
 
-Every other composition scales the fight, by the game's `HolyTrinityNerf` rows (ADR 0398):
+Every other composition scales the fight, by the game's `HolyTrinityNerf` rows:
 
 | Count | Scales | 0 | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -235,7 +235,7 @@ incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=6
 
 A profile with `incoming_damage=true` and no `incoming_hit` line has the built-in default list
 (`DamagePatternDefaults`): the pattern reader's lines over the 36 whole-fight files of patch 5.2.0 at levels 1 to 38 in
-11 dungeons, 11,079 boss seconds and 19,512 trash seconds (`tools/measure-damage-pattern.cs`, ADRs 0405 and 0409). Its base damage
+11 dungeons, 11,079 boss seconds and 19,512 trash seconds (`tools/measure-damage-pattern.cs`). Its base damage
 a second is 487.64, equal to the logs'.
 
 | Phase | Name | Target | School, preset | Amount | Interval | Spread | Interval sigma |
@@ -515,7 +515,7 @@ shows and saves the new names.
 A sim in which enemies hit the hero, or the hero heals or gives an absorb, has these in its result beside DPS. A sim
 with none of them has each of them null.
 
-- **Damage taken as FellowshipLogs has it** (ADR 0407). `Dtps` has DTPS: Normal, the health the hero lost to hits and
+- **Damage taken as FellowshipLogs has it**. `Dtps` has DTPS: Normal, the health the hero lost to hits and
   to its own damage (Deferred Fate's ticks), and Absorbed, the damage absorbs and hit reductions took, each a second
   over the fights' seconds. Blocked or Staggered, the share Deferred Fate moves out of a hit, is apart from DTPS.
   Mitigated % is the mitigated amount over the mitigated amount and DTPS; the mitigated amount is the landed hits'
@@ -525,7 +525,7 @@ with none of them has each of them null.
   less between hits on the hero.
 - **Damage taken.** Normal DTPS (`MeanDtps`) is the hero's damage taken amount a second from hits, after mitigation and
   absorbs, and `MeanUnmitigatedDtps` the amount before them. A killing hit counts whole. The unmitigated amount has each missed,
-  dodged or parried hit at its whole amount, and each hit before the enemy's damage debuffs (ADR 0404). `DamageTaken`
+  dodged or parried hit at its whole amount, and each hit before the enemy's damage debuffs. `DamageTaken`
   has a row for each enemy ability and its creature: hits a fight, unmitigated, mitigated, blocked, absorbed and
   amount, the misses, dodges, parries, blocks and crits, the ability's share of the amount, and the mitigated amount by
   kind: avoided hits (`Avoided`), enemy debuffs (`Debuffed`), armor, Avoidance, damage reduction and blocks (`Blocked`).
@@ -562,21 +562,21 @@ HPS by target, absorb, deaths and tank lines, and the DTPS of each enemy ability
 ### External healing required
 
 A sim of a hero with role tank and `incoming_damage=true` has EHRPS, external healing required a second as
-FellowshipLogs has it (ADR 0407). Lower is better. In a tank's sim no other player's absorb takes damage, so a fight's
+FellowshipLogs has it. Lower is better. In a tank's sim no other player's absorb takes damage, so a fight's
 EHR is its health lost less its own effective heals: its death-prevention heals, its heals before boss mechanics, its
 refills after a counted death, the overkill of the hits that caused those deaths, and the health it ended the fight
 below its start.
 
-- **The rule** (ADR 0400). No party member heals the tank, and its own heals restore its missing health; a heal on a
+- **The rule**. No party member heals the tank, and its own heals restore its missing health; a heal on a
   full tank is overhealing. A hit that would take the tank to 0 health or below leaves it at a random 30% to 70% of its
   max health instead. The heal is that health less the health the hit would have left. The tank's own effects that
   keep it from death come first. The heal raises the tank's health-changed hooks and is in no healing row.
-- **Lethal tank busters** (ADR 0411). A boss mechanic is a kind of the damage pattern with phase `boss`, target `tank`,
+- **Lethal tank busters**. A boss mechanic is a kind of the damage pattern with phase `boss`, target `tank`,
   no period and a preset with no dodge (in the built-in pattern, `boss_tank_buster_physical`, `boss_tank_buster_magic`
   and `boss_spell_tank`). A boss mechanic whose hit, after the tank's mitigation and own absorbs, is at least the tank's health is a
   lethal tank buster: it leaves the tank at 30% to 70% of its health as any lethal hit does, and the tank section counts
   it a fight by the hit's ability.
-- **The one death: a missed defensive** (ADRs 0411 and 0412). A lethal tank buster is a death when the tank can cast one
+- **The one death: a missed defensive**. A lethal tank buster is a death when the tank can cast one
   of its own defensives at the hit (a charge of its cooldown and its resource cost) and it is off, and the hit under
   that defensive would have left the tank alive. A defensive is an ability of the hero with a cooldown or a resource
   cost whose game data effects lower its incoming damage or absorb it, or with its own effect on a hit in the hero's code
@@ -585,7 +585,7 @@ below its start.
   the tank's cast, absorbs and auras as any death does, and `Deaths` counts it with its time and ability, and the tank
   section with the defensive. At the same time the tank returns at full health and fights on. The return is no heal:
   it is in no healing row, no HPS and no external healing. `deaths=false` heals this hit like any other.
-- **The heal before a boss mechanic** (ADR 0409). At each hit of a boss mechanic, before its damage, the tank is healed
+- **The heal before a boss mechanic**. At each hit of a boss mechanic, before its damage, the tank is healed
   to full health: the logged tank is at full health just before 80% of the boss tank busters of patch 5.2.0. The heal is
   external healing, raises the tank's health-changed hooks and is in no healing row.
 - **The external healing.** A fight's external healing is the sum of its death-prevention heals and its heals before boss mechanics. `MeanExternalHealingRequired` is
@@ -593,7 +593,7 @@ below its start.
   the mean of each fight's external healing over its damage taken after mitigation and the tank's own absorbs; each has
   its standard deviation. `ExternalHealingTimeline` has the mean external healing at each second over the fights going
   then.
-- **`target_error`** reads EHRPS (ADR 0407): its margin is 1.96 standard errors of the fights' EHRPS over the larger of
+- **`target_error`** reads EHRPS: its margin is 1.96 standard errors of the fights' EHRPS over the larger of
   its mean and 1% of `MeanUnmitigatedDtps`.
 
 Every other sim has each of these members null. The command line's text summary has EHRPS, its Mitigated %, the
@@ -700,7 +700,7 @@ the profile's hero line (`rime="winter-reset_rime"`).
 - **Damage per second** (`SimResult.MeanDps`): a bar for each row, highest first.
 - **Healing per second** (`MeanHps`): a bar for each healer and for each tank, highest first in each group. A healer's
   or a tank's profile has HPS unless it has the line `incoming_damage=false`.
-- **Damage taken per second** (`Dtps.Dtps`, ADR 0407): a bar for each tank, lowest first. A bar's tooltip has its
+- **Damage taken per second** (`Dtps.Dtps`): a bar for each tank, lowest first. A bar's tooltip has its
   Normal, Absorbed, Blocked or Staggered, Mitigated % and EHRPS.
 
 The table has each row's DPS and HPS, and for a tank its DTPS, Mitigated % and EHRPS; the command line's table has the

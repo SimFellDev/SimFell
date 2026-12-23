@@ -83,7 +83,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - name: Check the comment baseline
+      - name: Check for comments
         run: dotnet run tools/comments.cs -- check
       - name: Check the convention baseline
         run: dotnet run tools/conventions.cs -- check

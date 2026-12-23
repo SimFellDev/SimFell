@@ -80,7 +80,7 @@ XyGpcHjNaAzgk7mW fight 22) unless noted. Game values are from game data build 26
   of log hits, with the engine's damage; a sim pulses every 1.50s while 2667 is up.
 - **Aura of Solace transfer:** ability 1917 transfers 10% of the damage nearby allies take to Xavian (codex ability 1917;
   effect 2666, role `TransferedDamage`). FellowshipLogs logs the share as an `absorbed` event of 1002666 on the ally,
-  joined to the hit, and counts it as Blocked or Staggered (report 3q9Za4BWJmVLgHy1 fight 16, ADR 0407).
+  joined to the hit, and counts it as Blocked or Staggered (report 3q9Za4BWJmVLgHy1 fight 16).
 - **Sunburn:** a tick every 1.5s shortened by Haste, with a partial tick as it runs out (7 ticks of 593 and one of 342
   over 9.02s, XyGpcHjNaAzgk7mW fight 20 @ 74.748). A refresh keeps the tick timing.
 - **Sky Crash:** the crash deals its damage 0.17s after the cast.
@@ -121,7 +121,7 @@ XyGpcHjNaAzgk7mW fight 22) unless noted. Game values are from game data build 26
   Xavian is row `Perk.MaxHealthBasedAbsorb.DPS.MaxHealthPercentage`, 0.10 of maximum health.
 - **The Stag** (protective enchant 58): his description names Solar Shield, not Shining Halo, "+12% damage reduction for
   8 seconds", effect 2862 (IncomingDamageMultiplier 0.88 MultiplyCompound, 8 s). 3q9Za4BWJmVLgHy1 fight 9 (player 1): 4
-  `applybuff` and 398 `refreshbuff` of 1002862 at 402 Solar Shield casts, against 47 Shining Halo casts (ADR 0401).
+  `applybuff` and 398 `refreshbuff` of 1002862 at 402 Solar Shield casts, against 47 Shining Halo casts.
 
 ## Healing and absorbs
 
@@ -216,7 +216,7 @@ Xavian tank and a boss `tank_buster` or `spell` hit on him (226.8 minutes). The 
 - **Decree of the Sun and `GameDefensives`:** ability 1853 has no `cooldown` field. It costs 100 Spirit
   (`AbilityCost`, `SpiritPointCost`). Effect 2557 (`DamageMitigationScale` Override 0) and effect 2558
   (`IncomingDamageMultiplier` 0.5, MultiplyCompound) are Beneficial and not System. `DefensiveGenerator` takes the abilities
-  with a cooldown or a resource cost (ADR 0412), so its row is a multiplier of 0, and a lethal boss mechanic hit at 100
+  with a cooldown or a resource cost, so its row is a multiplier of 0, and a lethal boss mechanic hit at 100
   Spirit or more is a death of a missed Decree of the Sun.
 - **Default action list:** Decree of the Sun in a tank buster's 1.5 s warning, or a boss spell's warning below 40%
   health, against a boss; on trash when ready. Shining Halo on cooldown. Brilliant Flare while Solar Shield is more than
@@ -243,11 +243,10 @@ reads, build 27319798). Effect 3114 is no crowd control, so it slows a boss with
 
 The engine puts `ImposingPresence.Debuff` on every active enemy at the halo's placing and at each pulse, and takes it off
 every enemy when the halo ends (`ShiningHalo.Ended`, at the first pulse time past the halo's end), since the engine has
-no positions and a trash pack is stacked in the halo. It lowers the auto-attack lines of the damage pattern
-(ADR 0414).
+no positions and a trash pack is stacked in the halo. It lowers the auto-attack lines of the damage pattern.
 
 ## Unverified
 
 Effect 2657 has no combat log events: 11 fights of `data/fights` have Imposing Presence (2tFmjpRHqVLYQxy9 fight 6 the
 first) and none has log ID 1002657 or 1003114. No log has confirmed the debuff, and the pattern reader cannot take it out
-of a logged auto-attack rate (ADR 0414).
+of a logged auto-attack rate.

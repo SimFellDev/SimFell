@@ -123,7 +123,7 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   hits alike, though 18 of the 19 slices have Front Line Defender (`toughness-drops.txt`). A blocked hit lowers it by
   nothing.
 - A hit's Toughness tier is that of the higher of two readings: the hit event's `targetResources` and Helena's event
-  before it. Over the 15 Helena slices of patch 5.2.0 in `LogTestFights.Helena` (ADR 0416), the exact replay's damage
+  before it. Over the 15 Helena slices of patch 5.2.0 in `LogTestFights.Helena`, the exact replay's damage
   after mitigation is 1.000 of the log's at the median on the 215 hits whose reading at the hit is of the higher tier and
   on the 865 whose reading before it is. With the tier of her Toughness at her latest cast less her hits since, the hits
   of a tier below the log's read 1.10 to 1.33. The replay's damage after mitigation is more than 2 from the log's at 61
@@ -139,12 +139,12 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
 - Blocks: 18.8% of the landed physical hits outside Shields Up and 52.2% inside it (base 0.15, Guarded Veteran 0.05, and
   Shields Up's 0.25 and Guarded Veteran's 0.05 more). Shields Up is up 92.8% of the time. Those shares include physical
   hits of presets with no block.
-- Blocks of enemy auto attacks, 15 Helena fights of patch 5.2.0 with Guarded Veteran (ADR 0402): under
+- Blocks of enemy auto attacks, 15 Helena fights of patch 5.2.0 with Guarded Veteran: under
   Shields Up 47.2% of 16,973 attempts and 55.4% of the landed hits, outside it 18.7% of 943 attempts and 21.3% of the
   landed hits. Miss, dodge and parry are 5.1%, 4.7% and 5.2% of the attempts. Block is one slot of the one outcome draw,
   after parry. Under Shields Up block is 0.944 of its 0.50 chance per attempt and dodge 0.94 of its 0.05; the winter-reset
   profile sim at Eternal 14 blocks 50.4% of its auto attack attempts and 59.2% of the landed ones.
-- Toughness gains, as a share of the logged maximum between two readings below it (ADR 0402):
+- Toughness gains, as a share of the logged maximum between two readings below it:
   Shield Slam 0.150 a cast for 1 to 6 or more enemies hit (411 casts), Shockwave 0.350
   a cast with Greater Shockwave (272 casts), Shields Up 0.300. A blocked hit changes Toughness by 0 in 8,728 of 8,767
   intervals; ability 984's tooltip's 3% a Block has no gain in the logs.
@@ -170,7 +170,7 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   12 s with no refresh between, absorbed over applied is 1.000 at p10, 1.258 at the median, and 1.98 or more in 32; Sentinel's
   Bastion - II (scaler 0.5) has 1.98 or more in 301 of 306 (every Helena slice of `data/fights`). A refresh of the barrier
   logs a `refreshbuff` with no `absorb`: 2,296 of them against 1,432 `applybuff`s.
-- The barrier as a defensive at a lethal boss mechanic (ADR 0412): a Shield Slam with an Empowered Shield Slam stack up
+- The barrier as a defensive at a lethal boss mechanic: a Shield Slam with an Empowered Shield Slam stack up
   puts up the barrier, 17.43 × Strength × (1 + Expertise) (`AbsorbProcStrCoefficient` of ability 977), and the barrier's
   pool loses each part it takes times its consumption scaler (1, or 0.5 with Sentinel's Bastion - II). Its absorb on the
   hit is the pool over the scaler. A Shield Slam with no Empowered Shield Slam stack puts up no barrier.
@@ -242,8 +242,7 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   damage every 1.5 s for 12 s, one bleed per enemy, ticking every hasted period with a partial final tick.
 - **The Stag** (protective enchant 58): her description names Shields Up, "+12% damage reduction for 8 seconds". Each
   Shields Up cast applies effect 2862 (IncomingDamageMultiplier 0.88 MultiplyCompound, `duration` 8): JQ31WV9rwXykTxRh
-  fight 8 (player 2) has 24 `applybuff` of 1002862 with `duration` 8000 and 169 `refreshbuff` at 193 Shields Up casts
-  (ADR 0401).
+  fight 8 (player 2) has 24 `applybuff` of 1002862 with `duration` 8000 and 169 `refreshbuff` at 193 Shields Up casts.
 
 ## Unverified
 

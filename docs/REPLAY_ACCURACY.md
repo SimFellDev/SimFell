@@ -187,8 +187,8 @@ Combat logs are inexact:
 - Resource values are snapshots and round in the log.
 - A hit's amount is after the enemy's damage taken modifiers. An enemy debuff from another player changes it.
 
-`ReplayOptions` holds each tolerance the replay applies. The log evidence for a tolerance is in an ADR,
-`docs/adr/NNNN-<slug>.md`. A tolerance changes only with log evidence for the new value, in its ADR.
+`ReplayOptions` holds each tolerance the replay applies. A tolerance changes only with log evidence for the
+new value, in the commit message of the change.
 
 A mechanic is established by:
 
@@ -199,8 +199,8 @@ A mechanic is established by:
    One event is an example, never a proof.
 3. **A source for every value.** Every constant, multiplier, period, chance and cap in the engine has a source: a
    game data record, an asset property, a Blueprint function, a binary address, or a log pattern with its fights. A
-   hero mechanic's source is in the hero's `NOTES.md`, and that of an engine or replay decision is in an ADR under
-   `docs/adr/`.
+   hero mechanic's source is in the hero's `NOTES.md`, and that of an engine or replay decision is in the commit
+   message of its change.
    A difference with no such source stays in the measure as a difference. It has a line in the hero's `NOTES.md` under
    "Not yet explained", with its numbers and every source checked. The engine has no constant chosen to make a number
    match: Abilities whose log damage is 1.4 times the engine's keep their engine damage until a source gives the
@@ -211,7 +211,7 @@ A mechanic is established by:
 | Finding | Place |
 | --- | --- |
 | A game value or mechanic | the hero's classes in `FellowshipSim.Core/Heroes/<Hero>`, with the value's source in the hero's `NOTES.md` |
-| A replay tolerance or an engine decision, with its evidence | an ADR, `docs/adr/NNNN-<slug>.md`, listed in `docs/adr/README.md` |
+| A replay tolerance or an engine decision, with its evidence | `ReplayOptions` or the engine, with the evidence in the commit message |
 | How the log shows a resource, proc, party buff or past tuning | `FellowshipSim.Engine/Replay` (`LogResources`, `ProcEvidence`, `PartyBuffs`, `ClassTuningHistory`) |
 | How the replay pairs log events with engine events, and compares them | `FellowshipSim.Engine/Replay` (`ReplayDriver`, `LogOutcomeSource`, `ReplayVerifier`, `ReplayOptions`) |
 | What the logs showed, with the fights | `Heroes/<Hero>/NOTES.md` |

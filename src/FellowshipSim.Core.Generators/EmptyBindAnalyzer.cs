@@ -23,13 +23,13 @@ public sealed class EmptyBindAnalyzer : DiagnosticAnalyzer
     public static readonly DiagnosticDescriptor EmptyBind = new(
         EmptyBindId, "A Bind hook has an empty body",
         "{0}.Bind is empty, so the class does nothing in a sim; bind its mechanic, or disable " + EmptyBindId
-        + " with #pragma and give the reason in the class's NOTES.md or ADR",
+        + " with #pragma and give the reason in the hero's NOTES.md or the commit message",
         Category, DiagnosticSeverity.Error, true);
 
     public static readonly DiagnosticDescriptor InheritedEmptyBind = new(
         InheritedEmptyBindId, "A class has the empty Bind of a base class",
         "{0} declares no Bind and has the empty Bind of {1}, so the class does nothing in a sim; bind its mechanic, or "
-        + "disable " + InheritedEmptyBindId + " with #pragma and give the reason in the class's NOTES.md or ADR",
+        + "disable " + InheritedEmptyBindId + " with #pragma and give the reason in the hero's NOTES.md or the commit message",
         Category, DiagnosticSeverity.Error, true);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(EmptyBind, InheritedEmptyBind);

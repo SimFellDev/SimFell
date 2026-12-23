@@ -126,13 +126,13 @@ unless noted.
   has the tag `CustomAssetTags.Meiko.DamageSoakBuff.Ability`, and Stone Shield alone has that tag.
 - **The Stag** (protective enchant 58): her description names Stone Shield, "+12% damage reduction for 8 seconds", effect
   2862 (IncomingDamageMultiplier 0.88 MultiplyCompound, 8 s). 6MzG2Ffjq1Hb7ZcL fight 6 (player 4): 24 `applybuff` and 2
-  `refreshbuff` of 1002862 at 26 Stone Shield casts (ADR 0401).
+  `refreshbuff` of 1002862 at 26 Stone Shield casts.
 - **Enfeebled** (2487) is on every enemy the vortex hits: 107 applications and 3,079 refreshes, each 5 s, all from ability
   1120. It multiplies the enemy's DamageScale by tuning `Enfeeble.TargetDamageScaleMultiplier` of ability 1120
   (MultiplyCompound) for `Enfeeble.Duration`. A damage pattern's hit takes its enemy's DamageScale, Enfeebled's included.
   The logged `unmitigatedAmount` of an enemy's hit has the debuff in it: in Z1KpFzgALDNTjrGx fights 7 and 15 the median
   unmitigated amount of an enemy ability's landed hits on Meiko with Enfeebled on its source over that without is 0.906
-  over 8 abilities (tuning 0.9). The pattern reader divides it out (ADR 0405).
+  over 8 abilities (tuning 0.9). The pattern reader divides it out.
 - **Spirited Vortex's buff** is effect 1570 on Meiko for the vortex's time: DodgeChance + 0.15 (Additive) for 30 s (game
   data `GE_Meiko_DurationalAoeDamageBuff_BuffIcon`, SetByCaller.DodgeChance, row
   `Meiko.DurationalAoeDamageBuff.DodgeChanceIncrease`). The vortex's hits are logged under 1120.
@@ -177,7 +177,7 @@ Sources: the whole-fight files of patch 5.2.0 in `data/fights` (December 2026), 
   (94.9%) and Spirited Vortex at 110 (94.0%).
 - **The Sibling of Earth at tank busters:** 1001491 is on Meiko at 27 of the 127 boss begincasts of those abilities (21.3%).
   The Sibling takes the hit, so the hits on Meiko undercount it (4 of 117).
-- **Twin Souls: Bulwark as a defensive** (ADR 0412): while the Sibling of Earth stands, it takes each hit on Meiko and she
+- **Twin Souls: Bulwark as a defensive**: while the Sibling of Earth stands, it takes each hit on Meiko and she
   takes none of it. While it lives she takes 0.05 hits a second against 2.17 without it (the Sibling of Earth bullet of
   Defensives), and 4 of the 117 tank buster hits land on her against 27 begincasts with the Sibling up.
 
@@ -278,14 +278,14 @@ damage event of Spirited Vortex puts effect 1511 on the enemy it hits: AttackSpe
 (`ReducedAttackSpeedAttackSpeedMultiplier`), 5 s (`ReducedAttackSpeedDuration`), one stack, refreshed on each
 application (game data; Blueprint and binary reads, build 27319798). Effect 1511 has the tag `EffectType.CrowdControl`,
 so an enemy with effect 142 or 120 among its passives takes none of it (`EnemyTarget.CrowdControlImmune`). The debuff
-lowers the auto-attack lines of the damage pattern (ADR 0414). The aura is `DebilitatingVortex.Debuff`, named after the
+lowers the auto-attack lines of the damage pattern. The aura is `DebilitatingVortex.Debuff`, named after the
 talent: the game names effect 1511 "Harsh Winds". "Harsh Winds" is also the name of talent 98's buff.
 
 ## Unverified
 
 Effect 1511 has no combat log events: 27 fights of `data/fights` have Debilitating Vortex (2NwV9b6jdhFnzXJk fight 2 the
 first) and none has log ID 1001511. No log has confirmed the debuff, and the pattern reader cannot take it out of a
-logged auto-attack rate (ADR 0414).
+logged auto-attack rate.
 
 A stone a Spirit Refund adds has the full health of the last cast's stones, or of the stones a cast would put up now
 before the fight's first cast. No log has a stone's health.
@@ -304,7 +304,7 @@ every hit.
 
 ## Talents with an empty Bind
 
-`Slipstream.Bind` is empty, with `SIMFELL001` disabled around it (ADR 0406).
+`Slipstream.Bind` is empty, with `SIMFELL001` disabled around it.
 
 - Slipstream (talent 99): each Gust gives enemies within 750 radius 50% reduced movement speed for 6 seconds
   (`SpeedMultiplier` 0.5). The engine has no enemy movement. No fight of `data/fights` has the talent.

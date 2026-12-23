@@ -6,7 +6,7 @@ obj/
 .vscode/
 .idea/
 
-# Local data: downloaded fights, replay scripts, review pages and your FellowshipLogs API settings
+# Local data: downloaded fights, replay scripts and review pages
 data/
 
 # BenchmarkDotNet results

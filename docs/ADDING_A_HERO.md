@@ -35,7 +35,7 @@ Three rules hold everywhere:
    one-line edit.
 3. **Code has no comments.** A value's source (the tooltip text, the game data record, or the combat logs with their
    fights) is in the hero's `Heroes/<Hero>/NOTES.md`, and a value no log has confirmed is under its `Unverified`
-   heading. The source of an engine, replay, UI or tooling decision is in an ADR, `docs/adr/NNNN-<slug>.md`.
+   heading. The source of an engine, replay, UI or tooling decision is in the commit message of its change.
 
 ## Where game values come from
 

@@ -46,19 +46,14 @@ A test that checks a game data value has the value as a number. A new export wit
 and the test's new number is part of the commit. The value's game data source is in the test's name or in the hero's
 `NOTES.md`.
 
-Code has no comments. CI's Tests workflow checks every file's comment lines (`dotnet run tools/comments.cs -- check`):
-a file must have at most the comment lines `tools/comment-baseline.tsv` lists for it. The baseline only goes down. After
-you delete comments, lower it and commit it with the deletion:
-
-```
-dotnet run tools/comments.cs -- check --update
-```
+Code has no comments. CI's Tests workflow fails a file with a comment
+(`dotnet run tools/comments.cs -- check`).
 
 A local is `var`. In a `.cs` file the build fails on an explicit local type (IDE0007). CI's Tests workflow also runs
 the convention check over every `.cs` and `.razor` file: an explicit local type in a `.razor` file, a local of several
 declarators, a tuple, a name of one letter or of two letters with no row of `tools/conventions-words.tsv`, a literal in
 place of a named constant and a string-keyed lookup in engine code are sites. `tools/convention-baseline.tsv` has no
-row, so a site in any file fails the check. `count --sites all` lists each site with its file and line (`CLAUDE.md`, Conventions; ADR 0397):
+row, so a site in any file fails the check. `count --sites all` lists each site with its file and line ([Code conventions](CONVENTIONS.md)):
 
 ```
 dotnet run tools/conventions.cs -- check
@@ -140,7 +135,7 @@ action lists, settings, the newest 20 sims and the newest 10 reviews. A replay d
 the newest 5 fights in the browser's storage apart from the page, so replaying one again spends no FellowshipLogs points. Builds and action lists
 also download as `.simc` files. Visitors sign in with their own FellowshipLogs account to import and replay fights; it
 takes no API client from them. Each sim a signed-in visitor starts is also saved online and opens for anyone at
-`/report/{id}` for 90 days (ADR 0418, `deploy/aws/README.md`). Locally its build takes the repository's `settings.json` as its `wwwroot/appsettings.json`.
+`/report/{id}` for 90 days (`deploy/aws/README.md`). Locally its build takes the repository's `settings.json` as its `wwwroot/appsettings.json`.
 
 ```
 dotnet run --project src/FellowshipSim.Web
@@ -207,6 +202,26 @@ dev server's page has it. That interpreter refuses a method with 64 KB of locals
 initializer of that size fails the check. The Release build and a Debug build in Node run such a method. CI's Tests
 workflow runs the check on each pull request.
 
+## Less common commands
+
+```
+# a first convention baseline of every site, with tools/convention-baseline.tsv deleted
+dotnet run tools/conventions.cs -- baseline
+
+# the convention sites of another tree
+dotnet run tools/conventions.cs -- count --root <dir>
+
+# the browser app as the site has it: a publish, then the runtime's files as one bundle (the Release workflow's steps)
+dotnet publish src/FellowshipSim.Web -c Release -p:RunAOTCompilation=true -o publish
+dotnet run tools/bundle-browser-app.cs -- publish/wwwroot
+
+# the reports site's folder as the Reports workflow deploys it: each report's page, the landing page and the root page
+dotnet run tools/reports-index.cs -- site
+
+# one browser worker's memory and time in Node, from an AOT publish (benchmarks/README.md)
+node benchmarks/wasm/worker-memory.mjs publish sim:1000 review:data/fights/<fight>_p<player>.raw.json:<player>
+```
+
 ## Where things are
 
 | Folder | What's there |
@@ -224,8 +239,8 @@ workflow runs the check on each pull request.
 | `src/FellowshipSim.LanguageServer` | The language server of `.simc` files: colours, checks and completion for action lists, characters, settings and dungeons over the Language Server Protocol |
 | `src/FellowshipSim.VsCode` | The VS Code extension for `.simc` files, with the language server in it |
 | `tests/FellowshipSim.Tests` | Tests, including the free-dice runner |
-| `docs/` | [Sim a profile](SIMULATING.md), [Action lists](ACTION_LISTS.md), [Edit .simc files in VS Code](VSCODE_EXTENSION.md), [Adding a hero](ADDING_A_HERO.md), [Replay accuracy](REPLAY_ACCURACY.md) |
-| `data/` | Your local data, not committed: `fights/` downloaded fights (one file per player), `scripts/` replay scripts, `reviews/` all pages and results, `results/` finished sims, `apls/` saved action lists, `dungeons/` saved dungeons, `profiles/` `.simc` profiles, `settings.json`; for the web app, `visitors/` each visitor's sims, reviews, action lists and dungeons, and `keys/` the visitor cookie keys |
+| `docs/` | [Sim a profile](SIMULATING.md), [Action lists](ACTION_LISTS.md), [Edit .simc files in VS Code](VSCODE_EXTENSION.md), [Adding a hero](ADDING_A_HERO.md), [Architecture](ARCHITECTURE.md), [Codex generators](CODEX_GENERATORS.md), [Code conventions](CONVENTIONS.md), [Replay accuracy](REPLAY_ACCURACY.md) |
+| `data/` | Your local data, not committed: `fights/` downloaded fights (one file per player), `scripts/` replay scripts, `reviews/` all pages and results, `results/` finished sims, `apls/` saved action lists, `dungeons/` saved dungeons, `profiles/` `.simc` profiles; for the web app, `visitors/` each visitor's sims, reviews, action lists and dungeons, and `keys/` the visitor cookie keys |
 
 Game values are constants at the top of each class. Rime (`src/FellowshipSim.Core/Heroes/Rime`) is the complete
 example; its `NOTES.md` lists what the combat logs showed.

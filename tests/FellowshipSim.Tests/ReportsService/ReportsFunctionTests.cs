@@ -11,6 +11,12 @@ namespace FellowshipSim.Tests.ReportsService;
 
 public sealed class ReportsFunctionTests
 {
+    private sealed record ReportSummary(string Title, double MeanDps);
+
+    private sealed record ReportSim(string Profile);
+
+    private sealed record ReportBody(int Schema, string EngineVersion, ReportSummary Summary, ReportSim Sim);
+
     private const string Client = "simfell-client";
 
     private readonly MemoryReportIndex _index = new();
@@ -40,7 +46,7 @@ public sealed class ReportsFunctionTests
     }
 
     private static byte[] Report(string title = "Rime sim") =>
-        Gzip(JsonSerializer.SerializeToUtf8Bytes(new { schema = 1, engineVersion = "1.0.0", summary = new { title, meanDps = 100 }, sim = new { profile = "rime" } }));
+        Gzip(JsonSerializer.SerializeToUtf8Bytes(new ReportBody(1, "1.0.0", new ReportSummary(title, 100), new ReportSim("rime")), JsonSerializerOptions.Web));
 
     private Task<ApiResponse> Call(string route, string? token, string? id = null, byte[]? body = null) => _function.AnswerAsync(new ApiRequest(route,
         token == null ? null : new Dictionary<string, string> { ["authorization"] = $"Bearer {token}" },

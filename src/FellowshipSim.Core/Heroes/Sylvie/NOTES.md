@@ -324,8 +324,8 @@ effect 142.
 The engine puts `RowdyRootsap.Debuff` (Division 2, so AttackSpeed 0.5) on every active enemy at each Enfeebling
 Rootsap, for the Rootsap debuff's 10 s, since the engine has no positions and a trash pack is stacked within 700.
 It comes off every enemy when the Rootsap target dies with no other enemy under the Rootsap debuff. It lowers the
-auto-attack lines of the damage pattern (ADR 0414).
+auto-attack lines of the damage pattern.
 
 The logs have effect 2309 as log ID 1002309, applied by Sylvie to each enemy in the sphere and removed as it leaves:
 6,563 applications and 6,545 removals over 57 files of `data/fights` (3M2vWr8taxVfTQFY fight 53 the first). The pattern
-reader counts each auto-attack swing of an enemy under it twice in its line's rate (ADR 0414).
+reader counts each auto-attack swing of an enemy under it twice in its line's rate.

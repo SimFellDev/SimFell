@@ -28,7 +28,7 @@ static class CommentTool
           count [--root <dir>]
           extract --out <dir>
           strip --index <index.tsv> --ids <file of ids, or all> [--dry-run --out <dir>]
-          check [--baseline tools/comment-baseline.tsv] [--update]
+          check
         """;
 
     public static int Run(string[] args)
@@ -47,7 +47,7 @@ static class CommentTool
                 CountCommand => Commands.Count(repo, options),
                 ExtractCommand => Commands.Extract(repo, options),
                 StripCommand => Commands.Strip(repo, options),
-                CheckCommand => Commands.Check(repo, options),
+                CheckCommand => Commands.Check(repo),
                 _ => throw new CommentToolException($"Unknown command {args[0]}.\n{Usage}"),
             };
         }
@@ -62,7 +62,6 @@ static class CommentTool
 sealed class Options
 {
     public const string DryRunFlag = "dry-run";
-    public const string UpdateFlag = "update";
     const string OptionPrefix = "--";
 
     readonly Dictionary<string, string> values = [];
@@ -76,7 +75,7 @@ sealed class Options
             var arg = args[i];
             if (!arg.StartsWith(OptionPrefix, StringComparison.Ordinal)) throw new CommentToolException($"Unexpected argument {arg}.");
             var name = arg[OptionPrefix.Length..];
-            if (name is DryRunFlag or UpdateFlag) options.flags.Add(name);
+            if (name is DryRunFlag) options.flags.Add(name);
             else if (i + 1 < args.Length) options.values[name] = args[++i];
             else throw new CommentToolException($"--{name} has no value.");
         }
@@ -1293,7 +1292,6 @@ sealed record IndexEntry(string Id, string File, int StartLine, int EndLine, str
 
 static class Commands
 {
-    const string DefaultBaseline = "tools/comment-baseline.tsv";
     const string AllIds = "all";
     const string SourceAreaPrefix = "src/";
     const string SourceFolder = "src";
@@ -1619,52 +1617,21 @@ static class Commands
     static void WriteIndex(string path, IEnumerable<IndexEntry> entries) =>
         File.WriteAllText(path, IndexHeader + string.Concat(entries.Select(IndexLine)), new UTF8Encoding(false));
 
-    public static int Check(string repo, Options options)
+    public static int Check(string repo)
     {
-        var baselinePath = Path.Combine(repo, options.Value("baseline") ?? DefaultBaseline);
-        var exists = File.Exists(baselinePath);
-        var baseline = exists
-            ? File.ReadAllLines(baselinePath).Where(l => l.Length > 0).Select(l => l.Split('\t'))
-                .ToDictionary(c => c[0], c => int.Parse(c[1], CultureInfo.InvariantCulture), StringComparer.Ordinal)
-            : new Dictionary<string, int>(StringComparer.Ordinal);
-        var files = LoadAll(repo, repo).ToDictionary(f => f.Path, StringComparer.Ordinal);
-        var lines = files.Values.ToDictionary(f => f.Path, f => f.CommentLines(), StringComparer.Ordinal);
-
-        if (options.Flag(Options.UpdateFlag))
+        var commented = LoadAll(repo, repo).Where(f => f.CommentLines().Count > 0).OrderBy(f => f.Path, StringComparer.Ordinal).ToList();
+        if (commented.Count == 0)
         {
-            var updated = new SortedDictionary<string, int>(StringComparer.Ordinal);
-            foreach (var (path, commentLines) in lines)
-            {
-                var count = commentLines.Count;
-                var limit = exists ? Math.Min(count, baseline.GetValueOrDefault(path)) : count;
-                if (limit > 0) updated[path] = limit;
-            }
-            File.WriteAllText(baselinePath, string.Concat(updated.Select(kv => $"{kv.Key}\t{kv.Value}\n")), new UTF8Encoding(false));
-            Console.WriteLine($"{Path.GetRelativePath(repo, baselinePath).Replace('\\', '/')}: {updated.Count} files, {updated.Values.Sum()} comment lines.");
-            baseline = new Dictionary<string, int>(updated, StringComparer.Ordinal);
+            Console.WriteLine("No file has a comment.");
+            return 0;
         }
-
-        var over = lines.Where(kv => kv.Value.Count > baseline.GetValueOrDefault(kv.Key)).OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList();
-        var under = baseline.Where(kv => lines.GetValueOrDefault(kv.Key)?.Count is not { } commentLineCount || commentLineCount < kv.Value)
-            .OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList();
-        var baselineName = Path.GetRelativePath(repo, baselinePath).Replace('\\', '/');
-        if (over.Count > 0)
+        Console.WriteLine("Comments are banned in this repository. A hero mechanic's source belongs in the hero's NOTES.md, and any other reason for the code in the commit message.");
+        foreach (var file in commented)
         {
-            Console.WriteLine("Comments are banned in this repository. A reason for the code belongs in an ADR under docs/adr/, not in a comment.");
-            Console.WriteLine($"These files have more comment lines than {baselineName} allows:");
-            foreach (var (path, commentLines) in over)
-            {
-                Console.WriteLine($"{path}: {commentLines.Count} comment lines, baseline {baseline.GetValueOrDefault(path)}");
-                foreach (var (line, text) in commentLines) Console.WriteLine($"{path}({line + 1}): {text}");
-            }
+            var commentLines = file.CommentLines();
+            Console.WriteLine($"{file.Path}: {commentLines.Count} comment lines");
+            foreach (var (line, text) in commentLines) Console.WriteLine($"{file.Path}({line + 1}): {text}");
         }
-        if (under.Count > 0)
-        {
-            if (over.Count > 0) Console.WriteLine();
-            Console.WriteLine($"These files have fewer comment lines than {baselineName} has for them. Run `dotnet run tools/comments.cs -- check --update` to lower the baseline:");
-            foreach (var (path, limit) in under) Console.WriteLine($"{path}: {lines.GetValueOrDefault(path)?.Count ?? 0} comment lines, baseline {limit}");
-        }
-        if (over.Count == 0 && under.Count == 0) Console.WriteLine($"No file has more or fewer comment lines than {baselineName}.");
-        return over.Count > 0 || under.Count > 0 ? 1 : 0;
+        return 1;
     }
 }

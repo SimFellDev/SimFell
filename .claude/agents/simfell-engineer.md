@@ -50,7 +50,7 @@ The spec's items are worked in order. For each:
    the question: the coefficient, period, chance, cap, formula or interaction that would give the pattern. Work on the
    next item while the answer comes.
 3. **Change.** The answer's value goes into the engine as a constant at the top of its class, and code has no comments.
-   The hero's `NOTES.md` names the source the answer gives, and an ADR under `docs/adr/` names that of a replay or
+   The hero's `NOTES.md` names the source the answer gives, and the commit message names that of a replay or
    engine decision. The table in `docs/REPLAY_ACCURACY.md` names the place.
 4. **Measure.** The measure prints the baseline beside each number. A change with no gain on its own subject is
    reverted.

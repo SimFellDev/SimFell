@@ -74,7 +74,7 @@ const ehrpsTip =
   "External healing required a second, lower is better: the health lost and the damage others' absorbs took, the staggered share out, less the hero's own effective heals up to the health it lost since it was last at full health. Its Mitigated % is the mitigated damage over the mitigated damage and EHRPS."
 const activeTip = 'The share of the fight inside gaps of 10 seconds or less between hits on the hero'
 const sustainTip =
-  "The hero's effective heals on itself and the damage its own absorbs on itself took, as a share of its damage taken and absorbed. ADR 0065's tank sustain share from logs is 1 less this share."
+  "The hero's effective heals on itself and the damage its own absorbs on itself took, as a share of its damage taken and absorbed."
 const share = (value: number | undefined) => (value === undefined ? '–' : percent(value))
 </script>
 

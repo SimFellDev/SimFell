@@ -1,6 +1,6 @@
 # Reports service on AWS
 
-`simfell-reports.yaml` is the CloudFormation stack for saved sim reports (ADR 0418). The **Reports service** workflow
+`simfell-reports.yaml` is the CloudFormation stack for saved sim reports. The **Reports service** workflow
 (`.github/workflows/reports-service.yml`) builds its functions from `src/FellowshipSim.ReportsService` and deploys it on a
 push to `main` with a change to either.
 

@@ -86,7 +86,7 @@ other teammate's name, followed by its brief from this file.
 - Read `CLAUDE.md`, `docs/ADDING_A_HERO.md`, `docs/REPLAY_ACCURACY.md`, the pattern hero's `Heroes/<Pattern>/**`, its
   smoke tests and replay tests, and its entries in `src/FellowshipSim.Engine/Replay/{LogResources,ProcEvidence,ClassTuningHistory}.cs`.
   Read `C:\Users\Sean\.claude\CLAUDE.md` and `C:\Users\Sean\.claude\output-grammer.md`; they apply to every
-  `NOTES.md` line, ADR and commit message. Code has no comments (`dotnet run tools/comments.cs -- check`).
+  `NOTES.md` line and commit message. Code has no comments (`dotnet run tools/comments.cs -- check`).
 - Build the hero in `src/FellowshipSim.Core/Heroes/<Hero>/`, in the pattern hero's style: abilities, talents,
   resources, the hero's legendaries, weapons and traits, `ActionLists/Default.simc`, a `NOTES.md` of the mechanics the
   logs showed, a default profile in `data/profiles/<Hero>/`, smoke tests for every talent and legendary, a replay test

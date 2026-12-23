@@ -35,7 +35,7 @@ Releases are in `SimFellDev/SimFell-Releases`; their tags and commits are in `Si
 For each commit:
 
 - `git log -1 --format=%B <sha>`: the PR's body. An empty body needs the PR itself (`gh pr view`) and the diff.
-- `git show --stat <sha>`, then the diff of `docs/` without `docs/adr/`, and of `README.md`: the wording users read.
+- `git show --stat <sha>`, then the diff of `docs/` and of `README.md`: the wording users read.
 - The code's diff, for any statement the notes make that the docs do not.
 
 Where commits of the range change the same feature, the notes have its final state. A change made and reverted inside
@@ -50,7 +50,7 @@ Check each statement against its source at the range's last commit:
 ## 3. Write the notes
 
 The reader plays Fellowship and uses the app, the site or the CLI. Include what they can see or use. Leave out
-refactors, tests, CI, ADRs, dependencies and type names.
+refactors, tests, CI, dependencies and type names.
 
 `example.md` is the style. Its content is invented: take no name, number or feature from it.
 
