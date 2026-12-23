@@ -139,11 +139,15 @@ its own, and a sim gives the same result as on the desktop app. Its files stay i
 action lists, settings, the newest 20 sims and the newest 10 reviews. A replay downloads its fight on a worker, which keeps
 the newest 5 fights in the browser's storage apart from the page, so replaying one again spends no FellowshipLogs points. Builds and action lists
 also download as `.simc` files. Visitors sign in with their own FellowshipLogs account to import and replay fights; it
-takes no API client from them. Locally its build takes the repository's `settings.json` as its `wwwroot/appsettings.json`.
+takes no API client from them. Each sim a signed-in visitor starts is also saved online and opens for anyone at
+`/report/{id}` for 90 days (ADR 0418, `deploy/aws/README.md`). Locally its build takes the repository's `settings.json` as its `wwwroot/appsettings.json`.
 
 ```
 dotnet run --project src/FellowshipSim.Web
 ```
+
+A build saves sims online with the reports service's addresses in `-p:ReportsApiAddress=<ApiUrl>` and
+`-p:ReportsAddress=<ReportsUrl>`. The Release workflow reads both from the `simfell-reports` stack.
 
 The **Release** workflow (Actions, run by hand) with **Web app** checked publishes it ahead-of-time compiled to
 https://simfelldev.github.io, from the public SimFellDev/simfelldev.github.io. It pushes with a token of the SimFell

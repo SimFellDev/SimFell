@@ -180,6 +180,11 @@ jobs:
     needs: version
     if: inputs.web
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -192,8 +197,36 @@ jobs:
       - name: Install the WebAssembly tools
         run: dotnet workload install wasm-tools
 
+      - name: Sign in to AWS
+        if: env.AWS_DEPLOY_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-southeast-2
+          mask-aws-account-id: true
+
+      - id: reports
+        name: Read the reports service's addresses
+        run: |
+          if [ -z "$AWS_DEPLOY_ROLE_ARN" ]; then
+            echo "::warning::No AWS_DEPLOY_ROLE_ARN secret, so this release saves no sims online."
+            exit 0
+          fi
+          output() {
+            aws cloudformation describe-stacks --stack-name simfell-reports --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
+          }
+          api=$(output ApiUrl)
+          reports=$(output ReportsUrl)
+          [ -n "$api" ] && [ -n "$reports" ]
+          echo "api=$api" >> "$GITHUB_OUTPUT"
+          echo "reports=$reports" >> "$GITHUB_OUTPUT"
+
       - name: Publish
-        run: dotnet publish src/FellowshipSim.Web -c Release -p:RunAOTCompilation=true -o publish
+        run: >-
+          dotnet publish src/FellowshipSim.Web -c Release -p:RunAOTCompilation=true -o publish
+          "-p:ReportsApiAddress=${{ steps.reports.outputs.api }}"
+          "-p:ReportsAddress=${{ steps.reports.outputs.reports }}"
+          "-p:SimFellVersion=${{ needs.version.outputs.version }}"
 
       - name: Bundle the runtime's files
         run: dotnet run tools/bundle-browser-app.cs -- publish/wwwroot

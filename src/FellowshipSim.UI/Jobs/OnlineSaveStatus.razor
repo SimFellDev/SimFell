@@ -1,0 +1,52 @@
+@implements IDisposable
+@inject OnlineReports Online
+@if (Online.Enabled)
+{
+    @switch (Online.SaveOf(Sim.Id))
+    {
+        case { State: OnlineSaveState.Saving }:
+            <p class="hint" role="status">Saving online...</p>
+            break;
+        case { State: OnlineSaveState.Failed, Problem: var problem }:
+            <div class="online-problem" role="status">
+                <Message Kind="MessageKind.Warning">Not saved online: @problem</Message>
+                <button type="button" class="secondary-button" @onclick="() => Online.SaveAsync(Sim)">Try again</button>
+            </div>
+            break;
+        case { State: OnlineSaveState.Saved }:
+            <p class="hint" role="status">Saved online</p>
+            break;
+        default:
+            if (_saved is { } saved)
+            {
+                <p class="hint">@(saved ? "Saved online" : "Saved in this browser only. Sims you start while signed in with FellowshipLogs are saved online.")</p>
+            }
+            break;
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public SavedSim Sim { get; set; } = null!;
+
+    private string? _checked;
+    private bool? _saved;
+
+    protected override void OnInitialized() => Online.Changed += OnChanged;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_checked == Sim.Id || !Online.Enabled) return;
+        var id = _checked = Sim.Id;
+        _saved = null;
+        if (Online.SaveOf(id) != null) return;
+        var saved = await Online.HasAsync(id);
+        if (_checked == id) _saved = saved;
+    }
+
+    private void OnChanged(string id)
+    {
+        if (id == Sim.Id) _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Online.Changed -= OnChanged;
+}

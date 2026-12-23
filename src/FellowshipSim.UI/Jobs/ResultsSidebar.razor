@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject VisitorJobs Jobs
 @inject SimResultLibrary Results
+@inject OnlineReports Online
 @inject IAppViews Views
 <div class="results" @onkeydown="OnKeyDown">
     <button type="button" class="toggle" aria-haspopup="true" aria-expanded="@(_open ? "true" : "false")" @onclick="Open">
@@ -50,6 +51,10 @@
                         }
                     </ul>
                 }
+                @if (_onlineProblem is { } problem)
+                {
+                    <div class="online-problem"><Message Kind="MessageKind.Warning">Your online sims are not in this list: @problem</Message></div>
+                }
                 @if (_favorites.Count > 0)
                 {
                     <h3>Favorites</h3>
@@ -70,11 +75,14 @@
 </div>
 
 @code {
-    private const int RecentCount = 50;
+    private const int RecentCount = 100;
 
     private bool _open;
     private IReadOnlyList<RecentResult> _recent = [];
     private IReadOnlyList<RecentResult> _favorites = [];
+    private IReadOnlyList<SavedSimSummary> _browser = [];
+    private IReadOnlyList<OnlineReport> _online = [];
+    private string? _onlineProblem;
 
     private RenderFragment ResultItems(IReadOnlyList<RecentResult> results) => __builder =>
     {
@@ -132,7 +140,18 @@
 
     private int Running => Jobs.List().Count(j => j.Kind == SimJobKind.Sim && j.Status == SimJobStatus.Running);
 
-    protected override void OnInitialized() => Jobs.Changed += OnChanged;
+    protected override void OnInitialized()
+    {
+        Jobs.Changed += OnChanged;
+        Online.Changed += OnOnlineChanged;
+    }
+
+    private void OnOnlineChanged(string id) => _ = InvokeAsync(async () =>
+    {
+        if (!_open || Online.SaveOf(id) is not { State: OnlineSaveState.Saved }) return;
+        await LoadRecent();
+        StateHasChanged();
+    });
 
     [CascadingParameter] private ToastProvider Toasts { get; set; } = null!;
 
@@ -165,19 +184,44 @@
     {
         try
         {
-            var results = (await Results.ListAsync(Jobs.Visitor)).Select(RecentResult.Of)
-                .OrderByDescending(r => r.CreatedAt)
-                .ToList();
-            _favorites = results.Where(r => r.Sim.Favorite).ToList();
-            _recent = results.Where(r => !r.Sim.Favorite).Take(RecentCount).ToList();
+            _browser = await Results.ListAsync(Jobs.Visitor);
         }
         catch (IOException)
         {
         }
+        if (!Online.SavesSims) _online = [];
+        ShowResults();
+        StateHasChanged();
+        _onlineProblem = null;
+        if (!Online.SavesSims) return;
+        try
+        {
+            _online = await Online.ListAsync();
+        }
+        catch (OnlineReportException exception)
+        {
+            _onlineProblem = exception.Message;
+        }
+        ShowResults();
     }
 
+    private void ShowResults()
+    {
+        var results = SavedSimList.Of(_browser, _online).Select(RecentResult.Of).ToList();
+        _favorites = results.Where(r => r.Sim.Favorite).ToList();
+        _recent = results.Where(r => !r.Sim.Favorite).Take(RecentCount).ToList();
+    }
+
+    private bool IsOnline(string id) => _online.Any(report => report.Id == id);
+
+    private Task Edit(SavedSimSummary sim, OnlineReportEdit edit) => Change(async () =>
+    {
+        if (IsOnline(sim.Id)) await Online.EditAsync(sim.Id, edit);
+        await Results.UpdateAsync(Jobs.Visitor, sim);
+    });
+
     private async Task ToggleFavorite(RecentResult result) =>
-        await Change(() => Results.UpdateAsync(Jobs.Visitor, result.Sim with { Favorite = !result.Sim.Favorite }));
+        await Edit(result.Sim with { Favorite = !result.Sim.Favorite }, new OnlineReportEdit(Favorite: !result.Sim.Favorite));
 
     private void StartRename(RecentResult result)
     {
@@ -198,10 +242,14 @@
         _renaming = null;
         var title = _newTitle.Trim();
         if (title.Length == 0 || title == result.Title) return;
-        await Change(() => Results.UpdateAsync(Jobs.Visitor, result.Sim with { Title = title }));
+        await Edit(result.Sim with { Title = title }, new OnlineReportEdit(Title: title));
     }
 
-    private async Task Delete(RecentResult result) => await Change(() => Results.DeleteAsync(Jobs.Visitor, result.Sim.Id));
+    private async Task Delete(RecentResult result) => await Change(async () =>
+    {
+        if (IsOnline(result.Sim.Id)) await Online.DeleteAsync(result.Sim.Id);
+        await Results.DeleteAsync(Jobs.Visitor, result.Sim.Id);
+    });
 
     private async Task Change(Func<Task> change)
     {
@@ -211,6 +259,10 @@
         }
         catch (IOException)
         {
+        }
+        catch (OnlineReportException exception)
+        {
+            Toasts.Show(MessageState.Error(exception.Message));
         }
         await LoadRecent();
     }
@@ -233,10 +285,15 @@
         SavedSim? sim = null;
         try
         {
-            sim = await Results.GetAsync(Jobs.Visitor, result.Sim.Id);
+            sim = await Results.GetAsync(Jobs.Visitor, result.Sim.Id) ?? await Online.GetAsync(result.Sim.Id);
         }
         catch (IOException)
         {
+        }
+        catch (OnlineReportException exception)
+        {
+            Toasts.Show(MessageState.Error(exception.Message));
+            return;
         }
         if (sim == null)
         {
@@ -247,5 +304,9 @@
         Views.ShowSavedSim(sim);
     }
 
-    public void Dispose() => Jobs.Changed -= OnChanged;
+    public void Dispose()
+    {
+        Jobs.Changed -= OnChanged;
+        Online.Changed -= OnOnlineChanged;
+    }
 }

@@ -185,7 +185,9 @@ or the desktop app).
   fight stops once its calls are done (`simPool.js`), and the review comes back as bytes (`ReviewReply.ToBytes`). A kept
   fight comes in a call of its own (`SimWorker.HoldFight`), and the script's build empties its `RawFightHolder`, so the
   replay runs without the raw fight. The data folder is in the runtime's in-memory file system,
-  copied to IndexedDB (`BrowserDataFolder`). `index.html` has the loading page and `wwwroot/splash.js` starts Blazor from
+  copied to IndexedDB (`BrowserDataFolder`). A signed-in user's sims are also saved to the reports service on AWS
+  (`OnlineReports` in FellowshipSim.UI, `deploy/aws`, ADR 0418) and open for anyone at `/report/{id}` (`Pages/SimReport`); a
+  build without the service's addresses (`BuildMetadata`) saves none. `index.html` has the loading page and `wwwroot/splash.js` starts Blazor from
   it (plain HTML and script, with no file of the build): a start that fails shows a dialog with Reload and Reset cache,
   the error's text closed under them. Reset cache downloads every file of the app again and leaves the data folder. A
   file the page names missing from the site is a new version: the dialog's one button, Install update, is Reset cache. The site has the

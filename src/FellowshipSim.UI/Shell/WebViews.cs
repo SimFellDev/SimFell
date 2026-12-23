@@ -18,9 +18,9 @@ public sealed class WebViews(NavigationManager navigation) : IAppViews
 
     public void ShowDebuggerOpener() => navigation.NavigateTo(_debuggerOpener ?? AppPage.All[0].Route);
 
-    public void ShowJob(SimJob job) => navigation.NavigateTo(Pages.Job.Href(job.Id));
+    public void ShowJob(SimJob job) => navigation.NavigateTo(job.Kind == SimJobKind.Sim ? Pages.SimReport.Href(job.Id) : Pages.Job.Href(job.Id));
 
-    public void ShowSavedSim(SavedSim sim) => navigation.NavigateTo(Pages.Job.Href(sim.Id));
+    public void ShowSavedSim(SavedSim sim) => navigation.NavigateTo(Pages.SimReport.Href(sim.Id));
 
     public void ShowReview(string htmlFile, string title) => navigation.NavigateTo(Pages.LogReplay.Href(htmlFile));
 }

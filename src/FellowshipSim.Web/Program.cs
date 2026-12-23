@@ -18,6 +18,7 @@ builder.Services.AddSingleton<IFightReviewer, WorkerFightReviewer>();
 builder.Services.AddSingleton<IFightImporter, WorkerFightImporter>();
 builder.Services.AddSingleton<ISignInLauncher, BrowserSignInLauncher>();
 builder.Services.AddSingleton(Visitor.DataFolderOwner);
+builder.Services.AddSingleton(BuildMetadata.OnlineReports);
 builder.Services.AddSimFellUI(BrowserDataFolder.Root).AddSimFellWebShell();
 
 var host = builder.Build();

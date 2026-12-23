@@ -23,6 +23,18 @@
       <_Parameter1>BuildStamp</_Parameter1>
       <_Parameter2>$([System.DateTime]::UtcNow.ToString("yyyyMMddHHmmss"))</_Parameter2>
     </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(ReportsApiAddress)' != ''">
+      <_Parameter1>ReportsApiAddress</_Parameter1>
+      <_Parameter2>$(ReportsApiAddress)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(ReportsAddress)' != ''">
+      <_Parameter1>ReportsAddress</_Parameter1>
+      <_Parameter2>$(ReportsAddress)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(SimFellVersion)' != ''">
+      <_Parameter1>SimFellVersion</_Parameter1>
+      <_Parameter2>$(SimFellVersion)</_Parameter2>
+    </AssemblyAttribute>
   </ItemGroup>
 
   <ItemGroup>

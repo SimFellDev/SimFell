@@ -34,6 +34,14 @@ Status: Accepted
 - **Order of a save.** The index is written before the report, so a report always has an owner and a retry after a failed
   write completes the save. A report is written with `If-None-Match: *`, so a save never replaces a report. The index is
   written with `If-Match`, so two saves at once both reach it.
+- **App.** `OnlineReports` sends a finished sim after the browser has its own copy, and a sim whose upload fails stays in
+  the browser with a Try again button. It tries a failed answer three times. `/report/{id}` looks in the job queue, the
+  browser's sims and then CloudFront, and `/jobs/{id}` is a replay's page and leads to `/report/{id}` for any other ID. A
+  run comparison's file has its first run's result once, in `Runs`.
+- **List.** Sim results has the user's online sims and the browser's, each once, with the online title and favourite. A
+  delete there deletes both copies, and the browser's own limit of 20 sims deletes its copy alone.
+- **Addresses.** The Release workflow reads the service's addresses from the stack and gives them to the browser app's
+  build. A build without them saves no sims online.
 - **Edits.** A new title or a favourite changes the index alone, so the report's 90 days keep their start. The report's
   page has the title from the save.
 - **Retention.** S3 deletes a report 90 days after its save. A user keeps 100 reports and up to 50 favourites on top of
@@ -61,4 +69,11 @@ Status: Accepted
 - `deploy/aws/README.md`
 - `.github/workflows/reports-service.yml`
 - `tests/aws/`
+- `src/FellowshipSim.UI/Services/OnlineReports.cs`: `OnlineReports`
+- `src/FellowshipSim.UI/Services/OnlineReportFile.cs`: `OnlineReportFile`
+- `src/FellowshipSim.UI/Services/SavedSimList.cs`: `SavedSimList`
+- `src/FellowshipSim.UI/Pages/SimReport.razor`: `SimReport`
+- `src/FellowshipSim.UI/Jobs/OnlineSaveStatus.razor`: `OnlineSaveStatus`
+- `src/FellowshipSim.Web/BuildMetadata.cs`: `BuildMetadata`
+- `.github/workflows/release.yml`: the web app job
 - `.github/workflows/tests.yml`: the `Test the reports service's functions` step
