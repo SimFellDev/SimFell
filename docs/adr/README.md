@@ -315,6 +315,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0391. A report's page has each profile's sim report, a Vue app](0391-hosts-report-page-sim-reports.md)
 - [0392. The Reports workflow sims each folder of profiles/ for the site](0392-hosts-reports-simmed-in-ci.md)
 - [0387. simfell's command line is a System.CommandLine root command](0387-hosts-simfell-command-line.md)
+- [0418. A signed-in user's sims are saved to S3 and open for anyone with the link](0418-hosts-saved-sim-reports.md)
 
 ## Build and tools
 

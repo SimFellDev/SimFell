@@ -1,0 +1,179 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  IAM role SimFell's workflows assume through GitHub's OIDC provider to deploy
+  simfell-reports.yaml, and the boundary on every role that stack creates. The
+  deploy role cannot change this stack, so an administrator applies it.
+
+Parameters:
+  GitHubSubject:
+    Type: String
+    Default: repo:SimFellDev@347555005/SimFell@1426272571:ref:refs/heads/main
+    Description: Subject claim of the workflow's token. GitHub puts the owner id and the repository id in it.
+  OidcProviderArn:
+    Type: String
+    Default: ""
+    Description: ARN of the account's token.actions.githubusercontent.com provider. Empty creates one.
+  StackName:
+    Type: String
+    Default: simfell-reports
+    Description: Name of the stack the workflow deploys, and the start of its resources' names.
+
+Conditions:
+  CreateProvider: !Equals [!Ref OidcProviderArn, ""]
+
+Resources:
+  OidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateProvider
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+
+  Boundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub "${StackName}-boundary"
+      Description: The most a role of the reports stack can do.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: Reports
+            Effect: Allow
+            Action:
+              - s3:ListBucket
+              - s3:GetObject
+              - s3:PutObject
+              - s3:DeleteObject
+            Resource:
+              - !Sub "arn:aws:s3:::${StackName}-${AWS::AccountId}"
+              - !Sub "arn:aws:s3:::${StackName}-${AWS::AccountId}/*"
+          - Sid: Switch
+            Effect: Allow
+            Action:
+              - apigateway:PATCH
+              - cloudfront:GetDistributionConfig
+              - cloudfront:UpdateDistribution
+              - cloudwatch:DescribeAlarms
+            Resource: "*"
+          - Sid: Logs
+            Effect: Allow
+            Action:
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${StackName}*"
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: simfell-github-deploy
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If [CreateProvider, !Ref OidcProvider, !Ref OidcProviderArn]
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Ref GitHubSubject
+      Policies:
+        - PolicyName: deploy-reports-stack
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: DeployStack
+                Effect: Allow
+                Action:
+                  - cloudformation:DescribeStacks
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:DescribeEvents
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:DeleteChangeSet
+                  - cloudformation:DeleteStack
+                Resource:
+                  - !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${StackName}/*"
+                  - !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/*"
+              - Sid: ReadTemplateParameters
+                Effect: Allow
+                Action: cloudformation:GetTemplateSummary
+                Resource: "*"
+              - Sid: ConfigureBucket
+                Effect: Allow
+                Action: s3:*
+                Resource: !Sub "arn:aws:s3:::${StackName}-${AWS::AccountId}"
+              - Sid: ConfigureFunctions
+                Effect: Allow
+                Action: lambda:*
+                Resource: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${StackName}*"
+              - Sid: ConfigureLogs
+                Effect: Allow
+                Action: logs:*
+                Resource: !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${StackName}*"
+              - Sid: FindLogs
+                Effect: Allow
+                Action: logs:DescribeLogGroups
+                Resource: "*"
+              - Sid: ConfigureApi
+                Effect: Allow
+                Action: apigateway:*
+                Resource: !Sub "arn:aws:apigateway:${AWS::Region}::/*"
+              - Sid: ConfigureCloudFront
+                Effect: Allow
+                Action: cloudfront:*
+                Resource: "*"
+              - Sid: ConfigureTopics
+                Effect: Allow
+                Action: sns:*
+                Resource: !Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:${StackName}*"
+              - Sid: ConfigureSchedules
+                Effect: Allow
+                Action: events:*
+                Resource: !Sub "arn:aws:events:${AWS::Region}:${AWS::AccountId}:rule/${StackName}*"
+              - Sid: ConfigureAlarm
+                Effect: Allow
+                Action: cloudwatch:*
+                Resource: !Sub "arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:${StackName}*"
+              - Sid: ConfigureBudget
+                Effect: Allow
+                Action: budgets:*
+                Resource: !Sub "arn:aws:budgets::${AWS::AccountId}:budget/${StackName}*"
+              - Sid: WriteBoundedRoles
+                Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:PutRolePolicy
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/${StackName}-*"
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref Boundary
+              - Sid: ManageRoles
+                Effect: Allow
+                Action:
+                  - iam:GetRole
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:DeleteRolePolicy
+                  - iam:DeleteRole
+                  - iam:TagRole
+                  - iam:UntagRole
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/${StackName}-*"
+              - Sid: PassRolesToLambda
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/${StackName}-*"
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: lambda.amazonaws.com
+
+Outputs:
+  RoleArn:
+    Description: Value of the SimFellDev organization secret AWS_DEPLOY_ROLE_ARN.
+    Value: !GetAtt DeployRole.Arn

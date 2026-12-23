@@ -1,0 +1,842 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  SimFell's saved sim reports. An HTTP API and one Lambda function save a
+  signed-in FellowshipLogs user's reports to a private S3 bucket, and a
+  CloudFront distribution serves each report to anyone with its ID. S3 deletes
+  every object 90 days after its last write. A second function switches the
+  service off when the month's cost reaches its limit or requests flood the API.
+
+Parameters:
+  FellowshipLogsClientId:
+    Type: String
+    Default: 01a184e8-f34e-721e-9067-1fe8884bc1ca
+    Description: SimFell's public FellowshipLogs client. The function accepts tokens issued to this client alone.
+  SiteOrigins:
+    Type: CommaDelimitedList
+    Default: https://simfelldev.github.io,http://127.0.0.1:5000
+    Description: Origins of the pages that call the API.
+  ReportsPerUser:
+    Type: Number
+    Default: 100
+    MinValue: 1
+    Description: Reports each user keeps, apart from their favourites.
+  FavoritesPerUser:
+    Type: Number
+    Default: 50
+    MinValue: 0
+    Description: Favourites each user keeps on top of ReportsPerUser.
+  RequestsPerSecond:
+    Type: Number
+    Default: 10
+    Description: Steady request rate of the whole API, every caller together.
+  RequestBurst:
+    Type: Number
+    Default: 20
+    Description: Requests the API takes at once above the steady rate.
+  RequestsPerHour:
+    Type: Number
+    Default: 10000
+    Description: Requests in an hour that close the API until the next opening check.
+  BudgetEmail:
+    Type: String
+    Description: Email address for the budget alerts.
+  BudgetLimit:
+    Type: Number
+    Default: 5
+    Description: Monthly account cost, in USD, that switches the service off. Half of it sends an email.
+  PermissionsBoundaryName:
+    Type: String
+    Default: simfell-reports-boundary
+    Description: Policy from simfell-github.yaml that limits this stack's roles.
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "simfell-reports-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-reports
+            Status: Enabled
+            Prefix: reports/
+            ExpirationInDays: 90
+          - Id: expire-user-indexes
+            Status: Enabled
+            Prefix: users/
+            ExpirationInDays: 90
+
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontToReadReports
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub "${Bucket.Arn}/reports/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+
+  FunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}"
+      RetentionInDays: 14
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${AWS::StackName}-function"
+      PermissionsBoundary: !Sub "arn:aws:iam::${AWS::AccountId}:policy/${PermissionsBoundaryName}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: reports
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: AnswerNotFoundForMissingObjects
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Bucket.Arn
+              - Sid: ReadIndexes
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub "${Bucket.Arn}/users/*"
+              - Sid: WriteReportsAndIndexes
+                Effect: Allow
+                Action: s3:PutObject
+                Resource:
+                  - !Sub "${Bucket.Arn}/reports/*"
+                  - !Sub "${Bucket.Arn}/users/*"
+              - Sid: DeleteReports
+                Effect: Allow
+                Action: s3:DeleteObject
+                Resource: !Sub "${Bucket.Arn}/reports/*"
+              - Sid: WriteLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt FunctionLogs.Arn
+
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Ref AWS::StackName
+      Description: Saves, lists, edits and deletes a FellowshipLogs user's sim reports.
+      Runtime: nodejs24.x
+      Architectures:
+        - arm64
+      Handler: index.handler
+      MemorySize: 512
+      Timeout: 15
+      Role: !GetAtt FunctionRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref FunctionLogs
+      Environment:
+        Variables:
+          BUCKET: !Ref Bucket
+          CLIENT_ID: !Ref FellowshipLogsClientId
+          REPORTS_PER_USER: !Ref ReportsPerUser
+          FAVORITES_PER_USER: !Ref FavoritesPerUser
+      Code:
+        ZipFile: |
+          const { gunzipSync } = require("node:zlib");
+          const { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
+
+          const FELLOWSHIPLOGS_USER_API = "https://www.fellowshiplogs.com/api/v2/user";
+          const CURRENT_USER_QUERY = "{ userData { currentUser { id } } }";
+          const FELLOWSHIPLOGS_TIMEOUT_MS = 5000;
+          const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+          const MAX_REPORT_BYTES = 4 * 1024 * 1024;
+          const MAX_REPORT_JSON_BYTES = 32 * 1024 * 1024;
+          const MAX_SUMMARY_LENGTH = 4096;
+          const MAX_TITLE_LENGTH = 300;
+          const INDEX_ATTEMPTS = 6;
+          const INDEX_RETRY_MS = 50;
+          const REPORT_ID = /^[0-9a-f]{32}$/;
+          const LOST_RACE_STATUSES = [404, 409, 412];
+
+          const { BUCKET, CLIENT_ID } = process.env;
+          const REPORTS_PER_USER = Number(process.env.REPORTS_PER_USER);
+          const FAVORITES_PER_USER = Number(process.env.FAVORITES_PER_USER);
+
+          const s3 = new S3Client({});
+
+          class RequestError extends Error {
+            constructor(status, message) {
+              super(message);
+              this.status = status;
+            }
+          }
+
+          const reportKey = (id) => `reports/${id}.json`;
+          const indexKey = (userId) => `users/${userId}/index.json`;
+          const statusOf = (error) => error.$metadata?.httpStatusCode;
+          const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+          const isTitle = (value) => typeof value === "string" && value.trim().length > 0 && value.length <= MAX_TITLE_LENGTH;
+
+          function audienceOf(token) {
+            try {
+              return [JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8")).aud].flat();
+            } catch {
+              return [];
+            }
+          }
+
+          async function userOf(event) {
+            const token = /^Bearer (\S+)$/i.exec(event.headers?.authorization ?? "")?.[1];
+            if (!token || !audienceOf(token).includes(CLIENT_ID)) throw new RequestError(401, "Sign in to FellowshipLogs again.");
+            let response;
+            try {
+              response = await fetch(FELLOWSHIPLOGS_USER_API, {
+                method: "POST",
+                headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json" },
+                body: JSON.stringify({ query: CURRENT_USER_QUERY }),
+                signal: AbortSignal.timeout(FELLOWSHIPLOGS_TIMEOUT_MS),
+              });
+            } catch {
+              throw new RequestError(503, "FellowshipLogs did not answer. Try again.");
+            }
+            if (response.status === 401 || response.status === 403) throw new RequestError(401, "Sign in to FellowshipLogs again.");
+            if (!response.ok) throw new RequestError(503, "FellowshipLogs did not answer. Try again.");
+            const id = (await response.json().catch(() => null))?.data?.userData?.currentUser?.id;
+            if (!Number.isSafeInteger(id) || id <= 0) throw new RequestError(401, "Sign in to FellowshipLogs again.");
+            return id;
+          }
+
+          async function readIndex(userId) {
+            try {
+              const object = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: indexKey(userId) }));
+              return { reports: JSON.parse(await object.Body.transformToString()).reports, etag: object.ETag };
+            } catch (error) {
+              if (statusOf(error) === 404) return { reports: [], etag: null };
+              throw error;
+            }
+          }
+
+          const unexpired = (reports) => reports.filter((r) => Date.parse(r.savedAt) > Date.now() - RETENTION_MS);
+
+          async function changeIndex(userId, change) {
+            for (let attempt = 0; attempt < INDEX_ATTEMPTS; attempt++) {
+              const { reports, etag } = await readIndex(userId);
+              const { next, result } = change(unexpired(reports));
+              if (!next) return result;
+              try {
+                await s3.send(new PutObjectCommand({
+                  Bucket: BUCKET,
+                  Key: indexKey(userId),
+                  Body: JSON.stringify({ reports: next }),
+                  ContentType: "application/json",
+                  ...(etag ? { IfMatch: etag } : { IfNoneMatch: "*" }),
+                }));
+                return result;
+              } catch (error) {
+                if (!LOST_RACE_STATUSES.includes(statusOf(error))) throw error;
+              }
+              await new Promise((resolve) => setTimeout(resolve, INDEX_RETRY_MS * (attempt + 1) * Math.random()));
+            }
+            throw new RequestError(503, "Your report list is busy. Try again.");
+          }
+
+          function readReport(event) {
+            const bytes = Buffer.from(event.body ?? "", event.isBase64Encoded ? "base64" : "utf8");
+            if (bytes.length > MAX_REPORT_BYTES) throw new RequestError(413, "This report is too large to save.");
+            let json;
+            try {
+              json = gunzipSync(bytes, { maxOutputLength: MAX_REPORT_JSON_BYTES });
+            } catch (error) {
+              if (error.code === "ERR_BUFFER_TOO_LARGE") throw new RequestError(413, "This report is too large to save.");
+              throw new RequestError(400, "The report is not gzipped JSON.");
+            }
+            let report;
+            try {
+              report = JSON.parse(json.toString("utf8"));
+            } catch {
+              throw new RequestError(400, "The report is not gzipped JSON.");
+            }
+            if (!isObject(report) || !Number.isInteger(report.schema) || typeof report.engineVersion !== "string" || !isObject(report.sim)
+              || !isObject(report.summary) || !isTitle(report.summary.title) || JSON.stringify(report.summary).length > MAX_SUMMARY_LENGTH) {
+              throw new RequestError(400, "The report needs a schema, engineVersion, summary and sim.");
+            }
+            return { bytes, summary: report.summary };
+          }
+
+          function withReport(reports, id, summary) {
+            if (reports.some((r) => r.id === id)) return { result: { owned: true, evicted: [] } };
+            const all = [{ id, savedAt: new Date().toISOString(), favorite: false, title: summary.title, summary }, ...reports];
+            const evicted = all.filter((r) => !r.favorite).slice(REPORTS_PER_USER).map((r) => r.id);
+            return { next: all.filter((r) => !evicted.includes(r.id)), result: { owned: false, evicted } };
+          }
+
+          const deleteReport = (id) => s3.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: reportKey(id) }));
+
+          async function save(userId, id, event) {
+            const { bytes, summary } = readReport(event);
+            const { owned, evicted } = await changeIndex(userId, (reports) => withReport(reports, id, summary));
+            try {
+              await s3.send(new PutObjectCommand({
+                Bucket: BUCKET,
+                Key: reportKey(id),
+                Body: bytes,
+                ContentType: "application/json",
+                ContentEncoding: "gzip",
+                CacheControl: "public, max-age=300",
+                IfNoneMatch: "*",
+              }));
+            } catch (error) {
+              if (statusOf(error) !== 412) throw error;
+              if (!owned) {
+                await changeIndex(userId, (reports) => ({ next: reports.filter((r) => r.id !== id) }));
+                throw new RequestError(409, "Another report has this ID.");
+              }
+            }
+            await Promise.allSettled(evicted.map(deleteReport));
+            return { id };
+          }
+
+          async function list(userId) {
+            return { reports: unexpired((await readIndex(userId)).reports) };
+          }
+
+          async function edit(userId, id, event) {
+            let change;
+            try {
+              change = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body, "base64").toString("utf8") : event.body);
+            } catch {
+              change = null;
+            }
+            const { title, favorite } = isObject(change) ? change : {};
+            if ((title === undefined && favorite === undefined) || (title !== undefined && !isTitle(title)) || (favorite !== undefined && typeof favorite !== "boolean")) {
+              throw new RequestError(400, "Send a title, a favorite or both.");
+            }
+            return changeIndex(userId, (reports) => {
+              const report = reports.find((r) => r.id === id);
+              if (!report) throw new RequestError(404, "You have no report with this ID.");
+              if (favorite && !report.favorite && reports.filter((r) => r.favorite).length >= FAVORITES_PER_USER) {
+                throw new RequestError(409, `You have ${FAVORITES_PER_USER} favourites, the most you can keep.`);
+              }
+              const edited = { ...report, title: title ?? report.title, favorite: favorite ?? report.favorite };
+              return { next: reports.map((r) => (r.id === id ? edited : r)), result: edited };
+            });
+          }
+
+          async function remove(userId, id) {
+            if (!(await readIndex(userId)).reports.some((r) => r.id === id)) throw new RequestError(404, "You have no report with this ID.");
+            await deleteReport(id);
+            await changeIndex(userId, (reports) => ({ next: reports.filter((r) => r.id !== id) }));
+            return { id };
+          }
+
+          const routes = {
+            "GET /me/reports": list,
+            "PUT /reports/{id}": save,
+            "PATCH /reports/{id}": edit,
+            "DELETE /reports/{id}": remove,
+          };
+
+          const reply = (statusCode, body) => ({
+            statusCode,
+            headers: { "content-type": "application/json", "cache-control": "no-store" },
+            body: JSON.stringify(body),
+          });
+
+          exports.handler = async (event) => {
+            const id = event.pathParameters?.id;
+            let userId;
+            try {
+              const route = routes[event.routeKey];
+              if (!route) throw new RequestError(404, "Not found.");
+              if (event.routeKey.includes("{id}") && !REPORT_ID.test(id ?? "")) throw new RequestError(400, "A report ID is 32 lowercase hex characters.");
+              userId = await userOf(event);
+              const body = route === list ? await list(userId) : await route(userId, id, event);
+              console.log(JSON.stringify({ route: event.routeKey, userId, id, status: 200 }));
+              return reply(200, body);
+            } catch (error) {
+              const status = error instanceof RequestError ? error.status : 500;
+              console.log(JSON.stringify({ route: event.routeKey, userId, id, status, error: `${error.name}: ${error.message}` }));
+              return reply(status, { error: status === 500 ? "The report service failed. Try again." : error.message });
+            }
+          };
+
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Ref AWS::StackName
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins: !Ref SiteOrigins
+        AllowMethods:
+          - GET
+          - PUT
+          - PATCH
+          - DELETE
+        AllowHeaders:
+          - authorization
+          - content-type
+        MaxAge: 3600
+
+  ApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt Function.Arn
+      PayloadFormatVersion: "2.0"
+
+  ListRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: GET /me/reports
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  SaveRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: PUT /reports/{id}
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  EditRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: PATCH /reports/{id}
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  DeleteRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: DELETE /reports/{id}
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  ApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref Api
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref RequestsPerSecond
+        ThrottlingBurstLimit: !Ref RequestBurst
+
+  ApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Function
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*"
+
+  ReportCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub "${AWS::StackName}-reports"
+        Comment: Keep a report for 5 minutes, so a deleted report closes soon after.
+        DefaultTTL: 300
+        MinTTL: 0
+        MaxTTL: 300
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingBrotli: false
+          EnableAcceptEncodingGzip: true
+          CookiesConfig:
+            CookieBehavior: none
+          HeadersConfig:
+            HeaderBehavior: none
+          QueryStringsConfig:
+            QueryStringBehavior: none
+
+  ReportHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub "${AWS::StackName}-report-headers"
+        Comment: Let SimFell's pages read a report.
+        CorsConfig:
+          OriginOverride: true
+          AccessControlAllowCredentials: false
+          AccessControlAllowOrigins:
+            Items: !Ref SiteOrigins
+          AccessControlAllowMethods:
+            Items:
+              - GET
+              - HEAD
+          AccessControlAllowHeaders:
+            Items:
+              - "*"
+          AccessControlMaxAgeSec: 3600
+        SecurityHeadersConfig:
+          ContentTypeOptions:
+            Override: true
+
+  OriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-oac"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: !Sub "SimFell reports (${AWS::StackName})"
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_All
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+        Origins:
+          - Id: Reports
+            DomainName: !GetAtt Bucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ErrorCachingMinTTL: 5
+          - ErrorCode: 404
+            ErrorCachingMinTTL: 5
+        DefaultCacheBehavior:
+          TargetOriginId: Reports
+          ViewerProtocolPolicy: https-only
+          AllowedMethods:
+            - GET
+            - HEAD
+          CachedMethods:
+            - GET
+            - HEAD
+          Compress: false
+          CachePolicyId: !Ref ReportCachePolicy
+          ResponseHeadersPolicyId: !Ref ReportHeadersPolicy
+
+  SwitchLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-switch"
+      RetentionInDays: 14
+
+  SwitchRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${AWS::StackName}-switch"
+      PermissionsBoundary: !Sub "arn:aws:iam::${AWS::AccountId}:policy/${PermissionsBoundaryName}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: switch
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: SwitchApi
+                Effect: Allow
+                Action: apigateway:PATCH
+                Resource: !Sub "arn:aws:apigateway:${AWS::Region}::/apis/${Api}"
+              - Sid: SwitchDistribution
+                Effect: Allow
+                Action:
+                  - cloudfront:GetDistributionConfig
+                  - cloudfront:UpdateDistribution
+                Resource: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+              - Sid: ReadFloodAlarm
+                Effect: Allow
+                Action: cloudwatch:DescribeAlarms
+                Resource: "*"
+              - Sid: WriteLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt SwitchLogs.Arn
+
+  SwitchFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-switch"
+      Description: Switches the reports service off at its budget or in a flood of requests, and on again.
+      Runtime: nodejs24.x
+      Architectures:
+        - arm64
+      Handler: index.handler
+      MemorySize: 256
+      Timeout: 60
+      Role: !GetAtt SwitchRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref SwitchLogs
+      Environment:
+        Variables:
+          API_ID: !Ref Api
+          DISTRIBUTION_ID: !Ref Distribution
+          FLOOD_ALARM: !Ref FloodAlarm
+          BUDGET_TOPIC: !Ref BudgetTopic
+          FLOOD_TOPIC: !Ref FloodTopic
+      Code:
+        ZipFile: |
+          const { ApiGatewayV2Client, UpdateApiCommand } = require("@aws-sdk/client-apigatewayv2");
+          const { CloudFrontClient, GetDistributionConfigCommand, UpdateDistributionCommand } = require("@aws-sdk/client-cloudfront");
+          const { CloudWatchClient, DescribeAlarmsCommand } = require("@aws-sdk/client-cloudwatch");
+
+          const { API_ID, DISTRIBUTION_ID, FLOOD_ALARM, BUDGET_TOPIC, FLOOD_TOPIC } = process.env;
+
+          const api = new ApiGatewayV2Client({});
+          const cloudFront = new CloudFrontClient({});
+          const cloudWatch = new CloudWatchClient({});
+
+          const setApi = (open) => api.send(new UpdateApiCommand({ ApiId: API_ID, DisableExecuteApiEndpoint: !open }));
+
+          const readDistribution = () => cloudFront.send(new GetDistributionConfigCommand({ Id: DISTRIBUTION_ID }));
+
+          async function setDistribution(open) {
+            const { DistributionConfig, ETag } = await readDistribution();
+            if (DistributionConfig.Enabled === open) return;
+            await cloudFront.send(new UpdateDistributionCommand({
+              Id: DISTRIBUTION_ID,
+              IfMatch: ETag,
+              DistributionConfig: { ...DistributionConfig, Enabled: open },
+            }));
+          }
+
+          async function setAll(open) {
+            const results = await Promise.allSettled([setApi(open), setDistribution(open)]);
+            const failed = results.filter((r) => r.status === "rejected").map((r) => r.reason);
+            if (failed.length > 0) throw new AggregateError(failed, failed.map((e) => e.message).join("; "));
+          }
+
+          async function openAfterFlood() {
+            const { DistributionConfig } = await readDistribution();
+            if (!DistributionConfig.Enabled) return "off for the budget";
+            const { MetricAlarms } = await cloudWatch.send(new DescribeAlarmsCommand({ AlarmNames: [FLOOD_ALARM] }));
+            if (MetricAlarms[0]?.StateValue === "ALARM") return "closed for the flood";
+            await setApi(true);
+            return "open";
+          }
+
+          const actions = {
+            "stop-all": async () => { await setAll(false); return "off for the budget"; },
+            "stop-saving": async () => { await setApi(false); return "closed for the flood"; },
+            "open-after-flood": openAfterFlood,
+            "resume-all": async () => { await setAll(true); return "open"; },
+          };
+
+          const topicActions = { [BUDGET_TOPIC]: "stop-all", [FLOOD_TOPIC]: "stop-saving" };
+
+          exports.handler = async (event) => {
+            const action = event.action ?? topicActions[event.Records?.[0]?.Sns?.TopicArn];
+            if (!actions[action]) throw new Error("The event names no action.");
+            const state = await actions[action]();
+            console.log(JSON.stringify({ action, state }));
+            return { state };
+          };
+
+  BudgetTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${AWS::StackName}-budget"
+
+  BudgetTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics:
+        - !Ref BudgetTopic
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowBudgetsToPublish
+            Effect: Allow
+            Principal:
+              Service: budgets.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref BudgetTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub "arn:aws:budgets::${AWS::AccountId}:*"
+
+  BudgetSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref BudgetTopic
+      Protocol: lambda
+      Endpoint: !GetAtt SwitchFunction.Arn
+
+  BudgetPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SwitchFunction
+      Action: lambda:InvokeFunction
+      Principal: sns.amazonaws.com
+      SourceArn: !Ref BudgetTopic
+
+  FloodTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${AWS::StackName}-flood"
+
+  FloodTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics:
+        - !Ref FloodTopic
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowAlarmsToPublish
+            Effect: Allow
+            Principal:
+              Service: cloudwatch.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref FloodTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+
+  FloodSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref FloodTopic
+      Protocol: lambda
+      Endpoint: !GetAtt SwitchFunction.Arn
+
+  FloodPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SwitchFunction
+      Action: lambda:InvokeFunction
+      Principal: sns.amazonaws.com
+      SourceArn: !Ref FloodTopic
+
+  FloodAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-flood"
+      AlarmDescription: More requests in an hour than the reports API's users make.
+      Namespace: AWS/ApiGateway
+      MetricName: Count
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref Api
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: !Ref RequestsPerHour
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref FloodTopic
+
+  OpenAfterFloodSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub "${AWS::StackName}-open-after-flood"
+      Description: Open the API again after a flood.
+      ScheduleExpression: cron(0 0/6 * * ? *)
+      Targets:
+        - Id: switch
+          Arn: !GetAtt SwitchFunction.Arn
+          Input: '{"action":"open-after-flood"}'
+
+  OpenAfterFloodPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SwitchFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt OpenAfterFloodSchedule.Arn
+
+  NewMonthSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub "${AWS::StackName}-new-month"
+      Description: Switch the service on with the new month's budget.
+      ScheduleExpression: cron(30 12 1 * ? *)
+      Targets:
+        - Id: switch
+          Arn: !GetAtt SwitchFunction.Arn
+          Input: '{"action":"resume-all"}'
+
+  NewMonthPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SwitchFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt NewMonthSchedule.Arn
+
+  Budget:
+    Type: AWS::Budgets::Budget
+    DependsOn:
+      - BudgetTopicPolicy
+      - BudgetSubscription
+      - BudgetPermission
+    Properties:
+      Budget:
+        BudgetName: !Sub "${AWS::StackName}-monthly"
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref BudgetLimit
+          Unit: USD
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 50
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: SNS
+              Address: !Ref BudgetTopic
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+
+Outputs:
+  ApiUrl:
+    Description: Address the app saves, lists, edits and deletes reports at.
+    Value: !GetAtt Api.ApiEndpoint
+  ReportsUrl:
+    Description: Address the app reads a report at, followed by its ID and .json.
+    Value: !Sub "https://${Distribution.DomainName}/reports/"
+  BucketName:
+    Description: Bucket of the reports and each user's index.
+    Value: !Ref Bucket
+  SwitchFunctionName:
+    Description: Function that switches the service off and on.
+    Value: !Ref SwitchFunction

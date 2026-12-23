@@ -28,6 +28,8 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
+      - name: Test the reports service's functions
+        run: node --test tests/aws/*.test.mjs
       - name: Test
         run: dotnet test tests/FellowshipSim.Tests -c Release --logger "trx;LogFileName=results.trx" --results-directory TestResults
       - name: Summary

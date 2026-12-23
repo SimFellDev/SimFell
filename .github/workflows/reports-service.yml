@@ -1,0 +1,94 @@
+name: Reports service
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - deploy/aws/simfell-reports.yaml
+      - .github/workflows/reports-service.yml
+  workflow_dispatch:
+    inputs:
+      resume:
+        description: Switch the service on again after its budget or a flood switched it off
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reports-service
+  cancel-in-progress: false
+
+env:
+  STACK: simfell-reports
+
+jobs:
+  deploy:
+    name: Deploy the stack
+    if: github.repository == 'SimFellDev/SimFell' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Test the functions
+        run: node --test tests/aws/*.test.mjs
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-southeast-2
+          mask-aws-account-id: true
+      - name: Remove a first deployment that rolled back
+        run: |
+          status=$(aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text 2>/dev/null || true)
+          if [ "$status" = ROLLBACK_COMPLETE ]; then
+            aws cloudformation delete-stack --stack-name "$STACK"
+            aws cloudformation wait stack-delete-complete --stack-name "$STACK"
+          fi
+      - name: Deploy the template
+        env:
+          BUDGET_EMAIL: ${{ secrets.AWS_BUDGET_EMAIL }}
+        run: >-
+          aws cloudformation deploy
+          --stack-name "$STACK"
+          --template-file deploy/aws/simfell-reports.yaml
+          --capabilities CAPABILITY_NAMED_IAM
+          --parameter-overrides "BudgetEmail=$BUDGET_EMAIL"
+          --no-fail-on-empty-changeset
+      - name: Switch the service on
+        if: inputs.resume
+        run: |
+          error=$(aws lambda invoke --function-name "$STACK-switch" --cli-binary-format raw-in-base64-out \
+            --payload '{"action":"resume-all"}' --query FunctionError --output text reply.json)
+          cat reply.json
+          [ "$error" = None ]
+      - name: Check both addresses
+        run: |
+          output() {
+            aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
+          }
+          check() {
+            for attempt in $(seq 20); do
+              if "$@"; then return 0; fi
+              sleep 15
+            done
+            echo "::error::$1 failed. The service is off for its budget or a flood, or its settings are wrong."
+            return 1
+          }
+          api=$(output ApiUrl)
+          reports=$(output ReportsUrl)
+          api_needs_sign_in() {
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "$api/me/reports")" = 401 ]
+          }
+          missing_report_is_readable() {
+            curl -s -i -H 'Origin: https://simfelldev.github.io' "${reports}00000000000000000000000000000000.json" > missing.txt
+            grep -q '^HTTP/[0-9.]* 403' missing.txt && grep -qi '^access-control-allow-origin: https://simfelldev.github.io' missing.txt
+          }
+          check api_needs_sign_in
+          check missing_report_is_readable
