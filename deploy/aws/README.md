@@ -9,7 +9,7 @@ push to `main` with a change to either.
 `simfell-github.yaml` is the role the workflow assumes and the bucket of its builds. An administrator of the SimFell account applies it once, and
 again after a change to it:
 
-1. In the CloudFormation console, in Asia Pacific (Sydney), create the stack `simfell-github` from
+1. In the CloudFormation console, in US East (Ohio), create the stack `simfell-github` from
    `simfell-github.yaml`. If the account has a `token.actions.githubusercontent.com` identity provider, enter its ARN in
    `OidcProviderArn`.
 2. In the SimFellDev organization's Actions secrets, add these for the `SimFell` repository:

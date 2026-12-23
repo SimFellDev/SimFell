@@ -25,6 +25,8 @@ Status: Accepted
 - **Stack.** `deploy/aws/simfell-reports.yaml` is the whole service: an HTTP API with one Lambda function to save, list,
   edit and delete, a private S3 bucket for the reports, a DynamoDB table for each user's list, and a CloudFront
   distribution to read reports.
+- **Region.** Both stacks are in `us-east-2` (Ohio), since most Fellowship players are in the US. CloudFront serves reports
+  from its locations worldwide.
 - **Functions.** `FellowshipSim.ReportsService` is one Native AOT program for both functions, on Lambda's
   `provided.al2023` runtime, and a function's handler setting names its part. Native code has no JIT compilation at a cold
   start, and a service with few requests has many cold starts. `tools/build-reports-service.sh` builds it in AWS's Amazon
