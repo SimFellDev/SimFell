@@ -1,0 +1,10 @@
+.saved-place {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+  color: var(--muted);
+}
+
+.saved-place.online {
+  color: var(--good);
+}

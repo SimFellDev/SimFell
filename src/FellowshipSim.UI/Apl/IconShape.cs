@@ -20,4 +20,6 @@ public enum IconShape
     Refresh,
     Debug,
     Info,
+    Cloud,
+    Computer,
 }

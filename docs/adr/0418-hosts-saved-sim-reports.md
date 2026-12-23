@@ -40,6 +40,9 @@ Status: Accepted
   run comparison's file has its first run's result once, in `Runs`.
 - **List.** Sim results has the user's online sims and the browser's, each once, with the online title and favourite. A
   delete there deletes both copies, and the browser's own limit of 20 sims deletes its copy alone.
+- **Place.** Each sim in Sim results and at the top of its report has a cloud icon for a sim online and a computer icon
+  for a sim in this browser alone. The place comes from the user's list, or from CloudFront for a signed-out user. A place
+  the service did not answer for has no icon.
 - **Addresses.** The Release workflow reads the service's addresses from the stack and gives them to the browser app's
   build. A build without them saves no sims online.
 - **Edits.** A new title or a favourite changes the index alone, so the report's 90 days keep their start. The report's
@@ -73,6 +76,7 @@ Status: Accepted
 - `src/FellowshipSim.UI/Services/OnlineReportFile.cs`: `OnlineReportFile`
 - `src/FellowshipSim.UI/Services/SavedSimList.cs`: `SavedSimList`
 - `src/FellowshipSim.UI/Pages/SimReport.razor`: `SimReport`
+- `src/FellowshipSim.UI/Jobs/SavedPlace.razor`: `SavedPlace`
 - `src/FellowshipSim.Web/BuildMetadata.cs`: `BuildMetadata`
 - `.github/workflows/release.yml`: the web app job
 - `.github/workflows/tests.yml`: the `Test the reports service's functions` step

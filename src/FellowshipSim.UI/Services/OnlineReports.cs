@@ -27,6 +27,8 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
 
     private readonly ConcurrentDictionary<string, OnlineSaveState> _saves = new();
 
+    private readonly ConcurrentDictionary<string, bool> _found = new();
+
     public IReadOnlyList<TimeSpan> RetryDelays { get; init; } = [TimeSpan.FromSeconds(FirstRetrySeconds), TimeSpan.FromSeconds(LastRetrySeconds)];
 
     public bool Enabled => options is { ApiAddress: not null, ReportsAddress: not null };
@@ -75,16 +77,34 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
     {
         using var response = await SendAsync(HttpMethod.Delete, PathOf(id), null, ct);
         _saves.TryRemove(id, out _);
+        _found.TryRemove(id, out _);
         Changed?.Invoke(id);
     }
 
     public async Task<SavedSim?> GetAsync(string id, CancellationToken ct = default)
     {
         if (!Enabled || !IsReportId(id)) return null;
-        using var response = await ReadAsync(id, ct);
+        using var response = await ReadAsync(HttpMethod.Get, id, ct);
         if (IsMissing(response)) return null;
         if (!response.IsSuccessStatusCode) throw new OnlineReportException();
+        _found[id] = true;
         return OnlineReportFile.Read(await response.Content.ReadAsStringAsync(ct)) ?? throw new OnlineReportException();
+    }
+
+    public async Task<bool?> HasAsync(string id, CancellationToken ct = default)
+    {
+        if (!Enabled || !IsReportId(id)) return false;
+        if (_found.ContainsKey(id)) return true;
+        try
+        {
+            using var response = await ReadAsync(HttpMethod.Head, id, ct);
+            if (response.IsSuccessStatusCode) return _found[id] = true;
+            return IsMissing(response) ? false : null;
+        }
+        catch (OnlineReportException)
+        {
+            return null;
+        }
     }
 
     public static bool IsReportId(string id) => Guid.TryParseExact(id, IdFormat, out var parsed) && parsed.ToString(IdFormat) == id;
@@ -122,9 +142,9 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
         return content;
     }
 
-    private async Task<HttpResponseMessage> ReadAsync(string id, CancellationToken ct)
+    private async Task<HttpResponseMessage> ReadAsync(HttpMethod method, string id, CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"{options.ReportsAddress!.TrimEnd('/')}/{id}.json");
+        using var request = new HttpRequestMessage(method, $"{options.ReportsAddress!.TrimEnd('/')}/{id}.json");
         return await AnswerAsync(request, ct);
     }
 

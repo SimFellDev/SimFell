@@ -1,0 +1,46 @@
+@implements IDisposable
+@inject OnlineReports Online
+@if (Place is { } online)
+{
+    var name = online ? "Online" : "This browser";
+    <span class="saved-place @(online ? "online" : null)" role="img" aria-label="@name" data-tooltip="@name">
+        <Icon Shape="online ? IconShape.Cloud : IconShape.Computer" />
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter] public bool? Listed { get; set; }
+
+    [Parameter] public bool Loading { get; set; }
+
+    private string? _checked;
+    private bool? _found;
+
+    private bool? Place => !Online.Enabled ? null : Online.SaveOf(Id) switch
+    {
+        OnlineSaveState.Saved => true,
+        OnlineSaveState.Saving or OnlineSaveState.Failed => false,
+        _ => Loading ? null : Listed ?? _found,
+    };
+
+    protected override void OnInitialized() => Online.Changed += OnChanged;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Online.Enabled || Loading || Listed != null || _checked == Id) return;
+        var id = _checked = Id;
+        _found = null;
+        if (Online.SaveOf(id) != null) return;
+        var found = await Online.HasAsync(id);
+        if (_checked == id) _found = found;
+    }
+
+    private void OnChanged(string id)
+    {
+        if (id == Id) _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Online.Changed -= OnChanged;
+}

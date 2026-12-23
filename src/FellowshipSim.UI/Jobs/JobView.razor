@@ -9,6 +9,10 @@
     <div class="head">
         <span class="kind">@Job.Kind</span>
         <h2 class="title">@Job.Title</h2>
+        @if (Job is { Status: SimJobStatus.Done, Result: SavedSim })
+        {
+            <SavedPlace Id="@Job.Id" />
+        }
         <span class="status @StatusClass">@Job.Status</span>
         @if (!Job.IsFinished)
         {

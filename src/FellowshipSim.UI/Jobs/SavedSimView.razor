@@ -4,6 +4,7 @@
     <div class="head">
         <span class="kind">Sim</span>
         <h2 class="title">@Sim.Title</h2>
+        <SavedPlace Id="@Sim.Id" />
         <span class="meta">@Sim.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</span>
     </div>
     @if (Sim.Runs is { Count: > 0 } runs)

@@ -142,6 +142,20 @@ public sealed class OnlineReportsTests : IDisposable
         _service.Reply = _ => new HttpResponseMessage(status);
         var online = Online(signedIn: false);
         Assert.Null(await online.GetAsync(Id));
+        Assert.False(await online.HasAsync(Id));
+    }
+
+    [Fact]
+    public async Task A_Reports_Place_Is_Asked_Once_When_Online_And_Unknown_In_An_Outage()
+    {
+        var online = Online(signedIn: false);
+        _service.Reply = _ => new HttpResponseMessage(HttpStatusCode.BadGateway);
+        Assert.Null(await online.HasAsync(Id));
+        _service.Reply = _ => Json("");
+        Assert.True(await online.HasAsync(Id));
+        Assert.True(await online.HasAsync(Id));
+        Assert.Equal(2, _service.Requests.Count);
+        Assert.All(_service.Requests, request => Assert.Equal(HttpMethod.Head, request.Method));
     }
 
     [Fact]

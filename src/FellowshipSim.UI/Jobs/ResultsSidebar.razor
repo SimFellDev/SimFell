@@ -78,6 +78,8 @@
     private IReadOnlyList<RecentResult> _favorites = [];
     private IReadOnlyList<SavedSimSummary> _browser = [];
     private IReadOnlyList<OnlineReport> _online = [];
+    private bool _listed;
+    private bool _listing;
 
     private RenderFragment ResultItems(IReadOnlyList<RecentResult> results) => __builder =>
     {
@@ -96,6 +98,7 @@
                             <span class="item-head">
                                 <span class="kind">@result.Kind</span>
                                 <span class="item-title" data-tooltip="@result.Title">@result.Title</span>
+                                <SavedPlace Id="@result.Sim.Id" Listed="@(_listed ? IsOnline(result.Sim.Id) : null)" Loading="_listing" />
                             </span>
                             <span class="item-meta">
                                 <span>@result.Value</span>
@@ -184,17 +187,23 @@
         catch (IOException)
         {
         }
-        if (!Online.SavesSims) _online = [];
+        var listed = Online.SavesSims;
+        if (!listed) _online = [];
+        _listed &= listed;
+        _listing = listed && !_listed;
         ShowResults();
         StateHasChanged();
-        if (!Online.SavesSims) return;
+        if (!listed) return;
         try
         {
             _online = await Online.ListAsync();
+            _listed = true;
         }
         catch (OnlineReportException)
         {
+            _listed = false;
         }
+        _listing = false;
         ShowResults();
     }
 
