@@ -10,7 +10,6 @@ Read the page of the code you change before you change it:
 
 - `docs/ADDING_A_HERO.md`: the engine layout, the hook tables and the conventions for heroes, abilities, talents and gear
 - `docs/ARCHITECTURE.md`: a section for each project, the data folder, the profiles and the reports
-- `docs/CODEX_GENERATORS.md`: the members each Codex generator writes
 - `docs/CONVENTIONS.md`: the exact rules and exceptions of the convention check
 - `docs/REPLAY_ACCURACY.md`: the accuracy targets and the rules of evidence
 - `docs/DEVELOPMENT.md`: setup, each app's run commands and the less common commands
@@ -120,7 +119,7 @@ Rules of the UI:
   replay, UI or tooling decision is in the commit message of its change.
 - A test checks a game data value as a number, never as a generated constant. The value's game data source is in the
   test's name or in `NOTES.md`.
-- Combat log IDs are game IDs plus an offset: effects + 1,000,000, talents + 2,000,000, traits + 3,000,000
+- Combat log IDs are game IDs plus an offset: effects + 1,000,000, talents + 2,000,000, augmentations + 3,000,000
   (`Domain/LogIds.cs`). Logs match blessings by name.
 - A local uses `var`, with one declarator, and a numeric literal has the local's type (`0.0`, `0f`, `0L`).
 - A numeric literal other than `0` and `1` is a named constant, outside tests. So is a string literal that code compares,

@@ -74,7 +74,9 @@ The `docs/` folder has the following pages:
 - [Sim a profile](docs/SIMULATING.md): profiles, sim settings, fights, the dungeon text, the party's lines and the command line.
 - [Action lists](docs/ACTION_LISTS.md): the editor, the action list text and the debugger.
 - [Edit .simc files in VS Code](docs/VSCODE_EXTENSION.md): the extension and its packaging.
-- [Development](docs/DEVELOPMENT.md): requirements, build, each app's run commands, tests and folders.
+- [Development](docs/DEVELOPMENT.md): requirements, build, tests and each app's run commands.
+- [Architecture](docs/ARCHITECTURE.md): the projects, the rules between them and the folders.
+- [Code conventions](docs/CONVENTIONS.md): the rules of the convention check.
 - [Adding a hero](docs/ADDING_A_HERO.md): the engine's layout, hooks and conventions for game content.
 - [Replay accuracy](docs/REPLAY_ACCURACY.md): the accuracy targets, the measure and the rules of evidence.
 
