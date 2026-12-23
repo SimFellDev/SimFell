@@ -10,46 +10,25 @@
     A sim: its progress, then its result
 </SectionContent>
 
+@if (Online.SaveOf(Id) == OnlineSaveState.Failed && Finished is { } unsaved)
+{
+    <button type="button" class="secondary-button report-action" @onclick="() => Online.SaveAsync(unsaved)">Save online</button>
+}
 @if (_job is { } job)
 {
-    @if (job is { Status: SimJobStatus.Done, Result: SavedSim finished })
-    {
-        <div class="report-status"><OnlineSaveStatus Sim="finished" /></div>
-    }
     <JobView @key="job.Id" Job="job" />
 }
 else if (_sim is { } sim)
 {
-    @if (_own)
-    {
-        <div class="report-status"><OnlineSaveStatus Sim="sim" /></div>
-    }
     <SavedSimView @key="sim.Id" Sim="sim" />
 }
-else if (_problem is { } problem)
+else if (_failed)
 {
-    <div class="report-status">
-        <Message Kind="MessageKind.Error">@problem</Message>
-        <button type="button" class="secondary-button" @onclick="LoadAsync">Try again</button>
-    </div>
+    <button type="button" class="secondary-button report-action" @onclick="LoadAsync">Try again</button>
 }
 else if (_loaded)
 {
-    @if (Online.Enabled)
-    {
-        <div class="report-status">
-            <p class="hint">This report has expired or been deleted. If its sim has only just run, try again in a minute. A replay's review is on the Log Replay page.</p>
-            <button type="button" class="secondary-button" @onclick="LoadAsync">Try again</button>
-        </div>
-    }
-    else
-    {
-        <p class="hint report-status">You have no sim with this ID. A replay's review is on the Log Replay page.</p>
-    }
-}
-else
-{
-    <p class="hint report-status" role="status">Loading the report...</p>
+    <p class="hint">This report has expired or been deleted.</p>
 }
 
 @code {
@@ -57,14 +36,19 @@ else
 
     private SimJob? _job;
     private SavedSim? _sim;
-    private bool _own;
     private bool _loaded;
-    private string? _problem;
+    private bool _failed;
     private string? _shown;
+
+    private SavedSim? Finished => _job?.Result as SavedSim ?? _sim;
 
     public static string Href(string id) => $"report/{Uri.EscapeDataString(id)}";
 
-    protected override void OnInitialized() => Jobs.Changed += OnChanged;
+    protected override void OnInitialized()
+    {
+        Jobs.Changed += OnChanged;
+        Online.Changed += OnOnlineChanged;
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -77,27 +61,23 @@ else
     {
         var id = Id;
         _loaded = false;
-        _problem = null;
+        _failed = false;
         _sim = null;
         _job = Jobs.Get(id);
         if (_job != null) return;
         SavedSim? sim = null;
-        string? problem = null;
-        var own = false;
+        var failed = false;
         try
         {
-            sim = await Results.GetAsync(Jobs.Visitor, id);
-            own = sim != null;
-            sim ??= await Online.GetAsync(id);
+            sim = await Results.GetAsync(Jobs.Visitor, id) ?? await Online.GetAsync(id);
         }
-        catch (OnlineReportException exception)
+        catch (OnlineReportException)
         {
-            problem = exception.Message;
+            failed = true;
         }
         if (id != Id) return;
         _sim = sim;
-        _own = own;
-        _problem = problem;
+        _failed = failed;
         _loaded = true;
     }
 
@@ -106,5 +86,14 @@ else
         if (job.Id == Id) _ = InvokeAsync(StateHasChanged);
     }
 
-    public void Dispose() => Jobs.Changed -= OnChanged;
+    private void OnOnlineChanged(string id)
+    {
+        if (id == Id) _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Jobs.Changed -= OnChanged;
+        Online.Changed -= OnOnlineChanged;
+    }
 }

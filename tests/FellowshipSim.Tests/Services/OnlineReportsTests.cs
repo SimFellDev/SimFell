@@ -54,7 +54,7 @@ public sealed class OnlineReportsTests : IDisposable
         var online = Online();
         await online.SaveAsync(Sim());
 
-        Assert.Equal(OnlineSaveState.Saved, online.SaveOf(Id)!.State);
+        Assert.Equal(OnlineSaveState.Saved, online.SaveOf(Id));
         var request = Assert.Single(_service.Requests);
         Assert.Equal(HttpMethod.Put, request.Method);
         Assert.Equal($"{Api}/reports/{Id}", request.Address);
@@ -101,7 +101,7 @@ public sealed class OnlineReportsTests : IDisposable
         _service.Reply = count => count < 3 ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : Json("{}");
         await online.SaveAsync(Sim());
         Assert.Equal(3, _service.Requests.Count);
-        Assert.Equal(OnlineSaveState.Saved, online.SaveOf(Id)!.State);
+        Assert.Equal(OnlineSaveState.Saved, online.SaveOf(Id));
     }
 
     [Fact]
@@ -111,27 +111,27 @@ public sealed class OnlineReportsTests : IDisposable
         _service.Reply = _ => throw new HttpRequestException("no route");
         await online.SaveAsync(Sim());
         Assert.Equal(3, _service.Requests.Count);
-        Assert.Equal(new OnlineSave(OnlineSaveState.Failed, OnlineReports.NoAnswer), online.SaveOf(Id));
+        Assert.Equal(OnlineSaveState.Failed, online.SaveOf(Id));
     }
 
     [Fact]
-    public async Task A_Refused_Report_Has_The_Services_Reason_And_Is_Sent_Once()
+    public async Task A_Refused_Report_Is_Sent_Once()
     {
         var online = Online();
         _service.Reply = _ => Json("{\"error\":\"Another report has this ID.\"}", HttpStatusCode.Conflict);
         await online.SaveAsync(Sim());
         Assert.Single(_service.Requests);
-        Assert.Equal("Another report has this ID.", online.SaveOf(Id)!.Problem);
+        Assert.Equal(OnlineSaveState.Failed, online.SaveOf(Id));
     }
 
     [Fact]
-    public async Task A_Refused_Token_Asks_For_A_New_Sign_In()
+    public async Task A_Refused_Token_Is_Sent_Once()
     {
         var online = Online();
         _service.Reply = _ => new HttpResponseMessage(HttpStatusCode.Unauthorized);
         await online.SaveAsync(Sim());
         Assert.Single(_service.Requests);
-        Assert.Equal(OnlineReports.SignInAgain, online.SaveOf(Id)!.Problem);
+        Assert.Equal(OnlineSaveState.Failed, online.SaveOf(Id));
     }
 
     [Theory]
@@ -142,7 +142,6 @@ public sealed class OnlineReportsTests : IDisposable
         _service.Reply = _ => new HttpResponseMessage(status);
         var online = Online(signedIn: false);
         Assert.Null(await online.GetAsync(Id));
-        Assert.False(await online.HasAsync(Id));
     }
 
     [Fact]
@@ -153,7 +152,6 @@ public sealed class OnlineReportsTests : IDisposable
         await Assert.ThrowsAsync<OnlineReportException>(() => online.GetAsync(Id));
         _service.Reply = _ => new HttpResponseMessage(HttpStatusCode.BadGateway);
         await Assert.ThrowsAsync<OnlineReportException>(() => online.GetAsync(Id));
-        Assert.Null(await online.HasAsync(Id));
     }
 
     [Theory]

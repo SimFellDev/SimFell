@@ -35,7 +35,7 @@ Status: Accepted
   write completes the save. A report is written with `If-None-Match: *`, so a save never replaces a report. The index is
   written with `If-Match`, so two saves at once both reach it.
 - **App.** `OnlineReports` sends a finished sim after the browser has its own copy, and a sim whose upload fails stays in
-  the browser with a Try again button. It tries a failed answer three times. `/report/{id}` looks in the job queue, the
+  the browser, and its page has a Save online button. A save has three tries. `/report/{id}` looks in the job queue, the
   browser's sims and then CloudFront, and `/jobs/{id}` is a replay's page and leads to `/report/{id}` for any other ID. A
   run comparison's file has its first run's result once, in `Runs`.
 - **List.** Sim results has the user's online sims and the browser's, each once, with the online title and favourite. A
@@ -73,7 +73,6 @@ Status: Accepted
 - `src/FellowshipSim.UI/Services/OnlineReportFile.cs`: `OnlineReportFile`
 - `src/FellowshipSim.UI/Services/SavedSimList.cs`: `SavedSimList`
 - `src/FellowshipSim.UI/Pages/SimReport.razor`: `SimReport`
-- `src/FellowshipSim.UI/Jobs/OnlineSaveStatus.razor`: `OnlineSaveStatus`
 - `src/FellowshipSim.Web/BuildMetadata.cs`: `BuildMetadata`
 - `.github/workflows/release.yml`: the web app job
 - `.github/workflows/tests.yml`: the `Test the reports service's functions` step

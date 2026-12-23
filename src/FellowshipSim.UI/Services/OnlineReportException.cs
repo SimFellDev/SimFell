@@ -1,6 +1,6 @@
 namespace FellowshipSim.UI.Services;
 
-public sealed class OnlineReportException(string message, bool canRetry = false) : Exception(message)
+public sealed class OnlineReportException(bool canRetry = false) : Exception
 {
     public bool CanRetry { get; } = canRetry;
 }

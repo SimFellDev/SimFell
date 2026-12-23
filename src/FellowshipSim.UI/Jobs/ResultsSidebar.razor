@@ -51,10 +51,6 @@
                         }
                     </ul>
                 }
-                @if (_onlineProblem is { } problem)
-                {
-                    <div class="online-problem"><Message Kind="MessageKind.Warning">Your online sims are not in this list: @problem</Message></div>
-                }
                 @if (_favorites.Count > 0)
                 {
                     <h3>Favorites</h3>
@@ -82,7 +78,6 @@
     private IReadOnlyList<RecentResult> _favorites = [];
     private IReadOnlyList<SavedSimSummary> _browser = [];
     private IReadOnlyList<OnlineReport> _online = [];
-    private string? _onlineProblem;
 
     private RenderFragment ResultItems(IReadOnlyList<RecentResult> results) => __builder =>
     {
@@ -148,7 +143,7 @@
 
     private void OnOnlineChanged(string id) => _ = InvokeAsync(async () =>
     {
-        if (!_open || Online.SaveOf(id) is not { State: OnlineSaveState.Saved }) return;
+        if (!_open || Online.SaveOf(id) is not OnlineSaveState.Saved) return;
         await LoadRecent();
         StateHasChanged();
     });
@@ -192,15 +187,13 @@
         if (!Online.SavesSims) _online = [];
         ShowResults();
         StateHasChanged();
-        _onlineProblem = null;
         if (!Online.SavesSims) return;
         try
         {
             _online = await Online.ListAsync();
         }
-        catch (OnlineReportException exception)
+        catch (OnlineReportException)
         {
-            _onlineProblem = exception.Message;
         }
         ShowResults();
     }
@@ -260,9 +253,8 @@
         catch (IOException)
         {
         }
-        catch (OnlineReportException exception)
+        catch (OnlineReportException)
         {
-            Toasts.Show(MessageState.Error(exception.Message));
         }
         await LoadRecent();
     }
@@ -290,9 +282,8 @@
         catch (IOException)
         {
         }
-        catch (OnlineReportException exception)
+        catch (OnlineReportException)
         {
-            Toasts.Show(MessageState.Error(exception.Message));
             return;
         }
         if (sim == null)
