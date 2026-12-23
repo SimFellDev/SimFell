@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using FellowshipSim.Engine;
 using FellowshipSim.Logs;
+using FellowshipSim.ReportContracts;
 using FellowshipSim.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -212,7 +213,7 @@ public sealed class OnlineReportsTests : IDisposable
     {
         var local = SavedSimSummary.Of(Sim());
         var other = local with { Id = "other", CreatedAt = local.CreatedAt.AddDays(1) };
-        var online = new OnlineReport(Id, local.CreatedAt, true, "Online", local);
+        var online = new OnlineReport<SavedSimSummary>(Id, local.CreatedAt, true, "Online", local);
         var list = SavedSimList.Of([local, other], [online]);
         Assert.Equal(["other", Id], list.Select(sim => sim.Id));
         Assert.Equal("Online", list[1].Title);

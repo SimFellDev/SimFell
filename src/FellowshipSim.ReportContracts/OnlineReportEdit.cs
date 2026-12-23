@@ -1,3 +1,3 @@
-namespace FellowshipSim.UI.Services;
+namespace FellowshipSim.ReportContracts;
 
 public sealed record OnlineReportEdit(string? Title = null, bool? Favorite = null);

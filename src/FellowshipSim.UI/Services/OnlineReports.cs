@@ -4,16 +4,13 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FellowshipSim.ReportContracts;
 
 namespace FellowshipSim.UI.Services;
 
 public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signIn, IHttpClientFactory httpClients)
 {
     public const string HttpClientName = "online-reports";
-
-    public const int MaxReportBytes = 4 * 1024 * 1024;
-
-    private const string IdFormat = "N";
 
     private const string BearerScheme = "Bearer";
 
@@ -45,7 +42,7 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
         try
         {
             var bytes = OnlineReportFile.Of(sim, options.EngineVersion).ToGzip();
-            if (bytes.Length > MaxReportBytes) throw new OnlineReportException();
+            if (bytes.Length > OnlineReportLimits.MaxReportBytes) throw new OnlineReportException();
             await SendSaveAsync(sim.Id, bytes, ct);
             Set(sim.Id, OnlineSaveState.Saved);
         }
@@ -55,12 +52,12 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
         }
     }
 
-    public async Task<IReadOnlyList<OnlineReport>> ListAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<OnlineReport<SavedSimSummary>>> ListAsync(CancellationToken ct = default)
     {
         using var response = await SendAsync(HttpMethod.Get, "me/reports", null, ct);
         try
         {
-            return (await response.Content.ReadFromJsonAsync<OnlineReportList>(JsonSerializerOptions.Web, ct))?.Reports ?? [];
+            return (await response.Content.ReadFromJsonAsync<OnlineReportList<SavedSimSummary>>(JsonSerializerOptions.Web, ct))?.Reports ?? [];
         }
         catch (JsonException)
         {
@@ -83,7 +80,7 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
 
     public async Task<SavedSim?> GetAsync(string id, CancellationToken ct = default)
     {
-        if (!Enabled || !IsReportId(id)) return null;
+        if (!Enabled || !OnlineReportId.IsValid(id)) return null;
         using var response = await ReadAsync(HttpMethod.Get, id, ct);
         if (IsMissing(response)) return null;
         if (!response.IsSuccessStatusCode) throw new OnlineReportException();
@@ -93,7 +90,7 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
 
     public async Task<bool?> HasAsync(string id, CancellationToken ct = default)
     {
-        if (!Enabled || !IsReportId(id)) return false;
+        if (!Enabled || !OnlineReportId.IsValid(id)) return false;
         if (_found.ContainsKey(id)) return true;
         try
         {
@@ -106,8 +103,6 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
             return null;
         }
     }
-
-    public static bool IsReportId(string id) => Guid.TryParseExact(id, IdFormat, out var parsed) && parsed.ToString(IdFormat) == id;
 
     private static string PathOf(string id) => $"reports/{Uri.EscapeDataString(id)}";
 

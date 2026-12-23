@@ -1,8 +1,10 @@
+using FellowshipSim.ReportContracts;
+
 namespace FellowshipSim.UI.Services;
 
 public static class SavedSimList
 {
-    public static IReadOnlyList<SavedSimSummary> Of(IReadOnlyList<SavedSimSummary> browser, IReadOnlyList<OnlineReport> online)
+    public static IReadOnlyList<SavedSimSummary> Of(IReadOnlyList<SavedSimSummary> browser, IReadOnlyList<OnlineReport<SavedSimSummary>> online)
     {
         var ids = online.Select(report => report.Id).ToHashSet();
         return online.Select(report => report.ToSummary())

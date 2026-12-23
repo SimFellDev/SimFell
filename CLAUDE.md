@@ -196,6 +196,11 @@ or the desktop app).
   `wwwroot/bundle.js` downloads it, checks its hash and unpacks it for the page's runtime and each worker's
   (`loadBootResource`); a worker takes the browser's copy. With the meta empty (the dev server, a plain publish) the
   runtime downloads each file itself.
+- **FellowshipSim.ReportsService** is the reports service's two Lambda functions as one Native AOT program (ADR 0418):
+  `ReportsFunction` saves, lists, edits and deletes a user's reports (`DynamoReportIndex`, `S3ReportStore`), and
+  `SwitchFunction` switches the service off and on. `tools/build-reports-service.sh` builds it with Docker. Its JSON types are
+  in `ServiceJson`, since native code has no reflection serializer. **FellowshipSim.ReportContracts** has the types it shares
+  with FellowshipSim.UI.
 - **FellowshipSim.Cli** is `simfell`: one `LocalSimEngine.SimulateAsync` of a `.simc` profile, result on stdout,
   progress on stderr. Its command line is a System.CommandLine root command, `SimfellCommand`: a typed `Option<T>`
   property for each option with its description, its value's parser or allowed values, the rules between options in

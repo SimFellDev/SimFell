@@ -1,8 +1,8 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   IAM role SimFell's workflows assume through GitHub's OIDC provider to deploy
-  simfell-reports.yaml, and the boundary on every role that stack creates. The
-  deploy role cannot change this stack, so an administrator applies it.
+  simfell-reports.yaml, the bucket of its functions' builds, and the boundary on
+  every role that stack creates. The deploy role cannot change this stack, so an administrator applies it.
 
 Parameters:
   GitHubSubject:
@@ -32,6 +32,19 @@ Resources:
       ClientIdList:
         - sts.amazonaws.com
 
+  BuildBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${StackName}-builds-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+
   Boundary:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -43,13 +56,17 @@ Resources:
           - Sid: Reports
             Effect: Allow
             Action:
-              - s3:ListBucket
-              - s3:GetObject
               - s3:PutObject
               - s3:DeleteObject
-            Resource:
-              - !Sub "arn:aws:s3:::${StackName}-${AWS::AccountId}"
-              - !Sub "arn:aws:s3:::${StackName}-${AWS::AccountId}/*"
+            Resource: !Sub "arn:aws:s3:::${StackName}-${AWS::AccountId}/*"
+          - Sid: Lists
+            Effect: Allow
+            Action:
+              - dynamodb:Query
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:DeleteItem
+            Resource: !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${StackName}"
           - Sid: Switch
             Effect: Allow
             Action:
@@ -107,6 +124,19 @@ Resources:
                 Effect: Allow
                 Action: s3:*
                 Resource: !Sub "arn:aws:s3:::${StackName}-${AWS::AccountId}"
+              - Sid: UploadBuilds
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetObject
+                  - s3:PutObject
+                Resource:
+                  - !GetAtt BuildBucket.Arn
+                  - !Sub "${BuildBucket.Arn}/*"
+              - Sid: ConfigureTable
+                Effect: Allow
+                Action: dynamodb:*
+                Resource: !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${StackName}"
               - Sid: ConfigureFunctions
                 Effect: Allow
                 Action: lambda:*

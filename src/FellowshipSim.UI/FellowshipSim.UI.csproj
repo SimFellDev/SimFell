@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\FellowshipSim.Engine\FellowshipSim.Engine.csproj" />
     <ProjectReference Include="..\FellowshipSim.Logs\FellowshipSim.Logs.csproj" />
+    <ProjectReference Include="..\FellowshipSim.ReportContracts\FellowshipSim.ReportContracts.csproj" />
     <ProjectReference Include="..\FellowshipSim.Reports\FellowshipSim.Reports.csproj" />
   </ItemGroup>
 

@@ -1,0 +1,8 @@
+*
+!global.json
+!Directory.Build.props
+!Directory.Packages.props
+!src/FellowshipSim.ReportContracts
+!src/FellowshipSim.ReportsService
+**/bin
+**/obj

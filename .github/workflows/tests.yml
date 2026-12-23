@@ -28,8 +28,6 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
-      - name: Test the reports service's functions
-        run: node --test tests/aws/*.test.mjs
       - name: Test
         run: dotnet test tests/FellowshipSim.Tests -c Release --logger "trx;LogFileName=results.trx" --results-directory TestResults
       - name: Summary
@@ -55,6 +53,14 @@ jobs:
           name: test-results
           path: TestResults
           retention-days: 7
+
+  reports-service:
+    name: Reports service, native build
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the functions
+        run: tools/build-reports-service.sh arm64
 
   codex-generated:
     name: Codex generated files

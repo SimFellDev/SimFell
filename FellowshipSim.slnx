@@ -15,6 +15,8 @@
     <Project Path="src/FellowshipSim.Core.Generators/FellowshipSim.Core.Generators.csproj" />
     <Project Path="src/FellowshipSim.Logs/FellowshipSim.Logs.csproj" />
     <Project Path="src/FellowshipSim.Reports/FellowshipSim.Reports.csproj" />
+    <Project Path="src/FellowshipSim.ReportContracts/FellowshipSim.ReportContracts.csproj" />
+    <Project Path="src/FellowshipSim.ReportsService/FellowshipSim.ReportsService.csproj" />
     <Project Path="src/FellowshipSim.ServiceDefaults/FellowshipSim.ServiceDefaults.csproj" />
     <Project Path="src/FellowshipSim.UI/FellowshipSim.UI.csproj" />
     <Project Path="src/FellowshipSim.Service/FellowshipSim.Service.csproj" />

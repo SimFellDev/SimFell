@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - deploy/aws/simfell-reports.yaml
+      - deploy/aws/reports-service.Dockerfile
+      - src/FellowshipSim.ReportContracts/**
+      - src/FellowshipSim.ReportsService/**
+      - Directory.Packages.props
       - .github/workflows/reports-service.yml
   workflow_dispatch:
     inputs:
@@ -27,7 +31,7 @@ jobs:
   deploy:
     name: Deploy the stack
     if: github.repository == 'SimFellDev/SimFell' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     permissions:
       contents: read
@@ -37,8 +41,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
       - name: Test the functions
-        run: node --test tests/aws/*.test.mjs
+        run: dotnet test tests/FellowshipSim.Tests -c Release --filter "FullyQualifiedName~ReportsService"
+      - name: Build the functions
+        run: tools/build-reports-service.sh arm64
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
@@ -51,13 +60,20 @@ jobs:
             aws cloudformation delete-stack --stack-name "$STACK"
             aws cloudformation wait stack-delete-complete --stack-name "$STACK"
           fi
+      - name: Upload the functions
+        run: |
+          account=$(aws sts get-caller-identity --query Account --output text)
+          aws cloudformation package \
+            --template-file deploy/aws/simfell-reports.yaml \
+            --s3-bucket "$STACK-builds-$account" \
+            --output-template-file artifacts/reports-service/packaged.yaml > /dev/null
       - name: Deploy the template
         env:
           BUDGET_EMAIL: ${{ secrets.AWS_BUDGET_EMAIL }}
         run: >-
           aws cloudformation deploy
           --stack-name "$STACK"
-          --template-file deploy/aws/simfell-reports.yaml
+          --template-file artifacts/reports-service/packaged.yaml
           --capabilities CAPABILITY_NAMED_IAM
           --parameter-overrides "BudgetEmail=$BUDGET_EMAIL"
           --no-fail-on-empty-changeset

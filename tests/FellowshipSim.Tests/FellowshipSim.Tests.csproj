@@ -31,6 +31,7 @@
     <ProjectReference Include="..\..\src\FellowshipSim.LanguageServer\FellowshipSim.LanguageServer.csproj" />
     <ProjectReference Include="..\..\src\FellowshipSim.EngineServer\FellowshipSim.EngineServer.csproj" />
     <ProjectReference Include="..\..\src\FellowshipSim.Reports\FellowshipSim.Reports.csproj" />
+    <ProjectReference Include="..\..\src\FellowshipSim.ReportsService\FellowshipSim.ReportsService.csproj" />
     <ProjectReference Include="..\..\src\FellowshipSim.Service\FellowshipSim.Service.csproj" />
     <ProjectReference Include="..\..\src\FellowshipSim.UI\FellowshipSim.UI.csproj" />
   </ItemGroup>

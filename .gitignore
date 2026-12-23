@@ -42,3 +42,6 @@ src/FellowshipSim.Core/Generated/*
 
 # The reports of profiles/, written by tools/write-reports.sh (the Reports workflow sims them for the site)
 /reports/
+
+# The reports service functions, built by tools/build-reports-service.sh
+/artifacts/
