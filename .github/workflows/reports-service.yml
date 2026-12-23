@@ -68,14 +68,11 @@ jobs:
             --s3-bucket "$STACK-builds-$account" \
             --output-template-file artifacts/reports-service/packaged.yaml > /dev/null
       - name: Deploy the template
-        env:
-          BUDGET_EMAIL: ${{ secrets.AWS_BUDGET_EMAIL }}
         run: >-
           aws cloudformation deploy
           --stack-name "$STACK"
           --template-file artifacts/reports-service/packaged.yaml
           --capabilities CAPABILITY_NAMED_IAM
-          --parameter-overrides "BudgetEmail=$BUDGET_EMAIL"
           --no-fail-on-empty-changeset
       - name: Switch the service on
         if: inputs.resume

@@ -66,7 +66,7 @@ Status: Accepted
   20, every caller together.
 - **Budget.** At 2.50 USD in a month the account's budget sends an email. At 5 USD it sends another and the switch
   function turns off the API and the CloudFront distribution. The function turns both on again on the first of the
-  month.
+  month. The address of the emails is a parameter in the AWS account, from `simfell-github.yaml`.
 - **Flood.** Over 10,000 requests in an hour, the switch function closes the API and leaves reports open. Every 6 hours
   it opens the API if the alarm has cleared. The alarm acts in the hours before the budget has a flood's cost.
 - **Deployment.** The Reports service workflow builds the functions on an Arm runner, uploads them to the build bucket of

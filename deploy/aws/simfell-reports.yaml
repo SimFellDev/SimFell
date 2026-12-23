@@ -49,8 +49,9 @@ Parameters:
     Default: 10000
     Description: Requests in an hour that close the API until the next opening check.
   BudgetEmail:
-    Type: String
-    Description: Email address for the budget alerts.
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: /simfell-reports/budget-email
+    Description: Parameter from simfell-github.yaml with the address of the budget emails.
   BudgetLimit:
     Type: Number
     Default: 5

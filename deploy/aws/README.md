@@ -10,14 +10,10 @@ push to `main` with a change to either.
 again after a change to it:
 
 1. In the CloudFormation console, in US East (Ohio), create the stack `simfell-github` from
-   `simfell-github.yaml`. If the account has a `token.actions.githubusercontent.com` identity provider, enter its ARN in
+   `simfell-github.yaml`, with the address for the budget's emails in `BudgetEmail`. If the account has a `token.actions.githubusercontent.com` identity provider, enter its ARN in
    `OidcProviderArn`.
-2. In the SimFellDev organization's Actions secrets, add these for the `SimFell` repository:
-
-   | Secret | Value |
-   |---|---|
-   | `AWS_DEPLOY_ROLE_ARN` | The stack's `RoleArn` output |
-   | `AWS_BUDGET_EMAIL` | The address for the budget's emails |
+2. In the SimFellDev organization's Actions secrets, add `AWS_DEPLOY_ROLE_ARN` for the `SimFell` repository, with the
+   stack's `RoleArn` output as its value.
 
 3. Run the **Reports service** workflow on `main`.
 

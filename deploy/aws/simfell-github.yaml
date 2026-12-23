@@ -13,6 +13,10 @@ Parameters:
     Type: String
     Default: ""
     Description: ARN of the account's token.actions.githubusercontent.com provider. Empty creates one.
+  BudgetEmail:
+    Type: String
+    AllowedPattern: '[^@\s]+@[^@\s]+'
+    Description: Address of the reports stack's budget emails.
   StackName:
     Type: String
     Default: simfell-reports
@@ -44,6 +48,14 @@ Resources:
       OwnershipControls:
         Rules:
           - ObjectOwnership: BucketOwnerEnforced
+
+  BudgetEmailParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${StackName}/budget-email"
+      Description: Address of the reports stack's budget emails.
+      Type: String
+      Value: !Ref BudgetEmail
 
   Boundary:
     Type: AWS::IAM::ManagedPolicy
@@ -133,6 +145,10 @@ Resources:
                 Resource:
                   - !GetAtt BuildBucket.Arn
                   - !Sub "${BuildBucket.Arn}/*"
+              - Sid: ReadBudgetEmail
+                Effect: Allow
+                Action: ssm:GetParameters
+                Resource: !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${StackName}/budget-email"
               - Sid: ConfigureTable
                 Effect: Allow
                 Action: dynamodb:*
