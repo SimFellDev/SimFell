@@ -22,9 +22,9 @@ public sealed class DynamoReportIndex(IAmazonDynamoDB client, string table) : IR
 
     private const string RoundTripFormat = "O";
 
-    public async Task<IReadOnlyList<OnlineReport<JsonElement>>> ListAsync(long userId)
+    public async Task<IReadOnlyList<SavedReport<JsonElement>>> ListAsync(long userId)
     {
-        var reports = new List<OnlineReport<JsonElement>>();
+        var reports = new List<SavedReport<JsonElement>>();
         var request = new QueryRequest
         {
             TableName = table,
@@ -42,7 +42,7 @@ public sealed class DynamoReportIndex(IAmazonDynamoDB client, string table) : IR
         return reports;
     }
 
-    public async Task<bool> AddAsync(long userId, OnlineReport<JsonElement> report, DateTimeOffset expires)
+    public async Task<bool> AddAsync(long userId, SavedReport<JsonElement> report, DateTimeOffset expires)
     {
         var row = KeyOf(userId, report.Id);
         row[SavedAt] = new AttributeValue { S = report.SavedAt.ToString(RoundTripFormat, CultureInfo.InvariantCulture) };
@@ -61,7 +61,7 @@ public sealed class DynamoReportIndex(IAmazonDynamoDB client, string table) : IR
         }
     }
 
-    public async Task<OnlineReport<JsonElement>?> EditAsync(long userId, string id, OnlineReportEdit edit)
+    public async Task<SavedReport<JsonElement>?> EditAsync(long userId, string id, SavedReportEdit edit)
     {
         var assignments = new List<string>();
         var values = new Dictionary<string, AttributeValue>();
@@ -104,7 +104,7 @@ public sealed class DynamoReportIndex(IAmazonDynamoDB client, string table) : IR
 
     private static AttributeValue NumberOf(long value) => new() { N = value.ToString(CultureInfo.InvariantCulture) };
 
-    private static OnlineReport<JsonElement> ReportOf(Dictionary<string, AttributeValue> row) => new(
+    private static SavedReport<JsonElement> ReportOf(Dictionary<string, AttributeValue> row) => new(
         row[ReportId].S,
         DateTime.Parse(row[SavedAt].S, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
         row[Favorite].BOOL == true,

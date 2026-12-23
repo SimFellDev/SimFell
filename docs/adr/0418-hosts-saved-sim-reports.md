@@ -42,7 +42,7 @@ Status: Accepted
   delete writes its own row, so saves at once are independent.
 - **Order of a save.** The row is written before the report, so a report always has an owner and a retry after a failed
   write completes the save. A report is written with `If-None-Match: *`, so a save never replaces a report.
-- **App.** `OnlineReports` sends a finished sim after the browser has its own copy, and a sim whose upload fails stays in
+- **App.** `SavedReports` sends a finished sim after the browser has its own copy, and a sim whose upload fails stays in
   the browser, and its page has a Save online button. A save has three tries. `/report/{id}` looks in the job queue, the
   browser's sims and then CloudFront, and `/jobs/{id}` is a replay's page and leads to `/report/{id}` for any other ID. A
   run comparison's file has its first run's result once, in `Runs`.
@@ -64,9 +64,8 @@ Status: Accepted
   invalidation charge.
 - **Limits.** A report is at most 4 MB gzipped and 32 MB unpacked. The API takes 10 requests a second and a burst of
   20, every caller together.
-- **Budget.** At 2.50 USD in a month the account's budget sends an email. At 5 USD it sends another and the switch
-  function turns off the API and the CloudFront distribution. The function turns both on again on the first of the
-  month. The address of the emails is a parameter in the AWS account, from `simfell-github.yaml`.
+- **Budget.** At 5 USD in a month the account's budget notifies the switch function, and the function turns off the API
+  and the CloudFront distribution. It turns both on again on the first of the month.
 - **Flood.** Over 10,000 requests in an hour, the switch function closes the API and leaves reports open. Every 6 hours
   it opens the API if the alarm has cleared. The alarm acts in the hours before the budget has a flood's cost.
 - **Deployment.** The Reports service workflow builds the functions on an Arm runner, uploads them to the build bucket of
@@ -85,10 +84,10 @@ Status: Accepted
 - `tools/build-reports-service.sh`
 - `src/FellowshipSim.ReportsService/`: `ReportsFunction`, `ReportLibrary`, `DynamoReportIndex`, `S3ReportStore`,
   `SwitchFunction`
-- `src/FellowshipSim.ReportContracts/`: `OnlineReport`, `OnlineReportList`, `OnlineReportEdit`
+- `src/FellowshipSim.ReportContracts/`: `SavedReport`, `SavedReportList`, `SavedReportEdit`
 - `tests/FellowshipSim.Tests/ReportsService/`
-- `src/FellowshipSim.UI/Services/OnlineReports.cs`: `OnlineReports`
-- `src/FellowshipSim.UI/Services/OnlineReportFile.cs`: `OnlineReportFile`
+- `src/FellowshipSim.UI/Services/SavedReports.cs`: `SavedReports`
+- `src/FellowshipSim.UI/Services/SavedReportFile.cs`: `SavedReportFile`
 - `src/FellowshipSim.UI/Services/SavedSimList.cs`: `SavedSimList`
 - `src/FellowshipSim.UI/Pages/SimReport.razor`: `SimReport`
 - `src/FellowshipSim.UI/Jobs/SavedPlace.razor`: `SavedPlace`

@@ -34,7 +34,7 @@ public sealed class ReportsFunction(FellowshipLogsUsers users, ReportLibrary lib
         try
         {
             if (request.RouteKey is not (ListRoute or SaveRoute or EditRoute or DeleteRoute)) throw new RequestException(HttpStatusCode.NotFound, "Not found.");
-            if (request.RouteKey != ListRoute && !OnlineReportId.IsValid(request.Id))
+            if (request.RouteKey != ListRoute && !SavedReportId.IsValid(request.Id))
             {
                 throw new RequestException(HttpStatusCode.BadRequest, "A report ID is 32 lowercase hex characters.");
             }
@@ -58,20 +58,20 @@ public sealed class ReportsFunction(FellowshipLogsUsers users, ReportLibrary lib
 
     private async Task<ApiResponse> RouteAsync(ApiRequest request, long userId)
     {
-        if (request.RouteKey == ListRoute) return Reply(HttpStatusCode.OK, await library.ListAsync(userId), ServiceJson.Default.OnlineReportListJsonElement);
+        if (request.RouteKey == ListRoute) return Reply(HttpStatusCode.OK, await library.ListAsync(userId), ServiceJson.Default.SavedReportListJsonElement);
         var id = request.Id!;
-        if (request.RouteKey == EditRoute) return Reply(HttpStatusCode.OK, await library.EditAsync(userId, id, EditOf(request)), ServiceJson.Default.OnlineReportJsonElement);
+        if (request.RouteKey == EditRoute) return Reply(HttpStatusCode.OK, await library.EditAsync(userId, id, EditOf(request)), ServiceJson.Default.SavedReportJsonElement);
         if (request.RouteKey == SaveRoute) await library.SaveAsync(userId, id, UploadedReport.Read(request.ReadBody()));
         else await library.DeleteAsync(userId, id);
         return Reply(HttpStatusCode.OK, new IdAnswer(id), ServiceJson.Default.IdAnswer);
     }
 
-    private static OnlineReportEdit EditOf(ApiRequest request)
+    private static SavedReportEdit EditOf(ApiRequest request)
     {
-        OnlineReportEdit? edit;
+        SavedReportEdit? edit;
         try
         {
-            edit = JsonSerializer.Deserialize(request.ReadBody(), ServiceJson.Default.OnlineReportEdit);
+            edit = JsonSerializer.Deserialize(request.ReadBody(), ServiceJson.Default.SavedReportEdit);
         }
         catch (JsonException)
         {

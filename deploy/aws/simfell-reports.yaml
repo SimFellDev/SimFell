@@ -48,14 +48,10 @@ Parameters:
     Type: Number
     Default: 10000
     Description: Requests in an hour that close the API until the next opening check.
-  BudgetEmail:
-    Type: AWS::SSM::Parameter::Value<String>
-    Default: /simfell-reports/budget-email
-    Description: Parameter from simfell-github.yaml with the address of the budget emails.
   BudgetLimit:
     Type: Number
     Default: 5
-    Description: Monthly account cost, in USD, that switches the service off. Half of it sends an email.
+    Description: Monthly account cost, in USD, that switches the service off.
   PermissionsBoundaryName:
     Type: String
     Default: simfell-reports-boundary
@@ -564,21 +560,11 @@ Resources:
         - Notification:
             NotificationType: ACTUAL
             ComparisonOperator: GREATER_THAN
-            Threshold: 50
-            ThresholdType: PERCENTAGE
-          Subscribers:
-            - SubscriptionType: EMAIL
-              Address: !Ref BudgetEmail
-        - Notification:
-            NotificationType: ACTUAL
-            ComparisonOperator: GREATER_THAN
             Threshold: 100
             ThresholdType: PERCENTAGE
           Subscribers:
             - SubscriptionType: SNS
               Address: !Ref BudgetTopic
-            - SubscriptionType: EMAIL
-              Address: !Ref BudgetEmail
 
 Outputs:
   ApiUrl:

@@ -2,7 +2,7 @@
 @implements IDisposable
 @inject VisitorJobs Jobs
 @inject SimResultLibrary Results
-@inject OnlineReports Online
+@inject SavedReports SavedReports
 
 <PageTitle>Result - SimFell</PageTitle>
 
@@ -10,9 +10,9 @@
     A sim: its progress, then its result
 </SectionContent>
 
-@if (Online.SaveOf(Id) == OnlineSaveState.Failed && Finished is { } unsaved)
+@if (SavedReports.SaveOf(Id) == ReportSaveState.Failed && Finished is { } unsaved)
 {
-    <button type="button" class="secondary-button report-action" @onclick="() => Online.SaveAsync(unsaved)">Save online</button>
+    <button type="button" class="secondary-button report-action" @onclick="() => SavedReports.SaveAsync(unsaved)">Save online</button>
 }
 @if (_job is { } job)
 {
@@ -47,7 +47,7 @@ else if (_loaded)
     protected override void OnInitialized()
     {
         Jobs.Changed += OnChanged;
-        Online.Changed += OnOnlineChanged;
+        SavedReports.Changed += OnReportChanged;
     }
 
     protected override async Task OnParametersSetAsync()
@@ -69,9 +69,9 @@ else if (_loaded)
         var failed = false;
         try
         {
-            sim = await Results.GetAsync(Jobs.Visitor, id) ?? await Online.GetAsync(id);
+            sim = await Results.GetAsync(Jobs.Visitor, id) ?? await SavedReports.GetAsync(id);
         }
-        catch (OnlineReportException)
+        catch (SavedReportException)
         {
             failed = true;
         }
@@ -86,7 +86,7 @@ else if (_loaded)
         if (job.Id == Id) _ = InvokeAsync(StateHasChanged);
     }
 
-    private void OnOnlineChanged(string id)
+    private void OnReportChanged(string id)
     {
         if (id == Id) _ = InvokeAsync(StateHasChanged);
     }
@@ -94,6 +94,6 @@ else if (_loaded)
     public void Dispose()
     {
         Jobs.Changed -= OnChanged;
-        Online.Changed -= OnOnlineChanged;
+        SavedReports.Changed -= OnReportChanged;
     }
 }

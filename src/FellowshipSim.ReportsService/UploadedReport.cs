@@ -25,7 +25,7 @@ public sealed record UploadedReport(byte[] Gzip, string Title, JsonElement Summa
 
     public static UploadedReport Read(byte[] gzip)
     {
-        if (gzip.Length > OnlineReportLimits.MaxReportBytes) throw TooLarge();
+        if (gzip.Length > SavedReportLimits.MaxReportBytes) throw TooLarge();
         try
         {
             using var json = JsonDocument.Parse(Unzip(gzip));
@@ -37,7 +37,7 @@ public sealed record UploadedReport(byte[] Gzip, string Title, JsonElement Summa
         }
     }
 
-    public static bool IsTitle(string? title) => !string.IsNullOrWhiteSpace(title) && title.Length <= OnlineReportLimits.MaxTitleLength;
+    public static bool IsTitle(string? title) => !string.IsNullOrWhiteSpace(title) && title.Length <= SavedReportLimits.MaxTitleLength;
 
     private static UploadedReport? Of(byte[] gzip, JsonElement report)
     {

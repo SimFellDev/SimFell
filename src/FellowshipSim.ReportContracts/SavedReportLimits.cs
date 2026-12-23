@@ -1,6 +1,6 @@
 namespace FellowshipSim.ReportContracts;
 
-public static class OnlineReportLimits
+public static class SavedReportLimits
 {
     public const int MaxReportBytes = 4 * 1024 * 1024;
 

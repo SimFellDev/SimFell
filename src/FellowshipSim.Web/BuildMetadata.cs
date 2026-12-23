@@ -11,8 +11,8 @@ public static class BuildMetadata
 
     private const string SimFellVersionKey = "SimFellVersion";
 
-    public static OnlineReportsOptions OnlineReports { get; } =
-        new(ValueOf(ReportsApiAddressKey), ValueOf(ReportsAddressKey), ValueOf(SimFellVersionKey) ?? OnlineReportsOptions.DevelopmentVersion);
+    public static SavedReportsOptions SavedReports { get; } =
+        new(ValueOf(ReportsApiAddressKey), ValueOf(ReportsAddressKey), ValueOf(SimFellVersionKey) ?? SavedReportsOptions.DevelopmentVersion);
 
     private static string? ValueOf(string key) =>
         typeof(BuildMetadata).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == key)?.Value;

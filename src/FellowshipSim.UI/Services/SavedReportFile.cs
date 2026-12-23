@@ -4,15 +4,15 @@ using FellowshipSim.ReportContracts;
 
 namespace FellowshipSim.UI.Services;
 
-public sealed record OnlineReportFile(int Schema, string EngineVersion, SavedSimSummary Summary, SavedSim Sim)
+public sealed record SavedReportFile(int Schema, string EngineVersion, SavedSimSummary Summary, SavedSim Sim)
 {
     public const int CurrentSchema = 1;
 
-    public static OnlineReportFile Of(SavedSim sim, string engineVersion)
+    public static SavedReportFile Of(SavedSim sim, string engineVersion)
     {
         var summary = SavedSimSummary.Of(sim);
-        var title = summary.Title.Length > OnlineReportLimits.MaxTitleLength ? summary.Title[..OnlineReportLimits.MaxTitleLength] : summary.Title;
-        return new OnlineReportFile(CurrentSchema, engineVersion, summary with { Title = title },
+        var title = summary.Title.Length > SavedReportLimits.MaxTitleLength ? summary.Title[..SavedReportLimits.MaxTitleLength] : summary.Title;
+        return new SavedReportFile(CurrentSchema, engineVersion, summary with { Title = title },
             sim.Runs is { Count: > 0 } ? sim with { Result = null! } : sim);
     }
 
@@ -27,7 +27,7 @@ public sealed record OnlineReportFile(int Schema, string EngineVersion, SavedSim
     {
         try
         {
-            if (JsonSerializer.Deserialize<OnlineReportFile>(json, JsonSerializerOptions.Web) is not { Schema: CurrentSchema, Sim: { } sim }) return null;
+            if (JsonSerializer.Deserialize<SavedReportFile>(json, JsonSerializerOptions.Web) is not { Schema: CurrentSchema, Sim: { } sim }) return null;
             var result = sim.Result ?? sim.Runs?.FirstOrDefault()?.Result;
             return result == null ? null : sim with { Result = result };
         }

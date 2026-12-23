@@ -5,11 +5,11 @@ namespace FellowshipSim.ReportsService;
 
 public interface IReportIndex
 {
-    Task<IReadOnlyList<OnlineReport<JsonElement>>> ListAsync(long userId);
+    Task<IReadOnlyList<SavedReport<JsonElement>>> ListAsync(long userId);
 
-    Task<bool> AddAsync(long userId, OnlineReport<JsonElement> report, DateTimeOffset expires);
+    Task<bool> AddAsync(long userId, SavedReport<JsonElement> report, DateTimeOffset expires);
 
-    Task<OnlineReport<JsonElement>?> EditAsync(long userId, string id, OnlineReportEdit edit);
+    Task<SavedReport<JsonElement>?> EditAsync(long userId, string id, SavedReportEdit edit);
 
     Task RemoveAsync(long userId, string id);
 }

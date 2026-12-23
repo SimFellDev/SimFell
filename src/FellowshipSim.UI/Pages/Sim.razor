@@ -11,7 +11,7 @@
 @inject CharacterImport Characters
 @inject IAppViews Views
 @inject SimResultLibrary Results
-@inject OnlineReports Online
+@inject SavedReports SavedReports
 @inject ProfileStore Profiles
 @inject IJSRuntime JS
 @implements IDisposable
@@ -452,7 +452,7 @@
     {
         var first = SimProfile.Parse(runs[0].ProfileText);
         var (engine, results, visitor) = (Engine, Results, Jobs.Visitor);
-        var online = Online.SavesSims ? Online : null;
+        var reports = SavedReports.SavesSims ? SavedReports : null;
         var job = Jobs.Enqueue(SimJobKind.Sim, title, async c =>
         {
             var done = new List<SimRun>();
@@ -468,7 +468,7 @@
             var saved = new SavedSim(c.Job.Id, title, done[0].Hero, first.Profile.Build.Name, done[0].Profile, settings.TargetCount, done[0].Result,
                 DateTime.UtcNow, done, Settings: settings);
             await results.SaveAsync(visitor, saved, CancellationToken.None);
-            _ = online?.SaveAsync(saved, CancellationToken.None);
+            _ = reports?.SaveAsync(saved, CancellationToken.None);
             return saved;
         }, first.Profile);
         State.Status = MessageState.None;
@@ -502,7 +502,7 @@
         var title = string.Format(CultureInfo.CurrentCulture, "{0} ({1}): {2} iterations, {3} s, {4}",
             profile.Build.Name, profile.Build.Hero, FightsText(), FormatNumber(State.FightSeconds), TargetsText());
         var (engine, results, visitor) = (Engine, Results, Jobs.Visitor);
-        var online = Online.SavesSims ? Online : null;
+        var reports = SavedReports.SavesSims ? SavedReports : null;
         var job = Jobs.Enqueue(SimJobKind.Sim, title, async c =>
         {
             var sim = SimProfile.Parse(profileText);
@@ -510,7 +510,7 @@
             var saved = new SavedSim(c.Job.Id, title, sim.Profile.Build.Hero, sim.Profile.Build.Name, profileText, sim.Settings.TargetCount, result,
                 DateTime.UtcNow, Settings: sim.Settings);
             await results.SaveAsync(visitor, saved, CancellationToken.None);
-            _ = online?.SaveAsync(saved, CancellationToken.None);
+            _ = reports?.SaveAsync(saved, CancellationToken.None);
             return saved;
         }, profile);
         State.Status = MessageState.None;

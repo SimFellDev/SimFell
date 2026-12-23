@@ -1,6 +1,6 @@
 namespace FellowshipSim.ReportContracts;
 
-public static class OnlineReportId
+public static class SavedReportId
 {
     private const string Format = "N";
 

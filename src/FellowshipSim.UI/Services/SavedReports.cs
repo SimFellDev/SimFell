@@ -8,9 +8,9 @@ using FellowshipSim.ReportContracts;
 
 namespace FellowshipSim.UI.Services;
 
-public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signIn, IHttpClientFactory httpClients)
+public sealed class SavedReports(SavedReportsOptions options, LogsSignIn signIn, IHttpClientFactory httpClients)
 {
-    public const string HttpClientName = "online-reports";
+    public const string HttpClientName = "saved-reports";
 
     private const string BearerScheme = "Bearer";
 
@@ -22,7 +22,7 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
 
     private static readonly JsonSerializerOptions EditJson = new(JsonSerializerOptions.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
-    private readonly ConcurrentDictionary<string, OnlineSaveState> _saves = new();
+    private readonly ConcurrentDictionary<string, ReportSaveState> _saves = new();
 
     private readonly ConcurrentDictionary<string, bool> _found = new();
 
@@ -34,38 +34,38 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
 
     public event Action<string>? Changed;
 
-    public OnlineSaveState? SaveOf(string id) => _saves.TryGetValue(id, out var state) ? state : null;
+    public ReportSaveState? SaveOf(string id) => _saves.TryGetValue(id, out var state) ? state : null;
 
     public async Task SaveAsync(SavedSim sim, CancellationToken ct = default)
     {
-        Set(sim.Id, OnlineSaveState.Saving);
+        Set(sim.Id, ReportSaveState.Saving);
         try
         {
-            var bytes = OnlineReportFile.Of(sim, options.EngineVersion).ToGzip();
-            if (bytes.Length > OnlineReportLimits.MaxReportBytes) throw new OnlineReportException();
+            var bytes = SavedReportFile.Of(sim, options.EngineVersion).ToGzip();
+            if (bytes.Length > SavedReportLimits.MaxReportBytes) throw new SavedReportException();
             await SendSaveAsync(sim.Id, bytes, ct);
-            Set(sim.Id, OnlineSaveState.Saved);
+            Set(sim.Id, ReportSaveState.Saved);
         }
-        catch (OnlineReportException)
+        catch (SavedReportException)
         {
-            Set(sim.Id, OnlineSaveState.Failed);
+            Set(sim.Id, ReportSaveState.Failed);
         }
     }
 
-    public async Task<IReadOnlyList<OnlineReport<SavedSimSummary>>> ListAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<SavedReport<SavedSimSummary>>> ListAsync(CancellationToken ct = default)
     {
         using var response = await SendAsync(HttpMethod.Get, "me/reports", null, ct);
         try
         {
-            return (await response.Content.ReadFromJsonAsync<OnlineReportList<SavedSimSummary>>(JsonSerializerOptions.Web, ct))?.Reports ?? [];
+            return (await response.Content.ReadFromJsonAsync<SavedReportList<SavedSimSummary>>(JsonSerializerOptions.Web, ct))?.Reports ?? [];
         }
         catch (JsonException)
         {
-            throw new OnlineReportException();
+            throw new SavedReportException();
         }
     }
 
-    public async Task EditAsync(string id, OnlineReportEdit edit, CancellationToken ct = default)
+    public async Task EditAsync(string id, SavedReportEdit edit, CancellationToken ct = default)
     {
         using var response = await SendAsync(HttpMethod.Patch, PathOf(id), () => JsonContent.Create(edit, options: EditJson), ct);
     }
@@ -80,17 +80,17 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
 
     public async Task<SavedSim?> GetAsync(string id, CancellationToken ct = default)
     {
-        if (!Enabled || !OnlineReportId.IsValid(id)) return null;
+        if (!Enabled || !SavedReportId.IsValid(id)) return null;
         using var response = await ReadAsync(HttpMethod.Get, id, ct);
         if (IsMissing(response)) return null;
-        if (!response.IsSuccessStatusCode) throw new OnlineReportException();
+        if (!response.IsSuccessStatusCode) throw new SavedReportException();
         _found[id] = true;
-        return OnlineReportFile.Read(await response.Content.ReadAsStringAsync(ct)) ?? throw new OnlineReportException();
+        return SavedReportFile.Read(await response.Content.ReadAsStringAsync(ct)) ?? throw new SavedReportException();
     }
 
     public async Task<bool?> HasAsync(string id, CancellationToken ct = default)
     {
-        if (!Enabled || !OnlineReportId.IsValid(id)) return false;
+        if (!Enabled || !SavedReportId.IsValid(id)) return false;
         if (_found.ContainsKey(id)) return true;
         try
         {
@@ -98,7 +98,7 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
             if (response.IsSuccessStatusCode) return _found[id] = true;
             return IsMissing(response) ? false : null;
         }
-        catch (OnlineReportException)
+        catch (SavedReportException)
         {
             return null;
         }
@@ -108,7 +108,7 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
 
     private static bool IsMissing(HttpResponseMessage response) => response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound;
 
-    private void Set(string id, OnlineSaveState state)
+    private void Set(string id, ReportSaveState state)
     {
         _saves[id] = state;
         Changed?.Invoke(id);
@@ -123,7 +123,7 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
                 using var response = await SendAsync(HttpMethod.Put, PathOf(id), () => GzipContent(bytes), ct);
                 return;
             }
-            catch (OnlineReportException exception) when (exception.CanRetry && attempt < RetryDelays.Count)
+            catch (SavedReportException exception) when (exception.CanRetry && attempt < RetryDelays.Count)
             {
                 await Task.Delay(RetryDelays[attempt], ct);
             }
@@ -145,15 +145,15 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, Func<HttpContent>? content, CancellationToken ct)
     {
-        if (!Enabled) throw new OnlineReportException();
-        var token = await TokenAsync(ct) ?? throw new OnlineReportException();
+        if (!Enabled) throw new SavedReportException();
+        var token = await TokenAsync(ct) ?? throw new SavedReportException();
         using var request = new HttpRequestMessage(method, $"{options.ApiAddress!.TrimEnd('/')}/{path}") { Content = content?.Invoke() };
         request.Headers.Authorization = new AuthenticationHeaderValue(BearerScheme, token);
         var response = await AnswerAsync(request, ct);
         if (response.IsSuccessStatusCode) return response;
         using (response)
         {
-            throw new OnlineReportException(response.StatusCode == HttpStatusCode.TooManyRequests || response.StatusCode >= HttpStatusCode.InternalServerError);
+            throw new SavedReportException(response.StatusCode == HttpStatusCode.TooManyRequests || response.StatusCode >= HttpStatusCode.InternalServerError);
         }
     }
 
@@ -165,7 +165,7 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
         }
         catch (HttpRequestException)
         {
-            throw new OnlineReportException(canRetry: true);
+            throw new SavedReportException(canRetry: true);
         }
     }
 
@@ -177,7 +177,7 @@ public sealed class OnlineReports(OnlineReportsOptions options, LogsSignIn signI
         }
         catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !ct.IsCancellationRequested))
         {
-            throw new OnlineReportException(canRetry: true);
+            throw new SavedReportException(canRetry: true);
         }
     }
 }

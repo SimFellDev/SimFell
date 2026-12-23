@@ -52,8 +52,8 @@ public sealed class ReportsFunctionTests
         return (await Call("PUT /reports/{id}", token, IdOf(number), body ?? Report())).StatusCode;
     }
 
-    private async Task<IReadOnlyList<OnlineReport<SavedSimSummary>>> List(string token) =>
-        JsonSerializer.Deserialize<OnlineReportList<SavedSimSummary>>((await Call("GET /me/reports", token)).Body, JsonSerializerOptions.Web)!.Reports;
+    private async Task<IReadOnlyList<SavedReport<SavedSimSummary>>> List(string token) =>
+        JsonSerializer.Deserialize<SavedReportList<SavedSimSummary>>((await Call("GET /me/reports", token)).Body, JsonSerializerOptions.Web)!.Reports;
 
     private async Task<int> Edit(string token, int number, string json) => (await Call("PATCH /reports/{id}", token, IdOf(number), Encoding.UTF8.GetBytes(json))).StatusCode;
 
@@ -65,7 +65,7 @@ public sealed class ReportsFunctionTests
         var token = TokenOf(7);
         var result = new SimResult(100, 100, 100, 0, new Dictionary<string, double> { ["Bite"] = 100 }, 100, 60);
         var sim = new SavedSim(IdOf(1), "Rime sim", "Rime", "Main", "rime=\"Main\"", 1, result, _clock.Now.UtcDateTime);
-        var gzip = OnlineReportFile.Of(sim, "1.2.3").ToGzip();
+        var gzip = SavedReportFile.Of(sim, "1.2.3").ToGzip();
 
         Assert.Equal(200, await Save(token, 1, gzip));
         Assert.Equal(gzip, _store.Reports[IdOf(1)]);

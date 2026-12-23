@@ -10,17 +10,17 @@ public sealed class ReportLibrary(IReportIndex index, IReportStore store, UserLi
 
     private static readonly TimeSpan Retention = TimeSpan.FromDays(RetentionDays);
 
-    public async Task<OnlineReportList<JsonElement>> ListAsync(long userId)
+    public async Task<SavedReportList<JsonElement>> ListAsync(long userId)
     {
         var oldest = clock.GetUtcNow().UtcDateTime - Retention;
         var reports = await index.ListAsync(userId);
-        return new OnlineReportList<JsonElement>([.. reports.Where(report => report.SavedAt > oldest).OrderByDescending(report => report.SavedAt)]);
+        return new SavedReportList<JsonElement>([.. reports.Where(report => report.SavedAt > oldest).OrderByDescending(report => report.SavedAt)]);
     }
 
     public async Task SaveAsync(long userId, string id, UploadedReport upload)
     {
         var now = clock.GetUtcNow();
-        var added = await index.AddAsync(userId, new OnlineReport<JsonElement>(id, now.UtcDateTime, false, upload.Title, upload.Summary), now + Retention);
+        var added = await index.AddAsync(userId, new SavedReport<JsonElement>(id, now.UtcDateTime, false, upload.Title, upload.Summary), now + Retention);
         if (!await store.CreateAsync(id, upload.Gzip) && added)
         {
             await index.RemoveAsync(userId, id);
@@ -30,7 +30,7 @@ public sealed class ReportLibrary(IReportIndex index, IReportStore store, UserLi
         await Task.WhenAll(oldest.Select(report => RemoveAsync(userId, report.Id)));
     }
 
-    public async Task<OnlineReport<JsonElement>> EditAsync(long userId, string id, OnlineReportEdit edit)
+    public async Task<SavedReport<JsonElement>> EditAsync(long userId, string id, SavedReportEdit edit)
     {
         var reports = (await ListAsync(userId)).Reports;
         var report = reports.FirstOrDefault(saved => saved.Id == id) ?? throw NotYours();

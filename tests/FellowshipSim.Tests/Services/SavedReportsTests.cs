@@ -11,20 +11,20 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FellowshipSim.Tests.Services;
 
-public sealed class OnlineReportsTests : IDisposable
+public sealed class SavedReportsTests : IDisposable
 {
     private const string Api = "https://api.example";
     private const string Reports = "https://reports.example/reports/";
     private const string Id = "0123456789abcdef0123456789abcdef";
 
-    private readonly string _data = Path.Combine(Path.GetTempPath(), $"simfell-online-{Guid.NewGuid():N}");
+    private readonly string _data = Path.Combine(Path.GetTempPath(), $"simfell-reports-{Guid.NewGuid():N}");
     private readonly Service _service = new();
 
-    public OnlineReportsTests() => Directory.CreateDirectory(_data);
+    public SavedReportsTests() => Directory.CreateDirectory(_data);
 
     public void Dispose() => Directory.Delete(_data, recursive: true);
 
-    private OnlineReports Online(bool signedIn = true, OnlineReportsOptions? options = null)
+    private SavedReports Client(bool signedIn = true, SavedReportsOptions? options = null)
     {
         var library = new ReplayLibrary(_data);
         if (signedIn)
@@ -33,10 +33,10 @@ public sealed class OnlineReportsTests : IDisposable
             File.WriteAllText(Path.Combine(_data, DataFolderNames.SignInFile), JsonSerializer.Serialize(token, JsonSerializerOptions.Web));
         }
         var services = new ServiceCollection();
-        services.AddHttpClient(OnlineReports.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => _service);
+        services.AddHttpClient(SavedReports.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => _service);
         var provider = services.BuildServiceProvider();
         var http = provider.GetRequiredService<IHttpClientFactory>();
-        return new OnlineReports(options ?? new OnlineReportsOptions(Api, Reports, "1.2.3"), new LogsSignIn(library, http, provider), http)
+        return new SavedReports(options ?? new SavedReportsOptions(Api, Reports, "1.2.3"), new LogsSignIn(library, http, provider), http)
         {
             RetryDelays = [TimeSpan.Zero, TimeSpan.Zero],
         };
@@ -52,10 +52,10 @@ public sealed class OnlineReportsTests : IDisposable
     [Fact]
     public async Task A_Saved_Sim_Is_Gzipped_And_Opens_From_Its_Report()
     {
-        var online = Online();
-        await online.SaveAsync(Sim());
+        var reports = Client();
+        await reports.SaveAsync(Sim());
 
-        Assert.Equal(OnlineSaveState.Saved, online.SaveOf(Id));
+        Assert.Equal(ReportSaveState.Saved, reports.SaveOf(Id));
         var request = Assert.Single(_service.Requests);
         Assert.Equal(HttpMethod.Put, request.Method);
         Assert.Equal($"{Api}/reports/{Id}", request.Address);
@@ -67,7 +67,7 @@ public sealed class OnlineReportsTests : IDisposable
         Assert.Equal("Rime sim", json["summary"]!["title"]!.GetValue<string>());
 
         _service.Reply = _ => Json(Unzip(request.Body));
-        var opened = await online.GetAsync(Id);
+        var opened = await reports.GetAsync(Id);
         Assert.Equal(100, opened!.Result.MeanDps);
         Assert.Equal("rime=\"Main\"", opened.Profile);
         Assert.Equal($"{Reports}{Id}.json", _service.Requests[^1].Address);
@@ -77,13 +77,13 @@ public sealed class OnlineReportsTests : IDisposable
     [Fact]
     public async Task A_Comparison_Has_Its_First_Result_Once_And_Opens_With_It()
     {
-        var online = Online();
-        await online.SaveAsync(Sim([Run("First", 100), Run("Second", 200)]));
+        var reports = Client();
+        await reports.SaveAsync(Sim([Run("First", 100), Run("Second", 200)]));
         var json = Unzip(_service.Requests[0].Body);
         Assert.Null(JsonNode.Parse(json)!["sim"]!["result"]);
 
         _service.Reply = _ => Json(json);
-        var opened = await online.GetAsync(Id);
+        var opened = await reports.GetAsync(Id);
         Assert.Equal(100, opened!.Result.MeanDps);
         Assert.Equal([100, 200], opened.Runs!.Select(run => run.Result.MeanDps));
     }
@@ -91,48 +91,48 @@ public sealed class OnlineReportsTests : IDisposable
     [Fact]
     public async Task A_Long_Title_Is_Cut_To_The_Services_Limit()
     {
-        await Online().SaveAsync(Sim(title: new string('x', 400)));
+        await Client().SaveAsync(Sim(title: new string('x', 400)));
         Assert.Equal(300, JsonNode.Parse(Unzip(_service.Requests[0].Body))!["summary"]!["title"]!.GetValue<string>().Length);
     }
 
     [Fact]
     public async Task A_Failed_Answer_Is_Tried_Again()
     {
-        var online = Online();
+        var reports = Client();
         _service.Reply = count => count < 3 ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : Json("{}");
-        await online.SaveAsync(Sim());
+        await reports.SaveAsync(Sim());
         Assert.Equal(3, _service.Requests.Count);
-        Assert.Equal(OnlineSaveState.Saved, online.SaveOf(Id));
+        Assert.Equal(ReportSaveState.Saved, reports.SaveOf(Id));
     }
 
     [Fact]
     public async Task A_Service_That_Never_Answers_Is_A_Failed_Save()
     {
-        var online = Online();
+        var reports = Client();
         _service.Reply = _ => throw new HttpRequestException("no route");
-        await online.SaveAsync(Sim());
+        await reports.SaveAsync(Sim());
         Assert.Equal(3, _service.Requests.Count);
-        Assert.Equal(OnlineSaveState.Failed, online.SaveOf(Id));
+        Assert.Equal(ReportSaveState.Failed, reports.SaveOf(Id));
     }
 
     [Fact]
     public async Task A_Refused_Report_Is_Sent_Once()
     {
-        var online = Online();
+        var reports = Client();
         _service.Reply = _ => Json("{\"error\":\"Another report has this ID.\"}", HttpStatusCode.Conflict);
-        await online.SaveAsync(Sim());
+        await reports.SaveAsync(Sim());
         Assert.Single(_service.Requests);
-        Assert.Equal(OnlineSaveState.Failed, online.SaveOf(Id));
+        Assert.Equal(ReportSaveState.Failed, reports.SaveOf(Id));
     }
 
     [Fact]
     public async Task A_Refused_Token_Is_Sent_Once()
     {
-        var online = Online();
+        var reports = Client();
         _service.Reply = _ => new HttpResponseMessage(HttpStatusCode.Unauthorized);
-        await online.SaveAsync(Sim());
+        await reports.SaveAsync(Sim());
         Assert.Single(_service.Requests);
-        Assert.Equal(OnlineSaveState.Failed, online.SaveOf(Id));
+        Assert.Equal(ReportSaveState.Failed, reports.SaveOf(Id));
     }
 
     [Theory]
@@ -141,20 +141,20 @@ public sealed class OnlineReportsTests : IDisposable
     public async Task A_Missing_Report_Is_Null(HttpStatusCode status)
     {
         _service.Reply = _ => new HttpResponseMessage(status);
-        var online = Online(signedIn: false);
-        Assert.Null(await online.GetAsync(Id));
-        Assert.False(await online.HasAsync(Id));
+        var reports = Client(signedIn: false);
+        Assert.Null(await reports.GetAsync(Id));
+        Assert.False(await reports.HasAsync(Id));
     }
 
     [Fact]
     public async Task A_Reports_Place_Is_Asked_Once_When_Online_And_Unknown_In_An_Outage()
     {
-        var online = Online(signedIn: false);
+        var reports = Client(signedIn: false);
         _service.Reply = _ => new HttpResponseMessage(HttpStatusCode.BadGateway);
-        Assert.Null(await online.HasAsync(Id));
+        Assert.Null(await reports.HasAsync(Id));
         _service.Reply = _ => Json("");
-        Assert.True(await online.HasAsync(Id));
-        Assert.True(await online.HasAsync(Id));
+        Assert.True(await reports.HasAsync(Id));
+        Assert.True(await reports.HasAsync(Id));
         Assert.Equal(2, _service.Requests.Count);
         Assert.All(_service.Requests, request => Assert.Equal(HttpMethod.Head, request.Method));
     }
@@ -162,11 +162,11 @@ public sealed class OnlineReportsTests : IDisposable
     [Fact]
     public async Task An_Unreadable_Report_And_An_Outage_Are_Problems()
     {
-        var online = Online(signedIn: false);
+        var reports = Client(signedIn: false);
         _service.Reply = _ => Json("{\"schema\":2}");
-        await Assert.ThrowsAsync<OnlineReportException>(() => online.GetAsync(Id));
+        await Assert.ThrowsAsync<SavedReportException>(() => reports.GetAsync(Id));
         _service.Reply = _ => new HttpResponseMessage(HttpStatusCode.BadGateway);
-        await Assert.ThrowsAsync<OnlineReportException>(() => online.GetAsync(Id));
+        await Assert.ThrowsAsync<SavedReportException>(() => reports.GetAsync(Id));
     }
 
     [Theory]
@@ -175,27 +175,27 @@ public sealed class OnlineReportsTests : IDisposable
     [InlineData("abc")]
     public async Task An_Id_Of_Another_Form_Sends_No_Request(string id)
     {
-        Assert.Null(await Online().GetAsync(id));
+        Assert.Null(await Client().GetAsync(id));
         Assert.Empty(_service.Requests);
     }
 
     [Fact]
     public async Task The_List_Edit_And_Delete_Are_The_Signed_In_Users()
     {
-        var online = Online();
+        var reports = Client();
         _service.Reply = _ => Json($$$"""
             {"reports":[{"id":"{{{Id}}}","savedAt":"2026-12-23T00:00:00Z","favorite":true,"title":"Renamed",
             "summary":{"id":"{{{Id}}}","title":"Rime sim","hero":"Rime","meanDps":100,"createdAt":"2026-12-23T00:00:00Z"}}]}
             """);
-        var summary = Assert.Single(await online.ListAsync()).ToSummary();
+        var summary = Assert.Single(await reports.ListAsync()).ToSummary();
         Assert.Equal("Renamed", summary.Title);
         Assert.True(summary.Favorite);
         Assert.Equal(100, summary.MeanDps);
 
-        await online.EditAsync(Id, new OnlineReportEdit(Favorite: false));
+        await reports.EditAsync(Id, new SavedReportEdit(Favorite: false));
         Assert.Equal(HttpMethod.Patch, _service.Requests[^1].Method);
         Assert.Equal("{\"favorite\":false}", Encoding.UTF8.GetString(_service.Requests[^1].Body));
-        await online.DeleteAsync(Id);
+        await reports.DeleteAsync(Id);
         Assert.Equal(HttpMethod.Delete, _service.Requests[^1].Method);
         Assert.All(_service.Requests, request => Assert.Equal("Bearer token", request.Authorization));
     }
@@ -203,9 +203,9 @@ public sealed class OnlineReportsTests : IDisposable
     [Fact]
     public void Sims_Are_Saved_Online_For_A_Signed_In_User_Of_An_App_With_The_Service()
     {
-        Assert.False(Online(signedIn: false).SavesSims);
-        Assert.True(Online().SavesSims);
-        Assert.False(Online(options: new OnlineReportsOptions()).SavesSims);
+        Assert.False(Client(signedIn: false).SavesSims);
+        Assert.True(Client().SavesSims);
+        Assert.False(Client(options: new SavedReportsOptions()).SavesSims);
     }
 
     [Fact]
@@ -213,8 +213,8 @@ public sealed class OnlineReportsTests : IDisposable
     {
         var local = SavedSimSummary.Of(Sim());
         var other = local with { Id = "other", CreatedAt = local.CreatedAt.AddDays(1) };
-        var online = new OnlineReport<SavedSimSummary>(Id, local.CreatedAt, true, "Online", local);
-        var list = SavedSimList.Of([local, other], [online]);
+        var report = new SavedReport<SavedSimSummary>(Id, local.CreatedAt, true, "Online", local);
+        var list = SavedSimList.Of([local, other], [report]);
         Assert.Equal(["other", Id], list.Select(sim => sim.Id));
         Assert.Equal("Online", list[1].Title);
         Assert.True(list[1].Favorite);

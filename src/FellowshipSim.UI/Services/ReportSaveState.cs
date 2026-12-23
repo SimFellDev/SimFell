@@ -1,6 +1,6 @@
 namespace FellowshipSim.UI.Services;
 
-public enum OnlineSaveState
+public enum ReportSaveState
 {
     Saving,
     Saved,
