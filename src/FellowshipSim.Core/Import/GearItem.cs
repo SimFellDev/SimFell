@@ -1,7 +1,7 @@
 namespace FellowshipSim.Core.Import;
 
 public sealed record GearItem(int Id, string Name, GearKind Kind, int ItemLevel, int MaxTempers, int StaminaPerTemper, bool Legendary,
-    int WeaponAbilityId, GearStats Stats, string[] Dungeons, string Icon)
+    int WeaponAbilityId, GearStats Stats, int Armor, string[] Dungeons, string Icon)
 {
     public const int StatPerTemper = 1;
 

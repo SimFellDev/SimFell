@@ -285,7 +285,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
         foreach (var (key, value, _) in gearStats)
         {
             if (!fromGear && (key != StaminaKey || value > 0)) writer.AppendLine($"{key}={Text(value)}");
-            if (key == StaminaKey && build.Armor > 0) writer.AppendLine($"{ArmorKey}={Text(build.Armor)}");
+            if (!fromGear && key == StaminaKey && build.Armor > 0) writer.AppendLine($"{ArmorKey}={Text(build.Armor)}");
         }
         if (build.StatsFromOldProfile) writer.AppendLine($"{StatsFromOldProfileKey}={TrueText}");
         if (build.Talents.Count > 0)
@@ -346,6 +346,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
             writer.AppendLine($"{GearSlots.Key(piece.Slot)}={AplNames.Slug(item.Name)},{IdOption}={piece.ItemId},{TempersOption}={piece.Tempers}");
         }
         foreach (var (key, value, _) in gearStats.Where(g => fromGear && g.Value != g.Gear)) writer.AppendLine($"{key}={Text(value)}");
+        if (fromGear && build.Armor > 0 && build.Armor != build.GearSheetArmor()) writer.AppendLine($"{ArmorKey}={Text(build.Armor)}");
         if (ActionList.Length > 0)
         {
             writer.AppendLine();

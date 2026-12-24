@@ -140,10 +140,25 @@ public class GearTests
 
         var before = SimcProfile.Parse("rime=\"x\"\nprimary_stat=500\ncrit_rating=300\narmor=600\n" + head).Build;
         Assert.Equal(new GearStats(38, 15, 19, 0, 0, 13), Stats(before));
-        Assert.Equal(600, before.Armor);
+        Assert.Equal(83, before.SheetArmor());
 
         var after = SimcProfile.Parse("rime=\"x\"\n" + head + "crit_rating=300\n").Build;
         Assert.Equal(new GearStats(38, 15, 300, 0, 0, 13), Stats(after));
+        Assert.Equal(600, SimcProfile.Parse("rime=\"x\"\n" + head + "armor=600\n").Build.SheetArmor());
+    }
+
+    [Theory]
+    [InlineData("", 83, 83)]
+    [InlineData("gems=diamond:1000\n", 203, 203)]
+    [InlineData("protective_enchant=the_oak:1\n", 103.75, 83)]
+    [InlineData("gems=diamond:1000\nprotective_enchant=the_oak:1\n", 253.75, 203)]
+    public void Armor_Is_The_Items_Armor_And_Stoics_Teachings_Times_The_Oak(string lines, double sheet, double hero)
+    {
+        var build = SimcProfile.Parse("rime=\"x\"\nhead=bonebleached_headwrap,id=5885,tempers=8\n" + lines).Build;
+
+        Assert.Equal(sheet, build.SheetArmor());
+        Assert.Equal(hero, HeroImporter.Import(build).Stats.Armor);
+        Assert.DoesNotContain("armor=", new SimcProfile(build, "").Format());
     }
 
     [Fact]

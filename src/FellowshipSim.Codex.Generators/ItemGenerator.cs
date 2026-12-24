@@ -24,9 +24,9 @@ public sealed class ItemGenerator : IIncrementalGenerator
     private const int ExpertiseIndex = 3;
     private const int HasteIndex = 4;
     private const int SpiritIndex = 5;
-    private const int StatCount = 6;
-    private const int IgnoredStatIndex = -1;
-    private const int UnheldStatIndex = -2;
+    private const int ArmorIndex = 6;
+    private const int StatCount = 7;
+    private const int UnheldStatIndex = -1;
     private const string StaminaStat = "Stamina";
     private const string CritChanceStat = "CritChance";
     private const string ExpertiseStat = "Expertise";
@@ -140,7 +140,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
             if (stats == null) continue;
             if (maxTempers > 0 && StatsOf(export, document, level, maxTempers, hero, problems) is { } most)
             {
-                int[] expected = [.. stats.Select((s, i) => s == 0 ? 0 : s + maxTempers * (i == StaminaIndex ? staminaPerTemper : 1))];
+                int[] expected = [.. stats.Select((s, i) => s == 0 || i == ArmorIndex ? s : s + maxTempers * (i == StaminaIndex ? staminaPerTemper : 1))];
                 if (!most.SequenceEqual(expected))
                 {
                     problems.Add(new Problem(TemperCheck.Id, new([id, name, hero, $"[{string.Join(", ", most)}]", $"[{string.Join(", ", expected)}]"])));
@@ -178,7 +178,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
                 ExpertiseStat => ExpertiseIndex,
                 HasteStat => HasteIndex,
                 SpiritStat => SpiritIndex,
-                ArmorStat => IgnoredStatIndex,
+                ArmorStat => ArmorIndex,
                 { } stat when export.PrimaryAttributes.Contains(stat) => PrimaryAttributeIndex,
                 _ => UnheldStatIndex,
             };
@@ -187,7 +187,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
                 problems.Add(new Problem(UnheldStat.Id, new([item.Id.ToString(CultureInfo.InvariantCulture), (item.Name ?? "").Trim(), hero, line.Stat ?? line.DisplayName])));
                 return null;
             }
-            if (at >= 0) stats[at] += (int)line.Value;
+            stats[at] += (int)line.Value;
         }
         return stats;
     }
@@ -241,7 +241,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
             {
                 source.Append("        new(").Append(item.Id).Append(", ").Append(Literal(item.Name)).Append(", GearKind.").Append(kindOf[item.Slot])
                     .Append(", ").Append(item.ItemLevel).Append(", ").Append(item.MaxTempers).Append(", ").Append(item.StaminaPerTemper).Append(", ").Append(item.Legendary ? CSharpKeywords.True : CSharpKeywords.False)
-                    .Append(", ").Append(item.WeaponAbilityId).Append(", new(").Append(string.Join(", ", item.Stats)).Append("), [")
+                    .Append(", ").Append(item.WeaponAbilityId).Append(", new(").Append(string.Join(", ", item.Stats.Take(ArmorIndex))).Append("), ").Append(item.Stats.ElementAt(ArmorIndex)).Append(", [")
                     .Append(string.Join(", ", item.Dungeons.Select(Literal))).Append("], ").Append(Literal(item.Icon)).Append("),\n");
             }
             source.Append("    ];\n");

@@ -40,6 +40,6 @@ public sealed record SimSettings(int Iterations, double DurationSeconds, int Tar
         var lines = played.PartyFor(role, profile.Build.Hero);
         if (lines.Count == 0) return fight;
         var hero = HeroImporter.Import(profile.Build);
-        return fight with { Party = [.. lines.Select(l => l.Resolve(hero.Stats.TotalStamina, profile.Build.Armor))] };
+        return fight with { Party = [.. lines.Select(l => l.Resolve(hero.Stats.TotalStamina, profile.Build.SheetArmor()))] };
     }
 }

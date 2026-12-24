@@ -1,11 +1,4 @@
 aeona="winter-reset_aeona"
-primary_stat=161
-stamina=306
-armor=550
-crit_rating=189
-haste_rating=158
-expertise_rating=103
-spirit_rating=37
 talents=echoes_of_divinity/resonant_fate/oblivions_embrace/continuum_shift/vestige_of_eternity/chrona_tap/uchronia/hastening_doom
 aspects=emerald_judgement:1/brave_machinations:2/martial_initiative:2/visions_of_grandeur:1
 sigils=vengeful_soul:1/hunters_focus:4/hidden_power:1

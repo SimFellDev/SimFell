@@ -1,4 +1,6 @@
 using FellowshipSim.Core.Customization.Gems;
+using FellowshipSim.Core.Customization.ProtectiveEnchants;
+using FellowshipSim.Core.Customization.RelicPassives;
 
 namespace FellowshipSim.Core.Import;
 
@@ -42,9 +44,25 @@ public class CharacterBuild
         Gear.Select(p => GearItem.Find(Hero, p.ItemId) is { } item ? item.StatsAt(p.Tempers) : new GearStats())
             .Aggregate(new GearStats(), (sum, stats) => sum + stats);
 
+    public double SheetArmor() => Armor > 0 ? Armor : GearSheetArmor();
+
+    public double GearSheetArmor()
+    {
+        var armor = Gear.Sum(p => GearItem.Find(Hero, p.ItemId)?.Armor ?? 0);
+        return armor == 0 ? 0 : TheOak.SheetArmor(this, armor + StoicsTeachingsArmor());
+    }
+
+    private double StoicsTeachingsArmor()
+    {
+        var multiplier = new[] { Relic1ItemId, Relic2ItemId }.Select(Catalog.RelicPassiveOfItem).OfType<RelicPassive>()
+            .Aggregate(1.0, (product, relic) => product * relic.GemPowerMultiplier);
+        return Diamond.StoicsTeachingsArmorAt(Math.Floor(GemPower.GetValueOrDefault(GemColor.Diamond) * multiplier));
+    }
+
     public void SetGearStats()
     {
         var stats = GearTotals();
+        Armor = 0;
         Stamina = stats.Stamina;
         PrimaryStat = stats.Primary;
         CritRating = stats.Crit;

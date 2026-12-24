@@ -14,6 +14,9 @@ public partial class TheOak : ProtectiveEnchant
 
     public override void Bind(Hero hero) => hero.PassiveAuras.Add(Buff);
 
-    public static double BaseArmor(CharacterBuild build) =>
-        build.Augmentations.Any(a => Catalog.CreateAugmentation(a.Id, a.Rank) is TheOak) ? build.Armor / Constants.ArmorMultiplier : build.Armor;
+    public static double BaseArmor(CharacterBuild build) => On(build) ? build.SheetArmor() / Constants.ArmorMultiplier : build.SheetArmor();
+
+    public static double SheetArmor(CharacterBuild build, double baseArmor) => On(build) ? baseArmor * Constants.ArmorMultiplier : baseArmor;
+
+    private static bool On(CharacterBuild build) => build.Augmentations.Any(a => Catalog.CreateAugmentation(a.Id, a.Rank) is TheOak);
 }

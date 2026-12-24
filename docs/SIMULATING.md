@@ -8,8 +8,8 @@ option of the **Sim** page is a line of this text, and a sim's job is the text a
   replaces the one before.
 - **Stats.** `primary_stat`, `stamina`, `armor`, `crit_rating`, `haste_rating`, `expertise_rating` and `spirit_rating`.
 - **Gear.** A gear line (`head=<item>,id=<item id>,tempers=<count>`) sets Stamina, the main stat and the four ratings to
-  the sum of the gear read so far. A stat line after the gear sets that stat alone, and a stat line before it gives way
-  to the gear. Armor has no gear sum.
+  the sum of the gear read so far. Armor is the sum of the items' armor and Stoic's Teachings, times The Oak's multiplier.
+  A stat line after the gear sets that stat alone, and a stat line before it gives way to the gear.
 
 ## Settings
 
@@ -275,6 +275,7 @@ and DTPS charts, and each bar opens that profile's sim report.
 
 ### Profiles and reports of a patch
 
-`profiles/<patch>/<patch>_<hero>.simc` is each hero's profile for a patch: the character's lines alone.
+`profiles/<patch>/<patch>_<hero>.simc` is each hero's profile for a patch: the character's lines alone, with an item in
+each gear slot and no stat line.
 `tools/write-reports.sh <patch>` sims the folder on the `Default` dungeon into `reports/<patch>.html` and
 `reports/<patch>.json`. The Reports workflow publishes them at https://simfelldev.github.io/SimFell/reports/.

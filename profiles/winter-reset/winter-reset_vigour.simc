@@ -1,11 +1,4 @@
 vigour="winter-reset_vigour"
-primary_stat=161
-stamina=306
-armor=754
-crit_rating=159
-haste_rating=188
-expertise_rating=104
-spirit_rating=37
 talents=greater_renewal/enlightened_soul/radiant_soul/ceremony_of_light/sacred_barrier/meticulous_runesmith/grand_proliferation
 aspects=amethyst_splinters:4/martial_initiative:1/emerald_judgement:1/visions_of_grandeur:1
 sigils=hunters_focus:4/seized_opportunity:1

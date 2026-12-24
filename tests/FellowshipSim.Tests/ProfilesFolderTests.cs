@@ -73,6 +73,17 @@ public class ProfilesFolderTests
 
     [Theory]
     [MemberData(nameof(Files))]
+    public void A_File_Has_An_Item_In_Each_Gear_Slot_And_No_Stat_Line(string folder, string file)
+    {
+        var text = File.ReadAllText(Path.Combine(Root, folder, file));
+        var keys = text.Split('\n').Select(l => l.Split('=')[0]);
+
+        Assert.Empty(keys.Intersect([.. SimcProfile.StatKeys, SimcProfile.StatsFromOldProfileKey]));
+        Assert.Equal(GearSlots.All.Order(), SimcProfile.Parse(text).Build.Gear.Select(p => p.Slot).Order());
+    }
+
+    [Theory]
+    [MemberData(nameof(Files))]
     public async Task A_File_Sims_10_Iterations_Of_The_Default_Dungeon(string folder, string file)
     {
         var sim = Options(file, "10").Read(CliOptions.WithDefaultActionList(file, File.ReadAllText(Path.Combine(Root, folder, file))));
